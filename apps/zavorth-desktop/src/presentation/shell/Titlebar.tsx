@@ -9,9 +9,9 @@ export const Titlebar: React.FC = () => {
   };
 
   return (
-    <header className="h-7 w-full bg-[#131416] border-b border-[#22242a] flex items-center justify-between px-3 select-none drag-region">
+    <header className="h-7 w-full bg-zv-canvas border-b border-zv-line flex items-center justify-between px-3 select-none drag-region">
       {/* Left: Window Title */}
-      <div className="flex items-center gap-2 text-[11.5px] text-[#676974] font-medium no-drag">
+      <div className="flex items-center gap-2 text-[11.5px] text-zv-muted font-medium no-drag">
         <span>Zavorth Workspace</span>
       </div>
 
@@ -20,21 +20,21 @@ export const Titlebar: React.FC = () => {
         <div className="flex items-center gap-1 no-drag">
           <button
             onClick={() => handleWindowAction('minimize')}
-            className="p-1 text-[#676974] hover:text-[#ededef] hover:bg-[#1a1b20] rounded"
+            className="p-1 text-zv-muted hover:text-zv-primary hover:bg-zv-hover rounded"
             title="Minimize"
           >
             <IconMinus size={11} />
           </button>
           <button
             onClick={() => handleWindowAction('maximize')}
-            className="p-1 text-[#676974] hover:text-[#ededef] hover:bg-[#1a1b20] rounded"
+            className="p-1 text-zv-muted hover:text-zv-primary hover:bg-zv-hover rounded"
             title="Maximize"
           >
             <IconSquare size={11} />
           </button>
           <button
             onClick={() => handleWindowAction('close')}
-            className="p-1 text-[#676974] hover:text-[#f43f5e] hover:bg-[#1a1b20] rounded"
+            className="p-1 text-zv-muted hover:text-zv-danger hover:bg-zv-hover rounded"
             title="Close"
           >
             <IconX size={11} />

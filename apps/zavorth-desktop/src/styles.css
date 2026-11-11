@@ -1,38 +1,17 @@
 @import "tailwindcss";
+@import "@zavorth/ui/styles.css";
+@import "@zavorth/ui/tailwind.css";
 
 @layer base {
-  :root {
-    --bg-window: #141316;
-    --bg-sidebar: #161519;
-    --bg-chat: #161519;
-    --bg-card: #1e1d24;
-    --bg-card-hover: #24232c;
-    --bg-active: #2a2833;
-    --bg-user-bubble: #222128;
-    
-    --border-subtle: #222129;
-    --border-card: #2c2b36;
-    --border-focus: #3e3c4a;
-    
-    --text-primary: #ededef;
-    --text-secondary: #9da0ac;
-    --text-muted: #676974;
-    
-    --accent-blue: #388bfd;
-    --accent-amber: #e5a93c;
-    --accent-emerald: #22c55e;
-  }
-
   body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
-    background-color: var(--bg-window);
-    color: var(--text-primary);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
-  code, pre, kbd {
-    font-family: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace;
+  code,
+  pre,
+  kbd {
+    font-family: var(--zv-font-mono);
   }
 }
 
@@ -40,32 +19,32 @@
    STEPPED MECHANICAL INERTIA GEAR (STEPPED ROTATION & SNAP)
    ========================================================== */
 @keyframes stepped-gear-turn {
-  0%, 22% { 
-    transform: rotate(0deg); 
-    animation-timing-function: cubic-bezier(0.2, 0, 0.8, 0.3); 
+  0%, 22% {
+    transform: rotate(0deg);
+    animation-timing-function: cubic-bezier(0.2, 0, 0.8, 0.3);
   }
-  30% { 
-    transform: rotate(7.5deg); 
-    animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1); 
+  30% {
+    transform: rotate(7.5deg);
+    animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
   }
-  36% { 
-    transform: rotate(3deg); 
-    animation-timing-function: linear; 
+  36% {
+    transform: rotate(3deg);
+    animation-timing-function: linear;
   }
-  41% { 
-    transform: rotate(3.8deg); 
-    animation-timing-function: cubic-bezier(0.58, 0.02, 0.12, 1); 
+  41% {
+    transform: rotate(3.8deg);
+    animation-timing-function: cubic-bezier(0.58, 0.02, 0.12, 1);
   }
-  75% { 
-    transform: rotate(92.4deg); 
-    animation-timing-function: cubic-bezier(0.25, 1, 0.5, 1); 
+  75% {
+    transform: rotate(92.4deg);
+    animation-timing-function: cubic-bezier(0.25, 1, 0.5, 1);
   }
-  82% { 
-    transform: rotate(89.5deg); 
-    animation-timing-function: ease-out; 
+  82% {
+    transform: rotate(89.5deg);
+    animation-timing-function: ease-out;
   }
-  88%, 100% { 
-    transform: rotate(90deg); 
+  88%, 100% {
+    transform: rotate(90deg);
   }
 }
 
@@ -83,7 +62,7 @@
 }
 
 .reasoning-gear-snap {
-  animation: gear-adapt-snap 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: gear-adapt-snap var(--zv-motion-duration-base) cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 /* ==========================================================
@@ -95,7 +74,12 @@
 }
 
 .thinking-shimmer {
-  background: linear-gradient(90deg, #6c6978 0%, #ededef 50%, #6c6978 100%);
+  background: linear-gradient(
+    90deg,
+    var(--zv-alias-text-muted) 0%,
+    var(--zv-alias-text-primary) 50%,
+    var(--zv-alias-text-muted) 100%
+  );
   background-size: 200% 100%;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -110,8 +94,8 @@
 .step-spinner {
   width: 13px;
   height: 13px;
-  border: 1.3px solid rgba(113, 113, 122, 0.25);
-  border-top-color: #d4d4d8;
+  border: 1.3px solid var(--zv-alias-border-strong);
+  border-top-color: var(--zv-alias-text-secondary);
   border-radius: 50%;
   animation: devtool-spin 0.75s linear infinite;
   flex-shrink: 0;
@@ -128,10 +112,10 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #2b2a35;
+  background: var(--zv-alias-scrollbar-thumb);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #3e3c4a;
+  background: var(--zv-alias-scrollbar-thumb-hover);
 }

@@ -80,14 +80,14 @@ export const EffortSlider: React.FC<EffortSliderProps> = ({
   };
 
   return (
-    <div className="flex flex-col gap-1.5 p-2 bg-[#16151f] rounded-lg border border-[#272635] shadow-md">
+    <div className="flex flex-col gap-1.5 p-2 bg-zv-canvas rounded-lg border border-zv-line shadow-md">
       {/* Header: Title and Token Hint (Compact) */}
       <div className="flex items-center justify-between px-0.5">
         <div className="flex items-center gap-1.5">
-          <span className="text-[11.5px] font-semibold text-[#f4f4f5] tracking-tight">
+          <span className="text-[11.5px] font-semibold text-zv-primary tracking-tight">
             {activeStep.label}
           </span>
-          <span className="text-[9.5px] text-[#71717a] font-mono">
+          <span className="text-[9.5px] text-zv-muted font-mono">
             {activeStep.tokensHint}
           </span>
         </div>
@@ -96,7 +96,7 @@ export const EffortSlider: React.FC<EffortSliderProps> = ({
           <button
             type="button"
             onClick={onReset}
-            className="p-0.5 text-[#656372] hover:text-[#f4f4f5] transition-colors rounded cursor-pointer"
+            className="p-0.5 text-zv-muted hover:text-zv-primary transition-colors rounded cursor-pointer"
             title="Reset to default effort"
           >
             <IconRotate2 size={11} />
@@ -105,7 +105,7 @@ export const EffortSlider: React.FC<EffortSliderProps> = ({
       </div>
 
       {/* Compact pill slider track */}
-      <div className="relative h-5 w-full bg-[#22212d] rounded-full p-0.5 flex items-center select-none cursor-pointer overflow-hidden border border-[#2f2e3d]">
+      <div className="relative h-5 w-full bg-zv-raised rounded-full p-0.5 flex items-center select-none cursor-pointer overflow-hidden border border-zv-line">
         {/* Active Filled Glowing Gradient Pill */}
         <div
           className="h-full rounded-full transition-all duration-180"
@@ -122,7 +122,7 @@ export const EffortSlider: React.FC<EffortSliderProps> = ({
             <div
               key={step.id}
               className={`w-1 h-1 rounded-full transition-colors duration-150 ${
-                idx <= currentIndex ? 'bg-white/90' : 'bg-[#4a475a]'
+                idx <= currentIndex ? 'bg-white/90' : 'bg-zv-overlay'
               }`}
             />
           ))}

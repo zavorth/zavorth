@@ -18,7 +18,7 @@ function renderHighlightedLine(line: string, language: string): React.ReactNode 
   // HTML / XML tag highlighting
   if (language === 'html' || language === 'xml') {
     if (line.trim().startsWith('<!--')) {
-      return <span className="text-[#64748b] italic">{line}</span>;
+      return <span className="text-zv-code-comment italic">{line}</span>;
     }
     const htmlTokens = line.split(/(<[^>]+>)/g);
     return (
@@ -30,28 +30,28 @@ function renderHighlightedLine(line: string, language: string): React.ReactNode 
               <span key={idx}>
                 {parts.map((p, pIdx) => {
                   if (p.startsWith('<') || p === '>') {
-                    return <span key={pIdx} className="text-[#f87171]">{p}</span>;
+                    return <span key={pIdx} className="text-zv-code-tag">{p}</span>;
                   }
                   if (p.startsWith('="') || p.startsWith('=\'')) {
                     return (
                       <span key={pIdx}>
-                        <span className="text-[#94a3b8]">=</span>
-                        <span className="text-[#4ade80]">{p.slice(1)}</span>
+                        <span className="text-zv-code-punctuation">=</span>
+                        <span className="text-zv-code-string">{p.slice(1)}</span>
                       </span>
                     );
                   }
                   if (/^[a-zA-Z0-9_-]+$/.test(p) && pIdx === 1) {
-                    return <span key={pIdx} className="text-[#f87171] font-semibold">{p}</span>;
+                    return <span key={pIdx} className="text-zv-code-tag font-semibold">{p}</span>;
                   }
                   if (/^[a-zA-Z0-9_-]+$/.test(p)) {
-                    return <span key={pIdx} className="text-[#c084fc]">{p}</span>;
+                    return <span key={pIdx} className="text-zv-code-attribute">{p}</span>;
                   }
                   return <span key={pIdx}>{p}</span>;
                 })}
               </span>
             );
           }
-          return <span key={idx} className="text-[#e2e8f0]">{tok}</span>;
+          return <span key={idx} className="text-zv-code-plain">{tok}</span>;
         })}
       </>
     );
@@ -59,7 +59,7 @@ function renderHighlightedLine(line: string, language: string): React.ReactNode 
 
   // Comments
   if (line.trim().startsWith('//') || line.trim().startsWith('#')) {
-    return <span className="text-[#64748b] italic">{line}</span>;
+    return <span className="text-zv-code-comment italic">{line}</span>;
   }
 
   // Standard JS/TS/Python/CSS/JSON syntax tokenization
@@ -76,7 +76,7 @@ function renderHighlightedLine(line: string, language: string): React.ReactNode 
           (token.startsWith("'") && token.endsWith("'")) ||
           (token.startsWith('`') && token.endsWith('`'))
         ) {
-          return <span key={i} className="text-[#86efac]">{token}</span>;
+          return <span key={i} className="text-zv-code-string">{token}</span>;
         }
 
         // Keywords
@@ -85,26 +85,26 @@ function renderHighlightedLine(line: string, language: string): React.ReactNode 
             token
           )
         ) {
-          return <span key={i} className="text-[#f472b6] font-medium">{token}</span>;
+          return <span key={i} className="text-zv-code-keyword font-medium">{token}</span>;
         }
 
         // Booleans & null/undefined
         if (/^(true|false|null|undefined)$/.test(token)) {
-          return <span key={i} className="text-[#38bdf8] font-medium">{token}</span>;
+          return <span key={i} className="text-zv-code-boolean font-medium">{token}</span>;
         }
 
         // Numbers
         if (/^\d+$/.test(token)) {
-          return <span key={i} className="text-[#fb923c]">{token}</span>;
+          return <span key={i} className="text-zv-code-number">{token}</span>;
         }
 
         // Punctuation / braces
         if (/^[{}()[\].,;:]$/.test(token)) {
-          return <span key={i} className="text-[#94a3b8]">{token}</span>;
+          return <span key={i} className="text-zv-code-punctuation">{token}</span>;
         }
 
         // Default code identifier
-        return <span key={i} className="text-[#e2e8f0]">{token}</span>;
+        return <span key={i} className="text-zv-code-plain">{token}</span>;
       })}
     </>
   );
@@ -118,19 +118,19 @@ export const CodeSyntaxView: React.FC<CodeSyntaxViewProps> = ({
   const lines = content.split('\n');
 
   return (
-    <div className="flex-1 min-h-0 overflow-auto font-mono text-[12px] select-text bg-[#141318]">
+    <div className="flex-1 min-h-0 overflow-auto font-mono text-[12px] select-text bg-zv-code">
       <table className="w-full border-collapse">
         <tbody>
           {lines.map((line, index) => (
-            <tr key={index} className="hover:bg-[#1a1922]/70 group">
+            <tr key={index} className="hover:bg-zv-hover group">
               {/* Line Numbers Gutter */}
-              <td className="w-10 select-none py-0.5 pr-2 pl-2 text-right bg-[#121116] border-r border-[#22212a] text-[#555260] font-mono text-[11px] align-top whitespace-nowrap">
+              <td className="w-10 select-none py-0.5 pr-2 pl-2 text-right bg-zv-code-gutter-surface border-r border-zv-line-subtle text-zv-code-gutter font-mono text-[11px] align-top whitespace-nowrap">
                 {index + 1}
               </td>
 
               {/* Code Text Column */}
               <td
-                className={`py-0.5 pl-3 pr-3 font-mono text-[12px] leading-[20px] text-[#e0def2] ${
+                className={`py-0.5 pl-3 pr-3 font-mono text-[12px] leading-[20px] text-zv-code-plain ${
                   isWrapped ? 'whitespace-pre-wrap break-all' : 'whitespace-pre'
                 }`}
               >

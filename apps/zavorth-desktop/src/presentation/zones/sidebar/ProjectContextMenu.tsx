@@ -63,20 +63,20 @@ export const ProjectContextMenu: React.FC<ProjectContextMenuProps> = ({ project,
       role="menu"
       aria-label={`Options for ${project.name}`}
       style={{ top: `${top}px`, left: '254px' }}
-      className="fixed w-[205px] bg-[#1a1923] border border-[#2c2b3d] rounded-xl shadow-2xl p-1 z-50 flex flex-col gap-0.5 text-[12px] select-none animate-in fade-in zoom-in-95 duration-100"
+      className="fixed w-[205px] bg-zv-canvas border border-zv-line rounded-xl shadow-2xl p-1 z-50 flex flex-col gap-0.5 text-[12px] select-none animate-in fade-in zoom-in-95 duration-100"
     >
       {/* 1. Copy Project Name */}
       <button
         type="button"
         role="menuitem"
         onClick={handleCopyName}
-        className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left text-[#ededef] hover:bg-[#252433] transition-colors cursor-pointer"
+        className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
       >
         <div className="flex items-center gap-2.5">
-          <IconCopy size={13} className="text-[#8c8998]" />
+          <IconCopy size={13} className="text-zv-secondary" />
           <span>Copy Project Name</span>
         </div>
-        {copied && <IconCheck size={12} className="text-[#4ade80]" />}
+        {copied && <IconCheck size={12} className="text-zv-success" />}
       </button>
 
       {/* 2. Project Settings */}
@@ -84,9 +84,9 @@ export const ProjectContextMenu: React.FC<ProjectContextMenuProps> = ({ project,
         type="button"
         role="menuitem"
         onClick={handleOpenSettings}
-        className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-[#ededef] hover:bg-[#252433] transition-colors cursor-pointer"
+        className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
       >
-        <IconSettings size={13} className="text-[#8c8998]" />
+        <IconSettings size={13} className="text-zv-secondary" />
         <span>Project Settings</span>
       </button>
 
@@ -95,23 +95,23 @@ export const ProjectContextMenu: React.FC<ProjectContextMenuProps> = ({ project,
         type="button"
         role="menuitem"
         onClick={handleOpenExplorer}
-        className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-[#ededef] hover:bg-[#252433] transition-colors cursor-pointer"
+        className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
       >
-        <IconFolder size={13} className="text-[#8c8998]" />
+        <IconFolder size={13} className="text-zv-secondary" />
         <span>Show in File Explorer</span>
       </button>
 
       {/* Divider */}
-      <div className="border-t border-[#252433] my-0.5" />
+      <div className="border-t border-zv-line my-0.5" />
 
       {/* 4. Delete Project */}
       <button
         type="button"
         role="menuitem"
         onClick={handleDelete}
-        className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-[#f87171] hover:bg-[#2b1c24] transition-colors cursor-pointer"
+        className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-danger hover:bg-zv-danger-solid/15 transition-colors cursor-pointer"
       >
-        <IconTrash size={13} className="text-[#f87171]" />
+        <IconTrash size={13} className="text-zv-danger" />
         <span>Delete Project</span>
       </button>
     </div>

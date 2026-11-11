@@ -67,7 +67,7 @@ export const UnifiedWorkspace: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 h-full flex overflow-hidden bg-[#161519]">
+    <div className="flex-1 h-full flex overflow-hidden bg-zv-canvas">
       {/* Central Area: Single Pane or Side-by-Side Dual Split Screen */}
       <div className="flex-1 h-full flex flex-col overflow-hidden min-w-[460px] relative">
         <div className="flex-1 flex overflow-hidden">
@@ -93,7 +93,7 @@ export const UnifiedWorkspace: React.FC = () => {
 
           {/* Secondary Split Session Pane (Alt+Click on Sidebar or Split Button) */}
           {splitSessionId && (
-            <div className="flex-1 h-full flex flex-col overflow-hidden border-l border-[#24232c] animate-in fade-in duration-150">
+            <div className="flex-1 h-full flex flex-col overflow-hidden border-l border-zv-line animate-in fade-in duration-150">
               <ChatStreamView
                 sessionId={splitSessionId}
                 isSplitPane={true}
@@ -128,7 +128,7 @@ export const UnifiedWorkspace: React.FC = () => {
           {/* Resize Separator Handle */}
           <div
             onMouseDown={handleResizeStart}
-            className="w-1 cursor-col-resize hover:bg-[#388bfd]/60 active:bg-[#388bfd] transition-colors bg-[#23222a] shrink-0"
+            className="w-1 cursor-col-resize hover:bg-zv-accent-solid/60 active:bg-zv-accent-solid transition-colors bg-zv-raised shrink-0"
             title="Drag to resize right panel"
           />
 

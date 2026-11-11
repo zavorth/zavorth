@@ -68,17 +68,17 @@ export const ModelSelectorPopover: React.FC<ModelSelectorPopoverProps> = ({
     <div
       role="dialog"
       aria-label="Model and effort selector"
-      className="absolute bottom-full right-0 mb-2 w-[260px] bg-[#17161f] border border-[#272635] rounded-xl shadow-2xl p-1 z-50 flex flex-col gap-0.5 text-[11.5px] select-none animate-in fade-in zoom-in-95 duration-100"
+      className="absolute bottom-full right-0 mb-2 w-[260px] bg-zv-canvas border border-zv-line rounded-xl shadow-2xl p-1 z-50 flex flex-col gap-0.5 text-[11.5px] select-none animate-in fade-in zoom-in-95 duration-100"
     >
       {/* Compact Search Input with Magnifying Glass */}
       <div className="relative px-1 pt-0.5 pb-1">
-        <IconSearch size={12} className="absolute left-3 top-2.5 text-[#716e7e]" />
+        <IconSearch size={12} className="absolute left-3 top-2.5 text-zv-muted" />
         <input
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Search models or providers..."
-          className="w-full bg-[#1b1a23] border border-[#252431] focus:border-[#388bfd] rounded-lg pl-7 pr-2 py-1 text-[11px] text-[#ededef] placeholder-[#646272] outline-none transition-colors"
+          className="w-full bg-zv-canvas border border-zv-line focus:border-zv-line-accent rounded-lg pl-7 pr-2 py-1 text-[11px] text-zv-primary placeholder-zv-muted outline-none transition-colors"
           autoFocus
         />
       </div>
@@ -86,14 +86,14 @@ export const ModelSelectorPopover: React.FC<ModelSelectorPopoverProps> = ({
       {/* Compact Model List Grouped by Provider (Clean Names, Zero Subtitles) */}
       <div className="flex flex-col gap-1.5 max-h-[190px] overflow-y-auto custom-scrollbar px-1 py-0.5">
         {groupedByProvider.length === 0 ? (
-          <div className="text-center py-4 text-[11px] text-[#716e7e]">
+          <div className="text-center py-4 text-[11px] text-zv-muted">
             No matching models
           </div>
         ) : (
           groupedByProvider.map(([providerName, models]) => (
             <div key={providerName} className="flex flex-col gap-0.5">
               {/* Provider Category Header */}
-              <div className="px-2 pt-0.5 pb-0.5 text-[9px] font-semibold text-[#656372] uppercase tracking-wider">
+              <div className="px-2 pt-0.5 pb-0.5 text-[9px] font-semibold text-zv-muted uppercase tracking-wider">
                 {providerName}
               </div>
 
@@ -110,12 +110,12 @@ export const ModelSelectorPopover: React.FC<ModelSelectorPopoverProps> = ({
                     }}
                     className={`flex items-center justify-between px-2 py-1 rounded-md text-left transition-colors cursor-pointer ${
                       isSelected
-                        ? 'bg-[#22212e] text-[#f4f4f5] font-medium'
-                        : 'text-[#9e9aa8] hover:bg-[#1c1b24] hover:text-[#f4f4f5]'
+                        ? 'bg-zv-raised text-zv-primary font-medium'
+                        : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
                     }`}
                   >
                     <span className="text-[11.5px] tracking-tight">{m.name}</span>
-                    {isSelected && <IconCheck size={12} className="text-[#388bfd] shrink-0" />}
+                    {isSelected && <IconCheck size={12} className="text-zv-accent shrink-0" />}
                   </button>
                 );
               })}
@@ -125,19 +125,19 @@ export const ModelSelectorPopover: React.FC<ModelSelectorPopoverProps> = ({
       </div>
 
       {/* Thinking effort section */}
-      <div className="border-t border-[#23222e] pt-1 mt-0.5 flex flex-col gap-1">
+      <div className="border-t border-zv-line pt-1 mt-0.5 flex flex-col gap-1">
         <button
           type="button"
           onClick={() => setIsEffortExpanded(!isEffortExpanded)}
-          className="flex items-center justify-between px-2 py-1 rounded-md text-left text-[#8c8998] hover:text-[#f4f4f5] hover:bg-[#1c1b24] transition-colors cursor-pointer"
+          className="flex items-center justify-between px-2 py-1 rounded-md text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
         >
-          <span className="font-medium text-[11.5px] text-[#ededef]">Effort</span>
-          <div className="flex items-center gap-1 text-[11px] text-[#71717a]">
+          <span className="font-medium text-[11.5px] text-zv-primary">Effort</span>
+          <div className="flex items-center gap-1 text-[11px] text-zv-muted">
             <span>{currentEffort}</span>
             {isEffortExpanded ? (
-              <IconChevronDown size={11} className="text-[#555260]" />
+              <IconChevronDown size={11} className="text-zv-disabled" />
             ) : (
-              <IconChevronRight size={11} className="text-[#555260]" />
+              <IconChevronRight size={11} className="text-zv-disabled" />
             )}
           </div>
         </button>

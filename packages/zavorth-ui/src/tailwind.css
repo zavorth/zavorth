@@ -1,0 +1,135 @@
+/*
+ * Tailwind bridge for the Zavorth design system.
+ *
+ * A host that uses Tailwind imports this file once, right after
+ * `@import "tailwindcss"`. Every colour utility it can reach then resolves to
+ * a shared token, so a host cannot invent a colour without leaving the
+ * system.
+ *
+ * The bridge declares nothing of its own: every value is an alias of an
+ * existing token. `npm run zavorth:tokens:check` proves that no name here
+ * points at a token that does not exist.
+ */
+
+@theme inline {
+  /* Surfaces */
+  --color-zv-canvas: var(--zv-alias-surface-canvas);
+  --color-zv-raised: var(--zv-alias-surface-raised);
+  --color-zv-overlay: var(--zv-alias-surface-overlay);
+  --color-zv-sunken: var(--zv-alias-surface-sunken);
+  --color-zv-code: var(--zv-alias-surface-code);
+  --color-zv-hover: var(--zv-alias-surface-hover);
+  --color-zv-active: var(--zv-alias-surface-active);
+  --color-zv-selected: var(--zv-alias-surface-selected);
+  --color-zv-inverse-surface: var(--zv-alias-surface-inverse);
+  --color-zv-inverse-surface-hover: var(--zv-alias-surface-inverse-hover);
+
+  /* Text */
+  --color-zv-primary: var(--zv-alias-text-primary);
+  --color-zv-secondary: var(--zv-alias-text-secondary);
+  --color-zv-muted: var(--zv-alias-text-muted);
+  --color-zv-disabled: var(--zv-alias-text-disabled);
+  --color-zv-inverse: var(--zv-alias-text-inverse);
+  --color-zv-accent: var(--zv-alias-text-accent);
+  --color-zv-success: var(--zv-alias-text-success);
+  --color-zv-warning: var(--zv-alias-text-warning);
+  --color-zv-danger: var(--zv-alias-text-danger);
+  --color-zv-info: var(--zv-alias-text-info);
+  --color-zv-violet: var(--zv-alias-text-violet);
+
+  /* Borders */
+  --color-zv-line-subtle: var(--zv-alias-border-subtle);
+  --color-zv-line: var(--zv-alias-border-default);
+  --color-zv-line-strong: var(--zv-alias-border-strong);
+  --color-zv-line-accent: var(--zv-alias-border-accent);
+  --color-zv-line-success: var(--zv-alias-border-success);
+  --color-zv-line-warning: var(--zv-alias-border-warning);
+  --color-zv-line-danger: var(--zv-alias-border-danger);
+  --color-zv-line-violet: var(--zv-alias-border-violet);
+
+  /* Accent and status */
+  --color-zv-accent-solid: var(--zv-alias-accent-solid);
+  --color-zv-accent-hover: var(--zv-alias-accent-hover);
+  --color-zv-accent-soft: var(--zv-alias-accent-soft);
+  --color-zv-accent-contrast: var(--zv-alias-accent-contrast);
+  --color-zv-success-solid: var(--zv-alias-success-solid);
+  --color-zv-success-soft: var(--zv-alias-success-soft);
+  --color-zv-success-contrast: var(--zv-alias-success-contrast);
+  --color-zv-warning-solid: var(--zv-alias-warning-solid);
+  --color-zv-warning-soft: var(--zv-alias-warning-soft);
+  --color-zv-warning-contrast: var(--zv-alias-warning-contrast);
+  --color-zv-danger-solid: var(--zv-alias-danger-solid);
+  --color-zv-danger-hover: var(--zv-alias-danger-hover);
+  --color-zv-danger-soft: var(--zv-alias-danger-soft);
+  --color-zv-danger-contrast: var(--zv-alias-danger-contrast);
+  --color-zv-info-solid: var(--zv-alias-info-solid);
+  --color-zv-info-soft: var(--zv-alias-info-soft);
+  --color-zv-info-contrast: var(--zv-alias-info-contrast);
+  --color-zv-violet-solid: var(--zv-alias-violet-solid);
+  --color-zv-violet-soft: var(--zv-alias-violet-soft);
+  --color-zv-violet-contrast: var(--zv-alias-violet-contrast);
+
+  /* Categorical series */
+  --color-zv-series-1: var(--zv-alias-series-1);
+  --color-zv-series-2: var(--zv-alias-series-2);
+  --color-zv-series-3: var(--zv-alias-series-3);
+  --color-zv-series-4: var(--zv-alias-series-4);
+  --color-zv-series-5: var(--zv-alias-series-5);
+  --color-zv-series-6: var(--zv-alias-series-6);
+
+  /* Code syntax */
+  --color-zv-code-plain: var(--zv-specific-code-plain);
+  --color-zv-code-keyword: var(--zv-specific-code-keyword);
+  --color-zv-code-string: var(--zv-specific-code-string);
+  --color-zv-code-number: var(--zv-specific-code-number);
+  --color-zv-code-boolean: var(--zv-specific-code-boolean);
+  --color-zv-code-comment: var(--zv-specific-code-comment);
+  --color-zv-code-punctuation: var(--zv-specific-code-punctuation);
+  --color-zv-code-tag: var(--zv-specific-code-tag);
+  --color-zv-code-attribute: var(--zv-specific-code-attribute);
+  --color-zv-code-gutter: var(--zv-specific-code-gutter);
+  --color-zv-code-gutter-surface: var(--zv-specific-code-gutter-surface);
+
+  /* File kinds */
+  --color-zv-file-neutral: var(--zv-specific-file-neutral);
+  --color-zv-file-accent: var(--zv-specific-file-accent);
+  --color-zv-file-success: var(--zv-specific-file-success);
+  --color-zv-file-warning: var(--zv-specific-file-warning);
+  --color-zv-file-danger: var(--zv-specific-file-danger);
+
+  /* Scrollbars */
+  --color-zv-scrollbar: var(--zv-alias-scrollbar-thumb);
+  --color-zv-scrollbar-hover: var(--zv-alias-scrollbar-thumb-hover);
+
+  /* Focus */
+  --color-zv-focus: var(--zv-alias-focus-ring);
+  --color-zv-focus-offset: var(--zv-alias-focus-offset);
+
+  /* Scrim and selection */
+  --color-zv-scrim: var(--zv-alias-scrim);
+  --color-zv-selection: var(--zv-alias-selection-background);
+
+  /* Glow */
+  --color-zv-glow-accent: var(--zv-alias-glow-accent);
+  --color-zv-glow-accent-strong: var(--zv-alias-glow-accent-strong);
+  --color-zv-glow-success: var(--zv-alias-glow-success);
+  --color-zv-glow-warning: var(--zv-alias-glow-warning);
+  --color-zv-glow-violet: var(--zv-alias-glow-violet);
+  --color-zv-glow-danger: var(--zv-alias-glow-danger);
+
+  /* Heat — an ordinal scale from cool to hot */
+  --color-zv-heat-1: var(--zv-alias-heat-1);
+  --color-zv-heat-2: var(--zv-alias-heat-2);
+  --color-zv-heat-3: var(--zv-alias-heat-3);
+  --color-zv-heat-4: var(--zv-alias-heat-4);
+}
+
+/*
+ * Elevation lives in the shadow namespace, because a shadow is a complete
+ * value: colour, blur and offset travel together.
+ */
+@theme inline {
+  --shadow-zv-sm: var(--zv-alias-shadow-sm);
+  --shadow-zv-md: var(--zv-alias-shadow-md);
+  --shadow-zv-lg: var(--zv-alias-shadow-lg);
+}

@@ -65,30 +65,30 @@ export const ConnectorsPopover: React.FC<ConnectorsPopoverProps> = ({ onClose, o
   const getStatusPresentation = (c: ConnectorItem) => {
     if (!c.enabledInSession) {
       return {
-        dotClass: 'bg-[#52525b]',
+        dotClass: 'bg-zv-overlay',
         text: 'Off in this session',
       };
     }
     if (c.status === 'connected') {
       return {
-        dotClass: 'bg-[#34d399] shadow-[0_0_6px_rgba(52,211,153,0.4)]',
+        dotClass: 'bg-zv-success-solid shadow-[0_0_6px_rgba(52,211,153,0.4)]',
         text: `Connected · ${c.toolsCount ?? 0} tools`,
       };
     }
     if (c.status === 'needs-auth') {
       return {
-        dotClass: 'bg-[#fbbf24] shadow-[0_0_6px_rgba(251,191,36,0.35)]',
+        dotClass: 'bg-zv-warning-solid shadow-[0_0_6px_rgba(251,191,36,0.35)]',
         text: c.detail ?? 'Needs sign-in',
       };
     }
     if (c.status === 'connecting') {
       return {
-        dotClass: 'bg-[#60a5fa]',
+        dotClass: 'bg-zv-accent-solid',
         text: 'Connecting…',
       };
     }
     return {
-      dotClass: 'bg-[#f87171]',
+      dotClass: 'bg-zv-danger-solid',
       text: 'Not connected',
     };
   };
@@ -97,15 +97,15 @@ export const ConnectorsPopover: React.FC<ConnectorsPopoverProps> = ({ onClose, o
     <div
       role="dialog"
       aria-label="Connectors in session"
-      className="absolute bottom-full left-0 mb-2 w-[310px] bg-[#17161f] border border-[#272635] rounded-xl shadow-2xl p-1.5 z-50 flex flex-col gap-1 text-[12px] select-none animate-in fade-in zoom-in-95 duration-100"
+      className="absolute bottom-full left-0 mb-2 w-[310px] bg-zv-canvas border border-zv-line rounded-xl shadow-2xl p-1.5 z-50 flex flex-col gap-1 text-[12px] select-none animate-in fade-in zoom-in-95 duration-100"
     >
       {/* Header */}
-      <div className="flex items-center justify-between px-2.5 pt-1.5 pb-1 border-b border-[#22212d]">
-        <div className="flex items-center gap-1.5 text-[10px] font-semibold text-[#71717a] uppercase tracking-wider">
-          <IconPlug size={12} className="text-[#a1a1aa]" />
+      <div className="flex items-center justify-between px-2.5 pt-1.5 pb-1 border-b border-zv-line">
+        <div className="flex items-center gap-1.5 text-[10px] font-semibold text-zv-muted uppercase tracking-wider">
+          <IconPlug size={12} className="text-zv-secondary" />
           <span>Connectors</span>
         </div>
-        <span className="text-[10px] text-[#71717a] font-mono">
+        <span className="text-[10px] text-zv-muted font-mono">
           {connectors.filter((c) => c.enabledInSession).length}/{connectors.length} active
         </span>
       </div>
@@ -118,15 +118,15 @@ export const ConnectorsPopover: React.FC<ConnectorsPopoverProps> = ({ onClose, o
           return (
             <div
               key={c.id}
-              className="flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-[#1c1b24] transition-colors"
+              className="flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-zv-hover transition-colors"
             >
               <div className="flex flex-col min-w-0 pr-2">
-                <span className="font-medium text-[12.5px] text-[#f4f4f5] tracking-tight truncate">
+                <span className="font-medium text-[12.5px] text-zv-primary tracking-tight truncate">
                   {c.name}
                 </span>
                 <div className="flex items-center gap-1.5 mt-0.5">
                   <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${status.dotClass}`} />
-                  <span className="text-[10.5px] text-[#71717a] truncate font-normal">
+                  <span className="text-[10.5px] text-zv-muted truncate font-normal">
                     {status.text}
                   </span>
                 </div>
@@ -140,8 +140,8 @@ export const ConnectorsPopover: React.FC<ConnectorsPopoverProps> = ({ onClose, o
                 onClick={() => toggleConnector(c.id)}
                 className={`w-8 h-4.5 rounded-full transition-colors duration-150 relative cursor-pointer shrink-0 border ${
                   c.enabledInSession
-                    ? 'bg-[#388bfd] border-[#388bfd]'
-                    : 'bg-[#22212d] border-[#333242]'
+                    ? 'bg-zv-accent-solid border-zv-line-accent'
+                    : 'bg-zv-raised border-zv-line-strong'
                 }`}
                 title={`Toggle ${c.name} for this session`}
               >
@@ -157,14 +157,14 @@ export const ConnectorsPopover: React.FC<ConnectorsPopoverProps> = ({ onClose, o
       </div>
 
       {/* Footer Actions */}
-      <div className="border-t border-[#22212d] pt-1.5 px-2 pb-0.5 mt-0.5 flex items-center justify-between text-[11px] text-[#71717a]">
+      <div className="border-t border-zv-line pt-1.5 px-2 pb-0.5 mt-0.5 flex items-center justify-between text-[11px] text-zv-muted">
         <button
           type="button"
           onClick={() => {
             onClose();
             onOpenSettings?.();
           }}
-          className="flex items-center gap-1 text-[#8c8998] hover:text-[#f4f4f5] transition-colors cursor-pointer"
+          className="flex items-center gap-1 text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer"
         >
           <IconSettings size={11} />
           <span>Manage in Settings…</span>
@@ -173,7 +173,7 @@ export const ConnectorsPopover: React.FC<ConnectorsPopoverProps> = ({ onClose, o
         <button
           type="button"
           onClick={onClose}
-          className="flex items-center gap-0.5 text-[#388bfd] hover:text-[#58a6ff] transition-colors cursor-pointer font-medium"
+          className="flex items-center gap-0.5 text-zv-accent hover:text-zv-accent transition-colors cursor-pointer font-medium"
         >
           <IconPlus size={11} />
           <span>Add MCP</span>

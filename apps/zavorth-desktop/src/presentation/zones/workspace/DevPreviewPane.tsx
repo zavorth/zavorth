@@ -119,17 +119,17 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
   };
 
   return (
-    <div className="h-full flex flex-col bg-[#161519] select-none text-[12px] overflow-hidden relative">
+    <div className="h-full flex flex-col bg-zv-canvas select-none text-[12px] overflow-hidden relative">
       {/* Toast Notification (Refined Minimalist Dark Charcoal Pill) */}
       {toastMessage && (
-        <div className="absolute top-10 right-4 z-50 px-3 py-1.5 rounded-full bg-[#18171f]/95 backdrop-blur-md border border-[#2b2a38] text-[#e0deeb] text-[11px] shadow-2xl flex items-center gap-2 animate-in fade-in slide-in-from-top-2 duration-200">
-          <IconCheck size={12} className="text-[#a09dae]" />
+        <div className="absolute top-10 right-4 z-50 px-3 py-1.5 rounded-full bg-zv-canvas/95 backdrop-blur-md border border-zv-line text-zv-primary text-[11px] shadow-2xl flex items-center gap-2 animate-in fade-in slide-in-from-top-2 duration-200">
+          <IconCheck size={12} className="text-zv-secondary" />
           <span className="font-medium">{toastMessage}</span>
         </div>
       )}
 
       {/* Top tab bar */}
-      <div className="h-8 px-2 bg-[#141316] border-b border-[#23222a] flex items-center justify-between shrink-0">
+      <div className="h-8 px-2 bg-zv-canvas border-b border-zv-line flex items-center justify-between shrink-0">
         {/* Tab Group */}
         <div className="flex items-center gap-1 overflow-x-auto scrollbar-none">
           {/* Tab 1: Files */}
@@ -138,11 +138,11 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
             onClick={() => setTab('files')}
             className={`flex items-center gap-1.5 px-2 py-1 rounded-t-md text-[11px] font-medium transition-colors cursor-pointer shrink-0 ${
               currentTab === 'files'
-                ? 'bg-[#1e1d24] text-[#ededef] border-t border-x border-[#2c2b36]'
-                : 'text-[#8e8b9d] hover:bg-[#191820] hover:text-[#ededef]'
+                ? 'bg-zv-raised text-zv-primary border-t border-x border-zv-line'
+                : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
             }`}
           >
-            <IconFolder size={12} className={currentTab === 'files' ? 'text-[#388bfd]' : 'text-[#6c6978]'} />
+            <IconFolder size={12} className={currentTab === 'files' ? 'text-zv-accent' : 'text-zv-muted'} />
             <span>Files</span>
           </button>
 
@@ -152,11 +152,11 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
             onClick={() => setTab('changes')}
             className={`flex items-center gap-1.5 px-2 py-1 rounded-t-md text-[11px] font-medium transition-colors cursor-pointer shrink-0 ${
               currentTab === 'changes'
-                ? 'bg-[#1e1d24] text-[#ededef] border-t border-x border-[#2c2b36]'
-                : 'text-[#8e8b9d] hover:bg-[#191820] hover:text-[#ededef]'
+                ? 'bg-zv-raised text-zv-primary border-t border-x border-zv-line'
+                : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
             }`}
           >
-            <IconGitBranch size={12} className={currentTab === 'changes' ? 'text-[#388bfd]' : 'text-[#6c6978]'} />
+            <IconGitBranch size={12} className={currentTab === 'changes' ? 'text-zv-accent' : 'text-zv-muted'} />
             <span>Changes</span>
           </button>
 
@@ -166,11 +166,11 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
             onClick={() => setTab('feed')}
             className={`flex items-center gap-1.5 px-2 py-1 rounded-t-md text-[11px] font-medium transition-colors cursor-pointer shrink-0 ${
               currentTab === 'feed'
-                ? 'bg-[#1e1d24] text-[#ededef] border-t border-x border-[#2c2b36]'
-                : 'text-[#8e8b9d] hover:bg-[#191820] hover:text-[#ededef]'
+                ? 'bg-zv-raised text-zv-primary border-t border-x border-zv-line'
+                : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
             }`}
           >
-            <IconWorld size={12} className={currentTab === 'feed' ? 'text-[#388bfd]' : 'text-[#6c6978]'} />
+            <IconWorld size={12} className={currentTab === 'feed' ? 'text-zv-accent' : 'text-zv-muted'} />
             <span>Browser</span>
           </button>
 
@@ -180,11 +180,11 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
             onClick={() => setTab('terminal')}
             className={`flex items-center gap-1.5 px-2 py-1 rounded-t-md text-[11px] font-medium transition-colors cursor-pointer shrink-0 ${
               currentTab === 'terminal'
-                ? 'bg-[#1e1d24] text-[#ededef] border-t border-x border-[#2c2b36]'
-                : 'text-[#8e8b9d] hover:bg-[#191820] hover:text-[#ededef]'
+                ? 'bg-zv-raised text-zv-primary border-t border-x border-zv-line'
+                : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
             }`}
           >
-            <IconTerminal2 size={12} className={currentTab === 'terminal' ? 'text-[#388bfd]' : 'text-[#6c6978]'} />
+            <IconTerminal2 size={12} className={currentTab === 'terminal' ? 'text-zv-accent' : 'text-zv-muted'} />
             <span>Terminal</span>
           </button>
 
@@ -194,11 +194,11 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
             onClick={() => setTab('studio')}
             className={`flex items-center gap-1.5 px-2 py-1 rounded-t-md text-[11px] font-medium transition-colors cursor-pointer shrink-0 ${
               currentTab === 'studio'
-                ? 'bg-[#1e1d24] text-[#ededef] border-t border-x border-[#2c2b36]'
-                : 'text-[#8e8b9d] hover:bg-[#191820] hover:text-[#ededef]'
+                ? 'bg-zv-raised text-zv-primary border-t border-x border-zv-line'
+                : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
             }`}
           >
-            <IconCode size={12} className={currentTab === 'studio' ? 'text-[#388bfd]' : 'text-[#6c6978]'} />
+            <IconCode size={12} className={currentTab === 'studio' ? 'text-zv-accent' : 'text-zv-muted'} />
             <span>Studio</span>
           </button>
 
@@ -208,28 +208,28 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
             onClick={() => setTab('session')}
             className={`flex items-center gap-1.5 px-2 py-1 rounded-t-md text-[11px] font-medium transition-colors cursor-pointer shrink-0 ${
               currentTab === 'session'
-                ? 'bg-[#1e1d24] text-[#ededef] border-t border-x border-[#2c2b36]'
-                : 'text-[#8e8b9d] hover:bg-[#191820] hover:text-[#ededef]'
+                ? 'bg-zv-raised text-zv-primary border-t border-x border-zv-line'
+                : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
             }`}
           >
-            <IconLayoutSidebar size={12} className={currentTab === 'session' ? 'text-[#388bfd]' : 'text-[#6c6978]'} />
+            <IconLayoutSidebar size={12} className={currentTab === 'session' ? 'text-zv-accent' : 'text-zv-muted'} />
             <span>Session</span>
           </button>
         </div>
 
         {/* Tab Controls */}
-        <div className="flex items-center gap-0.5 text-[#6c6978]">
+        <div className="flex items-center gap-0.5 text-zv-muted">
           <button
             type="button"
             onClick={onToggleSplit}
-            className="p-1 hover:text-[#ededef] hover:bg-[#1e1d24] rounded cursor-pointer"
+            className="p-1 hover:text-zv-primary hover:bg-zv-hover rounded cursor-pointer"
             title="Split pane"
           >
             <IconLayoutColumns size={12} />
           </button>
           <button
             type="button"
-            className="p-1 hover:text-[#ededef] hover:bg-[#1e1d24] rounded cursor-pointer"
+            className="p-1 hover:text-zv-primary hover:bg-zv-hover rounded cursor-pointer"
             title="More options"
           >
             <IconDots size={12} />
@@ -237,8 +237,8 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
           <button
             type="button"
             onClick={onToggleExpand}
-            className={`p-1 hover:text-[#ededef] hover:bg-[#1e1d24] rounded cursor-pointer ${
-              isMaximized ? 'text-[#388bfd]' : ''
+            className={`p-1 hover:text-zv-primary hover:bg-zv-hover rounded cursor-pointer ${
+              isMaximized ? 'text-zv-accent' : ''
             }`}
             title={isMaximized ? 'Restore width' : 'Maximize width'}
           >
@@ -248,7 +248,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="p-1 hover:text-[#ededef] hover:bg-[#1e1d24] rounded cursor-pointer"
+              className="p-1 hover:text-zv-primary hover:bg-zv-hover rounded cursor-pointer"
               title="Close panel"
             >
               <IconX size={12} />
@@ -273,32 +273,32 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
       {currentTab === 'feed' && (
         <div className="flex-1 flex flex-col overflow-hidden">
           {/* Navigation URL Bar */}
-          <div className="h-8 px-2.5 bg-[#18171d] border-b border-[#23222a] flex items-center gap-2 shrink-0">
-            <div className="flex items-center gap-0.5 text-[#6c6978]">
-              <button type="button" className="p-1 hover:text-[#ededef] rounded transition-colors" title="Back">
+          <div className="h-8 px-2.5 bg-zv-canvas border-b border-zv-line flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-0.5 text-zv-muted">
+              <button type="button" className="p-1 hover:text-zv-primary rounded transition-colors" title="Back">
                 <IconArrowLeft size={12} />
               </button>
-              <button type="button" className="p-1 hover:text-[#ededef] rounded transition-colors" title="Forward">
+              <button type="button" className="p-1 hover:text-zv-primary rounded transition-colors" title="Forward">
                 <IconArrowRight size={12} />
               </button>
-              <button type="button" className="p-1 hover:text-[#ededef] rounded transition-colors" title="Reload">
+              <button type="button" className="p-1 hover:text-zv-primary rounded transition-colors" title="Reload">
                 <IconRefresh size={12} />
               </button>
             </div>
 
             {/* URL Input */}
-            <div className="flex-1 h-6 bg-[#141317] border border-[#262530] rounded-md px-2 flex items-center justify-between text-[#ededef]">
+            <div className="flex-1 h-6 bg-zv-canvas border border-zv-line rounded-md px-2 flex items-center justify-between text-zv-primary">
               <input
                 type="text"
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
-                className="w-full bg-transparent border-0 outline-none font-mono text-[11px] text-[#c4c1d2] placeholder-[#646174]"
+                className="w-full bg-transparent border-0 outline-none font-mono text-[11px] text-zv-secondary placeholder-zv-muted"
               />
               <a
                 href={url}
                 target="_blank"
                 rel="noreferrer"
-                className="text-[#6c6978] hover:text-[#ededef] p-0.5 ml-1 shrink-0"
+                className="text-zv-muted hover:text-zv-primary p-0.5 ml-1 shrink-0"
                 title="Open in external browser"
               >
                 <IconExternalLink size={11} />
@@ -311,8 +311,8 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
               onClick={() => setIsPicking(!isPicking)}
               className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium border transition-colors cursor-pointer ${
                 isPicking
-                  ? 'bg-[#388bfd] text-white border-transparent shadow-md ring-2 ring-[#388bfd]/30'
-                  : 'bg-[#1f1e26] text-[#8e8b9d] border-[#2c2b36] hover:text-[#ededef]'
+                  ? 'bg-zv-accent-solid text-white border-transparent shadow-md ring-2 ring-zv-focus'
+                  : 'bg-zv-raised text-zv-secondary border-zv-line hover:text-zv-primary'
               }`}
               title={isPicking ? 'Click an element to pick' : 'Pick an element on page for agent'}
             >
@@ -322,19 +322,19 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
           </div>
 
           {/* Browser Viewport Canvas with Authentic Interactive Feed Table */}
-          <div className="flex-1 bg-[#100f13] relative overflow-hidden flex flex-col p-3">
-            <div className="w-full h-full rounded-lg border border-[#23222a] bg-[#141318] overflow-hidden flex flex-col shadow-inner">
+          <div className="flex-1 bg-zv-code relative overflow-hidden flex flex-col p-3">
+            <div className="w-full h-full rounded-lg border border-zv-line bg-zv-canvas overflow-hidden flex flex-col shadow-inner">
               {/* Browser Internal Tab Header */}
-              <div className="h-6 px-3 bg-[#18171d] border-b border-[#23222a] flex items-center justify-between text-[10.5px] text-[#6c6978]">
-                <span className="font-mono text-[#a09da8]">localhost:5174/feed</span>
-                <span className="text-[#a09dae] font-mono">● Connected · 200 OK</span>
+              <div className="h-6 px-3 bg-zv-canvas border-b border-zv-line flex items-center justify-between text-[10.5px] text-zv-muted">
+                <span className="font-mono text-zv-secondary">localhost:5174/feed</span>
+                <span className="text-zv-secondary font-mono">● Connected · 200 OK</span>
               </div>
 
               {/* Feed Content */}
               <div className="flex-1 p-3 overflow-y-auto">
-                <div className="flex items-center justify-between pb-2 mb-2 border-b border-[#23222a]">
-                  <h3 className="text-[12px] font-semibold text-[#ededef]">Quantitative Market Feed</h3>
-                  <span className="text-[10px] text-[#71717a] font-mono">Realtime</span>
+                <div className="flex items-center justify-between pb-2 mb-2 border-b border-zv-line">
+                  <h3 className="text-[12px] font-semibold text-zv-primary">Quantitative Market Feed</h3>
+                  <span className="text-[10px] text-zv-muted font-mono">Realtime</span>
                 </div>
 
                 <div className="flex flex-col gap-1">
@@ -350,21 +350,21 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
                           isPicking ? 'cursor-crosshair' : 'cursor-default'
                         } ${
                           isHovered
-                            ? 'ring-1 ring-[#5e5b6e] bg-[#22212c] shadow-sm'
-                            : 'hover:bg-[#1b1a22]'
+                            ? 'ring-1 ring-zv-focus bg-zv-raised shadow-sm'
+                            : 'hover:bg-zv-hover'
                         }`}
                       >
                         <div className="flex items-center gap-2">
-                          <span className="font-mono font-medium text-[#ededef] text-[12px]">{row.symbol}</span>
-                          <span className="text-[10px] text-[#71717a] font-mono">Vol {row.volume}</span>
+                          <span className="font-mono font-medium text-zv-primary text-[12px]">{row.symbol}</span>
+                          <span className="text-[10px] text-zv-muted font-mono">Vol {row.volume}</span>
                         </div>
                         <div className="flex items-center gap-3">
-                          <span className="font-mono text-[#f4f4f5] text-[12px]">{row.price}</span>
+                          <span className="font-mono text-zv-primary text-[12px]">{row.price}</span>
                           <span
                             className={`font-mono text-[11px] px-1.5 py-0.5 rounded ${
                               row.isPositive
-                                ? 'text-[#a3e635] bg-[#a3e635]/10'
-                                : 'text-[#f87171] bg-[#f87171]/10'
+                                ? 'text-zv-success bg-zv-success-soft'
+                                : 'text-zv-danger bg-zv-danger-soft'
                             }`}
                           >
                             {row.change}
@@ -377,8 +377,8 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
 
                 {/* Floating Picker Tip */}
                 {isPicking && (
-                  <div className="mt-4 p-2 rounded-lg bg-[#16151c] border border-[#272635] text-[11px] text-[#9c99aa] flex items-center gap-2 animate-in fade-in duration-150">
-                    <IconCrosshair size={13} className="text-[#ededef] shrink-0" />
+                  <div className="mt-4 p-2 rounded-lg bg-zv-canvas border border-zv-line text-[11px] text-zv-secondary flex items-center gap-2 animate-in fade-in duration-150">
+                    <IconCrosshair size={13} className="text-zv-primary shrink-0" />
                     <span>Click any element to attach it as context in composer.</span>
                   </div>
                 )}
@@ -397,12 +397,12 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
       {/* TAB 3: ZAVORTH STUDIO (Code Viewer, Diffs & Rollbacks) */}
       {/* ===================================================================== */}
       {currentTab === 'studio' && (
-        <div className="flex-1 flex flex-col bg-[#141318] overflow-hidden">
+        <div className="flex-1 flex flex-col bg-zv-canvas overflow-hidden">
           {/* File Header */}
-          <div className="h-8 px-3 bg-[#18171d] border-b border-[#23222a] flex items-center justify-between text-[11.5px]">
+          <div className="h-8 px-3 bg-zv-canvas border-b border-zv-line flex items-center justify-between text-[11.5px]">
             <div className="flex items-center gap-1.5 truncate">
-              <IconCode size={13} className="text-[#8e8b9d]" />
-              <span className="font-mono text-[#ededef] truncate">
+              <IconCode size={13} className="text-zv-secondary" />
+              <span className="font-mono text-zv-primary truncate">
                 {studioState.activeFile || 'apps/zavorth-desktop/electron/bridge/SystemBridge.ts'}
               </span>
             </div>
@@ -410,7 +410,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
               type="button"
               onClick={handleRollback}
               disabled={isRollingBack}
-              className="flex items-center gap-1 px-2 py-0.5 rounded bg-[#2c1c24] border border-[#4c2830] text-[#f87171] hover:bg-[#3d222e] text-[10.5px] transition-colors cursor-pointer"
+              className="flex items-center gap-1 px-2 py-0.5 rounded bg-zv-danger-soft border border-zv-line-danger text-zv-danger hover:bg-zv-danger-solid/15 text-[10.5px] transition-colors cursor-pointer"
               title="Rollback this file's changes"
             >
               <IconRotate2 size={11} />
@@ -419,35 +419,35 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
           </div>
 
           {/* Code Viewer with Diffs */}
-          <div className="flex-1 p-3 overflow-y-auto font-mono text-[11px] leading-relaxed text-[#c4c1d2] bg-[#0f0e13]">
-            <div className="text-[#646174] pb-1">// Zavorth Studio · Live File Inspection & Diffs</div>
+          <div className="flex-1 p-3 overflow-y-auto font-mono text-[11px] leading-relaxed text-zv-secondary bg-zv-code">
+            <div className="text-zv-muted pb-1">// Zavorth Studio · Live File Inspection & Diffs</div>
             <div className="flex flex-col gap-0.5">
               <div className="flex gap-3">
-                <span className="text-[#4b5563] select-none w-6 text-right">1</span>
-                <span className="text-[#818cf8]">import</span> {'{ ipcMain, BrowserWindow, dialog, shell }'} <span className="text-[#818cf8]">from</span> <span className="text-[#34d399]">&apos;electron&apos;</span>;
+                <span className="text-zv-disabled select-none w-6 text-right">1</span>
+                <span className="text-zv-violet">import</span> {'{ ipcMain, BrowserWindow, dialog, shell }'} <span className="text-zv-violet">from</span> <span className="text-zv-success">&apos;electron&apos;</span>;
               </div>
               <div className="flex gap-3">
-                <span className="text-[#4b5563] select-none w-6 text-right">2</span>
-                <span className="text-[#818cf8]">import</span> {'{ IPC_CHANNELS }'} <span className="text-[#818cf8]">from</span> <span className="text-[#34d399]">&apos;./IpcContracts.js&apos;</span>;
+                <span className="text-zv-disabled select-none w-6 text-right">2</span>
+                <span className="text-zv-violet">import</span> {'{ IPC_CHANNELS }'} <span className="text-zv-violet">from</span> <span className="text-zv-success">&apos;./IpcContracts.js&apos;</span>;
               </div>
-              <div className="flex gap-3 bg-[#132a1e] text-[#4ade80] -mx-3 px-3 py-0.5">
-                <span className="text-[#22c55e] select-none w-6 text-right font-bold">+</span>
+              <div className="flex gap-3 bg-zv-success-soft text-zv-success -mx-3 px-3 py-0.5">
+                <span className="text-zv-success select-none w-6 text-right font-bold">+</span>
                 <span>+ ipcMain.handle(IPC_CHANNELS.RUNTIME_SET_MODEL, handleSetModel);</span>
               </div>
-              <div className="flex gap-3 bg-[#132a1e] text-[#4ade80] -mx-3 px-3 py-0.5">
-                <span className="text-[#22c55e] select-none w-6 text-right font-bold">+</span>
+              <div className="flex gap-3 bg-zv-success-soft text-zv-success -mx-3 px-3 py-0.5">
+                <span className="text-zv-success select-none w-6 text-right font-bold">+</span>
                 <span>+ ipcMain.handle(IPC_CHANNELS.RUNTIME_SET_EFFORT, handleSetEffort);</span>
               </div>
               <div className="flex gap-3">
-                <span className="text-[#4b5563] select-none w-6 text-right">5</span>
+                <span className="text-zv-disabled select-none w-6 text-right">5</span>
                 <span>export function registerSystemBridge(window: BrowserWindow) {'{'}</span>
               </div>
               <div className="flex gap-3">
-                <span className="text-[#4b5563] select-none w-6 text-right">6</span>
+                <span className="text-zv-disabled select-none w-6 text-right">6</span>
                 <span className="pl-4">return () =&gt; {'{ ... }'};</span>
               </div>
               <div className="flex gap-3">
-                <span className="text-[#4b5563] select-none w-6 text-right">7</span>
+                <span className="text-zv-disabled select-none w-6 text-right">7</span>
                 <span>{'}'}</span>
               </div>
             </div>
@@ -461,36 +461,36 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
       {currentTab === 'session' && (
         <div className="flex-1 p-3 flex flex-col gap-2.5 overflow-y-auto scrollbar-none">
           {/* Environment */}
-          <div className="border border-[#262530] rounded-xl p-3 flex flex-col gap-2 bg-[#18171d]">
-            <div className="font-medium text-[#ededef] text-[12px]">Environment</div>
-            <div className="flex items-center gap-2 text-[#b0adc0] text-[11.5px]">
-              <IconDeviceDesktop size={13} className="text-[#6c6978] shrink-0" />
+          <div className="border border-zv-line rounded-xl p-3 flex flex-col gap-2 bg-zv-canvas">
+            <div className="font-medium text-zv-primary text-[12px]">Environment</div>
+            <div className="flex items-center gap-2 text-zv-secondary text-[11.5px]">
+              <IconDeviceDesktop size={13} className="text-zv-muted shrink-0" />
               <span>This computer</span>
             </div>
-            <div className="flex items-center gap-2 text-[#b0adc0] text-[11.5px] truncate">
-              <IconFolder size={13} className="text-[#6c6978] shrink-0" />
-              <span className="truncate">zavorth-workspace <span className="text-[#646174]">· ~/DEV WORKSPACE/Projetos/Zavorth</span></span>
+            <div className="flex items-center gap-2 text-zv-secondary text-[11.5px] truncate">
+              <IconFolder size={13} className="text-zv-muted shrink-0" />
+              <span className="truncate">zavorth-workspace <span className="text-zv-muted">· ~/DEV WORKSPACE/Projetos/Zavorth</span></span>
             </div>
-            <div className="flex items-center gap-2 text-[#b0adc0] text-[11.5px]">
-              <IconGitBranch size={13} className="text-[#6c6978] shrink-0" />
-              <span className="font-mono text-[11px] text-[#9a97a8]">feat/zavorth-desktop-sovereign-cleanroom</span>
+            <div className="flex items-center gap-2 text-zv-secondary text-[11.5px]">
+              <IconGitBranch size={13} className="text-zv-muted shrink-0" />
+              <span className="font-mono text-[11px] text-zv-secondary">feat/zavorth-desktop-sovereign-cleanroom</span>
             </div>
           </div>
 
           {/* Changes */}
-          <div className="border border-[#262530] rounded-xl p-3 flex flex-col gap-2 bg-[#18171d]">
-            <div className="font-medium text-[#ededef] text-[12px]">Changes</div>
+          <div className="border border-zv-line rounded-xl p-3 flex flex-col gap-2 bg-zv-canvas">
+            <div className="font-medium text-zv-primary text-[12px]">Changes</div>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-[11.5px]">
-                <IconFileDiff size={14} className="text-[#6c6978]" />
-                <span className="text-[#4ade80] font-mono font-medium">+4</span>
-                <span className="text-[#f87171] font-mono font-medium">−2</span>
-                <span className="text-[#8e8b9d]">3 files</span>
+                <IconFileDiff size={14} className="text-zv-muted" />
+                <span className="text-zv-success font-mono font-medium">+4</span>
+                <span className="text-zv-danger font-mono font-medium">−2</span>
+                <span className="text-zv-secondary">3 files</span>
               </div>
               <button
                 type="button"
                 onClick={() => setTab('studio')}
-                className="px-2.5 py-0.5 rounded-md border border-[#302f3c] bg-[#1f1e26] hover:bg-[#282733] text-[#ededef] text-[11px] font-medium transition-colors cursor-pointer"
+                className="px-2.5 py-0.5 rounded-md border border-zv-line bg-zv-raised hover:bg-zv-hover text-zv-primary text-[11px] font-medium transition-colors cursor-pointer"
               >
                 Review
               </button>
@@ -498,32 +498,32 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
           </div>
 
           {/* Usage Telemetry */}
-          <div className="border border-[#262530] rounded-xl p-3 flex flex-col gap-2 bg-[#18171d]">
-            <div className="font-medium text-[#ededef] text-[12px]">Usage</div>
+          <div className="border border-zv-line rounded-xl p-3 flex flex-col gap-2 bg-zv-canvas">
+            <div className="font-medium text-zv-primary text-[12px]">Usage</div>
             <div className="grid grid-cols-2 gap-y-1.5 gap-x-4 text-[11px]">
               <div className="flex justify-between items-baseline">
-                <span className="text-[#6c6978]">Turns:</span>
-                <span className="font-mono text-[#ededef] tabular-nums">2</span>
+                <span className="text-zv-muted">Turns:</span>
+                <span className="font-mono text-zv-primary tabular-nums">2</span>
               </div>
               <div className="flex justify-between items-baseline">
-                <span className="text-[#6c6978]">Steps:</span>
-                <span className="font-mono text-[#ededef] tabular-nums">21</span>
+                <span className="text-zv-muted">Steps:</span>
+                <span className="font-mono text-zv-primary tabular-nums">21</span>
               </div>
               <div className="flex justify-between items-baseline">
-                <span className="text-[#6c6978]">Speed:</span>
-                <span className="font-mono text-[#ededef] tabular-nums">219 tok/s</span>
+                <span className="text-zv-muted">Speed:</span>
+                <span className="font-mono text-zv-primary tabular-nums">219 tok/s</span>
               </div>
               <div className="flex justify-between items-baseline">
-                <span className="text-[#6c6978]">Tokens:</span>
-                <span className="font-mono text-[#ededef] tabular-nums">915K</span>
+                <span className="text-zv-muted">Tokens:</span>
+                <span className="font-mono text-zv-primary tabular-nums">915K</span>
               </div>
               <div className="flex justify-between items-baseline">
-                <span className="text-[#6c6978]">Cache hit:</span>
-                <span className="font-mono text-[#ededef] tabular-nums">94%</span>
+                <span className="text-zv-muted">Cache hit:</span>
+                <span className="font-mono text-zv-primary tabular-nums">94%</span>
               </div>
               <div className="flex justify-between items-baseline">
-                <span className="text-[#6c6978]">Context used:</span>
-                <span className="font-mono text-[#ededef] tabular-nums">12%</span>
+                <span className="text-zv-muted">Context used:</span>
+                <span className="font-mono text-zv-primary tabular-nums">12%</span>
               </div>
             </div>
           </div>

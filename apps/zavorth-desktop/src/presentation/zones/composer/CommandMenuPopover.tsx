@@ -18,9 +18,9 @@ export const CommandMenuPopover: React.FC<CommandMenuPopoverProps> = ({
   onClose,
 }) => {
   return (
-    <div className="absolute bottom-full left-0 mb-2 w-[260px] bg-[#1a1920] border border-[#2c2b36] rounded-xl shadow-2xl p-1.5 z-50 flex flex-col gap-0.5 text-[12px] text-[#ededef] select-none">
+    <div className="absolute bottom-full left-0 mb-2 w-[260px] bg-zv-canvas border border-zv-line rounded-xl shadow-2xl p-1.5 z-50 flex flex-col gap-0.5 text-[12px] text-zv-primary select-none">
       {/* Add Section */}
-      <div className="px-2 pt-1 pb-0.5 text-[10px] font-semibold text-[#6c6978] uppercase tracking-wider">
+      <div className="px-2 pt-1 pb-0.5 text-[10px] font-semibold text-zv-muted uppercase tracking-wider">
         Add
       </div>
 
@@ -29,14 +29,14 @@ export const CommandMenuPopover: React.FC<CommandMenuPopoverProps> = ({
           onSelectCommand('file');
           onClose();
         }}
-        className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-[#23222b] transition-colors text-left group"
+        className="flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-zv-hover transition-colors text-left group"
       >
-        <IconPaperclip size={13} className="text-[#8e8b9a] group-hover:text-[#ededef]" />
-        <span className="font-medium text-[#ededef]">File</span>
+        <IconPaperclip size={13} className="text-zv-secondary group-hover:text-zv-primary" />
+        <span className="font-medium text-zv-primary">File</span>
       </button>
 
       {/* Commands Section */}
-      <div className="px-2 pt-1 pb-0.5 text-[10px] font-semibold text-[#6c6978] uppercase tracking-wider border-t border-[#23222a] mt-0.5">
+      <div className="px-2 pt-1 pb-0.5 text-[10px] font-semibold text-zv-muted uppercase tracking-wider border-t border-zv-line mt-0.5">
         Commands
       </div>
 
@@ -45,13 +45,13 @@ export const CommandMenuPopover: React.FC<CommandMenuPopoverProps> = ({
           onSelectCommand('/permission');
           onClose();
         }}
-        className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-[#23222b] transition-colors text-left group"
+        className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-zv-hover transition-colors text-left group"
       >
         <div className="flex items-center gap-2">
-          <IconShieldCheck size={13} className="text-[#8e8b9a] group-hover:text-[#ededef]" />
-          <span className="font-medium text-[#ededef]">Permission</span>
+          <IconShieldCheck size={13} className="text-zv-secondary group-hover:text-zv-primary" />
+          <span className="font-medium text-zv-primary">Permission</span>
         </div>
-        <span className="text-[10.5px] text-[#6c6978] truncate max-w-[120px]">
+        <span className="text-[10.5px] text-zv-muted truncate max-w-[120px]">
           Sandbox presets
         </span>
       </button>
@@ -61,13 +61,13 @@ export const CommandMenuPopover: React.FC<CommandMenuPopoverProps> = ({
           onSelectCommand('/model');
           onClose();
         }}
-        className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-[#23222b] transition-colors text-left group"
+        className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-zv-hover transition-colors text-left group"
       >
         <div className="flex items-center gap-2">
-          <IconDatabase size={13} className="text-[#8e8b9a] group-hover:text-[#ededef]" />
-          <span className="font-medium text-[#ededef]">Model</span>
+          <IconDatabase size={13} className="text-zv-secondary group-hover:text-zv-primary" />
+          <span className="font-medium text-zv-primary">Model</span>
         </div>
-        <span className="text-[10.5px] text-[#6c6978] truncate max-w-[120px]">
+        <span className="text-[10.5px] text-zv-muted truncate max-w-[120px]">
           Switch engine
         </span>
       </button>
@@ -77,13 +77,13 @@ export const CommandMenuPopover: React.FC<CommandMenuPopoverProps> = ({
           onSelectCommand('/export');
           onClose();
         }}
-        className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-[#23222b] transition-colors text-left group"
+        className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-zv-hover transition-colors text-left group"
       >
         <div className="flex items-center gap-2">
-          <IconDownload size={13} className="text-[#8e8b9a] group-hover:text-[#ededef]" />
-          <span className="font-medium text-[#ededef]">Export</span>
+          <IconDownload size={13} className="text-zv-secondary group-hover:text-zv-primary" />
+          <span className="font-medium text-zv-primary">Export</span>
         </div>
-        <span className="text-[10.5px] text-[#6c6978] truncate max-w-[120px]">
+        <span className="text-[10.5px] text-zv-muted truncate max-w-[120px]">
           ZIP archive
         </span>
       </button>
@@ -93,13 +93,13 @@ export const CommandMenuPopover: React.FC<CommandMenuPopoverProps> = ({
           onSelectCommand('/preview-select');
           onClose();
         }}
-        className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-[#23222b] transition-colors text-left group"
+        className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-zv-hover transition-colors text-left group"
       >
         <div className="flex items-center gap-2">
-          <IconCrosshair size={13} className="text-[#8e8b9a] group-hover:text-[#ededef]" />
-          <span className="font-medium text-[#ededef]">preview-select</span>
+          <IconCrosshair size={13} className="text-zv-secondary group-hover:text-zv-primary" />
+          <span className="font-medium text-zv-primary">preview-select</span>
         </div>
-        <span className="text-[10.5px] text-[#6c6978] truncate max-w-[120px]">
+        <span className="text-[10.5px] text-zv-muted truncate max-w-[120px]">
           Attach element
         </span>
       </button>
@@ -109,13 +109,13 @@ export const CommandMenuPopover: React.FC<CommandMenuPopoverProps> = ({
           onSelectCommand('/connectors');
           onClose();
         }}
-        className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-[#23222b] transition-colors text-left group"
+        className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-zv-hover transition-colors text-left group"
       >
         <div className="flex items-center gap-2">
-          <IconPlug size={13} className="text-[#8e8b9a] group-hover:text-[#ededef]" />
-          <span className="font-medium text-[#ededef]">Connectors</span>
+          <IconPlug size={13} className="text-zv-secondary group-hover:text-zv-primary" />
+          <span className="font-medium text-zv-primary">Connectors</span>
         </div>
-        <span className="text-[10.5px] text-[#6c6978] truncate max-w-[120px]">
+        <span className="text-[10.5px] text-zv-muted truncate max-w-[120px]">
           MCP tools
         </span>
       </button>

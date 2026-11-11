@@ -195,22 +195,22 @@ export const TerminalPane: React.FC = () => {
   const shortCwd = currentCwd.split(/[\\/]/).filter(Boolean).slice(-2).join('/');
 
   return (
-    <div className="flex-1 flex flex-col bg-[#141318] overflow-hidden select-none">
+    <div className="flex-1 flex flex-col bg-zv-canvas overflow-hidden select-none">
       {/* Subheader Toolbar matching Harness Studio */}
-      <div className="h-7 px-2.5 bg-[#141318] border-b border-[#23222a] flex items-center justify-between text-[11px] shrink-0 text-[#858296]">
+      <div className="h-7 px-2.5 bg-zv-canvas border-b border-zv-line flex items-center justify-between text-[11px] shrink-0 text-zv-muted">
         {/* Left: Shell Info & CWD */}
         <div className="flex items-center gap-2 truncate">
-          <div className="flex items-center gap-1.5 px-1.5 py-0.5 rounded bg-[#1c1b24] border border-[#272635] text-[#ededef] font-mono text-[10.5px]">
+          <div className="flex items-center gap-1.5 px-1.5 py-0.5 rounded bg-zv-canvas border border-zv-line text-zv-primary font-mono text-[10.5px]">
             <span
               className={`w-1.5 h-1.5 rounded-full ${
-                isReady ? 'bg-[#4ade80] shadow-[0_0_6px_#4ade80]' : 'bg-[#eab308]'
+                isReady ? 'bg-zv-success-solid shadow-[0_0_6px_#4ade80]' : 'bg-zv-warning-solid'
               }`}
             />
-            <IconTerminal2 size={11} className="text-[#388bfd]" />
+            <IconTerminal2 size={11} className="text-zv-accent" />
             <span className="font-semibold uppercase tracking-wider">{shellName}</span>
           </div>
 
-          <div className="flex items-center gap-1 text-[#6e6b7d] truncate text-[10.5px] font-mono">
+          <div className="flex items-center gap-1 text-zv-muted truncate text-[10.5px] font-mono">
             <IconFolder size={11} className="shrink-0" />
             <span className="truncate" title={currentCwd}>
               {shortCwd || currentCwd}
@@ -223,17 +223,17 @@ export const TerminalPane: React.FC = () => {
           <button
             type="button"
             onClick={handleCopyAll}
-            className="flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-[#1f1e28] text-[#858296] hover:text-[#ededef] transition-colors cursor-pointer text-[10.5px]"
+            className="flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-zv-hover text-zv-muted hover:text-zv-primary transition-colors cursor-pointer text-[10.5px]"
             title="Copy terminal buffer"
           >
-            {isCopied ? <IconCheck size={11} className="text-[#4ade80]" /> : <IconCopy size={11} />}
+            {isCopied ? <IconCheck size={11} className="text-zv-success" /> : <IconCopy size={11} />}
             <span>{isCopied ? 'Copied' : 'Copy'}</span>
           </button>
 
           <button
             type="button"
             onClick={handleClear}
-            className="p-1 rounded hover:bg-[#1f1e28] text-[#858296] hover:text-[#ededef] transition-colors cursor-pointer"
+            className="p-1 rounded hover:bg-zv-hover text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
             title="Clear terminal buffer"
           >
             <IconTrash size={12} />
@@ -242,7 +242,7 @@ export const TerminalPane: React.FC = () => {
           <button
             type="button"
             onClick={handleRestart}
-            className="p-1 rounded hover:bg-[#1f1e28] text-[#858296] hover:text-[#ededef] transition-colors cursor-pointer"
+            className="p-1 rounded hover:bg-zv-hover text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
             title="Restart shell process"
           >
             <IconRefresh size={12} />
@@ -251,7 +251,7 @@ export const TerminalPane: React.FC = () => {
       </div>
 
       {/* Real XTerm Canvas Container */}
-      <div className="flex-1 min-h-0 p-2 overflow-hidden bg-[#141318]">
+      <div className="flex-1 min-h-0 p-2 overflow-hidden bg-zv-canvas">
         <div ref={containerRef} className="w-full h-full overflow-hidden select-text" />
       </div>
     </div>

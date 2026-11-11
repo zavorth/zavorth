@@ -82,6 +82,19 @@ export function describeFileType(fileName: string): FileTypeDescriptor {
   if (separator < 0 || separator === fileName.length - 1) {
     return UNKNOWN_FILE;
   }
-  const extension = fileName.slice(separator + 1).toLowerCase();
-  return FILE_TYPES[extension] ?? UNKNOWN_FILE;
+  return describeFileExtension(fileName.slice(separator + 1));
+}
+
+/**
+ * Describes a file by its extension alone.
+ *
+ * A host that already knows the extension — because it listed a tree — does
+ * not have to invent a file name to ask the question.
+ */
+export function describeFileExtension(extension: string): FileTypeDescriptor {
+  const normalized = extension.trim().toLowerCase().replace(/^\./, '');
+  if (normalized.length === 0) {
+    return UNKNOWN_FILE;
+  }
+  return FILE_TYPES[normalized] ?? UNKNOWN_FILE;
 }

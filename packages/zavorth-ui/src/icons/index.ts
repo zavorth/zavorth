@@ -7,6 +7,6 @@ export {
   isEditorIconName,
 } from './registry';
 export type { ChromeIconName, EditorIconName, IconName } from './registry';
-export { describeFileType } from './file-type';
+export { describeFileExtension, describeFileType } from './file-type';
 export type { FileTypeDescriptor, FileTypeTone } from './file-type';
 export { resolveToolIcon } from './tool-icon';

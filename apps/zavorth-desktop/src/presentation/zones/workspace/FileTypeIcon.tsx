@@ -1,17 +1,6 @@
 import React from 'react';
-import {
-  IconFileCode,
-  IconBrandJavascript,
-  IconBrandTypescript,
-  IconBrandHtml5,
-  IconBrandCss3,
-  IconBrandPython,
-  IconMarkdown,
-  IconBraces,
-  IconFolder,
-  IconFolderOpen,
-  IconFileText,
-} from '@tabler/icons-react';
+import { Icon, describeFileExtension } from '@zavorth/ui';
+import type { FileTypeTone } from '@zavorth/ui';
 
 export interface FileTypeIconProps {
   readonly extension?: string;
@@ -21,6 +10,21 @@ export interface FileTypeIconProps {
   readonly className?: string;
 }
 
+const TONE_CLASS: Readonly<Record<FileTypeTone, string>> = {
+  neutral: 'text-zv-file-neutral',
+  accent: 'text-zv-file-accent',
+  success: 'text-zv-file-success',
+  warning: 'text-zv-file-warning',
+  danger: 'text-zv-file-danger',
+};
+
+/**
+ * The icon that stands for a file in a tree.
+ *
+ * The glyph and the colour both come from the shared design system: the file
+ * kind decides the glyph, and the kind's tone decides the colour. A host that
+ * invented its own mapping would show the same file in two colours.
+ */
 export const FileTypeIcon: React.FC<FileTypeIconProps> = ({
   extension,
   isDirectory = false,
@@ -29,38 +33,22 @@ export const FileTypeIcon: React.FC<FileTypeIconProps> = ({
   className = '',
 }) => {
   if (isDirectory) {
-    if (isOpen) {
-      return <IconFolderOpen size={size} className={`text-[#a3a0b5] shrink-0 ${className}`} />;
-    }
-    return <IconFolder size={size} className={`text-[#817e91] shrink-0 ${className}`} />;
+    return (
+      <Icon
+        name={isOpen ? 'chrome.folder-open' : 'chrome.folder'}
+        size={size}
+        className={`text-zv-file-neutral shrink-0 ${className}`}
+      />
+    );
   }
 
-  const ext = (extension || '').toLowerCase();
+  const descriptor = describeFileExtension(extension ?? '');
 
-  switch (ext) {
-    case 'js':
-    case 'mjs':
-    case 'cjs':
-    case 'jsx':
-      return <IconBrandJavascript size={size} className={`text-[#eab308] shrink-0 ${className}`} />;
-    case 'ts':
-    case 'tsx':
-      return <IconBrandTypescript size={size} className={`text-[#38bdf8] shrink-0 ${className}`} />;
-    case 'html':
-    case 'htm':
-      return <IconBrandHtml5 size={size} className={`text-[#f97316] shrink-0 ${className}`} />;
-    case 'css':
-    case 'scss':
-    case 'less':
-      return <IconBrandCss3 size={size} className={`text-[#c084fc] shrink-0 ${className}`} />;
-    case 'py':
-      return <IconBrandPython size={size} className={`text-[#60a5fa] shrink-0 ${className}`} />;
-    case 'md':
-    case 'markdown':
-      return <IconMarkdown size={size} className={`text-[#4ade80] shrink-0 ${className}`} />;
-    case 'json':
-      return <IconBraces size={size} className={`text-[#22d3ee] shrink-0 ${className}`} />;
-    default:
-      return <IconFileText size={size} className={`text-[#94a3b8] shrink-0 ${className}`} />;
-  }
+  return (
+    <Icon
+      name={descriptor.icon}
+      size={size}
+      className={`${TONE_CLASS[descriptor.tone]} shrink-0 ${className}`}
+    />
+  );
 };

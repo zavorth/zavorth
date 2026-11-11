@@ -23,6 +23,7 @@ export const ZAVORTH_PALETTE = {
     900: '#272d3a',
     950: '#1c212c',
     1000: '#12161e',
+    1100: '#0a0d12',
   },
   accent: {
     100: '#e5ebfd',

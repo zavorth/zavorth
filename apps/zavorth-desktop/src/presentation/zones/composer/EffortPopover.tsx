@@ -64,14 +64,14 @@ export const EffortPopover: React.FC<EffortPopoverProps> = ({
     <div
       role="dialog"
       aria-label="Reasoning effort"
-      className="absolute bottom-full right-0 mb-2 w-[270px] bg-[#16151c] border border-[#272635] rounded-xl shadow-2xl p-1.5 z-50 flex flex-col gap-1 text-[12px] select-none animate-in fade-in zoom-in-95 duration-100"
+      className="absolute bottom-full right-0 mb-2 w-[270px] bg-zv-canvas border border-zv-line rounded-xl shadow-2xl p-1.5 z-50 flex flex-col gap-1 text-[12px] select-none animate-in fade-in zoom-in-95 duration-100"
     >
-      <div className="flex items-center justify-between px-2.5 pt-1.5 pb-1 border-b border-[#22212d]">
-        <div className="flex items-center gap-1.5 text-[10px] font-semibold text-[#71717a] uppercase tracking-wider">
-          <IconBrain size={12} className="text-[#a1a1aa]" />
+      <div className="flex items-center justify-between px-2.5 pt-1.5 pb-1 border-b border-zv-line">
+        <div className="flex items-center gap-1.5 text-[10px] font-semibold text-zv-muted uppercase tracking-wider">
+          <IconBrain size={12} className="text-zv-secondary" />
           <span>Thinking Effort</span>
         </div>
-        <span className="text-[10px] text-[#71717a] font-mono">Cognitive Budget</span>
+        <span className="text-[10px] text-zv-muted font-mono">Cognitive Budget</span>
       </div>
 
       <div className="flex flex-col gap-0.5 pt-1">
@@ -90,22 +90,22 @@ export const EffortPopover: React.FC<EffortPopoverProps> = ({
               }}
               className={`flex flex-col gap-0.5 px-2.5 py-1.5 rounded-lg text-left transition-colors cursor-pointer ${
                 isSelected
-                  ? 'bg-[#22212e] text-[#f4f4f5]'
-                  : 'text-[#a1a1aa] hover:bg-[#1c1b24] hover:text-[#f4f4f5]'
+                  ? 'bg-zv-raised text-zv-primary'
+                  : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
               }`}
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <span className="font-medium text-[12px] text-[#f4f4f5]">{opt.label}</span>
+                  <span className="font-medium text-[12px] text-zv-primary">{opt.label}</span>
                   {opt.budgetHint && (
-                    <span className="text-[9.5px] font-mono px-1 py-0.2 rounded bg-[#1c1b24] text-[#71717a]">
+                    <span className="text-[9.5px] font-mono px-1 py-0.2 rounded bg-zv-canvas text-zv-muted">
                       {opt.budgetHint}
                     </span>
                   )}
                 </div>
-                {isSelected && <IconCheck size={13} className="text-[#388bfd] shrink-0" />}
+                {isSelected && <IconCheck size={13} className="text-zv-accent shrink-0" />}
               </div>
-              <p className="text-[10.5px] text-[#71717a] leading-tight font-normal">
+              <p className="text-[10.5px] text-zv-muted leading-tight font-normal">
                 {opt.description}
               </p>
             </button>

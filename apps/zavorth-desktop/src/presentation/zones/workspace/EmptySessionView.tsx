@@ -28,10 +28,10 @@ export const EmptySessionView: React.FC<EmptySessionViewProps> = ({
 
         {/* Dynamic project welcome headline */}
         <div className="flex flex-col gap-1.5">
-          <h1 className="text-[20px] font-medium text-[#ededef] tracking-tight">
+          <h1 className="text-[20px] font-medium text-zv-primary tracking-tight">
             What are we building in {activeWorkspace.name}?
           </h1>
-          <p className="text-[13px] text-[#787586] leading-normal font-normal">
+          <p className="text-[13px] text-zv-muted leading-normal font-normal">
             Ask a question, start an autonomous engineering task, or inspect tools.
           </p>
         </div>
@@ -43,7 +43,7 @@ export const EmptySessionView: React.FC<EmptySessionViewProps> = ({
               key={prompt}
               type="button"
               onClick={() => onSelectSuggestion?.(prompt)}
-              className="px-3 py-1.5 rounded-full bg-[#1c1b24] hover:bg-[#252431] border border-[#272635] hover:border-[#38374a] text-[11.5px] text-[#8e8a9d] hover:text-[#ededef] transition-all cursor-pointer shadow-sm text-left truncate max-w-full"
+              className="px-3 py-1.5 rounded-full bg-zv-canvas hover:bg-zv-hover border border-zv-line hover:border-zv-line-strong text-[11.5px] text-zv-secondary hover:text-zv-primary transition-all cursor-pointer shadow-sm text-left truncate max-w-full"
             >
               <span>{prompt}</span>
             </button>

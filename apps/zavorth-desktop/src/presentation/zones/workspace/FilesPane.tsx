@@ -59,12 +59,12 @@ const TreeNodeRow: React.FC<TreeNodeProps> = ({ node, depth, activePath, onSelec
         style={{ paddingLeft: `${depth * 12 + 8}px` }}
         className={`flex items-center gap-1.5 py-1 pr-2 rounded text-[12px] cursor-pointer transition-colors group select-none ${
           isSelected
-            ? 'bg-[#242330] text-[#ffffff] font-medium'
-            : 'text-[#a3a0b3] hover:bg-[#1a1922] hover:text-[#ededef]'
+            ? 'bg-zv-raised text-zv-primary font-medium'
+            : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
         }`}
       >
         {node.isDirectory ? (
-          <span className="shrink-0 text-[#6d6a7c] group-hover:text-[#a3a0b3]">
+          <span className="shrink-0 text-zv-muted group-hover:text-zv-primary">
             {isOpen ? <IconChevronDown size={12} /> : <IconChevronRight size={12} />}
           </span>
         ) : (
@@ -150,28 +150,28 @@ export const FilesPane: React.FC = () => {
     : '';
 
   return (
-    <div className="flex-1 flex min-h-0 bg-[#16151b] overflow-hidden select-none">
+    <div className="flex-1 flex min-h-0 bg-zv-canvas overflow-hidden select-none">
       {/* ===================================================================== */}
       {/* LEFT SUBPANEL: File Explorer Tree (160px Compact / Collapsible)       */}
       {/* ===================================================================== */}
       {isTreeVisible && (
-        <div className="w-40 shrink-0 border-r border-[#23222a] flex flex-col bg-[#141318]">
+        <div className="w-40 shrink-0 border-r border-zv-line flex flex-col bg-zv-canvas">
           {/* Search / filter input */}
-          <div className="p-2 border-b border-[#23222a]">
-            <div className="flex items-center gap-1 px-1.5 py-1 rounded bg-[#1a1921] border border-[#2b2a36] text-[11px] text-[#8e8b9e] focus-within:border-[#4c4a5c]">
-              <IconSearch size={12} className="shrink-0 text-[#656374]" />
+          <div className="p-2 border-b border-zv-line">
+            <div className="flex items-center gap-1 px-1.5 py-1 rounded bg-zv-canvas border border-zv-line text-[11px] text-zv-secondary focus-within:border-zv-line-accent">
+              <IconSearch size={12} className="shrink-0 text-zv-muted" />
               <input
                 type="text"
                 value={filter}
                 onChange={(e) => fileFilterStore.set(e.target.value)}
                 placeholder="Filter files..."
-                className="w-full bg-transparent text-[#ededef] placeholder-[#656374] outline-none text-[11px]"
+                className="w-full bg-transparent text-zv-primary placeholder-zv-muted outline-none text-[11px]"
               />
               {filter && (
                 <button
                   type="button"
                   onClick={() => fileFilterStore.set('')}
-                  className="text-[#656374] hover:text-[#ededef]"
+                  className="text-zv-muted hover:text-zv-primary"
                 >
                   <IconX size={11} />
                 </button>
@@ -180,14 +180,14 @@ export const FilesPane: React.FC = () => {
           </div>
 
           {/* Tree Container */}
-          <div className="flex-1 overflow-y-auto p-1.5 space-y-0.5 scrollbar-thin scrollbar-thumb-[#262530]">
+          <div className="flex-1 overflow-y-auto p-1.5 space-y-0.5 scrollbar-thin scrollbar-thumb-zv-scrollbar">
             {isLoading ? (
-              <div className="flex items-center justify-center p-6 text-[#726f82] text-[11.5px] gap-2">
+              <div className="flex items-center justify-center p-6 text-zv-muted text-[11.5px] gap-2">
                 <IconRefresh size={13} className="animate-spin" />
                 <span>Scanning...</span>
               </div>
             ) : displayedTree.length === 0 ? (
-              <div className="p-4 text-center text-[#676476] text-[11px]">No files matching filter</div>
+              <div className="p-4 text-center text-zv-muted text-[11px]">No files matching filter</div>
             ) : (
               displayedTree.map((node) => (
                 <TreeNodeRow
@@ -206,9 +206,9 @@ export const FilesPane: React.FC = () => {
       {/* ===================================================================== */}
       {/* RIGHT SUBPANEL: Open Tabs, Breadcrumb & Code Viewer                   */}
       {/* ===================================================================== */}
-      <div className="flex-1 flex flex-col min-w-0 bg-[#16151b] overflow-hidden">
+      <div className="flex-1 flex flex-col min-w-0 bg-zv-canvas overflow-hidden">
         {/* Open Documents Tabs Strip */}
-        <div className="h-8 bg-[#121116] border-b border-[#23222a] flex items-center px-1 overflow-x-auto scrollbar-none gap-1 shrink-0">
+        <div className="h-8 bg-zv-code border-b border-zv-line flex items-center px-1 overflow-x-auto scrollbar-none gap-1 shrink-0">
           {openFiles.map((file) => {
             const isActive = activeFile?.path === file.path;
             const ext = (file.path.split('.').pop() || '').toLowerCase();
@@ -221,8 +221,8 @@ export const FilesPane: React.FC = () => {
                 onClick={() => selectActiveTab(file.path)}
                 className={`group flex items-center gap-1.5 px-2.5 py-1 rounded-t-md text-[11.5px] font-medium cursor-pointer transition-colors border-t border-x ${
                   isActive
-                    ? 'bg-[#18171f] text-[#ededef] border-[#2c2b38] border-b-transparent'
-                    : 'bg-[#131217] text-[#7d7a8d] border-transparent hover:bg-[#16151c] hover:text-[#b4b1c2]'
+                    ? 'bg-zv-canvas text-zv-primary border-zv-line border-b-transparent'
+                    : 'bg-zv-canvas text-zv-muted border-transparent hover:bg-zv-hover hover:text-zv-primary'
                 }`}
               >
                 <FileTypeIcon extension={ext} size={12} />
@@ -233,7 +233,7 @@ export const FilesPane: React.FC = () => {
                     e.stopPropagation();
                     closeFileTab(file.path);
                   }}
-                  className="p-0.5 rounded hover:bg-[#252431] text-[#636173] group-hover:text-[#a09dae] hover:text-[#ededef]"
+                  className="p-0.5 rounded hover:bg-zv-hover text-zv-muted group-hover:text-zv-primary hover:text-zv-primary"
                   title="Close tab"
                 >
                   <IconX size={11} />
@@ -246,20 +246,20 @@ export const FilesPane: React.FC = () => {
         {activeFile ? (
           <>
             {/* Active file subheader breadcrumb & actions bar */}
-            <div className="h-7 px-2.5 bg-[#141318] border-b border-[#23222a] flex items-center justify-between text-[11px] shrink-0 text-[#858296]">
+            <div className="h-7 px-2.5 bg-zv-canvas border-b border-zv-line flex items-center justify-between text-[11px] shrink-0 text-zv-muted">
               {/* Path Breadcrumbs + Tree Toggle */}
               <div className="flex items-center gap-1.5 truncate">
                 <button
                   type="button"
                   onClick={() => setIsTreeVisible(!isTreeVisible)}
-                  className={`p-1 rounded hover:bg-[#1f1e28] transition-colors cursor-pointer shrink-0 ${
-                    !isTreeVisible ? 'text-[#388bfd]' : 'text-[#858296] hover:text-[#ededef]'
+                  className={`p-1 rounded hover:bg-zv-hover transition-colors cursor-pointer shrink-0 ${
+                    !isTreeVisible ? 'text-zv-accent' : 'text-zv-muted hover:text-zv-primary'
                   }`}
                   title={isTreeVisible ? 'Collapse file tree' : 'Expand file tree'}
                 >
                   {isTreeVisible ? <IconLayoutSidebarLeftCollapse size={13} /> : <IconLayoutSidebar size={13} />}
                 </button>
-                <span className="font-mono text-[#b3b0c4] truncate">{activeFile.relativePath}</span>
+                <span className="font-mono text-zv-secondary truncate">{activeFile.relativePath}</span>
               </div>
 
               {/* Actions: Soft Wrap Toggle & Copy Path */}
@@ -267,8 +267,8 @@ export const FilesPane: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setIsWrapped(!isWrapped)}
-                  className={`p-1 rounded hover:bg-[#1f1e28] transition-colors cursor-pointer ${
-                    isWrapped ? 'text-[#388bfd]' : 'text-[#858296] hover:text-[#ededef]'
+                  className={`p-1 rounded hover:bg-zv-hover transition-colors cursor-pointer ${
+                    isWrapped ? 'text-zv-accent' : 'text-zv-muted hover:text-zv-primary'
                   }`}
                   title={isWrapped ? 'Word wrap active (click for horizontal scroll)' : 'Word wrap disabled (click to wrap)'}
                 >
@@ -278,11 +278,11 @@ export const FilesPane: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleCopyPath}
-                  className="p-1 rounded hover:bg-[#1f1e28] text-[#858296] hover:text-[#ededef] transition-colors cursor-pointer"
+                  className="p-1 rounded hover:bg-zv-hover text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
                   title={copied ? 'Path copied!' : 'Copy relative path'}
                 >
                   {copied ? (
-                    <IconCheck size={13} className="text-[#22c55e]" />
+                    <IconCheck size={13} className="text-zv-success" />
                   ) : (
                     <IconCopy size={13} />
                   )}
@@ -294,10 +294,10 @@ export const FilesPane: React.FC = () => {
             <CodeSyntaxView content={activeFile.content} language={activeFile.language} isWrapped={isWrapped} />
           </>
         ) : (
-          <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-[#656374]">
-            <IconFileCode size={36} className="text-[#343340] mb-2" />
-            <p className="text-[12px] font-medium text-[#8e8b9e]">No file open</p>
-            <p className="text-[11px] text-[#555364] mt-0.5">Select a file from the explorer on the left to inspect</p>
+          <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-zv-muted">
+            <IconFileCode size={36} className="text-zv-disabled mb-2" />
+            <p className="text-[12px] font-medium text-zv-secondary">No file open</p>
+            <p className="text-[11px] text-zv-disabled mt-0.5">Select a file from the explorer on the left to inspect</p>
           </div>
         )}
       </div>

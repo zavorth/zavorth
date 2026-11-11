@@ -19,7 +19,7 @@ export const WorkspaceShell: React.FC = () => {
   }, []);
 
   return (
-    <div className="flex h-screen w-screen bg-[#141316] text-[#f0edf5] overflow-hidden select-none">
+    <div className="flex h-screen w-screen bg-zv-canvas text-zv-primary overflow-hidden select-none">
       {/* Zone 1: Sidebar (Reaches all the way to top of window) */}
       {isSidebarOpen && (
         <SidebarRail onToggleCollapse={() => setIsSidebarOpen(false)} />

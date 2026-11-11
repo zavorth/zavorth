@@ -84,19 +84,19 @@ export const ThinkingStepNode: React.FC<ThinkingStepNodeProps> = ({ step }) => {
     }
     switch (step.type) {
       case 'search':
-        return <IconSearch size={13} className="text-[#6c6978]" />;
+        return <IconSearch size={13} className="text-zv-muted" />;
       case 'web_search':
-        return <IconWorld size={13} className="text-[#6c6978]" />;
+        return <IconWorld size={13} className="text-zv-muted" />;
       case 'read':
-        return <IconFileText size={13} className="text-[#6c6978]" />;
+        return <IconFileText size={13} className="text-zv-muted" />;
       case 'create':
-        return <IconFilePlus size={13} className="text-[#6c6978]" />;
+        return <IconFilePlus size={13} className="text-zv-muted" />;
       case 'edit':
-        return <IconFileDiff size={13} className="text-[#6c6978]" />;
+        return <IconFileDiff size={13} className="text-zv-muted" />;
       case 'execute':
-        return <IconTerminal2 size={13} className="text-[#6c6978]" />;
+        return <IconTerminal2 size={13} className="text-zv-muted" />;
       default:
-        return <IconFileText size={13} className="text-[#6c6978]" />;
+        return <IconFileText size={13} className="text-zv-muted" />;
     }
   };
 
@@ -105,7 +105,7 @@ export const ThinkingStepNode: React.FC<ThinkingStepNodeProps> = ({ step }) => {
       {/* Trigger Row */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center gap-2 py-0.5 text-[#726f7e] hover:text-[#dedbe8] transition-colors cursor-pointer text-left group"
+        className="flex items-center gap-2 py-0.5 text-zv-muted hover:text-zv-primary transition-colors cursor-pointer text-left group"
       >
         <span className="shrink-0">{renderIcon()}</span>
 
@@ -113,50 +113,50 @@ export const ThinkingStepNode: React.FC<ThinkingStepNodeProps> = ({ step }) => {
         <div className="flex items-center gap-1.5 truncate">
           <span>{step.label}</span>
           {step.shortName && (
-            <span className="font-mono text-[#dedbe8] text-[11.5px] group-hover:text-white transition-colors">
+            <span className="font-mono text-zv-primary text-[11.5px] group-hover:text-white transition-colors">
               {step.shortName}
             </span>
           )}
           {step.query && (
-            <span className="font-mono text-[#dedbe8] text-[11.5px] group-hover:text-white transition-colors">
+            <span className="font-mono text-zv-primary text-[11.5px] group-hover:text-white transition-colors">
               &quot;{step.query}&quot;
             </span>
           )}
           {step.type === 'edit' && step.addedLines !== undefined && (
             <span className="font-mono text-[10.5px]">
-              <span className="text-[#4ade80]">+{step.addedLines}</span>{' '}
-              <span className="text-[#f43f5e]">-{step.removedLines}</span>
+              <span className="text-zv-success">+{step.addedLines}</span>{' '}
+              <span className="text-zv-danger">-{step.removedLines}</span>
             </span>
           )}
         </div>
 
         {isOpen ? (
-          <IconChevronDown size={11} className="text-[#555260] group-hover:text-[#8e8b9a] shrink-0" />
+          <IconChevronDown size={11} className="text-zv-disabled group-hover:text-zv-primary shrink-0" />
         ) : (
-          <IconChevronRight size={11} className="text-[#555260] group-hover:text-[#8e8b9a] shrink-0" />
+          <IconChevronRight size={11} className="text-zv-disabled group-hover:text-zv-primary shrink-0" />
         )}
       </button>
 
       {/* Accordion Drawer */}
       {isOpen && (
-        <div className="ml-5 mt-0.5 mb-1.5 p-2 bg-[#141317] border border-[#23222a] rounded-lg text-[11px] font-mono text-[#9da0ac] select-text">
+        <div className="ml-5 mt-0.5 mb-1.5 p-2 bg-zv-canvas border border-zv-line rounded-lg text-[11px] font-mono text-zv-secondary select-text">
           {/* File Header Bar (If file-based step) */}
           {step.path && (
-            <div className="flex items-center justify-between pb-1.5 mb-1.5 border-b border-[#1f1e25] text-[#6c6978] text-[10.5px]">
+            <div className="flex items-center justify-between pb-1.5 mb-1.5 border-b border-zv-line-subtle text-zv-muted text-[10.5px]">
               <span className="truncate pr-2">{step.path}</span>
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   onClick={() => handleCopy(step.path ?? '')}
-                  className="p-1 hover:text-[#ededef] rounded transition-colors"
+                  className="p-1 hover:text-zv-primary rounded transition-colors"
                   title="Copy path"
                 >
-                  {copied ? <IconCheck size={11} className="text-[#4ade80]" /> : <IconCopy size={11} />}
+                  {copied ? <IconCheck size={11} className="text-zv-success" /> : <IconCopy size={11} />}
                 </button>
 
                 {step.type === 'edit' && (
                   <button
                     onClick={(e) => handleRollback(e, step.path ?? '')}
-                    className="flex items-center gap-1 px-1.5 py-0.5 rounded border border-[#2e2d38] text-[#8e8b9a] hover:text-[#f43f5e] hover:border-[#f43f5e]/30 transition-colors"
+                    className="flex items-center gap-1 px-1.5 py-0.5 rounded border border-zv-line text-zv-secondary hover:text-zv-danger hover:border-zv-line-danger transition-colors"
                     title="Rollback change"
                   >
                     <IconArrowBackUp size={10} />
@@ -172,7 +172,7 @@ export const ThinkingStepNode: React.FC<ThinkingStepNodeProps> = ({ step }) => {
                       step.type === 'create' ? 'create' : step.type === 'edit' ? 'edit' : 'read'
                     )
                   }
-                  className="px-1.5 py-0.5 rounded border border-[#2e2d38] text-[#8e8b9a] hover:text-[#ededef] hover:border-[#403e4d] transition-colors"
+                  className="px-1.5 py-0.5 rounded border border-zv-line text-zv-secondary hover:text-zv-primary hover:border-zv-line-strong transition-colors"
                   title="Open in Zavorth Studio"
                 >
                   Studio
@@ -189,13 +189,13 @@ export const ThinkingStepNode: React.FC<ThinkingStepNodeProps> = ({ step }) => {
                   key={idx}
                   className={`flex px-1.5 py-0.2 rounded-sm ${
                     line.type === 'add'
-                      ? 'bg-[#10b981]/10 text-[#a7f3d0]'
+                      ? 'bg-zv-success-soft text-zv-success'
                       : line.type === 'del'
-                      ? 'bg-[#f43f5e]/10 text-[#fecdd3]'
-                      : 'text-[#8e8b9a]'
+                      ? 'bg-zv-danger-soft text-zv-danger'
+                      : 'text-zv-secondary'
                   }`}
                 >
-                  <span className="w-5 text-right pr-2 text-[#555260] select-none text-[10px]">
+                  <span className="w-5 text-right pr-2 text-zv-disabled select-none text-[10px]">
                     {line.num}
                   </span>
                   <span className="w-3 text-center select-none font-bold text-[10.5px]">
@@ -211,14 +211,14 @@ export const ThinkingStepNode: React.FC<ThinkingStepNodeProps> = ({ step }) => {
           {step.matches && (
             <div className="flex flex-col gap-1 text-[11px]">
               {step.matches.map((m, idx) => (
-                <div key={idx} className="flex items-center justify-between text-[#8e8b9a]">
+                <div key={idx} className="flex items-center justify-between text-zv-secondary">
                   <span className="truncate">
-                    <span className="text-[#dedbe8]">{m.file}</span>
-                    <span className="text-[#6c6978]">:{m.line}</span> {m.snippet}
+                    <span className="text-zv-primary">{m.file}</span>
+                    <span className="text-zv-muted">:{m.line}</span> {m.snippet}
                   </span>
                   <button
                     onClick={() => handleCopy(`${m.file}:${m.line}`)}
-                    className="p-0.5 text-[#555260] hover:text-[#ededef] transition-colors shrink-0"
+                    className="p-0.5 text-zv-disabled hover:text-zv-primary transition-colors shrink-0"
                     title="Copy location"
                   >
                     <IconCopy size={11} />
@@ -230,16 +230,16 @@ export const ThinkingStepNode: React.FC<ThinkingStepNodeProps> = ({ step }) => {
 
           {/* Code Snippet View */}
           {step.codeSnippet && !step.diffLines && (
-            <pre className="p-1 text-[11px] leading-relaxed text-[#c4c1d2] overflow-x-auto">
+            <pre className="p-1 text-[11px] leading-relaxed text-zv-secondary overflow-x-auto">
               {step.codeSnippet}
             </pre>
           )}
 
           {/* Web Search Summary */}
           {step.summary && (
-            <div className="flex flex-col gap-1 text-[11.5px] text-[#dedbe8]">
+            <div className="flex flex-col gap-1 text-[11.5px] text-zv-primary">
               {step.sourceDomain && (
-                <span className="text-[10px] text-[#6c6978]">{step.sourceDomain}</span>
+                <span className="text-[10px] text-zv-muted">{step.sourceDomain}</span>
               )}
               <p className="leading-relaxed">{step.summary}</p>
             </div>

@@ -60,14 +60,14 @@ export const PermissionPopover: React.FC<PermissionPopoverProps> = ({
     <div
       role="dialog"
       aria-label="Execution permissions"
-      className="absolute bottom-full left-0 mb-2 w-[320px] bg-[#16151c] border border-[#272635] rounded-xl shadow-2xl p-1.5 z-50 flex flex-col gap-1 text-[12px] select-none animate-in fade-in zoom-in-95 duration-100"
+      className="absolute bottom-full left-0 mb-2 w-[320px] bg-zv-canvas border border-zv-line rounded-xl shadow-2xl p-1.5 z-50 flex flex-col gap-1 text-[12px] select-none animate-in fade-in zoom-in-95 duration-100"
     >
-      <div className="flex items-center justify-between px-2.5 pt-1.5 pb-1 border-b border-[#22212d]">
-        <div className="flex items-center gap-1.5 text-[10px] font-semibold text-[#71717a] uppercase tracking-wider">
-          <IconShieldLock size={12} className="text-[#a1a1aa]" />
+      <div className="flex items-center justify-between px-2.5 pt-1.5 pb-1 border-b border-zv-line">
+        <div className="flex items-center gap-1.5 text-[10px] font-semibold text-zv-muted uppercase tracking-wider">
+          <IconShieldLock size={12} className="text-zv-secondary" />
           <span>Execution Policy</span>
         </div>
-        <span className="text-[10px] text-[#71717a] font-mono">Sandbox</span>
+        <span className="text-[10px] text-zv-muted font-mono">Sandbox</span>
       </div>
 
       <div className="flex flex-col gap-1 pt-1">
@@ -88,22 +88,22 @@ export const PermissionPopover: React.FC<PermissionPopoverProps> = ({
               }}
               className={`flex flex-col gap-0.5 px-2.5 py-2 rounded-lg text-left transition-colors cursor-pointer ${
                 isSelected
-                  ? 'bg-[#22212e] text-[#f4f4f5]'
-                  : 'text-[#a1a1aa] hover:bg-[#1c1b24] hover:text-[#f4f4f5]'
+                  ? 'bg-zv-raised text-zv-primary'
+                  : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
               }`}
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <span className="font-medium text-[12.5px] text-[#f4f4f5]">{mode.title}</span>
+                  <span className="font-medium text-[12.5px] text-zv-primary">{mode.title}</span>
                   {mode.isRecommended && (
-                    <span className="text-[9.5px] font-medium px-1.5 py-0.5 rounded bg-[#24232c] text-[#a1a1aa] border border-[#333240]">
+                    <span className="text-[9.5px] font-medium px-1.5 py-0.5 rounded bg-zv-raised text-zv-secondary border border-zv-line-strong">
                       Recommended
                     </span>
                   )}
                 </div>
-                {isSelected && <IconCheck size={14} className="text-[#388bfd] shrink-0" />}
+                {isSelected && <IconCheck size={14} className="text-zv-accent shrink-0" />}
               </div>
-              <p className="text-[11px] text-[#71717a] leading-tight font-normal">
+              <p className="text-[11px] text-zv-muted leading-tight font-normal">
                 {mode.description}
               </p>
             </button>
