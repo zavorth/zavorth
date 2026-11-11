@@ -3,6 +3,9 @@ import { ZAVORTH_PALETTE, ZAVORTH_PALETTE_FAMILIES } from './palette';
 export { ZAVORTH_PALETTE, ZAVORTH_PALETTE_FAMILIES };
 export type { ZavorthPaletteFamily } from './palette';
 
+export { clearResolvedTokenColors, resolveTokenColor, toHexColor } from './resolve';
+export type { TokenColorProperty } from './resolve';
+
 /** Theme the host can request. `system` follows the operating system. */
 export type ZavorthThemePreference = 'light' | 'dark' | 'system';
 

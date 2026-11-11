@@ -63,6 +63,13 @@
   --zv-alias-success-solid: light-dark(var(--zv-static-success-600), var(--zv-static-success-400));
   --zv-alias-success-soft: light-dark(rgb(62 172 108 / 0.12), rgb(99 199 140 / 0.14));
   --zv-alias-success-contrast: light-dark(var(--zv-static-neutral-0), var(--zv-static-neutral-1000));
+  /*
+   * The success ramp — three steps of one family, for a single gradient.
+   * The steps are theme-independent on purpose: a brand mark does not change
+   * colour when the operator switches themes.
+   */
+  --zv-alias-success-bright: var(--zv-static-success-300);
+  --zv-alias-success-deep: var(--zv-static-success-600);
 
   --zv-alias-warning-solid: light-dark(var(--zv-static-warning-600), var(--zv-static-warning-400));
   --zv-alias-warning-soft: light-dark(rgb(213 149 51 / 0.12), rgb(232 178 83 / 0.14));
@@ -115,6 +122,7 @@
   --zv-alias-shadow-sm: light-dark(0 1px 2px rgb(39 45 58 / 0.08), 0 1px 2px rgb(0 0 0 / 0.35));
   --zv-alias-shadow-md: light-dark(0 4px 12px rgb(39 45 58 / 0.12), 0 4px 12px rgb(0 0 0 / 0.45));
   --zv-alias-shadow-lg: light-dark(0 6px 20px rgb(39 45 58 / 0.16), 0 6px 20px rgb(0 0 0 / 0.55));
+  --zv-alias-shadow-xl: light-dark(0 12px 32px rgb(39 45 58 / 0.2), 0 12px 32px rgb(0 0 0 / 0.6));
 
   /*
    * Glow — a halo around a status colour. It is a colour, not a shadow: the
@@ -122,7 +130,9 @@
    */
   --zv-alias-glow-accent: rgb(90 120 226 / 0.3);
   --zv-alias-glow-accent-strong: rgb(90 120 226 / 0.35);
+  --zv-alias-glow-info: rgb(56 154 181 / 0.3);
   --zv-alias-glow-success: rgb(62 172 108 / 0.22);
+  --zv-alias-glow-success-strong: rgb(99 199 140 / 0.4);
   --zv-alias-glow-warning: rgb(213 149 51 / 0.35);
   --zv-alias-glow-violet: rgb(132 96 210 / 0.4);
   --zv-alias-glow-danger: rgb(210 79 79 / 0.45);

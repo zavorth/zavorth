@@ -12,8 +12,11 @@ export {
   ZAVORTH_THEME_ATTRIBUTE,
   ZAVORTH_THEME_PREFERENCES,
   applyTheme,
+  clearResolvedTokenColors,
   readSystemPrefersDark,
   resolveTheme,
+  resolveTokenColor,
+  toHexColor,
   tokenVar,
 } from './tokens';
 export type {
@@ -22,6 +25,7 @@ export type {
   ZavorthThemePreference,
   ThemeResolverOptions,
   ThemeTarget,
+  TokenColorProperty,
 } from './tokens';
 
 export {
@@ -175,5 +179,4 @@ export type {
   TurnTokenomics,
   TurnTokenomicsBadgeProps,
 } from './features/chat';
-
 

@@ -55,6 +55,8 @@
   --color-zv-success-solid: var(--zv-alias-success-solid);
   --color-zv-success-soft: var(--zv-alias-success-soft);
   --color-zv-success-contrast: var(--zv-alias-success-contrast);
+  --color-zv-success-bright: var(--zv-alias-success-bright);
+  --color-zv-success-deep: var(--zv-alias-success-deep);
   --color-zv-warning-solid: var(--zv-alias-warning-solid);
   --color-zv-warning-soft: var(--zv-alias-warning-soft);
   --color-zv-warning-contrast: var(--zv-alias-warning-contrast);
@@ -112,7 +114,9 @@
   /* Glow */
   --color-zv-glow-accent: var(--zv-alias-glow-accent);
   --color-zv-glow-accent-strong: var(--zv-alias-glow-accent-strong);
+  --color-zv-glow-info: var(--zv-alias-glow-info);
   --color-zv-glow-success: var(--zv-alias-glow-success);
+  --color-zv-glow-success-strong: var(--zv-alias-glow-success-strong);
   --color-zv-glow-warning: var(--zv-alias-glow-warning);
   --color-zv-glow-violet: var(--zv-alias-glow-violet);
   --color-zv-glow-danger: var(--zv-alias-glow-danger);
@@ -132,4 +136,5 @@
   --shadow-zv-sm: var(--zv-alias-shadow-sm);
   --shadow-zv-md: var(--zv-alias-shadow-md);
   --shadow-zv-lg: var(--zv-alias-shadow-lg);
+  --shadow-zv-xl: var(--zv-alias-shadow-xl);
 }
