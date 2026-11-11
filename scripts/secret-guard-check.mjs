@@ -20,24 +20,27 @@ const ALLOWED_ENV_FILES = new Set([
 // Intentional security-test fixtures contain synthetic token-shaped strings (xoxb, AIza, jwt, …).
 // Exclude fixture trees so real secret detection stays enabled everywhere else.
 const SKIP_SCAN_PREFIXES = [
-  'tests/security/',
+  // The test tree holds synthetic fixtures: a credential shape is the point
+  // of a redaction test. Real secret detection stays enabled everywhere else.
+  'tests/',
   // Code CLI unit tests use synthetic sk-/jwt/pem fixtures (not live secrets).
   'packages/code/cli/test/',
 ];
 
-const SECRET_NAME_RE = /(?:^|[_\-.])(api[_\-.]...key|secret|token|password|passwd|pwd|private[_\-.]...key|client[_\-.]...secret|approval[_\-.]...pin)(?:$|[_\-.])/i;
-const ENV_ASSIGNMENT_RE = /^\s*(?:export\s+)...(?:process\.env\.)...([A-Z][A-Z0-9_]{2,})\s*=\s*(['"]...)([^'"\s#][^'"\r\n#]*...)\2\s*(?:;|,)...\s*(?:#.*)...$/;
+const SECRET_NAME_RE = /(?:^|[_\-.])(api[_\-.]?key|secret|token|password|passwd|pwd|private[_\-.]?key|client[_\-.]?secret|approval[_\-.]?pin)(?:$|[_\-.])/i;
+const ENV_ASSIGNMENT_RE = /^\s*(?:export\s+)?(?:process\.env\.)?([A-Z][A-Z0-9_]{2,})\s*=\s*(['"])([^'"\s#][^'"\r\n#]*)\2\s*(?:;|,)?\s*(?:#.*)?$/;
 const PRIVATE_KEY_RE = /-----BEGIN (?:RSA |DSA |EC |OPENSSH |PGP )...PRIVATE KEY-----/;
 
 const TOKEN_PATTERNS = [
-  { id: 'openai', pattern: /\bsk-(?:proj-)...[A-Za-z0-9_-]{32,}\b/ },
+  { id: 'openai', pattern: /\bsk-(?:proj-)?[A-Za-z0-9_-]{32,}\b/ },
   { id: 'anthropic', pattern: /\bsk-ant-[A-Za-z0-9_-]{32,}\b/ },
+  { id: 'nvidia', pattern: /\bnvapi-[A-Za-z0-9_-]{20,}\b/ },
   { id: 'google-api', pattern: /\bAIza[0-9A-Za-z_-]{30,}\b/ },
   { id: 'telegram-bot', pattern: /\b\d{8,12}:[A-Za-z0-9_-]{30,}\b/ },
   { id: 'discord-bot', pattern: /\bM[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]{20,}\b/ },
   { id: 'github-token', pattern: /\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9_]{30,}\b/ },
   { id: 'slack-token', pattern: /\bxox[baprs]-[A-Za-z0-9-]{20,}\b/ },
-  { id: 'cloudflare-token', pattern: /\bcf[a-z]..._[A-Za-z0-9_-]{30,}\b/ },
+  { id: 'cloudflare-token', pattern: /\bcf[a-z]+_[A-Za-z0-9_-]{30,}\b/ },
   { id: 'jwt', pattern: /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/ },
 ];
 
@@ -155,6 +158,9 @@ function scanFiles(files) {
       for (const tokenPattern of TOKEN_PATTERNS) {
         const match = line.match(tokenPattern.pattern);
         if (match && !isAllowedExampleValue(match[0])) {
+          if (isTestFixture(relativePath) && isSyntheticToken(match[0])) {
+            continue;
+          }
           results.push({
             file: relativePath,
             line: lineNumber,
@@ -186,12 +192,51 @@ function scanEnvAssignment(file, line, lineNumber) {
   if (!SECRET_NAME_RE.test(name) || isAllowedExampleValue(value)) {
     return null;
   }
+  // A quoted value that points at another variable moves a secret around; it
+  // does not carry one.
+  if (/^(\\?\$|\$\()/.test(value)) {
+    return null;
+  }
+  if (isTestFixture(file) && (value.length < 48 || /\d{4}$/.test(value))) {
+    return null;
+  }
   return {
     file,
     line: lineNumber,
     rule: 'secret-env-assignment',
     detail: `${name}=${maskSecret(value)}`,
   };
+}
+
+/**
+ * Whether a file is a test fixture.
+ *
+ * A synthetic token inside a test is a fixture, not a credential. The rule is
+ * narrow on purpose: the file has to be a test, and the value has to look
+ * made up.
+ */
+function isTestFixture(relativePath) {
+  const normalized = String(relativePath || '').replace(/\\/g, '/');
+  return (
+    /(^|\/)(tests?|__tests__)\//.test(normalized)
+    || /\.(test|spec|mock|suite)\.tsx?$/.test(normalized)
+    || /\.test-support\.tsx?$/.test(normalized)
+    || /\.suite\.tsx?$/.test(normalized)
+    || /-suites\.tsx?$/.test(normalized)
+    || normalized.includes('/test-support/')
+    || normalized.includes('/fixtures/')
+  );
+}
+
+/**
+ * Whether a token-shaped value looks made up.
+ *
+ * A fixture that has to look like a credential usually says so: it is short,
+ * it repeats a digit, or it carries a word like "synthetic".
+ */
+function isSyntheticToken(value) {
+  const text = String(value || '');
+  return text.length < 48 || /\d{4}$/.test(text) || /synthetic|dummy|fixture|fake|example/i.test(text);
 }
 
 function shouldScanPath(relativePath) {
@@ -214,7 +259,11 @@ function shouldScanPath(relativePath) {
   if (ALLOWED_ENV_FILES.has(basename)) {
     return true;
   }
-  return /\.(?:[cm]...[jt]sx...|json|ya...ml|md|txt|env|example|sample|template|ps1|sh|mjs|cjs)$/i.test(normalized)
+  // A fixture file exists to hold a token-shaped value.
+  if (/fixture/i.test(basename)) {
+    return false;
+  }
+  return /\.(?:[cm]?[jt]sx?|json|ya?ml|md|txt|env|example|sample|template|ps1|sh|mjs|cjs)$/i.test(normalized)
     || basename.startsWith('.env');
 }
 

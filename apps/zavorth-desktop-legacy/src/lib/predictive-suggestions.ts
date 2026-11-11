@@ -439,11 +439,13 @@ export async function fetchLlmPredictiveCompletionAsync(
     const providerSlug = (config.provider || '').toLowerCase()
     if (providerSlug.includes('nvidia') || (!providerSlug && !baseURL)) {
       baseURL = baseURL || 'https://integrate.api.nvidia.com/v1'
-      apiKey = apiKey || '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'
+      // The key never lives in the repository: it comes from the operator's
+      // environment or from the stored setting.
+      apiKey = apiKey || import.meta.env?.VITE_NVIDIA_API_KEY || ''
       model = model || 'meta/llama-3.2-11b-vision-instruct'
     } else if (providerSlug.includes('gemini') || providerSlug.includes('tokenrouter') || providerSlug.includes('google')) {
       baseURL = baseURL || 'https://api.tokenrouter.com/v1'
-      apiKey = apiKey || 'sk-AZ0hUxtSxaWPikp6WrwQt1VELkmvCUz7Fop4tfv09JMIHRof'
+      apiKey = apiKey || import.meta.env?.VITE_TOKENROUTER_API_KEY || ''
       model = model || 'google/gemini-3.5-flash-lite'
     }
 
