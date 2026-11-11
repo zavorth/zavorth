@@ -6,6 +6,8 @@
 
 <p align="center">
   <a href="docs/quickstart.md">Quickstart</a> •
+  <a href="docs/deploy.md">Install & Deploy</a> •
+  <a href="docs/providers.md">AI Providers</a> •
   <a href="docs/desktop.md">Desktop Guide</a> •
   <a href="docs/web-zavorthControl.md">Control Dashboard</a> •
   <a href="docs/zavorth-cli.md">CLI Reference</a> •

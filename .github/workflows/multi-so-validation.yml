@@ -1,0 +1,70 @@
+name: Multi-OS Validation
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: Smoke ${{ matrix.platform }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            platform: linux-x64
+          - os: macos-latest
+            platform: macos-x64
+          - os: windows-latest
+            platform: windows-x64
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: |
+          bun install --frozen-lockfile --ignore-scripts || npm install --ignore-scripts
+
+      - name: Build TypeScript runtime
+        run: npm run build --silent
+
+      - name: Rebuild native addons (better-sqlite3)
+        run: |
+          npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers --silent \
+            || npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers
+
+      - name: Build standalone distribution
+        run: node scripts/build-dist.mjs --no-verify
+
+      - name: Package tarball
+        shell: bash
+        run: |
+          VERSION="${GITHUB_REF_NAME:-dev}"
+          ARCHIVE="zavorth-${{ matrix.platform }}-smoke.tar.gz"
+          cd dist-standalone
+          if [ -d native ]; then
+            tar -czf "../${ARCHIVE}" zavorth* native/ node_modules/ release-manifest.json
+          else
+            tar -czf "../${ARCHIVE}" zavorth* node_modules/ release-manifest.json
+          fi
+          echo "Archive: ${ARCHIVE}"
+          echo "Size: $(du -h "../${ARCHIVE}" | cut -f1)"
+
+      - name: Run multi-OS smoke test
+        run: node scripts/multi-so-smoke.mjs "../zavorth-${{ matrix.platform }}-smoke.tar.gz"

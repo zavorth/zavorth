@@ -16,11 +16,9 @@
 ; Product metadata (filled in by build script at build time)
 ;----------------------------------------------------------------------------
 !define PRODUCT_NAME "Zavorth"
-!define PRODUCT_VERSION "2.0.0"
 !define PRODUCT_PUBLISHER "Zavorth"
 !define PRODUCT_WEB_SITE "https://zavorth.dev"
 !define PRODUCT_LICENSE ""
-!define PRODUCT_ICON ""
 !define INSTALLER_NAME "Zavorth-Setup-${PRODUCT_VERSION}.exe"
 
 ;----------------------------------------------------------------------------
@@ -34,8 +32,8 @@
 ; UI settings
 ;----------------------------------------------------------------------------
 !define MUI_ABORTWARNING
-!define MUI_ICON "${PRODUCT_ICON}"
-!define MUI_UNICON "${PRODUCT_ICON}"
+; !define MUI_ICON "${PRODUCT_ICON}"   ; no custom icon yet
+; !define MUI_UNICON "${PRODUCT_ICON}" ; no custom icon yet
 
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_DIRECTORY
@@ -83,18 +81,13 @@ Section "Zavorth CLI + Desktop" SecMain
   WriteUninstaller "$INSTDIR\Uninstall.exe"
 
   ; Store install dir in registry (for updater / uninstaller)
-  WriteRegStr "${INSTALL_PATH_REG_KEY}" "" "${INSTALL_PATH_REG_VALUE}" "$INSTDIR"
+  WriteRegStr "HKLM" "Software\Zavorth" "${INSTALL_PATH_REG_VALUE}" "$INSTDIR"
 
   ; Add install dir to SYSTEM PATH (HKLM) so all users can run 'zavorth'
-  ; Read existing PATH, append if not already present
-  ${GetParameters} $CMDLINE
-  ${If} $CMDLINE contains "/ALLUSERS"
-    ; System-wide PATH
-    ${EnvVarSet} "PATH" "$INSTDIR" "MACHINE"
-  ${Else}
-    ; User PATH only
-    ${EnvVarSet} "PATH" "$INSTDIR" "USER"
-  ${EndIf}
+  ReadRegStr $R0 "HKLM" "SYSTEM\CurrentControlSet\Control\Session Manager\Environment" "Path"
+  StrCpy $R1 "$R0;$INSTDIR"
+  WriteRegStr "HKLM" "SYSTEM\CurrentControlSet\Control\Session Manager\Environment" "Path" "$R1"
+  System::Call 'User32::SendMessageTimeout(i 0xFFFF, i 0x001A, i 0, s "Environment", i 0x0002, i 5000, i r0)'
 
   ; Create Start Menu shortcuts
   CreateShortCut "$SMPROGRAMS\Zavorth\Zavorth CLI.lnk" "$INSTDIR\zavorth.cmd" "" "$INSTDIR\zavorth.exe" 0
@@ -129,7 +122,7 @@ Section "Uninstall"
   RMDir "$INSTDIR"
 
   ; Remove registry entry
-  DeleteRegKey "${INSTALL_PATH_REG_KEY}"
+  DeleteRegKey "HKLM" "Software\Zavorth"
 
   ; Remove from PATH (best-effort; full PATH cleanup is complex and risky)
   ; The install dir entry is left in PATH if other Zavorth components remain.

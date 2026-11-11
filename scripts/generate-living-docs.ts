@@ -169,6 +169,139 @@ function generateProviderReference(catalog: ProviderCatalogEntry[]): string {
   return lines.join('\n') + '\n';
 }
 
+function generateProvidersUserDoc(catalog: ProviderCatalogEntry[]): string {
+  const categories: Record<string, ProviderCatalogEntry[]> = {};
+  for (const p of catalog) {
+    if (!categories[p.category]) {
+      categories[p.category] = [];
+    }
+    categories[p.category].push(p);
+  }
+
+  const categoryLabels: Record<string, string> = {
+    cloud: 'Global Cloud AI Providers',
+    silicon: 'Silicon & Hardware Acceleration Providers',
+    asian_global: 'Asian Global AI Providers',
+    search_rag: 'Search, Embeddings & RAG Providers',
+    local: 'Local Offline Inference Providers',
+    aggregator: 'Multi-Model Aggregators & Gateways',
+  };
+
+  const lines: string[] = [
+    '# Zavorth — AI Providers (Reference)',
+    '',
+    '> **Living Documentation**: Automatically generated from `UniversalProviderCatalog.ts`. Do not edit manually — edit the catalog in code and run `npm run docs:generate`.',
+    '',
+    'Zavorth is **provider-agnostic**: you choose which AI provider to use, and can switch at any time without reinstalling or reconfiguring the rest of the system.',
+    '',
+    '## How to configure a provider',
+    '',
+    '### Interactive assistant (recommended)',
+    '',
+    '```bash',
+    'zavorth setup',
+    '```',
+    '',
+    'The assistant detects available providers, asks for the API key, validates it on the spot, and saves it to `.env` + `zavorth.yml`.',
+    '',
+    '### Directly via environment variable',
+    '',
+    '```bash',
+    'export OPENAI_API_KEY=sk-...',
+    'zavorth setup --provider openai --quick',
+    '```',
+    '',
+    '### Via `zavorth.yml` file',
+    '',
+    '```yaml',
+    'providers:',
+    '  settings:',
+    '    openai:',
+    "      apiKey: '${OPENAI_API_KEY}'",
+    "      baseUrl: 'https://api.openai.com/v1'",
+    '```',
+    '',
+    '> Never commit files with real keys. Use `.env` (not versioned) or `secretRef` references to the locally encrypted vault.',
+    '',
+    '## Supported providers table',
+    '',
+    'The table below is generated automatically from the source code (`src/domain/providers/catalog/UniversalProviderCatalog.ts`) via `npm run docs:generate`.',
+    '',
+  ];
+
+  for (const cat of Object.keys(categories)) {
+    const label = categoryLabels[cat] || cat;
+    lines.push(`### ${label}`);
+    lines.push('');
+    lines.push('| Provider | Identifier | Environment variable | Base URL | Runtime |');
+    lines.push('| :--- | :--- | :--- | :--- | :---: |');
+
+    const entries = categories[cat];
+    entries.sort((a, b) => a.name.localeCompare(b.name));
+    for (const p of entries) {
+      const runtimeBadge = p.runtimeSupported ? '✅' : '❌';
+      lines.push(`| ${p.name} | \`${p.id}\` | \`${p.envKey}\` | ${p.baseUrl ?? '—'} | ${runtimeBadge} |`);
+    }
+    lines.push('');
+  }
+
+  lines.push(
+    '> The "Runtime" column indicates whether the provider is ready for use in the Zavorth runtime (`runtimeSupported: true`). Providers marked `❌` are cataloged but not yet integrated into the execution runtime.',
+    '',
+    '## Provider validation',
+    '',
+    'After configuring a key, validate that Zavorth can communicate with the provider:',
+    '',
+    '```bash',
+    '# Validate all configured providers',
+    'zavorth provider doctor',
+    '',
+    '# Validate a specific provider',
+    'zavorth provider doctor openai',
+    '```',
+    '',
+    'Expected output (success):',
+    '',
+    '```',
+    'Provider Mesh',
+    '─────────────',
+    'OpenAI        ready     Credentials valid, endpoint reachable',
+    'Anthropic     missing_auth  Add ANTHROPIC_API_KEY, then run provider test',
+    '```',
+    '',
+    'If a provider shows `missing_auth`, the key was not configured or is invalid. Zavorth **does not pretend** a provider is ready without valid credentials.',
+    '',
+    '## Switching providers (switching at the core)',
+    '',
+    'Thanks to the agnostic architecture, switching providers changes nothing in Zavorth core:',
+    '',
+    '```bash',
+    '# Using OpenAI? Switch to Anthropic in seconds:',
+    'zavorth setup --provider anthropic --quick',
+    '```',
+    '',
+    'The runtime detects the new key and starts using the new provider immediately, without reinstalling.',
+    '',
+    '## Common environment variables',
+    '',
+    '| Variable | Provider | Required? |',
+    '| :--- | :--- | :--- |',
+    '| `OPENAI_API_KEY` | OpenAI | Yes (if using OpenAI) |',
+    '| `ANTHROPIC_API_KEY` | Anthropic | Yes (if using Anthropic) |',
+    '| `GEMINI_API_KEY` | Gemini | Yes (if using Gemini) |',
+    '| `DEEPSEEK_API_KEY` | DeepSeek | Yes (if using DeepSeek) |',
+    '| `GROQ_API_KEY` | Groq | Yes (if using Groq) |',
+    '| `OPENROUTER_API_KEY` | OpenRouter | Yes (if using OpenRouter) |',
+    '| `OLLAMA_API_KEY` | Ollama | No (local, optional) |',
+    '| `AZURE_API_KEY` | Azure OpenAI | Yes (if using Azure) |',
+    '| `AWS_REGION` | Bedrock Claude | Yes (if using Bedrock) |',
+    '',
+    'All variables follow the `[PROVIDER]_API_KEY` pattern (uppercase, underscores).',
+  );
+
+  return lines.join('\n') + '\n';
+}
+
 function generateUserGuide(): string {
   return `# Zavorth User Guide
 
@@ -284,6 +417,11 @@ function main(): void {
       filePath: path.join(projectRoot, 'docs', 'providers', 'catalog-reference.md'),
       content: generateProviderReference(UNIVERSAL_PROVIDER_CATALOG),
       name: 'Universal Provider Catalog Reference',
+    },
+    {
+      filePath: path.join(projectRoot, 'docs', 'providers.md'),
+      content: generateProvidersUserDoc(UNIVERSAL_PROVIDER_CATALOG),
+      name: 'Providers User Guide',
     },
     {
       filePath: path.join(projectRoot, 'docs', 'guides', 'user-guide.md'),

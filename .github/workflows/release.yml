@@ -256,24 +256,20 @@ jobs:
         run: npm run build --silent
 
       - name: Compile standalone binary
-        run: node scripts/zavorth-compile.mjs
+        run: node scripts/build-dist.mjs --no-verify
 
       - name: Package binary
         shell: bash
         run: |
-          cd dist-standalone
           VERSION="${GITHUB_REF_NAME:-dev}"
           ARCHIVE="zavorth-${{ matrix.platform }}.tar.gz"
 
-          # Include native addon if it exists
-          if [ -d native ]; then
-            tar -czf "../${ARCHIVE}" zavorth* native/ 2>/dev/null || tar -czf "../${ARCHIVE}" .
-          else
-            tar -czf "../${ARCHIVE}" zavorth* 2>/dev/null || tar -czf "../${ARCHIVE}" .
-          fi
+          # Include native addon, JS modules and manifest
+          tar -czf "${ARCHIVE}" zavorth* native/ node_modules/ release-manifest.json
+          mv "${ARCHIVE}" "../${ARCHIVE}"
 
           echo "Archive: ${ARCHIVE}"
-          echo "Size: $(du -h "../${ARCHIVE}" | cut -f1)"
+          echo "Size: $(du -h "${ARCHIVE}" | cut -f1)"
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
@@ -282,9 +278,54 @@ jobs:
           path: zavorth-${{ matrix.platform }}.tar.gz
           retention-days: 5
 
+  build-nsis-installer:
+    name: Build Windows NSIS Installer
+    needs: pre-release
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install dependencies
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Install NSIS compiler
+        run: |
+          winget install NSIS.NSIS --accept-package-agreements --accept-source-agreements || true
+          echo "C:\Program Files (x86)\NSIS" >> $GITHUB_PATH
+
+      - name: Build TypeScript
+        run: npm run build --silent
+
+      - name: Build standalone distribution
+        run: node scripts/build-dist.mjs --no-verify
+
+      - name: Build NSIS installer
+        shell: pwsh
+        run: |
+          $env:PATH = "C:\Program Files (x86)\NSIS;" + $env:PATH
+          powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-installer.ps1
+
+      - name: Upload NSIS installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer-windows-x64
+          path: release/Zavorth-Setup-*.exe
+          retention-days: 5
+
   create-release:
     name: Create GitHub Release
-    needs: [test-suite, docker, windows-smoke, build-binaries, build-code-tui]
+    needs: [test-suite, docker, windows-smoke, build-binaries, build-code-tui, build-nsis-installer]
     if: startsWith(github.ref, 'refs/tags/v') && github.event.inputs.dry_run != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -305,6 +346,13 @@ jobs:
         with:
           path: artifacts
           pattern: code-tui-*
+          merge-multiple: true
+
+      - name: Download Windows NSIS installer
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          pattern: installer-windows-x64
           merge-multiple: true
 
       - name: List artifacts
@@ -332,7 +380,9 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           generate_release_notes: true
-          files: artifacts/*.tar.gz
+          files: |
+            artifacts/*.tar.gz
+            artifacts/Zavorth-Setup-*.exe
           body: |
             ## Zavorth ${{ github.ref_name }}
 
@@ -343,6 +393,10 @@ jobs:
             brew tap zavorth/zavorth https://github.com/zavorth/zavorth.git
             brew install zavorth
             ```
+
+            **Windows Installer (NSIS):**
+            Download `Zavorth-Setup-*.exe` from assets below, double-click, and run `zavorth --help` in your terminal.
+            The installer adds Zavorth to your system PATH and creates Start Menu shortcuts.
 
             **Binary downloads:** See assets below.
 
