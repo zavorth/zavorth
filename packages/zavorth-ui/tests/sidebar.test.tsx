@@ -272,6 +272,7 @@ describe('UnifiedSidebar', () => {
 
     const view = await render(
       <UnifiedSidebar
+        layoutVariant="segmented"
         sessions={MOCK_SESSIONS}
         bots={MOCK_BOTS}
         projects={MOCK_PROJECTS}

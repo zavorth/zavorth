@@ -54,7 +54,7 @@ export const ApprovalCard: React.FC<ApprovalCardProps> = ({
     <div
       role="region"
       aria-label="Action Approval Request"
-      className={`rounded-xl border border-zv-line-subtle bg-zv-overlay p-3.5 my-2.5 text-zv-primary transition-all shadow-sm ${className}`}
+      className={`rounded-xl border border-zv-line-subtle bg-zv-overlay p-3.5 my-2.5 text-zv-primary transition-all shadow-zv-sm ${className}`}
     >
       {/* Header: Tool, Title & Risk Badge */}
       <div className="flex items-center justify-between gap-3 mb-2">
@@ -165,7 +165,7 @@ export const ApprovalCard: React.FC<ApprovalCardProps> = ({
             <button
               type="button"
               onClick={() => onApprove(request.id)}
-              className="h-7 px-4 rounded text-[11.5px] font-semibold bg-zv-accent-solid text-zv-accent-contrast hover:bg-zv-accent-hover transition-colors shadow-sm cursor-pointer"
+              className="h-7 px-4 rounded text-[11.5px] font-semibold bg-zv-accent-solid text-zv-accent-contrast hover:bg-zv-accent-hover transition-colors shadow-zv-sm cursor-pointer"
               title="Approve and execute"
             >
               Go

@@ -58,9 +58,9 @@ describe('Chat Feature Components', () => {
       expect(view.container.textContent).toContain('Run schema migration');
       expect(view.container.textContent).toContain('npm run migrate:database');
       expect(view.container.textContent).toContain('Alters production SQLite tables in place');
-      expect(view.container.textContent).toContain('High Risk');
+      expect(view.container.textContent).toContain('High impact operation');
 
-      const goBtn = view.container.querySelector('button[title="Approve and execute"]');
+      const goBtn = view.container.querySelector('button[title*="Approve"]');
       expect(goBtn).toBeTruthy();
       if (goBtn) {
         await click(goBtn);
@@ -81,11 +81,11 @@ describe('Chat Feature Components', () => {
         />
       );
 
-      const feedbackTrigger = view.container.querySelector('button[title="Provide write-in guidance instead of executing as-is"]');
+      const feedbackTrigger = view.container.querySelector('button[title*="Provide write-in guidance"]');
       expect(feedbackTrigger).toBeTruthy();
       if (feedbackTrigger) {
         await click(feedbackTrigger);
-        expect(view.container.textContent).toContain('Custom feedback / Alternative instructions:');
+        expect(view.container.textContent).toContain('Custom write-in guidance');
       }
 
       view.unmount();

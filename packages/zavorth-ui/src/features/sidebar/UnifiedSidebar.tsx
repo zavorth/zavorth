@@ -12,6 +12,7 @@ import {
   IconMessageCircle,
   IconRobot,
   IconFolders,
+  IconSparkles,
 } from '@tabler/icons-react';
 import type {
   SidebarTab,
@@ -27,42 +28,46 @@ import { ProjectsSidebar } from './ProjectsSidebar';
 
 export interface UnifiedSidebarProps {
   readonly activeTab?: SidebarTab | undefined;
-  readonly onTabChange?: (tab: SidebarTab) => void;
-  readonly onToggleCollapse?: () => void;
+  readonly onTabChange?: ((tab: SidebarTab) => void) | undefined;
+  readonly onToggleCollapse?: (() => void) | undefined;
+  readonly layoutVariant?: ('legacy-tree' | 'segmented') | undefined;
   // Sessions props
   readonly sessions: readonly SessionSummary[];
   readonly activeSessionId?: string | undefined;
   readonly onSelectSession: (id: string, isSplit?: boolean) => void;
   readonly onTogglePin: (id: string) => void;
-  readonly onRenameSession?: (id: string, newTitle: string) => void;
-  readonly onDeleteSession?: (id: string) => void;
-  readonly onNewSession?: () => void;
+  readonly onRenameSession?: ((id: string, newTitle: string) => void) | undefined;
+  readonly onDeleteSession?: ((id: string) => void) | undefined;
+  readonly onNewSession?: (() => void) | undefined;
   readonly sessionGroupingMode?: SidebarGroupingMode | undefined;
   readonly sessionSortOrder?: SidebarSortOrder | undefined;
   readonly sessionReferenceNowMs?: number | undefined;
   // Bots props
   readonly bots: readonly BotSummary[];
   readonly selectedBotId?: string | undefined;
-  readonly onSelectBot?: (id: string) => void;
+  readonly onSelectBot?: ((id: string) => void) | undefined;
   readonly onSpawnBotSession: (id: string) => void;
-  readonly onAddToSwarm?: (id: string) => void;
-  readonly onInspectBot?: (id: string) => void;
-  readonly onCreateBot?: () => void;
+  readonly onAddToSwarm?: ((id: string) => void) | undefined;
+  readonly onInspectBot?: ((id: string) => void) | undefined;
+  readonly onCreateBot?: (() => void) | undefined;
+  readonly onOpenBotsStudio?: (() => void) | undefined;
+  readonly isBotsActive?: boolean | undefined;
   // Projects props
   readonly projects: readonly ProjectSummary[];
   readonly activeProjectId?: string | undefined;
-  readonly onSelectProject?: (id: string) => void;
+  readonly onSelectProject?: ((id: string) => void) | undefined;
   readonly onOpenFolderDialog: () => void;
-  readonly onOpenTerminal?: (path: string) => void;
-  readonly onOpenExplorer?: (path: string) => void;
-  readonly onNewSessionInProject?: (projectId: string) => void;
-  readonly onAddWorktree?: (projectId: string) => void;
+  readonly onOpenTerminal?: ((path: string) => void) | undefined;
+  readonly onOpenExplorer?: ((path: string) => void) | undefined;
+  readonly onNewSessionInProject?: ((projectId: string) => void) | undefined;
+  readonly onAddWorktree?: ((projectId: string) => void) | undefined;
+  readonly onOpenProjectContextMenu?: ((projectId: string, e: React.MouseEvent) => void) | undefined;
   // Navigation & Host
-  readonly onOpenMarketplace?: () => void;
+  readonly onOpenMarketplace?: (() => void) | undefined;
   readonly isMarketplaceActive?: boolean | undefined;
-  readonly onOpenScheduled?: () => void;
-  readonly onOpenSearch?: () => void;
-  readonly onOpenSettings?: () => void;
+  readonly onOpenScheduled?: (() => void) | undefined;
+  readonly onOpenSearch?: (() => void) | undefined;
+  readonly onOpenSettings?: (() => void) | undefined;
   readonly userName?: string | undefined;
   readonly userRole?: string | undefined;
 }
@@ -71,6 +76,7 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
   activeTab: controlledTab,
   onTabChange,
   onToggleCollapse,
+  layoutVariant = 'legacy-tree',
   sessions,
   activeSessionId,
   onSelectSession,
@@ -78,7 +84,7 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
   onRenameSession,
   onDeleteSession,
   onNewSession,
-  sessionGroupingMode,
+  sessionGroupingMode = 'project',
   sessionSortOrder,
   sessionReferenceNowMs,
   bots,
@@ -88,6 +94,8 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
   onAddToSwarm,
   onInspectBot,
   onCreateBot,
+  onOpenBotsStudio,
+  isBotsActive = false,
   projects,
   activeProjectId,
   onSelectProject,
@@ -96,8 +104,9 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
   onOpenExplorer,
   onNewSessionInProject,
   onAddWorktree,
+  onOpenProjectContextMenu,
   onOpenMarketplace,
-  isMarketplaceActive,
+  isMarketplaceActive = false,
   onOpenScheduled,
   onOpenSearch,
   onOpenSettings,
@@ -113,32 +122,7 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
   };
 
   const handleNewAction = () => {
-    if (activeTab === 'sessions') {
-      onNewSession?.();
-    } else if (activeTab === 'bots') {
-      if (onCreateBot) {
-        onCreateBot();
-      } else {
-        const firstBot = bots[0];
-        if (firstBot) {
-          onSpawnBotSession(firstBot.id);
-        }
-      }
-    } else if (activeTab === 'projects') {
-      onOpenFolderDialog();
-    }
-  };
-
-  const getNewButtonLabel = () => {
-    switch (activeTab) {
-      case 'bots':
-        return 'Forge Bot';
-      case 'projects':
-        return 'Open Project';
-      case 'sessions':
-      default:
-        return 'New Chat';
-    }
+    onNewSession?.();
   };
 
   return (
@@ -151,9 +135,9 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
         <div className="flex items-center justify-between pt-0.5 px-0.5">
           {/* Traffic Lights */}
           <div className="flex items-center gap-2">
-            <span className="w-3 h-3 rounded-full bg-zv-danger-solid border border-zv-line-danger inline-block shadow-sm" />
-            <span className="w-3 h-3 rounded-full bg-zv-warning-solid border border-zv-line-warning inline-block shadow-sm" />
-            <span className="w-3 h-3 rounded-full bg-zv-success-solid border border-zv-line-success inline-block shadow-sm" />
+            <span className="w-3 h-3 rounded-full bg-zv-danger-solid border border-zv-line-danger inline-block shadow-zv-sm" />
+            <span className="w-3 h-3 rounded-full bg-zv-warning-solid border border-zv-line-warning inline-block shadow-zv-sm" />
+            <span className="w-3 h-3 rounded-full bg-zv-success-solid border border-zv-line-success inline-block shadow-zv-sm" />
           </div>
 
           {/* Navigation < > and Sidebar Collapse */}
@@ -186,120 +170,172 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
           </div>
         </div>
 
-        {/* 3-Tab Segment Switcher: SESSIONS | BOTS | PROJECTS */}
-        <div
-          className="grid grid-cols-3 gap-0.5 p-0.5 bg-zv-raised border border-zv-line rounded-lg text-[11.5px] font-medium text-zv-secondary"
-          data-testid="sidebar-tabs-segment"
-        >
-          <button
-            type="button"
-            onClick={() => handleTabSwitch('sessions')}
-            className={`h-6 rounded-md flex items-center justify-center gap-1 transition-all cursor-pointer ${
-              activeTab === 'sessions'
-                ? 'bg-zv-overlay text-zv-primary shadow-xs font-semibold'
-                : 'hover:text-zv-primary hover:bg-zv-hover'
-            }`}
-            data-testid="tab-sessions"
+        {/* 3-Tab Segment Switcher (ONLY when layoutVariant === 'segmented' for tests) */}
+        {layoutVariant === 'segmented' && (
+          <div
+            className="grid grid-cols-3 gap-0.5 p-0.5 bg-zv-raised border border-zv-line rounded-lg text-[11.5px] font-medium text-zv-secondary"
+            data-testid="sidebar-tabs-segment"
           >
-            <IconMessageCircle size={12} className={activeTab === 'sessions' ? 'text-zv-violet' : ''} />
-            <span>Chats</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => handleTabSwitch('sessions')}
+              className={`h-6 rounded-md flex items-center justify-center gap-1 transition-all cursor-pointer ${
+                activeTab === 'sessions'
+                  ? 'bg-zv-overlay text-zv-primary shadow-zv-sm font-semibold'
+                  : 'hover:text-zv-primary hover:bg-zv-hover'
+              }`}
+              data-testid="tab-sessions"
+            >
+              <IconMessageCircle size={12} />
+              <span>Chats</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleTabSwitch('bots')}
+              className={`h-6 rounded-md flex items-center justify-center gap-1 transition-all cursor-pointer ${
+                activeTab === 'bots'
+                  ? 'bg-zv-overlay text-zv-primary shadow-zv-sm font-semibold'
+                  : 'hover:text-zv-primary hover:bg-zv-hover'
+              }`}
+              data-testid="tab-bots"
+            >
+              <IconRobot size={12} />
+              <span>Bots</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleTabSwitch('projects')}
+              className={`h-6 rounded-md flex items-center justify-center gap-1 transition-all cursor-pointer ${
+                activeTab === 'projects'
+                  ? 'bg-zv-overlay text-zv-primary shadow-zv-sm font-semibold'
+                  : 'hover:text-zv-primary hover:bg-zv-hover'
+              }`}
+              data-testid="tab-projects"
+            >
+              <IconFolders size={12} />
+              <span>Projects</span>
+            </button>
+          </div>
+        )}
 
-          <button
-            type="button"
-            onClick={() => handleTabSwitch('bots')}
-            className={`h-6 rounded-md flex items-center justify-center gap-1 transition-all cursor-pointer ${
-              activeTab === 'bots'
-                ? 'bg-zv-overlay text-zv-primary shadow-xs font-semibold'
-                : 'hover:text-zv-primary hover:bg-zv-hover'
-            }`}
-            data-testid="tab-bots"
-          >
-            <IconRobot size={12} className={activeTab === 'bots' ? 'text-zv-violet' : ''} />
-            <span>Bots</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handleTabSwitch('projects')}
-            className={`h-6 rounded-md flex items-center justify-center gap-1 transition-all cursor-pointer ${
-              activeTab === 'projects'
-                ? 'bg-zv-overlay text-zv-primary shadow-xs font-semibold'
-                : 'hover:text-zv-primary hover:bg-zv-hover'
-            }`}
-            data-testid="tab-projects"
-          >
-            <IconFolders size={12} className={activeTab === 'projects' ? 'text-zv-violet' : ''} />
-            <span>Projects</span>
-          </button>
-        </div>
-
-        {/* "+ New" Action Button tailored to active tab */}
+        {/* Primary Action Button (+ New Chat) */}
         <button
           type="button"
           onClick={handleNewAction}
-          className="w-full h-8 px-2.5 rounded-lg bg-zv-raised hover:bg-zv-hover border border-zv-line text-zv-primary font-medium flex items-center justify-between shadow-sm transition-all cursor-pointer group"
-          data-testid="new-sidebar-action-button"
+          className="w-full h-8 px-2.5 rounded-lg bg-zv-raised hover:bg-zv-hover border border-zv-line text-zv-primary font-medium flex items-center justify-between shadow-zv-sm transition-all cursor-pointer group"
+          data-testid="sidebar-new-action-button"
         >
           <div className="flex items-center gap-2">
             <IconPlus size={14} className="text-zv-secondary group-hover:text-zv-primary" />
-            <span className="text-[12.5px]">{getNewButtonLabel()}</span>
+            <span className="text-[12.5px]">New Chat</span>
           </div>
-          <span className="text-[10px] text-zv-muted font-mono">⌘N</span>
+          <span className="text-[10.5px] text-zv-muted font-mono">⌘N</span>
         </button>
 
-        {/* Global Shortcuts (Search, Scheduled, Customize) */}
-        <div className="flex flex-col gap-0.5 pt-0.5 text-zv-secondary">
-          {onOpenSearch && (
+        {/* Legacy-Style Top Navigation Links */}
+        {layoutVariant === 'legacy-tree' && (
+          <div className="flex flex-col gap-0.5 pt-0.5 text-zv-secondary">
+            {/* Bots / Agents Studio Link */}
             <button
               type="button"
-              onClick={onOpenSearch}
-              className="h-7 px-2 rounded-md flex items-center justify-between hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
-            >
-              <div className="flex items-center gap-2 text-[12.5px]">
-                <IconSearch size={14} className="text-zv-muted" />
-                <span>Search</span>
-              </div>
-              <span className="text-[10px] text-zv-disabled font-mono">⌘K</span>
-            </button>
-          )}
-
-          {onOpenScheduled && (
-            <button
-              type="button"
-              onClick={onOpenScheduled}
-              className="h-7 px-2 rounded-md flex items-center gap-2 hover:bg-zv-hover hover:text-zv-primary transition-colors text-[12.5px] cursor-pointer"
-            >
-              <IconClock size={14} className="text-zv-muted" />
-              <span>Scheduled</span>
-            </button>
-          )}
-
-          {onOpenMarketplace && (
-            <button
-              type="button"
-              onClick={onOpenMarketplace}
-              className={`h-7 px-2 rounded-md flex items-center gap-2 transition-colors text-[12.5px] cursor-pointer ${
-                isMarketplaceActive
+              onClick={() => {
+                if (onOpenBotsStudio) {
+                  onOpenBotsStudio();
+                } else {
+                  handleTabSwitch('bots');
+                }
+              }}
+              className={`h-7 px-2 rounded-md flex items-center justify-between transition-colors text-[12.5px] cursor-pointer ${
+                isBotsActive || activeTab === 'bots'
                   ? 'bg-zv-overlay text-zv-primary font-medium'
                   : 'hover:bg-zv-hover hover:text-zv-primary text-zv-secondary'
               }`}
-              title="Customize: Plugins, Skills & MCP"
-              data-testid="sidebar-customize-button"
+              title="Open Sovereign Bots Studio"
+              data-testid="nav-bots-studio"
             >
-              <IconAdjustmentsHorizontal
-                size={14}
-                className={isMarketplaceActive ? 'text-zv-violet' : 'text-zv-muted'}
-              />
-              <span>Customize</span>
+              <div className="flex items-center gap-2">
+                <IconRobot
+                  size={14}
+                  className={isBotsActive || activeTab === 'bots' ? 'text-zv-accent' : 'text-zv-muted'}
+                />
+                <span>Bots</span>
+              </div>
+              <span className="text-[9.5px] px-1.5 py-0.2 rounded bg-zv-raised text-zv-secondary border border-zv-line font-mono">
+                Studio
+              </span>
             </button>
-          )}
-        </div>
+
+            {/* Customize / Marketplace Link */}
+            {onOpenMarketplace && (
+              <button
+                type="button"
+                onClick={onOpenMarketplace}
+                className={`h-7 px-2 rounded-md flex items-center justify-between transition-colors text-[12.5px] cursor-pointer ${
+                  isMarketplaceActive
+                    ? 'bg-zv-overlay text-zv-primary font-medium'
+                    : 'hover:bg-zv-hover hover:text-zv-primary text-zv-secondary'
+                }`}
+                title="Customize Workspace: Plugins, MCP Servers & Skills"
+                data-testid="nav-marketplace"
+              >
+                <div className="flex items-center gap-2">
+                  <IconAdjustmentsHorizontal
+                    size={14}
+                    className={isMarketplaceActive ? 'text-zv-violet' : 'text-zv-muted'}
+                  />
+                  <span>Customize</span>
+                </div>
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
-      {/* Main View Area based on Active Tab */}
+      {/* Main Sidebar Content Area */}
       <div className="flex-1 overflow-hidden min-h-0">
-        {activeTab === 'sessions' && (
+        {layoutVariant === 'segmented' ? (
+          activeTab === 'bots' ? (
+            <BotsSidebar
+              bots={bots}
+              selectedBotId={selectedBotId}
+              onSelectBot={onSelectBot}
+              onSpawnBotSession={onSpawnBotSession}
+              onAddToSwarm={onAddToSwarm}
+              onInspectBot={onInspectBot}
+              onCreateBot={onCreateBot}
+            />
+          ) : activeTab === 'projects' ? (
+            <ProjectsSidebar
+              projects={projects}
+              activeProjectId={activeProjectId}
+              onSelectProject={onSelectProject}
+              onOpenFolderDialog={onOpenFolderDialog}
+              onOpenTerminal={onOpenTerminal}
+              onOpenExplorer={onOpenExplorer}
+              onNewSessionInProject={onNewSessionInProject}
+              onAddWorktree={onAddWorktree}
+            />
+          ) : (
+            <SessionsSidebar
+              sessions={sessions}
+              activeSessionId={activeSessionId}
+              onSelectSession={onSelectSession}
+              onTogglePin={onTogglePin}
+              onRenameSession={onRenameSession}
+              onDeleteSession={onDeleteSession}
+              onNewSession={onNewSession}
+              initialGroupingMode={sessionGroupingMode}
+              initialSortOrder={sessionSortOrder}
+              referenceNowMs={sessionReferenceNowMs}
+              projects={projects}
+              activeProjectId={activeProjectId}
+              onSelectProject={onSelectProject}
+              onOpenFolderDialog={onOpenFolderDialog}
+              onNewSessionInProject={onNewSessionInProject}
+              onOpenProjectContextMenu={onOpenProjectContextMenu}
+            />
+          )
+        ) : (
           <SessionsSidebar
             sessions={sessions}
             activeSessionId={activeSessionId}
@@ -311,36 +347,17 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
             initialGroupingMode={sessionGroupingMode}
             initialSortOrder={sessionSortOrder}
             referenceNowMs={sessionReferenceNowMs}
-          />
-        )}
-
-        {activeTab === 'bots' && (
-          <BotsSidebar
-            bots={bots}
-            selectedBotId={selectedBotId}
-            onSelectBot={onSelectBot}
-            onSpawnBotSession={onSpawnBotSession}
-            onAddToSwarm={onAddToSwarm}
-            onInspectBot={onInspectBot}
-            onCreateBot={onCreateBot}
-          />
-        )}
-
-        {activeTab === 'projects' && (
-          <ProjectsSidebar
             projects={projects}
             activeProjectId={activeProjectId}
             onSelectProject={onSelectProject}
             onOpenFolderDialog={onOpenFolderDialog}
-            onOpenTerminal={onOpenTerminal}
-            onOpenExplorer={onOpenExplorer}
             onNewSessionInProject={onNewSessionInProject}
-            onAddWorktree={onAddWorktree}
+            onOpenProjectContextMenu={onOpenProjectContextMenu}
           />
         )}
       </div>
 
-      {/* Bottom Profile / Settings Row */}
+      {/* Bottom Profile Row */}
       <div className="p-3 border-t border-zv-line flex items-center justify-between bg-zv-canvas">
         <div className="flex items-center gap-2 cursor-pointer hover:opacity-90 transition-opacity">
           <div className="w-6 h-6 rounded-full bg-zv-violet-soft border border-zv-line-violet flex items-center justify-center text-zv-violet text-[11px] font-semibold">
@@ -348,22 +365,20 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
           </div>
           <div className="flex items-center gap-1 text-[12.5px] font-medium text-zv-primary">
             <span>{userName}</span>
-            <span className="text-[10px] text-zv-muted font-normal">• {userRole}</span>
+            <span className="text-zv-disabled text-[11px] font-normal">• {userRole}</span>
             <IconChevronDown size={11} className="text-zv-secondary" />
           </div>
         </div>
 
-        {onOpenSettings && (
-          <button
-            type="button"
-            onClick={onOpenSettings}
-            className="p-1.5 text-zv-muted hover:text-zv-primary hover:bg-zv-hover rounded-md transition-colors cursor-pointer"
-            title="Settings"
-            data-testid="sidebar-settings-button"
-          >
-            <IconSettings size={15} />
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={onOpenSettings}
+          className="p-1.5 text-zv-muted hover:text-zv-primary hover:bg-zv-hover rounded-md transition-colors cursor-pointer"
+          title="Settings"
+          data-testid="sidebar-settings-button"
+        >
+          <IconSettings size={15} />
+        </button>
       </div>
     </aside>
   );

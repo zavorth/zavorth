@@ -68,6 +68,7 @@
   --color-zv-info-soft: var(--zv-alias-info-soft);
   --color-zv-info-contrast: var(--zv-alias-info-contrast);
   --color-zv-violet-solid: var(--zv-alias-violet-solid);
+  --color-zv-violet-hover: var(--zv-alias-violet-hover);
   --color-zv-violet-soft: var(--zv-alias-violet-soft);
   --color-zv-violet-contrast: var(--zv-alias-violet-contrast);
 

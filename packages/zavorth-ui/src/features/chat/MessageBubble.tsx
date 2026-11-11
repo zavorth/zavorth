@@ -47,13 +47,8 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
       <div
         className={`w-full rounded-2xl bg-zv-overlay border border-zv-line-subtle p-3 my-2 text-zv-primary transition-all group ${className}`}
       >
-        {/* User Bubble Grid Header: Receipt Left | Time + Actions Right */}
-        <div className="flex items-center justify-between text-[11px] text-zv-muted mb-1 select-none">
-          <div className="flex items-center gap-1.5 font-mono text-[10.5px] text-zv-secondary">
-            <span className="w-1.5 h-1.5 rounded-full bg-zv-accent" />
-            <span>You</span>
-          </div>
-
+        {/* User Bubble Grid Header: Timestamp & Actions */}
+        <div className="flex items-center justify-end text-[11px] text-zv-muted mb-1 select-none">
           <div className="flex items-center gap-2">
             <span>{formattedTime}</span>
             <button
@@ -153,7 +148,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
             <button
               type="button"
               onClick={() => setIsExpanded(!isExpanded)}
-              className="px-3 py-1 rounded-full text-[11px] font-medium bg-zv-sunken hover:bg-zv-hover border border-zv-line-subtle text-zv-secondary hover:text-zv-primary transition-all cursor-pointer shadow-sm"
+              className="px-3 py-1 rounded-full text-[11px] font-medium bg-zv-sunken hover:bg-zv-hover border border-zv-line-subtle text-zv-secondary hover:text-zv-primary transition-all cursor-pointer shadow-zv-sm"
             >
               {isExpanded ? 'Collapse response' : 'Expand full response'}
             </button>

@@ -1,4 +1,12 @@
 import React, { useState } from 'react';
+import {
+  IconCheck,
+  IconX,
+  IconEdit,
+  IconClock,
+  IconAlertTriangle,
+  IconShieldCheck,
+} from '@tabler/icons-react';
 import type { ApprovalRequest, ApprovalRiskLevel } from './types';
 
 export interface ActionApprovalCardProps {
@@ -10,22 +18,29 @@ export interface ActionApprovalCardProps {
   readonly className?: string | undefined;
 }
 
-const RISK_BADGES: Record<ApprovalRiskLevel, { readonly label: string; readonly className: string }> = {
+const RISK_INDICATORS: Record<
+  ApprovalRiskLevel,
+  { readonly label: string; readonly dotClass: string; readonly textClass: string }
+> = {
   low: {
-    label: 'Low Risk',
-    className: 'text-zv-muted border-zv-line-subtle bg-zv-sunken',
+    label: 'Low risk patch',
+    dotClass: 'bg-zv-success',
+    textClass: 'text-zv-muted',
   },
   medium: {
-    label: 'Medium Risk',
-    className: 'text-zv-accent border-zv-line-accent/30 bg-zv-accent-soft/20',
+    label: 'Review required',
+    dotClass: 'bg-zv-accent',
+    textClass: 'text-zv-secondary',
   },
   high: {
-    label: 'High Risk',
-    className: 'text-zv-warning border-zv-warning/40 bg-zv-warning-soft/20',
+    label: 'High impact operation',
+    dotClass: 'bg-zv-warning',
+    textClass: 'text-zv-warning',
   },
   critical: {
-    label: 'Critical Risk',
-    className: 'text-zv-danger border-zv-danger/50 bg-zv-danger-soft/30',
+    label: 'Critical boundary action',
+    dotClass: 'bg-zv-danger',
+    textClass: 'text-zv-danger',
   },
 };
 
@@ -39,8 +54,7 @@ export const ActionApprovalCard: React.FC<ActionApprovalCardProps> = ({
 }) => {
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const [feedbackText, setFeedbackText] = useState('');
-  const risk = RISK_BADGES[request.riskLevel] || RISK_BADGES.medium;
-
+  const risk = RISK_INDICATORS[request.riskLevel] || RISK_INDICATORS.medium;
   const isPending = request.status === 'pending';
 
   const handleSendFeedback = () => {
@@ -50,16 +64,35 @@ export const ActionApprovalCard: React.FC<ActionApprovalCardProps> = ({
     setFeedbackText('');
   };
 
+  const renderDiffLines = (rawText: string) => {
+    return rawText.split('\n').map((line, idx) => {
+      let lineStyle = 'text-zv-secondary';
+      if (line.startsWith('+') && !line.startsWith('+++')) {
+        lineStyle = 'text-emerald-400 bg-emerald-500/10 font-medium px-1 rounded-xs';
+      } else if (line.startsWith('-') && !line.startsWith('---')) {
+        lineStyle = 'text-rose-400 bg-rose-500/10 font-medium px-1 rounded-xs';
+      } else if (line.startsWith('@@')) {
+        lineStyle = 'text-indigo-400 font-mono text-[10.5px] opacity-80';
+      }
+
+      return (
+        <div key={idx} className={`leading-relaxed ${lineStyle}`}>
+          {line || ' '}
+        </div>
+      );
+    });
+  };
+
   return (
     <div
       role="region"
       aria-label="Action Approval Request"
-      className={`rounded-xl border border-zv-line-subtle bg-zv-overlay p-3.5 my-2.5 text-zv-primary transition-all shadow-sm ${className}`}
+      className={`rounded-2xl border border-zv-line bg-zv-raised/80 backdrop-blur-md p-3.5 my-2.5 text-zv-primary transition-all shadow-zv-sm ${className}`}
     >
-      {/* Header: Tool, Title & Risk Badge */}
+      {/* Header: Tool identifier, Title & Subtle Calm Risk Indicator */}
       <div className="flex items-center justify-between gap-3 mb-2">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-zv-sunken border border-zv-line-subtle text-zv-secondary">
+          <span className="text-[11px] font-mono px-2 py-0.5 rounded-md bg-zv-overlay border border-zv-line text-zv-secondary">
             {request.toolName}
           </span>
           <h4 className="text-[13px] font-medium text-zv-primary truncate">
@@ -68,46 +101,45 @@ export const ActionApprovalCard: React.FC<ActionApprovalCardProps> = ({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          <span
-            className={`text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded-full border ${risk.className}`}
-          >
-            {risk.label}
-          </span>
+          <div className="flex items-center gap-1.5 text-[11px] font-medium">
+            <span className={`w-1.5 h-1.5 rounded-full ${risk.dotClass}`} />
+            <span className={risk.textClass}>{risk.label}</span>
+          </div>
+
           {!isPending && (
-            <span className="text-[11px] font-mono capitalize px-2 py-0.5 rounded bg-zv-sunken text-zv-muted">
+            <span className="text-[10.5px] font-mono capitalize px-2 py-0.5 rounded-full bg-zv-sunken text-zv-muted border border-zv-line-subtle">
               {request.status}
             </span>
           )}
         </div>
       </div>
 
-      {/* Blast Radius & Context Note */}
+      {/* Blast Radius Context */}
       {request.blastRadius && (
-        <div className="text-[11.5px] text-zv-muted mb-2 flex items-center gap-1.5">
-          <span className="font-medium text-zv-secondary">Blast Radius:</span>
+        <div className="text-[11px] text-zv-muted mb-2 flex items-center gap-1.5 font-sans">
+          <span className="text-zv-secondary font-medium">Scope:</span>
           <span>{request.blastRadius}</span>
         </div>
       )}
 
-      {/* Command / Diff Preview */}
-      <div className="rounded-lg bg-zv-code border border-zv-line-subtle p-2.5 my-2 overflow-x-auto text-[11.5px] font-mono text-zv-primary">
-        <pre className="whitespace-pre-wrap break-all leading-relaxed">
-          {request.diff || request.commandOrDetails}
-        </pre>
+      {/* Code / Command Diff Box */}
+      <div className="rounded-xl bg-zv-sunken border border-zv-line p-3 my-2 overflow-x-auto text-[11px] font-mono text-zv-primary select-text">
+        {renderDiffLines(request.diff || request.commandOrDetails || '')}
       </div>
 
-      {/* Inline Feedback Textarea (when expanded) */}
+      {/* Inline Feedback Textarea (Adjust instructions) */}
       {isFeedbackOpen && (
-        <div className="mt-2.5 mb-2 flex flex-col gap-1.5">
+        <div className="mt-3 mb-2 flex flex-col gap-1.5 p-2.5 rounded-xl bg-zv-overlay border border-zv-line">
           <label htmlFor={`feedback-${request.id}`} className="text-[11px] text-zv-secondary font-medium">
-            Custom feedback / Alternative instructions:
+            Custom write-in guidance for agent:
           </label>
           <textarea
             id={`feedback-${request.id}`}
             value={feedbackText}
             onChange={(e) => setFeedbackText(e.target.value)}
-            placeholder="e.g. Do not touch package.json, only adjust the import path..."
-            className="w-full h-16 p-2 rounded-lg bg-zv-sunken border border-zv-line-subtle text-[12px] text-zv-primary placeholder-zv-muted focus:outline-none focus:border-zv-line-accent resize-none font-sans"
+            placeholder="e.g. Keep the original variable name and only import the new module..."
+            className="w-full h-18 p-2 rounded-lg bg-zv-sunken border border-zv-line text-[12px] text-zv-primary placeholder-zv-muted focus:outline-none focus:border-zv-violet resize-none font-sans"
+            autoFocus
           />
           <div className="flex items-center justify-end gap-2 mt-1">
             <button
@@ -121,7 +153,7 @@ export const ActionApprovalCard: React.FC<ActionApprovalCardProps> = ({
               type="button"
               disabled={!feedbackText.trim()}
               onClick={handleSendFeedback}
-              className="h-7 px-3 rounded bg-zv-accent-solid text-zv-accent-contrast hover:bg-zv-accent-hover text-[11px] font-medium transition-colors disabled:opacity-50 cursor-pointer"
+              className="h-7 px-3 rounded-lg bg-zv-accent-solid text-zv-accent-contrast hover:bg-zv-accent-hover text-[11px] font-medium transition-colors disabled:opacity-50 cursor-pointer shadow-zv-sm"
             >
               Send Instructions
             </button>
@@ -129,26 +161,29 @@ export const ActionApprovalCard: React.FC<ActionApprovalCardProps> = ({
         </div>
       )}
 
-      {/* Action Buttons (Calm 28px Buttons) */}
+      {/* Action Buttons: Explanatory & Modern */}
       {isPending && !isFeedbackOpen && (
-        <div className="flex items-center justify-between pt-2 border-t border-zv-line-subtle mt-2">
-          <div className="flex items-center gap-2">
+        <div className="flex items-center justify-between pt-2.5 border-t border-zv-line/60 mt-2.5">
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
               onClick={() => setIsFeedbackOpen(true)}
-              className="h-7 px-2.5 rounded text-[11.5px] text-zv-secondary hover:text-zv-primary hover:bg-zv-hover border border-zv-line-subtle transition-colors cursor-pointer"
-              title="Provide write-in guidance instead of executing as-is"
+              className="h-7 px-2.5 rounded-lg text-[11px] text-zv-secondary hover:text-zv-primary hover:bg-zv-hover border border-zv-line transition-all flex items-center gap-1.5 cursor-pointer"
+              title="Provide write-in guidance / instructions instead of approving as-is"
             >
-              Feedback
+              <IconEdit size={12} className="text-zv-muted" />
+              <span>Adjust instructions</span>
             </button>
+
             {onDefer && (
               <button
                 type="button"
                 onClick={() => onDefer(request.id)}
-                className="h-7 px-2.5 rounded text-[11.5px] text-zv-muted hover:text-zv-secondary hover:bg-zv-hover transition-colors cursor-pointer"
-                title="Pause and defer this decision"
+                className="h-7 px-2.5 rounded-lg text-[11px] text-zv-muted hover:text-zv-secondary hover:bg-zv-hover transition-colors flex items-center gap-1.5 cursor-pointer"
+                title="Postpone this approval to review later without denying"
               >
-                Defer
+                <IconClock size={12} className="text-zv-muted" />
+                <span>Postpone</span>
               </button>
             )}
           </div>
@@ -157,18 +192,20 @@ export const ActionApprovalCard: React.FC<ActionApprovalCardProps> = ({
             <button
               type="button"
               onClick={() => onReject(request.id)}
-              className="h-7 px-3 rounded text-[11.5px] font-medium text-zv-danger border border-zv-line-danger/30 hover:bg-zv-danger-soft/20 transition-colors cursor-pointer"
+              className="h-7 px-3 rounded-lg text-[11.5px] font-medium text-zv-danger border border-zv-line-danger/40 hover:bg-zv-danger-soft/20 transition-all flex items-center gap-1 cursor-pointer"
               title="Reject execution"
             >
-              Deny
+              <IconX size={12} />
+              <span>Deny</span>
             </button>
             <button
               type="button"
               onClick={() => onApprove(request.id)}
-              className="h-7 px-4 rounded text-[11.5px] font-semibold bg-zv-accent-solid text-zv-accent-contrast hover:bg-zv-accent-hover transition-colors shadow-sm cursor-pointer"
-              title="Approve and execute"
+              className="h-7 px-3.5 rounded-lg text-[11.5px] font-semibold bg-zv-accent-solid text-zv-accent-contrast hover:bg-zv-accent-hover transition-all flex items-center gap-1 shadow-zv-sm cursor-pointer"
+              title="Approve and execute immediately"
             >
-              Go
+              <IconCheck size={12} />
+              <span>Go</span>
             </button>
           </div>
         </div>

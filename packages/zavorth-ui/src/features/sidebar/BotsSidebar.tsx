@@ -180,7 +180,7 @@ export const BotsSidebar: React.FC<BotsSidebarProps> = ({
               onClick={() => onSelectBot?.(bot.id)}
               className={`p-2.5 rounded-lg border transition-all text-left flex flex-col gap-2 group cursor-pointer ${
                 isSelected
-                  ? 'bg-zv-overlay border-zv-line-violet shadow-sm ring-1 ring-zv-line-violet'
+                  ? 'bg-zv-overlay border-zv-line-violet shadow-zv-sm ring-1 ring-zv-line-violet'
                   : 'bg-zv-raised/70 border-zv-line hover:border-zv-line-violet hover:bg-zv-hover'
               }`}
               data-testid={`bot-card-${bot.id}`}

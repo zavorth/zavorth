@@ -10,10 +10,13 @@ import {
   IconCheck,
   IconX,
   IconFolder,
+  IconFolderPlus,
+  IconDotsVertical,
   IconPlus,
 } from '@tabler/icons-react';
 import {
   type SessionSummary,
+  type ProjectSummary,
   type SidebarGroupingMode,
   type SidebarSortOrder,
   type DateGroupKey,
@@ -32,6 +35,13 @@ export interface SessionsSidebarProps {
   readonly initialGroupingMode?: SidebarGroupingMode | undefined;
   readonly initialSortOrder?: SidebarSortOrder | undefined;
   readonly referenceNowMs?: number | undefined;
+  // Project Workspaces Integration
+  readonly projects?: readonly ProjectSummary[] | undefined;
+  readonly activeProjectId?: string | undefined;
+  readonly onSelectProject?: ((id: string) => void) | undefined;
+  readonly onOpenFolderDialog?: (() => void) | undefined;
+  readonly onNewSessionInProject?: ((projectId: string) => void) | undefined;
+  readonly onOpenProjectContextMenu?: ((projectId: string, e: React.MouseEvent) => void) | undefined;
 }
 
 export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
@@ -42,14 +52,23 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
   onRenameSession,
   onDeleteSession,
   onNewSession,
-  initialGroupingMode = 'date',
+  initialGroupingMode = 'project',
   initialSortOrder = 'updated',
   referenceNowMs,
+  projects,
+  activeProjectId,
+  onSelectProject,
+  onOpenFolderDialog,
+  onNewSessionInProject,
+  onOpenProjectContextMenu,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [groupingMode, setGroupingMode] = useState<SidebarGroupingMode>(initialGroupingMode);
   const [sortOrder, setSortOrder] = useState<SidebarSortOrder>(initialSortOrder);
   const [isPinnedOpen, setIsPinnedOpen] = useState(true);
+  const [isProjectsSectionOpen, setIsProjectsSectionOpen] = useState(true);
+  const [isDirectSectionOpen, setIsDirectSectionOpen] = useState(true);
+
   const [openDateGroups, setOpenDateGroups] = useState<Record<DateGroupKey, boolean>>({
     today: true,
     yesterday: true,
@@ -57,7 +76,19 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
     past30days: true,
     older: false,
   });
-  const [openProjectGroups, setOpenProjectGroups] = useState<Record<string, boolean>>({});
+
+  const [openWorkspaces, setOpenWorkspaces] = useState<Record<string, boolean>>({
+    'dev-workspace': true,
+    quantbrasil: true,
+    'app-mobile': true,
+  });
+
+  const toggleWorkspace = (id: string) => {
+    setOpenWorkspaces((prev) => ({
+      ...prev,
+      [id]: prev[id] === undefined ? false : !prev[id],
+    }));
+  };
 
   // Inline rename state
   const [renamingSessionId, setRenamingSessionId] = useState<string | null>(null);
@@ -127,8 +158,17 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
     [unpinnedSessions, referenceNowMs]
   );
 
+  // Group unpinned sessions by workspace / project
   const projectGroups = useMemo(() => {
-    const map = new Map<string, { name: string; items: SessionSummary[] }>();
+    const map = new Map<string, { id: string; name: string; items: SessionSummary[] }>();
+
+    // Seed known projects so they appear in order
+    if (projects && projects.length > 0) {
+      for (const p of projects) {
+        map.set(p.id, { id: p.id, name: p.name, items: [] });
+      }
+    }
+
     const noProject: SessionSummary[] = [];
 
     for (const session of unpinnedSessions) {
@@ -138,6 +178,7 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
           existing.items.push(session);
         } else {
           map.set(session.projectId, {
+            id: session.projectId,
             name: session.projectName ?? 'Project',
             items: [session],
           });
@@ -148,10 +189,14 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
     }
 
     return {
-      grouped: Array.from(map.entries()),
+      grouped: Array.from(map.entries()).map(([id, data]) => ({
+        id,
+        name: data.name,
+        items: data.items,
+      })),
       direct: noProject,
     };
-  }, [unpinnedSessions]);
+  }, [unpinnedSessions, projects]);
 
   const renderStatusDot = (indicator?: 'blue' | 'amber' | 'green' | 'none') => {
     if (!indicator || indicator === 'none') return null;
@@ -207,7 +252,7 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
         onClick={(e) => onSelectSession(session.id, e.altKey)}
         className={`h-7 px-2 rounded-md flex items-center justify-between text-[12.5px] cursor-pointer group transition-colors ${
           isActive
-            ? 'bg-zv-overlay text-zv-primary font-medium border-l-2 border-zv-violet'
+            ? 'bg-zv-overlay text-zv-primary font-medium'
             : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
         }`}
         data-testid={`session-item-${session.id}`}
@@ -231,7 +276,7 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
                 type="button"
                 onClick={(e) => handleStartRename(e, session)}
                 className="p-1 text-zv-muted hover:text-zv-primary rounded transition-colors"
-                title="Rename session"
+                title="Rename conversation"
               >
                 <IconEdit size={11} />
               </button>
@@ -244,7 +289,7 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
                 onTogglePin(session.id);
               }}
               className="p-1 text-zv-muted hover:text-zv-primary rounded transition-colors"
-              title={session.isPinned ? 'Unpin session' : 'Pin session'}
+              title={session.isPinned ? 'Unpin conversation' : 'Pin conversation'}
             >
               {session.isPinned ? (
                 <IconPinFilled size={11} className="text-zv-violet" />
@@ -261,7 +306,7 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
                   onDeleteSession(session.id);
                 }}
                 className="p-1 text-zv-muted hover:text-zv-danger rounded transition-colors"
-                title="Delete session"
+                title="Delete conversation"
               >
                 <IconTrash size={11} />
               </button>
@@ -274,10 +319,10 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
 
   return (
     <div className="flex flex-col h-full select-none" data-testid="sessions-sidebar">
-      {/* Header controls: Search + Grouping/Sort */}
-      <div className="px-2 pt-2 pb-1.5 flex flex-col gap-1.5">
+      {/* Search Input Bar */}
+      <div className="px-2 pt-1 pb-1.5 flex flex-col gap-1.5">
         <div className="relative flex items-center">
-          <IconSearch size={13} className="absolute left-2 text-zv-muted pointer-events-none" />
+          <IconSearch size={13} className="absolute left-2.5 text-zv-muted pointer-events-none" />
           <input
             type="text"
             value={searchQuery}
@@ -297,16 +342,16 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
           )}
         </div>
 
-        {/* Sub-bar: Group by Date/Project toggle & Sort pill */}
+        {/* Sub-bar: Group Switcher & Sort Order */}
         <div className="flex items-center justify-between text-[11px] text-zv-muted px-0.5">
           <div className="flex items-center gap-1">
             <button
               type="button"
-              onClick={() => setGroupingMode(groupingMode === 'date' ? 'project' : 'date')}
-              className="hover:text-zv-primary transition-colors cursor-pointer"
+              onClick={() => setGroupingMode(groupingMode === 'project' ? 'date' : 'project')}
+              className="hover:text-zv-primary transition-colors cursor-pointer font-medium"
               title="Toggle grouping"
             >
-              {groupingMode === 'date' ? 'Group: Date' : 'Group: Project'}
+              {groupingMode === 'project' ? 'Group: Workspace' : 'Group: Date'}
             </button>
           </div>
 
@@ -326,9 +371,11 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
         </div>
       </div>
 
-      {/* Sessions Tree */}
-      <div className="flex-1 overflow-y-auto px-2 py-1 flex flex-col gap-2.5 scrollbar-none">
-        {/* Pinned Section */}
+      {/* Sessions Hierarchy Tree */}
+      <div className="flex-1 overflow-y-auto px-2 py-1 flex flex-col gap-3 scrollbar-none">
+        {/* ===================================================================== */}
+        {/* SECTION 1: PINNED CONVERSATIONS                                       */}
+        {/* ===================================================================== */}
         {pinnedSessions.length > 0 && (
           <div className="flex flex-col gap-0.5">
             <button
@@ -337,7 +384,6 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
               className="flex items-center justify-between px-1.5 py-1 text-[11px] font-semibold text-zv-muted hover:text-zv-primary transition-colors tracking-wide cursor-pointer"
             >
               <div className="flex items-center gap-1.5">
-                <IconPinFilled size={11} className="text-zv-violet" />
                 <span>Pinned</span>
                 <span className="text-[10px] font-mono text-zv-disabled">
                   ({pinnedSessions.length})
@@ -347,12 +393,208 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
             </button>
 
             {isPinnedOpen && (
-              <div className="flex flex-col gap-0.5">{pinnedSessions.map(renderSessionItem)}</div>
+              <div className="flex flex-col gap-0.5">
+                {pinnedSessions.map((session) => {
+                  const isActive = session.id === activeSessionId;
+                  return (
+                    <div
+                      key={session.id}
+                      onClick={(e) => onSelectSession(session.id, e.altKey)}
+                      className={`h-7 px-2 rounded-md flex items-center justify-between text-[12.5px] cursor-pointer group transition-colors ${
+                        isActive
+                          ? 'bg-zv-overlay text-zv-primary font-medium'
+                          : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 truncate">
+                        <span className="text-zv-muted text-[11px] font-mono shrink-0">#</span>
+                        <span className="truncate">{session.title}</span>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onTogglePin(session.id);
+                        }}
+                        className="p-1 text-zv-muted hover:text-zv-primary opacity-0 group-hover:opacity-100 transition-opacity"
+                        title="Unpin conversation"
+                      >
+                        <IconPinFilled size={11} className="text-zv-violet" />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
             )}
           </div>
         )}
 
-        {/* Chronological Date Groups */}
+        {/* ===================================================================== */}
+        {/* SECTION 2: WORKSPACES / PROJECTS TREE (Default Mode)                  */}
+        {/* ===================================================================== */}
+        {groupingMode === 'project' && (
+          <div className="flex flex-col gap-1">
+            {/* Header: PROJECTS */}
+            <div className="flex items-center justify-between px-1.5 py-1">
+              <button
+                type="button"
+                onClick={() => setIsProjectsSectionOpen(!isProjectsSectionOpen)}
+                className="flex items-center gap-1 text-[11px] font-semibold text-zv-muted hover:text-zv-primary transition-colors tracking-wide cursor-pointer"
+              >
+                <span>Projects</span>
+                {isProjectsSectionOpen ? (
+                  <IconChevronDown size={11} />
+                ) : (
+                  <IconChevronRight size={11} />
+                )}
+              </button>
+
+              {onOpenFolderDialog && (
+                <button
+                  type="button"
+                  onClick={onOpenFolderDialog}
+                  className="p-1 text-zv-muted hover:text-zv-primary hover:bg-zv-hover rounded transition-colors"
+                  title="Open Project Folder"
+                >
+                  <IconFolderPlus size={13} />
+                </button>
+              )}
+            </div>
+
+            {/* Workspaces & Nested Chats */}
+            {isProjectsSectionOpen && (
+              <div className="flex flex-col gap-1.5">
+                {projectGroups.grouped.map((group) => {
+                  const isWsOpen = openWorkspaces[group.id] ?? true;
+                  const isCurrentActive = activeProjectId === group.id;
+
+                  return (
+                    <div key={group.id} className="flex flex-col gap-0.5">
+                      {/* Workspace Header Row */}
+                      <div
+                        onClick={() => {
+                          onSelectProject?.(group.id);
+                          toggleWorkspace(group.id);
+                        }}
+                        className={`h-7 px-1.5 rounded-md flex items-center justify-between text-left transition-colors cursor-pointer group select-none ${
+                          isCurrentActive
+                            ? 'text-zv-primary font-semibold'
+                            : 'text-zv-secondary hover:text-zv-primary hover:bg-zv-hover'
+                        }`}
+                      >
+                        <div className="flex items-center gap-1.5 truncate">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleWorkspace(group.id);
+                            }}
+                            className="p-0.5 text-zv-muted hover:text-zv-primary"
+                          >
+                            {isWsOpen ? (
+                              <IconChevronDown size={12} />
+                            ) : (
+                              <IconChevronRight size={12} />
+                            )}
+                          </button>
+                          <IconFolder
+                            size={13}
+                            className={isCurrentActive ? 'text-zv-violet' : 'text-zv-muted'}
+                          />
+                          <span className="truncate text-[12px] uppercase tracking-wide">
+                            {group.name}
+                          </span>
+                          <span className="text-[10px] font-mono text-zv-disabled">
+                            ({group.items.length})
+                          </span>
+                        </div>
+
+                        {/* Hover Workspace Actions: + New Chat & ⋮ Context Menu */}
+                        <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                          {onNewSessionInProject && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onNewSessionInProject(group.id);
+                              }}
+                              className="p-1 text-zv-muted hover:text-zv-primary hover:bg-zv-overlay rounded"
+                              title={`New chat in ${group.name}`}
+                            >
+                              <IconPlus size={12} />
+                            </button>
+                          )}
+                          {onOpenProjectContextMenu && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onOpenProjectContextMenu(group.id, e);
+                              }}
+                              className="p-1 text-zv-muted hover:text-zv-primary hover:bg-zv-overlay rounded"
+                              title="Workspace options"
+                            >
+                              <IconDotsVertical size={12} />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Nested Sessions Indented Under Workspace */}
+                      {isWsOpen && (
+                        <div className="flex flex-col gap-0.5 ml-2.5 pl-2 border-l border-zv-line/70">
+                          {group.items.length === 0 ? (
+                            <div className="px-2 py-1 text-[11px] text-zv-disabled italic">
+                              No conversations yet
+                            </div>
+                          ) : (
+                            group.items.map(renderSessionItem)
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ===================================================================== */}
+        {/* SECTION 3: DIRECT STANDALONE SESSIONS                                 */}
+        {/* ===================================================================== */}
+        {groupingMode === 'project' && projectGroups.direct.length > 0 && (
+          <div className="flex flex-col gap-0.5">
+            <button
+              type="button"
+              onClick={() => setIsDirectSectionOpen(!isDirectSectionOpen)}
+              className="flex items-center justify-between px-1.5 py-1 text-[11px] font-semibold text-zv-muted hover:text-zv-primary transition-colors tracking-wide cursor-pointer"
+            >
+              <div className="flex items-center gap-1.5">
+                <span>Direct Sessions</span>
+                <span className="text-[10px] font-mono text-zv-disabled">
+                  ({projectGroups.direct.length})
+                </span>
+              </div>
+              {isDirectSectionOpen ? (
+                <IconChevronDown size={11} />
+              ) : (
+                <IconChevronRight size={11} />
+              )}
+            </button>
+
+            {isDirectSectionOpen && (
+              <div className="flex flex-col gap-0.5">
+                {projectGroups.direct.map(renderSessionItem)}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ===================================================================== */}
+        {/* DATE GROUPED VIEW (Alternative Mode)                                  */}
+        {/* ===================================================================== */}
         {groupingMode === 'date' && (
           <div className="flex flex-col gap-2">
             {(['today', 'yesterday', 'past7days', 'past30days', 'older'] as DateGroupKey[]).map(
@@ -387,54 +629,6 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
                   </div>
                 );
               }
-            )}
-          </div>
-        )}
-
-        {/* Project Grouped View */}
-        {groupingMode === 'project' && (
-          <div className="flex flex-col gap-2">
-            {projectGroups.grouped.map(([projectId, projectData]) => {
-              const isOpen = openProjectGroups[projectId] ?? true;
-              return (
-                <div key={projectId} className="flex flex-col gap-0.5">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setOpenProjectGroups((prev) => ({ ...prev, [projectId]: !prev[projectId] }))
-                    }
-                    className="flex items-center justify-between px-1.5 py-1 text-[11px] font-semibold text-zv-secondary hover:text-zv-primary transition-colors tracking-wide cursor-pointer"
-                  >
-                    <div className="flex items-center gap-1.5 truncate">
-                      <IconFolder size={12} className="text-zv-muted shrink-0" />
-                      <span className="truncate">{projectData.name}</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <span className="text-[10px] font-mono text-zv-disabled">
-                        ({projectData.items.length})
-                      </span>
-                      {isOpen ? <IconChevronDown size={11} /> : <IconChevronRight size={11} />}
-                    </div>
-                  </button>
-
-                  {isOpen && (
-                    <div className="flex flex-col gap-0.5 ml-2 pl-1.5 border-l border-zv-line">
-                      {projectData.items.map(renderSessionItem)}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-
-            {projectGroups.direct.length > 0 && (
-              <div className="flex flex-col gap-0.5">
-                <div className="px-1.5 py-1 text-[11px] font-semibold text-zv-muted tracking-wide">
-                  Standalone / Direct
-                </div>
-                <div className="flex flex-col gap-0.5">
-                  {projectGroups.direct.map(renderSessionItem)}
-                </div>
-              </div>
             )}
           </div>
         )}

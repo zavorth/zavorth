@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useStore } from '@nanostores/react';
 import {
   UnifiedSidebar,
@@ -27,7 +27,12 @@ import {
   openProjectInExplorer,
   updateActiveWorkspace,
 } from '@/core/session/SessionBus';
-import { activeSurfaceStore, openMarketplace } from '@/core/marketplace/MarketplaceBus';
+import {
+  activeSurfaceStore,
+  openMarketplace,
+  openBotsStudio,
+} from '@/core/marketplace/MarketplaceBus';
+import { ProjectContextMenu } from './ProjectContextMenu';
 
 export interface SidebarRailProps {
   readonly onToggleCollapse?: () => void;
@@ -41,6 +46,9 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
   const bots = useStore(botsStore);
   const activeTab = useStore(activeSidebarTabStore);
   const activeSurface = useStore(activeSurfaceStore);
+
+  const [activeContextMenuProjectId, setActiveContextMenuProjectId] = useState<string | null>(null);
+  const [contextMenuTop, setContextMenuTop] = useState(200);
 
   const mappedSessions: readonly SessionSummary[] = useMemo(() => {
     return sessions.map((s) => {
@@ -90,6 +98,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
   }, [projects, sessions]);
 
   const handleSelectSession = (id: string, isSplit?: boolean) => {
+    activeSurfaceStore.set('workspace');
     if (isSplit) {
       setSplitSession(id);
     } else {
@@ -112,36 +121,67 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
   };
 
   const handleNewSessionInProject = (projectId: string) => {
+    activeSurfaceStore.set('workspace');
     const proj = projects.find((p) => p.id === projectId);
     createNewSessionInWorkspace(projectId, proj?.name ?? projectId);
   };
 
+  const handleOpenContextMenu = (projectId: string, e: React.MouseEvent) => {
+    setActiveContextMenuProjectId(projectId);
+    setContextMenuTop(Math.min(e.clientY, window.innerHeight - 200));
+  };
+
+  const activeContextMenuProject = useMemo(() => {
+    if (!activeContextMenuProjectId) return null;
+    return projects.find((p) => p.id === activeContextMenuProjectId) ?? null;
+  }, [projects, activeContextMenuProjectId]);
+
   return (
-    <UnifiedSidebar
-      activeTab={activeTab}
-      onTabChange={setSidebarTab}
-      onToggleCollapse={onToggleCollapse}
-      sessions={mappedSessions}
-      activeSessionId={activeSessionId}
-      onSelectSession={handleSelectSession}
-      onTogglePin={togglePinSession}
-      onRenameSession={renameSession}
-      onDeleteSession={deleteSession}
-      onNewSession={() => createNewSession()}
-      bots={bots}
-      onSpawnBotSession={spawnBotSession}
-      onAddToSwarm={addBotToSwarm}
-      projects={mappedProjects}
-      activeProjectId={activeWorkspace?.id}
-      onSelectProject={handleSelectProject}
-      onOpenFolderDialog={promptOpenProjectFolder}
-      onOpenTerminal={openProjectInTerminal}
-      onOpenExplorer={openProjectInExplorer}
-      onNewSessionInProject={handleNewSessionInProject}
-      onOpenMarketplace={openMarketplace}
-      isMarketplaceActive={activeSurface === 'marketplace'}
-      userName="Rafael"
-      userRole="Ultra-Code"
-    />
+    <>
+      <UnifiedSidebar
+        activeTab={activeTab}
+        onTabChange={setSidebarTab}
+        onToggleCollapse={onToggleCollapse}
+        layoutVariant="legacy-tree"
+        sessions={mappedSessions}
+        activeSessionId={activeSessionId}
+        onSelectSession={handleSelectSession}
+        onTogglePin={togglePinSession}
+        onRenameSession={renameSession}
+        onDeleteSession={deleteSession}
+        onNewSession={() => {
+          activeSurfaceStore.set('workspace');
+          createNewSession();
+        }}
+        bots={bots}
+        onSpawnBotSession={(botId) => {
+          activeSurfaceStore.set('workspace');
+          spawnBotSession(botId);
+        }}
+        onAddToSwarm={addBotToSwarm}
+        onOpenBotsStudio={openBotsStudio}
+        isBotsActive={activeSurface === 'bots'}
+        projects={mappedProjects}
+        activeProjectId={activeWorkspace?.id}
+        onSelectProject={handleSelectProject}
+        onOpenFolderDialog={promptOpenProjectFolder}
+        onOpenTerminal={openProjectInTerminal}
+        onOpenExplorer={openProjectInExplorer}
+        onNewSessionInProject={handleNewSessionInProject}
+        onOpenProjectContextMenu={handleOpenContextMenu}
+        onOpenMarketplace={openMarketplace}
+        isMarketplaceActive={activeSurface === 'marketplace'}
+        userName="Rafael"
+        userRole="Ultra-Code"
+      />
+
+      {activeContextMenuProject && (
+        <ProjectContextMenu
+          project={activeContextMenuProject}
+          top={contextMenuTop}
+          onClose={() => setActiveContextMenuProjectId(null)}
+        />
+      )}
+    </>
   );
 };

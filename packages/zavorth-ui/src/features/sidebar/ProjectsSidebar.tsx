@@ -110,7 +110,7 @@ export const ProjectsSidebar: React.FC<ProjectsSidebarProps> = ({
               onClick={() => onSelectProject?.(project.id)}
               className={`p-2.5 rounded-lg border transition-all flex flex-col gap-2 text-left cursor-pointer ${
                 isActive
-                  ? 'bg-zv-overlay border-zv-line-violet shadow-sm'
+                  ? 'bg-zv-overlay border-zv-line-violet shadow-zv-sm'
                   : 'bg-zv-raised/70 border-zv-line hover:border-zv-line-violet hover:bg-zv-hover'
               }`}
               data-testid={`project-card-${project.id}`}

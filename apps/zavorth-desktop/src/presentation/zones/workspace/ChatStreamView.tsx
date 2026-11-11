@@ -461,11 +461,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                 <div key={msg.id} className="flex flex-col gap-2">
                   {msg.role === 'user' ? (
                     <div className="w-full rounded-2xl bg-zv-raised border border-zv-line p-3 text-zv-primary transition-all group shadow-zv-sm">
-                      <div className="flex items-center justify-between text-[11px] text-zv-muted mb-1.5 select-none">
-                        <div className="flex items-center gap-1.5 font-mono text-[10.5px] text-zv-secondary">
-                          <span className="w-1.5 h-1.5 rounded-full bg-zv-accent-solid" />
-                          <span>You</span>
-                        </div>
+                      <div className="flex items-center justify-end text-[11px] text-zv-muted mb-1.5 select-none">
                         <div className="flex items-center gap-2">
                           <span>{formatTime(msg.timestamp)}</span>
                           <button

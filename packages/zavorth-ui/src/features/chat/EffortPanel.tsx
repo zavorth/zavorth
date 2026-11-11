@@ -31,7 +31,7 @@ export const EffortPanel: React.FC<EffortPanelProps> = ({
     <div
       role="region"
       aria-label="Effort Control Panel"
-      className={`rounded-2xl border border-zv-line-subtle bg-zv-overlay p-4 shadow-xl text-zv-primary flex flex-col gap-3.5 select-none ${className}`}
+      className={`rounded-2xl border border-zv-line-subtle bg-zv-overlay p-4 shadow-zv-xl text-zv-primary flex flex-col gap-3.5 select-none ${className}`}
     >
       {/* Header */}
       <div className="flex items-center justify-between pb-2 border-b border-zv-line-subtle">
@@ -64,7 +64,7 @@ export const EffortPanel: React.FC<EffortPanelProps> = ({
               onClick={() => onSelectLevel(lvl)}
               className={`py-1.5 px-2 rounded-lg text-center transition-all cursor-pointer ${
                 isSelected
-                  ? 'bg-zv-raised text-zv-primary font-medium shadow-sm border border-zv-line-subtle'
+                  ? 'bg-zv-raised text-zv-primary font-medium shadow-zv-sm border border-zv-line-subtle'
                   : 'text-zv-muted hover:text-zv-secondary hover:bg-zv-hover'
               }`}
             >

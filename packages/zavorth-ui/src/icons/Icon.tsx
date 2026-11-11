@@ -48,7 +48,7 @@ export function Icon({ name, size = 16, stroke = 1.75, className, label }: IconP
   }
 
   const codicon = EDITOR_ICONS[name];
-  const editorClassName = className ? `zv-codicon ${className}` : 'zv-codicon';
+  const editorClassName = `codicon codicon-${codicon} zv-codicon ${className ?? ''}`.trim();
   return (
     <span
       className={editorClassName}

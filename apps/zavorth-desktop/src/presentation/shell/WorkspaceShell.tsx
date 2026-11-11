@@ -3,10 +3,12 @@ import { useStore } from '@nanostores/react';
 import { MarketplaceView } from '@zavorth/ui';
 import { SidebarRail } from '@/presentation/zones/sidebar/SidebarRail';
 import { UnifiedWorkspace } from '@/presentation/zones/workspace/UnifiedWorkspace';
+import { BotsStudioView } from '@/presentation/zones/bots/BotsStudioView';
 import { initRuntimeSync } from '@/core/session/SessionBus';
 import {
   activeSurfaceStore,
   closeMarketplace,
+  closeBotsStudio,
   desktopMarketplaceOperations,
 } from '@/core/marketplace/MarketplaceBus';
 
@@ -25,12 +27,17 @@ export const WorkspaceShell: React.FC = () => {
         <SidebarRail onToggleCollapse={() => setIsSidebarOpen(false)} />
       )}
 
-      {/* Main Surface: Unified Workspace or Marketplace View */}
+      {/* Main Surface: Unified Workspace, Marketplace View, or Sovereign Bots Studio */}
       <main className="flex-1 flex overflow-hidden">
         {activeSurface === 'marketplace' ? (
           <MarketplaceView
             operations={desktopMarketplaceOperations}
             onNavigateBack={closeMarketplace}
+            className="flex-1"
+          />
+        ) : activeSurface === 'bots' ? (
+          <BotsStudioView
+            onNavigateBack={closeBotsStudio}
             className="flex-1"
           />
         ) : (

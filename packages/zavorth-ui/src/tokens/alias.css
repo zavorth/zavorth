@@ -85,6 +85,7 @@
   --zv-alias-info-contrast: light-dark(var(--zv-static-neutral-0), var(--zv-static-neutral-1000));
 
   --zv-alias-violet-solid: light-dark(var(--zv-static-violet-600), var(--zv-static-violet-400));
+  --zv-alias-violet-hover: light-dark(var(--zv-static-violet-700), var(--zv-static-violet-300));
   --zv-alias-violet-soft: light-dark(rgb(132 96 210 / 0.12), rgb(160 131 227 / 0.14));
   --zv-alias-violet-contrast: light-dark(var(--zv-static-neutral-0), var(--zv-static-neutral-1000));
 

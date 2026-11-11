@@ -841,6 +841,21 @@ export function addBotToSwarm(botId: string): void {
   );
 }
 
+export function saveBot(bot: BotSummary): void {
+  const current = botsStore.get();
+  const exists = current.some((b) => b.id === bot.id);
+  if (exists) {
+    botsStore.set(current.map((b) => (b.id === bot.id ? bot : b)));
+  } else {
+    botsStore.set([bot, ...current]);
+  }
+}
+
+export function deleteBot(botId: string): void {
+  const current = botsStore.get();
+  botsStore.set(current.filter((b) => b.id !== botId));
+}
+
 export function openProjectInTerminal(projectPath: string): void {
   void desktopBridge.terminalStart({ cwd: projectPath });
 }

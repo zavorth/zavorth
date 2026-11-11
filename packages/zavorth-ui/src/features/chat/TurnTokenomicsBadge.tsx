@@ -46,7 +46,7 @@ export const TurnTokenomicsBadge: React.FC<TurnTokenomicsBadgeProps> = ({
 
       {/* Expanded Breakdown Popover */}
       {isExpanded && (
-        <div className="mt-1.5 p-2 rounded-lg bg-zv-sunken border border-zv-line-subtle text-[11px] flex flex-col gap-1 w-64 shadow-md animate-in fade-in zoom-in-95 duration-100">
+        <div className="mt-1.5 p-2 rounded-lg bg-zv-sunken border border-zv-line-subtle text-[11px] flex flex-col gap-1 w-64 shadow-zv-md animate-in fade-in zoom-in-95 duration-100">
           <div className="flex items-center justify-between pb-1 border-b border-zv-line-subtle text-zv-secondary font-medium">
             <span>Turn Telemetry</span>
             <span className="text-zv-accent">{costFormatted}</span>

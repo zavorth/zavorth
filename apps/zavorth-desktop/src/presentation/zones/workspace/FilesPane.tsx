@@ -72,6 +72,7 @@ const TreeNodeRow: React.FC<TreeNodeProps> = ({ node, depth, activePath, onSelec
         )}
 
         <FileTypeIcon
+          fileName={node.name}
           extension={node.extension}
           isDirectory={node.isDirectory}
           isOpen={isOpen}

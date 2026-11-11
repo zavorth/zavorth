@@ -50,9 +50,9 @@ describe('MarketplaceView', () => {
       />
     );
 
-    expect(view.container.textContent).toContain('Marketplace & Personalizar');
+    expect(view.container.textContent).toContain('Marketplace & Customize');
     expect(view.container.textContent).toContain('Plugins & Bridges');
-    expect(view.container.textContent).toContain('Habilidades (Skills)');
+    expect(view.container.textContent).toContain('Skills');
     expect(view.container.textContent).toContain('Telegram Platform');
     view.unmount();
   });
@@ -70,7 +70,7 @@ describe('MarketplaceView', () => {
 
     // Click Skills tab
     const buttons = Array.from(view.container.querySelectorAll('button'));
-    const skillsTab = buttons.find((b) => b.textContent?.includes('Habilidades (Skills)'));
+    const skillsTab = buttons.find((b) => b.textContent?.includes('Skills'));
     expect(skillsTab).toBeDefined();
     await click(skillsTab!);
 
@@ -96,9 +96,9 @@ describe('MarketplaceView', () => {
       />
     );
 
-    // Click Desinstalar on Telegram Platform
+    // Click Uninstall on Telegram Platform
     const buttons = Array.from(view.container.querySelectorAll('button'));
-    const uninstallBtn = buttons.find((b) => b.textContent === 'Desinstalar');
+    const uninstallBtn = buttons.find((b) => b.textContent === 'Uninstall');
     expect(uninstallBtn).toBeDefined();
     await click(uninstallBtn!);
 

@@ -3,6 +3,7 @@ import { Icon, describeFileExtension } from '@zavorth/ui';
 import type { FileTypeTone } from '@zavorth/ui';
 
 export interface FileTypeIconProps {
+  readonly fileName?: string;
   readonly extension?: string;
   readonly isDirectory?: boolean;
   readonly isOpen?: boolean;
@@ -26,6 +27,7 @@ const TONE_CLASS: Readonly<Record<FileTypeTone, string>> = {
  * invented its own mapping would show the same file in two colours.
  */
 export const FileTypeIcon: React.FC<FileTypeIconProps> = ({
+  fileName,
   extension,
   isDirectory = false,
   isOpen = false,
@@ -42,7 +44,13 @@ export const FileTypeIcon: React.FC<FileTypeIconProps> = ({
     );
   }
 
-  const descriptor = describeFileExtension(extension ?? '');
+  // Resolve extension from fileName if extension is not passed
+  const resolvedExt =
+    extension ||
+    (fileName && fileName.includes('.') ? fileName.split('.').pop() : '') ||
+    '';
+
+  const descriptor = describeFileExtension(resolvedExt);
 
   return (
     <Icon

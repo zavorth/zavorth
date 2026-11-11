@@ -6,7 +6,7 @@ import type {
 } from '@zavorth/ui';
 import { desktopBridge } from '@/core/bridge/DesktopBridge';
 
-export type DesktopSurface = 'workspace' | 'marketplace';
+export type DesktopSurface = 'workspace' | 'marketplace' | 'bots';
 
 export const activeSurfaceStore = atom<DesktopSurface>('workspace');
 
@@ -15,6 +15,14 @@ export function openMarketplace(): void {
 }
 
 export function closeMarketplace(): void {
+  activeSurfaceStore.set('workspace');
+}
+
+export function openBotsStudio(): void {
+  activeSurfaceStore.set('bots');
+}
+
+export function closeBotsStudio(): void {
   activeSurfaceStore.set('workspace');
 }
 
