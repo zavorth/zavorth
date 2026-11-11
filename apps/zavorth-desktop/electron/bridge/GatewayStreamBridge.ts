@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { isThinkLevel } from '@zavorth/gateway-protocol/thinking-levels';
 import {
   type AgentExecutionStreamChunk,
   type GatewayPromptDispatchPayload,
@@ -64,7 +65,7 @@ export class GatewayStreamBridge {
   private readonly sessionListeners = new Map<string, (event: GatewayEvent) => void>();
   private readonly activeAbortControllers = new Map<string, AbortController>();
   /** The turn preferences the desktop keeps until the Gateway owns them. */
-  private readonly preferences: { effort?: string; workspacePath?: string } = {};
+  private readonly preferences: { workspacePath?: string } = {};
 
   /** The connection the desktop holds, created on first use. */
   private ensureTransport(): GatewayTransport {
@@ -353,14 +354,21 @@ export class GatewayStreamBridge {
   }
 
   /**
-   * Keeps the effort level of the next turn.
+   * Sets the thinking level of a session.
    *
-   * The Gateway has no effort authority of its own yet, so the desktop keeps
-   * the operator's choice and sends it with the turn.
+   * The gateway owns the level of a session; the desktop only names the one
+   * the operator chose, and the gateway decides whether it can be applied.
    */
-  public async setEffort(level: string): Promise<boolean> {
-    this.preferences.effort = level;
-    return true;
+  public async setEffort(sessionKey: string, level: string): Promise<boolean> {
+    if (!isThinkLevel(level)) {
+      return false;
+    }
+    try {
+      await this.request('sessions.patch', { key: sessionKey, thinkingLevel: level });
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   /** Keeps the workspace of the next turn. */
@@ -398,7 +406,7 @@ export class GatewayStreamBridge {
           connectedModelIds: modelIds,
         },
         effort: {
-          level: readString(session?.effort) ?? '',
+          level: readString(session?.thinkingLevel) ?? '',
         },
         workspace: {
           id: sessionKey ?? '',
@@ -449,12 +457,11 @@ function toGatewayPermissionMode(mode: string): string {
 /** Builds the work context the Gateway accepts for a desktop turn. */
 function buildWorkContext(
   payload: GatewayPromptDispatchPayload,
-  preferences: { effort?: string; workspacePath?: string },
+  preferences: { workspacePath?: string },
 ): Record<string, unknown> | null {
   const context = payload.elementContext;
   const workspacePath = payload.workspacePath ?? preferences.workspacePath;
-  const effort = payload.effort ?? preferences.effort;
-  if (!context && !workspacePath && !effort) {
+  if (!context && !workspacePath) {
     return null;
   }
   return {
@@ -470,7 +477,6 @@ function buildWorkContext(
           },
         }
       : {}),
-    ...(effort ? { detail: { effort } } : {}),
   };
 }
 

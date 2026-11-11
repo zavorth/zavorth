@@ -514,10 +514,13 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
     });
   };
 
-  const handleGetRuntimeState = async (): Promise<RuntimeStateSnapshotPayload | null> => {
+  const handleGetRuntimeState = async (
+    _event: Electron.IpcMainInvokeEvent,
+    payload: { sessionKey?: string },
+  ): Promise<RuntimeStateSnapshotPayload | null> => {
     // The Gateway owns the runtime facts. When it is silent the desktop has
     // nothing to report, and it reports nothing rather than inventing a state.
-    return gatewayStreamBridge.queryRuntimeState();
+    return gatewayStreamBridge.queryRuntimeState(payload?.sessionKey);
   };
 
   const handleSetModel = async (_event: Electron.IpcMainInvokeEvent, payload: SetModelPayload): Promise<boolean> => {
@@ -528,7 +531,10 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
   };
 
   const handleSetEffort = async (_event: Electron.IpcMainInvokeEvent, payload: SetEffortPayload): Promise<boolean> => {
-    return gatewayStreamBridge.setEffort(payload.level);
+    if (!payload.sessionKey) {
+      return false;
+    }
+    return gatewayStreamBridge.setEffort(payload.sessionKey, payload.level);
   };
 
   const handleSetWorkspace = async (_event: Electron.IpcMainInvokeEvent, payload: SetWorkspacePayload): Promise<boolean> => {

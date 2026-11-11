@@ -1217,7 +1217,13 @@ export const selectedModelStore = atom<ActiveModelConfig>({
   provider: 'DeepSeek',
 });
 
-export const effortLevelStore = atom<string>('High');
+/**
+ * The thinking level the gateway holds for the active session.
+ *
+ * The value belongs to the gateway's canonical vocabulary; the composer shows
+ * its own wording for it.
+ */
+export const effortLevelStore = atom<string>('high');
 
 export const permissionModeStore = atom<string>('Workspace Auto');
 
@@ -1255,7 +1261,10 @@ export function markAllSessionsAsRead(): void {
 
 export async function initRuntimeSync(): Promise<void> {
   try {
-    const state = await desktopBridge.sendIpc<RuntimeStateSnapshotPayload>(IPC_CHANNELS.RUNTIME_GET_STATE);
+    const state = await desktopBridge.sendIpc<RuntimeStateSnapshotPayload>(
+      IPC_CHANNELS.RUNTIME_GET_STATE,
+      { sessionKey: activeSessionIdStore.get() },
+    );
     if (state) {
       if (state.model) {
         selectedModelStore.set({
@@ -1265,16 +1274,8 @@ export async function initRuntimeSync(): Promise<void> {
         });
       }
       if (state.effort?.level) {
-        const lvl = state.effort.level.toLowerCase();
-        if (lvl === 'minimal' || lvl === 'low') {
-          effortLevelStore.set('Low');
-        } else if (lvl === 'standard') {
-          effortLevelStore.set('Medium');
-        } else if (lvl === 'high' || lvl === 'deep') {
-          effortLevelStore.set('High');
-        } else if (lvl === 'max' || lvl === 'ultra-code') {
-          effortLevelStore.set('Max');
-        }
+        // The gateway owns the level; the desktop stores the value it sent.
+        effortLevelStore.set(state.effort.level.toLowerCase());
       }
       if (state.permissionsMode) {
         permissionModeStore.set(state.permissionsMode);
@@ -1313,6 +1314,7 @@ export async function updateEffortLevel(effort: string): Promise<void> {
   try {
     await desktopBridge.sendIpc(IPC_CHANNELS.RUNTIME_SET_EFFORT, {
       level: effort,
+      sessionKey: activeSessionIdStore.get(),
     });
   } catch (err) {
     console.error('Failed to sync effort with backend:', err);

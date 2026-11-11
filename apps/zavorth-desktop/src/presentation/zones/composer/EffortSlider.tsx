@@ -3,6 +3,13 @@ import { IconRotate2 } from '@tabler/icons-react';
 
 export interface EffortStep {
   readonly id: string;
+  /**
+   * The thinking level the Gateway stores for the session.
+   *
+   * The value belongs to the gateway's canonical vocabulary; the label is the
+   * desktop's own wording.
+   */
+  readonly value: string;
   readonly label: string;
   readonly tokensHint: string;
 }
@@ -10,21 +17,25 @@ export interface EffortStep {
 export const EFFORT_STEPS: readonly EffortStep[] = [
   {
     id: 'Low',
+    value: 'low',
     label: 'Low',
     tokensHint: '~1k tokens',
   },
   {
     id: 'Medium',
+    value: 'medium',
     label: 'Medium',
     tokensHint: '~4k tokens',
   },
   {
     id: 'High',
+    value: 'high',
     label: 'High',
     tokensHint: '~16k tokens',
   },
   {
     id: 'Max',
+    value: 'max',
     label: 'Max',
     tokensHint: '~64k tokens',
   },
@@ -53,6 +64,7 @@ const HEAT_GLOWS: readonly string[] = [
 const HEAT_GLOW_BLUR_PX: readonly number[] = [8, 10, 12, 14];
 
 export interface EffortSliderProps {
+  /** The thinking level the gateway holds for the session. */
   readonly currentEffort: string;
   readonly onChangeEffort: (effort: string) => void;
   readonly onReset?: () => void;
@@ -65,7 +77,7 @@ export const EffortSlider: React.FC<EffortSliderProps> = ({
 }) => {
   const currentIndex = Math.max(
     0,
-    EFFORT_STEPS.findIndex((s) => s.id.toLowerCase() === currentEffort.toLowerCase())
+    EFFORT_STEPS.findIndex((s) => s.value === currentEffort)
   );
   const activeStep = EFFORT_STEPS[currentIndex] ?? EFFORT_STEPS[2];
 
@@ -144,7 +156,7 @@ export const EffortSlider: React.FC<EffortSliderProps> = ({
             <button
               key={step.id}
               type="button"
-              onClick={() => onChangeEffort(step.id)}
+              onClick={() => onChangeEffort(step.value)}
               className="flex-1 h-full cursor-pointer focus:outline-none"
               title={`${step.label} (${step.tokensHint})`}
             />

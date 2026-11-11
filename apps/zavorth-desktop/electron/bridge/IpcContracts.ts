@@ -69,6 +69,8 @@ export interface SetModelPayload {
 
 export interface SetEffortPayload {
   readonly level: string;
+  /** The Gateway session that owns the thinking level. */
+  readonly sessionKey?: string;
 }
 
 export interface SetWorkspacePayload {

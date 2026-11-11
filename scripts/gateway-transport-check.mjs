@@ -141,6 +141,72 @@ if (fs.existsSync(marketplacePath)) {
   }
 }
 
+// 5. The vocabularies a host sends must belong to the gateway.
+const thinkingLevelsPath = path.join(
+  repoRoot,
+  'apps/zavorth-cockpit/packages/gateway-protocol/src/thinking-levels.ts',
+);
+const permissionModesPath = path.join(
+  repoRoot,
+  'apps/zavorth-cockpit/packages/gateway-protocol/src/schema/sessions-row.ts',
+);
+
+if (fs.existsSync(thinkingLevelsPath)) {
+  const gatewayLevels = new Set(
+    [...fs.readFileSync(thinkingLevelsPath, 'utf8').matchAll(/'([a-z-]+)'/g)].map(
+      (match) => match[1],
+    ),
+  );
+  const effortSliderPath = path.join(
+    repoRoot,
+    'apps/zavorth-desktop/src/presentation/zones/composer/EffortSlider.tsx',
+  );
+  if (fs.existsSync(effortSliderPath)) {
+    const desktopLevels = [
+      ...fs.readFileSync(effortSliderPath, 'utf8').matchAll(/value:\s*'([a-z-]+)'/g),
+    ].map((match) => match[1]);
+    for (const level of desktopLevels) {
+      if (!gatewayLevels.has(level)) {
+        failures.push({
+          kind: 'unknown-thinking-level',
+          file: path.relative(repoRoot, effortSliderPath).replace(/\\/g, '/'),
+          detail: `'${level}' is not a thinking level of the gateway`,
+        });
+      }
+    }
+  }
+}
+
+if (fs.existsSync(permissionModesPath)) {
+  const gatewayModes = new Set(
+    [
+      ...fs
+        .readFileSync(permissionModesPath, 'utf8')
+        .matchAll(/SessionPermissionModeSchema = Type\.Union\(\[([\s\S]*?)\]\)/g),
+    ].flatMap((match) => [...match[1].matchAll(/Type\.Literal\("([a-z-]+)"\)/g)].map((m) => m[1])),
+  );
+  const bridgePath = path.join(
+    repoRoot,
+    'apps/zavorth-desktop/electron/bridge/GatewayStreamBridge.ts',
+  );
+  if (fs.existsSync(bridgePath)) {
+    const desktopModes = [
+      ...fs
+        .readFileSync(bridgePath, 'utf8')
+        .matchAll(/case '([A-Za-z ]+)':\s*\n\s*return '([a-z-]+)'/g),
+    ].map((match) => match[2]);
+    for (const mode of desktopModes) {
+      if (!gatewayModes.has(mode)) {
+        failures.push({
+          kind: 'unknown-permission-mode',
+          file: path.relative(repoRoot, bridgePath).replace(/\\/g, '/'),
+          detail: `'${mode}' is not a permission mode of the gateway`,
+        });
+      }
+    }
+  }
+}
+
 console.log('======================================================');
 console.log('   ZAVORTH ARCHITECTURAL CI GATEWAY TRANSPORT GATE');
 console.log('======================================================');

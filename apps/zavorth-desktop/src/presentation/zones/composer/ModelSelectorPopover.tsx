@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { IconCheck, IconSearch, IconChevronRight, IconChevronDown } from '@tabler/icons-react';
 import { useTranslator } from '@zavorth/ui';
-import { EffortSlider } from './EffortSlider';
+import { EFFORT_STEPS, EffortSlider } from './EffortSlider';
 
 export interface ModelOption {
   readonly id: string;
@@ -45,6 +45,9 @@ export const ModelSelectorPopover: React.FC<ModelSelectorPopoverProps> = ({
   const t = useTranslator();
   const [searchQuery, setSearchQuery] = useState('');
   const [isEffortExpanded, setIsEffortExpanded] = useState(false);
+  // The gateway holds the thinking level; the desktop shows its own wording.
+  const effortLabel =
+    EFFORT_STEPS.find((step) => step.value === currentEffort)?.label ?? currentEffort;
 
   // Intelligent filter matching model names and provider names
   const filteredModels = useMemo(() => {
@@ -134,7 +137,7 @@ export const ModelSelectorPopover: React.FC<ModelSelectorPopoverProps> = ({
         >
           <span className="font-medium text-[11.5px] text-zv-primary">{t('effort.selector.label')}</span>
           <div className="flex items-center gap-1 text-[11px] text-zv-muted">
-            <span>{currentEffort}</span>
+            <span>{effortLabel}</span>
             {isEffortExpanded ? (
               <IconChevronDown size={11} className="text-zv-disabled" />
             ) : (
@@ -149,7 +152,7 @@ export const ModelSelectorPopover: React.FC<ModelSelectorPopoverProps> = ({
             <EffortSlider
               currentEffort={currentEffort}
               onChangeEffort={(eff) => onSelectEffort(eff)}
-              onReset={() => onSelectEffort('High')}
+              onReset={() => onSelectEffort('high')}
             />
           </div>
         )}

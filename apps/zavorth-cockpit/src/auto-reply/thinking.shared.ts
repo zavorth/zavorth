@@ -4,24 +4,23 @@ import {
   normalizeFastMode,
   normalizeOptionalLowercaseString,
 } from "../../packages/normalization-core/src/string-coerce.js";
+import {
+  ALL_THINKING_LEVELS,
+  type ThinkLevel,
+} from "../../packages/gateway-protocol/src/thinking-levels.js";
 import type { ThinkingLevelMap } from "../llm/types.js";
 
 export { normalizeFastMode };
 export type { FastMode };
 
-/** Canonical thinking level values accepted by chat commands and session state. */
-export const ALL_THINKING_LEVELS = [
-  "off",
-  "minimal",
-  "low",
-  "medium",
-  "high",
-  "xhigh",
-  "adaptive",
-  "max",
-  "ultra",
-] as const;
-export type ThinkLevel = (typeof ALL_THINKING_LEVELS)[number];
+/**
+ * Canonical thinking level values accepted by chat commands and session state.
+ *
+ * The vocabulary belongs to the protocol package, because it crosses the wire:
+ * every host and the gateway policy read the same list.
+ */
+export { ALL_THINKING_LEVELS };
+export type { ThinkLevel };
 export type VerboseLevel = "off" | "on" | "full";
 export type TraceLevel = "off" | "on" | "raw";
 export type ElevatedLevel = "off" | "on" | "ask" | "full";

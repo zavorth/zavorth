@@ -15,6 +15,7 @@ import {
   GATEWAY_CLIENT_IDS,
   GATEWAY_CLIENT_MODES,
 } from '@zavorth/gateway-protocol/client-info';
+import { isThinkLevel } from '@zavorth/gateway-protocol/thinking-levels';
 import {
   MIN_CLIENT_PROTOCOL_VERSION,
   PROTOCOL_VERSION,
