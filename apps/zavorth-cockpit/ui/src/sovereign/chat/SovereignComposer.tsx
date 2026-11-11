@@ -1,11 +1,12 @@
 import type { JSX } from "solid-js";
-import { createSignal, createMemo, Show, For } from "solid-js";
+import { createSignal, createMemo, Show, For, createEffect } from "solid-js";
 import { SovereignIcon } from "../ui/SovereignIcon.tsx";
 import { SovereignProviderBrandIcon } from "../ui/SovereignProviderBrandIcon.tsx";
 import {
   SovereignGatewayAdapter,
   type SovereignModelSpec,
 } from "../gateway/SovereignGatewayAdapter.ts";
+import { useApplication } from "../../lib/reactive/context.ts";
 
 export interface SovereignComposerProps {
   onSend?: (message: string) => void;
@@ -120,6 +121,13 @@ export function SovereignComposer(props: SovereignComposerProps): JSX.Element {
   const [manageSearch, setManageSearch] = createSignal("");
   const [hoveredModelId, setHoveredModelId] = createSignal("");
   const [attachments, setAttachments] = createSignal<ComposerAttachmentItem[]>([]);
+
+  // Wire the composer to the live Gateway client. Models, effort and providers
+  // are published by the Gateway; the composer only reflects them.
+  createEffect(() => {
+    const application = useApplication();
+    SovereignGatewayAdapter.setClient(application.gateway.snapshot.client);
+  });
 
   // Hidden file inputs
   let fileInputRef: HTMLInputElement | undefined;

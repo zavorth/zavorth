@@ -1,5 +1,5 @@
 import type { JSX } from "solid-js";
-import { createSignal, createMemo, For, Show } from "solid-js";
+import { createSignal, createMemo, For, Show, createEffect } from "solid-js";
 import { SovereignShellLayout } from "../shell/SovereignShellLayout.tsx";
 import { SovereignIcon } from "../ui/SovereignIcon.tsx";
 import { SovereignMessageBubble } from "./SovereignMessageBubble.tsx";
@@ -8,6 +8,7 @@ import { SovereignOverviewPanel } from "./SovereignOverviewPanel.tsx";
 import { SovereignContextTab } from "./SovereignContextTab.tsx";
 import { SovereignTerminalDock } from "../terminal/SovereignTerminalDock.tsx";
 import { SovereignGatewayAdapter } from "../gateway/SovereignGatewayAdapter.ts";
+import { useApplication } from "../../lib/reactive/context.ts";
 
 export function SovereignChatView(): JSX.Element {
   const activeSession = SovereignGatewayAdapter.useActiveSession();
@@ -24,6 +25,13 @@ export function SovereignChatView(): JSX.Element {
   const [splitSessionId, setSplitSessionId] = createSignal("s-todo");
   const [activeBranch, setActiveBranch] = createSignal("main");
   const [toastMessage, setToastMessage] = createSignal<string | null>(null);
+
+  // Wire the sovereign view to the live Gateway client. The adapter owns no
+  // state of its own; everything it shows is published by the Gateway.
+  createEffect(() => {
+    const application = useApplication();
+    SovereignGatewayAdapter.setClient(application.gateway.snapshot.client);
+  });
 
   const showToast = (msg: string) => {
     setToastMessage(msg);

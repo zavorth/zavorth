@@ -772,7 +772,7 @@ export async function executeTerminalCommand(command: string, cwd?: string): Pro
 
 // =============================================================================
 // REACTIVE RUNTIME BACKEND STATE (Zero Simulation)
-// Synchronized with data/runtime/zavorth-runtime-state-bus.json
+// The Gateway owns every value below; the desktop mirrors what it published.
 // =============================================================================
 
 export const selectedModelStore = atom<ActiveModelConfig>({
