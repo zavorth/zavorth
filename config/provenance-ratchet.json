@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "schemaVersion": 1,
+  "description": "Provenance Ratchet — proves that the shared surfaces are original rewrites. A file fails when the share of its significant lines that appear verbatim in a reference repository exceeds the ceiling.",
+  "intent": "Every external material follows one treatment: analyse it, apply it in our own form, then prove the result. This gate is the proof.",
+  "references": [
+    {
+      "id": "hermes-agent",
+      "root": "Terceiros/hermes-agent"
+    },
+    {
+      "id": "dsh",
+      "root": "Terceiros/dsh-superagent-prototype"
+    },
+    {
+      "id": "harness-studio",
+      "root": "Terceiros/harness-studio"
+    },
+    {
+      "id": "deepseek-harness",
+      "root": "Terceiros/deepseek-harness"
+    },
+    {
+      "id": "openclaw",
+      "root": "Terceiros/openclaw"
+    }
+  ],
+  "scanDirs": [
+    "packages/zavorth-ui/src",
+    "packages/zavorth-core/src",
+    "apps/zavorth-desktop/src"
+  ],
+  "maxVerbatimRatio": 0.2,
+  "minContiguousRun": 8,
+  "updatedAt": "2026-11-11T00:00:00.000Z"
+}
