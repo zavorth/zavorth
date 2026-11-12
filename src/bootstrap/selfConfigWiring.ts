@@ -74,7 +74,8 @@ export function wireSelfConfigToolRuntime(
     .getQueueService()
     .attachStateStore(new JsonFileApprovalSnapshotStore<QueueSnapshotMap>({ directory: stateDirectory }));
 
-  const subsystemRegistry = options.subsystemRegistry ?? createDefaultSubsystemRegistry();
+  const subsystemRegistry =
+    options.subsystemRegistry ?? createDefaultSubsystemRegistry({ projectRoot });
 
   const tool = new SystemConfigTool({
     registry: subsystemRegistry,
