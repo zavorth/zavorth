@@ -247,7 +247,9 @@ export function AvatarForge({
             type="button"
             onClick={() => onShapeChange(undefined)}
             title={t('bots.avatar.shapeAutoTitle')}
-            className={`zv-forge__shape-btn ${pinnedShape === undefined ? 'zv-forge__shape-btn--active' : ''}`}
+            className={`zv-forge__shape-btn zv-forge__shape-btn--auto ${
+              pinnedShape === undefined ? 'zv-forge__shape-btn--active' : ''
+            }`}
           >
             <span className="zv-forge__shape-btn-auto">{t('bots.avatar.shapeAutoShort')}</span>
           </button>

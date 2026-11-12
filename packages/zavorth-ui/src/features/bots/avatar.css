@@ -272,17 +272,17 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
 }
 
 .zv-forge__shape-btn {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   flex: none;
   padding: 3px;
-  border-radius: 9px;
+  border-radius: 8px;
   border: 1px solid var(--zv-alias-border-default);
   background: var(--zv-alias-surface-sunken);
   cursor: pointer;
@@ -297,6 +297,21 @@
 .zv-forge__shape-btn--active {
   border-color: var(--zv-alias-border-accent);
   background: var(--zv-alias-accent-soft);
+}
+
+/*
+ * The "Auto" control is a label, not an icon.
+ *
+ * It shares the archetype button's slot but carries text, so it takes the
+ * width it needs — the same treatment the colour row gives its own "Auto".
+ */
+.zv-forge__shape-btn--auto {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-width: 32px;
+  padding: 0 10px;
 }
 
 .zv-forge__shape-btn-auto {
