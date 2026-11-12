@@ -148,6 +148,74 @@ describe('ChatFirstMetaToolsBridgeService', () => {
       expect(result.parameters.action).toBe('preview');
       expect(result.parameters.instruction).toContain('index.ts');
     });
+
+    it('classifies a voice status request as a read of the voice subsystem', () => {
+      const result = bridgeService.classifyMetaIntent('Qual é o status da voz?');
+      expect(result.category).toBe('config');
+      expect(result.actionType).toBe('read');
+      expect(result.toolName).toBe('system_config');
+      expect(result.parameters.action).toBe('get');
+      expect(result.parameters.subsystemId).toBe('voice-dictation');
+    });
+
+    it('classifies a hotkey request as a read of the voice subsystem', () => {
+      const result = bridgeService.classifyMetaIntent('Qual é o atalho da ditação?');
+      expect(result.category).toBe('config');
+      expect(result.actionType).toBe('read');
+      expect(result.toolName).toBe('system_config');
+      expect(result.parameters.action).toBe('get');
+      expect(result.parameters.subsystemId).toBe('voice-dictation');
+    });
+
+    it('classifies a hotkey change as a configuration of the voice subsystem', () => {
+      const result = bridgeService.classifyMetaIntent('Mude o atalho da ditação para CommandOrControl+Alt+D');
+      expect(result.category).toBe('config');
+      expect(result.actionType).toBe('mutate');
+      expect(result.toolName).toBe('system_config');
+      expect(result.parameters.action).toBe('configure');
+      expect(result.parameters.subsystemId).toBe('voice-dictation');
+      expect(result.parameters.change).toEqual({
+        action: 'set_hotkey',
+        hotkeyAction: 'island.dictate',
+        combo: 'CommandOrControl+Alt+D',
+      });
+    });
+
+    it('classifies a consent request as a configuration of the voice subsystem', () => {
+      const result = bridgeService.classifyMetaIntent('Autorize a voz para capturar o microfone');
+      expect(result.category).toBe('config');
+      expect(result.actionType).toBe('mutate');
+      expect(result.toolName).toBe('system_config');
+      expect(result.parameters.action).toBe('configure');
+      expect(result.parameters.subsystemId).toBe('voice-dictation');
+      expect(result.parameters.change).toEqual({
+        action: 'grant_consent',
+        scope: 'voice-capture-local',
+      });
+    });
+
+    it('names the external paste capability when the operator asks for it', () => {
+      const result = bridgeService.classifyMetaIntent('Libere o microfone para colar fora do Zavorth');
+      expect(result.parameters.change).toEqual({
+        action: 'grant_consent',
+        scope: 'voice-paste-external',
+      });
+    });
+
+    it('leaves the combination empty when the operator named none', () => {
+      const result = bridgeService.classifyMetaIntent('Troque o atalho da ditação');
+      expect(result.parameters.change).toEqual({
+        action: 'set_hotkey',
+        hotkeyAction: 'island.dictate',
+        combo: '',
+      });
+    });
+
+    it('does not mistake a voice request for the generic configuration', () => {
+      const result = bridgeService.classifyMetaIntent('Mostre o atalho da ditação');
+      expect(result.parameters.subsystemId).toBe('voice-dictation');
+      expect(result.parameters.action).toBe('get');
+    });
   });
 
   describe('Chat-First Turn Evaluation & Mode Escalation', () => {
@@ -267,6 +335,18 @@ describe('ChatFirstMetaToolsBridgeService', () => {
       expect(result.success).toBe(true);
       expect(result.toolName).toBe('system_config');
       expect(toolRuntime.executeTool).toHaveBeenCalledWith('system_config', expect.anything());
+    });
+
+    it('executes the voice shortcut change through the system_config meta-tool', async () => {
+      const intent = bridgeService.classifyMetaIntent('Mude o atalho da ditação para F9');
+      const result = await bridgeService.executeMetaAction(intent);
+
+      expect(result.success).toBe(true);
+      expect(toolRuntime.executeTool).toHaveBeenCalledWith('system_config', expect.objectContaining({
+        action: 'configure',
+        subsystemId: 'voice-dictation',
+        change: expect.objectContaining({ action: 'set_hotkey', combo: 'F9' }),
+      }));
     });
 
     it('executes selfmod preview successfully', async () => {
