@@ -105,6 +105,8 @@ export interface AvatarDna {
   readonly proceduralColor: string;
   /** Dominant silhouette family. */
   readonly primaryShape: AvatarShapeId;
+  /** Alias for primaryShape, kept for backward compatibility. */
+  readonly shape: AvatarShapeId;
   /** Secondary silhouette family blended into the dominant one. */
   readonly secondaryShape: AvatarShapeId;
   /** Weight of the secondary family, from 0 to 1. */
@@ -399,6 +401,7 @@ function coordinatorDna(name: string, color?: string | undefined): AvatarDna {
     color: color ?? '#18181b',
     proceduralColor: '#18181b',
     primaryShape: 'circle',
+    shape: 'circle',
     secondaryShape: 'circle',
     shapeBlend: 0,
     harmonicAmp: 0,
@@ -490,6 +493,7 @@ export function synthesizeAvatarDna(name: string, overrides: AvatarIdentityOverr
     color: overrides.color ?? proceduralColor,
     proceduralColor,
     primaryShape,
+    shape: primaryShape,
     secondaryShape,
     shapeBlend: explicitShape ? 0 : shapeBlend,
     harmonicAmp: explicitShape ? 0.35 : 1,

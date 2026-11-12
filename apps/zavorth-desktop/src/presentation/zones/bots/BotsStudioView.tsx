@@ -171,9 +171,10 @@ export const BotsStudioView: React.FC<BotsStudioViewProps> = ({
 
                 <Menu
                   align="end"
-                  trigger={(triggerProps) => (
+                  trigger={({ ref: menuRef, ...restTriggerProps }) => (
                     <button
-                      {...triggerProps}
+                      ref={menuRef as any}
+                      {...restTriggerProps}
                       type="button"
                       className="w-6 h-6 rounded flex items-center justify-center text-zv-muted hover:text-zv-primary hover:bg-zv-raised opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer"
                       title={t('bots.card.actions')}
