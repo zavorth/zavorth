@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { useStore } from '@nanostores/react';
 import {
   IconPlus,
@@ -30,14 +30,25 @@ import {
   initRuntimeSync,
   isStreamingStore,
   dispatchPromptToAgent,
+  deliverPromptToBot,
   cancelActiveStream,
+  botsStore,
 } from '@/core/session/SessionBus';
+import {
+  buildMentionCandidates,
+  filterMentionCandidates,
+  findMentionQuery,
+  resolveMentions,
+  type MentionCandidate,
+  type MentionQuery,
+} from '@/core/session/mentions';
 import { CommandMenuPopover } from './CommandMenuPopover';
 import { ModelSelectorPopover, AVAILABLE_MODELS, ModelOption } from './ModelSelectorPopover';
 import { PermissionPopover } from './PermissionPopover';
 import { ConnectorsPopover } from './ConnectorsPopover';
+import { MentionPopover } from './MentionPopover';
 import { EffortPanel, normalizeEffortAlias } from '@zavorth/ui';
-import { useTranslator } from '@zavorth/ui';
+import { useToast, useTranslator } from '@zavorth/ui';
 
 export interface ComposerProps {
   readonly isRunning?: boolean;
@@ -53,6 +64,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   onTriggerPick,
 }) => {
   const t = useTranslator();
+  const toast = useToast();
   const [prompt, setPrompt] = useState(initialPrompt);
   const selectedModel = useStore(selectedModelStore);
   const effort = useStore(effortLevelStore);
@@ -61,6 +73,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const activeWorkspace = useStore(activeWorkspaceStore);
   const projects = useStore(projectsStore);
   const isStreaming = useStore(isStreamingStore);
+  const bots = useStore(botsStore);
 
   // Popover toggle states
   const [isCommandMenuOpen, setIsCommandMenuOpen] = useState(false);
@@ -77,6 +90,17 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const workspaceMenuRef = useRef<HTMLDivElement>(null);
   const effortPanelRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  // Mention autocomplete
+  const [mentionQuery, setMentionQuery] = useState<MentionQuery | null>(null);
+  const [mentionIndex, setMentionIndex] = useState(0);
+  const mentionCandidates = useMemo(() => buildMentionCandidates(bots), [bots]);
+  const mentionMatches = useMemo(
+    () => (mentionQuery ? filterMentionCandidates(mentionCandidates, mentionQuery.text) : []),
+    [mentionCandidates, mentionQuery],
+  );
+  const isMentionOpen = mentionQuery !== null && mentionMatches.length > 0;
 
   useEffect(() => {
     void initRuntimeSync();
@@ -136,6 +160,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
 
     const element = pickedElement;
     setPrompt('');
+    setMentionQuery(null);
     attachPickedElement(null);
     closeAllPopovers();
 
@@ -149,9 +174,87 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
           }
         : undefined
     );
+
+    deliverToMentionedAgents(trimmed);
+  };
+
+  /**
+   * Hands the message to every agent the text addresses.
+   *
+   * The agent the user is already talking to is left alone; every other
+   * mentioned agent receives the message in its own session and answers
+   * there, without taking the foreground away.
+   */
+  const deliverToMentionedAgents = (message: string) => {
+    if (!message) return;
+
+    const activeBotId = getActiveSession()?.botId;
+    for (const mention of resolveMentions(message, mentionCandidates)) {
+      if (mention.botId === activeBotId) continue;
+
+      const agent = mentionCandidates.find((candidate) => candidate.id === mention.botId);
+      void deliverPromptToBot(mention.botId, message).catch((error: unknown) => {
+        toast.error(t('composer.mention.deliveryFailed'), {
+          description: agent?.name ?? mention.handle,
+          duration: 8000,
+        });
+        console.error('Failed to deliver a mention:', error);
+      });
+    }
+  };
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
+    setPrompt(value);
+
+    const caret = e.target.selectionStart ?? value.length;
+    setMentionQuery(findMentionQuery(value, caret));
+    setMentionIndex(0);
+  };
+
+  const acceptMention = (candidate: MentionCandidate) => {
+    if (!mentionQuery) return;
+
+    const before = prompt.slice(0, mentionQuery.start);
+    const after = prompt.slice(mentionQuery.end);
+    const insertion = `@${candidate.handle} `;
+    const caret = (before + insertion).length;
+
+    setPrompt(before + insertion + after);
+    setMentionQuery(null);
+
+    requestAnimationFrame(() => {
+      inputRef.current?.focus();
+      inputRef.current?.setSelectionRange(caret, caret);
+    });
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (isMentionOpen) {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setMentionIndex((index) => (index + 1) % mentionMatches.length);
+        return;
+      }
+      if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setMentionIndex((index) => (index - 1 + mentionMatches.length) % mentionMatches.length);
+        return;
+      }
+      if (e.key === 'Enter' || e.key === 'Tab') {
+        const candidate = mentionMatches[mentionIndex];
+        if (!candidate) return;
+        e.preventDefault();
+        acceptMention(candidate);
+        return;
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setMentionQuery(null);
+        return;
+      }
+    }
+
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       handleSend();
@@ -362,7 +465,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         )}
 
         {/* Compact single-line uniform composer bar */}
-        <div className="bg-zv-canvas border border-zv-line focus-within:border-zv-line-accent rounded-2xl px-2.5 py-1.5 shadow-zv-xl transition-all flex items-center gap-2">
+        <div className="relative bg-zv-canvas border border-zv-line focus-within:border-zv-line-accent rounded-2xl px-2.5 py-1.5 shadow-zv-xl transition-all flex items-center gap-2">
           {/* Left: Plus Button */}
           <button
             type="button"
@@ -383,12 +486,16 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
 
           {/* Center: Single-Line Uniform Input */}
           <input
+            ref={inputRef}
             type="text"
             value={prompt}
-            onChange={(e) => setPrompt(e.target.value)}
+            onChange={handleInputChange}
             onKeyDown={handleKeyDown}
             placeholder={t('composer.placeholder')}
             className="flex-1 bg-transparent border-0 outline-none text-[13px] leading-normal text-zv-primary placeholder-zv-muted font-normal"
+            aria-autocomplete="list"
+            aria-expanded={isMentionOpen}
+            data-testid="composer-input"
           />
 
           {/* Right: Voice Dictation + Send Button */}
@@ -426,6 +533,16 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
               </button>
             )}
           </div>
+
+          {/* Mention autocomplete */}
+          {isMentionOpen && (
+            <MentionPopover
+              candidates={mentionMatches}
+              activeIndex={mentionIndex}
+              onSelect={acceptMention}
+              onHover={setMentionIndex}
+            />
+          )}
         </div>
 
         {/* Clean Sub-bar Below Composer (Directly on Background, No Clunky Card Border) */}

@@ -1,0 +1,351 @@
+/*
+ * Agent face — procedural avatar and identity forge.
+ *
+ * The geometry is SVG; this stylesheet only carries the motion and the
+ * layout of the forge: the body settles when the identity changes, the eyes
+ * blink on their own rhythm and the avatar floats gently when idle.
+ */
+
+.zv-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  overflow: visible;
+}
+
+.zv-avatar__canvas {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.zv-avatar__body {
+  transition: d 260ms cubic-bezier(0.22, 1, 0.36, 1), fill 220ms ease-out;
+}
+
+.zv-avatar__eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.zv-avatar__eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: zv-avatar-blink 4s ease-in-out infinite;
+}
+
+/* Gentle organic float. */
+@keyframes zv-avatar-float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-5px); }
+}
+
+/* Subtle, natural blink. */
+@keyframes zv-avatar-blink {
+  0%, 93%, 97%, 100% { transform: scaleY(1); }
+  95% { transform: scaleY(0.08); }
+}
+
+/* Elastic pop fired when the identity changes. */
+@keyframes zv-avatar-pop {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.08, 0.92); }
+  65% { transform: scale(0.96, 1.04); }
+  100% { transform: scale(1); }
+}
+
+/* Idle: soft floating. */
+.zv-avatar--idle {
+  animation: zv-avatar-float 3.6s ease-in-out infinite;
+}
+
+/* Stage: floating on the forge hero. */
+.zv-avatar--stage {
+  animation: zv-avatar-float 3.6s ease-in-out infinite;
+}
+
+/* Pop: single-shot animation triggered by the stage. */
+.zv-avatar--pop {
+  animation: zv-avatar-pop 0.28s cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zv-avatar__eye {
+    animation: none;
+  }
+
+  .zv-avatar--idle,
+  .zv-avatar--stage {
+    animation: none;
+  }
+
+  .zv-avatar--pop {
+    animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------- forge -- */
+
+.zv-forge {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Hero stage: a soft glow, no card around it. */
+.zv-forge__stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0 2px;
+}
+
+.zv-forge__stage-inner {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 136px;
+  height: 136px;
+  cursor: pointer;
+}
+
+.zv-forge__stage-inner::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 42%, var(--zv-alias-accent-soft), transparent 68%);
+  pointer-events: none;
+}
+
+.zv-forge__telemetry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  color: var(--zv-alias-text-muted);
+  text-transform: uppercase;
+}
+
+.zv-forge__telemetry-sep {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--zv-alias-border-strong);
+}
+
+/* Fields: label on top, control below. */
+.zv-forge__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.zv-forge__label {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--zv-alias-text-muted);
+}
+
+.zv-forge__input-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.zv-forge__input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--zv-alias-border-default);
+  background: var(--zv-alias-surface-sunken);
+  color: var(--zv-alias-text-primary);
+  font-size: 13px;
+  outline: none;
+  transition: border-color 140ms ease-out, background 140ms ease-out;
+}
+
+.zv-forge__input::placeholder {
+  color: var(--zv-alias-text-muted);
+}
+
+.zv-forge__input:focus {
+  border-color: var(--zv-alias-border-accent);
+}
+
+.zv-forge__btn-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 8px;
+  border: 1px solid var(--zv-alias-border-default);
+  background: var(--zv-alias-surface-sunken);
+  color: var(--zv-alias-text-secondary);
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 140ms ease-out, color 140ms ease-out;
+}
+
+.zv-forge__btn-icon:hover {
+  background: var(--zv-alias-surface-hover);
+  color: var(--zv-alias-text-primary);
+}
+
+.zv-forge__current-hex,
+.zv-forge__current-shape {
+  font-size: 10.5px;
+  font-family: var(--zv-font-mono, ui-monospace, monospace);
+  color: var(--zv-alias-text-muted);
+  text-align: right;
+}
+
+/* Color row. */
+.zv-forge__swatch-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.zv-forge__swatch {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border-radius: 50%;
+  border: 1px solid var(--zv-alias-border-default);
+  cursor: pointer;
+  transition: transform 140ms ease-out, box-shadow 140ms ease-out;
+}
+
+.zv-forge__swatch:hover {
+  transform: scale(1.08);
+}
+
+.zv-forge__swatch--active {
+  box-shadow: 0 0 0 2px var(--zv-alias-surface-raised), 0 0 0 3px var(--zv-alias-border-accent);
+}
+
+.zv-forge__swatch--auto {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: auto;
+  padding: 0 8px 0 6px;
+  border-radius: 13px;
+  background: var(--zv-alias-surface-sunken);
+}
+
+.zv-forge__swatch-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid var(--zv-alias-border-default);
+}
+
+.zv-forge__swatch-auto-label {
+  font-size: 10.5px;
+  color: var(--zv-alias-text-secondary);
+  white-space: nowrap;
+}
+
+.zv-forge__swatch-check {
+  width: 13px;
+  height: 13px;
+  color: var(--zv-alias-text-primary);
+  filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.55));
+}
+
+/* Shape row. */
+.zv-forge__shape-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.zv-forge__shape-btn {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  padding: 3px;
+  border-radius: 9px;
+  border: 1px solid var(--zv-alias-border-default);
+  background: var(--zv-alias-surface-sunken);
+  cursor: pointer;
+  transition: border-color 140ms ease-out, background 140ms ease-out;
+}
+
+.zv-forge__shape-btn:hover {
+  background: var(--zv-alias-surface-hover);
+  border-color: var(--zv-alias-border-strong);
+}
+
+.zv-forge__shape-btn--active {
+  border-color: var(--zv-alias-border-accent);
+  background: var(--zv-alias-accent-soft);
+}
+
+.zv-forge__shape-btn-auto {
+  font-size: 10.5px;
+  color: var(--zv-alias-text-secondary);
+  white-space: nowrap;
+}
+
+.zv-forge__shape-preview {
+  width: 100%;
+  height: 100%;
+}
+
+/* Actions. */
+.zv-forge__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 2px;
+}
+
+.zv-forge__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background 140ms ease-out, border-color 140ms ease-out, color 140ms ease-out;
+}
+
+.zv-forge__btn--secondary {
+  border: 1px solid var(--zv-alias-border-default);
+  background: transparent;
+  color: var(--zv-alias-text-primary);
+}
+
+.zv-forge__btn--secondary:hover {
+  background: var(--zv-alias-surface-hover);
+}
+
+.zv-forge__btn--primary {
+  border: 1px solid transparent;
+  background: var(--zv-alias-accent-solid);
+  color: var(--zv-alias-accent-contrast);
+}
+
+.zv-forge__btn--primary:hover {
+  background: var(--zv-alias-accent-hover);
+}

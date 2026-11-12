@@ -50,8 +50,13 @@ export const ZAVORTH_LOCALES = [
 
 export type ZavorthLocale = (typeof ZAVORTH_LOCALES)[number];
 
-/** Locale used when nothing else can be resolved. */
-export const DEFAULT_LOCALE: ZavorthLocale = 'en';
+/**
+ * Locale used when nothing else can be resolved.
+ *
+ * Brazilian Portuguese is the product's home language: `pt-BR` and `pt-PT`
+ * both resolve onto the `pt` catalogue.
+ */
+export const DEFAULT_LOCALE: ZavorthLocale = 'pt';
 
 export type TextDirection = 'ltr' | 'rtl';
 

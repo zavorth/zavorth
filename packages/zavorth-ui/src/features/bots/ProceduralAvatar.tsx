@@ -1,0 +1,142 @@
+import React, { useId, useMemo, useRef, useState } from 'react';
+import {
+  buildBodyPath,
+  buildAvatarSvg,
+  NEUTRAL_GAZE,
+  projectEyes,
+  resolveAvatarShape,
+  synthesizeAvatarDna,
+  type AvatarDna,
+  type AvatarGaze,
+} from './avatarIdentity';
+
+/**
+ * Agent face renderer.
+ *
+ * The face is pure SVG: no image assets, no canvas, no injected markup. The
+ * geometry comes from the identity module, which means the same agent always
+ * renders the same face.
+ */
+export interface ProceduralAvatarProps {
+  /** Agent name — the seed of the identity. */
+  readonly name?: string | undefined;
+  /** Explicit body color. Falls back to the color derived from the seed. */
+  readonly color?: string | undefined;
+  /** Explicit silhouette family. Falls back to the one derived from the seed. */
+  readonly shape?: string | undefined;
+  /** Rendered size in pixels. */
+  readonly size?: number | undefined;
+  /** Make the eyes follow the pointer. */
+  readonly interactive?: boolean | undefined;
+  /** Motion level of the avatar. */
+  readonly motion?: 'none' | 'idle' | 'stage' | undefined;
+  /** Extra class names on the wrapper. */
+  readonly className?: string | undefined;
+  /** Accessible label. */
+  readonly title?: string | undefined;
+}
+
+/** Neutral gaze: eyes look straight ahead. */
+const DEFAULT_GAZE: AvatarGaze = NEUTRAL_GAZE;
+
+export function ProceduralAvatar({
+  name = 'Zavorth',
+  color,
+  shape,
+  size = 48,
+  interactive = false,
+  motion = 'none',
+  className = '',
+  title,
+}: ProceduralAvatarProps): React.ReactElement {
+  const gradientId = useId().replace(/:/g, '');
+  const hostRef = useRef<HTMLDivElement | null>(null);
+  const [gaze, setGaze] = useState<AvatarGaze>(DEFAULT_GAZE);
+
+  const dna = useMemo(
+    () => synthesizeAvatarDna(name, { color, shape: resolveAvatarShape(shape) }),
+    [name, color, shape],
+  );
+
+  const bodyPath = useMemo(() => buildBodyPath(dna), [dna]);
+  const eyes = useMemo(() => projectEyes(dna, gaze), [dna, gaze]);
+
+  const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>): void => {
+    if (!interactive) return;
+    const host = hostRef.current;
+    if (!host) return;
+    const bounds = host.getBoundingClientRect();
+    if (bounds.width === 0 || bounds.height === 0) return;
+    const normalizedX = (event.clientX - bounds.left) / bounds.width - 0.5;
+    const normalizedY = (event.clientY - bounds.top) / bounds.height - 0.5;
+    setGaze({
+      yaw: Math.max(-1, Math.min(1, normalizedX * 2)) * 14,
+      pitch: Math.max(-1, Math.min(1, normalizedY * 2)) * 11,
+    });
+  };
+
+  const handlePointerLeave = (): void => {
+    if (!interactive) return;
+    setGaze(DEFAULT_GAZE);
+  };
+
+  const motionClasses = [
+    'zv-avatar',
+    className,
+    motion === 'idle' ? 'zv-avatar--idle' : '',
+    motion === 'stage' ? 'zv-avatar--stage' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  return (
+    <div
+      ref={hostRef}
+      className={motionClasses}
+      style={{ width: size, height: size }}
+      title={title ?? dna.name}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
+      data-agent-fingerprint={dna.fingerprint}
+    >
+      <svg viewBox="0 0 100 100" className="zv-avatar__canvas" role="presentation" focusable="false">
+        <g transform={`rotate(${dna.tilt.toFixed(2)} 50 50)`}>
+          <path d={bodyPath} fill={dna.color} className="zv-avatar__body" />
+
+          <g
+            transform={`rotate(${eyes.roll.toFixed(2)} ${eyes.centerX.toFixed(2)} ${eyes.centerY.toFixed(2)})`}
+            className="zv-avatar__eyes"
+          >
+            <rect
+              x={(eyes.leftX - eyes.leftWidth / 2).toFixed(2)}
+              y={(eyes.centerY - eyes.height / 2).toFixed(2)}
+              width={eyes.leftWidth.toFixed(2)}
+              height={eyes.height.toFixed(2)}
+              rx={(eyes.leftWidth / 2).toFixed(2)}
+              fill="#ffffff"
+              className="zv-avatar__eye"
+            />
+            <rect
+              x={(eyes.rightX - eyes.rightWidth / 2).toFixed(2)}
+              y={(eyes.centerY - eyes.height / 2).toFixed(2)}
+              width={eyes.rightWidth.toFixed(2)}
+              height={eyes.height.toFixed(2)}
+              rx={(eyes.rightWidth / 2).toFixed(2)}
+              fill="#ffffff"
+              className="zv-avatar__eye"
+            />
+          </g>
+        </g>
+      </svg>
+    </div>
+  );
+}
+
+/**
+ * Renders the avatar as a standalone SVG string.
+ *
+ * Useful for copy/export actions that need the raw markup without React.
+ */
+export function renderAvatarSvg(dna: AvatarDna): string {
+  return buildAvatarSvg(dna);
+}

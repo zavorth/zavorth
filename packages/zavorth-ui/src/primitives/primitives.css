@@ -454,3 +454,95 @@
 .zv-tooltip__content[data-zv-motion='animating'] {
   animation: zv-fade-enter var(--zv-motion-duration-fast) var(--zv-motion-ease-standard);
 }
+
+/* Toast ------------------------------------------------------------------ */
+
+.zv-toaster {
+  --zv-toast-gap: var(--zv-space-3);
+  --zv-toast-padding: var(--zv-space-4) var(--zv-space-5);
+  --zv-toast-radius: var(--zv-radius-md);
+  --zv-toast-shadow: var(--zv-alias-shadow-xl);
+  --zv-toast-border: 1px solid var(--zv-alias-border-default);
+}
+
+.zv-toast {
+  background: var(--zv-specific-toast-surface);
+  border: var(--zv-toast-border);
+  border-radius: var(--zv-toast-radius);
+  box-shadow: var(--zv-toast-shadow);
+  padding: var(--zv-toast-padding);
+  gap: var(--zv-space-3);
+  min-width: 280px;
+  max-width: 420px;
+}
+
+.zv-toast--success {
+  --zv-specific-toast-surface: var(--zv-alias-success-soft);
+  border-color: var(--zv-alias-border-success);
+  color: var(--zv-alias-text-success);
+}
+
+.zv-toast--error {
+  --zv-specific-toast-surface: var(--zv-alias-danger-soft);
+  border-color: var(--zv-alias-border-danger);
+  color: var(--zv-alias-text-danger);
+}
+
+.zv-toast--warning {
+  --zv-specific-toast-surface: var(--zv-alias-warning-soft);
+  border-color: var(--zv-alias-border-warning);
+  color: var(--zv-alias-text-warning);
+}
+
+.zv-toast--info {
+  --zv-specific-toast-surface: var(--zv-alias-info-soft);
+  border-color: var(--zv-alias-border-info);
+  color: var(--zv-alias-text-info);
+}
+
+.zv-toast--loading {
+  --zv-specific-toast-surface: var(--zv-alias-accent-soft);
+  border-color: var(--zv-alias-border-accent);
+  color: var(--zv-alias-text-accent);
+}
+
+.zv-toast__description {
+  font-size: var(--zv-font-size-sm);
+  opacity: 0.85;
+  line-height: var(--zv-line-height-normal);
+}
+
+.zv-toast__action {
+  font-size: var(--zv-font-size-sm);
+  font-weight: var(--zv-font-weight-medium);
+  padding: var(--zv-space-1) var(--zv-space-3);
+  border-radius: var(--zv-radius-sm);
+  background: transparent;
+  border: 1px solid currentColor;
+  color: inherit;
+  cursor: pointer;
+  transition: background var(--zv-motion-duration-fast) var(--zv-motion-ease-standard);
+}
+
+.zv-toast__action:hover {
+  background: currentColor;
+  color: var(--zv-alias-text-on-brand);
+}
+
+.zv-toast__close {
+  opacity: 0.5;
+  transition: opacity var(--zv-motion-duration-fast) var(--zv-motion-ease-standard);
+}
+
+.zv-toast__close:hover {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zv-toast,
+  .zv-toast__action,
+  .zv-toast__close {
+    transition: none !important;
+    animation: none !important;
+  }
+}

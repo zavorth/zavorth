@@ -144,7 +144,6 @@ export const fr = defineLocale({
   'sidebar.openTerminalInProject': 'Ouvrir le terminal dans le chemin du projet',
   'sidebar.openInExplorer': 'Ouvrir dans File Explorer',
   'sidebar.createWorktree': 'Créer un nouveau worktree Git',
-  'sidebar.botForgePersona': 'Forger la persona du bot',
   'chat.bubble.author': 'Zavorth',
   'chat.bubble.duration': '({value} s)',
   'chat.bubble.share': 'Partager',

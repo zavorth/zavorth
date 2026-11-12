@@ -8,7 +8,7 @@ import {
   IconCpu,
 } from '@tabler/icons-react';
 import type { BotSummary } from '@zavorth/ui';
-import { BotAvatar } from '@zavorth/ui';
+import { ProceduralAvatar } from '@zavorth/ui';
 import { useTranslator } from '@zavorth/ui';
 
 export interface SovereignBotCardProps {
@@ -40,17 +40,12 @@ export const SovereignBotCard: React.FC<SovereignBotCardProps> = ({
         {/* Card Header: Living Avatar + Info + Role Badge */}
         <div className="flex items-start justify-between gap-3 mb-3">
           <div className="flex items-center gap-3 min-w-0">
-            {/* Living Avatar (Grok AI Orb or Expressive Bloub Face) */}
+            {/* Agent face */}
             <div className="relative shrink-0">
-              <BotAvatar
-                look={bot.look || 'orb'}
-                avatar={bot.avatar}
+              <ProceduralAvatar
                 name={bot.name}
-                seed={bot.id}
                 shape={bot.shape}
                 color={bot.color}
-                orbPalette={bot.orbPalette}
-                orbState={bot.presence === 'busy' ? 'working' : bot.presence === 'active' ? 'listening' : 'idle'}
                 size={44}
               />
               {/* Presence Indicator Dot */}

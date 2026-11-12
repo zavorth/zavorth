@@ -10,7 +10,7 @@ import {
   IconEye,
   IconSparkles,
 } from '@tabler/icons-react';
-import { BloubAvatar, ChannelClusterAvatar } from '@zavorth/ui';
+import { ProceduralAvatar, ChannelClusterAvatar } from '@zavorth/ui';
 import { useTranslator } from '@zavorth/ui';
 
 export interface MultiAgentTeamChatViewProps {
@@ -47,7 +47,7 @@ export const MultiAgentTeamChatView: React.FC<MultiAgentTeamChatViewProps> = ({
         { id: 'scout', name: 'Scout', shape: 'crystal', color: '#0ea5e9' },
     ];
     return (<div className="max-w-[768px] mx-auto flex flex-col gap-6 text-zv-primary pb-10" data-testid="multi-agent-team-chat">
-      {/* Multi-Agent Channel Status Bar (OpenBot Image 2 Parity) */}
+      {/* Multi-Agent Channel Status Bar */}
       <div className="flex items-center justify-between py-1.5 px-3 rounded-xl bg-zv-sunken/40 border border-zv-line text-[11px] select-none">
         <div className="flex items-center gap-2 text-zv-muted">
           <span>{t('team.subagentsRan', { count: 2 })}</span>
@@ -76,7 +76,7 @@ export const MultiAgentTeamChatView: React.FC<MultiAgentTeamChatViewProps> = ({
       {/* Turn 2: Atlas (Team Lead) Initial Response */}
       <div className="flex items-start gap-3 mr-auto w-full group">
         <div className="shrink-0 mt-0.5">
-          <BloubAvatar size={34} name="Atlas" shape="diamond" color="#f97316" mood="curious"/>
+          <ProceduralAvatar size={34} name="Atlas" shape="star" color="#f36c21"/>
         </div>
 
         <div className="flex-1 min-w-0 flex flex-col gap-1">
@@ -96,7 +96,7 @@ export const MultiAgentTeamChatView: React.FC<MultiAgentTeamChatViewProps> = ({
       {/* Turn 3: Pulse (Signals) */}
       <div className="flex items-start gap-3 mr-auto w-full group">
         <div className="shrink-0 mt-0.5">
-          <BloubAvatar size={34} name="Pulse" shape="cloud" color="#8b5cf6" mood="curious"/>
+          <ProceduralAvatar size={34} name="Pulse" shape="cloud" color="#7b61ff"/>
         </div>
 
         <div className="flex-1 min-w-0 flex flex-col gap-1">
@@ -116,7 +116,7 @@ export const MultiAgentTeamChatView: React.FC<MultiAgentTeamChatViewProps> = ({
       {/* Turn 4: Scout (Research) */}
       <div className="flex items-start gap-3 mr-auto w-full group">
         <div className="shrink-0 mt-0.5">
-          <BloubAvatar size={34} name="Scout" shape="crystal" color="#0ea5e9" mood="happy"/>
+          <ProceduralAvatar size={34} name="Scout" shape="hexagon" color="#007aff"/>
         </div>
 
         <div className="flex-1 min-w-0 flex flex-col gap-1">
@@ -133,10 +133,10 @@ export const MultiAgentTeamChatView: React.FC<MultiAgentTeamChatViewProps> = ({
         </div>
       </div>
 
-      {/* Turn 5: Interactive Choice Prompt Card (OpenBot Image 2 Parity) */}
+      {/* Turn 5: Interactive Choice Prompt Card */}
       <div className="mr-auto w-full flex items-start gap-3">
         <div className="shrink-0 mt-0.5">
-          <BloubAvatar size={34} name="Atlas" shape="diamond" color="#f97316" mood="focused"/>
+          <ProceduralAvatar size={34} name="Atlas" shape="star" color="#f36c21"/>
         </div>
 
         <div className="flex-1 min-w-0 flex flex-col gap-2">
@@ -206,10 +206,10 @@ export const MultiAgentTeamChatView: React.FC<MultiAgentTeamChatViewProps> = ({
         </div>
       </div>
 
-      {/* Turn 6: Mermaid Diagram & Shared Files (OpenBot Image 3 Parity) */}
+      {/* Turn 6: Mermaid Diagram & Shared Files */}
       <div className="mr-auto w-full flex items-start gap-3">
         <div className="shrink-0 mt-0.5">
-          <BloubAvatar size={34} name="Atlas" shape="diamond" color="#f97316" mood="focused"/>
+          <ProceduralAvatar size={34} name="Atlas" shape="star" color="#f36c21"/>
         </div>
 
         <div className="flex-1 min-w-0 flex flex-col gap-3">
@@ -355,7 +355,7 @@ export const MultiAgentTeamChatView: React.FC<MultiAgentTeamChatViewProps> = ({
 
       {/* Footer Awaiting Response indicator (Image 2 Parity) */}
       <div className="flex items-center gap-2 pt-2 px-1 text-zv-secondary text-[12px] select-none">
-        <BloubAvatar size={20} name="Atlas" shape="diamond" color="#f97316" mood="curious" />
+        <ProceduralAvatar size={20} name="Atlas" shape="star" color="#f36c21" />
         <span>{t('team.awaitingReply')}</span>
       </div>
     </div>

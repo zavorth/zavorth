@@ -369,7 +369,7 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
           data-testid="sidebar-group-toggle"
         >
           <IconLayoutGrid size={11} />
-          <span>{groupingMode === 'project' ? 'Workspace' : 'Date'}</span>
+          <span>{groupingMode === 'project' ? t('sidebar.group.workspace') : t('sidebar.group.date')}</span>
         </button>
 
         <button
@@ -384,7 +384,13 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
           data-testid="sidebar-sort-toggle"
         >
           <IconClock size={11} />
-          <span>{sortOrder === 'updated' ? 'Recent' : sortOrder === 'created' ? 'Created' : 'Tokens'}</span>
+          <span>
+            {sortOrder === 'updated'
+              ? t('sidebar.sort.recent')
+              : sortOrder === 'created'
+                ? t('sidebar.sort.created')
+                : t('sidebar.sort.tokens')}
+          </span>
         </button>
       </div>
       {/* Sessions Hierarchy Tree */}

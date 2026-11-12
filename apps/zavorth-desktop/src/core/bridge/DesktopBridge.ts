@@ -1,5 +1,6 @@
 import {
   IPC_CHANNELS,
+  CRON_IPC_CHANNELS,
   type TerminalStartPayload,
   type TerminalStartResult,
   type TerminalWritePayload,
@@ -15,6 +16,11 @@ import {
   type MarketplaceTogglePayload,
   type MarketplaceAddCustomPayload,
   type MarketplaceOperationResult,
+  type CronJob,
+  type CronJobCreatePayload,
+  type CronJobUpdates,
+  type CronDeliveryTarget,
+  type CronBudgetOverview,
 } from '../../../electron/bridge/IpcContracts.js';
 
 export interface DesktopBridge {
@@ -54,6 +60,18 @@ export interface DesktopBridge {
   readonly marketplaceListSkills: () => Promise<readonly MarketplaceItemPayload[]>;
   readonly marketplaceToggleSkill: (payload: MarketplaceTogglePayload) => Promise<MarketplaceOperationResult>;
   readonly marketplaceAddCustom: (payload: MarketplaceAddCustomPayload) => Promise<MarketplaceOperationResult>;
+
+  // Cron API
+  readonly cronListJobs: () => Promise<readonly CronJob[]>;
+  readonly cronGetJob: (jobId: string) => Promise<CronJob>;
+  readonly cronCreateJob: (payload: CronJobCreatePayload) => Promise<CronJob>;
+  readonly cronUpdateJob: (jobId: string, updates: CronJobUpdates) => Promise<CronJob>;
+  readonly cronPauseJob: (jobId: string) => Promise<CronJob>;
+  readonly cronResumeJob: (jobId: string) => Promise<CronJob>;
+  readonly cronTriggerJob: (jobId: string) => Promise<CronJob>;
+  readonly cronDeleteJob: (jobId: string) => Promise<{ ok: boolean }>;
+  readonly cronDeliveryTargets: () => Promise<readonly CronDeliveryTarget[]>;
+  readonly cronBudget: () => Promise<CronBudgetOverview>;
 }
 
 class SovereignDesktopBridge implements DesktopBridge {
@@ -204,6 +222,82 @@ class SovereignDesktopBridge implements DesktopBridge {
       payload
     );
     return result || { success: false, error: 'IPC call failed' };
+  }
+
+  // Cron API Implementation
+  async cronListJobs(): Promise<readonly CronJob[]> {
+    const result = await this.sendIpc<readonly CronJob[]>(CRON_IPC_CHANNELS.LIST);
+    return result || [];
+  }
+
+  async cronGetJob(jobId: string): Promise<CronJob> {
+    const result = await this.sendIpc<CronJob, { jobId: string }>(CRON_IPC_CHANNELS.GET, {
+      jobId,
+    });
+    if (!result) throw new Error(`Cron job not found: ${jobId}`);
+    return result;
+  }
+
+  async cronCreateJob(payload: CronJobCreatePayload): Promise<CronJob> {
+    const result = await this.sendIpc<CronJob, CronJobCreatePayload>(
+      CRON_IPC_CHANNELS.CREATE,
+      payload
+    );
+    if (!result) throw new Error('Failed to create cron job');
+    return result;
+  }
+
+  async cronUpdateJob(jobId: string, updates: CronJobUpdates): Promise<CronJob> {
+    const result = await this.sendIpc<CronJob, { jobId: string; updates: CronJobUpdates }>(
+      CRON_IPC_CHANNELS.UPDATE,
+      { jobId, updates }
+    );
+    if (!result) throw new Error(`Failed to update cron job: ${jobId}`);
+    return result;
+  }
+
+  async cronPauseJob(jobId: string): Promise<CronJob> {
+    const result = await this.sendIpc<CronJob, { jobId: string }>(CRON_IPC_CHANNELS.PAUSE, {
+      jobId,
+    });
+    if (!result) throw new Error(`Failed to pause cron job: ${jobId}`);
+    return result;
+  }
+
+  async cronResumeJob(jobId: string): Promise<CronJob> {
+    const result = await this.sendIpc<CronJob, { jobId: string }>(CRON_IPC_CHANNELS.RESUME, {
+      jobId,
+    });
+    if (!result) throw new Error(`Failed to resume cron job: ${jobId}`);
+    return result;
+  }
+
+  async cronTriggerJob(jobId: string): Promise<CronJob> {
+    const result = await this.sendIpc<CronJob, { jobId: string }>(CRON_IPC_CHANNELS.TRIGGER, {
+      jobId,
+    });
+    if (!result) throw new Error(`Failed to trigger cron job: ${jobId}`);
+    return result;
+  }
+
+  async cronDeleteJob(jobId: string): Promise<{ ok: boolean }> {
+    const result = await this.sendIpc<{ ok: boolean }, { jobId: string }>(
+      CRON_IPC_CHANNELS.DELETE,
+      { jobId }
+    );
+    return result || { ok: false };
+  }
+
+  async cronDeliveryTargets(): Promise<readonly CronDeliveryTarget[]> {
+    const result = await this.sendIpc<readonly CronDeliveryTarget[]>(
+      CRON_IPC_CHANNELS.DELIVERY_TARGETS
+    );
+    return result || [];
+  }
+
+  async cronBudget(): Promise<CronBudgetOverview> {
+    const result = await this.sendIpc<CronBudgetOverview>(CRON_IPC_CHANNELS.BUDGET);
+    return result ?? { mode: 'observer', frozen: false, dayKey: '', activeLeasesCount: 0, counters: {}, limits: {} };
   }
 }
 

@@ -75,6 +75,9 @@
   --zv-specific-tooltip-border: var(--zv-alias-border-subtle);
   --zv-specific-tooltip-shadow: var(--zv-specific-menu-shadow);
 
+  /* Toast */
+  --zv-specific-toast-surface: var(--zv-alias-surface-overlay);
+
   /*
    * Code syntax — a reading theme, not a decoration. The colours are chosen
    * so that every token keeps at least 4.5:1 against the code surface in both

@@ -1,5 +1,6 @@
 import React from 'react';
 import { useStore } from '@nanostores/react';
+import { useTranslator } from '@zavorth/ui';
 import { ZavorthMascot } from '../../components/ZavorthMascot';
 import { activeWorkspaceStore } from '@/core/session/SessionBus';
 
@@ -10,33 +11,31 @@ export interface EmptySessionViewProps {
 export const EmptySessionView: React.FC<EmptySessionViewProps> = ({
   onSelectSuggestion,
 }) => {
+  const t = useTranslator();
   const activeWorkspace = useStore(activeWorkspaceStore);
 
   const subtlePrompts = [
-    'Audit recent git commits and worktree health',
-    'Analyze codebase architecture and module boundaries',
-    'Run test suite and check regression coverage',
+    t('chat.empty.suggestion.audit'),
+    t('chat.empty.suggestion.architecture'),
+    t('chat.empty.suggestion.tests'),
   ];
 
   return (
     <div className="flex-1 flex flex-col items-center justify-center p-8 select-none">
       <div className="flex flex-col items-center text-center gap-5 max-w-lg w-full -translate-y-8 animate-in fade-in duration-200">
-        {/* Authentic Zavorth Green Mascot (Floating with Subtle Zero-G Levitation) */}
         <div className="relative group cursor-pointer transition-transform hover:scale-105 duration-300">
           <ZavorthMascot size={68} />
         </div>
 
-        {/* Dynamic project welcome headline */}
         <div className="flex flex-col gap-1.5">
           <h1 className="text-[20px] font-medium text-zv-primary tracking-tight">
-            What are we building in {activeWorkspace.name}?
+            {t('chat.empty.headline', { workspace: activeWorkspace.name })}
           </h1>
           <p className="text-[13px] text-zv-muted leading-normal font-normal">
-            Ask a question, start an autonomous engineering task, or inspect tools.
+            {t('chat.empty.subtitle')}
           </p>
         </div>
 
-        {/* Minimalist Monochrome Prompt Suggestions (Quiet Charcoal, Zero Noisy Cards) */}
         <div className="flex flex-wrap items-center justify-center gap-2 pt-2 max-w-md">
           {subtlePrompts.map((prompt) => (
             <button

@@ -15,7 +15,6 @@ import {
   IconLayoutColumns,
   IconCrosshair,
   IconDots,
-  IconCheck,
   IconRotate2,
   IconFileDiff,
   IconDeviceDesktop,
@@ -35,7 +34,7 @@ import {
 } from '@/core/studio/StudioGateway';
 import { FilesPane } from './FilesPane';
 import { ChangesPane } from './ChangesPane';
-import { useTranslator } from '@zavorth/ui';
+import { useToast, useTranslator } from '@zavorth/ui';
 import { TerminalPane } from './TerminalPane';
 
 export type RightRailTab = 'feed' | 'files' | 'changes' | 'terminal' | 'studio' | 'session';
@@ -76,6 +75,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
   isMaximized = false,
 }) => {
   const t = useTranslator();
+  const toast = useToast();
   const [currentTab, setCurrentTab] = useState<RightRailTab>(activeTab);
 
   React.useEffect(() => {
@@ -84,7 +84,6 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
   const [url, setUrl] = useState('http://localhost:5174/feed');
   const [isPicking, setIsPicking] = useState(false);
   const [hoveredElement, setHoveredElement] = useState<string | null>(null);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Studio state
   const studioState = useStore(studioStateStore);
@@ -107,8 +106,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
     attachPickedElement(element);
     setIsPicking(false);
     setHoveredElement(null);
-    setToastMessage(`Element picked: ${element.selector}`);
-    setTimeout(() => setToastMessage(null), 3000);
+    toast.success(t('toast.success.elementPicked'), { description: element.selector });
   };
 
   const handleRollback = async () => {
@@ -116,19 +114,14 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
     setIsRollingBack(true);
     await rollbackFileChange(studioState.activeFile);
     setIsRollingBack(false);
-    setToastMessage(`Changes rolled back for ${studioState.activeFile}`);
-    setTimeout(() => setToastMessage(null), 3000);
+    toast.success(t('toast.success.fileRolledBack'), {
+      description: studioState.activeFile,
+      action: { label: t('toast.success.fileRolledBackAction'), onClick: () => { /* TODO: implement undo */ } },
+    });
   };
 
   return (
     <div className="h-full flex flex-col bg-zv-canvas select-none text-[12px] overflow-hidden relative">
-      {/* Toast Notification (Refined Minimalist Dark Charcoal Pill) */}
-      {toastMessage && (
-        <div className="absolute top-10 right-4 z-50 px-3 py-1.5 rounded-full bg-zv-canvas/95 backdrop-blur-md border border-zv-line text-zv-primary text-[11px] shadow-zv-xl flex items-center gap-2 animate-in fade-in slide-in-from-top-2 duration-200">
-          <IconCheck size={12} className="text-zv-secondary" />
-          <span className="font-medium">{toastMessage}</span>
-        </div>
-      )}
 
       {/* Top tab bar */}
       <div className="h-8 px-2 bg-zv-canvas border-b border-zv-line flex items-center justify-between shrink-0">

@@ -32,7 +32,7 @@ import {
   ActionApprovalCard,
   TurnTokenomicsBadge,
   ChannelClusterAvatar,
-  BloubAvatar,
+  ProceduralAvatar,
 } from '@zavorth/ui';
 import type { ToolCallExecution } from '@/core/session/types';
 import { MultiAgentTeamChatView } from './MultiAgentTeamChatView';
@@ -193,7 +193,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
               <IconChevronDown size={11} className="text-zv-muted" />
             </div>
 
-            {/* OpenBot Navigation Arrows */}
+            {/* Navigation Arrows */}
             <div className="flex items-center gap-0.5 text-zv-muted border-l border-zv-line pl-2">
               <button
                 type="button"
@@ -211,7 +211,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
               </button>
             </div>
 
-            {/* Authentic OpenBot Channel Tabs */}
+            {/* Authentic Channel Tabs */}
             <div className="flex items-center gap-1 border-l border-zv-line pl-2">
               <button
                 type="button"
@@ -234,7 +234,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                     : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover'
                 }`}
               >
-                <BloubAvatar size={15} shape="diamond" color="#f97316" mood="curious" />
+                <ProceduralAvatar size={15} name="Atlas" shape="star" color="#f36c21" />
                 <span>Atlas</span>
               </button>
               <button
@@ -249,7 +249,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
         ) : (
           <div className="flex items-center gap-1.5 cursor-pointer hover:opacity-90 transition-opacity">
             <h2 className="text-[12.5px] font-medium text-zv-primary truncate max-w-[380px]">
-              {activeSession?.title ?? 'Available image models'}
+              {activeSession?.title ?? t('chat.thread.fallbackTitle')}
             </h2>
             <IconChevronDown size={12} className="text-zv-muted" />
           </div>

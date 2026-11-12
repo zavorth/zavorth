@@ -1,9 +1,10 @@
-import { atom } from 'nanostores';
-import { type BotSummary, type SidebarTab, ORB_PALETTES } from '@zavorth/ui';
+import { atom, computed } from 'nanostores';
+import { type BotSummary, type SidebarTab } from '@zavorth/ui';
 import type { WorkspaceSession, WorkspaceMessage, SubagentSession, WorkspaceProject, ToolCallExecution } from './types.js';
 import { desktopBridge } from '../bridge/DesktopBridge.js';
 import {
   IPC_CHANNELS,
+  CRON_IPC_CHANNELS,
   type ProjectRecord,
   type OpenDirectoryResult,
   type RuntimeStateSnapshotPayload,
@@ -11,6 +12,11 @@ import {
   type GatewayPromptDispatchPayload,
   type SavedSessionRecord,
   type SavedMessageRecord,
+  type CronJob,
+  type CronJobCreatePayload,
+  type CronJobUpdates,
+  type CronDeliveryTarget,
+  type CronBudgetOverview,
 } from '../../../electron/bridge/IpcContracts.js';
 
 export interface ActiveModelConfig {
@@ -453,7 +459,63 @@ export function setSidebarTab(tab: SidebarTab): void {
   activeSidebarTabStore.set(tab);
 }
 
-export function spawnBotSession(botId: string): void {
+/**
+ * Returns the session an agent answers in, creating it when needed.
+ *
+ * An agent owns exactly one session: the conversation the user has with it.
+ * The session is backed by the gateway whenever the gateway is reachable, so
+ * the agent answers for real; without a gateway the session stays local and
+ * the failure is reported in the transcript instead of being hidden.
+ */
+export async function ensureBotSession(botId: string): Promise<string> {
+  const existing = botSessionsStore.get().find((session) => session.botId === botId);
+  if (existing) return existing.id;
+
+  const bot = botsStore.get().find((entry) => entry.id === botId);
+  if (!bot) throw new Error(`Unknown agent: ${botId}`);
+
+  const title = `Chat with ${bot.name}`;
+  let sessionId: string;
+  try {
+    sessionId = await createGatewaySession(title);
+  } catch {
+    sessionId = `bot-session-${bot.id}-${Date.now()}`;
+  }
+
+  const now = Date.now();
+  const session: WorkspaceSession = {
+    id: sessionId,
+    title,
+    isPinned: false,
+    workspaceId: 'bots',
+    workspaceName: bot.name,
+    botId: bot.id,
+    statusIndicator: 'blue',
+    createdAt: now,
+    updatedAt: now,
+    messages: [
+      {
+        id: `bot-intro-${now}`,
+        role: 'assistant',
+        content: botIdentityMessage(bot),
+        timestamp: now,
+      },
+    ],
+    subagents: [],
+    activeTasks: [],
+  };
+
+  botSessionsStore.set([session, ...botSessionsStore.get()]);
+  return sessionId;
+}
+
+/** The opening line that tells an agent who it is. */
+function botIdentityMessage(bot: BotSummary): string {
+  return `Greetings! I am **${bot.name}** (@${bot.id}), running under **${bot.composition}** composition and **${bot.isolationMode}** isolation mode.\n\n*Mandate*: ${bot.mandate ?? bot.role}\n\nHow can I collaborate with you on this project?`;
+}
+
+/** Opens the conversation with an agent and brings it to the foreground. */
+export async function spawnBotSession(botId: string): Promise<void> {
   if (botId === 'atlas' || botId === 'atlas-launch') {
     activeSessionIdStore.set('atlas-launch');
     return;
@@ -463,34 +525,8 @@ export function spawnBotSession(botId: string): void {
     return;
   }
 
-  const bot = botsStore.get().find((b) => b.id === botId);
-  const title = bot ? `Chat with ${bot.name}` : `Bot Session: ${botId}`;
-  const newSession: WorkspaceSession = {
-    id: `bot-session-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-    title,
-    isPinned: false,
-    workspaceId: 'bots',
-    workspaceName: bot?.name,
-    statusIndicator: 'blue',
-    createdAt: Date.now(),
-    updatedAt: Date.now(),
-    messages: [
-      {
-        id: `bot-intro-${Date.now()}`,
-        role: 'assistant',
-        content: bot
-          ? `Greetings! I am **${bot.name}** (@${bot.id}), running under **${bot.composition}** composition and **${bot.isolationMode}** isolation mode.\n\n*Mandate*: ${bot.mandate ?? bot.role}\n\nHow can I collaborate with you on this project?`
-          : `Session initiated with agent @${botId}.`,
-        timestamp: Date.now(),
-      },
-    ],
-    subagents: [],
-    activeTasks: [],
-  };
-
-  // Bot sessions are stored in the isolated botSessionsStore — never in sessionsStore
-  botSessionsStore.set([newSession, ...botSessionsStore.get()]);
-  activeSessionIdStore.set(newSession.id);
+  const sessionId = await ensureBotSession(botId);
+  activeSessionIdStore.set(sessionId);
 }
 
 export function addBotToSwarm(botId: string): void {
@@ -564,22 +600,8 @@ export function togglePinSession(id: string): void {
 
 export function addMessageToActiveSession(message: WorkspaceMessage): void {
   const activeId = activeSessionIdStore.get();
-  const current = sessionsStore.get();
-  let updatedSession: WorkspaceSession | null = null;
-  sessionsStore.set(
-    current.map((session) => {
-      if (session.id !== activeId) return session;
-      updatedSession = {
-        ...session,
-        updatedAt: Date.now(),
-        messages: [...session.messages, message],
-      };
-      return updatedSession;
-    })
-  );
-  if (updatedSession) {
-    
-  }
+  if (!activeId) return;
+  appendMessageToSession(activeId, message);
 }
 
 /**
@@ -887,42 +909,110 @@ export async function updateActiveWorkspace(project: WorkspaceProject): Promise<
 // STREAMING GATEWAY STATE & DISPATCHER (Priority 1)
 // =============================================================================
 
-export const isStreamingStore = atom<boolean>(false);
-export const activeStreamingSessionIdStore = atom<string | null>(null);
+/**
+ * The sessions that have a turn in flight.
+ *
+ * More than one session can stream at the same time: a message addressed to
+ * another agent starts a turn there while the foreground keeps its own. The
+ * foreground state is derived from this set, so a background turn never
+ * steals the composer's attention.
+ */
+export const streamingSessionIdsStore = atom<readonly string[]>([]);
+
+export const activeStreamingSessionIdStore = computed(
+  [streamingSessionIdsStore, activeSessionIdStore],
+  (streamingIds, activeId): string | null =>
+    activeId !== '' && streamingIds.includes(activeId) ? activeId : null,
+);
+
+export const isStreamingStore = computed(
+  activeStreamingSessionIdStore,
+  (streamingSessionId): boolean => streamingSessionId !== null,
+);
+
 export const activeThinkingStore = atom<string>('');
 export const activeStreamingToolCallsStore = atom<readonly ToolCallExecution[]>([]);
 export const currentTurnTokensStore = atom<number>(0);
 
-let currentAssistantMessageId: string | null = null;
-let streamAbortController: AbortController | null = null;
+/** The assistant message each streaming session is writing into. */
+const streamingAssistantMessageIds = new Map<string, string>();
+
+/** Records that a session started or stopped a turn. */
+function setSessionStreaming(sessionId: string, streaming: boolean): void {
+  const current = streamingSessionIdsStore.get();
+  const alreadyStreaming = current.includes(sessionId);
+
+  if (streaming === alreadyStreaming) return;
+
+  streamingSessionIdsStore.set(
+    streaming ? [...current, sessionId] : current.filter((id) => id !== sessionId),
+  );
+}
+
+/**
+ * Rewrites a session wherever it lives.
+ *
+ * A session is either a workspace session or a bot session; the caller never
+ * has to know which store owns it.
+ */
+function patchSession(
+  sessionId: string,
+  patch: (session: WorkspaceSession) => WorkspaceSession,
+): boolean {
+  const sessions = sessionsStore.get();
+  const sessionIndex = sessions.findIndex((session) => session.id === sessionId);
+  if (sessionIndex >= 0) {
+    sessionsStore.set(
+      sessions.map((session, index) => (index === sessionIndex ? patch(session) : session)),
+    );
+    return true;
+  }
+
+  const botSessions = botSessionsStore.get();
+  const botIndex = botSessions.findIndex((session) => session.id === sessionId);
+  if (botIndex >= 0) {
+    botSessionsStore.set(
+      botSessions.map((session, index) => (index === botIndex ? patch(session) : session)),
+    );
+    return true;
+  }
+
+  return false;
+}
+
+/** Appends a message to a session, wherever it lives. */
+export function appendMessageToSession(sessionId: string, message: WorkspaceMessage): void {
+  patchSession(sessionId, (session) => ({
+    ...session,
+    updatedAt: Date.now(),
+    messages: [...session.messages, message],
+  }));
+}
 
 export function updateAssistantMessageInSession(
   sessionId: string,
   messageId: string,
   updater: (msg: WorkspaceMessage) => WorkspaceMessage
 ): void {
-  const current = sessionsStore.get();
-  sessionsStore.set(
-    current.map((session) => {
-      if (session.id !== sessionId) return session;
-      return {
-        ...session,
-        updatedAt: Date.now(),
-        messages: session.messages.map((m) => (m.id === messageId ? updater(m) : m)),
-      };
-    })
-  );
+  patchSession(sessionId, (session) => ({
+    ...session,
+    updatedAt: Date.now(),
+    messages: session.messages.map((m) => (m.id === messageId ? updater(m) : m)),
+  }));
 }
 
 function handleIncomingStreamChunk(chunk: AgentExecutionStreamChunk): void {
   const sessionId = chunk.sessionId;
-  if (!currentAssistantMessageId) return;
+  const assistantMessageId = streamingAssistantMessageIds.get(sessionId);
+  if (!assistantMessageId) return;
+
+  const isForeground = sessionId === activeSessionIdStore.get();
 
   switch (chunk.type) {
     case 'thought-delta': {
       const newThoughts = (activeThinkingStore.get() + chunk.content).trimStart();
-      activeThinkingStore.set(newThoughts);
-      updateAssistantMessageInSession(sessionId, currentAssistantMessageId, (msg) => ({
+      if (isForeground) activeThinkingStore.set(newThoughts);
+      updateAssistantMessageInSession(sessionId, assistantMessageId, (msg) => ({
         ...msg,
         thoughts: newThoughts,
       }));
@@ -937,8 +1027,8 @@ function handleIncomingStreamChunk(chunk: AgentExecutionStreamChunk): void {
         status: 'running',
       };
       const updatedTools = [...activeStreamingToolCallsStore.get(), toolCall];
-      activeStreamingToolCallsStore.set(updatedTools);
-      updateAssistantMessageInSession(sessionId, currentAssistantMessageId, (msg) => ({
+      if (isForeground) activeStreamingToolCallsStore.set(updatedTools);
+      updateAssistantMessageInSession(sessionId, assistantMessageId, (msg) => ({
         ...msg,
         toolCalls: updatedTools,
       }));
@@ -958,8 +1048,8 @@ function handleIncomingStreamChunk(chunk: AgentExecutionStreamChunk): void {
         }
         return tc;
       });
-      activeStreamingToolCallsStore.set(updatedTools);
-      updateAssistantMessageInSession(sessionId, currentAssistantMessageId, (msg) => ({
+      if (isForeground) activeStreamingToolCallsStore.set(updatedTools);
+      updateAssistantMessageInSession(sessionId, assistantMessageId, (msg) => ({
         ...msg,
         toolCalls: updatedTools,
       }));
@@ -967,30 +1057,35 @@ function handleIncomingStreamChunk(chunk: AgentExecutionStreamChunk): void {
     }
 
     case 'text-delta': {
-      updateAssistantMessageInSession(sessionId, currentAssistantMessageId, (msg) => ({
+      updateAssistantMessageInSession(sessionId, assistantMessageId, (msg) => ({
         ...msg,
         content: msg.content + chunk.content,
       }));
-      currentTurnTokensStore.set(currentTurnTokensStore.get() + 1);
+      if (isForeground) currentTurnTokensStore.set(currentTurnTokensStore.get() + 1);
       break;
     }
 
     case 'finish': {
-      isStreamingStore.set(false);
-      activeStreamingSessionIdStore.set(null);
-      currentAssistantMessageId = null;
-      const finishedSession = sessionsStore.get().find((s) => s.id === sessionId);
+      streamingAssistantMessageIds.delete(sessionId);
+      setSessionStreaming(sessionId, false);
+      if (isForeground) {
+        activeStreamingToolCallsStore.set([]);
+        activeThinkingStore.set('');
+      }
       break;
     }
 
     case 'error': {
-      updateAssistantMessageInSession(sessionId, currentAssistantMessageId, (msg) => ({
+      updateAssistantMessageInSession(sessionId, assistantMessageId, (msg) => ({
         ...msg,
         content: msg.content ? `${msg.content}\n\n[Error: ${chunk.content}]` : `[Error: ${chunk.content}]`,
       }));
-      isStreamingStore.set(false);
-      activeStreamingSessionIdStore.set(null);
-      currentAssistantMessageId = null;
+      streamingAssistantMessageIds.delete(sessionId);
+      setSessionStreaming(sessionId, false);
+      if (isForeground) {
+        activeStreamingToolCallsStore.set([]);
+        activeThinkingStore.set('');
+      }
       break;
     }
   }
@@ -1003,38 +1098,45 @@ if (typeof window !== 'undefined') {
   });
 }
 
-export async function dispatchPromptToAgent(
+/**
+ * Sends a prompt to a session.
+ *
+ * The session owns the turn: the user message, the assistant placeholder and
+ * the stream that fills it. A session other than the active one may stream at
+ * the same time — that is how a message addressed to another agent is
+ * delivered without taking the foreground away.
+ */
+export async function dispatchPromptToSession(
+  sessionId: string,
   promptText: string,
   elementContext?: { selector: string; text: string; outerHtml?: string }
 ): Promise<void> {
-  const activeId = activeSessionIdStore.get();
-  if (!activeId) return;
-
   const trimmed = promptText.trim();
-  if (!trimmed) return;
+  if (!trimmed || !sessionId) return;
 
   const fullUserContent = elementContext
     ? `[Element Context: ${elementContext.selector} - ${elementContext.text}]\n${trimmed}`
     : trimmed;
 
-  // 1. Append User Message
-  addMessageToActiveSession({
-    id: `msg-${Date.now()}`,
+  appendMessageToSession(sessionId, {
+    id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     role: 'user',
     content: fullUserContent,
     timestamp: Date.now(),
   });
 
-  // 2. Prepare Assistant Message Placeholder
-  const assistantId = `msg-asst-${Date.now() + 1}`;
-  currentAssistantMessageId = assistantId;
-  isStreamingStore.set(true);
-  activeStreamingSessionIdStore.set(activeId);
-  activeThinkingStore.set('');
-  activeStreamingToolCallsStore.set([]);
-  currentTurnTokensStore.set(0);
+  const assistantId = `msg-asst-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  streamingAssistantMessageIds.set(sessionId, assistantId);
+  setSessionStreaming(sessionId, true);
 
-  addMessageToActiveSession({
+  const isForeground = sessionId === activeSessionIdStore.get();
+  if (isForeground) {
+    activeThinkingStore.set('');
+    activeStreamingToolCallsStore.set([]);
+    currentTurnTokensStore.set(0);
+  }
+
+  appendMessageToSession(sessionId, {
     id: assistantId,
     role: 'assistant',
     content: '',
@@ -1047,7 +1149,7 @@ export async function dispatchPromptToAgent(
   const activeWorkspace = activeWorkspaceStore.get();
 
   const payload: GatewayPromptDispatchPayload = {
-    sessionId: activeId,
+    sessionId,
     prompt: trimmed,
     modelId: selectedModel.name || selectedModel.id,
     effort,
@@ -1062,7 +1164,7 @@ export async function dispatchPromptToAgent(
     } catch (err) {
       console.error('Failed to dispatch prompt via IPC:', err);
       handleIncomingStreamChunk({
-        sessionId: activeId,
+        sessionId,
         type: 'error',
         content: err instanceof Error ? err.message : String(err),
       });
@@ -1072,31 +1174,55 @@ export async function dispatchPromptToAgent(
 
   // Non-desktop environment: report honest status without mock simulation
   handleIncomingStreamChunk({
-    sessionId: activeId,
+    sessionId,
     type: 'error',
     content: 'Desktop runtime bridge unavailable. Zavorth prompts require the Electron desktop environment.',
   });
 }
 
+/** Sends a prompt to the active session. */
+export async function dispatchPromptToAgent(
+  promptText: string,
+  elementContext?: { selector: string; text: string; outerHtml?: string }
+): Promise<void> {
+  const activeId = activeSessionIdStore.get();
+  if (!activeId) return;
+  await dispatchPromptToSession(activeId, promptText, elementContext);
+}
+
+/**
+ * Delivers a message to an agent.
+ *
+ * The agent answers in its own session, with its own identity. The foreground
+ * keeps the focus: a message addressed to another agent never navigates away
+ * from the conversation the user is reading.
+ */
+export async function deliverPromptToBot(botId: string, promptText: string): Promise<void> {
+  const trimmed = promptText.trim();
+  if (!trimmed) return;
+
+  const sessionId = await ensureBotSession(botId);
+  await dispatchPromptToSession(sessionId, trimmed);
+}
+
 export function cancelActiveStream(): void {
-  const activeSessionId = activeStreamingSessionIdStore.get() || activeSessionIdStore.get();
-  if (streamAbortController) {
-    streamAbortController.abort();
-    streamAbortController = null;
-  }
+  const activeSessionId = activeSessionIdStore.get();
+  if (!activeSessionId) return;
 
-  isStreamingStore.set(false);
-  activeStreamingSessionIdStore.set(null);
-
-  if (currentAssistantMessageId && activeSessionId) {
-    updateAssistantMessageInSession(activeSessionId, currentAssistantMessageId, (msg) => ({
+  const assistantMessageId = streamingAssistantMessageIds.get(activeSessionId);
+  if (assistantMessageId) {
+    updateAssistantMessageInSession(activeSessionId, assistantMessageId, (msg) => ({
       ...msg,
       content: msg.content ? `${msg.content} [Turn cancelled by user]` : '[Turn cancelled by user]',
     }));
   }
-  currentAssistantMessageId = null;
 
-  if (desktopBridge.isElectron && activeSessionId) {
+  streamingAssistantMessageIds.delete(activeSessionId);
+  setSessionStreaming(activeSessionId, false);
+  activeStreamingToolCallsStore.set([]);
+  activeThinkingStore.set('');
+
+  if (desktopBridge.isElectron) {
     void desktopBridge.sendIpc(IPC_CHANNELS.GATEWAY_CANCEL_PROMPT, { sessionId: activeSessionId });
   }
 }
@@ -1174,4 +1300,50 @@ export function deferPendingRequest(sessionId: string, approvalId: string): void
 export function feedbackPendingRequest(sessionId: string, approvalId: string, feedback: string): void {
   rejectPendingRequest(sessionId, approvalId, feedback);
   void dispatchPromptToAgent(feedback);
+}
+
+/** ============================================================================
+ * CRON — reuses the legacy `src/api/cron.ts` contract via IPC.
+ * No new store: cron jobs are fetched on demand and exposed through functions.
+ * No new tile: surfaces can call these functions directly.
+ * ============================================================================ */
+
+export async function listCronJobs(): Promise<readonly CronJob[]> {
+  return desktopBridge.cronListJobs();
+}
+
+export async function getCronJob(jobId: string): Promise<CronJob> {
+  return desktopBridge.cronGetJob(jobId);
+}
+
+export async function createCronJob(payload: CronJobCreatePayload): Promise<CronJob> {
+  return desktopBridge.cronCreateJob(payload);
+}
+
+export async function updateCronJob(jobId: string, updates: CronJobUpdates): Promise<CronJob> {
+  return desktopBridge.cronUpdateJob(jobId, updates);
+}
+
+export async function pauseCronJob(jobId: string): Promise<CronJob> {
+  return desktopBridge.cronPauseJob(jobId);
+}
+
+export async function resumeCronJob(jobId: string): Promise<CronJob> {
+  return desktopBridge.cronResumeJob(jobId);
+}
+
+export async function triggerCronJob(jobId: string): Promise<CronJob> {
+  return desktopBridge.cronTriggerJob(jobId);
+}
+
+export async function deleteCronJob(jobId: string): Promise<{ ok: boolean }> {
+  return desktopBridge.cronDeleteJob(jobId);
+}
+
+export async function listCronDeliveryTargets(): Promise<readonly CronDeliveryTarget[]> {
+  return desktopBridge.cronDeliveryTargets();
+}
+
+export async function getCronBudget(): Promise<CronBudgetOverview> {
+  return desktopBridge.cronBudget();
 }

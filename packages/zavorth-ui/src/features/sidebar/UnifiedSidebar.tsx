@@ -47,7 +47,6 @@ export interface UnifiedSidebarProps {
   readonly onSelectBot?: ((id: string) => void) | undefined;
   readonly onSpawnBotSession: (id: string) => void;
   readonly onAddToSwarm?: ((id: string) => void) | undefined;
-  readonly onInspectBot?: ((id: string) => void) | undefined;
   readonly onCreateBot?: (() => void) | undefined;
   readonly onOpenBotsStudio?: (() => void) | undefined;
   readonly isBotsActive?: boolean | undefined;
@@ -91,7 +90,6 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
   onSelectBot,
   onSpawnBotSession,
   onAddToSwarm,
-  onInspectBot,
   onCreateBot,
   onOpenBotsStudio,
   isBotsActive = false,
@@ -276,7 +274,7 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
               >
                 <div className="flex items-center gap-2">
                   <IconMessageCircle size={14} className="text-zv-accent" />
-                  <span className="font-medium text-zv-primary">Sessions</span>
+                  <span className="font-medium text-zv-primary">{t('sidebar.sessions')}</span>
                 </div>
                 <span className="text-[9.5px] px-1.5 py-0.2 rounded bg-zv-raised text-zv-muted border border-zv-line font-mono">
                   {t('action.back')}
@@ -335,8 +333,8 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
             onSelectBot={onSelectBot}
             onSpawnBotSession={onSpawnBotSession}
             onAddToSwarm={onAddToSwarm}
-            onInspectBot={onInspectBot}
             onCreateBot={onCreateBot}
+            onOpenStudio={onOpenBotsStudio}
           />
         ) : activeTab === 'projects' ? (
           <ProjectsSidebar

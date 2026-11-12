@@ -112,7 +112,7 @@ export async function requestMissingTranslations(): Promise<number> {
       IPC_CHANNELS.LOCALE_TRANSLATE,
       { locale, entries },
     );
-    const translations = response.translations ?? {};
+    const translations = response?.translations ?? {};
     localeOverridesStore.set({ ...localeOverridesStore.get(), ...translations });
     return Object.keys(translations).length;
   } catch (error) {

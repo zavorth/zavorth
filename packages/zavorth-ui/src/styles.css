@@ -9,4 +9,5 @@
 @import './motion/motion.css';
 @import './icons/codicon.css';
 @import './primitives/primitives.css';
+@import './features/bots/avatar.css';
 @import './base.css';

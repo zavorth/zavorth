@@ -1,12 +1,11 @@
 import React from 'react';
-import { BloubAvatar, type BloubShape, type BloubMood } from './BloubAvatar';
+import { ProceduralAvatar } from './ProceduralAvatar';
 
 export interface ChannelMemberAvatar {
   readonly id: string;
   readonly name: string;
-  readonly shape?: BloubShape | string | undefined;
+  readonly shape?: string | undefined;
   readonly color?: string | undefined;
-  readonly mood?: BloubMood | undefined;
 }
 
 export interface ChannelClusterAvatarProps {
@@ -15,6 +14,12 @@ export interface ChannelClusterAvatarProps {
   readonly className?: string | undefined;
 }
 
+/**
+ * Group avatar for a channel.
+ *
+ * A single member shows its own face; a group shows up to four faces on a
+ * polar grid with a counter for the remainder.
+ */
 export const ChannelClusterAvatar: React.FC<ChannelClusterAvatarProps> = ({
   members,
   size = 36,
@@ -31,23 +36,15 @@ export const ChannelClusterAvatar: React.FC<ChannelClusterAvatarProps> = ({
     );
   }
 
-  // Single member
   if (members.length === 1) {
-    const m = members[0]!;
+    const member = members[0]!;
     return (
       <div className={`shrink-0 ${className}`} style={{ width: size, height: size }}>
-        <BloubAvatar
-          name={m.name}
-          shape={m.shape}
-          color={m.color}
-          mood={m.mood}
-          size={size}
-        />
+        <ProceduralAvatar name={member.name} shape={member.shape} color={member.color} size={size} />
       </div>
     );
   }
 
-  // 2 to 4 members cluster layout (as defined in OpenBot's channel-avatar.css)
   const faceSize = Math.round(size * 0.54);
   const shownMembers = members.length <= 4 ? members : members.slice(0, 3);
   const hiddenCount = members.length - shownMembers.length;
@@ -62,19 +59,13 @@ export const ChannelClusterAvatar: React.FC<ChannelClusterAvatarProps> = ({
         className="grid grid-cols-2 grid-rows-2 w-full h-full place-items-center"
         style={{ gap: '1px' }}
       >
-        {shownMembers.map((member, idx) => (
+        {shownMembers.map((member, index) => (
           <div
-            key={member.id || idx}
+            key={member.id || index}
             className="flex items-center justify-center rounded-full overflow-visible ring-2 ring-zv-canvas shadow-xs"
-            style={{ width: faceSize, height: faceSize, zIndex: idx + 1 }}
+            style={{ width: faceSize, height: faceSize, zIndex: index + 1 }}
           >
-            <BloubAvatar
-              name={member.name}
-              shape={member.shape}
-              color={member.color}
-              mood={member.mood}
-              size={faceSize}
-            />
+            <ProceduralAvatar name={member.name} shape={member.shape} color={member.color} size={faceSize} />
           </div>
         ))}
 
@@ -82,7 +73,7 @@ export const ChannelClusterAvatar: React.FC<ChannelClusterAvatarProps> = ({
           <div
             className="flex items-center justify-center rounded-full bg-zv-violet-soft border border-zv-line-violet text-zv-violet text-[9.5px] font-bold font-mono shadow-xs"
             style={{ width: faceSize, height: faceSize, zIndex: 10 }}
-            title={`+${hiddenCount} more agents`}
+            title={`+${hiddenCount}`}
           >
             +{hiddenCount}
           </div>

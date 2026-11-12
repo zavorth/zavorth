@@ -73,6 +73,8 @@ export interface WorkspaceSession {
   readonly isPinned: boolean;
   readonly workspaceId?: string;
   readonly workspaceName?: string;
+  /** The agent this session belongs to, when the session is an agent's own. */
+  readonly botId?: string;
   readonly statusIndicator?: 'blue' | 'amber' | 'green' | 'none';
   readonly createdAt: number;
   readonly updatedAt: number;

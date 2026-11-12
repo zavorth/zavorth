@@ -349,3 +349,71 @@ export interface LocaleTranslateResponse {
   readonly locale: string;
   readonly translations: Readonly<Record<string, string>>;
 }
+
+/** Cron job — matches the legacy `src/api/cron.ts` contract. */
+export interface CronJob {
+  readonly id: string;
+  readonly name?: string | null;
+  readonly prompt?: string | null;
+  readonly schedule?: string | null;
+  readonly model?: string | null;
+  readonly provider?: string | null;
+  readonly deliver?: string | null;
+  readonly enabled: boolean;
+  readonly state?: string | null;
+  readonly last_run_at?: string | null;
+  readonly last_error?: string | null;
+  readonly next_run_at?: string | null;
+  readonly dead_letter_count?: number | null;
+  readonly no_agent?: boolean;
+  readonly script?: string | null;
+}
+
+export interface CronJobCreatePayload {
+  readonly prompt: string;
+  readonly schedule: string;
+  readonly name?: string;
+  readonly model?: string;
+  readonly provider?: string;
+  readonly deliver?: string;
+}
+
+export interface CronJobUpdates {
+  readonly name?: string | null;
+  readonly prompt?: string | null;
+  readonly schedule?: string | null;
+  readonly model?: string | null;
+  readonly provider?: string | null;
+  readonly deliver?: string | null;
+  readonly enabled?: boolean;
+}
+
+export interface CronDeliveryTarget {
+  readonly id: string;
+  readonly name: string;
+  readonly home_env_var?: string | null;
+  readonly home_target_set: boolean;
+}
+
+export interface CronBudgetOverview {
+  readonly mode: string;
+  readonly frozen: boolean;
+  readonly dayKey: string;
+  readonly activeLeasesCount: number;
+  readonly counters: Readonly<Record<string, number>>;
+  readonly limits: Readonly<Record<string, number>>;
+}
+
+/** Cron IPC channels. */
+export const CRON_IPC_CHANNELS = {
+  LIST: 'zavorth:cron:list',
+  GET: 'zavorth:cron:get',
+  CREATE: 'zavorth:cron:create',
+  UPDATE: 'zavorth:cron:update',
+  PAUSE: 'zavorth:cron:pause',
+  RESUME: 'zavorth:cron:resume',
+  TRIGGER: 'zavorth:cron:trigger',
+  DELETE: 'zavorth:cron:delete',
+  DELIVERY_TARGETS: 'zavorth:cron:delivery-targets',
+  BUDGET: 'zavorth:cron:budget',
+} as const;

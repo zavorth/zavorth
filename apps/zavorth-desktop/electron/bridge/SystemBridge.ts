@@ -5,6 +5,7 @@ import os from 'os';
 import path from 'path';
 import {
   IPC_CHANNELS,
+  CRON_IPC_CHANNELS,
   type SystemInfo,
   type TitleBarOverlayPayload,
   type ProjectRecord,
@@ -28,8 +29,14 @@ import {
   type WorkspaceGetDiffResult,
   type WorkspaceDiffItem,
   type WorkspaceDiffHunk,
+  type CronJob,
+  type CronJobCreatePayload,
+  type CronJobUpdates,
+  type CronDeliveryTarget,
+  type CronBudgetOverview,
 } from './IpcContracts.js';
 import { gatewayStreamBridge } from './GatewayStreamBridge.js';
+import { resolveGatewayConnectionProfile } from './gateway/ConnectionProfile.js';
 import { registerTerminalBridge } from './TerminalBridge.js';
 import { registerSessionDatabaseBridge } from './SessionDatabase.js';
 import { registerMarketplaceBridge } from './MarketplaceBridge.js';
@@ -628,6 +635,118 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
   ipcMain.handle(IPC_CHANNELS.RUNTIME_SET_PERMISSION, handleSetPermission);
   ipcMain.handle(IPC_CHANNELS.TERMINAL_EXECUTE, handleTerminalExecute);
 
+  // ── Cron IPC handlers (reuses the legacy /api/cron contract) ─────────────
+  // The Gateway serves /api/cron/* over HTTP; the desktop forwards IPC calls
+  // to those endpoints. No new store, no new tile — surfaces call SessionBus.
+
+  async function cronBaseUrl(): Promise<string> {
+    const profile = resolveGatewayConnectionProfile();
+    return profile.url.replace(/\/+$/, '');
+  }
+
+  async function cronFetch<T>(
+    path: string,
+    init?: RequestInit
+  ): Promise<T> {
+    const base = await cronBaseUrl();
+    const res = await fetch(`${base}${path}`, {
+      headers: { 'Content-Type': 'application/json' },
+      ...init,
+    });
+    if (!res.ok) {
+      const body = await res.text().catch(() => '');
+      throw new Error(`Cron API ${path} failed (${res.status}): ${body}`);
+    }
+    return (await res.json()) as T;
+  }
+
+  const handleCronListJobs = async (): Promise<readonly CronJob[]> => {
+    return cronFetch<CronJob[]>('/api/cron/jobs');
+  };
+
+  const handleCronGetJob = async (
+    _event: Electron.IpcMainInvokeEvent,
+    { jobId }: { jobId: string }
+  ): Promise<CronJob> => {
+    return cronFetch<CronJob>(`/api/cron/jobs/${encodeURIComponent(jobId)}`);
+  };
+
+  const handleCronCreateJob = async (
+    _event: Electron.IpcMainInvokeEvent,
+    payload: CronJobCreatePayload
+  ): Promise<CronJob> => {
+    return cronFetch<CronJob>('/api/cron/jobs', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  };
+
+  const handleCronUpdateJob = async (
+    _event: Electron.IpcMainInvokeEvent,
+    { jobId, updates }: { jobId: string; updates: CronJobUpdates }
+  ): Promise<CronJob> => {
+    return cronFetch<CronJob>(`/api/cron/jobs/${encodeURIComponent(jobId)}`, {
+      method: 'PUT',
+      body: JSON.stringify({ updates }),
+    });
+  };
+
+  const handleCronPauseJob = async (
+    _event: Electron.IpcMainInvokeEvent,
+    { jobId }: { jobId: string }
+  ): Promise<CronJob> => {
+    return cronFetch<CronJob>(`/api/cron/jobs/${encodeURIComponent(jobId)}/pause`, {
+      method: 'POST',
+    });
+  };
+
+  const handleCronResumeJob = async (
+    _event: Electron.IpcMainInvokeEvent,
+    { jobId }: { jobId: string }
+  ): Promise<CronJob> => {
+    return cronFetch<CronJob>(`/api/cron/jobs/${encodeURIComponent(jobId)}/resume`, {
+      method: 'POST',
+    });
+  };
+
+  const handleCronTriggerJob = async (
+    _event: Electron.IpcMainInvokeEvent,
+    { jobId }: { jobId: string }
+  ): Promise<CronJob> => {
+    return cronFetch<CronJob>(`/api/cron/jobs/${encodeURIComponent(jobId)}/trigger`, {
+      method: 'POST',
+    });
+  };
+
+  const handleCronDeleteJob = async (
+    _event: Electron.IpcMainInvokeEvent,
+    { jobId }: { jobId: string }
+  ): Promise<{ ok: boolean }> => {
+    return cronFetch<{ ok: boolean }>(`/api/cron/jobs/${encodeURIComponent(jobId)}`, {
+      method: 'DELETE',
+    });
+  };
+
+  const handleCronDeliveryTargets = async (): Promise<readonly CronDeliveryTarget[]> => {
+    const { targets } = await cronFetch<{ targets: CronDeliveryTarget[] }>('/api/cron/delivery-targets');
+    return targets ?? [];
+  };
+
+  const handleCronBudget = async (): Promise<CronBudgetOverview> => {
+    return cronFetch<CronBudgetOverview>('/api/cron/budget');
+  };
+
+  ipcMain.handle(CRON_IPC_CHANNELS.LIST, handleCronListJobs);
+  ipcMain.handle(CRON_IPC_CHANNELS.GET, handleCronGetJob);
+  ipcMain.handle(CRON_IPC_CHANNELS.CREATE, handleCronCreateJob);
+  ipcMain.handle(CRON_IPC_CHANNELS.UPDATE, handleCronUpdateJob);
+  ipcMain.handle(CRON_IPC_CHANNELS.PAUSE, handleCronPauseJob);
+  ipcMain.handle(CRON_IPC_CHANNELS.RESUME, handleCronResumeJob);
+  ipcMain.handle(CRON_IPC_CHANNELS.TRIGGER, handleCronTriggerJob);
+  ipcMain.handle(CRON_IPC_CHANNELS.DELETE, handleCronDeleteJob);
+  ipcMain.handle(CRON_IPC_CHANNELS.DELIVERY_TARGETS, handleCronDeliveryTargets);
+  ipcMain.handle(CRON_IPC_CHANNELS.BUDGET, handleCronBudget);
+
   const cleanupTerminal = registerTerminalBridge(mainWindow);
   const cleanupSessions = registerSessionDatabaseBridge(mainWindow);
   const cleanupMarketplace = registerMarketplaceBridge(mainWindow);
@@ -655,5 +774,15 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
     ipcMain.removeHandler(IPC_CHANNELS.RUNTIME_SET_WORKSPACE);
     ipcMain.removeHandler(IPC_CHANNELS.RUNTIME_SET_PERMISSION);
     ipcMain.removeHandler(IPC_CHANNELS.TERMINAL_EXECUTE);
+    ipcMain.removeHandler(CRON_IPC_CHANNELS.LIST);
+    ipcMain.removeHandler(CRON_IPC_CHANNELS.GET);
+    ipcMain.removeHandler(CRON_IPC_CHANNELS.CREATE);
+    ipcMain.removeHandler(CRON_IPC_CHANNELS.UPDATE);
+    ipcMain.removeHandler(CRON_IPC_CHANNELS.PAUSE);
+    ipcMain.removeHandler(CRON_IPC_CHANNELS.RESUME);
+    ipcMain.removeHandler(CRON_IPC_CHANNELS.TRIGGER);
+    ipcMain.removeHandler(CRON_IPC_CHANNELS.DELETE);
+    ipcMain.removeHandler(CRON_IPC_CHANNELS.DELIVERY_TARGETS);
+    ipcMain.removeHandler(CRON_IPC_CHANNELS.BUDGET);
   };
 }

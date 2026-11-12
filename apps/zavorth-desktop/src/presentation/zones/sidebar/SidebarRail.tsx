@@ -159,12 +159,12 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
         bots={bots}
         onSpawnBotSession={(botId) => {
           activeSurfaceStore.set('workspace');
-          spawnBotSession(botId);
+          void spawnBotSession(botId);
         }}
         onAddToSwarm={addBotToSwarm}
         onOpenBotsStudio={() => {
           setSidebarTab('bots');
-          activeSurfaceStore.set('workspace');
+          openBotsStudio();
         }}
         onCreateBot={() => setIsForgeModalOpen(true)}
         isBotsActive={activeTab === 'bots'}
