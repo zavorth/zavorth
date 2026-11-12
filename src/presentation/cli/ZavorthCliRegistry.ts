@@ -70,7 +70,6 @@ import { handleZavorthCliRegistryConnectorsCommand } from './ZavorthCliRegistryC
 import { handleZavorthCliRegistryScaffoldCommand } from './ZavorthCliRegistryScaffold.js';
 import { handleZavorthCliRegistrySkillsCommand } from './ZavorthCliRegistrySkills.js';
 import { handleZavorthCliCapabilityCommand } from './capability/ZavorthCliCapabilityNamespace.js';
-import { handleZavorthCliVoiceCommand } from './ZavorthCliVoiceCommand.js';
 import { handleZavorthCompileCommand } from './ZavorthCompileCommand.js';
 import { handleZavorthUpdateCommand } from './update/ZavorthUpdateCommand.js';
 import { handleZavorthCompletionsCommand } from './completions/ZavorthCompletionsCommand.js';
@@ -171,7 +170,6 @@ export async function executeZavorthCliCommand(params: {
     commandName === 'integration-showcase' ||
     commandName === 'skill' ||
     commandName === 'skills' ||
-    commandName === 'voice' ||
     commandName === 'compile'
   );
 
@@ -721,11 +719,6 @@ async function executeZavorthCliCommandInner(params: {
   const skillsResult = await handleZavorthCliRegistrySkillsCommand(sharedParams);
   if (skillsResult) {
     return skillsResult;
-  }
-
-  const voiceResult = await handleZavorthCliVoiceCommand(sharedParams);
-  if (voiceResult) {
-    return voiceResult;
   }
 
   const compileResult = await handleZavorthCompileCommand(sharedParams);
