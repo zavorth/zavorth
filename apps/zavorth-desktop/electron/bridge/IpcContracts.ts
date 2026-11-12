@@ -1,3 +1,5 @@
+import type { VoiceIslandHotkeyAction } from '../../../../src/contracts/voice/VoiceHotkeyContract.js';
+
 export interface SystemInfo {
   readonly platform: string;
   readonly arch: string;
@@ -410,26 +412,14 @@ export interface VoiceConsentReadiness {
 }
 
 /**
- * The global shortcuts the island owns, with the combos it ships.
+ * The named global shortcuts the island owns.
  *
- * The registry is the truth: a shortcut that has no handler is never
- * registered, and a shortcut that does not exist is never offered. The
- * action list follows the registry, so adding a verb to the island is one
- * row here and nothing else.
+ * The registry itself — the actions, the combos they ship and the rule of the
+ * conflict — lives in the runtime contract, and the desktop binds to it at
+ * runtime. This type is the desktop's view of the actions, taken from that
+ * contract as a type-only import so the two can never drift apart.
  */
-export const ISLAND_HOTKEY_REGISTRY = {
-  // The dictation **alternates**: the first press opens the capture and the
-  // second one ends it. The global shortcut cannot tell a press from a
-  // hold, so the action is honest about what it can do.
-  'island.dictate': [
-    'CommandOrControl+Shift+D',
-    'CommandOrControl+Alt+D',
-    'F9',
-  ],
-} as const;
-
-/** The named global shortcuts the island owns. */
-export type IslandHotkeyAction = keyof typeof ISLAND_HOTKEY_REGISTRY;
+export type IslandHotkeyAction = VoiceIslandHotkeyAction;
 
 /** One action row of the hotkey contract. */
 export interface IslandHotkeyActionState {
@@ -456,6 +446,7 @@ export interface IslandHotkeysState {
 export type IslandHotkeySetError =
   | 'unknown_action'
   | 'invalid_accelerator'
+  | 'conflict'
   | 'registration_failed';
 
 /** The answer of a hotkey change. */

@@ -15,6 +15,10 @@ import { createRuntimeVoiceDictationComposer } from './bridge/VoiceDictationRunt
 import { createRuntimeVoiceDictationConsent } from './bridge/VoiceDictationConsent.js';
 import { HotkeyBridge } from './bridge/HotkeyBridge.js';
 import {
+  createRuntimeVoiceHotkeyOwner,
+  watchRuntimeVoiceHotkeys,
+} from './bridge/VoiceHotkeyRuntime.js';
+import {
   findSourceRuntimeRoot,
   isZavorthRuntimeRoot,
   resolveVoiceRuntimeRoot,
@@ -34,6 +38,7 @@ let cleanupBridge: (() => void) | null = null;
 let cleanupLocalizationBridge: (() => void) | null = null;
 let cleanupVoiceBridge: (() => void) | null = null;
 let hotkeyBridge: HotkeyBridge | null = null;
+let stopHotkeyWatch: (() => void) | null = null;
 
 const isDev = process.env.NODE_ENV === 'development' || !app.isPackaged;
 const devServerUrl = process.env.VITE_DEV_SERVER_URL || 'http://127.0.0.1:5174';
@@ -44,8 +49,19 @@ const devServerUrl = process.env.VITE_DEV_SERVER_URL || 'http://127.0.0.1:5174';
  * The consent is per capability and per operator, so the desktop needs a
  * stable identity of its own: the grant the operator gives here is the one
  * the desktop asks about, and it survives the process.
+ *
+ * The identity itself belongs to the runtime, because the agent that grants a
+ * capability from the chat must reach the dictation this desktop runs. The
+ * runtime contract is loaded with a literal `require` for the same reason the
+ * consent is: the Electron project does not compile the repository runtime.
  */
-const VOICE_OPERATOR_ID = 'desktop-operator';
+function voiceOperatorId(): string {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const { VOICE_DICTATION_OPERATOR_ID } = require(
+    '../../../src/contracts/voice/VoiceDictationContract.js',
+  ) as { VOICE_DICTATION_OPERATOR_ID: string };
+  return VOICE_DICTATION_OPERATOR_ID;
+}
 
 /** The filesystem the voice runtime root reads. */
 const voiceFileSystem: VoiceRuntimeRootFileSystem = {
@@ -82,13 +98,14 @@ function resolveVoiceProjectRoot(): string | undefined {
 function registerVoice(): void {
   const resolveProjectRoot = (): string | undefined => resolveVoiceProjectRoot();
   const log = (message: string): void => console.warn(`[voice] ${message}`);
+  const operator = voiceOperatorId();
 
   const host = registerVoiceDictationBridge({
     ipc: ipcMain,
     createHost: (onEvent) =>
       createVoiceDictationHost({
         compose: createRuntimeVoiceDictationComposer({
-          operator: VOICE_OPERATOR_ID,
+          operator,
           // The consent grants and the receipts must land where the runtime
           // keeps its own state, or the doctor reads a file nobody wrote.
           resolveProjectRoot,
@@ -104,15 +121,20 @@ function registerVoice(): void {
     getVoiceWindow: () => mainWindow,
     createConsent: () =>
       createRuntimeVoiceDictationConsent({
-        operator: VOICE_OPERATOR_ID,
+        operator,
         resolveProjectRoot,
       }),
     log,
   });
 
+  // The shortcuts belong to the runtime: the desktop registers what the
+  // runtime says and tells it what the operator chose. The agent can change
+  // a shortcut from the chat, so the desktop watches the file the runtime
+  // writes and re-applies what it finds there.
+  const hotkeyOwner = createRuntimeVoiceHotkeyOwner({ resolveProjectRoot });
   hotkeyBridge = new HotkeyBridge({
     shortcuts: globalShortcut,
-    userDataDir: app.getPath('userData'),
+    owner: hotkeyOwner,
     onAction: (action: IslandHotkeyAction) => {
       if (action === 'island.dictate') {
         host.toggle();
@@ -120,6 +142,10 @@ function registerVoice(): void {
     },
   });
   hotkeyBridge.registerAll();
+  stopHotkeyWatch = watchRuntimeVoiceHotkeys({
+    owner: hotkeyOwner,
+    onChange: () => hotkeyBridge?.refresh(),
+  });
 
   ipcMain.handle(IPC_CHANNELS.ISLAND_HOTKEYS_GET, () => hotkeyBridge?.getState() ?? { actions: [] });
 
@@ -138,6 +164,8 @@ function registerVoice(): void {
     unregisterVoiceDictationBridge(ipcMain);
     ipcMain.removeHandler(IPC_CHANNELS.ISLAND_HOTKEYS_GET);
     ipcMain.removeHandler(IPC_CHANNELS.ISLAND_HOTKEYS_SET);
+    stopHotkeyWatch?.();
+    stopHotkeyWatch = null;
     hotkeyBridge?.unregisterAll();
     hotkeyBridge = null;
   };

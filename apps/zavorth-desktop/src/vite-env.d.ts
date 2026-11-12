@@ -88,7 +88,7 @@ interface IslandHotkeysState {
 /** The answer of a hotkey change. */
 interface IslandHotkeySetResult {
   ok: boolean;
-  error?: 'unknown_action' | 'invalid_accelerator' | 'registration_failed';
+  error?: 'unknown_action' | 'invalid_accelerator' | 'conflict' | 'registration_failed';
   effective?: readonly string[];
   registered?: readonly string[];
   taken?: readonly string[];

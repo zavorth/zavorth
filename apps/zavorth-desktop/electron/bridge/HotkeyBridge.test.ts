@@ -1,23 +1,45 @@
 import { describe, expect, it } from 'vitest';
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
 
-import {
-  HotkeyBridge,
-  readIslandHotkeyOverrides,
-  isValidAccelerator,
-  resolveEffectiveCombos,
-  sanitizeHotkeyOverrides,
-  type GlobalShortcutPort,
-} from './HotkeyBridge.js';
+import { HotkeyBridge, type GlobalShortcutPort } from './HotkeyBridge.js';
 import type { IslandHotkeyAction } from './IpcContracts.js';
+import {
+  VoiceHotkeyService,
+  type VoiceHotkeyStorage,
+} from '../../../../src/domain/channels/voice/VoiceHotkeyService.js';
 
 type FakeShortcuts = GlobalShortcutPort & { registered: string[] };
 
-/** A throwaway directory for the overrides of a test. */
-function tempUserData(): string {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-hotkey-'));
+/** The storage of the overrides, in memory. */
+function memoryStorage(initial: Record<string, string> = {}): VoiceHotkeyStorage & {
+  readonly saved: Record<string, string>;
+} {
+  const overrides = { ...initial };
+  return {
+    saved: overrides,
+    load: () => ({ ...overrides }),
+    save: (next) => {
+      for (const key of Object.keys(overrides)) {
+        delete overrides[key];
+      }
+      Object.assign(overrides, next);
+    },
+  };
+}
+
+/** The real owner of the shortcuts, over an in-memory storage. */
+function owner(storage = memoryStorage()) {
+  const service = new VoiceHotkeyService(storage);
+  return {
+    storage,
+    service,
+    port: {
+      actions: () => service.getState().actions.map((action) => action.action),
+      readState: () => service.getState().actions,
+      check: (action: string, combo: string) => service.check(action, combo),
+      write: (action: string, combo: string) => service.set(action, combo).ok,
+      getFilePath: () => '/tmp/zavorth-hotkeys.json',
+    },
+  };
 }
 
 function fakeShortcuts(taken: readonly string[] = []): FakeShortcuts {
@@ -41,52 +63,10 @@ function fakeShortcuts(taken: readonly string[] = []): FakeShortcuts {
   };
 }
 
-describe('isValidAccelerator', () => {
-  it('accepts a modifier and a key', () => {
-    expect(isValidAccelerator('CommandOrControl+Shift+D')).toBe(true);
-    expect(isValidAccelerator('F9')).toBe(true);
-  });
-
-  it('refuses a combo without a key and a malformed one', () => {
-    expect(isValidAccelerator('Control+Shift')).toBe(false);
-    expect(isValidAccelerator('Control+')).toBe(false);
-    expect(isValidAccelerator('Control+NotAKey')).toBe(false);
-  });
-});
-
-describe('resolveEffectiveCombos', () => {
-  it('lets a valid override replace the defaults entirely', () => {
-    expect(resolveEffectiveCombos('CommandOrControl+Alt+D', ['CommandOrControl+Shift+D'])).toEqual([
-      'CommandOrControl+Alt+D',
-    ]);
-  });
-
-  it('keeps the defaults when the override is absent or malformed', () => {
-    expect(resolveEffectiveCombos(null, ['F9'])).toEqual(['F9']);
-    expect(resolveEffectiveCombos('not a combo', ['F9'])).toEqual(['F9']);
-  });
-});
-
-describe('sanitizeHotkeyOverrides', () => {
-  it('keeps only known actions with valid accelerators', () => {
-    const overrides = sanitizeHotkeyOverrides({
-      'island.dictate': 'CommandOrControl+Alt+D',
-      'island.unknown': 'F9',
-      'island.toggle': 'not a combo',
-    });
-
-    expect(overrides).toEqual({ 'island.dictate': 'CommandOrControl+Alt+D' });
-  });
-
-  it('reads a broken file as no overrides', () => {
-    expect(sanitizeHotkeyOverrides('not an object')).toEqual({});
-  });
-});
-
 describe('HotkeyBridge', () => {
   it('registers the actions of the registry', () => {
     const shortcuts = fakeShortcuts();
-    const bridge = new HotkeyBridge({ shortcuts, userDataDir: tempUserData() });
+    const bridge = new HotkeyBridge({ shortcuts, owner: owner().port });
 
     bridge.registerAll();
 
@@ -105,7 +85,7 @@ describe('HotkeyBridge', () => {
         unregister: () => undefined,
         isRegistered: () => true,
       },
-      userDataDir: tempUserData(),
+      owner: owner().port,
       onAction: (action) => pressed.push(action),
     });
 
@@ -116,7 +96,7 @@ describe('HotkeyBridge', () => {
   });
 
   it('refuses a malformed accelerator', () => {
-    const bridge = new HotkeyBridge({ shortcuts: fakeShortcuts(), userDataDir: tempUserData() });
+    const bridge = new HotkeyBridge({ shortcuts: fakeShortcuts(), owner: owner().port });
 
     expect(bridge.set('island.dictate', 'Control+Shift')).toEqual({
       ok: false,
@@ -124,10 +104,19 @@ describe('HotkeyBridge', () => {
     });
   });
 
+  it('refuses an action the runtime does not know', () => {
+    const bridge = new HotkeyBridge({ shortcuts: fakeShortcuts(), owner: owner().port });
+
+    const result = bridge.set('island.unknown' as IslandHotkeyAction, 'F9');
+
+    expect(result.ok).toBe(false);
+    expect(result.error).toBe('unknown_action');
+  });
+
   it('refuses a combo another application already owns', () => {
     const bridge = new HotkeyBridge({
       shortcuts: fakeShortcuts(['CommandOrControl+Alt+D']),
-      userDataDir: tempUserData(),
+      owner: owner().port,
     });
 
     const result = bridge.set('island.dictate', 'CommandOrControl+Alt+D');
@@ -138,7 +127,7 @@ describe('HotkeyBridge', () => {
 
   it('keeps the shortcut the operator was using when the new one is taken', () => {
     const shortcuts = fakeShortcuts(['CommandOrControl+Alt+D']);
-    const bridge = new HotkeyBridge({ shortcuts, userDataDir: tempUserData() });
+    const bridge = new HotkeyBridge({ shortcuts, owner: owner().port });
     bridge.registerAll();
 
     bridge.set('island.dictate', 'CommandOrControl+Alt+D');
@@ -148,7 +137,7 @@ describe('HotkeyBridge', () => {
 
   it('reports what is registered and what another application took', () => {
     const shortcuts = fakeShortcuts(['F9']);
-    const bridge = new HotkeyBridge({ shortcuts, userDataDir: tempUserData() });
+    const bridge = new HotkeyBridge({ shortcuts, owner: owner().port });
     bridge.registerAll();
 
     const state = bridge.getState();
@@ -160,23 +149,18 @@ describe('HotkeyBridge', () => {
     expect(action?.label).toBe('Dictate Island');
   });
 
-  it('persists the override and reads it back', () => {
-    const userDataDir = tempUserData();
-    const shortcuts = fakeShortcuts();
-    const bridge = new HotkeyBridge({ shortcuts, userDataDir });
+  it('persists the override in the runtime and reads it back', () => {
+    const source = owner();
+    const bridge = new HotkeyBridge({ shortcuts: fakeShortcuts(), owner: source.port });
 
     const result = bridge.set('island.dictate', 'CommandOrControl+Alt+D');
 
     expect(result.ok).toBe(true);
-    expect(readIslandHotkeyOverrides(userDataDir)).toEqual({
-      'island.dictate': 'CommandOrControl+Alt+D',
-    });
+    expect(source.storage.saved).toEqual({ 'island.dictate': 'CommandOrControl+Alt+D' });
   });
 
   it('lets the override replace the defaults entirely', () => {
-    const userDataDir = tempUserData();
-    const shortcuts = fakeShortcuts();
-    const bridge = new HotkeyBridge({ shortcuts, userDataDir });
+    const bridge = new HotkeyBridge({ shortcuts: fakeShortcuts(), owner: owner().port });
     bridge.registerAll();
 
     bridge.set('island.dictate', 'CommandOrControl+Alt+D');
@@ -188,11 +172,37 @@ describe('HotkeyBridge', () => {
 
   it('unregisters only the combos it registered', () => {
     const shortcuts = fakeShortcuts();
-    const bridge = new HotkeyBridge({ shortcuts, userDataDir: tempUserData() });
+    const bridge = new HotkeyBridge({ shortcuts, owner: owner().port });
     bridge.registerAll();
 
     bridge.unregisterAll();
 
     expect(shortcuts.registered).toHaveLength(0);
+  });
+
+  it('re-applies a shortcut the runtime changed elsewhere', () => {
+    const shortcuts = fakeShortcuts();
+    const source = owner();
+    const bridge = new HotkeyBridge({ shortcuts, owner: source.port });
+    bridge.registerAll();
+
+    source.storage.save({ 'island.dictate': 'F9' });
+    bridge.refresh();
+
+    expect(shortcuts.registered).toContain('F9');
+    expect(shortcuts.registered).not.toContain('CommandOrControl+Shift+D');
+    expect(bridge.getState().actions[0]?.effective).toEqual(['F9']);
+  });
+
+  it('keeps the shortcut it had when the refreshed one is taken', () => {
+    const shortcuts = fakeShortcuts(['F9']);
+    const source = owner();
+    const bridge = new HotkeyBridge({ shortcuts, owner: source.port });
+    bridge.registerAll();
+
+    source.storage.save({ 'island.dictate': 'F9' });
+    bridge.refresh();
+
+    expect(shortcuts.registered).toContain('CommandOrControl+Shift+D');
   });
 });
