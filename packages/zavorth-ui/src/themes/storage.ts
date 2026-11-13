@@ -1,4 +1,4 @@
-import type { ResolvedThemeMode, ThemeMode } from './types';
+import { DEFAULT_SKIN_ID, type ResolvedThemeMode, type ThemeMode } from './types';
 
 /**
  * Where the theme lives between sessions.
@@ -90,6 +90,10 @@ export function persistPalette(mode: ResolvedThemeMode, palette: Readonly<Record
  * mode, it names the skin, and it writes the palette the operator last saw.
  * It has to be small and dependency-free — it is the only code that runs
  * before the product exists.
+ *
+ * The default skin is skipped on purpose: its palette is the stylesheet's
+ * own, so a cached copy of it would only ever be a stale copy of something
+ * the stylesheet already knows better.
  */
 export const ZAVORTH_THEME_BOOT_SCRIPT = `(function () {
   try {
@@ -101,12 +105,14 @@ export const ZAVORTH_THEME_BOOT_SCRIPT = `(function () {
     var skin = localStorage.getItem('${ZAVORTH_THEME_SKIN_KEY}');
     if (skin) {
       root.setAttribute('data-zv-skin', skin);
-      var palette = localStorage.getItem('${ZAVORTH_THEME_PALETTE_KEY}.' + resolved);
-      if (palette) {
-        var values = JSON.parse(palette);
-        for (var key in values) {
-          if (Object.prototype.hasOwnProperty.call(values, key)) {
-            root.style.setProperty('--zv-skin-' + key, values[key]);
+      if (skin !== '${DEFAULT_SKIN_ID}') {
+        var palette = localStorage.getItem('${ZAVORTH_THEME_PALETTE_KEY}.' + resolved);
+        if (palette) {
+          var values = JSON.parse(palette);
+          for (var key in values) {
+            if (Object.prototype.hasOwnProperty.call(values, key)) {
+              root.style.setProperty('--zv-skin-' + key, values[key]);
+            }
           }
         }
       }

@@ -84,8 +84,22 @@
   background: var(--zv-alias-surface-hover);
 }
 
+/*
+ * A preview is a look, not a decision.
+ *
+ * The committed skin keeps the accent frame; the skin being looked at only
+ * says that it is the one on screen. The rule comes before `is-active` so a
+ * committed skin that happens to be the one under the pointer keeps its own
+ * frame.
+ */
+.zv-theme-picker__skin.is-previewing {
+  border-color: var(--zv-alias-border-strong);
+  border-style: dashed;
+}
+
 .zv-theme-picker__skin.is-active {
   border-color: var(--zv-alias-border-accent);
+  border-style: solid;
   background: var(--zv-alias-accent-soft);
   color: var(--zv-alias-text-primary);
 }

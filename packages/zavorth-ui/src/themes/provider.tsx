@@ -21,7 +21,7 @@ import {
   ZAVORTH_THEME_MODE_KEY,
   ZAVORTH_THEME_SKIN_KEY,
 } from './storage';
-import type { ResolvedThemeMode, ThemeMode, ThemeSkin } from './types';
+import { DEFAULT_SKIN_ID, type ResolvedThemeMode, type ThemeMode, type ThemeSkin } from './types';
 
 /**
  * The theme, owned by the design system.
@@ -48,6 +48,14 @@ export interface ThemePaintState {
 export interface ThemeContextValue extends ThemePaintState {
   /** Every skin the host offers. */
   readonly skins: readonly ThemeSkin[];
+  /**
+   * The skin the operator chose.
+   *
+   * It stays the chosen one while another skin is being previewed: a preview
+   * is a look, not a decision, and a surface that shows the selection has to
+   * show the decision.
+   */
+  readonly committedSkin: ThemeSkin;
   /** Changes the mode. The skin is untouched. */
   readonly setMode: (mode: ThemeMode) => void;
   /** Changes the skin. The mode is untouched. */
@@ -66,6 +74,23 @@ export function resolveThemeMode(mode: ThemeMode, systemMode: ResolvedThemeMode)
 }
 
 /**
+ * Keeps the first-frame cache in step with the committed skin.
+ *
+ * The cache exists so a window that opens before the bundle loads still
+ * paints the palette the operator chose. Both modes are written, because the
+ * window that opens next may follow the operating system into the other one.
+ *
+ * A preview never reaches the cache: a window closed while the operator was
+ * looking at a palette must not open on that palette.
+ */
+function cacheCommittedSkin(skin: ThemeSkin): void {
+  if (isDefaultSkin(skin)) return;
+
+  persistPalette('light', resolveThemePalette(skin, 'light'));
+  persistPalette('dark', resolveThemePalette(skin, 'dark'));
+}
+
+/**
  * Paints the stored theme before React mounts.
  *
  * The module runs as soon as it is imported, which is before the first
@@ -79,6 +104,7 @@ function paintStoredTheme(): void {
   const mode = resolveThemeMode(readStoredMode(), readSystemMode());
   const skin = resolveThemeSkin(readStoredSkinId());
   applyThemeSkin(skin, mode, target);
+  cacheCommittedSkin(skin);
 }
 
 paintStoredTheme();
@@ -104,13 +130,14 @@ export interface ThemeProviderProps {
  */
 export function ThemeProvider({ children, onThemeChange }: ThemeProviderProps): ReactElement {
   const [mode, setModeState] = useState<ThemeMode>(() => readStoredMode());
-  const [skinId, setSkinIdState] = useState<string>(() => readStoredSkinId() ?? 'zavorth');
+  const [skinId, setSkinIdState] = useState<string>(() => readStoredSkinId() ?? DEFAULT_SKIN_ID);
   const [systemMode, setSystemMode] = useState<ResolvedThemeMode>(() => readSystemMode());
   const [previewSkinId, setPreviewSkinId] = useState<string | null>(null);
 
   const resolvedMode = resolveThemeMode(mode, systemMode);
   const paintedSkinId = previewSkinId ?? skinId;
   const paintedSkin = resolveThemeSkin(paintedSkinId);
+  const committedSkin = resolveThemeSkin(skinId);
 
   /* Follow the operating system while the preference says `system`. */
   useEffect(() => {
@@ -136,7 +163,7 @@ export function ThemeProvider({ children, onThemeChange }: ThemeProviderProps): 
       }
 
       setModeState(readStoredMode());
-      setSkinIdState(readStoredSkinId() ?? 'zavorth');
+      setSkinIdState(readStoredSkinId() ?? DEFAULT_SKIN_ID);
       setPreviewSkinId(null);
     };
 
@@ -151,10 +178,6 @@ export function ThemeProvider({ children, onThemeChange }: ThemeProviderProps): 
 
     applyThemeSkin(paintedSkin, resolvedMode, target);
     clearResolvedTokenColors();
-
-    if (!isDefaultSkin(paintedSkin)) {
-      persistPalette(resolvedMode, resolveThemePalette(paintedSkin, resolvedMode));
-    }
 
     onThemeChange?.({
       mode,
@@ -174,6 +197,7 @@ export function ThemeProvider({ children, onThemeChange }: ThemeProviderProps): 
     setSkinIdState(nextSkinId);
     setPreviewSkinId(null);
     persistSkinId(nextSkinId);
+    cacheCommittedSkin(resolveThemeSkin(nextSkinId));
   }, []);
 
   const previewSkin = useCallback((nextSkinId: string): void => {
@@ -191,12 +215,13 @@ export function ThemeProvider({ children, onThemeChange }: ThemeProviderProps): 
       skin: paintedSkin,
       isPreviewing: previewSkinId !== null,
       skins: THEME_SKINS,
+      committedSkin,
       setMode,
       setSkin,
       previewSkin,
       clearPreview,
     }),
-    [mode, resolvedMode, paintedSkin, previewSkinId, setMode, setSkin, previewSkin, clearPreview],
+    [mode, resolvedMode, paintedSkin, previewSkinId, committedSkin, setMode, setSkin, previewSkin, clearPreview],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

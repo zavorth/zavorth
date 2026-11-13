@@ -327,6 +327,19 @@ describe('the boot script', () => {
     expect(result.properties.get('--zv-skin-surface-canvas')).toBe('#2e3440');
   });
 
+  it('leaves the default skin to the stylesheet', () => {
+    const storage = {
+      [ZAVORTH_THEME_MODE_KEY]: 'dark',
+      [ZAVORTH_THEME_SKIN_KEY]: DEFAULT_SKIN_ID,
+      [paletteStorageKey('dark')]: JSON.stringify({ 'surface-canvas': '#282a36' }),
+    };
+
+    const result = runBootScript(storage, false);
+
+    expect(result.attributes.get(ZAVORTH_SKIN_ATTRIBUTE)).toBe(DEFAULT_SKIN_ID);
+    expect(result.properties.size).toBe(0);
+  });
+
   it('leaves the stylesheet alone when nothing was chosen', () => {
     const result = runBootScript({}, false);
 

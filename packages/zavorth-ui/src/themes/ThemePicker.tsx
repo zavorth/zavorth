@@ -75,15 +75,20 @@ export function ThemePicker({ className, onSkinChange }: ThemePickerProps): Reac
 
       <div className="zv-theme-picker__grid">
         {theme.skins.map((skin) => {
-          const isActive = theme.skin.id === skin.id;
+          const isSelected = theme.committedSkin.id === skin.id;
+          const isPreviewing = theme.isPreviewing && theme.skin.id === skin.id;
           const seed = theme.resolvedMode === 'dark' ? skin.dark : skin.light;
 
           return (
             <button
               key={skin.id}
               type="button"
-              aria-pressed={isActive}
-              className={cx('zv-theme-picker__skin', isActive && 'is-active')}
+              aria-pressed={isSelected}
+              className={cx(
+                'zv-theme-picker__skin',
+                isPreviewing && 'is-previewing',
+                isSelected && 'is-active',
+              )}
               onMouseEnter={() => theme.previewSkin(skin.id)}
               onMouseLeave={() => theme.clearPreview()}
               onFocus={() => theme.previewSkin(skin.id)}
