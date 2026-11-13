@@ -13,6 +13,7 @@ import {
   localeStore,
   requestMissingTranslations,
 } from './core/i18n/LocaleBus';
+import { initializeTheme } from './core/theme/ThemeBus';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
@@ -20,6 +21,7 @@ if (!rootElement) {
 }
 
 startNativeChromeSync();
+initializeTheme();
 
 /**
  * The root of the desktop.

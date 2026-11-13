@@ -1,10 +1,11 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useState } from 'react';
 import { useStore } from '@nanostores/react';
 import {
   IconChevronRight,
   IconCheck,
 } from '@tabler/icons-react';
 import { useTranslator } from '@zavorth/ui';
+import type { MessageKey } from '@zavorth/ui';
 import {
   groupByStore,
   sortOrderStore,
@@ -16,11 +17,22 @@ import {
   toggleArchivedOnly,
   markAllSessionsAsRead,
 } from '@/core/session/SessionBus';
+import {
+  setThemePreference,
+  themePreferenceStore,
+  type ThemePreference,
+} from '@/core/theme/ThemeBus';
 
 export interface DisplayOptionsPopoverProps {
   readonly top?: number;
   readonly onClose: () => void;
 }
+
+const THEME_OPTIONS: readonly { value: ThemePreference; label: MessageKey }[] = [
+  { value: 'light', label: 'display.themeLight' },
+  { value: 'dark', label: 'display.themeDark' },
+  { value: 'system', label: 'display.themeSystem' },
+];
 
 export const DisplayOptionsPopover: React.FC<DisplayOptionsPopoverProps> = ({ top = 120, onClose }) => {
   const t = useTranslator();
@@ -29,6 +41,8 @@ export const DisplayOptionsPopover: React.FC<DisplayOptionsPopoverProps> = ({ to
   const sortOrder = useStore(sortOrderStore);
   const autoPin = useStore(autoPinStore);
   const archivedOnly = useStore(showArchivedOnlyStore);
+  const themePreference = useStore(themePreferenceStore);
+  const [isThemeOpen, setIsThemeOpen] = useState(false);
 
   useEffect(() => {
     const handleOutsideClick = (e: MouseEvent) => {
@@ -76,46 +90,10 @@ export const DisplayOptionsPopover: React.FC<DisplayOptionsPopoverProps> = ({ to
         </div>
       </button>
 
-      {/* 3. Sort Projects */}
-      <button
-        type="button"
-        role="menuitem"
-        onClick={onClose}
-        className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
-      >
-        <span>{t('display.sortProjects')}</span>
-        <div className="flex items-center gap-1.5 text-zv-secondary text-[11px]">
-          <span>{t('display.customOrder')}</span>
-          <IconChevronRight size={11} />
-        </div>
-      </button>
-
       {/* Divider */}
       <div className="border-t border-zv-line my-0.5" />
 
-      {/* 4. Filter */}
-      <button
-        type="button"
-        role="menuitem"
-        onClick={onClose}
-        className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
-      >
-        <span>{t('display.filter')}</span>
-        <IconChevronRight size={11} className="text-zv-secondary" />
-      </button>
-
-      {/* 5. Display */}
-      <button
-        type="button"
-        role="menuitem"
-        onClick={onClose}
-        className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
-      >
-        <span>{t('display.display')}</span>
-        <IconChevronRight size={11} className="text-zv-secondary" />
-      </button>
-
-      {/* 6. Auto Pin */}
+      {/* 3. Auto Pin */}
       <button
         type="button"
         role="menuitem"
@@ -126,7 +104,7 @@ export const DisplayOptionsPopover: React.FC<DisplayOptionsPopoverProps> = ({ to
         {autoPin && <IconCheck size={12} className="text-zv-primary" />}
       </button>
 
-      {/* 7. Archived Only */}
+      {/* 4. Archived Only */}
       <button
         type="button"
         role="menuitem"
@@ -140,7 +118,7 @@ export const DisplayOptionsPopover: React.FC<DisplayOptionsPopoverProps> = ({ to
       {/* Divider */}
       <div className="border-t border-zv-line my-0.5" />
 
-      {/* 8. Mark All as Read */}
+      {/* 5. Mark All as Read */}
       <button
         type="button"
         role="menuitem"
@@ -152,6 +130,56 @@ export const DisplayOptionsPopover: React.FC<DisplayOptionsPopoverProps> = ({ to
       >
         <span>{t('display.markAllRead')}</span>
       </button>
+
+      {/* Divider */}
+      <div className="border-t border-zv-line my-0.5" />
+
+      {/* 6. Theme */}
+      <button
+        type="button"
+        role="menuitem"
+        aria-expanded={isThemeOpen}
+        onClick={() => setIsThemeOpen((open) => !open)}
+        className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+      >
+        <span>{t('display.theme')}</span>
+        <div className="flex items-center gap-1.5 text-zv-secondary text-[11px]">
+          <span>
+            {themePreference === 'system'
+              ? t('display.themeSystem')
+              : themePreference === 'dark'
+                ? t('display.themeDark')
+                : t('display.themeLight')}
+          </span>
+          <IconChevronRight
+            size={11}
+            className={`transition-transform ${isThemeOpen ? 'rotate-90' : ''}`}
+          />
+        </div>
+      </button>
+
+      {isThemeOpen && (
+        <div className="flex flex-col gap-0.5 pl-2" role="group" aria-label={t('display.theme')}>
+          {THEME_OPTIONS.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              role="menuitemradio"
+              aria-checked={themePreference === option.value}
+              onClick={() => {
+                setThemePreference(option.value);
+                onClose();
+              }}
+              className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+            >
+              <span>{t(option.label)}</span>
+              {themePreference === option.value && (
+                <IconCheck size={12} className="text-zv-primary" />
+              )}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 };

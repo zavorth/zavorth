@@ -3,7 +3,6 @@ import { IconX, IconCheck } from '@tabler/icons-react';
 import type { BotSummary } from '@zavorth/ui';
 import { AvatarForge, useToast, useTranslator } from '@zavorth/ui';
 import type { AvatarShapeId } from '@zavorth/ui';
-
 export interface BotForgeModalProps {
   readonly initialBot?: BotSummary | undefined;
   readonly isOpen: boolean;
@@ -46,6 +45,21 @@ export const BotForgeModal: React.FC<BotForgeModalProps> = ({
       setShape(undefined);
     }
   }, [initialBot, isOpen]);
+
+  // Escape closes the dialog: one gesture, one action.
+  useEffect(() => {
+    if (!isOpen) return undefined;
+
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        onClose();
+      }
+    };
+
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
 
   const handleNameChange = (value: string): void => {
     setName(value);

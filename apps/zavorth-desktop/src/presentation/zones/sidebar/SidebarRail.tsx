@@ -34,6 +34,7 @@ import {
   openBotsStudio,
 } from '@/core/marketplace/MarketplaceBus';
 import { ProjectContextMenu } from './ProjectContextMenu';
+import { DisplayOptionsPopover } from './DisplayOptionsPopover';
 import { BotForgeModal } from '@/presentation/zones/bots/BotForgeModal';
 
 export interface SidebarRailProps {
@@ -52,6 +53,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
   const [activeContextMenuProjectId, setActiveContextMenuProjectId] = useState<string | null>(null);
   const [contextMenuTop, setContextMenuTop] = useState(200);
   const [isForgeModalOpen, setIsForgeModalOpen] = useState(false);
+  const [isDisplayOptionsOpen, setIsDisplayOptionsOpen] = useState(false);
 
   const mappedSessions: readonly SessionSummary[] = useMemo(() => {
     return sessions.map((s) => {
@@ -180,7 +182,12 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
         isMarketplaceActive={activeSurface === 'marketplace'}
         userName="Rafael"
         userRole="Ultra-Code"
+        onOpenSettings={() => setIsDisplayOptionsOpen((open) => !open)}
       />
+
+      {isDisplayOptionsOpen && (
+        <DisplayOptionsPopover onClose={() => setIsDisplayOptionsOpen(false)} />
+      )}
 
       <BotForgeModal
         isOpen={isForgeModalOpen}
