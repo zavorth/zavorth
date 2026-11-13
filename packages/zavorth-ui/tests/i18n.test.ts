@@ -121,6 +121,61 @@ describe('the labels that changed with the surface', () => {
   });
 });
 
+describe('catalogue completeness', () => {
+  /** The catalogue's own keys, typed so a lookup stays inside the dictionary. */
+  const catalogueKeys = Object.keys(EN_MESSAGES) as (keyof typeof EN_MESSAGES)[];
+
+  it('carries every entry of the catalogue in every locale the product ships', () => {
+    const missing: string[] = [];
+
+    for (const locale of ZAVORTH_LOCALES) {
+      const dictionary = DICTIONARIES[locale];
+      for (const key of catalogueKeys) {
+        if (dictionary[key] === undefined) missing.push(`${locale}: ${key}`);
+      }
+    }
+
+    expect(missing).toEqual([]);
+  });
+
+  it('keeps every placeholder of its entry in every locale', () => {
+    const placeholdersOf = (value: string): string[] =>
+      [...value.matchAll(/\{(\w+)\}/g)].map((match) => match[1] ?? '').sort();
+
+    const drifted: string[] = [];
+
+    for (const locale of ZAVORTH_LOCALES) {
+      const dictionary = DICTIONARIES[locale];
+      for (const key of catalogueKeys) {
+        const translated = dictionary[key];
+        if (translated === undefined) continue;
+        if (placeholdersOf(translated).join(',') !== placeholdersOf(EN_MESSAGES[key]).join(',')) {
+          drifted.push(`${locale}: ${key}`);
+        }
+      }
+    }
+
+    expect(drifted).toEqual([]);
+  });
+
+  it('keeps the product name in every locale', () => {
+    for (const locale of ZAVORTH_LOCALES) {
+      expect(DICTIONARIES[locale]['settings.about.title'], locale).toContain('Zavorth');
+    }
+  });
+
+  it('names every palette the same way in every locale', () => {
+    for (const locale of ZAVORTH_LOCALES) {
+      const dictionary = DICTIONARIES[locale];
+      for (const key of catalogueKeys) {
+        if (!key.startsWith('theme.skin.')) continue;
+        if (key.endsWith('.description')) continue;
+        expect(dictionary[key], `${locale}: ${key}`).toBe(EN_MESSAGES[key]);
+      }
+    }
+  });
+});
+
 describe('message formatting', () => {
   it('substitutes a placeholder that has a value', () => {
     expect(formatMessage('Expires {time}', { time: 'in 5 minutes' })).toBe('Expires in 5 minutes');

@@ -166,10 +166,17 @@ absence of the attribute, so "no animation" is the default.
 
 ### Localization
 
-English is the source of truth. Every other locale is a partial override
-merged onto English, so a missing translation falls back instead of breaking a
-screen. The gap is measured by `npm run zavorth:i18n:coverage` at the
-repository root.
+English is the source of truth. Every other locale is an override merged onto
+English, so a missing translation falls back instead of breaking a screen.
+The gap is measured by `npm run zavorth:i18n:coverage` at the repository root.
+
+Every locale the product ships carries every entry of the catalogue: the
+suites fail when a locale lacks an entry, drifts a placeholder, loses the
+product name or renames a palette. `npm run i18n:fill` at the repository root
+closes the gap through the translation engine of the product (or through any
+OpenAI-compatible endpoint, when `ZAVORTH_I18N_BASE_URL`,
+`ZAVORTH_I18N_API_KEY` and `ZAVORTH_I18N_MODEL` are set), and it refuses the
+curated pair, whose text is written by hand.
 
 ### Host contract
 
@@ -204,6 +211,7 @@ const host = createHost(
 - Tokens are added to the tier that owns the decision, never as a one-off value inside a component.
 - A primitive is added when at least two surfaces need it, and it owns its behaviour rather than its markup.
 - Every user-facing string enters the English catalogue first; a new locale key is a breaking change for the catalogue type.
+- A new entry is carried to every locale the product ships, in the same change, or the suites fail.
 - Comments and identifiers are English-first.
 - `npm run typecheck` and `npm test` must be green before a change lands.
 

@@ -266,6 +266,55 @@ window moves is no longer next to the button that opened it, and the relation
 between the click and the result is the only thing that tells the operator
 what the menu belongs to.
 
+### Every language the product ships is a complete language
+
+The product ships thirty-seven locales. A locale that ships is a locale the
+operator can choose, and a locale the operator can choose is a locale they
+read in. Connecting a language and translating it are two different acts, and
+only the second one gives the operator a product.
+
+So every catalogue of the design system carries every entry of the English
+catalogue. The English catalogue is the source of truth; the thirty-six other
+catalogues are the same catalogue in another language. A missing translation
+is not a smaller product in that language: it is the product in the wrong
+language, with a few sentences still in English.
+
+The gate that keeps this true is in the test suite of the design system, not
+in a report: a locale that lacks an entry, drifts a placeholder, loses the
+product name or renames a palette fails the suite.
+
+### The machine fills the gap, the human owns the visible copy
+
+The translations of a locale that the product ships are produced by a
+translation engine and checked by the same gate the product uses at runtime:
+every placeholder survives and no sacred term of the glossary is lost. The
+engine is the product's own, or any OpenAI-compatible endpoint; the script
+that drives it is `scripts/zavorth-i18n-fill.ts`.
+
+Two rules decide what may be written where, and they come from the safety
+policy of the product rather than from this record:
+
+- The curated pair, English and Portuguese, carries human text. Machine text
+  never enters it.
+- Every other locale is a registry locale whose only allowed source is a
+  validated machine translation. The fill script writes into those and
+  refuses the curated pair, even when there is a gap to close.
+
+The runtime keeps the same path alive: when the operator picks a language,
+the desktop asks the runtime for the entries the catalogue does not cover, and
+the answer arrives as an override. The bundled catalogue is the floor, so a
+window always renders, and the runtime is the floor's continuation.
+
+### A palette keeps its name
+
+The twenty-three palettes are named in English in every locale: `Nord`,
+`Gruvbox`, `Dracula`, `Obsidian Velvet`, `Classic`. A palette is a product
+label, and a label that changes when the operator changes the language is a
+label the operator cannot find.
+
+The description of a palette is prose, and prose is translated. The name is
+not.
+
 ## Consequences
 
 - The theme is where the operator expects it: one click on the gear, one tab
@@ -279,3 +328,9 @@ what the menu belongs to.
   owns the question of which surface is on screen.
 - The legacy's `Display Options` popover is no longer the place where the
   product's identity is chosen, which is where it never belonged.
+- The thirty-seven locales are no longer a promise: they are thirty-seven
+  complete catalogues, and a new entry in the English catalogue has to be
+  carried to every one of them before the suite passes.
+- The product no longer depends on a running gateway to be readable in the
+  operator's language. The gateway still fills what it can, but the window
+  speaks the operator's language before the gateway answers.
