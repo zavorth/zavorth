@@ -15,7 +15,79 @@
     "apps/zavorth-desktop/src/presentation/zones/bots/BotIconGenerator.tsx": "Art data: the colours the generator paints the mark with. They belong to the artwork, not to the product.",
     "packages/zavorth-ui/src/features/marketplace/BrandIcons.tsx": "Brand identity: a third party's own colours, registered in one place and documented in the file.",
     "packages/zavorth-ui/src/themes/default.ts": "Theme data: the palette the product shipped with, authored as raw colours. A skin is the one place where a literal colour is the source of truth rather than a hardcoded style.",
-    "packages/zavorth-ui/src/themes/skins.ts": "Theme data: the built-in skins, authored as raw colours and derived into roles at runtime. The file holds palettes, not styles."
+    "packages/zavorth-ui/src/themes/skins.ts": "Theme data: the built-in skins, authored as raw colours and derived into roles at runtime. The file holds palettes, not styles.",
+    "packages/code/cli/src/cli/status.ts": {
+      "reason": "Terminal typography: the one registry of the marks the CLI and the TUI draw. A terminal has no icon set, so a mark is a character that means one thing. Centralising them is the opposite of scattering them.",
+      "categories": [
+        "emoji"
+      ]
+    },
+    "src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthControlPrimitives.tsx": {
+      "reason": "Brand mark: the Zavorth mascot drawn as the product's own artwork. A brand mark cannot be borrowed from an icon set.",
+      "categories": [
+        "svg"
+      ]
+    },
+    "src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthGhostCursor.tsx": {
+      "reason": "Drawing canvas: the laser trail the operator's pointer paints across the canvas. It is animated content, not an icon.",
+      "categories": [
+        "svg"
+      ]
+    },
+    "src/ai-gateway/app/(zavorthControl)/control/ZavorthControlOverlays.tsx": {
+      "reason": "Brand mark: the Zavorth logo drawn as the product's own artwork.",
+      "categories": [
+        "svg"
+      ]
+    },
+    "src/ai-gateway/shared/components/Footer.tsx": {
+      "reason": "Brand mark: the Zavorth logo drawn as the product's own artwork.",
+      "categories": [
+        "svg"
+      ]
+    },
+    "src/ai-gateway/shared/components/ZavorthGatewayLogo.tsx": {
+      "reason": "Brand mark: the Zavorth eye-and-frame logo, the product's own artwork.",
+      "categories": [
+        "svg"
+      ]
+    },
+    "apps/zavorth-desktop/src/presentation/components/ZavorthMascot.tsx": {
+      "reason": "Artwork: the mascot's own pixel-art drawing, painted with theme tokens.",
+      "categories": [
+        "svg"
+      ]
+    },
+    "apps/zavorth-desktop/src/presentation/zones/workspace/MultiAgentTeamChatView.tsx": {
+      "reason": "Content: the agent-graph diagram the view previews. It is a drawing of data, not an icon.",
+      "categories": [
+        "svg"
+      ]
+    },
+    "apps/zavorth-desktop/src/presentation/zones/workspace/thinking/ReasoningWheelIcon.tsx": {
+      "reason": "Artwork: the mechanical reasoning wheel, an eight-spoke drawing driven by the running and pulse animations.",
+      "categories": [
+        "svg"
+      ]
+    },
+    "packages/zavorth-ui/src/features/bots/AvatarForge.tsx": {
+      "reason": "Artwork: the canvas that previews the avatar shape the operator is editing.",
+      "categories": [
+        "svg"
+      ]
+    },
+    "packages/zavorth-ui/src/features/bots/avatarIdentity.ts": {
+      "reason": "Artwork: the avatar body path and the exported drawing of it. The data is the picture.",
+      "categories": [
+        "svg"
+      ]
+    },
+    "packages/zavorth-ui/src/features/bots/ProceduralAvatar.tsx": {
+      "reason": "Artwork: the canvas that paints the agent's procedural face from its DNA.",
+      "categories": [
+        "svg"
+      ]
+    }
   },
   "scanDirs": [
     "src/ai-gateway/app",
@@ -26,11 +98,11 @@
     "packages/code/cli/src/tui"
   ],
   "ceilings": {
-    "emoji": 86,
-    "svg": 22,
+    "emoji": 0,
+    "svg": 0,
     "style": 25,
     "tailwind": 441
   },
   "metric": "occurrences",
-  "updatedAt": "2026-11-11T04:35:47.220Z"
+  "updatedAt": "2026-11-13T17:12:52.474Z"
 }

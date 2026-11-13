@@ -72,6 +72,41 @@ function* walkFiles(dir, ignoredDirs) {
   }
 }
 
+/**
+ * Declared exemptions.
+ *
+ * A file whose content is data rather than style is exempt from the
+ * categories it legitimately needs. The reason travels in the configuration,
+ * so every exception is auditable instead of hiding behind a file name.
+ *
+ * Two shapes are accepted:
+ *   "path": "reason"                       — exempt from every category
+ *   "path": { reason, categories: [...] }   — exempt from the named ones only
+ *
+ * The scoped form is the default: it keeps the other ratchets watching the
+ * file, so an exemption for a drawing never also hides an emoji.
+ */
+function readExemptions(config) {
+  const exemptAll = new Set();
+  const exemptByCategory = new Map();
+  const categories = Object.keys(config.ceilings);
+
+  for (const [file, declaration] of Object.entries(config.exemptions || {})) {
+    if (typeof declaration === 'string') {
+      exemptAll.add(file);
+      continue;
+    }
+    const scoped = declaration?.categories ?? categories;
+    for (const category of scoped) {
+      if (!exemptByCategory.has(category)) exemptByCategory.set(category, new Set());
+      exemptByCategory.get(category).add(file);
+    }
+  }
+
+  return (category, file) =>
+    exemptAll.has(file) || (exemptByCategory.get(category)?.has(file) ?? false);
+}
+
 function scanFiles(config) {
   const ignoredSet = new Set(config.ignoredPaths || ['node_modules', '.next', 'dist', 'dist-ops']);
   const scanDirs = config.scanDirs || [
@@ -79,10 +114,7 @@ function scanFiles(config) {
     'src/ai-gateway/shared/components',
     'apps/zavorth-desktop/src',
   ];
-  // Declared exemptions: a file whose content is data rather than style.
-  // The reason travels in the configuration, so the exception is auditable
-  // instead of hiding behind a file name.
-  const exemptSet = new Set(Object.keys(config.exemptions || {}));
+  const isExempt = readExemptions(config);
 
   const categories = Object.keys(config.ceilings);
   const results = {};
@@ -101,12 +133,11 @@ function scanFiles(config) {
 
     for (const filePath of walkFiles(dirAbs, ignoredSet)) {
       const relPath = toPosix(path.relative(repoRoot, filePath));
-      if (exemptSet.has(relPath)) continue;
       const content = fs.readFileSync(filePath, 'utf8');
       const lines = content.split(/\r?\n/);
 
       // 1. Emoji check
-      if (categories.includes('emoji')) {
+      if (categories.includes('emoji') && !isExempt('emoji', relPath)) {
         for (let i = 0; i < lines.length; i++) {
           const line = lines[i];
           if (EMOJI_RE.test(line)) {
@@ -121,7 +152,7 @@ function scanFiles(config) {
       }
 
       // 2. Inline SVG check
-      if (categories.includes('svg')) {
+      if (categories.includes('svg') && !isExempt('svg', relPath)) {
         INLINE_SVG_RE.lastIndex = 0;
         let match;
         while ((match = INLINE_SVG_RE.exec(content)) !== null) {
@@ -136,7 +167,7 @@ function scanFiles(config) {
       }
 
       // 3. Inline style color check
-      if (categories.includes('style')) {
+      if (categories.includes('style') && !isExempt('style', relPath)) {
         INLINE_STYLE_COLOR_RE.lastIndex = 0;
         let match;
         while ((match = INLINE_STYLE_COLOR_RE.exec(content)) !== null) {
@@ -151,7 +182,7 @@ function scanFiles(config) {
       }
 
       // 4. Magic Tailwind classes check
-      if (categories.includes('tailwind')) {
+      if (categories.includes('tailwind') && !isExempt('tailwind', relPath)) {
         MAGIC_TW_RE.lastIndex = 0;
         let match;
         while ((match = MAGIC_TW_RE.exec(content)) !== null) {

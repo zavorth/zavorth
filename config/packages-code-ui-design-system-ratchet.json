@@ -15,12 +15,20 @@
     "packages/code/cli/src/cli",
     "packages/code/cli/src/tui"
   ],
+  "exemptions": {
+    "packages/code/cli/src/cli/status.ts": {
+      "reason": "Terminal typography: the one registry of the marks the CLI and the TUI draw. A terminal has no icon set, so a mark is a character that means one thing. Centralising them is the opposite of scattering them.",
+      "categories": [
+        "emoji"
+      ]
+    }
+  },
   "ceilings": {
-    "emoji": 83,
+    "emoji": 0,
     "svg": 0,
     "style": 0,
     "tailwind": 0
   },
   "metric": "occurrences",
-  "updatedAt": "2026-11-03T01:30:41.188Z"
+  "updatedAt": "2026-11-13T17:28:54.202Z"
 }
