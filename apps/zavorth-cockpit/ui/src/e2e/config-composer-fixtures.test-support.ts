@@ -17,7 +17,7 @@ export function createConfigSuite(name: string) {
 export function createSettingsPageOptions() {
   return {
     colorScheme: "dark",
-    locale: "en-US",
+    locale: "en",
     serviceWorkers: "block",
     viewport: { height: 1000, width: 1440 },
   } satisfies BrowserContextOptions;
@@ -150,7 +150,7 @@ export function composerStorePage(suite: ReturnType<typeof createControlUiE2eSui
     }) => Promise<T>,
     route = "settings",
   ) =>
-    suite.withPage({ locale: "en-US", serviceWorkers: "block" }, async (fixture) => {
+    suite.withPage({ locale: "en", serviceWorkers: "block" }, async (fixture) => {
       await installMockGateway(fixture.page);
       await fixture.page.goto(`${suite.server.baseUrl}${route}`);
       return run({ ...fixture, store: await composerStore(fixture.page) });

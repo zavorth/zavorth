@@ -248,7 +248,7 @@ export function formatProofLine(event: ControlProofEvent): string {
   const ms = Date.parse(event.createdAt);
   if (Number.isFinite(ms) && ms > 0) {
     try {
-      time = new Date(ms).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+      time = new Date(ms).toLocaleTimeString('en', { hour: '2-digit', minute: '2-digit' });
     } catch {
       time = '';
     }

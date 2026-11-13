@@ -25,7 +25,7 @@ export class ZavorthPlatformRegistryCollectionRecipeMapper {
     );
     const resolved = collections
       .map((collection) => this.fromCatalogCollection(collection, entryById))
-      .sort((left, right) => left.label.localeCompare(right.label, 'en-US'));
+      .sort((left, right) => left.label.localeCompare(right.label, 'en'));
 
     return query
       ? resolved.filter((collection) => collection.searchText.includes(query))
@@ -42,7 +42,7 @@ export class ZavorthPlatformRegistryCollectionRecipeMapper {
     const collectionById = new Map(collections.map((entry) => [normalizePlatformValue(entry.id), entry] as const));
     const resolved = recipes
       .map((recipe) => this.fromCatalogRecipe(recipe, entryById, collectionById))
-      .sort((left, right) => left.label.localeCompare(right.label, 'en-US'));
+      .sort((left, right) => left.label.localeCompare(right.label, 'en'));
     return query
       ? resolved.filter((recipe) => recipe.searchText.includes(query))
       : resolved;

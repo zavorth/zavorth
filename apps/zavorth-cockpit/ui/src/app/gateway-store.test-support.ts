@@ -90,6 +90,6 @@ export function createGatewayStoreTestStore(
 export function stubGatewayStoreTestGlobals() {
   vi.stubGlobal("localStorage", createStorageMock());
   vi.stubGlobal("sessionStorage", createStorageMock());
-  vi.stubGlobal("navigator", { language: "en-US" } as Navigator);
+  vi.stubGlobal("navigator", { language: "en" } as Navigator);
   vi.stubGlobal("location", new URL("http://127.0.0.1:18789/"));
 }

@@ -71,7 +71,7 @@ export async function captureLocalPackageOverrides(params: {
   ).filter((file) => file !== PACKAGE_DIST_CONTENT_INVENTORY_RELATIVE_PATH);
   const actualSet = new Set(actualFiles);
   const actualCaseFoldedSet = new Set(
-    actualFiles.map((relativePath) => relativePath.toLocaleLowerCase("en-US")),
+    actualFiles.map((relativePath) => relativePath.toLocaleLowerCase("en")),
   );
   const changes: LocalPackageOverrideChange[] = [];
   let recoveryDir: string | null = null;
@@ -131,7 +131,7 @@ export async function captureLocalPackageOverrides(params: {
         throw error;
       }
       if (!actualSet.has(entry.path)) {
-        if (!actualCaseFoldedSet.has(entry.path.toLocaleLowerCase("en-US"))) {
+        if (!actualCaseFoldedSet.has(entry.path.toLocaleLowerCase("en"))) {
           throw new Error(`package dist inventory changed during override capture: ${entry.path}`);
         }
         changes.push({ kind: "deleted", path: entry.path, baseline: entry });

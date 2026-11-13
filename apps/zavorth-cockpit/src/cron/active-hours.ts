@@ -10,7 +10,7 @@ export function assertCronActiveHours(active: CronActiveHours): void {
   }
   if (active.timezone !== undefined && active.timezone !== "user" && active.timezone !== "local") {
     try {
-      new Intl.DateTimeFormat("en-US", { timeZone: active.timezone }).format(0);
+      new Intl.DateTimeFormat("en", { timeZone: active.timezone }).format(0);
     } catch {
       throw new Error("cron activeHours.timezone must be user, local, or an IANA timezone");
     }
@@ -33,7 +33,7 @@ export function isCronWithinActiveHours(
       : timezone === "local"
         ? Intl.DateTimeFormat().resolvedOptions().timeZone
         : timezone;
-  const parts = new Intl.DateTimeFormat("en-US", {
+  const parts = new Intl.DateTimeFormat("en", {
     timeZone,
     hour: "2-digit",
     minute: "2-digit",

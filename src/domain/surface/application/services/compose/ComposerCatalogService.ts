@@ -103,7 +103,7 @@ export class ComposerCatalogService {
           return a.hidden ? 1 : -1;
         }
 
-        return a.command.localeCompare(b.command, 'en-US');
+        return a.command.localeCompare(b.command, 'en');
       })
       .map((entry) => {
         const command = `/${entry.command}`;
@@ -137,7 +137,7 @@ export class ComposerCatalogService {
     }
 
     const mentions = this.loadSkills()
-      .sort((a, b) => a.name.localeCompare(b.name, 'en-US'))
+      .sort((a, b) => a.name.localeCompare(b.name, 'en'))
       .map((skill) => ({
         id: skill.name,
         type: 'skill' as const,
@@ -598,7 +598,7 @@ export class ComposerCatalogService {
     }
 
     for (const aliases of reverseAliases.values()) {
-      aliases.sort((a, b) => a.localeCompare(b, 'en-US'));
+      aliases.sort((a, b) => a.localeCompare(b, 'en'));
     }
 
     return reverseAliases;

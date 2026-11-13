@@ -15,7 +15,7 @@ export function defineGatewayModuleBoundaryTests(
           {
             viewport: { width, height: 844 },
             colorScheme: "dark",
-            locale: "en-US",
+            locale: "en",
             serviceWorkers: "block",
           },
           async ({ page }) => {

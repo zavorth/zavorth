@@ -16,12 +16,12 @@ export function formatEnvelopeTimestamp(date: Date, zone: EnvelopeTimestampZone 
   const weekday = (() => {
     try {
       if (normalized === "utc" || normalized === "gmt") {
-        return new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short" }).format(date);
+        return new Intl.DateTimeFormat("en", { timeZone: "UTC", weekday: "short" }).format(date);
       }
       if (normalized === "local" || normalized === "host") {
-        return new Intl.DateTimeFormat("en-US", { weekday: "short" }).format(date);
+        return new Intl.DateTimeFormat("en", { weekday: "short" }).format(date);
       }
-      return new Intl.DateTimeFormat("en-US", { timeZone: trimmedZone, weekday: "short" }).format(
+      return new Intl.DateTimeFormat("en", { timeZone: trimmedZone, weekday: "short" }).format(
         date,
       );
     } catch {

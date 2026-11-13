@@ -109,7 +109,7 @@ export function ChatPullRequestMobileRow(props: ChatPullRequestMobileRowProps) {
             }
           >
             <span aria-hidden="true"> · </span>
-            <GitDiffValues item={props.pullRequest} classPrefix="chat-pr" locale="en-US" spaced />
+            <GitDiffValues item={props.pullRequest} classPrefix="chat-pr" locale="en" spaced />
           </Show>
         </span>
       </span>
@@ -211,7 +211,7 @@ export function ChatPullRequestMobileDetail(props: ChatPullRequestMobileDetailPr
                         })}
                       </span>
                     </Show>
-                    <GitDiffValues item={pullRequest()} classPrefix="chat-pr" locale="en-US" />
+                    <GitDiffValues item={pullRequest()} classPrefix="chat-pr" locale="en" />
                   </div>
                 </Show>
               </div>

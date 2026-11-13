@@ -11,6 +11,25 @@ import {
   formatUsd,
 } from "../../utils/usage-format.js";
 
+/**
+ * The local calendar day of a date, as `YYYY-MM-DD`.
+ *
+ * The daily summary is keyed by an ISO calendar day, so the key must not
+ * depend on how a locale chooses to write a date. The parts are read one by
+ * one and joined by the caller, which keeps the day a calendar fact instead
+ * of a formatted sentence.
+ */
+function localCalendarDay(date: Date): string {
+  const parts = new Intl.DateTimeFormat("en", {
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
+  const valueOf = (type: Intl.DateTimeFormatPartTypes): string =>
+    parts.find((part) => part.type === type)?.value ?? "";
+  return `${valueOf("year")}-${valueOf("month")}-${valueOf("day")}`;
+}
+
 export async function formatSessionUsageCostSummary(params: {
   cfg: ZavorthConfig;
   sessionKey: string;
@@ -65,7 +84,7 @@ export async function formatSessionUsageCostSummary(params: {
       ? `Session ${sessionCost ?? "n/a"}${sessionSuffix}${sessionTokens ? ` · ${sessionTokens} tokens` : ""}`
       : "Session n/a";
 
-  const todayKey = new Date().toLocaleDateString("en-CA");
+  const todayKey = localCalendarDay(new Date());
   const todayEntry = summary.daily.find((entry) => entry.date === todayKey);
   const todayCost = formatUsd(todayEntry?.totalCost);
   const todaySuffix = (todayEntry?.missingCostEntries ?? 0) > 0 ? " (partial)" : "";

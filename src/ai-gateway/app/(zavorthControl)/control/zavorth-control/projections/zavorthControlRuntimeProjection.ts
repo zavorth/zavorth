@@ -394,7 +394,7 @@ export function buildZavorthControlNativeFirstRuntimeProjection(
     identity: {
       agentName: 'Zavorth',
       userName: 'Operator',
-      language: 'en-US',
+      language: 'en',
       tone: 'direct',
       initiative: 'balanced',
       firstRunStatus: 'complete',

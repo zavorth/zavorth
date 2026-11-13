@@ -10,15 +10,15 @@
  *    normalized requested tag (fail-closed — an unknown tag resolves to
  *    the English catalog entry, so strings are NEVER null);
  * 2. effect-driven dynamic resolution: locales OUTSIDE the static catalog
- *    (anything beyond en/pt-BR/fr/de/es) POST the governed
+ *    (anything beyond en/pt/fr/de/es) POST the governed
  *    'resolve-locale' workspace action and swap in the returned bundle
  *    when the route answers ok. Any failure keeps the static bundle.
  *
  * The tag is normalized (lowercased language, uppercased region) before
- * both the catalog lookup and the route call, so 'pt-br' and 'PT-BR'
- * behave like 'pt-BR'. The in-flight fetch is aborted on tag change or
- * unmount, stale results for an older tag are discarded, and the hook
- * never throws.
+ * both the catalog lookup and the route call, so a regional tag and its
+ * uppercase spelling behave like the language they name. The in-flight
+ * fetch is aborted on tag change or unmount, stale results for an older tag
+ * are discarded, and the hook never throws.
  */
 
 import { useEffect, useMemo, useState } from 'react';
@@ -28,7 +28,7 @@ import {
 import type { CanvasLocaleStrings } from '../../../../../../domain/surface/canvas/presentation/localeStrings.js';
 
 /** Locales served entirely by the static catalog — never touch the network. */
-const STATIC_CATALOG_LOCALES: ReadonlySet<string> = new Set(['en', 'pt-BR', 'fr', 'de', 'es']);
+const STATIC_CATALOG_LOCALES: ReadonlySet<string> = new Set(['en', 'pt', 'fr', 'de', 'es']);
 
 /** Source provenance of the currently served strings. */
 export type CanvasDynamicLocaleSource = 'catalog' | 'memory' | 'disk' | 'translated' | 'fallback' | 'loading';
@@ -38,7 +38,7 @@ export interface UseCanvasDynamicLocaleResult {
   source: CanvasDynamicLocaleSource;
 }
 
-/** Normalizes a BCP-47-ish tag: 'pt-br' / 'PT-BR' -> 'pt-BR', 'TR' -> 'tr'. */
+/** Normalizes a BCP-47-ish tag: the language is lowercased, the region uppercased. */
 export function normalizeCanvasLocaleTag(tag: string): string {
   const trimmed = tag.trim();
   if (trimmed.length === 0) return trimmed;
@@ -52,11 +52,17 @@ export function normalizeCanvasLocaleTag(tag: string): string {
 /**
  * Pure skip-list check: returns true when the (normalized) tag is NOT
  * covered by the static catalog and therefore needs dynamic resolution
- * through the route. 'en', 'pt-BR', 'fr', 'de', 'es' resolve statically
- * with zero network traffic.
+ * through the route. The canonical tags resolve statically with zero
+ * network traffic, and so does a regional tag of the same language: the
+ * catalogue is keyed by the language, and a region does not change it.
  */
 export function shouldResolveDynamically(tag: string): boolean {
-  return !STATIC_CATALOG_LOCALES.has(normalizeCanvasLocaleTag(tag));
+  const normalized = normalizeCanvasLocaleTag(tag);
+  if (STATIC_CATALOG_LOCALES.has(normalized)) {
+    return false;
+  }
+  const language = normalized.split('-')[0]?.toLowerCase() ?? '';
+  return !STATIC_CATALOG_LOCALES.has(language);
 }
 
 /**
@@ -98,7 +104,7 @@ type DynamicLocaleResolution =
   | { phase: 'failed'; tag: string };
 
 export function useCanvasDynamicLocale(localeTag: string | undefined): UseCanvasDynamicLocaleResult {
-  const requestedTag = normalizeCanvasLocaleTag(localeTag || 'pt-BR');
+  const requestedTag = normalizeCanvasLocaleTag(localeTag || 'pt');
   const inStaticCatalog = !shouldResolveDynamically(requestedTag);
 
   // Static immediate fallback — synchronous, fail-closed, never null.

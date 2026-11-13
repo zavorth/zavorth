@@ -177,7 +177,7 @@ export class WebConsoleAssetService {
 
   private buildZavorthControlReviewFallbackHtml(): string {
     return `<!doctype html>
-<html lang="en-US">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />

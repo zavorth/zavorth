@@ -59,7 +59,7 @@ export function defineSessionPlacementModuleBoundaryTests(
     expect.poll(() => locator.evaluate((element) => element.matches(":popover-open")));
   it("dispatches a cloud target before sending its first turn and shows placement", async () => {
     const context = await suite.browser.newContext({
-      locale: "en-US",
+      locale: "en",
       serviceWorkers: "block",
       viewport: { height: 900, width: 1280 },
     });

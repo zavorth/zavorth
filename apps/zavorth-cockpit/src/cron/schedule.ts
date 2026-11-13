@@ -49,7 +49,7 @@ function hasNearbyCronTimezoneTransition(
 ): boolean {
   let formatter = cronTimezoneFormatters.get(cron);
   if (!formatter) {
-    formatter = new Intl.DateTimeFormat("en-US", {
+    formatter = new Intl.DateTimeFormat("en", {
       timeZone: timezone,
       timeZoneName: "longOffset",
     });

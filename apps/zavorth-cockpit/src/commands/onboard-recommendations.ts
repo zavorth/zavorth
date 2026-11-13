@@ -56,7 +56,7 @@ function bootstrapRecommendations(
       continue;
     }
     const source = match.candidate.source === "zavorthhub-skill" ? "zavorthhub-skill" : "official-plugin";
-    const key = `${source}:${id.toLocaleLowerCase("en-US")}`;
+    const key = `${source}:${id.toLocaleLowerCase("en")}`;
     const existing = byInstall.get(key);
     if (!existing || (existing.tier === "optional" && match.tier === "recommended")) {
       byInstall.set(key, { id, source, tier: match.tier });

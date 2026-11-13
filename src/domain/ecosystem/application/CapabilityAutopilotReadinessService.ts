@@ -143,7 +143,7 @@ export class CapabilityAutopilotReadinessService {
     }
 
     return Array.from(ids)
-      .sort((left, right) => left.localeCompare(right, 'en-US'))
+      .sort((left, right) => left.localeCompare(right, 'en'))
       .map((capabilityId) => this.getOperationalDescriptor(capabilityId))
       .filter((descriptor): descriptor is CapabilityOperationalDescriptor => Boolean(descriptor));
   }

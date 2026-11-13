@@ -130,7 +130,7 @@ export function getZonedDayAndHour(
     };
   }
 
-  const weekdayParts = new Intl.DateTimeFormat('en-US', {
+  const weekdayParts = new Intl.DateTimeFormat('en', {
     timeZone: zone,
     weekday: 'short',
   }).formatToParts(date);
@@ -141,7 +141,7 @@ export function getZonedDayAndHour(
   }
 
   // hourCycle h23 yields 0–23; avoid locale 12h am/pm ambiguity.
-  const hourParts = new Intl.DateTimeFormat('en-US', {
+  const hourParts = new Intl.DateTimeFormat('en', {
     timeZone: zone,
     hour: 'numeric',
     hourCycle: 'h23',

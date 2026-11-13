@@ -69,7 +69,7 @@ function hasValidWebPushQuietHoursTimeZone(preferences: {
     return true;
   }
   try {
-    new Intl.DateTimeFormat("en-US", { timeZone }).format(0);
+    new Intl.DateTimeFormat("en", { timeZone }).format(0);
     return true;
   } catch {
     return false;

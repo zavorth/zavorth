@@ -22,7 +22,7 @@ export function parseOffsetlessIsoDateTimeInTimeZone(
   let formatter = zonedParseFormatters.get(timeZone);
   if (!formatter) {
     try {
-      formatter = new Intl.DateTimeFormat("en-US", {
+      formatter = new Intl.DateTimeFormat("en", {
         timeZone,
         era: "short",
         year: "numeric",

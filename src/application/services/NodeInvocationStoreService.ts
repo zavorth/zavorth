@@ -112,7 +112,7 @@ export class NodeInvocationStoreService {
     const normalizedNodeId = this.normalizeNodeId(nodeId);
     return Object.values(this.readState().entries)
       .filter((entry) => entry.nodeId === normalizedNodeId)
-      .sort((left, right) => left.queuedAt.localeCompare(right.queuedAt, 'en-US'));
+      .sort((left, right) => left.queuedAt.localeCompare(right.queuedAt, 'en'));
   }
 
   public listRecent(nodeId: string | null | undefined, limit = 5): NodeInvocationRecord[] {
@@ -120,7 +120,7 @@ export class NodeInvocationStoreService {
       .sort((left, right) => {
         const leftKey = left.completedAt || left.claimedAt || left.queuedAt;
         const rightKey = right.completedAt || right.claimedAt || right.queuedAt;
-        return rightKey.localeCompare(leftKey, 'en-US');
+        return rightKey.localeCompare(leftKey, 'en');
       })
       .slice(0, Math.max(1, limit));
   }
@@ -128,7 +128,7 @@ export class NodeInvocationStoreService {
   public listActive(nodeId: string | null | undefined, limit = 5): NodeInvocationRecord[] {
     return this.listByNode(nodeId)
       .filter((entry) => entry.status === 'pending' || entry.status === 'claimed')
-      .sort((left, right) => left.queuedAt.localeCompare(right.queuedAt, 'en-US'))
+      .sort((left, right) => left.queuedAt.localeCompare(right.queuedAt, 'en'))
       .slice(0, Math.max(1, limit));
   }
 
@@ -155,7 +155,7 @@ export class NodeInvocationStoreService {
         const claimedAtMs = Date.parse(entry.claimedAt);
         return Number.isFinite(claimedAtMs) && (nowMs - claimedAtMs >= this.claimLeaseMs);
       })
-      .sort((left, right) => left.queuedAt.localeCompare(right.queuedAt, 'en-US'))
+      .sort((left, right) => left.queuedAt.localeCompare(right.queuedAt, 'en'))
       .slice(0, Math.max(1, limit));
 
     for (const entry of claimable) {
@@ -195,7 +195,7 @@ export class NodeInvocationStoreService {
     const nowMs = this.now().getTime();
     const requeued = Object.values(state.entries)
       .filter((entry) => entry.nodeId === normalizedNodeId && this.isStaleClaimed(entry, nowMs))
-      .sort((left, right) => left.queuedAt.localeCompare(right.queuedAt, 'en-US'))
+      .sort((left, right) => left.queuedAt.localeCompare(right.queuedAt, 'en'))
       .slice(0, Math.max(1, limit));
 
     if (requeued.length === 0) {
@@ -305,7 +305,7 @@ export class NodeInvocationStoreService {
         .sort((left, right) => {
           const leftKey = left.completedAt || left.claimedAt || left.queuedAt;
           const rightKey = right.completedAt || right.claimedAt || right.queuedAt;
-          return rightKey.localeCompare(leftKey, 'en-US');
+          return rightKey.localeCompare(leftKey, 'en');
         })[0] || null,
     };
   }
@@ -348,7 +348,7 @@ export class NodeInvocationStoreService {
                 && (entry.status === 'pending' || entry.status === 'claimed'))
               .map((entry) => entry.nodeId),
           ),
-        ).sort((left, right) => left.localeCompare(right, 'en-US'))
+        ).sort((left, right) => left.localeCompare(right, 'en'))
       : [];
     const removableNodeIds = keepActive
       ? new Set(Array.from(normalizedNodeIds).filter((nodeId) => !blockedNodeIds.includes(nodeId)))

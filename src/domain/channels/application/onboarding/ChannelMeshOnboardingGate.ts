@@ -200,7 +200,7 @@ export const ALL_37_LOCALES_SKIP_TOKENS: ReadonlySet<string> = new Set([
 
 const LANGUAGE_STEP_OPTIONS: readonly ChannelMeshInlineButton[] = [
   { label: '🇬🇧 English', data: 'en' },
-  { label: '🇧🇷 Português', data: 'pt-BR' },
+  { label: '🇧🇷 Português', data: 'pt' },
   { label: '🇪🇸 Español', data: 'es' },
   { label: '🇫🇷 Français', data: 'fr' },
   { label: '🇩🇪 Deutsch', data: 'de' },

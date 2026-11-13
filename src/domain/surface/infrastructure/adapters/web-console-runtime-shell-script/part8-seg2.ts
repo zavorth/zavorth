@@ -403,7 +403,7 @@ export const runtimeShellScriptPart8Seg2: string = [
     "  if (Number.isNaN(date.getTime())) {",
     "    return 'unavailable';",
     "  }",
-    "  return date.toLocaleTimeString('en-US');",
+    "  return date.toLocaleTimeString('en');",
     "}",
     "",
     "function summarizeProcess(process) {",

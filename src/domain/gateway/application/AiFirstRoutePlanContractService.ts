@@ -37,7 +37,7 @@ type ReceiptDraft = AiFirstRoutePlanReceipt[];
 
 type RawRecord = Record<string, unknown>;
 
-const DEFAULT_LANGUAGE = 'en-US';
+const DEFAULT_LANGUAGE = 'en';
 const DEFAULT_SURFACE = 'conversation';
 const REDACTED_SECRET = '[redacted-secret]';
 

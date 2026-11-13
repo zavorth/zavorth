@@ -35,7 +35,7 @@ export function defineSessionPlacementRecoveryModuleBoundaryTests(
   it.each(["none", "accepted", "invalid"] as const)(
     "placement recovery module loading resumes an unrelated offline queue (%s)",
     async (recoveryKind) => {
-      await suite.withPage({ locale: "en-US", serviceWorkers: "block" }, async ({ page }) => {
+      await suite.withPage({ locale: "en", serviceWorkers: "block" }, async ({ page }) => {
         const sessionKey = "agent:main:release-recovery";
         const sessionId = `session:${sessionKey}`;
         const message = "original accepted turn";

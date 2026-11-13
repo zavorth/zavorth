@@ -250,7 +250,7 @@ async function settleControlUiCleanup(promises: Promise<unknown>[]): Promise<voi
 
 export function createControlUiE2eContextOptions(): BrowserContextOptions {
   return {
-    locale: "en-US",
+    locale: "en",
     serviceWorkers: "block",
     viewport: { height: 900, width: 1280 },
   };

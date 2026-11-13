@@ -107,7 +107,7 @@ export class ZavorthNodeMeshService {
     }
 
     const categories = Array.from(new Set(selected.capabilities.map((entry) => entry.category))).sort((left, right) =>
-      left.localeCompare(right, 'en-US'),
+      left.localeCompare(right, 'en'),
     );
     const risky = selected.capabilities.filter((entry) => entry.risky).length;
     const maintenanceNarrative = this.describeMaintenanceCapability(selected);

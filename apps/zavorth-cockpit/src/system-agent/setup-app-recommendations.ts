@@ -84,7 +84,7 @@ function normalizeInventory(apps: readonly SetupAppInventoryItem[]): SetupAppInv
       continue;
     }
     const bundleId = app.bundleId?.trim();
-    const key = label.toLocaleLowerCase("en-US");
+    const key = label.toLocaleLowerCase("en");
     const existing = byLabel.get(key);
     if (!existing || (!existing.bundleId && bundleId)) {
       byLabel.set(key, { label, ...(bundleId ? { bundleId } : {}) });
@@ -95,7 +95,7 @@ function normalizeInventory(apps: readonly SetupAppInventoryItem[]): SetupAppInv
 
 function inventoryTokens(label: string): string[] {
   return label
-    .toLocaleLowerCase("en-US")
+    .toLocaleLowerCase("en")
     .split(/[^\p{L}\p{N}]+/u)
     .filter((token) => token.length >= 3)
     .toSorted();
@@ -118,7 +118,7 @@ function entrySearchText(entry: OfficialExternalPluginCatalogEntry): string {
   ]
     .filter((value): value is string => typeof value === "string" && value.trim().length > 0)
     .join(" ")
-    .toLocaleLowerCase("en-US");
+    .toLocaleLowerCase("en");
 }
 
 function entryMatchesApp(entry: OfficialExternalPluginCatalogEntry, appLabel: string): boolean {
@@ -158,7 +158,7 @@ function compareCandidates(left: SetupAppCandidate, right: SetupAppCandidate): n
 
 function dedupeCandidates(candidates: SetupAppCandidate[]): SetupAppCandidate[] {
   return dedupeByKey(candidates.toSorted(compareCandidates), (candidate) =>
-    candidate.id.toLocaleLowerCase("en-US"),
+    candidate.id.toLocaleLowerCase("en"),
   );
 }
 
@@ -292,13 +292,13 @@ export async function getSetupAppRecommendations(params: {
   }
   // Case-insensitive lookups: models normalize label/id casing in their output.
   const matches = parsed.data.matches.flatMap((match): SetupAppRecommendationMatch[] => {
-    const appKey = match.appLabel.toLocaleLowerCase("en-US");
-    const candidateKey = match.candidateId.toLocaleLowerCase("en-US");
+    const appKey = match.appLabel.toLocaleLowerCase("en");
+    const candidateKey = match.candidateId.toLocaleLowerCase("en");
     const group = groups.find(
-      (candidate) => candidate.app.label.toLocaleLowerCase("en-US") === appKey,
+      (candidate) => candidate.app.label.toLocaleLowerCase("en") === appKey,
     );
     const candidate = group?.candidates.find(
-      (entry) => entry.id.toLocaleLowerCase("en-US") === candidateKey,
+      (entry) => entry.id.toLocaleLowerCase("en") === candidateKey,
     );
     return candidate ? [{ ...match, appLabel: group?.app.label ?? match.appLabel, candidate }] : [];
   });

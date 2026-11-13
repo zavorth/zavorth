@@ -165,7 +165,7 @@ export class ZavorthPlatformCatalogSourceService {
       }
       merged.set(normalizedId, entry);
     }
-    return [...merged.values()].sort((left, right) => left.id.localeCompare(right.id, 'en-US'));
+    return [...merged.values()].sort((left, right) => left.id.localeCompare(right.id, 'en'));
   }
 
   private shouldUseRemoteCatalog(syncStatus: ZavorthPlatformCatalogSyncStatus): boolean {

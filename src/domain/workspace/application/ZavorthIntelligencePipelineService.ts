@@ -97,7 +97,7 @@ export class ZavorthIntelligencePipelineService {
     const routePlan = this.aiFirstRoutePlan.normalize({
       userMessage: redactedText,
       surface: input.surface || 'conversation',
-      language: 'en-US',
+      language: 'en',
     }).normalized;
     const universal = this.universalIntent.decide({
       surface: input.surface || 'cli',

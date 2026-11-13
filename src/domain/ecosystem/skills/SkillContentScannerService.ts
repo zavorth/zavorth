@@ -159,8 +159,8 @@ export class SkillContentScannerService {
     return {
       safeToImport: !issues.some((issue) => issue.severity === 'error'),
       issues,
-      importableFiles: importableFiles.sort((left, right) => left.localeCompare(right, 'en-US')),
-      skippedFiles: skippedFiles.sort((left, right) => left.localeCompare(right, 'en-US')),
+      importableFiles: importableFiles.sort((left, right) => left.localeCompare(right, 'en')),
+      skippedFiles: skippedFiles.sort((left, right) => left.localeCompare(right, 'en')),
     };
   }
 

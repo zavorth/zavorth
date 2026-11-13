@@ -79,7 +79,7 @@ function normalizeQuietHours(value: unknown) {
     return undefined;
   }
   try {
-    new Intl.DateTimeFormat("en-US", { timeZone }).format(0);
+    new Intl.DateTimeFormat("en", { timeZone }).format(0);
   } catch {
     return undefined;
   }
@@ -167,7 +167,7 @@ export function isWebPushQuietHours(
   if (!quiet.enabled || quiet.startMinute === quiet.endMinute) {
     return false;
   }
-  const parts = new Intl.DateTimeFormat("en-US", {
+  const parts = new Intl.DateTimeFormat("en", {
     timeZone: quiet.timeZone,
     hour: "2-digit",
     minute: "2-digit",

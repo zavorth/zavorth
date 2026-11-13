@@ -49,7 +49,7 @@ export const VALUE_HUB_CATALOG: Readonly<Record<string, Record<ValueHubMessageKe
     'valueHub.pix_reconciled': 'PIX payment of R$ {{amount}} successfully cleared and reconciled! E2E: {{e2eId}}',
     'valueHub.pix_cancelled': 'PIX payment of R$ {{amount}} has been cancelled.',
   },
-  'pt-BR': {
+  pt: {
     'valueHub.auto_approved': 'Pagamento de {{amount}} {{currency}} foi auto-aprovado no bucket "{{bucketId}}". Recibo: #{{receiptId}}',
     'valueHub.approval_required_title': 'Aprovação Necessária: {{description}}',
     'valueHub.approval_prompt': 'Uma transação de {{amount}} {{currency}} em {{merchant}} requer sua confirmação.',
@@ -82,9 +82,22 @@ export class ValueHubI18n {
     return this.defaultLocale;
   }
 
+  /**
+   * Resolves the message in a language.
+   *
+   * The catalogue is keyed by the product's canonical locale tags. A caller
+   * may arrive with a regional tag — a session locale, a stored preference —
+   * and a regional tag names the same language as its base. The base is
+   * therefore the second rung of the ladder: the exact tag first, then the
+   * language it belongs to, then English.
+   */
   public static t(key: ValueHubMessageKey, vars?: TranslationVars, locale?: string): string {
     const targetLocale = locale ?? this.defaultLocale;
-    const catalog = VALUE_HUB_CATALOG[targetLocale] ?? VALUE_HUB_CATALOG.en;
+    const language = targetLocale.split('-')[0]?.toLowerCase() ?? '';
+    const catalog =
+      VALUE_HUB_CATALOG[targetLocale] ??
+      VALUE_HUB_CATALOG[language] ??
+      VALUE_HUB_CATALOG.en;
     const template = catalog[key] ?? VALUE_HUB_CATALOG.en[key] ?? key;
 
     if (!vars) {

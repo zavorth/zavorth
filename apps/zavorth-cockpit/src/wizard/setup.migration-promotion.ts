@@ -517,7 +517,7 @@ export async function assertDisjointPromotionTargets(
         current.path.normalizationInsensitive || other.path.normalizationInsensitive;
       const normalizePath = (pathname: string) => {
         const normalized = normalizationInsensitive ? pathname.normalize("NFC") : pathname;
-        return caseInsensitive ? normalized.toLocaleLowerCase("en-US") : normalized;
+        return caseInsensitive ? normalized.toLocaleLowerCase("en") : normalized;
       };
       const currentPath = normalizePath(current.path.path);
       const otherPath = normalizePath(other.path.path);

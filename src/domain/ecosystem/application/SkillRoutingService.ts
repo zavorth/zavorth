@@ -61,7 +61,7 @@ export class SkillRoutingService {
         if (left.score !== right.score) {
           return right.score - left.score;
         }
-        return left.entry.name.localeCompare(right.entry.name, 'en-US');
+        return left.entry.name.localeCompare(right.entry.name, 'en');
       });
 
     const threshold = input.taskKind === 'unknown' ? 5 : 4;
@@ -94,7 +94,7 @@ export class SkillRoutingService {
           ...primarySkill.matchedBundleTags,
           ...supportingSkills.flatMap((entry) => entry.bundleTags),
         ]),
-      ).sort((left, right) => left.localeCompare(right, 'en-US')),
+      ).sort((left, right) => left.localeCompare(right, 'en')),
       rationale: [
         `Primary skill suggested: @${primarySkill.entry.name}.`,
         ...primarySkill.reasons.slice(0, 3),
@@ -171,7 +171,7 @@ export class SkillRoutingService {
     return {
       entry,
       score,
-      matchedBundleTags: Array.from(matchedBundleTags).sort((left, right) => left.localeCompare(right, 'en-US')),
+      matchedBundleTags: Array.from(matchedBundleTags).sort((left, right) => left.localeCompare(right, 'en')),
       reasons: Array.from(new Set(reasons)),
     };
   }

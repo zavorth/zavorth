@@ -600,7 +600,7 @@ export function CanvasWorkspaceClient({ panelProps = {}, runtimeBridge, collabWs
           serviceOptions={{ provider: studioProvider }}
           locale={canvasLocale}
           runtimeBridge={telemetryBridge}
-          language={panelProps.locale || 'pt-BR'}
+          language={panelProps.locale || 'pt'}
         />
       ) : (
         <>

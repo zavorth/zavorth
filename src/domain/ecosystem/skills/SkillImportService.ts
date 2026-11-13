@@ -259,7 +259,7 @@ export class SkillImportService {
       .map((entry) => path.join(sourceRootPath, entry.name))
       .filter((entryPath) => this.readSkillHeader(entryPath))
       .filter((entryPath) => requested.size === 0 || requested.has(path.basename(entryPath)))
-      .sort((left, right) => path.basename(left).localeCompare(path.basename(right), 'en-US'));
+      .sort((left, right) => path.basename(left).localeCompare(path.basename(right), 'en'));
   }
 
   private writeOriginFiles(
@@ -349,7 +349,7 @@ export class SkillImportService {
 
     return collected
       .filter((entry) => entry !== 'ORIGIN.json')
-      .sort((left, right) => left.localeCompare(right, 'en-US'));
+      .sort((left, right) => left.localeCompare(right, 'en'));
   }
 
   private isImportSourceFileAllowed(skillDirPath: string, sourceFilePath: string): boolean {

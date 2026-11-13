@@ -55,7 +55,7 @@ function isWithinSchedule(schedule: AccessSchedule): boolean {
   // Convert current UTC time to the configured timezone
   let localTimeStr: string;
   try {
-    localTimeStr = new Intl.DateTimeFormat("en-US", {
+    localTimeStr = new Intl.DateTimeFormat("en", {
       timeZone: schedule.tz,
       hour: "2-digit",
       minute: "2-digit",
@@ -75,7 +75,7 @@ function isWithinSchedule(schedule: AccessSchedule): boolean {
   // Determine current weekday in the configured timezone
   let localDayStr: string;
   try {
-    localDayStr = new Intl.DateTimeFormat("en-US", {
+    localDayStr = new Intl.DateTimeFormat("en", {
       timeZone: schedule.tz,
       weekday: "short",
     }).format(now);

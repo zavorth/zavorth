@@ -189,7 +189,7 @@ export class VaultScanner {
         symlinks: "reject",
       })) {
         if (++visited > MAX_ENTRIES) {
-          throw new Error(`Vault exceeds ${MAX_ENTRIES.toLocaleString("en-US")} entries`);
+          throw new Error(`Vault exceeds ${MAX_ENTRIES.toLocaleString("en")} entries`);
         }
         const file = dir + entry.name;
         if (entry.isSymbolicLink) {

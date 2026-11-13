@@ -31,7 +31,7 @@ function formatResetRemaining(targetMs?: number): string | null {
     return `${days}d ${hours % 24}h`;
   }
 
-  return new Intl.DateTimeFormat("en-US", {
+  return new Intl.DateTimeFormat("en", {
     month: "short",
     day: "numeric",
   }).format(new Date(targetMs));

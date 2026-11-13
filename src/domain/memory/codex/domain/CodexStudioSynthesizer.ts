@@ -197,7 +197,7 @@ ${chunksText}`;
 
 > **Codex de Origem:** ${req.codexTitle}  
 > **Fontes Analisadas:** ${req.sources.length} documentos indexados  
-> **Data de Emissão:** ${new Date().toLocaleDateString('pt-BR')}
+> **Data de Emissão:** ${new Date().toLocaleDateString('pt')}
 
 ---
 

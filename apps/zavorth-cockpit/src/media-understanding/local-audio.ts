@@ -263,7 +263,8 @@ export async function inspectLocalAudioSelection(language?: string): Promise<Loc
     "--output-template",
     "{filename}",
   ];
-  // Both Whisper CLIs take bare language codes and reject region tags such as "pt-BR".
+  // Both Whisper CLIs take bare language codes and reject region-qualified
+  // tags (pt-BR for instance).
   const languageCode = language?.trim().split(/[-_]/, 1)[0];
   const languageArgs = languageCode ? ["--language", languageCode] : [];
   const whisperArgs = [

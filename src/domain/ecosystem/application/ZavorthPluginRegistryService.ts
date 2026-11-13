@@ -110,7 +110,7 @@ export class ZavorthPluginRegistryService {
       .listEntries()
       .flatMap((entry) => this.fromWorkspace(entry));
     const allEntries = [...integrationEntries, ...workspaceEntries].sort((left, right) =>
-      left.label.localeCompare(right.label, 'en-US'),
+      left.label.localeCompare(right.label, 'en'),
     );
     const entries = query
       ? allEntries.filter((entry) => entry.searchText.includes(query))

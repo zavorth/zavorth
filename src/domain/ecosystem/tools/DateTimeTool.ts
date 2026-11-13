@@ -33,7 +33,7 @@ export class DateTimeTool extends BaseTool {
 
     try {
       const now = new Date();
-      const formatted = now.toLocaleString('en-US', {
+      const formatted = now.toLocaleString('en', {
         timeZone: timezone,
         weekday: 'long',
         year: 'numeric',

@@ -68,7 +68,7 @@ export function normalizeRepoScanPath(rawPath: string, options: RepoScanPathOpti
 
   const absolute = pathApi.isAbsolute(expanded) ? expanded : pathApi.resolve(homeDir, expanded)
   const value = pathApi.normalize(absolute)
-  const key = platform === 'win32' ? value.toLocaleLowerCase('en-US') : value
+  const key = platform === 'win32' ? value.toLocaleLowerCase('en') : value
 
   return { key, value }
 }

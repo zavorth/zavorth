@@ -90,7 +90,7 @@ function formatLocalSessionTimestamp(
   time: string;
   timeSlug: string;
 } {
-  const parts = new Intl.DateTimeFormat("en-US", {
+  const parts = new Intl.DateTimeFormat("en", {
     timeZone,
     year: "numeric",
     month: "2-digit",

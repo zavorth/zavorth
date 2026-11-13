@@ -435,7 +435,7 @@ export class UniversalSkillIntakeService {
     const buffer = this.readFileSyncImpl(sourcePath);
     const zip = await JSZip.loadAsync(buffer);
     const entries = Object.values(zip.files)
-      .sort((left, right) => left.name.localeCompare(right.name, 'en-US'));
+      .sort((left, right) => left.name.localeCompare(right.name, 'en'));
     const chunkCounts = new Map<string, number>();
 
     for (const entry of entries) {
@@ -784,7 +784,7 @@ if (isManifestFile(file.relativePath)) {
     const supportFiles = seed.files
       .map((file) => file.relativePath)
       .filter((relativePath) => relativePath !== seed.entrypointPath && relativePath !== seed.manifestPath)
-      .sort((left, right) => left.localeCompare(right, 'en-US'));
+      .sort((left, right) => left.localeCompare(right, 'en'));
     const name = parsed.name || parsed.title || path.posix.basename(seed.relativeSkillPath).replace(/\.md$/i, '') || 'External skill';
     const description = parsed.description || firstSentence(entryText) || 'External skill candidate discovered by universal intake.';
     const id = `universal-skill:${safeId(seed.synthetic?.id || name)}`;
@@ -926,7 +926,7 @@ if (isManifestFile(file.relativePath)) {
     if (profileId === 'mcp-tool-pack') tags.add('mcp');
     if (profileId === 'plugin-manifest' || profileId === 'agent-extension') tags.add('plugin');
     if (tags.size === 0) tags.add('workflow');
-    return Array.from(tags.values()).sort((left, right) => left.localeCompare(right, 'en-US'));
+    return Array.from(tags.values()).sort((left, right) => left.localeCompare(right, 'en'));
   }
 
   private applyDuplicatePolicy(candidates: ZavorthUniversalSkillCandidate[]): ZavorthUniversalSkillIntakeIssue[] {
@@ -1048,7 +1048,7 @@ function sortDirentsForDeterministicScan(entries: fs.Dirent[]): fs.Dirent[] {
     if (left.isDirectory() !== right.isDirectory()) {
       return left.isDirectory() ? -1 : 1;
     }
-    return left.name.localeCompare(right.name, 'en-US');
+    return left.name.localeCompare(right.name, 'en');
   });
 }
 
@@ -1199,7 +1199,7 @@ function safeId(value: string): string {
 
 function uniqueStrings(values: unknown[]): string[] {
   return Array.from(new Set(values.map((value) => String(value || '').trim()).filter(Boolean)))
-    .sort((left, right) => left.localeCompare(right, 'en-US'));
+    .sort((left, right) => left.localeCompare(right, 'en'));
 }
 
 function sha256(text: string): string {

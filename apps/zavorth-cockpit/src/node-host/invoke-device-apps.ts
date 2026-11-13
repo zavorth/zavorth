@@ -52,13 +52,13 @@ export async function invokeDeviceApps(params: {
       message: "UNAVAILABLE: installed application inventory is only available on macOS",
     };
   }
-  const query = request.query?.toLocaleLowerCase("en-US");
+  const query = request.query?.toLocaleLowerCase("en");
   const matching = inventory.apps.filter(
     (app) =>
       (request.includeSystem === true || !app.system) &&
       (!query ||
-        app.label.toLocaleLowerCase("en-US").includes(query) ||
-        app.bundleId?.toLocaleLowerCase("en-US").includes(query)),
+        app.label.toLocaleLowerCase("en").includes(query) ||
+        app.bundleId?.toLocaleLowerCase("en").includes(query)),
   );
   const apps = matching.slice(0, request.limit ?? DEFAULT_LIMIT);
   return {

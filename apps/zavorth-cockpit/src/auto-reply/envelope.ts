@@ -105,7 +105,7 @@ export function formatAgentEnvelopeTimestamp(
     });
   }
   const formatted = formatUtcTimestamp(date, { displaySeconds: true });
-  utcWeekdayFormatter ??= new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short" });
+  utcWeekdayFormatter ??= new Intl.DateTimeFormat("en", { timeZone: "UTC", weekday: "short" });
   return `${utcWeekdayFormatter.format(date)} ${formatted}`;
 }
 

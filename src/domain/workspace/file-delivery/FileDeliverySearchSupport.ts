@@ -23,7 +23,7 @@ export class FileDeliverySearchSupport {
       .filter((entry) => this.matchesListingFilters(entry, descriptor))
       .sort((left, right) => {
         if (left.isDirectory !== right.isDirectory) return left.isDirectory ? -1 : 1;
-        return left.baseName.localeCompare(right.baseName, 'en-US');
+        return left.baseName.localeCompare(right.baseName, 'en');
       })
       .slice(0, MAX_PENDING_CHOICES);
   }
@@ -45,7 +45,7 @@ export class FileDeliverySearchSupport {
       .filter((entry) => this.matchesListingFilters(entry, descriptor))
       .sort((left, right) => {
         if (left.isDirectory !== right.isDirectory) return left.isDirectory ? -1 : 1;
-        return left.baseName.localeCompare(right.baseName, 'en-US');
+        return left.baseName.localeCompare(right.baseName, 'en');
       })
       .slice(0, MAX_PENDING_CHOICES);
   }

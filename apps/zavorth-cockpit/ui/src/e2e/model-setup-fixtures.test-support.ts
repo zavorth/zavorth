@@ -91,7 +91,7 @@ export function localPrepareOptions(llamaHint = "Run a private local model") {
 }
 
 export const setupContext = (options: BrowserContextOptions = {}): BrowserContextOptions => ({
-  locale: "en-US",
+  locale: "en",
   serviceWorkers: "block",
   ...options,
 });

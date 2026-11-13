@@ -34,7 +34,7 @@ export function createNativeNavPageOpener(suite: ReturnType<typeof createControl
     context = await suite.newBrowserContext({
       colorScheme: options.colorScheme,
       hasTouch: options.hasTouch,
-      locale: "en-US",
+      locale: "en",
       serviceWorkers: "block",
       viewport: { height: options.height ?? 900, width: options.width ?? 1280 },
     });

@@ -72,7 +72,7 @@ export function temporalPredicate(input: TimeFilter): (record: LoadedRecord) => 
 
 /** Source dates remain calendar dates; timestamp days use the requested IANA zone. */
 export function calendarDay(value: string, timezone = "UTC"): string {
-  const formatter = new Intl.DateTimeFormat("en-CA", {
+  const formatter = new Intl.DateTimeFormat("en", {
     timeZone: timezone,
     year: "numeric",
     month: "2-digit",

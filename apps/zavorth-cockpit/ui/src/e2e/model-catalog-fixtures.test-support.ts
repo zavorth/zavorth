@@ -26,7 +26,7 @@ export function providerPageOptions(
   height: number,
   options: BrowserContextOptions = {},
 ): BrowserContextOptions {
-  return { locale: "en-US", serviceWorkers: "block", viewport: { width, height }, ...options };
+  return { locale: "en", serviceWorkers: "block", viewport: { width, height }, ...options };
 }
 
 export function configAuth(provider: string, display?: { displayName: string; status: "static" }) {

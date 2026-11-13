@@ -217,7 +217,7 @@ function mark(x: number, y: number, size = 32): string {
 }
 
 function integer(value: number): string {
-  return new Intl.NumberFormat("en-US").format(Math.max(0, Math.floor(value)));
+  return new Intl.NumberFormat("en").format(Math.max(0, Math.floor(value)));
 }
 
 function pill(label: string, x: number, y: number, color: string, icon = ""): string {
@@ -259,7 +259,7 @@ function headline(card: PublicSessionCard): string {
   let footerX = 68;
   if (agent) {
     svg += `<circle cx="88" cy="559" r="20" fill="${COLORS.red}" fill-opacity=".16"/>`;
-    svg += textLine(Array.from(agent)[0]?.toLocaleUpperCase("en-US") ?? "", 88, 566, bold, 21, {
+    svg += textLine(Array.from(agent)[0]?.toLocaleUpperCase("en") ?? "", 88, 566, bold, 21, {
       bold: true,
       anchor: "middle",
       color: COLORS.red,

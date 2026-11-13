@@ -88,9 +88,9 @@ export class SkillCatalogService {
       .map(([tag, skillNames]) => ({
         tag,
         skillCount: skillNames.length,
-        skillNames: skillNames.slice().sort((left, right) => left.localeCompare(right, 'en-US')),
+        skillNames: skillNames.slice().sort((left, right) => left.localeCompare(right, 'en')),
       }))
-      .sort((left, right) => left.tag.localeCompare(right.tag, 'en-US'));
+      .sort((left, right) => left.tag.localeCompare(right.tag, 'en'));
   }
 
   private normalizeSearchText(values: string[]): string {

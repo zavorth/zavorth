@@ -35,7 +35,7 @@ export const TurnTokenomicsBadge: React.FC<TurnTokenomicsBadgeProps> = ({
       >
         <span className="text-zv-secondary font-medium">{tokenomics.modelName}</span>
         <span>•</span>
-        <span>{totalTokens.toLocaleString('en-US')} {t('common.tokens')}</span>
+        <span>{totalTokens.toLocaleString('en')} {t('common.tokens')}</span>
         <span>•</span>
         <span className="text-zv-accent">{costFormatted}</span>
         {tokenomics.durationMs && (
@@ -56,23 +56,23 @@ export const TurnTokenomicsBadge: React.FC<TurnTokenomicsBadgeProps> = ({
 
           <div className="flex items-center justify-between">
             <span className="text-zv-muted">{t('chat.tokenomics.prompt')}</span>
-            <span className="text-zv-primary font-mono">{tokenomics.promptTokens.toLocaleString('en-US')}</span>
+            <span className="text-zv-primary font-mono">{tokenomics.promptTokens.toLocaleString('en')}</span>
           </div>
 
           <div className="flex items-center justify-between">
             <span className="text-zv-muted">{t('chat.tokenomics.reasoning')}</span>
-            <span className="text-zv-accent font-mono">{tokenomics.reasoningTokens.toLocaleString('en-US')}</span>
+            <span className="text-zv-accent font-mono">{tokenomics.reasoningTokens.toLocaleString('en')}</span>
           </div>
 
           <div className="flex items-center justify-between">
             <span className="text-zv-muted">{t('chat.tokenomics.completion')}</span>
-            <span className="text-zv-primary font-mono">{tokenomics.completionTokens.toLocaleString('en-US')}</span>
+            <span className="text-zv-primary font-mono">{tokenomics.completionTokens.toLocaleString('en')}</span>
           </div>
 
           {typeof tokenomics.cacheReadTokens === 'number' && tokenomics.cacheReadTokens > 0 && (
             <div className="flex items-center justify-between text-zv-success">
               <span>{t('chat.tokenomics.cacheHits')}</span>
-              <span className="font-mono">{tokenomics.cacheReadTokens.toLocaleString('en-US')}</span>
+              <span className="font-mono">{tokenomics.cacheReadTokens.toLocaleString('en')}</span>
             </div>
           )}
         </div>

@@ -339,7 +339,7 @@ export function defineStartupRecoveryModuleBoundaryTests(
       "recovers a saved startup through %s recovery",
       (escape) =>
         suite.withPage(
-          { locale: "en-US", serviceWorkers: "block", viewport: { width: 1280, height: 900 } },
+          { locale: "en", serviceWorkers: "block", viewport: { width: 1280, height: 900 } },
           ({ page }) => recoverStartup(page, escape, suite, moduleRequest, buildId),
         ),
     );

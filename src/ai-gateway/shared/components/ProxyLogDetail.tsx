@@ -40,7 +40,7 @@ export default function ProxyLogDetail({ log, onClose }) {
     try {
       const d = new Date(iso);
       return (
-        d.toLocaleDateString("en-US") + ", " + d.toLocaleTimeString("en-US", { hour12: false })
+        d.toLocaleDateString("en") + ", " + d.toLocaleTimeString("en", { hour12: false })
       );
     } catch (error: unknown) {return iso;
     }

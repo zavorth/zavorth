@@ -68,7 +68,7 @@ export function installSettingsStorageLifecycle(): void {
   beforeEach(() => {
     vi.stubGlobal("localStorage", createStorageMock());
     vi.stubGlobal("sessionStorage", createStorageMock());
-    vi.stubGlobal("navigator", { language: "en-US" } as Navigator);
+    vi.stubGlobal("navigator", { language: "en" } as Navigator);
     localStorage.clear();
     sessionStorage.clear();
     setControlUiBasePath(undefined);
@@ -78,7 +78,7 @@ export function installSettingsStorageLifecycle(): void {
     vi.restoreAllMocks();
     vi.stubGlobal("localStorage", createStorageMock());
     vi.stubGlobal("sessionStorage", createStorageMock());
-    vi.stubGlobal("navigator", { language: "en-US" } as Navigator);
+    vi.stubGlobal("navigator", { language: "en" } as Navigator);
     setTestLocation({ protocol: "https:", host: "gateway.example", pathname: "/" });
     saveSettings(loadSettings());
     setControlUiBasePath(undefined);

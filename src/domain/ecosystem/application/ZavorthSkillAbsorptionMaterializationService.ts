@@ -456,7 +456,7 @@ function normalizeNullable(value: unknown): string | null {
 }
 
 function uniqueStrings(values: string[]): string[] {
-  return Array.from(new Set(values.map((value) => normalizeText(value)).filter(Boolean))).sort((left, right) => left.localeCompare(right, 'en-US'));
+  return Array.from(new Set(values.map((value) => normalizeText(value)).filter(Boolean))).sort((left, right) => left.localeCompare(right, 'en'));
 }
 
 function stableId(...parts: string[]): string {

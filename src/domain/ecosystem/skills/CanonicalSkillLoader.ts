@@ -237,7 +237,7 @@ export class CanonicalSkillLoader {
     }
 
     const skills = Array.from(skillMap.values()).sort((a, b) =>
-      a.name.localeCompare(b.name, 'en-US')
+      a.name.localeCompare(b.name, 'en')
     );
 
     if (cacheKey) {
@@ -620,7 +620,7 @@ export class CanonicalSkillLoader {
     }
 
     return Array.from(supportFiles.values()).sort((a, b) =>
-      a.relativePath.localeCompare(b.relativePath, 'en-US')
+      a.relativePath.localeCompare(b.relativePath, 'en')
     );
   }
 

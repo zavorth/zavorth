@@ -62,7 +62,7 @@ export class NodeRegistryService {
   public listNodes(): NodeMeshRegistryEntry[] {
     return Object.values(this.readState().entries)
       .map((entry) => this.applyLifecycleFreshness(this.applyHeartbeatFreshness(entry)))
-      .sort((left, right) => left.label.localeCompare(right.label, 'en-US'));
+      .sort((left, right) => left.label.localeCompare(right.label, 'en'));
   }
 
   public getNode(nodeId: string | null | undefined): NodeMeshRegistryEntry | null {
@@ -223,7 +223,7 @@ export class NodeRegistryService {
     }
 
     const state = this.readSecretsState();
-    return Object.keys(state.entries[normalizedNodeId] || {}).sort((left, right) => left.localeCompare(right, 'en-US'));
+    return Object.keys(state.entries[normalizedNodeId] || {}).sort((left, right) => left.localeCompare(right, 'en'));
   }
 
   public deleteSecret(nodeId: string | null | undefined, secretId: string | null | undefined): void {

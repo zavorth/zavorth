@@ -47,7 +47,7 @@ export function parseCron(expr: string, timeZone: string) {
     );
   }
   try {
-    void new Intl.DateTimeFormat("en-US", { timeZone });
+    void new Intl.DateTimeFormat("en", { timeZone });
   } catch {
     throw new Error(`Unknown time zone "${timeZone}".`);
   }
@@ -71,7 +71,7 @@ function wall(ms: number, timeZone: string) {
   if (!format) {
     formatters.set(
       timeZone,
-      (format = new Intl.DateTimeFormat("en-US", {
+      (format = new Intl.DateTimeFormat("en", {
         timeZone,
         hourCycle: "h23",
         year: "numeric",

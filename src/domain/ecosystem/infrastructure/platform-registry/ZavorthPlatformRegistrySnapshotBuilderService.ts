@@ -154,7 +154,7 @@ export class ZavorthPlatformRegistrySnapshotBuilderService {
     const observedEntries = this.buildObservedEntries(catalog.byId, input.pluginQuery);
     const discoveryEntries = this.buildDiscoveryEntries(catalog.entries, observedEntries.ids);
     const allEntries = [...observedEntries.entries, ...discoveryEntries].sort((left, right) =>
-      left.label.localeCompare(right.label, 'en-US'),
+      left.label.localeCompare(right.label, 'en'),
     );
     const collections = this.collectionRecipeMapper.buildCollections(catalog.collections, allEntries, input.query);
     const recipes = this.collectionRecipeMapper.buildRecipes(catalog.recipes, allEntries, collections, input.query);

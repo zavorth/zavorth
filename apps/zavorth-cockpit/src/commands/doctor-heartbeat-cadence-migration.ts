@@ -106,7 +106,7 @@ function migrateActiveHours(heartbeat: ReturnType<typeof resolveLegacyHeartbeatC
   let timezone = active.timezone?.trim() || "user";
   if (timezone !== "user" && timezone !== "local") {
     try {
-      new Intl.DateTimeFormat("en-US", { timeZone: timezone }).format(0);
+      new Intl.DateTimeFormat("en", { timeZone: timezone }).format(0);
     } catch {
       // Legacy explicit zones fell back to the current user timezone.
       timezone = "user";

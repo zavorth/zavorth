@@ -42,7 +42,7 @@ function getDateStampFormatter(timeZone: string): Intl.DateTimeFormat {
   if (dateStampFormatter?.timeZone === timeZone) {
     return dateStampFormatter.formatter;
   }
-  const formatter = new Intl.DateTimeFormat("en-US", {
+  const formatter = new Intl.DateTimeFormat("en", {
     timeZone,
     year: "numeric",
     month: "2-digit",
@@ -190,7 +190,7 @@ export function formatUserTime(
         ? userTimeFormatter.formatter
         : undefined;
     if (!formatter) {
-      formatter = new Intl.DateTimeFormat("en-US", {
+      formatter = new Intl.DateTimeFormat("en", {
         timeZone,
         weekday: "long",
         year: "numeric",

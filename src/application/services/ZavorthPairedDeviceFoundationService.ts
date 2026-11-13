@@ -230,7 +230,7 @@ export class ZavorthPairedDeviceFoundationService {
   public listDevices(): ZavorthPairedDeviceRecord[] {
     return Array.from(this.devices.values())
       .map(cloneDevice)
-      .sort((left, right) => left.label.localeCompare(right.label, 'en-US'));
+      .sort((left, right) => left.label.localeCompare(right.label, 'en'));
   }
 
   public listAuditReceipts(): ZavorthPairedDeviceAuditReceipt[] {
@@ -607,13 +607,13 @@ function clean(input: unknown): string {
 function normalizeScopes(input: Array<ZavorthPairedDeviceScope | null | undefined> | null | undefined): ZavorthPairedDeviceScope[] {
   return Array.from(new Set((input || []).map(clean).filter(Boolean)))
     .filter((scope): scope is ZavorthPairedDeviceScope => KNOWN_DEVICE_SCOPES.has(scope as ZavorthPairedDeviceScope))
-    .sort((left, right) => left.localeCompare(right, 'en-US'));
+    .sort((left, right) => left.localeCompare(right, 'en'));
 }
 
 function normalizeCapabilities(input: Array<NodeMeshCapabilityId | null | undefined> | null | undefined): NodeMeshCapabilityId[] {
   return Array.from(new Set((input || []).map(clean).filter(Boolean) as NodeMeshCapabilityId[]))
     .filter((capabilityId): capabilityId is NodeMeshCapabilityId => NODE_HOST_SUPPORTED_CAPABILITY_IDS.includes(capabilityId))
-    .sort((left, right) => left.localeCompare(right, 'en-US'));
+    .sort((left, right) => left.localeCompare(right, 'en'));
 }
 
 function normalizeTransport(input: ZavorthPairedDeviceTransport | null | undefined): ZavorthPairedDeviceTransport {

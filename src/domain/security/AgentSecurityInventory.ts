@@ -329,7 +329,7 @@ export function buildAgentSecurityInventory(
     ...nativeEntries,
     ...NODE_HOST_CAPABILITY_SECURITY_INVENTORY.map(cloneInventoryEntry),
     ...CROSS_SURFACE_SECURITY_INVENTORY.map(cloneInventoryEntry),
-  ].sort((left, right) => `${left.surface}:${left.id}`.localeCompare(`${right.surface}:${right.id}`, 'en-US'));
+  ].sort((left, right) => `${left.surface}:${left.id}`.localeCompare(`${right.surface}:${right.id}`, 'en'));
 }
 
 export function validateAgentSecurityInventory(

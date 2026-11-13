@@ -23,7 +23,7 @@ type SidebarAttentionScopeFlowOptions = {
 
 export async function runSidebarAttentionScopeFlow(params: SidebarAttentionScopeFlowOptions) {
   const context = await params.browser.newContext({
-    locale: "en-US",
+    locale: "en",
     recordVideo: params.captureProof
       ? { dir: params.artifactDir, size: { height: 900, width: 1440 } }
       : undefined,

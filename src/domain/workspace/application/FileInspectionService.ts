@@ -328,7 +328,7 @@ export class FileInspectionService {
     const root = this.resolvePrimaryRoot(descriptor, roots);
     const items = await this.scanFiles(root.absolutePath, descriptor);
     const filtered = items
-      .sort((left, right) => left.relativePath.localeCompare(right.relativePath, 'en-US'))
+      .sort((left, right) => left.relativePath.localeCompare(right.relativePath, 'en'))
       .slice(0, 12);
 
     if (filtered.length === 0) {
@@ -578,7 +578,7 @@ export class FileInspectionService {
   }
 
   private formatDateTime(timestampMs: number): string {
-    return new Date(timestampMs).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' });
+    return new Date(timestampMs).toLocaleString('en', { dateStyle: 'short', timeStyle: 'short' });
   }
 
   private describeEntryKind(entry: { extension: string }): string {

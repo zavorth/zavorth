@@ -377,7 +377,7 @@ export class SkillCuratorPlaneService {
         .slice()
         .sort((left, right) => this.compareActivity(right, left))
         .slice(0, 5),
-      skills: skillRows.sort((left, right) => left.id.localeCompare(right.id, 'en-US')),
+      skills: skillRows.sort((left, right) => left.id.localeCompare(right.id, 'en')),
     };
   }
 
@@ -628,7 +628,7 @@ export class SkillCuratorPlaneService {
       .filter(([, skillIds]) => skillIds.length >= 3)
       .map(([topic, skillIds]) => ({
         topic,
-        skillIds: skillIds.slice().sort((left, right) => left.localeCompare(right, 'en-US')),
+        skillIds: skillIds.slice().sort((left, right) => left.localeCompare(right, 'en')),
         recommendation: `Review ${skillIds.length} related skills for an umbrella skill or shared reference docs.`,
       }))
       .sort((left, right) => right.skillIds.length - left.skillIds.length)

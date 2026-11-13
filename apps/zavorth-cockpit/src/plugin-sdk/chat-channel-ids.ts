@@ -31,7 +31,7 @@ export const BUNDLED_CHAT_CHANNEL_ENVELOPE_PREFIXES = Object.freeze(
     for (const entry of BUNDLED_CHAT_CHANNEL_ENTRIES) {
       for (const raw of [entry.id, entry.channel.label, ...entry.aliases]) {
         const value = raw?.trim();
-        const key = value?.toLocaleLowerCase("en-US");
+        const key = value?.toLocaleLowerCase("en");
         // Envelope matching is case-insensitive; retain the first catalog spelling.
         if (value && key && !prefixes.has(key)) {
           prefixes.set(key, value);

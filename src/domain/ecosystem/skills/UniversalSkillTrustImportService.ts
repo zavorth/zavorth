@@ -596,7 +596,7 @@ export class UniversalSkillTrustImportService {
       },
       originalSkillPath: input.candidate.manifest.entrypointPath,
       originalRelativePath: input.candidate.manifest.relativeSkillPath,
-      copiedFiles: written.map((file) => file.relativePath).sort((left, right) => left.localeCompare(right, 'en-US')),
+      copiedFiles: written.map((file) => file.relativePath).sort((left, right) => left.localeCompare(right, 'en')),
       governance: {
         risk: input.risk,
         licensePolicy: input.licensePolicy,
@@ -1063,7 +1063,7 @@ function safeId(value: string): string {
 
 function uniqueStrings(values: string[]): string[] {
   return Array.from(new Set(values.map((value) => String(value || '').trim()).filter(Boolean)))
-    .sort((left, right) => left.localeCompare(right, 'en-US'));
+    .sort((left, right) => left.localeCompare(right, 'en'));
 }
 
 function sha256(text: string | Buffer): string {

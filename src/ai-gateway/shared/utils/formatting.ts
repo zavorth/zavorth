@@ -2,7 +2,7 @@ import { clientLogger } from './clientLogger';
 
 export function formatTime(isoString: string): string {
   try {
-    return new Date(isoString).toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    return new Date(isoString).toLocaleTimeString('en', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
   } catch (error: unknown) {
     clientLogger.warn('[formatting] time formatting failed', error);
     return '-';
@@ -17,7 +17,7 @@ export function formatDuration(ms: number): string {
 export function formatDateTime(iso: string): string {
   try {
     const date = new Date(iso);
-    return `${date.toLocaleDateString('en-US')}, ${date.toLocaleTimeString('en-US', { hour12: false })}`;
+    return `${date.toLocaleDateString('en')}, ${date.toLocaleTimeString('en', { hour12: false })}`;
   } catch (error: unknown) {
     clientLogger.warn('[formatting] date formatting failed', error);
     return iso;

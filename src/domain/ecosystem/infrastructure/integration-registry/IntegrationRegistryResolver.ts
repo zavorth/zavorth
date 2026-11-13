@@ -4,7 +4,7 @@ export class IntegrationRegistryResolver {
   constructor(private readonly manifests: IntegrationManifest[]) {}
 
   public listManifests(): IntegrationManifest[] {
-    return this.manifests.slice().sort((a, b) => a.label.localeCompare(b.label, 'en-US'));
+    return this.manifests.slice().sort((a, b) => a.label.localeCompare(b.label, 'en'));
   }
 
   public getManifestById(id: string | null | undefined): IntegrationManifest | null {

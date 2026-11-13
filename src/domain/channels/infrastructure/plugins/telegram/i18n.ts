@@ -28,12 +28,12 @@ export type TelegramMessageKey = {
 
 /**
  * Resolve the active telegram locale from the environment.
- * Defaults to `en-US`; malformed tags are passed through verbatim and degrade
+ * Defaults to `en`; malformed tags are passed through verbatim and degrade
  * to English inside the localization facade.
  */
 export function resolveTelegramLocale(): string {
-  const raw = String(process.env.ZAVORTH_LANG || process.env.ZAVORTH_LOCALE || 'en-US').trim();
-  if (!raw) return 'en-US';
+  const raw = String(process.env.ZAVORTH_LANG || process.env.ZAVORTH_LOCALE || 'en').trim();
+  if (!raw) return 'en';
   try {
     return new Intl.Locale(raw).toString();
   } catch {

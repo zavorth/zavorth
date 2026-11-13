@@ -892,7 +892,7 @@ export function ZavorthControlCanvasPanel({
    * because codeHealer + getSourceCode are present.
    */
   const canvasUxLocaleStrings = useMemo(
-    () => resolveCanvasLocaleFromCatalog(locale || 'pt-BR'),
+    () => resolveCanvasLocaleFromCatalog(locale || 'pt'),
     [locale],
   );
 

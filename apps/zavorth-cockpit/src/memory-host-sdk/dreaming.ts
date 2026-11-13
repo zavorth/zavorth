@@ -387,7 +387,7 @@ export function formatMemoryDreamingDay(epochMs: number, timezone?: string): str
     if (memoryDreamingDayFormatter?.timezone !== timezone) {
       memoryDreamingDayFormatter = {
         timezone,
-        formatter: new Intl.DateTimeFormat("en-CA", {
+        formatter: new Intl.DateTimeFormat("en", {
           timeZone: timezone,
           year: "numeric",
           month: "2-digit",

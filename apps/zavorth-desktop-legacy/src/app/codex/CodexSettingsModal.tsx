@@ -35,7 +35,7 @@ export function CodexSettingsModal({
   const [customInstructions, setCustomInstructions] = useState(
     'Priorize respostas objetivas com citações de arquivos e linhas exatas. Quando solicitado código, forneça implementações completas e estritamente tipadas.'
   )
-  const [language, setLanguage] = useState<'pt-BR' | 'en' | 'es'>('pt-BR')
+  const [language, setLanguage] = useState<'pt' | 'en' | 'es'>('pt')
   const [tone, setTone] = useState<'concise' | 'detailed' | 'executive'>('executive')
 
   if (!isOpen) return null
@@ -140,7 +140,7 @@ export function CodexSettingsModal({
               onChange={(e) => setLanguage(e.target.value as typeof language)}
               className="h-9 rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-control-background) px-3 text-xs text-foreground focus:border-foreground focus:outline-hidden"
             >
-              <option value="pt-BR">Português (Brasil)</option>
+              <option value="pt">Português (Brasil)</option>
               <option value="en">English (US)</option>
               <option value="es">Español</option>
             </select>

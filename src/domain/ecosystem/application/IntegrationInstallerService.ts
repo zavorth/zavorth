@@ -61,7 +61,7 @@ export class IntegrationInstallerService {
   }
 
   public listInstalled(): InstalledIntegrationState[] {
-    return Object.values(this.readState().entries).sort((left, right) => left.id.localeCompare(right.id, 'en-US'));
+    return Object.values(this.readState().entries).sort((left, right) => left.id.localeCompare(right.id, 'en'));
   }
 
   public getInstalled(integrationId: string | null | undefined): InstalledIntegrationState | null {
@@ -128,7 +128,7 @@ export class IntegrationInstallerService {
     }
 
     const secrets = this.readSecretsState();
-    return Object.keys(secrets.entries[normalizedId] || {}).sort((left, right) => left.localeCompare(right, 'en-US'));
+    return Object.keys(secrets.entries[normalizedId] || {}).sort((left, right) => left.localeCompare(right, 'en'));
   }
 
   public getStoredSecretValue(

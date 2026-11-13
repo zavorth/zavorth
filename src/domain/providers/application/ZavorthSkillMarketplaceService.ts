@@ -669,7 +669,7 @@ export class ZavorthSkillMarketplaceService {
     }
 
     // Sort by priority ascending
-    return tasks.sort((a, b) => a.priority - b.priority || a.title.localeCompare(b.title, 'en-US'));
+    return tasks.sort((a, b) => a.priority - b.priority || a.title.localeCompare(b.title, 'en'));
   }
 }
 

@@ -57,7 +57,7 @@ export function formatUpdateStateInspectionProgress(
   progress: UpdateStateInspectionProgress,
 ): string {
   const { phase, path, snapshot } = progress;
-  return `${phase}${snapshot ? `: ${snapshot.status}, attempt 1, ${snapshot.copiedPages}/${snapshot.totalPages} pages${snapshot.copiedBytes === undefined ? "" : `, ${snapshot.copiedBytes.toLocaleString("en-US")} bytes`}, ${(snapshot.elapsedMs / 1000).toFixed(3)} seconds` : ""}${path ? ` for ${path}` : ""}`;
+  return `${phase}${snapshot ? `: ${snapshot.status}, attempt 1, ${snapshot.copiedPages}/${snapshot.totalPages} pages${snapshot.copiedBytes === undefined ? "" : `, ${snapshot.copiedBytes.toLocaleString("en")} bytes`}, ${(snapshot.elapsedMs / 1000).toFixed(3)} seconds` : ""}${path ? ` for ${path}` : ""}`;
 }
 
 export function createUpdateStateSnapshotReporter(

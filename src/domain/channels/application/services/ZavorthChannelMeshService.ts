@@ -49,7 +49,7 @@ export class ZavorthChannelMeshService {
 
   public buildSnapshot(input: { selectedId?: string | null } = {}): ChannelMeshSnapshot {
     const entries = this.adapters.listAdapters().map((entry) => this.fromAdapter(entry)).sort((left, right) =>
-      left.label.localeCompare(right.label, 'en-US'),
+      left.label.localeCompare(right.label, 'en'),
     );
     const selected = this.selectEntry(entries, input.selectedId);
     const summary = {
@@ -683,7 +683,7 @@ export class ZavorthChannelMeshService {
       if (leftPriority !== rightPriority) {
         return leftPriority - rightPriority;
       }
-      return left.label.localeCompare(right.label, 'en-US');
+      return left.label.localeCompare(right.label, 'en');
     });
   }
 }

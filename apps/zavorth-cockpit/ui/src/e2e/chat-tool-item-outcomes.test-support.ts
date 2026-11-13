@@ -16,7 +16,7 @@ export function registerItemOnlyOutcomeTest(
 ) {
   it("retains running tools across reload and distinguishes incomplete history from outcomes", async () => {
     await suite.withPage(
-      { colorScheme: "light", locale: "en-US", viewport: { height: 900, width: 1200 } },
+      { colorScheme: "light", locale: "en", viewport: { height: 900, width: 1200 } },
       async ({ page }) => {
         const sessionKey = "agent:main:main";
         const gateway = await installMockGateway(page, { sessionKey });
@@ -163,7 +163,7 @@ export function registerItemOnlyOutcomeTest(
 
   it("preserves item-only outcomes in expanded live rows and after history reload", async () => {
     await suite.withPage(
-      { colorScheme: "light", locale: "en-US", viewport: { height: 1400, width: 1200 } },
+      { colorScheme: "light", locale: "en", viewport: { height: 1400, width: 1200 } },
       async ({ page }) => {
         const sessionKey = "agent:main:main";
         const gateway = await installMockGateway(page, { sessionKey });

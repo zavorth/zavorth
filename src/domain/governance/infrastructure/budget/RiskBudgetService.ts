@@ -620,7 +620,7 @@ function formatDayKey(date: Date, timezone: string | null): string {
     return date.toISOString().slice(0, 10);
   }
   try {
-    const parts = new Intl.DateTimeFormat('en-CA', {
+    const parts = new Intl.DateTimeFormat('en', {
       timeZone: tz,
       year: 'numeric',
       month: '2-digit',

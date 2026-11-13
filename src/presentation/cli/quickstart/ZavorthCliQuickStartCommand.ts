@@ -279,7 +279,7 @@ function detectSystemLocale(): string {
     const value = process.env[key];
     if (value) return value;
   }
-  return 'en-US';
+  return 'en';
 }
 
 function sanitizeEnvValue(value: string): string {

@@ -226,7 +226,7 @@ export class ZavorthChannelActionService {
       `Test of Channel Mesh at ${selected.label}.\n`
       + `Transport: ${selected.transport}.\n`
       + `Requested by: ${requestedBy || 'operator'}.\n`
-      + `Sent at: ${this.now().toLocaleString('en-US')}.`;
+      + `Sent at: ${this.now().toLocaleString('en')}.`;
 
     await gateway.broadcast(testMessage, roles);
 

@@ -701,7 +701,7 @@ export class ZavorthDistributedRuntimeSnapshotBuilder {
       if (leftPriority !== rightPriority) {
         return leftPriority - rightPriority;
       }
-      return this.text(left?.label, left?.id || '').localeCompare(this.text(right?.label, right?.id || ''), 'en-US');
+      return this.text(left?.label, left?.id || '').localeCompare(this.text(right?.label, right?.id || ''), 'en');
     });
   }
 

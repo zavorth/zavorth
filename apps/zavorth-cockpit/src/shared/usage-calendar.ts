@@ -4,7 +4,7 @@ import type { UsageDailyBucket } from "../infra/session-cost-usage.types.js";
 export function createUsageCalendar(bucket: UsageDailyBucket) {
   const formatter =
     bucket.mode === "time-zone"
-      ? new Intl.DateTimeFormat("en-US", {
+      ? new Intl.DateTimeFormat("en", {
           timeZone: bucket.timeZone,
           year: "numeric",
           month: "2-digit",

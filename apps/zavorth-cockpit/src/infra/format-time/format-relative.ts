@@ -60,7 +60,7 @@ export function formatRelativeTimestamp(timestampMs: number | null | undefined):
   }
 
   try {
-    return new Intl.DateTimeFormat("en-US", {
+    return new Intl.DateTimeFormat("en", {
       month: "short",
       day: "numeric",
     }).format(new Date(timestampMs));

@@ -188,7 +188,7 @@ function buildLocalDateTimeAnswer(text: string, now: Date): string | null {
   if (!isSimpleDateTimeQuestion(text)) return null;
   const timeZone = inferRequestedTimeZone(text);
   try {
-    const formatted = new Intl.DateTimeFormat('en-US', {
+    const formatted = new Intl.DateTimeFormat('en', {
       timeZone,
       weekday: 'long',
       year: 'numeric',
@@ -202,7 +202,7 @@ function buildLocalDateTimeAnswer(text: string, now: Date): string | null {
     return `It is now ${formatted} in ${timeZone}.`;
   } catch (error: unknown) {
     logger.warn(`[ExperienceCore] Intl.DateTimeFormat failed for timezone ${timeZone}:`, error);
-    return `It is now ${now.toLocaleString('en-US')} in the system local timezone.`;
+    return `It is now ${now.toLocaleString('en')} in the system local timezone.`;
   }
 }
 

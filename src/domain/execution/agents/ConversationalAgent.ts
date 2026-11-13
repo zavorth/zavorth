@@ -1139,7 +1139,7 @@ const hallucinationSignals = classifyHallucinationTurn({
   }
 
   public buildSystemInstruction(mode: ConversationalMode = 'default', styleHints?: string[]): string {
-    const currentDate = new Date().toLocaleDateString('en-US');
+    const currentDate = new Date().toLocaleDateString('en');
     const platform = os.platform();
     const arch = os.arch();
     const workspace = process.cwd();

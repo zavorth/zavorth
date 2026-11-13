@@ -28,7 +28,7 @@ function readyBadge(ready: boolean): string {
  */
 function normalizeReportLocale(locale?: string | null): string {
   const raw = String(locale || '').trim().replaceAll('_', '-');
-  if (!raw) return 'en-US';
+  if (!raw) return 'en';
   return raw;
 }
 

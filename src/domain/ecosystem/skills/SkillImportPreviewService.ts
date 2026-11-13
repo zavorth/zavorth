@@ -172,7 +172,7 @@ export class SkillImportPreviewService {
           skippedFiles: scan.skippedFiles,
         };
       })
-      .sort((left, right) => left.skillName.localeCompare(right.skillName, 'en-US'));
+      .sort((left, right) => left.skillName.localeCompare(right.skillName, 'en'));
 
     return {
       sourceId: input.source.id,

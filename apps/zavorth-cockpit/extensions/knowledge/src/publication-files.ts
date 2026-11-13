@@ -304,7 +304,7 @@ export class PublicationFiles {
           continue;
         }
         if (++count > MAX_ENTRIES) {
-          throw new Error(`Vault exceeds ${MAX_ENTRIES.toLocaleString("en-US")} entries`);
+          throw new Error(`Vault exceeds ${MAX_ENTRIES.toLocaleString("en")} entries`);
         }
         if (UNSAFE_PATH_CHARACTER.test(name)) {
           throw new Error("Unsafe publication path");

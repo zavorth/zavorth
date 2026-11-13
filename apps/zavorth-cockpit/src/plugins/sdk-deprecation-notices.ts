@@ -12,7 +12,7 @@ export function buildPluginSdkDeprecationNotices(pluginId: string): DeprecatedSd
     .flatMap((api) => (api.removeAfter ? [api.removeAfter] : []))
     .toSorted()[0];
   const formattedDate = removalDate
-    ? new Date(`${removalDate}T00:00:00Z`).toLocaleDateString("en-US", {
+    ? new Date(`${removalDate}T00:00:00Z`).toLocaleDateString("en", {
         month: "short",
         day: "numeric",
         year: "numeric",

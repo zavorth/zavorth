@@ -24,7 +24,7 @@ function partsFormatter(timeZone?: string): Intl.DateTimeFormat {
   const key = timeZone || '';
   const cached = formatterCache.get(key);
   if (cached) return cached;
-  const formatter = new Intl.DateTimeFormat('en-US', {
+  const formatter = new Intl.DateTimeFormat('en', {
     timeZone: timeZone || undefined,
     hourCycle: 'h23',
     year: 'numeric',

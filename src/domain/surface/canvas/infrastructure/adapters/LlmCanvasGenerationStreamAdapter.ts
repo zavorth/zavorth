@@ -239,5 +239,5 @@ function buildLanguageInstruction(language: string): string {
 /** G4: resolves the output language from the (possibly enriched) context. */
 function resolveOutputLanguage(context?: Record<string, unknown>): string {
   const raw = context?.outputLanguage;
-  return typeof raw === 'string' && raw.trim().length > 0 ? raw.trim() : 'pt-BR';
+  return typeof raw === 'string' && raw.trim().length > 0 ? raw.trim() : 'pt';
 }

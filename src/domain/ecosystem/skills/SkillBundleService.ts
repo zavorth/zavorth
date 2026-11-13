@@ -50,6 +50,6 @@ export class SkillBundleService {
       }
     }
 
-    return Array.from(tags).sort((left, right) => left.localeCompare(right, 'en-US'));
+    return Array.from(tags).sort((left, right) => left.localeCompare(right, 'en'));
   }
 }

@@ -73,7 +73,7 @@ const NODE_DEVICE_PROFILE_ALIASES: Record<string, NodeMeshDeviceProfileId> = {
 
 export class NodeDeviceProfileService {
   public listProfiles(): NodeMeshDeviceProfileDescriptor[] {
-    return Object.values(NODE_DEVICE_PROFILES).sort((left, right) => left.label.localeCompare(right.label, 'en-US'));
+    return Object.values(NODE_DEVICE_PROFILES).sort((left, right) => left.label.localeCompare(right.label, 'en'));
   }
 
   public listRecommendedProfiles(): NodeMeshDeviceProfileDescriptor[] {

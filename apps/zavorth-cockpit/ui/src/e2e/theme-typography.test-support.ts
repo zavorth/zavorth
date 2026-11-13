@@ -24,7 +24,7 @@ export function createThemedChatOpener(suite: ReturnType<typeof createControlUiE
   ) {
     const context = await suite.newBrowserContext({
       colorScheme: mode,
-      locale: "en-US",
+      locale: "en",
       serviceWorkers: "block",
       viewport: { height: 900, width: 1440 },
     });

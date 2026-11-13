@@ -21,7 +21,7 @@ import type { ZavorthConfig } from "../config/types.zavorth.js";
 let integerFormatter: Intl.NumberFormat | undefined;
 
 function formatInt(value: number): string {
-  return (integerFormatter ??= new Intl.NumberFormat("en-US")).format(
+  return (integerFormatter ??= new Intl.NumberFormat("en")).format(
     Math.max(0, Math.floor(value)),
   );
 }

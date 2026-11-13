@@ -902,7 +902,7 @@ export class ZavorthFederatedMeshControlPlaneService {
 
   private buildCapabilityInventory(nodes: FederatedMeshNodeView[]): FederatedMeshSnapshot['capabilityInventory'] {
     const ids = Array.from(new Set(nodes.flatMap((entry) => entry.capabilityIds))).sort((left, right) =>
-      left.localeCompare(right, 'en-US'),
+      left.localeCompare(right, 'en'),
     );
     return ids.map((id) => {
       const descriptor = this.capabilityService.describeCapability(id);

@@ -37,7 +37,7 @@ export const CANVAS_LOCALE_CATALOG: Record<string, CanvasLocaleStrings> = {
     workbenchMermaidOpenInStudio: 'Open in Studio',
     workbenchMermaidCopySvg: 'Copy SVG',
   },
-  'pt-BR': {
+  pt: {
     regenerate: 'Re-gerar',
     generate: 'Gerar',
     promptPlaceholder: 'Descreva o painel que deseja gerar...',
@@ -183,6 +183,25 @@ export const CANVAS_LOCALE_CATALOG: Record<string, CanvasLocaleStrings> = {
   },
 };
 
+/**
+ * Resolves the strings of a language from the catalogue.
+ *
+ * The catalogue is keyed by the product's canonical locale tags. A caller may
+ * arrive with a regional tag — a browser locale, a session preference, a
+ * persisted setting — and a regional tag names the same language as its base.
+ * The base is therefore the second rung of the ladder: the exact tag first,
+ * then the language it belongs to, then English.
+ *
+ * @param language - The locale the caller asked for.
+ * @returns The strings of that language, or the English ones when the
+ *   catalogue does not carry it.
+ */
 export function resolveCanvasLocaleFromCatalog(language: string): CanvasLocaleStrings {
-  return CANVAS_LOCALE_CATALOG[language] ?? CANVAS_LOCALE_CATALOG['en'];
+  const tag = language.trim();
+  const exact = CANVAS_LOCALE_CATALOG[tag];
+  if (exact) {
+    return exact;
+  }
+  const base = tag.split('-')[0]?.toLowerCase() ?? '';
+  return CANVAS_LOCALE_CATALOG[base] ?? CANVAS_LOCALE_CATALOG['en'];
 }

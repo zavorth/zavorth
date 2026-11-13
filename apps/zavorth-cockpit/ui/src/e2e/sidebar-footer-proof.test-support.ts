@@ -33,7 +33,7 @@ export async function openSidebarFooterProofPage(
   scenario: ControlUiMockGatewayScenario = {},
 ) {
   const context = await suite.newBrowserContext({
-    locale: "en-US",
+    locale: "en",
     serviceWorkers: "block",
     viewport: { height: 900, width: 1440 },
   });

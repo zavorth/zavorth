@@ -133,7 +133,7 @@ export class SkillRecipeService {
           ]),
         } satisfies SkillRecipeSnapshot;
       })
-      .sort((left, right) => left.label.localeCompare(right.label, 'en-US'));
+      .sort((left, right) => left.label.localeCompare(right.label, 'en'));
   }
 
   public buildRecommendations(input: {
@@ -210,7 +210,7 @@ export class SkillRecipeService {
         if (right.score !== left.score) {
           return right.score - left.score;
         }
-        return left.label.localeCompare(right.label, 'en-US');
+        return left.label.localeCompare(right.label, 'en');
       })
       .slice(0, 8);
   }

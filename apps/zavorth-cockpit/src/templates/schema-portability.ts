@@ -86,7 +86,7 @@ export function isPortableTemplateAvatar(value: string): boolean {
 
 export function isValidTemplateTimezone(value: string): boolean {
   try {
-    new Intl.DateTimeFormat("en-US", { timeZone: value }).format();
+    new Intl.DateTimeFormat("en", { timeZone: value }).format();
     return true;
   } catch {
     return false;

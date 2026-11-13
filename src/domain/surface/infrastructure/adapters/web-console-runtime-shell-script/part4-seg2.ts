@@ -236,7 +236,7 @@ export const runtimeShellScriptPart4Seg2: string = [
     "    const result = normalizeText(entry?.result);",
     "    const parts = ['<strong>' + escapeHtml(type) + ':</strong> ' + escapeHtml(summary)];",
     "    if (createdAt) {",
-    "      parts.push('<span class=\"muted-inline\">[' + escapeHtml(new Date(createdAt).toLocaleTimeString('en-US')) + ']</span>');",
+    "      parts.push('<span class=\"muted-inline\">[' + escapeHtml(new Date(createdAt).toLocaleTimeString('en')) + ']</span>');",
     "    }",
     "    if (result) {",
     "      parts.push('<div class=\"muted-copy\">' + escapeHtml(result) + '</div>');",

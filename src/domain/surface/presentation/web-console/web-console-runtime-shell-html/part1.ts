@@ -1,7 +1,7 @@
 export function buildRuntimeShellHtmlPart1(input: { externalWebClientUrl: string; externalDocsUrl: string; legacyBannerBlock: string }): string {
   const { externalWebClientUrl, externalDocsUrl, legacyBannerBlock } = input;
   return `<!doctype html>
-<html lang="en-US">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />

@@ -294,7 +294,7 @@ export class FirstRunPersonalizationService {
       agentName: this.clean(answers.agentName) || 'Zavorth',
       userName: this.clean(answers.userName) || preferredAddress,
       preferredAddress,
-      primaryLanguage: this.clean(answers.primaryLanguage) || 'en-US',
+      primaryLanguage: this.clean(answers.primaryLanguage) || 'en',
       preferredTone: this.clean(answers.preferredTone) || 'articulate, direct, dryly witty',
       responseDensity: this.clean(answers.responseDensity) || 'balanced',
       initiativeLevel: this.clean(answers.initiativeLevel) || 'proactive internally; interrogate risk before execution',

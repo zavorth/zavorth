@@ -538,7 +538,7 @@ async function newContext(
   options: Pick<BrowserContextOptions, "hasTouch" | "recordVideo"> = {},
 ): Promise<BrowserContext> {
   return browser.newContext({
-    locale: "en-US",
+    locale: "en",
     serviceWorkers: "block",
     viewport,
     ...options,

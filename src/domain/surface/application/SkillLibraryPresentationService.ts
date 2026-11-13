@@ -231,7 +231,7 @@ export class SkillLibraryPresentationService {
         if (right.skillCount !== left.skillCount) {
           return right.skillCount - left.skillCount;
         }
-        return left.tag.localeCompare(right.tag, 'en-US');
+        return left.tag.localeCompare(right.tag, 'en');
       });
   }
 
@@ -269,8 +269,8 @@ export class SkillLibraryPresentationService {
     return Array.from(sourceMap.values())
       .map((card) => ({
         ...card,
-        licenses: card.licenses.slice().sort((left, right) => left.localeCompare(right, 'en-US')),
-        skills: card.skills.slice().sort((left, right) => left.localeCompare(right, 'en-US')),
+        licenses: card.licenses.slice().sort((left, right) => left.localeCompare(right, 'en')),
+        skills: card.skills.slice().sort((left, right) => left.localeCompare(right, 'en')),
       }))
       .sort((left, right) => {
         const leftCount = left.imported + left.local;
@@ -278,7 +278,7 @@ export class SkillLibraryPresentationService {
         if (rightCount !== leftCount) {
           return rightCount - leftCount;
         }
-        return left.label.localeCompare(right.label, 'en-US');
+        return left.label.localeCompare(right.label, 'en');
       });
   }
 
@@ -299,7 +299,7 @@ export class SkillLibraryPresentationService {
       .map((trust) => ({
         trust,
         count: grouped.get(trust)?.length || 0,
-        labels: (grouped.get(trust) || []).slice().sort((left, right) => left.localeCompare(right, 'en-US')),
+        labels: (grouped.get(trust) || []).slice().sort((left, right) => left.localeCompare(right, 'en')),
       }));
   }
 

@@ -142,13 +142,13 @@ const NODE_MESH_CAPABILITY_CATALOG: Record<string, NodeMeshCapabilityDescriptor>
 export class NodeCapabilityService {
   public listCatalog(): NodeMeshCapabilityDescriptor[] {
     return Object.values(NODE_MESH_CAPABILITY_CATALOG).sort((left, right) =>
-      left.label.localeCompare(right.label, 'en-US'),
+      left.label.localeCompare(right.label, 'en'),
     );
   }
 
   public normalizeCapabilityIds(input: Array<string | null | undefined> | null | undefined): NodeMeshCapabilityId[] {
     return Array.from(new Set((input || []).map((entry) => String(entry || '').trim()).filter(Boolean))).sort(
-      (left, right) => left.localeCompare(right, 'en-US'),
+      (left, right) => left.localeCompare(right, 'en'),
     );
   }
 

@@ -83,7 +83,7 @@ import { TextWindowInput, TextWindowContent, RecoveryContent } from "./text-wind
 const empty = Type.Object({}, { additionalProperties: false });
 const issue = Type.Object({ path: text(500), code: text(80), message: text(1000) });
 const record = CardSummary;
-const chars = (n: number) => n.toLocaleString("en-US");
+const chars = (n: number) => n.toLocaleString("en");
 const BUDGET_NOTE = ` Page bodies have a size budget: ${chars(HUB_PAGE_BUDGET_CHARS)} characters for hub pages (the most-linked pages), ${chars(PAGE_BUDGET_CHARS)} otherwise. Growth past it returns a receipt with state=rejected and budget (sizes, hub degree, largest sections, connected candidates) and saves nothing; same-size and shrinking edits always succeed. Extract sections with knowledge_extract_section; claims are never limited.`;
 const issues = Type.Array(issue, { maxItems: 1000 });
 const MergeCandidate = Type.Object(

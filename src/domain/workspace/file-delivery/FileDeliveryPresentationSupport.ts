@@ -107,6 +107,6 @@ export class FileDeliveryPresentationSupport {
   }
 
   private formatDateTime(timestampMs: number): string {
-    return new Date(timestampMs).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' });
+    return new Date(timestampMs).toLocaleString('en', { dateStyle: 'short', timeStyle: 'short' });
   }
 }

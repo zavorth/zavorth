@@ -83,7 +83,7 @@ function normalizeText(input: unknown): string {
 function uniqueSorted(entries: Array<string | null | undefined>): string[] {
   return Array.from(
     new Set(entries.map((entry) => normalizeText(entry)).filter(Boolean)),
-  ).sort((left, right) => left.localeCompare(right, 'en-US'));
+  ).sort((left, right) => left.localeCompare(right, 'en'));
 }
 
 function buildSessionId(nodeId: string, nowIso: string): string {
@@ -243,7 +243,7 @@ export class LiveNodeRegistryService {
   public buildSnapshot(): LiveNodeSnapshot {
     this.pruneStaleSessions();
     const sessions = Array.from(this.sessions.values()).sort((left, right) =>
-      left.label.localeCompare(right.label, 'en-US'),
+      left.label.localeCompare(right.label, 'en'),
     );
     return {
       generatedAt: this.now().toISOString(),

@@ -108,7 +108,7 @@ export default function ConsoleLogViewer() {
   const formatTime = (ts: string) => {
     try {
       const d = new Date(ts);
-      return d.toLocaleTimeString("en-US", {
+      return d.toLocaleTimeString("en", {
         hour12: false,
         hour: "2-digit",
         minute: "2-digit",

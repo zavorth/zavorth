@@ -161,7 +161,7 @@ export async function runZavorthSetupStudioCommand(input: RunZavorthSetupStudioI
           agentName: 'Zavorth',
           userName,
           preferredAddress: userName,
-          language: 'en-US',
+          language: 'en',
           primaryUse: workspaceHint.suggestedMission,
           intent: workspaceHint.suggestedMission,
           apply: true,

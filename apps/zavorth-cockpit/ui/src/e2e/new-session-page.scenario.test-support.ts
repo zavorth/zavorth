@@ -9,7 +9,7 @@ import {
 } from "./new-session-page.test-support.ts";
 
 export function createPageOpener(suite: Pick<ControlUiE2eSuite, "newBrowserContext">) {
-  return async (options: BrowserContextOptions = { locale: "en-US", serviceWorkers: "block" }) => {
+  return async (options: BrowserContextOptions = { locale: "en", serviceWorkers: "block" }) => {
     const context = await suite.newBrowserContext(options);
     return context.newPage();
   };

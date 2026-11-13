@@ -164,7 +164,7 @@ export class ZavorthCapabilityHubService {
       ...capabilityItems,
     ].sort((left, right) => {
       const kindDelta = KIND_ORDER.indexOf(left.kind) - KIND_ORDER.indexOf(right.kind);
-      return kindDelta || left.label.localeCompare(right.label, 'en-US');
+      return kindDelta || left.label.localeCompare(right.label, 'en');
     });
   }
 
@@ -568,7 +568,7 @@ export class ZavorthCapabilityHubService {
         return rightReady - leftReady
           || rightGuided - leftGuided
           || KIND_ORDER.indexOf(left.kind) - KIND_ORDER.indexOf(right.kind)
-          || left.label.localeCompare(right.label, 'en-US');
+          || left.label.localeCompare(right.label, 'en');
       })
       .slice(0, 12);
   }

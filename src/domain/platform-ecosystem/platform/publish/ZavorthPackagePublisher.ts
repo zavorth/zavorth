@@ -164,7 +164,7 @@ export class ZavorthPackagePublisher {
       }
     };
     walk(packageRoot);
-    return inventory.sort((left, right) => left.path.localeCompare(right.path, 'en-US'));
+    return inventory.sort((left, right) => left.path.localeCompare(right.path, 'en'));
   }
 }
 

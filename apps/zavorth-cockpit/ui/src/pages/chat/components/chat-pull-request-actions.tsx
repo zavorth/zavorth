@@ -225,7 +225,7 @@ export function PullRequestActions(props: {
                           <GitDiffValues
                             item={pullRequest()}
                             classPrefix="chat-pr"
-                            locale="en-US"
+                            locale="en"
                           />
                         </span>
                       </div>

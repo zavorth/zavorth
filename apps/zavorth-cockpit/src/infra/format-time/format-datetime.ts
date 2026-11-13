@@ -7,7 +7,7 @@ let timeZoneDayKeyFormatter: { timeZone: string; formatter: Intl.DateTimeFormat 
 export function resolveTimezone(value: string): string | undefined {
   try {
     if (value !== validatedTimezone) {
-      Intl.DateTimeFormat("en-US", { timeZone: value });
+      Intl.DateTimeFormat("en", { timeZone: value });
       validatedTimezone = value;
     }
     return value;
@@ -124,7 +124,7 @@ export function formatZonedTimestamp(
         ? zonedTimestampFormatter.formatter
         : undefined;
     if (!formatter) {
-      formatter = new Intl.DateTimeFormat("en-US", {
+      formatter = new Intl.DateTimeFormat("en", {
         timeZone,
         year: "numeric",
         month: "2-digit",

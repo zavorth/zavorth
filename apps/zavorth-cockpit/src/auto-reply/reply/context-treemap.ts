@@ -105,7 +105,7 @@ function mixColor(a: Rgb, b: Rgb, amount: number): Rgb {
   return rgb(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t);
 }
 
-const numberFormat = new Intl.NumberFormat("en-US");
+const numberFormat = new Intl.NumberFormat("en");
 const formatInt = (value: number) => numberFormat.format(value);
 
 function formatSize(value: number): string {
