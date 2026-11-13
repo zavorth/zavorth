@@ -51,20 +51,62 @@ export function Example(): React.JSX.Element {
 
 ### Tokens
 
-Colours live in three tiers, and a component reads the tier that answers its
+Colours live in four tiers, and a component reads the tier that answers its
 question:
 
 | Tier | Prefix | Holds |
 | --- | --- | --- |
 | static | `--zv-static-*` | raw, theme-independent values |
+| skin | `--zv-skin-*` | the palette a theme replaces |
 | alias | `--zv-alias-*` | roles: surfaces, text, borders, status |
 | specific | `--zv-specific-*` | component decisions |
 
 A component never reads a static token. Static values are raw material; the
-alias tier is the vocabulary.
+alias tier is the vocabulary; the skin tier is what a theme fills.
 
-Both themes live in one place: the alias tier resolves through `light-dark()`,
-and the host pins a theme with `data-zv-theme` on the document root.
+### Themes
+
+A theme has two independent axes:
+
+- the **mode** decides brightness — `light`, `dark`, or `system`, which follows
+  the operating system;
+- the **skin** decides identity — which colours the product wears. A skin
+  paints in both modes.
+
+The host mounts the provider once and says nothing else:
+
+```tsx
+import { ThemeProvider } from '@zavorth/ui';
+
+<ThemeProvider>
+  <App />
+</ThemeProvider>
+```
+
+Every surface is then themed by construction: it reads a role, and the role
+resolves through the palette that is on screen. A surface built tomorrow needs
+no theme wiring at all.
+
+The mode is an explicit scope (`data-zv-mode`), not a `light-dark()` call: a
+purple skin needs different neutrals at noon and at midnight, and one static
+ramp cannot say that. The skin is named on the same root
+(`data-zv-skin`).
+
+The default skin is the stylesheet's own palette, so applying it removes the
+override instead of writing one. The choice is persisted in `localStorage` and
+synchronised across windows through the `storage` event.
+
+To offer the choice to the operator, render the picker:
+
+```tsx
+import { ThemePicker } from '@zavorth/ui';
+
+<ThemePicker />
+```
+
+Hovering a skin previews it without committing; clicking commits it. The
+inline boot script (`ZAVORTH_THEME_BOOT_SCRIPT`) paints the chosen palette
+before the bundle loads, so a new window never opens on the wrong theme.
 
 ### Icons
 
@@ -100,7 +142,13 @@ import { HostProvider, createHost } from '@zavorth/ui';
 
 const host = createHost(
   { kind: 'desktop', openExternal: (url) => window.zavorthDesktop.openExternal(url) },
-  { locale: 'en', theme: 'dark', setTheme: setDesktopTheme },
+  {
+    locale: 'en',
+    themeMode: 'dark',
+    themeSkinId: 'nord',
+    setThemeMode: setDesktopThemeMode,
+    setThemeSkin: setDesktopThemeSkin,
+  },
 );
 ```
 
