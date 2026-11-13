@@ -19,22 +19,42 @@ import { desktopBridge } from '../bridge/DesktopBridge';
  * The desktop's locale.
  *
  * The order is deliberate: the operator's choice wins, the operating system's
- * language comes next, and English is the floor. The catalogue that ships
- * inside the design system is always present, so the surface renders before
- * the runtime has answered anything.
+ * language comes next, and the product's own catalogue is always present, so
+ * the surface renders before the runtime has answered anything.
  */
 export const localeStore = atom<ZavorthLocale>(DEFAULT_LOCALE);
 
 /**
- * The translations the runtime produced for this locale.
+ * The translations the runtime produced, per locale.
  *
- * They are merged over the bundled catalogue, so a key the runtime knows is
- * translated even when the shipped dictionary does not carry it yet.
+ * They are keyed by locale because an answer for one language is wrong for
+ * another: a single flat map would let the Spanish answer for German stay on
+ * screen after the operator switched. The catalogue that ships inside the
+ * design system remains the floor, and the runtime only fills the gaps.
  */
-export const localeOverridesStore = atom<Readonly<Record<string, string>>>({});
+export const localeOverridesStore = atom<
+  Readonly<Partial<Record<ZavorthLocale, Readonly<Record<string, string>>>>>
+>({});
 
 /** The locale the operator chose, or `null` when the system decides. */
 export const localePreferenceStore = atom<LocalePreferencePayload>(null);
+
+/** The newest language change the operator asked for. */
+let latestLocaleRequest = 0;
+
+/**
+ * The locale choice could not be written to disk.
+ *
+ * The choice is live in the window even when this is thrown: the operator
+ * sees the language they picked, and is told that it will not survive a
+ * restart.
+ */
+export class LocalePersistenceError extends Error {
+  constructor(locale: ZavorthLocale | null) {
+    super(`The locale preference could not be persisted: ${locale ?? 'system'}`);
+    this.name = 'LocalePersistenceError';
+  }
+}
 
 /**
  * Resolves the locale the desktop starts in.
@@ -61,19 +81,47 @@ export async function initializeLocale(): Promise<ZavorthLocale> {
 /**
  * Changes the locale and persists the choice.
  *
+ * The change is applied to the window even when the disk refuses it, because
+ * the operator asked for this language now. The failure is raised instead of
+ * swallowed, so the surface can tell the operator that the choice will not
+ * survive a restart.
+ *
+ * The operator's last word is the one that counts. Two changes can be on
+ * their way at the same time, and an older one that answers late must not put
+ * its language back on the screen, nor report a failure about a language the
+ * operator has already replaced.
+ *
  * @param locale - The locale to use, or `null` to follow the system again.
  * @returns The locale that is now active.
+ * @throws LocalePersistenceError - When the choice could not be written to disk.
  */
 export async function setLocale(locale: ZavorthLocale | null): Promise<ZavorthLocale> {
+  const requestId = latestLocaleRequest + 1;
+  latestLocaleRequest = requestId;
+
+  let persisted = true;
   try {
     await desktopBridge.sendIpc<void, LocalePreferencePayload>(IPC_CHANNELS.LOCALE_SET, locale);
   } catch (error) {
     console.error('Failed to persist the locale preference:', error);
+    persisted = false;
+  }
+
+  const resolved = locale ? resolveLocale(locale) : resolveLocale(navigator?.language ?? null);
+
+  if (latestLocaleRequest !== requestId) {
+    return resolved;
   }
 
   localePreferenceStore.set(locale);
-  const resolved = locale ? resolveLocale(locale) : resolveLocale(navigator?.language ?? null);
   localeStore.set(resolved);
+
+  void requestMissingTranslations();
+
+  if (!persisted) {
+    throw new LocalePersistenceError(locale);
+  }
+
   return resolved;
 }
 
@@ -99,8 +147,9 @@ export function missingEntries(locale: ZavorthLocale): Record<string, string> {
 /**
  * Asks the runtime for the entries the bundled catalogue does not cover.
  *
- * The answer is merged into the overrides. A failure leaves the English
- * catalogue in place: a missing translation is never a broken screen.
+ * The answer is merged into the overrides of the locale it belongs to. A
+ * failure leaves the shipped catalogue in place: a missing translation is
+ * never a broken screen.
  */
 export async function requestMissingTranslations(): Promise<number> {
   const locale = localeStore.get();
@@ -113,7 +162,11 @@ export async function requestMissingTranslations(): Promise<number> {
       { locale, entries },
     );
     const translations = response?.translations ?? {};
-    localeOverridesStore.set({ ...localeOverridesStore.get(), ...translations });
+    const current = localeOverridesStore.get();
+    localeOverridesStore.set({
+      ...current,
+      [locale]: { ...(current[locale] ?? {}), ...translations },
+    });
     return Object.keys(translations).length;
   } catch (error) {
     console.error('The runtime could not translate the missing entries:', error);

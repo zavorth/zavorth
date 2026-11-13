@@ -1,8 +1,14 @@
+/** Operating system the desktop runs on, named for the operator. */
+export type SystemPlatform = 'Windows' | 'macOS' | 'Linux' | 'Other';
+
+/** Processor architecture, named for the operator. */
+export type SystemArchitecture = '64-bit' | '32-bit' | 'ARM 64-bit' | 'Other';
+
 export interface SystemInfo {
-  readonly platform: string;
-  readonly arch: string;
-  readonly version: string;
-  readonly workspaceRoot: string;
+  readonly platform: SystemPlatform;
+  readonly architecture: SystemArchitecture;
+  readonly electronVersion: string;
+  readonly appVersion: string;
 }
 
 export interface DevServerCandidate {
@@ -36,6 +42,12 @@ export interface OpenDirectoryResult {
   readonly canceled: boolean;
   readonly path?: string;
   readonly name?: string;
+}
+
+/** What the renderer asks the native folder picker to say. */
+export interface OpenDirectoryRequest {
+  /** The title of the native dialog, in the language the operator reads. */
+  readonly title?: string;
 }
 
 export interface RuntimeStateSnapshotPayload {

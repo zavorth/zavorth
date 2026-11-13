@@ -4,7 +4,7 @@ import { IconRobot, IconPlus, IconSearch, IconArrowLeft } from '@tabler/icons-re
 import type { BotSummary } from '@zavorth/ui';
 import { ProceduralAvatar, Menu, MenuItem, MenuSeparator, useTranslator } from '@zavorth/ui';
 import { botsStore, spawnBotSession, addBotToSwarm, saveBot, deleteBot } from '@/core/session/SessionBus';
-import { activeSurfaceStore } from '@/core/marketplace/MarketplaceBus';
+import { activeSurfaceStore } from '@/core/shell/SurfaceBus';
 import { BotForgeModal } from './BotForgeModal';
 
 export interface BotsStudioViewProps {

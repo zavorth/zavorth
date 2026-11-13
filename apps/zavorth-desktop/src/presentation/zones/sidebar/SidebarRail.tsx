@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useStore } from '@nanostores/react';
 import {
   UnifiedSidebar,
+  useTranslator,
   type SessionSummary,
   type ProjectSummary,
 } from '@zavorth/ui';
@@ -30,9 +31,9 @@ import {
 } from '@/core/session/SessionBus';
 import {
   activeSurfaceStore,
-  openMarketplace,
-  openBotsStudio,
-} from '@/core/marketplace/MarketplaceBus';
+  openSurface,
+} from '@/core/shell/SurfaceBus';
+import { openSettings } from '@/core/settings/SettingsBus';
 import { ProjectContextMenu } from './ProjectContextMenu';
 import { DisplayOptionsPopover } from './DisplayOptionsPopover';
 import { BotForgeModal } from '@/presentation/zones/bots/BotForgeModal';
@@ -42,6 +43,7 @@ export interface SidebarRailProps {
 }
 
 export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) => {
+  const t = useTranslator();
   const sessions = useStore(sessionsStore);
   const activeSessionId = useStore(activeSessionIdStore);
   const projects = useStore(projectsStore);
@@ -53,7 +55,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
   const [activeContextMenuProjectId, setActiveContextMenuProjectId] = useState<string | null>(null);
   const [contextMenuTop, setContextMenuTop] = useState(200);
   const [isForgeModalOpen, setIsForgeModalOpen] = useState(false);
-  const [isDisplayOptionsOpen, setIsDisplayOptionsOpen] = useState(false);
+  const [displayOptionsTrigger, setDisplayOptionsTrigger] = useState<HTMLButtonElement | null>(null);
 
   const mappedSessions: readonly SessionSummary[] = useMemo(() => {
     return sessions.map((s) => {
@@ -103,7 +105,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
   }, [projects, sessions]);
 
   const handleSelectSession = (id: string, isSplit?: boolean) => {
-    activeSurfaceStore.set('workspace');
+    openSurface('workspace');
     if (isSplit) {
       setSplitSession(id);
     } else {
@@ -126,7 +128,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
   };
 
   const handleNewSessionInProject = (projectId: string) => {
-    activeSurfaceStore.set('workspace');
+    openSurface('workspace');
     const proj = projects.find((p) => p.id === projectId);
     createNewSessionInWorkspace(projectId, proj?.name ?? projectId);
   };
@@ -155,38 +157,43 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
         onRenameSession={renameSession}
         onDeleteSession={deleteSession}
         onNewSession={() => {
-          activeSurfaceStore.set('workspace');
+          openSurface('workspace');
           createNewSession();
         }}
         bots={bots}
         onSpawnBotSession={(botId) => {
-          activeSurfaceStore.set('workspace');
+          openSurface('workspace');
           void spawnBotSession(botId);
         }}
         onAddToSwarm={addBotToSwarm}
         onOpenBotsStudio={() => {
           setSidebarTab('bots');
-          openBotsStudio();
+          openSurface('bots');
         }}
         onCreateBot={() => setIsForgeModalOpen(true)}
         isBotsActive={activeTab === 'bots'}
         projects={mappedProjects}
         activeProjectId={activeWorkspace?.id}
         onSelectProject={handleSelectProject}
-        onOpenFolderDialog={promptOpenProjectFolder}
+        onOpenFolderDialog={() => void promptOpenProjectFolder(t('sidebar.openProjectFolder'))}
         onOpenTerminal={openProjectInTerminal}
         onOpenExplorer={openProjectInExplorer}
         onNewSessionInProject={handleNewSessionInProject}
         onOpenProjectContextMenu={handleOpenContextMenu}
-        onOpenMarketplace={openMarketplace}
+        onOpenMarketplace={() => openSurface('marketplace')}
         isMarketplaceActive={activeSurface === 'marketplace'}
-        userName="Rafael"
-        userRole="Ultra-Code"
-        onOpenSettings={() => setIsDisplayOptionsOpen((open) => !open)}
+        onOpenSettings={() => openSettings()}
+        onOpenDisplayOptions={(trigger) =>
+          setDisplayOptionsTrigger((current) => (current === trigger ? null : trigger))
+        }
+        displayOptionsOpen={displayOptionsTrigger !== null}
       />
 
-      {isDisplayOptionsOpen && (
-        <DisplayOptionsPopover onClose={() => setIsDisplayOptionsOpen(false)} />
+      {displayOptionsTrigger && (
+        <DisplayOptionsPopover
+          trigger={displayOptionsTrigger}
+          onClose={() => setDisplayOptionsTrigger(null)}
+        />
       )}
 
       <BotForgeModal

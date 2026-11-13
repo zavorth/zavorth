@@ -452,7 +452,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                   type="button"
                   onClick={async () => {
                     setIsWorkspaceMenuOpen(false);
-                    await promptOpenProjectFolder();
+                    await promptOpenProjectFolder(t('sidebar.openProjectFolder'));
                   }}
                   className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left text-zv-secondary hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
                 >

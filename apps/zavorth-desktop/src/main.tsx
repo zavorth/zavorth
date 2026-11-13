@@ -21,6 +21,9 @@ if (!rootElement) {
 
 startNativeChromeSync();
 
+/** The overrides of a locale that has none, kept stable between renders. */
+const NO_OVERRIDES: Readonly<Record<string, string>> = {};
+
 /**
  * The root of the desktop.
  *
@@ -36,7 +39,8 @@ startNativeChromeSync();
  */
 const Root: React.FC = () => {
   const locale = useStore(localeStore);
-  const overrides = useStore(localeOverridesStore);
+  const overridesByLocale = useStore(localeOverridesStore);
+  const overrides = overridesByLocale[locale] ?? NO_OVERRIDES;
 
   useEffect(() => {
     void initializeLocale().then(() => requestMissingTranslations());

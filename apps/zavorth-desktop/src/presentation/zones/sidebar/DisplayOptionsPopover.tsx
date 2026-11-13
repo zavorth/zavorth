@@ -1,10 +1,6 @@
-import React, { useRef, useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useStore } from '@nanostores/react';
-import {
-  IconChevronRight,
-  IconCheck,
-} from '@tabler/icons-react';
-import { ThemePicker, useTheme, useTranslator } from '@zavorth/ui';
+import { DISPLAY_OPTIONS_POPOVER_ID, Icon, useTranslator } from '@zavorth/ui';
 import {
   groupByStore,
   sortOrderStore,
@@ -18,153 +14,171 @@ import {
 } from '@/core/session/SessionBus';
 
 export interface DisplayOptionsPopoverProps {
-  readonly top?: number;
+  /** The button that opened the options. */
+  readonly trigger: HTMLButtonElement;
   readonly onClose: () => void;
 }
 
-export const DisplayOptionsPopover: React.FC<DisplayOptionsPopoverProps> = ({ top = 120, onClose }) => {
+/** The gap between the button and the menu it opens. */
+const ANCHOR_GAP = 8;
+
+/**
+ * The options of the conversation list.
+ *
+ * These are the choices about how the conversations of the chosen project are
+ * laid out. They are not preferences of the application — the preferences live
+ * in the settings surface, where the operator expects to find them.
+ *
+ * The menu is a labelled group of buttons, not a menu: the browser has no
+ * menu to own here, so the contract announced is the one the component keeps.
+ * The focus goes in when the menu opens and comes back to the button when the
+ * operator leaves it with the keyboard.
+ */
+export const DisplayOptionsPopover: React.FC<DisplayOptionsPopoverProps> = ({ trigger, onClose }) => {
   const t = useTranslator();
   const menuRef = useRef<HTMLDivElement>(null);
-  const themePanelRef = useRef<HTMLDivElement>(null);
+  const restoresFocusRef = useRef(false);
+  const [position, setPosition] = useState<{ readonly top: number; readonly left: number }>({
+    top: 0,
+    left: 0,
+  });
   const groupBy = useStore(groupByStore);
   const sortOrder = useStore(sortOrderStore);
   const autoPin = useStore(autoPinStore);
   const archivedOnly = useStore(showArchivedOnlyStore);
-  const theme = useTheme();
-  const [isThemeOpen, setIsThemeOpen] = useState(false);
+
+  useLayoutEffect(() => {
+    const menu = menuRef.current;
+    if (!menu) return;
+
+    const place = () => {
+      const anchor = trigger.getBoundingClientRect();
+      const height = menu.offsetHeight;
+      const width = menu.offsetWidth;
+      const viewportWidth = window.innerWidth;
+      const viewportHeight = window.innerHeight;
+
+      const left = Math.min(
+        Math.max(anchor.left, ANCHOR_GAP),
+        Math.max(ANCHOR_GAP, viewportWidth - width - ANCHOR_GAP),
+      );
+      const top = Math.min(
+        Math.max(anchor.top - height - ANCHOR_GAP, ANCHOR_GAP),
+        Math.max(ANCHOR_GAP, viewportHeight - height - ANCHOR_GAP),
+      );
+
+      setPosition({ top, left });
+    };
+
+    place();
+    window.addEventListener('resize', place);
+    return () => window.removeEventListener('resize', place);
+  }, [trigger]);
 
   useEffect(() => {
-    const handleOutsideClick = (e: MouseEvent) => {
-      const target = e.target as Node;
-      const insideMenu = menuRef.current?.contains(target) ?? false;
-      const insideThemePanel = themePanelRef.current?.contains(target) ?? false;
+    menuRef.current?.querySelector<HTMLElement>('button')?.focus();
+  }, []);
 
-      if (!insideMenu && !insideThemePanel) {
-        onClose();
-      }
+  useEffect(() => {
+    const handleOutsideClick = (event: MouseEvent) => {
+      const target = event.target as Node;
+      const insideMenu = menuRef.current?.contains(target) ?? false;
+
+      // The button that opened the menu decides on its own: it closes the menu
+      // when it is pressed again, and a second dismissal must not reopen it.
+      if (insideMenu || trigger.contains(target)) return;
+
+      onClose();
     };
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.stopPropagation();
+      restoresFocusRef.current = true;
+      onClose();
+    };
+
     document.addEventListener('mousedown', handleOutsideClick);
-    return () => document.removeEventListener('mousedown', handleOutsideClick);
-  }, [onClose]);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [onClose, trigger]);
+
+  useEffect(() => {
+    return () => {
+      if (restoresFocusRef.current) trigger.focus();
+    };
+  }, [trigger]);
 
   return (
-    <>
-      <div
-        ref={menuRef}
-        role="menu"
-        aria-label={t('display.options')}
-        style={{ top: `${top}px`, left: '254px' }}
-        className="fixed w-[220px] bg-zv-canvas border border-zv-line rounded-xl shadow-zv-xl p-1 z-50 flex flex-col gap-0.5 text-[12px] select-none animate-in fade-in zoom-in-95 duration-100"
+    <div
+      ref={menuRef}
+      id={DISPLAY_OPTIONS_POPOVER_ID}
+      role="group"
+      aria-label={t('display.options')}
+      style={{ top: `${position.top}px`, left: `${position.left}px` }}
+      className="fixed w-[220px] bg-zv-canvas border border-zv-line rounded-xl shadow-zv-xl p-1 z-50 flex flex-col gap-0.5 text-[12px] select-none animate-in fade-in zoom-in-95 duration-100"
+    >
+      <button
+        type="button"
+        aria-pressed={groupBy === 'project'}
+        onClick={() => toggleGroupBy()}
+        className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
       >
-        {/* 1. Group By */}
-        <button
-          type="button"
-          role="menuitem"
-          onClick={() => toggleGroupBy()}
-          className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
-        >
-          <span>{t('display.groupBy')}</span>
-          <div className="flex items-center gap-1.5 text-zv-secondary text-[11px]">
-            <span>{groupBy === 'project' ? 'Project' : 'None'}</span>
-            <IconChevronRight size={11} />
-          </div>
-        </button>
+        <span>{t('display.groupBy')}</span>
+        <span className="text-zv-secondary text-[11px]" aria-live="polite">
+          {groupBy === 'project' ? t('display.groupByProject') : t('display.groupByNone')}
+        </span>
+      </button>
 
-        {/* 2. Sort Conversations */}
-        <button
-          type="button"
-          role="menuitem"
-          onClick={() => toggleSortOrder()}
-          className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
-        >
-          <span>{t('display.sortConversations')}</span>
-          <div className="flex items-center gap-1.5 text-zv-secondary text-[11px]">
-            <span>{sortOrder === 'updated' ? 'Last Updated' : 'Title'}</span>
-            <IconChevronRight size={11} />
-          </div>
-        </button>
+      <button
+        type="button"
+        onClick={() => toggleSortOrder()}
+        className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+      >
+        <span>{t('display.sortConversations')}</span>
+        <span className="text-zv-secondary text-[11px]" aria-live="polite">
+          {sortOrder === 'updated' ? t('display.sortUpdated') : t('display.sortTitle')}
+        </span>
+      </button>
 
-        {/* Divider */}
-        <div className="border-t border-zv-line my-0.5" />
+      <div className="border-t border-zv-line my-0.5" />
 
-        {/* 3. Auto Pin */}
-        <button
-          type="button"
-          role="menuitem"
-          onClick={() => toggleAutoPin()}
-          className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
-        >
-          <span>{t('display.autoPin')}</span>
-          {autoPin && <IconCheck size={12} className="text-zv-primary" />}
-        </button>
+      <button
+        type="button"
+        aria-pressed={autoPin}
+        onClick={() => toggleAutoPin()}
+        className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+      >
+        <span>{t('display.autoPin')}</span>
+        {autoPin ? <Icon name="chrome.check" size={12} className="text-zv-primary" /> : null}
+      </button>
 
-        {/* 4. Archived Only */}
-        <button
-          type="button"
-          role="menuitem"
-          onClick={() => toggleArchivedOnly()}
-          className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
-        >
-          <span>{t('display.archivedOnly')}</span>
-          {archivedOnly && <IconCheck size={12} className="text-zv-primary" />}
-        </button>
+      <button
+        type="button"
+        aria-pressed={archivedOnly}
+        onClick={() => toggleArchivedOnly()}
+        className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+      >
+        <span>{t('display.archivedOnly')}</span>
+        {archivedOnly ? <Icon name="chrome.check" size={12} className="text-zv-primary" /> : null}
+      </button>
 
-        {/* Divider */}
-        <div className="border-t border-zv-line my-0.5" />
+      <div className="border-t border-zv-line my-0.5" />
 
-        {/* 5. Mark All as Read */}
-        <button
-          type="button"
-          role="menuitem"
-          onClick={() => {
-            markAllSessionsAsRead();
-            onClose();
-          }}
-          className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
-        >
-          <span>{t('display.markAllRead')}</span>
-        </button>
-
-        {/* Divider */}
-        <div className="border-t border-zv-line my-0.5" />
-
-        {/* 6. Theme */}
-        <button
-          type="button"
-          role="menuitem"
-          aria-expanded={isThemeOpen}
-          aria-controls="zv-theme-panel"
-          onClick={() => setIsThemeOpen((open) => !open)}
-          className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
-        >
-          <span>{t('display.theme')}</span>
-          <div className="flex items-center gap-1.5 text-zv-secondary text-[11px]">
-            <span>{t(theme.committedSkin.labelKey)}</span>
-            <IconChevronRight
-              size={11}
-              className={`transition-transform ${isThemeOpen ? 'rotate-90' : ''}`}
-            />
-          </div>
-        </button>
-      </div>
-
-      {/*
-        The picker is a panel of its own, not a child of the menu: a menu
-        holds menu items, and a radiogroup of twenty-three palettes is not
-        one. The panel opens beside the menu, where the eye already is.
-      */}
-      {isThemeOpen && (
-        <div
-          id="zv-theme-panel"
-          ref={themePanelRef}
-          role="group"
-          aria-label={t('display.theme')}
-          style={{ top: `${top}px`, left: '484px' }}
-          className="fixed w-[360px] bg-zv-canvas border border-zv-line rounded-xl shadow-zv-xl p-2 z-50 animate-in fade-in zoom-in-95 duration-100"
-        >
-          <ThemePicker />
-        </div>
-      )}
-    </>
+      <button
+        type="button"
+        onClick={() => {
+          markAllSessionsAsRead();
+          restoresFocusRef.current = true;
+          onClose();
+        }}
+        className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+      >
+        <span>{t('display.markAllRead')}</span>
+      </button>
+    </div>
   );
 };

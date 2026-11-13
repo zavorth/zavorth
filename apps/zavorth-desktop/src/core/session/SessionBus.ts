@@ -720,9 +720,23 @@ export async function openWorkspaceInExplorer(folderPath: string): Promise<boole
   }
 }
 
-export async function promptOpenProjectFolder(): Promise<WorkspaceProject | null> {
+/**
+ * Asks the operator for a folder.
+ *
+ * The title of the native dialog is written by the caller, in the language the
+ * operator reads: the bridge does not know the language, and a native dialog
+ * that says something else is a dialog the operator has to translate in their
+ * head.
+ *
+ * @param title - The title of the native dialog.
+ * @returns The project that was opened, or `null` when nothing was chosen.
+ */
+export async function promptOpenProjectFolder(title?: string): Promise<WorkspaceProject | null> {
   try {
-    const result = await desktopBridge.sendIpc<OpenDirectoryResult>(IPC_CHANNELS.WORKSPACE_OPEN_DIALOG);
+    const result = await desktopBridge.sendIpc<OpenDirectoryResult>(
+      IPC_CHANNELS.WORKSPACE_OPEN_DIALOG,
+      title ? { title } : undefined,
+    );
     if (!result || result.canceled || !result.path) {
       return null;
     }

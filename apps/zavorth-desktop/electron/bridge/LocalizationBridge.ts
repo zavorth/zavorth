@@ -42,12 +42,24 @@ function readPreferences(): DesktopPreferences {
   }
 }
 
+/**
+ * Writes the preferences to disk.
+ *
+ * A failure is raised, not swallowed: the renderer turns a rejected write into
+ * the warning that tells the operator the choice will not survive a restart.
+ * A write that fails quietly would leave the operator believing a language was
+ * saved when it was not.
+ *
+ * @param preferences - The preferences to write.
+ * @throws The failure the file system reported.
+ */
 function writePreferences(preferences: DesktopPreferences): void {
   try {
     fs.mkdirSync(CONFIG_DIR, { recursive: true });
     fs.writeFileSync(PREFERENCES_FILE, JSON.stringify(preferences, null, 2), 'utf8');
   } catch (error) {
     console.error('Failed to persist the desktop preferences:', error);
+    throw error;
   }
 }
 

@@ -1,4 +1,4 @@
-import { ipcMain, BrowserWindow, dialog, shell } from 'electron';
+import { ipcMain, BrowserWindow, dialog, shell, app } from 'electron';
 import { exec } from 'child_process';
 import fs from 'fs';
 import os from 'os';
@@ -6,10 +6,13 @@ import path from 'path';
 import {
   IPC_CHANNELS,
   CRON_IPC_CHANNELS,
+  type SystemArchitecture,
   type SystemInfo,
+  type SystemPlatform,
   type TitleBarOverlayPayload,
   type ProjectRecord,
   type OpenDirectoryResult,
+  type OpenDirectoryRequest,
   type RuntimeStateSnapshotPayload,
   type SetModelPayload,
   type SetEffortPayload,
@@ -123,13 +126,34 @@ function saveProjects(projects: readonly ProjectRecord[]): void {
   }
 }
 
+/**
+ * The names the operator reads.
+ *
+ * `process.platform` and `process.arch` are identifiers for the program, not
+ * for the person: `win32` and `x64` are not what anybody calls their
+ * computer. The boundary translates once, and the surface never shows a raw
+ * identifier.
+ */
+const PLATFORM_NAMES: Readonly<Record<string, SystemPlatform>> = {
+  win32: 'Windows',
+  darwin: 'macOS',
+  linux: 'Linux',
+};
+
+const ARCHITECTURE_NAMES: Readonly<Record<string, SystemArchitecture>> = {
+  x64: '64-bit',
+  arm64: 'ARM 64-bit',
+  ia32: '32-bit',
+  arm: '32-bit',
+};
+
 export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: string): () => void {
   const handleGetInfo = (): SystemInfo => {
     return {
-      platform: process.platform,
-      arch: process.arch,
-      version: process.versions.electron,
-      workspaceRoot: path.resolve(workspaceRoot),
+      platform: PLATFORM_NAMES[process.platform] ?? 'Other',
+      architecture: ARCHITECTURE_NAMES[process.arch] ?? 'Other',
+      electronVersion: process.versions.electron,
+      appVersion: app.getVersion(),
     };
   };
 
@@ -151,9 +175,20 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
     return loadSavedProjects(workspaceRoot);
   };
 
-  const handleOpenDialog = async (): Promise<OpenDirectoryResult> => {
+  /**
+   * Opens the native folder picker.
+   *
+   * The title travels from the renderer, in the language the operator reads:
+   * a native dialog that says something else is a dialog the operator has to
+   * translate in their head.
+   */
+  const handleOpenDialog = async (
+    _event: Electron.IpcMainInvokeEvent,
+    request?: OpenDirectoryRequest,
+  ): Promise<OpenDirectoryResult> => {
+    const title = request?.title?.trim();
     const result = await dialog.showOpenDialog(mainWindow, {
-      title: 'Open Workspace or Project Folder',
+      ...(title ? { title } : {}),
       properties: ['openDirectory', 'createDirectory'],
     });
 
