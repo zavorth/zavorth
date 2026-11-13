@@ -9,6 +9,7 @@
     ".zavorth",
     "dist",
     "dist-ops",
+    "dist-standalone",
     "build",
     "coverage",
     ".next",
@@ -39,8 +40,75 @@
   "canonicalDataPaths": [
     "src/i18n/catalogs/",
     "packages/code/cli/src/cli/cmd/tui/i18n/",
-    "apps/zavorth-desktop/src/i18n/"
+    "apps/zavorth-desktop/src/i18n/",
+    "apps/zavorth-cockpit/ui/src/i18n/locales/",
+    "apps/zavorth-cockpit/src/wizard/i18n/locales/",
+    "apps/zavorth-cockpit/extensions/workboard/browser/i18n/locales/",
+    "apps/zavorth-desktop-legacy/src/i18n/",
+    "src/ai-gateway/i18n/messages/"
   ],
+  "exemptions": {
+    "apps/zavorth-cockpit/src/shared/control-ui-locale.ts": {
+      "reason": "Surface owner: the Control UI declares its own supported locales and the ordered browser-language matching for them, as its guide requires. The tags it names are the surface's vocabulary, resolved against the product registry by the caller."
+    },
+    "apps/zavorth-cockpit/ui/src/i18n/lib/registry.ts": {
+      "reason": "Surface owner: the lazy import registry of the Control UI. Its keys are the locale identifiers of the surface's own catalogue files, which the surface's guide names as the wiring owner."
+    },
+    "apps/zavorth-cockpit/src/wizard/i18n/": {
+      "reason": "Surface owner: the setup wizard keeps a deliberately small in-tree catalogue whose keys are the regional tags its two Chinese editions carry. The wizard resolves an incoming tag onto them by its own rules."
+    },
+    "packages/zavorth-ui/src/i18n/": {
+      "reason": "Surface owner: the design system resolves an arbitrary tag — regional, script, POSIX-decorated or legacy — onto the locale the product ships. Naming the tags it accepts is the whole job of this module."
+    },
+    "apps/zavorth-cockpit/ui/src/test-helpers/native-device-settings.ts": {
+      "reason": "Native capability fixture: the snapshot mirrors the value a device reports for its speech-recognition locale, which is a BCP 47 tag of the device platform rather than a locale of the product."
+    },
+    "src/ai-gateway/app/(zavorthControl)/control/TerminalInboxSector.tsx": {
+      "reason": "Speech vocabulary: the picker offers the locale of a synthesis voice, and a synthesis engine names its voices with regional BCP 47 tags."
+    },
+    "src/domain/channels/voice/VoiceLanguage.ts": {
+      "reason": "Speech vocabulary: the table maps the tags a caller may type onto the tag the speech engines and the on-device recogniser require. Both are the service's contract, not a second list of the product's languages."
+    },
+    "src/domain/channels/application/AudioSynthesisService.ts": {
+      "reason": "Speech vocabulary: the fallback language is the one the synthesis engines accept. The engine rejects the canonical tag, so the regional tag is the contract."
+    },
+    "src/domain/channels/infrastructure/adapters/speech/tts/builtinTtsProviderConfigs.ts": {
+      "reason": "Speech vocabulary: the catalogue of the built-in voices. Every voice is published under the regional tag of its language, and the voice identifier is built from that tag."
+    },
+    "src/domain/channels/infrastructure/adapters/speech/tts/transports/CliSynthesisAdapter.ts": {
+      "reason": "Speech vocabulary: the default language of a synthesis transport is the tag the synthesis CLI accepts."
+    },
+    "src/domain/channels/infrastructure/adapters/speech/tts/transports/HttpSynthesisAdapter.ts": {
+      "reason": "Speech vocabulary: the default language of a synthesis transport is the tag the synthesis service accepts."
+    },
+    "src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramMediaController.ts": {
+      "reason": "Service vocabulary: the preferred caption language is the tag the Telegram media pipeline carries."
+    },
+    "src/domain/channels/media/infrastructure/video-handler/VideoHandlerTypes.ts": {
+      "reason": "Service vocabulary: the preferred caption languages are the tags the caption pipeline negotiates with the media service."
+    },
+    "src/domain/ecosystem/search/SearchSearXNGTool.ts": {
+      "reason": "Service vocabulary: the description names the language parameter the external search engine accepts, and the engine answers in that language."
+    },
+    "src/domain/ecosystem/tools/ZavorthTtsTool.ts": {
+      "reason": "Speech vocabulary: the tool's default language is the tag the synthesis engines accept."
+    },
+    "src/domain/ecosystem/tools/ZavorthVoiceModeTool.ts": {
+      "reason": "Speech vocabulary: the tool's default language is the tag the synthesis engines accept."
+    },
+    "src/domain/memory/infrastructure/stores/MemoryHonchoService.ts": {
+      "reason": "Service vocabulary: the language is handed to the memory service, which stores and answers in the tag it was given."
+    },
+    "src/domain/providers/application/services/LocalNativeVisionService.ts": {
+      "reason": "Service vocabulary: the tag is handed to the operating system's OCR engine, which names its recognisers with regional BCP 47 tags."
+    },
+    "src/domain/workspace/documentation/ExtensionDocumentationService.ts": {
+      "reason": "Public contract: the locale key of an extension manifest is part of the manifest schema published to extension authors, so the key cannot be renamed without breaking every manifest in the wild."
+    },
+    "apps/zavorth-desktop-legacy/electron/main.ts": {
+      "reason": "Platform vocabulary: the spell checker of Chromium publishes its dictionaries under regional BCP 47 tags, and the fallback ladder has to name those tags to find one."
+    }
+  },
   "localeDataDirNames": [
     "locales",
     "i18n",
@@ -74,10 +142,10 @@
     "registryDuplicateBaseGroups": 1,
     "localeInventories": 1,
     "parallelCatalogFiles": 25,
-    "localeDataFiles": 1,
-    "hardcodedLocaleTags": 96,
+    "localeDataFiles": 0,
+    "hardcodedLocaleTags": 0,
     "undeclaredBaseLanguages": 0,
     "rtlGaps": 0
   },
-  "updatedAt": "2026-10-28T08:08:41.508Z"
+  "updatedAt": "2026-11-13T19:54:52.276Z"
 }

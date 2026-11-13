@@ -131,6 +131,28 @@ function isUnderPrefixes(relPath, prefixes) {
   return (prefixes ?? []).some((prefix) => relPath.startsWith(prefix));
 }
 
+/**
+ * Whether a file is covered by a declared exemption.
+ *
+ * An exemption carries the reason it exists, so every exception is auditable
+ * instead of hiding behind a file name. Two kinds of file are exempted:
+ * a surface that owns a catalogue of its own, and an adapter that speaks the
+ * language vocabulary of a third-party service.
+ */
+function isExempt(relPath, config) {
+  return findExemption(relPath, config) !== null;
+}
+
+/** The exemption that covers a file, with the reason it was declared. */
+function findExemption(relPath, config) {
+  const exemptions = config.exemptions ?? {};
+  for (const [prefix, declaration] of Object.entries(exemptions)) {
+    if (!relPath.startsWith(prefix)) continue;
+    return { prefix, reason: typeof declaration === 'string' ? declaration : declaration?.reason ?? '' };
+  }
+  return null;
+}
+
 function collectLocaleDataFiles(results, config) {
   const dataDirNames = new Set(config.localeDataDirNames ?? []);
   const infraBasenames = new Set((config.localeInfraBasenames ?? []).map((name) => name.toLowerCase()));
@@ -143,6 +165,9 @@ function collectLocaleDataFiles(results, config) {
       continue;
     }
     if (isUnderPrefixes(relPath, ignoredPrefixes)) {
+      continue;
+    }
+    if (isExempt(relPath, config)) {
       continue;
     }
     const segments = relPath.split('/');
@@ -178,6 +203,9 @@ function collectHardcodedLocaleTags(results, config, inventory) {
     if (isUnderPrefixes(relPath, ignoredPrefixes)) {
       continue;
     }
+    if (isExempt(relPath, config)) {
+      continue;
+    }
     let content;
     try {
       content = fs.readFileSync(absPath, 'utf8');
@@ -208,6 +236,26 @@ function collectHardcodedLocaleTags(results, config, inventory) {
   return violations.sort((a, b) => a.file.localeCompare(b.file));
 }
 
+/**
+ * Whether a file is the compiled twin of a source file beside it.
+ *
+ * The repository compiles TypeScript in place, so a `.js` file with a `.ts`
+ * sibling is the build output of that sibling. Counting both would count the
+ * same debt twice, and the build output is not source anyone edits.
+ */
+function isCompiledTwin(absPath) {
+  if (!absPath.endsWith('.js') && !absPath.endsWith('.mjs') && !absPath.endsWith('.cjs')) {
+    return false;
+  }
+  const stem = absPath.slice(0, absPath.lastIndexOf('.'));
+  return (
+    fs.existsSync(`${stem}.ts`) ||
+    fs.existsSync(`${stem}.tsx`) ||
+    fs.existsSync(`${stem}.mts`) ||
+    fs.existsSync(`${stem}.cts`)
+  );
+}
+
 function computeCurrentCounts(config) {
   const inventory = collectInventory();
   const analysis = analyzeInventory(inventory);
@@ -215,6 +263,7 @@ function computeCurrentCounts(config) {
 
   const results = { codeFiles: [], jsonFiles: [] };
   walkFiles(repoRoot, new Set(config.ignoredPaths ?? []), results);
+  results.codeFiles = results.codeFiles.filter((file) => !isCompiledTwin(file));
 
   const localeDataFiles = collectLocaleDataFiles(results, config);
   const hardcodedLocaleTags = collectHardcodedLocaleTags(results, config, inventory);
@@ -286,7 +335,15 @@ function run() {
   if (jsonOutput) {
     console.log(
       JSON.stringify(
-        { passed: failures.length === 0, metrics, ceilings: config.ceilings, failures, improvements, details: { localeDataFiles, hardcodedLocaleTags } },
+        {
+          passed: failures.length === 0,
+          metrics,
+          ceilings: config.ceilings,
+          failures,
+          improvements,
+          exemptions: config.exemptions ?? {},
+          details: { localeDataFiles, hardcodedLocaleTags },
+        },
         null,
         2,
       ),
@@ -326,7 +383,16 @@ function run() {
     process.exit(1);
   }
 
-  console.log('\n[i18n-ratchet] PASS: every locale-debt counter is within its ceiling.\n');
+  console.log('\n[i18n-ratchet] PASS: every locale-debt counter is within its ceiling.');
+  const exemptions = Object.entries(config.exemptions ?? {});
+  if (exemptions.length > 0) {
+    console.log(`\nDeclared exemptions (${exemptions.length}):`);
+    for (const [prefix, declaration] of exemptions) {
+      const reason = typeof declaration === 'string' ? declaration : declaration?.reason ?? '';
+      console.log(`  - ${prefix}: ${reason}`);
+    }
+  }
+  console.log('');
   process.exit(0);
 }
 
