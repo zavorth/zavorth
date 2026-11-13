@@ -174,7 +174,7 @@ export const MultiAgentTeamChatView: React.FC<MultiAgentTeamChatViewProps> = ({
             const isSelected = selectedChoices.includes(opt.id);
             return (<button key={opt.id} type="button" onClick={() => toggleChoice(opt.id)} className={`w-full p-2.5 rounded-xl border text-left flex items-start gap-3 transition-all cursor-pointer ${isSelected
                     ? 'bg-zv-overlay border-zv-line-accent shadow-xs'
-                    : 'bg-zv-sunken/40 border-zv-line hover:border-zv-line-secondary hover:bg-zv-hover'}`}>
+                    : 'bg-zv-sunken/40 border-zv-line hover:border-zv-line-strong hover:bg-zv-hover'}`}>
                     <div className={`w-5 h-5 rounded-md flex items-center justify-center text-[10px] font-bold font-mono shrink-0 transition-colors ${isSelected
                     ? 'bg-zv-accent-solid text-zv-accent-contrast'
                     : 'bg-zv-raised border border-zv-line text-zv-muted'}`}>
@@ -301,7 +301,7 @@ export const MultiAgentTeamChatView: React.FC<MultiAgentTeamChatViewProps> = ({
 
           {/* Shared Files (launch-plan.md & social-drafts.md) */}
           <div className="flex flex-col gap-2">
-            <div className="p-3 rounded-xl border border-zv-line bg-zv-sunken/40 flex items-center justify-between hover:border-zv-line-secondary transition-colors">
+            <div className="p-3 rounded-xl border border-zv-line bg-zv-sunken/40 flex items-center justify-between hover:border-zv-line-strong transition-colors">
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 rounded-lg bg-zv-accent-soft border border-zv-line-accent flex items-center justify-center text-zv-accent">
                   <IconFileText size={16}/>
@@ -322,7 +322,7 @@ export const MultiAgentTeamChatView: React.FC<MultiAgentTeamChatViewProps> = ({
               </div>
             </div>
 
-            <div className="p-3 rounded-xl border border-zv-line bg-zv-sunken/40 flex items-center justify-between hover:border-zv-line-secondary transition-colors">
+            <div className="p-3 rounded-xl border border-zv-line bg-zv-sunken/40 flex items-center justify-between hover:border-zv-line-strong transition-colors">
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 rounded-lg bg-zv-accent-soft border border-zv-line-accent flex items-center justify-center text-zv-accent">
                   <IconFileText size={16}/>
