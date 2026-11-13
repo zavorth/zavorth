@@ -1,12 +1,47 @@
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import path from 'path'
+
+// The design system is consumed from source, so the theme boot script is
+// imported from the same place the renderer imports it. The relative path is
+// deliberate: the workspace link is not installed, so the package name cannot
+// be resolved from the config file at build time.
+import { ZAVORTH_THEME_BOOT_SCRIPT } from '../../packages/zavorth-ui/src/themes/storage'
+
+/**
+ * Paints the chosen theme on the very first frame.
+ *
+ * The bundle loads after the document is parsed, so without this the window
+ * would open on the default palette and then jump to the operator's theme —
+ * a flash of the wrong product. The script is the one piece of code that
+ * runs before the product exists, and it is owned by the design system so
+ * there is exactly one copy of it.
+ */
+function themeBootPlugin(): Plugin {
+  return {
+    name: 'zavorth-theme-boot',
+    transformIndexHtml: {
+      order: 'pre',
+      handler: () => ({
+        html: '',
+        tags: [
+          {
+            tag: 'script',
+            children: ZAVORTH_THEME_BOOT_SCRIPT,
+            injectTo: 'head-prepend',
+          },
+        ],
+      }),
+    },
+  }
+}
 
 export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    themeBootPlugin(),
   ],
   resolve: {
     alias: {

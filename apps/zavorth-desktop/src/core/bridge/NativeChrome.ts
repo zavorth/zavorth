@@ -1,5 +1,6 @@
 import {
-  ZAVORTH_THEME_ATTRIBUTE,
+  ZAVORTH_MODE_ATTRIBUTE,
+  ZAVORTH_SKIN_ATTRIBUTE,
   clearResolvedTokenColors,
   resolveTokenColor,
   toHexColor,
@@ -55,9 +56,9 @@ async function pushOverlay(): Promise<void> {
 /**
  * Starts the overlay sync and returns the disposer that stops it.
  *
- * The overlay follows the theme in both directions: the host may pin a theme
- * through the `data-zv-theme` attribute, and the operating system may change
- * the colour scheme when the host follows the system.
+ * The overlay follows the theme in both directions: the host may pin a mode
+ * or name a skin through the document attributes, and the operating system
+ * may change the colour scheme when the host follows the system.
  */
 export function startNativeChromeSync(): () => void {
   if (!desktopBridge.isElectron) return () => {};
@@ -68,7 +69,7 @@ export function startNativeChromeSync(): () => void {
   });
   observer.observe(document.documentElement, {
     attributes: true,
-    attributeFilter: [ZAVORTH_THEME_ATTRIBUTE],
+    attributeFilter: [ZAVORTH_MODE_ATTRIBUTE, ZAVORTH_SKIN_ATTRIBUTE],
   });
 
   const colorScheme = window.matchMedia('(prefers-color-scheme: dark)');
