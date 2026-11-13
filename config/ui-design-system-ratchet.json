@@ -13,7 +13,9 @@
   ],
   "exemptions": {
     "apps/zavorth-desktop/src/presentation/zones/bots/BotIconGenerator.tsx": "Art data: the colours the generator paints the mark with. They belong to the artwork, not to the product.",
-    "packages/zavorth-ui/src/features/marketplace/BrandIcons.tsx": "Brand identity: a third party's own colours, registered in one place and documented in the file."
+    "packages/zavorth-ui/src/features/marketplace/BrandIcons.tsx": "Brand identity: a third party's own colours, registered in one place and documented in the file.",
+    "packages/zavorth-ui/src/themes/default.ts": "Theme data: the palette the product shipped with, authored as raw colours. A skin is the one place where a literal colour is the source of truth rather than a hardcoded style.",
+    "packages/zavorth-ui/src/themes/skins.ts": "Theme data: the built-in skins, authored as raw colours and derived into roles at runtime. The file holds palettes, not styles."
   },
   "scanDirs": [
     "src/ai-gateway/app",
