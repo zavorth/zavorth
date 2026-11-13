@@ -181,7 +181,7 @@ describe('SessionsSidebar', () => {
 });
 
 describe('BotsSidebar', () => {
-  it('renders bots with avatars and handles chat spawn', async () => {
+  it('renders bots as rows with a face and a handle, and spawns the chat', async () => {
     const handleSpawn = vi.fn();
     const handleAddToSwarm = vi.fn();
 
@@ -197,11 +197,14 @@ describe('BotsSidebar', () => {
     expect(view.container.textContent).toContain('@sentinel');
     expect(view.container.textContent).toContain('Core Refactorer');
 
-    const botCard = view.container.querySelector('[data-testid="bot-card-sentinel"]');
-    expect(botCard).toBeTruthy();
+    // The row is the button: clicking it opens the conversation.
+    const row = view.container.querySelector('[data-testid="bot-row-sentinel"]');
+    expect(row).toBeTruthy();
 
-    if (botCard) {
-      const chatButton = botCard.querySelector('button');
+    if (row) {
+      expect(row.querySelector('svg')).toBeTruthy();
+
+      const chatButton = row.querySelector('button');
       expect(chatButton).toBeTruthy();
       if (chatButton) {
         await click(chatButton);
@@ -212,7 +215,7 @@ describe('BotsSidebar', () => {
     view.unmount();
   });
 
-  it('filters bots by composition pill', async () => {
+  it('narrows the roster with the search field', async () => {
     const view = await render(
       <BotsSidebar
         bots={MOCK_BOTS}
@@ -220,15 +223,13 @@ describe('BotsSidebar', () => {
       />
     );
 
-    const swarmPill = Array.from(view.container.querySelectorAll('button')).find(
-      (b) => b.textContent?.trim() === 'Swarm'
-    );
-    expect(swarmPill).toBeTruthy();
+    const search = view.container.querySelector('[data-testid="bots-search-input"]');
+    expect(search).toBeTruthy();
 
-    if (swarmPill) {
-      await click(swarmPill);
-      expect(view.container.textContent).toContain('Swarm Orchestrator');
-      expect(view.container.textContent).not.toContain('Sentinel Guard');
+    if (search instanceof HTMLInputElement) {
+      await changeInput(search, 'sentinel');
+      expect(view.container.textContent).toContain('Sentinel Guard');
+      expect(view.container.textContent).not.toContain('Core Refactorer');
     }
 
     view.unmount();

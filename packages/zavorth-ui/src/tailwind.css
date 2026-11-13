@@ -18,6 +18,7 @@
   --color-zv-overlay: var(--zv-alias-surface-overlay);
   --color-zv-sunken: var(--zv-alias-surface-sunken);
   --color-zv-code: var(--zv-alias-surface-code);
+  --color-zv-artwork: var(--zv-alias-surface-artwork);
   --color-zv-hover: var(--zv-alias-surface-hover);
   --color-zv-active: var(--zv-alias-surface-active);
   --color-zv-selected: var(--zv-alias-surface-selected);
@@ -46,6 +47,7 @@
   --color-zv-line-success: var(--zv-alias-border-success);
   --color-zv-line-warning: var(--zv-alias-border-warning);
   --color-zv-line-danger: var(--zv-alias-border-danger);
+  --color-zv-line-info: var(--zv-alias-border-info);
   --color-zv-line-violet: var(--zv-alias-border-violet);
 
   /* Accent and status */
@@ -100,6 +102,9 @@
   --color-zv-file-success: var(--zv-specific-file-success);
   --color-zv-file-warning: var(--zv-specific-file-warning);
   --color-zv-file-danger: var(--zv-specific-file-danger);
+
+  /* Component surfaces */
+  --color-zv-toast-surface: var(--zv-specific-toast-surface);
 
   /* Scrollbars */
   --color-zv-scrollbar: var(--zv-alias-scrollbar-thumb);

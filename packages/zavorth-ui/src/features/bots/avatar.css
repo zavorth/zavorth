@@ -1,147 +1,62 @@
-/*
- * Agent face — procedural avatar and identity forge.
- *
- * The geometry is SVG; this stylesheet only carries the motion and the
- * layout of the forge: the body settles when the identity changes, the eyes
- * blink on their own rhythm and the avatar floats gently when idle.
- */
-
-.zv-avatar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  overflow: visible;
-}
-
-.zv-avatar__canvas {
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-
-.zv-avatar__body {
-  transition: d 260ms cubic-bezier(0.22, 1, 0.36, 1), fill 220ms ease-out;
-}
-
-.zv-avatar__eyes {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-.zv-avatar__eye {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: zv-avatar-blink 4s ease-in-out infinite;
-}
-
-/* Gentle organic float. */
-@keyframes zv-avatar-float {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-5px); }
-}
-
-/* Subtle, natural blink. */
-@keyframes zv-avatar-blink {
-  0%, 93%, 97%, 100% { transform: scaleY(1); }
-  95% { transform: scaleY(0.08); }
-}
-
-/* Elastic pop fired when the identity changes. */
-@keyframes zv-avatar-pop {
-  0% { transform: scale(1); }
-  35% { transform: scale(1.08, 0.92); }
-  65% { transform: scale(0.96, 1.04); }
-  100% { transform: scale(1); }
-}
-
-/* Idle: soft floating. */
-.zv-avatar--idle {
-  animation: zv-avatar-float 3.6s ease-in-out infinite;
-}
-
-/* Stage: floating on the forge hero. */
-.zv-avatar--stage {
-  animation: zv-avatar-float 3.6s ease-in-out infinite;
-}
-
-/* Pop: single-shot animation triggered by the stage. */
-.zv-avatar--pop {
-  animation: zv-avatar-pop 0.28s cubic-bezier(0.25, 1, 0.5, 1);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .zv-avatar__eye {
-    animation: none;
-  }
-
-  .zv-avatar--idle,
-  .zv-avatar--stage {
-    animation: none;
-  }
-
-  .zv-avatar--pop {
-    animation: none;
-  }
-}
-
 /* ---------------------------------------------------------------- forge -- */
+
+/*
+ * The identity forge.
+ *
+ * Four controls: the face, the name, the colours, the silhouettes. Every
+ * value here comes from the design system, so the panel reads the same in
+ * both themes — and the artwork always sits on the paper, never on the
+ * panel, so an onyx agent is as visible as an amber one.
+ */
 
 .zv-forge {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 18px;
 }
 
-/* Hero stage: a soft glow, no card around it. */
+/* The face the agent will wear. */
 .zv-forge__stage {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  padding: 4px 0 2px;
+  justify-content: center;
 }
 
-.zv-forge__stage-inner {
+/*
+ * The paper the face is drawn on.
+ *
+ * An agent's colour can be as dark as onyx, so the face needs a light
+ * ground in both themes. The paper is a constant value on purpose: artwork
+ * does not change when the operator switches themes.
+ */
+.zv-forge__plate {
   position: relative;
   display: grid;
   place-items: center;
-  width: 136px;
-  height: 136px;
+  width: 148px;
+  height: 148px;
+  border-radius: 50%;
+  background: var(--zv-alias-surface-artwork);
+  box-shadow: inset 0 0 0 1px var(--zv-alias-border-subtle);
   cursor: pointer;
+  transition: box-shadow 160ms ease-out;
 }
 
-.zv-forge__stage-inner::before {
-  content: '';
-  position: absolute;
-  inset: 4px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 50% 42%, var(--zv-alias-accent-soft), transparent 68%);
-  pointer-events: none;
+.zv-forge__plate:hover {
+  box-shadow: inset 0 0 0 1px var(--zv-alias-border-strong);
 }
 
-.zv-forge__telemetry {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 10.5px;
-  letter-spacing: 0.04em;
-  color: var(--zv-alias-text-muted);
-  text-transform: uppercase;
-}
-
-.zv-forge__telemetry-sep {
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: var(--zv-alias-border-strong);
-}
-
-/* Fields: label on top, control below. */
+/* Fields: label and value on top, control below. */
 .zv-forge__field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
+}
+
+.zv-forge__field-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .zv-forge__label {
@@ -152,18 +67,28 @@
   color: var(--zv-alias-text-muted);
 }
 
+.zv-forge__value {
+  font-size: 11px;
+  color: var(--zv-alias-text-secondary);
+  text-align: right;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .zv-forge__input-row {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 
 .zv-forge__input {
   flex: 1;
   min-width: 0;
-  height: 32px;
-  padding: 0 10px;
-  border-radius: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 9px;
   border: 1px solid var(--zv-alias-border-default);
   background: var(--zv-alias-surface-sunken);
   color: var(--zv-alias-text-primary);
@@ -178,51 +103,44 @@
 
 .zv-forge__input:focus {
   border-color: var(--zv-alias-border-accent);
+  background: var(--zv-alias-surface-raised);
 }
 
 .zv-forge__btn-icon {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   flex: none;
-  border-radius: 8px;
+  border-radius: 9px;
   border: 1px solid var(--zv-alias-border-default);
   background: var(--zv-alias-surface-sunken);
   color: var(--zv-alias-text-secondary);
   font-size: 14px;
   cursor: pointer;
-  transition: background 140ms ease-out, color 140ms ease-out;
+  transition: background 140ms ease-out, color 140ms ease-out, border-color 140ms ease-out;
 }
 
 .zv-forge__btn-icon:hover {
   background: var(--zv-alias-surface-hover);
+  border-color: var(--zv-alias-border-strong);
   color: var(--zv-alias-text-primary);
 }
 
-.zv-forge__current-hex,
-.zv-forge__current-shape {
-  font-size: 10.5px;
-  font-family: var(--zv-font-mono, ui-monospace, monospace);
-  color: var(--zv-alias-text-muted);
-  text-align: right;
-}
-
-/* Color row. */
+/* Colours. */
 .zv-forge__swatch-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 5px;
+  gap: 8px;
 }
 
 .zv-forge__swatch {
   position: relative;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   flex: none;
+  padding: 0;
   border-radius: 50%;
   border: 1px solid var(--zv-alias-border-default);
   cursor: pointer;
@@ -230,137 +148,55 @@
 }
 
 .zv-forge__swatch:hover {
-  transform: scale(1.08);
+  transform: scale(1.1);
 }
 
+/*
+ * The ring is drawn in the panel colour and in the accent, so it reads on
+ * any swatch — onyx included.
+ */
 .zv-forge__swatch--active {
-  box-shadow: 0 0 0 2px var(--zv-alias-surface-raised), 0 0 0 3px var(--zv-alias-border-accent);
+  box-shadow:
+    0 0 0 2px var(--zv-alias-surface-overlay),
+    0 0 0 4px var(--zv-alias-accent-solid);
 }
 
-.zv-forge__swatch--auto {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  width: auto;
-  padding: 0 8px 0 6px;
-  border-radius: 13px;
-  background: var(--zv-alias-surface-sunken);
-}
-
-.zv-forge__swatch-dot {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  border: 1px solid var(--zv-alias-border-default);
-}
-
-.zv-forge__swatch-auto-label {
-  font-size: 10.5px;
-  color: var(--zv-alias-text-secondary);
-  white-space: nowrap;
-}
-
-.zv-forge__swatch-check {
-  width: 13px;
-  height: 13px;
-  color: var(--zv-alias-text-primary);
-  filter: drop-shadow(0 0 2px rgb(0 0 0 / 0.55));
-}
-
-/* Shape row. */
+/* Silhouettes. */
 .zv-forge__shape-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
 }
 
 .zv-forge__shape-btn {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   flex: none;
-  padding: 3px;
-  border-radius: 8px;
+  padding: 4px;
+  border-radius: 9px;
   border: 1px solid var(--zv-alias-border-default);
   background: var(--zv-alias-surface-sunken);
+  color: var(--zv-alias-text-secondary);
   cursor: pointer;
-  transition: border-color 140ms ease-out, background 140ms ease-out;
+  transition: border-color 140ms ease-out, background 140ms ease-out, color 140ms ease-out;
 }
 
 .zv-forge__shape-btn:hover {
   background: var(--zv-alias-surface-hover);
   border-color: var(--zv-alias-border-strong);
+  color: var(--zv-alias-text-primary);
 }
 
 .zv-forge__shape-btn--active {
   border-color: var(--zv-alias-border-accent);
   background: var(--zv-alias-accent-soft);
-}
-
-/*
- * The "Auto" control is a label, not an icon.
- *
- * It shares the archetype button's slot but carries text, so it takes the
- * width it needs — the same treatment the colour row gives its own "Auto".
- */
-.zv-forge__shape-btn--auto {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: auto;
-  min-width: 32px;
-  padding: 0 10px;
-}
-
-.zv-forge__shape-btn-auto {
-  font-size: 10.5px;
-  color: var(--zv-alias-text-secondary);
-  white-space: nowrap;
+  color: var(--zv-alias-accent-solid);
 }
 
 .zv-forge__shape-preview {
   width: 100%;
   height: 100%;
-}
-
-/* Actions. */
-.zv-forge__actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding-top: 2px;
-}
-
-.zv-forge__btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 30px;
-  padding: 0 10px;
-  border-radius: 8px;
-  font-size: 12px;
-  cursor: pointer;
-  transition: background 140ms ease-out, border-color 140ms ease-out, color 140ms ease-out;
-}
-
-.zv-forge__btn--secondary {
-  border: 1px solid var(--zv-alias-border-default);
-  background: transparent;
-  color: var(--zv-alias-text-primary);
-}
-
-.zv-forge__btn--secondary:hover {
-  background: var(--zv-alias-surface-hover);
-}
-
-.zv-forge__btn--primary {
-  border: 1px solid transparent;
-  background: var(--zv-alias-accent-solid);
-  color: var(--zv-alias-accent-contrast);
-}
-
-.zv-forge__btn--primary:hover {
-  background: var(--zv-alias-accent-hover);
 }

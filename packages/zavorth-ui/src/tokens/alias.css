@@ -26,6 +26,14 @@
   --zv-alias-surface-hover: light-dark(rgb(24 30 42 / 0.05), rgb(255 255 255 / 0.06));
   --zv-alias-surface-active: light-dark(rgb(24 30 42 / 0.09), rgb(255 255 255 / 0.11));
   --zv-alias-surface-selected: light-dark(var(--zv-static-accent-100), var(--zv-static-accent-900));
+  /*
+   * Artwork paper — the ground agent artwork is drawn on.
+   *
+   * An agent's colour can be as dark as onyx, so a face needs a light ground
+   * in both themes. The value is constant on purpose: artwork does not change
+   * when the operator switches themes.
+   */
+  --zv-alias-surface-artwork: var(--zv-static-neutral-100);
   /* Inverse surfaces — a control that reads as the opposite of the page. */
   --zv-alias-surface-inverse: light-dark(var(--zv-static-neutral-1000), var(--zv-static-neutral-100));
   --zv-alias-surface-inverse-hover: light-dark(var(--zv-static-neutral-800), var(--zv-static-neutral-50));
@@ -59,6 +67,7 @@
   --zv-alias-border-success: light-dark(rgb(62 172 108 / 0.42), rgb(99 199 140 / 0.38));
   --zv-alias-border-warning: light-dark(rgb(213 149 51 / 0.42), rgb(232 178 83 / 0.38));
   --zv-alias-border-danger: light-dark(rgb(210 79 79 / 0.42), rgb(241 160 160 / 0.38));
+  --zv-alias-border-info: light-dark(rgb(56 154 181 / 0.42), rgb(91 182 205 / 0.38));
   --zv-alias-border-violet: light-dark(rgb(132 96 210 / 0.42), rgb(160 131 227 / 0.38));
 
   /* Accent */

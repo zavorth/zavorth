@@ -3,7 +3,6 @@ import type { ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Root } from 'react-dom/client';
 import { I18nProvider } from '../src/i18n';
-import { DEFAULT_LOCALE } from '../src/i18n/locales';
 
 export interface RenderedView {
   readonly container: HTMLElement;
@@ -20,15 +19,18 @@ export interface RenderedView {
  *
  * The tree is wrapped in the localization provider, because every host
  * renders it that way and a component that reads copy without it is a bug.
+ *
+ * The provider is bound to English on purpose. A component test asserts the
+ * structure of a component and the copy the catalogue declares; the shipped
+ * translations are measured by the localization gate, not by every suite
+ * repeating the same strings in another language.
  */
 export async function render(element: ReactElement): Promise<RenderedView> {
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
   await act(async () => {
-    root.render(
-      <I18nProvider locale={DEFAULT_LOCALE}>{element}</I18nProvider>,
-    );
+    root.render(<I18nProvider locale="en">{element}</I18nProvider>);
   });
   return {
     container,

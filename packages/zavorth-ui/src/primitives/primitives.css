@@ -476,32 +476,38 @@
   max-width: 420px;
 }
 
+/*
+ * Each kind replaces the surface with its own family colour.
+ *
+ * The token itself is declared once, in the token sheet: the kind owns the
+ * background, not a second declaration of the same name.
+ */
 .zv-toast--success {
-  --zv-specific-toast-surface: var(--zv-alias-success-soft);
+  background: var(--zv-alias-success-soft);
   border-color: var(--zv-alias-border-success);
   color: var(--zv-alias-text-success);
 }
 
 .zv-toast--error {
-  --zv-specific-toast-surface: var(--zv-alias-danger-soft);
+  background: var(--zv-alias-danger-soft);
   border-color: var(--zv-alias-border-danger);
   color: var(--zv-alias-text-danger);
 }
 
 .zv-toast--warning {
-  --zv-specific-toast-surface: var(--zv-alias-warning-soft);
+  background: var(--zv-alias-warning-soft);
   border-color: var(--zv-alias-border-warning);
   color: var(--zv-alias-text-warning);
 }
 
 .zv-toast--info {
-  --zv-specific-toast-surface: var(--zv-alias-info-soft);
+  background: var(--zv-alias-info-soft);
   border-color: var(--zv-alias-border-info);
   color: var(--zv-alias-text-info);
 }
 
 .zv-toast--loading {
-  --zv-specific-toast-surface: var(--zv-alias-accent-soft);
+  background: var(--zv-alias-accent-soft);
   border-color: var(--zv-alias-border-accent);
   color: var(--zv-alias-text-accent);
 }

@@ -91,30 +91,26 @@ export const BotForgeModal: React.FC<BotForgeModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="bot-forge-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zv-scrim backdrop-blur-sm animate-in fade-in duration-200"
     >
-      <div className="bg-zv-surface border border-zv-line rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]">
+      <div className="bg-zv-overlay border border-zv-line rounded-2xl shadow-zv-xl w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]">
         {/* Header */}
-        <div className="px-4 py-3 border-b border-zv-line flex items-center justify-between shrink-0 bg-zv-raised/40">
-          <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-zv-accent/15 border border-zv-accent/30 flex items-center justify-center text-zv-accent">
-              <IconCheck size={16} />
-            </div>
-            <h2 id="bot-forge-modal-title" className="text-sm font-semibold text-zv-primary">
-              {initialBot ? t('bots.card.editPersona') : t('bots.studio.forgeBot')}
-            </h2>
-          </div>
+        <div className="px-5 py-4 border-b border-zv-line flex items-center justify-between shrink-0">
+          <h2 id="bot-forge-modal-title" className="text-sm font-semibold text-zv-primary">
+            {initialBot ? t('bots.card.editPersona') : t('bots.studio.forgeBot')}
+          </h2>
           <button
             type="button"
             onClick={onClose}
             className="p-1.5 rounded-lg text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors"
+            title={t('action.close')}
           >
             <IconX size={16} />
           </button>
         </div>
 
         {/* Body */}
-        <div className="p-4 overflow-y-auto flex-1">
+        <div className="px-5 py-5 overflow-y-auto flex-1">
           <AvatarForge
             name={name}
             color={color}
@@ -126,7 +122,7 @@ export const BotForgeModal: React.FC<BotForgeModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="px-4 py-3 border-t border-zv-line flex items-center justify-end gap-2 shrink-0 bg-zv-raised/40">
+        <div className="px-5 py-3.5 border-t border-zv-line flex items-center justify-end gap-2 shrink-0 bg-zv-canvas">
           <button
             type="button"
             onClick={onClose}
@@ -137,7 +133,7 @@ export const BotForgeModal: React.FC<BotForgeModalProps> = ({
           <button
             type="button"
             onClick={handleSave}
-            className="px-4 py-1.5 rounded-lg bg-zv-accent text-white text-sm font-medium hover:opacity-90 transition-opacity flex items-center gap-1.5 shadow-sm"
+            className="h-9 px-4 rounded-lg bg-zv-accent-solid text-zv-accent-contrast text-sm font-medium hover:bg-zv-accent-hover transition-colors flex items-center gap-1.5"
           >
             <IconCheck size={14} />
             <span>{t('bots.studio.forgeBot')}</span>
