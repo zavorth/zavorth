@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslator } from '../../i18n';
+import { Icon } from '../../icons';
 import { ProceduralAvatar } from './ProceduralAvatar';
 import {
   AVATAR_PALETTE,
@@ -150,7 +151,7 @@ export function AvatarForge({
             title={t('bots.avatar.randomize')}
             className="zv-forge__btn-icon"
           >
-            🎲
+            <Icon name="chrome.dice" size={14} />
           </button>
         </div>
       </div>

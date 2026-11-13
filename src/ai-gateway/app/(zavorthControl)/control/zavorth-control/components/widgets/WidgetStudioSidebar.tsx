@@ -14,7 +14,7 @@ import type {
 } from './canvasPanelTypes.js';
 import { WidgetInspectorSheet } from './WidgetInspector.js';
 
-import { BookOpen, Code2, Sparkles, Type } from 'lucide-react';
+import { BookOpen, Code2, Sparkles, Typography } from '@/shared/lib/icons';
 
 export interface WidgetStudioSidebarProps {
   t: (key: string, fallback: string) => string;
@@ -195,7 +195,7 @@ export function WidgetStudioSidebar({
                             </div>
                             <div className="zv-beds-font-grid" role="radiogroup" aria-label="Font Family Selection">
                               {[
-                                { id: 'inter', category: 'SANS', label: 'Inter', role: 'Modern & Clean', font: "'Inter', -apple-system, sans-serif", icon: Type },
+                                { id: 'inter', category: 'SANS', label: 'Inter', role: 'Modern & Clean', font: "'Inter', -apple-system, sans-serif", icon: Typography },
                                 { id: 'playfair', category: 'SERIF', label: 'Playfair Display', role: 'Editorial & Refined', font: "'Playfair Display', Georgia, serif", icon: BookOpen },
                                 { id: 'jetbrains', category: 'MONO', label: 'JetBrains Mono', role: 'Code & Technical', font: "'JetBrains Mono', monospace", icon: Code2 },
                                 { id: 'syne', category: 'DISPLAY', label: 'Syne', role: 'Bold & Geometric', font: "'Syne', sans-serif", icon: Sparkles },

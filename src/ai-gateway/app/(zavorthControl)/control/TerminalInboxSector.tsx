@@ -1,53 +1,22 @@
 ﻿import type { ReactNode } from "react";
+import type { TablerIcon } from "@tabler/icons-react";
 import {
-  RefreshCw,
-  Shield,
-  MemoryChip,
-  Calendar,
-  Search,
-  FileText,
-  Terminal,
-  Plus,
-  Mic,
-  Paperclip,
-  Settings,
-  Download,
-  Route,
-  Send,
-  X,
+  IconBrain as IconMemory,
+  IconCalendar,
+  IconDownload,
+  IconFileText as IconDocument,
+  IconMicrophone as IconMic,
+  IconPaperclip,
+  IconPlus,
+  IconRefresh,
+  IconRoute as IconTrace,
+  IconSearch,
+  IconSend,
+  IconSettings,
+  IconShield,
+  IconTerminal,
+  IconX as IconClose,
 } from "@tabler/icons-react";
-
-const IconRefresh = RefreshCw;
-
-const IconShield = Shield;
-
-const IconMemory = MemoryChip;
-
-const IconCalendar = Calendar;
-
-const IconSearch = Search;
-
-const IconDocument = FileText;
-
-const IconTerminal = Terminal;
-
-
-
-const IconPlus = Plus;
-
-const IconMic = Mic;
-
-const IconPaperclip = Paperclip;
-
-const IconSettings = Settings;
-
-const IconDownload = Download;
-
-const IconTrace = Route;
-
-const IconSend = Send;
-
-const IconClose = X;
 
 type ConsoleSelectProps = {
   prompt: string;
@@ -89,7 +58,7 @@ type DailyCapabilityCard = {
   title: string;
   summary: string;
   prompt: string;
-  Icon: () => ReactNode;
+  Icon: TablerIcon;
 };
 
 type AutonomyCommandCard = DailyCapabilityCard & {

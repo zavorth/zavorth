@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import type { OnboardingSnapshotView } from '../../../../domain/onboarding/contracts/OnboardingContracts.js';
-import type { DiscoveredProviderReport } from '../../../../domain/onboarding/domain/services/ProviderMeshDiscoveryService.js';
+import { Check } from '@/shared/lib/icons';
+import type { OnboardingSnapshotView } from '../../../../../domain/onboarding/contracts/OnboardingContracts.js';
+import type { DiscoveredProviderReport } from '../../../../../domain/onboarding/domain/services/ProviderMeshDiscoveryService.js';
 
 const PROFILES = [
   {
@@ -327,8 +328,8 @@ export default function OnboardingPage() {
         {/* Step 4: Finished */}
         {step === 4 && (
           <div className="space-y-5 text-center py-4">
-            <div className="size-12 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center mx-auto text-xl">
-              ✓
+            <div className="size-12 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center mx-auto">
+              <Check size={20} aria-hidden="true" />
             </div>
             <h2 className="text-lg font-bold text-white">Zavorth is Ready!</h2>
             <p className="text-xs text-zinc-400 max-w-md mx-auto">

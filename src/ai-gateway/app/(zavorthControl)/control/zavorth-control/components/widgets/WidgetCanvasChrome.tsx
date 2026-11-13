@@ -20,7 +20,7 @@ import {
 } from './canvasStudioIcons.js';
 
 import { motion } from 'framer-motion';
-import { Frame, Hand, MousePointer2 } from 'lucide-react';
+import { Frame, Hand, MousePointer2 } from '@/shared/lib/icons';
 
 export interface WidgetBottomDockProps {
   t: (key: string, fallback: string) => string;

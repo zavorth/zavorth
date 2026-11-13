@@ -108,7 +108,7 @@ export function useAgentStream() {
           setMessages((prev) =>
             prev.map((m) =>
               m.id === assistantId
-                ? { ...m, blocks: [{ type: "text", content: `⚠ ${errText}` }] }
+                ? { ...m, blocks: [{ type: "text", content: errText }] }
                 : m
             )
           );
@@ -190,7 +190,7 @@ export function useAgentStream() {
                     ...m,
                     blocks: [
                       ...m.blocks,
-                      { type: "text", content: "\n\n⚠ Connection lost." },
+                      { type: "text", content: "\n\nConnection lost." },
                     ],
                   }
                 : m

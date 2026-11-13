@@ -314,9 +314,6 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
 
   // Radial context gauge
   const contextUsedPercent = 12;
-  const radius = 5.5;
-  const circumference = 2 * Math.PI * radius;
-  const strokeOffset = circumference * (1 - contextUsedPercent / 100);
 
   return (
     <div className="relative px-6 pb-4 pt-1 shrink-0 bg-zv-canvas select-none">
@@ -621,27 +618,16 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
               className="flex items-center gap-1 text-zv-muted text-[10.5px]"
               title="Session context token consumption"
             >
-              <svg className="w-3 h-3 -rotate-90 shrink-0" viewBox="0 0 14 14">
-                <circle
-                  cx="7"
-                  cy="7"
-                  r={radius}
-                  fill="none"
-                  stroke="var(--zv-alias-border-default)"
-                  strokeWidth="1.8"
-                />
-                <circle
-                  cx="7"
-                  cy="7"
-                  r={radius}
-                  fill="none"
-                  stroke="var(--zv-alias-text-secondary)"
-                  strokeWidth="1.6"
-                  strokeDasharray={circumference}
-                  strokeDashoffset={strokeOffset}
-                  strokeLinecap="round"
-                />
-              </svg>
+              <span
+                className="size-3 rounded-full shrink-0"
+                role="img"
+                aria-label={`Context ${contextUsedPercent}%`}
+                style={{
+                  background: `conic-gradient(var(--zv-alias-text-secondary) ${contextUsedPercent * 3.6}deg, var(--zv-alias-border-default) 0)`,
+                  WebkitMaskImage: 'radial-gradient(circle, transparent 0 55%, #000 57%)',
+                  maskImage: 'radial-gradient(circle, transparent 0 55%, #000 57%)',
+                }}
+              />
               <span>{contextUsedPercent}%</span>
             </div>
           </div>

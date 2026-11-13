@@ -1,5 +1,6 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { MousePointer2 } from '@/shared/lib/icons';
 
 export interface RemoteOperatorCursorState {
   readonly actorId: string;
@@ -89,22 +90,14 @@ export function RemoteOperatorCursor({ cursor, className = '' }: RemoteOperatorC
       >
         {/* Precision Cursor Caret */}
         <div className="relative flex items-center justify-center">
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 16 16"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
+          <MousePointer2
+            width={16}
+            height={16}
+            stroke="#09090b"
+            strokeWidth={1.2}
+            style={{ color }}
             className="drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]"
-          >
-            <path
-              d="M2 1L14 7L8.5 8.5L6.5 14L2 1Z"
-              fill={color}
-              stroke="#09090b"
-              strokeWidth="1.2"
-              strokeLinejoin="round"
-            />
-          </svg>
+          />
         </div>
 
         {/* High-Density Operator Badge */}

@@ -10,7 +10,7 @@ import {
   IconEye,
   IconSparkles,
 } from '@tabler/icons-react';
-import { ProceduralAvatar, ChannelClusterAvatar } from '@zavorth/ui';
+import { ProceduralAvatar, ChannelClusterAvatar, Icon, type IconName } from '@zavorth/ui';
 import { useTranslator } from '@zavorth/ui';
 
 export interface MultiAgentTeamChatViewProps {
@@ -27,18 +27,18 @@ export const MultiAgentTeamChatView: React.FC<MultiAgentTeamChatViewProps> = ({
     const [activeMermaidTab, setActiveMermaidTab] = useState<'preview' | 'code'>('preview');
     const [isDone, setIsDone] = useState(false);
     const [reactions, setReactions] = useState<{
-        emoji: string;
+        icon: IconName;
         count: number;
     }[]>([
-        { emoji: '🚀', count: 1 },
-        { emoji: '🔥', count: 1 },
-        { emoji: '👏', count: 1 },
+        { icon: 'chrome.rocket', count: 1 },
+        { icon: 'chrome.flame', count: 1 },
+        { icon: 'chrome.thumb-up', count: 1 },
     ]);
     const toggleChoice = (id: string) => {
         setSelectedChoices((prev) => prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id]);
     };
-    const handleAddReaction = (emoji: string) => {
-        setReactions((prev) => prev.map((r) => (r.emoji === emoji ? { ...r, count: r.count + 1 } : r)));
+    const handleAddReaction = (icon: IconName) => {
+        setReactions((prev) => prev.map((r) => (r.icon === icon ? { ...r, count: r.count + 1 } : r)));
     };
     const clusterMembers = [
         { id: 'atlas', name: 'Atlas', shape: 'diamond', color: '#f97316' },
@@ -59,7 +59,7 @@ export const MultiAgentTeamChatView: React.FC<MultiAgentTeamChatViewProps> = ({
 
         <div className="flex items-center gap-1.5 text-zv-secondary font-mono text-[10.5px]">
           <span>{t('team.messagesWith', { count: 4 })}</span>
-          <span>💎</span>
+          <Icon name="chrome.diamond" size={12} />
           <span className="font-semibold text-zv-primary">{t('team.agents', { count: 3 })}</span>
           <span>01:24</span>
         </div>
@@ -344,10 +344,10 @@ export const MultiAgentTeamChatView: React.FC<MultiAgentTeamChatViewProps> = ({
             </div>
           </div>
 
-          {/* Reactions bar on bottom right (🚀 🔥 👏) */}
+          {/* Reactions bar on bottom right */}
           <div className="flex items-center justify-end gap-1.5 pt-1">
-            {reactions.map((r) => (<button key={r.emoji} type="button" onClick={() => handleAddReaction(r.emoji)} className="h-6 px-2 rounded-full bg-zv-raised hover:bg-zv-hover border border-zv-line text-[12px] flex items-center gap-1 cursor-pointer transition-transform hover:scale-110 shadow-xs">
-                <span>{r.emoji}</span>
+            {reactions.map((r) => (<button key={r.icon} type="button" onClick={() => handleAddReaction(r.icon)} className="h-6 px-2 rounded-full bg-zv-raised hover:bg-zv-hover border border-zv-line text-[12px] flex items-center gap-1 cursor-pointer transition-transform hover:scale-110 shadow-xs">
+                <Icon name={r.icon} size={12} />
               </button>))}
           </div>
         </div>

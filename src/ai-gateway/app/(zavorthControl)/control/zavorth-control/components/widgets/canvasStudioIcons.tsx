@@ -62,7 +62,7 @@ import {
 } from '@/shared/lib/icons';
 
 /**
- * Ícones que não têm equivalente direto no Tabler — definidos inline como SVG.
+ * Icons with no direct Tabler counterpart, drawn inline as SVG.
  */
 const SparklesIcon = ({ size = 15, className }: { size?: number; className?: string }) => (
   <svg
@@ -111,7 +111,7 @@ const ScrollTextIcon = ({ size = 13, className }: { size?: number; className?: s
 );
 
 const StudioBrandIcon = ({ size = 15, className }: { size?: number; className?: string }) => (
-  <SparklesIcon size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
+  <SparklesIcon size={size} className={className} />
 );
 
 const CodeIcon = ({ size = 13, className }: { size?: number; className?: string }) => (
@@ -119,7 +119,7 @@ const CodeIcon = ({ size = 13, className }: { size?: number; className?: string 
 );
 
 const TypeIconWrapper = ({ size = 13, className }: { size?: number; className?: string }) => (
-  <TypeIcon size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
+  <TypeIcon size={size} className={className} />
 );
 
 const EyeIcon = ({ size = 13, className }: { size?: number; className?: string }) => (
@@ -139,7 +139,7 @@ const ArtifactsIcon = ({ size = 13, className }: { size?: number; className?: st
 );
 
 const LogsIcon = ({ size = 13, className }: { size?: number; className?: string }) => (
-  <ScrollTextIcon size={size} strokeWidth={1.75} className={className} aria-hidden="true" />
+  <ScrollTextIcon size={size} className={className} />
 );
 
 const VariantsIcon = ({ size = 13, className }: { size?: number; className?: string }) => (
