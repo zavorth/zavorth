@@ -225,7 +225,7 @@ export const it = defineLocale({
   'context.stopTask': 'Interrompi attività',
   'context.connectors': 'Connettori (MCP)',
   'context.localFilesystem': 'File system locale',
-  'display.options': 'Opzioni di visualizzazione',
+  'display.options': 'Opzioni dell’elenco delle conversazioni',
   'display.groupBy': 'Raggruppa per',
   'display.sortConversations': 'Ordina conversazioni',
   'display.autoPin': 'Fissaggio automatico',

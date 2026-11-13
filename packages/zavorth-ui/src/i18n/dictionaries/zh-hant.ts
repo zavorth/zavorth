@@ -267,7 +267,7 @@ export const zhHant = defineLocale({
   'context.stopTask': '停止工作',
   'context.connectors': '連接器 (MCP)',
   'context.localFilesystem': '本機檔案系統',
-  'display.options': '顯示選項',
+  'display.options': '對話列表選項',
   'display.groupBy': '分組依據',
   'display.sortConversations': '排序對話',
   'display.autoPin': '自動釘選',

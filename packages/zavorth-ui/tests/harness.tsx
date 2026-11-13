@@ -56,12 +56,38 @@ export async function click(target: Element): Promise<void> {
   await dispatch(target, new MouseEvent('click', { bubbles: true, cancelable: true }));
 }
 
+/**
+ * Activates a radio button inside `act`.
+ *
+ * The native activation is what a person does: the browser moves the
+ * checkedness and the framework sees the change. A synthetic event alone
+ * would move neither.
+ */
+export async function chooseRadio(input: HTMLInputElement): Promise<void> {
+  await act(async () => {
+    input.click();
+  });
+}
+
 /** Presses a key on an element inside `act`. */
 export async function press(target: Element, key: string): Promise<void> {
   await dispatch(
     target,
     new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
   );
+}
+
+/**
+ * Lets the promises the tree is waiting on settle inside `act`.
+ *
+ * A component that awaits its host cannot be tested by clicking and looking:
+ * the answer arrives later, and the state it produces has to be flushed with
+ * the framework's knowledge, or React is told about an update it never saw.
+ */
+export async function settle(): Promise<void> {
+  await act(async () => {
+    await Promise.resolve();
+  });
 }
 
 /** Moves the pointer over an element inside `act`. */

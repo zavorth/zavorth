@@ -202,7 +202,7 @@ export const cs = defineLocale({
   'context.backgroundTasks': 'Úlohy v pozadí',
   'context.backgroundEmpty': 'Žádné úlohy v pozadí neprobíhají',
   'context.stopTask': 'Zastavit úlohu',
-  'display.options': 'Možnosti zobrazení',
+  'display.options': 'Možnosti seznamu konverzací',
   'display.groupBy': 'Seskupit podle',
   'display.sortConversations': 'Řadit konverzace',
   'display.autoPin': 'Automaticky připnout',

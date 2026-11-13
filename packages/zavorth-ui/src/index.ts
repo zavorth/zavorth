@@ -106,8 +106,11 @@ export {
   formatMessage,
   isZavorthLocale,
   localeDirection,
+  localeDisplayName,
+  localeName,
   mergeDictionary,
   resolveLocale,
+  resolveLocaleDetailed,
   resolveMessage,
   useLocale,
   useTranslator,
@@ -119,6 +122,7 @@ export type {
   LocaleDictionary,
   MessageKey,
   MessageValues,
+  ResolvedLocale,
   TextDirection,
   Translator,
   ZavorthLocale,
@@ -229,6 +233,7 @@ export {
   BotsSidebar,
   ProjectsSidebar,
   UnifiedSidebar,
+  DISPLAY_OPTIONS_POPOVER_ID,
   DATE_GROUP_LABELS,
   groupSessionsByDate,
 } from './features/sidebar';
@@ -287,5 +292,23 @@ export type {
   ChannelMemberAvatar,
   ChannelClusterAvatarProps,
 } from './features/bots';
+
+export {
+  DEFAULT_SETTINGS_TAB,
+  isSettingsTabId,
+  parseSettingsTab,
+  SETTINGS_TABS,
+  SettingsSection,
+  SettingsView,
+} from './features/settings';
+export type {
+  SettingsHost,
+  SettingsSectionProps,
+  SettingsSystemInfo,
+  SettingsSystemInfoStatus,
+  SettingsTabDefinition,
+  SettingsTabId,
+  SettingsViewProps,
+} from './features/settings';
 
 

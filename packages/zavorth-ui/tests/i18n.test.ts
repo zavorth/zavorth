@@ -2,12 +2,16 @@ import { describe, expect, it } from 'vitest';
 import {
   DICTIONARIES,
   DEFAULT_LOCALE,
+  EN_MESSAGES,
   ZAVORTH_LOCALES,
   createTranslator,
   formatMessage,
   isZavorthLocale,
   localeDirection,
+  localeDisplayName,
+  localeName,
   resolveLocale,
+  resolveLocaleDetailed,
 } from '../src/i18n';
 
 describe('locale registry', () => {
@@ -57,6 +61,63 @@ describe('locale resolution', () => {
     expect(resolveLocale('xx-YY')).toBe(DEFAULT_LOCALE);
     expect(resolveLocale(null)).toBe(DEFAULT_LOCALE);
     expect(resolveLocale(undefined)).toBe(DEFAULT_LOCALE);
+  });
+});
+
+describe('locale resolution, with the reason', () => {
+  it('says that a language the product carries was carried', () => {
+    expect(resolveLocaleDetailed('pt-BR')).toEqual({ locale: 'pt', exact: true });
+    expect(resolveLocaleDetailed('ja')).toEqual({ locale: 'ja', exact: true });
+    expect(resolveLocaleDetailed('zh-Hant-TW')).toEqual({ locale: 'zh-hant', exact: true });
+  });
+
+  it('says that a language the product does not carry fell back', () => {
+    expect(resolveLocaleDetailed('is-IS')).toEqual({ locale: DEFAULT_LOCALE, exact: false });
+    expect(resolveLocaleDetailed(null)).toEqual({ locale: DEFAULT_LOCALE, exact: false });
+  });
+});
+
+describe('language names', () => {
+  it('names a language in the language the operator reads', () => {
+    expect(localeDisplayName('zh', 'pt').toLowerCase()).toContain('chin');
+    expect(localeDisplayName('ja', 'pt').toLowerCase()).toContain('japon');
+  });
+
+  it('names a locale the product ships', () => {
+    expect(localeName('ja', 'pt').toLowerCase()).toContain('japon');
+    expect(localeName('en', 'en')).toBe('English');
+  });
+
+  it('says nothing for an empty tag', () => {
+    expect(localeDisplayName('', 'pt')).toBe('');
+  });
+
+  it('keeps the script, so the two chinese languages do not share one name', () => {
+    expect(localeDisplayName('zh-Hant', 'pt').toLowerCase()).toContain('tradicional');
+    expect(localeDisplayName('zh', 'pt').toLowerCase()).not.toContain('tradicional');
+    expect(localeName('zh-hant', 'pt').toLowerCase()).toContain('tradicional');
+  });
+
+  it('names the region when the tag carries one', () => {
+    expect(localeDisplayName('pt-BR', 'pt').toLowerCase()).toContain('brasil');
+  });
+
+  it('survives a tag the platform cannot parse', () => {
+    expect(() => localeDisplayName('not a tag', 'pt')).not.toThrow();
+    expect(localeDisplayName('not a tag', 'pt')).toBeTruthy();
+  });
+});
+
+describe('the labels that changed with the surface', () => {
+  it('names the conversation list options in every locale that carries them', () => {
+    const english = EN_MESSAGES['display.options'];
+
+    for (const [locale, dictionary] of Object.entries(DICTIONARIES)) {
+      if (locale === 'en') continue;
+      const value = dictionary['display.options'];
+      if (value === undefined) continue;
+      expect(value, `${locale} still uses the English label`).not.toBe(english);
+    }
   });
 });
 

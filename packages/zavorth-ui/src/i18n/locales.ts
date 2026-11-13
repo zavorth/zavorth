@@ -185,3 +185,133 @@ export function resolveLocale(value: string | null | undefined): ZavorthLocale {
 export function localeDirection(locale: ZavorthLocale): TextDirection {
   return LOCALE_DESCRIPTORS[locale].direction;
 }
+
+/**
+ * The outcome of resolving a locale tag.
+ *
+ * The locale alone is not enough to tell the operator what happened: a tag
+ * that names a language the product carries and a tag that names one it does
+ * not both end up on a locale, but only the second one is a fallback.
+ */
+export interface ResolvedLocale {
+  /** The locale the product renders in. */
+  readonly locale: ZavorthLocale;
+  /**
+   * Whether the tag named a language the product carries.
+   *
+   * A regional or legacy tag that resolves through an alias is exact: the
+   * language is available. A tag that names a language the product does not
+   * ship is not, and the surface says so instead of pretending.
+   */
+  readonly exact: boolean;
+}
+
+/**
+ * Resolves a locale tag and reports whether the language was available.
+ *
+ * @param value - The tag the operating system or the operator produced.
+ * @returns The locale to render in, and whether it was an exact match.
+ */
+export function resolveLocaleDetailed(value: string | null | undefined): ResolvedLocale {
+  const locale = resolveLocale(value);
+
+  if (typeof value !== 'string' || !value.trim()) {
+    return { locale, exact: false };
+  }
+
+  const normalized = value
+    .trim()
+    .toLowerCase()
+    .replace(/\..*$/, '')
+    .replace(/@.*$/, '')
+    .replaceAll('_', '-');
+  const language = normalized.split('-')[0] ?? '';
+
+  if (LOCALE_ALIASES[normalized] ?? LOCALE_ALIASES[language]) {
+    return { locale, exact: true };
+  }
+  if (isZavorthLocale(language) || language === 'zh') {
+    return { locale, exact: true };
+  }
+
+  return { locale, exact: false };
+}
+
+/**
+ * Tags that need more than their identifier to be named by `Intl`.
+ *
+ * The catalogue identifier is lowercase and hyphenated; `Intl.DisplayNames`
+ * wants the script subtag capitalised.
+ */
+const LOCALE_DISPLAY_TAGS: Readonly<Partial<Record<ZavorthLocale, string>>> = {
+  'zh-hant': 'zh-Hant',
+};
+
+/**
+ * Asks the platform for the name of a tag.
+ *
+ * A tag the platform cannot parse raises, and a tag it does not know comes
+ * back unchanged. Both mean the same thing to the caller: this tag has no
+ * name to give.
+ *
+ * @param names - The name table of the operator's language.
+ * @param tag - The tag to name.
+ * @returns The name, or `undefined` when the platform has none.
+ */
+function nameOf(names: Intl.DisplayNames, tag: string): string | undefined {
+  try {
+    const name = names.of(tag);
+    return name && name !== tag ? name : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Names a language in the language the operator is reading.
+ *
+ * The native name and the English name are not enough: an operator reading
+ * Portuguese looks for "chinês", not for "Simplified Chinese" and not for
+ * "简体中文". The platform's own name table answers in the operator's
+ * language, in their own script when the language has one.
+ *
+ * The whole tag is named, not only its language: "zh-Hant" is traditional
+ * Chinese and "zh" is simplified Chinese, and an operator looking for one of
+ * them would never find the other.
+ *
+ * @param tag - The language tag to name.
+ * @param displayLocale - The language the name is written in.
+ * @returns The name of the language, or its language subtag when the platform
+ *   has no name for the tag.
+ */
+export function localeDisplayName(tag: string, displayLocale: ZavorthLocale): string {
+  const normalized = tag
+    .trim()
+    .toLowerCase()
+    .replace(/\..*$/, '')
+    .replace(/@.*$/, '')
+    .replaceAll('_', '-');
+  const language = normalized.split('-')[0] ?? '';
+  if (!language) return '';
+
+  const displayTag = LOCALE_DISPLAY_TAGS[normalized as ZavorthLocale] ?? normalized;
+
+  try {
+    const names = new Intl.DisplayNames([displayLocale], { type: 'language' });
+    return nameOf(names, displayTag) ?? nameOf(names, language) ?? language;
+  } catch {
+    return language;
+  }
+}
+
+/**
+ * Names one of the locales the product ships in another language.
+ *
+ * @param locale - The locale to name.
+ * @param displayLocale - The language the name is written in.
+ * @returns The name of the locale.
+ */
+export function localeName(locale: ZavorthLocale, displayLocale: ZavorthLocale): string {
+  const named = localeDisplayName(locale, displayLocale);
+  return named || LOCALE_DESCRIPTORS[locale].englishName;
+}

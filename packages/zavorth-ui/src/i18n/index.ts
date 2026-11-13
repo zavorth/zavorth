@@ -13,10 +13,14 @@ export {
   ZAVORTH_LOCALES,
   isZavorthLocale,
   localeDirection,
+  localeDisplayName,
+  localeName,
   resolveLocale,
+  resolveLocaleDetailed,
 } from './locales';
 export type {
   LocaleDescriptor,
+  ResolvedLocale,
   TextDirection,
   ZavorthLocale,
 } from './locales';

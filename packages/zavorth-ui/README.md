@@ -108,6 +108,46 @@ Hovering a skin previews it without committing; clicking commits it. The
 inline boot script (`ZAVORTH_THEME_BOOT_SCRIPT`) paints the chosen palette
 before the bundle loads, so a new window never opens on the wrong theme.
 
+### Settings
+
+The settings surface lives here because the package is where the tests are.
+A host feeds it the facts it alone knows and renders the rest:
+
+```tsx
+import { SettingsView } from '@zavorth/ui';
+
+<SettingsView
+  host={{
+    locale,
+    followsSystemLocale: preference === null,
+    systemLanguageTag: navigator.language,
+    onLocaleChange: async (next) => {
+      await setLocale(next);
+    },
+    systemInfoStatus: 'ready',
+    systemInfo: { appVersion: '2.0.0', platform: 'Windows' },
+  }}
+  activeTab={tab}
+  onTabChange={setTab}
+  onNavigateBack={closeSurface}
+/>
+```
+
+The tab registry (`SETTINGS_TABS`) is the single list of what exists. A tab
+is added when the product can act on it, and `parseSettingsTab` is what turns
+a link's `?tab=` into a tab that exists — an unknown name falls back to the
+default instead of rendering nothing.
+
+The host says how far it got, because "the facts are unknown" is four
+different facts: `loading`, `ready`, `unavailable` (there is no bridge to
+read them) and `error` (the bridge refused, and offers another attempt).
+Only a fact the host genuinely does not have is shown as unknown.
+
+`onLocaleChange` rejects when the choice could not be written to disk. The
+surface then says that the language is live in this window but will not
+survive a restart — the operator is never told a preference was saved when it
+was not.
+
 ### Icons
 
 Icon names carry their family, so a component cannot use an editor glyph in

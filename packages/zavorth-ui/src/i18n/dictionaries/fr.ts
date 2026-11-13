@@ -272,7 +272,7 @@ export const fr = defineLocale({
   'context.stopTask': 'Arrêter la tâche',
   'context.connectors': 'Connecteurs (MCP)',
   'context.localFilesystem': 'Système de fichiers local',
-  'display.options': 'Options d’affichage',
+  'display.options': 'Options de la liste des conversations',
   'display.groupBy': 'Grouper par',
   'display.sortConversations': 'Trier les conversations',
   'display.autoPin': 'Épinglage automatique',

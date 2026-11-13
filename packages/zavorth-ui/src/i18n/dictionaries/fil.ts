@@ -130,7 +130,7 @@ export const fil = defineLocale({
   'context.backgroundEmpty': 'Walang tumatakbong task sa background',
   'context.stopTask': 'Itigil ang Task',
   'context.connectors': 'Mga Konektor (MCP)',
-  'display.options': 'Mga Opsyon sa Pag-display',
+  'display.options': 'Mga Opsyon ng Listahan ng Usapan',
   'display.groupBy': 'Ayon sa Grupo',
   'display.sortConversations': 'Ayusin ang mga Usapan',
   'display.autoPin': 'Awtomatikong Ikabit',

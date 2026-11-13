@@ -206,7 +206,7 @@ export const ko = defineLocale({
   'context.stopTask': '작업 중지',
   'context.connectors': '커넥터(MCP)',
   'context.localFilesystem': '로컬 파일 시스템',
-  'display.options': '표시 옵션',
+  'display.options': '대화 목록 옵션',
   'display.groupBy': '그룹화 기준',
   'display.sortConversations': '대화 정렬',
   'display.autoPin': '자동 고정',

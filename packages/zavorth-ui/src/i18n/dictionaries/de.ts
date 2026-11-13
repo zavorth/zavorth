@@ -272,7 +272,7 @@ export const de = defineLocale({
   'context.backgroundEmpty': 'Keine Hintergrundaufgaben werden ausgeführt',
   'context.stopTask': 'Aufgabe stoppen',
   'context.localFilesystem': 'Lokales Dateisystem',
-  'display.options': 'Anzeigeoptionen',
+  'display.options': 'Optionen der Unterhaltungsliste',
   'display.groupBy': 'Gruppieren nach',
   'display.sortConversations': 'Unterhaltungen sortieren',
   'display.autoPin': 'Automatisch anheften',

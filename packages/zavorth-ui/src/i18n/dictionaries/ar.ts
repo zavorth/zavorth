@@ -263,7 +263,7 @@ export const ar = defineLocale({
   'context.stopTask': 'إيقاف المهمة',
   'context.connectors': 'الموصلات (MCP)',
   'context.localFilesystem': 'نظام الملفات المحلي',
-  'display.options': 'خيارات العرض',
+  'display.options': 'خيارات قائمة المحادثات',
   'display.groupBy': 'تجميع حسب',
   'display.sortConversations': 'فرز المحادثات',
   'display.autoPin': 'تثبيت تلقائي',

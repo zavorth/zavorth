@@ -15,6 +15,10 @@ import type { ThemeMode, ThemeSeed } from './types';
  * the operator says otherwise, and the skin is always the operator's to
  * choose.
  *
+ * The brightness group is a native radio group: the browser then owns its
+ * keyboard contract, and the operator gets the arrow keys that move and
+ * choose inside it.
+ *
  * Hovering a skin previews it without committing, so the operator can look
  * at a palette before it becomes the product. Clicking commits it.
  */
@@ -29,6 +33,10 @@ export interface ThemePickerProps {
   readonly className?: string;
   /** Called after the operator commits a skin. */
   readonly onSkinChange?: (skinId: string) => void;
+  /** Names the group that decides how bright the product is. */
+  readonly modeLabel?: string;
+  /** Names the group that decides which colours the product wears. */
+  readonly skinLabel?: string;
 }
 
 /** A miniature of the product, painted in the skin's own colours. */
@@ -48,30 +56,42 @@ function SkinPreview({ seed }: { seed: ThemeSeed }): ReactElement {
   );
 }
 
-export function ThemePicker({ className, onSkinChange }: ThemePickerProps): ReactElement {
+export function ThemePicker({
+  className,
+  onSkinChange,
+  modeLabel,
+  skinLabel,
+}: ThemePickerProps): ReactElement {
   const t = useTranslator();
   const theme = useTheme();
 
   return (
     <div className={cx('zv-theme-picker', className)}>
-      <div className="zv-theme-picker__modes" role="radiogroup" aria-label={t('display.theme')}>
+      {modeLabel ? <p className="zv-theme-picker__group-label">{modeLabel}</p> : null}
+
+      <div className="zv-theme-picker__modes" role="radiogroup" aria-label={modeLabel ?? t('display.theme')}>
         {MODE_ENTRIES.map((entry) => {
           const isActive = theme.mode === entry.value;
           return (
-            <button
+            <label
               key={entry.value}
-              type="button"
-              role="radio"
-              aria-checked={isActive}
               className={cx('zv-theme-picker__mode', isActive && 'is-active')}
-              onClick={() => theme.setMode(entry.value)}
             >
+              <input
+                type="radio"
+                name="zavorth-theme-mode"
+                className="zv-theme-picker__mode-input"
+                checked={isActive}
+                onChange={() => theme.setMode(entry.value)}
+              />
               <Icon name={entry.icon} size={13} />
               <span>{t(entry.labelKey)}</span>
-            </button>
+            </label>
           );
         })}
       </div>
+
+      {skinLabel ? <p className="zv-theme-picker__group-label">{skinLabel}</p> : null}
 
       <div className="zv-theme-picker__grid">
         {theme.skins.map((skin) => {
@@ -100,6 +120,11 @@ export function ThemePicker({ className, onSkinChange }: ThemePickerProps): Reac
             >
               <SkinPreview seed={seed} />
               <span className="zv-theme-picker__skin-label">{t(skin.labelKey)}</span>
+              {isSelected ? (
+                <span className="zv-theme-picker__skin-check" aria-hidden="true">
+                  <Icon name="chrome.check" size={12} />
+                </span>
+              ) : null}
             </button>
           );
         })}

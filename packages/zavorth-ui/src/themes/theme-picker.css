@@ -42,6 +42,29 @@
     color var(--zv-motion-duration-fast) var(--zv-motion-ease-standard);
 }
 
+/*
+ * The radio button is the control the browser owns: it keeps the keyboard
+ * contract of a radio group — arrows move and choose — while the label stays
+ * the thing the operator sees. The button itself is kept in the tree, and out
+ * of the way.
+ */
+.zv-theme-picker__mode-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.zv-theme-picker__mode:has(.zv-theme-picker__mode-input:focus-visible) {
+  outline: 2px solid var(--zv-alias-focus-ring);
+  outline-offset: -2px;
+}
+
 .zv-theme-picker__mode:hover {
   color: var(--zv-alias-text-primary);
   background: var(--zv-alias-surface-hover);
@@ -53,16 +76,27 @@
   box-shadow: var(--zv-alias-shadow-sm);
 }
 
+.zv-theme-picker__group-label {
+  margin: 0;
+  color: var(--zv-alias-text-muted);
+  font-family: var(--zv-font-sans);
+  font-size: var(--zv-font-size-xs);
+  font-weight: var(--zv-font-weight-semibold);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
 .zv-theme-picker__grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
   gap: var(--zv-space-3);
-  max-height: 280px;
+  max-height: 420px;
   overflow-y: auto;
   padding-right: var(--zv-space-1);
 }
 
 .zv-theme-picker__skin {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--zv-space-2);
@@ -114,6 +148,26 @@
   font-weight: var(--zv-font-weight-medium);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/*
+ * The committed skin carries a mark of its own. A frame alone is a colour
+ * and a border; the mark says which palette is in use even when the frame
+ * cannot be told apart.
+ */
+.zv-theme-picker__skin-check {
+  position: absolute;
+  top: var(--zv-space-2);
+  right: var(--zv-space-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: var(--zv-radius-pill);
+  background: var(--zv-alias-surface-canvas);
+  color: var(--zv-alias-text-accent);
+  box-shadow: var(--zv-shadow-sm);
 }
 
 /* The miniature. */

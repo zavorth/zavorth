@@ -276,7 +276,7 @@ export const tr = defineLocale({
   'context.stopTask': 'Görevi Durdur',
   'context.connectors': 'Konnektörler (MCP)',
   'context.localFilesystem': 'Yerel Dosya Sistemi',
-  'display.options': 'Görüntüleme Seçenekleri',
+  'display.options': 'Sohbet listesi seçenekleri',
   'display.groupBy': 'Gruplama Ölçütü',
   'display.sortConversations': 'Sohabetleri Sırala',
   'display.autoPin': 'Otomatik Sabitle',

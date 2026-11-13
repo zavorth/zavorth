@@ -6,6 +6,7 @@ import {
   BotsSidebar,
   ProjectsSidebar,
   UnifiedSidebar,
+  DISPLAY_OPTIONS_POPOVER_ID,
   groupSessionsByDate,
   type SessionSummary,
   type BotSummary,
@@ -304,6 +305,59 @@ describe('UnifiedSidebar', () => {
       expect(handleTabChange).toHaveBeenCalledWith('projects');
       expect(view.container.querySelector('[data-testid="projects-sidebar"]')).toBeTruthy();
     }
+
+    view.unmount();
+  });
+
+  it('names no operator when the product does not know who is operating it', async () => {
+    const view = await render(
+      <UnifiedSidebar
+        layoutVariant="segmented"
+        sessions={MOCK_SESSIONS}
+        bots={MOCK_BOTS}
+        projects={MOCK_PROJECTS}
+        onSelectSession={vi.fn()}
+        onTogglePin={vi.fn()}
+        onSpawnBotSession={vi.fn()}
+        onOpenFolderDialog={vi.fn()}
+      />
+    );
+
+    expect(view.container.textContent).not.toContain('Rafael');
+    expect(view.container.textContent).not.toContain('Ultra-Code');
+
+    view.unmount();
+  });
+
+  it('says whether the options of the conversation list are open, and names the menu', async () => {
+    const openOptions = vi.fn();
+    const view = await render(
+      <UnifiedSidebar
+        layoutVariant="segmented"
+        sessions={MOCK_SESSIONS}
+        bots={MOCK_BOTS}
+        projects={MOCK_PROJECTS}
+        onSelectSession={vi.fn()}
+        onTogglePin={vi.fn()}
+        onSpawnBotSession={vi.fn()}
+        onOpenFolderDialog={vi.fn()}
+        onOpenDisplayOptions={openOptions}
+        displayOptionsOpen
+      />
+    );
+
+    const trigger = view.container.querySelector('[data-testid="sidebar-display-options-button"]');
+    expect(trigger?.getAttribute('aria-expanded')).toBe('true');
+    expect(trigger?.getAttribute('aria-controls')).toBe(DISPLAY_OPTIONS_POPOVER_ID);
+
+    if (!(trigger instanceof HTMLElement)) {
+      throw new Error('The sidebar has no button for the conversation list options.');
+    }
+
+    await click(trigger);
+
+    expect(openOptions).toHaveBeenCalledTimes(1);
+    expect(openOptions.mock.calls[0]?.[0]).toBe(trigger);
 
     view.unmount();
   });

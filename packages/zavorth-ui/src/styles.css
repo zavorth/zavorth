@@ -11,4 +11,5 @@
 @import './primitives/primitives.css';
 @import './themes/theme-picker.css';
 @import './features/bots/avatar.css';
+@import './features/settings/settings.css';
 @import './base.css';

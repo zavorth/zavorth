@@ -282,7 +282,7 @@ export const uk = defineLocale({
   'context.stopTask': 'Зупинити завдання',
   'context.connectors': 'Конектори (MCP)',
   'context.localFilesystem': 'Локальна файлова система',
-  'display.options': 'Параметри відображення',
+  'display.options': 'Параметри списку розмов',
   'display.groupBy': 'Групувати за',
   'display.sortConversations': 'Сортувати розмови',
   'display.autoPin': 'Автозакріплення',

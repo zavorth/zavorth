@@ -271,7 +271,7 @@ export const ja = defineLocale({
   'context.stopTask': 'タスクを停止',
   'context.connectors': 'コネクタ (MCP)',
   'context.localFilesystem': 'ローカルファイルシステム',
-  'display.options': '表示オプション',
+  'display.options': '会話一覧のオプション',
   'display.groupBy': 'グループ化',
   'display.sortConversations': '会話を並べ替え',
   'display.autoPin': '自動固定',

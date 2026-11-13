@@ -234,7 +234,7 @@ export const ru = defineLocale({
   'context.stopTask': 'Остановить задачу',
   'context.connectors': 'Коннекторы (MCP)',
   'context.localFilesystem': 'Локальная файловая система',
-  'display.options': 'Параметры отображения',
+  'display.options': 'Параметры списка бесед',
   'display.groupBy': 'Группировать по',
   'display.sortConversations': 'Сортировать разговоры',
   'display.autoPin': 'Автоматически закреплять',

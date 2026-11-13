@@ -8,6 +8,7 @@ import {
   IconChevronRight,
   IconChevronLeft,
   IconSettings,
+  IconListDetails,
   IconMessageCircle,
   IconRobot,
   IconFolders,
@@ -24,6 +25,14 @@ import { SessionsSidebar } from './SessionsSidebar';
 import { BotsSidebar } from './BotsSidebar';
 import { useTranslator } from '../../i18n';
 import { ProjectsSidebar } from './ProjectsSidebar';
+
+/**
+ * The id of the popover the conversation list options live in.
+ *
+ * The button that opens the options points at it, so the relationship between
+ * the two is stated in the document and not only in the layout.
+ */
+export const DISPLAY_OPTIONS_POPOVER_ID = 'zavorth-display-options';
 
 export interface UnifiedSidebarProps {
   readonly activeTab?: SidebarTab | undefined;
@@ -66,6 +75,23 @@ export interface UnifiedSidebarProps {
   readonly onOpenScheduled?: (() => void) | undefined;
   readonly onOpenSearch?: (() => void) | undefined;
   readonly onOpenSettings?: (() => void) | undefined;
+  /**
+   * Opens the options of the conversation list.
+   *
+   * The trigger is the button that opened them, so the host can place the menu
+   * next to it and hand the focus back to it when the menu closes. The host
+   * owns the open state, and the button reads it from `displayOptionsOpen`.
+   */
+  readonly onOpenDisplayOptions?: ((trigger: HTMLButtonElement) => void) | undefined;
+  /** Whether the options of the conversation list are on screen. */
+  readonly displayOptionsOpen?: boolean | undefined;
+  /**
+   * The name of the operator.
+   *
+   * The row is left out when the product does not know who is operating it:
+   * a name that is not the operator's would be a lie, and a role that belongs
+   * to nobody is noise.
+   */
   readonly userName?: string | undefined;
   readonly userRole?: string | undefined;
 }
@@ -107,8 +133,10 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
   onOpenScheduled,
   onOpenSearch,
   onOpenSettings,
-  userName = 'Rafael',
-  userRole = 'Ultra-Code',
+  onOpenDisplayOptions,
+  displayOptionsOpen = false,
+  userName,
+  userRole,
 }) => {
   const t = useTranslator();
   const [internalTab, setInternalTab] = useState<SidebarTab>('sessions');
@@ -151,24 +179,27 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
                 onClick={onToggleCollapse}
                 className="p-1 hover:text-zv-primary hover:bg-zv-hover rounded transition-colors cursor-pointer"
                 title={t('sidebar.toggle')}
+                aria-label={t('sidebar.toggle')}
                 data-testid="toggle-sidebar-button"
               >
-                <IconLayoutSidebar size={13} />
+                <IconLayoutSidebar size={13} aria-hidden="true" />
               </button>
             )}
             <button
               type="button"
               className="p-1 hover:text-zv-primary hover:bg-zv-hover rounded transition-colors"
               title={t('action.back')}
+              aria-label={t('action.back')}
             >
-              <IconChevronLeft size={13} />
+              <IconChevronLeft size={13} aria-hidden="true" />
             </button>
             <button
               type="button"
               className="p-1 hover:text-zv-primary hover:bg-zv-hover rounded transition-colors"
               title={t('action.forward')}
+              aria-label={t('action.forward')}
             >
-              <IconChevronRight size={13} />
+              <IconChevronRight size={13} aria-hidden="true" />
             </button>
             <button
               type="button"
@@ -177,9 +208,11 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
                 isSearchOpen ? 'text-zv-accent bg-zv-hover' : ''
               }`}
               title={t('sidebar.searchConversations')}
+              aria-label={t('sidebar.searchConversations')}
+              aria-expanded={isSearchOpen}
               data-testid="sidebar-search-toggle"
             >
-              <IconSearch size={13} />
+              <IconSearch size={13} aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -200,7 +233,7 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
               }`}
               data-testid="tab-sessions"
             >
-              <IconMessageCircle size={12} />
+              <IconMessageCircle size={12} aria-hidden="true" />
               <span>{t('common.chats')}</span>
             </button>
             <button
@@ -213,7 +246,7 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
               }`}
               data-testid="tab-bots"
             >
-              <IconRobot size={12} />
+              <IconRobot size={12} aria-hidden="true" />
               <span>{t('sidebar.tabs.bots')}</span>
             </button>
             <button
@@ -226,7 +259,7 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
               }`}
               data-testid="tab-projects"
             >
-              <IconFolders size={12} />
+              <IconFolders size={12} aria-hidden="true" />
               <span>{t('sidebar.tabs.projects')}</span>
             </button>
           </div>
@@ -241,7 +274,7 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
             data-testid="sidebar-new-action-button"
           >
             <div className="flex items-center gap-2">
-              <IconPlus size={14} className="text-zv-secondary group-hover:text-zv-primary" />
+              <IconPlus size={14} className="text-zv-secondary group-hover:text-zv-primary" aria-hidden="true" />
               <span className="text-[12.5px]">{t('bots.studio.forgeBot')}</span>
             </div>
             <span className="text-[10.5px] text-zv-muted font-mono">⌘B</span>
@@ -254,7 +287,7 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
             data-testid="sidebar-new-action-button"
           >
             <div className="flex items-center gap-2">
-              <IconPlus size={14} className="text-zv-secondary group-hover:text-zv-primary" />
+              <IconPlus size={14} className="text-zv-secondary group-hover:text-zv-primary" aria-hidden="true" />
               <span className="text-[12.5px]">{t('sidebar.newChat')}</span>
             </div>
             <span className="text-[10.5px] text-zv-muted font-mono">{t('sidebar.newChatShortcut')}</span>
@@ -269,11 +302,12 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
                 type="button"
                 onClick={() => handleTabSwitch('sessions')}
                 className="h-7 px-2 rounded-md flex items-center justify-between transition-colors text-[12.5px] cursor-pointer hover:bg-zv-hover text-zv-secondary hover:text-zv-primary"
-                title="Return to Sessions & Chats"
+                title={t('sidebar.returnToSessions')}
+                aria-label={t('sidebar.returnToSessions')}
                 data-testid="nav-sessions"
               >
                 <div className="flex items-center gap-2">
-                  <IconMessageCircle size={14} className="text-zv-accent" />
+                  <IconMessageCircle size={14} className="text-zv-accent" aria-hidden="true" />
                   <span className="font-medium text-zv-primary">{t('sidebar.sessions')}</span>
                 </div>
                 <span className="text-[9.5px] px-1.5 py-0.2 rounded bg-zv-raised text-zv-muted border border-zv-line font-mono">
@@ -289,11 +323,11 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
                 data-testid="nav-bots-studio"
               >
                 <div className="flex items-center gap-2">
-                  <IconRobot size={14} className="text-zv-muted" />
+                  <IconRobot size={14} className="text-zv-muted" aria-hidden="true" />
                   <span>{t('sidebar.tabs.bots')}</span>
                 </div>
                 <span className="text-[9.5px] px-1.5 py-0.2 rounded bg-zv-raised text-zv-secondary border border-zv-line font-mono">
-                  {bots.length} bots
+                  {t('common.botsCount', { count: bots.length })}
                 </span>
               </button>
             )}
@@ -315,6 +349,7 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
                   <IconAdjustmentsHorizontal
                     size={14}
                     className={isMarketplaceActive ? 'text-zv-violet' : 'text-zv-muted'}
+                    aria-hidden="true"
                   />
                   <span>{t('sidebar.customize')}</span>
                 </div>
@@ -372,27 +407,49 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
       </div>
 
       {/* Bottom Profile Row */}
-      <div className="p-3 border-t border-zv-line flex items-center justify-between bg-zv-canvas">
-        <div className="flex items-center gap-2 cursor-pointer hover:opacity-90 transition-opacity">
-          <div className="w-6 h-6 rounded-full bg-zv-violet-soft border border-zv-line-violet flex items-center justify-center text-zv-violet text-[11px] font-semibold">
-            {userName.charAt(0).toUpperCase()}
+      <div className="p-3 border-t border-zv-line flex items-center justify-between gap-2 bg-zv-canvas">
+        {userName ? (
+          <div className="flex items-center gap-2 cursor-pointer hover:opacity-90 transition-opacity">
+            <div className="w-6 h-6 rounded-full bg-zv-violet-soft border border-zv-line-violet flex items-center justify-center text-zv-violet text-[11px] font-semibold">
+              {userName.charAt(0).toUpperCase()}
+            </div>
+            <div className="flex items-center gap-1 text-[12.5px] font-medium text-zv-primary">
+              <span>{userName}</span>
+              {userRole ? (
+                <span className="text-zv-disabled text-[11px] font-normal">• {userRole}</span>
+              ) : null}
+              <IconChevronDown size={11} className="text-zv-secondary" aria-hidden="true" />
+            </div>
           </div>
-          <div className="flex items-center gap-1 text-[12.5px] font-medium text-zv-primary">
-            <span>{userName}</span>
-            <span className="text-zv-disabled text-[11px] font-normal">• {userRole}</span>
-            <IconChevronDown size={11} className="text-zv-secondary" />
-          </div>
-        </div>
+        ) : null}
 
-        <button
-          type="button"
-          onClick={onOpenSettings}
-          className="p-1.5 text-zv-muted hover:text-zv-primary hover:bg-zv-hover rounded-md transition-colors cursor-pointer"
-          title={t('sidebar.settings')}
-          data-testid="sidebar-settings-button"
-        >
-          <IconSettings size={15} />
-        </button>
+        <div className="flex items-center gap-1 ml-auto">
+          {onOpenDisplayOptions && (
+            <button
+              type="button"
+              onClick={(event) => onOpenDisplayOptions(event.currentTarget)}
+              className="p-1.5 text-zv-muted hover:text-zv-primary hover:bg-zv-hover rounded-md transition-colors cursor-pointer"
+              title={t('display.options')}
+              aria-label={t('display.options')}
+              aria-expanded={displayOptionsOpen}
+              aria-controls={DISPLAY_OPTIONS_POPOVER_ID}
+              data-testid="sidebar-display-options-button"
+            >
+              <IconListDetails size={15} aria-hidden="true" />
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            className="p-1.5 text-zv-muted hover:text-zv-primary hover:bg-zv-hover rounded-md transition-colors cursor-pointer"
+            title={t('sidebar.settings')}
+            aria-label={t('sidebar.settings')}
+            data-testid="sidebar-settings-button"
+          >
+            <IconSettings size={15} aria-hidden="true" />
+          </button>
+        </div>
       </div>
     </aside>
   );
