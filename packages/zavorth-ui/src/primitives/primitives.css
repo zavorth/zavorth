@@ -457,21 +457,13 @@
 
 /* Toast ------------------------------------------------------------------ */
 
-.zv-toaster {
-  --zv-toast-gap: var(--zv-space-3);
-  --zv-toast-padding: var(--zv-space-4) var(--zv-space-5);
-  --zv-toast-radius: var(--zv-radius-md);
-  --zv-toast-shadow: var(--zv-alias-shadow-xl);
-  --zv-toast-border: 1px solid var(--zv-alias-border-default);
-}
-
 .zv-toast {
   background: var(--zv-specific-toast-surface);
-  border: var(--zv-toast-border);
-  border-radius: var(--zv-toast-radius);
-  box-shadow: var(--zv-toast-shadow);
-  padding: var(--zv-toast-padding);
-  gap: var(--zv-space-3);
+  border: 1px solid var(--zv-specific-toast-border);
+  border-radius: var(--zv-specific-toast-radius);
+  box-shadow: var(--zv-specific-toast-shadow);
+  padding: var(--zv-specific-toast-padding);
+  gap: var(--zv-specific-toast-gap);
   min-width: 280px;
   max-width: 420px;
 }

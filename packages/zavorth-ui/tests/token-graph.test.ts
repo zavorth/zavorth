@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest';
 
 const CSS_FILES = [
   '../src/tokens/static.css',
+  '../src/tokens/skin.css',
   '../src/tokens/foundation.css',
   '../src/tokens/alias.css',
   '../src/tokens/specific.css',
@@ -25,8 +26,30 @@ function readCss(relativePath: string): string {
   return readFileSync(new URL(relativePath, import.meta.url), 'utf8');
 }
 
-function collectDeclarations(css: string): string[] {
-  return [...css.matchAll(/(--zv-[a-z0-9-]+)\s*:/g)].map((match) => match[1] as string);
+/** A custom property together with the rule that declares it. */
+interface Declaration {
+  readonly name: string;
+  readonly selector: string;
+}
+
+/**
+ * Reads every custom property a stylesheet declares, with its rule.
+ *
+ * The rule matters: the skin tier declares the same palette twice — once for
+ * light and once for dark — and that is an override on purpose, not a
+ * duplicated token.
+ */
+function collectDeclarations(css: string): Declaration[] {
+  const declarations: Declaration[] = [];
+
+  for (const block of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const selector = (block[1] as string).trim().replace(/\s+/g, ' ');
+    for (const declaration of (block[2] as string).matchAll(/(--zv-[a-z0-9-]+)\s*:/g)) {
+      declarations.push({ name: declaration[1] as string, selector });
+    }
+  }
+
+  return declarations;
 }
 
 function collectReferences(css: string): string[] {
@@ -38,7 +61,7 @@ const referenced = new Map<string, Set<string>>();
 
 for (const file of CSS_FILES) {
   const css = readCss(file);
-  for (const name of collectDeclarations(css)) {
+  for (const { name } of collectDeclarations(css)) {
     declared.add(name);
   }
   for (const name of collectReferences(css)) {
@@ -57,17 +80,19 @@ describe('the token graph', () => {
     expect(dangling).toEqual([]);
   });
 
-  it('declares each token exactly once', () => {
+  it('declares each token once per rule', () => {
     const counts = new Map<string, number>();
+
     for (const file of CSS_FILES) {
-      for (const name of collectDeclarations(readCss(file))) {
-        counts.set(name, (counts.get(name) ?? 0) + 1);
+      for (const { name, selector } of collectDeclarations(readCss(file))) {
+        const scope = `${name} in ${file} ${selector}`;
+        counts.set(scope, (counts.get(scope) ?? 0) + 1);
       }
     }
 
     const duplicated = [...counts.entries()]
       .filter(([, count]) => count > 1)
-      .map(([name, count]) => `${name} declared ${count} times`);
+      .map(([scope, count]) => `${scope} (${count} times)`);
 
     expect(duplicated).toEqual([]);
   });
@@ -84,7 +109,8 @@ describe('the token graph', () => {
       .filter((name) => !name.startsWith('--zv-specific-approval-'))
       .filter((name) => !name.startsWith('--zv-specific-menu-'))
       .filter((name) => !name.startsWith('--zv-specific-input-'))
-      .filter((name) => !name.startsWith('--zv-specific-tooltip-'));
+      .filter((name) => !name.startsWith('--zv-specific-tooltip-'))
+      .filter((name) => !name.startsWith('--zv-specific-toast-'));
 
     const missing = expected.filter((name) => !bridged.has(name));
 

@@ -4,9 +4,10 @@
  * Every alias names a role, never a component. A component asks for
  * `--zv-alias-surface-raised`, not for "white" or "grey 0".
  *
- * `light-dark()` keeps both themes in one place: the value that applies is
- * decided by the computed `color-scheme`, which the host controls through
- * `data-zv-theme` on the document root.
+ * An alias never holds a colour of its own: it names the skin value that
+ * plays the role. That indirection is what makes a theme universal — a new
+ * surface is themed by reading a role, and a new skin is painted by filling
+ * the roles, with no per-surface wiring in either direction.
  *
  * Borders are alpha-only. A border that is a solid colour stops being a
  * border the moment it sits on a different surface; an alpha border inherits
@@ -15,164 +16,87 @@
  */
 
 :root {
-  color-scheme: light dark;
-
-  /* Surfaces — five elevations, plus two wells. */
-  --zv-alias-surface-canvas: light-dark(var(--zv-static-neutral-50), var(--zv-static-neutral-950));
-  --zv-alias-surface-raised: light-dark(var(--zv-static-neutral-0), var(--zv-static-neutral-900));
-  --zv-alias-surface-overlay: light-dark(var(--zv-static-neutral-0), var(--zv-static-neutral-850));
-  --zv-alias-surface-sunken: light-dark(var(--zv-static-neutral-100), var(--zv-static-neutral-1100));
-  --zv-alias-surface-code: light-dark(var(--zv-static-neutral-100), var(--zv-static-neutral-1000));
-  --zv-alias-surface-hover: light-dark(rgb(24 30 42 / 0.05), rgb(255 255 255 / 0.06));
-  --zv-alias-surface-active: light-dark(rgb(24 30 42 / 0.09), rgb(255 255 255 / 0.11));
-  --zv-alias-surface-selected: light-dark(var(--zv-static-accent-100), var(--zv-static-accent-900));
-  /*
-   * Artwork paper — the ground agent artwork is drawn on.
-   *
-   * An agent's colour can be as dark as onyx, so a face needs a light ground
-   * in both themes. The value is constant on purpose: artwork does not change
-   * when the operator switches themes.
-   */
-  --zv-alias-surface-artwork: var(--zv-static-neutral-100);
-  /* Inverse surfaces — a control that reads as the opposite of the page. */
-  --zv-alias-surface-inverse: light-dark(var(--zv-static-neutral-1000), var(--zv-static-neutral-100));
-  --zv-alias-surface-inverse-hover: light-dark(var(--zv-static-neutral-800), var(--zv-static-neutral-50));
-
-  /* Text — four steps, from the loudest to the quietest. */
-  --zv-alias-text-primary: light-dark(var(--zv-static-neutral-900), var(--zv-static-neutral-100));
-  --zv-alias-text-secondary: light-dark(var(--zv-static-neutral-700), var(--zv-static-neutral-400));
-  --zv-alias-text-muted: light-dark(var(--zv-static-neutral-600), var(--zv-static-neutral-500));
-  --zv-alias-text-disabled: light-dark(var(--zv-static-neutral-500), var(--zv-static-neutral-600));
-  --zv-alias-text-inverse: light-dark(var(--zv-static-neutral-0), var(--zv-static-neutral-1000));
-  /*
-   * Text on a saturated surface.
-   *
-   * A brand colour is the same colour in both themes, so the text on it cannot
-   * follow the theme: it stays light. The family contrast tokens are
-   * theme-dependent and would put near-black text on a saturated surface.
-   */
-  --zv-alias-text-on-brand: var(--zv-static-neutral-0);
-  --zv-alias-text-accent: light-dark(var(--zv-static-accent-600), var(--zv-static-accent-300));
-  --zv-alias-text-success: light-dark(var(--zv-static-success-600), var(--zv-static-success-300));
-  --zv-alias-text-warning: light-dark(var(--zv-static-warning-600), var(--zv-static-warning-300));
-  --zv-alias-text-danger: light-dark(var(--zv-static-danger-600), var(--zv-static-danger-300));
-  --zv-alias-text-info: light-dark(var(--zv-static-info-600), var(--zv-static-info-300));
-  --zv-alias-text-violet: light-dark(var(--zv-static-violet-600), var(--zv-static-violet-300));
-
-  /* Borders — alpha only, never a solid step from the ramp. */
-  --zv-alias-border-subtle: light-dark(rgb(83 92 109 / 0.12), rgb(198 206 221 / 0.1));
-  --zv-alias-border-default: light-dark(rgb(83 92 109 / 0.2), rgb(198 206 221 / 0.18));
-  --zv-alias-border-strong: light-dark(rgb(83 92 109 / 0.34), rgb(198 206 221 / 0.3));
-  --zv-alias-border-accent: light-dark(rgb(90 120 226 / 0.42), rgb(163 183 246 / 0.4));
-  --zv-alias-border-success: light-dark(rgb(62 172 108 / 0.42), rgb(99 199 140 / 0.38));
-  --zv-alias-border-warning: light-dark(rgb(213 149 51 / 0.42), rgb(232 178 83 / 0.38));
-  --zv-alias-border-danger: light-dark(rgb(210 79 79 / 0.42), rgb(241 160 160 / 0.38));
-  --zv-alias-border-info: light-dark(rgb(56 154 181 / 0.42), rgb(91 182 205 / 0.38));
-  --zv-alias-border-violet: light-dark(rgb(132 96 210 / 0.42), rgb(160 131 227 / 0.38));
-
-  /* Accent */
-  --zv-alias-accent-solid: light-dark(var(--zv-static-accent-600), var(--zv-static-accent-400));
-  --zv-alias-accent-hover: light-dark(var(--zv-static-accent-700), var(--zv-static-accent-300));
-  --zv-alias-accent-soft: light-dark(rgb(90 120 226 / 0.1), rgb(163 183 246 / 0.14));
-  --zv-alias-accent-contrast: light-dark(var(--zv-static-neutral-0), var(--zv-static-neutral-1000));
-
-  /* Status */
-  --zv-alias-success-solid: light-dark(var(--zv-static-success-600), var(--zv-static-success-400));
-  --zv-alias-success-soft: light-dark(rgb(62 172 108 / 0.12), rgb(99 199 140 / 0.14));
-  --zv-alias-success-contrast: light-dark(var(--zv-static-neutral-0), var(--zv-static-neutral-1000));
-  /*
-   * The success ramp — three steps of one family, for a single gradient.
-   * The steps are theme-independent on purpose: a brand mark does not change
-   * colour when the operator switches themes.
-   */
-  --zv-alias-success-bright: var(--zv-static-success-300);
-  --zv-alias-success-deep: var(--zv-static-success-600);
-
-  --zv-alias-warning-solid: light-dark(var(--zv-static-warning-600), var(--zv-static-warning-400));
-  --zv-alias-warning-soft: light-dark(rgb(213 149 51 / 0.12), rgb(232 178 83 / 0.14));
-  --zv-alias-warning-contrast: light-dark(var(--zv-static-neutral-0), var(--zv-static-neutral-1000));
-
-  --zv-alias-danger-solid: light-dark(var(--zv-static-danger-600), var(--zv-static-danger-400));
-  --zv-alias-danger-hover: light-dark(var(--zv-static-danger-700), var(--zv-static-danger-300));
-  --zv-alias-danger-soft: light-dark(rgb(210 79 79 / 0.12), rgb(228 114 114 / 0.14));
-  --zv-alias-danger-contrast: light-dark(var(--zv-static-neutral-0), var(--zv-static-neutral-1000));
-
-  --zv-alias-info-solid: light-dark(var(--zv-static-info-600), var(--zv-static-info-400));
-  --zv-alias-info-soft: light-dark(rgb(56 154 181 / 0.12), rgb(91 182 205 / 0.14));
-  --zv-alias-info-contrast: light-dark(var(--zv-static-neutral-0), var(--zv-static-neutral-1000));
-
-  --zv-alias-violet-solid: light-dark(var(--zv-static-violet-600), var(--zv-static-violet-400));
-  --zv-alias-violet-hover: light-dark(var(--zv-static-violet-700), var(--zv-static-violet-300));
-  --zv-alias-violet-soft: light-dark(rgb(132 96 210 / 0.12), rgb(160 131 227 / 0.14));
-  --zv-alias-violet-contrast: light-dark(var(--zv-static-neutral-0), var(--zv-static-neutral-1000));
-
-  /*
-   * Categorical series — for data that has to be told apart, never for
-   * decoration. The order is fixed so that a chart keeps its meaning when the
-   * same data is shown in another host.
-   */
-  --zv-alias-series-1: light-dark(var(--zv-static-accent-500), var(--zv-static-accent-400));
-  --zv-alias-series-2: light-dark(var(--zv-static-success-500), var(--zv-static-success-400));
-  --zv-alias-series-3: light-dark(var(--zv-static-violet-500), var(--zv-static-violet-400));
-  --zv-alias-series-4: light-dark(var(--zv-static-warning-500), var(--zv-static-warning-400));
-  --zv-alias-series-5: light-dark(var(--zv-static-info-500), var(--zv-static-info-400));
-  --zv-alias-series-6: light-dark(var(--zv-static-danger-500), var(--zv-static-danger-400));
-
-  /* Scrollbars */
-  --zv-alias-scrollbar-thumb: light-dark(rgb(83 92 109 / 0.28), rgb(198 206 221 / 0.22));
-  --zv-alias-scrollbar-thumb-hover: light-dark(rgb(83 92 109 / 0.45), rgb(198 206 221 / 0.36));
-
-  /* Focus */
-  --zv-alias-focus-ring: light-dark(rgb(90 120 226 / 0.55), rgb(163 183 246 / 0.55));
-  --zv-alias-focus-offset: light-dark(var(--zv-static-neutral-0), var(--zv-static-neutral-1000));
-
-  /*
-   * Scrim — the veil that sits between the page and a modal or an overlay
-   * panel. It has one job: make the page behind it recede.
-   */
-  --zv-alias-scrim: light-dark(rgb(24 30 42 / 0.32), rgb(0 0 0 / 0.4));
-
-  /*
-   * Elevation — complete shadow values, not colours. A shadow that only
-   * carries a colour cannot be reused: the blur and the offset are part of
-   * the decision.
-   */
-  --zv-alias-shadow-sm: light-dark(0 1px 2px rgb(39 45 58 / 0.08), 0 1px 2px rgb(0 0 0 / 0.35));
-  --zv-alias-shadow-md: light-dark(0 4px 12px rgb(39 45 58 / 0.12), 0 4px 12px rgb(0 0 0 / 0.45));
-  --zv-alias-shadow-lg: light-dark(0 6px 20px rgb(39 45 58 / 0.16), 0 6px 20px rgb(0 0 0 / 0.55));
-  --zv-alias-shadow-xl: light-dark(0 12px 32px rgb(39 45 58 / 0.2), 0 12px 32px rgb(0 0 0 / 0.6));
-
-  /*
-   * Glow — a halo around a status colour. It is a colour, not a shadow: the
-   * shape of the halo belongs to the component that draws it.
-   */
-  --zv-alias-glow-accent: rgb(90 120 226 / 0.3);
-  --zv-alias-glow-accent-strong: rgb(90 120 226 / 0.35);
-  --zv-alias-glow-info: rgb(56 154 181 / 0.3);
-  --zv-alias-glow-success: rgb(62 172 108 / 0.22);
-  --zv-alias-glow-success-strong: rgb(99 199 140 / 0.4);
-  --zv-alias-glow-warning: rgb(213 149 51 / 0.35);
-  --zv-alias-glow-violet: rgb(132 96 210 / 0.4);
-  --zv-alias-glow-danger: rgb(210 79 79 / 0.45);
-
-  /*
-   * Heat — an ordinal scale from cool to hot. It is not the categorical
-   * series: a series tells data apart, a heat tells how far along something
-   * is.
-   */
-  --zv-alias-heat-1: var(--zv-alias-info-solid);
-  --zv-alias-heat-2: var(--zv-alias-accent-solid);
-  --zv-alias-heat-3: var(--zv-alias-violet-solid);
-  --zv-alias-heat-4: var(--zv-alias-danger-solid);
-
-  /* Selection — what a selected run of text looks like. */
-  --zv-alias-selection-background: rgb(90 120 226 / 0.35);
-}
-
-:root[data-zv-theme='light'] {
-  color-scheme: light;
-}
-
-:root[data-zv-theme='dark'] {
-  color-scheme: dark;
+  --zv-alias-surface-canvas: var(--zv-skin-surface-canvas);
+  --zv-alias-surface-raised: var(--zv-skin-surface-raised);
+  --zv-alias-surface-overlay: var(--zv-skin-surface-overlay);
+  --zv-alias-surface-sunken: var(--zv-skin-surface-sunken);
+  --zv-alias-surface-code: var(--zv-skin-surface-code);
+  --zv-alias-surface-hover: var(--zv-skin-surface-hover);
+  --zv-alias-surface-active: var(--zv-skin-surface-active);
+  --zv-alias-surface-selected: var(--zv-skin-surface-selected);
+  --zv-alias-surface-artwork: var(--zv-skin-surface-artwork);
+  --zv-alias-surface-inverse: var(--zv-skin-surface-inverse);
+  --zv-alias-surface-inverse-hover: var(--zv-skin-surface-inverse-hover);
+  --zv-alias-text-primary: var(--zv-skin-text-primary);
+  --zv-alias-text-secondary: var(--zv-skin-text-secondary);
+  --zv-alias-text-muted: var(--zv-skin-text-muted);
+  --zv-alias-text-disabled: var(--zv-skin-text-disabled);
+  --zv-alias-text-inverse: var(--zv-skin-text-inverse);
+  --zv-alias-text-on-brand: var(--zv-skin-text-on-brand);
+  --zv-alias-text-accent: var(--zv-skin-text-accent);
+  --zv-alias-text-success: var(--zv-skin-text-success);
+  --zv-alias-text-warning: var(--zv-skin-text-warning);
+  --zv-alias-text-danger: var(--zv-skin-text-danger);
+  --zv-alias-text-info: var(--zv-skin-text-info);
+  --zv-alias-text-violet: var(--zv-skin-text-violet);
+  --zv-alias-border-subtle: var(--zv-skin-border-subtle);
+  --zv-alias-border-default: var(--zv-skin-border-default);
+  --zv-alias-border-strong: var(--zv-skin-border-strong);
+  --zv-alias-border-accent: var(--zv-skin-border-accent);
+  --zv-alias-border-success: var(--zv-skin-border-success);
+  --zv-alias-border-warning: var(--zv-skin-border-warning);
+  --zv-alias-border-danger: var(--zv-skin-border-danger);
+  --zv-alias-border-info: var(--zv-skin-border-info);
+  --zv-alias-border-violet: var(--zv-skin-border-violet);
+  --zv-alias-accent-solid: var(--zv-skin-accent-solid);
+  --zv-alias-accent-hover: var(--zv-skin-accent-hover);
+  --zv-alias-accent-soft: var(--zv-skin-accent-soft);
+  --zv-alias-accent-contrast: var(--zv-skin-accent-contrast);
+  --zv-alias-success-solid: var(--zv-skin-success-solid);
+  --zv-alias-success-soft: var(--zv-skin-success-soft);
+  --zv-alias-success-contrast: var(--zv-skin-success-contrast);
+  --zv-alias-success-bright: var(--zv-skin-success-bright);
+  --zv-alias-success-deep: var(--zv-skin-success-deep);
+  --zv-alias-warning-solid: var(--zv-skin-warning-solid);
+  --zv-alias-warning-soft: var(--zv-skin-warning-soft);
+  --zv-alias-warning-contrast: var(--zv-skin-warning-contrast);
+  --zv-alias-danger-solid: var(--zv-skin-danger-solid);
+  --zv-alias-danger-hover: var(--zv-skin-danger-hover);
+  --zv-alias-danger-soft: var(--zv-skin-danger-soft);
+  --zv-alias-danger-contrast: var(--zv-skin-danger-contrast);
+  --zv-alias-info-solid: var(--zv-skin-info-solid);
+  --zv-alias-info-soft: var(--zv-skin-info-soft);
+  --zv-alias-info-contrast: var(--zv-skin-info-contrast);
+  --zv-alias-violet-solid: var(--zv-skin-violet-solid);
+  --zv-alias-violet-hover: var(--zv-skin-violet-hover);
+  --zv-alias-violet-soft: var(--zv-skin-violet-soft);
+  --zv-alias-violet-contrast: var(--zv-skin-violet-contrast);
+  --zv-alias-series-1: var(--zv-skin-series-1);
+  --zv-alias-series-2: var(--zv-skin-series-2);
+  --zv-alias-series-3: var(--zv-skin-series-3);
+  --zv-alias-series-4: var(--zv-skin-series-4);
+  --zv-alias-series-5: var(--zv-skin-series-5);
+  --zv-alias-series-6: var(--zv-skin-series-6);
+  --zv-alias-scrollbar-thumb: var(--zv-skin-scrollbar-thumb);
+  --zv-alias-scrollbar-thumb-hover: var(--zv-skin-scrollbar-thumb-hover);
+  --zv-alias-focus-ring: var(--zv-skin-focus-ring);
+  --zv-alias-focus-offset: var(--zv-skin-focus-offset);
+  --zv-alias-scrim: var(--zv-skin-scrim);
+  --zv-alias-shadow-sm: var(--zv-skin-shadow-sm);
+  --zv-alias-shadow-md: var(--zv-skin-shadow-md);
+  --zv-alias-shadow-lg: var(--zv-skin-shadow-lg);
+  --zv-alias-shadow-xl: var(--zv-skin-shadow-xl);
+  --zv-alias-glow-accent: var(--zv-skin-glow-accent);
+  --zv-alias-glow-accent-strong: var(--zv-skin-glow-accent-strong);
+  --zv-alias-glow-info: var(--zv-skin-glow-info);
+  --zv-alias-glow-success: var(--zv-skin-glow-success);
+  --zv-alias-glow-success-strong: var(--zv-skin-glow-success-strong);
+  --zv-alias-glow-warning: var(--zv-skin-glow-warning);
+  --zv-alias-glow-violet: var(--zv-skin-glow-violet);
+  --zv-alias-glow-danger: var(--zv-skin-glow-danger);
+  --zv-alias-heat-1: var(--zv-skin-heat-1);
+  --zv-alias-heat-2: var(--zv-skin-heat-2);
+  --zv-alias-heat-3: var(--zv-skin-heat-3);
+  --zv-alias-heat-4: var(--zv-skin-heat-4);
+  --zv-alias-selection-background: var(--zv-skin-selection-background);
 }

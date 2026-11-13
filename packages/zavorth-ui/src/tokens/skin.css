@@ -1,0 +1,172 @@
+/*
+ * Zavorth design tokens — tier 1.5 (skin).
+ *
+ * The skin tier holds the palette a theme replaces. It sits between the raw
+ * ramps and the semantic roles: `static` is material, `skin` is the palette
+ * chosen from it, `alias` is what a component asks for.
+ *
+ * The default palette is declared here and follows the operating system
+ * through `data-zv-mode`, which the host resolves. A host that installs a
+ * skin replaces these variables with the skin's own values; nothing else in
+ * the system has to change, because every surface reads the alias tier.
+ *
+ * Values here are the palette, not the role. A role names what a colour is
+ * FOR; a skin value says what it IS.
+ */
+
+:root {
+  color-scheme: light;
+  --zv-skin-surface-canvas: var(--zv-static-neutral-50);
+  --zv-skin-surface-raised: var(--zv-static-neutral-0);
+  --zv-skin-surface-overlay: var(--zv-static-neutral-0);
+  --zv-skin-surface-sunken: var(--zv-static-neutral-100);
+  --zv-skin-surface-code: var(--zv-static-neutral-100);
+  --zv-skin-surface-hover: rgb(24 30 42 / 0.05);
+  --zv-skin-surface-active: rgb(24 30 42 / 0.09);
+  --zv-skin-surface-selected: var(--zv-static-accent-100);
+  --zv-skin-surface-inverse: var(--zv-static-neutral-1000);
+  --zv-skin-surface-inverse-hover: var(--zv-static-neutral-800);
+  --zv-skin-text-primary: var(--zv-static-neutral-900);
+  --zv-skin-text-secondary: var(--zv-static-neutral-700);
+  --zv-skin-text-muted: var(--zv-static-neutral-600);
+  --zv-skin-text-disabled: var(--zv-static-neutral-500);
+  --zv-skin-text-inverse: var(--zv-static-neutral-0);
+  --zv-skin-text-accent: var(--zv-static-accent-600);
+  --zv-skin-text-success: var(--zv-static-success-600);
+  --zv-skin-text-warning: var(--zv-static-warning-600);
+  --zv-skin-text-danger: var(--zv-static-danger-600);
+  --zv-skin-text-info: var(--zv-static-info-600);
+  --zv-skin-text-violet: var(--zv-static-violet-600);
+  --zv-skin-border-subtle: rgb(83 92 109 / 0.12);
+  --zv-skin-border-default: rgb(83 92 109 / 0.2);
+  --zv-skin-border-strong: rgb(83 92 109 / 0.34);
+  --zv-skin-border-accent: rgb(90 120 226 / 0.42);
+  --zv-skin-border-success: rgb(62 172 108 / 0.42);
+  --zv-skin-border-warning: rgb(213 149 51 / 0.42);
+  --zv-skin-border-danger: rgb(210 79 79 / 0.42);
+  --zv-skin-border-info: rgb(56 154 181 / 0.42);
+  --zv-skin-border-violet: rgb(132 96 210 / 0.42);
+  --zv-skin-accent-solid: var(--zv-static-accent-600);
+  --zv-skin-accent-hover: var(--zv-static-accent-700);
+  --zv-skin-accent-soft: rgb(90 120 226 / 0.1);
+  --zv-skin-accent-contrast: var(--zv-static-neutral-0);
+  --zv-skin-success-solid: var(--zv-static-success-600);
+  --zv-skin-success-soft: rgb(62 172 108 / 0.12);
+  --zv-skin-success-contrast: var(--zv-static-neutral-0);
+  --zv-skin-warning-solid: var(--zv-static-warning-600);
+  --zv-skin-warning-soft: rgb(213 149 51 / 0.12);
+  --zv-skin-warning-contrast: var(--zv-static-neutral-0);
+  --zv-skin-danger-solid: var(--zv-static-danger-600);
+  --zv-skin-danger-hover: var(--zv-static-danger-700);
+  --zv-skin-danger-soft: rgb(210 79 79 / 0.12);
+  --zv-skin-danger-contrast: var(--zv-static-neutral-0);
+  --zv-skin-info-solid: var(--zv-static-info-600);
+  --zv-skin-info-soft: rgb(56 154 181 / 0.12);
+  --zv-skin-info-contrast: var(--zv-static-neutral-0);
+  --zv-skin-violet-solid: var(--zv-static-violet-600);
+  --zv-skin-violet-hover: var(--zv-static-violet-700);
+  --zv-skin-violet-soft: rgb(132 96 210 / 0.12);
+  --zv-skin-violet-contrast: var(--zv-static-neutral-0);
+  --zv-skin-series-1: var(--zv-static-accent-500);
+  --zv-skin-series-2: var(--zv-static-success-500);
+  --zv-skin-series-3: var(--zv-static-violet-500);
+  --zv-skin-series-4: var(--zv-static-warning-500);
+  --zv-skin-series-5: var(--zv-static-info-500);
+  --zv-skin-series-6: var(--zv-static-danger-500);
+  --zv-skin-scrollbar-thumb: rgb(83 92 109 / 0.28);
+  --zv-skin-scrollbar-thumb-hover: rgb(83 92 109 / 0.45);
+  --zv-skin-focus-ring: rgb(90 120 226 / 0.55);
+  --zv-skin-focus-offset: var(--zv-static-neutral-0);
+  --zv-skin-scrim: rgb(24 30 42 / 0.32);
+  --zv-skin-shadow-sm: 0 1px 2px rgb(39 45 58 / 0.08);
+  --zv-skin-shadow-md: 0 4px 12px rgb(39 45 58 / 0.12);
+  --zv-skin-shadow-lg: 0 6px 20px rgb(39 45 58 / 0.16);
+  --zv-skin-shadow-xl: 0 12px 32px rgb(39 45 58 / 0.2);
+  --zv-skin-surface-artwork: var(--zv-static-neutral-100);
+  --zv-skin-text-on-brand: var(--zv-static-neutral-0);
+  --zv-skin-success-bright: var(--zv-static-success-300);
+  --zv-skin-success-deep: var(--zv-static-success-600);
+  --zv-skin-glow-accent: rgb(90 120 226 / 0.3);
+  --zv-skin-glow-accent-strong: rgb(90 120 226 / 0.35);
+  --zv-skin-glow-info: rgb(56 154 181 / 0.3);
+  --zv-skin-glow-success: rgb(62 172 108 / 0.22);
+  --zv-skin-glow-success-strong: rgb(99 199 140 / 0.4);
+  --zv-skin-glow-warning: rgb(213 149 51 / 0.35);
+  --zv-skin-glow-violet: rgb(132 96 210 / 0.4);
+  --zv-skin-glow-danger: rgb(210 79 79 / 0.45);
+  --zv-skin-heat-1: var(--zv-alias-info-solid);
+  --zv-skin-heat-2: var(--zv-alias-accent-solid);
+  --zv-skin-heat-3: var(--zv-alias-violet-solid);
+  --zv-skin-heat-4: var(--zv-alias-danger-solid);
+  --zv-skin-selection-background: rgb(90 120 226 / 0.35);
+}
+
+:root[data-zv-mode='dark'] {
+  color-scheme: dark;
+  --zv-skin-surface-canvas: var(--zv-static-neutral-950);
+  --zv-skin-surface-raised: var(--zv-static-neutral-900);
+  --zv-skin-surface-overlay: var(--zv-static-neutral-850);
+  --zv-skin-surface-sunken: var(--zv-static-neutral-1100);
+  --zv-skin-surface-code: var(--zv-static-neutral-1000);
+  --zv-skin-surface-hover: rgb(255 255 255 / 0.06);
+  --zv-skin-surface-active: rgb(255 255 255 / 0.11);
+  --zv-skin-surface-selected: var(--zv-static-accent-900);
+  --zv-skin-surface-inverse: var(--zv-static-neutral-100);
+  --zv-skin-surface-inverse-hover: var(--zv-static-neutral-50);
+  --zv-skin-text-primary: var(--zv-static-neutral-100);
+  --zv-skin-text-secondary: var(--zv-static-neutral-400);
+  --zv-skin-text-muted: var(--zv-static-neutral-500);
+  --zv-skin-text-disabled: var(--zv-static-neutral-600);
+  --zv-skin-text-inverse: var(--zv-static-neutral-1000);
+  --zv-skin-text-accent: var(--zv-static-accent-300);
+  --zv-skin-text-success: var(--zv-static-success-300);
+  --zv-skin-text-warning: var(--zv-static-warning-300);
+  --zv-skin-text-danger: var(--zv-static-danger-300);
+  --zv-skin-text-info: var(--zv-static-info-300);
+  --zv-skin-text-violet: var(--zv-static-violet-300);
+  --zv-skin-border-subtle: rgb(198 206 221 / 0.1);
+  --zv-skin-border-default: rgb(198 206 221 / 0.18);
+  --zv-skin-border-strong: rgb(198 206 221 / 0.3);
+  --zv-skin-border-accent: rgb(163 183 246 / 0.4);
+  --zv-skin-border-success: rgb(99 199 140 / 0.38);
+  --zv-skin-border-warning: rgb(232 178 83 / 0.38);
+  --zv-skin-border-danger: rgb(241 160 160 / 0.38);
+  --zv-skin-border-info: rgb(91 182 205 / 0.38);
+  --zv-skin-border-violet: rgb(160 131 227 / 0.38);
+  --zv-skin-accent-solid: var(--zv-static-accent-400);
+  --zv-skin-accent-hover: var(--zv-static-accent-300);
+  --zv-skin-accent-soft: rgb(163 183 246 / 0.14);
+  --zv-skin-accent-contrast: var(--zv-static-neutral-1000);
+  --zv-skin-success-solid: var(--zv-static-success-400);
+  --zv-skin-success-soft: rgb(99 199 140 / 0.14);
+  --zv-skin-success-contrast: var(--zv-static-neutral-1000);
+  --zv-skin-warning-solid: var(--zv-static-warning-400);
+  --zv-skin-warning-soft: rgb(232 178 83 / 0.14);
+  --zv-skin-warning-contrast: var(--zv-static-neutral-1000);
+  --zv-skin-danger-solid: var(--zv-static-danger-400);
+  --zv-skin-danger-hover: var(--zv-static-danger-300);
+  --zv-skin-danger-soft: rgb(228 114 114 / 0.14);
+  --zv-skin-danger-contrast: var(--zv-static-neutral-1000);
+  --zv-skin-info-solid: var(--zv-static-info-400);
+  --zv-skin-info-soft: rgb(91 182 205 / 0.14);
+  --zv-skin-info-contrast: var(--zv-static-neutral-1000);
+  --zv-skin-violet-solid: var(--zv-static-violet-400);
+  --zv-skin-violet-hover: var(--zv-static-violet-300);
+  --zv-skin-violet-soft: rgb(160 131 227 / 0.14);
+  --zv-skin-violet-contrast: var(--zv-static-neutral-1000);
+  --zv-skin-series-1: var(--zv-static-accent-400);
+  --zv-skin-series-2: var(--zv-static-success-400);
+  --zv-skin-series-3: var(--zv-static-violet-400);
+  --zv-skin-series-4: var(--zv-static-warning-400);
+  --zv-skin-series-5: var(--zv-static-info-400);
+  --zv-skin-series-6: var(--zv-static-danger-400);
+  --zv-skin-scrollbar-thumb: rgb(198 206 221 / 0.22);
+  --zv-skin-scrollbar-thumb-hover: rgb(198 206 221 / 0.36);
+  --zv-skin-focus-ring: rgb(163 183 246 / 0.55);
+  --zv-skin-focus-offset: var(--zv-static-neutral-1000);
+  --zv-skin-scrim: rgb(0 0 0 / 0.4);
+  --zv-skin-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.35);
+  --zv-skin-shadow-md: 0 4px 12px rgb(0 0 0 / 0.45);
+  --zv-skin-shadow-lg: 0 6px 20px rgb(0 0 0 / 0.55);
+  --zv-skin-shadow-xl: 0 12px 32px rgb(0 0 0 / 0.6);
+}

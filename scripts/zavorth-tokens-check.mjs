@@ -29,6 +29,7 @@ const uiPackageRoot = path.join(repoRoot, 'packages', 'zavorth-ui');
 
 const TOKEN_FILES = [
   'packages/zavorth-ui/src/tokens/static.css',
+  'packages/zavorth-ui/src/tokens/skin.css',
   'packages/zavorth-ui/src/tokens/foundation.css',
   'packages/zavorth-ui/src/tokens/alias.css',
   'packages/zavorth-ui/src/tokens/specific.css',

@@ -1,5 +1,5 @@
 import type { ZavorthLocale } from '../i18n/locales';
-import type { ZavorthThemePreference } from '../tokens';
+import type { ThemeMode } from '../themes/types';
 
 /**
  * Which kind of shell is hosting the UI.
@@ -51,14 +51,22 @@ export interface ZavorthHostCapabilities {
  * Locale and theme are host decisions. The UI reads them and never changes
  * them on its own, because a surface that quietly switched the theme would
  * fight the operator's preference.
+ *
+ * The theme has two parts, and the host keeps them apart: the mode decides
+ * brightness and the skin decides identity. A host that only cares about
+ * brightness leaves the skin alone.
  */
 export interface ZavorthHostEnvironment {
   /** Locale every message is resolved in. */
   readonly locale: ZavorthLocale;
-  /** Theme the host wants applied. */
-  readonly theme: ZavorthThemePreference;
-  /** Changes the theme. */
-  readonly setTheme: (theme: ZavorthThemePreference) => void;
+  /** Brightness the host wants applied. */
+  readonly themeMode: ThemeMode;
+  /** Skin the host wants applied. */
+  readonly themeSkinId: string;
+  /** Changes the brightness. */
+  readonly setThemeMode: (mode: ThemeMode) => void;
+  /** Changes the skin. */
+  readonly setThemeSkin: (skinId: string) => void;
 }
 
 /** Everything the UI package needs from its host. */
