@@ -42,16 +42,24 @@ PTC v1 is a declarative batch language, versioned `ptc.script/v1`:
 - Every step appends a `ptc.step` event to the session event log
   (run id, step, tool, ok, duration, error) — no result content in the log.
 
+## Amendment: PTC v2
+
+On 2026-11-14, ADR-040 extended the language with a separately parsed and
+evaluated `ptc.script/v2`. V2 adds `set`, bounded `repeat`, `map` and
+data-only `when` conditions while retaining the no-eval/no-code boundary.
+The v1 parser, runner, reference semantics and result contract described
+above remain unchanged.
+
 ## Consequences
 
 Positive: the model gets dsh-style batch execution with far fewer round-trips
 and tokens, without any eval surface; audit and approvals reuse existing
 governance; the language is trivially analyzable.
 
-Negative: no conditionals or expressions yet (real scripts need a follow-up
-version that keeps declarativity — e.g. mapping/filtering steps); steps run
-sequentially, so independent steps are not parallelized in v1; result
-passing is stringly-typed (the executor seam returns strings).
+Negative: v1 has no conditionals or expressions (v2 adds bounded declarative
+control flow in ADR-040); steps run sequentially, so independent steps are not
+parallelized; result passing is stringly-typed (the executor seam returns
+strings).
 
 ## Reversal cost
 
@@ -61,5 +69,6 @@ and the descriptor is one entry in the builtin catalog.
 ## Related
 
 - `docs/adr/ADR-032-append-only-session-event-log.md` (per-step audit)
+- `docs/adr/ADR-040-ptc-v2-declarative-control-flow.md` (v2 extension)
 - `docs/adr/ADR-008-registration-is-adoption.md` (descriptor registers itself
   as a tool; executor binds at boot, no manual wiring per surface)

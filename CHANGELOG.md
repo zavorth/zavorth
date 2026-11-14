@@ -4,6 +4,12 @@ All notable changes to Zavorth will be documented in this file.
 
 ## [Unreleased]
 
+### ws2-ptc-v2
+
+- `ptc.run` now accepts the versioned `ptc.script/v2` contract alongside the existing `ptc.script/v1`. V2 adds bounded `repeat`, `map`, `set` and data-only `when` conditions while keeping the v1 parser and runner behavior unchanged.
+- V2 scripts remain strict declarative JSON: there is no `eval`, free-form expression, arithmetic or automatic JSON decoding. References are lexical and explicit, every expanded tool call passes the existing governed executor and allowlist, and nested PTC execution remains forbidden.
+- Static and runtime budgets bound script size, nodes, depth, iterations and dispatches. The existing `ptc.step` audit stream now records v2 tool attempts with monotonic attempt indexes without changing its event contract.
+
 ### voice-flow-dictation-audit
 
 - The microphone is now released when the **capture** ends, not when the transcription does. The runtime announces the end of the capture, the host publishes it, and the renderer lets go of the microphone at that moment. Before this, the browser kept recording through the whole transcription -- the room the operator never asked to dictate

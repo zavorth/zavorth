@@ -30,9 +30,9 @@ export function createPtcRunCommandDescriptor(): UniversalCommandDescriptor<PtcR
     id: 'ptc.run',
     name: 'PTC Batch Execution',
     description:
-      'Executes a declarative PTC (plan-then-call) script: one ordered batch of tool calls with optional references ' +
-      'to earlier step results. Scripts are strict JSON ({ "version": "ptc.script/v1", "steps": [{ "id", "tool", "args" }] }); ' +
-      'no code, loops or conditionals are interpreted.',
+      'Executes a strict declarative PTC (plan-then-call) script. Version 1 is an ordered tool batch with ' +
+      '"$ref" result passing; version 2 adds "set", bounded "repeat", "map" and data-only "when" conditions. ' +
+      'Both versions are strict JSON with no eval, free-form expressions or arithmetic.',
     toolName: 'ptc_run',
     slashAliases: ['/ptc'],
     group: 'general',
@@ -45,12 +45,13 @@ export function createPtcRunCommandDescriptor(): UniversalCommandDescriptor<PtcR
         script: {
           type: 'string',
           description:
-            'The PTC script as JSON text: { "version": "ptc.script/v1", "steps": [{ "id": "s1", "tool": "tool_name", ' +
-            '"args": { ... } }] }. Step args may embed { "$ref": "stepId" } to reuse a previous step result.',
+            'The PTC script as strict JSON text. Use { "version": "ptc.script/v1", "steps": [{ "id", "tool", "args" }] } ' +
+            'or { "version": "ptc.script/v2", "steps": [...] }. V2 operations are tool, set, repeat and map; values may ' +
+            'use explicit { "$ref": "nodeId" } or { "$var": "name" } markers, and conditions use only eq/ne/contains/in/and/or/not.',
         },
         allowedTools: {
           type: 'array',
-          description: 'Optional allowlist of tool names this run may invoke; steps outside it fail fast.',
+          description: 'Optional allowlist of tool names this run may invoke; every expanded attempt outside it fails fast.',
         },
       },
       required: ['script'],
@@ -96,8 +97,8 @@ export function createPtcRunCommandDescriptor(): UniversalCommandDescriptor<PtcR
       return {
         success: run.ok,
         message: run.ok
-          ? `PTC run ${run.runId} executed ${run.steps.length} step(s) successfully.`
-          : `PTC run ${run.runId} stopped at step index ${run.stoppedAtStepIndex}: ${firstError ?? 'unknown failure'}`,
+          ? `PTC run ${run.runId} executed ${run.steps.length} tool attempt(s) successfully.`
+          : `PTC run ${run.runId} stopped at position ${run.stoppedAtStepIndex}: ${firstError ?? 'unknown failure'}`,
         data: { run },
         error: run.ok ? undefined : (firstError ?? 'PTC run failed.'),
       };
