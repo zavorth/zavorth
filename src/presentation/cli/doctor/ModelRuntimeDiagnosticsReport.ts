@@ -228,6 +228,58 @@ function renderCatalogHealth(snapshot: ModelRuntimeSnapshot, locale?: string): s
   });
 }
 
+/**
+ * Lines about the session journal: how healthy the mirroring path is and how
+ * much spend the journal recorded. A journal that cannot be read reports
+ * "unavailable" instead of zero — unknown is not zero.
+ */
+function renderSessionJournalLines(snapshot: ModelRuntimeSnapshot, locale?: string): string[] {
+  const i18n = getI18nService();
+  const sessionJournal = snapshot.sessionJournal;
+  if (!sessionJournal) {
+    return [i18n.t('diagnostics.modelRuntime.sessionJournalUnavailable', { locale })];
+  }
+
+  const lines = [
+    i18n.t('diagnostics.modelRuntime.sessionJournal', { locale }),
+    `  ${i18n.t('diagnostics.modelRuntime.sessionJournalMirror', {
+      locale,
+      vars: {
+        status: i18n.t(
+          sessionJournal.mirror.status === 'degraded'
+            ? 'diagnostics.modelRuntime.sessionJournalDegraded'
+            : 'diagnostics.modelRuntime.sessionJournalHealthy',
+          { locale },
+        ),
+        sessions: sessionJournal.mirror.trackedSessions,
+        recovered: sessionJournal.mirror.recoveredAppends,
+      },
+    })}`,
+  ];
+
+  const spend = sessionJournal.spend;
+  if (!spend) {
+    lines.push(`  ${i18n.t('diagnostics.modelRuntime.sessionJournalSpendUnavailable', { locale })}`);
+    return lines;
+  }
+
+  const tokens =
+    spend.inputTokens + spend.outputTokens + spend.cacheReadTokens + spend.cacheWriteTokens;
+  lines.push(
+    `  ${i18n.t('diagnostics.modelRuntime.sessionJournalSpend', {
+      locale,
+      vars: {
+        sessions: spend.sessions,
+        turns: spend.turns,
+        tokens,
+        cost: spend.costUsd.toFixed(4),
+        unpriced: spend.unpricedTurns,
+      },
+    })}`,
+  );
+  return lines;
+}
+
 function renderSurfaceLines(
   surface: ModelRuntimeSurfaceMetric,
   locale?: string,
@@ -375,6 +427,8 @@ export function renderModelRuntimeDiagnosticsReport(
       })}`);
     }
   }
+
+  lines.push('', ...renderSessionJournalLines(snapshot, locale));
 
   return `${lines.join('\n')}\n`;
 }

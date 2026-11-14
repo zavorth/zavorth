@@ -117,6 +117,19 @@ export type SessionForkByPrefixResult = {
   readonly error?: string;
 };
 
+/** Spend recorded across the whole journal. */
+export type SessionSpendTotals = {
+  readonly sessions: number;
+  readonly turns: number;
+  readonly inputTokens: number;
+  readonly outputTokens: number;
+  readonly cacheReadTokens: number;
+  readonly cacheWriteTokens: number;
+  readonly costUsd: number;
+  /** Turns recorded without a price: their cost is unknown, not zero. */
+  readonly unpricedTurns: number;
+};
+
 /**
  * Materialized view of a session's journal — what the mirror needs to know
  * before it appends, and what the store needs to rebuild a session.
@@ -579,6 +592,49 @@ export class SessionEventJournal {
         costUsd: Number(tokenStats.cost_usd ?? 0),
         unpricedTurns: Number(tokenStats.unpriced_turns ?? 0),
       },
+    };
+  }
+
+  /**
+   * Spend recorded across every session of this journal.
+   *
+   * `unpricedTurns` counts the turns recorded without a price: their cost is
+   * unknown, never zero.
+   */
+  public readSpendTotals(): SessionSpendTotals {
+    const db = this.requireDb();
+    const row = db
+      .prepare(
+        `SELECT COUNT(DISTINCT session_id) AS sessions,
+                COUNT(*) AS turns,
+                SUM(CAST(json_extract(payload_json, '$.inputTokens') AS INTEGER)) AS input_tokens,
+                SUM(CAST(json_extract(payload_json, '$.outputTokens') AS INTEGER)) AS output_tokens,
+                SUM(CAST(json_extract(payload_json, '$.cacheReadTokens') AS INTEGER)) AS cache_read_tokens,
+                SUM(CAST(json_extract(payload_json, '$.cacheWriteTokens') AS INTEGER)) AS cache_write_tokens,
+                SUM(CAST(json_extract(payload_json, '$.costUsd') AS REAL)) AS cost_usd,
+                SUM(CASE WHEN json_extract(payload_json, '$.costUsd') IS NULL THEN 1 ELSE 0 END) AS unpriced_turns
+         FROM session_event WHERE kind = 'tokens.recorded'`,
+      )
+      .get() as {
+      sessions: number;
+      turns: number;
+      input_tokens: number | null;
+      output_tokens: number | null;
+      cache_read_tokens: number | null;
+      cache_write_tokens: number | null;
+      cost_usd: number | null;
+      unpriced_turns: number | null;
+    };
+
+    return {
+      sessions: Number(row.sessions ?? 0),
+      turns: Number(row.turns ?? 0),
+      inputTokens: Number(row.input_tokens ?? 0),
+      outputTokens: Number(row.output_tokens ?? 0),
+      cacheReadTokens: Number(row.cache_read_tokens ?? 0),
+      cacheWriteTokens: Number(row.cache_write_tokens ?? 0),
+      costUsd: Number(row.cost_usd ?? 0),
+      unpricedTurns: Number(row.unpriced_turns ?? 0),
     };
   }
 

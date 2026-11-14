@@ -18,9 +18,10 @@ import { AgentLLMRuntime, type AgentLLMRuntimeOptions } from './AgentLLMRuntime.
 import { LlmRuntimeService } from '../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { registerClaudeAgentSdkPlugin } from '../../../providers/infrastructure/plugin/ClaudeAgentSdkProviderPlugin.js';
 import { SessionEventJournal, getSharedSessionEventJournal, resetSharedSessionEventJournal } from '../sessions/SessionEventJournal.js';
-import { SessionEventLogMirror } from '../sessions/SessionEventLogMirror.js';
+import { SessionEventLogMirror, getSharedSessionEventLogMirror, resetSharedSessionEventLogMirror } from '../sessions/SessionEventLogMirror.js';
 import { SessionForkService } from '../sessions/SessionForkService.js';
 import { SessionJournalProjection } from '../sessions/SessionJournalProjection.js';
+import { SessionJournalDiagnosticsAdapter } from '../sessions/SessionJournalDiagnosticsAdapter.js';
 import { bindSessionForkRuntime } from '../../../../shared/infrastructure/storage/SessionForkRuntime.js';
 import { SessionTokenMeter } from '../sessions/SessionTokenMeter.js';
 import { ZavorthSessionEventJournalStore } from '../sessions/ZavorthSessionEventJournalStore.js';
@@ -44,6 +45,7 @@ export class RuntimeCompositionRoot {
   private readonly sessionEventJournal: SessionEventJournal;
   private readonly sessionEventLogMirror: SessionEventLogMirror;
   private readonly sessionJournalProjection: SessionJournalProjection;
+  private readonly sessionJournalDiagnostics: SessionJournalDiagnosticsAdapter;
   private readonly sessionForkService: SessionForkService;
   private readonly sessionTokenMeter: SessionTokenMeter;
   private readonly sessionForkEngine: ZavorthSessionForkEngine;
@@ -56,11 +58,11 @@ export class RuntimeCompositionRoot {
     // process; the underlying persistence services stay untouched.
     this.sessionEventJournal = getSharedSessionEventJournal();
     this.sessionJournalProjection = new SessionJournalProjection(this.sessionEventJournal);
-    this.sessionEventLogMirror = new SessionEventLogMirror(
+    this.sessionEventLogMirror = getSharedSessionEventLogMirror();
+    this.sessionJournalDiagnostics = new SessionJournalDiagnosticsAdapter(
+      this.sessionEventLogMirror,
       this.sessionEventJournal,
-      this.sessionJournalProjection,
     );
-    this.sessionEventLogMirror.attach();
     this.sessionTokenMeter = new SessionTokenMeter(this.sessionEventJournal);
     this.engine = new LlmRuntimeService(undefined, { tokenMeter: this.sessionTokenMeter });
     // PTC audit flows into the same session journal.
@@ -91,6 +93,7 @@ export class RuntimeCompositionRoot {
 
   public static resetForTests(): void {
     RuntimeCompositionRoot.instance = null;
+    resetSharedSessionEventLogMirror();
     resetSharedSessionEventJournal();
     bindSessionForkRuntime(null);
   }
@@ -133,6 +136,11 @@ export class RuntimeCompositionRoot {
   /** The projection between the session record and the event journal. */
   public getSessionJournalProjection(): SessionJournalProjection {
     return this.sessionJournalProjection;
+  }
+
+  /** Operator-facing health and spend of the session journal. */
+  public getSessionDiagnostics(): SessionJournalDiagnosticsAdapter {
+    return this.sessionJournalDiagnostics;
   }
 
   /** The single owner of session branching. */

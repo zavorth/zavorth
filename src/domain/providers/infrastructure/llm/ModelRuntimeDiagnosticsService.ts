@@ -23,6 +23,10 @@ import {
 } from '../../../../contracts/runtime/model/index.js';
 import { ProviderPluginSeam } from '../plugin/ProviderPluginSeam.js';
 import type { ContextPressureSnapshot } from '../../../../domain/observability/diagnostics/ContextPressureTelemetryService.js';
+import type {
+  SessionDiagnostics,
+  SessionDiagnosticsPort,
+} from '../../../../domain/observability/diagnostics/SessionDiagnosticsPort.js';
 import { LlmRuntimeService } from './LlmRuntimeService.js';
 import { RuntimeFailurePolicy } from './RuntimeFailurePolicy.js';
 import { ProviderHotPathCircuitBreaker, type HotPathBreakerSnapshot } from './ProviderHotPathCircuitBreaker.js';
@@ -107,6 +111,8 @@ export type ModelRuntimeSnapshot = {
   telemetry: LlmRuntimeTelemetrySnapshot['summary'];
   surfaces: ModelRuntimeSurfaceMetric[];
   contextPressure: ContextPressureSnapshot[];
+  /** Session journal health and recorded spend; null when not attached. */
+  sessionJournal: SessionDiagnostics | null;
 };
 
 export type ModelRuntimeDiagnosticsDeps = {
@@ -116,6 +122,8 @@ export type ModelRuntimeDiagnosticsDeps = {
   circuitBreaker?: ProviderHotPathCircuitBreaker;
   /** Fabric resilience event stream; defaults to the runtime singleton telemetry. */
   fabricTelemetry?: FabricResilienceTelemetry;
+  /** Session journal health and spend; absent when the session runtime is off. */
+  sessionDiagnostics?: SessionDiagnosticsPort;
   now?: () => Date;
 };
 
@@ -125,6 +133,7 @@ export class ModelRuntimeDiagnosticsService {
   private readonly telemetryService: LlmRuntimeTelemetryService;
   private readonly circuitBreaker: ProviderHotPathCircuitBreaker;
   private readonly fabricTelemetry: FabricResilienceTelemetry;
+  private readonly sessionDiagnostics: SessionDiagnosticsPort | null;
   private readonly now: () => Date;
 
   constructor(deps: ModelRuntimeDiagnosticsDeps = {}) {
@@ -133,6 +142,7 @@ export class ModelRuntimeDiagnosticsService {
     this.telemetryService = deps.telemetryService ?? defaultLlmRuntimeTelemetryService;
     this.circuitBreaker = deps.circuitBreaker ?? ProviderHotPathCircuitBreaker.getInstance();
     this.fabricTelemetry = deps.fabricTelemetry ?? getFabricResilienceRuntime().telemetry;
+    this.sessionDiagnostics = deps.sessionDiagnostics ?? null;
     this.now = deps.now ?? (() => new Date());
   }
 
@@ -208,7 +218,27 @@ export class ModelRuntimeDiagnosticsService {
       telemetry: this.telemetryService.buildSnapshot().summary,
       surfaces: this.surfaceMetrics(),
       contextPressure: this.engine.listContextPressureSnapshots(),
+      sessionJournal: this.describeSessionHealth(),
     };
+  }
+
+  /** Session journal health and recorded spend; never throws. */
+  private describeSessionHealth(): SessionDiagnostics | null {
+    if (!this.sessionDiagnostics) return null;
+    try {
+      return this.sessionDiagnostics.describeSessionHealth();
+    } catch (error) {
+      return {
+        mirror: {
+          status: 'degraded',
+          trackedSessions: 0,
+          lastError: redactSensitiveText(error instanceof Error ? error.message : String(error)),
+          lastFailureAt: null,
+          recoveredAppends: 0,
+        },
+        spend: null,
+      };
+    }
   }
 
   /**

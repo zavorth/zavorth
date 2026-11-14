@@ -71,6 +71,106 @@ describe('ModelRuntimeDiagnosticsReport (operator-facing report)', () => {
     expect(report).not.toContain('What happened');
   });
 
+  it('renders the session journal health and the recorded spend', () => {
+    const diagnostics = new ModelRuntimeDiagnosticsService({
+      engine: failingEngine,
+      sessionDiagnostics: {
+        describeSessionHealth: () => ({
+          mirror: {
+            status: 'degraded',
+            trackedSessions: 2,
+            lastError: 'disk full',
+            lastFailureAt: '2026-11-14T00:00:00.000Z',
+            recoveredAppends: 3,
+          },
+          spend: {
+            sessions: 2,
+            turns: 5,
+            inputTokens: 100,
+            outputTokens: 40,
+            cacheReadTokens: 10,
+            cacheWriteTokens: 0,
+            costUsd: 1.5,
+            unpricedTurns: 2,
+          },
+        }),
+      },
+    });
+
+    const report = renderModelRuntimeDiagnosticsReport(diagnostics.snapshot(), { locale: 'en' });
+
+    expect(report).toContain('Session journal:');
+    expect(report).toContain('degraded');
+    expect(report).toContain('1.5000 USD');
+    expect(report).toContain('2 unpriced turn(s)');
+  });
+
+  it('reports an unavailable session journal instead of a zero spend', () => {
+    const diagnostics = new ModelRuntimeDiagnosticsService({
+      engine: failingEngine,
+      sessionDiagnostics: {
+        describeSessionHealth: () => ({
+          mirror: {
+            status: 'ok',
+            trackedSessions: 0,
+            lastError: null,
+            lastFailureAt: null,
+            recoveredAppends: 0,
+          },
+          spend: null,
+        }),
+      },
+    });
+
+    const report = renderModelRuntimeDiagnosticsReport(diagnostics.snapshot(), { locale: 'en' });
+
+    expect(report).toContain('Session journal:');
+    expect(report).toContain('spend: unavailable');
+    expect(report).not.toContain('0.0000 USD');
+  });
+
+  it('says when no session journal is attached', () => {
+    const diagnostics = new ModelRuntimeDiagnosticsService({ engine: failingEngine });
+
+    const report = renderModelRuntimeDiagnosticsReport(diagnostics.snapshot(), { locale: 'en' });
+
+    expect(report).toContain('(session journal diagnostics unavailable)');
+  });
+
+  it('falls back to the English copy when a locale has no session journal section', () => {
+    const diagnostics = new ModelRuntimeDiagnosticsService({
+      engine: failingEngine,
+      sessionDiagnostics: {
+        describeSessionHealth: () => ({
+          mirror: {
+            status: 'ok',
+            trackedSessions: 1,
+            lastError: null,
+            lastFailureAt: null,
+            recoveredAppends: 0,
+          },
+          spend: {
+            sessions: 1,
+            turns: 2,
+            inputTokens: 10,
+            outputTokens: 5,
+            cacheReadTokens: 0,
+            cacheWriteTokens: 0,
+            costUsd: 0,
+            unpricedTurns: 2,
+          },
+        }),
+      },
+    });
+
+    const report = renderModelRuntimeDiagnosticsReport(diagnostics.snapshot(), { locale: 'pt' });
+
+    // The Portuguese catalog has no session journal section: the English
+    // copy is used instead of the raw key.
+    expect(report).not.toContain('diagnostics.modelRuntime.sessionJournal');
+    expect(report).toContain('Session journal:');
+  });
+
   it('resolves the report copy through the localization facade', () => {
     const i18n = getI18nService();
     const previousLocale = i18n.getLocale();

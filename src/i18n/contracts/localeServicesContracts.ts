@@ -210,6 +210,13 @@ export interface LegacyDiagnosticsTranslations {
     noTurnsYet: string;
     contextPressureEntry: string;
     compactionRecommended: string;
+    sessionJournal: string;
+    sessionJournalHealthy: string;
+    sessionJournalDegraded: string;
+    sessionJournalMirror: string;
+    sessionJournalSpend: string;
+    sessionJournalSpendUnavailable: string;
+    sessionJournalUnavailable: string;
     fabricCircuitTransition: string;
     fabricFailoverProposed: string;
     fabricFailoverUnavailable: string;

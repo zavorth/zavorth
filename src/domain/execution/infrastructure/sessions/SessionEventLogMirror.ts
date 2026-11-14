@@ -14,6 +14,7 @@
 import { logger } from '../../../../logger.js';
 import {
   SessionEventJournal,
+  getSharedSessionEventJournal,
   type SessionEventPayload,
 } from './SessionEventJournal.js';
 import { SessionJournalProjection, type SessionSyncResult } from './SessionJournalProjection.js';
@@ -31,6 +32,30 @@ export type SessionEventLogHealth = {
   /** Appends that failed earlier and later succeeded. */
   readonly recoveredAppends: number;
 };
+
+let sharedMirror: SessionEventLogMirror | null = null;
+
+/**
+ * The mirror of this process.
+ *
+ * The session lifecycle is mirrored once per process: a second mirror would
+ * duplicate every event, so the composition root and the diagnostics share
+ * this instance.
+ */
+export function getSharedSessionEventLogMirror(): SessionEventLogMirror {
+  if (!sharedMirror) {
+    const journal = getSharedSessionEventJournal();
+    sharedMirror = new SessionEventLogMirror(journal, new SessionJournalProjection(journal));
+    sharedMirror.attach();
+  }
+  return sharedMirror;
+}
+
+/** Detaches and releases the process-wide mirror (tests and shutdown). */
+export function resetSharedSessionEventLogMirror(): void {
+  sharedMirror?.detach();
+  sharedMirror = null;
+}
 
 export class SessionEventLogMirror {
   private readonly trackedSessions = new Set<string>();
