@@ -281,15 +281,9 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
       </div>
 
       {/* ===================================================================== */}
-      {/* TAB: FILES (Workspace File Explorer & Code Viewer)                   */}
+      {/* TAB: FILES & STUDIO (Zavorth Studio Workspace & Claude Design)       */}
       {/* ===================================================================== */}
-      {currentTab === 'files' && (
-        <FilesPane
-          onOpenFileInStudio={() => {
-            setTab('studio');
-          }}
-        />
-      )}
+      {(currentTab === 'files' || currentTab === 'studio') && <ZavorthStudioPane />}
 
       {/* ===================================================================== */}
       {/* TAB: CHANGES (Git Changes & Unified Diff Viewer)                      */}
@@ -425,7 +419,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
       {/* ===================================================================== */}
       {/* TAB 3: ZAVORTH STUDIO (Code Viewer, Diffs & Rollbacks) */}
       {/* ===================================================================== */}
-      {currentTab === 'studio' && <ZavorthStudioPane />}
+      
 
       {/* ===================================================================== */}
       {/* TAB 4: SESSION TELEMETRY */}

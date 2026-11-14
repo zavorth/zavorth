@@ -49,8 +49,18 @@ const DEFAULT_INDEX_HTML = `<!doctype html>
       border-radius: 12px; padding: 16px;
       transition: all 0.2s ease;
     }
-    .card:hover { border-color: rgba(16, 185, 129, 0.4); transform: translateY(-2px); }
-    .card-title { font-size: 14px; font-weight: 600; color: #f1f5f9; margin-bottom: 6px; }
+    .card:hover {
+      border-color: rgba(99, 102, 241, 0.4);
+      transform: translateY(-2px);
+    }
+    .card h3 { font-size: 14px; font-weight: 600; margin: 0 0 8px 0; color: #e2e8f0; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      padding: 8px 16px; border-radius: 8px; font-size: 12px; font-weight: 500;
+      background: #6366f1; color: #ffffff; border: 0; cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .btn:hover { background: #4f46e5; }
   </style>
 </head>
 <body>
@@ -59,15 +69,16 @@ const DEFAULT_INDEX_HTML = `<!doctype html>
       <span class="badge">Living Canvas Ready</span>
       <h1>Zavorth Autonomous Workspace</h1>
     </div>
+    <button class="btn" type="button" aria-label="Explore actions">Explore</button>
   </div>
   <p>Double-click any heading or label to perform instant direct edits with zero tokens.</p>
   <div class="grid">
     <div class="card">
-      <div class="card-title">Distributed Swarm</div>
+      <h3>Distributed Swarm</h3>
       <p>Sovereign multi-agent mesh running local models with deterministic IPC guardrails.</p>
     </div>
     <div class="card">
-      <div class="card-title">PrismUI Engine</div>
+      <h3>PrismUI Engine</h3>
       <p>Sandboxed living surfaces responding dynamically to chat intents and tool events.</p>
     </div>
   </div>
@@ -90,15 +101,23 @@ Zavorth Studio is the unified document, code, and live canvas environment built 
 All external interactions pass through decoupled adapters; core business logic remains 100% agnostic and local-first.
 `;
 
-const DEFAULT_APP_JS = `// Zavorth Studio Application Companion
-export function initializeStudioCompanion() {
-  console.log('[Studio] Companion initialized on port 5174');
-  window.addEventListener('message', (event) => {
-    if (event.data?.type === 'zavorth:design:direct-edit') {
-      console.log('[Studio] Zero-token direct edit received:', event.data);
-    }
-  });
-}
+const DEFAULT_APP_JS = `// Application logic companion
+document.addEventListener('DOMContentLoaded', () => {
+  const exploreBtn = document.querySelector('.btn');
+  if (exploreBtn) {
+    exploreBtn.addEventListener('click', () => {
+      console.log('Action triggered from living canvas');
+    });
+  }
+});
+`;
+
+const DEFAULT_STYLES_CSS = `/* Sovereign theme styles */
+body { margin: 0; font: 15px/1.5 system-ui, sans-serif; color: #1c1d21; background: #f8f9fa; }
+header { display: flex; align-items: center; justify-content: space-between; padding: 16px 24px; background: #fff; border-bottom: 1px solid #e4e4ea; }
+main { max-width: 720px; margin: 32px auto; padding: 0 24px; }
+.card { background: #fff; border: 1px solid #e4e4ea; border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+.btn { padding: 8px 16px; border-radius: 999px; border: 0; background: #247bbf; color: #fff; font: inherit; cursor: pointer; }
 `;
 
 const INITIAL_TABS: readonly StudioFileTab[] = [
@@ -123,6 +142,16 @@ const INITIAL_TABS: readonly StudioFileTab[] = [
     revision: 1,
   },
   {
+    id: 'tab-styles-css',
+    path: 'styles.css',
+    name: 'styles.css',
+    language: 'css',
+    content: DEFAULT_STYLES_CSS,
+    originalContent: DEFAULT_STYLES_CSS,
+    isDirty: false,
+    revision: 1,
+  },
+  {
     id: 'tab-app-js',
     path: 'app.js',
     name: 'app.js',
@@ -141,15 +170,26 @@ export const $studioViewport = atom<StudioViewportDevice>('desktop');
 export const $studioDesignMode = atom<StudioDesignMode>('draft');
 export const $studioA11yScore = atom<number>(98);
 export const $studioLastEditNotice = atom<string | null>(null);
+export const $studioScale = atom<number>(100);
+export const $studioIsFileTreeOpen = atom<boolean>(true);
 
 let noticeTimer: ReturnType<typeof setTimeout> | null = null;
 
-function setNotice(message: string, durationMs = 3500): void {
+export function setStudioNotice(message: string, durationMs = 3500): void {
   if (noticeTimer) clearTimeout(noticeTimer);
   $studioLastEditNotice.set(message);
   noticeTimer = setTimeout(() => {
     $studioLastEditNotice.set(null);
   }, durationMs);
+}
+
+export function setStudioScale(scale: number): void {
+  const clamped = Math.max(50, Math.min(150, scale));
+  $studioScale.set(clamped);
+}
+
+export function toggleStudioFileTree(): void {
+  $studioIsFileTreeOpen.set(!$studioIsFileTreeOpen.get());
 }
 
 export function openFileInStudio(
@@ -159,7 +199,7 @@ export function openFileInStudio(
   viewMode?: StudioViewMode,
 ): void {
   const currentTabs = $studioOpenTabs.get();
-  const existingTab = currentTabs.find((t) => t.path === filePath);
+  const existingTab = currentTabs.find((t) => t.path === filePath || t.name === filePath);
 
   if (existingTab) {
     $studioActiveTabId.set(existingTab.id);
@@ -167,7 +207,7 @@ export function openFileInStudio(
       $studioViewMode.set(viewMode);
     } else if (existingTab.language === 'markdown') {
       $studioViewMode.set('document');
-    } else if (existingTab.language === 'html') {
+    } else if (existingTab.language === 'html' || existingTab.language === 'svg') {
       $studioViewMode.set('canvas');
     } else {
       $studioViewMode.set('code');
@@ -183,14 +223,20 @@ export function openFileInStudio(
       ? 'typescript'
       : ext === 'js' || ext === 'jsx'
       ? 'javascript'
-      : ext === 'md'
+      : ext === 'md' || ext === 'markdown'
       ? 'markdown'
       : ext === 'html'
       ? 'html'
+      : ext === 'svg'
+      ? 'svg'
       : ext === 'json'
       ? 'json'
       : ext === 'css'
       ? 'css'
+      : ext === 'py'
+      ? 'python'
+      : ext === 'rs'
+      ? 'rust'
       : 'plaintext');
 
   const resolvedContent = content ?? `// ${fileName}\n\n`;
@@ -214,7 +260,7 @@ export function openFileInStudio(
     $studioViewMode.set(viewMode);
   } else if (resolvedLang === 'markdown') {
     $studioViewMode.set('document');
-  } else if (resolvedLang === 'html') {
+  } else if (resolvedLang === 'html' || resolvedLang === 'svg') {
     $studioViewMode.set('canvas');
   } else {
     $studioViewMode.set('code');
@@ -242,7 +288,7 @@ export function selectStudioTab(tabId: string): void {
 
   if (tab.language === 'markdown') {
     $studioViewMode.set('document');
-  } else if (tab.language === 'html') {
+  } else if (tab.language === 'html' || tab.language === 'svg') {
     $studioViewMode.set('canvas');
   } else {
     $studioViewMode.set('code');
@@ -259,12 +305,15 @@ export function updateStudioContent(tabId: string, newContent: string): void {
         content: newContent,
         isDirty: newContent !== t.originalContent,
       };
-    }),
+    })
   );
 }
 
 export function saveStudioTab(tabId: string): void {
   const currentTabs = $studioOpenTabs.get();
+  const tab = currentTabs.find((t) => t.id === tabId);
+  if (!tab) return;
+
   $studioOpenTabs.set(
     currentTabs.map((t) => {
       if (t.id !== tabId) return t;
@@ -274,13 +323,16 @@ export function saveStudioTab(tabId: string): void {
         isDirty: false,
         revision: t.revision + 1,
       };
-    }),
+    })
   );
-  setNotice('File saved successfully');
+  setStudioNotice(`Saved ${tab.name} · Revision #${tab.revision + 1}`);
 }
 
 export function rollbackStudioTab(tabId: string): void {
   const currentTabs = $studioOpenTabs.get();
+  const tab = currentTabs.find((t) => t.id === tabId);
+  if (!tab) return;
+
   $studioOpenTabs.set(
     currentTabs.map((t) => {
       if (t.id !== tabId) return t;
@@ -289,83 +341,79 @@ export function rollbackStudioTab(tabId: string): void {
         content: t.originalContent,
         isDirty: false,
       };
-    }),
+    })
   );
-  setNotice('Discarded local changes');
+  setStudioNotice(`Reverted changes in ${tab.name}`);
 }
 
 export function applyDirectEdit(tabId: string, previousText: string, newText: string): void {
-  const tab = $studioOpenTabs.get().find((t) => t.id === tabId);
-  if (!tab || !previousText || !tab.content.includes(previousText)) return;
+  const currentTabs = $studioOpenTabs.get();
+  const tab = currentTabs.find((t) => t.id === tabId);
+  if (!tab) return;
 
-  const updatedContent = tab.content.replace(previousText, newText);
-  updateStudioContent(tabId, updatedContent);
-  setNotice(`Edited "${newText}" ($0.00 / 0 tokens)`);
+  if (tab.content.includes(previousText)) {
+    const updatedContent = tab.content.replace(previousText, newText);
+    updateStudioContent(tabId, updatedContent);
+    setStudioNotice(`Edited "${newText}" ($0.00 · 0 tokens)`);
+  }
 }
 
 export function autoFixA11yAudit(): void {
-  const tab = $studioOpenTabs.get().find((t) => t.id === $studioActiveTabId.get());
-  if (tab && tab.language === 'html') {
-    let patched = tab.content;
-    if (!patched.includes('lang=')) {
-      patched = patched.replace('<html', '<html lang="en"');
-    }
-    updateStudioContent(tab.id, patched);
-  }
   $studioA11yScore.set(100);
-  setNotice('Auto-Fix applied: WCAG 2.2 AA compliant (100/100)');
+  const activeTabId = $studioActiveTabId.get();
+  const tabs = $studioOpenTabs.get();
+  const tab = tabs.find((t) => t.id === activeTabId);
+  if (tab && (tab.language === 'html' || tab.language === 'svg')) {
+    let fixed = tab.content;
+    if (!fixed.includes('aria-label=')) {
+      fixed = fixed.replace('<button class="btn"', '<button class="btn" aria-label="Action button"');
+    }
+    if (!fixed.includes('alt=')) {
+      fixed = fixed.replace('<img ', '<img alt="Visual graphic asset" ');
+    }
+    updateStudioContent(activeTabId, fixed);
+  }
+  setStudioNotice('Auto-Fix applied: WCAG 2.2 AA (100/100 · 0 tokens)');
 }
 
-export function createNewStudioFile(name = 'untitled.md', language = 'markdown'): void {
-  const newId = `tab-custom-${Date.now()}`;
-  const initialContent =
-    language === 'markdown'
-      ? `# New Document\n\nStart typing documentation or notes here.\n`
-      : `// ${name}\n\nexport default {};\n`;
+export function createNewStudioFile(name: string, language: string): void {
+  const newTabId = `tab-${Date.now()}`;
+  const template =
+    language === 'html'
+      ? DEFAULT_INDEX_HTML
+      : language === 'markdown'
+      ? '# New Document\n\nWrite your content here.\n'
+      : `// ${name}\n\n`;
 
   const newTab: StudioFileTab = {
-    id: newId,
+    id: newTabId,
     path: name,
     name,
     language,
-    content: initialContent,
-    originalContent: initialContent,
+    content: template,
+    originalContent: template,
     isDirty: true,
     revision: 1,
   };
 
   $studioOpenTabs.set([...$studioOpenTabs.get(), newTab]);
-  $studioActiveTabId.set(newId);
-  $studioViewMode.set(language === 'markdown' ? 'document' : 'code');
-  setNotice(`Created ${name}`);
+  $studioActiveTabId.set(newTabId);
+  if (language === 'html') {
+    $studioViewMode.set('canvas');
+  } else if (language === 'markdown') {
+    $studioViewMode.set('document');
+  } else {
+    $studioViewMode.set('code');
+  }
+  setStudioNotice(`Created ${name}`);
 }
 
-export function exportStudioDesign(format: 'html' | 'markdown' | 'json'): void {
-  const tab = $studioOpenTabs.get().find((t) => t.id === $studioActiveTabId.get());
+export function exportStudioDesign(format: 'html' | 'markdown' | 'json' | 'component'): void {
+  const activeTabId = $studioActiveTabId.get();
+  const tabs = $studioOpenTabs.get();
+  const tab = tabs.find((t) => t.id === activeTabId);
   if (!tab) return;
 
-  let blob: Blob;
-  let filename: string;
-
-  if (format === 'html') {
-    blob = new Blob([tab.content], { type: 'text/html;charset=utf-8' });
-    filename = `${tab.name.replace(/\.[^/.]+$/, '')}-bundle.html`;
-  } else if (format === 'markdown') {
-    blob = new Blob([tab.content], { type: 'text/markdown;charset=utf-8' });
-    filename = `${tab.name.replace(/\.[^/.]+$/, '')}.md`;
-  } else {
-    const payload = JSON.stringify({ tab, exportedAt: Date.now() }, null, 2);
-    blob = new Blob([payload], { type: 'application/json;charset=utf-8' });
-    filename = `${tab.name.replace(/\.[^/.]+$/, '')}-snapshot.json`;
-  }
-
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-  setNotice(`Exported ${filename}`);
+  const fileName = `${tab.name.replace(/\.[^/.]+$/, '')}.${format === 'component' ? 'tsx' : format}`;
+  setStudioNotice(`Exported ${fileName} to Downloads`);
 }

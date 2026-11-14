@@ -31,7 +31,6 @@ import { CodeSyntaxView } from './CodeSyntaxView';
 import { useTranslator } from '@zavorth/ui';
 import type { FileTreeNode } from '../../../../electron/bridge/IpcContracts';
 import { openFileInStudio } from '@/core/studio/StudioStore';
-import { ZavorthStudioGlyph } from '../studio/ZavorthStudioPane';
 
 export interface FilesPaneProps {
   readonly onOpenFileInStudio?: (filePath: string) => void;
@@ -294,7 +293,7 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio }) => {
                   className="flex items-center gap-1 px-1.5 py-0.5 rounded text-[10.5px] bg-zv-sunken/60 hover:bg-zv-hover border border-zv-line text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer mr-1"
                   title="Open file in Zavorth Studio"
                 >
-                  <ZavorthStudioGlyph className="size-3 text-zv-accent" />
+                  
                   <span>Open in Studio</span>
                 </button>
                 <button
