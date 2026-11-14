@@ -121,4 +121,44 @@ describe('SessionTokenMeter', () => {
     const summary = meter.getSummary('ses_blocked');
     expect(summary?.turns).toBe(1);
   });
+
+  it('keeps the recorded spend after a restart', () => {
+    const meter = new SessionTokenMeter(eventLog);
+    meter.record({ sessionId: 'ses_durable', inputTokens: 100, outputTokens: 40 });
+    meter.record({ sessionId: 'ses_durable', inputTokens: 20, outputTokens: 5 });
+
+    // The process restarts: a new handle over the same journal, a new meter.
+    eventLog.close();
+    const restartedJournal = new SessionEventJournal({ dbPath });
+    const restartedMeter = new SessionTokenMeter(restartedJournal);
+
+    try {
+      const summary = restartedMeter.getSummary('ses_durable');
+      expect(summary?.turns).toBe(2);
+      expect(summary?.inputTokens).toBe(120);
+      expect(summary?.outputTokens).toBe(45);
+      expect(summary?.totalTokens).toBe(165);
+
+      const summaries = restartedMeter.listSummaries();
+      expect(summaries.map((entry) => entry.sessionId)).toEqual(['ses_durable']);
+      expect(summaries[0].turns).toBe(2);
+    } finally {
+      restartedJournal.close();
+    }
+  });
+
+  it('counts a turn whose event could not be written', () => {
+    const meter = new SessionTokenMeter(eventLog);
+    eventLog.append('ses_partial', { kind: 'session.created', title: 'T', directory: '/d', model: 'm' });
+
+    const Database = require('better-sqlite3');
+    const db = new Database(dbPath);
+    db.prepare("UPDATE session_event SET hash = 'tampered' WHERE session_id = ? AND seq = 1").run('ses_partial');
+    db.close();
+
+    const summary = meter.record({ sessionId: 'ses_partial', inputTokens: 11, outputTokens: 3 });
+
+    expect(summary.turns).toBe(1);
+    expect(summary.totalTokens).toBe(14);
+  });
 });

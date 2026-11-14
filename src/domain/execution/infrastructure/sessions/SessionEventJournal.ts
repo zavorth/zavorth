@@ -18,6 +18,7 @@ import * as path from 'path';
 import { createHash, randomBytes } from 'node:crypto';
 import type { Database as BetterSqliteDatabase } from 'better-sqlite3';
 import { SessionPersistenceService } from '../../../../shared/infrastructure/storage/SessionPersistenceService.js';
+import { logger } from '../../../../logger.js';
 
 export const SESSION_EVENT_CONTRACT_VERSION = 'session.event/v1';
 
@@ -146,15 +147,34 @@ export type SessionJournalState = {
   readonly forkPointTurnIndex: number | null;
   readonly messageCount: number;
   readonly highestTurnIndex: number;
-  readonly tokenTotals: {
-    readonly turns: number;
-    readonly inputTokens: number;
-    readonly outputTokens: number;
-    readonly cacheReadTokens: number;
-    readonly cacheWriteTokens: number;
-    readonly costUsd: number;
-    readonly unpricedTurns: number;
-  };
+  readonly tokenTotals: SessionTokenTotals;
+  readonly timeCreated: string | null;
+  readonly timeUpdated: string | null;
+};
+
+/** Token spend recorded for one session. */
+export type SessionTokenTotals = {
+  readonly turns: number;
+  readonly inputTokens: number;
+  readonly outputTokens: number;
+  readonly cacheReadTokens: number;
+  readonly cacheWriteTokens: number;
+  readonly costUsd: number;
+  /** Turns recorded without a price: their cost is unknown, not zero. */
+  readonly unpricedTurns: number;
+  /** When the last recorded turn happened. */
+  readonly lastTurnAt: string | null;
+};
+
+/** Token spend of one session, with its id. */
+export type SessionTokenTotalsBySession = SessionTokenTotals & {
+  readonly sessionId: string;
+};
+
+/** Outcome of comparing the materialized checkpoint with the event log. */
+export type SessionCheckpointVerification = {
+  readonly ok: boolean;
+  readonly differences: readonly string[];
 };
 
 export type SessionEventJournalOptions = {
@@ -181,6 +201,65 @@ type JournalRow = {
   hash: string;
 };
 
+/**
+ * Materialized checkpoint of one session.
+ *
+ * It is derived state: the event log stays the source of truth, and the
+ * checkpoint is the ready state the mirror and the store read instead of
+ * aggregating the whole history. It is written inside the same transaction as
+ * the event, so it can never describe a history the log does not have.
+ */
+type CheckpointState = {
+  lastSeq: number;
+  lastHash: string;
+  lastEventKind: string | null;
+  hasCreated: boolean;
+  hasForked: boolean;
+  forkParentSessionId: string | null;
+  forkPointTurnIndex: number | null;
+  title: string | null;
+  directory: string | null;
+  model: string | null;
+  messageCount: number;
+  highestTurnIndex: number;
+  tokenTurns: number;
+  tokenInput: number;
+  tokenOutput: number;
+  tokenCacheRead: number;
+  tokenCacheWrite: number;
+  tokenCostUsd: number;
+  tokenUnpricedTurns: number;
+  lastTurnAt: string | null;
+  timeCreated: string | null;
+  timeUpdated: string | null;
+};
+
+type CheckpointRow = {
+  session_id: string;
+  last_seq: number;
+  last_hash: string;
+  last_event_kind: string | null;
+  has_created: number;
+  has_forked: number;
+  fork_parent_session_id: string | null;
+  fork_point_turn_index: number | null;
+  title: string | null;
+  directory: string | null;
+  model: string | null;
+  message_count: number;
+  highest_turn_index: number;
+  token_turns: number;
+  token_input: number;
+  token_output: number;
+  token_cache_read: number;
+  token_cache_write: number;
+  token_cost_usd: number;
+  token_unpriced_turns: number;
+  last_turn_at: string | null;
+  time_created: string | null;
+  time_updated: string | null;
+};
+
 const EMPTY_STATE: SessionJournalState = {
   exists: false,
   lastSeq: 0,
@@ -200,8 +279,139 @@ const EMPTY_STATE: SessionJournalState = {
     cacheWriteTokens: 0,
     costUsd: 0,
     unpricedTurns: 0,
+    lastTurnAt: null,
   },
+  timeCreated: null,
+  timeUpdated: null,
 };
+
+function emptyCheckpointState(): CheckpointState {
+  return {
+    lastSeq: 0,
+    lastHash: GENESIS_PREV_HASH,
+    lastEventKind: null,
+    hasCreated: false,
+    hasForked: false,
+    forkParentSessionId: null,
+    forkPointTurnIndex: null,
+    title: null,
+    directory: null,
+    model: null,
+    messageCount: 0,
+    highestTurnIndex: -1,
+    tokenTurns: 0,
+    tokenInput: 0,
+    tokenOutput: 0,
+    tokenCacheRead: 0,
+    tokenCacheWrite: 0,
+    tokenCostUsd: 0,
+    tokenUnpricedTurns: 0,
+    lastTurnAt: null,
+    timeCreated: null,
+    timeUpdated: null,
+  };
+}
+
+/**
+ * Applies one event to the materialized state.
+ *
+ * Pure: the same event always produces the same state, so the checkpoint can
+ * be rebuilt from the log at any time.
+ */
+function applyEventToCheckpoint(state: CheckpointState, event: SessionEvent): void {
+  state.lastSeq = event.seq;
+  state.lastHash = event.hash;
+  state.lastEventKind = event.payload.kind;
+  state.timeUpdated = event.emittedAt;
+  if (state.timeCreated === null) state.timeCreated = event.emittedAt;
+
+  const payload = event.payload;
+  switch (payload.kind) {
+    case 'session.created':
+      state.hasCreated = true;
+      state.title = payload.title;
+      state.directory = payload.directory;
+      state.model = payload.model;
+      break;
+    case 'message.appended':
+      state.messageCount += 1;
+      state.highestTurnIndex = Math.max(state.highestTurnIndex, payload.turnIndex);
+      break;
+    case 'session.forked':
+      state.hasForked = true;
+      state.forkParentSessionId = payload.parentSessionId;
+      state.forkPointTurnIndex = payload.forkPointTurnIndex;
+      break;
+    case 'tokens.recorded':
+      state.tokenTurns += 1;
+      state.tokenInput += payload.inputTokens;
+      state.tokenOutput += payload.outputTokens;
+      state.tokenCacheRead += payload.cacheReadTokens ?? 0;
+      state.tokenCacheWrite += payload.cacheWriteTokens ?? 0;
+      state.tokenCostUsd += payload.costUsd ?? 0;
+      if (payload.costUsd === undefined) state.tokenUnpricedTurns += 1;
+      state.lastTurnAt = event.emittedAt;
+      break;
+    default:
+      // Lifecycle and audit events do not shape the session state.
+      break;
+  }
+}
+
+function checkpointStateToRow(sessionId: string, state: CheckpointState): CheckpointRow {
+  return {
+    session_id: sessionId,
+    last_seq: state.lastSeq,
+    last_hash: state.lastHash,
+    last_event_kind: state.lastEventKind,
+    has_created: state.hasCreated ? 1 : 0,
+    has_forked: state.hasForked ? 1 : 0,
+    fork_parent_session_id: state.forkParentSessionId,
+    fork_point_turn_index: state.forkPointTurnIndex,
+    title: state.title,
+    directory: state.directory,
+    model: state.model,
+    message_count: state.messageCount,
+    highest_turn_index: state.highestTurnIndex,
+    token_turns: state.tokenTurns,
+    token_input: state.tokenInput,
+    token_output: state.tokenOutput,
+    token_cache_read: state.tokenCacheRead,
+    token_cache_write: state.tokenCacheWrite,
+    token_cost_usd: state.tokenCostUsd,
+    token_unpriced_turns: state.tokenUnpricedTurns,
+    last_turn_at: state.lastTurnAt,
+    time_created: state.timeCreated,
+    time_updated: state.timeUpdated,
+  };
+}
+
+function checkpointRowToState(row: CheckpointRow): CheckpointState {
+  return {
+    lastSeq: row.last_seq,
+    lastHash: row.last_hash,
+    lastEventKind: row.last_event_kind,
+    hasCreated: row.has_created === 1,
+    hasForked: row.has_forked === 1,
+    forkParentSessionId: row.fork_parent_session_id,
+    forkPointTurnIndex: row.fork_point_turn_index,
+    title: row.title,
+    directory: row.directory,
+    model: row.model,
+    messageCount: row.message_count,
+    highestTurnIndex: row.highest_turn_index,
+    tokenTurns: row.token_turns,
+    tokenInput: row.token_input,
+    tokenOutput: row.token_output,
+    tokenCacheRead: row.token_cache_read,
+    tokenCacheWrite: row.token_cache_write,
+    tokenCostUsd: row.token_cost_usd,
+    tokenUnpricedTurns: row.token_unpriced_turns,
+    lastTurnAt: row.last_turn_at,
+    timeCreated: row.time_created,
+    timeUpdated: row.time_updated,
+  };
+}
 
 /**
  * Canonical JSON with recursively sorted object keys, so the hash of an event
@@ -283,6 +493,9 @@ export class SessionEventJournal {
    * Appends one event, extending the hash chain. The previous hash is read and
    * the row is written inside a single immediate transaction, so concurrent
    * processes cannot fork the chain. A tampered tail is refused.
+   *
+   * The materialized checkpoint is updated in the same transaction, so the
+   * ready state can never describe a history the log does not have.
    */
   public append(sessionId: string, payload: SessionEventPayload): SessionEvent {
     this.assertValidSessionId(sessionId);
@@ -307,6 +520,7 @@ export class SessionEventJournal {
       };
       envelope.hash = sha256(hashableText(envelope));
       this.insertRow(db, envelope);
+      this.applyEventToStoredCheckpoint(db, envelope);
       return envelope;
     });
     return write.immediate();
@@ -446,6 +660,7 @@ export class SessionEventJournal {
     const write = db.transaction(() => {
       let prevHash = GENESIS_PREV_HASH;
       let seq = 0;
+      const checkpoint = emptyCheckpointState();
       for (const sourceEvent of copied) {
         const payload =
           sourceEvent.payload.kind === 'session.created' && options.title
@@ -462,6 +677,7 @@ export class SessionEventJournal {
         };
         envelope.hash = sha256(hashableText(envelope));
         this.insertRow(db, envelope);
+        applyEventToCheckpoint(checkpoint, envelope);
         prevHash = envelope.hash;
         seq = envelope.seq;
       }
@@ -480,6 +696,8 @@ export class SessionEventJournal {
       };
       lineage.hash = sha256(hashableText(lineage));
       this.insertRow(db, lineage);
+      applyEventToCheckpoint(checkpoint, lineage);
+      this.writeCheckpointRow(db, checkpointStateToRow(newSessionId, checkpoint));
       return copied.length;
     });
 
@@ -519,80 +737,160 @@ export class SessionEventJournal {
    * Materialized state of a session's journal: what a mirror needs to know
    * before appending (to stay idempotent) and what a store needs to rebuild a
    * session without replaying every event.
+   *
+   * The state comes from the materialized checkpoint, which is written in the
+   * same transaction as the event it describes. A journal without a checkpoint
+   * (one written before the checkpoint existed, or one whose checkpoint was
+   * lost) is rebuilt from the log once and then kept up to date.
    */
   public readState(sessionId: string): SessionJournalState {
     this.assertValidSessionId(sessionId);
+    const checkpoint = this.readCheckpointRow(sessionId);
+    if (checkpoint) return this.stateFromCheckpoint(checkpoint);
+
+    const rebuilt = this.computeCheckpoint(sessionId);
+    if (!rebuilt) return EMPTY_STATE;
+    try {
+      this.writeCheckpointRow(this.requireDb(), rebuilt);
+    } catch (error) {
+      // The state is already correct; only its cached copy could not be
+      // stored (a read-only database, for instance).
+      logger.warn(
+        `Session event journal could not store the materialized checkpoint for '${sessionId}'.`,
+        error,
+      );
+    }
+    return this.stateFromCheckpoint(rebuilt);
+  }
+
+  /**
+   * Recomputes the materialized checkpoint from the event log and stores it.
+   * Returns null when the session has no events.
+   */
+  public rebuildCheckpoint(sessionId: string): CheckpointRow | null {
+    this.assertValidSessionId(sessionId);
+    const checkpoint = this.computeCheckpoint(sessionId);
+    if (!checkpoint) return null;
+    this.writeCheckpointRow(this.requireDb(), checkpoint);
+    return checkpoint;
+  }
+
+  /** Computes the materialized checkpoint from the event log. */
+  private computeCheckpoint(sessionId: string): CheckpointRow | null {
     const db = this.requireDb();
+    const rows = db
+      .prepare(
+        `SELECT session_id, seq, emitted_at, kind, payload_json, prev_hash, hash
+         FROM session_event WHERE session_id = ? ORDER BY seq ASC`,
+      )
+      .all(sessionId) as JournalRow[];
 
-    const tail = this.readTailRow(sessionId);
-    const created = db
-      .prepare(`SELECT 1 FROM session_event WHERE session_id = ? AND kind = 'session.created' LIMIT 1`)
-      .get(sessionId);
-    const forked = db
-      .prepare(
-        `SELECT payload_json FROM session_event WHERE session_id = ? AND kind = 'session.forked' ORDER BY seq DESC LIMIT 1`,
-      )
-      .get(sessionId) as { payload_json: string } | undefined;
-    const messageStats = db
-      .prepare(
-        `SELECT COUNT(*) AS message_count, MAX(CAST(json_extract(payload_json, '$.turnIndex') AS INTEGER)) AS highest_turn
-         FROM session_event WHERE session_id = ? AND kind = 'message.appended'`,
-      )
-      .get(sessionId) as { message_count: number; highest_turn: number | null };
-    const tokenStats = db
-      .prepare(
-        `SELECT COUNT(*) AS turns,
-                SUM(CAST(json_extract(payload_json, '$.inputTokens') AS INTEGER)) AS input_tokens,
-                SUM(CAST(json_extract(payload_json, '$.outputTokens') AS INTEGER)) AS output_tokens,
-                SUM(CAST(json_extract(payload_json, '$.cacheReadTokens') AS INTEGER)) AS cache_read_tokens,
-                SUM(CAST(json_extract(payload_json, '$.cacheWriteTokens') AS INTEGER)) AS cache_write_tokens,
-                SUM(CAST(json_extract(payload_json, '$.costUsd') AS REAL)) AS cost_usd,
-                SUM(CASE WHEN json_extract(payload_json, '$.costUsd') IS NULL THEN 1 ELSE 0 END) AS unpriced_turns
-         FROM session_event WHERE session_id = ? AND kind = 'tokens.recorded'`,
-      )
-      .get(sessionId) as {
-      turns: number;
-      input_tokens: number | null;
-      output_tokens: number | null;
-      cache_read_tokens: number | null;
-      cache_write_tokens: number | null;
-      cost_usd: number | null;
-      unpriced_turns: number | null;
-    };
+    if (rows.length === 0) return null;
 
-    if (!tail && !created) {
-      return EMPTY_STATE;
+    const state = emptyCheckpointState();
+    for (const row of rows) {
+      applyEventToCheckpoint(state, this.rowToEvent(row));
     }
+    return checkpointStateToRow(sessionId, state);
+  }
 
-    let forkParentSessionId: string | null = null;
-    let forkPointTurnIndex: number | null = null;
-    if (forked) {
-      const payload = JSON.parse(forked.payload_json) as SessionForkedPayload;
-      forkParentSessionId = payload.parentSessionId;
-      forkPointTurnIndex = payload.forkPointTurnIndex;
-    }
+  /**
+   * Compares the materialized checkpoint with the event log.
+   *
+   * The checkpoint is derived state, so this is the way to prove it still
+   * describes the log. It reads the whole history on purpose: it is an
+   * explicit self-check, not the hot path.
+   */
+  public verifyCheckpoint(sessionId: string): SessionCheckpointVerification {
+    this.assertValidSessionId(sessionId);
+    const stored = this.readCheckpointRow(sessionId);
+    const rebuilt = this.rebuildCheckpoint(sessionId);
+    if (!stored && !rebuilt) return { ok: true, differences: [] };
+    if (!stored) return { ok: false, differences: ['the checkpoint is missing'] };
+    if (!rebuilt) return { ok: false, differences: ['the event log is empty'] };
 
-    return {
-      exists: true,
-      lastSeq: tail ? tail.seq : 0,
-      lastHash: tail ? tail.hash : GENESIS_PREV_HASH,
-      lastEventKind: tail ? tail.kind : null,
-      hasCreatedEvent: Boolean(created),
-      hasForkedEvent: Boolean(forked),
-      forkParentSessionId,
-      forkPointTurnIndex,
-      messageCount: Number(messageStats.message_count ?? 0),
-      highestTurnIndex: messageStats.highest_turn === null ? -1 : Number(messageStats.highest_turn),
-      tokenTotals: {
-        turns: Number(tokenStats.turns ?? 0),
-        inputTokens: Number(tokenStats.input_tokens ?? 0),
-        outputTokens: Number(tokenStats.output_tokens ?? 0),
-        cacheReadTokens: Number(tokenStats.cache_read_tokens ?? 0),
-        cacheWriteTokens: Number(tokenStats.cache_write_tokens ?? 0),
-        costUsd: Number(tokenStats.cost_usd ?? 0),
-        unpricedTurns: Number(tokenStats.unpriced_turns ?? 0),
-      },
+    const differences: string[] = [];
+    const compare = (field: string, left: unknown, right: unknown): void => {
+      if (left !== right) differences.push(`${field}: checkpoint=${String(left)} log=${String(right)}`);
     };
+    compare('lastSeq', stored.last_seq, rebuilt.last_seq);
+    compare('lastHash', stored.last_hash, rebuilt.last_hash);
+    compare('messageCount', stored.message_count, rebuilt.message_count);
+    compare('highestTurnIndex', stored.highest_turn_index, rebuilt.highest_turn_index);
+    compare('tokenTurns', stored.token_turns, rebuilt.token_turns);
+    compare('tokenInput', stored.token_input, rebuilt.token_input);
+    compare('tokenOutput', stored.token_output, rebuilt.token_output);
+    compare('tokenCostUsd', stored.token_cost_usd, rebuilt.token_cost_usd);
+    compare('tokenUnpricedTurns', stored.token_unpriced_turns, rebuilt.token_unpriced_turns);
+    compare('forkParentSessionId', stored.fork_parent_session_id, rebuilt.fork_parent_session_id);
+    compare('forkPointTurnIndex', stored.fork_point_turn_index, rebuilt.fork_point_turn_index);
+    return { ok: differences.length === 0, differences };
+  }
+
+  /** Token spend recorded for one session, or null when it has no events. */
+  public readTokenTotals(sessionId: string): SessionTokenTotals | null {
+    const state = this.readState(sessionId);
+    if (!state.exists) return null;
+    return state.tokenTotals;
+  }
+
+  /** Token spend of every session that recorded at least one turn. */
+  public readTokenTotalsBySession(): SessionTokenTotalsBySession[] {
+    this.reconcileCheckpoints();
+    const db = this.requireDb();
+    const rows = db
+      .prepare(
+        `SELECT session_id, token_turns, token_input, token_output, token_cache_read,
+                token_cache_write, token_cost_usd, token_unpriced_turns, last_turn_at
+         FROM session_checkpoint WHERE token_turns > 0 ORDER BY session_id ASC`,
+      )
+      .all() as Array<{
+      session_id: string;
+      token_turns: number;
+      token_input: number;
+      token_output: number;
+      token_cache_read: number;
+      token_cache_write: number;
+      token_cost_usd: number;
+      token_unpriced_turns: number;
+      last_turn_at: string | null;
+    }>;
+
+    return rows.map((row) => ({
+      sessionId: row.session_id,
+      turns: Number(row.token_turns),
+      inputTokens: Number(row.token_input),
+      outputTokens: Number(row.token_output),
+      cacheReadTokens: Number(row.token_cache_read),
+      cacheWriteTokens: Number(row.token_cache_write),
+      costUsd: Number(row.token_cost_usd),
+      unpricedTurns: Number(row.token_unpriced_turns),
+      lastTurnAt: row.last_turn_at,
+    }));
+  }
+
+  /**
+   * Builds the checkpoint of every session that recorded a turn but has none.
+   *
+   * A journal written before the checkpoint existed has sessions without one;
+   * this makes the materialized state complete again (once per session, not
+   * once per read).
+   */
+  private reconcileCheckpoints(): void {
+    const db = this.requireDb();
+    const missing = db
+      .prepare(
+        `SELECT DISTINCT event.session_id AS session_id
+         FROM session_event event
+         WHERE event.kind = 'tokens.recorded'
+           AND event.session_id NOT IN (SELECT session_id FROM session_checkpoint)`,
+      )
+      .all() as Array<{ session_id: string }>;
+
+    for (const row of missing) {
+      const checkpoint = this.computeCheckpoint(row.session_id);
+      if (checkpoint) this.writeCheckpointRow(db, checkpoint);
+    }
   }
 
   /**
@@ -673,10 +971,146 @@ export class SessionEventJournal {
       );
       CREATE INDEX IF NOT EXISTS idx_session_event_kind
         ON session_event (session_id, kind, seq);
+      CREATE INDEX IF NOT EXISTS idx_session_event_kind_session
+        ON session_event (kind, session_id);
+      CREATE TABLE IF NOT EXISTS session_checkpoint (
+        session_id TEXT PRIMARY KEY,
+        last_seq INTEGER NOT NULL,
+        last_hash TEXT NOT NULL,
+        last_event_kind TEXT,
+        has_created INTEGER NOT NULL,
+        has_forked INTEGER NOT NULL,
+        fork_parent_session_id TEXT,
+        fork_point_turn_index INTEGER,
+        title TEXT,
+        directory TEXT,
+        model TEXT,
+        message_count INTEGER NOT NULL,
+        highest_turn_index INTEGER NOT NULL,
+        token_turns INTEGER NOT NULL,
+        token_input INTEGER NOT NULL,
+        token_output INTEGER NOT NULL,
+        token_cache_read INTEGER NOT NULL,
+        token_cache_write INTEGER NOT NULL,
+        token_cost_usd REAL NOT NULL,
+        token_unpriced_turns INTEGER NOT NULL,
+        last_turn_at TEXT,
+        time_created TEXT,
+        time_updated TEXT
+      );
     `);
 
     this.db = db;
     return db;
+  }
+
+  private stateFromCheckpoint(checkpoint: CheckpointRow): SessionJournalState {
+    const state = checkpointRowToState(checkpoint);
+    return {
+      exists: true,
+      lastSeq: state.lastSeq,
+      lastHash: state.lastHash,
+      lastEventKind: state.lastEventKind,
+      hasCreatedEvent: state.hasCreated,
+      hasForkedEvent: state.hasForked,
+      forkParentSessionId: state.forkParentSessionId,
+      forkPointTurnIndex: state.forkPointTurnIndex,
+      messageCount: state.messageCount,
+      highestTurnIndex: state.highestTurnIndex,
+      tokenTotals: {
+        turns: state.tokenTurns,
+        inputTokens: state.tokenInput,
+        outputTokens: state.tokenOutput,
+        cacheReadTokens: state.tokenCacheRead,
+        cacheWriteTokens: state.tokenCacheWrite,
+        costUsd: state.tokenCostUsd,
+        unpricedTurns: state.tokenUnpricedTurns,
+        lastTurnAt: state.lastTurnAt,
+      },
+      timeCreated: state.timeCreated,
+      timeUpdated: state.timeUpdated,
+    };
+  }
+
+  private readCheckpointRow(sessionId: string): CheckpointRow | null {
+    const row = this.requireDb()
+      .prepare(
+        `SELECT session_id, last_seq, last_hash, last_event_kind, has_created, has_forked,
+                fork_parent_session_id, fork_point_turn_index, title, directory, model,
+                message_count, highest_turn_index, token_turns, token_input, token_output,
+                token_cache_read, token_cache_write, token_cost_usd, token_unpriced_turns,
+                last_turn_at, time_created, time_updated
+         FROM session_checkpoint WHERE session_id = ?`,
+      )
+      .get(sessionId) as CheckpointRow | undefined;
+    return row ?? null;
+  }
+
+  private writeCheckpointRow(db: BetterSqliteDatabase, checkpoint: CheckpointRow): void {
+    db.prepare(
+      `INSERT INTO session_checkpoint (
+         session_id, last_seq, last_hash, last_event_kind, has_created, has_forked,
+         fork_parent_session_id, fork_point_turn_index, title, directory, model,
+         message_count, highest_turn_index, token_turns, token_input, token_output,
+         token_cache_read, token_cache_write, token_cost_usd, token_unpriced_turns,
+         last_turn_at, time_created, time_updated
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(session_id) DO UPDATE SET
+         last_seq = excluded.last_seq,
+         last_hash = excluded.last_hash,
+         last_event_kind = excluded.last_event_kind,
+         has_created = excluded.has_created,
+         has_forked = excluded.has_forked,
+         fork_parent_session_id = excluded.fork_parent_session_id,
+         fork_point_turn_index = excluded.fork_point_turn_index,
+         title = excluded.title,
+         directory = excluded.directory,
+         model = excluded.model,
+         message_count = excluded.message_count,
+         highest_turn_index = excluded.highest_turn_index,
+         token_turns = excluded.token_turns,
+         token_input = excluded.token_input,
+         token_output = excluded.token_output,
+         token_cache_read = excluded.token_cache_read,
+         token_cache_write = excluded.token_cache_write,
+         token_cost_usd = excluded.token_cost_usd,
+         token_unpriced_turns = excluded.token_unpriced_turns,
+         last_turn_at = excluded.last_turn_at,
+         time_created = excluded.time_created,
+         time_updated = excluded.time_updated`,
+    ).run(
+      checkpoint.session_id,
+      checkpoint.last_seq,
+      checkpoint.last_hash,
+      checkpoint.last_event_kind,
+      checkpoint.has_created,
+      checkpoint.has_forked,
+      checkpoint.fork_parent_session_id,
+      checkpoint.fork_point_turn_index,
+      checkpoint.title,
+      checkpoint.directory,
+      checkpoint.model,
+      checkpoint.message_count,
+      checkpoint.highest_turn_index,
+      checkpoint.token_turns,
+      checkpoint.token_input,
+      checkpoint.token_output,
+      checkpoint.token_cache_read,
+      checkpoint.token_cache_write,
+      checkpoint.token_cost_usd,
+      checkpoint.token_unpriced_turns,
+      checkpoint.last_turn_at,
+      checkpoint.time_created,
+      checkpoint.time_updated,
+    );
+  }
+
+  /** Applies one event to the stored checkpoint of its session. */
+  private applyEventToStoredCheckpoint(db: BetterSqliteDatabase, event: SessionEvent): void {
+    const stored = this.readCheckpointRow(event.sessionId);
+    const state = stored ? checkpointRowToState(stored) : emptyCheckpointState();
+    applyEventToCheckpoint(state, event);
+    this.writeCheckpointRow(db, checkpointStateToRow(event.sessionId, state));
   }
 
   private insertRow(db: BetterSqliteDatabase, event: SessionEvent): void {

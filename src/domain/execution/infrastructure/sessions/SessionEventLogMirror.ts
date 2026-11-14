@@ -94,8 +94,12 @@ export class SessionEventLogMirror {
   /**
    * Re-emits anything the journal is missing for this session. Returns how
    * many events were recovered.
+   *
+   * The materialized checkpoint is rebuilt from the event log first: a repair
+   * must look at the events themselves, not at a cached summary of them.
    */
   public reconcile(session: SessionRecord): number {
+    this.journal.rebuildCheckpoint(session.id);
     const before = this.journal.readState(session.id).messageCount;
     const synced = this.sync(session);
     const after = this.journal.readState(session.id).messageCount;

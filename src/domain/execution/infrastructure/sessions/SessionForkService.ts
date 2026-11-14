@@ -84,8 +84,11 @@ export class SessionForkService implements SessionForkPort {
       );
     }
 
-    const branch = this.projection.projectSession(newSessionId);
-    if (!branch) {
+    // The branch's history is the parent's prefix; the journal already holds
+    // it. Reading the materialized state is enough to prove the branch
+    // exists, so the fork never replays the whole history again.
+    const branchState = this.journal.readState(newSessionId);
+    if (!branchState.exists) {
       return this.failure(
         parent.id,
         `The forked session '${newSessionId}' is missing from the journal.`,
@@ -93,7 +96,7 @@ export class SessionForkService implements SessionForkPort {
       );
     }
 
-    SessionPersistenceService.saveSession(this.buildBranchRecord(parent, branch, newSessionId, title, retainedTurns));
+    SessionPersistenceService.saveSession(this.buildBranchRecord(parent, newSessionId, title, retainedTurns));
 
     return {
       ok: true,
@@ -106,7 +109,6 @@ export class SessionForkService implements SessionForkPort {
 
   private buildBranchRecord(
     parent: SessionRecord,
-    branch: { readonly messages: NonNullable<SessionRecord['messages']> },
     newSessionId: string,
     title: string,
     retainedTurns: number,

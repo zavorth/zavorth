@@ -3,12 +3,21 @@
  *
  * A passive collector fed from the canonical LLM execution path (the same
  * seam that records context pressure). It aggregates raw token sums per
- * session and, when an event log is attached, appends a `tokens.recorded`
- * event so spend becomes part of the session's audit stream.
+ * session and appends a `tokens.recorded` event, so spend becomes part of the
+ * session's durable audit stream.
  *
- * Deliberately v1: raw sums only. Cost estimation needs a pricing source the
- * repo does not have, and cache-hit rates are misleading while provider cache
- * accounting differs, so none are derived here.
+ * When a journal is attached, the journal *is* the meter: the totals are read
+ * from the journal's materialized state, so a restarted process still knows
+ * what every session spent. Turns whose event could not be written are kept
+ * in memory and added to the totals — the spend that happened is never
+ * silently dropped because the disk refused it.
+ *
+ * Without a journal the meter keeps its own in-memory totals (the v1
+ * behaviour), which is what a runtime without a session engine sees.
+ *
+ * Deliberately no derived metrics: cost estimation needs a pricing source the
+ * repo does not have yet, and cache-hit rates are misleading while provider
+ * cache accounting differs, so neither is invented here.
  */
 
 import { logger } from '../../../../logger.js';
@@ -45,6 +54,17 @@ interface SessionTokenAccumulator {
   lastTurnAt: string;
 }
 
+function emptyAccumulator(): SessionTokenAccumulator {
+  return {
+    turns: 0,
+    inputTokens: 0,
+    outputTokens: 0,
+    cacheReadTokens: 0,
+    cacheWriteTokens: 0,
+    lastTurnAt: '',
+  };
+}
+
 function nonNegativeInteger(value: number | undefined, field: string, sessionId: string): number {
   if (value === undefined || value === null) return 0;
   if (!Number.isFinite(value) || value < 0) {
@@ -54,7 +74,8 @@ function nonNegativeInteger(value: number | undefined, field: string, sessionId:
 }
 
 export class SessionTokenMeter {
-  private readonly accumulators = new Map<string, SessionTokenAccumulator>();
+  /** Turns that happened but could not be written to the journal. */
+  private readonly unrecorded = new Map<string, SessionTokenAccumulator>();
 
   constructor(private readonly eventLog?: SessionEventJournal) {}
 
@@ -69,12 +90,6 @@ export class SessionTokenMeter {
     const cacheReadTokens = nonNegativeInteger(usage.cacheReadTokens, 'cacheReadTokens', sessionId);
     const cacheWriteTokens = nonNegativeInteger(usage.cacheWriteTokens, 'cacheWriteTokens', sessionId);
 
-    this.recordTurn(sessionId, {
-      inputTokens,
-      outputTokens,
-      cacheReadTokens,
-      cacheWriteTokens,
-    });
     this.emitEvent(usage, {
       inputTokens,
       outputTokens,
@@ -82,52 +97,69 @@ export class SessionTokenMeter {
       cacheWriteTokens,
     });
 
-    return this.getSummary(sessionId) as SessionTokenUsageSummary;
+    const summary = this.getSummary(sessionId);
+    if (!summary) {
+      throw new Error(`Session token meter could not produce a summary for session '${sessionId}'.`);
+    }
+    return summary;
   }
 
   public getSummary(sessionId: string): SessionTokenUsageSummary | null {
-    const accumulator = this.accumulators.get(sessionId);
-    if (!accumulator) return null;
-    return this.toSummary(sessionId, accumulator);
+    const pending = this.unrecorded.get(sessionId);
+    if (this.eventLog) {
+      const recorded = this.eventLog.readTokenTotals(sessionId);
+      if (!recorded && !pending) return null;
+      return this.toSummary(
+        sessionId,
+        {
+          turns: recorded?.turns ?? 0,
+          inputTokens: recorded?.inputTokens ?? 0,
+          outputTokens: recorded?.outputTokens ?? 0,
+          cacheReadTokens: recorded?.cacheReadTokens ?? 0,
+          cacheWriteTokens: recorded?.cacheWriteTokens ?? 0,
+          lastTurnAt: recorded?.lastTurnAt ?? pending?.lastTurnAt ?? '',
+        },
+        pending,
+      );
+    }
+    if (!pending) return null;
+    return this.toSummary(sessionId, pending);
   }
 
   /** Most recently active sessions first. */
   public listSummaries(): SessionTokenUsageSummary[] {
-    return Array.from(this.accumulators.entries())
-      .map(([sessionId, accumulator]) => this.toSummary(sessionId, accumulator))
-      .sort((left, right) => (left.lastTurnAt < right.lastTurnAt ? 1 : left.lastTurnAt > right.lastTurnAt ? -1 : 0));
-  }
+    const recorded = new Map<string, SessionTokenAccumulator>();
+    if (this.eventLog) {
+      for (const totals of this.eventLog.readTokenTotalsBySession()) {
+        recorded.set(totals.sessionId, {
+          turns: totals.turns,
+          inputTokens: totals.inputTokens,
+          outputTokens: totals.outputTokens,
+          cacheReadTokens: totals.cacheReadTokens,
+          cacheWriteTokens: totals.cacheWriteTokens,
+          lastTurnAt: totals.lastTurnAt ?? '',
+        });
+      }
+    }
 
-  private recordTurn(
-    sessionId: string,
-    tokens: {
-      inputTokens: number;
-      outputTokens: number;
-      cacheReadTokens: number;
-      cacheWriteTokens: number;
-    },
-  ): void {
-    const existing = this.accumulators.get(sessionId) ?? {
-      turns: 0,
-      inputTokens: 0,
-      outputTokens: 0,
-      cacheReadTokens: 0,
-      cacheWriteTokens: 0,
-      lastTurnAt: '',
-    };
-    this.accumulators.set(sessionId, {
-      turns: existing.turns + 1,
-      inputTokens: existing.inputTokens + tokens.inputTokens,
-      outputTokens: existing.outputTokens + tokens.outputTokens,
-      cacheReadTokens: existing.cacheReadTokens + tokens.cacheReadTokens,
-      cacheWriteTokens: existing.cacheWriteTokens + tokens.cacheWriteTokens,
-      lastTurnAt: new Date().toISOString(),
-    });
+    const sessionIds = new Set([...recorded.keys(), ...this.unrecorded.keys()]);
+    return Array.from(sessionIds)
+      .map((sessionId) =>
+        this.toSummary(
+          sessionId,
+          recorded.get(sessionId) ?? emptyAccumulator(),
+          this.unrecorded.get(sessionId),
+        ),
+      )
+      .sort((left, right) =>
+        left.lastTurnAt < right.lastTurnAt ? 1 : left.lastTurnAt > right.lastTurnAt ? -1 : 0,
+      );
   }
 
   /**
    * Token audit is observability: a log failure is logged with context and
-   * never breaks the LLM execution path.
+   * never breaks the LLM execution path. The turn is kept in memory so the
+   * reported spend still matches what the model consumed.
    */
   private emitEvent(
     usage: SessionTokenUsageInput,
@@ -138,9 +170,13 @@ export class SessionTokenMeter {
       cacheWriteTokens: number;
     },
   ): void {
-    if (!this.eventLog) return;
+    const sessionId = usage.sessionId.trim();
+    if (!this.eventLog) {
+      this.trackUnrecorded(sessionId, tokens);
+      return;
+    }
     try {
-      this.eventLog.append(usage.sessionId.trim(), {
+      this.eventLog.append(sessionId, {
         kind: 'tokens.recorded',
         inputTokens: tokens.inputTokens,
         outputTokens: tokens.outputTokens,
@@ -151,21 +187,51 @@ export class SessionTokenMeter {
         ...(usage.surface ? { surface: usage.surface } : {}),
       });
     } catch (error) {
-      logger.error(`Session token meter failed to append 'tokens.recorded' for session '${usage.sessionId}'`, error);
+      this.trackUnrecorded(sessionId, tokens);
+      logger.error(`Session token meter failed to append 'tokens.recorded' for session '${sessionId}'`, error);
     }
   }
 
-  private toSummary(sessionId: string, accumulator: SessionTokenAccumulator): SessionTokenUsageSummary {
+  private trackUnrecorded(
+    sessionId: string,
+    tokens: {
+      inputTokens: number;
+      outputTokens: number;
+      cacheReadTokens: number;
+      cacheWriteTokens: number;
+    },
+  ): void {
+    const existing = this.unrecorded.get(sessionId) ?? emptyAccumulator();
+    this.unrecorded.set(sessionId, {
+      turns: existing.turns + 1,
+      inputTokens: existing.inputTokens + tokens.inputTokens,
+      outputTokens: existing.outputTokens + tokens.outputTokens,
+      cacheReadTokens: existing.cacheReadTokens + tokens.cacheReadTokens,
+      cacheWriteTokens: existing.cacheWriteTokens + tokens.cacheWriteTokens,
+      lastTurnAt: new Date().toISOString(),
+    });
+  }
+
+  private toSummary(
+    sessionId: string,
+    base: SessionTokenAccumulator,
+    pending?: SessionTokenAccumulator,
+  ): SessionTokenUsageSummary {
+    const turns = base.turns + (pending?.turns ?? 0);
+    const inputTokens = base.inputTokens + (pending?.inputTokens ?? 0);
+    const outputTokens = base.outputTokens + (pending?.outputTokens ?? 0);
+    const cacheReadTokens = base.cacheReadTokens + (pending?.cacheReadTokens ?? 0);
+    const cacheWriteTokens = base.cacheWriteTokens + (pending?.cacheWriteTokens ?? 0);
+    const lastTurnAt = base.lastTurnAt || pending?.lastTurnAt || '';
     return {
       sessionId,
-      turns: accumulator.turns,
-      inputTokens: accumulator.inputTokens,
-      outputTokens: accumulator.outputTokens,
-      cacheReadTokens: accumulator.cacheReadTokens,
-      cacheWriteTokens: accumulator.cacheWriteTokens,
-      totalTokens:
-        accumulator.inputTokens + accumulator.outputTokens + accumulator.cacheReadTokens + accumulator.cacheWriteTokens,
-      lastTurnAt: accumulator.lastTurnAt,
+      turns,
+      inputTokens,
+      outputTokens,
+      cacheReadTokens,
+      cacheWriteTokens,
+      totalTokens: inputTokens + outputTokens + cacheReadTokens + cacheWriteTokens,
+      lastTurnAt,
     };
   }
 }
