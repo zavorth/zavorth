@@ -416,6 +416,13 @@ export class SessionEventLogMirror {
       });
     }
     this.diffMessages(session);
+    if (unseenBefore && session.parentId) {
+      this.log.append(session.id, {
+        kind: 'session.forked',
+        parentSessionId: session.parentId,
+        forkPointTurnIndex: (session.messages ?? []).length,
+      });
+    }
   }
 
   private diffMessages(session: SessionRecord): void {

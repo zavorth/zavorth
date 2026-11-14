@@ -18,6 +18,8 @@ import { AgentLLMRuntime, type AgentLLMRuntimeOptions } from './AgentLLMRuntime.
 import { LlmRuntimeService } from '../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { registerClaudeAgentSdkPlugin } from '../../../providers/infrastructure/plugin/ClaudeAgentSdkProviderPlugin.js';
 import { SessionEventLogMirror, SessionEventLogService } from '../sessions/SessionEventLogService.js';
+import { ZavorthSessionEventLogStore } from '../sessions/ZavorthSessionEventLogStore.js';
+import { ZavorthSessionForkEngine } from '../sessions/ZavorthSessionForkEngine.js';
 import type { CanonicalModelRuntime } from '../../../../contracts/runtime/model/index.js';
 
 export type RuntimeCompositionDiagnostics = {
@@ -35,6 +37,7 @@ export class RuntimeCompositionRoot {
   private readonly facade: AgentLLMRuntime;
   private readonly sessionEventLog: SessionEventLogService;
   private readonly sessionEventLogMirror: SessionEventLogMirror;
+  private readonly sessionForkEngine: ZavorthSessionForkEngine;
 
   private constructor(private readonly surface: string) {
     // Bespoke transports (Claude Agent SDK) join the canonical runtime
@@ -49,6 +52,9 @@ export class RuntimeCompositionRoot {
     this.sessionEventLog = new SessionEventLogService();
     this.sessionEventLogMirror = new SessionEventLogMirror(this.sessionEventLog);
     this.sessionEventLogMirror.attach();
+    // The previously unwired fork engine is adopted through its own store
+    // port, backed by the same event log.
+    this.sessionForkEngine = new ZavorthSessionForkEngine(new ZavorthSessionEventLogStore(this.sessionEventLog));
   }
 
   public static getInstance(surface = 'process'): RuntimeCompositionRoot {
@@ -90,6 +96,11 @@ export class RuntimeCompositionRoot {
   /** The append-only session event log (fork, replay, token events). */
   public getSessionEventLog(): SessionEventLogService {
     return this.sessionEventLog;
+  }
+
+  /** The adopted cross-surface fork engine, running over the event log. */
+  public getSessionForkEngine(): ZavorthSessionForkEngine {
+    return this.sessionForkEngine;
   }
 
   /** Diagnostics: which runtime (and which facade engine) this process uses. */
