@@ -12,10 +12,10 @@ import { useTranslations } from "next-intl";
 import { useState, useEffect } from "react";
 
 const STATUS_MAP = {
-  healthy: { icon: "check_circle", color: "#22c55e", tooltip: "All tokens healthy" },
-  warning: { icon: "warning", color: "#f59e0b", tooltip: "Some tokens need attention" },
-  error: { icon: "error", color: "#ef4444", tooltip: "Token refresh failures detected" },
-  unknown: { icon: "help", color: "#6b7280", tooltip: "Health status unknown" },
+  healthy: { icon: "check_circle", color: "var(--color-success)", tooltip: "All tokens healthy" },
+  warning: { icon: "warning", color: "var(--color-warning)", tooltip: "Some tokens need attention" },
+  error: { icon: "error", color: "var(--color-error)", tooltip: "Token refresh failures detected" },
+  unknown: { icon: "help", color: "var(--color-text-muted)", tooltip: "Health status unknown" },
 };
 
 export default function TokenHealthBadge() {

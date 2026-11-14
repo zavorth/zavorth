@@ -134,7 +134,7 @@ export default function FilterBar({
                   textAlign: "left",
                   background: "none",
                   border: "none",
-                  color: "#888",
+                  color: "var(--color-text-muted)",
                   fontSize: "12px",
                   cursor: "pointer",
                   borderRadius: "4px",
@@ -179,9 +179,9 @@ export default function FilterBar({
           style={{
             padding: "6px 12px",
             borderRadius: "6px",
-            border: "1px solid rgba(239,68,68,0.3)",
-            background: "rgba(239,68,68,0.1)",
-            color: "#ef4444",
+            border: "1px solid color-mix(in srgb, var(--color-error) 30%, transparent)",
+            background: "color-mix(in srgb, var(--color-error) 10%, transparent)",
+            color: "var(--color-error)",
             fontSize: "12px",
             cursor: "pointer",
           }}

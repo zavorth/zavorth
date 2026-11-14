@@ -466,8 +466,8 @@ export default function ProxyLogger() {
                             <span
                               className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[9px] font-bold uppercase"
                               style={{
-                                backgroundColor: "rgba(6, 182, 212, 0.15)",
-                                color: "#22d3ee",
+                                backgroundColor: "color-mix(in srgb, var(--color-info) 15%, transparent)",
+                                color: "var(--color-info)",
                               }}
                               title="Chrome 124 TLS Fingerprint"
                             >

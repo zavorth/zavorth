@@ -144,7 +144,10 @@ export default function ProxyLogDetail({ log, onClose }) {
               {log.tlsFingerprint ? (
                 <span
                   className="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[10px] font-bold uppercase"
-                  style={{ backgroundColor: "rgba(6, 182, 212, 0.15)", color: "#22d3ee" }}
+                  style={{
+                    backgroundColor: "color-mix(in srgb, var(--color-info) 15%, transparent)",
+                    color: "var(--color-info)",
+                  }}
                 >
                   <span style={{ fontSize: "12px" }}>Lock</span> Chrome 124
                 </span>

@@ -30,6 +30,9 @@
   --color-error: #ef4444;
   --color-success: #22c55e;
   --color-warning: #f59e0b;
+  /* The information tier reads on a light surface. On the dark theme the
+     same role takes the bright cyan the surface was designed around. */
+  --color-info: #0891b2;
 
   /* Traffic lights */
   --color-traffic-red: #ff5f56;
@@ -66,6 +69,8 @@
   --color-text-main: #e6e6ef;
   --color-text-primary: #e6e6ef;
   --color-text-muted: #a1a1aa;
+  /* The dark surface is the one the bright cyan was designed for. */
+  --color-info: #22d3ee;
 
   /* Dark shadows */
   --shadow-soft: 0 1px 3px rgba(0, 0, 0, 0.15), 0 4px 12px rgba(0, 0, 0, 0.1);
@@ -87,6 +92,7 @@
   --color-error: var(--color-error);
   --color-success: var(--color-success);
   --color-warning: var(--color-warning);
+  --color-info: var(--color-info);
 
   /* Auto-switch colors (use CSS variables from :root/.dark) */
   --color-bg: var(--color-bg);
