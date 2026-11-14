@@ -7,6 +7,7 @@ import {
   type SessionEventPayload,
 } from '../../../src/domain/execution/infrastructure/sessions/SessionEventJournal.js';
 import { SessionEventLogMirror } from '../../../src/domain/execution/infrastructure/sessions/SessionEventLogMirror.js';
+import { SessionJournalProjection } from '../../../src/domain/execution/infrastructure/sessions/SessionJournalProjection.js';
 import {
   SessionPersistenceService,
   type StoredSession,
@@ -56,7 +57,7 @@ describe('SessionEventLogMirror', () => {
   beforeEach(() => {
     ({ dir, dbPath } = createTempJournalPath());
     journal = new SessionEventJournal({ dbPath });
-    mirror = new SessionEventLogMirror(journal);
+    mirror = new SessionEventLogMirror(journal, new SessionJournalProjection(journal));
     sessionId = `ses_mirror_${Date.now()}_${Math.floor(Math.random() * 1e6)}`;
   });
 
@@ -95,7 +96,10 @@ describe('SessionEventLogMirror', () => {
 
     // A fresh mirror on the same journal stands in for a restarted process.
     const restartedJournal = new SessionEventJournal({ dbPath });
-    const restartedMirror = new SessionEventLogMirror(restartedJournal);
+    const restartedMirror = new SessionEventLogMirror(
+      restartedJournal,
+      new SessionJournalProjection(restartedJournal),
+    );
     restartedMirror.attach();
     try {
       SessionPersistenceService.saveSession(sessionWithMessages(sessionId, ['first', 'second', 'third']));
@@ -112,7 +116,7 @@ describe('SessionEventLogMirror', () => {
 
   it('reports degraded health and recovers the lost event on the next write', () => {
     const flaky = new FlakyJournal({ dbPath });
-    const flakyMirror = new SessionEventLogMirror(flaky);
+    const flakyMirror = new SessionEventLogMirror(flaky, new SessionJournalProjection(flaky));
     flakyMirror.attach();
     try {
       SessionPersistenceService.saveSession(sessionWithMessages(sessionId, ['first']));

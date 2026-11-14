@@ -125,6 +125,8 @@ export type SessionJournalState = {
   readonly exists: boolean;
   readonly lastSeq: number;
   readonly lastHash: string;
+  /** Kind of the newest event, null for a session without events. */
+  readonly lastEventKind: string | null;
   readonly hasCreatedEvent: boolean;
   readonly hasForkedEvent: boolean;
   readonly forkParentSessionId: string | null;
@@ -170,6 +172,7 @@ const EMPTY_STATE: SessionJournalState = {
   exists: false,
   lastSeq: 0,
   lastHash: GENESIS_PREV_HASH,
+  lastEventKind: null,
   hasCreatedEvent: false,
   hasForkedEvent: false,
   forkParentSessionId: null,
@@ -222,6 +225,28 @@ function hashableText(event: Omit<SessionEvent, 'hash'>): string {
 function loadBetterSqlite3(): SqliteConstructor {
   // eslint-disable-next-line @typescript-eslint/no-var-requires
   return require('better-sqlite3') as SqliteConstructor;
+}
+
+let sharedJournal: SessionEventJournal | null = null;
+
+/**
+ * The journal of this process.
+ *
+ * Every consumer of the session history shares one handle to one database:
+ * the composition root, the mirror, the token meter, the fork owner and the
+ * fork engine all read and write the same file through the same connection.
+ */
+export function getSharedSessionEventJournal(): SessionEventJournal {
+  if (!sharedJournal) {
+    sharedJournal = new SessionEventJournal();
+  }
+  return sharedJournal;
+}
+
+/** Releases the process-wide journal (tests and shutdown). */
+export function resetSharedSessionEventJournal(): void {
+  sharedJournal?.close();
+  sharedJournal = null;
 }
 
 export class SessionEventJournal {
@@ -356,11 +381,15 @@ export class SessionEventJournal {
    * Creates a new journal holding the source history up to (and excluding) the
    * fork turn, plus a `session.forked` event referencing the parent. The
    * source journal is never modified; the copy is written in one transaction.
+   *
+   * `forkPointTurnIndex` counts the retained turns (exclusive bound): the
+   * branch keeps the turns `0 .. forkPointTurnIndex - 1`. `title` overrides the
+   * copied creation event so the branch carries its own name.
    */
   public forkByPrefix(
     sourceSessionId: string,
     forkPointTurnIndex: number,
-    options: { newSessionId?: string } = {},
+    options: { newSessionId?: string; title?: string } = {},
   ): SessionForkByPrefixResult {
     this.assertValidSessionId(sourceSessionId);
     const db = this.requireDb();
@@ -405,12 +434,16 @@ export class SessionEventJournal {
       let prevHash = GENESIS_PREV_HASH;
       let seq = 0;
       for (const sourceEvent of copied) {
+        const payload =
+          sourceEvent.payload.kind === 'session.created' && options.title
+            ? { ...sourceEvent.payload, title: options.title }
+            : sourceEvent.payload;
         const envelope: SessionEvent = {
           contractVersion: SESSION_EVENT_CONTRACT_VERSION,
           seq: seq + 1,
           sessionId: newSessionId,
           emittedAt: sourceEvent.emittedAt,
-          payload: sourceEvent.payload,
+          payload,
           prevHash,
           hash: '',
         };
@@ -530,6 +563,7 @@ export class SessionEventJournal {
       exists: true,
       lastSeq: tail ? tail.seq : 0,
       lastHash: tail ? tail.hash : GENESIS_PREV_HASH,
+      lastEventKind: tail ? tail.kind : null,
       hasCreatedEvent: Boolean(created),
       hasForkedEvent: Boolean(forked),
       forkParentSessionId,

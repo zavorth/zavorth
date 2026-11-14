@@ -6,6 +6,7 @@ import {
   type SessionEvent,
 } from '../../../src/domain/execution/infrastructure/sessions/SessionEventJournal.js';
 import { ZavorthSessionEventJournalStore } from '../../../src/domain/execution/infrastructure/sessions/ZavorthSessionEventJournalStore.js';
+import { SessionJournalProjection } from '../../../src/domain/execution/infrastructure/sessions/SessionJournalProjection.js';
 import {
   ZavorthSessionForkEngine,
   type ZavorthSessionRecord,
@@ -49,7 +50,7 @@ describe('ZavorthSessionEventJournalStore', () => {
   beforeEach(() => {
     ({ dir, dbPath } = createTempJournalPath());
     journal = new SessionEventJournal({ dbPath });
-    store = new ZavorthSessionEventJournalStore(journal);
+    store = new ZavorthSessionEventJournalStore(journal, new SessionJournalProjection(journal));
   });
 
   afterEach(() => {
@@ -118,7 +119,7 @@ describe('ZavorthSessionForkEngine over the event journal store', () => {
   beforeEach(() => {
     ({ dir, dbPath } = createTempJournalPath());
     journal = new SessionEventJournal({ dbPath });
-    store = new ZavorthSessionEventJournalStore(journal);
+    store = new ZavorthSessionEventJournalStore(journal, new SessionJournalProjection(journal));
     engine = new ZavorthSessionForkEngine(store);
   });
 

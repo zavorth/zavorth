@@ -1,12 +1,26 @@
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
 import { SessionPersistenceService, type StoredSession } from '../../../src/shared/infrastructure/storage/SessionPersistenceService.js';
 import { SessionTimelineNavigatorService } from '../../../src/domain/execution/infrastructure/sessions/SessionTimelineNavigatorService.js';
+import { SessionEventJournal } from '../../../src/domain/execution/infrastructure/sessions/SessionEventJournal.js';
+import { SessionJournalProjection } from '../../../src/domain/execution/infrastructure/sessions/SessionJournalProjection.js';
+import { SessionForkService } from '../../../src/domain/execution/infrastructure/sessions/SessionForkService.js';
+import { bindSessionForkRuntime } from '../../../src/shared/infrastructure/storage/SessionForkRuntime.js';
 
 describe('SessionTimelineNavigatorService', () => {
   let navigator: SessionTimelineNavigatorService;
+  let journalDir: string;
+  let journal: SessionEventJournal;
   const testSessionId = 'ses_test_timeline_123';
 
   beforeEach(() => {
-    navigator = new SessionTimelineNavigatorService();
+    journalDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-navigator-'));
+    journal = new SessionEventJournal({ dbPath: path.join(journalDir, 'events.db') });
+    const projection = new SessionJournalProjection(journal);
+    const forkService = new SessionForkService(journal, projection);
+    bindSessionForkRuntime(forkService);
+    navigator = new SessionTimelineNavigatorService(forkService);
 
     const session: StoredSession = {
       id: testSessionId,
@@ -27,6 +41,9 @@ describe('SessionTimelineNavigatorService', () => {
 
   afterEach(() => {
     SessionPersistenceService.deleteSession(testSessionId);
+    bindSessionForkRuntime(null);
+    journal.close();
+    fs.rmSync(journalDir, { recursive: true, force: true });
   });
 
   it('retrieves structured timeline of turns with preview and message roles', () => {
@@ -53,6 +70,30 @@ describe('SessionTimelineNavigatorService', () => {
     expect(forkedSession?.messages[1].content).toBe('Planning authentication flow with JWT.');
 
     // Cleanup
+    SessionPersistenceService.deleteSession(result.newSessionId);
+  });
+
+  it('records the branch lineage in the session journal', () => {
+    const result = navigator.forkFromTurn(testSessionId, 2, 'Journaled Fork');
+    expect(result.success).toBe(true);
+
+    const branchReplay = journal.replay(result.newSessionId);
+    expect(branchReplay.integrity).toBe('ok');
+    expect(branchReplay.events[branchReplay.events.length - 1].payload).toMatchObject({
+      kind: 'session.forked',
+      parentSessionId: testSessionId,
+      forkPointTurnIndex: 2,
+    });
+
+    SessionPersistenceService.deleteSession(result.newSessionId);
+  });
+
+  it('uses the bound fork owner when no runtime is injected', () => {
+    const unboundNavigator = new SessionTimelineNavigatorService();
+    const result = unboundNavigator.forkFromTurn(testSessionId, 2);
+
+    expect(result.success).toBe(true);
+    expect(result.retainedTurns).toBe(2);
     SessionPersistenceService.deleteSession(result.newSessionId);
   });
 

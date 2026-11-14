@@ -50,6 +50,17 @@ export interface ZavorthSessionStoreAdapter {
   getSession(sessionId: string): Promise<ZavorthSessionRecord | null>;
   saveSession(session: ZavorthSessionRecord): Promise<void>;
   listBranches?(parentSessionId: string): Promise<ZavorthSessionRecord[]>;
+  /**
+   * Optional capability: branch the session by keeping its first
+   * `retainedTurns` turns. A store that owns the history (the event journal)
+   * implements it, so the fork decision lives with the history instead of
+   * being copied around by the engine.
+   */
+  forkByPrefix?(
+    sourceSessionId: string,
+    retainedTurns: number,
+    options?: { newSessionId?: string; title?: string; surface?: string },
+  ): Promise<ZavorthForkSessionResult>;
 }
 
 /**
@@ -158,6 +169,15 @@ export class ZavorthSessionForkEngine {
 
     const newSessionId = input.customSessionId || `session_fork_${crypto.randomUUID().slice(0, 12)}`;
     const branchTitle = input.branchTitle?.trim() || `${source.title || 'Session'} (Fork #${sliceIndex})`;
+
+    // The store that owns the history decides where the branch is cut.
+    if (this.store.forkByPrefix) {
+      return this.store.forkByPrefix(input.sourceSessionId, sliceIndex, {
+        newSessionId,
+        title: branchTitle,
+        surface: input.surface,
+      });
+    }
 
     const lineage: ZavorthSessionLineage = {
       parentSessionId: source.id,

@@ -1,24 +1,22 @@
 /**
- * Journal-backed implementation of the `ZavorthSessionStoreAdapter` port,
- * adopted by `ZavorthSessionForkEngine`.
+ * Journal-backed implementation of the `ZavorthSessionStoreAdapter` port.
  *
- * Sessions are reconstructed from the append-only journal; writes become
- * appends, so a write that would truncate history is rejected instead of
- * silently rewriting the log.
+ * The adapter is a shape translator: the event journal owns the history and
+ * the lineage, the projection owns the record mapping, and this class only
+ * speaks the fork engine's vocabulary.
  */
 
 import {
   SessionEventJournal,
-  type SessionCreatedPayload,
-  type SessionEvent,
-  type SessionForkedPayload,
-  type SessionMessageAppendedPayload,
 } from './SessionEventJournal.js';
+import { SessionJournalProjection } from './SessionJournalProjection.js';
 import type {
+  ZavorthSessionLineage,
   ZavorthSessionRecord,
   ZavorthSessionStoreAdapter,
   ZavorthSessionTranscriptMessage,
 } from './ZavorthSessionForkEngine.js';
+import type { SessionRecord } from '../../../../shared/infrastructure/storage/SessionPersistenceService.js';
 
 const KNOWN_ENGINE_ROLES = new Set(['system', 'user', 'assistant', 'tool', 'orchestrator']);
 
@@ -27,117 +25,163 @@ function engineRole(role: string): ZavorthSessionTranscriptMessage['role'] {
   return (KNOWN_ENGINE_ROLES.has(role) ? role : 'orchestrator') as ZavorthSessionTranscriptMessage['role'];
 }
 
-function emittedAtMs(emittedAt: string): number {
-  const parsed = Date.parse(emittedAt);
-  return Number.isNaN(parsed) ? 0 : parsed;
+function toEpochMs(value: string | number | undefined, fallback: number): number {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : fallback;
+  if (typeof value === 'string') {
+    const parsed = Date.parse(value);
+    return Number.isNaN(parsed) ? fallback : parsed;
+  }
+  return fallback;
 }
 
-function messageAppendedEvents(
-  events: readonly SessionEvent[],
-): Array<SessionEvent & { payload: SessionMessageAppendedPayload }> {
-  return events.filter(
-    (event): event is SessionEvent & { payload: SessionMessageAppendedPayload } =>
-      event.payload.kind === 'message.appended',
-  );
+/** Engine transcript message of the turn at `turnIndex`. */
+function engineMessageId(turnIndex: number): string {
+  return `evt_${turnIndex}`;
 }
 
-function createdEventOf(events: readonly SessionEvent[]): (SessionEvent & { payload: SessionCreatedPayload }) | undefined {
-  return events.find(
-    (event): event is SessionEvent & { payload: SessionCreatedPayload } => event.payload.kind === 'session.created',
-  );
-}
-
-function lastForkedEventOf(events: readonly SessionEvent[]): (SessionEvent & { payload: SessionForkedPayload }) | undefined {
-  const forked = events.filter(
-    (event): event is SessionEvent & { payload: SessionForkedPayload } => event.payload.kind === 'session.forked',
-  );
-  return forked[forked.length - 1];
-}
-
-function recordFromEvents(sessionId: string, events: readonly SessionEvent[]): ZavorthSessionRecord {
-  const createdEvent = createdEventOf(events);
-  const lastForked = lastForkedEventOf(events);
-
-  const messages: ZavorthSessionTranscriptMessage[] = messageAppendedEvents(events).map((event) => ({
-    id: `evt_${event.payload.turnIndex}`,
-    role: engineRole(event.payload.role),
-    text: event.payload.content,
-    timestamp: emittedAtMs(event.emittedAt),
-    metadata: { turnIndex: event.payload.turnIndex },
+function toEngineRecord(record: SessionRecord): ZavorthSessionRecord {
+  const messages = record.messages ?? [];
+  const transcript: ZavorthSessionTranscriptMessage[] = messages.map((message, turnIndex) => ({
+    id: engineMessageId(turnIndex),
+    role: engineRole(message.role),
+    text: message.content,
+    timestamp: toEpochMs(message.timestamp, 0),
+    metadata: { turnIndex },
   }));
 
+  const parentId = record.parentId ?? null;
   return {
-    id: sessionId,
-    title: createdEvent?.payload.title ?? '',
-    createdAt: createdEvent ? emittedAtMs(createdEvent.emittedAt) : 0,
-    updatedAt: events.length > 0 ? emittedAtMs(events[events.length - 1].emittedAt) : 0,
-    messages,
-    lineage: lastForked
+    id: record.id,
+    title: record.title,
+    createdAt: toEpochMs(record.timeCreated, 0),
+    updatedAt: toEpochMs(record.timeUpdated, 0),
+    messages: transcript,
+    lineage: parentId
       ? {
-          parentSessionId: lastForked.payload.parentSessionId,
-          forkPointMessageId: null,
+          parentSessionId: parentId,
+          forkPointMessageId: messages.length > 0 ? engineMessageId(messages.length - 1) : null,
           // The journal stores the exclusive retained-turn count; the engine
           // lineage stores the inclusive index of the last copied turn.
-          forkPointTurnIndex: lastForked.payload.forkPointTurnIndex - 1,
-          branchTitle: createdEvent?.payload.title ?? '',
-          forkedAt: emittedAtMs(lastForked.emittedAt),
+          forkPointTurnIndex: messages.length - 1,
+          branchTitle: record.title,
+          forkedAt: toEpochMs(record.timeCreated, 0),
           originatingSurface: 'event-journal',
         }
       : null,
-    metadata: lastForked ? { isFork: true } : {},
+    metadata: parentId ? { isFork: true } : {},
+  };
+}
+
+function toSessionRecord(record: ZavorthSessionRecord): SessionRecord {
+  const messages = record.messages ?? [];
+  const parentId = record.lineage?.parentSessionId ?? null;
+  return {
+    id: record.id,
+    parentId,
+    title: record.title,
+    directory: '',
+    model: '',
+    variant: '',
+    cost: 0,
+    tokens: { input: 0, output: 0, reasoning: 0, cache_read: 0, cache_write: 0 },
+    todos: [],
+    messagesCount: messages.length,
+    messages: messages.map((message) => ({
+      role: message.role,
+      content: message.text,
+      timestamp: new Date(toEpochMs(message.timestamp, 0)).toISOString(),
+    })),
+    timeCreated: new Date(toEpochMs(record.createdAt, 0)).toISOString(),
+    timeUpdated: new Date(toEpochMs(record.updatedAt, 0)).toISOString(),
   };
 }
 
 export class ZavorthSessionEventJournalStore implements ZavorthSessionStoreAdapter {
-  constructor(private readonly journal: SessionEventJournal) {}
+  constructor(
+    private readonly journal: SessionEventJournal,
+    private readonly projection: SessionJournalProjection,
+  ) {}
 
   public async getSession(sessionId: string): Promise<ZavorthSessionRecord | null> {
-    const replay = this.journal.replay(sessionId);
-    if (replay.integrity === 'missing') return null;
-    if (replay.integrity === 'broken') {
-      throw new Error(`Event journal for '${sessionId}' is corrupt: ${replay.error}`);
-    }
-    if (replay.events.length === 0) return null;
-    return recordFromEvents(sessionId, replay.events);
+    const record = this.projection.resolveRecord(sessionId);
+    return record ? toEngineRecord(record) : null;
   }
 
   public async saveSession(record: ZavorthSessionRecord): Promise<void> {
     const state = this.journal.readState(record.id);
-    const messages = Array.isArray(record.messages) ? record.messages : [];
-
-    if (state.messageCount > messages.length) {
+    if ((record.messages?.length ?? 0) < state.messageCount) {
       throw new Error(
         `saveSession for '${record.id}' would truncate the append-only event journal ` +
-          `(${state.messageCount} logged turns, ${messages.length} provided).`,
+          `(${state.messageCount} logged turns).`,
       );
     }
 
-    if (!state.hasCreatedEvent) {
-      this.journal.append(record.id, {
-        kind: 'session.created',
-        title: record.title ?? '',
-        directory: '',
-        model: '',
-      });
+    // The engine carries the exact fork point; the journal stores it when the
+    // projection derives the lineage from the record.
+    this.projection.syncRecordToJournal(toSessionRecord(record), {
+      ...(record.lineage ? { forkPointTurnIndex: record.lineage.forkPointTurnIndex + 1 } : {}),
+    });
+  }
+
+  /**
+   * Branches a session through the journal primitive: the journal decides the
+   * cut and writes the lineage, so there is one history and one lineage.
+   */
+  public async forkByPrefix(
+    sourceSessionId: string,
+    retainedTurns: number,
+    options: { newSessionId?: string; title?: string; surface?: string } = {},
+  ): Promise<{
+    ok: boolean;
+    forkedSessionId: string | null;
+    sourceSessionId: string;
+    messagesCopied: number;
+    lineage: ZavorthSessionLineage | null;
+    error: string | null;
+  }> {
+    const source = await this.getSession(sourceSessionId);
+    if (!source) {
+      return {
+        ok: false,
+        forkedSessionId: null,
+        sourceSessionId,
+        messagesCopied: 0,
+        lineage: null,
+        error: `Source session not found: ${sourceSessionId}`,
+      };
     }
 
-    for (let turnIndex = state.messageCount; turnIndex < messages.length; turnIndex += 1) {
-      const message = messages[turnIndex];
-      this.journal.append(record.id, {
-        kind: 'message.appended',
-        turnIndex,
-        role: message.role,
-        content: message.text,
-      });
+    const branchTitle = options.title?.trim() || `${source.title || 'Session'} (Fork #${retainedTurns})`;
+    const fork = this.journal.forkByPrefix(sourceSessionId, retainedTurns, {
+      ...(options.newSessionId ? { newSessionId: options.newSessionId } : {}),
+      title: branchTitle,
+    });
+    if (!fork.ok) {
+      return {
+        ok: false,
+        forkedSessionId: null,
+        sourceSessionId,
+        messagesCopied: 0,
+        lineage: null,
+        error: fork.error ?? 'The session journal refused the fork.',
+      };
     }
 
-    if (record.lineage && !state.hasForkedEvent) {
-      this.journal.append(record.id, {
-        kind: 'session.forked',
-        parentSessionId: record.lineage.parentSessionId,
-        forkPointTurnIndex: record.lineage.forkPointTurnIndex + 1,
-      });
-    }
+    return {
+      ok: true,
+      forkedSessionId: fork.newSessionId,
+      sourceSessionId,
+      messagesCopied: retainedTurns,
+      lineage: {
+        parentSessionId: sourceSessionId,
+        forkPointMessageId: retainedTurns > 0 ? engineMessageId(retainedTurns - 1) : null,
+        forkPointTurnIndex: retainedTurns - 1,
+        branchTitle,
+        forkedAt: Date.now(),
+        originatingSurface: options.surface ?? 'generic',
+      },
+      error: null,
+    };
   }
 
   public async listBranches(parentSessionId: string): Promise<ZavorthSessionRecord[]> {

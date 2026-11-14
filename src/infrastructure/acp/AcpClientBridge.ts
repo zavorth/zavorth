@@ -7,6 +7,8 @@ import { SessionPersistenceService, type SessionRecord } from '../../shared/infr
 import { DynamicModelCatalogService } from '../../domain/providers/catalog/DynamicModelCatalogService.js';
 import { DynamicCostEstimator } from '../../domain/governance/pricing/DynamicCostEstimator.js';
 import { ProviderFactory } from '../../domain/providers/infrastructure/adapters/ProviderFactory.js';
+import { resolveSessionForkService } from '../../domain/execution/infrastructure/sessions/SessionForkRuntime.js';
+import type { SessionForkPort } from '../../shared/infrastructure/storage/SessionForkRuntime.js';
 
 export interface AcpClientStreamEvent {
   type: 'thought' | 'chunk' | 'tool_call' | 'tool_result' | 'done' | 'error';
@@ -37,6 +39,8 @@ export interface IAcpClientTransport {
 export class AcpClientBridge {
   private activeSessionId: string | null = null;
   private eventHandlers: Set<(event: AcpClientStreamEvent) => void> = new Set();
+
+  constructor(private readonly forkRuntime: SessionForkPort | null = null) {}
 
   /**
    * Lists all available sessions from the unified persistent store.
@@ -81,9 +85,23 @@ export class AcpClientBridge {
 
   /**
    * Forks the active session into a new branch.
+   *
+   * The branch is decided by the session journal (the owner of the history
+   * and the lineage); the bridge only exposes the resulting session record.
    */
   async forkSession(sessionId: string, newTitle?: string): Promise<SessionRecord | null> {
-    const forked = SessionPersistenceService.forkSession(sessionId, newTitle);
+    const runtime = this.forkRuntime ?? resolveSessionForkService();
+
+    const outcome = runtime.forkWholeSession(sessionId, {
+      ...(newTitle ? { title: newTitle } : {}),
+      surface: 'acp',
+    });
+    if (!outcome.ok) {
+      if (outcome.reason === 'not-found') return null;
+      throw new Error(outcome.error ?? 'The session fork failed.');
+    }
+
+    const forked = SessionPersistenceService.getSession(outcome.newSessionId);
     if (forked) {
       this.activeSessionId = forked.id;
     }

@@ -1,6 +1,12 @@
-import { describe, it, expect, beforeEach, jest } from '@jest/globals';
+import { describe, it, expect, beforeEach, afterEach, jest } from '@jest/globals';
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
 import { AcpClientBridge } from '../../../src/infrastructure/acp/AcpClientBridge.js';
 import { SessionPersistenceService } from '../../../src/shared/infrastructure/storage/SessionPersistenceService.js';
+import { SessionEventJournal } from '../../../src/domain/execution/infrastructure/sessions/SessionEventJournal.js';
+import { SessionJournalProjection } from '../../../src/domain/execution/infrastructure/sessions/SessionJournalProjection.js';
+import { SessionForkService } from '../../../src/domain/execution/infrastructure/sessions/SessionForkService.js';
 
 jest.mock('../../../src/domain/providers/infrastructure/adapters/ProviderFactory.js', () => ({
   ProviderFactory: {
@@ -12,10 +18,20 @@ jest.mock('../../../src/domain/providers/infrastructure/adapters/ProviderFactory
 
 describe('AcpClientBridge (Desktop & Dashboard Coexistence)', () => {
   let bridge: AcpClientBridge;
+  let journalDir: string;
+  let journal: SessionEventJournal;
 
   beforeEach(() => {
     SessionPersistenceService.resetForTesting();
-    bridge = new AcpClientBridge();
+    journalDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-acp-bridge-'));
+    journal = new SessionEventJournal({ dbPath: path.join(journalDir, 'events.db') });
+    const projection = new SessionJournalProjection(journal);
+    bridge = new AcpClientBridge(new SessionForkService(journal, projection));
+  });
+
+  afterEach(() => {
+    journal.close();
+    fs.rmSync(journalDir, { recursive: true, force: true });
   });
 
   it('should create and retrieve active session across surfaces', async () => {

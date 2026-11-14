@@ -8,6 +8,7 @@ import * as path from 'path';
 import * as os from 'os';
 import crypto from 'node:crypto';
 import { logger } from '../../../logger.js';
+import { resolveSessionForkRuntime } from './SessionForkRuntime.js';
 
 export interface SessionTokensUsage {
   input: number;
@@ -270,9 +271,28 @@ export class SessionPersistenceService {
 
   /**
    * Forks a session into a child branch (for branching workflows).
+   *
+   * When the runtime bound a fork owner (the session journal), the branch is
+   * decided there: the journal owns the history and the lineage, and the
+   * record is materialized as its projection. Without a bound owner there is
+   * no journal in this process, so the branch is materialized from the record
+   * alone.
    */
   static forkSession(parentId: string, newTitle?: string): SessionRecord | null {
     this.init();
+
+    const runtime = resolveSessionForkRuntime();
+    if (runtime) {
+      const outcome = runtime.forkWholeSession(parentId, {
+        ...(newTitle ? { title: newTitle } : {}),
+      });
+      if (!outcome.ok) {
+        if (outcome.reason === 'not-found') return null;
+        throw new Error(outcome.error ?? 'The session fork failed.');
+      }
+      return this.cache.get(outcome.newSessionId) ?? null;
+    }
+
     const parent = this.cache.get(parentId);
     if (!parent) return null;
 

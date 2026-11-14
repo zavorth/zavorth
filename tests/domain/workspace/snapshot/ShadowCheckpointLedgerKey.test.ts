@@ -4,21 +4,30 @@ import path from 'node:path';
 import os from 'node:os';
 import { ShadowCheckpointStoreService } from '../../../../src/domain/workspace/snapshot/ShadowCheckpointStoreService.js';
 import { SessionTimelineNavigatorService } from '../../../../src/domain/execution/infrastructure/sessions/SessionTimelineNavigatorService.js';
+import { SessionEventJournal } from '../../../../src/domain/execution/infrastructure/sessions/SessionEventJournal.js';
+import { SessionJournalProjection } from '../../../../src/domain/execution/infrastructure/sessions/SessionJournalProjection.js';
+import { SessionForkService } from '../../../../src/domain/execution/infrastructure/sessions/SessionForkService.js';
+import { bindSessionForkRuntime } from '../../../../src/shared/infrastructure/storage/SessionForkRuntime.js';
 import { SessionPersistenceService, type StoredSession } from '../../../../src/shared/infrastructure/storage/SessionPersistenceService.js';
 
 describe('ShadowCheckpointStoreService - Ledger Key Binding & Safe Restore', () => {
   let tempDir: string;
   let storeRoot: string;
   let projectRoot: string;
+  let journal: SessionEventJournal;
 
   beforeEach(() => {
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-checkpoint-test-'));
     storeRoot = path.join(tempDir, '.shadow-store');
     projectRoot = path.join(tempDir, 'workspace');
     fs.mkdirSync(projectRoot, { recursive: true });
+    journal = new SessionEventJournal({ dbPath: path.join(tempDir, 'events.db') });
+    bindSessionForkRuntime(new SessionForkService(journal, new SessionJournalProjection(journal)));
   });
 
   afterEach(() => {
+    bindSessionForkRuntime(null);
+    journal.close();
     try {
       fs.rmSync(tempDir, { recursive: true, force: true });
     } catch {

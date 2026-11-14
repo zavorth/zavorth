@@ -1,7 +1,11 @@
-import * as crypto from 'node:crypto';
-import { SessionPersistenceService, type StoredSession, type StoredMessage } from '../../../../shared/infrastructure/storage/SessionPersistenceService.js';
+import { SessionPersistenceService, type StoredMessage } from '../../../../shared/infrastructure/storage/SessionPersistenceService.js';
 import { ShadowCheckpointStoreService } from '../../../../domain/workspace/snapshot/ShadowCheckpointStoreService.js';
 import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
+import { resolveSessionForkService } from './SessionForkRuntime.js';
+import type {
+  SessionForkFailureReason,
+  SessionForkPort,
+} from '../../../../shared/infrastructure/storage/SessionForkRuntime.js';
 
 export interface SessionTurnSummary {
   readonly turnIndex: number;
@@ -27,6 +31,7 @@ export interface ForkFromTurnResult {
   readonly forkedAtTurnIndex: number;
   readonly retainedTurns: number;
   readonly error?: string;
+  readonly reason?: SessionForkFailureReason;
   readonly checkpointLedgerKey?: string | null;
 }
 
@@ -48,6 +53,8 @@ export interface RetryFromTurnResult {
 }
 
 export class SessionTimelineNavigatorService {
+  constructor(private readonly forkRuntime: SessionForkPort | null = null) {}
+
   public getTimeline(sessionId: string): SessionTimeline | null {
     const session = SessionPersistenceService.getSession(sessionId);
     if (!session) {
@@ -83,6 +90,13 @@ export class SessionTimelineNavigatorService {
     };
   }
 
+  /**
+   * Branches a session, keeping everything before `targetTurnIndex`.
+   *
+   * The cut is decided by the session journal (the owner of the history and
+   * the lineage); this service keeps the surface behaviour around it: turn
+   * validation, the shadow checkpoint ledger and the CLI-facing result shape.
+   */
   public forkFromTurn(
     sessionId: string,
     targetTurnIndex: number,
@@ -97,33 +111,20 @@ export class SessionTimelineNavigatorService {
 
     const session = SessionPersistenceService.getSession(sessionId);
     if (!session) {
-      return {
-        success: false,
-        newSessionId: '',
-        newTitle: '',
-        parentSessionId: sessionId,
-        forkedAtTurnIndex: targetTurnIndex,
-        retainedTurns: 0,
-        error: `Session '${sessionId}' not found.`,
-      };
+      return this.failure(sessionId, targetTurnIndex, `Session '${sessionId}' not found.`, 'not-found');
     }
 
     const messages = session.messages || [];
     if (targetTurnIndex < 0 || targetTurnIndex > messages.length) {
-      return {
-        success: false,
-        newSessionId: '',
-        newTitle: '',
-        parentSessionId: sessionId,
-        forkedAtTurnIndex: targetTurnIndex,
-        retainedTurns: 0,
-        error: `Turn index ${targetTurnIndex} is out of bounds (session has ${messages.length} turns).`,
-      };
+      return this.failure(
+        sessionId,
+        targetTurnIndex,
+        `Turn index ${targetTurnIndex} is out of bounds (session has ${messages.length} turns).`,
+        'out-of-bounds',
+      );
     }
 
-    const truncatedMessages = messages.slice(0, targetTurnIndex);
-    const newSessionId = `ses_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
-    const newTitle = customTitle || `${session.title || 'Session'} (fork @ turn ${targetTurnIndex})`;
+    const runtime = this.forkRuntime ?? resolveSessionForkService();
 
     let checkpointLedgerKey: string | null = null;
     if (checkpointFiles && checkpointFiles.length > 0) {
@@ -140,26 +141,80 @@ export class SessionTimelineNavigatorService {
       }
     }
 
-    const forkedSession: StoredSession = {
-      ...session,
-      id: newSessionId,
-      title: newTitle,
-      parentId: session.id,
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-      messages: truncatedMessages,
-    };
-
-    SessionPersistenceService.saveSession(forkedSession);
+    const outcome = runtime.forkFromTurn(sessionId, targetTurnIndex, {
+      ...(customTitle ? { title: customTitle } : {}),
+      surface: 'cli',
+    });
+    if (!outcome.ok) {
+      return this.failure(
+        sessionId,
+        targetTurnIndex,
+        outcome.error ?? 'Fork failed.',
+        outcome.reason ?? 'journal-refused',
+      );
+    }
 
     return {
       success: true,
-      newSessionId,
-      newTitle,
+      newSessionId: outcome.newSessionId,
+      newTitle: outcome.title,
       parentSessionId: session.id,
       forkedAtTurnIndex: targetTurnIndex,
-      retainedTurns: truncatedMessages.length,
+      retainedTurns: outcome.retainedTurns,
       checkpointLedgerKey,
+    };
+  }
+
+  /** Branches a session, keeping its whole history. */
+  public forkCurrentSession(sessionId: string, customTitle?: string): ForkFromTurnResult {
+    const runtime = this.forkRuntime ?? resolveSessionForkService();
+
+    const session = SessionPersistenceService.getSession(sessionId);
+    if (!session) {
+      return this.failure(sessionId, 0, `Session '${sessionId}' not found.`, 'not-found');
+    }
+
+    const retainedTurns = (session.messages || []).length;
+    const outcome = runtime.forkWholeSession(sessionId, {
+      ...(customTitle ? { title: customTitle } : {}),
+      surface: 'cli',
+    });
+    if (!outcome.ok) {
+      return this.failure(
+        sessionId,
+        retainedTurns,
+        outcome.error ?? 'Fork failed.',
+        outcome.reason ?? 'journal-refused',
+      );
+    }
+
+    return {
+      success: true,
+      newSessionId: outcome.newSessionId,
+      newTitle: outcome.title,
+      parentSessionId: session.id,
+      forkedAtTurnIndex: retainedTurns,
+      retainedTurns: outcome.retainedTurns,
+      checkpointLedgerKey: null,
+    };
+  }
+
+  private failure(
+    sessionId: string,
+    forkedAtTurnIndex: number,
+    error: string,
+    reason: SessionForkFailureReason,
+  ): ForkFromTurnResult {
+    return {
+      success: false,
+      newSessionId: '',
+      newTitle: '',
+      parentSessionId: sessionId,
+      forkedAtTurnIndex,
+      retainedTurns: 0,
+      error,
+      reason,
+      checkpointLedgerKey: null,
     };
   }
 

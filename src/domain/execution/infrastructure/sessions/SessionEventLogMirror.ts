@@ -1,11 +1,11 @@
 /**
  * Session event log mirror.
  *
- * Mirrors the existing session persistence lifecycle into the session event
- * journal. The mirror is idempotent and reconcilable: it hydrates its
- * position from the journal itself (so a process restart never re-emits
- * events), and any event lost to a transient write failure is re-emitted on
- * the next lifecycle event or by an explicit `reconcile` call.
+ * Mirrors the session persistence lifecycle into the session event journal.
+ * The mirror is idempotent and reconcilable: it hydrates its position from
+ * the journal itself (so a process restart never re-emits events), and any
+ * event lost to a transient write failure is re-emitted on the next lifecycle
+ * event or by an explicit `reconcile` call.
  *
  * A mirror failure never breaks session writes: it is recorded in the health
  * snapshot and retried later.
@@ -16,6 +16,7 @@ import {
   SessionEventJournal,
   type SessionEventPayload,
 } from './SessionEventJournal.js';
+import { SessionJournalProjection, type SessionSyncResult } from './SessionJournalProjection.js';
 import {
   SessionPersistenceService,
   type SessionLifecycleEvent,
@@ -31,27 +32,18 @@ export type SessionEventLogHealth = {
   readonly recoveredAppends: number;
 };
 
-type MirrorSessionState = {
-  /** Next message index expected in the journal. */
-  nextTurnIndex: number;
-  hasCreatedEvent: boolean;
-  hasForkedEvent: boolean;
-};
-
-function normalizeMessageContent(content: unknown): string {
-  if (typeof content === 'string') return content;
-  return JSON.stringify(content) ?? '';
-}
-
 export class SessionEventLogMirror {
-  private readonly sessionStates = new Map<string, MirrorSessionState>();
+  private readonly trackedSessions = new Set<string>();
   private detachHook: (() => void) | null = null;
   private lastError: string | null = null;
   private lastFailureAt: string | null = null;
-  private failedAppends = 0;
+  private failedOperations = 0;
   private recoveredAppends = 0;
 
-  constructor(private readonly journal: SessionEventJournal) {}
+  constructor(
+    private readonly journal: SessionEventJournal,
+    private readonly projection: SessionJournalProjection,
+  ) {}
 
   public attach(): void {
     if (this.detachHook) return;
@@ -67,7 +59,7 @@ export class SessionEventLogMirror {
   public getHealth(): SessionEventLogHealth {
     return {
       status: this.lastError ? 'degraded' : 'ok',
-      trackedSessions: this.sessionStates.size,
+      trackedSessions: this.trackedSessions.size,
       lastError: this.lastError,
       lastFailureAt: this.lastFailureAt,
       recoveredAppends: this.recoveredAppends,
@@ -80,14 +72,17 @@ export class SessionEventLogMirror {
    */
   public reconcile(session: SessionRecord): number {
     const before = this.journal.readState(session.id).messageCount;
-    // The cached position may be ahead of the journal (an append failed
-    // earlier), so reconciliation always re-hydrates from the journal truth.
-    this.sessionStates.delete(session.id);
-    this.recordSessionActivity(session);
+    const synced = this.sync(session);
     const after = this.journal.readState(session.id).messageCount;
     const recovered = Math.max(0, after - before);
     if (recovered > 0) {
       logger.warn(`Session event log mirror recovered ${recovered} missing event(s) for session '${session.id}'.`);
+    }
+    if (synced.truncated) {
+      logger.warn(
+        `Session '${session.id}' shrank to ${session.messages?.length ?? 0} messages; ` +
+          'the append-only event journal cannot express truncation and was not rewritten.',
+      );
     }
     return recovered;
   }
@@ -95,6 +90,7 @@ export class SessionEventLogMirror {
   private handleLifecycle = (event: SessionLifecycleEvent, session: SessionRecord): void => {
     try {
       this.recordLifecycle(event, session);
+      this.markRecovered();
     } catch (error) {
       this.lastError = error instanceof Error ? error.message : String(error);
       this.lastFailureAt = new Date().toISOString();
@@ -103,103 +99,73 @@ export class SessionEventLogMirror {
   };
 
   private recordLifecycle(event: SessionLifecycleEvent, session: SessionRecord): void {
+    this.trackedSessions.add(session.id);
     switch (event) {
       case 'created':
       case 'updated':
-        this.recordSessionActivity(session);
+        this.mirrorActivity(session);
         break;
       case 'closed':
-        this.append(session.id, { kind: 'session.closed' });
-        this.sessionStates.delete(session.id);
+        this.appendTerminal(session.id, 'session.closed');
         break;
       case 'archived':
-        this.append(session.id, { kind: 'session.archived' });
-        this.sessionStates.delete(session.id);
+        this.appendTerminal(session.id, 'session.archived');
         break;
       case 'deleted':
-        this.append(session.id, { kind: 'session.deleted' });
-        this.sessionStates.delete(session.id);
+        this.appendTerminal(session.id, 'session.deleted');
         break;
     }
   }
 
-  private recordSessionActivity(session: SessionRecord): void {
-    const state = this.stateFor(session.id);
-
-    if (!state.hasCreatedEvent) {
-      this.append(session.id, {
-        kind: 'session.created',
-        title: session.title,
-        directory: session.directory,
-        model: session.model,
-      });
-      state.hasCreatedEvent = true;
-    }
-
-    this.diffMessages(session, state);
-
-    if (session.parentId && !state.hasForkedEvent) {
-      this.append(session.id, {
-        kind: 'session.forked',
-        parentSessionId: session.parentId,
-        forkPointTurnIndex: (session.messages ?? []).length,
-      });
-      state.hasForkedEvent = true;
-    }
-  }
-
-  private diffMessages(session: SessionRecord, state: MirrorSessionState): void {
-    const messages = session.messages ?? [];
-
-    for (let turnIndex = state.nextTurnIndex; turnIndex < messages.length; turnIndex += 1) {
-      const message = messages[turnIndex];
-      this.append(session.id, {
-        kind: 'message.appended',
-        turnIndex,
-        role: message.role,
-        content: normalizeMessageContent(message.content),
-      });
-      state.nextTurnIndex = turnIndex + 1;
-    }
-
-    if (messages.length < state.nextTurnIndex) {
+  private mirrorActivity(session: SessionRecord): void {
+    const synced = this.sync(session);
+    if (synced.truncated) {
       logger.warn(
-        `Session '${session.id}' shrank from ${state.nextTurnIndex} to ${messages.length} messages; ` +
-          'the event journal cannot express truncation and was not rewritten (append-only).',
+        `Session '${session.id}' shrank to ${session.messages?.length ?? 0} messages; ` +
+          'the append-only event journal cannot express truncation and was not rewritten.',
       );
     }
   }
 
-  /**
-   * Hydrates the mirror position from the journal, so events already recorded
-   * (by this or another process) are never emitted twice.
-   */
-  private stateFor(sessionId: string): MirrorSessionState {
-    const cached = this.sessionStates.get(sessionId);
-    if (cached) return cached;
+  /** Brings the record into the journal, counting a failed attempt. */
+  private sync(session: SessionRecord): SessionSyncResult {
+    try {
+      return this.projection.syncRecordToJournal(session);
+    } catch (error) {
+      this.failedOperations += 1;
+      throw error;
+    }
+  }
 
-    const journalState = this.journal.readState(sessionId);
-    const hydrated: MirrorSessionState = {
-      nextTurnIndex: journalState.highestTurnIndex + 1,
-      hasCreatedEvent: journalState.hasCreatedEvent,
-      hasForkedEvent: journalState.hasForkedEvent,
-    };
-    this.sessionStates.set(sessionId, hydrated);
-    return hydrated;
+  /** A successful operation after a failure closes the degraded window. */
+  private markRecovered(): void {
+    if (this.failedOperations === 0) return;
+    this.recoveredAppends += this.failedOperations;
+    this.failedOperations = 0;
+    this.lastError = null;
+    this.lastFailureAt = null;
+  }
+
+  /**
+   * Terminal lifecycle events are recorded once: the session store may emit
+   * the same event twice (for example on deletion), and a restarted process
+   * must not append a second copy either.
+   */
+  private appendTerminal(
+    sessionId: string,
+    kind: 'session.closed' | 'session.archived' | 'session.deleted',
+  ): void {
+    const state = this.journal.readState(sessionId);
+    if (state.lastEventKind === kind) return;
+    this.append(sessionId, { kind });
   }
 
   private append(sessionId: string, payload: SessionEventPayload): void {
     try {
       this.journal.append(sessionId, payload);
     } catch (error) {
-      this.failedAppends += 1;
+      this.failedOperations += 1;
       throw error;
-    }
-    if (this.failedAppends > 0) {
-      this.recoveredAppends += this.failedAppends;
-      this.failedAppends = 0;
-      this.lastError = null;
-      this.lastFailureAt = null;
     }
   }
 }

@@ -289,18 +289,25 @@ export class UnifiedSlashCommandHandler {
         }
 
         const newTitle = args.join(' ').trim() || undefined;
-        const forked = SessionPersistenceService.forkSession(currentSessionId, newTitle);
-        if (!forked) {
-          const created = SessionPersistenceService.createSession({ title: newTitle || 'Forked Branch' });
-          globalActiveSessionId = created.id;
-          flags.sessionId = created.id;
-          const output = `${TerminalTheme.symbols.check} Created new branch session: ${TerminalTheme.colors.bold(created.title)} ${TerminalTheme.colors.dim(`(${created.id})`)}`;
-          writer.line(output);
-          return { ok: true, handled: true, output: [output], error: null };
+        const navigator = new SessionTimelineNavigatorService();
+        const result = navigator.forkCurrentSession(currentSessionId, newTitle);
+        if (!result.success) {
+          if (result.reason === 'not-found') {
+            // A fork without a parent session starts a fresh branch.
+            const created = SessionPersistenceService.createSession({ title: newTitle || 'Forked Branch' });
+            globalActiveSessionId = created.id;
+            flags.sessionId = created.id;
+            const output = `${TerminalTheme.symbols.check} Created new branch session: ${TerminalTheme.colors.bold(created.title)} ${TerminalTheme.colors.dim(`(${created.id})`)}`;
+            writer.line(output);
+            return { ok: true, handled: true, output: [output], error: null };
+          }
+          const err = `Failed to fork session: ${result.error}`;
+          writer.error(err);
+          return { ok: false, handled: true, output: [err], error: err };
         }
-        globalActiveSessionId = forked.id;
-        flags.sessionId = forked.id;
-        const output = `${TerminalTheme.symbols.check} Forked session branch: ${TerminalTheme.colors.bold(forked.title)} ${TerminalTheme.colors.dim(`(${forked.id})`)}`;
+        globalActiveSessionId = result.newSessionId;
+        flags.sessionId = result.newSessionId;
+        const output = `${TerminalTheme.symbols.check} Forked session branch: ${TerminalTheme.colors.bold(result.newTitle)} ${TerminalTheme.colors.dim(`(${result.newSessionId})`)}`;
         writer.line(output);
         return { ok: true, handled: true, output: [output], error: null };
       }

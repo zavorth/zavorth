@@ -17,8 +17,11 @@
 import { AgentLLMRuntime, type AgentLLMRuntimeOptions } from './AgentLLMRuntime.js';
 import { LlmRuntimeService } from '../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { registerClaudeAgentSdkPlugin } from '../../../providers/infrastructure/plugin/ClaudeAgentSdkProviderPlugin.js';
-import { SessionEventJournal } from '../sessions/SessionEventJournal.js';
+import { SessionEventJournal, getSharedSessionEventJournal, resetSharedSessionEventJournal } from '../sessions/SessionEventJournal.js';
 import { SessionEventLogMirror } from '../sessions/SessionEventLogMirror.js';
+import { SessionForkService } from '../sessions/SessionForkService.js';
+import { SessionJournalProjection } from '../sessions/SessionJournalProjection.js';
+import { bindSessionForkRuntime } from '../../../../shared/infrastructure/storage/SessionForkRuntime.js';
 import { SessionTokenMeter } from '../sessions/SessionTokenMeter.js';
 import { ZavorthSessionEventJournalStore } from '../sessions/ZavorthSessionEventJournalStore.js';
 import { ZavorthSessionForkEngine } from '../sessions/ZavorthSessionForkEngine.js';
@@ -40,6 +43,8 @@ export class RuntimeCompositionRoot {
   private readonly facade: AgentLLMRuntime;
   private readonly sessionEventJournal: SessionEventJournal;
   private readonly sessionEventLogMirror: SessionEventLogMirror;
+  private readonly sessionJournalProjection: SessionJournalProjection;
+  private readonly sessionForkService: SessionForkService;
   private readonly sessionTokenMeter: SessionTokenMeter;
   private readonly sessionForkEngine: ZavorthSessionForkEngine;
 
@@ -49,8 +54,12 @@ export class RuntimeCompositionRoot {
     registerClaudeAgentSdkPlugin();
     // The append-only session journal mirrors the session lifecycle once per
     // process; the underlying persistence services stay untouched.
-    this.sessionEventJournal = new SessionEventJournal();
-    this.sessionEventLogMirror = new SessionEventLogMirror(this.sessionEventJournal);
+    this.sessionEventJournal = getSharedSessionEventJournal();
+    this.sessionJournalProjection = new SessionJournalProjection(this.sessionEventJournal);
+    this.sessionEventLogMirror = new SessionEventLogMirror(
+      this.sessionEventJournal,
+      this.sessionJournalProjection,
+    );
     this.sessionEventLogMirror.attach();
     this.sessionTokenMeter = new SessionTokenMeter(this.sessionEventJournal);
     this.engine = new LlmRuntimeService(undefined, { tokenMeter: this.sessionTokenMeter });
@@ -59,10 +68,17 @@ export class RuntimeCompositionRoot {
     // The facade wraps the SAME engine instance — one execution path per
     // process for every consumer shape (canonical contract or legacy facade).
     this.facade = new AgentLLMRuntime({ llmRuntimeService: this.engine });
+    // Branching has a single owner: the journal decides the cut and the
+    // lineage; every surface forks through this service.
+    this.sessionForkService = new SessionForkService(
+      this.sessionEventJournal,
+      this.sessionJournalProjection,
+    );
+    bindSessionForkRuntime(this.sessionForkService);
     // The previously unwired fork engine is adopted through its own store
     // port, backed by the same event journal.
     this.sessionForkEngine = new ZavorthSessionForkEngine(
-      new ZavorthSessionEventJournalStore(this.sessionEventJournal),
+      new ZavorthSessionEventJournalStore(this.sessionEventJournal, this.sessionJournalProjection),
     );
   }
 
@@ -75,6 +91,8 @@ export class RuntimeCompositionRoot {
 
   public static resetForTests(): void {
     RuntimeCompositionRoot.instance = null;
+    resetSharedSessionEventJournal();
+    bindSessionForkRuntime(null);
   }
 
   /** The canonical engine every surface of this process must consume. */
@@ -110,6 +128,16 @@ export class RuntimeCompositionRoot {
   /** The mirror that keeps the journal in sync with session persistence. */
   public getSessionEventLogMirror(): SessionEventLogMirror {
     return this.sessionEventLogMirror;
+  }
+
+  /** The projection between the session record and the event journal. */
+  public getSessionJournalProjection(): SessionJournalProjection {
+    return this.sessionJournalProjection;
+  }
+
+  /** The single owner of session branching. */
+  public getSessionForkService(): SessionForkService {
+    return this.sessionForkService;
   }
 
   /** The adopted cross-surface fork engine, running over the event journal. */
