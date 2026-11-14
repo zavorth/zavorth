@@ -13,6 +13,7 @@ import {
 } from './ZavorthSetupStudioFlow.js';
 import { renderZavorthSetupStudioInk } from './ZavorthSetupStudioInkRenderer.js';
 import { setupStudioCopy } from './ZavorthSetupStudioCopy.js';
+import { setEnvEntry } from '@zavorth/config/processEnvironment.js';
 import {
   renderZavorthProviderLiveValidationResult,
   validateZavorthProviderLive,
@@ -356,9 +357,9 @@ async function runLiveHatchConversation(snapshot: ZavorthSetupStudioSnapshot): P
   const envSnapshot = snapshotEnvironment(snapshot);
   try {
     for (const entry of snapshot.plan.envUpdates) {
-      process.env[entry.key] = entry.value;
+      setEnvEntry(entry.key, entry.value);
     }
-    process.env['ZAVORTH_DEFAULT_PROVIDER'] = provider.id;
+    setEnvEntry('ZAVORTH_DEFAULT_PROVIDER', provider.id);
     const { ProviderFactory } = await import('../../../domain/providers/infrastructure/adapters/ProviderFactory.js');
     ProviderFactory.clearCache();
     const llm = ProviderFactory.create(provider.id);

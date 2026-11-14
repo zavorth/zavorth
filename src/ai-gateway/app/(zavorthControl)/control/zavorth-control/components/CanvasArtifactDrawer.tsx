@@ -77,7 +77,9 @@ export function CanvasArtifactDrawer({ open, artifact, onClose }: CanvasArtifact
             style={{
               fontSize: 13.5,
               fontWeight: 600,
-              color: '#F3F4F6',
+              // The drawer is an always-dark overlay with its own
+              // alpha-over-dark palette; a theme token would go dark on it.
+              color: 'rgba(255, 255, 255, 0.95)',
               overflow: 'hidden',
               textOverflow: 'ellipsis',
               whiteSpace: 'nowrap',

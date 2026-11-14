@@ -5,8 +5,7 @@
  *
  * Four controls: the face, the name, the colours, the silhouettes. Every
  * value here comes from the design system, so the panel reads the same in
- * both themes — and the artwork always sits on the paper, never on the
- * panel, so an onyx agent is as visible as an amber one.
+ * both themes — with living breathing and eye animations.
  */
 
 .zv-forge {
@@ -19,14 +18,14 @@
 .zv-forge__stage {
   display: flex;
   justify-content: center;
+  position: relative;
 }
 
 /*
- * The paper the face is drawn on.
+ * The stage the living face is drawn on.
  *
- * An agent's colour can be as dark as onyx, so the face needs a light
- * ground in both themes. The paper is a constant value on purpose: artwork
- * does not change when the operator switches themes.
+ * An ambient radial glow gives depth in both dark and light modes
+ * without needing an artificial stark white border.
  */
 .zv-forge__plate {
   position: relative;
@@ -35,14 +34,13 @@
   width: 148px;
   height: 148px;
   border-radius: 50%;
-  background: var(--zv-alias-surface-artwork);
-  box-shadow: inset 0 0 0 1px var(--zv-alias-border-subtle);
+  background: radial-gradient(circle, var(--zv-accent-soft, rgba(59, 130, 246, 0.12)) 0%, transparent 70%);
   cursor: pointer;
-  transition: box-shadow 160ms ease-out;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .zv-forge__plate:hover {
-  box-shadow: inset 0 0 0 1px var(--zv-alias-border-strong);
+  transform: scale(1.04);
 }
 
 /* Fields: label and value on top, control below. */
@@ -148,17 +146,13 @@
 }
 
 .zv-forge__swatch:hover {
-  transform: scale(1.1);
+  transform: scale(1.12);
 }
 
-/*
- * The ring is drawn in the panel colour and in the accent, so it reads on
- * any swatch — onyx included.
- */
 .zv-forge__swatch--active {
   box-shadow:
-    0 0 0 2px var(--zv-alias-surface-overlay),
-    0 0 0 4px var(--zv-alias-accent-solid);
+    0 0 0 2px var(--zv-canvas, #09090b),
+    0 0 0 4px var(--zv-accent-solid, #3b82f6);
 }
 
 /* Silhouettes. */
@@ -181,22 +175,118 @@
   background: var(--zv-alias-surface-sunken);
   color: var(--zv-alias-text-secondary);
   cursor: pointer;
-  transition: border-color 140ms ease-out, background 140ms ease-out, color 140ms ease-out;
+  transition: border-color 140ms ease-out, background 140ms ease-out, color 140ms ease-out, transform 140ms ease-out;
 }
 
 .zv-forge__shape-btn:hover {
   background: var(--zv-alias-surface-hover);
   border-color: var(--zv-alias-border-strong);
   color: var(--zv-alias-text-primary);
+  transform: scale(1.05);
 }
 
 .zv-forge__shape-btn--active {
-  border-color: var(--zv-alias-border-accent);
-  background: var(--zv-alias-accent-soft);
-  color: var(--zv-alias-accent-solid);
+  border-color: var(--zv-accent, #3b82f6);
+  background: var(--zv-accent-soft, rgba(59, 130, 246, 0.15));
+  color: var(--zv-accent, #3b82f6);
+  box-shadow: 0 0 0 1px var(--zv-accent, #3b82f6);
 }
 
 .zv-forge__shape-preview {
   width: 100%;
   height: 100%;
+}
+
+/* ---------------------------------------------------------------- Procedural Avatar Animations -- */
+
+.zv-avatar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  overflow: visible;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.zv-avatar__canvas {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.zv-avatar__body {
+  transition: d 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), fill 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.zv-avatar__gaze {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.zv-avatar__eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.zv-avatar__eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.2s ease-out;
+}
+
+/* Eye Blinking */
+@keyframes zvEyeBlink {
+  0%, 92%, 98%, 100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.08);
+  }
+}
+
+.zv-avatar--idle .zv-avatar__eye,
+.zv-avatar--stage .zv-avatar__eye,
+.zv-avatar--interactive .zv-avatar__eye {
+  animation: zvEyeBlink 3.6s infinite ease-in-out;
+}
+
+/* Subtle organic float / breathing */
+@keyframes zvAvatarFloat {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-5px) rotate(0.6deg);
+  }
+}
+
+.zv-avatar--idle,
+.zv-avatar--stage {
+  animation: zvAvatarFloat 3.8s ease-in-out infinite;
+}
+
+/* Elastic organic pop on state changes */
+@keyframes zvOrganicPop {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.08, 0.92); }
+  65% { transform: scale(0.96, 1.04); }
+  100% { transform: scale(1); }
+}
+
+.zv-avatar--pop {
+  animation: zvOrganicPop 0.28s cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+/* Ambient organic glow for stage presentation */
+.zv-avatar-stage-glow {
+  position: absolute;
+  inset: -15%;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--zv-accent-soft, rgba(59, 130, 246, 0.18)) 0%, transparent 70%);
+  filter: blur(18px);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.7;
 }

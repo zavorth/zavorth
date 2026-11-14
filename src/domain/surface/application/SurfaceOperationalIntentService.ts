@@ -18,9 +18,10 @@ import { getRuntimeCompositionRoot } from '../../execution/infrastructure/agent/
 import type { ChatMessage } from '../../providers/domain/ports/ILanguageModelProvider.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import { UserExperienceIntentRouter, type UserExperienceIntentDecision } from '../../gateway/application/UserExperienceIntentRouter.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 export type SurfaceOperationalIntent = {
-  surface: 'web' | 'cli' | 'telegram' | 'discord' | string;
+  surface: 'web' | 'cli' | typeof CHANNEL_IDS.telegram | typeof CHANNEL_IDS.discord | string;
   text: string;
   explicitExecution?: boolean | null;
   hasContextualMentions?: boolean | null;

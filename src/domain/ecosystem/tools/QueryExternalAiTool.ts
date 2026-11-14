@@ -1,5 +1,6 @@
 import { BaseTool } from './BaseTool.js';
 import { ExternalAiRelayService, ExternalAiRelayTask } from '../../../application/services/ExternalAiRelayService.js';
+import { PROVIDER_IDS } from '../../providers/catalog/ProviderIdentifiers.js';
 
 export class QueryExternalAiTool extends BaseTool {
   public readonly name = 'query_external_ai';
@@ -12,7 +13,7 @@ export class QueryExternalAiTool extends BaseTool {
       provider: {
         type: 'string',
         description: 'Desired external provider.',
-        enum: ['gemini', 'chatgpt', 'openai', 'deepseek', 'qwen', 'puter'],
+        enum: [PROVIDER_IDS.gemini, 'chatgpt', PROVIDER_IDS.openai, 'deepseek', 'qwen', 'puter'],
       },
       task: {
         type: 'string',

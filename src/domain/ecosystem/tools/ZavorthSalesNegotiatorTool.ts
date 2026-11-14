@@ -6,6 +6,7 @@ import { WorkspaceResolver } from '../../../domain/security/WorkspaceResolver.js
 import { SalesPackMvpService } from '../application/sales-pack/SalesPackMvpService.js';
 import { LlmSalesIntelligenceAdapter } from '../infrastructure/sales-pack/LlmSalesIntelligenceAdapter.js';
 import type { ISalesIntelligenceEngine } from '../../../contracts/core/ISalesIntelligenceEngine.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 export interface ZavorthSalesNegotiatorToolOptions {
   salesPack?: SalesPackMvpService;
@@ -26,7 +27,7 @@ const SalesNegotiatorInputSchema = z.object({
     .describe('Customer or lead identifier'),
   tenantId: z.string().optional().default('tenant-default')
     .describe('Tenant organization scope'),
-  channel: z.enum(['whatsapp', 'telegram', 'discord', 'web', 'cli', 'generic']).optional().default('generic')
+  channel: z.enum(['whatsapp', CHANNEL_IDS.telegram, CHANNEL_IDS.discord, 'web', 'cli', 'generic']).optional().default('generic')
     .describe('Surface from which the message originates'),
   requestedDiscountPercent: z.number().min(0).max(100).optional()
     .describe('Requested discount percentage for evaluation (0 to 100)'),
@@ -62,7 +63,7 @@ export class ZavorthSalesNegotiatorTool extends BaseTool {
       channel: {
         type: 'string',
         description: "Inbound channel platform ('whatsapp', 'telegram', 'discord', 'web', 'cli', 'generic').",
-        enum: ['whatsapp', 'telegram', 'discord', 'web', 'cli', 'generic'],
+        enum: ['whatsapp', CHANNEL_IDS.telegram, CHANNEL_IDS.discord, 'web', 'cli', 'generic'],
       },
       requestedDiscountPercent: {
         type: 'number',

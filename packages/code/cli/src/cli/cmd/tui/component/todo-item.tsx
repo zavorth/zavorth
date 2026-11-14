@@ -1,4 +1,5 @@
 import { useTheme } from "../context/theme"
+import { MARK } from "../../../status"
 
 export interface TodoItemProps {
   status: string
@@ -16,7 +17,7 @@ export function TodoItem(props: TodoItemProps) {
           fg: props.status === "in_progress" ? theme.primary : theme.textMuted,
         }}
       >
-        [{props.status === "completed" ? "✓" : props.status === "in_progress" ? "•" : " "}]{" "}
+        [{props.status === "completed" ? MARK.ok : props.status === "in_progress" ? MARK.running : " "}]{" "}
       </text>
       <text
         flexGrow={1}

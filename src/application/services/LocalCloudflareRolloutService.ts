@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { config } from '../../shared/config/index.js';
 import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
+import { PROVIDER_IDS } from '../../domain/providers/catalog/ProviderIdentifiers.js';
 
 export type LocalCloudflareRolloutStep = {
   id: string;
@@ -18,7 +19,7 @@ export type LocalCloudflareRolloutSnapshot = {
   target: {
     host: 'windows-local';
     edge: 'cloudflare';
-    modelProvider: 'gemini';
+    modelProvider: typeof PROVIDER_IDS.gemini;
     modelName: string;
   };
   helpers: {
@@ -64,7 +65,7 @@ export class LocalCloudflareRolloutService {
     this.geminiCredentialReady =
       typeof options.geminiCredentialReady === 'boolean'
         ? options.geminiCredentialReady
-        : Boolean(String(providerKeys.resolve('gemini') || '') || config.aiStudioApiKey);
+        : Boolean(String(providerKeys.resolve(PROVIDER_IDS.gemini) || '') || config.aiStudioApiKey);
     this.cloudflareAiGatewayEnabled =
       typeof options.cloudflareAiGatewayEnabled === 'boolean'
         ? options.cloudflareAiGatewayEnabled
@@ -107,9 +108,9 @@ export class LocalCloudflareRolloutService {
       {
         id: 'gemini-provider',
         title: 'Provider Gemini/Gemma',
-        status: this.llmProvider === 'gemini' ? 'done' : 'pending',
+        status: this.llmProvider === PROVIDER_IDS.gemini ? 'done' : 'pending',
         detail:
-          this.llmProvider === 'gemini'
+          this.llmProvider === PROVIDER_IDS.gemini
             ? 'O Zavorth is apontando para o provider certo para usar Gemma via Gemini API.'
             : 'Troque LLM_PROVIDER para gemini para usar Gemma hospedado.',
         command: 'definir LLM_PROVIDER=gemini',
@@ -159,7 +160,7 @@ export class LocalCloudflareRolloutService {
       target: {
         host: 'windows-local',
         edge: 'cloudflare',
-        modelProvider: 'gemini',
+        modelProvider: PROVIDER_IDS.gemini,
         modelName: this.gemmaModel,
       },
       helpers: {

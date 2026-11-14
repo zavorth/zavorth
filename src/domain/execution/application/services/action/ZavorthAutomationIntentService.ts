@@ -5,13 +5,14 @@ import {
   type NaturalScheduleParseResult,
 } from '../scheduling/NaturalScheduleParser.js';
 import { isScheduleResolutionError } from '../scheduling/ScheduleResolutionError.js';
+import { CHANNEL_IDS } from '../../../../channels/catalog/ChannelIdentifiers.js';
 
 export type ZavorthAutomationIntentPlan = {
   intentText: string;
   prompt: string;
   schedule: string | null;
   scheduleLabel: string | null;
-  delivery: 'telegram' | 'app' | 'email' | 'webhook';
+  delivery: typeof CHANNEL_IDS.telegram | 'app' | 'email' | 'webhook';
   deliveryTarget: string | null;
   posture: 'ready' | 'needs_schedule' | 'needs_prompt';
   summary: string;
@@ -23,9 +24,9 @@ export class ZavorthAutomationIntentService {
     intentText: string;
     promptText?: string | null;
     scheduleText?: string | null;
-    delivery?: 'telegram' | 'app' | 'email' | 'webhook' | null;
+    delivery?: typeof CHANNEL_IDS.telegram | 'app' | 'email' | 'webhook' | null;
     deliveryTarget?: string | null;
-    defaultDelivery?: 'telegram' | 'app' | 'email' | 'webhook' | null;
+    defaultDelivery?: typeof CHANNEL_IDS.telegram | 'app' | 'email' | 'webhook' | null;
   }): ZavorthAutomationIntentPlan {
     const parsedSchedule = parseNaturalSchedule(String(input.scheduleText || '').trim());
     return this.buildPlanFromParsedSchedule(input, parsedSchedule);
@@ -35,9 +36,9 @@ export class ZavorthAutomationIntentService {
     intentText: string;
     promptText?: string | null;
     scheduleText?: string | null;
-    delivery?: 'telegram' | 'app' | 'email' | 'webhook' | null;
+    delivery?: typeof CHANNEL_IDS.telegram | 'app' | 'email' | 'webhook' | null;
     deliveryTarget?: string | null;
-    defaultDelivery?: 'telegram' | 'app' | 'email' | 'webhook' | null;
+    defaultDelivery?: typeof CHANNEL_IDS.telegram | 'app' | 'email' | 'webhook' | null;
   }): Promise<ZavorthAutomationIntentPlan> {
     let parsedSchedule: NaturalScheduleParseResult | null;
     try {
@@ -54,9 +55,9 @@ export class ZavorthAutomationIntentService {
       intentText: string;
       promptText?: string | null;
       scheduleText?: string | null;
-      delivery?: 'telegram' | 'app' | 'email' | 'webhook' | null;
+      delivery?: typeof CHANNEL_IDS.telegram | 'app' | 'email' | 'webhook' | null;
       deliveryTarget?: string | null;
-      defaultDelivery?: 'telegram' | 'app' | 'email' | 'webhook' | null;
+      defaultDelivery?: typeof CHANNEL_IDS.telegram | 'app' | 'email' | 'webhook' | null;
     },
     parsedSchedule: NaturalScheduleParseResult | null,
   ): ZavorthAutomationIntentPlan {
@@ -120,9 +121,9 @@ export class ZavorthAutomationIntentService {
 
   private extractDelivery(
     text: string,
-    fallback: 'telegram' | 'app' | 'email' | 'webhook',
+    fallback: typeof CHANNEL_IDS.telegram | 'app' | 'email' | 'webhook',
   ): {
-    delivery: 'telegram' | 'app' | 'email' | 'webhook';
+    delivery: typeof CHANNEL_IDS.telegram | 'app' | 'email' | 'webhook';
     target: string | null;
     remainingText: string;
   } {
@@ -147,7 +148,7 @@ export class ZavorthAutomationIntentService {
         remainingText = remainingText.replace(emailTarget[0], ' ');
       }
     } else if (/(?:por|via|no?|in|by)\s+telegram/iu.test(remainingText)) {
-      delivery = 'telegram';
+      delivery = CHANNEL_IDS.telegram;
       remainingText = remainingText.replace(/(?:por|via|no?|in|by)\s+telegram/giu, ' ');
     } else if (/(?:por|via|no?|in|by)\s+(?:app|zavorthControl)/iu.test(remainingText)) {
       delivery = 'app';
@@ -224,9 +225,9 @@ export class ZavorthAutomationIntentService {
 
   private normalizeDelivery(
     value: unknown,
-  ): 'telegram' | 'app' | 'email' | 'webhook' | null {
+  ): typeof CHANNEL_IDS.telegram | 'app' | 'email' | 'webhook' | null {
     const normalized = String(value || '').trim().toLowerCase();
-    if (normalized === 'telegram' || normalized === 'app' || normalized === 'email' || normalized === 'webhook') {
+    if (normalized === CHANNEL_IDS.telegram || normalized === 'app' || normalized === 'email' || normalized === 'webhook') {
       return normalized;
     }
     return null;

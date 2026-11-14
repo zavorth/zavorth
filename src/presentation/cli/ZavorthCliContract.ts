@@ -68,7 +68,7 @@ export type ZavorthCliFlags = {
   userId: string;
   // Kept rigid on purpose: flows into PlatformKey-typed sinks (ExperienceCore
   // buildHome etc.) where `| string` would collapse the union and break them.
-  platform: 'web' | 'telegram' | 'discord';
+  platform: 'web' | typeof CHANNEL_IDS.telegram | typeof CHANNEL_IDS.discord;
   chatId: string;
   sessionId: string;
   workspaceHint: string | null;
@@ -250,6 +250,7 @@ export type ZavorthCliServiceOverrides = {
 import type { ZavorthRootConfig } from '../../shared/runtime/core/config/index.js';
 import type { LLMAdapter } from '../../domain/providers/infrastructure/adapters/LLMAdapterContract.js';
 import type { AgentLLMRuntime } from '../../domain/execution/infrastructure/agent/AgentLLMRuntime.js';
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
 export type ZavorthCliDeps = {
   writer?: CliWriter;

@@ -8,10 +8,13 @@ import {
 } from '@zavorth/ui';
 import {
   sessionsStore,
+  botSessionsStore,
   activeSessionIdStore,
   projectsStore,
   activeWorkspaceStore,
   botsStore,
+  selectedBotIdStore,
+  setSelectedBotId,
   activeSidebarTabStore,
   setSidebarTab,
   setActiveSession,
@@ -25,6 +28,13 @@ import {
   spawnBotSession,
   addBotToSwarm,
   saveBot,
+  openBotEditor,
+  openBotCreator,
+  botGroupsStore,
+  selectedGroupIdStore,
+  pinnedBotIdsStore,
+  togglePinBot,
+  spawnBotGroupSession,
   openProjectInTerminal,
   openProjectInExplorer,
   updateActiveWorkspace,
@@ -51,6 +61,10 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
   const bots = useStore(botsStore);
   const activeTab = useStore(activeSidebarTabStore);
   const activeSurface = useStore(activeSurfaceStore);
+  const selectedBotId = useStore(selectedBotIdStore);
+  const botGroups = useStore(botGroupsStore);
+  const selectedGroupId = useStore(selectedGroupIdStore);
+  const pinnedBotIds = useStore(pinnedBotIdsStore);
 
   const [activeContextMenuProjectId, setActiveContextMenuProjectId] = useState<string | null>(null);
   const [contextMenuTop, setContextMenuTop] = useState(200);
@@ -147,7 +161,25 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
     <>
       <UnifiedSidebar
         activeTab={activeTab}
-        onTabChange={setSidebarTab}
+        onTabChange={(tab) => {
+          setSidebarTab(tab);
+          if (tab === 'sessions') {
+            openSurface('workspace');
+            const currentActiveId = activeSessionIdStore.get();
+            const isBot = botSessionsStore.get().some((b: { id: string }) => b.id === currentActiveId);
+            if (isBot) {
+              const normalSessions = sessionsStore.get();
+              if (normalSessions.length > 0) {
+                activeSessionIdStore.set(normalSessions[0].id);
+              } else {
+                activeSessionIdStore.set('');
+              }
+            }
+          } else if (tab === 'bots') {
+            setSelectedBotId(null);
+            openSurface('bots');
+          }
+        }}
         onToggleCollapse={onToggleCollapse}
         layoutVariant="legacy-tree"
         sessions={mappedSessions}
@@ -160,17 +192,51 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
           openSurface('workspace');
           createNewSession();
         }}
-        bots={bots}
-        onSpawnBotSession={(botId) => {
+        bots={bots ?? []}
+        groups={botGroups}
+        selectedBotId={selectedBotId ?? undefined}
+        selectedGroupId={selectedGroupId ?? undefined}
+        pinnedBotIds={pinnedBotIds}
+        onSelectBot={(id) => {
+          setSelectedBotId(id);
+          selectedGroupIdStore.set(null);
           openSurface('workspace');
-          void spawnBotSession(botId);
+          void spawnBotSession(id);
         }}
+        onSelectGroup={(groupId) => {
+          selectedGroupIdStore.set(groupId);
+          selectedBotIdStore.set(null);
+          openSurface('workspace');
+          void spawnBotGroupSession(groupId);
+        }}
+        onSpawnBotSession={(id) => {
+          if (id.startsWith('bot-group-') || botGroups.some((g) => g.id === id)) {
+            const grpId = id.replace(/^bot-group-/, '');
+            selectedGroupIdStore.set(grpId);
+            selectedBotIdStore.set(null);
+            openSurface('workspace');
+            void spawnBotGroupSession(grpId);
+          } else {
+            setSelectedBotId(id);
+            selectedGroupIdStore.set(null);
+            openSurface('workspace');
+            void spawnBotSession(id);
+          }
+        }}
+        onTogglePinBot={togglePinBot}
         onAddToSwarm={addBotToSwarm}
         onOpenBotsStudio={() => {
           setSidebarTab('bots');
-          openSurface('bots');
+          openBotCreator();
         }}
-        onCreateBot={() => setIsForgeModalOpen(true)}
+        onCreateBot={() => {
+          setSidebarTab('bots');
+          openBotCreator();
+        }}
+        onEditBot={(bot) => {
+          setSidebarTab('bots');
+          openBotEditor(bot);
+        }}
         isBotsActive={activeTab === 'bots'}
         projects={mappedProjects}
         activeProjectId={activeWorkspace?.id}

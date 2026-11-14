@@ -12,6 +12,7 @@
  */
 
 import type { CanonicalCommandDescriptor } from './CommandDescriptor.js';
+import { CHANNEL_IDS } from '../channels/catalog/ChannelIdentifiers.js';
 
 export const CANONICAL_COMMANDS: readonly CanonicalCommandDescriptor[] = [
   { command: "/8ball", description: "Sarcastic magic ball.", menu: {"section":"fun","usage":"<question>","groupMenu":true} },
@@ -89,7 +90,7 @@ export const CANONICAL_COMMANDS: readonly CanonicalCommandDescriptor[] = [
   { command: "/memoryplane", description: "Resume points, deliveries, and memories in one official plane.", menu: {"section":"monitoring","privateMenu":true}, surface: {"handler":"shared-service","fallbackVisible":false,"discordSlashVisibility":"none"} },
   { command: "/mode", description: "Shows/changes product mode or resolves Zavorth elevations.", menu: {"section":"monitoring","usage":"[chat|assistant|builder|operator|approve <requestId> [once|session|host]|reject <requestId>]","privateMenu":true}, surface: {"handler":"shared-service","fallbackVisible":false,"discordSlashVisibility":"none"} },
   { command: "/menu", description: "Opens the main menu.", menu: {"section":"entry","privateMenu":true,"groupMenu":true} },
-  { command: "/modes", description: "Unified mode system: session mode state, mode switch, and authority ceiling aliases.", menu: {"section":"monitoring","usage":"[<mode-id>|READ_ONLY|WORKSPACE|BUILD|PRIVILEGED]","privateMenu":true}, surface: {"handler":"channel-local","fallbackVisible":true,"surfaces":["telegram"],"discordSlashVisibility":"none"} },
+  { command: "/modes", description: "Unified mode system: session mode state, mode switch, and authority ceiling aliases.", menu: {"section":"monitoring","usage":"[<mode-id>|READ_ONLY|WORKSPACE|BUILD|PRIVILEGED]","privateMenu":true}, surface: {"handler":"channel-local","fallbackVisible":true,"surfaces":[CHANNEL_IDS.telegram],"discordSlashVisibility":"none"} },
   { command: "/board", description: "Show the kanban board.", menu: {"section":"monitoring"} },
   { command: "/deepresearch", description: "Start a deep research run.", menu: {"section":"monitoring","usage":"<task>"} },
   { command: "/agentimport", description: "Import an agent migration pack.", menu: {"section":"monitoring","usage":"<path>","privateMenu":true,"groupMenu":true} },

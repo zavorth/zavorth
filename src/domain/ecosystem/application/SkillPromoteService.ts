@@ -16,6 +16,7 @@ import {
   type ExperienceSkillDraftSummary,
 } from '../skills/experience-skill-learning/ExperienceSkillLearningModel.js';
 import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 export type SkillPromoteKind = 'skill' | 'plugin' | 'both';
 
@@ -426,8 +427,8 @@ export function inferModuleKindFromTools(tools: string[] | undefined): ZavorthPl
     list.some(
       (t) =>
         t.includes('channel') ||
-        t.includes('telegram') ||
-        t.includes('discord') ||
+        t.includes(CHANNEL_IDS.telegram) ||
+        t.includes(CHANNEL_IDS.discord) ||
         t.includes('slack') ||
         t.includes('whatsapp'),
     )

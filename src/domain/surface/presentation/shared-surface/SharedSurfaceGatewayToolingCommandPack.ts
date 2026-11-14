@@ -28,6 +28,7 @@ import {
 import { replyWithSharedSurfaceResponse } from '../../../../infrastructure/gateway/src/gateways/SharedSurfaceResponseSender.js';
 import { errorMessage } from '../../../../utils/errorLike.js';
 import { tSurface } from '../../../../i18n/surface.js';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 type SharedSurfaceGatewayToolingCommandPackDeps = {
   AIGatewayGatewayService: Pick<AIGatewayProxyService, 'readStatus'>;
   AIGatewayGatewayLauncherService: Pick<ZavorthGatewayLauncherService, 'ensureStarted'>;
@@ -339,12 +340,12 @@ export class SharedSurfaceGatewayToolingCommandPack {
     // Gap: kept by name — no surface-agnostic operational-owner attest reaches this
     // pack (telegram provider proves owner/trusted only, missing the 'admin' operator).
     const isDiscordOperationalOwner =
-      ctx.platform === 'discord' &&
+      ctx.platform === CHANNEL_IDS.discord &&
       this.deps.discordSurfacePolicyService.canUseOperationalCommand(String(ctx.userId || '').trim(), {
         isDirectMessage: !ctx.isGroup,
       });
     const shortcuts =
-      ctx.platform === 'discord' && !isDiscordOperationalOwner ? 'Useful shortcuts: /help and /task.'
+      ctx.platform === CHANNEL_IDS.discord && !isDiscordOperationalOwner ? 'Useful shortcuts: /help and /task.'
         : 'Useful shortcuts: /status, /changes, /reload and /autorepair.';
     const targets = this.deps.providerControlPlaneService.getUsageTargets();
     const text = [
@@ -374,7 +375,7 @@ export class SharedSurfaceGatewayToolingCommandPack {
           items: targets.length > 0 ? targets : ['chat'],
         },
       ],
-      actions: this.buildModelActions(ctx.platform !== 'discord' || isDiscordOperationalOwner),
+      actions: this.buildModelActions(ctx.platform !== CHANNEL_IDS.discord || isDiscordOperationalOwner),
       metadata: {
         platform: ctx.platform,
         isDiscordOperationalOwner,

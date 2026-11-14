@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { logger } from '../../logger.js';
 import { asErrorLike } from '../../utils/errorLike.js';
+import { PROVIDER_IDS } from '../providers/catalog/ProviderIdentifiers.js';
 
 export interface NonInteractiveConfig {
   provider: string;
@@ -76,7 +77,7 @@ export class NonInteractiveSetupService {
     if (!args.includes('--non-interactive')) return null;
 
     const config: NonInteractiveConfig = {
-      provider: 'openai',
+      provider: PROVIDER_IDS.openai,
       skipConversational: false,
     };
 
@@ -103,7 +104,7 @@ export class NonInteractiveSetupService {
   }
 
   private validateProvider(provider: string): NonInteractiveResult['steps'][0] {
-    const validProviders = ['openai', 'anthropic', 'google', 'groq', 'deepseek', 'mistral', 'ollama'];
+    const validProviders = [PROVIDER_IDS.openai, PROVIDER_IDS.anthropic, 'google', 'groq', 'deepseek', 'mistral', 'ollama'];
     if (validProviders.includes(provider.toLowerCase())) {
       return { name: 'provider', status: 'done', message: `Provider: ${provider}` };
     }

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { PROVIDER_IDS } from '../domain/providers/catalog/ProviderIdentifiers.js';
 
 export const resolveTaskMandateSchema = z.object({
   workspaceId: z.string().min(1),
@@ -41,7 +42,7 @@ export const terminatePtySessionSchema = z.object({
 
 export const providerConfigSchema = z.object({
   providerId: z.string().optional(),
-  type: z.enum(['openai', 'anthropic', 'google', 'openrouter', 'ollama', 'openai-compatible']).optional(),
+  type: z.enum([PROVIDER_IDS.openai, PROVIDER_IDS.anthropic, 'google', 'openrouter', 'ollama', 'openai-compatible']).optional(),
   displayName: z.string().min(1).optional(),
   baseUrl: z.string().optional(),
   defaultModel: z.string().optional(),

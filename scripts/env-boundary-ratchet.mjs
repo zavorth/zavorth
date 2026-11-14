@@ -154,29 +154,25 @@ function scanFiles(config) {
       let match;
       while ((match = ENV_READ_PATTERN.exec(line)) !== null) {
         const category = classifyVar(match[1]);
-        if (categories.includes(category)) {
-          foundCategories.add(category);
-          fileViolations.push({ file: relPath, line: idx + 1, snippet: line.trim().slice(0, 100) });
-        }
+        if (!categories.includes(category)) continue;
+        foundCategories.add(category);
+        fileViolations.push({
+          file: relPath,
+          line: idx + 1,
+          varName: match[1] ?? null,
+          category,
+          snippet: line.trim().slice(0, 100),
+        });
       }
     });
 
     for (const category of foundCategories) {
       results[category].filesCount++;
-      results[category].violations.push(...fileViolations.filter((v) => classifyVarInLine(v.snippet, category)));
+      results[category].violations.push(...fileViolations.filter((v) => v.category === category));
     }
   }
 
   return results;
-}
-
-function classifyVarInLine(snippet, category) {
-  ENV_READ_PATTERN.lastIndex = 0;
-  let match;
-  while ((match = ENV_READ_PATTERN.exec(snippet)) !== null) {
-    if (classifyVar(match[1]) === category) return true;
-  }
-  return false;
 }
 
 function run() {
@@ -257,7 +253,8 @@ function run() {
       console.error(`Category '${f.category}' exceeded ceiling: current ${f.current} > allowed ${f.ceiling}`);
       const samples = (scan[f.category].violations || []).slice(0, 10);
       for (const v of samples) {
-        console.error(`  - ${v.file}:${v.line} -> ${v.snippet}`);
+        const name = v.varName ? `process.env.${v.varName}` : 'process.env[…]';
+        console.error(`  - ${v.file}:${v.line} -> ${name}`);
       }
     }
     console.error('');

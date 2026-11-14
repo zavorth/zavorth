@@ -1,4 +1,5 @@
 import type { LiveReadinessStatus } from '../core/LiveReadinessContract.js';
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
 export const ZAVORTH_CHANNEL_LIVE_ACTIVATION_CONTRACT_VERSION = '2026-05-04.live-gate-2' as const;
 
@@ -7,8 +8,8 @@ export type ChannelLiveActivationPriorityId =
   | 'msteams'
   | 'slack'
   | 'whatsapp'
-  | 'discord'
-  | 'telegram';
+  | typeof CHANNEL_IDS.discord
+  | typeof CHANNEL_IDS.telegram;
 
 export type ChannelLiveActivationGateKind =
   | 'config-schema'

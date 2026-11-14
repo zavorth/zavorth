@@ -6,6 +6,7 @@ import { getCommandAliases } from './locales/localeManager.js';
 import { resolveZavorthSimpleCommand, type ZavorthSimpleCommandPlan } from './SimpleCommandRouter.js';
 import { formatCliHelp } from './ZavorthCliSurfaceHelpers.js';
 import { envString } from '@zavorth/config/runtimeEnv';
+import { envEntry } from '@zavorth/config/processEnvironment.js';
 import {
   buildZavorthCliFailureReport,
   type ZavorthCliErrorLogOptions,
@@ -173,10 +174,12 @@ export async function runSimpleCommandPlan(plan: ZavorthSimpleCommandPlan): Prom
 }
 
 export function resolveNpmCli(): string | null {
+  const programFiles = envEntry('ProgramFiles');
+  const programFilesX86 = envEntry('ProgramFiles(x86)');
   const candidates = [
     path.resolve(path.dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js'),
-    process.env['ProgramFiles'] ? path.join(process.env['ProgramFiles'], 'nodejs', 'node_modules', 'npm', 'bin', 'npm-cli.js') : '',
-    process.env['ProgramFiles(x86)'] ? path.join(process.env['ProgramFiles(x86)'], 'nodejs', 'node_modules', 'npm', 'bin', 'npm-cli.js') : '',
+    programFiles ? path.join(programFiles, 'nodejs', 'node_modules', 'npm', 'bin', 'npm-cli.js') : '',
+    programFilesX86 ? path.join(programFilesX86, 'nodejs', 'node_modules', 'npm', 'bin', 'npm-cli.js') : '',
   ].filter(Boolean);
   return candidates.find((candidate) => existsSync(candidate)) || null;
 }

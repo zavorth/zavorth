@@ -3,6 +3,7 @@ import path from 'path';
 import { config } from '../../../../shared/config/index.js';
 import { logger } from '../../../../logger.js';
 import type { ScheduledTask } from '../../../../shared/infrastructure/storage/SchedulerRepository.js';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
 export type AutomationDeliveryRecord = {
   id: string;
@@ -109,7 +110,7 @@ export class ZavorthAutomationDeliveryService {
       id: `${task.id}-${createdAt}`,
       taskId: task.id,
       delivery: normalizedDelivery,
-      status: normalizedDelivery === 'telegram' ? 'skipped' : 'queued',
+      status: normalizedDelivery === CHANNEL_IDS.telegram ? 'skipped' : 'queued',
       createdAt,
       prompt: String(task.intent_text || task.command || '').trim(),
       summary: normalizedSummary,
@@ -128,7 +129,7 @@ export class ZavorthAutomationDeliveryService {
       this.writeEmailEnvelope(record);
     } else if (normalizedDelivery === 'webhook') {
       this.writeWebhookEnvelope(record);
-    } else if (normalizedDelivery !== 'app' && normalizedDelivery !== 'telegram') {
+    } else if (normalizedDelivery !== 'app' && normalizedDelivery !== CHANNEL_IDS.telegram) {
       this.writeChannelEnvelope(record);
     }
 

@@ -1,4 +1,5 @@
 import { Task } from '../../contracts/core/TaskContract.js';
+import { PROVIDER_IDS } from '../../domain/providers/catalog/ProviderIdentifiers.js';
 
 export class UserFacingResponseService {
   public static formatPlanReady(
@@ -142,7 +143,7 @@ export class UserFacingResponseService {
       case 'external_executor':
         return 'ExternalExecutor';
       case 'gemini_cli':
-      case 'gemini':
+      case PROVIDER_IDS.gemini:
         return 'Gemini CLI';
       case 'web_research':
         return 'structured web research';

@@ -14,6 +14,7 @@ import {
   type CodexRemoteReadModelSnapshot,
 } from './CodexRemoteReadModelService.js';
 import { CodexRemotePowerShellBrokerClientService } from './CodexRemotePowerShellBrokerClientService.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 
 
@@ -80,7 +81,7 @@ export type CodexRemoteControlPlaneSnapshot = {
     requiresInput: boolean;
   }>;
   handoff: {
-    recommendedSurface: 'web' | 'telegram';
+    recommendedSurface: 'web' | typeof CHANNEL_IDS.telegram;
     webSessionReady: boolean;
     telegramCommand: string;
     webDraft: GatewaySessionSpawnSnapshot | null;
@@ -240,7 +241,7 @@ export class CodexRemoteControlPlaneService {
           },
       ],
       handoff: {
-        recommendedSurface: webSpawnReady ? 'web' : 'telegram',
+        recommendedSurface: webSpawnReady ? 'web' : CHANNEL_IDS.telegram,
         webSessionReady: webSpawnReady,
         telegramCommand: '/codexremote help',
         webDraft,

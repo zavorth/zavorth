@@ -10,9 +10,10 @@ import {
   resolveSurfaceProfileForChannel,
   snapshotBuiltinProfile,
 } from './SurfaceProfileRegistry.js';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
-export const TELEGRAM_SURFACE_PROFILE: SurfaceProfile = snapshotBuiltinProfile('telegram');
-export const DISCORD_SURFACE_PROFILE: SurfaceProfile = snapshotBuiltinProfile('discord');
+export const TELEGRAM_SURFACE_PROFILE: SurfaceProfile = snapshotBuiltinProfile(CHANNEL_IDS.telegram);
+export const DISCORD_SURFACE_PROFILE: SurfaceProfile = snapshotBuiltinProfile(CHANNEL_IDS.discord);
 export const WEB_SURFACE_PROFILE: SurfaceProfile = snapshotBuiltinProfile('web');
 export const CLI_SURFACE_PROFILE: SurfaceProfile = snapshotBuiltinProfile('cli');
 export const PLAIN_SURFACE_PROFILE: SurfaceProfile = snapshotBuiltinProfile('plain');

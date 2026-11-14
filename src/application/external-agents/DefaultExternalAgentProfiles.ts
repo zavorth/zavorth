@@ -8,6 +8,7 @@
  */
 import type { ZavorthExternalAgentRegisterInput } from '../../domain/execution/application/ZavorthExternalAgentGatewaySanitization.js';
 import { envStringOr } from '@zavorth/config/runtimeEnv.js';
+import { PROVIDER_IDS } from '../../domain/providers/catalog/ProviderIdentifiers.js';
 
 function profile(input: Partial<ZavorthExternalAgentRegisterInput> & { id: string; label: string }): ZavorthExternalAgentRegisterInput {
   return {
@@ -23,7 +24,7 @@ export const DEFAULT_EXTERNAL_AGENT_PROFILES: readonly ZavorthExternalAgentRegis
     id: 'gemini-cli',
     label: 'Gemini CLI',
     adapter: 'cli',
-    command: 'gemini',
+    command: PROVIDER_IDS.gemini,
     args: ['--prompt'],
     promptMode: 'arg',
     allowedCapabilities: ['text-generation', 'code-generation'],
@@ -36,7 +37,7 @@ export const DEFAULT_EXTERNAL_AGENT_PROFILES: readonly ZavorthExternalAgentRegis
     id: 'claude-code',
     label: 'Claude Code',
     adapter: 'cli',
-    command: 'claude',
+    command: PROVIDER_IDS.claude,
     args: ['--print'],
     promptMode: 'arg',
     allowedCapabilities: ['text-generation', 'code-generation', 'file-editing'],
@@ -111,7 +112,7 @@ export const DEFAULT_EXTERNAL_AGENT_PROFILES: readonly ZavorthExternalAgentRegis
     id: 'gemini-managed-agent',
     label: 'Gemini Managed Agent',
     adapter: 'acp',
-    command: 'gemini',
+    command: PROVIDER_IDS.gemini,
     args: ['--managed-agent'],
     acpServerId: 'gemini-managed',
     acpTransport: 'acp-sdk-stdio',

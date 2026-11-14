@@ -15,6 +15,7 @@ import {
   OriginMetadata,
   BackgroundJobResult,
 } from './UniversalBackgroundTaskPlane.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 interface MetadataPatch {
   [key: string]: unknown;
@@ -180,7 +181,7 @@ export class TaskManager {
     raw_message: string,
     normalized_message: string,
     command_type: string,
-    source: Task['source'] = 'telegram',
+    source: Task['source'] = CHANNEL_IDS.telegram,
     metadataPatch: MetadataPatch = {},
   ): Task {
     const task: Task = {

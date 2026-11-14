@@ -18,6 +18,7 @@ import type {
 } from '../../../../../contracts/scheduler/ZavorthScheduledTaskContract.js';
 import { ZavorthGovernedScheduledTaskRegistryService } from './ZavorthGovernedScheduledTaskRegistryService.js';
 import { readString } from '../../../../../utils/metadataAccess.js';
+import { CHANNEL_IDS } from '../../../../channels/catalog/ChannelIdentifiers.js';
 
 type GatewayLike = {
   submit(task: Task, plan: Plan, dryRun?: boolean): Promise<GatewayDecision>;
@@ -550,8 +551,8 @@ function deterministicId(registry: ZavorthScheduledTaskSnapshot): string {
 function sourceForSurface(surface: string): TaskSource {
   if (surface === 'command_center') return 'web';
   const allowed = new Set<TaskSource>([
-    'telegram',
-    'discord',
+    CHANNEL_IDS.telegram,
+    CHANNEL_IDS.discord,
     'whatsapp',
     'instagram',
     'slack',

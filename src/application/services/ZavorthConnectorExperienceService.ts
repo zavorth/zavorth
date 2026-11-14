@@ -9,8 +9,9 @@ import { ZavorthProductDemoService } from './ZavorthProductDemoService.js';
 import type { ZavorthProductDemoConnectorCheck } from '../../contracts/release/ZavorthProductDemoContract.js';
 import { normalizePlatformKey, type PlatformKey } from '../../contracts/core/PlatformContract.js';
 import { logger } from '../../ai-gateway/shared/utils/logger.js';
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
-export type ZavorthConnectorExperienceChannelId = 'github' | 'telegram' | 'discord' | string;
+export type ZavorthConnectorExperienceChannelId = 'github' | typeof CHANNEL_IDS.telegram | typeof CHANNEL_IDS.discord | string;
 
 export type ZavorthConnectorSetupInput = {
   channelId: string;
@@ -165,7 +166,7 @@ export class ZavorthConnectorExperienceService {
       ? connectors.find((connector) => connector.id === selectedId || connector.id === 'github-pr-comment' && selectedId === 'github') || null
       : null;
     let providerDoctor: ChannelProviderDoctorReport | null = null;
-    if (this.providerDoctor && (!selectedId || selectedId === 'telegram' || selectedId === 'discord')) {
+    if (this.providerDoctor && (!selectedId || selectedId === CHANNEL_IDS.telegram || selectedId === CHANNEL_IDS.discord)) {
       try {
         providerDoctor = await this.providerDoctor.run({ localOnly: input.localOnly === true });
       } catch (error: unknown) {logger.warn('[Zavorth Connector Experience] connection failed', error);
@@ -267,7 +268,7 @@ export class ZavorthConnectorExperienceService {
     channelId: string,
     input: ZavorthConnectorSetupInput,
   ): Array<{ key: string; value: string }> {
-    if (channelId === 'telegram') {
+    if (channelId === CHANNEL_IDS.telegram) {
       const allowedUsers = normalizeList(input.allowedUserIds);
       const entries: Array<{ key: string; value: string }> = [];
       if (allowedUsers.length > 0) {
@@ -309,7 +310,7 @@ export class ZavorthConnectorExperienceService {
       return 'github';
     }
     const platform = normalizePlatformKey(normalized) as PlatformKey | null;
-    if (platform === 'telegram' || platform === 'discord') {
+    if (platform === CHANNEL_IDS.telegram || platform === CHANNEL_IDS.discord) {
       return platform;
     }
     throw new Error(`Connector unsupported in this setup flow: ${value || 'unknown'}. Use github, telegram or discord.`);
@@ -335,7 +336,7 @@ function normalizeList(values: string[] | null | undefined): string[] {
 
 function labelConnector(channelId: ZavorthConnectorExperienceChannelId): string {
   if (channelId === 'github') return 'GitHub';
-  if (channelId === 'telegram') return 'Telegram';
+  if (channelId === CHANNEL_IDS.telegram) return 'Telegram';
   return 'Discord';
 }
 

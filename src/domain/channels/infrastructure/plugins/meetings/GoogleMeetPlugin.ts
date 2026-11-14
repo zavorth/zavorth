@@ -1,6 +1,8 @@
 import type { ChannelSetupGuidance } from '../../../application/setup-guidance/ChannelSetupGuidanceContract.js';
 import { getChannelSetupGuidanceRegistry } from '../../../application/setup-guidance/ChannelSetupGuidanceRegistry.js';
 import type { CapabilityDescriptor } from '../../../../ecosystem/platform-capability/PlatformCapabilityTypes.js';
+import { channelCredentials } from '@zavorth/config/credentials.js';
+import { envEntry } from '@zavorth/config/processEnvironment.js';
 
 export interface GoogleMeetConfig {
   meetingCode?: string;
@@ -50,7 +52,9 @@ export const googleMeetSetupGuidance: ChannelSetupGuidance = {
 getChannelSetupGuidanceRegistry().register(googleMeetSetupGuidance);
 
 export function describeGoogleMeetCapability(): CapabilityDescriptor {
-  const configured = Boolean(process.env.GOOGLE_MEET_CLIENT_ID && process.env.GOOGLE_MEET_CLIENT_SECRET);
+  const configured = Boolean(
+    envEntry('GOOGLE_MEET_CLIENT_ID') && channelCredentials.isConfigured('GOOGLE_MEET_CLIENT_SECRET'),
+  );
   return {
     platform: 'google-meet',
     implementationState: 'full',

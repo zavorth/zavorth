@@ -30,6 +30,11 @@ import { FileTypeIcon } from './FileTypeIcon';
 import { CodeSyntaxView } from './CodeSyntaxView';
 import { useTranslator } from '@zavorth/ui';
 import type { FileTreeNode } from '../../../../electron/bridge/IpcContracts';
+import { openFileInStudio } from '@/core/studio/StudioStore';
+
+export interface FilesPaneProps {
+  readonly onOpenFileInStudio?: (filePath: string) => void;
+}
 
 interface TreeNodeProps {
   readonly node: FileTreeNode;
@@ -100,7 +105,7 @@ const TreeNodeRow: React.FC<TreeNodeProps> = ({ node, depth, activePath, onSelec
   );
 };
 
-export const FilesPane: React.FC = () => {
+export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio }) => {
   const t = useTranslator();
   const fileTree = useStore(fileTreeStore);
   const openFiles = useStore(openFilesStore);
@@ -278,6 +283,19 @@ export const FilesPane: React.FC = () => {
                   {isWrapped ? <IconTextWrap size={13} /> : <IconTextWrapDisabled size={13} />}
                 </button>
 
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!activeFile) return;
+                    openFileInStudio(activeFile.relativePath || activeFile.path, activeFile.content, activeFile.language);
+                    onOpenFileInStudio?.(activeFile.relativePath || activeFile.path);
+                  }}
+                  className="flex items-center gap-1 px-1.5 py-0.5 rounded text-[10.5px] bg-zv-sunken/60 hover:bg-zv-hover border border-zv-line text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer mr-1"
+                  title="Open file in Zavorth Studio"
+                >
+                  
+                  <span>Open in Studio</span>
+                </button>
                 <button
                   type="button"
                   onClick={handleCopyPath}

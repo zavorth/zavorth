@@ -1,4 +1,5 @@
 import type { SkillProvenanceMetadata } from './SkillCatalogContract.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 type ResolveSkillBundleTagsInput = {
   name: string;
@@ -21,7 +22,7 @@ const BUNDLE_RULES: BundleRule[] = [
   { tag: 'browser', matchers: ['browser', 'chrome', 'devtools', 'web-quality'] },
   { tag: 'documentation', matchers: ['doc', 'document', 'technical-design'] },
   { tag: 'coding', matchers: ['code', 'codenavi', 'implementation'] },
-  { tag: 'telegram', matchers: ['telegram'] },
+  { tag: CHANNEL_IDS.telegram, matchers: [CHANNEL_IDS.telegram] },
   { tag: 'zavorthBridge', matchers: ['zavorthBridge'] },
   { tag: 'planning', matchers: ['orchestrator', 'planner', 'workflow'] },
 ];

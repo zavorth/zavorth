@@ -10,6 +10,7 @@ import {
   resolveSizeHeight,
   safeJsonScript,
 } from './templateUtils.js';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
 export const dataTableColumnSchema = z.object({
   key: z.string().trim().min(1, "Column key is required"),
@@ -49,8 +50,8 @@ export class DataTableTemplate implements PrismTemplateDescriptor<DataTableProps
     'web',
     'desktop',
     'cli',
-    'telegram',
-    'discord',
+    CHANNEL_IDS.telegram,
+    CHANNEL_IDS.discord,
     'whatsapp',
   ] as const;
   public readonly defaultSize: PrismWidgetSize = 'expanded';

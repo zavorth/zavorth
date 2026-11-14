@@ -15,6 +15,8 @@ import { ZavorthCapabilityActionSurfaceService } from '../../../domain/surface/a
 import type { ZavorthCliRuntimeTuiItem, ZavorthCliRuntimeTuiRow, ZavorthCliRuntimeTuiSnapshot, ZavorthCliRuntimeTuiStatus } from './ZavorthCliRuntimeTuiTypes.js';
 import { logger } from '../../../logger.js';
 import { envString } from '@zavorth/config/runtimeEnv';
+import { envEntryFrom } from '@zavorth/config/processEnvironment.js';
+import { CHANNEL_IDS } from '../../../domain/channels/catalog/ChannelIdentifiers.js';
 type JsonObject = Record<string, unknown>;
 
 export type BuildZavorthCliRuntimeTuiSnapshotInput = {
@@ -315,8 +317,8 @@ function buildTools(projectRoot: string): ZavorthCliRuntimeTuiSnapshot['tools'] 
 
 function buildChannels(env: Record<string, string>): ZavorthCliRuntimeTuiItem[] {
   const channels = [
-    ['telegram', ['TELEGRAM_BOT_TOKEN', 'TELEGRAM_ALLOWED_USER_IDS']],
-    ['discord', ['DISCORD_WEBHOOK_URL', 'DISCORD_BOT_TOKEN']],
+    [CHANNEL_IDS.telegram, ['TELEGRAM_BOT_TOKEN', 'TELEGRAM_ALLOWED_USER_IDS']],
+    [CHANNEL_IDS.discord, ['DISCORD_WEBHOOK_URL', 'DISCORD_BOT_TOKEN']],
     ['slack', ['SLACK_WEBHOOK_URL', 'SLACK_BOT_TOKEN']],
     ['email', ['SMTP_HOST', 'EMAIL_OUTBOX_DIR']],
     ['signal', ['SIGNAL_JSONRPC_URL', 'SIGNAL_CLI_PATH']],
@@ -324,7 +326,7 @@ function buildChannels(env: Record<string, string>): ZavorthCliRuntimeTuiItem[] 
     ['matrix', ['MATRIX_BASE_URL', 'MATRIX_ACCESS_TOKEN']],
   ] as const;
   return channels.map(([id, keys]) => {
-    const ready = keys.some((key) => Boolean(env[key] || process.env[key]));
+    const ready = keys.some((key) => Boolean(envEntryFrom(env, key)));
     return { id, title: id, status: ready ? 'ready' : 'not-configured', detail: ready ? 'credential or bridge detected' : `set ${keys[0]}` };
   });
 }

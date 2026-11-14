@@ -17,6 +17,7 @@ import type { ZavorthCliFlags, CliWriter, CliExecutionResult } from '../ZavorthC
 import { ProviderInterviewService } from '../../../domain/providers/infrastructure/interview/ProviderInterviewService.js';
 import { TerminalInterviewRenderer } from '../../../domain/providers/infrastructure/interview/TerminalInterviewRenderer.js';
 import { loadZavorthYaml } from '../../../shared/config/zavorthYaml.js';
+import { envEntry } from '@zavorth/config/processEnvironment.js';
 import { TerminalTheme } from '../presentation/TerminalTheme.js';
 import { paintCliBadge, paintCliDivider } from '../ZavorthCliVisualTheme.js';
 import { ZavorthProviderFuzzyResolver } from '../../../domain/providers/catalog/ZavorthProviderFuzzyResolver.js';
@@ -286,7 +287,7 @@ export async function handleZavorthProvidersCliCommand(params: {
     // Credential precedence: explicit flag, catalog env var, interactive prompt.
     let apiKeyValue = apiKey.trim();
     const envCredential = target.credentialEnv
-      ? String(process.env[target.credentialEnv] || '').trim()
+      ? String(envEntry(target.credentialEnv) || '').trim()
       : '';
     if (!apiKeyValue && envCredential) {
       apiKeyValue = envCredential;

@@ -15,6 +15,7 @@ import type {
   GatewaySessionSnapshot,
   GatewaySessionTaskSnapshot,
 } from './GatewaySessionService.js';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
 type TaskManagerLike = {
   getRecentTasks?(limit?: number, userId?: string): Task[];
@@ -438,10 +439,10 @@ export class GatewaySessionSnapshotSupport {
   private inferPlatformFromChatId(chatId: string): MessageChannel | string {
     const normalized = String(chatId || '').trim().toLowerCase();
     if (normalized.startsWith('telegram:')) {
-      return 'telegram';
+      return CHANNEL_IDS.telegram;
     }
     if (normalized.startsWith('discord:')) {
-      return 'discord';
+      return CHANNEL_IDS.discord;
     }
     if (normalized.startsWith('whatsapp:')) {
       return 'whatsapp';

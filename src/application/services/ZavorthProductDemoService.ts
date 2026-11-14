@@ -6,6 +6,7 @@ import {
   type ZavorthProductDemoSnapshot,
   type ZavorthProductDemoStatus,
 } from '../../contracts/release/ZavorthProductDemoContract.js';
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
 export type ZavorthProductDemoRuntime = {
   now?: () => Date;
@@ -126,7 +127,7 @@ export class ZavorthProductDemoService {
         command: 'npm run zavorth:demo:check',
         deterministic: true,
         requiresSecrets: false,
-        covers: ['quickstart', 'visual-home', 'github', 'telegram', 'discord', 'doctor'],
+        covers: ['quickstart', 'visual-home', 'github', CHANNEL_IDS.telegram, CHANNEL_IDS.discord, 'doctor'],
       },
       safety: {
         noRawSecretsSerialized: true,
@@ -229,7 +230,7 @@ export class ZavorthProductDemoService {
         safeByDefault: true,
       },
       {
-        id: 'telegram',
+        id: CHANNEL_IDS.telegram,
         label: 'Telegram',
         status: telegramTokenPresent && telegramAllowlistPresent ? 'ready' : 'needs_setup',
         missing: [
@@ -243,7 +244,7 @@ export class ZavorthProductDemoService {
         safeByDefault: true,
       },
       {
-        id: 'discord',
+        id: CHANNEL_IDS.discord,
         label: 'Discord',
         status: discordTokenPresent && discordGuildPresent && discordPolicyPresent ? 'ready' : 'needs_setup',
         missing: [

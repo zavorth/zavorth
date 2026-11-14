@@ -1,5 +1,6 @@
 import { DomainFacadeBase, type DomainSnapshot } from '../../../../shared/kernel/DomainFacadeBase.js';
 import type { OperationsHealthPort } from './OpsDomainTypes.js';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
 type OpsFacadeRuntime = {
   now?: () => Date;
@@ -47,7 +48,7 @@ export class OpsFacade extends DomainFacadeBase<OpsDomainSnapshot> {
     const enabledSidecars = sidecars.filter((entry) => entry.enabled).length;
     const readySidecars = sidecars.filter((entry) => entry.enabled && entry.ready).length;
     const recentErrors = Array.isArray(snapshot.errors.recent) ? snapshot.errors.recent.length : 0;
-    const channelsHealthy = ['telegram', 'discordBridge', 'whatsapp', 'slack']
+    const channelsHealthy = [CHANNEL_IDS.telegram, 'discordBridge', 'whatsapp', 'slack']
       .map((key) => (snapshot.channels as Record<string, { enabled?: boolean; ready?: boolean; started?: boolean; configured?: boolean } | undefined> | undefined)?.[key] || null)
       .filter((entry) => entry && entry.enabled && (entry.ready || entry.started || entry.configured)).length;
 

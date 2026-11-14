@@ -10,6 +10,7 @@
  */
 
 import type { ZavorthExperienceProfileId } from '../../../contracts/ui/ZavorthExperienceProfileContract.js';
+import { PROVIDER_IDS } from '../../providers/catalog/ProviderIdentifiers.js';
 
 export interface OnboardingQuestion {
   id: string;
@@ -36,8 +37,8 @@ const PROFILE_ONBOARDING_FLOWS: Record<ZavorthExperienceProfileId, ProfileOnboar
         type: 'select',
         message: 'Which AI provider do you want to use...',
         options: [
-          { value: 'openai', label: 'OpenAI', hint: 'GPT-4o, GPT-4' },
-          { value: 'anthropic', label: 'Anthropic', hint: 'Claude' },
+          { value: PROVIDER_IDS.openai, label: 'OpenAI', hint: 'GPT-4o, GPT-4' },
+          { value: PROVIDER_IDS.anthropic, label: 'Anthropic', hint: 'Claude' },
           { value: 'google', label: 'Google', hint: 'Gemini' },
         ],
         required: true,
@@ -71,8 +72,8 @@ const PROFILE_ONBOARDING_FLOWS: Record<ZavorthExperienceProfileId, ProfileOnboar
         type: 'select',
         message: 'Which AI provider...',
         options: [
-          { value: 'openai', label: 'OpenAI', hint: 'GPT-4o' },
-          { value: 'anthropic', label: 'Anthropic', hint: 'Claude' },
+          { value: PROVIDER_IDS.openai, label: 'OpenAI', hint: 'GPT-4o' },
+          { value: PROVIDER_IDS.anthropic, label: 'Anthropic', hint: 'Claude' },
         ],
         required: true,
       },
@@ -116,8 +117,8 @@ const PROFILE_ONBOARDING_FLOWS: Record<ZavorthExperienceProfileId, ProfileOnboar
         type: 'select',
         message: 'AI provider...',
         options: [
-          { value: 'openai', label: 'OpenAI' },
-          { value: 'anthropic', label: 'Anthropic' },
+          { value: PROVIDER_IDS.openai, label: 'OpenAI' },
+          { value: PROVIDER_IDS.anthropic, label: 'Anthropic' },
           { value: 'google', label: 'Google Gemini' },
         ],
         required: true,
@@ -178,8 +179,8 @@ const PROFILE_ONBOARDING_FLOWS: Record<ZavorthExperienceProfileId, ProfileOnboar
         type: 'select',
         message: 'AI provider...',
         options: [
-          { value: 'openai', label: 'OpenAI' },
-          { value: 'anthropic', label: 'Anthropic' },
+          { value: PROVIDER_IDS.openai, label: 'OpenAI' },
+          { value: PROVIDER_IDS.anthropic, label: 'Anthropic' },
         ],
         required: true,
       },
@@ -242,8 +243,8 @@ const PROFILE_ONBOARDING_FLOWS: Record<ZavorthExperienceProfileId, ProfileOnboar
         type: 'select',
         message: 'AI provider...',
         options: [
-          { value: 'openai', label: 'OpenAI' },
-          { value: 'anthropic', label: 'Anthropic' },
+          { value: PROVIDER_IDS.openai, label: 'OpenAI' },
+          { value: PROVIDER_IDS.anthropic, label: 'Anthropic' },
           { value: 'google', label: 'Google Gemini' },
           { value: 'local', label: 'local (Ollama, LMStudio)' },
         ],

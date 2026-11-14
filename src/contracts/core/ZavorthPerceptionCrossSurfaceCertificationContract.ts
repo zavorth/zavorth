@@ -1,5 +1,6 @@
 import type { SurfaceResponse } from '../../domain/surface/application/approval-card/index.js';
 import type { ZavorthPerceptionInvocationPlan } from '../runtime/ZavorthPerceptionInvocationContract.js';
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
 export const ZAVORTH_PERCEPTION_CROSS_SURFACE_CERTIFICATION_VERSION =
   '2026-05-11.perception-cross-surface-gate-6' as const;
@@ -9,8 +10,8 @@ export type ZavorthPerceptionCrossSurfaceStatus = 'passed' | 'attention' | 'bloc
 export type ZavorthPerceptionCrossSurfaceName =
   | 'cli'
   | 'web'
-  | 'telegram'
-  | 'discord'
+  | typeof CHANNEL_IDS.telegram
+  | typeof CHANNEL_IDS.discord
   | 'whatsapp'
   | 'signal'
   | 'imessage';

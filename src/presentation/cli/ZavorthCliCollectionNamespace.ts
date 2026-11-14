@@ -41,6 +41,8 @@ import { asErrorLike } from '../../utils/errorLike.js';
 import { logger } from '../../logger.js';
 import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 import { envString } from '@zavorth/config/runtimeEnv';
+import { PROVIDER_IDS } from '../../domain/providers/catalog/ProviderIdentifiers.js';
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
 export async function runCollection(root: string, collection: string, args: string[], label: string) {
   const file = path.join(stateDir(root), `${collection}.json`);
@@ -781,7 +783,7 @@ export async function runHealth(root: string, args: string[]) {
     read: () => {
       try {
         const runtime = getRuntimeCompositionRoot('cli').getLlmRuntimeService();
-        const names = ['gemini', 'openai', 'anthropic', 'deepseek', 'xai', 'openrouter'];
+        const names = [PROVIDER_IDS.gemini, PROVIDER_IDS.openai, PROVIDER_IDS.anthropic, 'deepseek', 'xai', 'openrouter'];
         const usable = names.filter((name) => {
           try {
             return runtime.isProviderAvailable(name);
@@ -872,7 +874,7 @@ export async function runHealth(root: string, args: string[]) {
             : [];
         const telegram = Boolean(String(connectorCredentials.telegram() || '').trim());
         const discord = Boolean(String(connectorCredentials.discordBotToken() || connectorCredentials.discordBotToken() || '').trim());
-        const configured = [telegram ? 'telegram' : null, discord ? 'discord' : null, ...list].filter(Boolean);
+        const configured = [telegram ? CHANNEL_IDS.telegram : null, discord ? CHANNEL_IDS.discord : null, ...list].filter(Boolean);
         if (configured.length === 0) {
           return {
             status: 'attention' as const,
@@ -1083,7 +1085,7 @@ export async function runInfer(root: string, args: string[]) {
       .filter((arg) => !arg.startsWith('--'))
       .join(' ');
   if (action === 'status') {
-    const providers = ['openai', 'openrouter', 'groq', 'deepseek', 'gemini', 'ollama'];
+    const providers = [PROVIDER_IDS.openai, 'openrouter', 'groq', 'deepseek', PROVIDER_IDS.gemini, 'ollama'];
     const readiness = providers.map(
       (provider) => `${provider}: ${isProviderConfigured(provider) ? 'configured' : 'missing'}`,
     );
@@ -1095,7 +1097,7 @@ export async function runInfer(root: string, args: string[]) {
     if (!args.includes('--yes')) {
       return render(args, 'Zavorth infer', ['Live provider call requires --yes.'], { ok: false });
     }
-    const provider = (readFlag(args, 'provider') || envString('LLM_PROVIDER') || 'openai').toLowerCase();
+    const provider = (readFlag(args, 'provider') || envString('LLM_PROVIDER') || PROVIDER_IDS.openai).toLowerCase();
     const result = await inferText(provider, prompt || action, args);
     const record = {
       id: idWithTime('infer'),

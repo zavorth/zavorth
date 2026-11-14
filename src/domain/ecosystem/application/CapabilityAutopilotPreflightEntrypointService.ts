@@ -26,6 +26,7 @@ import {
   CapabilityAutopilotPreflightSurfaceService,
   type CapabilityPreflightSurfacePayload,
 } from '../../surface/application/CapabilityAutopilotPreflightSurfaceService.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 export type CapabilityAutopilotPreflightCheck = {
   id: string;
@@ -84,7 +85,7 @@ export type CapabilityAutopilotPreflightEntrypointRuntime = {
 
 // Gap: kept by name — default fan-out enumerates the deployed ingress transports
 // (a coverage list), which capability predicates cannot express.
-const DEFAULT_SURFACES: CapabilityAutopilotSurface[] = ['cli', 'web', 'chat', 'telegram', 'api'];
+const DEFAULT_SURFACES: CapabilityAutopilotSurface[] = ['cli', 'web', 'chat', CHANNEL_IDS.telegram, 'api'];
 const VALID_SURFACES = new Set<CapabilityAutopilotSurface>([
   'chat',
   'assistant',
@@ -92,7 +93,7 @@ const VALID_SURFACES = new Set<CapabilityAutopilotSurface>([
   'operator',
   'cli',
   'web',
-  'telegram',
+  CHANNEL_IDS.telegram,
   'mobile',
   'api',
   'system',

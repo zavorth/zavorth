@@ -18,6 +18,7 @@ import { IntegrationRouterService } from './IntegrationRouterService.js';
 import { McpCapabilityControlPlaneService } from './McpCapabilityControlPlaneService.js';
 import { VendorLicenseGuardService } from '../../governance/infrastructure/release/VendorLicenseGuardService.js';
 import { VendorReleaseIndexService } from '../../governance/infrastructure/release/VendorReleaseIndexService.js';
+import { PROVIDER_IDS } from '../../providers/catalog/ProviderIdentifiers.js';
 
 type IntegrationHubRuntime = {
   now?: () => Date;
@@ -91,7 +92,7 @@ export class IntegrationHubService {
   public buildCatalogSnapshot(selectedId?: string | null): IntegrationCatalogSnapshot {
     const entries = this.listCatalogEntries();
     const featuredIds = entries
-      .filter((entry) => ['gemini', 'openai', 'minimax', 'openrouter', 'AIGateway', 'zavorth-terminal', 'external-executor', 'ollama'].includes(entry.manifest.id))
+      .filter((entry) => [PROVIDER_IDS.gemini, PROVIDER_IDS.openai, 'minimax', 'openrouter', 'AIGateway', 'zavorth-terminal', 'external-executor', 'ollama'].includes(entry.manifest.id))
       .slice(0, 6)
       .map((entry) => entry.manifest.id);
     const templateIds = this.registryService.getSuggestedTemplates().map((entry) => entry.id);
@@ -167,7 +168,7 @@ export class IntegrationHubService {
     const entries = this.listCatalogEntries();
     const providers = this.buildProviderSnapshot();
     const featured = entries
-      .filter((entry) => ['gemini', 'openai', 'minimax', 'openrouter', 'AIGateway', 'zavorth-terminal', 'external-executor', 'ollama'].includes(entry.manifest.id))
+      .filter((entry) => [PROVIDER_IDS.gemini, PROVIDER_IDS.openai, 'minimax', 'openrouter', 'AIGateway', 'zavorth-terminal', 'external-executor', 'ollama'].includes(entry.manifest.id))
       .slice(0, 6);
 
     const lines = [

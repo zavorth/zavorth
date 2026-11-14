@@ -25,6 +25,7 @@ import {
   type ZavorthTenantGovernanceAction,
   type ZavorthTenantGovernanceSnapshot,
 } from './ZavorthTenantGovernanceService.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 
 
@@ -335,7 +336,7 @@ export class ZavorthTenantGovernanceActionService {
     if (!normalized) {
       return null;
     }
-    if (normalized === 'discord' || normalized === 'telegram' || normalized === 'web') {
+    if (normalized === CHANNEL_IDS.discord || normalized === CHANNEL_IDS.telegram || normalized === 'web') {
       return normalized;
     }
     return null;

@@ -83,6 +83,17 @@ export interface BotSummary {
   readonly orbPalette?: { readonly bg?: string; readonly c1: string; readonly c2: string; readonly c3: string; readonly c4: string } | undefined;
   readonly shape?: string | undefined;
   readonly group?: string | undefined;
+  readonly isPinned?: boolean | undefined;
+}
+
+export interface BotGroupSummary {
+  readonly id: string;
+  readonly title: string;
+  readonly memberIds: readonly string[];
+  readonly leaderId?: string | undefined;
+  readonly sessionId?: string | undefined;
+  readonly isPinned?: boolean | undefined;
+  readonly description?: string | undefined;
 }
 
 export interface ProjectWorktree {

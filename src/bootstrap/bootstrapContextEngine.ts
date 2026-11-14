@@ -36,6 +36,7 @@ import { canActorWriteLearning } from '../domain/security/application/ZavorthLea
 import type { LlmRuntimeService } from '../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import type { ToolRuntimeService } from '../domain/ecosystem/tools/tools/ToolRuntimeService.js';
 import type { LogRepository } from '../shared/infrastructure/storage/LogRepository.js';
+import { readZavorthEnv } from '../shared/config/configHelpers.js';
 
 export const GlobalContextReloadEvents = {
   reloadSkills: (): CognitiveFirewallSkillMap | null => null,
@@ -213,7 +214,7 @@ export function wireUnifiedGatewayAgentCallback(input: {
       sessionContext: {
         sessionId: chatId,
         surface: resolvedSurface,
-        profileId: resolveProfileId(process.env.ZAVORTH_PROFILE),
+        profileId: resolveProfileId(readZavorthEnv('ZAVORTH_PROFILE')),
         cwd: sessionWorkspaceRoot(resolvedSurface),
       },
       styleHints: [

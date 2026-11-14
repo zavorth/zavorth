@@ -8,6 +8,7 @@ import {
   type GatewaySurfaceDescriptor,
   type GatewaySurfaceMutationPolicy,
 } from '../../../contracts/channel/GatewaySurfaceContract.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 type GatewaySurfaceConformanceRuntime = {
   now?: () => Date;
@@ -235,9 +236,9 @@ export function buildDefaultGatewaySurfaceDescriptors(): GatewaySurfaceDescripto
 export function buildTelegramGatewaySurfaceDescriptor(): GatewaySurfaceDescriptor {
   return {
     contractVersion: GATEWAY_SURFACE_CONTRACT_VERSION,
-    id: 'telegram',
+    id: CHANNEL_IDS.telegram,
     label: 'Telegram Bot Gateway',
-    channel: 'telegram',
+    channel: CHANNEL_IDS.telegram,
     readiness: 'ready',
     implementationState: 'full',
     transport: 'native',

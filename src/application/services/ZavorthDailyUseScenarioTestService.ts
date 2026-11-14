@@ -8,6 +8,7 @@ import { ZavorthProviderModelCatalogService } from '../../domain/providers/appli
 import { ZavorthSkillCuratorLiveLoopService } from '../../domain/ecosystem/infrastructure/skills/ZavorthSkillCuratorLiveLoopService.js';
 import type { UniversalAgentRun } from '../../domain/execution/infrastructure/agent/index.js';
 import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
 export const ZAVORTH_DAILY_USE_SCENARIO_TEST_CONTRACT_VERSION =
   'zavorth-daily-use-scenario-test/1' as const;
@@ -472,7 +473,7 @@ function createDryRunRun(input: {
   return {
     id: 'daily-use-telegram-run',
     status: 'completed',
-    channel: 'telegram',
+    channel: CHANNEL_IDS.telegram,
     sessionId: input.sessionId,
     userId: input.userId,
     text: input.text,

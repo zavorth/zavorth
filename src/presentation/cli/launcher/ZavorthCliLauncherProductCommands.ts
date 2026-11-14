@@ -37,6 +37,7 @@ import {
   runChannelLongTailActivation,
 } from '../ZavorthCliRuntimeCommands.js';
 import { runRiskBudgetCli } from '../RiskBudgetCli.js';
+import { CHANNEL_IDS } from '../../../domain/channels/catalog/ChannelIdentifiers.js';
 
 export async function runZavorthCliLauncherProductCommands(
   command: string,
@@ -77,7 +78,7 @@ export async function runZavorthCliLauncherProductCommands(
       'bluebubbles',
       'cli',
       'clickclack',
-      'discord',
+      CHANNEL_IDS.discord,
       'email',
       'feishu',
       'googlechat',
@@ -97,7 +98,7 @@ export async function runZavorthCliLauncherProductCommands(
       'slack',
       'sms',
       'synology-chat',
-      'telegram',
+      CHANNEL_IDS.telegram,
       'tlon',
       'twitch',
       'web',
@@ -145,8 +146,8 @@ export async function runZavorthCliLauncherProductCommands(
       'add',
       'setup',
       'configure',
-      'telegram',
-      'discord',
+      CHANNEL_IDS.telegram,
+      CHANNEL_IDS.discord,
       'slack',
       'whatsapp',
       'signal',

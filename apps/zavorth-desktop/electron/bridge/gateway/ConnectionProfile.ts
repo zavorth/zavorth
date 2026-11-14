@@ -6,6 +6,8 @@ import path from 'node:path';
 export interface GatewayConnectionProfile {
   /** The WebSocket URL of the Gateway control surface. */
   readonly url: string;
+  /** The HTTP base of the same Gateway, for REST endpoints (`/api/*`). */
+  readonly httpUrl?: string | undefined;
   /** Shared Gateway secret, when the Gateway is configured with one. */
   readonly token?: string | undefined;
   /** Shared Gateway password, when the Gateway is configured with one. */
@@ -24,6 +26,7 @@ export const DEFAULT_GATEWAY_PORT = 18789;
 
 type ConnectionFile = {
   readonly url?: unknown;
+  readonly httpUrl?: unknown;
   readonly port?: unknown;
   readonly token?: unknown;
   readonly password?: unknown;
@@ -67,6 +70,21 @@ export function gatewayControlUrl(port: number): string {
 }
 
 /**
+ * The HTTP base of the same Gateway, for endpoints served over REST
+ * (`/api/cron/*` and friends). The control profile is a WebSocket URL, and
+ * `fetch` cannot speak `ws:` — the scheme is translated once here instead of
+ * at every call site.
+ */
+export function gatewayHttpBaseUrl(profile: GatewayConnectionProfile): string {
+  const explicit = profile.httpUrl?.trim();
+  if (explicit) return explicit.replace(/\/+$/, '');
+  const url = profile.url.trim();
+  if (url.startsWith('wss://')) return `https://${url.slice('wss://'.length).replace(/\/+$/, '')}`;
+  if (url.startsWith('ws://')) return `http://${url.slice('ws://'.length).replace(/\/+$/, '')}`;
+  return url.replace(/\/+$/, '');
+}
+
+/**
  * Resolves the Gateway the desktop talks to.
  *
  * The environment wins over the stored connection so a developer can point the
@@ -87,6 +105,8 @@ export function resolveGatewayConnectionProfile(options?: {
 
   return {
     url: explicitUrl ?? gatewayControlUrl(port),
+    httpUrl:
+      optionalString(env.ZAVORTH_GATEWAY_BASE_URL) ?? optionalString(file.httpUrl) ?? undefined,
     token: optionalString(env.ZAVORTH_GATEWAY_TOKEN) ?? optionalString(file.token),
     password: optionalString(env.ZAVORTH_GATEWAY_PASSWORD) ?? optionalString(file.password),
     deviceToken:

@@ -5,6 +5,7 @@ import path from 'path';
 import crypto from 'node:crypto';
 import { config } from '../../config/index.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
+import { CHANNEL_IDS } from '../../../domain/channels/catalog/ChannelIdentifiers.js';
 
 function getErrorMessage(error: unknown): string {
   if (error instanceof Error) return error.message;
@@ -392,7 +393,7 @@ export class Database {
       )
     `);
     this.ensureColumn('scheduled_tasks', 'intent_text', 'TEXT');
-    this.ensureColumn('scheduled_tasks', 'delivery', "TEXT DEFAULT 'telegram'");
+    this.ensureColumn('scheduled_tasks', 'delivery', `TEXT DEFAULT '${CHANNEL_IDS.telegram}'`);
     this.ensureColumn('scheduled_tasks', 'delivery_target', 'TEXT');
     this.ensureColumn('scheduled_tasks', 'last_status', "TEXT DEFAULT 'idle'");
     this.ensureColumn('scheduled_tasks', 'last_error', 'TEXT');

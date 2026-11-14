@@ -23,6 +23,7 @@ import {
   ExecutionLifecycleLinkService,
   type ExecutionLifecycleContextLink,
 } from './context/ExecutionLifecycleLinkService.js';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
 type TaskManagerLike = ConstructorParameters<typeof SessionContinuityService>[0];
 
@@ -237,9 +238,9 @@ export class ZavorthSessionToolsService {
       summary: continuity.currentSurfaceTask?.summary || continuity.suggestedAction.reason,
     });
 
-    push(this.fromTask('telegram', continuity.latestTelegramTask));
+    push(this.fromTask(CHANNEL_IDS.telegram, continuity.latestTelegramTask));
     push(this.fromTask('web', continuity.latestWebTask));
-    push(this.fromTask('discord', continuity.latestDiscordTask));
+    push(this.fromTask(CHANNEL_IDS.discord, continuity.latestDiscordTask));
     push(this.fromTask('whatsapp', continuity.latestWhatsAppTask));
 
     for (const linkedSurface of continuity.linkedSurfaces || []) {
@@ -337,10 +338,10 @@ export class ZavorthSessionToolsService {
       return 'web';
     }
     if (normalized.startsWith('telegram:')) {
-      return 'telegram';
+      return CHANNEL_IDS.telegram;
     }
     if (normalized.startsWith('discord:')) {
-      return 'discord';
+      return CHANNEL_IDS.discord;
     }
     if (normalized.startsWith('whatsapp:')) {
       return 'whatsapp';

@@ -34,6 +34,7 @@ import type {
   UniversalToolExposureProfile,
   UniversalToolRiskLevel,
 } from '../../../execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
 
 
@@ -495,8 +496,8 @@ function normalizeSurface(surface: string): UniversalAgentChannel {
   if (
     surface === 'web'
     || surface === 'cli'
-    || surface === 'telegram'
-    || surface === 'discord'
+    || surface === CHANNEL_IDS.telegram
+    || surface === CHANNEL_IDS.discord
     || surface === 'api'
     || surface === 'slack'
     || surface === 'whatsapp'

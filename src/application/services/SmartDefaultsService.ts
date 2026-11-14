@@ -11,6 +11,7 @@
  */
 
 import type { ZavorthExperienceProfileId } from '../../contracts/ui/ZavorthExperienceProfileContract.js';
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
 export interface ProfileSmartDefaults {
   profileId: ZavorthExperienceProfileId;
@@ -69,7 +70,7 @@ const SMART_DEFAULTS: Record<ZavorthExperienceProfileId, ProfileSmartDefaults> =
       description: 'Simple receipts for important actions only.',
     },
     channels: {
-      suggested: ['zavorthControl', 'satellite', 'telegram'],
+      suggested: ['zavorthControl', 'satellite', CHANNEL_IDS.telegram],
       description: 'Desktop, mobile companion, and Telegram.',
     },
     tieredAutonomy: {
@@ -101,7 +102,7 @@ const SMART_DEFAULTS: Record<ZavorthExperienceProfileId, ProfileSmartDefaults> =
       description: 'Receipts for publishing and external actions.',
     },
     channels: {
-      suggested: ['zavorthControl', 'satellite', 'telegram'],
+      suggested: ['zavorthControl', 'satellite', CHANNEL_IDS.telegram],
       description: 'Desktop, mobile companion, and Telegram.',
     },
     tieredAutonomy: {
@@ -165,7 +166,7 @@ const SMART_DEFAULTS: Record<ZavorthExperienceProfileId, ProfileSmartDefaults> =
       description: 'Full audit trail for every action.',
     },
     channels: {
-      suggested: ['zavorthControl', 'cli', 'telegram', 'email'],
+      suggested: ['zavorthControl', 'cli', CHANNEL_IDS.telegram, 'email'],
       description: 'Desktop, CLI, Telegram, and email.',
     },
     tieredAutonomy: {
@@ -197,7 +198,7 @@ const SMART_DEFAULTS: Record<ZavorthExperienceProfileId, ProfileSmartDefaults> =
       description: 'Complete receipts with runtime details.',
     },
     channels: {
-      suggested: ['zavorthControl', 'cli', 'satellite', 'telegram'],
+      suggested: ['zavorthControl', 'cli', 'satellite', CHANNEL_IDS.telegram],
       description: 'All surfaces enabled.',
     },
     tieredAutonomy: {

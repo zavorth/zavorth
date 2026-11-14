@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { PluginDiscoveryService } from '../../../ecosystem/application/PluginDiscoveryService.js';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
 export type DiscoveredPluginDescriptor = {
   id: string;
@@ -64,7 +65,7 @@ export class PluginMeshDiscoveryService {
 
   private inferCategory(id: string, description: string): DiscoveredPluginDescriptor['category'] {
     const text = `${id} ${description}`.toLowerCase();
-    if (text.includes('telegram') || text.includes('discord') || text.includes('slack') || text.includes('channel')) {
+    if (text.includes(CHANNEL_IDS.telegram) || text.includes(CHANNEL_IDS.discord) || text.includes('slack') || text.includes('channel')) {
       return 'channel';
     }
     if (text.includes('code') || text.includes('git') || text.includes('lsp') || text.includes('developer')) {

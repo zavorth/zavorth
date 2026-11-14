@@ -5,12 +5,13 @@
 import { LocalEmbeddingService, type MemoryEmbeddingMode } from '../infrastructure/embeddings/LocalEmbeddingService.js';
 import { VectorEmbeddingService } from '../infrastructure/embeddings/VectorEmbeddingService.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { PROVIDER_IDS } from '../../providers/catalog/ProviderIdentifiers.js';
 
 export type EmbeddingBackend = {
   generate: (text: string) => Promise<number[]>;
   generateBatch?: (texts: string[]) => Promise<number[][]>;
   mode: MemoryEmbeddingMode;
-  backend: 'local' | 'gemini' | 'none';
+  backend: 'local' | typeof PROVIDER_IDS.gemini | 'none';
 };
 
 export class MemoryModeRouter {
@@ -43,7 +44,7 @@ export class MemoryModeRouter {
       const cloud = new VectorEmbeddingService();
       return {
         mode,
-        backend: 'gemini',
+        backend: PROVIDER_IDS.gemini,
         generate: (text) => cloud.generate(text),
         generateBatch: (texts) => cloud.generateBatch(texts),
       };
@@ -56,7 +57,7 @@ export class MemoryModeRouter {
       const local = new LocalEmbeddingService();
       return {
         mode: 'hybrid',
-        backend: 'gemini',
+        backend: PROVIDER_IDS.gemini,
         generate: async (text) => {
           try {
             return await cloud.generate(text);

@@ -282,7 +282,7 @@ export async function handleZavorthCliRegistryOpsCommand(params: RegistryCommand
   }
 
   if (commandName === 'domains') {
-    const snapshot = buildCliDomainsSnapshot(runtime, /^\s*full\b/i.test(args));
+    const snapshot = await buildCliDomainsSnapshot(runtime, /^\s*full\b/i.test(args));
     if (!snapshot) {
       const error = 'Domain plane unavailable in this runtime da CLI.';
       writer.error(error);

@@ -5,8 +5,9 @@ import { getOnboardingRitualCatalog } from '../../../i18n/catalogs/onboardingRit
 import { interpolate } from '../../../i18n/interpolation.js';
 import { resolveLocale } from '../../../i18n/localeDetector.js';
 import type { LocaleSource } from '../../../i18n/types.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
-export type FirstMessageIdentitySurface = 'telegram' | 'cli' | 'web' | 'desktop' | string;
+export type FirstMessageIdentitySurface = typeof CHANNEL_IDS.telegram | 'cli' | 'web' | 'desktop' | string;
 
 export interface FirstMessageIdentityOnboardingServiceOptions {
   projectRoot: string;

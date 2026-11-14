@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { logger } from '../../ai-gateway/shared/utils/logger.js';
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
 export type ZavorthAutomationHookAction =
   | {
@@ -15,7 +16,7 @@ export type ZavorthAutomationHookAction =
     }
   | {
       type: 'notification.create';
-      channel?: 'local' | 'zavorthControl' | 'telegram' | 'discord' | 'slack' | 'email' | string;
+      channel?: 'local' | 'zavorthControl' | typeof CHANNEL_IDS.telegram | typeof CHANNEL_IDS.discord | 'slack' | 'email' | string;
       title?: string;
       message?: string;
       requiresApproval?: boolean;

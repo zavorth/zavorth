@@ -14,6 +14,7 @@ import {
 } from '../../../../../security/sentinel/AgentContextTaintTracker.js';
 import { ZavorthTransactionApprovalLedgerService } from '../../ZavorthTransactionApprovalLedgerService.js';
 import { PixPayloadGenerator, type PixEmvPayloadResult } from './PixPayloadGenerator.js';
+import { CHANNEL_IDS } from '../../../../../channels/catalog/ChannelIdentifiers.js';
 
 export interface PendingPixCharge {
   readonly txid: string;
@@ -267,7 +268,7 @@ export class PixUserPresenceRailAdapter implements ZavorthValueRailAdapter {
       details: {
         providerId: this.id,
         mode: 'user_presence_qr',
-        channelsSupported: ['telegram', 'whatsapp', 'cli', 'web'],
+        channelsSupported: [CHANNEL_IDS.telegram, 'whatsapp', 'cli', 'web'],
       },
     };
   }

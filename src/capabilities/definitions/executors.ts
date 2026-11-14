@@ -1,4 +1,5 @@
 import { CapabilityDefinition } from '../../contracts/capability/CapabilityContract.js';
+import { PROVIDER_IDS } from '../../domain/providers/catalog/ProviderIdentifiers.js';
 
 export const EXECUTOR_CAPABILITIES: CapabilityDefinition[] = [
   {
@@ -99,7 +100,7 @@ export const EXECUTOR_CAPABILITIES: CapabilityDefinition[] = [
     routing_reason: 'Explicit Gemini CLI command.',
     routing_confidence: 1,
     command: {
-      command: 'gemini',
+      command: PROVIDER_IDS.gemini,
       aliases: ['gcli', 'geminicli', 'codeassist', 'gca'],
       description: 'Runs a task through Gemini CLI.',
       usage: '<task>',

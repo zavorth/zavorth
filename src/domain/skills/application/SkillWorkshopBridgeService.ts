@@ -13,6 +13,7 @@ import type {
   SkillWorkshopAuditChange,
 } from '../contracts/ISkillWorkshopBridge.js';
 import type { GovernedLearningPipelineService } from '../../workspace/application/GovernedLearningPipelineService.js';
+import { homeDirectory } from '@zavorth/config/processEnvironment.js';
 
 export interface SkillWorkshopBridgeOptions {
   governedPipeline?: GovernedLearningPipelineService;
@@ -34,7 +35,7 @@ export class SkillWorkshopBridgeService implements ISkillWorkshopBridge {
     this.learningEngine = options.learningEngine ?? new ZavorthSkillLearningEngine();
     this.skillsRootDirectory =
       options.skillsRootDirectory ??
-      path.resolve(process.env.HOME || process.env.USERPROFILE || '.', '.gemini', 'config', 'skills');
+      path.resolve(homeDirectory() || '.', '.gemini', 'config', 'skills');
     this.auditLogPath = options.auditLogPath;
     this.loadPersistedAuditChanges();
   }

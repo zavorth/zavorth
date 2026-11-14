@@ -12,6 +12,7 @@ import { ZavorthRuntimeReadinessService, type ZavorthRuntimeReadinessSnapshot } 
 import { ZavorthRuntimeGuidedFixesService, type ZavorthRuntimeGuidedFix } from '../../infrastructure/application/ZavorthRuntimeGuidedFixesService.js';
 import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 export const ZAVORTH_CLI_TUI_POLISH_CONTRACT_VERSION = 'zavorth-cli-tui-polish/1' as const;
 
@@ -35,7 +36,7 @@ export type ZavorthCliTuiPolishProvider = {
 };
 
 export type ZavorthCliTuiPolishChannel = {
-  id: 'zavorthControl' | 'telegram' | 'approvals';
+  id: 'zavorthControl' | typeof CHANNEL_IDS.telegram | 'approvals';
   label: string;
   status: ZavorthCliTuiPolishStatus;
   value: string;
@@ -305,7 +306,7 @@ function buildChannels(ready: ZavorthReadyToGoSnapshot): ZavorthCliTuiPolishChan
       command: 'zavorth open',
     },
     {
-      id: 'telegram',
+      id: CHANNEL_IDS.telegram,
       label: 'Telegram',
       status: ready.channels.telegram,
       value: ready.channels.telegram,

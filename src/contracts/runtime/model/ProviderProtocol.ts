@@ -6,9 +6,13 @@
  * and `DynamicProviderProtocol` so adapters, catalogs and the runtime resolve
  * to one shared vocabulary. Never mention concrete vendor names here.
  */
+
+import { PROVIDER_IDS } from '../../../domain/providers/catalog/ProviderIdentifiers.js';
+
+
 export type ProviderProtocol =
   | 'openai_compatible'
-  | 'anthropic'
+  | typeof PROVIDER_IDS.anthropic
   | 'anthropic_compatible'
   | 'claude_native'
   | 'gemini_native'
@@ -28,7 +32,7 @@ export function toProviderProtocol(value: string | null | undefined): ProviderPr
     .replaceAll(' ', '_');
   const protocols: ProviderProtocol[] = [
     'openai_compatible',
-    'anthropic',
+    PROVIDER_IDS.anthropic,
     'anthropic_compatible',
     'claude_native',
     'gemini_native',

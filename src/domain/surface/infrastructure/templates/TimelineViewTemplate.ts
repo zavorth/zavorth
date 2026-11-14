@@ -9,6 +9,7 @@ import {
   getBasePrismStyles,
   resolveSizeHeight,
 } from './templateUtils.js';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
 export const timelineItemSchema = z.object({
   id: z.string().trim().min(1, "Timeline item ID is required"),
@@ -42,8 +43,8 @@ export class TimelineViewTemplate
     'web',
     'desktop',
     'cli',
-    'telegram',
-    'discord',
+    CHANNEL_IDS.telegram,
+    CHANNEL_IDS.discord,
     'whatsapp',
   ] as const;
   public readonly defaultSize: PrismWidgetSize = 'expanded';

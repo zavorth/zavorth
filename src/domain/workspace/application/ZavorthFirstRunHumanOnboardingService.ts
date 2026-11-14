@@ -3,8 +3,9 @@ import path from 'node:path';
 import { applySecurityOperationalPreset } from '../../security/SecurityOperationalPreset.js';
 import { setLearningRuntimeMode } from '../../governance/application/ZavorthLearningRuntimePolicy.js';
 import { ZavorthLearningRuntimeHubService } from '../../infrastructure/application/ZavorthLearningRuntimeHubService.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
-export type FirstRunSurface = 'desktop' | 'telegram' | 'web' | 'cli' | 'channel';
+export type FirstRunSurface = 'desktop' | typeof CHANNEL_IDS.telegram | 'web' | 'cli' | 'channel';
 
 export type FirstRunHumanState = {
   version: 1;
@@ -464,7 +465,7 @@ function normalizeSurface(raw: string): FirstRunSurface | null {
   const value = String(raw || '').trim().toLowerCase();
   if (!value) return null;
   const surface = value.startsWith('surface:') ? value.slice('surface:'.length).trim() : value;
-  if (surface === 'desktop' || surface === 'telegram' || surface === 'web' || surface === 'cli' || surface === 'channel') {
+  if (surface === 'desktop' || surface === CHANNEL_IDS.telegram || surface === 'web' || surface === 'cli' || surface === 'channel') {
     return surface;
   }
   return null;

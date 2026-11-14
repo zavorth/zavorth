@@ -2,6 +2,7 @@ import type { SessionContinuitySnapshot, SessionContinuityTask } from './Session
 import type { SessionReplaySnapshot } from './SessionReplayService.js';
 import type { WorkflowRunSnapshot } from '../../../../../contracts/workflow/WorkflowRunTypesContract.js';
 import { reviewHandoffText } from '../../../../../domain/governance/policy/handoffReview.js';
+import { CHANNEL_IDS } from '../../../../channels/catalog/ChannelIdentifiers.js';
 
 export type SessionHandoffSurfaceSnapshot = {
   source: string;
@@ -297,13 +298,13 @@ export class SessionHandoffService {
 
   private getSurfaceLabel(source: string | null | undefined): string {
     const normalized = String(source || '').trim().toLowerCase();
-    if (normalized === 'telegram') {
+    if (normalized === CHANNEL_IDS.telegram) {
       return 'Telegram';
     }
     if (normalized === 'web') {
       return 'Web';
     }
-    if (normalized === 'discord') {
+    if (normalized === CHANNEL_IDS.discord) {
       return 'Discord';
     }
     if (normalized === 'whatsapp') {

@@ -20,6 +20,8 @@ import {
   IconDeviceDesktop,
   IconFolder,
   IconGitBranch,
+  IconPuzzle,
+  IconUsers,
 } from '@tabler/icons-react';
 import {
   attachPickedElement,
@@ -34,10 +36,13 @@ import {
 } from '@/core/studio/StudioGateway';
 import { FilesPane } from './FilesPane';
 import { ChangesPane } from './ChangesPane';
-import { useToast, useTranslator } from '@zavorth/ui';
+import { useToast, useTranslator, ProceduralAvatar } from '@zavorth/ui';
 import { TerminalPane } from './TerminalPane';
+import { $activeRailWidgetId, onOpenWidgetInRail } from '@/core/prism/widgetsStore';
+import { DesktopPrismWidgetHost } from './prism/DesktopPrismWidgetHost';
+import { ZavorthStudioPane } from '../studio/ZavorthStudioPane';
 
-export type RightRailTab = 'feed' | 'files' | 'changes' | 'terminal' | 'studio' | 'session';
+export type RightRailTab = 'feed' | 'files' | 'changes' | 'terminal' | 'studio' | 'session' | 'widget';
 
 export interface DevPreviewPaneProps {
   readonly activeTab?: RightRailTab;
@@ -77,10 +82,17 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
   const t = useTranslator();
   const toast = useToast();
   const [currentTab, setCurrentTab] = useState<RightRailTab>(activeTab);
+  const activeRailWidgetId = useStore($activeRailWidgetId);
 
   React.useEffect(() => {
     setCurrentTab(activeTab);
   }, [activeTab]);
+
+  React.useEffect(() => {
+    return onOpenWidgetInRail(() => {
+      setTab('widget');
+    });
+  }, []);
   const [url, setUrl] = useState('http://localhost:5174/feed');
   const [isPicking, setIsPicking] = useState(false);
   const [hoveredElement, setHoveredElement] = useState<string | null>(null);
@@ -210,6 +222,22 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
             <IconLayoutSidebar size={12} className={currentTab === 'session' ? 'text-zv-accent' : 'text-zv-muted'} />
             <span>{t('common.session')}</span>
           </button>
+
+          {/* Tab 7: Living Surface / Widget */}
+          {(activeRailWidgetId || currentTab === 'widget') && (
+            <button
+              type="button"
+              onClick={() => setTab('widget')}
+              className={`flex items-center gap-1.5 px-2 py-1 rounded-t-md text-[11px] font-medium transition-colors cursor-pointer shrink-0 ${
+                currentTab === 'widget'
+                  ? 'bg-zv-raised text-zv-primary border-t border-x border-zv-line'
+                  : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
+              }`}
+            >
+              <IconPuzzle size={12} className={currentTab === 'widget' ? 'text-zv-accent' : 'text-zv-muted'} />
+              <span>Living Surface</span>
+            </button>
+          )}
         </div>
 
         {/* Tab Controls */}
@@ -253,9 +281,9 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
       </div>
 
       {/* ===================================================================== */}
-      {/* TAB: FILES (Workspace File Explorer & Code Viewer)                   */}
+      {/* TAB: FILES & STUDIO (Zavorth Studio Workspace & Claude Design)       */}
       {/* ===================================================================== */}
-      {currentTab === 'files' && <FilesPane />}
+      {(currentTab === 'files' || currentTab === 'studio') && <ZavorthStudioPane />}
 
       {/* ===================================================================== */}
       {/* TAB: CHANGES (Git Changes & Unified Diff Viewer)                      */}
@@ -391,64 +419,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
       {/* ===================================================================== */}
       {/* TAB 3: ZAVORTH STUDIO (Code Viewer, Diffs & Rollbacks) */}
       {/* ===================================================================== */}
-      {currentTab === 'studio' && (
-        <div className="flex-1 flex flex-col bg-zv-canvas overflow-hidden">
-          {/* File Header */}
-          <div className="h-8 px-3 bg-zv-canvas border-b border-zv-line flex items-center justify-between text-[11.5px]">
-            <div className="flex items-center gap-1.5 truncate">
-              <IconCode size={13} className="text-zv-secondary" />
-              <span className="font-mono text-zv-primary truncate">
-                {studioState.activeFile || 'apps/zavorth-desktop/electron/bridge/SystemBridge.ts'}
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={handleRollback}
-              disabled={isRollingBack}
-              className="flex items-center gap-1 px-2 py-0.5 rounded bg-zv-danger-soft border border-zv-line-danger text-zv-danger hover:bg-zv-danger-solid/15 text-[10.5px] transition-colors cursor-pointer"
-              title={t('workspace.rollbackFile')}
-            >
-              <IconRotate2 size={11} />
-              <span>{isRollingBack ? 'Reverting...' : 'Rollback'}</span>
-            </button>
-          </div>
-
-          {/* Code Viewer with Diffs */}
-          <div className="flex-1 p-3 overflow-y-auto font-mono text-[11px] leading-relaxed text-zv-secondary bg-zv-code">
-            <div className="text-zv-muted pb-1">// Zavorth Studio · Live File Inspection & Diffs</div>
-            <div className="flex flex-col gap-0.5">
-              <div className="flex gap-3">
-                <span className="text-zv-disabled select-none w-6 text-right">1</span>
-                <span className="text-zv-violet">import</span> {'{ ipcMain, BrowserWindow, dialog, shell }'} <span className="text-zv-violet">from</span> <span className="text-zv-success">&apos;electron&apos;</span>;
-              </div>
-              <div className="flex gap-3">
-                <span className="text-zv-disabled select-none w-6 text-right">2</span>
-                <span className="text-zv-violet">import</span> {'{ IPC_CHANNELS }'} <span className="text-zv-violet">from</span> <span className="text-zv-success">&apos;./IpcContracts.js&apos;</span>;
-              </div>
-              <div className="flex gap-3 bg-zv-success-soft text-zv-success -mx-3 px-3 py-0.5">
-                <span className="text-zv-success select-none w-6 text-right font-bold">+</span>
-                <span>+ ipcMain.handle(IPC_CHANNELS.RUNTIME_SET_MODEL, handleSetModel);</span>
-              </div>
-              <div className="flex gap-3 bg-zv-success-soft text-zv-success -mx-3 px-3 py-0.5">
-                <span className="text-zv-success select-none w-6 text-right font-bold">+</span>
-                <span>+ ipcMain.handle(IPC_CHANNELS.RUNTIME_SET_EFFORT, handleSetEffort);</span>
-              </div>
-              <div className="flex gap-3">
-                <span className="text-zv-disabled select-none w-6 text-right">5</span>
-                <span>export function registerSystemBridge(window: BrowserWindow) {'{'}</span>
-              </div>
-              <div className="flex gap-3">
-                <span className="text-zv-disabled select-none w-6 text-right">6</span>
-                <span className="pl-4">return () =&gt; {'{ ... }'};</span>
-              </div>
-              <div className="flex gap-3">
-                <span className="text-zv-disabled select-none w-6 text-right">7</span>
-                <span>{'}'}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      
 
       {/* ===================================================================== */}
       {/* TAB 4: SESSION TELEMETRY */}
@@ -521,6 +492,72 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
               </div>
             </div>
           </div>
+
+          {/* Autonomous Multi-Agent Coordination & Subagents Telemetry */}
+          <div className="border border-zv-line rounded-xl p-3 flex flex-col gap-2.5 bg-zv-canvas">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-1.5 font-medium text-zv-primary text-[12px]">
+                <IconUsers size={13} className="text-zv-accent" />
+                <span>Multi-Agent Coordination</span>
+              </div>
+              <span className="text-[10px] font-mono px-1.5 py-0.2 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                2 subagents completed
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-y-1.5 gap-x-4 text-[11px] border-b border-zv-line pb-2">
+              <div className="flex justify-between items-baseline">
+                <span className="text-zv-muted">Execution Duration</span>
+                <span className="font-mono text-zv-primary tabular-nums">2.4s</span>
+              </div>
+              <div className="flex justify-between items-baseline">
+                <span className="text-zv-muted">Total Agent Turns</span>
+                <span className="font-mono text-zv-primary tabular-nums">4 msgs</span>
+              </div>
+              <div className="flex justify-between items-baseline">
+                <span className="text-zv-muted">Active Pod Size</span>
+                <span className="font-mono text-zv-primary tabular-nums">3 agents</span>
+              </div>
+              <div className="flex justify-between items-baseline">
+                <span className="text-zv-muted">Subagent Success</span>
+                <span className="font-mono text-emerald-400 font-semibold tabular-nums">100%</span>
+              </div>
+            </div>
+
+            {/* Active Teammates Roster */}
+            <div className="flex flex-col gap-1.5">
+              <span className="text-[10px] font-mono uppercase tracking-wider text-zv-muted">Pod Roster</span>
+              {[
+                { name: 'Atlas', role: 'Team Lead', color: '#f36c21', status: 'Coordinator (Active)' },
+                { name: 'Pulse', role: 'Signals & Market', color: '#7b61ff', status: 'Subagent (Done)' },
+                { name: 'Scout', role: 'Competitive Scout', color: '#007aff', status: 'Subagent (Done)' },
+              ].map((member) => (
+                <div key={member.name} className="flex items-center justify-between py-1 px-2 rounded-lg bg-zv-raised/60 border border-zv-line text-[11px]">
+                  <div className="flex items-center gap-2">
+                    <ProceduralAvatar name={member.name} color={member.color} size={18} />
+                    <span className="font-medium text-zv-primary">{member.name}</span>
+                    <span className="text-[10px] text-zv-muted">({member.role})</span>
+                  </div>
+                  <span className="text-[10px] font-mono text-zv-secondary">{member.status}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ===================================================================== */}
+      {/* TAB: PRISM LIVING SURFACE / WIDGET                                    */}
+      {/* ===================================================================== */}
+      {currentTab === 'widget' && (
+        <div className="flex-1 h-full overflow-hidden p-3 bg-zv-canvas">
+          {activeRailWidgetId ? (
+            <DesktopPrismWidgetHost widgetId={activeRailWidgetId} fullView={true} />
+          ) : (
+            <div className="h-full flex items-center justify-center text-zv-muted text-[12px]">
+              No living surface selected
+            </div>
+          )}
         </div>
       )}
     </div>

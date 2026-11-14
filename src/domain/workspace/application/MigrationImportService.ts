@@ -12,6 +12,7 @@ import { randomUUID } from 'node:crypto';
 import { config } from '../../../shared/config/index.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 type MigrationImportServiceOptions = {
   artifactDir?: string;
@@ -297,7 +298,7 @@ export class MigrationImportService {
   private inferTargetPrimitive(item: MigrationInventoryItem): string {
     const serialized = JSON.stringify(item.redactedData).toLowerCase();
     if (serialized.includes('provider') || serialized.includes('model')) return 'provider.call';
-    if (serialized.includes('channel') || serialized.includes('telegram') || serialized.includes('signal')) return 'channel.message';
+    if (serialized.includes('channel') || serialized.includes(CHANNEL_IDS.telegram) || serialized.includes('signal')) return 'channel.message';
     return 'migration.import';
   }
 

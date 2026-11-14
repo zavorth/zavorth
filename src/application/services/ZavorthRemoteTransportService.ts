@@ -5,6 +5,7 @@ import type { ZavorthProfile } from '../../shared/config/configHelpers.js';
 import { ZavorthNodeMeshService } from './ZavorthNodeMeshService.js';
 import { SidecarStatusService, type SidecarStatusCard } from './SidecarStatusService.js';
 import { logger } from '../../ai-gateway/shared/utils/logger.js';
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
 type BridgeMode = 'bridge' | 'native' | 'unknown';
 
@@ -161,7 +162,7 @@ export class ZavorthRemoteTransportService {
 
   private buildDiscordTransportEntry(): ZavorthRemoteTransportEntry {
     const bridge = this.readDiscordBridgeSnapshot();
-    const lifecycle = this.readCapabilityLifecycleHint('discord');
+    const lifecycle = this.readCapabilityLifecycleHint(CHANNEL_IDS.discord);
     const transport = bridge.mode === 'native'
       ? 'discord-native-gateway'
       : bridge.mode === 'bridge'

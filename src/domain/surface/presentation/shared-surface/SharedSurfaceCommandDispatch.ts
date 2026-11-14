@@ -34,6 +34,7 @@ import {
   recordAgentFirstMetric,
   shouldPassNaturalTextToAgent,
 } from './SurfaceAgentFirstMode.js';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
 export type SharedSurfacePreDispatchResult =
   | { kind: 'handled' }
@@ -95,7 +96,7 @@ export async function preDispatchSharedSurfaceCommand(
   // Gap: kept by name — the operational-command owner attest is Discord's policy
   // service; no surface-agnostic owner proof source is wired into this dispatch.
   if (
-    ctx.platform === 'discord' &&
+    ctx.platform === CHANNEL_IDS.discord &&
     deps.discordSurfacePolicyService.isOperationalCommand(resolved.command_type) &&
     !deps.discordSurfacePolicyService.canUseOperationalCommand(String(ctx.userId || '').trim(), {
       isDirectMessage: !ctx.isGroup,

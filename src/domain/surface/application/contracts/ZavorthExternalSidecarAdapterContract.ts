@@ -4,6 +4,7 @@ import type {
 import type {
   ZavorthExternalRuntimeNaturalFirstRoute,
 } from './ZavorthExternalRuntimeBridgeContract.js';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
 export const ZAVORTH_EXTERNAL_SIDECAR_ADAPTER_CONTRACT_VERSION =
   'zavorth-external-sidecar-adapter/3' as const;
@@ -55,7 +56,7 @@ export type ZavorthExternalSidecarCapabilityRecord = {
 export type ZavorthExternalSidecarChannelRecord = {
   id: string;
   sourceRuntimeId: string;
-  kind: 'telegram' | 'discord' | 'web' | 'cli' | 'api' | 'other' | string;
+  kind: typeof CHANNEL_IDS.telegram | typeof CHANNEL_IDS.discord | 'web' | 'cli' | 'api' | 'other' | string;
   inboundSupported: boolean;
   outboundSupported: boolean;
   credentialBoundary: 'external-port' | 'zavorth-secret-ref' | 'unknown';

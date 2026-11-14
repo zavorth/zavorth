@@ -1,5 +1,6 @@
 import type { ScheduledTask } from '../../../../../shared/infrastructure/storage/SchedulerRepository.js';
 import type { ZavorthScheduledTaskDeliveryStatus, ZavorthScheduledTaskRunRecord } from '../../../../../contracts/scheduler/ZavorthScheduledTaskContract.js';
+import { CHANNEL_IDS } from '../../../../channels/catalog/ChannelIdentifiers.js';
 
 export type SchedulerDispatchResult = {
   summary?: string | null;
@@ -84,7 +85,7 @@ export type SchedulerRunRecorder = {
 export type SchedulerTickListener = (now: Date) => Promise<void> | void;
 
 /** Delivery channel owned by the dispatcher itself: it replies in-chat. */
-export const TELEGRAM_DELIVERY_CHANNEL = 'telegram';
+export const TELEGRAM_DELIVERY_CHANNEL = CHANNEL_IDS.telegram;
 
 /** Logical workspace every scheduled dispatch spends from. Shared by the
  *  engine's budget gate and by replay leases so a granted lease is visible to

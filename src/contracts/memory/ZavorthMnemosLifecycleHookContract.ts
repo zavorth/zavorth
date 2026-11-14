@@ -1,3 +1,5 @@
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
+
 export const ZAVORTH_MNEMOS_LIFECYCLE_HOOK_VERSION = 'zavorth-mnemos-lifecycle-hooks-v1' as const;
 
 export type ZavorthMnemosLifecycleHookType =
@@ -16,7 +18,7 @@ export type ZavorthMnemosLifecycleHookType =
   | 'memory.candidate.created';
 
 export type ZavorthMnemosLifecycleHookSource = {
-  surface: 'zavorthControl' | 'cli' | 'telegram' | 'api' | 'runtime-adapter' | 'runtime' | 'unknown';
+  surface: 'zavorthControl' | 'cli' | typeof CHANNEL_IDS.telegram | 'api' | 'runtime-adapter' | 'runtime' | 'unknown';
   agent?: string | null;
   provider?: string | null;
   channel?: string | null;

@@ -1,4 +1,8 @@
 import type { UniversalCommandDescriptor } from '../../../../contracts/commands/UniversalCommandContract.js';
+import type {
+  ZavorthCliPostureOptions,
+  ZavorthCliAgentOnboardingOptions,
+} from './application/contracts/CliCommandOptionContract.js';
 import * as path from 'node:path';
 import { CrossSurfaceSatelliteBridgeService } from '../../../surface/infrastructure/CrossSurfaceSatelliteBridgeService.js';
 import { ShadowCheckpointStoreService } from '../../../../domain/workspace/snapshot/ShadowCheckpointStoreService.js';
@@ -21,23 +25,36 @@ import { PromptCachePrefixOptimizerService } from '../../../providers/domain/Pro
 // that does not ship these commands then fails to load the whole command
 // catalog instead of degrading to the honest "command unavailable" answer the
 // loaders already return.
-type OptionalCommandConstructor = new (...args: never[]) => unknown;
-type OptionalCommandOptions = Record<string, unknown> | null;
+/**
+ * The option bags are compile-time contracts, not runtime values: the
+ * descriptors only need them to type the command call. The command classes
+ * are loaded lazily so a deployment without the CLI commands degrades to the
+ * honest "command unavailable" answer instead of failing to load the catalog.
+ */
+type PostureCommandShape = {
+  execute(
+    args: string[],
+    options: ZavorthCliPostureOptions,
+  ): { exitCode: number; output: string };
+};
 
-let ZavorthCliPostureCommand: OptionalCommandConstructor | null = null;
-let ZavorthCliPostureOptions: OptionalCommandOptions = null;
-let ZavorthCliAgentOnboardingCommand: OptionalCommandConstructor | null = null;
-let ZavorthCliAgentOnboardingOptions: OptionalCommandOptions = null;
+type AgentOnboardingCommandShape = {
+  execute(
+    args: string[],
+    options: ZavorthCliAgentOnboardingOptions,
+  ): Promise<{ exitCode: number; output: string }>;
+};
+
+let ZavorthCliPostureCommand: (new () => PostureCommandShape) | null = null;
+let ZavorthCliAgentOnboardingCommand: (new () => AgentOnboardingCommandShape) | null = null;
 
 async function loadPostureCommand() {
   if (!ZavorthCliPostureCommand) {
     try {
       const mod = await import('../../../../presentation/cli/commands/ZavorthCliPostureCommand.js');
       ZavorthCliPostureCommand = mod.ZavorthCliPostureCommand;
-      ZavorthCliPostureOptions = mod.ZavorthCliPostureOptions;
     } catch {
       ZavorthCliPostureCommand = null;
-      ZavorthCliPostureOptions = null;
     }
   }
 }
@@ -47,10 +64,8 @@ async function loadAgentOnboardingCommand() {
     try {
       const mod = await import('../../../../presentation/cli/commands/ZavorthCliAgentOnboardingCommand.js');
       ZavorthCliAgentOnboardingCommand = mod.ZavorthCliAgentOnboardingCommand;
-      ZavorthCliAgentOnboardingOptions = mod.ZavorthCliAgentOnboardingOptions;
     } catch {
       ZavorthCliAgentOnboardingCommand = null;
-      ZavorthCliAgentOnboardingOptions = null;
     }
   }
 }

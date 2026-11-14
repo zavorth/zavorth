@@ -15,6 +15,7 @@ import {
   renderZavorthPremiumCliScreen,
   type ZavorthPremiumCliPanel,
 } from './premium/index.js';
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
 
 export type ZavorthProviderWizardInput = {
@@ -38,7 +39,7 @@ export type ZavorthChannelWizardInput = {
   apply?: boolean;
 };
 
-export type ZavorthChannelWizardId = 'telegram' | 'discord' | 'slack' | 'whatsapp' | 'signal' | 'email' | string;
+export type ZavorthChannelWizardId = typeof CHANNEL_IDS.telegram | typeof CHANNEL_IDS.discord | 'slack' | 'whatsapp' | 'signal' | 'email' | string;
 
 export type ZavorthWizardResult = {
   contractVersion: 'zavorth-provider-channel-wizard/1';
@@ -98,8 +99,8 @@ export class ZavorthProviderChannelWizardService {
         },
         provider: { id: 'deferred' as const, modelId: 'deferred', secretStored: false, secretEnvKey: null },
         channels: {
-          telegram: channelId === 'telegram' ? 'configured-secret' as const : 'skip' as const,
-          discord: channelId === 'discord' ? 'configured-secret' as const : 'skip' as const,
+          telegram: channelId === CHANNEL_IDS.telegram ? 'configured-secret' as const : 'skip' as const,
+          discord: channelId === CHANNEL_IDS.discord ? 'configured-secret' as const : 'skip' as const,
           slack: channelId === 'slack' ? 'configured-secret' as const : 'skip' as const,
           email: 'skip' as const,
         },
@@ -226,7 +227,7 @@ export class ZavorthProviderChannelWizardService {
 
 export function normalizeZavorthChannelWizardId(value: string): ZavorthChannelWizardId {
   const normalized = String(value || '').trim().toLowerCase();
-  if (['telegram', 'discord', 'slack', 'whatsapp', 'signal', 'email'].includes(normalized)) {
+  if ([CHANNEL_IDS.telegram, CHANNEL_IDS.discord, 'slack', 'whatsapp', 'signal', 'email'].includes(normalized)) {
     return normalized as ZavorthChannelWizardId;
   }
   throw new Error(`Unsupported channel wizard: ${value || 'unknown'}`);
@@ -258,10 +259,10 @@ function buildChannelUpdates(
   if (channelIds) updates.push(env(`${channelId.toUpperCase()}_ALLOWED_CHANNEL_IDS`, channelIds, `${channelId} allowed channels`));
   const ownerIds = String(input.ownerUserIds || '').trim();
   if (ownerIds) updates.push(env(`${channelId.toUpperCase()}_OWNER_USER_IDS`, ownerIds, `${channelId} owners`));
-  if (channelId === 'telegram' && userIds) {
+  if (channelId === CHANNEL_IDS.telegram && userIds) {
     updates.push(env('ZAVORTH_CHANNEL_POLICY_TELEGRAM_ALLOWED', userIds.split(',').map((id) => `user:${id.trim()}`).join(','), 'Telegram channel policy allowlist'));
   }
-  if (channelId === 'discord') {
+  if (channelId === CHANNEL_IDS.discord) {
     const policy = [
       ...guildIds.split(',').filter(Boolean).map((id) => `guild:${id.trim()}`),
       ...channelIds.split(',').filter(Boolean).map((id) => `channel:${id.trim()}`),
@@ -273,8 +274,8 @@ function buildChannelUpdates(
 }
 
 function channelTokenKey(channelId: string): string {
-  if (channelId === 'telegram') return 'TELEGRAM_BOT_TOKEN';
-  if (channelId === 'discord') return 'DISCORD_BOT_TOKEN';
+  if (channelId === CHANNEL_IDS.telegram) return 'TELEGRAM_BOT_TOKEN';
+  if (channelId === CHANNEL_IDS.discord) return 'DISCORD_BOT_TOKEN';
   return `${channelId.toUpperCase()}_BOT_TOKEN`;
 }
 

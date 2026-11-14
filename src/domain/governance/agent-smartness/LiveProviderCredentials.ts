@@ -5,12 +5,13 @@ import type {
   LiveProviderFamily,
   ResolvedLiveCredentials,
 } from '../../providers/domain/LiveProviderProbePort.js';
+import { PROVIDER_IDS } from '../../providers/catalog/ProviderIdentifiers.js';
 
 export type { LiveProviderFamily, ResolvedLiveCredentials };
 
 const GEMINI_FAMILY_IDS = new Set(['gemma', 'google', 'google-ai-studio', 'google-genai', 'gemini-interactions']);
 const OPENAI_FAMILY_IDS = new Set(['oa', 'openai-compatible']);
-const ANTHROPIC_FAMILY_IDS = new Set(['claude', 'anthropic-direct', 'anthropic-vertex', 'bedrock-claude']);
+const ANTHROPIC_FAMILY_IDS = new Set([PROVIDER_IDS.claude, 'anthropic-direct', 'anthropic-vertex', 'bedrock-claude']);
 
 export function liveProviderFamilyFromId(
   providerId: string | null | undefined,
@@ -19,27 +20,27 @@ export function liveProviderFamilyFromId(
   if (!id) return null;
   const catalogEntry = providerCatalogRegistry.get(id);
   if (catalogEntry) {
-    if (catalogEntry.protocol === 'gemini_native') return 'gemini';
-    if (catalogEntry.protocol === 'claude_native' || catalogEntry.protocol === 'anthropic') return 'anthropic';
-    if (catalogEntry.id === 'openai') return 'openai';
+    if (catalogEntry.protocol === 'gemini_native') return PROVIDER_IDS.gemini;
+    if (catalogEntry.protocol === 'claude_native' || catalogEntry.protocol === PROVIDER_IDS.anthropic) return PROVIDER_IDS.anthropic;
+    if (catalogEntry.id === PROVIDER_IDS.openai) return PROVIDER_IDS.openai;
   }
-  if (GEMINI_FAMILY_IDS.has(id)) return 'gemini';
-  if (ANTHROPIC_FAMILY_IDS.has(id)) return 'anthropic';
-  if (OPENAI_FAMILY_IDS.has(id)) return 'openai';
+  if (GEMINI_FAMILY_IDS.has(id)) return PROVIDER_IDS.gemini;
+  if (ANTHROPIC_FAMILY_IDS.has(id)) return PROVIDER_IDS.anthropic;
+  if (OPENAI_FAMILY_IDS.has(id)) return PROVIDER_IDS.openai;
   return null;
 }
 
 function keyForFamily(family: string, env: NodeJS.ProcessEnv): string {
   const norm = family.toLowerCase();
-  if (norm === 'gemini') return String(env.GEMINI_API_KEY || env.GOOGLE_API_KEY || '').trim();
-  if (norm === 'openai') return String(env.OPENAI_API_KEY || '').trim();
-  if (norm === 'anthropic') return String(env.ANTHROPIC_API_KEY || '').trim();
+  if (norm === PROVIDER_IDS.gemini) return String(env.GEMINI_API_KEY || env.GOOGLE_API_KEY || '').trim();
+  if (norm === PROVIDER_IDS.openai) return String(env.OPENAI_API_KEY || '').trim();
+  if (norm === PROVIDER_IDS.anthropic) return String(env.ANTHROPIC_API_KEY || '').trim();
   const prefix = norm.toUpperCase();
   return String(env[`${prefix}_API_KEY`] || '').trim();
 }
 
 function availableKeyFamilies(env: NodeJS.ProcessEnv): string[] {
-  return (['gemini', 'openai', 'anthropic'])
+  return ([PROVIDER_IDS.gemini, PROVIDER_IDS.openai, PROVIDER_IDS.anthropic])
     .filter((family) => keyForFamily(family, env).length >= 12);
 }
 

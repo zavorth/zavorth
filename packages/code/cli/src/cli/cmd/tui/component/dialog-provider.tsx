@@ -15,6 +15,7 @@ import * as Clipboard from "@tui/util/clipboard"
 import { useToast, type ToastContext } from "../ui/toast"
 import { isConsoleManagedProvider } from "@tui/util/provider-origin"
 import { isPopularProvider, PROVIDER_PRIORITY } from "@/util/provider-priority"
+import { MARK } from "../../../status"
 
 export function createDialogProviderOptions() {
   const sync = useSync()
@@ -40,7 +41,7 @@ export function createDialogProviderOptions() {
           }[provider.id],
           footer: consoleManaged ? sync.data.console_state.activeOrgName : undefined,
           category: isPopularProvider(provider.id) ? "Popular" : "Other",
-          gutter: connected ? <text fg={theme.success}>✓</text> : undefined,
+          gutter: connected ? <text fg={theme.success}>{MARK.ok}</text> : undefined,
           async onSelect() {
             if (consoleManaged) return
 

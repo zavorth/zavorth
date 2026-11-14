@@ -8,6 +8,7 @@ import { SttBackendRegistry } from '../../channels/infrastructure/adapters/speec
 import { builtinSttProviderConfigs } from '../../channels/infrastructure/adapters/speech/stt/builtinSttProviderConfigs.js';
 import type { ISpeechTranscriptionAdapter } from '../../channels/infrastructure/adapters/speech/stt/SpeechTranscriptionContract.js';
 import type { SttTranscribeOutput } from '../../channels/infrastructure/adapters/speech/stt/SpeechTranscriptionContract.js';
+import { PROVIDER_IDS } from '../../providers/catalog/ProviderIdentifiers.js';
 
 interface TranscriptionResult {
   success: boolean;
@@ -22,7 +23,7 @@ interface TranscriptionResult {
 
 /** Legacy aliases map old tool backend ids to registry provider ids. */
 const LEGACY_BACKEND_ALIASES: Record<string, string> = {
-  whisper: 'openai',
+  whisper: PROVIDER_IDS.openai,
   local: 'whisper.cpp',
 };
 
@@ -81,7 +82,14 @@ export class ZavorthSttTool extends BaseTool {
 
   private readonly storageDir: string;
   private readonly registry: SttBackendRegistry;
-  private defaultBackend = 'openai';
+  /**
+   * The backend used when a call does not name one.
+   *
+   * The annotation is deliberate: a bare string literal widens to `string`
+   * here, and the catalog constant carries the narrower literal type. The
+   * annotation keeps the field as wide as it was before the catalog existed.
+   */
+  private defaultBackend: string = PROVIDER_IDS.openai;
 
   constructor(options?: { storageDir?: string; registry?: SttBackendRegistry }) {
     super();

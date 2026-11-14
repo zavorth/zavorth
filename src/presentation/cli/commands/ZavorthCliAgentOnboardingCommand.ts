@@ -1,9 +1,7 @@
 import { ExternalAgentDiscoveryCoordinator, type ExternalAgentCandidate } from '../../../application/external-agents/ExternalAgentDiscoveryCoordinator.js';
+import type { ZavorthCliAgentOnboardingOptions } from '../../../domain/execution/infrastructure/commands/application/contracts/CliCommandOptionContract.js';
 
-export type ZavorthCliAgentOnboardingOptions = {
-  json?: boolean;
-  cwd?: string;
-};
+export type { ZavorthCliAgentOnboardingOptions };
 
 /**
  * CLI Command Handler for External Agent Onboarding:

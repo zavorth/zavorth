@@ -18,14 +18,15 @@ import {
   createProjectScope,
   createRepositoryScope,
 } from './MemoryScope.js';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
 export const SESSION_ANCHOR_SURFACES = [
   'desktop',
   'cli',
   'tui',
   'web',
-  'telegram',
-  'discord',
+  CHANNEL_IDS.telegram,
+  CHANNEL_IDS.discord,
   'whatsapp',
   'signal',
   'slack',

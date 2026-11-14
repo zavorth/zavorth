@@ -1,5 +1,5 @@
 import { atom, computed } from 'nanostores';
-import { type BotSummary, type SidebarTab } from '@zavorth/ui';
+import { type BotSummary, type BotGroupSummary, type SidebarTab } from '@zavorth/ui';
 import type { WorkspaceSession, WorkspaceMessage, SubagentSession, WorkspaceProject, ToolCallExecution } from './types.js';
 import { desktopBridge } from '../bridge/DesktopBridge.js';
 import {
@@ -18,6 +18,9 @@ import {
   type CronDeliveryTarget,
   type CronBudgetOverview,
 } from '../../../electron/bridge/IpcContracts.js';
+import { isFeatureEnabled } from '../gateway/FeatureFlags.js';
+import { botsStore as gatewayBotsStore, gatewaySessionsStore, loadBotsFromGateway, loadSessionsFromGateway } from '../gateway/GatewayStores.js';
+import { openSurface } from '../shell/SurfaceBus.js';
 
 export interface ActiveModelConfig {
   readonly id: string;
@@ -87,74 +90,12 @@ export const projectsStore = atom<readonly WorkspaceProject[]>(INITIAL_PROJECTS)
 
 export const sessionsStore = atom<readonly WorkspaceSession[]>([]);
 
-export const BOT_SESSIONS: readonly WorkspaceSession[] = [
-  {
-    id: 'launch-channel',
-    title: 'launch • Friday launch',
-    isPinned: false,
-    workspaceId: 'bots',
-    workspaceName: 'Launch',
-    statusIndicator: 'green',
-    createdAt: Date.now() - 3600000,
-    updatedAt: Date.now() - 60000,
-    messages: [
-      {
-        id: 'msg-launch-1',
-        role: 'user',
-        content: "The launch is on Friday at 10:00. Let's keep the launch updates in this channel.",
-        timestamp: Date.now() - 1800000,
-      },
-      {
-        id: 'msg-launch-2',
-        role: 'assistant',
-        content: 'Got it. I will split the work across the team and post the plan here when it is ready.',
-        timestamp: Date.now() - 1200000,
-      },
-      {
-        id: 'msg-launch-3',
-        role: 'assistant',
-        content: 'I will watch what people say on launch day and post a summary at 12:00.',
-        timestamp: Date.now() - 600000,
-      },
-      {
-        id: 'msg-launch-4',
-        role: 'assistant',
-        content: 'Nobody else launches on Friday morning. I will post here if that changes.',
-        timestamp: Date.now() - 60000,
-      },
-    ],
-    subagents: [],
-    activeTasks: [],
-  },
-  {
-    id: 'atlas-launch',
-    title: 'Atlas • Team lead',
-    isPinned: false,
-    workspaceId: 'bots',
-    workspaceName: 'Atlas',
-    statusIndicator: 'amber',
-    createdAt: Date.now() - 7200000,
-    updatedAt: Date.now() - 120000,
-    messages: [
-      {
-        id: 'msg-atlas-1',
-        role: 'user',
-        content: "Reading the launch brief and this week's team updates.",
-        timestamp: Date.now() - 7200000,
-      },
-      {
-        id: 'msg-atlas-2',
-        role: 'assistant',
-        content: 'Which channels should the launch use?',
-        timestamp: Date.now() - 120000,
-      },
-    ],
-    subagents: [],
-    activeTasks: [],
-  },
-];
+export const botSessionsStore = atom<readonly WorkspaceSession[]>([]);
+export const selectedBotIdStore = atom<string | null>(null);
 
-export const botSessionsStore = atom<readonly WorkspaceSession[]>(BOT_SESSIONS);
+export function setSelectedBotId(botId: string | null): void {
+  selectedBotIdStore.set(botId);
+}
 
 export const activeSessionIdStore = atom<string>('');
 export const splitSessionIdStore = atom<string | null>(null);
@@ -241,6 +182,32 @@ function mapRecordToSession(record: SavedSessionRecord): WorkspaceSession {
  * sessions exist.
  */
 export async function initializeSessionsFromDatabase(): Promise<void> {
+  // When FEAT_REAL_SESSIONS is enabled, use the gateway sessions store
+  if (isFeatureEnabled('FEAT_REAL_SESSIONS')) {
+    await loadSessionsFromGateway();
+    // Sync the gateway sessions to the local sessionsStore for backward compatibility
+    const gatewaySessions = gatewaySessionsStore.get();
+    const mappedSessions = gatewaySessions.map((summary): WorkspaceSession => ({
+      id: summary.id as string,
+      title: summary.title,
+      isPinned: false,
+      workspaceId: undefined, // Gateway SessionSummary doesn't have workspaceId
+      statusIndicator: summary.status === 'active' ? 'blue' : 'none',
+      createdAt: summary.createdAt,
+      updatedAt: summary.updatedAt,
+      messages: [],
+      subagents: [],
+      activeTasks: [],
+    }));
+    sessionsStore.set(mappedSessions);
+    const activeId = activeSessionIdStore.get();
+    const isBot = botSessionsStore.get().some((session) => session.id === activeId);
+    if (!isBot && !mappedSessions.some((session) => session.id === activeId)) {
+      activeSessionIdStore.set(mappedSessions[0]?.id ?? '');
+    }
+    return;
+  }
+
   try {
     const [records, gatewaySessions] = await Promise.all([
       desktopBridge.sessionListAll(),
@@ -264,7 +231,8 @@ export async function initializeSessionsFromDatabase(): Promise<void> {
     });
     sessionsStore.set(sessions);
     const activeId = activeSessionIdStore.get();
-    if (!sessions.some((session) => session.id === activeId)) {
+    const isBot = botSessionsStore.get().some((session) => session.id === activeId);
+    if (!isBot && !sessions.some((session) => session.id === activeId)) {
       activeSessionIdStore.set(sessions[0]?.id ?? '');
     }
   } catch (err) {
@@ -452,11 +420,31 @@ export const INITIAL_BOTS: readonly BotSummary[] = [
   },
 ];
 
-export const botsStore = atom<readonly BotSummary[]>(INITIAL_BOTS);
+// Legacy bots store (fallback when FEAT_REAL_BOTS is disabled)
+export const legacyBotsStore = atom<readonly BotSummary[]>(INITIAL_BOTS);
+
+// Unified bots store — uses gateway data when FEAT_REAL_BOTS is enabled, falls back to legacy
+export const botsStore = computed([legacyBotsStore, gatewayBotsStore], (legacy: readonly BotSummary[], gateway: readonly BotSummary[]): readonly BotSummary[] => {
+  if (isFeatureEnabled('FEAT_REAL_BOTS') && gateway && gateway.length > 0) {
+    return gateway;
+  }
+  return legacy ?? INITIAL_BOTS;
+});
+
 export const activeSidebarTabStore = atom<SidebarTab>('sessions');
 
 export function setSidebarTab(tab: SidebarTab): void {
   activeSidebarTabStore.set(tab);
+}
+
+/**
+ * Loads bots from gateway when FEAT_REAL_BOTS is enabled.
+ * Call this during app initialization.
+ */
+export async function loadBots(): Promise<void> {
+  if (isFeatureEnabled('FEAT_REAL_BOTS')) {
+    await loadBotsFromGateway();
+  }
 }
 
 /**
@@ -467,25 +455,19 @@ export function setSidebarTab(tab: SidebarTab): void {
  * the agent answers for real; without a gateway the session stays local and
  * the failure is reported in the transcript instead of being hidden.
  */
-export async function ensureBotSession(botId: string): Promise<string> {
+export function ensureBotSession(botId: string): string {
   const existing = botSessionsStore.get().find((session) => session.botId === botId);
   if (existing) return existing.id;
 
-  const bot = botsStore.get().find((entry) => entry.id === botId);
+  const botList = botsStore.get() ?? INITIAL_BOTS;
+  const bot = botList.find((entry) => entry.id === botId);
   if (!bot) throw new Error(`Unknown agent: ${botId}`);
 
-  const title = `Chat with ${bot.name}`;
-  let sessionId: string;
-  try {
-    sessionId = await createGatewaySession(title);
-  } catch {
-    sessionId = `bot-session-${bot.id}-${Date.now()}`;
-  }
-
+  const sessionId = `bot-session-${bot.id}`;
   const now = Date.now();
   const session: WorkspaceSession = {
     id: sessionId,
-    title,
+    title: bot.name,
     isPinned: false,
     workspaceId: 'bots',
     workspaceName: bot.name,
@@ -511,26 +493,179 @@ export async function ensureBotSession(botId: string): Promise<string> {
 
 /** The opening line that tells an agent who it is. */
 function botIdentityMessage(bot: BotSummary): string {
-  return `Greetings! I am **${bot.name}** (@${bot.id}), running under **${bot.composition}** composition and **${bot.isolationMode}** isolation mode.\n\n*Mandate*: ${bot.mandate ?? bot.role}\n\nHow can I collaborate with you on this project?`;
+  const roleText = bot.mandate || bot.role;
+  return `Olá! Sou o **${bot.name}**.\n\n${roleText ? `${roleText}.\n\n` : ''}Como posso ajudar você hoje?`;
+}
+
+/** Bot currently being edited in BotCreatorView (null when forging a new bot) */
+export const editingBotStore = atom<BotSummary | null>(null);
+
+export function openBotEditor(bot: BotSummary): void {
+  editingBotStore.set(bot);
+  openSurface('bots');
+}
+
+export function openBotCreator(): void {
+  editingBotStore.set(null);
+  openSurface('bots');
+}
+
+/** Synchronizes the active composer model with the bot's configured model preference */
+export function syncModelForBot(bot: BotSummary): void {
+  if (!bot.modelPreference) return;
+  const pref = bot.modelPreference;
+  let provider = 'Anthropic';
+  const lower = pref.toLowerCase();
+  if (lower.includes('deepseek')) provider = 'DeepSeek';
+  else if (lower.includes('gemini')) provider = 'Google';
+  else if (lower.includes('gpt')) provider = 'OpenAI';
+  else if (lower.includes('claude')) provider = 'Anthropic';
+
+  selectedModelStore.set({
+    id: lower.replace(/[^a-z0-9]+/g, '-'),
+    name: pref,
+    provider,
+  });
 }
 
 /** Opens the conversation with an agent and brings it to the foreground. */
-export async function spawnBotSession(botId: string): Promise<void> {
-  if (botId === 'atlas' || botId === 'atlas-launch') {
-    activeSessionIdStore.set('atlas-launch');
-    return;
-  }
-  if (botId === 'launch-channel' || botId === 'launch') {
-    activeSessionIdStore.set('launch-channel');
-    return;
-  }
-
-  const sessionId = await ensureBotSession(botId);
+export function spawnBotSession(botId: string): string {
+  selectedBotIdStore.set(botId);
+  const sessionId = ensureBotSession(botId);
   activeSessionIdStore.set(sessionId);
+  const botList = botsStore.get() ?? INITIAL_BOTS;
+  const bot = botList.find((b) => b.id === botId);
+  if (bot) {
+    syncModelForBot(bot);
+  }
+  return sessionId;
+}
+
+// =============================================================================
+// MULTI-AGENT GROUPS & CHANNELS (Real Collaborative Pods)
+// =============================================================================
+
+export const INITIAL_BOT_GROUPS: readonly BotGroupSummary[] = [
+  {
+    id: 'launch-team',
+    title: 'Launch Team',
+    memberIds: ['atlas', 'pulse', 'scout', 'forge'],
+    leaderId: 'atlas',
+    sessionId: 'bot-group-launch-team',
+    description: 'Coordinating research, signals and shipping',
+    isPinned: true,
+  },
+  {
+    id: 'core-mesh',
+    title: 'Core Mesh Pod',
+    memberIds: ['orchestrator', 'code-engineer', 'explorer'],
+    leaderId: 'orchestrator',
+    sessionId: 'bot-group-core-mesh',
+    description: 'Autonomous core architecture & code delivery',
+    isPinned: false,
+  },
+  {
+    id: 'security-audit',
+    title: 'Security & Audit Pod',
+    memberIds: ['sentinel'],
+    leaderId: 'sentinel',
+    sessionId: 'bot-group-security-audit',
+    description: 'Boundary inspection and compliance scanning',
+    isPinned: false,
+  },
+];
+
+export const botGroupsStore = atom<readonly BotGroupSummary[]>(INITIAL_BOT_GROUPS);
+export const selectedGroupIdStore = atom<string | null>(null);
+export const pinnedBotIdsStore = atom<readonly string[]>(['launch-team', 'atlas']);
+
+export function togglePinBot(id: string): void {
+  const current = pinnedBotIdsStore.get();
+  if (current.includes(id)) {
+    pinnedBotIdsStore.set(current.filter((item) => item !== id));
+  } else {
+    pinnedBotIdsStore.set([...current, id]);
+  }
+}
+
+export function ensureBotGroupSession(group: BotGroupSummary): string {
+  const existing = botSessionsStore.get().find((session) => session.id === group.sessionId);
+  if (existing) return existing.id;
+
+  const now = Date.now();
+  const sessionId = group.sessionId ?? `group-${now}`;
+  const session: WorkspaceSession = {
+    id: sessionId,
+    title: group.title,
+    isPinned: Boolean(group.isPinned),
+    workspaceId: 'group',
+    workspaceName: group.title,
+    botId: group.leaderId ?? '',
+    statusIndicator: 'green',
+    createdAt: now,
+    updatedAt: now,
+    messages: [
+      {
+        id: `group-intro-${now}`,
+        role: 'assistant',
+        content: `**${group.title}** channel is active.\n\nCoordinating **${group.memberIds.length} agents** in autonomous loop.`,
+        timestamp: now,
+      },
+    ],
+    subagents: [],
+    activeTasks: [],
+  };
+
+  botSessionsStore.set([session, ...botSessionsStore.get()]);
+  return sessionId;
+}
+
+export function spawnBotGroupSession(groupId: string): string {
+  selectedGroupIdStore.set(groupId);
+  selectedBotIdStore.set(null);
+  const group = botGroupsStore.get().find((g) => g.id === groupId);
+  if (!group) throw new Error(`Unknown bot group: ${groupId}`);
+  const sessionId = ensureBotGroupSession(group);
+  activeSessionIdStore.set(sessionId);
+  return sessionId;
+}
+
+export function createBotGroup(title: string, memberIds: string[], leaderId?: string): BotGroupSummary {
+  const groupId =
+    title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') ||
+    `group-${Date.now().toString(36)}`;
+  const sessionId = `bot-group-${groupId}`;
+  const newGroup: BotGroupSummary = {
+    id: groupId,
+    title,
+    memberIds,
+    leaderId: leaderId || memberIds[0],
+    sessionId,
+    description: `${memberIds.length} agents coordinating`,
+  };
+
+  botGroupsStore.set([newGroup, ...botGroupsStore.get()]);
+  ensureBotGroupSession(newGroup);
+  return newGroup;
+}
+
+// Expose programmatic natural-language bot & group creation for coordinator agents
+if (typeof window !== 'undefined') {
+  (window as any).zavorthBotsApi = {
+    createBot: (bot: BotSummary) => {
+      saveBot(bot);
+      return bot;
+    },
+    createGroup: (title: string, memberIds: string[], leaderId?: string) =>
+      createBotGroup(title, memberIds, leaderId),
+    listBots: () => botsStore.get(),
+    listGroups: () => botGroupsStore.get(),
+  };
 }
 
 export function addBotToSwarm(botId: string): void {
-  const bot = botsStore.get().find((b) => b.id === botId);
+  const botList = botsStore.get() ?? INITIAL_BOTS;
+  const bot = botList.find((b) => b.id === botId);
   if (!bot) return;
 
   const activeId = activeSessionIdStore.get();
@@ -558,18 +693,33 @@ export function addBotToSwarm(botId: string): void {
 }
 
 export function saveBot(bot: BotSummary): void {
-  const current = botsStore.get();
+  const current = legacyBotsStore.get();
   const exists = current.some((b) => b.id === bot.id);
   if (exists) {
-    botsStore.set(current.map((b) => (b.id === bot.id ? bot : b)));
+    legacyBotsStore.set(current.map((b) => (b.id === bot.id ? bot : b)));
+    // Also update any active bot session title and metadata
+    const currentSessions = botSessionsStore.get();
+    botSessionsStore.set(
+      currentSessions.map((s) => {
+        if (s.botId === bot.id) {
+          return {
+            ...s,
+            title: bot.name,
+            workspaceName: bot.name,
+            updatedAt: Date.now(),
+          };
+        }
+        return s;
+      })
+    );
   } else {
-    botsStore.set([bot, ...current]);
+    legacyBotsStore.set([bot, ...current]);
   }
 }
 
 export function deleteBot(botId: string): void {
-  const current = botsStore.get();
-  botsStore.set(current.filter((b) => b.id !== botId));
+  const current = legacyBotsStore.get();
+  legacyBotsStore.set(current.filter((b) => b.id !== botId));
 }
 
 export function openProjectInTerminal(projectPath: string): void {
@@ -860,6 +1010,9 @@ export async function initRuntimeSync(): Promise<void> {
         }
       }
     }
+
+    // Load bots from gateway when FEAT_REAL_BOTS is enabled
+    await loadBots();
 
     // Initialize & sync sessions from persistent SQLite store
     await initializeSessionsFromDatabase();
@@ -1162,10 +1315,23 @@ export async function dispatchPromptToSession(
   const mode = permissionModeStore.get();
   const activeWorkspace = activeWorkspaceStore.get();
 
+  // If this session belongs to an agent, enforce that agent's model preference
+  const allSessions = [...sessionsStore.get(), ...botSessionsStore.get()];
+  const currentSession = allSessions.find((s) => s.id === sessionId);
+  let effectiveModelId = selectedModel.name || selectedModel.id;
+
+  if (currentSession?.botId) {
+    const botList = botsStore.get() ?? INITIAL_BOTS;
+    const bot = botList.find((b) => b.id === currentSession.botId);
+    if (bot?.modelPreference) {
+      effectiveModelId = bot.modelPreference;
+    }
+  }
+
   const payload: GatewayPromptDispatchPayload = {
     sessionId,
     prompt: trimmed,
-    modelId: selectedModel.name || selectedModel.id,
+    modelId: effectiveModelId,
     effort,
     permissionsMode: mode,
     workspacePath: activeWorkspace.path,

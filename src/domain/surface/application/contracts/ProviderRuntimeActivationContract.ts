@@ -1,15 +1,16 @@
 import type { LiveReadinessStatus } from '../../../../contracts/core/LiveReadinessContract.js';
+import { PROVIDER_IDS } from '../../../providers/catalog/ProviderIdentifiers.js';
 
 export const ZAVORTH_PROVIDER_RUNTIME_ACTIVATION_CONTRACT_VERSION = '2026-05-04.live-gate-4' as const;
 
 export type ProviderRuntimeActivationP0Id =
-  | 'openai'
+  | typeof PROVIDER_IDS.openai
   | 'google'
   | 'deepseek'
   | 'qwen'
   | 'openrouter'
   | 'ollama'
-  | 'anthropic'
+  | typeof PROVIDER_IDS.anthropic
   | 'mistral'
   | 'groq'
   | 'together'

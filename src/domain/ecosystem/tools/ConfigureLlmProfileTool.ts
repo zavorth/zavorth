@@ -16,6 +16,7 @@ import path from 'path';
 import { logger } from '../../../logger.js';
 import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 import { envString } from '@zavorth/config/runtimeEnv';
+import { PROVIDER_IDS } from '../../providers/catalog/ProviderIdentifiers.js';
 
 function envPrefix(providerId: string): string {
   return providerId.toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '');
@@ -349,11 +350,11 @@ Use "set" to save the change.`,
         },
         gemini: {
           enabled: isAvailable(resolveGeminiCredential()),
-          suggested_models: [getModelForProvider('gemini')]
+          suggested_models: [getModelForProvider(PROVIDER_IDS.gemini)]
         },
         openai: {
           enabled: isAvailable(config.openaiApiKey),
-          suggested_models: [getModelForProvider('openai')]
+          suggested_models: [getModelForProvider(PROVIDER_IDS.openai)]
         },
         deepseek: {
           enabled: isAvailable(config.deepseekApiKey),
@@ -645,7 +646,7 @@ Use "set" to save the change.`,
           enabled: Boolean(config.openCodeApiKey),
           requirement: 'OPENCODE_API_KEY',
         };
-      case 'gemini':
+      case PROVIDER_IDS.gemini:
         return {
           provider,
           modelEnvKey: 'GEMINI_MODEL',
@@ -653,7 +654,7 @@ Use "set" to save the change.`,
           enabled: Boolean(resolveGeminiCredential()),
           requirement: 'GEMINI_API_KEY',
         };
-      case 'openai':
+      case PROVIDER_IDS.openai:
         return {
           provider,
           modelEnvKey: 'OPENAI_MODEL',
@@ -715,7 +716,7 @@ Use "set" to save the change.`,
   } | null {
     try {
       const target = ProviderFactory.resolveRuntimeTarget(provider);
-      if (!target.runtimeSupported || target.providerName === 'gemini') {
+      if (!target.runtimeSupported || target.providerName === PROVIDER_IDS.gemini) {
         return null;
       }
       const normalizedProvider = target.providerName;
@@ -761,7 +762,7 @@ Use "set" to save the change.`,
 
 
 function resolveGeminiCredential(): string {
-  return String(providerKeys.resolve('gemini') || '').trim();
+  return String(providerKeys.resolve(PROVIDER_IDS.gemini) || '').trim();
 }
 
 function resolveGeminiModel(): string {

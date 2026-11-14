@@ -14,6 +14,7 @@ import { ZavorthLiveReadinessEvidenceProofPackService } from '../../domain/gover
 import { ZavorthSandboxControlPlaneService } from '../../domain/security/application/ZavorthSandboxControlPlaneService.js';
 import { ZavorthSchedulerPerceptionDeviceLiveCompletionService } from './ZavorthSchedulerPerceptionDeviceLiveCompletionService.js';
 import { ZavorthSubagentSkillLiveCompletionService } from '../../domain/execution/application/ZavorthSubagentSkillLiveCompletionService.js';
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
 type Runtime = {
   now?: () => Date;
@@ -143,7 +144,7 @@ function buildMatrix(input: {
   schedulerPerceptionDevice: Awaited<ReturnType<ZavorthSchedulerPerceptionDeviceLiveCompletionService['buildSnapshot']>>;
   sandbox: Awaited<ReturnType<ZavorthSandboxControlPlaneService['buildSnapshot']>>;
 }): ZavorthLiveCertificationMatrixItem[] {
-  const telegram = input.liveReadiness.channelMesh.entries.find((entry) => entry.id === 'telegram');
+  const telegram = input.liveReadiness.channelMesh.entries.find((entry) => entry.id === CHANNEL_IDS.telegram);
   const sandboxStatus: ZavorthLiveCertificationItemStatus = input.sandbox.summary.strongProfilesReady > 0
     ? 'live_passed'
     : 'dry_run_passed';
@@ -164,7 +165,7 @@ function buildMatrix(input: {
       `inkRendersOnce=${input.cli.summary.inkPreviewRendersOnce}`,
       `zavorthControlPath=${input.cli.summary.zavorthControlPath}`,
     ], null),
-    item('telegram', 'Telegram channel', 'channel', telegramStatus, false, true, [
+    item(CHANNEL_IDS.telegram, 'Telegram channel', 'channel', telegramStatus, false, true, [
       `readiness=${telegram?.readiness || 'unknown'}`,
       `liveReady=${telegram?.liveReady === true}`,
       `defaultRouteAllowed=${telegram?.defaultRouteAllowed === true}`,

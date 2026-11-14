@@ -11,6 +11,7 @@ import type {
   ZavorthActionSchema,
 } from '../ZavorthActionContracts.js';
 import { asErrorLike } from '../../../../../utils/errorLike.js';
+import { CHANNEL_IDS } from '../../../../channels/catalog/ChannelIdentifiers.js';
 
 const SURFACE: ZavorthActionDefinition['surface'] = ['cli', 'zavorthControl', 'tui', 'api', 'channel', 'llm'];
 const TEST_REFS = ['tests/runtime/actions/ZavorthActionHarness.test.ts'];
@@ -177,7 +178,7 @@ async function sandboxRunTests(input: ZavorthActionHandlerInput): Promise<Zavort
 }
 
 function channelStatus(input: ZavorthActionHandlerInput): ZavorthActionResult {
-  const channels = ['telegram', 'discord', 'slack'].map((id) => ({
+  const channels = [CHANNEL_IDS.telegram, CHANNEL_IDS.discord, 'slack'].map((id) => ({
     id,
     configured: Boolean(process.env[`${id.toUpperCase()}_BOT_TOKEN`] || process.env[`${id.toUpperCase()}_WEBHOOK_URL`] || process.env[`${id.toUpperCase()}_TOKEN`]),
     mode: 'status-only',

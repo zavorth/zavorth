@@ -1,4 +1,5 @@
 import type { OperationsCockpitService } from '../../../surface/application/OperationsDashboardService.js';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
 type OperationsCockpitSnapshot = Awaited<ReturnType<OperationsCockpitService['readSnapshot']>>;
 
@@ -420,10 +421,10 @@ export class OperationsReportNarrativeSupport {
     channelId: unknown,
     mode: unknown,
   ): string {
-    if (channelId === 'telegram') {
+    if (channelId === CHANNEL_IDS.telegram) {
       return 'Telegram';
     }
-    if (channelId === 'discord') {
+    if (channelId === CHANNEL_IDS.discord) {
       return mode === 'bridge' ? 'Discord bridge' : 'Discord';
     }
     if (channelId === 'whatsapp') {

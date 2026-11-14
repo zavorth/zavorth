@@ -4,6 +4,11 @@
  * Never invents a default vendor for the user.
  */
 
+import { PROVIDER_IDS } from '../../providers/catalog/ProviderIdentifiers.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
+
+
+
 export type UserSelectionProviderOption = {
   id: string;
   label: string;
@@ -23,19 +28,19 @@ export type UserSelectionChannelOption = {
 /** Canonical provider options for product UI (not full mesh catalog). */
 export const USER_SELECTION_PROVIDERS: UserSelectionProviderOption[] = [
   {
-    id: 'openai',
+    id: PROVIDER_IDS.openai,
     label: 'OpenAI',
     models: ['gpt-4o', 'gpt-4o-mini', 'gpt-4.1'],
-    onboardingId: 'openai',
+    onboardingId: PROVIDER_IDS.openai,
   },
   {
-    id: 'anthropic',
+    id: PROVIDER_IDS.anthropic,
     label: 'Anthropic',
     models: ['claude-sonnet-4-20250514', 'claude-3-5-haiku-latest'],
-    onboardingId: 'anthropic',
+    onboardingId: PROVIDER_IDS.anthropic,
   },
   {
-    id: 'gemini',
+    id: PROVIDER_IDS.gemini,
     label: 'Google Gemini',
     models: ['gemini-2.5-flash', 'gemini-2.5-pro'],
     onboardingId: 'google',
@@ -89,9 +94,9 @@ export const USER_SELECTION_CHANNELS: UserSelectionChannelOption[] = [
   { id: 'desktop', label: 'Desktop', surface: 'local' },
   { id: 'cli', label: 'CLI / Code', surface: 'local' },
   { id: 'control', label: 'Control', surface: 'local' },
-  { id: 'discord', label: 'Discord', surface: 'external' },
+  { id: CHANNEL_IDS.discord, label: 'Discord', surface: 'external' },
   { id: 'slack', label: 'Slack', surface: 'external' },
-  { id: 'telegram', label: 'Telegram', surface: 'external' },
+  { id: CHANNEL_IDS.telegram, label: 'Telegram', surface: 'external' },
   { id: 'whatsapp', label: 'WhatsApp', surface: 'external' },
 ];
 

@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 /**
@@ -32,27 +33,51 @@ function loadConfig() {
   return JSON.parse(fs.readFileSync(configPath, 'utf8'));
 }
 
-function walk(dir, ignoredDirs) {
-  let files = [];
-  try {
-    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (ignoredDirs.has(ent.name)) continue;
-      const full = path.join(dir, ent.name);
-      if (ent.isDirectory()) {
-        files = files.concat(walk(full, ignoredDirs));
-      } else if (ent.isFile()) {
-        if (/\.(ts|tsx|js|mjs|cjs)$/.test(ent.name) &&
-            !ent.name.includes('.test.') &&
-            !ent.name.includes('.spec.') &&
-            !ent.name.includes('.mock.')) {
-          files.push(full);
-        }
-      }
+/**
+ * Versioned source files under `src`, relative to the repo root and posix-named.
+ *
+ * Derived from git's index rather than the filesystem on purpose: a directory
+ * walk cannot tell a source from the compiled `.js` copied beside it, and this
+ * gate's whole value is measuring sources. A build materialises `index.js`
+ * next to `index.ts`, and the walker counted both — the same violation twice —
+ * so the gate turned red on a tree nobody had changed.
+ *
+ * `--cached` also means a pending deletion is the one place disk and index can
+ * disagree, so the reader below falls back to the index for it: removing a
+ * file must not silently remove its violations from the count until that
+ * deletion is actually staged.
+ */
+function listVersionedSources(ignoredDirs) {
+  const listed = execFileSync('git', ['ls-files', '--cached', '-z', '--', 'src'], {
+    cwd: repoRoot,
+    encoding: 'utf8',
+    maxBuffer: 256 * 1024 * 1024,
+  });
+  const files = [];
+  for (const rel of listed.split('\0')) {
+    if (!rel) continue;
+    const name = rel.slice(rel.lastIndexOf('/') + 1);
+    const rest = rel.startsWith('src/') ? rel.slice('src/'.length) : rel;
+    if (rest.split('/').some((segment) => ignoredDirs.has(segment))) continue;
+    if (
+      /\.(ts|tsx|js|mjs|cjs)$/.test(name) &&
+      !name.includes('.test.') &&
+      !name.includes('.spec.') &&
+      !name.includes('.mock.')
+    ) {
+      files.push(rel);
     }
-  } catch {
-    // Gracefully handle unreadable directories
   }
   return files;
+}
+
+/** Reads a versioned source, preferring the working copy over the index. */
+function readVersionedFile(relPath) {
+  const absPath = path.join(repoRoot, relPath);
+  if (fs.existsSync(absPath)) {
+    return fs.readFileSync(absPath, 'utf8');
+  }
+  return execFileSync('git', ['show', `:${relPath}`], { cwd: repoRoot, encoding: 'utf8' });
 }
 
 function isAdapterOrCatalog(relPath, config) {
@@ -67,7 +92,7 @@ function isAdapterOrCatalog(relPath, config) {
 
 function scanFiles(config) {
   const ignoredSet = new Set(config.ignoredPaths);
-  const allSourceFiles = walk(path.join(repoRoot, 'src'), ignoredSet);
+  const allSourceFiles = listVersionedSources(ignoredSet);
   const vendors = Object.keys(config.ceilings);
 
   const results = {};
@@ -89,11 +114,10 @@ function scanFiles(config) {
     };
   }
 
-  for (const absPath of allSourceFiles) {
-    const relPath = toPosix(path.relative(repoRoot, absPath));
+  for (const relPath of allSourceFiles) {
     if (isAdapterOrCatalog(relPath, config)) continue;
 
-    const rawContent = fs.readFileSync(absPath, 'utf8');
+    const rawContent = readVersionedFile(relPath);
     // Collapse quote-join evasion ('gemi' + 'ni' -> 'gemini') so split literals cannot slip past.
     const content = rawContent.replace(/(['"`])\s*\+\s*(['"`])/g, '');
     const lines = content.split(/\r?\n/);

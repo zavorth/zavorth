@@ -7,6 +7,7 @@ import {
   ZavorthBridgeRemoteDoctorHistoryService,
   type ZavorthBridgeRemoteDoctorHistorySummary,
 } from './ZavorthBridgeRemoteDoctorHistoryService.js';
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
 type CockpitLike = Pick<OperationsCockpitService, 'readSnapshot'> &
   Partial<Pick<OperationsCockpitService, 'readSnapshotFast' | 'readSnapshotLive'>>;
@@ -392,7 +393,7 @@ export class OperatorBriefService {
     const passedItems = (doctor.items || [])
       .filter((item) => item.status === 'passed')
       .map((item) => this.describeDoctorProvider(
-        item.channelId as 'slack' | 'whatsapp' | 'telegram' | 'discord' | 'signal' | 'imessage' | 'teams' | 'email',
+        item.channelId as 'slack' | 'whatsapp' | typeof CHANNEL_IDS.telegram | typeof CHANNEL_IDS.discord | 'signal' | 'imessage' | 'teams' | 'email',
         item.mode as 'native' | 'cloud-api' | 'local' | 'baileys' | 'bridge' | 'signal-cli' | 'mac-bridge' | 'graph-bot' | 'smtp-imap' | 'unknown'
       ));
     const providerLabel = passedItems.length
@@ -569,7 +570,7 @@ export class OperatorBriefService {
   }
 
   private describeDoctorProvider(
-    channelId: 'slack' | 'whatsapp' | 'telegram' | 'discord' | 'signal' | 'imessage' | 'teams' | 'email' | string,
+    channelId: 'slack' | 'whatsapp' | typeof CHANNEL_IDS.telegram | typeof CHANNEL_IDS.discord | 'signal' | 'imessage' | 'teams' | 'email' | string,
     mode:
       | 'native'
       | 'cloud-api'
@@ -582,10 +583,10 @@ export class OperatorBriefService {
       | 'smtp-imap'
       | 'unknown',
   ): string {
-    if (channelId === 'telegram') {
+    if (channelId === CHANNEL_IDS.telegram) {
       return 'Telegram';
     }
-    if (channelId === 'discord') {
+    if (channelId === CHANNEL_IDS.discord) {
       return mode === 'bridge' ? 'Discord bridge' : 'Discord';
     }
     if (channelId === 'whatsapp') {

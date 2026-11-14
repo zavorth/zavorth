@@ -13,6 +13,8 @@ import {
 SupervisedRuntimeService,
   type SupervisedRuntimeInspection,
 } from '../../execution/application/SupervisedRuntimeService.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
+import { PROVIDER_IDS } from '../../providers/catalog/ProviderIdentifiers.js';
 
 export type RuntimeBootstrapAction = {
   id: string;
@@ -180,13 +182,13 @@ export class RuntimeBootstrapService {
     supervisedRuntime: SupervisedRuntimeInspection;
   }): RuntimeBootstrapAction[] {
     const actions: RuntimeBootstrapAction[] = [];
-    const telegram = input.platforms.find((entry) => entry.platform === 'telegram');
+    const telegram = input.platforms.find((entry) => entry.platform === CHANNEL_IDS.telegram);
     // Optional channels = every registered non-default surface that is actually
     // provisioned in this runtime (configured by the user). Unconfigured
     // platforms are not optional candidates to prepare — skipping them avoids
     // flooding the checklist with every transport that exists in the registry.
     const OPTIONAL_CHANNELS: ReadonlySet<string> = new Set(
-      PLATFORM_KEYS.filter((key) => key !== 'telegram'),
+      PLATFORM_KEYS.filter((key) => key !== CHANNEL_IDS.telegram),
     );
     const optionalChannels = input.platforms.filter(
       (entry) => OPTIONAL_CHANNELS.has(String(entry.platform).toLowerCase()),
@@ -312,7 +314,7 @@ export class RuntimeBootstrapService {
     const telegramReady = telegram?.configured && telegram.readiness === 'ready';
     const optionalTargets = optionalChannels.length > 0
       ? optionalChannels.map((entry) => entry.platform.charAt(0).toUpperCase() + entry.platform.slice(1))
-      : PLATFORM_KEYS.filter((key) => key !== 'telegram').slice(0, 4).map((key) => key.charAt(0).toUpperCase() + key.slice(1));
+      : PLATFORM_KEYS.filter((key) => key !== CHANNEL_IDS.telegram).slice(0, 4).map((key) => key.charAt(0).toUpperCase() + key.slice(1));
     if (!telegramReady && preparedChannels.length === 0) {
       actions.push({
         id: 'prepare-operator-channels',
@@ -474,7 +476,7 @@ export class RuntimeBootstrapService {
       }
     }
 
-    if ((this.llmProvider === 'gemini' || this.llmProvider === 'gemma' || process.env.ZAVORTH_ORACLE_CLOUDFLARE_ROLLOUT === 'true') && !input.supervisedRuntime.accessReadiness.remote.ready) {
+    if ((this.llmProvider === PROVIDER_IDS.gemini || this.llmProvider === 'gemma' || process.env.ZAVORTH_ORACLE_CLOUDFLARE_ROLLOUT === 'true') && !input.supervisedRuntime.accessReadiness.remote.ready) {
       actions.push({
         id: 'oracle-cloudflare-rollout',
         title: 'Plan Oracle + Cloudflare rollout',
@@ -509,7 +511,7 @@ export class RuntimeBootstrapService {
     }
 
     return Boolean(
-      String(providerKeys.resolve('gemini') || '')
+      String(providerKeys.resolve(PROVIDER_IDS.gemini) || '')
       || config.aiStudioApiKey
       || config.deepseekApiKey
       || config.openaiApiKey
@@ -526,11 +528,11 @@ export class RuntimeBootstrapService {
 
   private getProviderCredentialMessage(provider: string): string {
     switch (provider) {
-      case 'gemini':
+      case PROVIDER_IDS.gemini:
         return 'Missing valid credential for gemini provider: set GEMINI_API_KEY or AISTUDIO_API_KEY.';
       case 'deepseek':
         return 'Missing valid credential for deepseek provider: set DEEPSEEK_API_KEY.';
-      case 'openai':
+      case PROVIDER_IDS.openai:
         return 'Missing valid credential for openai provider: set OPENAI_API_KEY.';
       case 'minimax':
         return 'Missing valid credential for minimax provider: set MINIMAX_API_KEY.';

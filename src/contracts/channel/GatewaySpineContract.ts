@@ -1,13 +1,14 @@
 import type { PlatformReadiness } from '../core/PlatformContract.js';
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
 export const GATEWAY_SPINE_CONTRACT_VERSION = '2026-05-13.gate-1' as const;
 
 export type GatewaySpineSurface =
   | 'web'
   | 'cli'
-  | 'telegram'
+  | typeof CHANNEL_IDS.telegram
   | 'whatsapp'
-  | 'discord'
+  | typeof CHANNEL_IDS.discord
   | 'signal'
   | 'imessage'
   | 'api'

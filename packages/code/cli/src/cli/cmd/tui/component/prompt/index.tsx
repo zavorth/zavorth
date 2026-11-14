@@ -49,6 +49,7 @@ import { DialogAgreement, FREE_AGREEMENT_KEY, FREE_MODEL_IDS } from "../dialog-a
 import { useArgs } from "@tui/context/args"
 import { TuiPluginRuntime } from "../../plugin"
 import { BUSY_VERB_I18N, busyVerbAt, formatDurationBusy, hashSeed } from "../../util/busy-phrases"
+import { MARK } from "../../../../status"
 
 export type PromptProps = {
   sessionID?: string
@@ -126,6 +127,9 @@ export function Prompt(props: PromptProps) {
   const stash = usePromptStash()
   const command = useCommandDialog()
   const t = useLanguage().t
+  // The voice chip's frame belongs to the terminal, not to the catalogue: the
+  // locale owns the word, the component owns the mark and the brackets.
+  const voiceChip = (label: string) => `[ ${MARK.voice}  ${label} ]`
   const renderer = useRenderer()
   const { theme, syntax } = useTheme()
   const kv = useKV()
@@ -1770,28 +1774,30 @@ export function Prompt(props: PromptProps) {
                   <Switch>
                     <Match when={voiceState() === "idle"}>
                       <text fg={theme.textMuted} selectable={false} onMouseUp={() => voiceToggle()}>
-                        {t("tui.voice.chip_idle")}
+                        {voiceChip(t("tui.voice.chip_idle"))}
                       </text>
                     </Match>
                     <Match when={voiceState() === "listening"}>
                       <text fg={theme.primary} selectable={false} onMouseUp={() => voiceToggle()}>
-                        {t("tui.voice.chip_listening", { time: "-:--" })}
+                        {voiceChip(t("tui.voice.chip_listening", { time: "-:--" }))}
                       </text>
                     </Match>
                     <Match when={voiceState() === "speaking"}>
                       <text fg={theme.primary} selectable={false} onMouseUp={() => voiceToggle()}>
-                        {t("tui.voice.chip_listening", {
-                          time: `${Math.floor(voiceElapsed() / 60)}:${String(voiceElapsed() % 60).padStart(2, "0")}`,
-                        })}
+                        {voiceChip(
+                          t("tui.voice.chip_listening", {
+                            time: `${Math.floor(voiceElapsed() / 60)}:${String(voiceElapsed() % 60).padStart(2, "0")}`,
+                          }),
+                        )}
                       </text>
                     </Match>
                     <Match when={voiceState() === "processing"}>
                       <text fg={theme.primary} selectable={false} onMouseUp={() => voiceToggle()}>
-                        {t("tui.voice.chip_processing")}
+                        {voiceChip(t("tui.voice.chip_processing"))}
                       </text>
                     </Match>
                     <Match when={voiceState() === "finishing"}>
-                      <text fg={theme.textMuted} selectable={false}>{t("tui.voice.chip_processing")}</text>
+                      <text fg={theme.textMuted} selectable={false}>{voiceChip(t("tui.voice.chip_processing"))}</text>
                     </Match>
                   </Switch>
                 </Show>
@@ -1947,17 +1953,17 @@ export function Prompt(props: PromptProps) {
                         <Switch>
                           <Match when={voiceState() === "speaking"}>
                             <text fg={theme.textMuted} wrapMode="none">
-                              {`🎙 ${Math.floor(voiceElapsed() / 60)}:${String(voiceElapsed() % 60).padStart(2, "0")}`}
+                              {`${MARK.voice} ${Math.floor(voiceElapsed() / 60)}:${String(voiceElapsed() % 60).padStart(2, "0")}`}
                             </text>
                           </Match>
                           <Match when={voiceState() === "listening"}>
-                            <text fg={theme.textMuted} wrapMode="none">🎙</text>
+                            <text fg={theme.textMuted} wrapMode="none">{MARK.voice}</text>
                           </Match>
                           <Match when={voiceState() === "processing" || voiceState() === "finishing"}>
-                            <text fg={theme.textMuted} wrapMode="none">🎙 …</text>
+                            <text fg={theme.textMuted} wrapMode="none">{MARK.voice} …</text>
                           </Match>
                           <Match when={true}>
-                            <text fg={theme.textMuted} wrapMode="none">{`🎙 ${t("tui.voice.rail_label")}`}</text>
+                            <text fg={theme.textMuted} wrapMode="none">{`${MARK.voice} ${t("tui.voice.rail_label")}`}</text>
                           </Match>
                         </Switch>
                       </box>

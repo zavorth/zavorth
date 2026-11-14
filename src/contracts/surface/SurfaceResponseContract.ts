@@ -1,4 +1,5 @@
 import type { FailurePresentation } from './FailurePresentationContract.js';
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
 export const SURFACE_RESPONSE_CONTRACT_VERSION = 'surface-response/v1' as const;
 
@@ -237,8 +238,8 @@ export type SurfaceResponse = {
 export type SurfaceRenderTarget =
   | 'plain'
   | 'cli'
-  | 'telegram'
-  | 'discord'
+  | typeof CHANNEL_IDS.telegram
+  | typeof CHANNEL_IDS.discord
   | 'slack'
   | 'whatsapp'
   | 'instagram'

@@ -10,6 +10,7 @@ import { ZavorthFirstRunHumanOnboardingService } from '../../workspace/applicati
 import { ZavorthLearningRuntimeHubService } from '../../infrastructure/application/ZavorthLearningRuntimeHubService.js';
 import { ZavorthHumanSuperpowersService } from '../../../application/services/ZavorthHumanSuperpowersService.js';
 import { ZavorthHumanReachService } from '../../../application/services/ZavorthHumanReachService.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 export type AnyonePathAreaId = 'learning' | 'first-run' | 'superpowers' | 'reach';
 
@@ -18,7 +19,7 @@ export type AnyonePathOnboardingState = {
   completed: boolean;
   step: 1 | 2 | 3 | 4;
   language: string | null;
-  surface: 'desktop' | 'telegram' | 'web' | 'cli' | null;
+  surface: 'desktop' | typeof CHANNEL_IDS.telegram | 'web' | 'cli' | null;
   allowLearning: boolean | null;
   completedAt: string | null;
   updatedAt: string;
@@ -130,7 +131,7 @@ const DEFAULT_SUPERPOWERS: AnyoneSuperpower[] = [
     trust: 'built-in',
   },
   {
-    id: 'telegram',
+    id: CHANNEL_IDS.telegram,
     title: 'Use Telegram',
     summary: 'Stable mobile channel for using the agent from a phone.',
     howToUse: 'Configure the Telegram bot and send a message.',
@@ -210,7 +211,7 @@ export class ZavorthAnyoneAgentPathService {
     });
     firstRun.complete({
       language: clean(input.language) || 'pt',
-      surface: (normalizeSurface(input.surface) || 'desktop') as 'desktop' | 'telegram' | 'web' | 'cli',
+      surface: (normalizeSurface(input.surface) || 'desktop') as 'desktop' | typeof CHANNEL_IDS.telegram | 'web' | 'cli',
       allowLearning: input.allowLearning == null ? true : Boolean(input.allowLearning),
       applyPersonalPreset: input.applyPersonalPreset !== false,
     });
@@ -435,7 +436,7 @@ function clean(value: unknown): string {
 function normalizeSurface(value: unknown): AnyonePathOnboardingState['surface'] {
   const key = clean(value).toLowerCase();
   if (key === 'desktop' || key === 'app' || key === 'casa') return 'desktop';
-  if (key === 'telegram' || key === 'tg') return 'telegram';
+  if (key === CHANNEL_IDS.telegram || key === 'tg') return CHANNEL_IDS.telegram;
   if (key === 'web' || key === 'browser') return 'web';
   if (key === 'cli' || key === 'terminal') return 'cli';
   return null;

@@ -1,4 +1,5 @@
 import type { SurfaceResponse } from '../../domain/surface/application/approval-card/index.js';
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
 export const ZAVORTH_AGENT_PRACTICALITY_COMPLETION_VERSION =
   '2026-05-11.agent-practicality-gate-6' as const;
@@ -6,8 +7,8 @@ export const ZAVORTH_AGENT_PRACTICALITY_COMPLETION_VERSION =
 export type ZavorthAgentPracticalitySurface =
   | 'cli'
   | 'web'
-  | 'telegram'
-  | 'discord'
+  | typeof CHANNEL_IDS.telegram
+  | typeof CHANNEL_IDS.discord
   | 'whatsapp'
   | 'signal'
   | 'imessage';

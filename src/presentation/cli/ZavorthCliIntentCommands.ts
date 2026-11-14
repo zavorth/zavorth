@@ -3,10 +3,14 @@
  * Keeps platform namespaces available but off the default mental model.
  */
 
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
+
+
+
 export const INTENT_CONNECT_CHANNEL_TOKENS = new Set([
-  'telegram',
+  CHANNEL_IDS.telegram,
   'whatsapp',
-  'discord',
+  CHANNEL_IDS.discord,
   'slack',
   'email',
   'calendar',

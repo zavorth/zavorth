@@ -6,6 +6,7 @@ import type {
 } from './ZavorthSubagentRuntimeContract.js';
 import type { ZavorthSubagentAutoInvocationTelemetry } from './ZavorthSubagentAutoInvocationContract.js';
 import type { ZavorthSandboxLifecyclePlan } from '../sandbox/ZavorthSandboxLifecycleContract.js';
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
 export const ZAVORTH_NATURAL_INVOCATION_CONTRACT_VERSION =
   '2026-05-10.natural-invocation-gate-5' as const;
@@ -43,7 +44,7 @@ export type ZavorthNaturalInvocationSurfaceCommand = {
   command: string;
   label: string;
   description: string;
-  channels: Array<'cli' | 'telegram' | 'discord' | 'whatsapp' | 'signal' | 'imessage' | 'web' | string>;
+  channels: Array<'cli' | typeof CHANNEL_IDS.telegram | typeof CHANNEL_IDS.discord | 'whatsapp' | 'signal' | 'imessage' | 'web' | string>;
   interactiveWhenSupported: boolean;
   fallbackText: string;
   requiresApproval: boolean;

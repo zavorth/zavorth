@@ -1,5 +1,6 @@
 import { cmd } from "@/cli/cmd/cmd"
 import { UI } from "@/cli/ui"
+import { MARK } from "../status"
 import { ReadinessService } from "@zavorth/domain/governance/application/ReadinessService"
 
 export const ReadyCommand = cmd({
@@ -16,10 +17,10 @@ export const ReadyCommand = cmd({
     if (argv.json) {
       console.log(JSON.stringify(result, null, 2))
     } else {
-      const status = result.ready ? "✓ Ready" : "✗ Not Ready"
+      const status = result.ready ? `${MARK.ok} Ready` : `${MARK.fail} Not Ready`
       console.log(status)
       for (const check of result.checks) {
-        const icon = check.pass ? "✓" : "✗"
+        const icon = check.pass ? MARK.ok : MARK.fail
         console.log(`  ${icon} ${check.name}: ${check.message}`)
       }
     }

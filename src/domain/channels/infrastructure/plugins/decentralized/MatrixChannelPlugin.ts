@@ -1,6 +1,8 @@
 import type { ChannelSetupGuidance } from '../../../application/setup-guidance/ChannelSetupGuidanceContract.js';
 import { getChannelSetupGuidanceRegistry } from '../../../application/setup-guidance/ChannelSetupGuidanceRegistry.js';
 import type { CapabilityDescriptor } from '../../../../ecosystem/platform-capability/PlatformCapabilityTypes.js';
+import { channelCredentials } from '@zavorth/config/credentials.js';
+import { envEntry } from '@zavorth/config/processEnvironment.js';
 
 export interface MatrixMessagePayload {
   roomId: string;
@@ -49,7 +51,9 @@ export const matrixSetupGuidance: ChannelSetupGuidance = {
 getChannelSetupGuidanceRegistry().register(matrixSetupGuidance);
 
 export function describeMatrixCapability(): CapabilityDescriptor {
-  const configured = Boolean(process.env.MATRIX_HOMESERVER_URL && process.env.MATRIX_ACCESS_TOKEN);
+  const configured = Boolean(
+    envEntry('MATRIX_HOMESERVER_URL') && channelCredentials.isConfigured('MATRIX_ACCESS_TOKEN'),
+  );
   return {
     platform: 'matrix',
     implementationState: 'full',
@@ -69,7 +73,7 @@ export class MatrixChannelPlugin {
   private readonly joinedRooms = new Set<string>();
 
   public async connect(): Promise<{ success: boolean; homeserver: string }> {
-    const homeserver = process.env.MATRIX_HOMESERVER_URL || 'https://matrix.org';
+    const homeserver = envEntry('MATRIX_HOMESERVER_URL') || 'https://matrix.org';
     this.isConnected = true;
     return {
       success: true,

@@ -19,6 +19,7 @@ import {
   type SurfaceExperienceBundle,
 } from '../../../contracts/core/ProfileManifestContract.js';
 import { resolveRuntimeProfileId } from './ExperienceRuntimeProfileMap.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 export type ProfileManifestServiceOptions = {
   profileDir?: string | null;
@@ -154,7 +155,7 @@ const DEFAULT_BUNDLE: Omit<
   },
   surfacePolicy: {
     default: 'cli',
-    allowed: ['cli', 'zavorthControl', 'telegram', 'api'],
+    allowed: ['cli', 'zavorthControl', CHANNEL_IDS.telegram, 'api'],
   },
   memoryPolicy: {
     mode: 'working',

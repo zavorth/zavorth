@@ -17,6 +17,7 @@ import type {
   RouteAttempt,
   RuntimeRouteReceipt,
 } from './RuntimeRouteReceipt.js';
+import { PROVIDER_IDS } from '../../../domain/providers/catalog/ProviderIdentifiers.js';
 
 const nonEmptyString = z.string().min(1);
 
@@ -30,7 +31,7 @@ export const StructuredOutputModeSchema = z.enum([
 
 export const ProviderProtocolSchema = z.enum([
   'openai_compatible',
-  'anthropic',
+  PROVIDER_IDS.anthropic,
   'anthropic_compatible',
   'claude_native',
   'gemini_native',

@@ -3,6 +3,7 @@ import type {
   ZavorthScheduledTaskPersistenceAction,
   ZavorthScheduledTaskPersistenceSnapshot,
 } from './ZavorthScheduledTaskPersistenceContract.js';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
 export const ZAVORTH_SCHEDULED_TASK_SURFACE_CONTRACT_VERSION =
   '2026-05-12.governed-scheduled-task-surfaces-gate-4' as const;
@@ -29,7 +30,7 @@ export type ZavorthScheduledTaskSurfaceRegisterInput = {
   schedule: string;
   requestedBy: string;
   surface: ZavorthCrossSurfaceProjectionSurface;
-  delivery?: 'telegram' | 'app' | 'email' | 'webhook' | null;
+  delivery?: typeof CHANNEL_IDS.telegram | 'app' | 'email' | 'webhook' | null;
   deliveryTarget?: string | null;
   workspace?: string | null;
   approvalId?: string | null;

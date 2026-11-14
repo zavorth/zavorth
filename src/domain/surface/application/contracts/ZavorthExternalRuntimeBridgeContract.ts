@@ -1,3 +1,5 @@
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
+
 export const ZAVORTH_EXTERNAL_RUNTIME_BRIDGE_CONTRACT_VERSION =
   'natural-first-universal-external-runtime-bridge/11' as const;
 
@@ -106,7 +108,7 @@ export type ZavorthExternalRuntimeBridgeSnapshot = {
     freeTextEntrypoint: 'ZavorthAgentGateway';
     allExternalInboundViaGateway: true;
     slashShortcutsPreserved: true;
-    approvedSurfaces: Array<'web' | 'cli' | 'telegram' | 'api'>;
+    approvedSurfaces: Array<'web' | 'cli' | typeof CHANNEL_IDS.telegram | 'api'>;
     noLlmDirectEntryForExternalRuntime: true;
     noExternalReplyBypass: true;
   };

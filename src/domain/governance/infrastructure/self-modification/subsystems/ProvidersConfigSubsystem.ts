@@ -7,6 +7,7 @@ import type {
 } from '../../../../../contracts/selfconfig/SelfConfigSubsystemContract.js';
 import { logger } from '../../../../../logger.js';
 import { providerKeys } from '@zavorth/config/credentials';
+import { PROVIDER_IDS } from '../../../../providers/catalog/ProviderIdentifiers.js';
 
 export interface ProviderRecord {
   providerId: string;
@@ -29,30 +30,30 @@ export class ProvidersConfigSubsystem implements SelfConfigSubsystem {
   private readonly persistencePath: string;
   private providers: Map<string, ProviderRecord> = new Map([
     [
-      'gemini',
+      PROVIDER_IDS.gemini,
       {
-        providerId: 'gemini',
+        providerId: PROVIDER_IDS.gemini,
         defaultModel: 'gemini-2.5-pro',
         enabled: true,
-        apiKeyConfigured: providerKeys.isConfigured('gemini'),
+        apiKeyConfigured: providerKeys.isConfigured(PROVIDER_IDS.gemini),
       },
     ],
     [
-      'openai',
+      PROVIDER_IDS.openai,
       {
-        providerId: 'openai',
+        providerId: PROVIDER_IDS.openai,
         defaultModel: 'gpt-4o',
         enabled: true,
-        apiKeyConfigured: providerKeys.isConfigured('openai'),
+        apiKeyConfigured: providerKeys.isConfigured(PROVIDER_IDS.openai),
       },
     ],
     [
-      'anthropic',
+      PROVIDER_IDS.anthropic,
       {
-        providerId: 'anthropic',
+        providerId: PROVIDER_IDS.anthropic,
         defaultModel: 'claude-3-7-sonnet',
         enabled: true,
-        apiKeyConfigured: providerKeys.isConfigured('anthropic'),
+        apiKeyConfigured: providerKeys.isConfigured(PROVIDER_IDS.anthropic),
       },
     ],
     [

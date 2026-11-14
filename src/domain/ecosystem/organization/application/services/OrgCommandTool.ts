@@ -14,6 +14,7 @@ import { z } from 'zod';
 import { BaseTool } from '../../../tools/BaseTool.js';
 import type { ToolDefinition } from '../../../../providers/domain/ports/ILanguageModelProvider.js';
 import type { TrustedToolExecutionContext } from '../../../tool-runtime/types/IZavorthTool.js';
+import { homeDirectory } from '@zavorth/config/processEnvironment.js';
 import { OrganizationChartService } from './OrganizationChartService.js';
 import type { OrganizationChartServiceOptions } from '../../contracts/OrganizationChartService.js';
 import { BudgetService } from './BudgetService.js';
@@ -27,7 +28,7 @@ import {
 
 const defaultStorageRoot = (() => {
   try {
-    return path.resolve(process.env.HOME ?? process.env.USERPROFILE ?? '', '.zavorth');
+    return path.resolve(homeDirectory() ?? '', '.zavorth');
   } catch {
     return path.resolve('.zavorth');
   }

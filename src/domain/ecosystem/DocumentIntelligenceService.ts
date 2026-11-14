@@ -4,6 +4,7 @@ import { execFileSync } from 'child_process';
 import os from 'os';
 import { logger } from '../../logger.js';
 import { getModelForProvider } from '../../shared/config/index.js';
+import { PROVIDER_IDS } from '../providers/catalog/ProviderIdentifiers.js';
 
 export interface DocumentMetadata {
   filename: string;
@@ -255,9 +256,9 @@ export class DocumentIntelligenceService {
   private detectByLLM(text: string): string | null {
     // Try providers in priority order
     const providers = [
-      { name: 'gemini', key: 'GEMINI_API_KEY', url: `https://generativelanguage.googleapis.com/v1beta/models/${getModelForProvider('gemini')}:generateContent` },
-      { name: 'openai', key: 'OPENAI_API_KEY', url: 'https://api.openai.com/v1/chat/completions' },
-      { name: 'anthropic', key: 'ANTHROPIC_API_KEY', url: 'https://api.anthropic.com/v1/messages' },
+      { name: PROVIDER_IDS.gemini, key: 'GEMINI_API_KEY', url: `https://generativelanguage.googleapis.com/v1beta/models/${getModelForProvider(PROVIDER_IDS.gemini)}:generateContent` },
+      { name: PROVIDER_IDS.openai, key: 'OPENAI_API_KEY', url: 'https://api.openai.com/v1/chat/completions' },
+      { name: PROVIDER_IDS.anthropic, key: 'ANTHROPIC_API_KEY', url: 'https://api.anthropic.com/v1/messages' },
       { name: 'groq', key: 'GROQ_API_KEY', url: 'https://api.groq.com/openai/v1/chat/completions' },
       { name: 'deepseek', key: 'DEEPSEEK_API_KEY', url: 'https://api.deepseek.com/v1/chat/completions' },
       { name: 'mistral', key: 'MISTRAL_API_KEY', url: 'https://api.mistral.ai/v1/chat/completions' },
@@ -274,15 +275,15 @@ export class DocumentIntelligenceService {
         let headers: string[];
         let url: string;
 
-        if (provider.name === 'anthropic') {
+        if (provider.name === PROVIDER_IDS.anthropic) {
           payload = JSON.stringify({
-            model: getModelForProvider('anthropic'),
+            model: getModelForProvider(PROVIDER_IDS.anthropic),
             max_tokens: 10,
             messages: [{ role: 'user', content: prompt }],
           });
           headers = ['-H', `x-api-key: ${apiKey}`, '-H', 'anthropic-version: 2023-06-01', '-H', 'Content-Type: application/json'];
           url = provider.url;
-        } else if (provider.name === 'gemini') {
+        } else if (provider.name === PROVIDER_IDS.gemini) {
           payload = JSON.stringify({
             contents: [{ parts: [{ text: prompt }] }],
             generationConfig: { maxOutputTokens: 10, temperature: 0 },
@@ -309,9 +310,9 @@ export class DocumentIntelligenceService {
           const parsed = JSON.parse(result);
 
           let langCode: string | null = null;
-          if (provider.name === 'anthropic') {
+          if (provider.name === PROVIDER_IDS.anthropic) {
             langCode = parsed.content?.[0]?.text?.trim().toLowerCase();
-          } else if (provider.name === 'gemini') {
+          } else if (provider.name === PROVIDER_IDS.gemini) {
             langCode = parsed.candidates?.[0]?.content?.parts?.[0]?.text?.trim().toLowerCase();
           } else {
             langCode = parsed.choices?.[0]?.message?.content?.trim().toLowerCase();

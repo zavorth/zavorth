@@ -15,6 +15,7 @@ import { ZavorthTransactionJustInTimeExecutionService } from '../transaction/Zav
 import { ZavorthMemoryPlaneService } from '../../../memory/application/ZavorthMemoryPlaneService.js';
 import { SkillSourceRegistryService, type SkillSourceRegistryDocument } from '../../../ecosystem/infrastructure/skills/SkillSourceRegistryService.js';
 import { logger } from '../../../../logger.js';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
 export const ZAVORTH_RUNTIME_READINESS_CONTRACT_VERSION = 'zavorth-runtime-readiness/1' as const;
 
@@ -22,7 +23,7 @@ export type ZavorthRuntimeReadinessStatus = 'ready' | 'attention' | 'blocked';
 
 export type ZavorthRuntimeReadinessCheckId =
   | 'natural-first-runtime'
-  | 'telegram'
+  | typeof CHANNEL_IDS.telegram
   | 'provider-mesh'
   | 'zavorthControl'
   | `channel:${string}`
@@ -317,9 +318,9 @@ export class ZavorthRuntimeReadinessService {
 
   private buildChannelChecks(): ZavorthRuntimeReadinessCheck[] {
     const channels: Array<{ id: string; label: string; envRefs: string[]; doctorCommand: string }> = [
-      { id: 'telegram', label: 'Telegram', envRefs: ['ZAVORTH_TELEGRAM_BOT_TOKEN', 'TELEGRAM_BOT_TOKEN', 'BOT_TOKEN'], doctorCommand: 'zavorth connectors doctor telegram' },
+      { id: CHANNEL_IDS.telegram, label: 'Telegram', envRefs: ['ZAVORTH_TELEGRAM_BOT_TOKEN', 'TELEGRAM_BOT_TOKEN', 'BOT_TOKEN'], doctorCommand: 'zavorth connectors doctor telegram' },
       { id: 'whatsapp', label: 'WhatsApp', envRefs: ['WHATSAPP_BAILEYS_SESSION_SECRET_REF'], doctorCommand: 'zavorth connectors doctor whatsapp' },
-      { id: 'discord', label: 'Discord', envRefs: ['DISCORD_BOT_TOKEN'], doctorCommand: 'zavorth connectors doctor discord' },
+      { id: CHANNEL_IDS.discord, label: 'Discord', envRefs: ['DISCORD_BOT_TOKEN'], doctorCommand: 'zavorth connectors doctor discord' },
       { id: 'slack', label: 'Slack', envRefs: ['SLACK_BOT_TOKEN'], doctorCommand: 'zavorth connectors doctor slack' },
       { id: 'signal', label: 'Signal', envRefs: ['SIGNAL_PHONE_NUMBER', 'SIGNAL_PASSWORD'], doctorCommand: 'zavorth connectors doctor signal' },
       { id: 'email', label: 'Email', envRefs: ['EMAIL_IMAP_HOST', 'EMAIL_USERNAME'], doctorCommand: 'zavorth connect email' },

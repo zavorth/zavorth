@@ -1,8 +1,9 @@
 import type { UniversalAgentRun } from '../../../../../contracts/runtime/CommandCenterRuntimeBoundaryContract.js';
+import { CHANNEL_IDS } from '../../../../channels/catalog/ChannelIdentifiers.js';
 
 export type ZavorthUserResponseAudience = 'normal-user' | 'developer' | 'operator' | 'owner';
 
-export type ZavorthUserResponseChannel = 'web' | 'cli' | 'telegram' | 'discord' | 'slack' | 'whatsapp' | string;
+export type ZavorthUserResponseChannel = 'web' | 'cli' | typeof CHANNEL_IDS.telegram | typeof CHANNEL_IDS.discord | 'slack' | 'whatsapp' | string;
 
 export type ZavorthUserResponseRenderInput = {
   text: string;

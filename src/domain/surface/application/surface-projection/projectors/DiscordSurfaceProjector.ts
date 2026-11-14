@@ -8,6 +8,7 @@ import { buildSuggestedPermissionReactions } from '../interaction/SurfaceReactio
 import { BaseSurfaceProjector } from './BaseSurfaceProjector.js';
 import type { SurfaceProjectorInput, SurfaceProjectorOutput } from './SurfaceProjectorContract.js';
 import { SURFACE_PROJECTOR_CONTRACT_VERSION } from './SurfaceProjectorContract.js';
+import { CHANNEL_IDS } from '../../../../channels/catalog/ChannelIdentifiers.js';
 
 type DiscordSelectOption = {
   label: string;
@@ -22,8 +23,8 @@ type DiscordSelectOption = {
  * When metadata.projection includes select_menu (or actions > 5), emit a string select.
  */
 export class DiscordSurfaceProjector extends BaseSurfaceProjector {
-  public readonly channel = 'discord';
-  protected readonly renderTarget = 'discord' as const;
+  public readonly channel = CHANNEL_IDS.discord;
+  protected readonly renderTarget = CHANNEL_IDS.discord;
 
   protected override defaultMaxActionsPerRow(): number {
     return 5;

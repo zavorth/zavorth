@@ -13,6 +13,7 @@ import type {
   ReleaseFeedFilter,
 } from '../domain/ports/IReleaseFeedPort.js';
 import type { ReleaseAsset, ReleaseInfo } from '../domain/models/ReleaseInfo.js';
+import { connectorCredentials } from '@zavorth/config/credentials.js';
 
 export interface GitHubReleaseAdapterOptions {
   readonly owner?: string;
@@ -51,7 +52,7 @@ export class GitHubReleaseAdapter implements IReleaseFeedPort {
     this.owner = options.owner || 'zavorth';
     this.repo = options.repo || 'zavorth';
     this.baseUrl = (options.feedBaseUrl || 'https://api.github.com').replace(/\/+$/, '');
-    this.apiToken = options.apiToken || process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
+    this.apiToken = options.apiToken || connectorCredentials.githubToken();
     this.customFetch = options.fetchFn || globalThis.fetch;
     this.fileSystem = options.fsModule || fs;
     this.hashCrypto = options.cryptoModule || crypto;

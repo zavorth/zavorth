@@ -5,6 +5,7 @@ import { ZavorthRuntimeReadinessService, type ZavorthRuntimeReadinessStatus } fr
 import type { ZavorthProviderReadinessEntry, ZavorthProviderReadinessMatrixSnapshot } from '../../contracts/provider/ZavorthProviderReadinessMatrixContract.js';
 import { renderCliScreen, type CliVisualPanel } from '../../presentation/cli/ZavorthCliVisualSystem.js';
 import { paintCliTone } from '../../presentation/cli/ZavorthCliVisualTheme.js';
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
 export const ZAVORTH_READY_TO_GO_CONTRACT_VERSION = 'zavorth-ready-to-go/1' as const;
 
@@ -140,9 +141,9 @@ export class ZavorthReadyToGoService {
     const providerLanes = buildProviderLanes(provider);
     const failed = providerLanes.filter((lane) => lane.status === 'blocked' || lane.summary.toLowerCase().includes('failed'));
     const missingConfiguredProof = providerLanes.filter((lane) => lane.status === 'attention' && !lane.liveReady);
-    const telegramReady = readiness.checks.find((check) => (check.id as string) === 'telegram')?.status === 'ready';
+    const telegramReady = readiness.checks.find((check) => (check.id as string) === CHANNEL_IDS.telegram)?.status === 'ready';
     const remoteChannelReady = telegramReady || readiness.checks.some(
-      (check) => ['telegram', 'discord', 'slack', 'whatsapp', 'signal', 'remote-channel'].includes(check.id as string) && check.status === 'ready',
+      (check) => [CHANNEL_IDS.telegram, CHANNEL_IDS.discord, 'slack', 'whatsapp', 'signal', 'remote-channel'].includes(check.id as string) && check.status === 'ready',
     );
     const zavorthControlReady = readiness.checks.find((check) => check.id === 'zavorthControl' || (check.id as unknown as string) === 'dashboard')?.status === 'ready';
     const approvalsReady = readiness.checks.find((check) => check.id === 'approvals')?.status !== 'blocked';

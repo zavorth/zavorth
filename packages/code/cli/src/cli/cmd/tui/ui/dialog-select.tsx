@@ -13,6 +13,7 @@ import { getScrollAcceleration } from "../util/scroll"
 import { pinyinSearch } from "../util/pinyin"
 import { useTuiConfig } from "../context/tui-config"
 import { useLanguage } from "@tui/context/language"
+import { MARK } from "../../../status"
 
 export interface DialogSelectProps<T> {
   title: string

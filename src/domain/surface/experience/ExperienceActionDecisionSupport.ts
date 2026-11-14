@@ -19,6 +19,8 @@ import type { ZavorthSelfHealingReceipt } from '../../../application/services/Za
 import { asErrorLike } from '../../../utils/errorLike.js';
 
 import type { ExperienceCoreService } from './ExperienceCoreService.js';
+import { PROVIDER_IDS } from '../../providers/catalog/ProviderIdentifiers.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 function normalizeKey(value: unknown): string {
   const normalized = String(value || '').normalize('NFD').toLowerCase();
@@ -377,10 +379,10 @@ export class ExperienceActionDecisionSupport {
       const providerTargets = [
         'provider',
         'model',
-        'gemini',
-        'openai',
-        'anthropic',
-        'claude',
+        PROVIDER_IDS.gemini,
+        PROVIDER_IDS.openai,
+        PROVIDER_IDS.anthropic,
+        PROVIDER_IDS.claude,
         'openrouter',
         'ollama',
         'groq',
@@ -396,8 +398,8 @@ export class ExperienceActionDecisionSupport {
       }
       const channelTargets = [
         'channel',
-        'telegram',
-        'discord',
+        CHANNEL_IDS.telegram,
+        CHANNEL_IDS.discord,
         'slack',
         'whatsapp',
         'signal',

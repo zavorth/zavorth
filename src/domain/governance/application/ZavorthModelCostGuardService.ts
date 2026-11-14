@@ -16,6 +16,7 @@ import {
   ZavorthProviderReadinessMatrixService,
   type ZavorthProviderReadinessMatrixInput,
 } from '../../providers/application/services/ZavorthProviderReadinessMatrixService.js';
+import { PROVIDER_IDS } from '../../providers/catalog/ProviderIdentifiers.js';
 
 
 
@@ -61,7 +62,7 @@ const PROVIDER_TIERS: Record<string, Omit<ZavorthModelCostGuardProviderCard, 're
     note: 'Provider/model price varies by selected route; show budget before live calls.',
   },
   gemini: {
-    id: 'gemini',
+    id: PROVIDER_IDS.gemini,
     label: 'Gemini',
     tier: 'low',
     bestFor: ['Fast summaries', 'daily help', 'large-context practical work'],
@@ -70,7 +71,7 @@ const PROVIDER_TIERS: Record<string, Omit<ZavorthModelCostGuardProviderCard, 're
     note: 'Usually useful for fast/cheap paths, but live price must be treated as provider policy.',
   },
   openai: {
-    id: 'openai',
+    id: PROVIDER_IDS.openai,
     label: 'OpenAI',
     tier: 'standard',
     bestFor: ['General reasoning', 'tool use', 'agentic workflows'],
@@ -79,7 +80,7 @@ const PROVIDER_TIERS: Record<string, Omit<ZavorthModelCostGuardProviderCard, 're
     note: 'Good default hosted route when configured; budget guard should track usage evidence.',
   },
   anthropic: {
-    id: 'anthropic',
+    id: PROVIDER_IDS.anthropic,
     label: 'Anthropic',
     tier: 'premium',
     bestFor: ['Deep review', 'long reasoning', 'careful code analysis'],

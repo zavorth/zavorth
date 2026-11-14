@@ -28,6 +28,7 @@ import {
 } from '../../../domain/ecosystem/domain/external-agents/BrokerUsageObservation.js';
 import { SpendLedgerStore } from './SpendLedgerStore.js';
 import { UNIVERSAL_PROVIDER_CATALOG } from '../../../domain/providers/catalog/UniversalProviderCatalog.js';
+import { PROVIDER_IDS } from '../../../domain/providers/catalog/ProviderIdentifiers.js';
 
 export interface CredentialBrokerServerRuntime {
   readonly grantService: AgentCredentialGrantService;
@@ -174,7 +175,7 @@ export class CredentialBrokerServer {
     if (catalogEntry && catalogEntry.protocol === 'gemini_native') {
       return 'https://generativelanguage.googleapis.com';
     }
-    if (catalogEntry && (catalogEntry.protocol === 'claude_native' || catalogEntry.protocol === 'anthropic')) {
+    if (catalogEntry && (catalogEntry.protocol === 'claude_native' || catalogEntry.protocol === PROVIDER_IDS.anthropic)) {
       return 'https://api.anthropic.com/v1';
     }
     return `https://api.${id}.com/v1`;
@@ -282,7 +283,7 @@ export class CredentialBrokerServer {
     const catalogEntry = providerCatalogRegistry.get(grant.providerId.toLowerCase());
     const protocol = catalogEntry?.protocol;
 
-    if (protocol === 'claude_native' || protocol === 'anthropic') {
+    if (protocol === 'claude_native' || protocol === PROVIDER_IDS.anthropic) {
       outgoingHeaders['x-api-key'] = rawSecret;
       delete outgoingHeaders.authorization;
     } else if (protocol === 'gemini_native') {

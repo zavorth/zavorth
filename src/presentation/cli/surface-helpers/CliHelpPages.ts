@@ -25,6 +25,7 @@ import {
 
 import type { CliHelpPage, CliHelpSnapshot, CliHelpTopic } from './CliSurfaceHelperTypes.js';
 import { envString } from '@zavorth/config/runtimeEnv';
+import { CHANNEL_IDS } from '../../../domain/channels/catalog/ChannelIdentifiers.js';
 
 const CLI_HELP_TOPIC_ALIASES: Record<string, CliHelpTopic> = {
   // English-only help topic aliases (no multi-language synonym packs).
@@ -411,8 +412,8 @@ function formatPublicCommandHelp(target?: string | null): string | null {
         ['add', 'Add or update a channel account.'],
         ['status', 'Show channel readiness and proof state.'],
         ['list', 'List configured and available channels.'],
-        ['telegram', 'Configure Telegram ChatOps.'],
-        ['discord', 'Configure Discord.'],
+        [CHANNEL_IDS.telegram, 'Configure Telegram ChatOps.'],
+        [CHANNEL_IDS.discord, 'Configure Discord.'],
         ['slack', 'Configure Slack.'],
         ['email', 'Configure email delivery.'],
       ],

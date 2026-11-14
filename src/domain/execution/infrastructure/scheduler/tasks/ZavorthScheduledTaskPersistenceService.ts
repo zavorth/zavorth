@@ -18,6 +18,7 @@ import {
 import type { ZavorthScheduledTaskInput } from '../../../../../contracts/scheduler/ZavorthScheduledTaskContract.js';
 import { ZavorthScheduledTaskExecutionGatewayRuntimeService } from './ZavorthScheduledTaskExecutionGatewayRuntimeService.js';
 import { logger } from '../../../../../logger.js';
+import { CHANNEL_IDS } from '../../../../channels/catalog/ChannelIdentifiers.js';
 
 type SchedulerLike = {
   scheduleTask(
@@ -390,13 +391,13 @@ function schedulerGuardrails(metadata: SchedulerGovernedScheduledTaskMetadata): 
 }
 
 function deliveryForSurface(surface: string): ScheduledTask['delivery'] {
-  if (surface === 'telegram') return 'telegram';
+  if (surface === CHANNEL_IDS.telegram) return CHANNEL_IDS.telegram;
   if (surface === 'web' || surface === 'command_center' || surface === 'cli' || surface === 'api') return 'app';
   return 'app';
 }
 
 function deliveryForSchedulerInput(delivery: unknown, surface: string): ScheduledTask['delivery'] {
-  if (delivery === 'telegram' || delivery === 'app' || delivery === 'email' || delivery === 'webhook') {
+  if (delivery === CHANNEL_IDS.telegram || delivery === 'app' || delivery === 'email' || delivery === 'webhook') {
     return delivery;
   }
   return deliveryForSurface(surface);

@@ -25,6 +25,7 @@ import type {
 import type {
   ZavorthNativeEngineAbsorptionStatus,
 } from '../../contracts/native/ZavorthNativeEngineAbsorptionContract.js';
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
 type Runtime = {
   now?: () => Date;
@@ -149,7 +150,7 @@ export class ZavorthExternalSidecarAdapterService {
       {
         id: 'telegram-fixture',
         sourceRuntimeId: 'reference-runtime-a',
-        kind: 'telegram',
+        kind: CHANNEL_IDS.telegram,
         inboundSupported: true,
         outboundSupported: true,
         credentialBoundary: 'external-port',
@@ -157,7 +158,7 @@ export class ZavorthExternalSidecarAdapterService {
       {
         id: 'discord-fixture',
         sourceRuntimeId: 'reference-runtime-b',
-        kind: 'discord',
+        kind: CHANNEL_IDS.discord,
         inboundSupported: true,
         outboundSupported: true,
         credentialBoundary: 'external-port',

@@ -23,6 +23,7 @@ import {
   type ChannelSetupAssistantOption,
   type ChannelSetupAssistantSession,
 } from '../../channels/application/setup-guidance/ChannelSetupAssistantService.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 type NaturalSetupPosture = 'healthy' | 'attention' | 'critical';
 type NaturalSetupSeverity = 'info' | 'warn' | 'critical';
@@ -468,7 +469,7 @@ export class ZavorthNaturalSetupControlPlaneService {
 
   private resolveCapabilityId(channelId: string | null): string | null {
     const normalized = this.text(channelId).toLowerCase();
-    const known = new Set(['discord', 'whatsapp', 'instagram', 'slack', 'signal', 'imessage', 'teams', 'email']);
+    const known = new Set([CHANNEL_IDS.discord, 'whatsapp', 'instagram', 'slack', 'signal', 'imessage', 'teams', 'email']);
     return known.has(normalized) ? normalized : null;
   }
 

@@ -60,6 +60,7 @@ import type { GatewayCanonicalStatePayload } from '../../../../../contracts/chan
 import { config } from '../../../../../shared/config/index.js';
 import { buildZavorthProductModeSnapshot } from '../../../../../application/services/ProductModeService.js';
 import { ProductChannelExperienceService } from '../../../../../domain/channels/application/services/ProductChannelExperienceService.js';
+import { CHANNEL_IDS } from '../../../../channels/catalog/ChannelIdentifiers.js';
 
 const productChannelExperience = new ProductChannelExperienceService();
 
@@ -369,15 +370,15 @@ export function buildWebAppRuntimeUiSurfaceHints(
 export function readWebAppRuntimeChannelReadiness(
   companionPlane: LooseRecord | null,
   resourcePlane: LooseRecord | null,
-  channelId: 'telegram' | 'discord' | string,
+  channelId: typeof CHANNEL_IDS.telegram | typeof CHANNEL_IDS.discord | string,
 ): boolean {
   const companionWarnings = Array.isArray(companionPlane?.warnings) ? companionPlane.warnings : [];
   const resourceWarnings = Array.isArray(resourcePlane?.warnings) ? resourcePlane.warnings : [];
-  if (channelId === 'telegram') {
-    return !companionWarnings.some((entry: unknown) => String(entry || '').toLowerCase().includes('telegram'));
+  if (channelId === CHANNEL_IDS.telegram) {
+    return !companionWarnings.some((entry: unknown) => String(entry || '').toLowerCase().includes(CHANNEL_IDS.telegram));
   }
-  return !resourceWarnings.some((entry: unknown) => String(entry || '').toLowerCase().includes('discord'))
-    && !companionWarnings.some((entry: unknown) => String(entry || '').toLowerCase().includes('discord'));
+  return !resourceWarnings.some((entry: unknown) => String(entry || '').toLowerCase().includes(CHANNEL_IDS.discord))
+    && !companionWarnings.some((entry: unknown) => String(entry || '').toLowerCase().includes(CHANNEL_IDS.discord));
 }
 
 export function isWebAppRuntimeCanonicalSessionPlaneRoute(pathname: string): boolean {

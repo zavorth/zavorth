@@ -5,6 +5,7 @@ import type {
   ZavorthSetupWizardContract,
   ZavorthSetupWizardStep,
 } from './ZavorthSetupStudioSchema.js';
+import { CHANNEL_IDS } from '../../../domain/channels/catalog/ChannelIdentifiers.js';
 
 export function buildZavorthSetupWizardContract(
   snapshot: Omit<ZavorthSetupStudioSnapshot, 'wizard'>,
@@ -276,16 +277,16 @@ function buildAllWizardSteps(snapshot: Omit<ZavorthSetupStudioSnapshot, 'wizard'
 
 function selectedChannelIds(snapshot: Omit<ZavorthSetupStudioSnapshot, 'wizard'>): string[] {
   return [
-    snapshot.plan.channels.telegram !== 'skip' ? 'telegram' : null,
-    snapshot.plan.channels.discord !== 'skip' ? 'discord' : null,
+    snapshot.plan.channels.telegram !== 'skip' ? CHANNEL_IDS.telegram : null,
+    snapshot.plan.channels.discord !== 'skip' ? CHANNEL_IDS.discord : null,
     snapshot.plan.channels.slack !== 'skip' ? 'slack' : null,
     snapshot.plan.channels.email !== 'skip' ? 'email' : null,
   ].filter((value): value is string => Boolean(value));
 }
 
 export const POPULAR_SETUP_STUDIO_CHANNEL_IDS: readonly string[] = [
-  'telegram',
-  'discord',
+  CHANNEL_IDS.telegram,
+  CHANNEL_IDS.discord,
   'slack',
   'email',
   'whatsapp-cloud',

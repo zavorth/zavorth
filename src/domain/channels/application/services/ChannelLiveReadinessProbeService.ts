@@ -1,5 +1,6 @@
 import { logger } from '../../../../logger.js';
 import { connectorCredentials, secrets } from '@zavorth/config/credentials.js';
+import { envEntry } from '@zavorth/config/processEnvironment.js';
 import { getChannelPluginRegistry } from '../../infrastructure/gateway/ChannelPluginRegistry.js';
 import type { ChannelPluginManifest } from '../../application/plugins/ChannelPluginManifest.js';
 
@@ -355,7 +356,7 @@ export class ChannelLiveReadinessProbeService {
         surfaceType: 'webhook',
         credentials: [],
         probe: async () => {
-          const webhookUrl = process.env.WEBHOOK_PUBLIC_URL;
+          const webhookUrl = envEntry('WEBHOOK_PUBLIC_URL');
           return {
             status: webhookUrl ? ('live_certified' as const) : ('reachable_uncredentialed' as const),
             hasLiveCredentials: Boolean(webhookUrl),
@@ -374,8 +375,8 @@ export class ChannelLiveReadinessProbeService {
           { name: 'smtp password', envRef: 'EMAIL_SMTP_PASSWORD', required: true },
         ],
         probe: async (creds) => {
-          const host = creds.required.get('smtp host') ?? process.env.SMTP_HOST;
-          const user = creds.required.get('smtp user') ?? process.env.SMTP_USER;
+          const host = creds.required.get('smtp host') ?? envEntry('SMTP_HOST');
+          const user = creds.required.get('smtp user') ?? envEntry('SMTP_USER');
           const pass = creds.required.get('smtp password');
           const configured = Boolean(host && user && pass);
           return {
@@ -395,7 +396,7 @@ export class ChannelLiveReadinessProbeService {
         ],
         probe: async (creds) => {
           const token = creds.optional.get('bridge token') ?? creds.optional.get('token');
-          const account = process.env.SIGNAL_ACCOUNT_NUMBER;
+          const account = envEntry('SIGNAL_ACCOUNT_NUMBER');
           const configured = Boolean(account || token);
           return {
             status: configured ? ('live_certified' as const) : ('reachable_uncredentialed' as const),
@@ -413,7 +414,7 @@ export class ChannelLiveReadinessProbeService {
           { name: 'access token', envRef: 'MATRIX_ACCESS_TOKEN', required: true },
         ],
         probe: async (creds, fetcher) => {
-          const homeserver = creds.required.get('homeserver') ?? process.env.MATRIX_BASE_URL;
+          const homeserver = creds.required.get('homeserver') ?? envEntry('MATRIX_BASE_URL');
           const token = creds.required.get('access token');
           if (!homeserver || !token) return { status: 'reachable_uncredentialed' as const, hasLiveCredentials: false };
           const res = await fetcher(`${homeserver}/_synapse/admin/v1/health`, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(6000) });
@@ -450,7 +451,7 @@ export class ChannelLiveReadinessProbeService {
           { name: 'bot token', envRef: 'TEAMS_BOT_TOKEN', required: true },
         ],
         probe: async (creds) => {
-          const appId = creds.optional.get('app id') ?? process.env.MICROSOFT_APP_ID;
+          const appId = creds.optional.get('app id') ?? envEntry('MICROSOFT_APP_ID');
           const token = creds.required.get('bot token');
           const configured = Boolean(appId && token);
           return { status: configured ? ('live_certified' as const) : ('reachable_uncredentialed' as const), hasLiveCredentials: configured, latencyMs: configured ? 12 : null };
@@ -479,7 +480,7 @@ export class ChannelLiveReadinessProbeService {
           { name: 'service account', envRef: 'GOOGLE_CHAT_SERVICE_ACCOUNT', required: false },
         ],
         probe: async (creds) => {
-          const webhook = process.env.GOOGLE_CHAT_WEBHOOK_URL;
+          const webhook = envEntry('GOOGLE_CHAT_WEBHOOK_URL');
           const token = creds.optional.get('token') ?? creds.optional.get('service account');
           const configured = Boolean(webhook || token);
           return { status: configured ? ('live_certified' as const) : ('reachable_uncredentialed' as const), hasLiveCredentials: configured, latencyMs: configured ? 9 : null, metadata: { type: 'workspace_space' } };
@@ -495,9 +496,9 @@ export class ChannelLiveReadinessProbeService {
           { name: 'webhook', envRef: 'MATTERMOST_WEBHOOK_URL', required: false },
         ],
         probe: async (creds) => {
-          const url = process.env.MATTERMOST_URL;
+          const url = envEntry('MATTERMOST_URL');
           const token = creds.optional.get('bot token') ?? creds.optional.get('token');
-          const webhook = process.env.MATTERMOST_WEBHOOK_URL;
+          const webhook = envEntry('MATTERMOST_WEBHOOK_URL');
           const configured = Boolean((url && token) || webhook);
           return { status: configured ? ('live_certified' as const) : ('reachable_uncredentialed' as const), hasLiveCredentials: configured, latencyMs: configured ? 10 : null, metadata: { selfHosted: true } };
         },
@@ -520,7 +521,7 @@ export class ChannelLiveReadinessProbeService {
         surfaceType: 'webhook',
         credentials: [],
         probe: async () => {
-          const topic = process.env.NTFY_TOPIC;
+          const topic = envEntry('NTFY_TOPIC');
           const configured = Boolean(topic);
           return { status: configured ? ('live_certified' as const) : ('reachable_uncredentialed' as const), hasLiveCredentials: configured, latencyMs: configured ? 6 : null, metadata: { topic: topic || null } };
         },

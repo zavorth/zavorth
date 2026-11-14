@@ -9,6 +9,7 @@ import {
   isAffordanceEnabled,
   resolveSurfaceProfileForChannel,
 } from '../../surface/application/surface-affordance/SurfaceProfileRegistry.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 export type CapabilityPreflightDispatchAdapterKind =
   | 'cli_command_preview'
@@ -291,7 +292,7 @@ export class CapabilityAutopilotPreflightDispatchAdapterService {
     const serialized = JSON.stringify({ source, envelopes });
     const blocked = envelopes.filter((envelope) => envelope.status === 'blocked');
     const surfaces = new Set(envelopes.map((envelope) => envelope.sourceSurface));
-    const expectedSurfaces: CapabilityAutopilotSurface[] = ['cli', 'web', 'chat', 'telegram', 'api'];
+    const expectedSurfaces: CapabilityAutopilotSurface[] = ['cli', 'web', 'chat', CHANNEL_IDS.telegram, 'api'];
     const missingSurfaces = expectedSurfaces.filter((surface) => !surfaces.has(surface));
     const sensitive = envelopes.filter((envelope) =>
       envelope.sourceAction?.kind === 'request_permission' ||

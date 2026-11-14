@@ -65,6 +65,7 @@ import {
   capabilityExposureHandler,
   generatedCapabilityCandidateHandler,
 } from './ZavorthActionHandlersCapabilities.js';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 const actionSchema = {
   type: 'object' as const,
   properties: {
@@ -637,9 +638,9 @@ function buildDefaultActions(runtime: ZavorthActionCatalogRuntime = {}): Zavorth
       ['mnemos.session_recall', 'Mnemos session recall', 'Recall previous session context with local indexed browse, discovery and scroll modes.', ['memory', 'mnemos', 'sessions'], sessionRecallHandler],
       ['memory.forget', 'Memory forget', 'Forget a memory item through the governed memory contract.', ['memory', 'mnemos', 'forget'], memoryForgetHandler],
       ['approvals.status', 'Approvals status', 'Read pending approval status.', ['approval', 'policy'], approvalsStatusHandler],
-      ['channels.readiness', 'Channel readiness', 'Read governed channel mesh readiness.', ['channels', 'telegram', 'discord', 'slack'], channelsReadinessHandler],
-      ['channels.progress.status', 'Channel progress status', 'Read live channel progress projection sessions and receipts.', ['channels', 'progress', 'telegram'], channelProgressHandler],
-      ['channels.progress.publish', 'Channel progress publish', 'Preview or publish a governed live progress update to a channel.', ['channels', 'progress', 'telegram'], channelProgressHandler],
+      ['channels.readiness', 'Channel readiness', 'Read governed channel mesh readiness.', ['channels', CHANNEL_IDS.telegram, CHANNEL_IDS.discord, 'slack'], channelsReadinessHandler],
+      ['channels.progress.status', 'Channel progress status', 'Read live channel progress projection sessions and receipts.', ['channels', 'progress', CHANNEL_IDS.telegram], channelProgressHandler],
+      ['channels.progress.publish', 'Channel progress publish', 'Preview or publish a governed live progress update to a channel.', ['channels', 'progress', CHANNEL_IDS.telegram], channelProgressHandler],
       ['integration.connectors.status', 'Integration connector mesh status', 'Read Composio, Nango, n8n, Pipedream, Zapier and Workato connector readiness.', ['integrations', 'connectors', 'composio', 'nango', 'n8n', 'pipedream', 'zapier', 'workato'], integrationConnectorsHandler],
       ['integration.connectors.doctor', 'Integration connector doctor', 'Run a safe doctor for a connector broker without exposing secrets.', ['integrations', 'connectors', 'doctor', 'composio', 'nango', 'n8n', 'pipedream', 'zapier', 'workato'], integrationConnectorsHandler],
       ['integration.connectors.execute', 'Integration connector tool execution', 'Preview or execute an external connector tool or workflow through approval-gated Action Harness.', ['integrations', 'connectors', 'tools', 'workflows', 'composio', 'nango', 'n8n', 'pipedream', 'zapier', 'workato'], integrationConnectorsHandler],

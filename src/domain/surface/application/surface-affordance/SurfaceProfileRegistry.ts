@@ -16,6 +16,7 @@ import {
   isAffordanceStateEnabled,
   resolveAffordances,
 } from './SurfaceAffordancePresets.js';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
 type BuiltinChannelSpec = {
   channel: SurfaceChannelId;
@@ -28,10 +29,10 @@ type BuiltinChannelSpec = {
 
 const BUILTIN_CHANNEL_SPECS: BuiltinChannelSpec[] = [
   {
-    channel: 'telegram',
+    channel: CHANNEL_IDS.telegram,
     label: 'Telegram',
     preset: 'chat-interactive',
-    renderTarget: 'telegram',
+    renderTarget: CHANNEL_IDS.telegram,
     nativeMode: 'inline_keyboard',
     overrides: {
       affordances: {
@@ -47,10 +48,10 @@ const BUILTIN_CHANNEL_SPECS: BuiltinChannelSpec[] = [
     },
   },
   {
-    channel: 'discord',
+    channel: CHANNEL_IDS.discord,
     label: 'Discord',
     preset: 'chat-interactive',
-    renderTarget: 'discord',
+    renderTarget: CHANNEL_IDS.discord,
     nativeMode: 'action_row_components',
     overrides: {
       affordances: {
@@ -280,9 +281,9 @@ const BUILTIN_CHANNEL_SPECS: BuiltinChannelSpec[] = [
 
 /** Channel aliases used by F2 / callers (`tg` → telegram, `terminal` → cli). */
 const CHANNEL_ALIASES: Record<string, SurfaceChannelId> = {
-  telegram: 'telegram',
-  tg: 'telegram',
-  discord: 'discord',
+  telegram: CHANNEL_IDS.telegram,
+  tg: CHANNEL_IDS.telegram,
+  discord: CHANNEL_IDS.discord,
   whatsapp: 'whatsapp',
   signal: 'signal',
   imessage: 'imessage',
@@ -305,8 +306,8 @@ const VALID_CHANNELS = new Set<SurfaceChannelId>(
 const VALID_RENDER_TARGETS = new Set<SurfaceRenderTarget>([
   'plain',
   'cli',
-  'telegram',
-  'discord',
+  CHANNEL_IDS.telegram,
+  CHANNEL_IDS.discord,
   'slack',
   'whatsapp',
   'instagram',

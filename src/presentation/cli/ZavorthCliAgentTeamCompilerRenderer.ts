@@ -5,6 +5,7 @@ import {
   type AgentTeamCompilerSnapshot,
   type UniversalAgentRun,
 } from '../../domain/execution/infrastructure/agent/index.js';
+import { PROVIDER_IDS } from '../../domain/providers/catalog/ProviderIdentifiers.js';
 
 function safeCliIdPart(value: string): string {
   return String(value || 'session')
@@ -73,13 +74,13 @@ export function buildAgentTeamCompilerCliSnapshot(input: {
         summary: {
           hasProviderEvidence: true,
           readyCandidateCount: 1,
-          recommendedProviderLabel: 'openai',
+          recommendedProviderLabel: PROVIDER_IDS.openai,
           recommendedModelLabel: 'gpt-test',
           decisionSource: 'observed',
         },
         selected: {
           candidateId: 'candidate-openai',
-          providerLabel: 'openai',
+          providerLabel: PROVIDER_IDS.openai,
           modelLabel: 'gpt-test',
         },
       },

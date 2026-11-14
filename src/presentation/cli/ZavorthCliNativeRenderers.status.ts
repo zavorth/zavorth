@@ -11,17 +11,17 @@ import { getI18nService } from '../../i18n/ZavorthI18nService.js';
 import { replaceAllCaseInsensitive } from '../../i18n/caseInsensitiveReplace.js';
 import { ResidentDeploymentService } from '../../domain/execution/resident/ResidentDeploymentService.js';
 
-function buildCliDomainsSnapshot(
+async function buildCliDomainsSnapshot(
   runtime: ZavorthCliRuntime,
   includeDetails = false,
-): CliDomainsSnapshot | null {
+): Promise<CliDomainsSnapshot | null> {
   const gateway = runtime.gatewayService;
   if (!gateway) {
     return null;
   }
 
   if (includeDetails && typeof gateway.buildDomainSnapshot === 'function') {
-    const snapshot = gateway.buildDomainSnapshot();
+    const snapshot = await gateway.buildDomainSnapshot();
     return {
       generatedAt: snapshot.generatedAt,
       summary: snapshot.summary,
@@ -277,7 +277,7 @@ async function buildCliStatusSnapshot(
           sessionId: null,
         }))
     : null;
-  const domains = buildCliDomainsSnapshot(runtime);
+  const domains = await buildCliDomainsSnapshot(runtime);
   const platform:
     | ZavorthPlatformRegistryStatusSummarySnapshot
     | ZavorthPlatformRegistrySummarySnapshot

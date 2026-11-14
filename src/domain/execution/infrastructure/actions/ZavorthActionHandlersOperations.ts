@@ -10,6 +10,7 @@ import { type ZavorthActionHandlerInput, type ZavorthActionResult } from './Zavo
 import { asErrorLike } from '../../../../utils/errorLike.js';
 
 import { normalizeText, stateDir, redactSecrets, appendJsonArray, idWithTime, result, resolveHome, listJsonFiles, taskPlaneForRoot } from './ZavorthActionHandlersCore.js';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 export async function xaiHandler(input: ZavorthActionHandlerInput): Promise<ZavorthActionResult> {
   const service = new ZavorthXaiRuntimeService({ env: process.env });
   const wantsLive = input.args.live === true || input.args.live === 'true';
@@ -235,8 +236,8 @@ export function approvalsStatusHandler(input: ZavorthActionHandlerInput): Zavort
 
 export function channelsReadinessHandler(input: ZavorthActionHandlerInput): ZavorthActionResult {
   const channels = [
-    ['telegram', ['TELEGRAM_BOT_TOKEN', 'TELEGRAM_DEFAULT_CHAT_ID']],
-    ['discord', ['DISCORD_WEBHOOK_URL']],
+    [CHANNEL_IDS.telegram, ['TELEGRAM_BOT_TOKEN', 'TELEGRAM_DEFAULT_CHAT_ID']],
+    [CHANNEL_IDS.discord, ['DISCORD_WEBHOOK_URL']],
     ['slack', ['SLACK_WEBHOOK_URL']],
     ['whatsapp', ['WHATSAPP_BRIDGE_URL', 'WHATSAPP_WEBHOOK_URL', 'WHATSAPP_OUTBOX_DIR']],
     ['signal', ['SIGNAL_JSONRPC_URL', 'SIGNAL_CLI_PATH']],

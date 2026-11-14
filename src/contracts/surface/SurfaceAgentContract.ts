@@ -4,6 +4,10 @@
  * Surfaces are adapters; none is product-primary.
  */
 
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
+
+
+
 export const ZAVORTH_SURFACE_AGENT_CONTRACT_VERSION =
   '2026-07-13.surface-agent-contracts-v1' as const;
 
@@ -18,11 +22,11 @@ export type SurfaceAgentGateId =
 
 /** Known + open-ended future surfaces share the same contract. */
 export type SurfaceAgentPlatformId =
-  | 'telegram'
+  | typeof CHANNEL_IDS.telegram
   | 'desktop'
   | 'control'
   | 'cli'
-  | 'discord'
+  | typeof CHANNEL_IDS.discord
   | 'web'
   | 'api'
   | 'whatsapp'
@@ -82,11 +86,11 @@ export type SurfaceAgentContractEvaluation = {
 };
 
 export const ZAVORTH_SURFACE_AGENT_CANONICAL_PLATFORMS: readonly SurfaceAgentPlatformId[] = [
-  'telegram',
+  CHANNEL_IDS.telegram,
   'desktop',
   'control',
   'cli',
-  'discord',
+  CHANNEL_IDS.discord,
   'web',
   'api',
 ] as const;

@@ -81,6 +81,7 @@ import { handleZavorthBotCliCommand } from './commands/ZavorthBotCliCommand.js';
 import { globalCommandRegistry, initializeBuiltinCommands } from '../../domain/execution/infrastructure/commands/index.js';
 import { errorMessage } from '../../utils/errorLike.js';
 import { UnifiedSlashCommandHandler } from './commands/UnifiedSlashCommandHandler.js';
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 export type {
   ZavorthCliDeps,
   ZavorthCliFlags,
@@ -1056,8 +1057,8 @@ function formatDailyUseCliProjection(
       rows: [
         ['zavorthControl', 'ready', 'Main gateway for normal users.'],
         ['cli', 'ready', 'Power-user surface and recovery path.'],
-        ['telegram', 'needs_token', 'Configure bot token and approval routing.'],
-        ['discord', 'needs_token', 'Configure bot token and component support.'],
+        [CHANNEL_IDS.telegram, 'needs_token', 'Configure bot token and approval routing.'],
+        [CHANNEL_IDS.discord, 'needs_token', 'Configure bot token and component support.'],
         ['whatsapp', 'needs_bridge_or_cloud', 'Choose Cloud API, bridge or QR flow.'],
         ['signal/imessage', 'host_limited', 'Requires host bridge and recipient allowlist.'],
       ],
@@ -1072,8 +1073,8 @@ function formatDailyUseCliProjection(
       rows: [
         ['zavorthControl', 'ready', 'Main gateway for normal users.'],
         ['cli', 'ready', 'Power-user surface and recovery path.'],
-        ['telegram', 'needs_token', 'Configure bot token and approval routing.'],
-        ['discord', 'needs_token', 'Configure bot token and component support.'],
+        [CHANNEL_IDS.telegram, 'needs_token', 'Configure bot token and approval routing.'],
+        [CHANNEL_IDS.discord, 'needs_token', 'Configure bot token and component support.'],
         ['whatsapp', 'needs_bridge_or_cloud', 'Choose Cloud API, bridge or QR flow.'],
       ],
       notes: ['Use: zavorth channels status'],

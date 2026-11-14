@@ -2,6 +2,7 @@ import { redactSecretText } from '../../../domain/security/SecretRedactionServic
 import net from 'net';
 import { logger } from '../../../logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
+import { CHANNEL_IDS } from '../../../domain/channels/catalog/ChannelIdentifiers.js';
 
 export type ZavorthChannelLiveValidationStatus = 'not-requested' | 'passed' | 'failed' | 'unsupported';
 
@@ -28,8 +29,8 @@ export type ZavorthChannelLiveValidationResult = {
 
 export function resolveChannelTokenEnvKey(channelId: string): string | null {
   const norm = String(channelId || '').trim().toLowerCase();
-  if (norm === 'telegram') return 'TELEGRAM_BOT_TOKEN';
-  if (norm === 'discord') return 'DISCORD_BOT_TOKEN';
+  if (norm === CHANNEL_IDS.telegram) return 'TELEGRAM_BOT_TOKEN';
+  if (norm === CHANNEL_IDS.discord) return 'DISCORD_BOT_TOKEN';
   if (norm === 'slack') return 'SLACK_BOT_TOKEN';
   return null;
 }
@@ -43,7 +44,7 @@ export async function validateZavorthChannelLive(
     return result(input, channelId, 'not-requested', 'Live channel test was not requested.', false);
   }
   try {
-    if (channelId === 'telegram') {
+    if (channelId === CHANNEL_IDS.telegram) {
       const token = requireSecret(input.token, 'Telegram bot token');
       const response = await withTimeout(
         () => fetch(`https://api.telegram.org/bot${encodeURIComponent(token)}/getMe`),
@@ -66,7 +67,7 @@ export async function validateZavorthChannelLive(
         ? result(input, channelId, 'passed', 'Slack auth.test passed. No message was sent.', true)
         : result(input, channelId, 'failed', `Slack auth.test failed with HTTP ${response.status}.`, true);
     }
-    if (channelId === 'discord') {
+    if (channelId === CHANNEL_IDS.discord) {
       const token = requireSecret(input.token, 'Discord bot token');
       const response = await withTimeout(
         () => fetch('https://discord.com/api/v10/users/@me', {

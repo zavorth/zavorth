@@ -1,38 +1,7 @@
-export const PLATFORM_KEYS = [
-  'telegram',
-  'discord',
-  'whatsapp',
-  'instagram',
-  'slack',
-  'signal',
-  'imessage',
-  'teams',
-  'email',
-  'matrix',
-  'feishu',
-  'google-chat',
-  'irc',
-  'zalo',
-  'wecom',
-  'weixin',
-  'yuanbao',
-  'sms',
-  'home-assistant',
-  'voice-call',
-  'google-meet',
-  'line',
-  'twitch',
-  'qq',
-  'nextcloud-talk',
-  'mattermost',
-  'synology-chat',
-  'clickclack',
-  'nostr',
-  'a2a',
-  'ntfy',
-  'x',
-  'twilio',
-] as const;
+import { PLATFORM_KEYS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
+
+export { PLATFORM_KEYS };
+
 export const MESSAGE_CHANNELS = [
   ...PLATFORM_KEYS,
   'web',

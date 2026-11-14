@@ -15,6 +15,7 @@ import {
 import type { UniversalAgentRun, UniversalApprovalRequest } from '../../execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 import { tService } from '../../../i18n/services.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 export type PulseBriefBuildInput = {
   surface: ExperienceSurface;
@@ -130,7 +131,7 @@ export class PulseBriefService {
           tService('pulse.profile_short_struct_risk'),
         ],
         defaultDetail: 'compact',
-        appliesTo: ['cli', 'web', 'telegram', 'discord', 'api'],
+        appliesTo: ['cli', 'web', CHANNEL_IDS.telegram, CHANNEL_IDS.discord, 'api'],
         commands: ['zavorth pulse --profile short', 'zavorth ask --profile short'],
         canChange: true,
       },
@@ -164,7 +165,7 @@ export class PulseBriefService {
           tService('pulse.profile_executive_struct_evidence'),
         ],
         defaultDetail: 'compact',
-        appliesTo: ['web', 'telegram', 'discord', 'api'],
+        appliesTo: ['web', CHANNEL_IDS.telegram, CHANNEL_IDS.discord, 'api'],
         commands: ['zavorth pulse --profile executive', 'zavorth ask --profile executive'],
         canChange: true,
       },
@@ -193,7 +194,7 @@ export class PulseBriefService {
     surface: ExperienceSurface;
     activeRun?: UniversalAgentRun | null;
   }): ExperienceResponseProfileId {
-    if (input.surface === 'telegram' || input.surface === 'discord') return 'short';
+    if (input.surface === CHANNEL_IDS.telegram || input.surface === CHANNEL_IDS.discord) return 'short';
     const kind = clean(
       input.activeRun?.metadata?.experiencePlan && typeof input.activeRun.metadata.experiencePlan === 'object'
         ? (input.activeRun.metadata.experiencePlan as Record<string, unknown>).kind

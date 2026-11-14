@@ -1,4 +1,5 @@
 import { createSurfaceResponse, type SurfaceResponse } from '../../../../contracts/surface/SurfaceResponseContract.js';
+import { PROVIDER_IDS } from '../../../providers/catalog/ProviderIdentifiers.js';
 
 export function buildStatusSurfaceResponseExample(): SurfaceResponse {
   return createSurfaceResponse({
@@ -72,8 +73,8 @@ export function buildModelsSurfaceResponseExample(): SurfaceResponse {
             { key: 'posture', label: 'Posture' },
           ],
           rows: [
-            { provider: 'gemini', model: 'gemini-2.5-flash', posture: 'default' },
-            { provider: 'openai', model: 'gpt-4o', posture: 'manual' },
+            { provider: PROVIDER_IDS.gemini, model: 'gemini-2.5-flash', posture: 'default' },
+            { provider: PROVIDER_IDS.openai, model: 'gpt-4o', posture: 'manual' },
             { provider: 'gemma', model: 'gemma-2-27b-it', posture: 'fast local-like' },
           ],
         },

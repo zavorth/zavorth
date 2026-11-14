@@ -25,6 +25,7 @@ import {
   TokenSkillAuditorAdapter,
 } from '../../shared/infrastructure/skills/TokenSkillAuditorAdapter.js';
 import { loadPolicies, type ZavorthPolicies } from './policies.js';
+import { PROVIDER_IDS } from '../../domain/providers/catalog/ProviderIdentifiers.js';
 
 export type CompositionInput = {
   policies?: ZavorthPolicies;
@@ -100,7 +101,7 @@ export function createCapabilityPorts(input: CompositionInput = {}): {
 
 /** Family aliases owned by composition, not by the matrix service itself. */
 export const DEFAULT_PROVIDER_CAPABILITY_ALIASES: Readonly<Record<string, string>> = {
-  'claude-agent-sdk': 'anthropic',
+  'claude-agent-sdk': PROVIDER_IDS.anthropic,
   moonshot: 'kimi',
 };
 

@@ -17,6 +17,7 @@ import {
   type VoiceSttBackend,
   type VoiceTtsBackend,
 } from '../../../domain/providers/infrastructure/adapters/ids.js';
+import { PROVIDER_IDS } from '../../providers/catalog/ProviderIdentifiers.js';
 
 const MAX_GEMINI_AUDIO_BASE64_BYTES = 4 * 1024 * 1024;
 
@@ -495,7 +496,7 @@ export class ZavorthVoiceModeTool extends BaseTool {
 
     switch (options.backend) {
       case 'whisper': {
-        const apiKey = providerKeys.resolve('openai');
+        const apiKey = providerKeys.resolve(PROVIDER_IDS.openai);
         if (!apiKey) throw new Error('OPENAI_API_KEY is not configured for Whisper.');
         const result = execFileSync('curl', [
           '-s', '-X', 'POST',
@@ -526,7 +527,7 @@ export class ZavorthVoiceModeTool extends BaseTool {
         } catch (error: unknown) {logger.warn('[Zavorth Voice Mode] JSON parse failed', error); return result; }
       }
       case GEMINI_PROVIDER_ID: {
-        const apiKey = providerKeys.resolve('gemini');
+        const apiKey = providerKeys.resolve(PROVIDER_IDS.gemini);
         if (!apiKey) throw new Error('GEMINI_API_KEY not configured.');
         const audioBase64 = fs.readFileSync(audioPath).toString('base64');
         const maxBase64 = MAX_GEMINI_AUDIO_BASE64_BYTES;

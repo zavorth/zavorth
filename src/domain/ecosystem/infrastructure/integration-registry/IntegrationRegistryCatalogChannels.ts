@@ -1,22 +1,23 @@
 import type { IntegrationManifest } from '../../../../contracts/core/IntegrationHubContract.js';
 import { choice, mode, question, req, step } from './IntegrationRegistryCatalogShared.js';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
 export const INTEGRATION_CHANNEL_MANIFESTS: IntegrationManifest[] = [
   {
-    id: 'telegram',
+    id: CHANNEL_IDS.telegram,
     label: 'Telegram',
     aliases: ['telegram-bot', 'botfather'],
     summary: 'Lightweight native channel for chatting, resuming flows, and approving operations through the Bot API.',
     description: 'Uses the native Zavorth Telegram gateway with a bot token and an operator allowlist.',
     supportLevel: 'native',
     category: 'remote',
-    tags: ['channel', 'telegram', 'bot', 'operator'],
+    tags: ['channel', CHANNEL_IDS.telegram, 'bot', 'operator'],
     modes: [mode('api', 'Bot API', 'Uses a @BotFather token and allowlisted operators.')],
     defaultMode: 'api',
     capabilities: ['chat', 'agents', 'automation'],
     binding: {
       kind: 'service',
-      key: 'telegram',
+      key: CHANNEL_IDS.telegram,
       status: 'ready',
       summary: 'Native gateway is ready when TELEGRAM_BOT_TOKEN and operators are configured.',
     },
@@ -70,20 +71,20 @@ export const INTEGRATION_CHANNEL_MANIFESTS: IntegrationManifest[] = [
     goodFor: ['Fast resume flows', 'Approvals', 'Light mobile operations'],
   },
   {
-    id: 'discord',
+    id: CHANNEL_IDS.discord,
     label: 'Discord',
     aliases: ['discord-bot', 'discord-gateway'],
     summary: 'Native channel for operating Zavorth in private guilds or controlled public rollouts.',
     description: 'Uses the native Zavorth Discord gateway with conservative policy, owners, and controlled command exposure.',
     supportLevel: 'native',
     category: 'remote',
-    tags: ['channel', 'discord', 'guild', 'operator'],
+    tags: ['channel', CHANNEL_IDS.discord, 'guild', 'operator'],
     modes: [mode('api', 'Discord API', 'Uses a bot token and explicit policy by guild or owner.')],
     defaultMode: 'api',
     capabilities: ['chat', 'agents', 'automation'],
     binding: {
       kind: 'service',
-      key: 'discord',
+      key: CHANNEL_IDS.discord,
       status: 'ready',
       summary: 'Native gateway is ready when the bot token and basic policy are configured.',
     },

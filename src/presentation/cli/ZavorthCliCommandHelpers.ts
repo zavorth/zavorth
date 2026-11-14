@@ -71,6 +71,7 @@ import {
 } from './CliNaturalConvention.js';
 import type { ZavorthCliFlags, ZavorthCliRuntime, ZavorthCliServiceOverrides } from './ZavorthCliContract.js';
 import { envString } from '@zavorth/config/runtimeEnv';
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
 function buildSessionPlaneInput(
   flags: Pick<ZavorthCliFlags, 'userId' | 'platform' | 'chatId' | 'sessionId'>,
@@ -594,7 +595,7 @@ export function parseZavorthCliFlags(argv: string[]): ZavorthCliFlags {
 
     if (token === '--platform' && effectiveArgv[index + 1]) {
       const platform = String(effectiveArgv[index + 1]).trim().toLowerCase();
-      if (platform === 'telegram' || platform === 'discord' || platform === 'web') {
+      if (platform === CHANNEL_IDS.telegram || platform === CHANNEL_IDS.discord || platform === 'web') {
         flags.platform = platform;
       }
       index += 1;

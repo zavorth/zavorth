@@ -25,6 +25,7 @@ import { ZavorthTransactionCredentialRefService } from '../../application/servic
 import { ZavorthTransactionPreviewService } from './ZavorthTransactionPreviewService.js';
 import { ZavorthTransactionRuntimeOrchestratorService } from './ZavorthTransactionRuntimeOrchestratorService.js';
 import { ZavorthTransactionSurfaceGatewayService } from './ZavorthTransactionSurfaceGatewayService.js';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
 type CertificationDeps = {
   now?: () => Date;
@@ -282,14 +283,14 @@ function buildScenarioSpecs(): CertificationScenarioSpec[] {
     {
       id: 'telegram-price-monitor',
       label: 'Telegram monitor runs as non-live market-data dryRun.',
-      surface: 'telegram',
+      surface: CHANNEL_IDS.telegram,
       input: () => ({
         text: 'Monitor notebook below R$3500 and notify me.',
         kind: 'monitor-price',
         actionKind: 'price-monitor',
         target: { label: 'notebook' },
         conditions: [{ kind: 'price-below', value: 3500, unit: 'BRL', rawText: 'below R$3500' }],
-        surface: 'telegram',
+        surface: CHANNEL_IDS.telegram,
         mode: 'sandbox',
       }),
       expectedStatus: 'simulated',
@@ -488,7 +489,7 @@ function buildGates(scenarios: ZavorthTransactionCertificationScenario[]): Zavor
     },
     {
       kind: 'cross-surface-consistency',
-      passed: ['web', 'api', 'cli', 'telegram'].every((surface) =>
+      passed: ['web', 'api', 'cli', CHANNEL_IDS.telegram].every((surface) =>
         surfaces.has(surface as ZavorthTransactionSurfaceKind),
       ),
       summary: 'Certification covers Web, API, CLI and Telegram surfaces through the same projection path.',

@@ -19,6 +19,7 @@ import { ZavorthI18nService } from '../../../i18n/ZavorthI18nService.js';
 import { resolveFromNavigator } from '../../../i18n/localeDetector.js';
 import type { LocaleSource } from '../../../i18n/types.js';
 import { ConversationalSetupStateStore } from '../../workspace/onboarding/ConversationalSetupStateStore.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 export type ZavorthConversationalSetupInput = {
   agentName?: unknown;
@@ -623,7 +624,7 @@ function buildQuestions(
         required: false,
         visible: isGoverned,
         visibleReason: 'Relevant for business and power profiles with governed workflows.',
-        choices: ['zavorthControl', 'satellite', 'telegram', 'cli'],
+        choices: ['zavorthControl', 'satellite', CHANNEL_IDS.telegram, 'cli'],
         answer: answers.approvalChannel,
       },
       {

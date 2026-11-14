@@ -22,6 +22,7 @@ import type {
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 import { redactSensitiveText } from '../../security/SensitiveDataGuard.js';
+import { PROVIDER_IDS } from '../../providers/catalog/ProviderIdentifiers.js';
 
 type FileSystemLike = {
   existsSync: typeof fs.existsSync;
@@ -105,7 +106,7 @@ export const ZAVORTH_FIRST_RUN_WIZARD_QUESTIONS: ZavorthFirstRunWizardQuestion[]
     prompt: 'Which provider/model do you want to register...',
     required: false,
     defaultValue: 'deferred',
-    choices: ['deferred', 'openai', 'gemini', 'anthropic', 'local'],
+    choices: ['deferred', PROVIDER_IDS.openai, PROVIDER_IDS.gemini, PROVIDER_IDS.anthropic, 'local'],
   },
   {
     id: 'memory-mode',

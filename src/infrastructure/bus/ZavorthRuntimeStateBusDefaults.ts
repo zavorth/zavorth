@@ -8,6 +8,7 @@ import type {
   ZavorthRuntimeStateDomainState,
   ZavorthRuntimeStateStatus,
 } from '../../contracts/runtime/ZavorthRuntimeStateBusContract.js';
+import { PROVIDER_IDS } from '../../domain/providers/catalog/ProviderIdentifiers.js';
 
 export const DEFAULT_CONNECTED_MODELS = ['zavorth:core', 'zavorth:governed'];
 
@@ -16,7 +17,7 @@ export const DEFAULT_MODEL_SPECS: ZavorthRuntimeModelSpec[] = [
     id: 'daily',
     label: 'Daily',
     summary: 'Default governed everyday route for normal desktop work.',
-    allowedProviderIds: ['zavorth', 'openai', 'google', 'local'],
+    allowedProviderIds: ['zavorth', PROVIDER_IDS.openai, 'google', 'local'],
     preferredModelIds: ['zavorth:core', 'zavorth:governed'],
     fallbackModelIds: ['zavorth:governed'],
     maxEffort: 'standard',
@@ -28,7 +29,7 @@ export const DEFAULT_MODEL_SPECS: ZavorthRuntimeModelSpec[] = [
     id: 'coding',
     label: 'Coding',
     summary: 'Code review, implementation and test-heavy work with stronger reasoning.',
-    allowedProviderIds: ['zavorth', 'openai', 'anthropic', 'local'],
+    allowedProviderIds: ['zavorth', PROVIDER_IDS.openai, PROVIDER_IDS.anthropic, 'local'],
     preferredModelIds: ['openai:gpt-5', 'zavorth:core'],
     fallbackModelIds: ['zavorth:core', 'zavorth:governed'],
     maxEffort: 'ultra-code',
@@ -40,7 +41,7 @@ export const DEFAULT_MODEL_SPECS: ZavorthRuntimeModelSpec[] = [
     id: 'research',
     label: 'Research',
     summary: 'Comparison, synthesis and evidence collection with explicit source handling.',
-    allowedProviderIds: ['zavorth', 'openai', 'google', 'openrouter'],
+    allowedProviderIds: ['zavorth', PROVIDER_IDS.openai, 'google', 'openrouter'],
     preferredModelIds: ['zavorth:core', 'openai:gpt-5'],
     fallbackModelIds: ['zavorth:governed'],
     maxEffort: 'high',

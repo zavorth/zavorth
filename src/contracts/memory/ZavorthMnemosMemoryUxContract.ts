@@ -1,6 +1,8 @@
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
+
 export const ZAVORTH_MNEMOS_MEMORY_UX_VERSION = 'zavorth-mnemos-memory-ux-v1' as const;
 
-export type ZavorthMnemosMemoryUxSurface = 'zavorthControl' | 'cli' | 'telegram';
+export type ZavorthMnemosMemoryUxSurface = 'zavorthControl' | 'cli' | typeof CHANNEL_IDS.telegram;
 
 export type ZavorthMnemosMemoryUxCommand = {
   surface: ZavorthMnemosMemoryUxSurface;

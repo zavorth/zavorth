@@ -4,14 +4,15 @@ import type {
   ZavorthToolOrchestrationVerificationStatus,
   ZavorthToolRouteKind,
 } from './ZavorthToolOrchestrationVerificationContract.js';
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
 export const ZAVORTH_CROSS_SURFACE_RUNTIME_PROJECTION_CONTRACT_VERSION =
   '2026-05-11.cross-surface-runtime-projection-checkpoint-5' as const;
 
 export type ZavorthCrossSurfaceProjectionSurface =
   | 'cli'
-  | 'telegram'
-  | 'discord'
+  | typeof CHANNEL_IDS.telegram
+  | typeof CHANNEL_IDS.discord
   | 'whatsapp'
   | 'signal'
   | 'imessage'

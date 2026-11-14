@@ -31,7 +31,8 @@ import type {
 
 import { buildZavorthSetupWizardContract, normalizeSetupSection } from './ZavorthSetupStudioWizardContract.js';
 import { logger } from '../../../logger.js';
-import { envString } from '@zavorth/config/runtimeEnv';export type BuildZavorthSetupStudioSnapshotInput = Partial<BuildZavorthSetupStudioPlanInput> & {
+import { envString } from '@zavorth/config/runtimeEnv';
+import { CHANNEL_IDS } from '../../../domain/channels/catalog/ChannelIdentifiers.js';export type BuildZavorthSetupStudioSnapshotInput = Partial<BuildZavorthSetupStudioPlanInput> & {
   projectRoot: string;
   mode?: ZavorthSetupStudioMode;
   configHandling?: ZavorthSetupStudioConfigHandling;
@@ -244,16 +245,16 @@ function buildChannelGuide(
       detail: 'visual home for timeline, diffs, evidence and learning',
     },
     {
-      id: 'telegram',
+      id: CHANNEL_IDS.telegram,
       label: 'Telegram',
-      status: configured.has('telegram') || plannedChannels.telegram !== 'skip' ? 'ready' : 'missing-config',
+      status: configured.has(CHANNEL_IDS.telegram) || plannedChannels.telegram !== 'skip' ? 'ready' : 'missing-config',
       setupCommand: 'zavorth setup --telegram-token <token> --telegram-users <id>',
       detail: 'remote ChatOps with allowlist, approvals and short evidence',
     },
     {
-      id: 'discord',
+      id: CHANNEL_IDS.discord,
       label: 'Discord',
-      status: configured.has('discord') || plannedChannels.discord !== 'skip' ? 'ready' : 'available',
+      status: configured.has(CHANNEL_IDS.discord) || plannedChannels.discord !== 'skip' ? 'ready' : 'available',
       setupCommand: 'zavorth channels discord',
       detail: 'remote channel planned for communities and teams',
     },

@@ -105,6 +105,7 @@ import {
   hashSeed as charmHashSeed,
   toolElapsedMs,
 } from "../../util/tool-charms"
+import { MARK } from "../../../../status"
 
 addDefaultParsers(parsers.parsers)
 
@@ -1682,7 +1683,7 @@ function UserMessage(props: {
           return (
             <box id={props.message.id} marginTop={props.index === 0 ? 0 : 1} paddingLeft={2} flexDirection="row" gap={1}>
               <text fg={theme.textMuted}>
-                <span style={{ bg: theme.backgroundElement, fg: theme.primary, bold: true }}> 🕒 cron fire </span>
+                <span style={{ bg: theme.backgroundElement, fg: theme.primary, bold: true }}> {MARK.repeat} cron fire </span>
                 <span style={{ fg: theme.textMuted }}> {stamp()} </span>
                 <span style={{ fg: theme.text }}>— {prompt()}</span>
               </text>
@@ -1835,7 +1836,7 @@ function AssistantMessage(props: { message: AssistantMessage; parts: Part[]; las
     const v = verdict()
     if (!v) return undefined
     if (v.error) return { icon: "!", fg: theme.textMuted, label: "Judge: error (stopped)" }
-    if (v.ok) return { icon: "✓", fg: theme.success, label: "Judge: met" }
+    if (v.ok) return { icon: MARK.ok, fg: theme.success, label: "Judge: met" }
     if (v.impossible) return { icon: "⊘", fg: theme.error, label: "Judge: impossible" }
     return { icon: "⟳", fg: theme.warning, label: `Judge [round ${v.attempt}]: not met` }
   })
@@ -2003,7 +2004,7 @@ function ErrorBlock(props: { error: MessageError }) {
   return (
     <box flexDirection="column" paddingLeft={3} marginTop={1}>
       <text fg={theme.error} wrapMode="word">
-        <span style={{ fg: theme.error }}>✗  </span>
+        <span style={{ fg: theme.error }}>{MARK.fail}  </span>
         {errorBody(props.error)}
       </text>
       <Show when={meta()}>
@@ -2340,7 +2341,7 @@ function PlanExit(props: ToolProps<any>) {
 
   return (
     <>
-      <InlineTool icon="⚙" pending="Asking..." complete={true} part={props.part} dismissed={dismissed()}>
+      <InlineTool icon={MARK.tool} pending="Asking..." complete={true} part={props.part} dismissed={dismissed()}>
         plan_exit
       </InlineTool>
       <Show when={feedback()}>
@@ -2371,7 +2372,7 @@ function GenericTool(props: ToolProps<any>) {
     <Show
       when={props.output && ctx.showGenericToolOutput()}
       fallback={
-        <InlineTool icon="⚙" pending={t("tui.tool.pending")} complete={true} part={props.part}>
+        <InlineTool icon={MARK.tool} pending={t("tui.tool.pending")} complete={true} part={props.part}>
           {props.tool} {input(props.input)}
         </InlineTool>
       }
@@ -2461,7 +2462,7 @@ function Workflow(props: ToolProps<typeof WorkflowTool>) {
   // Counters/phase prefer the live metadata streamed by the tool's 250ms flush
   // loop, falling back to the bus run row. The bus row only learns counters via
   // loadWorkflows polling (which only the /workflows dialog runs), so during a run
-  // the inline panel would otherwise sit at 0✓ 0✗ 0⟳ — the streamed metadata is
+  // the inline panel would otherwise sit at 0 ok / 0 fail / 0 running — the streamed metadata is
   // the authoritative live source for this in-conversation view.
   const counters = createMemo(() => {
     const m = (props.metadata as { counters?: { running: number; succeeded: number; failed: number } }).counters
@@ -2477,7 +2478,7 @@ function Workflow(props: ToolProps<typeof WorkflowTool>) {
   // live transcript — keep them as a compact inline line.
   return (
     <Show when={operation() === "run"} fallback={
-      <InlineTool icon="⚡" spinner={isRunning()} pending="Starting workflow..." complete={true} part={props.part}>
+      <InlineTool icon={MARK.workflow} spinner={isRunning()} pending="Starting workflow..." complete={true} part={props.part}>
         {`workflow ${operation()}${runID() ? ` ${runID()}` : ""}`}
       </InlineTool>
     }>
@@ -2559,7 +2560,7 @@ function WorkflowPanel(props: {
       }}
     >
       <box flexDirection="row" gap={1} paddingLeft={3}>
-        <Show when={props.running} fallback={<text fg={theme.accent} attributes={TextAttributes.BOLD}>⚡</text>}>
+        <Show when={props.running} fallback={<text fg={theme.accent} attributes={TextAttributes.BOLD}>{MARK.workflow}</text>}>
           <spinner frames={["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"]} interval={80} color={theme.accent} />
         </Show>
         <text attributes={TextAttributes.BOLD} fg={theme.accent}>
@@ -2574,8 +2575,8 @@ function WorkflowPanel(props: {
           <text fg={theme.textMuted}>· {props.currentPhase}</text>
         </Show>
         <Show when={props.counters}>
-          <text fg={theme.success}>{props.counters!.succeeded}✓</text>
-          <text fg={props.counters!.failed > 0 ? theme.error : theme.textMuted}>{props.counters!.failed}✗</text>
+          <text fg={theme.success}>{props.counters!.succeeded}{MARK.ok}</text>
+          <text fg={props.counters!.failed > 0 ? theme.error : theme.textMuted}>{props.counters!.failed}{MARK.fail}</text>
           <text fg={props.counters!.running > 0 ? theme.warning : theme.textMuted}>{props.counters!.running}⟳</text>
         </Show>
         <Show when={props.onOpen}>
@@ -2646,7 +2647,7 @@ function WorkflowPage(props: {
   const run = createMemo(() => sync.data.workflow[props.runID])
 
   // Describe what a running subagent is currently doing, from its live message
-  // stream (last message's last meaningful part): a tool call → "⚙ <tool>", else
+  // stream (last message's last meaningful part): a tool call → "tool <tool>", else
   // the latest text snippet. Returns undefined when nothing's streamed yet.
   const liveActivity = (actorID: string): string | undefined => {
     const sid = run()?.sessionID
@@ -2657,7 +2658,7 @@ function WorkflowPage(props: {
     const parts = sync.data.part[last.id] ?? []
     for (let i = parts.length - 1; i >= 0; i--) {
       const p = parts[i] as { type?: string; tool?: string; text?: string }
-      if (p.type === "tool" && p.tool) return `⚙ ${p.tool}`
+      if (p.type === "tool" && p.tool) return `${MARK.tool} ${p.tool}`
       if (p.type === "text" && p.text) return p.text
     }
     return undefined
@@ -2751,8 +2752,8 @@ function WorkflowPage(props: {
           <Show when={run()!.currentPhase}>
             <text fg={theme.textMuted}>{run()!.currentPhase}</text>
           </Show>
-          <text fg={theme.success}>{run()!.succeeded}✓</text>
-          <text fg={run()!.failed > 0 ? theme.error : theme.textMuted}>{run()!.failed}✗</text>
+          <text fg={theme.success}>{run()!.succeeded}{MARK.ok}</text>
+          <text fg={run()!.failed > 0 ? theme.error : theme.textMuted}>{run()!.failed}{MARK.fail}</text>
           <text fg={run()!.running > 0 ? theme.warning : theme.textMuted}>{run()!.running}⟳</text>
           <Show when={resumable()}>
             <text fg={theme.markdownLink} onMouseUp={() => void resume()}>
@@ -3171,7 +3172,7 @@ function Write(props: ToolProps<typeof WriteTool>) {
 
 function Glob(props: ToolProps<typeof GlobTool>) {
   return (
-    <InlineTool icon="✱" pending="Finding files..." complete={props.input.pattern} part={props.part}>
+    <InlineTool icon={MARK.search} pending="Finding files..." complete={props.input.pattern} part={props.part}>
       Glob "{props.input.pattern}" <Show when={props.input.path}>in {normalizePath(props.input.path)} </Show>
       <Show when={props.metadata.count}>
         ({props.metadata.count} {props.metadata.count === 1 ? "match" : "matches"})
@@ -3216,7 +3217,7 @@ function Read(props: ToolProps<typeof ReadTool>) {
 
 function Grep(props: ToolProps<typeof GrepTool>) {
   return (
-    <InlineTool icon="✱" pending="Searching content..." complete={props.input.pattern} part={props.part}>
+    <InlineTool icon={MARK.search} pending="Searching content..." complete={props.input.pattern} part={props.part}>
       Grep "{props.input.pattern}" <Show when={props.input.path}>in {normalizePath(props.input.path)} </Show>
       <Show when={props.metadata.matches}>
         ({props.metadata.matches} {props.metadata.matches === 1 ? "match" : "matches"})

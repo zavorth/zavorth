@@ -33,6 +33,7 @@ import { handleControlWorkspaceApprovalRoutes } from '../../security/application
 import { handleControlWorkspaceTrustRoutes } from '../../governance/infrastructure/attestation/ZavorthControlWorkspaceTrustRoutes.js';
 import { handleControlProviderHostRoutes } from '../../governance/infrastructure/control-planes/ZavorthControlProviderHostRoutes.js';
 import { handleControlPermissionRoutes } from '../../execution/application/ZavorthControlPermissionRoutes.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 type WriteJson = (res: http.ServerResponse, body: unknown, statusCode?: number) => void;
 type WriteText = (res: http.ServerResponse, body: string, statusCode?: number) => void;
@@ -539,7 +540,7 @@ export class ZavorthControlCoreRouteService {
 
   private readExperienceSurface(value: unknown): ExperienceSurface {
     const surface = String(value || '').trim();
-    return surface === 'cli' || surface === 'api' || surface === 'telegram' || surface === 'discord' || surface === 'web'
+    return surface === 'cli' || surface === 'api' || surface === CHANNEL_IDS.telegram || surface === CHANNEL_IDS.discord || surface === 'web'
       ? surface
       : 'web';
   }

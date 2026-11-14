@@ -6,6 +6,8 @@ import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 import { providerKeys, connectorCredentials, vaultKey } from '@zavorth/config/credentials';
 import { envString, envStringOr, envPresent } from '@zavorth/config/runtimeEnv';
+import { PROVIDER_IDS } from '../../providers/catalog/ProviderIdentifiers.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 export interface ProviderDetectionResult {
   id: string;
@@ -184,10 +186,10 @@ export class EnvironmentDiscoveryService {
         'Content-Type': 'application/json',
       };
 
-      if (providerId === 'openai') {
+      if (providerId === PROVIDER_IDS.openai) {
         targetUrl = 'https://api.openai.com/v1/models';
         headers.Authorization = `Bearer ${options.apiKey}`;
-      } else if (providerId === 'anthropic') {
+      } else if (providerId === PROVIDER_IDS.anthropic) {
         targetUrl = 'https://api.anthropic.com/v1/models';
         headers['x-api-key'] = options.apiKey;
         headers['anthropic-version'] = '2023-06-01';
@@ -197,7 +199,7 @@ export class EnvironmentDiscoveryService {
       } else if (providerId === 'groq') {
         targetUrl = 'https://api.groq.com/openai/v1/models';
         headers.Authorization = `Bearer ${options.apiKey}`;
-      } else if (providerId === 'gemini') {
+      } else if (providerId === PROVIDER_IDS.gemini) {
         targetUrl = `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(options.apiKey)}`;
       }
 
@@ -261,22 +263,22 @@ export class EnvironmentDiscoveryService {
   private async detectProviders(): Promise<ProviderDetectionResult[]> {
     const results: ProviderDetectionResult[] = [
       {
-        id: 'anthropic',
+        id: PROVIDER_IDS.anthropic,
         name: 'Anthropic Claude',
-        configured: providerKeys.isConfigured('anthropic'),
-        source: providerKeys.isConfigured('anthropic') ? 'env' : 'none',
+        configured: providerKeys.isConfigured(PROVIDER_IDS.anthropic),
+        source: providerKeys.isConfigured(PROVIDER_IDS.anthropic) ? 'env' : 'none',
       },
       {
-        id: 'openai',
+        id: PROVIDER_IDS.openai,
         name: 'OpenAI GPT',
-        configured: providerKeys.isConfigured('openai'),
-        source: providerKeys.isConfigured('openai') ? 'env' : 'none',
+        configured: providerKeys.isConfigured(PROVIDER_IDS.openai),
+        source: providerKeys.isConfigured(PROVIDER_IDS.openai) ? 'env' : 'none',
       },
       {
-        id: 'gemini',
+        id: PROVIDER_IDS.gemini,
         name: 'Google Gemini',
-        configured: providerKeys.isConfigured('gemini'),
-        source: providerKeys.isConfigured('gemini') ? 'env' : 'none',
+        configured: providerKeys.isConfigured(PROVIDER_IDS.gemini),
+        source: providerKeys.isConfigured(PROVIDER_IDS.gemini) ? 'env' : 'none',
       },
       {
         id: 'deepseek',
@@ -342,13 +344,13 @@ export class EnvironmentDiscoveryService {
   private detectChannels(): ChannelDetectionResult[] {
     return [
       {
-        id: 'telegram',
+        id: CHANNEL_IDS.telegram,
         name: 'Telegram Bot',
         configured: Boolean(connectorCredentials.telegram()),
         detail: connectorCredentials.telegram() ? 'Token detected in environment' : undefined,
       },
       {
-        id: 'discord',
+        id: CHANNEL_IDS.discord,
         name: 'Discord Bot',
         configured: Boolean(connectorCredentials.discordBotToken()),
         detail: connectorCredentials.discordBotToken() ? 'Token detected in environment' : undefined,

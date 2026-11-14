@@ -6,6 +6,7 @@ import { VoiceConsentService } from '../../../domain/channels/voice/VoiceConsent
 import { createVoiceConsentFileStorage } from '../../../domain/channels/infrastructure/adapters/voice/VoiceConsentFileStorage.js';
 import { VoiceDictationReadinessService } from '../../../domain/channels/infrastructure/adapters/voice/VoiceDictationReadinessService.js';
 import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
+import { PROVIDER_IDS } from '../../providers/catalog/ProviderIdentifiers.js';
 
 export type DoctorCheckStatus = 'ok' | 'warning' | 'error';
 
@@ -131,9 +132,9 @@ export class ZavorthUnifiedDoctorService {
   }
 
   private auditModelProviders(): DoctorCheckItem {
-    const geminiKey = providerKeys.resolve('gemini') || providerKeys.resolve('gemini');
-    const openaiKey = providerKeys.resolve('openai');
-    const anthropicKey = providerKeys.resolve('anthropic');
+    const geminiKey = providerKeys.resolve(PROVIDER_IDS.gemini) || providerKeys.resolve(PROVIDER_IDS.gemini);
+    const openaiKey = providerKeys.resolve(PROVIDER_IDS.openai);
+    const anthropicKey = providerKeys.resolve(PROVIDER_IDS.anthropic);
     const hasAnyKey = Boolean(geminiKey || openaiKey || anthropicKey);
 
     if (hasAnyKey) {

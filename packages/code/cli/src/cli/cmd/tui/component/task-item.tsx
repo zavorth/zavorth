@@ -2,6 +2,7 @@ import { Show } from "solid-js"
 import { useTheme } from "../context/theme"
 import { useKV } from "../context/kv"
 import "opentui-spinner/solid"
+import { MARK } from "../../../status"
 
 // Inlined (not the shared <Spinner>) so the animated glyph occupies exactly
 // one column inside the `[ ]` marker — matching the width and trailing space
@@ -22,11 +23,11 @@ export function TaskItem(props: TaskItemProps) {
   const running = () => props.status === "in_progress"
   const glyph =
     props.status === "done"
-      ? "✓"
+      ? MARK.ok
       : props.status === "blocked"
         ? "⏸"
         : props.status === "abandoned"
-          ? "✗"
+          ? MARK.fail
           : " "
   const fg = () => (running() ? theme.primary : theme.textMuted)
   const indent = "  ".repeat(props.depth)
@@ -48,7 +49,7 @@ export function TaskItem(props: TaskItemProps) {
           <text style={{ fg: theme.primary }}>[</text>
           <Show
             when={kv.get("animations_enabled", true)}
-            fallback={<text style={{ fg: theme.primary }}>•</text>}
+            fallback={<text style={{ fg: theme.primary }}>{MARK.running}</text>}
           >
             <spinner frames={spinnerFrames} interval={80} color={theme.primary} />
           </Show>

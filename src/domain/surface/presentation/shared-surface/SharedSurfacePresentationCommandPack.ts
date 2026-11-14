@@ -9,6 +9,7 @@ import { createSurfaceResponse } from '../../application/approval-card/index.js'
 import { replyWithSharedSurfaceResponse } from '../../../../infrastructure/gateway/src/gateways/SharedSurfaceResponseSender.js';
 import { resolveSurfaceProfileForChannel } from '../../application/surface-affordance/SurfaceProfileRegistry.js';
 import { isInteractiveWidgetSurface } from '../../application/surface-affordance/SurfaceCapabilityPredicates.js';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
 export type SharedSurfacePresentationCommandPackDeps = {
   securityMeshService: Pick<ZavorthSecurityMeshService, 'buildSnapshot'>;
@@ -189,7 +190,7 @@ export class SharedSurfacePresentationCommandPack {
             columns: [
               { key: 'command', label: 'Command', width: 18 },
               { key: 'scope', label: 'Scope', width: 10 },
-              { key: 'discord', label: 'Discord', width: 12 },
+              { key: CHANNEL_IDS.discord, label: 'Discord', width: 12 },
               { key: 'description', label: 'Usage', width: 36 },
             ],
             rows: visible.map(({ command, scope, discord, description }) => ({
@@ -242,7 +243,7 @@ export class SharedSurfacePresentationCommandPack {
     // Gap: kept by name — the operational-owner attest source is Discord's policy
     // service; no surface-agnostic owner proof reaches this pack at runtime.
     const isDiscordOperationalOwner =
-      ctx.platform === 'discord' &&
+      ctx.platform === CHANNEL_IDS.discord &&
       this.deps.discordSurfacePolicyService.canUseOperationalCommand(String(ctx.userId || '').trim(), {
         isDirectMessage: !ctx.isGroup,
       });
@@ -298,7 +299,7 @@ export class SharedSurfacePresentationCommandPack {
     ];
 
     // Gap: kept by name — this block reports Discord's own command-exposure policy.
-    if (ctx.platform === 'discord') {
+    if (ctx.platform === CHANNEL_IDS.discord) {
       if (discordExposure === 'minimal' || discordExposure === 'operator') {
         lines.push('', 'On Discord, public commands appear as native slash commands.');
       } else {
@@ -365,7 +366,7 @@ export class SharedSurfacePresentationCommandPack {
     ];
 
     // Gap: kept by name — Discord exposure policy is reported by the Discord-owned source.
-    if (ctx.platform === 'discord') {
+    if (ctx.platform === CHANNEL_IDS.discord) {
       lines.push(
         '',
         opts.discordExposure === 'minimal' || opts.discordExposure === 'operator'
@@ -443,12 +444,12 @@ export class SharedSurfacePresentationCommandPack {
     // Gap: kept by name — operational-owner attest is Discord's policy service; the
     // telegram provider only proves owner/trusted, not the canonical 'admin' operator.
     const isDiscordOperationalOwner =
-      ctx.platform === 'discord' &&
+      ctx.platform === CHANNEL_IDS.discord &&
       this.deps.discordSurfacePolicyService.canUseOperationalCommand(String(ctx.userId || '').trim(), {
         isDirectMessage: !ctx.isGroup,
       });
     const shortcuts =
-      ctx.platform === 'discord' && !isDiscordOperationalOwner ? 'Useful shortcuts: /help and /task.'
+      ctx.platform === CHANNEL_IDS.discord && !isDiscordOperationalOwner ? 'Useful shortcuts: /help and /task.'
         : 'Useful shortcuts: /help, /changes, /reload, /autorepair.';
 
     const lines = [

@@ -14,6 +14,7 @@ import type { ChannelCapabilityNativeMode } from '../../../../contracts/channel/
 import { resolveSurfaceProfileForChannel } from '../surface-affordance/index.js';
 import { UniversalCitationFormatterService } from '../../citations/application/UniversalCitationFormatterService.js';
 import { UniversalChannelTransportService } from '../../../channels/application/transport/UniversalChannelTransportService.js';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
 export type TelegramInlineKeyboardButton = {
   text: string;
@@ -96,7 +97,7 @@ export function renderCliSurfaceResponse(
 export function renderTelegramSurfaceResponse(
   response: SurfaceResponse,
   options: SurfaceRenderOptions = {},
-  target: SurfaceRenderTarget = 'telegram',
+  target: SurfaceRenderTarget = CHANNEL_IDS.telegram,
 ): SurfaceRenderedResponse<TelegramSurfaceNativePayload> {
   const profile = resolveSurfaceProfileForChannel(target);
   const transportLimits = UniversalChannelTransportService.getInstance().getChannelLimits(target);
@@ -137,7 +138,7 @@ export function renderTelegramSurfaceResponse(
 export function renderDiscordSurfaceResponse(
   response: SurfaceResponse,
   options: SurfaceRenderOptions = {},
-  target: SurfaceRenderTarget = 'discord',
+  target: SurfaceRenderTarget = CHANNEL_IDS.discord,
 ): SurfaceRenderedResponse<DiscordSurfaceNativePayload> {
   const profile = resolveSurfaceProfileForChannel(target);
   const transportLimits = UniversalChannelTransportService.getInstance().getChannelLimits(target);

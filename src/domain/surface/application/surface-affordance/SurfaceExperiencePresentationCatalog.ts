@@ -8,6 +8,10 @@
  * the caller's generic fallback (fail-soft).
  */
 
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
+
+
+
 export type SurfaceExperiencePresentation = {
   /** Product surface id, e.g. 'telegram', 'zavorthControl'. */
   surface: string;
@@ -22,7 +26,7 @@ export type SurfaceExperiencePresentation = {
 
 const SURFACE_EXPERIENCE_PRESENTATIONS: Record<string, SurfaceExperiencePresentation> = {
   telegram: {
-    surface: 'telegram',
+    surface: CHANNEL_IDS.telegram,
     label: 'Telegram',
     guidance: 'Keep messages compact, actionable and approval-first.',
   },

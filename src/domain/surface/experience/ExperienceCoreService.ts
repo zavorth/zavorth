@@ -112,6 +112,7 @@ import { errorMessage } from '../../../utils/errorLike.js';
 import { ExperienceProjectionSupport } from './ExperienceProjectionSupport.js';
 import { ExperienceContinuitySupport } from './ExperienceContinuitySupport.js';
 import { ExperienceActionDecisionSupport } from './ExperienceActionDecisionSupport.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 type AgentGatewayLike = Pick<ZavorthAgentGateway, 'handle' | 'buildSnapshot' | 'approve' | 'reject'>;
 
@@ -459,7 +460,7 @@ export class ExperienceCoreService {
       chat: {
         messages: this.buildChat(activeRun, runs),
         suggestions: firstRun.required
-          ? firstRun.steps.find((step) => !step.done)?.examples.slice(0, 4) || ['english', 'telegram', 'yes']
+          ? firstRun.steps.find((step) => !step.done)?.examples.slice(0, 4) || ['english', CHANNEL_IDS.telegram, 'yes']
           : [
               'what can you do...',
               'where can I find you...',

@@ -3,6 +3,10 @@
  * Pure ops descriptors — adapters apply them with native APIs.
  */
 
+import { CHANNEL_IDS } from '../../../../channels/catalog/ChannelIdentifiers.js';
+
+
+
 export const SURFACE_MESSAGE_LIFECYCLE_VERSION = 'surface-lifecycle/v1' as const;
 
 export type SurfaceLifecycleOpKind =
@@ -38,9 +42,9 @@ export function buildClearControlsOp(
 ): SurfaceLifecycleOp {
   const normalized = String(surface || 'cli').toLowerCase();
   let nativePatch: Record<string, unknown> | null = null;
-  if (normalized === 'telegram') {
+  if (normalized === CHANNEL_IDS.telegram) {
     nativePatch = { reply_markup: { inline_keyboard: [] } };
-  } else if (normalized === 'discord') {
+  } else if (normalized === CHANNEL_IDS.discord) {
     nativePatch = { components: [] };
   } else if (normalized === 'web' || normalized === 'desktop') {
     nativePatch = { surfaceActions: [], controlsCleared: true };

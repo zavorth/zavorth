@@ -41,6 +41,7 @@ import type {
 import type { ChatMessage as RuntimeChatMessage } from '../../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import { LlmRuntimeService } from '../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import type { LlmRuntimeResult, LlmRuntimeStreamEvent } from '../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
+import { PROVIDER_IDS } from '../../../providers/catalog/ProviderIdentifiers.js';
 
 export interface AgentLLMRuntimeOptions {
   registry?: AdapterRegistry;
@@ -77,7 +78,7 @@ export class AgentLLMRuntime {
     // default path, and no default legacy registry is constructed.
     this.registry = options.registry ?? new AdapterRegistry();
     this.circuitBreaker = options.circuitBreaker || ProviderHotPathCircuitBreaker.getInstance();
-    this.fallbackAdapters = options.fallbackAdapters || ['anthropic', 'openai', 'google', 'openai-compatible'];
+    this.fallbackAdapters = options.fallbackAdapters || [PROVIDER_IDS.anthropic, PROVIDER_IDS.openai, 'google', 'openai-compatible'];
     // Canonical runtime is the default path — never a provider frozen at
     // import: the service resolves its route late on every call.
     this.llmRuntimeService = options.llmRuntimeService ?? new LlmRuntimeService();

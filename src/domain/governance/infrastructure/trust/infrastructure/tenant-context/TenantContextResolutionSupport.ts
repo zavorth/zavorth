@@ -9,6 +9,7 @@ import {
 } from './TenantContextNormalizationSupport.js';
 import { normalizeTenantContextRecord } from './TenantContextMetadataSupport.js';
 import { getTenantContextResolverRegistry } from './TenantContextResolverRegistry.js';
+import { CHANNEL_IDS } from '../../../../../channels/catalog/ChannelIdentifiers.js';
 
 const DISCORD_GUILD_CHAT_PATTERN = /^discord:guild:([^:]+):channel:([^:]+)(?::thread:([^:]+))?$/i;
 const DISCORD_DM_CHAT_PATTERN = /^discord:dm:([^:]+)$/i;
@@ -129,7 +130,7 @@ function resolveDiscordTenantContext(
       tenantId: `discord:guild:${guildId}`,
       tenantType: 'discord_guild',
       boundary: 'shared',
-      platform: 'discord',
+      platform: CHANNEL_IDS.discord,
       policyProfile: publicServerMode ? 'discord-public-guild' : 'discord-guild',
       scopeId: threadId || channelId || guildId,
       sourceUserId,
@@ -157,7 +158,7 @@ function resolveDiscordTenantContext(
     tenantId: `discord:dm:${effectiveDmId}`,
     tenantType: 'discord_dm',
     boundary: 'personal',
-    platform: 'discord',
+    platform: CHANNEL_IDS.discord,
     policyProfile: 'discord-dm',
     scopeId: channelId || effectiveDmId,
     sourceUserId,
@@ -193,7 +194,7 @@ function resolveTelegramTenantContext(
       tenantId,
       tenantType: 'telegram_group',
       boundary: 'shared',
-      platform: 'telegram',
+      platform: CHANNEL_IDS.telegram,
       policyProfile: 'telegram-group',
       scopeId: threadId || normalizedChatId,
       sourceUserId,
@@ -221,7 +222,7 @@ function resolveTelegramTenantContext(
     tenantId: `telegram:user:${effectiveUserId}`,
     tenantType: 'telegram_private',
     boundary: 'personal',
-    platform: 'telegram',
+    platform: CHANNEL_IDS.telegram,
     policyProfile: 'telegram-private',
     scopeId: normalizedChatId,
     sourceUserId,
@@ -368,7 +369,7 @@ function resolveCliTenantContext(
 /** Self-seeds the builtin per-channel resolvers into the shared registry. */
 function registerBuiltinTenantContextResolvers(): void {
   const registry = getTenantContextResolverRegistry();
-  registry.register('discord', (input) => resolveDiscordTenantContext(
+  registry.register(CHANNEL_IDS.discord, (input) => resolveDiscordTenantContext(
     input.chatId,
     input.sourceUserId,
     input.runtimeUserId,
@@ -377,7 +378,7 @@ function registerBuiltinTenantContextResolvers(): void {
     input.publicServerMode,
     input.runtime,
   ));
-  registry.register('telegram', (input) => resolveTelegramTenantContext(
+  registry.register(CHANNEL_IDS.telegram, (input) => resolveTelegramTenantContext(
     input.chatId,
     input.sourceUserId,
     input.runtimeUserId,

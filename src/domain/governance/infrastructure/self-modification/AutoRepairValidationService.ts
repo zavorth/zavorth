@@ -4,6 +4,7 @@ import { execCommandSync } from '../../../../shared/runtime/core/CommandSpawn.js
 import type { SafeModificationService } from '../../../../application/services/SafeModificationService.js';
 import type { ExternalServiceSmokeService } from '../health/ExternalServiceSmokeService.js';
 import type { AutoRepairValidationStep } from './AutoRepairTypes.js';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
 const SAFE_EXTENSIONS = new Set(['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.json', '.ps1']);
 const SAFE_TOP_LEVEL_DIRS = new Set(['src', 'tests', 'config', 'scripts']);
@@ -57,7 +58,7 @@ const AUTOREPAIR_DOMAIN_TESTS = [
   'tests/services/SupervisedRuntimeService.test.ts',
 ];
 
-export type AutoRepairValidationDomain = 'launcher' | 'host' | 'telegram' | 'autorepair';
+export type AutoRepairValidationDomain = 'launcher' | 'host' | typeof CHANNEL_IDS.telegram | 'autorepair';
 
 type ValidationCommandInput = {
   label: string;
@@ -275,7 +276,7 @@ export class AutoRepairValidationService {
         file.startsWith('tests/telegram/') ||
         TELEGRAM_DOMAIN_FILES.has(file)
       ) {
-        domains.add('telegram');
+        domains.add(CHANNEL_IDS.telegram);
       }
 
       if (file.startsWith('tests/host.') || HOST_DOMAIN_FILES.has(file)) {
@@ -290,7 +291,7 @@ export class AutoRepairValidationService {
       if (AUTOREPAIR_DOMAIN_FILES.has(file) || file.startsWith('tests/services/AutoRepairService.')) {
         domains.add('autorepair');
         domains.add('launcher');
-        domains.add('telegram');
+        domains.add(CHANNEL_IDS.telegram);
       }
     }
 
@@ -343,7 +344,7 @@ export class AutoRepairValidationService {
       }
     }
 
-    if (domains.has('telegram')) {
+    if (domains.has(CHANNEL_IDS.telegram)) {
       for (const testFile of TELEGRAM_DOMAIN_TESTS) {
         candidates.add(testFile);
       }

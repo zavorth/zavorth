@@ -18,6 +18,7 @@ import { SidecarStatusService } from '../../../application/services/SidecarStatu
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import { asErrorLike, errorMessage } from '../../../utils/errorLike.js';
 import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
+import { PROVIDER_IDS } from '../../providers/catalog/ProviderIdentifiers.js';
 type ProbeFetch = typeof fetch;
 
 type IntegrationProbeRuntime = {
@@ -113,11 +114,11 @@ export class IntegrationProbeService {
         return this.runOracleCloudflareGemmaProbe(manifest);
       case 'openrouter':
         return this.runOpenRouterProbe(manifest);
-      case 'openai':
+      case PROVIDER_IDS.openai:
         return this.runOpenAiProbe(manifest);
       case 'minimax':
         return this.runMiniMaxProbe(manifest);
-      case 'gemini':
+      case PROVIDER_IDS.gemini:
         return this.runGeminiProbe(manifest);
       case 'AIGateway':
         return this.runAIGatewayProbe(manifest);
@@ -175,7 +176,7 @@ export class IntegrationProbeService {
   }
 
   private async runOpenAiProbe(manifest: IntegrationManifest): Promise<IntegrationProbeSnapshot> {
-    const apiKey = String(config.openaiApiKey || providerKeys.resolve('openai') || '').trim();
+    const apiKey = String(config.openaiApiKey || providerKeys.resolve(PROVIDER_IDS.openai) || '').trim();
     if (!apiKey) {
       return this.createSnapshot(manifest, {
         status: 'not_configured',
@@ -228,7 +229,7 @@ export class IntegrationProbeService {
 
   private async runGeminiProbe(manifest: IntegrationManifest): Promise<IntegrationProbeSnapshot> {
     const apiKey = String(
-      config.aiStudioApiKey || String(providerKeys.resolve('gemini') || '') || providerKeys.resolve('aistudio') || providerKeys.resolve('gemini') || '',
+      config.aiStudioApiKey || String(providerKeys.resolve(PROVIDER_IDS.gemini) || '') || providerKeys.resolve('aistudio') || providerKeys.resolve(PROVIDER_IDS.gemini) || '',
     ).trim();
     if (!apiKey) {
       return this.createSnapshot(manifest, {
@@ -261,7 +262,7 @@ export class IntegrationProbeService {
       config.cloudflareTunnelPublicHostname || config.zavorthPublicBaseUrl || '',
     ).trim();
     const gatewayReady = Boolean(config.cloudflareAiGatewayEnabled);
-    const geminiReady = Boolean(String(providerKeys.resolve('gemini') || '') || config.aiStudioApiKey);
+    const geminiReady = Boolean(String(providerKeys.resolve(PROVIDER_IDS.gemini) || '') || config.aiStudioApiKey);
 
     if (!tunnelHostname || !gatewayReady || !geminiReady) {
       return this.createSnapshot(manifest, {

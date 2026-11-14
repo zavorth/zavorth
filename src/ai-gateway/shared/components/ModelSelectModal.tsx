@@ -136,7 +136,7 @@ export default function ModelSelectModal({
 
     sortedProviderIds.forEach((providerId) => {
       const alias = PROVIDER_ID_TO_ALIAS[providerId] || providerId;
-      const providerInfo = allProviders[providerId] || { name: providerId, color: "#666" };
+      const providerInfo = allProviders[providerId] || { name: providerId, color: "var(--color-text-muted)" };
       const isCustomProvider =
         isOpenAICompatibleProvider(providerId) || isAnthropicCompatibleProvider(providerId);
 

@@ -37,6 +37,7 @@ import { ConfigApprovalTokenStore } from '../../shared/config/configApprovalToke
 import { ConfigAuditLedger } from '../../shared/config/configAuditLedger.js';
 import { ConfigWatchService } from '../../shared/config/configWatch.js';
 import { findConfigSetting, writeConfigSetting } from '../../shared/config/configSettings.js';
+import { envEntry } from '@zavorth/config/processEnvironment.js';
 import { envString } from '@zavorth/config/runtimeEnv';
 import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 
@@ -332,7 +333,7 @@ export async function importAgentState(root: string, source: string, args: strin
 
 export function readBackupPassphrase(args: string[]): string {
   const envName = readFlag(args, 'passphrase-env');
-  const value = readFlag(args, 'passphrase') || (envName ? process.env[envName] : undefined) || envString('ZAVORTH_BACKUP_PASSPHRASE') || '';
+  const value = readFlag(args, 'passphrase') || (envName ? envEntry(envName) : undefined) || envString('ZAVORTH_BACKUP_PASSPHRASE') || '';
   if (!value) throw new Error('Encrypted backup requires --passphrase, --passphrase-env or ZAVORTH_BACKUP_PASSPHRASE.');
   return value;
 }

@@ -16,7 +16,7 @@ function View(props: { api: TuiPluginApi; session_id: string }) {
   })
 
   // Show whenever there is an active goal, or a verdict survives from a goal
-  // that just cleared (so the ✓/⊘ result lingers briefly).
+  // that just cleared (so the ok/impossible result lingers briefly).
   const show = createMemo(() => Boolean(goal()?.condition || latest()))
 
   const status = createMemo(() => {

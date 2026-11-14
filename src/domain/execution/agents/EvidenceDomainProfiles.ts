@@ -1,5 +1,6 @@
 import { logger } from '../../../logger.js';
 import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
+import { PROVIDER_IDS } from '../../providers/catalog/ProviderIdentifiers.js';
 export type EvidenceSearchDomain =
   | 'ai_news'
   | 'medical'
@@ -57,7 +58,7 @@ export const EVIDENCE_DOMAIN_PROFILES: Record<EvidenceSearchDomain, EvidenceDoma
       'reuters.com',
       'apnews.com',
     ],
-    authorityTerms: ['openai', 'anthropic', 'deepmind', 'nvidia', 'research', 'model', 'release'],
+    authorityTerms: [PROVIDER_IDS.openai, PROVIDER_IDS.anthropic, 'deepmind', 'nvidia', 'research', 'model', 'release'],
     topicalTerms: ['ai', 'artificial intelligence', 'llm', 'machine learning', 'generative ai', 'model'],
     primarySearches: [
       '{query} site:openai.com OR site:anthropic.com OR site:deepmind.google',

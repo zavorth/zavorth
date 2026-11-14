@@ -4,6 +4,7 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { UnauthorizedError } from "@modelcontextprotocol/sdk/client/auth.js"
 import * as prompts from "@clack/prompts"
 import { UI } from "../ui"
+import { MARK } from "../status"
 import { MCP } from "../../mcp"
 import { McpAuth } from "../../mcp/auth"
 import { McpOAuthProvider } from "../../mcp/oauth-provider"
@@ -23,11 +24,11 @@ import { Effect } from "effect"
 function getAuthStatusIcon(status: MCP.AuthStatus): string {
   switch (status) {
     case "authenticated":
-      return "✓"
+      return MARK.ok
     case "expired":
-      return "⚠"
+      return MARK.warn
     case "not_authenticated":
-      return "✗"
+      return MARK.fail
   }
 }
 
@@ -147,29 +148,29 @@ export const McpListCommand = cmd({
           let hint = ""
 
           if (!status) {
-            statusIcon = "○"
+            statusIcon = MARK.pending
             statusText = "not initialized"
           } else if (status.status === "connected") {
-            statusIcon = "✓"
+            statusIcon = MARK.ok
             statusText = "connected"
             if (hasOAuth && hasStoredTokens) {
               hint = " (OAuth)"
             }
           } else if (status.status === "disabled") {
-            statusIcon = "○"
+            statusIcon = MARK.pending
             statusText = "disabled"
           } else if (status.status === "pending") {
-            statusIcon = "○"
+            statusIcon = MARK.pending
             statusText = "pending approval"
           } else if (status.status === "needs_auth") {
-            statusIcon = "⚠"
+            statusIcon = MARK.warn
             statusText = "needs authentication"
           } else if (status.status === "needs_client_registration") {
-            statusIcon = "✗"
+            statusIcon = MARK.fail
             statusText = "needs client registration"
             hint = "\n    " + status.error
           } else {
-            statusIcon = "✗"
+            statusIcon = MARK.fail
             statusText = "failed"
             hint = "\n    " + status.error
           }

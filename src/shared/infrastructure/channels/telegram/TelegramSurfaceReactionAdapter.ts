@@ -14,6 +14,7 @@ import type {
 } from '../../../../domain/surface/application/surface-affordance/SurfaceReactionPort.js';
 import { isChannelReactionSupported } from '../../../../domain/surface/application/surface-affordance/SurfaceReactionPort.js';
 import type { SurfaceProfile } from '../../../../contracts/surface/SurfaceAffordanceContract.js';
+import { CHANNEL_IDS } from '../../../../domain/channels/catalog/ChannelIdentifiers.js';
 
 export type TelegramReactionExecutor = (
   chatId: string | number,
@@ -22,7 +23,7 @@ export type TelegramReactionExecutor = (
 ) => Promise<void>;
 
 export class TelegramSurfaceReactionAdapter implements SurfaceReactionPort {
-  public readonly channel = 'telegram';
+  public readonly channel = CHANNEL_IDS.telegram;
   private executor?: TelegramReactionExecutor;
 
   constructor(executor?: TelegramReactionExecutor) {

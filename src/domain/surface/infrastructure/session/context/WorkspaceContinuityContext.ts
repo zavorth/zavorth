@@ -8,6 +8,7 @@ import type {
   WorkspaceContinuityContext,
   WorkspaceContinuityWorkflowRun,
 } from '../../../domain/contracts/context/WorkspaceContinuity.js';
+import { CHANNEL_IDS } from '../../../../channels/catalog/ChannelIdentifiers.js';
 
 export type {
   WorkspaceContinuityAction,
@@ -553,7 +554,7 @@ function buildFollowupPrompt(input: {
 
   const parts: string[] = [];
   const titleHint = cleanTitleCandidate(input.titleHint);
-  if (input.source === 'telegram') {
+  if (input.source === CHANNEL_IDS.telegram) {
     parts.push(
       titleHint ? `Resume the conversation that came from Telegram about ${titleHint}.`
         : 'Resume the conversation that came from Telegram.',

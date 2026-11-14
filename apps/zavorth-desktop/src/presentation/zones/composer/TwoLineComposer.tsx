@@ -95,7 +95,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   // Mention autocomplete
   const [mentionQuery, setMentionQuery] = useState<MentionQuery | null>(null);
   const [mentionIndex, setMentionIndex] = useState(0);
-  const mentionCandidates = useMemo(() => buildMentionCandidates(bots), [bots]);
+  const mentionCandidates = useMemo(() => buildMentionCandidates(bots ?? []), [bots]);
   const mentionMatches = useMemo(
     () => (mentionQuery ? filterMentionCandidates(mentionCandidates, mentionQuery.text) : []),
     [mentionCandidates, mentionQuery],
@@ -315,6 +315,12 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   // Radial context gauge
   const contextUsedPercent = 12;
 
+  const activeSession = getActiveSession();
+  const isBotSession = activeSession?.workspaceId === 'bots';
+  const composerPlaceholder = isBotSession
+    ? `Mensagem para ${activeSession.workspaceName || 'Agente'}...`
+    : t('composer.placeholder');
+
   return (
     <div className="relative px-6 pb-4 pt-1 shrink-0 bg-zv-canvas select-none">
       {/* Hidden File Picker Input */}
@@ -391,8 +397,8 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
           </div>
         )}
 
-        {/* Docked workspace tab emerging from composer top */}
-        {activeWorkspace && (
+        {/* Docked workspace tab emerging from composer top (Only in Workspace Sessions) */}
+        {!isBotSession && activeWorkspace && (
           <div className="relative z-10 -mb-[1px] ml-3 self-start">
             <button
               type="button"
@@ -488,7 +494,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
             value={prompt}
             onChange={handleInputChange}
             onKeyDown={handleKeyDown}
-            placeholder={t('composer.placeholder')}
+            placeholder={composerPlaceholder}
             className="flex-1 bg-transparent border-0 outline-none text-[13px] leading-normal text-zv-primary placeholder-zv-muted font-normal"
             aria-autocomplete="list"
             aria-expanded={isMentionOpen}

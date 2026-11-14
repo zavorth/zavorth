@@ -12,6 +12,7 @@ import { SafeUpgradeService } from '../../../domain/workspace/maintenance/SafeUp
 import { EnvironmentDiscoveryService } from '../../../domain/workspace/onboarding/EnvironmentDiscoveryService.js';
 import { ContextPressureTelemetryService } from '../../../domain/observability/diagnostics/ContextPressureTelemetryService.js';
 import type { CanonicalChannelPlatform } from '../../channels/domain/contracts/ChannelMessageContract.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 // Singletons for runtime tools
 const participantService = new ParticipantIdentityService();
@@ -32,7 +33,7 @@ export class ParticipantManageTool implements IZavorthTool {
 
   public readonly schema = z.object({
     action: z.enum(['register', 'get', 'list', 'attribute', 'roster']).describe('Participant action.'),
-    platform: z.enum(['web', 'telegram', 'discord', 'slack', 'whatsapp', 'signal', 'imessage', 'teams', 'email', 'api']).describe('Channel platform.'),
+    platform: z.enum(['web', CHANNEL_IDS.telegram, CHANNEL_IDS.discord, 'slack', 'whatsapp', 'signal', 'imessage', 'teams', 'email', 'api']).describe('Channel platform.'),
     chatId: z.string().describe('Chat or thread identifier.'),
     userId: z.string().optional().describe('User identifier within the channel.'),
     displayName: z.string().optional().describe('Human readable display name.'),

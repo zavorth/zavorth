@@ -4,6 +4,7 @@ import path from 'node:path';
 import { config } from '../../shared/config/index.js';
 import { KeepaliveStatusService, type KeepaliveStatusSnapshot } from './KeepaliveStatusService.js';
 import { ZavorthReadyToGoService, type ZavorthReadyToGoSnapshot } from './ZavorthReadyToGoService.js';
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
 export const ZAVORTH_STAY_ONLINE_CONTRACT_VERSION = 'zavorth-stay-online/1' as const;
 
@@ -12,7 +13,7 @@ export type ZavorthStayOnlineCheckId =
   | 'ready-to-go'
   | 'runtime-process'
   | 'zavorthControl'
-  | 'telegram'
+  | typeof CHANNEL_IDS.telegram
   | 'provider'
   | 'approvals'
   | 'keepalive'
@@ -416,7 +417,7 @@ export class ZavorthStayOnlineService {
         command: readyToGo.channels.zavorthControl === 'ready' ? null : 'zavorth go',
       },
       {
-        id: 'telegram',
+        id: CHANNEL_IDS.telegram,
         label: 'Telegram',
         status: readyToGo.channels.telegram === 'ready' ? 'ready' : 'attention',
         required: false,

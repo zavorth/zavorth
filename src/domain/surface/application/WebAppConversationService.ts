@@ -76,6 +76,7 @@ import type {
 } from '../../channels/infrastructure/channel-core/CentralChannelRuntimeContract.js';
 import { randomUUID } from 'node:crypto';
 import { asErrorLike } from '../../../utils/errorLike.js';
+import { PROVIDER_IDS } from '../../providers/catalog/ProviderIdentifiers.js';
 
 type RuntimeRecord = Record<string, unknown>;
 type ComposerCatalogOptions = NonNullable<ConstructorParameters<typeof ComposerCatalogService>[0]>;
@@ -1337,11 +1338,11 @@ private readonly audioTranscription = new AudioTranscriptionService({
     switch (normalizeProviderName(config.llmProvider || '')) {
       case 'aigateway':
         return 'Zavorth Gateway';
-      case 'gemini':
+      case PROVIDER_IDS.gemini:
         return 'Gemini';
       case 'deepseek':
         return 'DeepSeek';
-      case 'openai':
+      case PROVIDER_IDS.openai:
         return 'OpenAI';
       case 'minimax':
         return 'MiniMax';
@@ -1370,11 +1371,11 @@ private readonly audioTranscription = new AudioTranscriptionService({
     switch (normalizeProviderName(config.llmProvider || '')) {
       case 'aigateway':
         return config.AIGatewayModel || 'current model not provided';
-      case 'gemini':
+      case PROVIDER_IDS.gemini:
         return String(process.env.GEMINI_MODEL || '') || 'current model not provided';
       case 'deepseek':
         return config.deepseekModel || 'current model not provided';
-      case 'openai':
+      case PROVIDER_IDS.openai:
         return config.openaiModel || 'current model not provided';
       case 'minimax':
         return config.minimaxModel || 'current model not provided';

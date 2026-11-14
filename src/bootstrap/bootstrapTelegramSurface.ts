@@ -6,6 +6,7 @@ import type {
   BootstrapFoundation,
   BootstrapSupervisor,
 } from './bootstrapTypes.js';
+import { CHANNEL_IDS } from '../domain/channels/catalog/ChannelIdentifiers.js';
 
 /**
  * Compose the primary bot surface gateway.
@@ -20,7 +21,7 @@ export async function startZavorthControlSurface(
   supervisor: BootstrapSupervisor,
 ): Promise<IBotGateway> {
   await loadChannelGatewayModules();
-  const telegramRegistration = getChannelPluginRegistry().resolveChannelPlugin('telegram');
+  const telegramRegistration = getChannelPluginRegistry().resolveChannelPlugin(CHANNEL_IDS.telegram);
   if (!telegramRegistration?.module.createSurfaceGateway) {
     throw new Error(
       'The telegram surface gateway module is unavailable: the telegram plugin self-registration did not load. Run with the plugins directory present or re-scan channel modules.',

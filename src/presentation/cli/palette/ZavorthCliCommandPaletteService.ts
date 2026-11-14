@@ -1,6 +1,7 @@
 import type { ZavorthPaletteEntry, ZavorthPaletteCategory } from './ZavorthPaletteEntry.js';
 import { fuzzySearchPalette } from './ZavorthPaletteFuzzyMatcher.js';
 import { buildTerminalShellCommandRegistry } from '../ZavorthCliTerminalShell.js';
+import { CHANNEL_IDS } from '../../../domain/channels/catalog/ChannelIdentifiers.js';
 
 type EntryRegistrar = {
   register: (entry: ZavorthPaletteEntry) => void;
@@ -183,7 +184,7 @@ export function buildDefaultPalette(): void {
   channels.register({
     id: 'channels', command: 'channels', title: 'Channel mesh status',
     description: 'Show status of all communication channels',
-    category: 'Channels', keywords: ['telegram', 'discord', 'whatsapp', 'web'],
+    category: 'Channels', keywords: [CHANNEL_IDS.telegram, CHANNEL_IDS.discord, 'whatsapp', 'web'],
     invoke: () => { process.stdout.write('channels\n'); },
   });
 

@@ -14,6 +14,7 @@ import {
   renderPlainSurfaceResponse,
   type SurfaceReceiptStatus,
 } from '../../application/approval-card/index.js';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
 type HubActionResult = Awaited<ReturnType<Pick<ZavorthHubActionService, 'execute'>['execute']>>;
 type AutomationExecutionResult =
@@ -37,8 +38,8 @@ export class SharedSurfaceOperationsCommandPack {
    * union (telegram|app|email|webhook) owned outside this pack, so only the
    * delivery channels it declares can be attributed; others classify as 'app'.
    */
-  private resolveAutomationSourceSurface(ctx: IMessageContext): 'telegram' | 'app' | 'email' | 'webhook' {
-    return ctx.platform === 'telegram' ? 'telegram' : 'app';
+  private resolveAutomationSourceSurface(ctx: IMessageContext): typeof CHANNEL_IDS.telegram | 'app' | 'email' | 'webhook' {
+    return ctx.platform === CHANNEL_IDS.telegram ? CHANNEL_IDS.telegram : 'app';
   }
 
   public async maybeHandle(ctx: IMessageContext, commandType: string, args: string): Promise<boolean> {
