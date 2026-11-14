@@ -40,6 +40,7 @@ import { useToast, useTranslator, ProceduralAvatar } from '@zavorth/ui';
 import { TerminalPane } from './TerminalPane';
 import { $activeRailWidgetId, onOpenWidgetInRail } from '@/core/prism/widgetsStore';
 import { DesktopPrismWidgetHost } from './prism/DesktopPrismWidgetHost';
+import { ZavorthStudioPane } from '../studio/ZavorthStudioPane';
 
 export type RightRailTab = 'feed' | 'files' | 'changes' | 'terminal' | 'studio' | 'session' | 'widget';
 
@@ -282,7 +283,13 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
       {/* ===================================================================== */}
       {/* TAB: FILES (Workspace File Explorer & Code Viewer)                   */}
       {/* ===================================================================== */}
-      {currentTab === 'files' && <FilesPane />}
+      {currentTab === 'files' && (
+        <FilesPane
+          onOpenFileInStudio={() => {
+            setTab('studio');
+          }}
+        />
+      )}
 
       {/* ===================================================================== */}
       {/* TAB: CHANGES (Git Changes & Unified Diff Viewer)                      */}
@@ -418,64 +425,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
       {/* ===================================================================== */}
       {/* TAB 3: ZAVORTH STUDIO (Code Viewer, Diffs & Rollbacks) */}
       {/* ===================================================================== */}
-      {currentTab === 'studio' && (
-        <div className="flex-1 flex flex-col bg-zv-canvas overflow-hidden">
-          {/* File Header */}
-          <div className="h-8 px-3 bg-zv-canvas border-b border-zv-line flex items-center justify-between text-[11.5px]">
-            <div className="flex items-center gap-1.5 truncate">
-              <IconCode size={13} className="text-zv-secondary" />
-              <span className="font-mono text-zv-primary truncate">
-                {studioState.activeFile || 'apps/zavorth-desktop/electron/bridge/SystemBridge.ts'}
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={handleRollback}
-              disabled={isRollingBack}
-              className="flex items-center gap-1 px-2 py-0.5 rounded bg-zv-danger-soft border border-zv-line-danger text-zv-danger hover:bg-zv-danger-solid/15 text-[10.5px] transition-colors cursor-pointer"
-              title={t('workspace.rollbackFile')}
-            >
-              <IconRotate2 size={11} />
-              <span>{isRollingBack ? 'Reverting...' : 'Rollback'}</span>
-            </button>
-          </div>
-
-          {/* Code Viewer with Diffs */}
-          <div className="flex-1 p-3 overflow-y-auto font-mono text-[11px] leading-relaxed text-zv-secondary bg-zv-code">
-            <div className="text-zv-muted pb-1">// Zavorth Studio · Live File Inspection & Diffs</div>
-            <div className="flex flex-col gap-0.5">
-              <div className="flex gap-3">
-                <span className="text-zv-disabled select-none w-6 text-right">1</span>
-                <span className="text-zv-violet">import</span> {'{ ipcMain, BrowserWindow, dialog, shell }'} <span className="text-zv-violet">from</span> <span className="text-zv-success">&apos;electron&apos;</span>;
-              </div>
-              <div className="flex gap-3">
-                <span className="text-zv-disabled select-none w-6 text-right">2</span>
-                <span className="text-zv-violet">import</span> {'{ IPC_CHANNELS }'} <span className="text-zv-violet">from</span> <span className="text-zv-success">&apos;./IpcContracts.js&apos;</span>;
-              </div>
-              <div className="flex gap-3 bg-zv-success-soft text-zv-success -mx-3 px-3 py-0.5">
-                <span className="text-zv-success select-none w-6 text-right font-bold">+</span>
-                <span>+ ipcMain.handle(IPC_CHANNELS.RUNTIME_SET_MODEL, handleSetModel);</span>
-              </div>
-              <div className="flex gap-3 bg-zv-success-soft text-zv-success -mx-3 px-3 py-0.5">
-                <span className="text-zv-success select-none w-6 text-right font-bold">+</span>
-                <span>+ ipcMain.handle(IPC_CHANNELS.RUNTIME_SET_EFFORT, handleSetEffort);</span>
-              </div>
-              <div className="flex gap-3">
-                <span className="text-zv-disabled select-none w-6 text-right">5</span>
-                <span>export function registerSystemBridge(window: BrowserWindow) {'{'}</span>
-              </div>
-              <div className="flex gap-3">
-                <span className="text-zv-disabled select-none w-6 text-right">6</span>
-                <span className="pl-4">return () =&gt; {'{ ... }'};</span>
-              </div>
-              <div className="flex gap-3">
-                <span className="text-zv-disabled select-none w-6 text-right">7</span>
-                <span>{'}'}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {currentTab === 'studio' && <ZavorthStudioPane />}
 
       {/* ===================================================================== */}
       {/* TAB 4: SESSION TELEMETRY */}

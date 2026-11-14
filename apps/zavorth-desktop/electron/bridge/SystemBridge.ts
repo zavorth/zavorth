@@ -39,7 +39,7 @@ import {
   type CronBudgetOverview,
 } from './IpcContracts.js';
 import { initializeGatewayIpcBridge, getGatewayClient } from './gateway/GatewayIpcBridge.js';
-import { resolveGatewayConnectionProfile } from './gateway/ConnectionProfile.js';
+import { resolveGatewayConnectionProfile, gatewayHttpBaseUrl } from './gateway/ConnectionProfile.js';
 import { usesWindowControlsOverlay } from './WindowChrome.js';
 
 export const ZAVORTH_CONFIG_DIR = path.join(os.homedir(), '.zavorth');
@@ -557,42 +557,86 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
 
   const handleGetRuntimeState = async (
     _event: Electron.IpcMainInvokeEvent,
-    payload: { sessionKey?: string },
+    _payload: { sessionKey?: string },
   ): Promise<RuntimeStateSnapshotPayload | null> => {
-    // The Gateway owns the runtime facts. When it is silent the desktop has
-    // nothing to report, and it reports nothing rather than inventing a state.
-    const client = getGatewayClient();
-    if (!client) return null;
-    // TODO: Implement queryRuntimeState on gateway client
+    // The Gateway owns the runtime facts, and it publishes them as session
+    // events (`session.info`) rather than serving a pull snapshot — the
+    // desktop's gateway stores already consume those events. Reporting a
+    // synthesized snapshot here would invent a state the Gateway never sent,
+    // so the desktop says "unknown" until the event lands.
     return null;
   };
 
-  const handleSetModel = async (_event: Electron.IpcMainInvokeEvent, payload: SetModelPayload): Promise<boolean> => {
-    if (!payload.sessionKey) {
+  const handleSetModel = async (
+    _event: Electron.IpcMainInvokeEvent,
+    payload: SetModelPayload,
+  ): Promise<boolean> => {
+    const client = getGatewayClient();
+    if (!client) return false;
+    try {
+      // Wire value is `<model> --provider <provider>` — the shape the Gateway
+      // control surface accepts (verified against the legacy desktop client).
+      await client.setRuntimeConfig({
+        ...(payload.sessionKey ? { sessionId: payload.sessionKey } : {}),
+        key: 'model',
+        value: `${payload.modelId} --provider ${payload.providerId}`,
+      });
+      return true;
+    } catch (err) {
+      console.error('Failed to set the model on the gateway:', err);
       return false;
     }
-    // TODO: Implement setModel on gateway client
-    return false;
   };
 
-  const handleSetEffort = async (_event: Electron.IpcMainInvokeEvent, payload: SetEffortPayload): Promise<boolean> => {
-    if (!payload.sessionKey) {
+  const handleSetEffort = async (
+    _event: Electron.IpcMainInvokeEvent,
+    payload: SetEffortPayload,
+  ): Promise<boolean> => {
+    const client = getGatewayClient();
+    if (!client) return false;
+    try {
+      // `reasoning` is the session-scoped effort key the Gateway serves.
+      await client.setRuntimeConfig({
+        ...(payload.sessionKey ? { sessionId: payload.sessionKey } : {}),
+        key: 'reasoning',
+        value: payload.level,
+      });
+      return true;
+    } catch (err) {
+      console.error('Failed to set the effort level on the gateway:', err);
       return false;
     }
-    // TODO: Implement setEffort on gateway client
-    return false;
   };
 
-  const handleSetWorkspace = async (_event: Electron.IpcMainInvokeEvent, payload: SetWorkspacePayload): Promise<boolean> => {
-    // TODO: Implement setWorkspace on gateway client
-    return false;
-  };
-
-  const handleSetPermission = async (_event: Electron.IpcMainInvokeEvent, payload: SetPermissionPayload): Promise<boolean> => {
-    if (!payload.sessionKey) {
+  const handleSetWorkspace = async (
+    _event: Electron.IpcMainInvokeEvent,
+    payload: SetWorkspacePayload,
+  ): Promise<boolean> => {
+    const client = getGatewayClient();
+    if (!client) return false;
+    // The renderer names a project; the Gateway needs the directory. Resolve
+    // it from the stored projects when the path was not sent along.
+    const workspacePath = payload.workspacePath
+      ?? loadSavedProjects(workspaceRoot).find((p) => p.id === payload.workspaceId)?.path;
+    if (!workspacePath) return false;
+    try {
+      await client.setSessionWorkspace({ cwd: workspacePath });
+      return true;
+    } catch (err) {
+      console.error('Failed to set the workspace on the gateway:', err);
       return false;
     }
-    // TODO: Implement setPermission on gateway client
+  };
+
+  const handleSetPermission = async (
+    _event: Electron.IpcMainInvokeEvent,
+    _payload: SetPermissionPayload,
+  ): Promise<boolean> => {
+    // The Gateway control surface exposes no client-side permission-mode
+    // switch: a permission decision is an answer to a pending permission
+    // request (`approval.respond`), not a mode the client writes. The desktop
+    // keeps the mode locally for rendering and says "not applied" instead of
+    // faking a Gateway write that cannot exist.
     return false;
   };
 
@@ -601,8 +645,10 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
     payload: GatewayPromptDispatchPayload
   ): Promise<{ ok: boolean }> => {
     try {
-      // TODO: Implement dispatchPrompt on gateway client
-      return { ok: false };
+      const client = getGatewayClient();
+      if (!client) throw new Error('Gateway client not initialized');
+      await client.submitPrompt({ sessionId: payload.sessionId, text: payload.prompt });
+      return { ok: true };
     } catch (err) {
       console.error('Failed to dispatch prompt to gateway:', err);
       if (!mainWindow.isDestroyed()) {
@@ -616,14 +662,37 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
     }
   };
 
-  const handleCancelPrompt = (_event: Electron.IpcMainInvokeEvent, payload: { sessionId: string }): boolean => {
-    // TODO: Implement cancel on gateway client
-    return true;
+  const handleCancelPrompt = async (
+    _event: Electron.IpcMainInvokeEvent,
+    payload: { sessionId: string },
+  ): Promise<boolean> => {
+    const client = getGatewayClient();
+    if (!client) return false;
+    try {
+      await client.interruptSession({ sessionId: payload.sessionId });
+      return true;
+    } catch (err) {
+      console.error('Failed to interrupt the session on the gateway:', err);
+      return false;
+    }
   };
 
   const handleGetGatewayStatus = (): GatewayStatusPayload => {
-    // TODO: Implement getStatus on gateway client
-    return { connected: false, url: '', activePort: 0, mode: 'disconnected' };
+    // Status is a local fact about this desktop's connection, not a Gateway
+    // query: the transport already knows whether it is connected and where.
+    const client = getGatewayClient();
+    if (!client) {
+      return { connected: false, url: '', activePort: 0, mode: 'disconnected' };
+    }
+    const profile = resolveGatewayConnectionProfile();
+    const connected = client.state === 'connected';
+    const portMatch = profile.url.match(/:(\d+)/);
+    return {
+      connected,
+      url: connected ? profile.url : '',
+      activePort: portMatch ? Number(portMatch[1]) : 0,
+      mode: connected ? 'live-gateway' : 'disconnected',
+    };
   };
 
   const handleListGatewaySessions = async (): Promise<readonly GatewaySessionSummary[]> => {
@@ -684,8 +753,9 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
   // to those endpoints. No new store, no new tile — surfaces call SessionBus.
 
   async function cronBaseUrl(): Promise<string> {
-    const profile = resolveGatewayConnectionProfile();
-    return profile.url.replace(/\/+$/, '');
+    // The profile describes the WebSocket control surface; REST endpoints
+    // live on the HTTP base of the same Gateway.
+    return gatewayHttpBaseUrl(resolveGatewayConnectionProfile());
   }
 
   async function cronFetch<T>(

@@ -54,15 +54,15 @@ function buildSandboxHtml(spec: DesktopWidgetSpec, mountToken: string, isFullVie
       const defaultSelectedJson = JSON.stringify(report.defaultSelected ?? ['A', 'B']);
 
       customContent = `
-        <div style="padding: 16px; font-family: inherit;">
-          <div style="margin-bottom: 14px;">
-            <div style="font-size: 0.9375rem; font-weight: 600; color: var(--text-heading); letter-spacing: -0.01em;">${escapeHtml(question)}</div>
+        <div style="padding: 12px 14px; font-family: inherit;">
+          <div style="margin-bottom: 10px;">
+            <div style="font-size: 0.875rem; font-weight: 600; color: var(--text-heading); letter-spacing: -0.01em;">${escapeHtml(question)}</div>
             <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 2px;">${escapeHtml(description)}</div>
           </div>
-          <div id="options-container" style="display: flex; flex-direction: column; gap: 8px;"></div>
-          <div style="display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-divider);">
-            <button id="btn-skip" style="background: transparent; border: none; color: var(--text-muted); font-size: 0.75rem; font-weight: 500; cursor: pointer; padding: 6px 12px; border-radius: 6px;">Skip</button>
-            <button id="btn-done" style="background: var(--accent); color: #ffffff; border: none; font-size: 0.75rem; font-weight: 600; padding: 6px 16px; border-radius: 9999px; cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,0.15); transition: all 0.15s ease;">Done</button>
+          <div id="options-container" style="display: flex; flex-direction: column; gap: 6px;"></div>
+          <div style="display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border-divider);">
+            <button id="btn-skip" style="background: transparent; border: none; color: var(--text-muted); font-size: 0.75rem; font-weight: 500; cursor: pointer; padding: 4px 10px; border-radius: 6px;">Skip</button>
+            <button id="btn-done" style="background: var(--accent); color: #ffffff; border: none; font-size: 0.75rem; font-weight: 600; padding: 5px 14px; border-radius: 9999px; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,0.15); transition: all 0.15s ease;">Done</button>
           </div>
         </div>
         <script>
@@ -79,9 +79,9 @@ function buildSandboxHtml(spec: DesktopWidgetSpec, mountToken: string, isFullVie
                 var row = document.createElement('div');
                 row.style.display = 'flex';
                 row.style.alignItems = 'flex-start';
-                row.style.gap = '10px';
-                row.style.padding = '10px 12px';
-                row.style.borderRadius = '10px';
+                row.style.gap = '8px';
+                row.style.padding = '8px 10px';
+                row.style.borderRadius = '8px';
                 row.style.cursor = 'pointer';
                 row.style.transition = 'all 0.15s ease';
                 row.style.border = isSel ? '1px solid var(--border-selected)' : '1px solid var(--border-normal)';
@@ -924,12 +924,20 @@ function buildSandboxHtml(spec: DesktopWidgetSpec, mountToken: string, isFullVie
       margin: 0;
       padding: 0;
       width: 100%;
-      min-height: 100%;
+      height: auto;
+      min-height: 0;
       background: transparent;
       color: var(--text-body);
       font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       font-size: 13px;
       line-height: 1.5;
+      overflow: hidden;
+    }
+    #prism-root {
+      width: 100%;
+      height: auto;
+      box-sizing: border-box;
+      display: block;
     }
   </style>
   <script>
@@ -979,15 +987,15 @@ function buildSandboxHtml(spec: DesktopWidgetSpec, mountToken: string, isFullVie
       };
 
       function notifyHeight() {
-        var height = Math.max(
-          document.body.scrollHeight || 0,
-          document.documentElement.scrollHeight || 0
-        );
-        parent.postMessage({
-          type: ${JSON.stringify(PRISM_CHANNELS.RESIZE)},
-          token: MOUNT_TOKEN,
-          height: height
-        }, '*');
+        var root = document.getElementById('prism-root') || document.body;
+        var height = Math.ceil(root.offsetHeight || root.scrollHeight || 0);
+        if (height > 0) {
+          parent.postMessage({
+            type: ${JSON.stringify(PRISM_CHANNELS.RESIZE)},
+            token: MOUNT_TOKEN,
+            height: height
+          }, '*');
+        }
       }
 
       window.addEventListener('load', notifyHeight);
@@ -999,7 +1007,9 @@ function buildSandboxHtml(spec: DesktopWidgetSpec, mountToken: string, isFullVie
   </script>
 </head>
 <body>
-  ${customContent}
+  <div id="prism-root">
+    ${customContent}
+  </div>
 </body>
 </html>`;
 }
@@ -1033,7 +1043,7 @@ export const DesktopPrismWidgetHost: React.FC<DesktopPrismWidgetHostProps> = ({
     };
   }, [widgetId, widgets, initialSpec, fullView]);
 
-  const [frameHeight, setFrameHeight] = useState<number>(fullView ? 600 : 340);
+  const [frameHeight, setFrameHeight] = useState<number | null>(null);
 
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
@@ -1050,7 +1060,7 @@ export const DesktopPrismWidgetHost: React.FC<DesktopPrismWidgetHostProps> = ({
 
       if (data.type === PRISM_CHANNELS.RESIZE && typeof data.height === 'number') {
         if (!fullView) {
-          const clamped = Math.max(140, Math.min(800, data.height + 16));
+          const clamped = Math.max(48, Math.min(1200, data.height + 4));
           setFrameHeight(clamped);
         }
       } else if (data.type === PRISM_CHANNELS.STATE_SYNC && data.patch && resolvedWidget.id) {
@@ -1078,15 +1088,15 @@ export const DesktopPrismWidgetHost: React.FC<DesktopPrismWidgetHostProps> = ({
       className={
         fullView
           ? 'relative h-full w-full overflow-hidden bg-transparent'
-          : `relative w-full overflow-hidden rounded-2xl bg-zv-sunken/40 border border-zv-line transition-all ${className}`
+          : `relative w-full overflow-hidden bg-transparent transition-all ${className}`
       }
-      style={{ height: fullView ? '100%' : `${frameHeight}px` }}
+      style={{ height: fullView ? '100%' : (frameHeight !== null ? `${frameHeight}px` : 'auto') }}
       data-testid="prism-widget-host"
     >
       <iframe
         ref={iframeRef}
         aria-label={resolvedWidget.title}
-        className="h-full w-full border-0 bg-transparent"
+        className="h-full w-full border-0 bg-transparent block"
         referrerPolicy="no-referrer"
         sandbox="allow-scripts allow-forms allow-popups"
         srcDoc={srcDoc}

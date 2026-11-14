@@ -1,4 +1,5 @@
 import { ipcMain, IpcMainInvokeEvent, BrowserWindow } from 'electron';
+import { resolveGatewayConnectionProfile } from './ConnectionProfile.js';
 import {
   createGatewayClient,
   WsTransport,
@@ -123,11 +124,15 @@ export function initializeGatewayIpcBridge(mainWindow: BrowserWindow): () => voi
 
   isInitialized = true;
 
-  // Create WebSocket transport to gateway
-  const gatewayUrl = process.env.ZAVORTH_GATEWAY_URL || 'ws://localhost:20128/ws';
+  // Create WebSocket transport to gateway.
+  // The control WebSocket lives on the Gateway host (default port 18789), not
+  // on the AI gateway web app — the environment, then the stored connection
+  // file, then the default decide which one this desktop talks to.
+  const connectionProfile = resolveGatewayConnectionProfile();
   gatewayTransport = new WsTransport({
     clientId: `zavorth-main-${Date.now()}`,
-    url: gatewayUrl,
+    url: connectionProfile.url,
+    ...(connectionProfile.token ? { token: connectionProfile.token } : {}),
     onStateChange: (state: ConnectionState) => {
       // Forward state changes to renderer if needed
       if (mainWindow && !mainWindow.isDestroyed()) {

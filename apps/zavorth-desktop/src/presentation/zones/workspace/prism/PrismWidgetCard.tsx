@@ -108,79 +108,74 @@ export const PrismWidgetCard: React.FC<PrismWidgetCardProps> = ({
       case 'interactive-choice':
       case 'single-choice':
       case 'multi-choice':
-        return <IconChecklist size={14} className="text-emerald-400" />;
+        return <IconChecklist size={13} className="text-emerald-400" />;
       case 'data-table':
-        return <IconTable size={14} className="text-sky-400" />;
+        return <IconTable size={13} className="text-sky-400" />;
       case 'timeline-view':
-        return <IconTimeline size={14} className="text-amber-400" />;
+        return <IconTimeline size={13} className="text-amber-400" />;
       case 'map-view':
-        return <IconCompass size={14} className="text-emerald-400" />;
+        return <IconCompass size={13} className="text-emerald-400" />;
       case 'simulator':
       case 'slider':
-        return <IconAdjustments size={14} className="text-violet-400" />;
+        return <IconAdjustments size={13} className="text-violet-400" />;
       case 'quiz':
-        return <IconHelpCircle size={14} className="text-pink-400" />;
+        return <IconHelpCircle size={13} className="text-pink-400" />;
       case 'chart-view':
       case 'streaming-chart':
-        return <IconChartBar size={14} className="text-sky-400" />;
+        return <IconChartBar size={13} className="text-sky-400" />;
       case 'interactive-form':
-        return <IconForms size={14} className="text-amber-400" />;
+        return <IconForms size={13} className="text-amber-400" />;
       case '3d-model':
       case 'threejs':
       case 'canvas-studio':
-        return <IconEye size={14} className="text-violet-400" />;
+        return <IconEye size={13} className="text-violet-400" />;
       default:
-        return <IconPuzzle size={14} className="text-emerald-400" />;
+        return <IconPuzzle size={13} className="text-emerald-400" />;
     }
   };
 
   return (
     <div
-      className={`group/prism-widget my-2.5 flex w-full max-w-2xl flex-col rounded-2xl border border-zv-line bg-zv-raised/85 shadow-zv-sm backdrop-blur-xl transition-all ${className}`}
+      className={`group/prism-widget my-2 flex w-full max-w-2xl flex-col rounded-xl border border-zv-line/70 bg-zv-raised/40 shadow-xs backdrop-blur-md transition-all ${className}`}
       data-slot="prism-widget-card"
       data-testid="prism-widget-card"
     >
-      {/* Native Card Header Chrome */}
-      <div className="flex items-center justify-between gap-2 border-b border-zv-line px-3.5 py-2">
+      {/* Seamless Integrated Card Header */}
+      <div className="flex h-8 items-center justify-between gap-2 border-b border-zv-line/40 px-3 bg-zv-sunken/20">
         <div className="flex min-w-0 items-center gap-2">
-          <span className="grid size-6 shrink-0 place-items-center rounded-md bg-zv-overlay border border-zv-line">
+          <span className="grid size-5 shrink-0 place-items-center rounded bg-zv-overlay border border-zv-line/50">
             {renderIcon()}
           </span>
-          <div className="flex min-w-0 items-center gap-2">
-            <span className="truncate text-[12.5px] font-semibold text-zv-primary tracking-tight">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span className="truncate text-[12px] font-medium text-zv-primary tracking-tight">
               {widget.title}
             </span>
             {widget.template && (
-              <span className="truncate font-mono text-[9.5px] px-1.5 py-0.2 rounded bg-zv-sunken text-zv-muted uppercase tracking-wider border border-zv-line">
+              <span className="truncate font-mono text-[9px] px-1.5 py-0.2 rounded bg-zv-overlay text-zv-muted uppercase tracking-wider border border-zv-line/40">
                 {widget.template}
               </span>
             )}
-            {/* Live Surface Pulsing Indicator */}
-            <span className="flex items-center gap-1.5 font-mono text-[9.5px] text-emerald-400 font-semibold px-1.5 py-0.2 rounded-full bg-emerald-500/10 border border-emerald-500/20">
-              <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
-              Live
-            </span>
           </div>
         </div>
 
         {/* Action Controls */}
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-0.5 opacity-80 group-hover/prism-widget:opacity-100 transition-opacity">
           {/* Collapse Toggle */}
           <button
             type="button"
             aria-label={isCollapsed ? 'Expand living surface' : 'Collapse living surface'}
-            className="size-6 rounded-md flex items-center justify-center text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary cursor-pointer"
+            className="size-6 rounded flex items-center justify-center text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary cursor-pointer"
             onClick={() => setIsCollapsed(!isCollapsed)}
             title={isCollapsed ? 'Expand living surface' : 'Collapse living surface'}
           >
-            {isCollapsed ? <IconChevronDown size={13} /> : <IconChevronUp size={13} />}
+            {isCollapsed ? <IconChevronDown size={12} /> : <IconChevronUp size={12} />}
           </button>
 
           {/* Pin Toggle */}
           <button
             type="button"
             aria-label={widget.pinned ? 'Unpin widget' : 'Pin widget'}
-            className={`size-6 rounded-md flex items-center justify-center transition-colors cursor-pointer ${
+            className={`size-6 rounded flex items-center justify-center transition-colors cursor-pointer ${
               widget.pinned
                 ? 'bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25'
                 : 'text-zv-muted hover:bg-zv-hover hover:text-zv-primary'
@@ -188,18 +183,18 @@ export const PrismWidgetCard: React.FC<PrismWidgetCardProps> = ({
             onClick={handleTogglePin}
             title={widget.pinned ? 'Unpin widget' : 'Pin widget'}
           >
-            <IconPin size={13} className={widget.pinned ? 'fill-current' : ''} />
+            <IconPin size={12} className={widget.pinned ? 'fill-current' : ''} />
           </button>
 
           {/* Open in Right Rail */}
           <button
             type="button"
             aria-label="Open in side panel"
-            className="size-6 rounded-md flex items-center justify-center text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary cursor-pointer"
+            className="size-6 rounded flex items-center justify-center text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary cursor-pointer"
             onClick={handleOpenInRail}
             title="Open in side panel"
           >
-            <IconLayoutSidebarRight size={13} />
+            <IconLayoutSidebarRight size={12} />
           </button>
 
           {/* 3-Dots Action Menu */}
@@ -207,11 +202,11 @@ export const PrismWidgetCard: React.FC<PrismWidgetCardProps> = ({
             <button
               type="button"
               aria-label="Widget actions"
-              className="size-6 rounded-md flex items-center justify-center text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary cursor-pointer"
+              className="size-6 rounded flex items-center justify-center text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary cursor-pointer"
               onClick={() => setIsMenuOpen(!isMenuOpen)}
               title="Widget actions"
             >
-              <IconDots size={13} />
+              <IconDots size={12} />
             </button>
 
             {isMenuOpen && (
@@ -259,7 +254,7 @@ export const PrismWidgetCard: React.FC<PrismWidgetCardProps> = ({
 
       {/* Embedded Sandboxed Living Surface Body */}
       {!isCollapsed && (
-        <div className="relative w-full p-1.5">
+        <div className="relative w-full p-0">
           <DesktopPrismWidgetHost
             key={remountKey}
             spec={widget}
