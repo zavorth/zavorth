@@ -217,6 +217,10 @@ export interface LegacyDiagnosticsTranslations {
     sessionJournalSpend: string;
     sessionJournalSpendUnavailable: string;
     sessionJournalUnavailable: string;
+    tokenPricing: string;
+    tokenPricingReady: string;
+    tokenPricingDegraded: string;
+    tokenPricingUnavailable: string;
     fabricCircuitTransition: string;
     fabricFailoverProposed: string;
     fabricFailoverUnavailable: string;

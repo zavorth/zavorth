@@ -58,6 +58,8 @@ export type SessionTokensRecordedPayload = {
   cacheReadTokens?: number;
   cacheWriteTokens?: number;
   costUsd?: number;
+  pricingSource?: string;
+  pricingFreshness?: 'fresh' | 'stale' | 'unknown';
   providerName?: string;
   modelId?: string;
   surface?: string;

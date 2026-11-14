@@ -10,6 +10,7 @@ import { ModelRuntimeDiagnosticsService } from '../../../src/domain/providers/in
 import { resolveSessionDiagnostics } from '../../../src/domain/execution/infrastructure/sessions/SessionJournalDiagnosticsAdapter.js';
 import { renderModelRuntimeDiagnosticsReport } from './doctor/ModelRuntimeDiagnosticsReport.js';
 import type { RuntimeRouteInput } from '../../contracts/runtime/model/index.js';
+import { resolveTokenPricingPort } from '../../domain/governance/pricing/TokenPricingRuntime.js';
 
 function parseProviderModel(args: string[]): RuntimeRouteInput | undefined {
   const providerIndex = args.indexOf('--provider');
@@ -34,6 +35,7 @@ export function runModelRuntimeDoctor(
   rawArgs: string[] = [],
   diagnostics: ModelRuntimeDiagnosticsService = new ModelRuntimeDiagnosticsService({
     sessionDiagnostics: resolveSessionDiagnostics(),
+    tokenPricing: resolveTokenPricingPort(),
   }),
 ): number {
   const json = rawArgs.includes('--json');

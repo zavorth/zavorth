@@ -105,6 +105,37 @@ describe('ModelRuntimeDiagnosticsReport (operator-facing report)', () => {
     expect(report).toContain('2 unpriced turn(s)');
   });
 
+  it('renders the token pricing source health', () => {
+    const diagnostics = new ModelRuntimeDiagnosticsService({
+      engine: failingEngine,
+      tokenPricing: {
+        quote: (modelId, providerId) => ({
+          status: 'unpriced',
+          modelId,
+          providerId: providerId ?? null,
+          source: 'pricing-subsystem',
+          rates: null,
+          updatedAt: null,
+          free: false,
+          freshness: 'stale',
+        }),
+        describe: () => ({
+          status: 'degraded',
+          source: 'pricing-subsystem',
+          freshness: 'stale',
+          updatedAt: '2026-11-14T00:00:00.000Z',
+          detail: 'the persisted override file is malformed',
+        }),
+      },
+    });
+
+    const report = renderModelRuntimeDiagnosticsReport(diagnostics.snapshot(), { locale: 'en' });
+
+    expect(report).toContain('Token pricing:');
+    expect(report).toContain('degraded');
+    expect(report).toContain('pricing-subsystem');
+  });
+
   it('reports an unavailable session journal instead of a zero spend', () => {
     const diagnostics = new ModelRuntimeDiagnosticsService({
       engine: failingEngine,

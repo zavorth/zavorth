@@ -27,6 +27,8 @@ export interface TodoRecord {
   timeUpdated: string;
 }
 
+export type SessionCostStatus = 'complete' | 'partial' | 'unknown';
+
 export interface SessionRecord {
   id: string;
   parentId?: string | null;
@@ -35,6 +37,10 @@ export interface SessionRecord {
   model: string;
   variant: string;
   cost: number;
+  /** Whether `cost` covers every recorded turn. */
+  costStatus?: SessionCostStatus;
+  /** Turns whose price was unknown; their cost is not included in `cost`. */
+  unpricedTurns?: number;
   tokens: SessionTokensUsage;
   todos: TodoRecord[];
   messagesCount: number;
@@ -157,6 +163,8 @@ export class SessionPersistenceService {
       model: params.model || 'Claude 3.7 Sonnet',
       variant: params.variant || 'medium',
       cost: params.cost || 0,
+      costStatus: params.costStatus ?? 'complete',
+      unpricedTurns: params.unpricedTurns ?? 0,
       tokens: params.tokens || {
         input: 0,
         output: 0,
@@ -307,6 +315,8 @@ export class SessionPersistenceService {
       model: parent.model,
       variant: parent.variant,
       cost: parent.cost,
+      costStatus: parent.costStatus ?? 'complete',
+      unpricedTurns: parent.unpricedTurns ?? 0,
       tokens: { ...parent.tokens },
       todos: parent.todos.map((t) => ({ ...t, id: `todo_${crypto.randomBytes(4).toString('hex')}` })),
       messagesCount: parent.messagesCount,

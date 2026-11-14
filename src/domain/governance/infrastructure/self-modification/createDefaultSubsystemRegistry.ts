@@ -11,11 +11,20 @@ import { DocumentSubsystem } from '../../../documents/application/DocumentSubsys
 import { WikiSubsystem } from '../../../memory/application/WikiSubsystem.js';
 import { DesktopIslandSubsystem } from '../../../surface/experience/DesktopIslandSubsystem.js';
 import type { TaskRouteService } from '../../../providers/infrastructure/llm/TaskRouteService.js';
+import {
+  ModelPricingSubsystem,
+  getSharedModelPricingSubsystem,
+  type ModelPricingSubsystemOptions,
+} from './subsystems/ModelPricingSubsystem.js';
+import { ModelPricingSubsystemPricingAdapter } from './subsystems/ModelPricingSubsystemPricingAdapter.js';
+import { bindTokenPricingPort } from '../../pricing/TokenPricingRuntime.js';
 
 export function createDefaultSubsystemRegistry(options?: {
   routeService?: TaskRouteService;
   scopeId?: string;
   trustOptions?: TrustSubsystemOptions;
+  pricingSubsystem?: ModelPricingSubsystem;
+  pricingOptions?: ModelPricingSubsystemOptions;
 }): SubsystemRegistry {
   const registry = new SubsystemRegistry();
   registry.register(new TaskRouteSubsystem(options || {}));
@@ -29,5 +38,11 @@ export function createDefaultSubsystemRegistry(options?: {
   registry.register(new EcosystemExtensionsSubsystem());
   registry.register(new ConnectorsSubsystem());
   registry.register(new RuntimeGovernanceSubsystem());
+  const pricingSubsystem = options?.pricingSubsystem
+    ?? (options?.pricingOptions
+      ? new ModelPricingSubsystem(options.pricingOptions)
+      : getSharedModelPricingSubsystem());
+  registry.register(pricingSubsystem);
+  bindTokenPricingPort(new ModelPricingSubsystemPricingAdapter(pricingSubsystem));
   return registry;
 }

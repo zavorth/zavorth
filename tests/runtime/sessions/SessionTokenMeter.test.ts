@@ -3,6 +3,14 @@ import * as os from 'os';
 import * as path from 'path';
 import { SessionTokenMeter } from '../../../src/domain/execution/infrastructure/sessions/SessionTokenMeter.js';
 import { SessionEventJournal } from '../../../src/domain/execution/infrastructure/sessions/SessionEventJournal.js';
+import type {
+  TokenPriceQuote,
+  TokenPricingPort,
+} from '../../../src/domain/governance/pricing/TokenPricingPort.js';
+
+function pricingPort(quote: TokenPriceQuote): TokenPricingPort {
+  return { quote: () => quote };
+}
 
 function createTempJournalPath(): { dir: string; dbPath: string } {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-token-meter-'));
@@ -145,6 +153,106 @@ describe('SessionTokenMeter', () => {
     } finally {
       restartedJournal.close();
     }
+  });
+
+  it('records the priced cost of a turn in the journal and in its summary', () => {
+    const pricing = pricingPort({
+      status: 'priced',
+      modelId: 'priced-model',
+      providerId: 'openai',
+      source: 'model-catalog',
+      rates: {
+        inputUsdPerMillion: 2,
+        outputUsdPerMillion: 10,
+        cacheReadUsdPerMillion: 1,
+        cacheWriteUsdPerMillion: 2.5,
+        reasoningUsdPerMillion: null,
+      },
+      updatedAt: '2026-11-14T00:00:00.000Z',
+      free: false,
+      freshness: 'fresh',
+    });
+    const meter = new SessionTokenMeter({ journal: eventLog, pricing });
+
+    const summary = meter.record({
+      sessionId: 'ses_priced',
+      inputTokens: 1_000_000,
+      outputTokens: 100_000,
+      cacheReadTokens: 100_000,
+      cacheWriteTokens: 100_000,
+      providerName: 'openai',
+      modelId: 'priced-model',
+    });
+
+    expect(summary.costUsd).toBeCloseTo(2.95, 6);
+    expect(summary.unpricedTurns).toBe(0);
+    expect(summary.costStatus).toBe('complete');
+    expect(eventLog.replay('ses_priced').events[0].payload).toMatchObject({
+      kind: 'tokens.recorded',
+      costUsd: 2.95,
+      pricingSource: 'model-catalog',
+      pricingFreshness: 'fresh',
+    });
+  });
+
+  it('keeps an unknown price explicit instead of reporting a free turn', () => {
+    const pricing = pricingPort({
+      status: 'unpriced',
+      modelId: 'unknown-model',
+      providerId: 'openai',
+      source: 'model-catalog',
+      rates: null,
+      updatedAt: null,
+      free: false,
+      freshness: 'unknown',
+    });
+    const meter = new SessionTokenMeter({ journal: eventLog, pricing });
+
+    const summary = meter.record({
+      sessionId: 'ses_unpriced',
+      inputTokens: 100,
+      outputTokens: 20,
+      providerName: 'openai',
+      modelId: 'unknown-model',
+    });
+
+    expect(summary.costUsd).toBe(0);
+    expect(summary.unpricedTurns).toBe(1);
+    expect(summary.costStatus).toBe('partial');
+    expect(eventLog.replay('ses_unpriced').events[0].payload).not.toHaveProperty('costUsd');
+  });
+
+  it('records a free model as a priced zero-cost turn', () => {
+    const pricing = pricingPort({
+      status: 'priced',
+      modelId: 'local-model',
+      providerId: 'ollama',
+      source: 'model-catalog',
+      rates: {
+        inputUsdPerMillion: 0,
+        outputUsdPerMillion: 0,
+        cacheReadUsdPerMillion: null,
+        cacheWriteUsdPerMillion: null,
+        reasoningUsdPerMillion: null,
+      },
+      updatedAt: null,
+      free: true,
+      freshness: 'fresh',
+    });
+    const meter = new SessionTokenMeter({ journal: eventLog, pricing });
+
+    const summary = meter.record({
+      sessionId: 'ses_free',
+      inputTokens: 100,
+      outputTokens: 20,
+      providerName: 'ollama',
+      modelId: 'local-model',
+    });
+
+    expect(summary.costUsd).toBe(0);
+    expect(summary.unpricedTurns).toBe(0);
+    expect(summary.costStatus).toBe('complete');
+    expect(eventLog.replay('ses_free').events[0].payload).toMatchObject({ costUsd: 0 });
   });
 
   it('counts a turn whose event could not be written', () => {

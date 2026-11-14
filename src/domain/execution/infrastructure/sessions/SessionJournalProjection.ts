@@ -13,6 +13,7 @@ import {
 } from './SessionEventJournal.js';
 import {
   SessionPersistenceService,
+  type SessionCostStatus,
   type SessionRecord,
   type SessionTokensUsage,
 } from '../../../../shared/infrastructure/storage/SessionPersistenceService.js';
@@ -29,6 +30,8 @@ export type SessionProjection = {
   readonly forkPointTurnIndex: number | null;
   readonly tokens: SessionTokensUsage;
   readonly cost: number;
+  readonly unpricedTurns: number;
+  readonly costStatus: SessionCostStatus;
   readonly timeCreated: string;
   readonly timeUpdated: string;
 };
@@ -41,6 +44,24 @@ export type SessionSyncResult = {
   /** The record is shorter than the journal: the append-only history wins. */
   readonly truncated: boolean;
 };
+
+/** Materialized token spend of one session. */
+export type SessionUsageProjection = {
+  readonly sessionId: string;
+  readonly turns: number;
+  readonly inputTokens: number;
+  readonly outputTokens: number;
+  readonly cacheReadTokens: number;
+  readonly cacheWriteTokens: number;
+  readonly costUsd: number;
+  readonly unpricedTurns: number;
+  readonly costStatus: SessionCostStatus;
+};
+
+/** Projection seam consumed by the session token meter. */
+export interface SessionUsageProjectionPort {
+  projectUsageToRecord(sessionId: string): boolean;
+}
 
 export type SessionSyncOptions = {
   /**
@@ -62,7 +83,7 @@ function normalizeMessageContent(content: unknown): string {
   return JSON.stringify(content) ?? '';
 }
 
-export class SessionJournalProjection {
+export class SessionJournalProjection implements SessionUsageProjectionPort {
   constructor(private readonly journal: SessionEventJournal) {}
 
   /**
@@ -145,6 +166,8 @@ export class SessionJournalProjection {
       model: projection.model,
       variant: base?.variant ?? '',
       cost: projection.cost,
+      costStatus: projection.costStatus,
+      unpricedTurns: projection.unpricedTurns,
       tokens: { ...projection.tokens },
       todos: base?.todos ?? [],
       messagesCount: projection.messages.length,
@@ -152,6 +175,41 @@ export class SessionJournalProjection {
       timeCreated: projection.timeCreated,
       timeUpdated: projection.timeUpdated,
     };
+  }
+
+  /** Materialized token spend, read from the journal checkpoint. */
+  public projectUsage(sessionId: string): SessionUsageProjection {
+    const totals = this.journal.readState(sessionId).tokenTotals;
+    return {
+      sessionId,
+      turns: totals.turns,
+      inputTokens: totals.inputTokens,
+      outputTokens: totals.outputTokens,
+      cacheReadTokens: totals.cacheReadTokens,
+      cacheWriteTokens: totals.cacheWriteTokens,
+      costUsd: totals.costUsd,
+      unpricedTurns: totals.unpricedTurns,
+      costStatus: totals.unpricedTurns > 0 ? 'partial' : 'complete',
+    };
+  }
+
+  /** Projects the journal spend onto the stored session record. */
+  public projectUsageToRecord(sessionId: string): boolean {
+    const usage = this.projectUsage(sessionId);
+    if (!SessionPersistenceService.getSession(sessionId)) return false;
+    const updated = SessionPersistenceService.updateSession(sessionId, {
+      cost: usage.costUsd,
+      costStatus: usage.costStatus,
+      unpricedTurns: usage.unpricedTurns,
+      tokens: {
+        input: usage.inputTokens,
+        output: usage.outputTokens,
+        reasoning: 0,
+        cache_read: usage.cacheReadTokens,
+        cache_write: usage.cacheWriteTokens,
+      },
+    });
+    return updated !== null;
   }
 
   private projectEvents(sessionId: string, events: readonly SessionEvent[]): SessionProjection | null {
@@ -171,6 +229,7 @@ export class SessionJournalProjection {
       cache_write: 0,
     };
     let cost = 0;
+    let unpricedTurns = 0;
 
     for (const event of events) {
       const payload = event.payload;
@@ -197,6 +256,7 @@ export class SessionJournalProjection {
           tokens.cache_read += payload.cacheReadTokens ?? 0;
           tokens.cache_write += payload.cacheWriteTokens ?? 0;
           cost += payload.costUsd ?? 0;
+          if (payload.costUsd === undefined) unpricedTurns += 1;
           break;
         default:
           // Lifecycle and audit events do not shape the session record.
@@ -214,6 +274,8 @@ export class SessionJournalProjection {
       forkPointTurnIndex,
       tokens,
       cost,
+      unpricedTurns,
+      costStatus: unpricedTurns > 0 ? 'partial' : 'complete',
       timeCreated: events[0].emittedAt,
       timeUpdated: events[events.length - 1].emittedAt,
     };

@@ -3,8 +3,8 @@
  *
  * A passive collector fed from the canonical LLM execution path (the same
  * seam that records context pressure). It aggregates raw token sums per
- * session and appends a `tokens.recorded` event, so spend becomes part of the
- * session's durable audit stream.
+ * session and appends a `tokens.recorded` event, so spend becomes part of
+ * the session's durable audit stream.
  *
  * When a journal is attached, the journal *is* the meter: the totals are read
  * from the journal's materialized state, so a restarted process still knows
@@ -12,16 +12,22 @@
  * in memory and added to the totals — the spend that happened is never
  * silently dropped because the disk refused it.
  *
- * Without a journal the meter keeps its own in-memory totals (the v1
- * behaviour), which is what a runtime without a session engine sees.
- *
- * Deliberately no derived metrics: cost estimation needs a pricing source the
- * repo does not have yet, and cache-hit rates are misleading while provider
- * cache accounting differs, so neither is invented here.
+ * A turn is priced through the governed pricing port. A known price becomes
+ * `costUsd`; an unknown price stays absent and the turn is counted as
+ * unpriced. The meter never turns an unknown price into a free turn.
  */
 
 import { logger } from '../../../../logger.js';
-import type { SessionEventJournal } from './SessionEventJournal.js';
+import { SessionEventJournal } from './SessionEventJournal.js';
+import type {
+  SessionUsageProjectionPort,
+} from './SessionJournalProjection.js';
+import type {
+  TokenPriceFreshness,
+  TokenPricingPort,
+} from '../../../governance/pricing/TokenPricingPort.js';
+import { calculateTokenCostUsd } from '../../../governance/pricing/calculateTokenCostUsd.js';
+import type { SessionCostStatus } from '../../../../shared/infrastructure/storage/SessionPersistenceService.js';
 
 export interface SessionTokenUsageInput {
   sessionId: string;
@@ -42,8 +48,17 @@ export interface SessionTokenUsageSummary {
   cacheReadTokens: number;
   cacheWriteTokens: number;
   totalTokens: number;
+  costUsd: number;
+  unpricedTurns: number;
+  costStatus: SessionCostStatus;
   lastTurnAt: string;
 }
+
+export type SessionTokenMeterOptions = {
+  readonly journal?: SessionEventJournal;
+  readonly pricing?: TokenPricingPort;
+  readonly usageProjection?: SessionUsageProjectionPort;
+};
 
 interface SessionTokenAccumulator {
   turns: number;
@@ -51,8 +66,16 @@ interface SessionTokenAccumulator {
   outputTokens: number;
   cacheReadTokens: number;
   cacheWriteTokens: number;
+  costUsd: number;
+  unpricedTurns: number;
   lastTurnAt: string;
 }
+
+type TurnPricing = {
+  readonly costUsd?: number;
+  readonly pricingSource?: string;
+  readonly pricingFreshness?: TokenPriceFreshness;
+};
 
 function emptyAccumulator(): SessionTokenAccumulator {
   return {
@@ -61,6 +84,8 @@ function emptyAccumulator(): SessionTokenAccumulator {
     outputTokens: 0,
     cacheReadTokens: 0,
     cacheWriteTokens: 0,
+    costUsd: 0,
+    unpricedTurns: 0,
     lastTurnAt: '',
   };
 }
@@ -76,8 +101,26 @@ function nonNegativeInteger(value: number | undefined, field: string, sessionId:
 export class SessionTokenMeter {
   /** Turns that happened but could not be written to the journal. */
   private readonly unrecorded = new Map<string, SessionTokenAccumulator>();
+  private readonly journal?: SessionEventJournal;
+  private readonly pricing?: TokenPricingPort;
+  private readonly usageProjection?: SessionUsageProjectionPort;
 
-  constructor(private readonly eventLog?: SessionEventJournal) {}
+  constructor(options?: SessionTokenMeterOptions);
+  constructor(journal?: SessionEventJournal, pricing?: TokenPricingPort);
+  constructor(
+    optionsOrJournal: SessionTokenMeterOptions | SessionEventJournal = {},
+    legacyPricing?: TokenPricingPort,
+  ) {
+    if (optionsOrJournal instanceof SessionEventJournal) {
+      this.journal = optionsOrJournal;
+      this.pricing = legacyPricing;
+      this.usageProjection = undefined;
+      return;
+    }
+    this.journal = optionsOrJournal.journal;
+    this.pricing = optionsOrJournal.pricing;
+    this.usageProjection = optionsOrJournal.usageProjection;
+  }
 
   public record(usage: SessionTokenUsageInput): SessionTokenUsageSummary {
     const sessionId = usage.sessionId.trim();
@@ -89,13 +132,9 @@ export class SessionTokenMeter {
     const outputTokens = nonNegativeInteger(usage.outputTokens, 'outputTokens', sessionId);
     const cacheReadTokens = nonNegativeInteger(usage.cacheReadTokens, 'cacheReadTokens', sessionId);
     const cacheWriteTokens = nonNegativeInteger(usage.cacheWriteTokens, 'cacheWriteTokens', sessionId);
+    const tokens = { inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens };
 
-    this.emitEvent(usage, {
-      inputTokens,
-      outputTokens,
-      cacheReadTokens,
-      cacheWriteTokens,
-    });
+    this.emitEvent(usage, tokens, this.priceTurn(usage, tokens));
 
     const summary = this.getSummary(sessionId);
     if (!summary) {
@@ -106,8 +145,8 @@ export class SessionTokenMeter {
 
   public getSummary(sessionId: string): SessionTokenUsageSummary | null {
     const pending = this.unrecorded.get(sessionId);
-    if (this.eventLog) {
-      const recorded = this.eventLog.readTokenTotals(sessionId);
+    if (this.journal) {
+      const recorded = this.journal.readTokenTotals(sessionId);
       if (!recorded && !pending) return null;
       return this.toSummary(
         sessionId,
@@ -117,6 +156,8 @@ export class SessionTokenMeter {
           outputTokens: recorded?.outputTokens ?? 0,
           cacheReadTokens: recorded?.cacheReadTokens ?? 0,
           cacheWriteTokens: recorded?.cacheWriteTokens ?? 0,
+          costUsd: recorded?.costUsd ?? 0,
+          unpricedTurns: recorded?.unpricedTurns ?? 0,
           lastTurnAt: recorded?.lastTurnAt ?? pending?.lastTurnAt ?? '',
         },
         pending,
@@ -129,14 +170,16 @@ export class SessionTokenMeter {
   /** Most recently active sessions first. */
   public listSummaries(): SessionTokenUsageSummary[] {
     const recorded = new Map<string, SessionTokenAccumulator>();
-    if (this.eventLog) {
-      for (const totals of this.eventLog.readTokenTotalsBySession()) {
+    if (this.journal) {
+      for (const totals of this.journal.readTokenTotalsBySession()) {
         recorded.set(totals.sessionId, {
           turns: totals.turns,
           inputTokens: totals.inputTokens,
           outputTokens: totals.outputTokens,
           cacheReadTokens: totals.cacheReadTokens,
           cacheWriteTokens: totals.cacheWriteTokens,
+          costUsd: totals.costUsd,
+          unpricedTurns: totals.unpricedTurns,
           lastTurnAt: totals.lastTurnAt ?? '',
         });
       }
@@ -169,14 +212,15 @@ export class SessionTokenMeter {
       cacheReadTokens: number;
       cacheWriteTokens: number;
     },
+    pricing: TurnPricing,
   ): void {
     const sessionId = usage.sessionId.trim();
-    if (!this.eventLog) {
-      this.trackUnrecorded(sessionId, tokens);
+    if (!this.journal) {
+      this.trackUnrecorded(sessionId, tokens, pricing);
       return;
     }
     try {
-      this.eventLog.append(sessionId, {
+      this.journal.append(sessionId, {
         kind: 'tokens.recorded',
         inputTokens: tokens.inputTokens,
         outputTokens: tokens.outputTokens,
@@ -185,10 +229,67 @@ export class SessionTokenMeter {
         ...(usage.providerName ? { providerName: usage.providerName } : {}),
         ...(usage.modelId ? { modelId: usage.modelId } : {}),
         ...(usage.surface ? { surface: usage.surface } : {}),
+        ...(pricing.costUsd !== undefined ? { costUsd: pricing.costUsd } : {}),
+        ...(pricing.pricingSource ? { pricingSource: pricing.pricingSource } : {}),
+        ...(pricing.pricingFreshness ? { pricingFreshness: pricing.pricingFreshness } : {}),
       });
+      this.projectUsageToRecord(sessionId);
     } catch (error) {
-      this.trackUnrecorded(sessionId, tokens);
+      this.trackUnrecorded(sessionId, tokens, pricing);
       logger.error(`Session token meter failed to append 'tokens.recorded' for session '${sessionId}'`, error);
+    }
+  }
+
+  /**
+   * The cost of the turn, when the model has a published price.
+   *
+   * A model without a price yields no cost at all: the journal then counts
+   * the turn as unpriced, which is the honest answer — the cost is unknown,
+   * not zero.
+   */
+  private priceTurn(
+    usage: SessionTokenUsageInput,
+    tokens: {
+      inputTokens: number;
+      outputTokens: number;
+      cacheReadTokens: number;
+      cacheWriteTokens: number;
+    },
+  ): TurnPricing {
+    if (!this.pricing) return {};
+    const modelId = usage.modelId?.trim();
+    if (!modelId) return {};
+
+    try {
+      const quote = this.pricing.quote(modelId, usage.providerName ?? null);
+      const metadata: TurnPricing = {
+        pricingSource: quote.source,
+        pricingFreshness: quote.freshness,
+      };
+      if (quote.status !== 'priced' || !quote.rates) return metadata;
+      if (quote.free) return { ...metadata, costUsd: 0 };
+
+      const costUsd = calculateTokenCostUsd(quote.rates, {
+        inputTokens: tokens.inputTokens,
+        outputTokens: tokens.outputTokens,
+        cacheReadTokens: tokens.cacheReadTokens,
+        cacheWriteTokens: tokens.cacheWriteTokens,
+      });
+      return { ...metadata, costUsd };
+    } catch (error) {
+      // A pricing failure never breaks the execution path: the turn is
+      // recorded without a cost and stays visible as unpriced.
+      logger.error(`Session token meter could not price the turn of model '${modelId}'.`, error);
+      return {};
+    }
+  }
+
+  private projectUsageToRecord(sessionId: string): void {
+    if (!this.usageProjection) return;
+    try {
+      this.usageProjection.projectUsageToRecord(sessionId);
+    } catch (error) {
+      logger.error(`Session token meter could not project spend onto session '${sessionId}'.`, error);
     }
   }
 
@@ -200,6 +301,7 @@ export class SessionTokenMeter {
       cacheReadTokens: number;
       cacheWriteTokens: number;
     },
+    pricing: TurnPricing,
   ): void {
     const existing = this.unrecorded.get(sessionId) ?? emptyAccumulator();
     this.unrecorded.set(sessionId, {
@@ -208,6 +310,8 @@ export class SessionTokenMeter {
       outputTokens: existing.outputTokens + tokens.outputTokens,
       cacheReadTokens: existing.cacheReadTokens + tokens.cacheReadTokens,
       cacheWriteTokens: existing.cacheWriteTokens + tokens.cacheWriteTokens,
+      costUsd: existing.costUsd + (pricing.costUsd ?? 0),
+      unpricedTurns: existing.unpricedTurns + (pricing.costUsd === undefined ? 1 : 0),
       lastTurnAt: new Date().toISOString(),
     });
   }
@@ -222,6 +326,8 @@ export class SessionTokenMeter {
     const outputTokens = base.outputTokens + (pending?.outputTokens ?? 0);
     const cacheReadTokens = base.cacheReadTokens + (pending?.cacheReadTokens ?? 0);
     const cacheWriteTokens = base.cacheWriteTokens + (pending?.cacheWriteTokens ?? 0);
+    const costUsd = base.costUsd + (pending?.costUsd ?? 0);
+    const unpricedTurns = base.unpricedTurns + (pending?.unpricedTurns ?? 0);
     const lastTurnAt = base.lastTurnAt || pending?.lastTurnAt || '';
     return {
       sessionId,
@@ -231,6 +337,9 @@ export class SessionTokenMeter {
       cacheReadTokens,
       cacheWriteTokens,
       totalTokens: inputTokens + outputTokens + cacheReadTokens + cacheWriteTokens,
+      costUsd,
+      unpricedTurns,
+      costStatus: unpricedTurns > 0 ? 'partial' : 'complete',
       lastTurnAt,
     };
   }

@@ -83,6 +83,10 @@ export const legacy_en: LegacyCatalogSection = {
       usage: 'Usage: zavorth instance [command]',
       use_hint: 'Use: ZAVORTH_INSTANCE={name} zavorth start',
     },
+    sessions: {
+      costPartial: '≥ {known} ({count} unpriced turn(s))',
+      costUnknown: 'cost unavailable',
+    },
     setup: {
       api_key_prompt: 'Enter your API key for {provider}:',
       cancelled: 'Setup cancelled.',
@@ -372,6 +376,10 @@ export const legacy_en: LegacyCatalogSection = {
       sessionJournalSpend: 'spend: {sessions} session(s), {turns} turn(s), {tokens} token(s), {cost} USD ({unpriced} unpriced turn(s))',
       sessionJournalSpendUnavailable: 'spend: unavailable (the session journal could not be read)',
       sessionJournalUnavailable: '(session journal diagnostics unavailable)',
+      tokenPricing: 'Token pricing:',
+      tokenPricingReady: 'ready',
+      tokenPricingDegraded: 'degraded',
+      tokenPricingUnavailable: 'unavailable',
       fabricCircuitTransition: '[{seq}] Circuit breaker for {key} moved from {from} to {to} ({reason}, {failures} consecutive failure(s)).',
       fabricFailoverProposed: '[{seq}] Failover proposed for {modality}: {from}{to} ({reason}, advisory{retry}).',
       fabricFailoverUnavailable: '[{seq}] Failover unavailable for {modality} ({reason}; considered: {considered}).',

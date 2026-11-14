@@ -27,6 +27,10 @@ import type {
   SessionDiagnostics,
   SessionDiagnosticsPort,
 } from '../../../../domain/observability/diagnostics/SessionDiagnosticsPort.js';
+import type {
+  TokenPricingDiagnostics,
+  TokenPricingPort,
+} from '../../../../domain/governance/pricing/TokenPricingPort.js';
 import { LlmRuntimeService } from './LlmRuntimeService.js';
 import { RuntimeFailurePolicy } from './RuntimeFailurePolicy.js';
 import { ProviderHotPathCircuitBreaker, type HotPathBreakerSnapshot } from './ProviderHotPathCircuitBreaker.js';
@@ -113,6 +117,8 @@ export type ModelRuntimeSnapshot = {
   contextPressure: ContextPressureSnapshot[];
   /** Session journal health and recorded spend; null when not attached. */
   sessionJournal: SessionDiagnostics | null;
+  /** Governed token-pricing source health; null when not attached. */
+  pricing: TokenPricingDiagnostics | null;
 };
 
 export type ModelRuntimeDiagnosticsDeps = {
@@ -124,6 +130,8 @@ export type ModelRuntimeDiagnosticsDeps = {
   fabricTelemetry?: FabricResilienceTelemetry;
   /** Session journal health and spend; absent when the session runtime is off. */
   sessionDiagnostics?: SessionDiagnosticsPort;
+  /** Governed pricing source; absent when pricing diagnostics are not attached. */
+  tokenPricing?: TokenPricingPort;
   now?: () => Date;
 };
 
@@ -134,6 +142,7 @@ export class ModelRuntimeDiagnosticsService {
   private readonly circuitBreaker: ProviderHotPathCircuitBreaker;
   private readonly fabricTelemetry: FabricResilienceTelemetry;
   private readonly sessionDiagnostics: SessionDiagnosticsPort | null;
+  private readonly tokenPricing: TokenPricingPort | null;
   private readonly now: () => Date;
 
   constructor(deps: ModelRuntimeDiagnosticsDeps = {}) {
@@ -143,6 +152,7 @@ export class ModelRuntimeDiagnosticsService {
     this.circuitBreaker = deps.circuitBreaker ?? ProviderHotPathCircuitBreaker.getInstance();
     this.fabricTelemetry = deps.fabricTelemetry ?? getFabricResilienceRuntime().telemetry;
     this.sessionDiagnostics = deps.sessionDiagnostics ?? null;
+    this.tokenPricing = deps.tokenPricing ?? null;
     this.now = deps.now ?? (() => new Date());
   }
 
@@ -219,6 +229,7 @@ export class ModelRuntimeDiagnosticsService {
       surfaces: this.surfaceMetrics(),
       contextPressure: this.engine.listContextPressureSnapshots(),
       sessionJournal: this.describeSessionHealth(),
+      pricing: this.describePricingHealth(),
     };
   }
 
@@ -237,6 +248,22 @@ export class ModelRuntimeDiagnosticsService {
           recoveredAppends: 0,
         },
         spend: null,
+      };
+    }
+  }
+
+  /** Token-pricing source health; diagnostics never throw. */
+  private describePricingHealth(): TokenPricingDiagnostics | null {
+    if (!this.tokenPricing?.describe) return null;
+    try {
+      return this.tokenPricing.describe();
+    } catch (error) {
+      return {
+        status: 'degraded',
+        source: 'token-pricing',
+        freshness: 'unknown',
+        updatedAt: null,
+        detail: redactSensitiveText(error instanceof Error ? error.message : String(error)),
       };
     }
   }

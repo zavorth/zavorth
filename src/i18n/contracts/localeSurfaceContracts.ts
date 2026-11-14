@@ -376,6 +376,10 @@ export interface LegacyCliTranslations {
     usage: string;
     use_hint: string;
   };
+  sessions: {
+    costPartial: string;
+    costUnknown: string;
+  };
   setup: {
     api_key_prompt: string;
     cancelled: string;

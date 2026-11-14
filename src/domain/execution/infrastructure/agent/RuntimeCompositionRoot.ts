@@ -24,6 +24,13 @@ import { SessionJournalProjection } from '../sessions/SessionJournalProjection.j
 import { SessionJournalDiagnosticsAdapter } from '../sessions/SessionJournalDiagnosticsAdapter.js';
 import { bindSessionForkRuntime } from '../../../../shared/infrastructure/storage/SessionForkRuntime.js';
 import { SessionTokenMeter } from '../sessions/SessionTokenMeter.js';
+import {
+  ModelPricingSubsystem,
+  getSharedModelPricingSubsystem,
+} from '../../../governance/infrastructure/self-modification/subsystems/ModelPricingSubsystem.js';
+import { ModelPricingSubsystemPricingAdapter } from '../../../governance/infrastructure/self-modification/subsystems/ModelPricingSubsystemPricingAdapter.js';
+import { bindTokenPricingPort } from '../../../governance/pricing/TokenPricingRuntime.js';
+import type { TokenPricingPort } from '../../../governance/pricing/TokenPricingPort.js';
 import { ZavorthSessionEventJournalStore } from '../sessions/ZavorthSessionEventJournalStore.js';
 import { ZavorthSessionForkEngine } from '../sessions/ZavorthSessionForkEngine.js';
 import { bindPtcRuntimePorts } from '../ptc/PtcRuntimePorts.js';
@@ -48,6 +55,8 @@ export class RuntimeCompositionRoot {
   private readonly sessionJournalDiagnostics: SessionJournalDiagnosticsAdapter;
   private readonly sessionForkService: SessionForkService;
   private readonly sessionTokenMeter: SessionTokenMeter;
+  private readonly modelPricingSubsystem: ModelPricingSubsystem;
+  private readonly tokenPricingPort: TokenPricingPort;
   private readonly sessionForkEngine: ZavorthSessionForkEngine;
 
   private constructor(private readonly surface: string) {
@@ -63,7 +72,16 @@ export class RuntimeCompositionRoot {
       this.sessionEventLogMirror,
       this.sessionEventJournal,
     );
-    this.sessionTokenMeter = new SessionTokenMeter(this.sessionEventJournal);
+    // Governed pricing overrides win over the model catalog. Every consumer
+    // in this process resolves the same pricing port.
+    this.modelPricingSubsystem = getSharedModelPricingSubsystem();
+    this.tokenPricingPort = new ModelPricingSubsystemPricingAdapter(this.modelPricingSubsystem);
+    bindTokenPricingPort(this.tokenPricingPort);
+    this.sessionTokenMeter = new SessionTokenMeter({
+      journal: this.sessionEventJournal,
+      pricing: this.tokenPricingPort,
+      usageProjection: this.sessionJournalProjection,
+    });
     this.engine = new LlmRuntimeService(undefined, { tokenMeter: this.sessionTokenMeter });
     // PTC audit flows into the same session journal.
     bindPtcRuntimePorts({ eventLog: this.sessionEventJournal });
@@ -96,6 +114,7 @@ export class RuntimeCompositionRoot {
     resetSharedSessionEventLogMirror();
     resetSharedSessionEventJournal();
     bindSessionForkRuntime(null);
+    bindTokenPricingPort(null);
   }
 
   /** The canonical engine every surface of this process must consume. */
@@ -156,6 +175,11 @@ export class RuntimeCompositionRoot {
   /** Per-session token meter, auditing turns into the event journal. */
   public getTokenMeter(): SessionTokenMeter {
     return this.sessionTokenMeter;
+  }
+
+  /** The governed token-pricing source of this process. */
+  public getTokenPricingPort(): TokenPricingPort {
+    return this.tokenPricingPort;
   }
 
   /** Diagnostics: which runtime (and which facade engine) this process uses. */
