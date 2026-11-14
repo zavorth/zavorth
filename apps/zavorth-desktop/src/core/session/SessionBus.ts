@@ -1066,6 +1066,7 @@ export async function updateActiveWorkspace(project: WorkspaceProject): Promise<
       workspaceId: project.id,
       workspaceName: project.name,
       workspacePath: project.path,
+      sessionKey: activeSessionIdStore.get(),
     });
   } catch (err) {
     console.error('Failed to sync workspace with backend:', err);

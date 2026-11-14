@@ -51,7 +51,7 @@ export const ChannelClusterAvatar: React.FC<ChannelClusterAvatarProps> = ({
   }
 
   if (members.length === 2) {
-    const faceSize = Math.round(size * 0.64);
+    const faceSize = Math.floor(size * 0.62);
     const m1 = members[0]!;
     const m2 = members[1]!;
 
@@ -62,14 +62,28 @@ export const ChannelClusterAvatar: React.FC<ChannelClusterAvatarProps> = ({
         data-testid="channel-cluster-avatar"
       >
         <div
-          className="absolute top-0 left-0 transition-transform duration-200 hover:scale-105"
-          style={{ width: faceSize, height: faceSize, zIndex: 1, filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.2))' }}
+          className="absolute transition-transform duration-200 hover:scale-105"
+          style={{
+            top: 0,
+            left: 0,
+            width: faceSize,
+            height: faceSize,
+            zIndex: 1,
+            filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.25))',
+          }}
         >
           <ProceduralAvatar name={m1.name} shape={m1.shape} color={m1.color} size={faceSize} />
         </div>
         <div
-          className="absolute bottom-0 right-0 transition-transform duration-200 hover:scale-105"
-          style={{ width: faceSize, height: faceSize, zIndex: 2, filter: 'drop-shadow(0 1px 3px rgba(0,0,0,0.3))' }}
+          className="absolute transition-transform duration-200 hover:scale-105"
+          style={{
+            top: size - faceSize,
+            left: size - faceSize,
+            width: faceSize,
+            height: faceSize,
+            zIndex: 2,
+            filter: 'drop-shadow(0 1px 3px rgba(0,0,0,0.3))',
+          }}
         >
           <ProceduralAvatar name={m2.name} shape={m2.shape} color={m2.color} size={faceSize} />
         </div>
@@ -77,11 +91,77 @@ export const ChannelClusterAvatar: React.FC<ChannelClusterAvatarProps> = ({
     );
   }
 
-  // 3 or more members: render organic triangular cluster touching together (top-center, bottom-left, bottom-right)
-  const faceSize = Math.round(size * 0.58);
-  const mTop = members[0]!;
-  const mLeft = members[1]!;
-  const mRight = members[2]!;
+  if (members.length === 3) {
+    const faceSize = Math.floor(size * 0.54);
+    const mTop = members[0]!;
+    const mLeft = members[1]!;
+    const mRight = members[2]!;
+    const topCenterX = Math.round((size - faceSize) / 2);
+    const bottomY = size - faceSize;
+    const rightX = size - faceSize;
+
+    return (
+      <div
+        className={`relative inline-block shrink-0 select-none ${className}`}
+        style={{ width: size, height: size }}
+        data-testid="channel-cluster-avatar"
+      >
+        {/* Top Center Character Blob */}
+        <div
+          className="absolute transition-transform duration-200 hover:scale-105"
+          style={{
+            top: 0,
+            left: topCenterX,
+            width: faceSize,
+            height: faceSize,
+            zIndex: 3,
+            filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.25))',
+          }}
+        >
+          <ProceduralAvatar name={mTop.name} shape={mTop.shape} color={mTop.color} size={faceSize} />
+        </div>
+
+        {/* Bottom Left Character Blob */}
+        <div
+          className="absolute transition-transform duration-200 hover:scale-105"
+          style={{
+            top: bottomY,
+            left: 0,
+            width: faceSize,
+            height: faceSize,
+            zIndex: 2,
+            filter: 'drop-shadow(0 1px 3px rgba(0,0,0,0.3))',
+          }}
+        >
+          <ProceduralAvatar name={mLeft.name} shape={mLeft.shape} color={mLeft.color} size={faceSize} />
+        </div>
+
+        {/* Bottom Right Character Blob */}
+        <div
+          className="absolute transition-transform duration-200 hover:scale-105"
+          style={{
+            top: bottomY,
+            left: rightX,
+            width: faceSize,
+            height: faceSize,
+            zIndex: 1,
+            filter: 'drop-shadow(0 1px 3px rgba(0,0,0,0.3))',
+          }}
+        >
+          <ProceduralAvatar name={mRight.name} shape={mRight.shape} color={mRight.color} size={faceSize} />
+        </div>
+      </div>
+    );
+  }
+
+  // 4 or more members: render organic quad cluster (2x2 snug pile touching together)
+  // Limited to top 4 agents so all 4 cute faces and eyes are clearly visible
+  const faceSize = Math.floor(size * 0.50);
+  const m1 = members[0]!;
+  const m2 = members[1]!;
+  const m3 = members[2]!;
+  const m4 = members[3]!;
+  const offset = size - faceSize;
 
   return (
     <div
@@ -89,28 +169,64 @@ export const ChannelClusterAvatar: React.FC<ChannelClusterAvatarProps> = ({
       style={{ width: size, height: size }}
       data-testid="channel-cluster-avatar"
     >
-      {/* Top Center Character Blob */}
+      {/* Top Left Blob */}
       <div
-        className="absolute top-0 left-1/2 -translate-x-1/2 transition-transform duration-200 hover:scale-105"
-        style={{ width: faceSize, height: faceSize, zIndex: 3, filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.25))' }}
+        className="absolute transition-transform duration-200 hover:scale-105"
+        style={{
+          top: 0,
+          left: 0,
+          width: faceSize,
+          height: faceSize,
+          zIndex: 4,
+          filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.2))',
+        }}
       >
-        <ProceduralAvatar name={mTop.name} shape={mTop.shape} color={mTop.color} size={faceSize} />
+        <ProceduralAvatar name={m1.name} shape={m1.shape} color={m1.color} size={faceSize} />
       </div>
 
-      {/* Bottom Left Character Blob */}
+      {/* Top Right Blob */}
       <div
-        className="absolute bottom-0 left-0 transition-transform duration-200 hover:scale-105"
-        style={{ width: faceSize, height: faceSize, zIndex: 2, filter: 'drop-shadow(0 1px 3px rgba(0,0,0,0.3))' }}
+        className="absolute transition-transform duration-200 hover:scale-105"
+        style={{
+          top: 0,
+          left: offset,
+          width: faceSize,
+          height: faceSize,
+          zIndex: 3,
+          filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.2))',
+        }}
       >
-        <ProceduralAvatar name={mLeft.name} shape={mLeft.shape} color={mLeft.color} size={faceSize} />
+        <ProceduralAvatar name={m2.name} shape={m2.shape} color={m2.color} size={faceSize} />
       </div>
 
-      {/* Bottom Right Character Blob */}
+      {/* Bottom Left Blob */}
       <div
-        className="absolute bottom-0 right-0 transition-transform duration-200 hover:scale-105"
-        style={{ width: faceSize, height: faceSize, zIndex: 1, filter: 'drop-shadow(0 1px 3px rgba(0,0,0,0.3))' }}
+        className="absolute transition-transform duration-200 hover:scale-105"
+        style={{
+          top: offset,
+          left: 0,
+          width: faceSize,
+          height: faceSize,
+          zIndex: 2,
+          filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.2))',
+        }}
       >
-        <ProceduralAvatar name={mRight.name} shape={mRight.shape} color={mRight.color} size={faceSize} />
+        <ProceduralAvatar name={m3.name} shape={m3.shape} color={m3.color} size={faceSize} />
+      </div>
+
+      {/* Bottom Right Blob */}
+      <div
+        className="absolute transition-transform duration-200 hover:scale-105"
+        style={{
+          top: offset,
+          left: offset,
+          width: faceSize,
+          height: faceSize,
+          zIndex: 1,
+          filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.2))',
+        }}
+      >
+        <ProceduralAvatar name={m4.name} shape={m4.shape} color={m4.color} size={faceSize} />
       </div>
     </div>
   );

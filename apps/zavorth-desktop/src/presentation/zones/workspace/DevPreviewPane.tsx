@@ -41,6 +41,7 @@ import { TerminalPane } from './TerminalPane';
 import { $activeRailWidgetId, onOpenWidgetInRail } from '@/core/prism/widgetsStore';
 import { DesktopPrismWidgetHost } from './prism/DesktopPrismWidgetHost';
 import { ZavorthStudioPane } from '../studio/ZavorthStudioPane';
+import { openFileInStudio } from '@/core/studio/StudioStore';
 
 export type RightRailTab = 'feed' | 'files' | 'changes' | 'terminal' | 'studio' | 'session' | 'widget';
 
@@ -283,7 +284,18 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
       {/* ===================================================================== */}
       {/* TAB: FILES & STUDIO (Zavorth Studio Workspace & Claude Design)       */}
       {/* ===================================================================== */}
-      {(currentTab === 'files' || currentTab === 'studio') && <ZavorthStudioPane />}
+            {/* TAB: FILES (Workspace File Explorer & Code Preview) */}
+      {currentTab === 'files' && (
+        <FilesPane
+          onOpenFileInStudio={(filePath) => {
+            openFileInStudio(filePath);
+            setTab('studio');
+          }}
+        />
+      )}
+
+      {/* TAB: STUDIO (Zavorth Studio Workbench & Claude Design) */}
+      {currentTab === 'studio' && <ZavorthStudioPane />}
 
       {/* ===================================================================== */}
       {/* TAB: CHANGES (Git Changes & Unified Diff Viewer)                      */}

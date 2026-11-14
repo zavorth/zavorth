@@ -9,7 +9,7 @@ import {
   IconEye,
   IconSparkles,
 } from '@tabler/icons-react';
-import { ProceduralAvatar, ChannelClusterAvatar, Icon, type IconName } from '@zavorth/ui';
+import { ProceduralAvatar, Icon, type IconName } from '@zavorth/ui';
 import { useTranslator } from '@zavorth/ui';
 import { PrismWidgetCard } from './prism/PrismWidgetCard';
 

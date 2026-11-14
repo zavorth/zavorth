@@ -574,12 +574,11 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
     const client = getGatewayClient();
     if (!client) return false;
     try {
-      // Wire value is `<model> --provider <provider>` — the shape the Gateway
-      // control surface accepts (verified against the legacy desktop client).
-      await client.setRuntimeConfig({
-        ...(payload.sessionKey ? { sessionId: payload.sessionKey } : {}),
-        key: 'model',
-        value: `${payload.modelId} --provider ${payload.providerId}`,
+      // Canonical per-session model write (`session.patch`). The Gateway
+      // records the profile as `<model> --provider <provider>`.
+      await client.patchSession({
+        sessionId: payload.sessionKey,
+        modelProfile: `${payload.modelId} --provider ${payload.providerId}`,
       });
       return true;
     } catch (err) {
@@ -595,9 +594,9 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
     const client = getGatewayClient();
     if (!client) return false;
     try {
-      // `reasoning` is the session-scoped effort key the Gateway serves.
+      // The Gateway has no per-session effort field; `reasoning` is the global
+      // config key the control socket serves (`config.set` patches zavorth.yml).
       await client.setRuntimeConfig({
-        ...(payload.sessionKey ? { sessionId: payload.sessionKey } : {}),
         key: 'reasoning',
         value: payload.level,
       });
@@ -620,7 +619,11 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
       ?? loadSavedProjects(workspaceRoot).find((p) => p.id === payload.workspaceId)?.path;
     if (!workspacePath) return false;
     try {
-      await client.setSessionWorkspace({ cwd: workspacePath });
+      // Canonical per-session workspace write (`session.patch`, workspaceHint).
+      await client.patchSession({
+        sessionId: payload.sessionKey,
+        workspaceHint: workspacePath,
+      });
       return true;
     } catch (err) {
       console.error('Failed to set the workspace on the gateway:', err);
@@ -632,11 +635,11 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
     _event: Electron.IpcMainInvokeEvent,
     _payload: SetPermissionPayload,
   ): Promise<boolean> => {
-    // The Gateway control surface exposes no client-side permission-mode
-    // switch: a permission decision is an answer to a pending permission
-    // request (`approval.respond`), not a mode the client writes. The desktop
-    // keeps the mode locally for rendering and says "not applied" instead of
-    // faking a Gateway write that cannot exist.
+    // The control socket has no client-side session-permission-mode write.
+    // A permission is decided by answering a pending permission request
+    // (`approval.resolve`), and the product mode (`runtime.mode.set`) is a
+    // different axis. The desktop keeps the mode locally for rendering and
+    // reports "not applied" rather than fabricating a write that cannot exist.
     return false;
   };
 
@@ -647,7 +650,7 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
     try {
       const client = getGatewayClient();
       if (!client) throw new Error('Gateway client not initialized');
-      await client.submitPrompt({ sessionId: payload.sessionId, text: payload.prompt });
+      await client.submitPrompt({ sessionId: payload.sessionId, message: payload.prompt });
       return { ok: true };
     } catch (err) {
       console.error('Failed to dispatch prompt to gateway:', err);
@@ -700,14 +703,16 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
       const client = getGatewayClient();
       if (!client) return [];
       const result = await client.listSessions({});
+      // The Gateway owns the facts; the desktop maps what exists and leaves
+      // the rest undefined instead of inventing values.
       return result.sessions.map((s): GatewaySessionSummary => ({
         key: s.id,
         title: s.title,
         createdAt: s.createdAt,
         updatedAt: s.updatedAt,
         running: s.status === 'active',
+        model: s.modelProfile ?? undefined,
         permissionMode: undefined,
-        model: undefined,
         thinkingLevel: undefined,
       }));
     } catch (err) {

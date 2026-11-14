@@ -89,6 +89,8 @@ export interface SetWorkspacePayload {
   readonly workspaceId: string;
   readonly workspaceName: string;
   readonly workspacePath?: string;
+  /** The Gateway session that owns the workspace change. */
+  readonly sessionKey?: string;
 }
 
 export interface SetPermissionPayload {

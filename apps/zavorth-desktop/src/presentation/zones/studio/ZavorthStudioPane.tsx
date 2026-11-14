@@ -51,6 +51,7 @@ import {
   type StudioViewportDevice,
 } from '@/core/studio/StudioStore';
 import { FileTypeIcon } from '../workspace/FileTypeIcon';
+import { StudioLivingCanvasBackground } from './StudioLivingCanvasBackground';
 
 const WORKSPACE_FILES = [
   { name: 'index.html', path: 'index.html', extension: 'html', language: 'html' },
@@ -152,6 +153,8 @@ export const ZavorthStudioPane: React.FC = () => {
   const lastEditNotice = useStore($studioLastEditNotice);
   const scale = useStore($studioScale);
   const isFileTreeOpen = useStore($studioIsFileTreeOpen);
+  const [canvasPointer, setCanvasPointer] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [isCanvasPointerActive, setIsCanvasPointerActive] = useState(false);
 
   const [copied, setCopied] = useState(false);
   const [isExportMenuOpen, setIsExportMenuOpen] = useState(false);
@@ -236,16 +239,7 @@ export const ZavorthStudioPane: React.FC = () => {
       <header className="h-10 px-2.5 bg-zv-canvas border-b border-zv-line flex items-center justify-between shrink-0 z-20">
         {/* Left: Sidebar Toggle + File Icon + Name + Dirty indicator + Rev */}
         <div className="flex items-center gap-2 min-w-0">
-          <button
-            type="button"
-            onClick={toggleStudioFileTree}
-            className={`p-1 rounded hover:bg-zv-hover transition-colors cursor-pointer shrink-0 ${
-              isFileTreeOpen ? 'text-zv-accent' : 'text-zv-muted hover:text-zv-primary'
-            }`}
-            title={isFileTreeOpen ? 'Hide file tree' : 'Show file tree'}
-          >
-            {isFileTreeOpen ? <IconLayoutSidebarLeftCollapse size={14} /> : <IconLayoutSidebar size={14} />}
-          </button>
+          
 
           <div className="flex items-center gap-1.5 min-w-0">
             <FileTypeIcon fileName={activeTab.name} extension={activeTab.language} size={15} />
@@ -563,59 +557,6 @@ export const ZavorthStudioPane: React.FC = () => {
       {/* 4. WORKBENCH BODY: COLLAPSIBLE FILE EXPLORER + ACTIVE STUDIO SURFACE */}
       {/* ===================================================================== */}
       <div className="flex-1 flex min-h-0 overflow-hidden">
-        {/* Collapsible File Explorer Sidebar */}
-        {isFileTreeOpen && (
-          <aside className="w-44 shrink-0 border-r border-zv-line flex flex-col bg-zv-canvas transition-all duration-200">
-            {/* Search Filter */}
-            <div className="p-2 border-b border-zv-line">
-              <div className="flex items-center gap-1 px-1.5 py-1 rounded bg-zv-sunken/40 border border-zv-line text-[11px] text-zv-secondary focus-within:border-zv-line-accent">
-                <IconSearch size={12} className="shrink-0 text-zv-muted" />
-                <input
-                  type="text"
-                  value={fileFilter}
-                  onChange={(e) => setFileFilter(e.target.value)}
-                  placeholder="Filter files..."
-                  className="w-full bg-transparent text-zv-primary placeholder-zv-muted outline-none text-[11px]"
-                />
-                {fileFilter && (
-                  <button
-                    type="button"
-                    onClick={() => setFileFilter('')}
-                    className="text-zv-muted hover:text-zv-primary"
-                  >
-                    <IconX size={11} />
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* File List */}
-            <div className="flex-1 overflow-y-auto p-1.5 space-y-0.5 scrollbar-thin scrollbar-thumb-zv-scrollbar">
-              <div className="px-2 py-1 text-[10px] font-mono text-zv-muted uppercase tracking-wider">
-                Workspace
-              </div>
-              {filteredFiles.map((f) => {
-                const isSelected = activeTab.name === f.name;
-                return (
-                  <div
-                    key={f.path}
-                    data-filepath={f.path}
-                    onClick={() => openFileInStudio(f.path, undefined, f.language)}
-                    className={`flex items-center gap-2 px-2 py-1.5 rounded text-[11.5px] cursor-pointer transition-colors select-none ${
-                      isSelected
-                        ? 'bg-zv-raised text-zv-primary font-medium shadow-xs'
-                        : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
-                    }`}
-                  >
-                    <FileTypeIcon fileName={f.name} extension={f.extension} size={13} />
-                    <span className="truncate flex-1">{f.name}</span>
-                  </div>
-                );
-              })}
-            </div>
-          </aside>
-        )}
-
         {/* Main Studio Viewport */}
         <div className="flex-1 flex flex-col min-w-0 bg-zv-canvas overflow-hidden relative">
           {/* ================================================================= */}
@@ -623,16 +564,21 @@ export const ZavorthStudioPane: React.FC = () => {
           {/* ================================================================= */}
           {viewMode === 'canvas' && (
             <div
-              className="relative flex-1 min-h-0 overflow-auto flex flex-col items-center justify-center p-6"
-              style={{
-                backgroundColor: 'var(--zv-code, #0b0c10)',
-                backgroundImage:
-                  'radial-gradient(circle at 50% 40%, rgba(99, 102, 241, 0.08) 0%, transparent 65%), radial-gradient(circle, rgba(255, 255, 255, 0.08) 1px, transparent 1px)',
-                backgroundSize: '100% 100%, 20px 20px',
+              className="relative flex-1 min-h-0 overflow-auto flex flex-col items-center justify-center p-6 bg-zv-code select-none"
+              onMouseMove={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                setCanvasPointer({ x: e.clientX - rect.left, y: e.clientY - rect.top });
               }}
+              onMouseEnter={() => setIsCanvasPointerActive(true)}
+              onMouseLeave={() => setIsCanvasPointerActive(false)}
             >
+              <StudioLivingCanvasBackground
+                pointerX={canvasPointer.x}
+                pointerY={canvasPointer.y}
+                isPointerActive={isCanvasPointerActive}
+              />
               <div
-                className={`transition-all duration-300 overflow-hidden relative ${
+                className={`transition-all duration-300 overflow-hidden relative z-10 ${
                   viewport === 'iphone-17-pro'
                     ? 'w-[340px] h-[640px] rounded-[40px] bg-black border-[3px] border-white/15 p-3 shadow-[0_30px_70px_-15px_rgba(0,0,0,0.8),0_0_0_1px_rgba(255,255,255,0.08)]'
                     : viewport === 'ipad-air'
