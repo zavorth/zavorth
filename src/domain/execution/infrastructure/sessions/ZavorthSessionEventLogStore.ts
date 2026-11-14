@@ -7,7 +7,10 @@
 
 import {
   SessionEventLogService,
+  type SessionCreatedPayload,
   type SessionEvent,
+  type SessionForkedPayload,
+  type SessionMessageAppendedPayload,
 } from './SessionEventLogService.js';
 import type {
   ZavorthSessionRecord,
@@ -27,17 +30,29 @@ function emittedAtMs(emittedAt: string): number {
   return Number.isNaN(parsed) ? 0 : parsed;
 }
 
-function messageAppendedEvents(events: readonly SessionEvent[]): SessionEvent[] {
+function messageAppendedEvents(events: readonly SessionEvent[]): Array<SessionEvent & { payload: SessionMessageAppendedPayload }> {
   return events.filter(
-    (event): event is SessionEvent & { payload: { kind: 'message.appended'; turnIndex: number } } =>
+    (event): event is SessionEvent & { payload: SessionMessageAppendedPayload } =>
       event.payload.kind === 'message.appended',
   );
 }
 
+function createdEventOf(events: readonly SessionEvent[]): SessionEvent & { payload: SessionCreatedPayload } | undefined {
+  return events.find(
+    (event): event is SessionEvent & { payload: SessionCreatedPayload } => event.payload.kind === 'session.created',
+  );
+}
+
+function lastForkedEventOf(events: readonly SessionEvent[]): SessionEvent & { payload: SessionForkedPayload } | undefined {
+  const forked = events.filter(
+    (event): event is SessionEvent & { payload: SessionForkedPayload } => event.payload.kind === 'session.forked',
+  );
+  return forked[forked.length - 1];
+}
+
 function recordFromEvents(sessionId: string, events: readonly SessionEvent[]): ZavorthSessionRecord {
-  const createdEvent = events.find((event) => event.payload.kind === 'session.created');
-  const forkedEvents = events.filter((event) => event.payload.kind === 'session.forked');
-  const lastForked = forkedEvents[forkedEvents.length - 1];
+  const createdEvent = createdEventOf(events);
+  const lastForked = lastForkedEventOf(events);
 
   const messages: ZavorthSessionTranscriptMessage[] = messageAppendedEvents(events).map((event) => ({
     id: `evt_${event.payload.turnIndex}`,
@@ -49,23 +64,22 @@ function recordFromEvents(sessionId: string, events: readonly SessionEvent[]): Z
 
   return {
     id: sessionId,
-    title: createdEvent?.payload.kind === 'session.created' ? createdEvent.payload.title : '',
+    title: createdEvent?.payload.title ?? '',
     createdAt: createdEvent ? emittedAtMs(createdEvent.emittedAt) : 0,
     updatedAt: events.length > 0 ? emittedAtMs(events[events.length - 1].emittedAt) : 0,
     messages,
-    lineage:
-      lastForked && lastForked.payload.kind === 'session.forked'
-        ? {
-            parentSessionId: lastForked.payload.parentSessionId,
-            forkPointMessageId: null,
-            // The log stores the exclusive retained-turn count; the engine
-            // lineage stores the inclusive index of the last copied turn.
-            forkPointTurnIndex: lastForked.payload.forkPointTurnIndex - 1,
-            branchTitle: createdEvent?.payload.kind === 'session.created' ? createdEvent.payload.title : '',
-            forkedAt: emittedAtMs(lastForked.emittedAt),
-            originatingSurface: 'event-log',
-          }
-        : null,
+    lineage: lastForked
+      ? {
+          parentSessionId: lastForked.payload.parentSessionId,
+          forkPointMessageId: null,
+          // The log stores the exclusive retained-turn count; the engine
+          // lineage stores the inclusive index of the last copied turn.
+          forkPointTurnIndex: lastForked.payload.forkPointTurnIndex - 1,
+          branchTitle: createdEvent?.payload.title ?? '',
+          forkedAt: emittedAtMs(lastForked.emittedAt),
+          originatingSurface: 'event-log',
+        }
+      : null,
     metadata: lastForked ? { isFork: true } : {},
   };
 }
@@ -135,9 +149,7 @@ export class ZavorthSessionEventLogStore implements ZavorthSessionStoreAdapter {
       if (replay.integrity === 'broken') {
         throw new Error(`Event log for '${sessionId}' is corrupt: ${replay.error}`);
       }
-      const lastForked = replay.events
-        .filter((event) => event.payload.kind === 'session.forked')
-        .at(-1);
+      const lastForked = lastForkedEventOf(replay.events);
       if (lastForked && lastForked.payload.parentSessionId === parentSessionId) {
         branches.push(recordFromEvents(sessionId, replay.events));
       }

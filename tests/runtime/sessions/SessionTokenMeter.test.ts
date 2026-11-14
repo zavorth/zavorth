@@ -1,0 +1,117 @@
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import { SessionTokenMeter } from '../../../src/domain/execution/infrastructure/sessions/SessionTokenMeter.js';
+import { SessionEventLogService } from '../../../src/domain/execution/infrastructure/sessions/SessionEventLogService.js';
+
+function createTempEventsDir(): string {
+  return fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-token-meter-'));
+}
+
+describe('SessionTokenMeter', () => {
+  let eventsDir: string;
+  let eventLog: SessionEventLogService;
+
+  beforeEach(() => {
+    eventsDir = createTempEventsDir();
+    eventLog = new SessionEventLogService({ eventsDir });
+  });
+
+  afterEach(() => {
+    fs.rmSync(eventsDir, { recursive: true, force: true });
+  });
+
+  it('aggregates consecutive turns of one session', () => {
+    const meter = new SessionTokenMeter(eventLog);
+    meter.record({
+      sessionId: 'ses_meter_1',
+      inputTokens: 100,
+      outputTokens: 40,
+      cacheReadTokens: 500,
+      providerName: 'openai',
+      modelId: 'gpt-x',
+      surface: 'cli',
+    });
+    const summary = meter.record({
+      sessionId: 'ses_meter_1',
+      inputTokens: 80,
+      outputTokens: 60,
+    });
+
+    expect(summary.turns).toBe(2);
+    expect(summary.inputTokens).toBe(180);
+    expect(summary.outputTokens).toBe(100);
+    expect(summary.cacheReadTokens).toBe(500);
+    expect(summary.cacheWriteTokens).toBe(0);
+    expect(summary.totalTokens).toBe(780);
+    expect(summary.lastTurnAt).not.toBe('');
+  });
+
+  it('keeps sessions independent and lists most-recent-first', () => {
+    const meter = new SessionTokenMeter();
+    meter.record({ sessionId: 'ses_a', inputTokens: 10, outputTokens: 1 });
+    meter.record({ sessionId: 'ses_b', inputTokens: 20, outputTokens: 2 });
+    meter.record({ sessionId: 'ses_a', inputTokens: 5, outputTokens: 1 });
+
+    const summaries = meter.listSummaries();
+    expect(summaries).toHaveLength(2);
+    expect(summaries[0].sessionId).toBe('ses_a');
+    expect(summaries[0].turns).toBe(2);
+    expect(summaries[1].sessionId).toBe('ses_b');
+  });
+
+  it('returns null for untracked sessions', () => {
+    const meter = new SessionTokenMeter();
+    expect(meter.getSummary('ses_absent')).toBeNull();
+  });
+
+  it('throws loudly on invalid meter input', () => {
+    const meter = new SessionTokenMeter();
+    expect(() => meter.record({ sessionId: '  ', inputTokens: 1, outputTokens: 1 })).toThrow(/non-empty sessionId/);
+    expect(() => meter.record({ sessionId: 'ses_x', inputTokens: -5, outputTokens: 1 })).toThrow(/invalid inputTokens/);
+    expect(() => meter.record({ sessionId: 'ses_x', inputTokens: Number.NaN, outputTokens: 1 })).toThrow(/invalid inputTokens/);
+  });
+
+  it('appends a tokens.recorded audit event when wired to the event log', () => {
+    const meter = new SessionTokenMeter(eventLog);
+    meter.record({
+      sessionId: 'ses_audit',
+      inputTokens: 100,
+      outputTokens: 50,
+      cacheWriteTokens: 30,
+      providerName: 'anthropic',
+      modelId: 'claude-y',
+    });
+
+    const replay = eventLog.replay('ses_audit');
+    expect(replay.integrity).toBe('ok');
+    expect(replay.events).toHaveLength(1);
+    expect(replay.events[0].payload).toMatchObject({
+      kind: 'tokens.recorded',
+      inputTokens: 100,
+      outputTokens: 50,
+      cacheWriteTokens: 30,
+      providerName: 'anthropic',
+      modelId: 'claude-y',
+    });
+  });
+
+  it('still aggregates when no event log is attached', () => {
+    const meter = new SessionTokenMeter();
+    const summary = meter.record({ sessionId: 'ses_nolog', inputTokens: 7, outputTokens: 3 });
+    expect(summary.totalTokens).toBe(10);
+    expect(new SessionEventLogService({ eventsDir }).replay('ses_nolog').integrity).toBe('missing');
+  });
+
+  it('keeps the runtime path alive when the event log rejects the append', () => {
+    const meter = new SessionTokenMeter(eventLog);
+    eventLog.append('ses_blocked', { kind: 'session.created', title: 'T', directory: '/d', model: 'm' });
+    const file = path.join(eventsDir, 'ses_blocked.jsonl');
+    fs.appendFileSync(file, 'corrupted\n', 'utf-8');
+    eventLog.replay('ses_blocked');
+
+    expect(() => meter.record({ sessionId: 'ses_blocked', inputTokens: 1, outputTokens: 1 })).not.toThrow();
+    const summary = meter.getSummary('ses_blocked');
+    expect(summary?.turns).toBe(1);
+  });
+});

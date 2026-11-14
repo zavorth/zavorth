@@ -50,13 +50,25 @@ export type SessionForkedPayload = {
   forkPointTurnIndex: number;
 };
 
+export type SessionTokensRecordedPayload = {
+  kind: 'tokens.recorded';
+  inputTokens: number;
+  outputTokens: number;
+  cacheReadTokens?: number;
+  cacheWriteTokens?: number;
+  providerName?: string;
+  modelId?: string;
+  surface?: string;
+};
+
 export type SessionEventPayload =
   | SessionCreatedPayload
   | SessionMessageAppendedPayload
   | SessionClosedPayload
   | SessionArchivedPayload
   | SessionDeletedPayload
-  | SessionForkedPayload;
+  | SessionForkedPayload
+  | SessionTokensRecordedPayload;
 
 export type SessionEventKind = SessionEventPayload['kind'];
 
@@ -69,17 +81,13 @@ type SessionEventEnvelopeBase = {
   hash: string;
 };
 
-type SessionEventEnvelope<K extends SessionEventKind> = SessionEventEnvelopeBase & {
-  payload: Extract<SessionEventPayload, { kind: K }>;
-};
-
-export type SessionEvent =
-  | SessionEventEnvelope<'session.created'>
-  | SessionEventEnvelope<'message.appended'>
-  | SessionEventEnvelope<'session.closed'>
-  | SessionEventEnvelope<'session.archived'>
-  | SessionEventEnvelope<'session.deleted'>
-  | SessionEventEnvelope<'session.forked'>;
+/**
+ * The event kind lives inside `payload`, so the envelope needs no
+ * discriminator of its own — one source of truth, no casts at construction.
+ */
+export interface SessionEvent extends SessionEventEnvelopeBase {
+  payload: SessionEventPayload;
+}
 
 export type SessionEventLogReplay = {
   readonly events: readonly SessionEvent[];
@@ -135,7 +143,7 @@ export class SessionEventLogService {
   }
 
   /** Appends one event to a session log, extending the hash chain. */
-  public append<P extends SessionEventPayload>(sessionId: string, payload: P): SessionEventEnvelope<P['kind']> {
+  public append(sessionId: string, payload: SessionEventPayload): SessionEvent {
     this.assertValidSessionId(sessionId);
     if (this.brokenChains.has(sessionId)) {
       throw new Error(`Session event log for '${sessionId}' has a broken hash chain; refusing to append.`);
@@ -143,7 +151,7 @@ export class SessionEventLogService {
     this.ensureChainState(sessionId);
 
     const previous = this.chainState.get(sessionId) ?? { seq: 0, hash: GENESIS_PREV_HASH };
-    const envelope: SessionEventEnvelope<P['kind']> = {
+    const envelope: SessionEvent = {
       contractVersion: SESSION_EVENT_CONTRACT_VERSION,
       seq: previous.seq + 1,
       sessionId,
@@ -152,6 +160,7 @@ export class SessionEventLogService {
       prevHash: previous.hash,
       hash: '',
     };
+    envelope.hash = sha256(this.hashableText(envelope));
     envelope.hash = sha256(this.hashableText(envelope));
 
     fs.mkdirSync(this.eventsDir, { recursive: true });
@@ -311,7 +320,7 @@ export class SessionEventLogService {
     return null;
   }
 
-  private hashableText(event: Omit<SessionEvent, 'hash'> & { hash?: string }): string {
+  private hashableText(event: Omit<SessionEvent, 'hash'>): string {
     return canonicalJson({
       contractVersion: event.contractVersion,
       seq: event.seq,

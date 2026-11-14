@@ -18,6 +18,7 @@ import { AgentLLMRuntime, type AgentLLMRuntimeOptions } from './AgentLLMRuntime.
 import { LlmRuntimeService } from '../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { registerClaudeAgentSdkPlugin } from '../../../providers/infrastructure/plugin/ClaudeAgentSdkProviderPlugin.js';
 import { SessionEventLogMirror, SessionEventLogService } from '../sessions/SessionEventLogService.js';
+import { SessionTokenMeter } from '../sessions/SessionTokenMeter.js';
 import { ZavorthSessionEventLogStore } from '../sessions/ZavorthSessionEventLogStore.js';
 import { ZavorthSessionForkEngine } from '../sessions/ZavorthSessionForkEngine.js';
 import type { CanonicalModelRuntime } from '../../../../contracts/runtime/model/index.js';
@@ -37,21 +38,23 @@ export class RuntimeCompositionRoot {
   private readonly facade: AgentLLMRuntime;
   private readonly sessionEventLog: SessionEventLogService;
   private readonly sessionEventLogMirror: SessionEventLogMirror;
+  private readonly sessionTokenMeter: SessionTokenMeter;
   private readonly sessionForkEngine: ZavorthSessionForkEngine;
 
   private constructor(private readonly surface: string) {
     // Bespoke transports (Claude Agent SDK) join the canonical runtime
     // through the provider plugin seam, not through core special cases.
     registerClaudeAgentSdkPlugin();
-    this.engine = new LlmRuntimeService();
-    // The facade wraps the SAME engine instance — one execution path per
-    // process for every consumer shape (canonical contract or legacy facade).
-    this.facade = new AgentLLMRuntime({ llmRuntimeService: this.engine });
     // The append-only session event log mirrors the session lifecycle once
     // per process; the underlying persistence services stay untouched.
     this.sessionEventLog = new SessionEventLogService();
     this.sessionEventLogMirror = new SessionEventLogMirror(this.sessionEventLog);
     this.sessionEventLogMirror.attach();
+    this.sessionTokenMeter = new SessionTokenMeter(this.sessionEventLog);
+    this.engine = new LlmRuntimeService(undefined, { tokenMeter: this.sessionTokenMeter });
+    // The facade wraps the SAME engine instance — one execution path per
+    // process for every consumer shape (canonical contract or legacy facade).
+    this.facade = new AgentLLMRuntime({ llmRuntimeService: this.engine });
     // The previously unwired fork engine is adopted through its own store
     // port, backed by the same event log.
     this.sessionForkEngine = new ZavorthSessionForkEngine(new ZavorthSessionEventLogStore(this.sessionEventLog));
@@ -101,6 +104,11 @@ export class RuntimeCompositionRoot {
   /** The adopted cross-surface fork engine, running over the event log. */
   public getSessionForkEngine(): ZavorthSessionForkEngine {
     return this.sessionForkEngine;
+  }
+
+  /** Per-session token meter, auditing turns into the event log. */
+  public getTokenMeter(): SessionTokenMeter {
+    return this.sessionTokenMeter;
   }
 
   /** Diagnostics: which runtime (and which facade engine) this process uses. */
