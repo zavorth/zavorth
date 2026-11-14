@@ -61,6 +61,17 @@ export type SessionTokensRecordedPayload = {
   surface?: string;
 };
 
+export type PtcStepPayload = {
+  kind: 'ptc.step';
+  runId: string;
+  stepIndex: number;
+  stepId: string;
+  tool: string;
+  ok: boolean;
+  durationMs: number;
+  error?: string;
+};
+
 export type SessionEventPayload =
   | SessionCreatedPayload
   | SessionMessageAppendedPayload
@@ -68,7 +79,8 @@ export type SessionEventPayload =
   | SessionArchivedPayload
   | SessionDeletedPayload
   | SessionForkedPayload
-  | SessionTokensRecordedPayload;
+  | SessionTokensRecordedPayload
+  | PtcStepPayload;
 
 export type SessionEventKind = SessionEventPayload['kind'];
 

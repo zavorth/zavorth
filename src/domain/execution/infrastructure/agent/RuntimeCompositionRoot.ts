@@ -21,6 +21,7 @@ import { SessionEventLogMirror, SessionEventLogService } from '../sessions/Sessi
 import { SessionTokenMeter } from '../sessions/SessionTokenMeter.js';
 import { ZavorthSessionEventLogStore } from '../sessions/ZavorthSessionEventLogStore.js';
 import { ZavorthSessionForkEngine } from '../sessions/ZavorthSessionForkEngine.js';
+import { bindPtcRuntimePorts } from '../ptc/PtcRuntimePorts.js';
 import type { CanonicalModelRuntime } from '../../../../contracts/runtime/model/index.js';
 
 export type RuntimeCompositionDiagnostics = {
@@ -52,6 +53,8 @@ export class RuntimeCompositionRoot {
     this.sessionEventLogMirror.attach();
     this.sessionTokenMeter = new SessionTokenMeter(this.sessionEventLog);
     this.engine = new LlmRuntimeService(undefined, { tokenMeter: this.sessionTokenMeter });
+    // PTC audit flows into the same session event log.
+    bindPtcRuntimePorts({ eventLog: this.sessionEventLog });
     // The facade wraps the SAME engine instance — one execution path per
     // process for every consumer shape (canonical contract or legacy facade).
     this.facade = new AgentLLMRuntime({ llmRuntimeService: this.engine });

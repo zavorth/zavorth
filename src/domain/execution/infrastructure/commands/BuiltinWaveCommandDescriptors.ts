@@ -57,6 +57,7 @@ async function loadAgentOnboardingCommand() {
 import { defaultRedeemCommandDescriptor } from './builtin/RedeemCommandDescriptor.js';
 import { defaultResourceBudgetCommandDescriptor } from './builtin/ResourceBudgetCommandDescriptor.js';
 import { defaultAutomationSchedulerCommandDescriptor } from './builtin/AutomationSchedulerCommandDescriptor.js';
+import { createPtcRunCommandDescriptor } from './builtin/PtcRunCommandDescriptor.js';
 import { defaultDistributedRelayCommandDescriptor } from './builtin/DistributedRelayCommandDescriptor.js';
 import { defaultToolSearchCommandDescriptor } from './builtin/ToolSearchToolDescriptor.js';
 import { defaultCompanionModeCommandDescriptor } from './builtin/CompanionModeCommandDescriptor.js';
@@ -867,6 +868,7 @@ function buildBuiltinWaveCommandDescriptors(): readonly UniversalCommandDescript
     defaultToolSearchCommandDescriptor,
     defaultCompanionModeCommandDescriptor,
     defaultProviderAuthoringCommandDescriptor,
+    createPtcRunCommandDescriptor(),
   ];
 }
 

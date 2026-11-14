@@ -8,13 +8,14 @@ describe('Builtin Wave Commands & Capabilities', () => {
     initializeBuiltinCommands();
   });
 
-  it('registers all 22 builtin wave commands across waves 1 to 6, governance/harness, redeem, retry and companion mode', () => {
-    // The wave descriptor set is the fixed contract: exactly 22 builtin wave
-    // commands. The global registry also hosts CLI-bridged commands (via
+  it('registers all builtin wave commands across waves 1 to 6, governance/harness, redeem, retry, companion mode and ptc', () => {
+    // The wave descriptor set is the fixed contract: exactly 24 builtin wave
+    // commands (23 as of the engine-upgrade base plus ptc.run). The global
+    // registry also hosts CLI-bridged commands (via
     // registerCliCommandsInUniversalRegistry), so its total is
     // environment-dependent and must not be pinned here.
     const waveDescriptors = getBuiltinWaveCommandDescriptors();
-    expect(waveDescriptors.length).toBe(22);
+    expect(waveDescriptors.length).toBe(24);
 
     const waveIds = waveDescriptors.map((d) => d.id);
     expect(waveIds).toContain('checkpoint.manage');
