@@ -17,9 +17,10 @@
 import { AgentLLMRuntime, type AgentLLMRuntimeOptions } from './AgentLLMRuntime.js';
 import { LlmRuntimeService } from '../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { registerClaudeAgentSdkPlugin } from '../../../providers/infrastructure/plugin/ClaudeAgentSdkProviderPlugin.js';
-import { SessionEventLogMirror, SessionEventLogService } from '../sessions/SessionEventLogService.js';
+import { SessionEventJournal } from '../sessions/SessionEventJournal.js';
+import { SessionEventLogMirror } from '../sessions/SessionEventLogMirror.js';
 import { SessionTokenMeter } from '../sessions/SessionTokenMeter.js';
-import { ZavorthSessionEventLogStore } from '../sessions/ZavorthSessionEventLogStore.js';
+import { ZavorthSessionEventJournalStore } from '../sessions/ZavorthSessionEventJournalStore.js';
 import { ZavorthSessionForkEngine } from '../sessions/ZavorthSessionForkEngine.js';
 import { bindPtcRuntimePorts } from '../ptc/PtcRuntimePorts.js';
 import type { CanonicalModelRuntime } from '../../../../contracts/runtime/model/index.js';
@@ -37,7 +38,7 @@ export class RuntimeCompositionRoot {
 
   private readonly engine: LlmRuntimeService;
   private readonly facade: AgentLLMRuntime;
-  private readonly sessionEventLog: SessionEventLogService;
+  private readonly sessionEventJournal: SessionEventJournal;
   private readonly sessionEventLogMirror: SessionEventLogMirror;
   private readonly sessionTokenMeter: SessionTokenMeter;
   private readonly sessionForkEngine: ZavorthSessionForkEngine;
@@ -46,21 +47,23 @@ export class RuntimeCompositionRoot {
     // Bespoke transports (Claude Agent SDK) join the canonical runtime
     // through the provider plugin seam, not through core special cases.
     registerClaudeAgentSdkPlugin();
-    // The append-only session event log mirrors the session lifecycle once
-    // per process; the underlying persistence services stay untouched.
-    this.sessionEventLog = new SessionEventLogService();
-    this.sessionEventLogMirror = new SessionEventLogMirror(this.sessionEventLog);
+    // The append-only session journal mirrors the session lifecycle once per
+    // process; the underlying persistence services stay untouched.
+    this.sessionEventJournal = new SessionEventJournal();
+    this.sessionEventLogMirror = new SessionEventLogMirror(this.sessionEventJournal);
     this.sessionEventLogMirror.attach();
-    this.sessionTokenMeter = new SessionTokenMeter(this.sessionEventLog);
+    this.sessionTokenMeter = new SessionTokenMeter(this.sessionEventJournal);
     this.engine = new LlmRuntimeService(undefined, { tokenMeter: this.sessionTokenMeter });
-    // PTC audit flows into the same session event log.
-    bindPtcRuntimePorts({ eventLog: this.sessionEventLog });
+    // PTC audit flows into the same session journal.
+    bindPtcRuntimePorts({ eventLog: this.sessionEventJournal });
     // The facade wraps the SAME engine instance — one execution path per
     // process for every consumer shape (canonical contract or legacy facade).
     this.facade = new AgentLLMRuntime({ llmRuntimeService: this.engine });
     // The previously unwired fork engine is adopted through its own store
-    // port, backed by the same event log.
-    this.sessionForkEngine = new ZavorthSessionForkEngine(new ZavorthSessionEventLogStore(this.sessionEventLog));
+    // port, backed by the same event journal.
+    this.sessionForkEngine = new ZavorthSessionForkEngine(
+      new ZavorthSessionEventJournalStore(this.sessionEventJournal),
+    );
   }
 
   public static getInstance(surface = 'process'): RuntimeCompositionRoot {
@@ -99,17 +102,22 @@ export class RuntimeCompositionRoot {
     return new AgentLLMRuntime({ ...options, llmRuntimeService: this.engine });
   }
 
-  /** The append-only session event log (fork, replay, token events). */
-  public getSessionEventLog(): SessionEventLogService {
-    return this.sessionEventLog;
+  /** The append-only session journal (fork, replay, token and PTC events). */
+  public getSessionEventJournal(): SessionEventJournal {
+    return this.sessionEventJournal;
   }
 
-  /** The adopted cross-surface fork engine, running over the event log. */
+  /** The mirror that keeps the journal in sync with session persistence. */
+  public getSessionEventLogMirror(): SessionEventLogMirror {
+    return this.sessionEventLogMirror;
+  }
+
+  /** The adopted cross-surface fork engine, running over the event journal. */
   public getSessionForkEngine(): ZavorthSessionForkEngine {
     return this.sessionForkEngine;
   }
 
-  /** Per-session token meter, auditing turns into the event log. */
+  /** Per-session token meter, auditing turns into the event journal. */
   public getTokenMeter(): SessionTokenMeter {
     return this.sessionTokenMeter;
   }

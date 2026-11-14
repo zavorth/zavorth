@@ -2,23 +2,26 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { SessionTokenMeter } from '../../../src/domain/execution/infrastructure/sessions/SessionTokenMeter.js';
-import { SessionEventLogService } from '../../../src/domain/execution/infrastructure/sessions/SessionEventLogService.js';
+import { SessionEventJournal } from '../../../src/domain/execution/infrastructure/sessions/SessionEventJournal.js';
 
-function createTempEventsDir(): string {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-token-meter-'));
+function createTempJournalPath(): { dir: string; dbPath: string } {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-token-meter-'));
+  return { dir, dbPath: path.join(dir, 'events.db') };
 }
 
 describe('SessionTokenMeter', () => {
-  let eventsDir: string;
-  let eventLog: SessionEventLogService;
+  let dir: string;
+  let dbPath: string;
+  let eventLog: SessionEventJournal;
 
   beforeEach(() => {
-    eventsDir = createTempEventsDir();
-    eventLog = new SessionEventLogService({ eventsDir });
+    ({ dir, dbPath } = createTempJournalPath());
+    eventLog = new SessionEventJournal({ dbPath });
   });
 
   afterEach(() => {
-    fs.rmSync(eventsDir, { recursive: true, force: true });
+    eventLog.close();
+    fs.rmSync(dir, { recursive: true, force: true });
   });
 
   it('aggregates consecutive turns of one session', () => {
@@ -96,19 +99,23 @@ describe('SessionTokenMeter', () => {
     });
   });
 
-  it('still aggregates when no event log is attached', () => {
+  it('still aggregates when no event journal is attached', () => {
     const meter = new SessionTokenMeter();
     const summary = meter.record({ sessionId: 'ses_nolog', inputTokens: 7, outputTokens: 3 });
     expect(summary.totalTokens).toBe(10);
-    expect(new SessionEventLogService({ eventsDir }).replay('ses_nolog').integrity).toBe('missing');
+    const detachedJournal = new SessionEventJournal({ dbPath });
+    expect(detachedJournal.replay('ses_nolog').integrity).toBe('missing');
+    detachedJournal.close();
   });
 
-  it('keeps the runtime path alive when the event log rejects the append', () => {
+  it('keeps the runtime path alive when the event journal rejects the append', () => {
     const meter = new SessionTokenMeter(eventLog);
     eventLog.append('ses_blocked', { kind: 'session.created', title: 'T', directory: '/d', model: 'm' });
-    const file = path.join(eventsDir, 'ses_blocked.jsonl');
-    fs.appendFileSync(file, 'corrupted\n', 'utf-8');
-    eventLog.replay('ses_blocked');
+
+    const Database = require('better-sqlite3');
+    const db = new Database(dbPath);
+    db.prepare("UPDATE session_event SET hash = 'tampered' WHERE session_id = ? AND seq = 1").run('ses_blocked');
+    db.close();
 
     expect(() => meter.record({ sessionId: 'ses_blocked', inputTokens: 1, outputTokens: 1 })).not.toThrow();
     const summary = meter.getSummary('ses_blocked');

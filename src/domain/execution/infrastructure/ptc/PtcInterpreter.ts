@@ -16,14 +16,14 @@ import {
   type PtcScript,
   type PtcScriptLimits,
 } from './PtcScriptParser.js';
-import type { SessionEventLogService } from '../sessions/SessionEventLogService.js';
+import type { SessionEventJournal } from '../sessions/SessionEventJournal.js';
 
 export type PtcToolExecutor = (toolName: string, args: Record<string, unknown>) => Promise<string>;
 
 export interface PtcRunOptions {
   readonly executor: PtcToolExecutor;
   readonly allowedTools?: readonly string[];
-  readonly eventLog?: SessionEventLogService;
+  readonly eventLog?: SessionEventJournal;
   readonly sessionId?: string | null;
   readonly limits?: Partial<PtcScriptLimits>;
 }

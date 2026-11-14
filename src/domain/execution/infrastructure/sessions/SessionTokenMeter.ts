@@ -12,7 +12,7 @@
  */
 
 import { logger } from '../../../../logger.js';
-import type { SessionEventLogService } from './SessionEventLogService.js';
+import type { SessionEventJournal } from './SessionEventJournal.js';
 
 export interface SessionTokenUsageInput {
   sessionId: string;
@@ -56,7 +56,7 @@ function nonNegativeInteger(value: number | undefined, field: string, sessionId:
 export class SessionTokenMeter {
   private readonly accumulators = new Map<string, SessionTokenAccumulator>();
 
-  constructor(private readonly eventLog?: SessionEventLogService) {}
+  constructor(private readonly eventLog?: SessionEventJournal) {}
 
   public record(usage: SessionTokenUsageInput): SessionTokenUsageSummary {
     const sessionId = usage.sessionId.trim();

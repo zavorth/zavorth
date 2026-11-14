@@ -8,11 +8,11 @@
  */
 
 import type { PtcToolExecutor } from './PtcInterpreter.js';
-import type { SessionEventLogService } from '../sessions/SessionEventLogService.js';
+import type { SessionEventJournal } from '../sessions/SessionEventJournal.js';
 
 export interface PtcRuntimePorts {
   readonly executor: PtcToolExecutor;
-  readonly eventLog?: SessionEventLogService;
+  readonly eventLog?: SessionEventJournal;
 }
 
 let boundPorts: Partial<PtcRuntimePorts> = {};

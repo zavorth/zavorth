@@ -2,17 +2,18 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import {
-  SessionEventLogService,
+  SessionEventJournal,
   type SessionEvent,
-} from '../../../src/domain/execution/infrastructure/sessions/SessionEventLogService.js';
-import { ZavorthSessionEventLogStore } from '../../../src/domain/execution/infrastructure/sessions/ZavorthSessionEventLogStore.js';
+} from '../../../src/domain/execution/infrastructure/sessions/SessionEventJournal.js';
+import { ZavorthSessionEventJournalStore } from '../../../src/domain/execution/infrastructure/sessions/ZavorthSessionEventJournalStore.js';
 import {
   ZavorthSessionForkEngine,
   type ZavorthSessionRecord,
 } from '../../../src/domain/execution/infrastructure/sessions/ZavorthSessionForkEngine.js';
 
-function createTempEventsDir(): string {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-fork-store-'));
+function createTempJournalPath(): { dir: string; dbPath: string } {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-journal-store-'));
+  return { dir, dbPath: path.join(dir, 'events.db') };
 }
 
 function forkShapedRecord(sessionId: string, parentSessionId: string, messageCount: number): ZavorthSessionRecord {
@@ -39,22 +40,24 @@ function forkShapedRecord(sessionId: string, parentSessionId: string, messageCou
   };
 }
 
-describe('ZavorthSessionEventLogStore', () => {
-  let eventsDir: string;
-  let log: SessionEventLogService;
-  let store: ZavorthSessionEventLogStore;
+describe('ZavorthSessionEventJournalStore', () => {
+  let dir: string;
+  let dbPath: string;
+  let journal: SessionEventJournal;
+  let store: ZavorthSessionEventJournalStore;
 
   beforeEach(() => {
-    eventsDir = createTempEventsDir();
-    log = new SessionEventLogService({ eventsDir });
-    store = new ZavorthSessionEventLogStore(log);
+    ({ dir, dbPath } = createTempJournalPath());
+    journal = new SessionEventJournal({ dbPath });
+    store = new ZavorthSessionEventJournalStore(journal);
   });
 
   afterEach(() => {
-    fs.rmSync(eventsDir, { recursive: true, force: true });
+    journal.close();
+    fs.rmSync(dir, { recursive: true, force: true });
   });
 
-  it('returns null for a session without an event log', async () => {
+  it('returns null for a session without an event journal', async () => {
     expect(await store.getSession('ses_unknown')).toBeNull();
   });
 
@@ -62,7 +65,7 @@ describe('ZavorthSessionEventLogStore', () => {
     const record = forkShapedRecord('ses_branch_1', 'ses_parent_1', 3);
     await store.saveSession(record);
 
-    const replay = log.replay('ses_branch_1');
+    const replay = journal.replay('ses_branch_1');
     const kinds = replay.events.map((event: SessionEvent) => event.payload.kind);
     expect(kinds).toEqual(['session.created', 'message.appended', 'message.appended', 'message.appended', 'session.forked']);
     expect(replay.events[4].payload).toMatchObject({ parentSessionId: 'ses_parent_1', forkPointTurnIndex: 3 });
@@ -78,15 +81,15 @@ describe('ZavorthSessionEventLogStore', () => {
   it('is idempotent: saving the same record twice does not duplicate events', async () => {
     const record = forkShapedRecord('ses_branch_idem', 'ses_parent_idem', 2);
     await store.saveSession(record);
-    const firstReplay = log.replay('ses_branch_idem');
+    const firstReplay = journal.replay('ses_branch_idem');
     await store.saveSession(record);
-    const secondReplay = log.replay('ses_branch_idem');
+    const secondReplay = journal.replay('ses_branch_idem');
 
     expect(secondReplay.events).toHaveLength(firstReplay.events.length);
     expect(secondReplay.integrity).toBe('ok');
   });
 
-  it('rejects writes that would truncate the append-only log', async () => {
+  it('rejects writes that would truncate the append-only journal', async () => {
     const full = forkShapedRecord('ses_branch_trunc', 'ses_parent_trunc', 4);
     await store.saveSession(full);
 
@@ -105,21 +108,23 @@ describe('ZavorthSessionEventLogStore', () => {
   });
 });
 
-describe('ZavorthSessionForkEngine over the event log store', () => {
-  let eventsDir: string;
-  let log: SessionEventLogService;
-  let store: ZavorthSessionEventLogStore;
+describe('ZavorthSessionForkEngine over the event journal store', () => {
+  let dir: string;
+  let dbPath: string;
+  let journal: SessionEventJournal;
+  let store: ZavorthSessionEventJournalStore;
   let engine: ZavorthSessionForkEngine;
 
   beforeEach(() => {
-    eventsDir = createTempEventsDir();
-    log = new SessionEventLogService({ eventsDir });
-    store = new ZavorthSessionEventLogStore(log);
+    ({ dir, dbPath } = createTempJournalPath());
+    journal = new SessionEventJournal({ dbPath });
+    store = new ZavorthSessionEventJournalStore(journal);
     engine = new ZavorthSessionForkEngine(store);
   });
 
   afterEach(() => {
-    fs.rmSync(eventsDir, { recursive: true, force: true });
+    journal.close();
+    fs.rmSync(dir, { recursive: true, force: true });
   });
 
   it('forks a session by turn index with full lineage', async () => {

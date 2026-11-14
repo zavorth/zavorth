@@ -8,7 +8,7 @@ import {
   resolvePtcRuntimePorts,
 } from '../../../../src/domain/execution/infrastructure/ptc/PtcRuntimePorts.js';
 import { createPtcRunCommandDescriptor } from '../../../../src/domain/execution/infrastructure/commands/builtin/PtcRunCommandDescriptor.js';
-import { SessionEventLogService } from '../../../../src/domain/execution/infrastructure/sessions/SessionEventLogService.js';
+import { SessionEventJournal } from '../../../../src/domain/execution/infrastructure/sessions/SessionEventJournal.js';
 
 const VALID_SCRIPT = JSON.stringify({
   version: 'ptc.script/v1',
@@ -18,8 +18,9 @@ const VALID_SCRIPT = JSON.stringify({
   ],
 });
 
-function createTempEventsDir(): string {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-ptc-'));
+function createTempJournalPath(): { dir: string; dbPath: string } {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-ptc-'));
+  return { dir, dbPath: path.join(dir, 'events.db') };
 }
 
 function scriptWithSteps(steps: unknown[]): string {
@@ -62,16 +63,18 @@ describe('PtcScriptParser', () => {
 });
 
 describe('PtcInterpreter', () => {
-  let eventsDir: string;
-  let eventLog: SessionEventLogService;
+  let dir: string;
+  let dbPath: string;
+  let eventLog: SessionEventJournal;
 
   beforeEach(() => {
-    eventsDir = createTempEventsDir();
-    eventLog = new SessionEventLogService({ eventsDir });
+    ({ dir, dbPath } = createTempJournalPath());
+    eventLog = new SessionEventJournal({ dbPath });
   });
 
   afterEach(() => {
-    fs.rmSync(eventsDir, { recursive: true, force: true });
+    eventLog.close();
+    fs.rmSync(dir, { recursive: true, force: true });
   });
 
   const echoExecutor = (toolName: string, args: Record<string, unknown>): Promise<string> =>
@@ -148,12 +151,16 @@ describe('PtcInterpreter', () => {
     expect(replay.events[1].payload).toMatchObject({ kind: 'ptc.step', ok: true });
   });
 
-  it('survives a broken audit log without failing the run', async () => {
+  it('survives a broken audit journal without failing the run', async () => {
     const interpreter = new PtcInterpreter();
     eventLog.append('ses_broken_audit', { kind: 'session.created', title: 'T', directory: '/d', model: 'm' });
-    const file = path.join(eventsDir, 'ses_broken_audit.jsonl');
-    fs.appendFileSync(file, 'corrupted\n', 'utf-8');
-    eventLog.replay('ses_broken_audit');
+
+    const Database = require('better-sqlite3');
+    const db = new Database(dbPath);
+    db.prepare("UPDATE session_event SET hash = 'tampered' WHERE session_id = ? AND seq = 1").run(
+      'ses_broken_audit',
+    );
+    db.close();
 
     const run = await interpreter.run(scriptWithSteps([{ id: 'a', tool: 't' }]), {
       executor: echoExecutor,
@@ -165,14 +172,14 @@ describe('PtcInterpreter', () => {
 });
 
 describe('ptc.run command descriptor', () => {
-  let eventsDir: string;
+  let dir: string;
 
   beforeEach(() => {
-    eventsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-ptc-descriptor-'));
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-ptc-descriptor-'));
   });
 
   afterEach(() => {
-    fs.rmSync(eventsDir, { recursive: true, force: true });
+    fs.rmSync(dir, { recursive: true, force: true });
   });
 
   it('fails loudly when runtime ports are not bound', async () => {
