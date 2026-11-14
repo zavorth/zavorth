@@ -73,6 +73,23 @@ describe('Agent identity synthesis', () => {
   });
 });
 
+describe('ChannelClusterAvatar', () => {
+  it('renders an authentic triangular cluster of procedural avatars for groups', async () => {
+    const { ChannelClusterAvatar } = await import('../src/features/bots/ChannelClusterAvatar');
+    const members = [
+      { id: 'atlas', name: 'Atlas', shape: 'star', color: '#f36c21' },
+      { id: 'pulse', name: 'Pulse', shape: 'cloud', color: '#7b61ff' },
+      { id: 'scout', name: 'Scout', shape: 'hexagon', color: '#007aff' },
+    ];
+    const view = await render(<ChannelClusterAvatar members={members} size={36} />);
+    const cluster = view.container.querySelector('[data-testid="channel-cluster-avatar"]');
+
+    expect(cluster).toBeTruthy();
+    expect(cluster?.querySelectorAll('.zv-avatar').length).toBe(3);
+    view.unmount();
+  });
+});
+
 describe('ProceduralAvatar', () => {
   it('renders an SVG face carrying the identity fingerprint', async () => {
     const view = await render(<ProceduralAvatar name="Atlas" size={48} />);

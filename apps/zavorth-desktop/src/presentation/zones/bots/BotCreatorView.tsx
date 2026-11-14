@@ -1,0 +1,466 @@
+import React, { useState, useMemo } from 'react';
+import { IconDice, IconSparkles, IconChevronDown, IconArrowLeft } from '@tabler/icons-react';
+import type { BotSummary } from '@zavorth/ui';
+import {
+  ProceduralAvatar,
+  AVATAR_SHAPE_IDS,
+  proposeAvatarName,
+  useToast,
+  useTranslator,
+  type AvatarShapeId,
+} from '@zavorth/ui';
+
+export interface BotCreatorViewProps {
+  readonly editingBot?: BotSummary | null | undefined;
+  readonly onBotCreated: (bot: BotSummary) => void;
+  readonly onBotUpdated?: ((bot: BotSummary) => void) | undefined;
+  readonly onNavigateBack?: (() => void) | undefined;
+  readonly className?: string | undefined;
+}
+
+export interface SuggestionPreset {
+  readonly id: string;
+  readonly name: string;
+  readonly purpose: string;
+  readonly shape: AvatarShapeId;
+  readonly color: string;
+  readonly model: string;
+}
+
+const COLOR_PRESETS: readonly { id: string; hex: string; label: string }[] = [
+  { id: 'red', hex: '#eb423f', label: 'Vermelho' },
+  { id: 'orange', hex: '#f36c21', label: 'Laranja' },
+  { id: 'amber', hex: '#f5a623', label: 'Âmbar' },
+  { id: 'lime', hex: '#8ece34', label: 'Lima' },
+  { id: 'green', hex: '#34c759', label: 'Verde' },
+  { id: 'turquoise', hex: '#30b0c7', label: 'Turquesa' },
+  { id: 'sky', hex: '#38bdf8', label: 'Céu' },
+  { id: 'blue', hex: '#007aff', label: 'Azul' },
+  { id: 'navy', hex: '#34479c', label: 'Marinho' },
+  { id: 'indigo', hex: '#5d67ee', label: 'Índigo' },
+  { id: 'violet', hex: '#7b61ff', label: 'Violeta' },
+  { id: 'magenta', hex: '#d946ef', label: 'Magenta' },
+  { id: 'pink', hex: '#f27ba5', label: 'Rosa' },
+  { id: 'wine', hex: '#a8324e', label: 'Vinho' },
+  { id: 'brown', hex: '#8b5e3c', label: 'Marrom' },
+  { id: 'sand', hex: '#d6b98c', label: 'Areia' },
+  { id: 'grey', hex: '#a3a3a3', label: 'Cinza' },
+];
+
+const SUGGESTIONS: readonly SuggestionPreset[] = [
+  {
+    id: 'inbox-helper',
+    name: 'Assistente de e-mail',
+    purpose: 'Rascunha respostas e não deixa nenhum retorno passar.',
+    shape: 'squircle',
+    color: '#d946ef',
+    model: 'Claude-3.7-Sonnet',
+  },
+  {
+    id: 'trip-planner',
+    name: 'Planejador de viagens',
+    purpose: 'Compara opções e monta roteiros práticos.',
+    shape: 'teardrop',
+    color: '#007aff',
+    model: 'GPT-4o',
+  },
+  {
+    id: 'personal-organizer',
+    name: 'Organizador pessoal',
+    purpose: 'Transforma notas, pendências e tarefas em um plano simples.',
+    shape: 'hexagon',
+    color: '#f5a623',
+    model: 'DeepSeek-V4.1-Flash',
+  },
+  {
+    id: 'shopping-scout',
+    name: 'Consultor de compras',
+    purpose: 'Compara opções e busca o melhor custo-benefício na web.',
+    shape: 'squircle',
+    color: '#34c759',
+    model: 'Gemini-2.0-Flash',
+  },
+  {
+    id: 'code-engineer',
+    name: 'Engenheiro de código',
+    purpose: 'Escreve código limpo, tipos estritos e revisa pull requests.',
+    shape: 'hexagon',
+    color: '#5d67ee',
+    model: 'DeepSeek-V4.1-Flash',
+  },
+  {
+    id: 'researcher',
+    name: 'Pesquisador de pautas',
+    purpose: 'Sintetiza documentos, busca informações e resume tópicos complexos.',
+    shape: 'pebble',
+    color: '#f36c21',
+    model: 'Claude-3.7-Sonnet',
+  },
+];
+
+const MODEL_CHOICES = [
+  { id: 'auto', label: 'Default (Inherit workspace model)', badge: 'Auto' },
+  { id: 'Claude-3.7-Sonnet', label: 'Claude 3.7 Sonnet', badge: 'Superior' },
+  { id: 'GPT-4o', label: 'GPT-4o', badge: 'Fast' },
+  { id: 'DeepSeek-V4.1-Flash', label: 'DeepSeek V4.1', badge: 'Efficient' },
+  { id: 'Gemini-2.5-Pro', label: 'Gemini 2.5 Pro', badge: 'General' },
+  { id: 'Gemini-2.0-Flash', label: 'Gemini 2.0 Flash', badge: 'Flash' },
+] as const;
+
+export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
+  editingBot,
+  onBotCreated,
+  onBotUpdated,
+  onNavigateBack,
+  className = '',
+}) => {
+  const t = useTranslator();
+  const toast = useToast();
+
+  const isEditing = Boolean(editingBot);
+  const [name, setName] = useState(editingBot?.name ?? '');
+  const [purpose, setPurpose] = useState(editingBot?.mandate ?? editingBot?.role ?? '');
+  const [color, setColor] = useState<string | undefined>(editingBot?.color);
+  const [shape, setShape] = useState<AvatarShapeId | undefined>(editingBot?.shape as AvatarShapeId | undefined);
+  const [model, setModel] = useState<string>(editingBot?.modelPreference ?? 'Claude-3.7-Sonnet');
+  const [activeSuggestionId, setActiveSuggestionId] = useState<string | null>(null);
+  const [isPopActive, setIsPopActive] = useState(false);
+  const [diceNonce, setDiceNonce] = useState(1);
+
+  const triggerPop = () => {
+    setIsPopActive(true);
+    setTimeout(() => setIsPopActive(false), 300);
+  };
+
+  const handleRandomizeName = () => {
+    const nextNonce = diceNonce + 1;
+    setDiceNonce(nextNonce);
+    const proposed = proposeAvatarName(nextNonce);
+    setName(proposed);
+    triggerPop();
+  };
+
+  const handleSelectSuggestion = (suggestion: SuggestionPreset) => {
+    setActiveSuggestionId(suggestion.id);
+    setName(suggestion.name);
+    setPurpose(suggestion.purpose);
+    setShape(suggestion.shape);
+    setColor(suggestion.color);
+    setModel(suggestion.model);
+    triggerPop();
+  };
+
+  const handleSelectColor = (hex: string | undefined) => {
+    setColor(hex);
+    triggerPop();
+  };
+
+  const handleSelectShape = (shapeId: AvatarShapeId | undefined) => {
+    setShape(shapeId);
+    triggerPop();
+  };
+
+  const displayName = name.trim() || (isEditing ? t('bots.creator.title') : t('bots.creator.title'));
+
+  const handleCreate = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+
+    if (isEditing && editingBot) {
+      const updatedBot: BotSummary = {
+        ...editingBot,
+        name: name.trim(),
+        role: purpose.trim() || editingBot.role,
+        mandate: purpose.trim() || editingBot.mandate,
+        color,
+        shape,
+        modelPreference: model === 'auto' ? undefined : model,
+      };
+      toast.success(t('bots.creator.updatedToast'), { description: updatedBot.name });
+      if (onBotUpdated) {
+        onBotUpdated(updatedBot);
+      } else {
+        onBotCreated(updatedBot);
+      }
+      return;
+    }
+
+    const botId =
+      name
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '') || `agent-${Date.now().toString(36)}`;
+
+    const newBot: BotSummary = {
+      id: botId,
+      name: name.trim(),
+      role: purpose.trim() || 'Autonomous Assistant',
+      mandate: purpose.trim() || 'Assist with analysis and execution',
+      avatar: 'sparkles',
+      composition: 'specialist',
+      isolationMode: 'direct',
+      presence: 'active',
+      modelPreference: model === 'auto' ? undefined : model,
+      color,
+      shape,
+      group: 'Meus Agentes',
+    };
+
+    toast.success(t('bots.creator.createdToast'), { description: newBot.name });
+    onBotCreated(newBot);
+  };
+
+  return (
+    <div
+      className={`flex flex-col h-full w-full bg-zv-canvas text-zv-primary overflow-hidden select-none ${className}`}
+      data-testid="bot-creator-view"
+    >
+      {/* Top Navigation Header */}
+      <header className="h-10 px-4 border-b border-zv-line flex items-center justify-between shrink-0 bg-zv-canvas">
+        <div className="flex items-center gap-2 min-w-0">
+          {onNavigateBack && (
+            <button
+              type="button"
+              onClick={onNavigateBack}
+              className="p-1 rounded text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer mr-1"
+              title="Voltar"
+            >
+              <IconArrowLeft size={14} />
+            </button>
+          )}
+          <ProceduralAvatar
+            size={18}
+            name={displayName}
+            color={color}
+            shape={shape}
+            motion="idle"
+          />
+          <h1 className="text-[13px] font-medium text-zv-primary truncate">
+            {isEditing ? `Editar agente: ${displayName}` : displayName}
+          </h1>
+        </div>
+      </header>
+
+      {/* Main Content Viewport */}
+      <div className="flex-1 overflow-y-auto px-6 py-6 flex flex-col justify-between scrollbar-thin">
+        {/* Stage & Form Container */}
+        <div className="max-w-[440px] w-full mx-auto flex flex-col gap-5 pt-2">
+          {/* Centered Large Living Avatar with Ambient Glow & Eye Tracking */}
+          <div className="relative self-center flex items-center justify-center p-2 mb-1">
+            <div className="zv-avatar-stage-glow" />
+            <div className={isPopActive ? 'zv-avatar--pop' : ''}>
+              <ProceduralAvatar
+                size={108}
+                name={displayName}
+                color={color}
+                shape={shape}
+                interactive={true}
+                motion="stage"
+              />
+            </div>
+          </div>
+
+          {/* Color Swatches (2 rows of 9) */}
+          <div className="flex flex-col gap-1.5 items-center">
+            <div className="flex flex-wrap items-center justify-center gap-2 max-w-[340px]">
+              {/* Auto DNA Color Circle */}
+              <button
+                type="button"
+                onClick={() => handleSelectColor(undefined)}
+                title="Cor automática (baseada no DNA do nome)"
+                className={`w-6 h-6 rounded-full flex items-center justify-center transition-all cursor-pointer ${
+                  color === undefined
+                    ? 'ring-2 ring-offset-2 ring-offset-zv-canvas ring-zv-accent shadow-zv-sm scale-110'
+                    : 'hover:scale-105 opacity-85 hover:opacity-100'
+                }`}
+                style={{
+                  background: 'conic-gradient(from 180deg at 50% 50%, #eb423f, #f5a623, #34c759, #007aff, #7b61ff, #eb423f)',
+                }}
+              />
+
+              {COLOR_PRESETS.map((c) => {
+                const isSelected = color?.toLowerCase() === c.hex.toLowerCase();
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => handleSelectColor(c.hex)}
+                    title={c.label}
+                    className={`w-6 h-6 rounded-full transition-all cursor-pointer ${
+                      isSelected
+                        ? 'ring-2 ring-offset-2 ring-offset-zv-canvas ring-zv-accent shadow-zv-sm scale-110'
+                        : 'hover:scale-105 opacity-85 hover:opacity-100'
+                    }`}
+                    style={{ backgroundColor: c.hex }}
+                  />
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Archetype Shapes Row */}
+          <div className="flex items-center justify-center gap-1.5 flex-wrap">
+            {AVATAR_SHAPE_IDS.map((shapeId) => {
+              const isSelected = shape === shapeId;
+              return (
+                <button
+                  key={shapeId}
+                  type="button"
+                  onClick={() => handleSelectShape(shapeId)}
+                  title={`Forma: ${shapeId}`}
+                  className={`w-8 h-8 rounded-lg p-1 flex items-center justify-center transition-all cursor-pointer ${
+                    isSelected
+                      ? 'bg-zv-accent-soft border-2 border-zv-accent shadow-zv-sm scale-105'
+                      : 'bg-zv-raised/60 hover:bg-zv-hover border border-zv-line/70'
+                  }`}
+                >
+                  <ProceduralAvatar
+                    size={22}
+                    name={shapeId}
+                    shape={shapeId}
+                    color={color ?? '#8b5cf6'}
+                    motion="none"
+                  />
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Form Fields */}
+          <form onSubmit={handleCreate} className="flex flex-col gap-3.5 pt-1">
+            {/* Field: Nome * */}
+            <div className="flex flex-col gap-1">
+              <label className="text-[11.5px] font-medium text-zv-secondary">
+                {t('bots.creator.name')} <span className="text-zv-danger-solid">*</span>
+              </label>
+              <div className="relative flex items-center">
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    setActiveSuggestionId(null);
+                  }}
+                  placeholder={t('bots.creator.namePlaceholder')}
+                  className="w-full h-8 pl-3 pr-8 rounded-lg bg-zv-raised/70 border border-zv-line focus:border-zv-line-accent text-[12.5px] text-zv-primary placeholder-zv-muted outline-none transition-colors"
+                  required
+                />
+                <button
+                  type="button"
+                  onClick={handleRandomizeName}
+                  className="absolute right-2 p-1 text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
+                  title={t('bots.creator.randomize')}
+                >
+                  <IconDice size={15} />
+                </button>
+              </div>
+            </div>
+
+            {/* Field: Em que este agente deve ajudar? */}
+            <div className="flex flex-col gap-1">
+              <label className="text-[11.5px] font-medium text-zv-secondary">
+                {t('bots.creator.purpose')}
+              </label>
+              <textarea
+                value={purpose}
+                onChange={(e) => {
+                  setPurpose(e.target.value);
+                  setActiveSuggestionId(null);
+                }}
+                rows={3}
+                placeholder={t('bots.creator.purposePlaceholder')}
+                className="w-full px-3 py-2 rounded-lg bg-zv-raised/70 border border-zv-line focus:border-zv-line-accent text-[12.5px] text-zv-primary placeholder-zv-muted outline-none transition-colors resize-none leading-relaxed"
+              />
+            </div>
+
+            {/* Field: Modelo */}
+            <div className="flex flex-col gap-1">
+              <label className="text-[11.5px] font-medium text-zv-secondary">
+                {t('bots.creator.model')}
+              </label>
+              <div className="relative">
+                <select
+                  value={model}
+                  onChange={(e) => setModel(e.target.value)}
+                  className="w-full h-8 pl-3 pr-8 rounded-lg bg-zv-raised/70 border border-zv-line focus:border-zv-line-accent text-[12.5px] text-zv-primary outline-none transition-colors appearance-none cursor-pointer"
+                >
+                  {MODEL_CHOICES.map((m) => (
+                    <option key={m.id} value={m.id} className="bg-zv-canvas text-zv-primary">
+                      {m.label} ({m.badge})
+                    </option>
+                  ))}
+                </select>
+                <IconChevronDown size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zv-muted pointer-events-none" />
+              </div>
+            </div>
+
+            {/* Submit Button: Criar ou Salvar agente */}
+            <div className="pt-2 flex justify-center">
+              <button
+                type="submit"
+                disabled={!name.trim()}
+                className="w-full max-w-[200px] h-9 rounded-xl bg-zv-raised hover:bg-zv-hover active:scale-98 border border-zv-line hover:border-zv-line-accent text-zv-primary text-[13px] font-medium transition-all shadow-zv-sm cursor-pointer disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center gap-2"
+              >
+                <span>{isEditing ? t('bots.creator.save') : t('bots.creator.create')}</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        {/* Bottom Suggestions Carousel Section (Pro-Tier Cards) */}
+        <div className="w-full pt-8 pb-4">
+          <div className="max-w-[800px] mx-auto flex flex-col gap-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-[12px] font-semibold text-zv-secondary tracking-wide">
+                {t('bots.creator.suggestions')}
+              </h2>
+              <span className="text-[10.5px] text-zv-muted font-mono">
+                {SUGGESTIONS.length} templates
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+              {SUGGESTIONS.map((s) => {
+                const isSelected = activeSuggestionId === s.id;
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => handleSelectSuggestion(s)}
+                    className={`p-3.5 rounded-xl flex flex-col gap-2.5 text-left transition-all cursor-pointer group relative ${
+                      isSelected
+                        ? 'bg-zv-raised border-2 border-zv-accent/80 shadow-zv-sm ring-2 ring-zv-accent/20'
+                        : 'bg-zv-raised/40 hover:bg-zv-raised/80 border border-zv-line/70 hover:border-zv-accent/50'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between w-full">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <ProceduralAvatar
+                          size={28}
+                          name={s.name}
+                          shape={s.shape}
+                          color={s.color}
+                          motion="idle"
+                        />
+                        <strong className="text-[12.5px] font-semibold text-zv-primary group-hover:text-zv-accent transition-colors truncate">
+                          {s.name}
+                        </strong>
+                      </div>
+                      <span className="text-[9.5px] font-mono px-1.5 py-0.5 rounded-full bg-zv-overlay border border-zv-line text-zv-secondary shrink-0">
+                        {s.model.split('-')[0]}
+                      </span>
+                    </div>
+                    <span className="text-[11.5px] text-zv-muted line-clamp-2 leading-relaxed">
+                      {s.purpose}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

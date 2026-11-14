@@ -3,9 +3,9 @@ import { useStore } from '@nanostores/react';
 import { MarketplaceView } from '@zavorth/ui';
 import { SidebarRail } from '@/presentation/zones/sidebar/SidebarRail';
 import { UnifiedWorkspace } from '@/presentation/zones/workspace/UnifiedWorkspace';
-import { BotsStudioView } from '@/presentation/zones/bots/BotsStudioView';
+import { BotCreatorView } from '@/presentation/zones/bots/BotCreatorView';
 import { SettingsSurface } from '@/presentation/zones/settings/SettingsSurface';
-import { initRuntimeSync } from '@/core/session/SessionBus';
+import { initRuntimeSync, saveBot, spawnBotSession, setSelectedBotId, editingBotStore } from '@/core/session/SessionBus';
 import { activeSurfaceStore, closeSurface } from '@/core/shell/SurfaceBus';
 import { openSettingsFromLink } from '@/core/settings/SettingsBus';
 import { desktopMarketplaceOperations } from '@/core/marketplace/MarketplaceBus';
@@ -13,6 +13,7 @@ import { desktopMarketplaceOperations } from '@/core/marketplace/MarketplaceBus'
 export const WorkspaceShell: React.FC = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const activeSurface = useStore(activeSurfaceStore);
+  const editingBot = useStore(editingBotStore);
 
   useEffect(() => {
     void initRuntimeSync();
@@ -29,7 +30,7 @@ export const WorkspaceShell: React.FC = () => {
         <SidebarRail onToggleCollapse={() => setIsSidebarOpen(false)} />
       )}
 
-      {/* Main Surface: Unified Workspace, Marketplace View, Sovereign Bots Studio or Settings */}
+      {/* Main Surface: Unified Workspace, Marketplace View, Bot Creator or Settings */}
       <main className="flex-1 flex overflow-hidden">
         {activeSurface === 'marketplace' ? (
           <MarketplaceView
@@ -38,8 +39,24 @@ export const WorkspaceShell: React.FC = () => {
             className="flex-1"
           />
         ) : activeSurface === 'bots' ? (
-          <BotsStudioView
-            onNavigateBack={closeSurface}
+          <BotCreatorView
+            editingBot={editingBot}
+            onNavigateBack={() => {
+              editingBotStore.set(null);
+              closeSurface();
+            }}
+            onBotCreated={(bot) => {
+              saveBot(bot);
+              setSelectedBotId(bot.id);
+              void spawnBotSession(bot.id);
+              editingBotStore.set(null);
+              closeSurface();
+            }}
+            onBotUpdated={(bot) => {
+              saveBot(bot);
+              editingBotStore.set(null);
+              closeSurface();
+            }}
             className="flex-1"
           />
         ) : activeSurface === 'settings' ? (

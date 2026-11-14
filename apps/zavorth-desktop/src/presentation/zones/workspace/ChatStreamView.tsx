@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useStore } from '@nanostores/react';
 import {
   IconCopy,
   IconShare,
+  IconPencil,
   IconChevronDown,
   IconTerminal2,
   IconWorld,
@@ -19,6 +20,8 @@ import {
 import {
   sessionsStore,
   botSessionsStore,
+  botsStore,
+  botGroupsStore,
   activeSessionIdStore,
   setActiveSession,
   createNewSession,
@@ -27,18 +30,22 @@ import {
   rejectPendingRequest,
   deferPendingRequest,
   feedbackPendingRequest,
+  openBotEditor,
 } from '@/core/session/SessionBus';
 import {
   ActionApprovalCard,
   TurnTokenomicsBadge,
   ChannelClusterAvatar,
   ProceduralAvatar,
+  type BotSummary,
+  type BotGroupSummary,
 } from '@zavorth/ui';
 import type { ToolCallExecution } from '@/core/session/types';
 import { MultiAgentTeamChatView } from './MultiAgentTeamChatView';
 import { EmptySessionView } from './EmptySessionView';
 import { CollapsibleToolChip } from './CollapsibleToolChip';
 import { McpToolWidget } from './McpToolWidget';
+import { PrismWidgetCard } from './prism/PrismWidgetCard';
 import { TaskExecutionTracker, TaskItem } from './TaskExecutionTracker';
 import { ToolLoadingIndicator } from './ToolLoadingIndicator';
 import { SelectionToolbar } from './SelectionToolbar';
@@ -57,6 +64,21 @@ export interface ChatStreamViewProps {
   readonly isSessionOpen?: boolean;
   readonly onReplyText?: (text: string) => void;
 }
+
+const animationSimulatorWidgetSpec = {
+  id: 'widget_duck_animation_params',
+  title: 'Animation Frame & Latency Simulator',
+  template: 'simulator',
+  report: {
+    label: 'Frame Rate & Quality Tuning',
+    formulaDescription: 'Dynamic live formula: Bitrate = FPS × 420 kbps, Render Latency = 12ms + FPS × 1.8ms',
+    min: 12,
+    max: 60,
+    step: 6,
+    initialValue: 30,
+    unit: 'fps',
+  },
+};
 
 const mapToolCallsToSteps = (toolCalls?: readonly ToolCallExecution[]): readonly ThinkingStep[] => {
   if (!toolCalls || toolCalls.length === 0) return [];
@@ -112,13 +134,49 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const isStreaming = useStore(isStreamingStore);
 
+  const bots = useStore(botsStore);
+  const botGroups = useStore(botGroupsStore);
   const activeSession = allSessions.find((s) => s.id === targetSessionId);
-  const isBotSession =
-    targetSessionId === 'launch-channel' ||
-    targetSessionId === 'atlas-launch' ||
-    targetSessionId === 'atlas' ||
-    targetSessionId === 'launch' ||
-    botSessions.some((b) => b.id === targetSessionId);
+
+  const isGroupSession = Boolean(
+    activeSession?.workspaceId === 'group' ||
+    (activeSession?.id && activeSession.id.startsWith('bot-group-')) ||
+    botGroups.some((g: BotGroupSummary) => g.sessionId === targetSessionId || g.id === targetSessionId)
+  );
+
+  const activeGroup = useMemo(() => {
+    if (!isGroupSession) return null;
+    return (
+      botGroups.find(
+        (g: BotGroupSummary) =>
+          g.sessionId === targetSessionId ||
+          g.id === targetSessionId ||
+          g.id === activeSession?.id?.replace(/^bot-group-/, '')
+      ) ?? null
+    );
+  }, [isGroupSession, botGroups, targetSessionId, activeSession]);
+
+  const groupMembers = useMemo(() => {
+    const memberIds = activeGroup?.memberIds ?? ['atlas', 'pulse', 'scout'];
+    return memberIds.map((id) => {
+      const b = bots.find((bot: BotSummary) => bot.id === id);
+      return {
+        id,
+        name: b?.name ?? id,
+        shape: b?.shape,
+        color: b?.color,
+      };
+    });
+  }, [activeGroup, bots]);
+
+  const activeBot = useMemo(() => {
+    if (activeSession?.botId) {
+      return bots.find((b: BotSummary) => b.id === activeSession.botId);
+    }
+    return bots.find((b: BotSummary) => b.id === targetSessionId || `bot-session-${b.id}` === targetSessionId);
+  }, [bots, activeSession, targetSessionId]);
+
+  const isBotSession = Boolean(activeBot || activeSession?.workspaceId === 'bots');
   const messages = activeSession?.messages ?? [];
 
   const handleCopy = (id: string, text: string) => {
@@ -180,70 +238,45 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
       {/* Window header */}
       <header className="h-9 px-4 border-b border-zv-line flex items-center justify-between shrink-0 bg-zv-canvas">
         {/* Title / Tabs Group */}
-        {isBotSession ? (
-          <div className="flex items-center gap-2.5">
-            {/* Team Dropdown */}
-            <div className="flex items-center gap-1.5 cursor-pointer hover:opacity-90 transition-opacity">
-              <div className="w-4 h-4 rounded-full bg-zv-accent/20 flex items-center justify-center text-[9.5px] font-bold text-zv-accent">
-                ZM
-              </div>
-              <h2 className="text-[12.5px] font-medium text-zv-primary">
-                Zavorth Mesh
+        {isGroupSession ? (
+          <div className="flex items-center gap-2.5 min-w-0" data-testid="group-chat-header">
+            <ChannelClusterAvatar
+              members={groupMembers}
+              size={32}
+            />
+            <div className="flex flex-col min-w-0">
+              <h2 className="text-[13px] font-semibold text-zv-primary tracking-tight truncate">
+                {activeGroup?.title ?? activeSession?.title ?? 'Team Channel'}
               </h2>
-              <IconChevronDown size={11} className="text-zv-muted" />
+              <span className="text-[11px] text-zv-muted truncate">
+                {activeGroup?.description ?? 'Atlas, Pulse, Scout'}
+              </span>
             </div>
-
-            {/* Navigation Arrows */}
-            <div className="flex items-center gap-0.5 text-zv-muted border-l border-zv-line pl-2">
-              <button
-                type="button"
-                className="p-1 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors text-zv-muted"
-                title={t('action.back')}
-              >
-                <IconArrowLeft size={12} />
-              </button>
-              <button
-                type="button"
-                className="p-1 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors text-zv-muted"
-                title={t('action.forward')}
-              >
-                <IconArrowRight size={12} />
-              </button>
+          </div>
+        ) : isBotSession && activeBot ? (
+          <div className="flex items-center gap-2.5 min-w-0" data-testid="bot-chat-header">
+            <div className="relative shrink-0">
+              <ProceduralAvatar
+                size={30}
+                name={activeBot.name}
+                shape={activeBot.shape}
+                color={activeBot.color}
+                motion="idle"
+              />
+              <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-zv-success border-2 border-zv-canvas ring-1 ring-zv-success/40" />
             </div>
-
-            {/* Authentic Channel Tabs */}
-            <div className="flex items-center gap-1 border-l border-zv-line pl-2">
-              <button
-                type="button"
-                onClick={() => setActiveSession('launch-channel')}
-                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs transition-all ${
-                  targetSessionId === 'launch-channel' || targetSessionId === 'launch'
-                    ? 'bg-zv-raised text-zv-primary font-medium border border-zv-line shadow-xs'
-                    : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover'
-                }`}
-              >
-                <ChannelClusterAvatar size={15} members={[]} />
-                <span>launch</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveSession('atlas-launch')}
-                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs transition-all ${
-                  targetSessionId === 'atlas-launch' || targetSessionId === 'atlas'
-                    ? 'bg-zv-raised text-zv-primary font-medium border border-zv-line shadow-xs'
-                    : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover'
-                }`}
-              >
-                <ProceduralAvatar size={15} name="Atlas" shape="star" color="#f36c21" />
-                <span>Atlas</span>
-              </button>
-              <button
-                type="button"
-                className="p-1 rounded text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors ml-0.5"
-                title="Novo canal ou bot"
-              >
-                <IconPlus size={12} />
-              </button>
+            <div className="flex flex-col min-w-0">
+              <div className="flex items-center gap-2">
+                <h2 className="text-[13.5px] font-semibold text-zv-primary tracking-tight truncate">
+                  {activeBot.name}
+                </h2>
+                <span className="text-[10.5px] font-mono text-zv-muted">
+                  @{activeBot.id}
+                </span>
+              </div>
+              <span className="text-[11px] text-zv-muted truncate max-w-[420px]">
+                {activeBot.role ?? 'Active Autonomous Agent'}
+              </span>
             </div>
           </div>
         ) : (
@@ -256,68 +289,145 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
         )}
 
         {/* Action icons group */}
-        <div className="flex items-center gap-0.5 text-zv-muted">
-          {isSplitPane ? (
-            <button
-              type="button"
-              onClick={onCloseSplit}
-              className="p-1.5 rounded text-zv-danger hover:bg-zv-danger-solid/15 transition-colors"
-              title={t('workspace.closeSplitPane')}
-            >
-              <IconX size={13} />
-            </button>
-          ) : (
+        {isGroupSession ? (
+          <div className="flex items-center gap-1.5 text-zv-muted">
+            {onToggleSession && (
+              <button
+                type="button"
+                onClick={onToggleSession}
+                className={`p-1.5 rounded transition-colors cursor-pointer ${
+                  isSessionOpen
+                    ? 'text-zv-accent bg-zv-overlay border border-zv-line'
+                    : 'hover:text-zv-primary hover:bg-zv-hover'
+                }`}
+                title="Session Overview & Telemetry"
+                data-testid="group-header-overview"
+              >
+                <IconLayoutSidebar size={13} />
+              </button>
+            )}
             <button
               type="button"
               onClick={onToggleSplit}
-              className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors"
+              className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
               title={t('workspace.splitEditorHint')}
             >
               <IconLayoutColumns size={13} />
             </button>
-          )}
-          <button
-            type="button"
-            onClick={onToggleSession}
-            className={`p-1.5 rounded transition-colors ${
-              isSessionOpen ? 'text-zv-accent bg-zv-raised' : 'hover:text-zv-primary hover:bg-zv-hover'
-            }`}
-            title={t('workspace.sessionDetails')}
-          >
-            <IconLayoutSidebar size={13} />
-          </button>
-          <button
-            type="button"
-            className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors"
-            title={t('common.terminal')}
-          >
-            <IconTerminal2 size={13} />
-          </button>
-          <button
-            type="button"
-            onClick={onToggleBrowser}
-            className={`p-1.5 rounded transition-colors ${
-              isBrowserOpen ? 'text-zv-accent bg-zv-raised' : 'hover:text-zv-primary hover:bg-zv-hover'
-            }`}
-            title={t('workspace.selection.devPreview')}
-          >
-            <IconWorld size={13} />
-          </button>
-          <button
-            type="button"
-            className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors"
-            title={t('workspace.selection.artifacts')}
-          >
-            <IconFolder size={13} />
-          </button>
-          <button
-            type="button"
-            className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors"
-            title={t('workspace.selection.more')}
-          >
-            <IconDots size={13} />
-          </button>
-        </div>
+            <button
+              type="button"
+              className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+              title={t('workspace.selection.more')}
+            >
+              <IconDots size={13} />
+            </button>
+          </div>
+        ) : isBotSession ? (
+          <div className="flex items-center gap-1 text-zv-muted">
+            {activeBot && (
+              <button
+                type="button"
+                onClick={() => openBotEditor(activeBot)}
+                className="h-6 px-2 rounded-md text-[11.5px] font-medium text-zv-secondary hover:text-zv-primary hover:bg-zv-hover border border-zv-line transition-colors flex items-center gap-1 cursor-pointer"
+                title={t('bots.chat.edit')}
+                data-testid="bot-header-edit"
+              >
+                <IconPencil size={11} />
+                <span>{t('bots.chat.edit')}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                const text = activeBot ? `Agent: ${activeBot.name}` : `Group: ${activeGroup?.title}`;
+                void navigator.clipboard.writeText(text);
+              }}
+              className="h-6 px-2 rounded-md text-[11.5px] font-medium text-zv-secondary hover:text-zv-primary hover:bg-zv-hover border border-zv-line transition-colors flex items-center gap-1 cursor-pointer"
+              title={t('bots.chat.share')}
+            >
+              <IconShare size={11} />
+              <span>{t('bots.chat.share')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={onToggleSplit}
+              className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+              title={t('workspace.splitEditorHint')}
+            >
+              <IconLayoutColumns size={13} />
+            </button>
+            <button
+              type="button"
+              className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+              title={t('workspace.selection.more')}
+            >
+              <IconDots size={13} />
+            </button>
+          </div>
+        ) : (
+          <div className="flex items-center gap-0.5 text-zv-muted">
+            {isSplitPane ? (
+              <button
+                type="button"
+                onClick={onCloseSplit}
+                className="p-1.5 rounded text-zv-danger hover:bg-zv-danger-solid/15 transition-colors"
+                title={t('workspace.closeSplitPane')}
+              >
+                <IconX size={13} />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onToggleSplit}
+                className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors"
+                title={t('workspace.splitEditorHint')}
+              >
+                <IconLayoutColumns size={13} />
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onToggleSession}
+              className={`p-1.5 rounded transition-colors ${
+                isSessionOpen ? 'text-zv-accent bg-zv-raised' : 'hover:text-zv-primary hover:bg-zv-hover'
+              }`}
+              title={t('workspace.sessionDetails')}
+            >
+              <IconLayoutSidebar size={13} />
+            </button>
+            <button
+              type="button"
+              className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors"
+              title={t('common.terminal')}
+            >
+              <IconTerminal2 size={13} />
+            </button>
+            <button
+              type="button"
+              onClick={onToggleBrowser}
+              className={`p-1.5 rounded transition-colors ${
+                isBrowserOpen ? 'text-zv-accent bg-zv-raised' : 'hover:text-zv-primary hover:bg-zv-hover'
+              }`}
+              title={t('workspace.selection.devPreview')}
+            >
+              <IconWorld size={13} />
+            </button>
+            <button
+              type="button"
+              className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors"
+              title={t('workspace.selection.artifacts')}
+            >
+              <IconFolder size={13} />
+            </button>
+            <button
+              type="button"
+              className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors"
+              title={t('workspace.selection.more')}
+            >
+              <IconDots size={13} />
+            </button>
+          </div>
+        )}
       </header>
 
       {/* Message stream canvas */}
@@ -328,12 +438,48 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
           onStartSideChat={(text) => createNewSession(`Side chat: ${text.slice(0, 18)}...`)}
         />
 
-        {messages.length === 0 ? (
-          <EmptySessionView
-            onSelectSuggestion={onReplyText}
-          />
-        ) : targetSessionId === 'launch-channel' || targetSessionId === 'atlas-launch' || targetSessionId === 'atlas' || targetSessionId === 'launch' ? (
-          <MultiAgentTeamChatView channelId={targetSessionId} onReply={onReplyText} />
+        {isGroupSession ? (
+          <MultiAgentTeamChatView channelId={activeGroup?.id ?? 'launch'} onReply={onReplyText} />
+        ) : messages.length === 0 ? (
+          isBotSession && activeBot ? (
+            <div className="h-full flex flex-col items-center justify-center text-center max-w-[480px] mx-auto py-12 select-none" data-testid="bot-persona-hero">
+              <div className="relative mb-3">
+                <ProceduralAvatar
+                  size={68}
+                  name={activeBot.name}
+                  shape={activeBot.shape}
+                  color={activeBot.color}
+                  motion="stage"
+                />
+              </div>
+              <h3 className="text-[17px] font-semibold text-zv-primary tracking-tight mb-1">
+                {activeBot.name}
+              </h3>
+              <p className="text-[12.5px] text-zv-muted leading-relaxed mb-6 max-w-[380px]">
+                {activeBot.role ?? t('bots.chat.howCanIHelp')}
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-2 max-w-[440px]">
+                {[
+                  `Summarize latest activity for ${activeBot.name}`,
+                  `Generate task breakdown`,
+                  `Analyze dependencies`,
+                ].map((hint, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => onReplyText?.(hint)}
+                    className="px-3 py-1.5 rounded-full bg-zv-raised/70 hover:bg-zv-hover border border-zv-line text-[11.5px] text-zv-secondary hover:text-zv-primary transition-all cursor-pointer shadow-zv-sm"
+                  >
+                    {hint}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <EmptySessionView
+              onSelectSuggestion={onReplyText}
+            />
+          )
         ) : targetSessionId === 'eng-400' ? (
           <div className="max-w-[768px] mx-auto flex flex-col gap-7">
             {/* ============================================================== */}
@@ -479,6 +625,12 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                   initialStatus="in_progress"
                 />
 
+                {/* Living Surface: PrismUI Interactive Simulator Widget */}
+                <PrismWidgetCard
+                  spec={animationSimulatorWidgetSpec}
+                  onIntent={onReplyText}
+                />
+
                 {/* Secondary Follow-up Tool Chip */}
                 <CollapsibleToolChip
                   label="Used Higgsfield: Wait For Generation Jobs"
@@ -545,55 +697,71 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
               return (
                 <div key={msg.id} className="flex flex-col gap-2">
                   {msg.role === 'user' ? (
-                    <div className="w-full rounded-2xl bg-zv-raised border border-zv-line p-3 text-zv-primary transition-all group shadow-zv-sm">
-                      <div className="flex items-center justify-end text-[11px] text-zv-muted mb-1.5 select-none">
-                        <div className="flex items-center gap-2">
-                          <span>{formatTime(msg.timestamp)}</span>
-                          <button
-                            type="button"
-                            onClick={() => handleCopy(msg.id, msg.content)}
-                            className="p-0.5 hover:text-zv-primary transition-colors cursor-pointer"
-                            title={t('action.copy')}
-                          >
-                            {copiedId === msg.id ? (
-                              <IconCheck size={10} className="text-zv-primary" />
-                            ) : (
-                              <IconCopy size={10} />
-                            )}
-                          </button>
-                        </div>
-                      </div>
-                      <div className="text-[13px] leading-relaxed text-zv-primary select-text">
+                    <div className={`flex flex-col ${isBotSession ? 'items-end ml-auto max-w-[80%]' : 'w-full'}`}>
+                      <div className={`rounded-2xl bg-zv-raised border border-zv-line text-zv-primary transition-all group shadow-zv-sm select-text text-[13px] leading-relaxed ${
+                        isBotSession ? 'rounded-tr-sm px-4 py-2.5' : 'p-3'
+                      }`}>
                         {msg.content}
+                      </div>
+                      <div className="flex items-center gap-2 text-[10.5px] text-zv-muted pt-1 pr-1 select-none font-mono justify-end">
+                        <span>{formatTime(msg.timestamp)}</span>
+                        <button
+                          type="button"
+                          onClick={() => handleCopy(msg.id, msg.content)}
+                          className="p-0.5 hover:text-zv-primary transition-colors cursor-pointer"
+                          title={t('action.copy')}
+                        >
+                          {copiedId === msg.id ? (
+                            <IconCheck size={10} className="text-zv-primary" />
+                          ) : (
+                            <IconCopy size={10} />
+                          )}
+                        </button>
                       </div>
                     </div>
                   ) : (
-                    <div className="flex flex-col gap-2 mr-auto w-full select-text">
-                      {(msg.thoughts || (msg.toolCalls && msg.toolCalls.length > 0)) && (
-                        <ThinkingTimeline
-                          elapsedSeconds={
-                            isActivelyStreaming
-                              ? 1.2
-                              : msg.thinkingDurationMs
-                              ? msg.thinkingDurationMs / 1000
-                              : 1.8
-                          }
-                          isCompleted={!isActivelyStreaming}
-                          activeStatusText="Thinking..."
-                          thinkingText={msg.thoughts}
-                          steps={mapToolCallsToSteps(msg.toolCalls)}
-                        />
-                      )}
-                      {msg.content ? (
-                        <div className="text-[13px] leading-[22px] text-zv-primary flex flex-col gap-2 font-normal whitespace-pre-wrap">
-                          <span>
-                            {msg.content}
-                            {isActivelyStreaming && (
-                              <span className="inline-block w-1.5 h-3.5 bg-zv-accent-solid animate-pulse ml-1 align-middle" />
-                            )}
-                          </span>
+                    <div className={`flex items-start gap-3 mr-auto w-full select-text ${isBotSession ? 'max-w-[88%]' : ''}`}>
+                      {isBotSession && activeBot && (
+                        <div className="shrink-0 mt-1">
+                          <ProceduralAvatar
+                            size={26}
+                            name={activeBot.name}
+                            shape={activeBot.shape}
+                            color={activeBot.color}
+                            motion="idle"
+                          />
                         </div>
-                      ) : null}
+                      )}
+                      <div className="flex flex-col gap-2 flex-1 min-w-0">
+                        {(msg.thoughts || (msg.toolCalls && msg.toolCalls.length > 0)) && (
+                          <ThinkingTimeline
+                            elapsedSeconds={
+                              isActivelyStreaming
+                                ? 1.2
+                                : msg.thinkingDurationMs
+                                ? msg.thinkingDurationMs / 1000
+                                : 1.8
+                            }
+                            isCompleted={!isActivelyStreaming}
+                            activeStatusText="Thinking..."
+                            thinkingText={msg.thoughts}
+                            steps={mapToolCallsToSteps(msg.toolCalls)}
+                          />
+                        )}
+                        {msg.content ? (
+                          <div className={`text-[13px] leading-[22px] text-zv-primary flex flex-col gap-2 font-normal whitespace-pre-wrap ${
+                            isBotSession
+                              ? 'rounded-2xl rounded-tl-sm bg-zv-raised/70 border border-zv-line px-4 py-3 shadow-zv-sm'
+                              : ''
+                          }`}>
+                            <span>
+                              {msg.content}
+                              {isActivelyStreaming && (
+                                <span className="inline-block w-1.5 h-3.5 bg-zv-accent-solid animate-pulse ml-1 align-middle" />
+                              )}
+                            </span>
+                          </div>
+                        ) : null}
 
                       {/* Calm Action Approval Card */}
                       {msg.approvalRequest && targetSessionId && (
@@ -632,6 +800,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                           <span>{formatTime(msg.timestamp)}</span>
                         </div>
                       ) : null}
+                      </div>
                     </div>
                   )}
                 </div>

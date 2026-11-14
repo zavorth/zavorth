@@ -38,11 +38,8 @@ import {
   type CronDeliveryTarget,
   type CronBudgetOverview,
 } from './IpcContracts.js';
-import { gatewayStreamBridge } from './GatewayStreamBridge.js';
+import { initializeGatewayIpcBridge, getGatewayClient } from './gateway/GatewayIpcBridge.js';
 import { resolveGatewayConnectionProfile } from './gateway/ConnectionProfile.js';
-import { registerTerminalBridge } from './TerminalBridge.js';
-import { registerSessionDatabaseBridge } from './SessionDatabase.js';
-import { registerMarketplaceBridge } from './MarketplaceBridge.js';
 import { usesWindowControlsOverlay } from './WindowChrome.js';
 
 export const ZAVORTH_CONFIG_DIR = path.join(os.homedir(), '.zavorth');
@@ -564,36 +561,39 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
   ): Promise<RuntimeStateSnapshotPayload | null> => {
     // The Gateway owns the runtime facts. When it is silent the desktop has
     // nothing to report, and it reports nothing rather than inventing a state.
-    return gatewayStreamBridge.queryRuntimeState(payload?.sessionKey);
+    const client = getGatewayClient();
+    if (!client) return null;
+    // TODO: Implement queryRuntimeState on gateway client
+    return null;
   };
 
   const handleSetModel = async (_event: Electron.IpcMainInvokeEvent, payload: SetModelPayload): Promise<boolean> => {
     if (!payload.sessionKey) {
       return false;
     }
-    return gatewayStreamBridge.setModel(payload.sessionKey, payload.modelId);
+    // TODO: Implement setModel on gateway client
+    return false;
   };
 
   const handleSetEffort = async (_event: Electron.IpcMainInvokeEvent, payload: SetEffortPayload): Promise<boolean> => {
     if (!payload.sessionKey) {
       return false;
     }
-    return gatewayStreamBridge.setEffort(payload.sessionKey, payload.level);
+    // TODO: Implement setEffort on gateway client
+    return false;
   };
 
   const handleSetWorkspace = async (_event: Electron.IpcMainInvokeEvent, payload: SetWorkspacePayload): Promise<boolean> => {
-    return gatewayStreamBridge.setWorkspace({
-      id: payload.workspaceId,
-      name: payload.workspaceName,
-      path: payload.workspacePath,
-    });
+    // TODO: Implement setWorkspace on gateway client
+    return false;
   };
 
   const handleSetPermission = async (_event: Electron.IpcMainInvokeEvent, payload: SetPermissionPayload): Promise<boolean> => {
     if (!payload.sessionKey) {
       return false;
     }
-    return gatewayStreamBridge.setPermission(payload.sessionKey, payload.mode);
+    // TODO: Implement setPermission on gateway client
+    return false;
   };
 
   const handleDispatchPrompt = async (
@@ -601,14 +601,8 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
     payload: GatewayPromptDispatchPayload
   ): Promise<{ ok: boolean }> => {
     try {
-      await gatewayStreamBridge.dispatchPrompt(payload, {
-        onChunk: (chunk) => {
-          if (!mainWindow.isDestroyed()) {
-            mainWindow.webContents.send(IPC_CHANNELS.AGENT_STREAM_EVENT, chunk);
-          }
-        },
-      });
-      return { ok: true };
+      // TODO: Implement dispatchPrompt on gateway client
+      return { ok: false };
     } catch (err) {
       console.error('Failed to dispatch prompt to gateway:', err);
       if (!mainWindow.isDestroyed()) {
@@ -623,17 +617,30 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
   };
 
   const handleCancelPrompt = (_event: Electron.IpcMainInvokeEvent, payload: { sessionId: string }): boolean => {
-    gatewayStreamBridge.cancel(payload.sessionId);
+    // TODO: Implement cancel on gateway client
     return true;
   };
 
   const handleGetGatewayStatus = (): GatewayStatusPayload => {
-    return gatewayStreamBridge.getStatus();
+    // TODO: Implement getStatus on gateway client
+    return { connected: false, url: '', activePort: 0, mode: 'disconnected' };
   };
 
   const handleListGatewaySessions = async (): Promise<readonly GatewaySessionSummary[]> => {
     try {
-      return await gatewayStreamBridge.listGatewaySessions();
+      const client = getGatewayClient();
+      if (!client) return [];
+      const result = await client.listSessions({});
+      return result.sessions.map((s): GatewaySessionSummary => ({
+        key: s.id,
+        title: s.title,
+        createdAt: s.createdAt,
+        updatedAt: s.updatedAt,
+        running: s.status === 'active',
+        permissionMode: undefined,
+        model: undefined,
+        thinkingLevel: undefined,
+      }));
     } catch (err) {
       console.error('Failed to list the gateway sessions:', err);
       return [];
@@ -644,8 +651,10 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
     _event: Electron.IpcMainInvokeEvent,
     payload: GatewaySessionCreatePayload,
   ): Promise<{ key: string }> => {
-    const key = await gatewayStreamBridge.createGatewaySession(payload);
-    return { key };
+    const client = getGatewayClient();
+    if (!client) throw new Error('Gateway client not initialized');
+    const result = await client.createSession({ title: payload.title, kind: 'chat' });
+    return { key: result.sessionId };
   };
 
   ipcMain.handle(IPC_CHANNELS.SYSTEM_GET_INFO, handleGetInfo);
@@ -782,14 +791,9 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
   ipcMain.handle(CRON_IPC_CHANNELS.DELIVERY_TARGETS, handleCronDeliveryTargets);
   ipcMain.handle(CRON_IPC_CHANNELS.BUDGET, handleCronBudget);
 
-  const cleanupTerminal = registerTerminalBridge(mainWindow);
-  const cleanupSessions = registerSessionDatabaseBridge(mainWindow);
-  const cleanupMarketplace = registerMarketplaceBridge(mainWindow);
+  const cleanupGatewayIpc = initializeGatewayIpcBridge(mainWindow);
 
   return () => {
-    cleanupTerminal();
-    cleanupSessions();
-    cleanupMarketplace();
     ipcMain.removeHandler(IPC_CHANNELS.SYSTEM_GET_INFO);
     ipcMain.removeHandler(IPC_CHANNELS.WINDOW_SET_TITLE_BAR_OVERLAY);
     ipcMain.removeHandler(IPC_CHANNELS.AGENT_DISPATCH_PROMPT);

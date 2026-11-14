@@ -8,7 +8,6 @@ import {
   type LocaleTranslateRequest,
   type LocaleTranslateResponse,
 } from './IpcContracts.js';
-import { gatewayStreamBridge } from './GatewayStreamBridge.js';
 
 /**
  * Localization bridge.
@@ -93,7 +92,9 @@ export function registerLocalizationBridge(): () => void {
       return { locale: request.locale, translations: {} };
     }
 
-    const port = gatewayStreamBridge.getStatus().activePort;
+    // TODO: Get gateway port from configuration or gateway client
+    // For now, use default gateway port
+    const port = process.env.ZAVORTH_GATEWAY_PORT || '20128';
     const response = await fetch(`http://127.0.0.1:${port}/api/v2/localization/strings`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },

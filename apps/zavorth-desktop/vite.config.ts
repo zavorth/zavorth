@@ -48,6 +48,9 @@ export default defineConfig({
       // The shared design system is consumed from source: the repository is
       // not an npm workspace, so there is no package to install.
       '@zavorth/ui': path.resolve(import.meta.dirname, '../../packages/zavorth-ui/src'),
+      '@zavorth/gateway-client': path.resolve(import.meta.dirname, '../../packages/gateway-client/src'),
+      '@zavorth/gateway-client-core': path.resolve(import.meta.dirname, '../../packages/gateway-client-core/src'),
+      '@zavorth/gateway-protocol': path.resolve(import.meta.dirname, '../../packages/gateway-protocol/src'),
       '@': path.resolve(import.meta.dirname, './src'),
     },
     // The design system carries its own React as a development dependency.

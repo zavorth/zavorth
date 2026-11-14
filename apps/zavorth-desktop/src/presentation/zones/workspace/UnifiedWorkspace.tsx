@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useStore } from '@nanostores/react';
 import { ChatStreamView } from './ChatStreamView';
 import { TwoLineComposer } from '@/presentation/zones/composer/TwoLineComposer';
@@ -8,18 +8,31 @@ import {
   splitSessionIdStore,
   setSplitSession,
   sessionsStore,
+  botSessionsStore,
 } from '@/core/session/SessionBus';
+import { onOpenWidgetInRail } from '@/core/prism/widgetsStore';
 
 export const UnifiedWorkspace: React.FC = () => {
   const activeSessionId = useStore(activeSessionIdStore);
   const splitSessionId = useStore(splitSessionIdStore);
   const sessions = useStore(sessionsStore);
+  const botSessions = useStore(botSessionsStore);
+  const allSessions = [...sessions, ...botSessions];
+  const activeSession = allSessions.find((s) => s.id === activeSessionId);
 
   const [isRightPaneOpen, setIsRightPaneOpen] = useState(true);
+  const isRightPaneVisible = isRightPaneOpen;
   const [rightPanelTab, setRightPanelTab] = useState<RightRailTab>('files');
   const [composerPrompt, setComposerPrompt] = useState('');
   const [rightPaneWidth, setRightPaneWidth] = useState(660);
   const [isMaximized, setIsMaximized] = useState(false);
+
+  useEffect(() => {
+    return onOpenWidgetInRail(() => {
+      setIsRightPaneOpen(true);
+      setRightPanelTab('widget');
+    });
+  }, []);
 
   const handleReplyQuote = (text: string) => {
     setComposerPrompt(`> ${text}\n\n`);
@@ -123,7 +136,7 @@ export const UnifiedWorkspace: React.FC = () => {
       </div>
 
       {/* Right Side Panel: Multi-Tab Container with Drag Resize */}
-      {isRightPaneOpen && (
+      {isRightPaneVisible && (
         <div className="flex h-full shrink-0 select-none">
           {/* Resize Separator Handle */}
           <div

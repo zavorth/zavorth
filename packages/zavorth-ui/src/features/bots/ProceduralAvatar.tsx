@@ -85,6 +85,7 @@ export function ProceduralAvatar({
     className,
     motion === 'idle' ? 'zv-avatar--idle' : '',
     motion === 'stage' ? 'zv-avatar--stage' : '',
+    interactive ? 'zv-avatar--interactive' : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -105,26 +106,28 @@ export function ProceduralAvatar({
 
           <g
             transform={`rotate(${eyes.roll.toFixed(2)} ${eyes.centerX.toFixed(2)} ${eyes.centerY.toFixed(2)})`}
-            className="zv-avatar__eyes"
+            className="zv-avatar__gaze"
           >
-            <rect
-              x={(eyes.leftX - eyes.leftWidth / 2).toFixed(2)}
-              y={(eyes.centerY - eyes.height / 2).toFixed(2)}
-              width={eyes.leftWidth.toFixed(2)}
-              height={eyes.height.toFixed(2)}
-              rx={(eyes.leftWidth / 2).toFixed(2)}
-              fill="#ffffff"
-              className="zv-avatar__eye"
-            />
-            <rect
-              x={(eyes.rightX - eyes.rightWidth / 2).toFixed(2)}
-              y={(eyes.centerY - eyes.height / 2).toFixed(2)}
-              width={eyes.rightWidth.toFixed(2)}
-              height={eyes.height.toFixed(2)}
-              rx={(eyes.rightWidth / 2).toFixed(2)}
-              fill="#ffffff"
-              className="zv-avatar__eye"
-            />
+            <g className="zv-avatar__eyes">
+              <rect
+                x={(eyes.leftX - eyes.leftWidth / 2).toFixed(2)}
+                y={(eyes.centerY - eyes.height / 2).toFixed(2)}
+                width={eyes.leftWidth.toFixed(2)}
+                height={eyes.height.toFixed(2)}
+                rx={(eyes.leftWidth / 2).toFixed(2)}
+                fill="#ffffff"
+                className="zv-avatar__eye"
+              />
+              <rect
+                x={(eyes.rightX - eyes.rightWidth / 2).toFixed(2)}
+                y={(eyes.centerY - eyes.height / 2).toFixed(2)}
+                width={eyes.rightWidth.toFixed(2)}
+                height={eyes.height.toFixed(2)}
+                rx={(eyes.rightWidth / 2).toFixed(2)}
+                fill="#ffffff"
+                className="zv-avatar__eye"
+              />
+            </g>
           </g>
         </g>
       </svg>

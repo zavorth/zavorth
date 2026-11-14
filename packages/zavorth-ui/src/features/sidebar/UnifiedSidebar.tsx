@@ -12,11 +12,13 @@ import {
   IconMessageCircle,
   IconRobot,
   IconFolders,
+  IconArrowLeft,
 } from '@tabler/icons-react';
 import type {
   SidebarTab,
   SessionSummary,
   BotSummary,
+  BotGroupSummary,
   ProjectSummary,
   SidebarGroupingMode,
   SidebarSortOrder,
@@ -52,12 +54,19 @@ export interface UnifiedSidebarProps {
   readonly sessionReferenceNowMs?: number | undefined;
   // Bots props
   readonly bots: readonly BotSummary[];
+  readonly groups?: readonly BotGroupSummary[] | undefined;
   readonly selectedBotId?: string | undefined;
+  readonly selectedGroupId?: string | undefined;
+  readonly pinnedBotIds?: readonly string[] | undefined;
   readonly onSelectBot?: ((id: string) => void) | undefined;
+  readonly onSelectGroup?: ((groupId: string) => void) | undefined;
   readonly onSpawnBotSession: (id: string) => void;
+  readonly onTogglePinBot?: ((id: string) => void) | undefined;
   readonly onAddToSwarm?: ((id: string) => void) | undefined;
   readonly onCreateBot?: (() => void) | undefined;
+  readonly onCreateGroup?: (() => void) | undefined;
   readonly onOpenBotsStudio?: (() => void) | undefined;
+  readonly onEditBot?: ((bot: BotSummary) => void) | undefined;
   readonly isBotsActive?: boolean | undefined;
   // Projects props
   readonly projects: readonly ProjectSummary[];
@@ -111,13 +120,20 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
   sessionGroupingMode = 'project',
   sessionSortOrder,
   sessionReferenceNowMs,
-  bots,
+  bots = [],
+  groups = [],
   selectedBotId,
+  selectedGroupId,
+  pinnedBotIds = [],
   onSelectBot,
+  onSelectGroup,
   onSpawnBotSession,
+  onTogglePinBot,
   onAddToSwarm,
   onCreateBot,
+  onCreateGroup,
   onOpenBotsStudio,
+  onEditBot,
   isBotsActive = false,
   projects,
   activeProjectId,
@@ -265,19 +281,22 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
           </div>
         )}
 
-        {/* Primary Action Button (+ New Chat or + Forge Bot) */}
+        {/* Primary Action Button (+ New Chat or Return to Sessions in Bots Mode) */}
         {activeTab === 'bots' ? (
           <button
             type="button"
-            onClick={handleNewAction}
+            onClick={() => handleTabSwitch('sessions')}
             className="w-full h-8 px-2.5 rounded-lg bg-zv-raised hover:bg-zv-hover border border-zv-line text-zv-primary font-medium flex items-center justify-between shadow-zv-sm transition-all cursor-pointer group"
-            data-testid="sidebar-new-action-button"
+            data-testid="nav-sessions"
+            title={t('sidebar.returnToSessions')}
           >
             <div className="flex items-center gap-2">
-              <IconPlus size={14} className="text-zv-secondary group-hover:text-zv-primary" aria-hidden="true" />
-              <span className="text-[12.5px]">{t('bots.studio.forgeBot')}</span>
+              <IconArrowLeft size={14} className="text-zv-secondary group-hover:text-zv-primary transition-transform group-hover:-translate-x-0.5" aria-hidden="true" />
+              <span className="text-[12.5px] font-medium">{t('sidebar.sessions')}</span>
             </div>
-            <span className="text-[10.5px] text-zv-muted font-mono">⌘B</span>
+            <span className="text-[10px] px-1.5 py-0.5 rounded bg-zv-overlay text-zv-muted border border-zv-line font-mono">
+              {t('action.back')}
+            </span>
           </button>
         ) : (
           <button
@@ -297,24 +316,7 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
         {/* Legacy-Style Top Navigation Links */}
         {layoutVariant === 'legacy-tree' && (
           <div className="flex flex-col gap-0.5 pt-0.5 text-zv-secondary">
-            {activeTab === 'bots' ? (
-              <button
-                type="button"
-                onClick={() => handleTabSwitch('sessions')}
-                className="h-7 px-2 rounded-md flex items-center justify-between transition-colors text-[12.5px] cursor-pointer hover:bg-zv-hover text-zv-secondary hover:text-zv-primary"
-                title={t('sidebar.returnToSessions')}
-                aria-label={t('sidebar.returnToSessions')}
-                data-testid="nav-sessions"
-              >
-                <div className="flex items-center gap-2">
-                  <IconMessageCircle size={14} className="text-zv-accent" aria-hidden="true" />
-                  <span className="font-medium text-zv-primary">{t('sidebar.sessions')}</span>
-                </div>
-                <span className="text-[9.5px] px-1.5 py-0.2 rounded bg-zv-raised text-zv-muted border border-zv-line font-mono">
-                  {t('action.back')}
-                </span>
-              </button>
-            ) : (
+            {activeTab !== 'bots' && (
               <button
                 type="button"
                 onClick={() => handleTabSwitch('bots')}
@@ -327,7 +329,7 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
                   <span>{t('sidebar.tabs.bots')}</span>
                 </div>
                 <span className="text-[9.5px] px-1.5 py-0.2 rounded bg-zv-raised text-zv-secondary border border-zv-line font-mono">
-                  {t('common.botsCount', { count: bots.length })}
+                  {t('common.botsCount', { count: bots?.length ?? 0 })}
                 </span>
               </button>
             )}
@@ -364,11 +366,18 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
         {activeTab === 'bots' ? (
           <BotsSidebar
             bots={bots}
+            groups={groups}
             selectedBotId={selectedBotId}
+            selectedGroupId={selectedGroupId}
+            pinnedIds={pinnedBotIds}
             onSelectBot={onSelectBot}
+            onSelectGroup={onSelectGroup}
             onSpawnBotSession={onSpawnBotSession}
+            onTogglePin={onTogglePinBot}
             onAddToSwarm={onAddToSwarm}
             onCreateBot={onCreateBot}
+            onCreateGroup={onCreateGroup}
+            onEditBot={onEditBot}
             onOpenStudio={onOpenBotsStudio}
           />
         ) : activeTab === 'projects' ? (

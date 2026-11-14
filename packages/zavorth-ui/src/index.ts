@@ -250,6 +250,7 @@ export type {
   BotAvatarKind,
   BotLook,
   BotSummary,
+  BotGroupSummary,
   ProjectWorktree,
   ProjectSummary,
   SessionsSidebarProps,
