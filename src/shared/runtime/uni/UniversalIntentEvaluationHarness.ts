@@ -6,6 +6,7 @@ import type {
 import { ConversationalPermissionService } from './ConversationalPermissionService.js';
 
 import { UniversalIntentService } from './UniversalIntentService.js';
+import { CHANNEL_IDS } from '../../../domain/channels/catalog/ChannelIdentifiers.js';
 
 export type C10NaturalSecuritySuiteId =
   | 'maria'
@@ -601,7 +602,7 @@ export class UniversalIntentEvaluationHarness {
         suite: 'clarification-policy',
         label: 'Ask for a target before ambiguous mutation',
         input: {
-          surface: 'telegram',
+          surface: CHANNEL_IDS.telegram,
           text: 'fix this',
           userRole: 'builder',
         },

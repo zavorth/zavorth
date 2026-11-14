@@ -7,6 +7,7 @@ import {
   type ZavorthExternalRuntimeDecision,
   type ZavorthExternalRuntimeSourceRuntimeDescriptor,
 } from '../../../contracts/external/ZavorthExternalRuntimeBridgeContract.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 type Runtime = {
   now?: () => Date;
@@ -17,7 +18,7 @@ type BridgeSnapshotInput = {
   naturalFirstPackStatus?: string | null;
 };
 
-const SURFACES: Array<'web' | 'cli' | 'telegram' | 'api'> = ['web', 'cli', 'telegram', 'api'];
+const SURFACES: Array<'web' | 'cli' | typeof CHANNEL_IDS.telegram | 'api'> = ['web', 'cli', CHANNEL_IDS.telegram, 'api'];
 
 const SOURCE_RUNTIMES: ZavorthExternalRuntimeSourceRuntimeDescriptor[] = [
   {

@@ -22,6 +22,7 @@ import {
 
 import { ProviderMeshReadinessService } from '../../../providers/application/services/ProviderMeshReadinessService.js';
 import { RuntimeFamilyClosureService } from '../../../infrastructure/application/RuntimeFamilyClosureService.js';
+import { PROVIDER_IDS } from '../../../providers/catalog/ProviderIdentifiers.js';
 
 type LiveReadinessRuntime = {
   now?: () => Date;
@@ -76,7 +77,7 @@ const RUNTIME_PARTIAL_LIVE = new Set([
 const RUNTIME_DRY_RUN_ONLY = new Set<string>();
 
 const PROVIDER_P0_PARTIAL_LIVE = new Set([
-  'anthropic',
+  PROVIDER_IDS.anthropic,
   'deepinfra',
   'deepseek',
   'fireworks',
@@ -86,7 +87,7 @@ const PROVIDER_P0_PARTIAL_LIVE = new Set([
   'lmstudio',
   'mistral',
   'ollama',
-  'openai',
+  PROVIDER_IDS.openai,
   'openrouter',
   'perplexity',
   'qwen',

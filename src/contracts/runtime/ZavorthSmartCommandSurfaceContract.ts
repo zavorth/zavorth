@@ -1,3 +1,5 @@
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
+
 export const ZAVORTH_SMART_COMMAND_SURFACE_CONTRACT_VERSION =
   'zavorth-smart-command-surface/1' as const;
 
@@ -42,7 +44,7 @@ export type ZavorthSmartCommandResolution = {
   executionMode: ZavorthSmartCommandExecutionMode;
   canonicalSlash: string;
   cliCommand: string;
-  supportedSurfaces: Array<'cli' | 'zavorthControl' | 'telegram' | 'discord' | 'whatsapp' | 'api' | string>;
+  supportedSurfaces: Array<'cli' | 'zavorthControl' | typeof CHANNEL_IDS.telegram | typeof CHANNEL_IDS.discord | 'whatsapp' | 'api' | string>;
 };
 
 export type ZavorthSmartCommandSnapshot = {

@@ -20,6 +20,7 @@ import type {
   ZavorthTransactionRuntimeStatus,
 } from '../../../../contracts/transaction/ZavorthTransactionRuntimeContract.js';
 import type { UniversalAgentChannel } from '../../../execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
 type SurfaceGatewayDeps = {
   now?: () => Date;
@@ -322,17 +323,17 @@ function buildReplyText(
   const action = runtime.preview.intent.actionKind;
   const target = runtime.preview.intent.target.label;
   if (runtime.status === 'simulated') {
-    return surface === 'telegram'
+    return surface === CHANNEL_IDS.telegram
       ? `Simulation: ${action} on ${target}. Nothing live was executed.`
       : `Transaction runtime simulation ${action} for ${target}; no live transaction was executed.`;
   }
   if (runtime.status === 'approval-required') {
-    return surface === 'telegram'
+    return surface === CHANNEL_IDS.telegram
       ? `I need approval for ${action} on ${target}.`
       : `Approval is required before simulating ${action} for ${target}.`;
   }
   if (runtime.status === 'credential-required') {
-    return surface === 'telegram'
+    return surface === CHANNEL_IDS.telegram
       ? `I need a secure credential ref for ${action} on ${target}.`
       : `A valid credential ref is required before simulating ${action} for ${target}.`;
   }

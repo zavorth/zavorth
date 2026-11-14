@@ -22,6 +22,7 @@ import type { SkillCuratorPlaneService } from '../domain/ecosystem/skills/SkillC
 import type { LogRepository } from '../shared/infrastructure/storage/LogRepository.js';
 import type { ZavorthAgentGateway } from '../domain/execution/infrastructure/agent/index.js';
 import type { ContextEngineRuntime } from './bootstrapContextEngine.js';
+import { CHANNEL_IDS } from '../domain/channels/catalog/ChannelIdentifiers.js';
 
 export interface BootstrapSupervisor {
   readonly supervisedIpcEnabled: boolean;
@@ -71,8 +72,8 @@ export interface BootstrapRuntimeServices {
  * deleting any transport folder compile-safe across the repository.
  */
 export type SurfaceGatewayKey =
-  | 'telegram'
-  | 'discord'
+  | typeof CHANNEL_IDS.telegram
+  | typeof CHANNEL_IDS.discord
   | 'whatsapp'
   | 'instagram'
   | 'slack'

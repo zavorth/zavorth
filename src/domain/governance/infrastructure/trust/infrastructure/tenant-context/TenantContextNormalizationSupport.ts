@@ -7,6 +7,7 @@ import type {
   TenantOnboardingStatus,
   TenantType,
 } from './TenantContextTypes.js';
+import { CHANNEL_IDS } from '../../../../../channels/catalog/ChannelIdentifiers.js';
 
 export function asTenantContextRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
@@ -47,7 +48,7 @@ export function normalizeTenantPlatform(platform: unknown, chatId: string | null
   if (separatorIndex > 0) {
     return chat.substring(0, separatorIndex);
   }
-  return 'telegram';
+  return CHANNEL_IDS.telegram;
 }
 
 export function extractWebSessionId(chatId: string): string | null {

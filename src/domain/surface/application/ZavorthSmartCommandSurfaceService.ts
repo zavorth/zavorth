@@ -11,6 +11,7 @@ import type { SkillCatalogEntry } from '../../ecosystem/skills/SkillCatalogContr
 import { ZavorthProviderModelCatalogService } from '../../providers/application/services/ZavorthProviderModelCatalogService.js';
 import type { ZavorthProviderModelCatalogSnapshot } from '../../../contracts/provider/ZavorthProviderModelCatalogContract.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 export type ZavorthSmartCommandSurfaceInput = {
   rawText?: string | null;
@@ -52,7 +53,7 @@ const SMART_COMMANDS: ZavorthSmartCommandResolution[] = [
     executionMode: 'session-local',
     canonicalSlash: '/new',
     cliCommand: 'new',
-    supportedSurfaces: ['cli', 'zavorthControl', 'telegram', 'discord', 'whatsapp', 'api'],
+    supportedSurfaces: ['cli', 'zavorthControl', CHANNEL_IDS.telegram, CHANNEL_IDS.discord, 'whatsapp', 'api'],
   },
   {
     id: 'reset',
@@ -63,7 +64,7 @@ const SMART_COMMANDS: ZavorthSmartCommandResolution[] = [
     executionMode: 'session-local',
     canonicalSlash: '/reset',
     cliCommand: 'reset',
-    supportedSurfaces: ['cli', 'zavorthControl', 'telegram', 'discord', 'whatsapp', 'api'],
+    supportedSurfaces: ['cli', 'zavorthControl', CHANNEL_IDS.telegram, CHANNEL_IDS.discord, 'whatsapp', 'api'],
   },
   {
     id: 'model',
@@ -74,7 +75,7 @@ const SMART_COMMANDS: ZavorthSmartCommandResolution[] = [
     executionMode: 'state-preview',
     canonicalSlash: '/model [provider:model]',
     cliCommand: 'model [provider:model]',
-    supportedSurfaces: ['cli', 'zavorthControl', 'telegram', 'discord', 'whatsapp', 'api'],
+    supportedSurfaces: ['cli', 'zavorthControl', CHANNEL_IDS.telegram, CHANNEL_IDS.discord, 'whatsapp', 'api'],
   },
   {
     id: 'personality',
@@ -85,7 +86,7 @@ const SMART_COMMANDS: ZavorthSmartCommandResolution[] = [
     executionMode: 'approval-gated',
     canonicalSlash: '/personality [name]',
     cliCommand: 'personality [name]',
-    supportedSurfaces: ['cli', 'zavorthControl', 'telegram', 'discord', 'whatsapp', 'api'],
+    supportedSurfaces: ['cli', 'zavorthControl', CHANNEL_IDS.telegram, CHANNEL_IDS.discord, 'whatsapp', 'api'],
   },
   {
     id: 'retry',
@@ -96,7 +97,7 @@ const SMART_COMMANDS: ZavorthSmartCommandResolution[] = [
     executionMode: 'approval-gated',
     canonicalSlash: '/retry',
     cliCommand: 'retry',
-    supportedSurfaces: ['cli', 'zavorthControl', 'telegram', 'discord', 'whatsapp', 'api'],
+    supportedSurfaces: ['cli', 'zavorthControl', CHANNEL_IDS.telegram, CHANNEL_IDS.discord, 'whatsapp', 'api'],
   },
   {
     id: 'undo',
@@ -107,7 +108,7 @@ const SMART_COMMANDS: ZavorthSmartCommandResolution[] = [
     executionMode: 'approval-gated',
     canonicalSlash: '/undo',
     cliCommand: 'undo',
-    supportedSurfaces: ['cli', 'zavorthControl', 'telegram', 'discord', 'whatsapp', 'api'],
+    supportedSurfaces: ['cli', 'zavorthControl', CHANNEL_IDS.telegram, CHANNEL_IDS.discord, 'whatsapp', 'api'],
   },
   {
     id: 'compress',
@@ -118,7 +119,7 @@ const SMART_COMMANDS: ZavorthSmartCommandResolution[] = [
     executionMode: 'state-preview',
     canonicalSlash: '/compress',
     cliCommand: 'compress',
-    supportedSurfaces: ['cli', 'zavorthControl', 'telegram', 'discord', 'whatsapp', 'api'],
+    supportedSurfaces: ['cli', 'zavorthControl', CHANNEL_IDS.telegram, CHANNEL_IDS.discord, 'whatsapp', 'api'],
   },
   {
     id: 'usage',
@@ -129,7 +130,7 @@ const SMART_COMMANDS: ZavorthSmartCommandResolution[] = [
     executionMode: 'read-only',
     canonicalSlash: '/usage',
     cliCommand: 'usage',
-    supportedSurfaces: ['cli', 'zavorthControl', 'telegram', 'discord', 'whatsapp', 'api'],
+    supportedSurfaces: ['cli', 'zavorthControl', CHANNEL_IDS.telegram, CHANNEL_IDS.discord, 'whatsapp', 'api'],
   },
   {
     id: 'insights',
@@ -140,7 +141,7 @@ const SMART_COMMANDS: ZavorthSmartCommandResolution[] = [
     executionMode: 'read-only',
     canonicalSlash: '/insights [days]',
     cliCommand: 'insights [days]',
-    supportedSurfaces: ['cli', 'zavorthControl', 'telegram', 'discord', 'whatsapp', 'api'],
+    supportedSurfaces: ['cli', 'zavorthControl', CHANNEL_IDS.telegram, CHANNEL_IDS.discord, 'whatsapp', 'api'],
   },
   {
     id: 'skills',
@@ -151,7 +152,7 @@ const SMART_COMMANDS: ZavorthSmartCommandResolution[] = [
     executionMode: 'state-preview',
     canonicalSlash: '/skills [query]',
     cliCommand: 'skills [query]',
-    supportedSurfaces: ['cli', 'zavorthControl', 'telegram', 'discord', 'whatsapp', 'api'],
+    supportedSurfaces: ['cli', 'zavorthControl', CHANNEL_IDS.telegram, CHANNEL_IDS.discord, 'whatsapp', 'api'],
   },
   {
     id: 'stop',
@@ -162,7 +163,7 @@ const SMART_COMMANDS: ZavorthSmartCommandResolution[] = [
     executionMode: 'approval-gated',
     canonicalSlash: '/stop',
     cliCommand: 'stop',
-    supportedSurfaces: ['cli', 'zavorthControl', 'telegram', 'discord', 'whatsapp', 'api'],
+    supportedSurfaces: ['cli', 'zavorthControl', CHANNEL_IDS.telegram, CHANNEL_IDS.discord, 'whatsapp', 'api'],
   },
   {
     id: 'platforms',
@@ -173,7 +174,7 @@ const SMART_COMMANDS: ZavorthSmartCommandResolution[] = [
     executionMode: 'read-only',
     canonicalSlash: '/platforms',
     cliCommand: 'platforms',
-    supportedSurfaces: ['cli', 'zavorthControl', 'telegram', 'discord', 'whatsapp', 'api'],
+    supportedSurfaces: ['cli', 'zavorthControl', CHANNEL_IDS.telegram, CHANNEL_IDS.discord, 'whatsapp', 'api'],
   },
   {
     id: 'status',
@@ -184,7 +185,7 @@ const SMART_COMMANDS: ZavorthSmartCommandResolution[] = [
     executionMode: 'read-only',
     canonicalSlash: '/status',
     cliCommand: 'status',
-    supportedSurfaces: ['cli', 'zavorthControl', 'telegram', 'discord', 'whatsapp', 'api'],
+    supportedSurfaces: ['cli', 'zavorthControl', CHANNEL_IDS.telegram, CHANNEL_IDS.discord, 'whatsapp', 'api'],
   },
   {
     id: 'sethome',
@@ -195,7 +196,7 @@ const SMART_COMMANDS: ZavorthSmartCommandResolution[] = [
     executionMode: 'approval-gated',
     canonicalSlash: '/sethome <path>',
     cliCommand: 'sethome <path>',
-    supportedSurfaces: ['cli', 'zavorthControl', 'telegram', 'discord', 'whatsapp', 'api'],
+    supportedSurfaces: ['cli', 'zavorthControl', CHANNEL_IDS.telegram, CHANNEL_IDS.discord, 'whatsapp', 'api'],
   },
   {
     id: 'loop',
@@ -206,7 +207,7 @@ const SMART_COMMANDS: ZavorthSmartCommandResolution[] = [
     executionMode: 'approval-gated',
     canonicalSlash: '/loop <task>',
     cliCommand: 'loop <task>',
-    supportedSurfaces: ['cli', 'zavorthControl', 'telegram', 'discord', 'whatsapp', 'api'],
+    supportedSurfaces: ['cli', 'zavorthControl', CHANNEL_IDS.telegram, CHANNEL_IDS.discord, 'whatsapp', 'api'],
   },
 ];
 

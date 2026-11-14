@@ -1,9 +1,10 @@
 import type { IntegrationManifest } from '../../../../contracts/core/IntegrationHubContract.js';
 import { choice, commonCapabilityQuestion, mode, question, req, step } from './IntegrationRegistryCatalogShared.js';
+import { PROVIDER_IDS } from '../../../providers/catalog/ProviderIdentifiers.js';
 
 export const INTEGRATION_REMOTE_PROVIDER_MANIFESTS: IntegrationManifest[] = [
   {
-    id: 'gemini',
+    id: PROVIDER_IDS.gemini,
     label: 'Google Gemini / AI Studio',
     aliases: ['google', 'aistudio', 'google-ai-studio'],
     summary: 'Native connector for Gemini chat, vision, and search models.',
@@ -16,7 +17,7 @@ export const INTEGRATION_REMOTE_PROVIDER_MANIFESTS: IntegrationManifest[] = [
     capabilities: ['chat', 'code', 'vision', 'search', 'agents'],
     binding: {
       kind: 'provider',
-      key: 'gemini',
+      key: PROVIDER_IDS.gemini,
       status: 'ready',
       summary: 'Native provider already present in the runtime.',
     },
@@ -49,20 +50,20 @@ export const INTEGRATION_REMOTE_PROVIDER_MANIFESTS: IntegrationManifest[] = [
     goodFor: ['Research', 'Multimodal analysis', 'General use'],
   },
   {
-    id: 'openai',
+    id: PROVIDER_IDS.openai,
     label: 'OpenAI',
     aliases: ['chatgpt'],
     summary: 'Native connector for GPT models focused on chat, code, and vision.',
     description: 'Uses the OpenAI provider already embedded in Zavorth.',
     supportLevel: 'native',
     category: 'remote',
-    tags: ['provider', 'openai', 'vision'],
+    tags: ['provider', PROVIDER_IDS.openai, 'vision'],
     modes: [mode('api', 'Remote API', 'Uses OPENAI_API_KEY.')],
     defaultMode: 'api',
     capabilities: ['chat', 'code', 'vision', 'agents'],
     binding: {
       kind: 'provider',
-      key: 'openai',
+      key: PROVIDER_IDS.openai,
       status: 'ready',
       summary: 'Native provider already present in the runtime.',
     },

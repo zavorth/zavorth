@@ -17,6 +17,7 @@ import type {
   SourcePluginPackageCompatibility,
   SourcePluginPackageValidationIssue,
 } from '../../../contracts/core/SourcePluginPackageContract.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 type SourcePluginPackageAdapterRuntime = {
   now?: () => Date;
@@ -248,7 +249,7 @@ export class SourcePluginPackageAdapterService {
     ].join(' ').toLowerCase();
 
     if (haystack.includes('provider') || haystack.includes('model')) return 'provider';
-    if (haystack.includes('channel') || haystack.includes('slack') || haystack.includes('discord')) return 'channel';
+    if (haystack.includes('channel') || haystack.includes('slack') || haystack.includes(CHANNEL_IDS.discord)) return 'channel';
     if (haystack.includes('memory')) return 'memory';
     if (haystack.includes('search')) return 'search';
     if (haystack.includes('voice') || haystack.includes('tts') || haystack.includes('speech')) return 'voice';

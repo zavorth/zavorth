@@ -14,6 +14,7 @@ import type {
 } from '../../../../domain/surface/application/surface-affordance/SurfaceReactionPort.js';
 import { isChannelReactionSupported } from '../../../../domain/surface/application/surface-affordance/SurfaceReactionPort.js';
 import type { SurfaceProfile } from '../../../../contracts/surface/SurfaceAffordanceContract.js';
+import { CHANNEL_IDS } from '../../../../domain/channels/catalog/ChannelIdentifiers.js';
 
 export type DiscordReactionExecutor = (
   chatId: string,
@@ -22,7 +23,7 @@ export type DiscordReactionExecutor = (
 ) => Promise<void>;
 
 export class DiscordSurfaceReactionAdapter implements SurfaceReactionPort {
-  public readonly channel = 'discord';
+  public readonly channel = CHANNEL_IDS.discord;
   private executor?: DiscordReactionExecutor;
 
   constructor(executor?: DiscordReactionExecutor) {

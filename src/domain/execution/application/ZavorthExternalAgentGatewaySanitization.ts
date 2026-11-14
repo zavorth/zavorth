@@ -10,6 +10,7 @@ import {
 } from '../../../contracts/external/ZavorthExternalAgentGatewayContract.js';
 import { sanitizeTransportChain, type TransportChainEntry } from '../../ecosystem/domain/external-agents/TransportChain.js';
 import type { SessionResumeProfileConfig } from '../../ecosystem/domain/external-agents/ExternalAgentSessionBinding.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 export const DEFAULT_TIMEOUT_MS = 60_000;
 export const MAX_OUTPUT_CHARS = 24_000;
@@ -56,7 +57,7 @@ export type ZavorthExternalAgentRegisterInput = {
   requestedBy?: string | null;
   approvalGranted?: boolean;
   onboardingCandidateId?: string | null;
-  source?: 'manual' | 'onboarding-candidate' | 'api' | 'telegram';
+  source?: 'manual' | 'onboarding-candidate' | 'api' | typeof CHANNEL_IDS.telegram;
 };
 
 export function sanitizeEnvAllowlist(value: unknown): string[] {

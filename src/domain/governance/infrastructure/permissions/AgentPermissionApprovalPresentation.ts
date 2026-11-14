@@ -32,6 +32,7 @@ import {
   formatChannelApprovalString,
   type ChannelApprovalMessageKey,
 } from '../../../../i18n/localization/channelApprovalStrings.js';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
 export type AgentPermissionApprovalPromptInput = {
   approvalId: string;
@@ -370,8 +371,8 @@ function mapProfileToRenderTarget(profile: SurfaceProfile): SurfaceRenderTarget 
   const known: SurfaceRenderTarget[] = [
     'plain',
     'cli',
-    'telegram',
-    'discord',
+    CHANNEL_IDS.telegram,
+    CHANNEL_IDS.discord,
     'slack',
     'whatsapp',
     'instagram',

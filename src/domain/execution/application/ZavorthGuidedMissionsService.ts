@@ -8,6 +8,7 @@ import {
 } from '../../../contracts/ui/ZavorthGuidedMissionsContract.js';
 import type { ZavorthExperienceProfileId } from '../../../contracts/ui/ZavorthExperienceProfileContract.js';
 import { ZavorthExperienceProfileService } from '../../workspace/application/ZavorthExperienceProfileService.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 export type ZavorthGuidedMissionsInput = {
   profile?: unknown;
@@ -380,7 +381,7 @@ const NATURAL_ALIASES: Record<ZavorthGuidedMissionId, string[]> = {
   'prepare-release-notes': ['release', 'changelog', 'notes', 'release notes'],
   'business-status-report': ['status report', 'business report', 'report'],
   'audit-sensitive-change': ['audit', 'security', 'sensitive', 'risk'],
-  'connect-a-channel': ['telegram', 'whatsapp', 'email', 'channel', 'connect'],
+  'connect-a-channel': [CHANNEL_IDS.telegram, 'whatsapp', 'email', 'channel', 'connect'],
   'create-safe-routine': ['schedule', 'routine', 'cron', 'automation'],
   'check-my-computer': ['computer', 'pc', 'screen', 'screenshot'],
   'look-at-my-phone': ['phone', 'android', 'adb', 'cellphone'],

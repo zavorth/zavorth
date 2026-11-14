@@ -5,6 +5,7 @@ import {
   renderZavorthOnboardingPrelude,
   renderZavorthOnboardingWordmark,
 } from './ZavorthSetupStudioFlow.js';
+import { PROVIDER_IDS } from '../../../domain/providers/catalog/ProviderIdentifiers.js';
 
 export function renderExistingConfigPanel(snapshot: ZavorthSetupStudioSnapshot): string {
   return [
@@ -207,9 +208,9 @@ export function renderHatchPanel(snapshot: ZavorthSetupStudioSnapshot): string {
 }
 
 export function providerHint(providerId: string, defaultModel: string): string {
-  if (providerId === 'openai') return 'ChatGPT/Codex API key';
-  if (providerId === 'anthropic') return 'Claude API key';
-  if (providerId === 'gemini') return 'Gemini API key';
+  if (providerId === PROVIDER_IDS.openai) return 'ChatGPT/Codex API key';
+  if (providerId === PROVIDER_IDS.anthropic) return 'Claude API key';
+  if (providerId === PROVIDER_IDS.gemini) return 'Gemini API key';
   if (providerId === 'openrouter') return 'multi-provider gateway';
   if (providerId === 'local') return 'no key; local-first';
   return defaultModel;
@@ -249,11 +250,11 @@ export async function renderSetupStudioHero(): Promise<string> {
   ].join('\n');
 }
 
-export const DEFAULT_SETUP_STUDIO_PROVIDER_ID = 'openai';
+export const DEFAULT_SETUP_STUDIO_PROVIDER_ID = PROVIDER_IDS.openai;
 export const POPULAR_SETUP_STUDIO_PROVIDER_IDS: readonly string[] = [
-  'openai',
-  'anthropic',
-  'gemini',
+  PROVIDER_IDS.openai,
+  PROVIDER_IDS.anthropic,
+  PROVIDER_IDS.gemini,
   'openrouter',
   'local',
 ] as const;

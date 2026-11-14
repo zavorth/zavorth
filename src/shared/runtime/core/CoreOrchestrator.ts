@@ -44,6 +44,7 @@ import { supportsUnifiedGatewayIngress } from '../../../domain/surface/applicati
 
 const UNIVERSAL_AGENT_CHANNEL_SET = new Set<string>(UNIVERSAL_AGENT_CHANNELS);
 import { asErrorLike, errorMessage } from '../../../utils/errorLike.js';
+import { CHANNEL_IDS } from '../../../domain/channels/catalog/ChannelIdentifiers.js';
 type ParsedCoreCommand = ReturnType<ChannelCommandParser['parse']>;
 
 type CoreOrchestratorPipelineState = {
@@ -137,7 +138,7 @@ export class CoreOrchestrator implements IMessageBroker {
 
   /** Canonical participant platform for an agent channel, or null when outside the vocabulary. */
   private resolveParticipantPlatform(channel: string): CanonicalChannelPlatform | null {
-    const CANONICAL = ['web', 'telegram', 'discord', 'slack', 'whatsapp', 'signal', 'imessage', 'teams', 'email', 'api'] as const;
+    const CANONICAL = ['web', CHANNEL_IDS.telegram, CHANNEL_IDS.discord, 'slack', 'whatsapp', 'signal', 'imessage', 'teams', 'email', 'api'] as const;
     return (CANONICAL as readonly string[]).includes(channel)
       ? channel as CanonicalChannelPlatform
       : null;

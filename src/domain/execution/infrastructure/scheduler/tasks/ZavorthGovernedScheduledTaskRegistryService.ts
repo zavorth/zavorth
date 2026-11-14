@@ -31,6 +31,7 @@ import {
   nextRunFromNaturalSchedule,
   parseNaturalSchedule,
 } from '../../../application/services/scheduling/NaturalScheduleParser.js';
+import { CHANNEL_IDS } from '../../../../channels/catalog/ChannelIdentifiers.js';
 
 type Runtime = {
   now?: () => Date;
@@ -763,8 +764,8 @@ function normalizeSurface(value: unknown): ZavorthCrossSurfaceProjectionSurface 
   const normalized = clean(value).toLowerCase();
   const allowed = new Set<ZavorthCrossSurfaceProjectionSurface>([
     'cli',
-    'telegram',
-    'discord',
+    CHANNEL_IDS.telegram,
+    CHANNEL_IDS.discord,
     'whatsapp',
     'signal',
     'imessage',
@@ -782,8 +783,8 @@ function normalizeRenewalPolicy(value: unknown): ZavorthScheduledTaskRenewalPoli
   return 'require_reapproval';
 }
 
-function deliveryForSurface(surface: ZavorthCrossSurfaceProjectionSurface): 'telegram' | 'web' | 'cli' | 'api' | null {
-  if (surface === 'telegram') return 'telegram';
+function deliveryForSurface(surface: ZavorthCrossSurfaceProjectionSurface): typeof CHANNEL_IDS.telegram | 'web' | 'cli' | 'api' | null {
+  if (surface === CHANNEL_IDS.telegram) return CHANNEL_IDS.telegram;
   if (surface === 'web' || surface === 'command_center') return 'web';
   if (surface === 'api') return 'api';
   if (surface === 'cli') return 'cli';

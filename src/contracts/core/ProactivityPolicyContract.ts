@@ -1,6 +1,8 @@
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
+
 export type ZavorthProactivityChannel =
-  | 'telegram'
-  | 'discord'
+  | typeof CHANNEL_IDS.telegram
+  | typeof CHANNEL_IDS.discord
   | 'zavorthControl'
   | 'email'
   | 'cli'

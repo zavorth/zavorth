@@ -3,6 +3,7 @@ import path from 'node:path';
 import { ZavorthLearningRuntimeHubService } from '../../domain/infrastructure/application/ZavorthLearningRuntimeHubService.js';
 import { resolveLearningRuntimePolicy } from '../../domain/governance/application/ZavorthLearningRuntimePolicy.js';
 import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
 export type SuperpowerTrust = 'always-available' | 'learned' | 'needs-setup' | 'experimental';
 
@@ -163,7 +164,7 @@ export class ZavorthHumanSuperpowersService {
         nextStep: null,
       },
       {
-        id: 'telegram',
+        id: CHANNEL_IDS.telegram,
         title: 'Use Telegram',
         summary: telegramReady
           ? 'Telegram configurado — bom caminho para o dia a dia no celular.'

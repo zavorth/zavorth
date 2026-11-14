@@ -1,10 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { resolveChannelProductTier } from '../../domain/channels/domain/contracts/ZavorthChannelProductTier.js';
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
 export type ReachPathId =
   | 'desktop'
-  | 'telegram'
+  | typeof CHANNEL_IDS.telegram
   | 'whatsapp-cloud'
   | 'whatsapp-baileys'
   | 'web'
@@ -74,7 +75,7 @@ export class ZavorthHumanReachService {
     const preferredPathId = this.resolvePreferredPathId();
     const paths = this.listPaths(preferredPathId);
     const stableReadyCount = paths.filter((pathItem) => pathItem.stable && pathItem.ready).length;
-    const recommendedOrder: ReachPathId[] = ['desktop', 'telegram', 'whatsapp-cloud', 'web', 'cli', 'whatsapp-baileys'];
+    const recommendedOrder: ReachPathId[] = ['desktop', CHANNEL_IDS.telegram, 'whatsapp-cloud', 'web', 'cli', 'whatsapp-baileys'];
     return {
       contractVersion: 'zavorth-human-reach/1',
       generatedAt: this.now().toISOString(),
@@ -101,7 +102,7 @@ export class ZavorthHumanReachService {
     const waProvider = clean(this.env.WHATSAPP_PROVIDER).toLowerCase();
     const desktopHint = this.detectDesktopPresence();
 
-    const telegramTier = resolveChannelProductTier('telegram');
+    const telegramTier = resolveChannelProductTier(CHANNEL_IDS.telegram);
     const waTier = resolveChannelProductTier('whatsapp');
     const baileysTier = resolveChannelProductTier('whatsapp-baileys');
 
@@ -126,13 +127,13 @@ export class ZavorthHumanReachService {
         productTier: 'T0',
       },
       {
-        id: 'telegram',
+        id: CHANNEL_IDS.telegram,
         title: 'Telegram',
         summary: telegramToken ? 'Bot configured — path stable no celular (T1).'
           : 'Stable mobile channel recommended.',
         status: telegramToken ? 'ready' : 'needs-setup',
         statusLabel: telegramToken ? STATUS_LABELS.ready : STATUS_LABELS['needs-setup'],
-        recommended: preferred === 'telegram' || !telegramToken,
+        recommended: preferred === CHANNEL_IDS.telegram || !telegramToken,
         stable: true,
         ready: Boolean(telegramToken),
         howToStart: telegramToken ? 'Open the Telegram bot and send any message.'
@@ -259,7 +260,7 @@ export class ZavorthHumanReachService {
     const preferred = preferredPathId === undefined ? this.resolvePreferredPathId() : preferredPathId;
     const focus = list.find((pathItem) => pathItem.id === preferred)
       || list.find((pathItem) => pathItem.stable && !pathItem.ready)
-      || list.find((pathItem) => pathItem.id === 'telegram')
+      || list.find((pathItem) => pathItem.id === CHANNEL_IDS.telegram)
       || list[0];
     if (!focus) return ['No reach path available.'];
     return [
@@ -302,7 +303,7 @@ export class ZavorthHumanReachService {
     if (fromFirstRun) return fromFirstRun;
     const fromAnyone = this.readAnyoneSurface();
     if (fromAnyone) return fromAnyone;
-    if (clean(this.env.TELEGRAM_BOT_TOKEN || this.env.BOT_TOKEN)) return 'telegram';
+    if (clean(this.env.TELEGRAM_BOT_TOKEN || this.env.BOT_TOKEN)) return CHANNEL_IDS.telegram;
     return 'desktop';
   }
 
@@ -341,7 +342,7 @@ function normalizeReachSurface(value: unknown): ReachPathId | null {
   const key = clean(value).toLowerCase();
   if (!key) return null;
   if (key === 'desktop' || key === 'app' || key === 'casa') return 'desktop';
-  if (key === 'telegram' || key === 'tg') return 'telegram';
+  if (key === CHANNEL_IDS.telegram || key === 'tg') return CHANNEL_IDS.telegram;
   if (key === 'web' || key === 'browser') return 'web';
   if (key === 'cli' || key === 'terminal') return 'cli';
   return null;

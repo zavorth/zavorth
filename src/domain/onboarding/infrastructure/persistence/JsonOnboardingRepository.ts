@@ -11,6 +11,7 @@ import { OnboardingPersistedStateSchema } from '../../contracts/OnboardingContra
 import { OnboardingLifecycleAggregate } from '../../domain/aggregates/OnboardingLifecycleAggregate.js';
 import type { IOnboardingRepository } from '../../domain/repositories/IOnboardingRepository.js';
 import { ExperienceProfileValue } from '../../domain/value-objects/ExperienceProfileValue.js';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
 export type JsonOnboardingRepositoryOptions = {
   projectRoot?: string;
@@ -140,7 +141,7 @@ export class JsonOnboardingRepository implements IOnboardingRepository {
 
     const surface: OnboardingSurface | null =
       raw.surface === 'desktop' ||
-      raw.surface === 'telegram' ||
+      raw.surface === CHANNEL_IDS.telegram ||
       raw.surface === 'web' ||
       raw.surface === 'cli' ||
       raw.surface === 'channel'

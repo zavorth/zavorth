@@ -5,6 +5,7 @@ import {
   type ZavorthPremiumCliStep,
 } from '../premium/index.js';
 import type { ZavorthCliQuickStartSnapshot, ZavorthCliQuickStartStatus } from './ZavorthCliQuickStartTypes.js';
+import { CHANNEL_IDS } from '../../../domain/channels/catalog/ChannelIdentifiers.js';
 
 export function renderZavorthCliQuickStart(snapshot: ZavorthCliQuickStartSnapshot): string {
   const steps: ZavorthPremiumCliStep[] = snapshot.options.map((option) => ({
@@ -34,8 +35,8 @@ export function renderZavorthCliQuickStart(snapshot: ZavorthCliQuickStartSnapsho
       title: 'Channels',
       accent: snapshot.channels.telegram === 'ready' || snapshot.channels.discord === 'ready' ? 'emerald' : 'cyan',
       lines: renderPremiumKeyValueTable([
-        { key: 'telegram', value: snapshot.channels.telegram, accent: snapshot.channels.telegram === 'ready' ? 'emerald' : snapshot.channels.telegram === 'needs-allowlist' ? 'amber' : 'muted' },
-        { key: 'discord', value: snapshot.channels.discord, accent: snapshot.channels.discord === 'ready' ? 'emerald' : 'muted' },
+        { key: CHANNEL_IDS.telegram, value: snapshot.channels.telegram, accent: snapshot.channels.telegram === 'ready' ? 'emerald' : snapshot.channels.telegram === 'needs-allowlist' ? 'amber' : 'muted' },
+        { key: CHANNEL_IDS.discord, value: snapshot.channels.discord, accent: snapshot.channels.discord === 'ready' ? 'emerald' : 'muted' },
         { key: 'setup', value: snapshot.channels.recommendedCommand, accent: 'cyan' },
       ]).split('\n'),
     },

@@ -1,11 +1,13 @@
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
+
 export const REACH_CHANNEL_SPINE_CONTRACT_VERSION = 'zavorth-reach-channel-spine/v1' as const;
 
 /** Stable ring channels — first-class selective spine members. Long-tail stays outside this set. */
 export type ReachChannelSpineMemberId =
   | 'web'
   | 'cli'
-  | 'telegram'
-  | 'discord'
+  | typeof CHANNEL_IDS.telegram
+  | typeof CHANNEL_IDS.discord
   | 'slack';
 
 export type ReachChannelSpineMembership =

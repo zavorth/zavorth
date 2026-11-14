@@ -8,6 +8,7 @@ import type {
   RuntimeAdapterEventEnvelope,
   RuntimeAdapterSessionDescriptor,
 } from './contracts.js';
+import { CHANNEL_IDS } from '../../../domain/channels/catalog/ChannelIdentifiers.js';
 
 export type RuntimeAdapterGatewayProtocolFrameKind =
   | 'request'
@@ -111,7 +112,7 @@ function uniqueStrings(values: unknown[]): string[] {
 
 function normalizeChannel(value: unknown): UniversalAgentChannel {
   const channel = normalizeText(value).toLowerCase();
-  if (channel === 'web' || channel === 'cli' || channel === 'telegram' || channel === 'api') {
+  if (channel === 'web' || channel === 'cli' || channel === CHANNEL_IDS.telegram || channel === 'api') {
     return channel;
   }
   return channel ? 'api' : 'unknown';

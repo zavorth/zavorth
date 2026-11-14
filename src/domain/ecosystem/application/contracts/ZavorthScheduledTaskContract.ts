@@ -1,5 +1,6 @@
 import type { ZavorthCrossSurfaceProjectionSurface } from '../../../../contracts/runtime/ZavorthCrossSurfaceRuntimeProjectionContract.js';
 import type { ToolApprovalVigency, ToolResourceBounds } from '../../../../domain/security/ToolApprovalEnvelope.js';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
 export const ZAVORTH_SCHEDULED_TASK_CONTRACT_VERSION =
   '2026-05-12.governed-scheduled-task-checkpoint-1' as const;
@@ -150,7 +151,7 @@ export type ZavorthScheduledTaskRegistrationPlan = {
   schedulerUserId: string;
   schedulerOptions: {
     intentText: string;
-    delivery: 'telegram' | 'web' | 'cli' | 'api' | null;
+    delivery: typeof CHANNEL_IDS.telegram | 'web' | 'cli' | 'api' | null;
     budget: {
       maxRuntimeMs: number;
       retries: number;

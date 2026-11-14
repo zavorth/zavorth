@@ -34,6 +34,7 @@ export { buildCliReplCompleter, createDefaultSessionId, loadCliReplHistory, pers
 import { safeParseInt } from '../../ai-gateway/shared/utils/safeParseInt.js';
 import { asErrorLike } from '../../utils/errorLike.js';
 import { resolveCliLegacyUnifiedGateway } from './ZavorthCliRuntimeFlowHelpers.js';
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
 export function defaultWriter(): CliWriter {
   return {
@@ -862,7 +863,7 @@ function resolveCliWorkflowExecutorPlatform(
   channel: UniversalAgentChannel | null | undefined,
   fallback: ZavorthCliFlags['platform'],
 ): ZavorthCliFlags['platform'] {
-  if (channel === 'telegram' || channel === 'web') {
+  if (channel === CHANNEL_IDS.telegram || channel === 'web') {
     return channel;
   }
   if (channel === 'cli') {

@@ -8,6 +8,7 @@ import { logger } from '../../logger.js';
 import { asErrorLike } from '../../utils/errorLike.js';
 import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 import { envString } from '@zavorth/config/runtimeEnv';
+import { PROVIDER_IDS } from '../../domain/providers/catalog/ProviderIdentifiers.js';
 
 
 type JsonObject = Record<string, unknown>;
@@ -26,11 +27,11 @@ export function envPrefix(value: string): string {
 
 export function isProviderConfigured(provider: string): boolean {
   const normalized = provider.toLowerCase();
-  if (normalized === 'openai') return Boolean(providerKeys.resolve('openai'));
+  if (normalized === PROVIDER_IDS.openai) return Boolean(providerKeys.resolve(PROVIDER_IDS.openai));
   if (normalized === 'openrouter') return Boolean(providerKeys.resolve('openrouter'));
   if (normalized === 'groq') return Boolean(providerKeys.resolve('groq'));
   if (normalized === 'deepseek') return Boolean(providerKeys.resolve('deepseek'));
-  if (normalized === 'gemini') return Boolean(providerKeys.resolve('gemini'));
+  if (normalized === PROVIDER_IDS.gemini) return Boolean(providerKeys.resolve(PROVIDER_IDS.gemini));
   if (normalized === 'ollama') return Boolean(envString('OLLAMA_BASE_URL') || envString('OLLAMA_MODEL'));
   return false;
 }
@@ -49,10 +50,10 @@ export async function inferText(provider: string, prompt: string, args: string[]
       const data = await response.json() as JsonObject;
       return { ok: response.ok, status: response.status, provider, model, text: data.response || data.error || '' };
     }
-    if (provider === 'gemini') {
-      const key = providerKeys.resolve('gemini');
+    if (provider === PROVIDER_IDS.gemini) {
+      const key = providerKeys.resolve(PROVIDER_IDS.gemini);
       if (!key) return { ok: false, reason: 'missing-gemini-api-key' };
-      const model = readFlag(args, 'model') || envString('GEMINI_MODEL') || getModelForProvider('gemini');
+      const model = readFlag(args, 'model') || envString('GEMINI_MODEL') || getModelForProvider(PROVIDER_IDS.gemini);
       const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent...key=${key}`, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
@@ -110,8 +111,8 @@ export function resolveOpenAiLikeProvider(provider: string, args: string[]): { b
   }
   return {
     baseUrl: envString('OPENAI_BASE_URL') || 'https://api.openai.com/v1',
-    apiKey: providerKeys.resolve('openai'),
-    model: readFlag(args, 'model') || envString('OPENAI_MODEL') || getModelForProvider('openai'),
+    apiKey: providerKeys.resolve(PROVIDER_IDS.openai),
+    model: readFlag(args, 'model') || envString('OPENAI_MODEL') || getModelForProvider(PROVIDER_IDS.openai),
   };
 }
 

@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import { getEncoding } from 'js-tiktoken';
+import { PROVIDER_IDS } from '../../../domain/providers/catalog/ProviderIdentifiers.js';
 
-export type LlmProviderType = 'anthropic' | 'openai' | 'gemini' | 'ollama' | 'deepseek';
+export type LlmProviderType = typeof PROVIDER_IDS.anthropic | typeof PROVIDER_IDS.openai | typeof PROVIDER_IDS.gemini | 'ollama' | 'deepseek';
 
 export interface CacheTierPartition {
   tierA_systemInstruction: string;
@@ -76,7 +77,7 @@ export class ZavorthPromptCacheOptimizer implements IPromptCacheOptimizer {
     const cacheKeyCandidate = ZavorthPromptCacheOptimizer.computeCacheKey(partition, canonicalTools);
 
     switch (provider) {
-      case 'anthropic':
+      case PROVIDER_IDS.anthropic:
         return this.formatAnthropicPayload(
           partition,
           canonicalTools,
@@ -86,7 +87,7 @@ export class ZavorthPromptCacheOptimizer implements IPromptCacheOptimizer {
           cacheKeyCandidate
         );
 
-      case 'gemini':
+      case PROVIDER_IDS.gemini:
         return this.formatGeminiPayload(
           partition,
           canonicalTools,
@@ -96,7 +97,7 @@ export class ZavorthPromptCacheOptimizer implements IPromptCacheOptimizer {
           cacheKeyCandidate
         );
 
-      case 'openai':
+      case PROVIDER_IDS.openai:
       case 'deepseek':
       case 'ollama':
       default:
@@ -255,7 +256,7 @@ export class ZavorthPromptCacheOptimizer implements IPromptCacheOptimizer {
     }
 
     return {
-      provider: 'anthropic',
+      provider: PROVIDER_IDS.anthropic,
       messages,
       tools: formattedTools.length > 0 ? formattedTools : undefined,
       estimatedTokens,
@@ -375,7 +376,7 @@ export class ZavorthPromptCacheOptimizer implements IPromptCacheOptimizer {
     }));
 
     return {
-      provider: 'gemini',
+      provider: PROVIDER_IDS.gemini,
       messages,
       tools: geminiTools.length > 0 ? (geminiTools as Array<Record<string, unknown>>) : undefined,
       estimatedTokens,

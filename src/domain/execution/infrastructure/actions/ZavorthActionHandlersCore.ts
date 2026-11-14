@@ -11,6 +11,7 @@ import { SessionContinuumService, resolveSessionContinuumStorePath } from '../..
 import { resolveSchedulerEngineOnce } from '../../../../../src/domain/execution/infrastructure/composition/SchedulerEngineComposition.js';
 import { redactSecretValue } from '../../../../domain/security/SecretRedactionService.js';
 import { type ZavorthActionHandlerInput, type ZavorthActionResult } from './ZavorthActionContracts.js';
+import { PROVIDER_IDS } from '../../../providers/catalog/ProviderIdentifiers.js';
 
 const SKILL_GOVERNANCE_ENV_KEY = 'ZAVORTH_SKILLS_GOVERNANCE_MODE';
 
@@ -328,10 +329,10 @@ export function listJsonFiles(dir: string): Array<Record<string, unknown>> {
 
 export function providerStatusHandler(input: ZavorthActionHandlerInput): ZavorthActionResult {
   const providers = [
-    ['openai', 'OPENAI_API_KEY', 'OPENAI_MODEL'],
+    [PROVIDER_IDS.openai, 'OPENAI_API_KEY', 'OPENAI_MODEL'],
     ['openrouter', 'OPENROUTER_API_KEY', 'OPENROUTER_MODEL'],
-    ['gemini', 'GEMINI_API_KEY', 'GEMINI_MODEL'],
-    ['anthropic', 'ANTHROPIC_API_KEY', 'ANTHROPIC_MODEL'],
+    [PROVIDER_IDS.gemini, 'GEMINI_API_KEY', 'GEMINI_MODEL'],
+    [PROVIDER_IDS.anthropic, 'ANTHROPIC_API_KEY', 'ANTHROPIC_MODEL'],
     ['deepseek', 'DEEPSEEK_API_KEY', 'DEEPSEEK_MODEL'],
     ['qwen', 'QWEN_API_KEY', 'QWEN_MODEL'],
     ['minimax', 'MINIMAX_API_KEY', 'MINIMAX_MODEL'],

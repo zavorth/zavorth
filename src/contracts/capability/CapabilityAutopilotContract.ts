@@ -29,6 +29,7 @@ import type {
 } from '../core/IntegrationHubContract.js';
 import type { Plan } from '../core/PlanContract.js';
 import type { Task } from '../core/TaskContract.js';
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
 export type CapabilityAutopilotSurface =
   | 'chat'
@@ -37,7 +38,7 @@ export type CapabilityAutopilotSurface =
   | 'operator'
   | 'cli'
   | 'web'
-  | 'telegram'
+  | typeof CHANNEL_IDS.telegram
   | 'mobile'
   | 'api'
   | 'system';

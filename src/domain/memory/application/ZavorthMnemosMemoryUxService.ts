@@ -8,6 +8,7 @@ import {
 import { ZavorthMnemosLintService } from './ZavorthMnemosLintService.js';
 
 import { ZavorthMnemosProceduralMemoryService } from './ZavorthMnemosProceduralMemoryService.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 type MemoryUxRuntime = {
   now?: () => Date;
@@ -62,7 +63,7 @@ export class ZavorthMnemosMemoryUxService {
         lintFindings: lint.summary.findings,
         proceduralRules: procedural.summary.total,
         activeProceduralRules,
-        surfaces: ['zavorthControl', 'cli', 'telegram'],
+        surfaces: ['zavorthControl', 'cli', CHANNEL_IDS.telegram],
       },
       safety: {
         providerCall: false,
@@ -102,7 +103,7 @@ export class ZavorthMnemosMemoryUxService {
 
   public formatTelegram(snapshot = this.buildSnapshot()): string {
     const commands = snapshot.panels.flatMap((panel) => panel.commands)
-      .filter((command) => command.surface === 'telegram')
+      .filter((command) => command.surface === CHANNEL_IDS.telegram)
       .map((command) => `- ${command.command} — ${command.summary}`);
     return [
       `Mnemos: ${snapshot.status}`,
@@ -128,7 +129,7 @@ export class ZavorthMnemosMemoryUxService {
         primaryCommand: 'npm run mnemos:lint',
         commands: [
           command('cli', 'Check memory health', 'zavorth memory mnemos', 'Show lint, procedural and query controls.', false),
-          command('telegram', 'Check memory health', '/mnemos', 'Show memory status and safe commands.', false),
+          command(CHANNEL_IDS.telegram, 'Check memory health', '/mnemos', 'Show memory status and safe commands.', false),
           command('zavorthControl', 'Open memory panel', '/zavorthControl', 'Read-only memory controls on Home.', false),
         ],
       },
@@ -142,7 +143,7 @@ export class ZavorthMnemosMemoryUxService {
           command('cli', 'List procedural rules', 'zavorth memory procedural list', 'List active, draft and revoked rules.', false),
           command('cli', 'Preview procedural rule', 'zavorth memory procedural preview --text "<rule>"', 'Create a draft without writing memory.', false),
           command('cli', 'Apply procedural rule', 'zavorth memory procedural apply --approval-id <id> --text "<rule>"', 'Persist only after approval.', true),
-          command('telegram', 'List procedural rules', '/mnemos procedural', 'Show procedural memory summary.', false),
+          command(CHANNEL_IDS.telegram, 'List procedural rules', '/mnemos procedural', 'Show procedural memory summary.', false),
         ],
       },
       {
@@ -153,7 +154,7 @@ export class ZavorthMnemosMemoryUxService {
         primaryCommand: 'npm run mnemos:query -- "<query>"',
         commands: [
           command('cli', 'Query wiki memory', 'zavorth memory mnemos query "<query>"', 'Use top-k trusted wrapper context.', false),
-          command('telegram', 'Query wiki memory', '/mnemos query <text>', 'Show a compact recall path.', false),
+          command(CHANNEL_IDS.telegram, 'Query wiki memory', '/mnemos query <text>', 'Show a compact recall path.', false),
         ],
       },
       {
@@ -164,7 +165,7 @@ export class ZavorthMnemosMemoryUxService {
         primaryCommand: 'npm run mnemos:procedural -- revoke --id <rule-id> --approval-id <id>',
         commands: [
           command('cli', 'Revoke procedural rule', 'zavorth memory procedural revoke --id <rule-id> --approval-id <id>', 'Disable a rule with proof.', true),
-          command('telegram', 'Revoke procedural rule', '/mnemos revoke <rule-id>', 'Start a governed revocation.', true),
+          command(CHANNEL_IDS.telegram, 'Revoke procedural rule', '/mnemos revoke <rule-id>', 'Start a governed revocation.', true),
         ],
       },
     ];

@@ -1,5 +1,6 @@
 import type { ZavorthScheduledTaskRuntimeSnapshot } from './ZavorthScheduledTaskRuntimeContract.js';
 import type { ZavorthScheduledTaskInput } from './ZavorthScheduledTaskContract.js';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
 export const ZAVORTH_SCHEDULED_TASK_PERSISTENCE_CONTRACT_VERSION =
   '2026-05-12.persisted-scheduled-task-registration-checkpoint-3' as const;
@@ -29,7 +30,7 @@ export type ZavorthScheduledTaskPersistenceInput = {
   taskId?: string | null;
   scheduledTask?: ZavorthScheduledTaskInput | null;
   scheduler?: {
-    delivery?: 'telegram' | 'app' | 'email' | 'webhook' | null;
+    delivery?: typeof CHANNEL_IDS.telegram | 'app' | 'email' | 'webhook' | null;
     deliveryTarget?: string | null;
   } | null;
 };

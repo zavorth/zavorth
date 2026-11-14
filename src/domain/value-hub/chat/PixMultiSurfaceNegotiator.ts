@@ -1,8 +1,9 @@
 import { PixPayloadGenerator } from '../../governance/infrastructure/transaction/connectors/pix/PixPayloadGenerator.js';
 import { ValueHubI18n } from '../i18n/ValueHubI18n.js';
 import type { PendingPixCharge } from '../../governance/infrastructure/transaction/connectors/pix/PixUserPresenceRailAdapter.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
-export type SurfaceChannel = 'telegram' | 'whatsapp' | 'cli' | 'terminal' | 'web';
+export type SurfaceChannel = typeof CHANNEL_IDS.telegram | 'whatsapp' | 'cli' | 'terminal' | 'web';
 
 export interface TelegramInlineButton {
   readonly text: string;
@@ -10,7 +11,7 @@ export interface TelegramInlineButton {
 }
 
 export interface TelegramSurfacePayload {
-  readonly surface: 'telegram';
+  readonly surface: typeof CHANNEL_IDS.telegram;
   readonly text: string;
   readonly parseMode: 'Markdown';
   readonly inlineKeyboard: readonly (readonly TelegramInlineButton[])[];
@@ -92,7 +93,7 @@ export class PixMultiSurfaceNegotiator {
     const btnCancel = ValueHubI18n.t('valueHub.pix_btn_cancel', {}, locale);
 
     // 1. Telegram Experience Payload
-    if (normChannel === 'telegram') {
+    if (normChannel === CHANNEL_IDS.telegram) {
       const text = [
         `*${title}*`,
         `💰 *Valor:* R$ ${charge.amount.toFixed(2)}`,
@@ -105,7 +106,7 @@ export class PixMultiSurfaceNegotiator {
       ].join('\n');
 
       return {
-        surface: 'telegram',
+        surface: CHANNEL_IDS.telegram,
         text,
         parseMode: 'Markdown',
         inlineKeyboard: [

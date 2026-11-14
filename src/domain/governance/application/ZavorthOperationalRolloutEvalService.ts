@@ -20,6 +20,7 @@ import type { ZavorthToolOrchestrationVerificationStatus } from '../../../contra
 import { ZavorthCrossSurfaceRuntimeProjectionService } from '../../surface/application/ZavorthCrossSurfaceRuntimeProjectionService.js';
 import { isInteractiveWidgetSurface } from '../../surface/application/surface-affordance/SurfaceCapabilityPredicates.js';
 import { resolveSurfaceProfileForChannel } from '../../surface/application/surface-affordance/SurfaceProfileRegistry.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 type Runtime = {
   now?: () => Date;
@@ -28,8 +29,8 @@ type Runtime = {
 
 const DEFAULT_SURFACES: ZavorthCrossSurfaceProjectionSurface[] = [
   'cli',
-  'telegram',
-  'discord',
+  CHANNEL_IDS.telegram,
+  CHANNEL_IDS.discord,
   'whatsapp',
   'signal',
   'imessage',
@@ -407,8 +408,8 @@ function telegramConsistencyFinding(
   scenarioId: string,
   projection: ZavorthCrossSurfaceRuntimeProjectionSnapshot,
 ): ZavorthOperationalRolloutEvalFinding {
-  const telegram = projection.surfaceCards.find((card) => card.surface === 'telegram');
-  const discord = projection.surfaceCards.find((card) => card.surface === 'discord');
+  const telegram = projection.surfaceCards.find((card) => card.surface === CHANNEL_IDS.telegram);
+  const discord = projection.surfaceCards.find((card) => card.surface === CHANNEL_IDS.discord);
   const web = projection.surfaceCards.find((card) => card.surface === 'web');
   const peers = [discord, web].filter(Boolean) as ZavorthCrossSurfaceProjectionCard[];
   const ok = Boolean(telegram?.modes.includes('buttons'))
@@ -416,7 +417,7 @@ function telegramConsistencyFinding(
     && projection.safety.telegramNotPrivileged === true;
   return finding(
     scenarioId,
-    'telegram',
+    CHANNEL_IDS.telegram,
     ok ? 'pass' : 'warning',
     'telegram-not-privileged',
     ok ? 'Telegram has buttons without being the only interactive surface.' : 'Telegram interaction consistency needs another button-capable surface.',

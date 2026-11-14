@@ -3,6 +3,7 @@ import { PrismTemplateCatalog } from '../../infrastructure/templates/PrismTempla
 import { isRichAppSurface } from '../surface-affordance/SurfaceCapabilityPredicates.js';
 import { resolveSurfaceProfileForChannel } from '../surface-affordance/index.js';
 import { resolveSurfaceAnimationCapability } from '../surface-affordance/animationCapability.js';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
 export type DegradationKind = 'inline' | 'ascii_text' | 'image_preview' | 'concise_text';
 
@@ -102,8 +103,8 @@ export class PrismUIChannelDegradationService {
 
     // 4. Telegram / Discord / Slack: Rich preview directive + screenshot metadata
     if (
-      normalizedChannel === 'telegram' ||
-      normalizedChannel === 'discord' ||
+      normalizedChannel === CHANNEL_IDS.telegram ||
+      normalizedChannel === CHANNEL_IDS.discord ||
       normalizedChannel === 'slack'
     ) {
       return {

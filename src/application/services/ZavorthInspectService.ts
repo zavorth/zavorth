@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { config as defaultConfig } from '../../shared/config/index.js';
 import { logger } from '../../ai-gateway/shared/utils/logger.js';
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
 export type ZavorthInspectStatus = 'ready' | 'attention' | 'offline';
 
@@ -232,8 +233,8 @@ export class ZavorthInspectService {
 
   private resolveChannels(): ZavorthInspectEntry[] {
     const channels = [
-      ['telegram', 'Telegram', ['TELEGRAM_BOT_TOKEN']],
-      ['discord', 'Discord', ['DISCORD_BOT_TOKEN']],
+      [CHANNEL_IDS.telegram, 'Telegram', ['TELEGRAM_BOT_TOKEN']],
+      [CHANNEL_IDS.discord, 'Discord', ['DISCORD_BOT_TOKEN']],
       ['slack', 'Slack', ['SLACK_BOT_TOKEN', 'SLACK_APP_TOKEN']],
       ['email', 'Email', ['SMTP_URL', 'SMTP_HOST']],
       ['signal', 'Signal', ['SIGNAL_ACCOUNT_NUMBER']],

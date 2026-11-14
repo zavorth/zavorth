@@ -4,10 +4,11 @@ import { buildSuggestedPermissionReactions } from '../interaction/SurfaceReactio
 import { BaseSurfaceProjector } from './BaseSurfaceProjector.js';
 import type { SurfaceProjectorInput, SurfaceProjectorOutput } from './SurfaceProjectorContract.js';
 import { SURFACE_PROJECTOR_CONTRACT_VERSION } from './SurfaceProjectorContract.js';
+import { CHANNEL_IDS } from '../../../../channels/catalog/ChannelIdentifiers.js';
 
 export class TelegramSurfaceProjector extends BaseSurfaceProjector {
-  public readonly channel = 'telegram';
-  protected readonly renderTarget = 'telegram' as const;
+  public readonly channel = CHANNEL_IDS.telegram;
+  protected readonly renderTarget = CHANNEL_IDS.telegram;
 
   protected override defaultMaxActionsPerRow(): number {
     return 2;

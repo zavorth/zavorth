@@ -21,6 +21,7 @@ import {
   getChannelCapabilitiesService,
   type ChannelCapabilities,
 } from '../../channels/application/capabilities/ZavorthChannelCapabilitiesService.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 export type ResponseContentType =
   | 'text'
@@ -153,7 +154,7 @@ export class ZavorthPresentationAdapterService {
     if (caps.supportsMarkdown) {
       text = this.adaptMarkdownForChannel(text, caps.id);
       applied.push('markdown');
-      if (this.isChannelFamily(caps.id, ['discord'])) applied.push('discord-markdown');
+      if (this.isChannelFamily(caps.id, [CHANNEL_IDS.discord])) applied.push('discord-markdown');
       if (this.isChannelFamily(caps.id, ['whatsapp', 'sms'])) applied.push('short-blocks');
     } else {
       text = this.stripMarkdown(text);
@@ -179,7 +180,7 @@ export class ZavorthPresentationAdapterService {
     let next = String(text || '');
     const id = String(channelId || '').toLowerCase();
 
-    if (this.isChannelFamily(id, ['discord'])) {
+    if (this.isChannelFamily(id, [CHANNEL_IDS.discord])) {
       next = this.convertMarkdownTablesToLists(next);
       next = this.wrapBareUrlsForDiscord(next);
       appliedCapabilityHint(next);
@@ -191,7 +192,7 @@ export class ZavorthPresentationAdapterService {
       // WhatsApp prefers *bold* single-asterisk in many clients; keep ** for universal and strip tables already.
     }
 
-    if (this.isChannelFamily(id, ['telegram'])) {
+    if (this.isChannelFamily(id, [CHANNEL_IDS.telegram])) {
       // Telegram supports fuller markdown; keep tables as-is unless huge.
       if (next.length > 3500) {
         next = this.convertMarkdownTablesToLists(next);

@@ -1,4 +1,5 @@
 import type { UniversalReplyPacket } from '../../agent/UniversalAgentRuntimeTypes.js';
+import { CHANNEL_IDS } from '../../../../channels/catalog/ChannelIdentifiers.js';
 
 export type TelegramReplySender = {
   reply(text: string, options?: Record<string, unknown>): Promise<unknown> | unknown;
@@ -15,7 +16,7 @@ export class TelegramReplyPortAdapter {
   constructor(private readonly sender: TelegramReplySender) {}
 
   public async send(packet: UniversalReplyPacket): Promise<TelegramReplyDelivery> {
-    if (packet.port.kind !== 'telegram') {
+    if (packet.port.kind !== CHANNEL_IDS.telegram) {
       return {
         packet,
         sent: false,

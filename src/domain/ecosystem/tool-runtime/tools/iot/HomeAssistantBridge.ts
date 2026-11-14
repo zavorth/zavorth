@@ -29,6 +29,7 @@ HomeAssistantBridgeRuntime,
     HomeAssistantLifecycleStatus,
     HomeAssistantPhysicalEvent,
 } from './HomeAssistantBridgeTypes.js';
+import { PROVIDER_IDS } from '../../../../providers/catalog/ProviderIdentifiers.js';
 
 interface HomeAssistantEntityState {
     state: string;
@@ -537,7 +538,7 @@ export class HomeAssistantBridge implements IZavorthTool {
                         assetId: asset.id,
                     }),
                     voice: {
-                        provider: 'gemini',
+                        provider: PROVIDER_IDS.gemini,
                         model: synthesis.model,
                         voiceName: synthesis.voiceName,
                         languageCode: synthesis.languageCode,

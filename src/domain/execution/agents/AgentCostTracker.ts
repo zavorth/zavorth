@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
-import { logger } from '../../../logger.js';export type AgentCostEntry = {
+import { logger } from '../../../logger.js';
+import { PROVIDER_IDS } from '../../providers/catalog/ProviderIdentifiers.js';export type AgentCostEntry = {
   agentId: string;
   action: 'invoke' | 'chain' | 'register';
   tokensIn: number;
@@ -48,9 +49,9 @@ export type AgentCostTrackerRuntime = {
 };
 
 const DEFAULT_PRICING: Record<string, { inputPer1k: number; outputPer1k: number }> = {
-  'claude': { inputPer1k: 0.003, outputPer1k: 0.015 },
+  [PROVIDER_IDS.claude]: { inputPer1k: 0.003, outputPer1k: 0.015 },
   'codex': { inputPer1k: 0.0025, outputPer1k: 0.01 },
-  'gemini': { inputPer1k: 0.000125, outputPer1k: 0.0005 },
+  [PROVIDER_IDS.gemini]: { inputPer1k: 0.000125, outputPer1k: 0.0005 },
   'default': { inputPer1k: 0.002, outputPer1k: 0.008 },
 };
 

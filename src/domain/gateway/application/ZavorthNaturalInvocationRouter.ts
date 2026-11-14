@@ -41,6 +41,7 @@ import { ZavorthSandboxLifecycleManager } from '../../infrastructure/application
 import { ProviderFactory } from '../../providers/infrastructure/adapters/ProviderFactory.js';
 import type { ILlmProvider, ChatMessage } from '../../providers/domain/ports/ILanguageModelProvider.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 type DecideSecurityPolicy = (
   _request: SecurityPolicyBrokerRequest,
@@ -742,7 +743,7 @@ function command(
     command: commandText,
     label,
     description,
-    channels: ['cli', 'telegram', 'discord', 'whatsapp', 'signal', 'imessage', 'web'],
+    channels: ['cli', CHANNEL_IDS.telegram, CHANNEL_IDS.discord, 'whatsapp', 'signal', 'imessage', 'web'],
     interactiveWhenSupported: true,
     fallbackText: `${label}: ${commandText}`,
     requiresApproval,

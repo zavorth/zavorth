@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 export const ONBOARDING_STATUSES = ['pending', 'in_progress', 'completed'] as const;
 export type OnboardingStatus = (typeof ONBOARDING_STATUSES)[number];
@@ -6,7 +7,7 @@ export type OnboardingStatus = (typeof ONBOARDING_STATUSES)[number];
 export const ONBOARDING_STEPS = [1, 2, 3, 4] as const;
 export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
 
-export const ONBOARDING_SURFACES = ['desktop', 'telegram', 'web', 'cli', 'channel'] as const;
+export const ONBOARDING_SURFACES = ['desktop', CHANNEL_IDS.telegram, 'web', 'cli', 'channel'] as const;
 export type OnboardingSurface = (typeof ONBOARDING_SURFACES)[number];
 
 export const ONBOARDING_PROFILE_IDS = [

@@ -11,6 +11,7 @@ import type {
   FormattedCitationResult,
 } from '../contracts/CitationContracts.js';
 import { EntityAssetResolverService } from './EntityAssetResolverService.js';
+import { PROVIDER_IDS } from '../../../providers/catalog/ProviderIdentifiers.js';
 
 const CITATION_DIRECTIVE_RE = /::citation\{([^}]+)\}/gi;
 const MARKDOWN_LINK_RE = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g;
@@ -33,8 +34,8 @@ const BRAND_KEY_MAP: Readonly<Record<string, string>> = {
   'x.com': 'x',
   'twitter.com': 'x',
   'reddit.com': 'reddit',
-  'anthropic.com': 'anthropic',
-  'openai.com': 'openai',
+  'anthropic.com': PROVIDER_IDS.anthropic,
+  'openai.com': PROVIDER_IDS.openai,
   'linear.app': 'linear',
   'notion.so': 'notion',
   'figma.com': 'figma',

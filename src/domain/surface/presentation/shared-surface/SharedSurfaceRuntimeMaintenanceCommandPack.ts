@@ -7,6 +7,7 @@ import {
     type SurfaceReceiptStatus,
 } from '../../application/surface-response/OperationalSurfaceResponseBuilders.js';
 import { renderPlainSurfaceResponse } from '../../application/surface-response/SurfaceResponseRenderers.js';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
 export type RuntimeMaintenanceIntent = {
   action: 'changes' | 'reload' | 'autorepair';
@@ -29,7 +30,7 @@ export class SharedSurfaceRuntimeMaintenanceCommandPack {
    * push binding (launcher sendMessage); widget capability cannot attest delivery.
    */
   private resolveMaintenanceNotifyChatId(ctx: IMessageContext): string | null {
-    return ctx.platform === 'telegram' ? String(ctx.chatId || '').trim() || null : null;
+    return ctx.platform === CHANNEL_IDS.telegram ? String(ctx.chatId || '').trim() || null : null;
   }
 
   public async maybeHandle(ctx: IMessageContext, commandType: string, args: string): Promise<boolean> {

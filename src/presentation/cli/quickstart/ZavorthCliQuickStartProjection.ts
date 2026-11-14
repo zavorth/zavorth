@@ -5,6 +5,7 @@ import type {
   ZavorthCliQuickStartSnapshot,
   ZavorthCliQuickStartStatus,
 } from './ZavorthCliQuickStartTypes.js';
+import { CHANNEL_IDS } from '../../../domain/channels/catalog/ChannelIdentifiers.js';
 
 export type BuildZavorthCliQuickStartSnapshotInput = {
   projectRoot: string;
@@ -142,14 +143,14 @@ function buildOptions(input: {
       detail: input.providerConfigured ? 'model routing is configured' : 'preview first; add --apply to write .env',
     },
     {
-      id: 'telegram',
+      id: CHANNEL_IDS.telegram,
       label: input.telegram === 'ready' ? 'Telegram ready' : 'Configure Telegram',
       status: input.telegram === 'ready' ? 'ready' : input.providerConfigured ? 'recommended' : 'optional',
       command: input.channelCommand,
       detail: input.telegram === 'needs-allowlist' ? 'add allowlist before remote approvals' : 'remote ChatOps with user allowlist',
     },
     {
-      id: 'discord',
+      id: CHANNEL_IDS.discord,
       label: input.discord === 'ready' ? 'Discord ready' : 'Configure Discord',
       status: input.discord === 'ready' ? 'ready' : 'optional',
       command: 'zavorth channels discord',

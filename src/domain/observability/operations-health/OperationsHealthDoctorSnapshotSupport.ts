@@ -8,6 +8,7 @@ NodeMeshSmokeSnapshot,
   ChannelMode,
   TransportMode,
 } from './OperationsHealthSnapshotTypes.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 type OperationsHealthDoctorSnapshotSupportOptions = {
   now: () => Date;
@@ -125,8 +126,8 @@ export class OperationsHealthDoctorSnapshotSupport {
             const normalizedChannelId = String(item.channelId || '').trim().toLowerCase();
             return {
               channelId:
-                normalizedChannelId === 'telegram'
-                || normalizedChannelId === 'discord'
+                normalizedChannelId === CHANNEL_IDS.telegram
+                || normalizedChannelId === CHANNEL_IDS.discord
                 || normalizedChannelId === 'whatsapp'
                 || normalizedChannelId === 'slack'
                 || normalizedChannelId === 'signal'

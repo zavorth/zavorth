@@ -1,3 +1,5 @@
+import { CHANNEL_IDS } from '../../../domain/channels/catalog/ChannelIdentifiers.js';
+
 export type UniversalIntentRiskLevel = 'safe' | 'attention' | 'danger';
 
 export type UniversalIntentCategory =
@@ -67,7 +69,7 @@ export type UniversalIntentRiskHints = {
 };
 
 export type UniversalIntentInput = {
-  surface: 'cli' | 'web' | 'telegram' | 'discord' | string;
+  surface: 'cli' | 'web' | typeof CHANNEL_IDS.telegram | typeof CHANNEL_IDS.discord | string;
   text: string;
   requestedTools?: string[] | null;
   capabilityIds?: string[] | null;

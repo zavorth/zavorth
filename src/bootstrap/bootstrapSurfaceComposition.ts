@@ -33,6 +33,7 @@ import type {
   SurfaceGatewayKey,
   SurfaceGatewayMap,
 } from './bootstrapTypes.js';
+import { CHANNEL_IDS } from '../domain/channels/catalog/ChannelIdentifiers.js';
 
 /**
  * Compose the surface runtime.
@@ -126,7 +127,7 @@ export function composeSurfaceRuntime(
     for (const ownerRef of config.allowedUserIds) {
       if (ownerRef) {
         actorRegistry.registerOwner({
-          surface: 'telegram',
+          surface: CHANNEL_IDS.telegram,
           platformActorRef: String(ownerRef),
         });
       }
@@ -159,7 +160,7 @@ export function composeSurfaceRuntime(
 
   if (ServiceRegistry.has(ServiceTokens.OperatorChannelActionService)) {
     ServiceRegistry.get(ServiceTokens.OperatorChannelActionService)
-      .attachBroadcastGateway('telegram', botGateway as never);
+      .attachBroadcastGateway(CHANNEL_IDS.telegram, botGateway as never);
   }
 
   sharedSurfaceCommandService.attachChannelBroadcastGateways(sharedChannelBroadcastGateways);

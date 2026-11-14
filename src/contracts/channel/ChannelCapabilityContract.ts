@@ -3,6 +3,7 @@ import type {
   SurfaceRenderTarget,
   SurfaceResponse,
 } from '../surface/SurfaceResponseContract.js';
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
 export const CHANNEL_CAPABILITY_CONTRACT_VERSION =
   '2026-05-12.channel-capability-awareness-gate-7' as const;
@@ -11,8 +12,8 @@ export const CHANNEL_CAPABILITY_CONTRACT_VERSION =
 // descriptor-registered channel id is accepted (runtime validates against the
 // builtin descriptors). Adding a channel must not require editing this union.
 export type ChannelCapabilityChannel =
-  | 'telegram'
-  | 'discord'
+  | typeof CHANNEL_IDS.telegram
+  | typeof CHANNEL_IDS.discord
   | 'whatsapp'
   | 'signal'
   | 'imessage'

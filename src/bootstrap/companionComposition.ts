@@ -40,6 +40,7 @@ import { CompanionProfileService } from '../domain/channels/companion/applicatio
 import { McpConnectorDiscoveryAdapter } from '../infrastructure/companion/adapters/McpConnectorDiscoveryAdapter.js';
 import { GitRepoDiscoveryAdapter } from '../infrastructure/companion/adapters/GitRepoDiscoveryAdapter.js';
 import { logger } from '../logger.js';
+import { CHANNEL_IDS } from '../domain/channels/catalog/ChannelIdentifiers.js';
 
 /**
  * Companion bounded-context composition (F0-F5).
@@ -246,7 +247,7 @@ export function registerCompanionServices(): void {
       llm,
       eventBus,
       delivery,
-      targetChannel: 'telegram',
+      targetChannel: CHANNEL_IDS.telegram,
     });
   });
 

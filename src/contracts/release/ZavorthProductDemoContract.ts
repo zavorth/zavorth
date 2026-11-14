@@ -1,3 +1,5 @@
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
+
 export const ZAVORTH_PRODUCT_DEMO_CONTRACT_VERSION = '2026-05-16.phase-f.connector-demo' as const;
 
 export type ZavorthProductDemoStatus = 'ready' | 'needs_setup';
@@ -14,7 +16,7 @@ export type ZavorthProductDemoQuickstartStep = {
 export type ZavorthProductDemoConnectorStatus = 'ready' | 'needs_setup' | 'needs_check';
 
 export type ZavorthProductDemoConnectorCheck = {
-  id: 'github' | 'github-pr-comment' | 'telegram' | 'discord';
+  id: 'github' | 'github-pr-comment' | typeof CHANNEL_IDS.telegram | typeof CHANNEL_IDS.discord;
   label: string;
   status: ZavorthProductDemoConnectorStatus;
   missing: string[];
@@ -76,7 +78,7 @@ export type ZavorthProductDemoSnapshot = {
     command: 'npm run zavorth:demo:check';
     deterministic: true;
     requiresSecrets: false;
-    covers: Array<'quickstart' | 'visual-home' | 'github' | 'telegram' | 'discord' | 'doctor'>;
+    covers: Array<'quickstart' | 'visual-home' | 'github' | typeof CHANNEL_IDS.telegram | typeof CHANNEL_IDS.discord | 'doctor'>;
   };
   safety: {
     noRawSecretsSerialized: true;

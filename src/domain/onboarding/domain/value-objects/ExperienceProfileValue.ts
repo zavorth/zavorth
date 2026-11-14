@@ -3,6 +3,7 @@ import type {
 } from '../../contracts/OnboardingContracts.js';
 import { ONBOARDING_PROFILE_IDS } from '../../contracts/OnboardingContracts.js';
 import { ProductModeDerivedValue } from './ProductModeDerivedValue.js';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
 export type ExperienceProfileDefinition = {
   id: OnboardingProfileId;
@@ -30,7 +31,7 @@ const CANONICAL_DEFINITIONS: Record<OnboardingProfileId, ExperienceProfileDefini
       explanation: 'plain',
     }),
     firstMissionIds: ['daily-assistant', 'pdf-summary', 'file-organization'],
-    suggestedChannels: ['zavorthControl', 'satellite', 'telegram'],
+    suggestedChannels: ['zavorthControl', 'satellite', CHANNEL_IDS.telegram],
     suggestedCapabilities: ['reminders', 'documents', 'files', 'channel-approvals'],
     approvalTone: 'Minimal interruptions: only ask for security, external sends and destructive actions.',
     riskBoundary: 'Can read, write, research and apply low-risk improvements freely. Security, external sends and destructive actions require approval.',
@@ -47,7 +48,7 @@ const CANONICAL_DEFINITIONS: Record<OnboardingProfileId, ExperienceProfileDefini
       explanation: 'guided',
     }),
     firstMissionIds: ['web-research-governed', 'pdf-summary', 'daily-assistant'],
-    suggestedChannels: ['zavorthControl', 'satellite', 'telegram'],
+    suggestedChannels: ['zavorthControl', 'satellite', CHANNEL_IDS.telegram],
     suggestedCapabilities: ['web-research', 'document-analysis', 'media-analysis', 'drafting'],
     approvalTone: 'Preview content and sources before publishing, posting or contacting people.',
     riskBoundary: 'Can draft and research; publishing, network actions and account access require approval.',
@@ -81,7 +82,7 @@ const CANONICAL_DEFINITIONS: Record<OnboardingProfileId, ExperienceProfileDefini
       explanation: 'audit',
     }),
     firstMissionIds: ['safe-audit', 'daily-assistant', 'dev-repo-review'],
-    suggestedChannels: ['zavorthControl', 'cli', 'telegram', 'email'],
+    suggestedChannels: ['zavorthControl', 'cli', CHANNEL_IDS.telegram, 'email'],
     suggestedCapabilities: ['approval-inbox', 'receipts', 'provider-readiness', 'channel-readiness', 'scheduler'],
     approvalTone: 'Precise, auditable and scoped: who, what, why, TTL, rollback and receipt.',
     riskBoundary: 'No sensitive action proceeds without scoped approval, policy evidence and a receipt.',
@@ -98,7 +99,7 @@ const CANONICAL_DEFINITIONS: Record<OnboardingProfileId, ExperienceProfileDefini
       explanation: 'technical',
     }),
     firstMissionIds: ['safe-audit', 'dev-repo-review', 'daily-assistant'],
-    suggestedChannels: ['zavorthControl', 'cli', 'satellite', 'telegram'],
+    suggestedChannels: ['zavorthControl', 'cli', 'satellite', CHANNEL_IDS.telegram],
     suggestedCapabilities: ['provider-mesh', 'channel-mesh', 'sandbox-lifecycle', 'perception-device', 'scheduler'],
     approvalTone: 'Dense but clear: expose runtime choices, budgets, receipts and blocked actions.',
     riskBoundary: 'Advanced visibility never means hidden execution; Policy Broker remains the authority.',

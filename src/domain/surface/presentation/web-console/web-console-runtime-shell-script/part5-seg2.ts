@@ -1,3 +1,5 @@
+import { CHANNEL_IDS } from '../../../../channels/catalog/ChannelIdentifiers.js';
+
 export const runtimeShellScriptPart5Seg2: string = [
     "  const runId = normalizeText(watchModeData?.run?.runId || watchModeData?.snapshot?.activeRun?.runId);",
     "  if (!runId) {",
@@ -596,7 +598,7 @@ export const runtimeShellScriptPart5Seg2: string = [
     "      - 'WhatsApp is already in official mode. Review allowed chats and callback before expanding the rollout.'",
     "      : 'Official promotion: run npm run setup:channels to migrate WhatsApp to Cloud API or close the supervised bootstrap of the chosen provider.';",
     "  }",
-    "  if (channelId === 'telegram') {",
+    `  if (channelId === '${CHANNEL_IDS.telegram}') {`,
     "    return 'Telegram is usually the fastest channel to connect. Use the wizard to align token and allowed users.';",
     "  }",
 ].join('\n');

@@ -1,3 +1,5 @@
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
+
 export const ZAVORTH_CAPABILITY_CERTIFICATION_PACK_CONTRACT_VERSION =
   'zavorth-capability-certification-pack/1' as const;
 
@@ -23,7 +25,7 @@ export type ZavorthCapabilityCertificationStage = {
 };
 
 export type ZavorthGatewayMatrixChannel = {
-  id: 'cli' | 'web' | 'telegram' | 'discord' | 'slack' | 'whatsapp' | 'signal' | 'email' | 'api' | string;
+  id: 'cli' | 'web' | typeof CHANNEL_IDS.telegram | typeof CHANNEL_IDS.discord | 'slack' | 'whatsapp' | 'signal' | 'email' | 'api' | string;
   label: string;
   status: 'live' | 'configured' | 'configurable';
   naturalFirst: boolean;

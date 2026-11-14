@@ -5,6 +5,8 @@ import {
   type CapabilityPackCatalogSnapshot,
   type CapabilityPackDefinition,
 } from '../../../contracts/capability/CapabilityPackCatalogContract.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
+import { PROVIDER_IDS } from '../../providers/catalog/ProviderIdentifiers.js';
 
 export type ZavorthCapabilityPackCatalogRuntime = {
   now?: () => Date;
@@ -29,8 +31,8 @@ const OFFICIAL_CAPABILITY_PACKS: CapabilityPackDefinition[] = [
       },
       items: [
         channel('slack', 'Slack', 'Connect Slack conversations with approval-gated sends.', 'slack.botToken', 'SLACK_BOT_TOKEN'),
-        channel('discord', 'Discord', 'Connect Discord server workflows with guarded replies.', 'discord.botToken', 'DISCORD_BOT_TOKEN'),
-        channel('telegram', 'Telegram', 'Connect Telegram chats through the unified gateway.', 'telegram.botToken', 'TELEGRAM_BOT_TOKEN'),
+        channel(CHANNEL_IDS.discord, 'Discord', 'Connect Discord server workflows with guarded replies.', 'discord.botToken', 'DISCORD_BOT_TOKEN'),
+        channel(CHANNEL_IDS.telegram, 'Telegram', 'Connect Telegram chats through the unified gateway.', 'telegram.botToken', 'TELEGRAM_BOT_TOKEN'),
         channel('matrix', 'Matrix', 'Connect Matrix rooms through explicit allowlists.', 'matrix.accessToken', 'MATRIX_ACCESS_TOKEN'),
       ],
     },
@@ -51,7 +53,7 @@ const OFFICIAL_CAPABILITY_PACKS: CapabilityPackDefinition[] = [
         externalRuntimeDependency: false,
       },
       items: [
-        provider('gemini', 'Gemini', 'Use Gemini through a governed remote route.', 'gemini.apiKey', 'GEMINI_API_KEY', 'external-policy'),
+        provider(PROVIDER_IDS.gemini, 'Gemini', 'Use Gemini through a governed remote route.', 'gemini.apiKey', 'GEMINI_API_KEY', 'external-policy'),
         provider('openai-compatible', 'OpenAI Compatible', 'Use OpenAI-compatible endpoints through Provider Mesh policy.', 'openai.apiKey', 'OPENAI_API_KEY', 'external-policy'),
         provider('ollama-local', 'Ollama local', 'Use a local model route without external network by default.', null, null, 'local'),
         provider('lm-studio-local', 'LM Studio local', 'Use LM Studio local OpenAI-compatible server.', null, null, 'local'),

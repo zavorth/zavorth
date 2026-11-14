@@ -9,6 +9,7 @@ import {
   getBasePrismStyles,
   resolveSizeHeight,
 } from './templateUtils.js';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
 export const metricCardPropsSchema = z.object({
   label: z.string().trim().min(1, "Label is required for metric-card"),
@@ -37,8 +38,8 @@ export class MetricCardTemplate implements PrismTemplateDescriptor<MetricCardPro
     'web',
     'desktop',
     'cli',
-    'telegram',
-    'discord',
+    CHANNEL_IDS.telegram,
+    CHANNEL_IDS.discord,
     'whatsapp',
   ] as const;
   public readonly defaultSize: PrismWidgetSize = 'compact';

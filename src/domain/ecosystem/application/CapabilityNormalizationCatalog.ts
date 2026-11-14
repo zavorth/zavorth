@@ -6,6 +6,8 @@ import type {
   ZavorthPluginModuleKind,
   ZavorthPluginPermission,
 } from '../../../contracts/core/PluginManifestContract.js';
+import { PROVIDER_IDS } from '../../providers/catalog/ProviderIdentifiers.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 export type SourceGroup = {
   family: CapabilityNormalizationFamily;
@@ -525,19 +527,19 @@ export const GROUPS: SourceGroup[] = [
     'codex',
   ]),
   group('provider', 'provider.call', 'provider', [
-    'alibaba', 'amazon-bedrock', 'amazon-bedrock-mantle', 'anthropic', 'anthropic-vertex',
+    'alibaba', 'amazon-bedrock', 'amazon-bedrock-mantle', PROVIDER_IDS.anthropic, 'anthropic-vertex',
     'arcee', 'cerebras', 'chutes', 'cloudflare-ai-gateway', 'copilot-proxy', 'deepinfra',
     'deepseek', 'fireworks', 'github-copilot', 'google', 'gradium', 'groq', 'huggingface',
     'kilocode', 'kimi-coding', 'litellm', 'lmstudio', 'microsoft', 'microsoft-foundry',
-    'mistral', 'moonshot', 'nvidia', 'ollama', 'openai', 'opencode', 'opencode-go',
+    'mistral', 'moonshot', 'nvidia', 'ollama', PROVIDER_IDS.openai, 'opencode', 'opencode-go',
     'openrouter', 'perplexity', 'qianfan', 'qwen', 'sglang', 'stepfun', 'tencent',
     'together', 'tokenjuice', 'venice', 'vercel-ai-gateway', 'vllm', 'voyage', 'xai',
     'xiaomi', 'zai',
   ]),
   group('channel', 'channel.message', 'channel', [
-    'bluebubbles', 'clickclack', 'discord', 'feishu', 'googlechat', 'imessage', 'irc', 'line', 'matrix',
+    'bluebubbles', 'clickclack', CHANNEL_IDS.discord, 'feishu', 'googlechat', 'imessage', 'irc', 'line', 'matrix',
     'mattermost', 'msteams', 'nextcloud-talk', 'nostr', 'qqbot', 'signal', 'slack',
-    'synology-chat', 'telegram', 'tlon', 'twitch', 'webhooks', 'whatsapp', 'wecom', 'weixin', 'wechat',
+    'synology-chat', CHANNEL_IDS.telegram, 'tlon', 'twitch', 'webhooks', 'whatsapp', 'wecom', 'weixin', 'wechat',
     'zalo', 'zalouser', 'yuanbao', 'sms', 'home-assistant',
   ]),
   group('media', 'media.generate', 'media', [

@@ -30,6 +30,7 @@ import { CentralChannelRuntimeService } from '../../domain/channels/infrastructu
 import { defaultChannelGatewayRegistry } from '../../domain/channels/infrastructure/gateway/ChannelGatewayRegistry';
 import { ChannelLiveTransportRegistry, resolveLiveHttpSteps } from '../../domain/channels/infrastructure/gateway/ChannelLiveTransportRegistry';
 import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 export type ChannelAdapterMode =
   | 'telegram-bot'
   | 'webhook'
@@ -66,8 +67,8 @@ export type MessageCompose = {
 };
 
 export const CHANNEL_ADAPTERS: ChannelAdapter[] = [
-  { id: 'telegram', mode: 'telegram-bot', env: ['TELEGRAM_BOT_TOKEN', 'TELEGRAM_DEFAULT_CHAT_ID'], targetEnv: ['TELEGRAM_DEFAULT_CHAT_ID'] },
-  { id: 'discord', mode: 'webhook', env: ['DISCORD_WEBHOOK_URL'], webhookEnv: ['DISCORD_WEBHOOK_URL'] },
+  { id: CHANNEL_IDS.telegram, mode: 'telegram-bot', env: ['TELEGRAM_BOT_TOKEN', 'TELEGRAM_DEFAULT_CHAT_ID'], targetEnv: ['TELEGRAM_DEFAULT_CHAT_ID'] },
+  { id: CHANNEL_IDS.discord, mode: 'webhook', env: ['DISCORD_WEBHOOK_URL'], webhookEnv: ['DISCORD_WEBHOOK_URL'] },
   { id: 'slack', mode: 'webhook', env: ['SLACK_WEBHOOK_URL'], webhookEnv: ['SLACK_WEBHOOK_URL'] },
   { id: 'whatsapp', mode: 'local-bridge', env: ['WHATSAPP_BRIDGE_URL or WHATSAPP_WEBHOOK_URL or WHATSAPP_OUTBOX_DIR'], endpointEnv: ['WHATSAPP_BRIDGE_URL'], webhookEnv: ['WHATSAPP_WEBHOOK_URL'], outboxEnv: 'WHATSAPP_OUTBOX_DIR' },
   { id: 'signal', mode: 'signal-bridge', env: ['SIGNAL_JSONRPC_URL or SIGNAL_CLI_PATH', 'SIGNAL_ACCOUNT_NUMBER', 'SIGNAL_ALLOWED_RECIPIENTS'], endpointEnv: ['SIGNAL_JSONRPC_URL'], scriptEnv: ['SIGNAL_CLI_PATH'], outboxEnv: 'SIGNAL_OUTBOX_DIR' },
@@ -269,7 +270,7 @@ export async function deliverMessage(
 export async function readChannelMessages(channel: string, args: string[]): Promise<{ lines: string[]; payload: JsonObject }> {
   const normalized = channel.toLowerCase();
   try {
-    if (normalized === 'telegram') {
+    if (normalized === CHANNEL_IDS.telegram) {
       const token = connectorCredentials.telegram();
       if (!token) return { lines: ['Telegram token is missing.'], payload: { ok: false, reason: 'missing-telegram-token' } };
       const limit = readNumberFlag(args, 'limit') || 5;
@@ -284,7 +285,7 @@ export async function readChannelMessages(channel: string, args: string[]): Prom
               return `- ${String(update.update_id)} | ${String(from.username || from.id || 'unknown')} | ${redact(String(message.text || '<non-text>'))}`;
             })
           : ['No Telegram updates returned.'],
-        payload: { ok: response.ok && data.ok !== false, channel: 'telegram', count: updates.length },
+        payload: { ok: response.ok && data.ok !== false, channel: CHANNEL_IDS.telegram, count: updates.length },
       };
     }
     if (['matrix'].includes(normalized)) {
@@ -319,7 +320,7 @@ export async function readChannelMessages(channel: string, args: string[]): Prom
 export async function lookupChannelDirectory(channel: string, kind: 'self' | 'peers' | 'groups', args: string[]): Promise<{ lines: string[]; payload: JsonObject; entries: JsonObject[] }> {
   const normalized = resolveChannelAdapter(channel).id;
   try {
-    if (normalized === 'telegram') {
+    if (normalized === CHANNEL_IDS.telegram) {
       const token = getEnv('TELEGRAM_BOT_TOKEN');
       if (!token) return { lines: ['Telegram token is missing.'], payload: { ok: false, reason: 'missing-telegram-token' }, entries: [] };
       if (kind === 'self') {
@@ -328,7 +329,7 @@ export async function lookupChannelDirectory(channel: string, kind: 'self' | 'pe
         const bot = data.result || {};
         const entry = {
           id: 'telegram:self',
-          channel: 'telegram',
+          channel: CHANNEL_IDS.telegram,
           externalId: String(bot.id || ''),
           label: String(bot.username || bot.first_name || 'Telegram bot'),
           kind: 'self',
@@ -352,7 +353,7 @@ export async function lookupChannelDirectory(channel: string, kind: 'self' | 'pe
         if (!externalId) continue;
         map.set(externalId, {
           id: `telegram:${externalId}`,
-          channel: 'telegram',
+          channel: CHANNEL_IDS.telegram,
           externalId,
           label: String(chat.title || chat.username || chat.first_name || externalId),
           kind: directoryKind,
@@ -500,7 +501,7 @@ export function channelStatus(channel: string): { id: string; configured: boolea
 
 export function channelWebhookPayload(channel: string, message: string, target: string, meta: { attachments?: Array<{ file: string; bytes: number; sha256: string }>; threadId?: string; replyTo?: string; reaction?: string; mentions?: string[] } = {}): JsonObject {
   const rich = { threadId: meta.threadId || null, replyTo: meta.replyTo || null, reaction: meta.reaction || null, mentions: meta.mentions || [], attachments: safeAttachmentMetadata(meta.attachments || []) };
-  if (channel === 'discord') return { content: message, ...rich };
+  if (channel === CHANNEL_IDS.discord) return { content: message, ...rich };
   if (channel === 'slack' || channel === 'google-chat' || channel === 'mattermost' || channel === 'synology-chat' || channel === 'clickclack' || channel === 'nextcloud-talk') {
     return { text: message, ...rich };
   }

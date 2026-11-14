@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 export type PrismTemplateCategory =
   | 'metric'
@@ -25,16 +26,16 @@ export type PrismChannelTarget =
   | 'web'
   | 'desktop'
   | 'cli'
-  | 'telegram'
-  | 'discord'
+  | typeof CHANNEL_IDS.telegram
+  | typeof CHANNEL_IDS.discord
   | 'whatsapp';
 
 export const PRISM_CHANNEL_TARGETS: readonly PrismChannelTarget[] = [
   'web',
   'desktop',
   'cli',
-  'telegram',
-  'discord',
+  CHANNEL_IDS.telegram,
+  CHANNEL_IDS.discord,
   'whatsapp',
 ] as const;
 
@@ -85,8 +86,8 @@ export const prismChannelTargetSchema = z.enum([
   'web',
   'desktop',
   'cli',
-  'telegram',
-  'discord',
+  CHANNEL_IDS.telegram,
+  CHANNEL_IDS.discord,
   'whatsapp',
 ]);
 

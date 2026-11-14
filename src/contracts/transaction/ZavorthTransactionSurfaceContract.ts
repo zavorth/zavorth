@@ -9,10 +9,11 @@ import type {
   ZavorthTransactionRuntimeRunResult,
   ZavorthTransactionRuntimeStatus,
 } from './ZavorthTransactionRuntimeContract.js';
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
 export const ZAVORTH_TRANSACTION_SURFACE_CONTRACT_VERSION = 'zavorth-transaction-surface/gate-7' as const;
 
-export type ZavorthTransactionSurfaceKind = 'web' | 'cli' | 'telegram' | 'api' | 'natural-first';
+export type ZavorthTransactionSurfaceKind = 'web' | 'cli' | typeof CHANNEL_IDS.telegram | 'api' | 'natural-first';
 
 export type ZavorthTransactionSurfaceCardKind =
   | 'runtime-summary'
@@ -126,7 +127,7 @@ export function buildZavorthTransactionSurfaceContractSnapshot(): ZavorthTransac
   return {
     version: ZAVORTH_TRANSACTION_SURFACE_CONTRACT_VERSION,
     summary: 'Surface projection gateway for Zavorth Transaction Plane Surface controls.',
-    surfaces: ['web', 'cli', 'telegram', 'api', 'natural-first'],
+    surfaces: ['web', 'cli', CHANNEL_IDS.telegram, 'api', 'natural-first'],
     cardKinds: ['runtime-summary', 'preview', 'approval', 'credential', 'connector', 'safety'],
     actionKinds: [
       'request-approval',

@@ -10,6 +10,7 @@ import {
   resolveSizeHeight,
   safeJsonScript,
 } from './templateUtils.js';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
 export const mapMarkerSchema = z.object({
   lat: z.number(),
@@ -41,8 +42,8 @@ export class MapViewTemplate implements PrismTemplateDescriptor<MapViewProps> {
     'web',
     'desktop',
     'cli',
-    'telegram',
-    'discord',
+    CHANNEL_IDS.telegram,
+    CHANNEL_IDS.discord,
     'whatsapp',
   ] as const;
   public readonly defaultSize: PrismWidgetSize = 'expanded';

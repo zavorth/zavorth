@@ -11,10 +11,11 @@ import { migrateLegacyLearningPreferencesToKnownUsers } from '../../workspace/ap
 import { UserModelFactStore, FactStoreLockContentionError } from '../../memory/user-model/UserModelFactStore.js';
 import { UserModelTrajectoryReflectionService } from '../../memory/user-model/UserModelTrajectoryReflectionService.js';
 import { UserModelMnemosProceduralBridgeService } from '../../memory/user-model/UserModelMnemosProceduralBridgeService.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 export type ProductSurfaceId =
-  | 'telegram'
-  | 'discord'
+  | typeof CHANNEL_IDS.telegram
+  | typeof CHANNEL_IDS.discord
   | 'web'
   | 'desktop'
   | 'cli'

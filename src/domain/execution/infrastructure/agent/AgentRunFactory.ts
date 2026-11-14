@@ -23,6 +23,7 @@ import type {
   UniversalReplyPort,
 } from './UniversalAgentRuntimeTypes.js';
 import { peekConfigGeneration } from '../../../../shared/runtime/core/config/ConfigLoader.js';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 export type AgentRunFactoryRuntime = {
   now: () => Date;
   idFactory: (prefix: string) => string;
@@ -653,7 +654,7 @@ export class AgentRunFactory {
           ? 'ZavorthControl'
           : input.channel === 'cli'
             ? 'Terminal'
-            : input.channel === 'telegram'
+            : input.channel === CHANNEL_IDS.telegram
               ? 'Telegram'
               : 'Origin channel',
         kind: input.channel || 'unknown',

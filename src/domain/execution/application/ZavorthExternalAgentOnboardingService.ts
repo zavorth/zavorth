@@ -19,6 +19,7 @@ import {
 
 
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { PROVIDER_IDS } from '../../providers/catalog/ProviderIdentifiers.js';
 
 export type ZavorthExternalAgentOnboardingInput = {
   requestedBy?: string | null;
@@ -524,7 +525,7 @@ export class ZavorthExternalAgentOnboardingService {
       if (
         name.includes('agent')
         || name.includes('claw')
-        || name.includes('claude')
+        || name.includes(PROVIDER_IDS.claude)
         || name.includes('codex')
         || name.includes('external-agent')
         || rel.includes('acp')
@@ -764,7 +765,7 @@ function signalsFromPath(target: string): ZavorthExternalAgentOnboardingSignal[]
   if (lowered.includes('claw')) {
     signals.push(signal('known-family-agent-family', 'Generic local agent family marker', 3, maskHome(target)));
   }
-  if (lowered.includes('claude')) {
+  if (lowered.includes(PROVIDER_IDS.claude)) {
     signals.push(signal('known-family-claude', 'Known CLI agent marker', 3, maskHome(target)));
   }
   if (lowered.includes('external-agent')) {
@@ -824,7 +825,7 @@ function signalsFromManifests(manifests: Map<string, string>): ZavorthExternalAg
     if (lowered.includes('mcp')) {
       signals.push(signal('protocol-mcp-manifest-text', 'Manifest references MCP', 4, file));
     }
-    if (lowered.includes('claude')) {
+    if (lowered.includes(PROVIDER_IDS.claude)) {
       signals.push(signal('known-family-claude-manifest', 'Manifest references known CLI agent tooling', 3, file));
     }
     if (lowered.includes('claw')) {

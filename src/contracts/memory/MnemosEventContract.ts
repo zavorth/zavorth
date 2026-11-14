@@ -1,3 +1,5 @@
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
+
 export const MNEMOS_EVENT_BUS_VERSION = 'mnemos-event-bus-v1';
 
 export type MnemosEventType =
@@ -29,7 +31,7 @@ export type MnemosSessionEvent = {
   type: MnemosEventType;
   payload: Record<string, unknown>;
   source?: {
-    surface: 'zavorthControl' | 'cli' | 'telegram' | 'api' | 'runtime-adapter' | 'runtime' | 'unknown';
+    surface: 'zavorthControl' | 'cli' | typeof CHANNEL_IDS.telegram | 'api' | 'runtime-adapter' | 'runtime' | 'unknown';
     agent?: string | null;
     provider?: string | null;
     channel?: string | null;

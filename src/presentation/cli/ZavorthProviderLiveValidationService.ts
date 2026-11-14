@@ -14,6 +14,7 @@ import { logger } from '../../logger.js';
 import { asErrorLike } from '../../utils/errorLike.js';
 import { envString } from '@zavorth/config/runtimeEnv';
 import { clearEnvEntry, envEntry, setEnvEntry } from '@zavorth/config/processEnvironment.js';
+import { PROVIDER_IDS } from '../../domain/providers/catalog/ProviderIdentifiers.js';
 export type ZavorthProviderLiveValidationStatus =
   | 'not-requested'
   | 'passed'
@@ -64,12 +65,12 @@ export type ZavorthProviderLiveValidationDeps = {
 };
 
 const CHAT_PROVIDER_IDS = new Set<ZavorthSetupStudioProviderId>([
-  'gemini',
-  'openai',
+  PROVIDER_IDS.gemini,
+  PROVIDER_IDS.openai,
   'openrouter',
   'groq',
   'deepseek',
-  'anthropic',
+  PROVIDER_IDS.anthropic,
   'huggingface',
   'local',
 ]);

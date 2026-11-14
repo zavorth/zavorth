@@ -20,6 +20,7 @@ import {
   readWebAppRuntimeChannelReadiness,
 } from './web-app-runtime-route/WebAppRuntimeRouteHelpers.js';
 import { readAgentGatewaySnapshot } from './web-app-runtime-route/WebAppAgentGatewaySnapshotSupport.js';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
 interface AgentRunQuery {
   activeRunId?: string | null;
@@ -266,8 +267,8 @@ export class WebAppRuntimeCanonicalStateService {
     const uiSurfaceHints = buildWebAppRuntimeUiSurfaceHints(productMode, {
       localControlEntry: '/zavorthControl',
       localControlReady: true,
-      telegramReady: readWebAppRuntimeChannelReadiness(companionPlane, resourcePlane, 'telegram'),
-      discordReady: readWebAppRuntimeChannelReadiness(companionPlane, resourcePlane, 'discord'),
+      telegramReady: readWebAppRuntimeChannelReadiness(companionPlane, resourcePlane, CHANNEL_IDS.telegram),
+      discordReady: readWebAppRuntimeChannelReadiness(companionPlane, resourcePlane, CHANNEL_IDS.discord),
       cliReady: true,
     });
     const snapshot =

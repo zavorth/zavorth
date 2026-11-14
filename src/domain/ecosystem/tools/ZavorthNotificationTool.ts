@@ -4,6 +4,7 @@ import type { ToolDefinition } from '@zavorth/domain/providers/domain/ports/ILan
 import { logger } from '../../../logger.js';
 import { buildToolExecutionFailure, serializeToolFailure } from './ToolExecutionFailure.js';
 import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 export class ZavorthNotificationTool extends BaseTool {
   public readonly name = 'zavorth_notification';
@@ -96,8 +97,8 @@ export class ZavorthNotificationTool extends BaseTool {
       case 'email': return await this.emailNotification(args);
       case 'sms': return await this.smsNotification(args);
       case 'slack': return await this.slackNotification(args);
-      case 'discord': return await this.discordNotification(args);
-      case 'telegram': return await this.telegramNotification(args);
+      case CHANNEL_IDS.discord: return await this.discordNotification(args);
+      case CHANNEL_IDS.telegram: return await this.telegramNotification(args);
       case 'webhook': return await this.webhookNotification(args);
       case 'teams': return await this.teamsNotification(args);
       case 'status': return this.statusInfo();

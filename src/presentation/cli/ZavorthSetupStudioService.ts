@@ -4,7 +4,8 @@ import { ProviderIntegrationRegistry } from '../../domain/providers/catalog/Prov
 import type { ProviderIntegrationRouteManifest } from '../../domain/providers/catalog/ProviderIntegrationManifest.js';
 import { logger } from '../../logger.js';
 import { getModelForProvider } from '../../shared/config/index.js';
-import { envString } from '@zavorth/config/runtimeEnv';export type ZavorthSetupStudioProviderId = string;
+import { envString } from '@zavorth/config/runtimeEnv';
+import { PROVIDER_IDS } from '../../domain/providers/catalog/ProviderIdentifiers.js';export type ZavorthSetupStudioProviderId = string;
 export type ZavorthSetupStudioSearchProvider =
   | 'skip'
   | 'local'
@@ -130,17 +131,17 @@ const CORE_SETUP_STUDIO_PROVIDER_OPTIONS: ZavorthSetupStudioProviderOption[] = [
     needsSecret: false,
   },
   {
-    id: 'gemini',
+    id: PROVIDER_IDS.gemini,
     label: 'Google Gemini',
-    defaultModel: envString('GEMINI_MODEL') || getModelForProvider('gemini'),
+    defaultModel: envString('GEMINI_MODEL') || getModelForProvider(PROVIDER_IDS.gemini),
     modelEnvKey: 'GEMINI_MODEL',
     secretEnvKeys: ['GEMINI_API_KEY', 'GOOGLE_API_KEY'],
     needsSecret: true,
   },
   {
-    id: 'openai',
+    id: PROVIDER_IDS.openai,
     label: 'OpenAI',
-    defaultModel: envString('OPENAI_MODEL') || getModelForProvider('openai'),
+    defaultModel: envString('OPENAI_MODEL') || getModelForProvider(PROVIDER_IDS.openai),
     modelEnvKey: 'OPENAI_MODEL',
     secretEnvKeys: ['OPENAI_API_KEY'],
     needsSecret: true,
@@ -170,9 +171,9 @@ const CORE_SETUP_STUDIO_PROVIDER_OPTIONS: ZavorthSetupStudioProviderOption[] = [
     needsSecret: true,
   },
   {
-    id: 'anthropic',
+    id: PROVIDER_IDS.anthropic,
     label: 'Anthropic',
-    defaultModel: envString('ANTHROPIC_MODEL') || getModelForProvider('anthropic'),
+    defaultModel: envString('ANTHROPIC_MODEL') || getModelForProvider(PROVIDER_IDS.anthropic),
     modelEnvKey: 'ANTHROPIC_MODEL',
     secretEnvKeys: ['ANTHROPIC_API_KEY'],
     needsSecret: true,

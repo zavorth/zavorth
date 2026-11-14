@@ -1,8 +1,10 @@
+import { PROVIDER_IDS } from '../../../providers/catalog/ProviderIdentifiers.js';
+
 export const ZAVORTH_PROVIDER_ROUTER_CONTRACT_VERSION = '2026-05-31.provider-router.v1' as const;
 
 export type ZavorthProviderRouterStatus = 'ready' | 'degraded' | 'offline';
 
-export type ZavorthProviderRouterApiCompatibility = 'openai' | 'anthropic' | 'custom';
+export type ZavorthProviderRouterApiCompatibility = typeof PROVIDER_IDS.openai | typeof PROVIDER_IDS.anthropic | 'custom';
 
 export type ZavorthProviderRouterBudgetPreference = 'cheapest' | 'fastest' | 'best-quality' | 'auto';
 

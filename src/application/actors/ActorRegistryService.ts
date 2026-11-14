@@ -16,6 +16,7 @@ import {
 import type { ActorSqliteStore } from '../../infrastructure/actors/ActorSqliteStore.js';
 import { ScopedCapabilityGrantService } from '../../domain/security/ScopedCapabilityGrantService.js';
 import { logger } from '@zavorth/logger';
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
 export type SessionInviteRole = 'shared' | 'read-only' | 'suggest' | 'draft';
 
@@ -275,12 +276,12 @@ export class ActorRegistryService {
       };
 
       for (const chat of snapshot.chats) {
-        if (chat.channelId !== 'telegram') {
+        if (chat.channelId !== CHANNEL_IDS.telegram) {
           skipped++;
           continue;
         }
 
-        const existing = this.store.getActorByPlatformRef('telegram', chat.userId);
+        const existing = this.store.getActorByPlatformRef(CHANNEL_IDS.telegram, chat.userId);
         
         if (existing) {
           // Update existing actor to ensure owner role and permissions
@@ -304,7 +305,7 @@ export class ActorRegistryService {
           const actorId = `act_owner_${crypto.randomBytes(6).toString('hex')}`;
           const newOwner: ActorIdentity = {
             actorId,
-            surface: 'telegram',
+            surface: CHANNEL_IDS.telegram,
             platformActorRef: chat.userId,
             displayName: chat.firstName || `Telegram User ${chat.userId}`,
             kind: 'user',

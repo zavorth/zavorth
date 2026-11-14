@@ -14,6 +14,7 @@ import { DiscordSurfacePolicyService } from '../domain/channels/application/Disc
 import { ZavorthMiddlewareChainService } from '../application/middleware/ZavorthMiddlewareChainService.js';
 import { ZavorthPersistentApprovalPolicyService } from '../domain/governance/infrastructure/policy/ZavorthPersistentApprovalPolicyService.js';
 import type { ActorRegistryService } from '../application/actors/ActorRegistryService.js';
+import { CHANNEL_IDS } from '../domain/channels/catalog/ChannelIdentifiers.js';
 ;
 
 export function registerSurfaceRuntimeCoreGovernanceFactories(): void {
@@ -43,7 +44,7 @@ function ensureTelegramOwnerActors(actorRegistry: ActorRegistryService): void {
   const rolesByUser = config.telegramUserRoles ?? {};
   for (const [userId, roles] of Object.entries(rolesByUser)) {
     if (roles.includes('owner')) {
-      actorRegistry.registerOwner({ surface: 'telegram', platformActorRef: userId });
+      actorRegistry.registerOwner({ surface: CHANNEL_IDS.telegram, platformActorRef: userId });
     }
   }
 }

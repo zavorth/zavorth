@@ -7,6 +7,7 @@
 import type { IntelligenceTrustMode } from '../native/IntelligenceFabricContract.js';
 import type { SurfaceRenderTarget } from './SurfaceResponseContract.js';
 import type { ChannelCapabilityNativeMode } from '../channel/ChannelCapabilityContract.js';
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
 export const SURFACE_AFFORDANCE_CONTRACT_VERSION = 'surface-affordance/v1' as const;
 
@@ -104,8 +105,8 @@ export type SurfaceProfilePresetId =
   | 'cli';
 
 export type SurfaceChannelId =
-  | 'telegram'
-  | 'discord'
+  | typeof CHANNEL_IDS.telegram
+  | typeof CHANNEL_IDS.discord
   | 'whatsapp'
   | 'signal'
   | 'imessage'

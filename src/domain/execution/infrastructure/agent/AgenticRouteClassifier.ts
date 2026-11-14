@@ -2,6 +2,7 @@ import { config } from '../../../../shared/config/index.js';
 import type { NaturalFirstRunClassification } from './NaturalFirstRunClassifier.js';
 import type { UniversalAgentRequest } from './UniversalAgentRuntimeTypes.js';
 import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
+import { PROVIDER_IDS } from '../../../providers/catalog/ProviderIdentifiers.js';
 
 export type AgenticRouteKind = 'standard-llm' | 'llm-interactions' | 'remote-agent-preview';
 
@@ -47,7 +48,7 @@ function metadataMode(request: UniversalAgentRequest): AgenticRouteDecision['mod
 }
 
 function hasGeminiInteractionsCredential(): boolean {
-  return Boolean((config as unknown as Record<string, unknown>).geminiInteractionsApiKey || resolveGeminiCredential() || providerKeys.resolve('gemini'));
+  return Boolean((config as unknown as Record<string, unknown>).geminiInteractionsApiKey || resolveGeminiCredential() || providerKeys.resolve(PROVIDER_IDS.gemini));
 }
 
 function interactionsEnabled(): boolean {
@@ -209,6 +210,6 @@ export class AgenticRouteClassifier {
 
 
 function resolveGeminiCredential(): string {
-  return String(providerKeys.resolve('gemini') || '').trim();
+  return String(providerKeys.resolve(PROVIDER_IDS.gemini) || '').trim();
 }
 

@@ -35,6 +35,7 @@ import {
 import { ZavorthChannelCapabilityAwarenessService } from '../../../channels/application/capabilities/ZavorthChannelCapabilityAwarenessService.js';
 import { ChannelCapabilityEvidenceStore } from '../../../channels/application/capabilities/ChannelCapabilityEvidenceStore.js';
 import { WidgetRenderTranscript } from './WidgetRenderTranscript.js';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
 /**
  * Standard surface format recommendations supported across Zavorth channels.
@@ -327,7 +328,7 @@ export class DefaultSurfaceAffordanceProvider implements ISurfaceAffordanceProvi
     const raw = String(channel || '').trim().toLowerCase();
     if (!raw) return 'plain';
     if (raw === 'terminal') return 'cli';
-    if (raw === 'tg') return 'telegram';
+    if (raw === 'tg') return CHANNEL_IDS.telegram;
     return raw;
   }
 }

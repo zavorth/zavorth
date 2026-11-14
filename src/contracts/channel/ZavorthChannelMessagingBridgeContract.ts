@@ -1,6 +1,7 @@
 import type {
   ZavorthCapabilityProviderRegistryStatus,
 } from '../capability/ZavorthCapabilityProviderRegistryContract.js';
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
 export const ZAVORTH_CHANNEL_MESSAGING_BRIDGE_CONTRACT_VERSION =
   'zavorth-channel-messaging-bridge/5' as const;
@@ -11,8 +12,8 @@ export type ZavorthChannelMessagingBridgeStatus =
   | 'blocked';
 
 export type ZavorthChannelKind =
-  | 'telegram'
-  | 'discord'
+  | typeof CHANNEL_IDS.telegram
+  | typeof CHANNEL_IDS.discord
   | 'web'
   | 'cli'
   | 'api'

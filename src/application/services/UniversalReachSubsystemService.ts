@@ -36,6 +36,7 @@ import { NodePairingService } from './NodePairingService.js';
 import { NodeInvokeService } from './NodeInvokeService.js';
 import { LiveNodeRegistryService, globalLiveNodeRegistry } from './LiveNodeRegistryService.js';
 import { buildNodeCapabilitiesRegistry } from '../../domain/nodes/capabilities/NodeCapabilities.js';
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
 export type ReachFabricBuildInput = {
   projectRoot?: string;
@@ -65,8 +66,8 @@ const TIER_A: Array<{
 }> = [
   { id: 'cli', label: 'CLI', family: 'local-surface', requiredEnvKeys: [] },
   { id: 'web', label: 'Zavorth Control / Web', family: 'local-surface', requiredEnvKeys: [] },
-  { id: 'telegram', label: 'Telegram', family: 'bot-api', requiredEnvKeys: ['TELEGRAM_BOT_TOKEN'], features: { media: true, pairing: true } },
-  { id: 'discord', label: 'Discord', family: 'bot-api', requiredEnvKeys: ['DISCORD_BOT_TOKEN'], features: { media: true } },
+  { id: CHANNEL_IDS.telegram, label: 'Telegram', family: 'bot-api', requiredEnvKeys: ['TELEGRAM_BOT_TOKEN'], features: { media: true, pairing: true } },
+  { id: CHANNEL_IDS.discord, label: 'Discord', family: 'bot-api', requiredEnvKeys: ['DISCORD_BOT_TOKEN'], features: { media: true } },
   { id: 'whatsapp', label: 'WhatsApp', family: 'bot-api', requiredEnvKeys: ['WHATSAPP_PROVIDER'], features: { media: true, pairing: true } },
   { id: 'slack', label: 'Slack', family: 'bot-api', requiredEnvKeys: ['SLACK_BOT_TOKEN'], features: { media: true } },
   { id: 'signal', label: 'Signal', family: 'local-bridge', requiredEnvKeys: ['SIGNAL_CLI_CONFIG' /* or bridge */], features: { pairing: true } },

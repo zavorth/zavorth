@@ -22,6 +22,7 @@ import type {
 import { ZavorthToolOrchestrationVerificationService } from '../../execution/application/ZavorthToolOrchestrationVerificationService.js';
 import { isInteractiveWidgetSurface } from './surface-affordance/SurfaceCapabilityPredicates.js';
 import { resolveSurfaceProfileForChannel } from './surface-affordance/SurfaceProfileRegistry.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 type Runtime = {
   now?: () => Date;
@@ -30,8 +31,8 @@ type Runtime = {
 
 const DEFAULT_SURFACES: ZavorthCrossSurfaceProjectionSurface[] = [
   'cli',
-  'telegram',
-  'discord',
+  CHANNEL_IDS.telegram,
+  CHANNEL_IDS.discord,
   'whatsapp',
   'signal',
   'imessage',
@@ -396,8 +397,8 @@ function fallbackForSurface(
 
 function titleForSurface(surface: ZavorthCrossSurfaceProjectionSurface): string {
   if (surface === 'cli') return 'CLI';
-  if (surface === 'telegram') return 'Telegram';
-  if (surface === 'discord') return 'Discord';
+  if (surface === CHANNEL_IDS.telegram) return 'Telegram';
+  if (surface === CHANNEL_IDS.discord) return 'Discord';
   if (surface === 'whatsapp') return 'WhatsApp';
   if (surface === 'signal') return 'Signal';
   if (surface === 'imessage') return 'iMessage';

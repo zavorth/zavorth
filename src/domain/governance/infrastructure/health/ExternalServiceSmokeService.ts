@@ -3,6 +3,7 @@ import { config } from '../../../../shared/config/index.js';
 import { ZavorthBridgeRemoteDoctorService } from '../../../../application/services/ZavorthBridgeRemoteDoctorService.js';
 import { SidecarStatusService } from '../../../../application/services/SidecarStatusService.js';
 import { asErrorLike, errorMessage } from '../../../../utils/errorLike.js';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 export type ExternalServiceSmokeStep = {
   label: string;
   command: string;
@@ -63,7 +64,7 @@ export class ExternalServiceSmokeService {
     if (
       domains.includes('launcher') ||
       domains.some((domain) => domain === 'host') ||
-      domains.includes('telegram') ||
+      domains.includes(CHANNEL_IDS.telegram) ||
       normalizedItems.some((entry) =>
         entry.includes('AIGateway') ||
         entry.includes('src/index.ts') ||

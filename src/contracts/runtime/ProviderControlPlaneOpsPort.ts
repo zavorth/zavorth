@@ -45,6 +45,7 @@ import type {
 import type { ChannelMeshConsistencySnapshot } from '../channel/ChannelMeshConsistencyContract.js';
 import type { LiveReadinessSnapshot } from '../core/LiveReadinessContract.js';
 import type { ReleaseCertificationSnapshot } from '../release/ReleaseCertificationContract.js';
+import { PROVIDER_IDS } from '../../domain/providers/catalog/ProviderIdentifiers.js';
 
 /** Mirror of `WorkspaceTaskKind` from `src/services/WorkspaceTaskKind.ts`. */
 export type WorkspaceTaskKind = 'code' | 'research' | 'design' | 'automation' | 'unknown';
@@ -577,7 +578,7 @@ export type ZavorthLlmChatRuntime = {
 /** Mirror of `ProviderConfig` from the provider config store. */
 export type ProviderRuntimeConnectionConfig = {
   providerId: string;
-  type: 'openai' | 'anthropic' | 'google' | 'openrouter' | 'ollama' | 'openai-compatible';
+  type: typeof PROVIDER_IDS.openai | typeof PROVIDER_IDS.anthropic | 'google' | 'openrouter' | 'ollama' | 'openai-compatible';
   displayName: string;
   baseUrl?: string;
   defaultModel?: string;

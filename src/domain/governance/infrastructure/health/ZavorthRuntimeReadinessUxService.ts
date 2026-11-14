@@ -4,6 +4,7 @@
   ZavorthRuntimeReadinessSnapshot,
   ZavorthRuntimeReadinessStatus,
 } from './ZavorthRuntimeReadinessService.js';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
 export const ZAVORTH_RUNTIME_READINESS_UX_CONTRACT_VERSION = 'zavorth-runtime-readiness-ux/1' as const;
 
@@ -361,7 +362,7 @@ function summaryForCheck(check: ZavorthRuntimeReadinessCheck): string {
   if (check.id === 'zavorthControl') {
     return 'Daily home is available and does not execute target action.';
   }
-  if (check.id === 'telegram') {
+  if (check.id === CHANNEL_IDS.telegram) {
     return check.status === 'ready'
       ? 'Remote channel is ready for status and approvals.'
       : 'Channel remote ainda e optional in this environment.';
@@ -456,7 +457,7 @@ function actionLabelForCheck(check: ZavorthRuntimeReadinessCheck): string {
     return `Ver ${titleForCheck(check.id)}`;
   }
   if (check.id === 'provider-mesh') return 'Configure provider';
-  if (check.id === 'telegram') return 'Configure Telegram';
+  if (check.id === CHANNEL_IDS.telegram) return 'Configure Telegram';
   if (check.id === 'approvals') return 'Resolver approvals';
   if (check.id === 'zavorthControl') return 'Abrir zavorthControl';
   if (check.id === 'skill-imports') return 'Review skills';

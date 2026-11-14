@@ -15,6 +15,7 @@ import type {
   PrismTemplateCategory,
   PrismWidgetSize,
 } from './IPrismTemplateRepository.js';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
 export const PRISM_TEMPLATE_ID_PATTERN = /^[a-z0-9][a-z0-9-]{1,62}$/;
 
@@ -60,7 +61,7 @@ export const prismTemplateDeclarationSchema = z.object({
     'custom',
   ]),
   supportedChannels: z
-    .array(z.enum(['web', 'desktop', 'cli', 'telegram', 'discord', 'whatsapp']))
+    .array(z.enum(['web', 'desktop', 'cli', CHANNEL_IDS.telegram, CHANNEL_IDS.discord, 'whatsapp']))
     .min(1),
   defaultSize: z
     .enum(['inline', 'compact', 'expanded', 'sm', 'md', 'lg', 'xl', 'full'])

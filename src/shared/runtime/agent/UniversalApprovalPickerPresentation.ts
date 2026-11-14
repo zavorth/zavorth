@@ -33,6 +33,7 @@ import type {
 } from '../../../domain/execution/infrastructure/agent/UniversalApprovalIntentResolver.js';
 import { renderUniversalApprovalIntentDecisionResult } from '../../../domain/execution/infrastructure/agent/UniversalApprovalIntentResolver.js';
 import type { UniversalAgentRunResult, UniversalApprovalRequest } from '../../../domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
+import { CHANNEL_IDS } from '../../../domain/channels/catalog/ChannelIdentifiers.js';
 
 const MAX_PICKER_ITEMS = 8;
 
@@ -48,8 +49,8 @@ function mapChannelToRenderTarget(channel: string, profile: SurfaceProfile): Sur
   const known: SurfaceRenderTarget[] = [
     'plain',
     'cli',
-    'telegram',
-    'discord',
+    CHANNEL_IDS.telegram,
+    CHANNEL_IDS.discord,
     'slack',
     'whatsapp',
     'instagram',

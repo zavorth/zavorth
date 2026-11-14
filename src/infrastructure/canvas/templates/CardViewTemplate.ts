@@ -4,6 +4,7 @@ import type {
   PrismTemplateExpansionResult,
   PrismWidgetSize,
 } from '../../../domain/surface/contracts/TemplateDescriptor.js';
+import { CHANNEL_IDS } from '../../../domain/channels/catalog/ChannelIdentifiers.js';
 
 export const cardViewPropsSchema = z.object({
   title: z.string().trim().min(1, 'Title is required for card'),
@@ -31,8 +32,8 @@ export class CardViewTemplate implements PrismTemplateDescriptor<CardViewProps> 
     'web',
     'desktop',
     'cli',
-    'telegram',
-    'discord',
+    CHANNEL_IDS.telegram,
+    CHANNEL_IDS.discord,
     'whatsapp',
   ] as const;
   public readonly defaultSize: PrismWidgetSize = 'compact';

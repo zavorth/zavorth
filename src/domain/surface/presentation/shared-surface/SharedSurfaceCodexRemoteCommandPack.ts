@@ -5,6 +5,7 @@ import type { CodexRemoteActionService } from '../../../execution/application/Co
 import type { CodexRemoteControlPlaneService } from '../../../execution/application/CodexRemoteControlPlaneService.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 import { tService } from '../../../../i18n/services.js';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
 type CodexRemoteControlPlaneLike = Pick<CodexRemoteControlPlaneService, 'buildSnapshot'>;
 type CodexRemoteActionLike = Pick<CodexRemoteActionService, 'execute'>;
@@ -535,7 +536,7 @@ export class SharedSurfaceCodexRemoteCommandPack {
     if (result.action.status === 'pending-approval' && result.permission) {
       // Prefer telegram keyboard when available; else surface-agnostic proposal card.
       if (
-        ctx.platform === 'telegram' &&
+        ctx.platform === CHANNEL_IDS.telegram &&
         this.deps.formatPermissionCreatedMessage &&
         this.deps.buildPermissionKeyboard
       ) {

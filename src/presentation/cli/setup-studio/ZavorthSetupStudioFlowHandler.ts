@@ -431,7 +431,15 @@ export async function collectInteractiveAnswers(projectRoot: string): Promise<Se
   };
 }
 
-export async function selectSetupProvider(p: typeof import('@clack/prompts'), initialProviderId = DEFAULT_SETUP_STUDIO_PROVIDER_ID): Promise<string | symbol> {
+/**
+ * Asks the operator to pick a model provider.
+ *
+ * The annotation is deliberate: a bare string literal in a default position
+ * widens to `string`, and the catalog constant carries the narrower literal
+ * type. The annotation keeps the parameter as wide as it was before the
+ * catalog existed.
+ */
+export async function selectSetupProvider(p: typeof import('@clack/prompts'), initialProviderId: string = DEFAULT_SETUP_STUDIO_PROVIDER_ID): Promise<string | symbol> {
   const popularIds = [...POPULAR_SETUP_STUDIO_PROVIDER_IDS];
   const popularOptions = popularIds
     .map((providerId) => resolveSetupStudioProvider(providerId))

@@ -1,5 +1,6 @@
 import type { IntegrationManifest } from '../../../../contracts/core/IntegrationHubContract.js';
 import { choice, commonCapabilityQuestion, mode, question, req, step } from './IntegrationRegistryCatalogShared.js';
+import { PROVIDER_IDS } from '../../../providers/catalog/ProviderIdentifiers.js';
 
 export const INTEGRATION_RECIPE_MANIFESTS: IntegrationManifest[] = [
   {
@@ -11,7 +12,7 @@ export const INTEGRATION_RECIPE_MANIFESTS: IntegrationManifest[] = [
       'Operational recipe for hosting the Zavorth runtime on Oracle Always Free, publishing through Cloudflare Tunnel, and routing Gemini or Gemma through Cloudflare AI Gateway.',
     supportLevel: 'recipe',
     category: 'remote',
-    tags: ['oracle', 'cloudflare', 'gemma', 'gemini', 'deployment'],
+    tags: ['oracle', 'cloudflare', 'gemma', PROVIDER_IDS.gemini, 'deployment'],
     modes: [mode('api', 'Remote stack', 'Oracle for runtime, Cloudflare for the edge, and Gemini or Gemma for inference.')],
     defaultMode: 'api',
     capabilities: ['chat', 'code', 'agents', 'automation'],

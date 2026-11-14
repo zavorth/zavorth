@@ -11,6 +11,7 @@ import {
   type ZavorthScheduledTaskDailyOpsReadinessSurfaceCommand,
 } from '../../../../contracts/scheduler/ZavorthScheduledTaskDailyOpsReadinessContract.js';
 import type { ZavorthScheduledTaskLiveTickCertificationSnapshot } from '../../../../contracts/scheduler/ZavorthScheduledTaskLiveTickCertificationContract.js';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
 type SchedulerDailyOpsLike = {
   listTasks(includePaused?: boolean): ScheduledTask[];
@@ -142,10 +143,10 @@ function buildSurfaceCommands(): ZavorthScheduledTaskDailyOpsReadinessSurfaceCom
     surface('shared_surface', '/schedule', 'ready', 'Shared command pack can create governed scheduled tasks.'),
     surface('shared_surface', '/schedules', 'ready', 'Shared command pack can list governed scheduled tasks.'),
     surface('shared_surface', '/unschedule', 'ready', 'Shared command pack can revoke governed scheduled tasks.'),
-    surface('telegram', '/schedule', 'ready', 'Telegram routes schedule creation through the governed surface service.'),
-    surface('telegram', '/report', 'ready', 'Telegram recurring reports use the governed schedule surface.'),
-    surface('telegram', '/schedules', 'ready', 'Telegram exposes schedule listing without direct scheduler mutation.'),
-    surface('telegram', '/unschedule', 'ready', 'Telegram revokes schedules through lifecycle persistence.'),
+    surface(CHANNEL_IDS.telegram, '/schedule', 'ready', 'Telegram routes schedule creation through the governed surface service.'),
+    surface(CHANNEL_IDS.telegram, '/report', 'ready', 'Telegram recurring reports use the governed schedule surface.'),
+    surface(CHANNEL_IDS.telegram, '/schedules', 'ready', 'Telegram exposes schedule listing without direct scheduler mutation.'),
+    surface(CHANNEL_IDS.telegram, '/unschedule', 'ready', 'Telegram revokes schedules through lifecycle persistence.'),
     surface('automation_control_plane', '/automations reapprove', 'ready', 'Reapproval is available through the automation action lifecycle.'),
     surface('automation_control_plane', '/automations pause|resume', 'ready', 'Pause and resume stay in the governed lifecycle.'),
     surface('cli', 'zavorth-scheduled-task-daily-ops-readiness', 'ready', 'CLI reports daily readiness and host task certification.'),

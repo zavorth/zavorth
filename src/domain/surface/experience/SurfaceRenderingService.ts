@@ -8,6 +8,7 @@ import {
   type ExperienceSurfaceRendering,
 } from './ExperienceContracts.js';
 import type { SurfaceExperienceProjection } from '../../../contracts/core/ProfileManifestContract.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 export type SurfaceRenderingInput = {
   surface: ExperienceSurface;
@@ -173,7 +174,7 @@ function actionsFor(surface: ExperienceSurface, profileId: string | null, pendin
 
 function headlineFor(surface: ExperienceSurface, profileLabel: string): string {
   if (isZavorthControlSurface(surface)) return `${profileLabel} zavorthControl`;
-  if (surface === 'telegram') return `${profileLabel} ChatOps`;
+  if (surface === CHANNEL_IDS.telegram) return `${profileLabel} ChatOps`;
   if (surface === 'api') return `${profileLabel} API projection`;
   return `${profileLabel} terminal`;
 }
@@ -186,7 +187,7 @@ function subheadFor(surface: ExperienceSurface, health: ExperienceHealthStatus, 
 }
 
 function placeholderFor(surface: ExperienceSurface, profileId: string | null): string {
-  if (surface === 'telegram') return 'Send a short request or approval decision.';
+  if (surface === CHANNEL_IDS.telegram) return 'Send a short request or approval decision.';
   if (isZavorthControlSurface(surface)) return 'Ask Zavorth anything...';
   if (surface === 'api') return 'Send ExperienceCommand/v1 JSON.';
   return profileId ? `Ask as ${profileId}...` : 'Ask Zavorth...';
@@ -197,5 +198,5 @@ function isZavorthControlSurface(surface: ExperienceSurface): boolean {
 }
 
 function isChatOpsSurface(surface: ExperienceSurface): boolean {
-  return ['telegram', 'discord', 'slack', 'email'].includes(String(surface));
+  return [CHANNEL_IDS.telegram, CHANNEL_IDS.discord, 'slack', 'email'].includes(String(surface));
 }

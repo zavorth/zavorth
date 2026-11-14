@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { config } from '../../shared/config/index.js';
 import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
+import { PROVIDER_IDS } from '../../domain/providers/catalog/ProviderIdentifiers.js';
 
 export type OracleCloudflareRolloutStep = {
   id: string;
@@ -18,7 +19,7 @@ export type OracleCloudflareRolloutSnapshot = {
   target: {
     host: 'oracle-always-free';
     edge: 'cloudflare';
-    modelProvider: 'gemini';
+    modelProvider: typeof PROVIDER_IDS.gemini;
     modelName: string;
   };
   templates: {
@@ -62,7 +63,7 @@ export class OracleCloudflareRolloutService {
     this.llmProvider = String(options.llmProvider || (config.llmProvider || '')).trim().toLowerCase();
     this.geminiCredentialReady = typeof options.geminiCredentialReady === 'boolean'
       ? options.geminiCredentialReady
-      : Boolean(String(providerKeys.resolve('gemini') || '') || config.aiStudioApiKey);
+      : Boolean(String(providerKeys.resolve(PROVIDER_IDS.gemini) || '') || config.aiStudioApiKey);
     this.cloudflareAiGatewayEnabled = typeof options.cloudflareAiGatewayEnabled === 'boolean'
       ? options.cloudflareAiGatewayEnabled
       : Boolean(config.cloudflareAiGatewayEnabled);
@@ -113,8 +114,8 @@ export class OracleCloudflareRolloutService {
       {
         id: 'gemini-provider',
         title: 'Provider Gemini/Gemma',
-        status: this.llmProvider === 'gemini' ? 'done' : 'pending',
-        detail: this.llmProvider === 'gemini'
+        status: this.llmProvider === PROVIDER_IDS.gemini ? 'done' : 'pending',
+        detail: this.llmProvider === PROVIDER_IDS.gemini
           ? 'O Zavorth is apontando para o provider certo para usar Gemma via Gemini API.'
           : 'Troque LLM_PROVIDER para gemini para seguir a arquitetura recomendada.',
         command: 'definir LLM_PROVIDER=gemini',
@@ -164,7 +165,7 @@ export class OracleCloudflareRolloutService {
       target: {
         host: 'oracle-always-free',
         edge: 'cloudflare',
-        modelProvider: 'gemini',
+        modelProvider: PROVIDER_IDS.gemini,
         modelName: this.gemmaModel,
       },
       templates: {

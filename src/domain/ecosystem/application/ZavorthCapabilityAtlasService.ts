@@ -24,6 +24,7 @@ import type {
 import type {
   ZavorthRuntimeCapabilityLiveState,
 } from '../../../contracts/capability/ZavorthCapabilityAtlasContract.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 type AtlasDefinition = Omit<ZavorthCapabilityAtlasEntry, 'status' | 'statusReason' | 'missing'>;
 
@@ -400,7 +401,7 @@ function definitions(): AtlasDefinition[] {
     entry('channel-mesh', 'Channel Mesh', 'Channels', 'channels',
       'Governed inbound/outbound channels with normalized intents, policies, progress and receipts.',
       'Receive requests from channels and send approved replies without bypassing policy.',
-      ['channels', 'telegram', 'discord', 'slack', 'whatsapp', 'email', 'channel mesh'],
+      ['channels', CHANNEL_IDS.telegram, CHANNEL_IDS.discord, 'slack', 'whatsapp', 'email', 'channel mesh'],
       ['channels.readiness', 'channels.progress.status', 'channels.progress.publish'],
       ['zavorth channels doctor', 'npm run zavorth:channel-live-canary:json --silent'],
       ['src/services/ZavorthChannelMeshService.ts', 'src/services/GatewayRuntimeChannelAdapters.ts', 'src/services/ChannelProgressSurfaceService.ts'],

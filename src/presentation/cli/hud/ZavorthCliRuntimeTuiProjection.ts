@@ -16,6 +16,7 @@ import type { ZavorthCliRuntimeTuiItem, ZavorthCliRuntimeTuiRow, ZavorthCliRunti
 import { logger } from '../../../logger.js';
 import { envString } from '@zavorth/config/runtimeEnv';
 import { envEntryFrom } from '@zavorth/config/processEnvironment.js';
+import { CHANNEL_IDS } from '../../../domain/channels/catalog/ChannelIdentifiers.js';
 type JsonObject = Record<string, unknown>;
 
 export type BuildZavorthCliRuntimeTuiSnapshotInput = {
@@ -316,8 +317,8 @@ function buildTools(projectRoot: string): ZavorthCliRuntimeTuiSnapshot['tools'] 
 
 function buildChannels(env: Record<string, string>): ZavorthCliRuntimeTuiItem[] {
   const channels = [
-    ['telegram', ['TELEGRAM_BOT_TOKEN', 'TELEGRAM_ALLOWED_USER_IDS']],
-    ['discord', ['DISCORD_WEBHOOK_URL', 'DISCORD_BOT_TOKEN']],
+    [CHANNEL_IDS.telegram, ['TELEGRAM_BOT_TOKEN', 'TELEGRAM_ALLOWED_USER_IDS']],
+    [CHANNEL_IDS.discord, ['DISCORD_WEBHOOK_URL', 'DISCORD_BOT_TOKEN']],
     ['slack', ['SLACK_WEBHOOK_URL', 'SLACK_BOT_TOKEN']],
     ['email', ['SMTP_HOST', 'EMAIL_OUTBOX_DIR']],
     ['signal', ['SIGNAL_JSONRPC_URL', 'SIGNAL_CLI_PATH']],

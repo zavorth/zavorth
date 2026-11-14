@@ -32,6 +32,7 @@ import type {
 } from './UniversalAgentRuntimeTypes.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 import { logger } from '../../../../logger.js';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
 export type ChannelMeshGatewayEventHandler = (event: unknown) => void | Promise<void>;
 
@@ -586,7 +587,7 @@ export class ZavorthAgentGatewayChannelMesh {
       normalizeText(input.userId) !== '' &&
       normalizeText(input.sessionId) !== '' &&
       normalizeText(input.text) !== '' &&
-      ['web', 'cli', 'telegram', 'api', 'unknown'].includes(channel)
+      ['web', 'cli', CHANNEL_IDS.telegram, 'api', 'unknown'].includes(channel)
     );
   }
 

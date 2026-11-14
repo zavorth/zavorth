@@ -10,6 +10,7 @@ import type { SurfaceResponse } from '../../surface/application/approval-card/in
 import { ZavorthAgentSurfaceUxService } from './ZavorthAgentSurfaceUxService.js';
 import { ZavorthSubagentRuntimeService } from '../agents/ZavorthSubagentRuntimeService.js';
 import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 type Runtime = {
   now?: () => Date;
@@ -20,8 +21,8 @@ type Runtime = {
 const PHASE_6_SURFACES: ZavorthAgentPracticalitySurface[] = [
   'cli',
   'web',
-  'telegram',
-  'discord',
+  CHANNEL_IDS.telegram,
+  CHANNEL_IDS.discord,
   'whatsapp',
   'signal',
   'imessage',
@@ -150,7 +151,7 @@ function buildSurfaceProjection(
   response: SurfaceResponse,
   commands: string[],
 ): ZavorthAgentPracticalitySurfaceProjection {
-  const interactive = surface === 'telegram' || surface === 'discord' || surface === 'web';
+  const interactive = surface === CHANNEL_IDS.telegram || surface === CHANNEL_IDS.discord || surface === 'web';
   const passed = String(response.summary || '').length > 0
     && response.blocks.length > 0
     && REQUIRED_COMMANDS.every((command) => commands.includes(command));

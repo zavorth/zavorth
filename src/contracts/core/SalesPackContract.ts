@@ -1,3 +1,5 @@
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
+
 export const SALES_PACK_MODES = ['local', 'cloud-api', 'demo'] as const;
 export type SalesPackMode = typeof SALES_PACK_MODES[number];
 
@@ -61,7 +63,7 @@ export type SalesChannelPlatform =
   | 'instagram'
   | 'site-chat'
   | 'email'
-  | 'telegram'
+  | typeof CHANNEL_IDS.telegram
   | 'sms'
   | 'slack';
 

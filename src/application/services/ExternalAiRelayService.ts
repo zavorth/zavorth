@@ -4,6 +4,7 @@ import { ProviderFactory } from '../../domain/providers/infrastructure/adapters/
 import { ChatMessage, ILlmProvider } from '../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import { ProviderRegistry } from '../../domain/providers/infrastructure/adapters/ProviderRegistry.js';
 import { logger } from '../../ai-gateway/shared/utils/logger.js';
+import { PROVIDER_IDS } from '../../domain/providers/catalog/ProviderIdentifiers.js';
 
 export type ExternalAiRelayTask = 'chat' | 'youtube_transcription';
 type NormalizedRelayProvider = string;
@@ -127,10 +128,10 @@ export class ExternalAiRelayService {
 
   private getModelName(providerName: NormalizedRelayProvider): string {
     switch (providerName) {
-      case 'gemini':
-        return String(process.env.GEMINI_MODEL || '') || getModelForProvider('gemini');
-      case 'openai':
-        return config.openaiModel || getModelForProvider('openai');
+      case PROVIDER_IDS.gemini:
+        return String(process.env.GEMINI_MODEL || '') || getModelForProvider(PROVIDER_IDS.gemini);
+      case PROVIDER_IDS.openai:
+        return config.openaiModel || getModelForProvider(PROVIDER_IDS.openai);
       case 'deepseek':
         return config.deepseekModel || getModelForProvider('deepseek');
       case 'qwen':
@@ -143,9 +144,9 @@ export class ExternalAiRelayService {
   private getChatSourceLabel(providerName: NormalizedRelayProvider): string {
     const model = this.getModelName(providerName);
     switch (providerName) {
-      case 'gemini':
+      case PROVIDER_IDS.gemini:
         return `Google Gemini API (${model})`;
-      case 'openai':
+      case PROVIDER_IDS.openai:
         return `OpenAI API (${model})`;
       case 'deepseek':
         return `DeepSeek API (${model})`;

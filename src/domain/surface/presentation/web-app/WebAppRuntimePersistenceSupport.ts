@@ -44,6 +44,7 @@ export type WebAppRuntimeStateRouteHelpers = {
 };
 
 import type { WebAppRuntimeStateRouteService } from './WebAppRuntimeStateRouteService.js';
+import { PROVIDER_IDS } from '../../../providers/catalog/ProviderIdentifiers.js';
 
 export class WebAppRuntimePersistenceSupport {
   public constructor(private readonly owner: WebAppRuntimeStateRouteService) {}
@@ -146,11 +147,11 @@ export class WebAppRuntimePersistenceSupport {
     switch (this.owner.normalizeProviderName(provider)) {
       case 'aigateway':
         return 'Zavorth Gateway';
-      case 'gemini':
+      case PROVIDER_IDS.gemini:
         return 'Gemini';
       case 'deepseek':
         return 'DeepSeek';
-      case 'openai':
+      case PROVIDER_IDS.openai:
         return 'OpenAI';
       case 'minimax':
         return 'MiniMax';
@@ -172,11 +173,11 @@ export class WebAppRuntimePersistenceSupport {
     switch (this.owner.normalizeProviderName(provider)) {
       case 'aigateway':
         return config.AIGatewayModel;
-      case 'gemini':
+      case PROVIDER_IDS.gemini:
         return String(process.env.GEMINI_MODEL || '');
       case 'deepseek':
         return config.deepseekModel;
-      case 'openai':
+      case PROVIDER_IDS.openai:
         return config.openaiModel;
       case 'minimax':
         return config.minimaxModel;

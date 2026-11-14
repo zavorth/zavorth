@@ -19,6 +19,7 @@ import {
   type CanonicalExecutionPipelineLink,
 } from '../../application/services/action/CanonicalExecutionPipelineService.js';
 import type { ExecutionLifecycleRecord } from '../../../../contracts/runtime/ExecutionLifecycleContract.js';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
 type AutomationActionDeps = {
   controlPlaneService?: Pick<ZavorthAutomationControlPlaneService, 'buildSnapshot'> | null;
@@ -131,7 +132,7 @@ export class ZavorthAutomationActionService {
     intentText?: string | null;
     taskId?: string | null;
     requestedBy?: string | null;
-    sourceSurface?: 'telegram' | 'app' | 'email' | 'webhook' | null;
+    sourceSurface?: typeof CHANNEL_IDS.telegram | 'app' | 'email' | 'webhook' | null;
   }): Promise<ZavorthAutomationActionExecution> {
     if (this.requiresMutationPlan(input.actionId)) {
       return this.previewMutation(input);
@@ -156,7 +157,7 @@ export class ZavorthAutomationActionService {
         intentText: String(payload.intentText || payload.prompt || ''),
         taskId: String(payload.taskId || ''),
         requestedBy: input.requestedBy || String(payload.requestedBy || ''),
-        sourceSurface: String(payload.sourceSurface || 'app') as 'telegram' | 'app' | 'email' | 'webhook',
+        sourceSurface: String(payload.sourceSurface || 'app') as typeof CHANNEL_IDS.telegram | 'app' | 'email' | 'webhook',
       }, {
         generatedAt: new Date().toISOString(),
         actionId: plan.actionId,
@@ -193,7 +194,7 @@ export class ZavorthAutomationActionService {
       intentText: String(payload.intentText || payload.prompt || ''),
       taskId: String(payload.taskId || ''),
       requestedBy: input.requestedBy || String(payload.requestedBy || ''),
-      sourceSurface: String(payload.sourceSurface || 'app') as 'telegram' | 'app' | 'email' | 'webhook',
+      sourceSurface: String(payload.sourceSurface || 'app') as typeof CHANNEL_IDS.telegram | 'app' | 'email' | 'webhook',
     });
     const applied = this.mutationPlane.markApplied(plan.id, execution.summary, [execution.actionId]);
     return this.withExecutionLifecycle({
@@ -201,7 +202,7 @@ export class ZavorthAutomationActionService {
       intentText: String(payload.intentText || payload.prompt || ''),
       taskId: String(payload.taskId || ''),
       requestedBy: input.requestedBy || String(payload.requestedBy || ''),
-      sourceSurface: String(payload.sourceSurface || 'app') as 'telegram' | 'app' | 'email' | 'webhook',
+      sourceSurface: String(payload.sourceSurface || 'app') as typeof CHANNEL_IDS.telegram | 'app' | 'email' | 'webhook',
     }, {
       ...execution,
       mutationPlan: applied,
@@ -217,11 +218,11 @@ export class ZavorthAutomationActionService {
     intentText?: string | null;
     promptText?: string | null;
     scheduleText?: string | null;
-    delivery?: 'telegram' | 'app' | 'email' | 'webhook' | null;
+    delivery?: typeof CHANNEL_IDS.telegram | 'app' | 'email' | 'webhook' | null;
     deliveryTarget?: string | null;
     taskId?: string | null;
     requestedBy?: string | null;
-    sourceSurface?: 'telegram' | 'app' | 'email' | 'webhook' | null;
+    sourceSurface?: typeof CHANNEL_IDS.telegram | 'app' | 'email' | 'webhook' | null;
   }): Promise<ZavorthAutomationActionExecution> {
     const scheduler = await this.loadSchedulerService();
     const maintenance = await this.loadMaintenanceService();
@@ -390,7 +391,7 @@ export class ZavorthAutomationActionService {
     intentText?: string | null;
     taskId?: string | null;
     requestedBy?: string | null;
-    sourceSurface?: 'telegram' | 'app' | 'email' | 'webhook' | null;
+    sourceSurface?: typeof CHANNEL_IDS.telegram | 'app' | 'email' | 'webhook' | null;
   }): Promise<ZavorthAutomationActionExecution> {
     const requestedBy = String(input.requestedBy || '').trim() || 'operator';
     const payload = await this.buildMutationPayload(input);
@@ -482,7 +483,7 @@ export class ZavorthAutomationActionService {
       intentText?: string | null;
       taskId?: string | null;
       requestedBy?: string | null;
-      sourceSurface?: 'telegram' | 'app' | 'email' | 'webhook' | null;
+      sourceSurface?: typeof CHANNEL_IDS.telegram | 'app' | 'email' | 'webhook' | null;
     },
     execution: ZavorthAutomationActionExecution,
   ): ZavorthAutomationActionExecution {
@@ -559,7 +560,7 @@ export class ZavorthAutomationActionService {
         scheduleText: input.scheduleText,
         delivery: this.normalizeSurfaceDelivery(input.delivery),
         deliveryTarget: input.deliveryTarget,
-        defaultDelivery: (input.sourceSurface || 'app') as 'telegram' | 'app' | 'email' | 'webhook',
+        defaultDelivery: (input.sourceSurface || 'app') as typeof CHANNEL_IDS.telegram | 'app' | 'email' | 'webhook',
       });
       return {
         intentText: plan.intentText,
@@ -615,14 +616,14 @@ export class ZavorthAutomationActionService {
     return actionId === 'create' || actionId === 'resume' || actionId === 'maintenance-on' || actionId === 'maintenance-run';
   }
 
-  private mapActionSurface(surface: 'telegram' | 'app' | 'email' | 'webhook' | null | undefined): 'telegram' | 'web' | 'api' {
-    if (surface === 'telegram') return 'telegram';
+  private mapActionSurface(surface: typeof CHANNEL_IDS.telegram | 'app' | 'email' | 'webhook' | null | undefined): typeof CHANNEL_IDS.telegram | 'web' | 'api' {
+    if (surface === CHANNEL_IDS.telegram) return CHANNEL_IDS.telegram;
     if (surface === 'webhook') return 'api';
     return 'web';
   }
 
-  private normalizeSurfaceDelivery(value: string | null | undefined): 'telegram' | 'app' | 'email' | 'webhook' | null {
-    if (value === 'telegram' || value === 'app' || value === 'email' || value === 'webhook') {
+  private normalizeSurfaceDelivery(value: string | null | undefined): typeof CHANNEL_IDS.telegram | 'app' | 'email' | 'webhook' | null {
+    if (value === CHANNEL_IDS.telegram || value === 'app' || value === 'email' || value === 'webhook') {
       return value;
     }
     return null;

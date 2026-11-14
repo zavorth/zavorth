@@ -1,5 +1,7 @@
+import { CHANNEL_IDS } from '../../../../channels/catalog/ChannelIdentifiers.js';
+
 export const runtimeShellScriptPart6Seg1: string = [
-    "  if (channelId === 'discord') {",
+    `  if (channelId === '${CHANNEL_IDS.discord}') {`,
     "    return 'Discord needs token, policy, and first pairing approval. Use the wizard to align guilds/channels and then close the initial DM.';",
     "  }",
     "  if (channelId === 'web') {",

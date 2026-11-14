@@ -15,6 +15,7 @@ import type {
   ChannelSetupAssistantDoctorResult,
 } from '../../channels/application/setup-guidance/ChannelSetupAssistantService.js';
 import type { ChannelMeshActionExecution } from '../../../contracts/channel/ChannelMeshContract.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 export type NaturalSetupActionResult = {
   action: string;
@@ -393,7 +394,7 @@ export class NaturalSetupMutationPlannerService {
 
   private resolveCapabilityId(channelId: string | null): string | null {
     const normalized = String(channelId || '').trim().toLowerCase();
-    const known = new Set(['discord', 'whatsapp', 'slack', 'signal', 'imessage', 'teams', 'email']);
+    const known = new Set([CHANNEL_IDS.discord, 'whatsapp', 'slack', 'signal', 'imessage', 'teams', 'email']);
     return known.has(normalized) ? normalized : null;
   }
 

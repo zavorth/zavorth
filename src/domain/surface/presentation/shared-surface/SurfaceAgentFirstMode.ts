@@ -13,6 +13,10 @@
  * Kill-switch env vars remain only as no-op compatibility flags (always agent-first for free text).
  */
 
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
+
+
+
 export type SurfaceAgentFirstMetricsSnapshot = {
   naturalSkippedForAgent: number;
   slashDeterministic: number;
@@ -74,7 +78,7 @@ export function isSurfaceAgentFirstEnabled(
   env: NodeJS.ProcessEnv = process.env,
 ): boolean {
   const normalized = String(platform || '').trim().toLowerCase();
-  if (normalized === 'telegram') {
+  if (normalized === CHANNEL_IDS.telegram) {
     return isTelegramAgentFirstFreeTextEnabled(env);
   }
   return readDefaultOnFlag(env, 'ZAVORTH_SURFACE_AGENT_FIRST', true);

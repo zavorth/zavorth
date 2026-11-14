@@ -5,6 +5,7 @@ import type {
   CapabilityPreflightApplyDryRunExecutorSnapshot,
   CapabilityPreflightApplyDryRunInvocationKind,
 } from '../../execution/application/CapabilityAutopilotPreflightApplyDryRunExecutorService.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 export type CapabilityPreflightRealApplyApprovalStatus =
   | 'real_apply_ready'
@@ -299,7 +300,7 @@ export class CapabilityAutopilotPreflightRealApplyApprovalGateService {
       'cli',
       'web',
       'chat',
-      'telegram',
+      CHANNEL_IDS.telegram,
       'api',
     ];
     const allowedSurfaces = options.allowedSurfaces && options.allowedSurfaces.length > 0

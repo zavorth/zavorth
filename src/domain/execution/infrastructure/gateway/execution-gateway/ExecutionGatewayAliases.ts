@@ -1,3 +1,5 @@
+import { PROVIDER_IDS } from '../../../../providers/catalog/ProviderIdentifiers.js';
+
 export function resolveExecutionGatewayExecutorName(name: string): string {
   switch ((name || '').toLowerCase()) {
     case 'local_executor':
@@ -8,7 +10,7 @@ export function resolveExecutionGatewayExecutorName(name: string): string {
       return 'external_executor';
     case 'codex_cli':
       return 'codex';
-    case 'gemini':
+    case PROVIDER_IDS.gemini:
     case 'gemini-cli':
       return 'gemini_cli';
     case 'gemini-managed-agent':

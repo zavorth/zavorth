@@ -9,6 +9,7 @@ import type {
 import type { ZavorthProviderReadinessMatrixSnapshot } from '../../../contracts/provider/ZavorthProviderReadinessMatrixContract.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import { tService } from '../../../i18n/services.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 export const ZAVORTH_RUNTIME_GUIDED_FIXES_CONTRACT_VERSION = 'zavorth-runtime-guided-fixes/1' as const;
 
@@ -193,7 +194,7 @@ export class ZavorthRuntimeGuidedFixesService {
     if (check.id === 'provider-mesh') {
       return providerFix(check, providerSnapshot);
     }
-    if (check.id === 'telegram') {
+    if (check.id === CHANNEL_IDS.telegram) {
       return fix({
         check,
         id: 'fix-telegram',

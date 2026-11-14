@@ -13,6 +13,7 @@ import { ServiceCompositionRoot } from '../../bootstrap/ServiceCompositionRoot.j
 import { ensureProviderPluginsLoaded } from '../../domain/providers/infrastructure/plugin/ProviderPluginDiscovery.js';
 import { ZavorthCli } from './ZavorthCli.js';
 import { loadConfig } from '../../shared/runtime/core/config/index.js';
+import { PROVIDER_IDS } from '../../domain/providers/catalog/ProviderIdentifiers.js';
 
 export async function bootstrapZavorthCli(argv: string[] = process.argv.slice(2)): Promise<number> {
   // Same composition root as the daemon: defaults applied once, core
@@ -29,7 +30,7 @@ export async function bootstrapZavorthCli(argv: string[] = process.argv.slice(2)
 
   const registry = new AdapterRegistry();
   registry.register(new AnthropicAdapter(), false);
-  registry.register(new OpenAICompatibleAdapter({ id: 'openai', name: 'OpenAI Engine' }), false);
+  registry.register(new OpenAICompatibleAdapter({ id: PROVIDER_IDS.openai, name: 'OpenAI Engine' }), false);
   registry.register(new GoogleGenAiAdapter(), false);
   registry.register(new OpenAICompatibleAdapter({ id: 'openai-compatible', name: 'Generic OpenAI-Compatible' }), true);
 

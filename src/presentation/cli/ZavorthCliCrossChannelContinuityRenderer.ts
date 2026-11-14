@@ -4,6 +4,7 @@ import {
   type CrossChannelContinuitySnapshot,
   type UniversalAgentRun,
 } from '../../domain/execution/infrastructure/agent/index.js';
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
 export function resolveCrossChannelContinuityCliText(args: string): string {
   return String(args || '')
@@ -38,7 +39,7 @@ export function buildCrossChannelContinuityCliSnapshot(input: {
           {
             id: 'telegram:ops',
             label: 'Telegram Ops',
-            kind: 'telegram',
+            kind: CHANNEL_IDS.telegram,
             status: 'available',
             canResume: true,
           },
@@ -55,7 +56,7 @@ export function buildCrossChannelContinuityCliSnapshot(input: {
         {
           id: 'handoff:web-to-telegram',
           fromChannel: 'web',
-          toChannel: 'telegram',
+          toChannel: CHANNEL_IDS.telegram,
           reason: 'Operator wants to receive continuity on Telegram.',
           requiresApproval: true,
           previewRequired: true,

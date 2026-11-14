@@ -7,6 +7,7 @@ import type {
 } from '../../../../../contracts/selfconfig/SelfConfigSubsystemContract.js';
 import { logger } from '../../../../../logger.js';
 import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
+import { CHANNEL_IDS } from '../../../../channels/catalog/ChannelIdentifiers.js';
 
 export interface ChannelRecord {
   channelId: string;
@@ -29,18 +30,18 @@ export class ChannelsConfigSubsystem implements SelfConfigSubsystem {
   private readonly persistencePath: string;
   private channels: Map<string, ChannelRecord> = new Map([
     [
-      'telegram',
+      CHANNEL_IDS.telegram,
       {
-        channelId: 'telegram',
+        channelId: CHANNEL_IDS.telegram,
         name: 'Telegram Bot',
         enabled: true,
         tokenConfigured: Boolean(connectorCredentials.telegram()),
       },
     ],
     [
-      'discord',
+      CHANNEL_IDS.discord,
       {
-        channelId: 'discord',
+        channelId: CHANNEL_IDS.discord,
         name: 'Discord Gateway',
         enabled: true,
         tokenConfigured: Boolean(connectorCredentials.discordBotToken()),

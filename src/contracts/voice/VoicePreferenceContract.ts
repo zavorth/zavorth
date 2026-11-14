@@ -3,12 +3,16 @@
  * No product-level "good enough" model defaults: unconfigured means refuse, not cascade.
  */
 
+import { PROVIDER_IDS } from '../../domain/providers/catalog/ProviderIdentifiers.js';
+
+
+
 export const ZAVORTH_VOICE_PREFERENCE_CONTRACT_VERSION = 'voice-preference/v1' as const;
 
 export type VoiceSttProviderId =
   | 'none'
-  | 'gemini'
-  | 'openai'
+  | typeof PROVIDER_IDS.gemini
+  | typeof PROVIDER_IDS.openai
   | 'groq'
   | 'deepgram'
   | 'azure'
@@ -19,7 +23,7 @@ export type VoiceSttProviderId =
 export type VoiceTtsProviderId =
   | 'none'
   | 'edge-tts'
-  | 'gemini'
+  | typeof PROVIDER_IDS.gemini
   | 'local'
   | 'azure'
   | 'elevenlabs'
@@ -119,8 +123,8 @@ export type VoiceSttResolveResult =
 
 export const VOICE_STT_PROVIDER_IDS: readonly VoiceSttProviderId[] = [
   'none',
-  'gemini',
-  'openai',
+  PROVIDER_IDS.gemini,
+  PROVIDER_IDS.openai,
   'groq',
   'deepgram',
   'azure',
@@ -131,7 +135,7 @@ export const VOICE_STT_PROVIDER_IDS: readonly VoiceSttProviderId[] = [
 export const VOICE_TTS_PROVIDER_IDS: readonly VoiceTtsProviderId[] = [
   'none',
   'edge-tts',
-  'gemini',
+  PROVIDER_IDS.gemini,
   'local',
   'azure',
   'elevenlabs',
@@ -216,7 +220,7 @@ export function normalizeVoiceSttProvider(value: unknown): VoiceSttProviderId | 
     .trim()
     .toLowerCase();
   if (!raw) return null;
-  if (raw === 'whisper') return 'openai';
+  if (raw === 'whisper') return PROVIDER_IDS.openai;
   if (raw === 'local') return 'local';
   if ((VOICE_STT_PROVIDER_IDS as readonly string[]).includes(raw)) {
     return raw as VoiceSttProviderId;

@@ -16,6 +16,7 @@ import { getChannelSetupGuidanceRegistry } from '../../channels/application/setu
 import { IntegrationRegistryService } from './IntegrationRegistryService.js';
 import { SidecarStatusService } from '../../../application/services/SidecarStatusService.js';
 import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
+import { PROVIDER_IDS } from '../../providers/catalog/ProviderIdentifiers.js';
 
 const EXTERNAL_EXECUTOR_ID = 'external_executor';
 
@@ -450,9 +451,9 @@ export class IntegrationHealthService {
           config.cloudflareAiGatewayEnabled &&
           (resolveGeminiCredential() || config.aiStudioApiKey),
         );
-      case 'gemini':
+      case PROVIDER_IDS.gemini:
         return Boolean(resolveGeminiCredential() || config.aiStudioApiKey);
-      case 'openai':
+      case PROVIDER_IDS.openai:
         return Boolean(config.openaiApiKey || config.openaiApiKeys?.length > 0);
       case 'minimax':
         return Boolean(config.minimaxApiKey);
@@ -548,6 +549,6 @@ export class IntegrationHealthService {
 
 
 function resolveGeminiCredential(): string {
-  return String(providerKeys.resolve('gemini') || '').trim();
+  return String(providerKeys.resolve(PROVIDER_IDS.gemini) || '').trim();
 }
 

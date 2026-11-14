@@ -6,6 +6,7 @@ import {
   type ZavorthPremiumCliStatusRow,
 } from '../premium/index.js';
 import type { ZavorthCliHudSnapshot } from './ZavorthCliHudTypes.js';
+import { CHANNEL_IDS } from '../../../domain/channels/catalog/ChannelIdentifiers.js';
 
 export function renderZavorthCliHud(snapshot: ZavorthCliHudSnapshot): string {
   const selected = snapshot.approvals.cards.find((card) => card.id === snapshot.selectedPlanId);
@@ -21,7 +22,7 @@ export function renderZavorthCliHud(snapshot: ZavorthCliHudSnapshot): string {
         ...renderPremiumKeyValueTable([
           { key: 'provider', value: snapshot.home.provider.configured ? `${snapshot.home.provider.id || 'configured'} ${snapshot.home.provider.model || ''}`.trim() : 'missing', accent: snapshot.home.provider.configured ? 'emerald' : 'amber' },
           { key: 'zavorthControl', value: snapshot.home.runtime.zavorthControl },
-          { key: 'telegram', value: snapshot.home.channels.telegram },
+          { key: CHANNEL_IDS.telegram, value: snapshot.home.channels.telegram },
           { key: 'safety', value: snapshot.home.safety.effectBoundary, accent: snapshot.home.safety.effectBoundary === 'ready' ? 'emerald' : 'rose' },
           { key: 'fallback mode', value: snapshot.safety.fallbackTextMode ? 'text' : 'interactive-ready' },
           { key: 'visual mode', value: snapshot.tty ? 'keyboard cockpit' : 'read-only terminal' },

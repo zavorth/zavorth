@@ -6,6 +6,7 @@ import {
   type ExperienceSurface,
 } from './ExperienceContracts.js';
 import type { UniversalAgentRun, UniversalApprovalRequest } from '../../execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 export type ContextRecoveryBuildInput = {
   text?: string | null;
@@ -129,7 +130,7 @@ export class ContextRecoveryService {
     if (typeof explicitLimit === 'number' && Number.isFinite(explicitLimit)) {
       return Math.max(1, Math.min(10, Math.floor(explicitLimit)));
     }
-    if (surface === 'telegram' || surface === 'discord') return 5;
+    if (surface === CHANNEL_IDS.telegram || surface === CHANNEL_IDS.discord) return 5;
     return 6;
   }
 }

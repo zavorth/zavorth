@@ -39,6 +39,7 @@ import type {
 import type {
   ExternalExecutorSessionHistoryReadOnlyBridgeNormalization,
 } from './RuntimeAdapterExternalExecutorSessionHistoryReadOnlyBridge.js';
+import { CHANNEL_IDS } from '../../../domain/channels/catalog/ChannelIdentifiers.js';
 
 export const RUNTIME_ADAPTER_REAL_MESSAGE_TRANSPORT_CAPABILITY_DISCOVERY_NOW = '2026-04-29T00:00:00.000Z' as const;
 export const RUNTIME_ADAPTER_REAL_MESSAGE_TRANSPORT_CAPABILITY_DISCOVERY_RUNTIME_ID = 'runtime-adapter-real-message-transport-capability-discovery' as const;
@@ -48,7 +49,7 @@ export type ZavorthMessageTransportCapabilityDiscoveryDecision =
   | 'blocked';
 
 export type ZavorthExternalMessageTransportKind =
-  | 'discord'
+  | typeof CHANNEL_IDS.discord
   | 'imessage'
   | 'mattermost'
   | 'matrix'
@@ -57,7 +58,7 @@ export type ZavorthExternalMessageTransportKind =
   | 'signal'
   | 'slack'
   | 'status-only'
-  | 'telegram'
+  | typeof CHANNEL_IDS.telegram
   | 'twitch'
   | 'unknown'
   | 'whatsapp';
@@ -335,9 +336,9 @@ export function createMessageTransportLiveDiscoveryEvidence(): ZavorthMessageTra
     configuredChannelsCount: 0,
     configuredAuthProviders: ['google:default:api_key'],
     cliSendChannelsDiscovered: [
-      'telegram',
+      CHANNEL_IDS.telegram,
       'whatsapp',
-      'discord',
+      CHANNEL_IDS.discord,
       'slack',
       'signal',
       'imessage',
@@ -358,9 +359,9 @@ export function createMessageTransportLiveDiscoveryEvidence(): ZavorthMessageTra
 
 export function createMessageTransportCapabilitySourceRecords(): ZavorthMessageTransportSourceRecord[] {
   const sendTargets = [
-    'telegram',
+    CHANNEL_IDS.telegram,
     'whatsapp',
-    'discord',
+    CHANNEL_IDS.discord,
     'slack',
     'signal',
     'imessage',

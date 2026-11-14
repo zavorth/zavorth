@@ -10,6 +10,7 @@ import {
   resolveSizeHeight,
   safeJsonScript,
 } from './templateUtils.js';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
 export const formFieldOptionSchema = z.object({
   label: z.string(),
@@ -59,8 +60,8 @@ export class InteractiveFormTemplate
     'web',
     'desktop',
     'cli',
-    'telegram',
-    'discord',
+    CHANNEL_IDS.telegram,
+    CHANNEL_IDS.discord,
     'whatsapp',
   ] as const;
   public readonly defaultSize: PrismWidgetSize = 'expanded';

@@ -5,6 +5,7 @@ import { loadZavorthYaml, ZavorthYamlSchema } from '../../../../../shared/config
 import { findProjectRoot } from '../../../../../shared/config/configHelpers.js';
 import { logger } from '../../../../../logger.js';
 import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
+import { PROVIDER_IDS } from '../../../../providers/catalog/ProviderIdentifiers.js';
 
 export interface DesktopEnvVarInfo {
   readonly key: string;
@@ -141,9 +142,9 @@ export class DesktopConfigBridgeService {
     const sourceValues: Record<string, string | undefined> = {
       ZAVORTH_DEFAULT_PROVIDER: process.env.ZAVORTH_DEFAULT_PROVIDER,
       ZAVORTH_DEFAULT_MODEL: process.env.ZAVORTH_DEFAULT_MODEL,
-      GEMINI_API_KEY: providerKeys.resolve('gemini'),
-      OPENAI_API_KEY: providerKeys.resolve('openai'),
-      ANTHROPIC_API_KEY: providerKeys.resolve('anthropic'),
+      GEMINI_API_KEY: providerKeys.resolve(PROVIDER_IDS.gemini),
+      OPENAI_API_KEY: providerKeys.resolve(PROVIDER_IDS.openai),
+      ANTHROPIC_API_KEY: providerKeys.resolve(PROVIDER_IDS.anthropic),
       OLLAMA_BASE_URL: process.env.OLLAMA_BASE_URL,
       GROQ_API_KEY: providerKeys.resolve('groq'),
     };
@@ -176,13 +177,13 @@ export class DesktopConfigBridgeService {
         process.env.ZAVORTH_DEFAULT_MODEL = value;
         return { ok: true };
       case 'GEMINI_API_KEY':
-        providerKeys.resolve('gemini') = value;
+        providerKeys.resolve(PROVIDER_IDS.gemini) = value;
         return { ok: true };
       case 'OPENAI_API_KEY':
-        providerKeys.resolve('openai') = value;
+        providerKeys.resolve(PROVIDER_IDS.openai) = value;
         return { ok: true };
       case 'ANTHROPIC_API_KEY':
-        providerKeys.resolve('anthropic') = value;
+        providerKeys.resolve(PROVIDER_IDS.anthropic) = value;
         return { ok: true };
       case 'OLLAMA_BASE_URL':
         process.env.OLLAMA_BASE_URL = value;

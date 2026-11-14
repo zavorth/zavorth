@@ -36,6 +36,7 @@ import { IntegrationInstallerService } from './IntegrationInstallerService.js';
 
 import { IntegrationProbeService } from './IntegrationProbeService.js';
 import { IntegrationRegistryService } from './IntegrationRegistryService.js';
+import { PROVIDER_IDS } from '../../providers/catalog/ProviderIdentifiers.js';
 
 type CapabilityRegistryLike = Pick<CapabilityRegistry, 'getAll'>;
 type CapabilityLifecycleLike = Pick<
@@ -97,9 +98,9 @@ type ReadinessEvaluation = {
 };
 
 const DEFAULT_INTEGRATION_ID_BY_CAPABILITY_ID: Record<string, string> = {
-  'executor-gemini-cli': 'gemini',
+  'executor-gemini-cli': PROVIDER_IDS.gemini,
   'executor-external-executor': 'external-executor',
-  'executor-aistudio': 'gemini',
+  'executor-aistudio': PROVIDER_IDS.gemini,
 };
 
 export class CapabilityAutopilotReadinessService {

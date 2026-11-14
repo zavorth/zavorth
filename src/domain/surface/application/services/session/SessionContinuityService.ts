@@ -17,6 +17,7 @@ import {
   buildWorkspaceContinuityContext,
   hasWorkspaceContinuitySignals,
 } from '../../../infrastructure/session/context/WorkspaceContinuityContext.js';
+import { CHANNEL_IDS } from '../../../../channels/catalog/ChannelIdentifiers.js';
 
 type TaskManagerLike = {
   getRecentTasks?(limit?: number, userId?: string): Task[];
@@ -130,9 +131,9 @@ export class SessionContinuityService {
       }
     }
 
-    const latestTelegramTask = latestTasksByChannel['telegram'] || null;
+    const latestTelegramTask = latestTasksByChannel[CHANNEL_IDS.telegram] || null;
     const latestWebTask = latestTasksByChannel['web'] || null;
-    const latestDiscordTask = latestTasksByChannel['discord'] || null;
+    const latestDiscordTask = latestTasksByChannel[CHANNEL_IDS.discord] || null;
     const latestWhatsAppTask = latestTasksByChannel['whatsapp'] || null;
 
     const focusTask =
@@ -143,10 +144,10 @@ export class SessionContinuityService {
       ...recentUserTasks,
     ]);
     const surfaces = {
-      telegram: surfaceBreakdown['telegram'] || 0,
+      telegram: surfaceBreakdown[CHANNEL_IDS.telegram] || 0,
       web: surfaceBreakdown['web'] || 0,
       other: Object.entries(surfaceBreakdown).reduce(
-        (sum, [key, count]) => (key !== 'telegram' && key !== 'web' ? sum + count : sum),
+        (sum, [key, count]) => (key !== CHANNEL_IDS.telegram && key !== 'web' ? sum + count : sum),
         0,
       ),
     };
@@ -336,7 +337,7 @@ export class SessionContinuityService {
       return 'web';
     }
     if (normalized.startsWith('discord:')) {
-      return 'discord';
+      return CHANNEL_IDS.discord;
     }
     if (normalized.startsWith('whatsapp:')) {
       return 'whatsapp';
@@ -344,7 +345,7 @@ export class SessionContinuityService {
     if (normalized.startsWith('cli:')) {
       return 'cli';
     }
-    return 'telegram';
+    return CHANNEL_IDS.telegram;
   }
 
 }

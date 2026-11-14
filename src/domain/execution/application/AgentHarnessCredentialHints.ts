@@ -5,6 +5,8 @@
 
 import { loadSkillsYaml } from '../../../shared/config/skillsGate.js';
 import { yamlFirst } from '../../../shared/config/yamlPrecedence.js';
+import { PROVIDER_IDS } from '../../providers/catalog/ProviderIdentifiers.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 export type CredentialHint = {
   id: string;
@@ -16,12 +18,12 @@ export type CredentialHint = {
 
 const PROVIDER_CHECKS: Array<{ id: string; keys: string[]; setup: string[] }> = [
   {
-    id: 'openai',
+    id: PROVIDER_IDS.openai,
     keys: ['OPENAI_API_KEY'],
     setup: ['export OPENAI_API_KEY=...', 'optional: OPENAI_BASE_URL'],
   },
   {
-    id: 'anthropic',
+    id: PROVIDER_IDS.anthropic,
     keys: ['ANTHROPIC_API_KEY'],
     setup: ['export ANTHROPIC_API_KEY=...'],
   },
@@ -31,7 +33,7 @@ const PROVIDER_CHECKS: Array<{ id: string; keys: string[]; setup: string[] }> = 
     setup: ['export XAI_API_KEY=...'],
   },
   {
-    id: 'gemini',
+    id: PROVIDER_IDS.gemini,
     keys: ['GEMINI_API_KEY', 'GOOGLE_API_KEY'],
     setup: ['export GEMINI_API_KEY=...'],
   },
@@ -39,12 +41,12 @@ const PROVIDER_CHECKS: Array<{ id: string; keys: string[]; setup: string[] }> = 
 
 const CHANNEL_CHECKS: Array<{ id: string; keys: string[]; setup: string[] }> = [
   {
-    id: 'telegram',
+    id: CHANNEL_IDS.telegram,
     keys: ['TELEGRAM_BOT_TOKEN', 'TELEGRAM_TOKEN'],
     setup: ['export TELEGRAM_BOT_TOKEN=...'],
   },
   {
-    id: 'discord',
+    id: CHANNEL_IDS.discord,
     keys: ['DISCORD_BOT_TOKEN'],
     setup: ['export DISCORD_BOT_TOKEN=...'],
   },

@@ -29,6 +29,7 @@ import {
 import { config } from '../../../../shared/config/index.js';
 import { errorMessage } from '../../../../utils/errorLike.js';
 import { tService } from '../../../../i18n/services.js';
+import { PROVIDER_IDS } from '../../../providers/catalog/ProviderIdentifiers.js';
 
 export class SharedSurfaceSlashEnhancementCommandPack {
   private readonly roleCommands = new LlmRoleSurfaceCommands();
@@ -571,8 +572,8 @@ export class SharedSurfaceSlashEnhancementCommandPack {
       isProviderUsable: (name: string) => this.llmRuntime.isProviderAvailable(name),
       defaultModelForProvider: (provider: string) => {
         const p = String(provider || '').toLowerCase();
-        if (p === 'gemini') return String(process.env.GEMINI_MODEL || '');
-        if (p === 'openai') return config.openaiModel;
+        if (p === PROVIDER_IDS.gemini) return String(process.env.GEMINI_MODEL || '');
+        if (p === PROVIDER_IDS.openai) return config.openaiModel;
         if (p === 'deepseek') return config.deepseekModel;
         if (p === 'openrouter') return config.openRouterModel;
         if (p === 'xai') return config.xaiModel;

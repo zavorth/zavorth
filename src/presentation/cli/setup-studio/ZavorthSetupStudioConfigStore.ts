@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import type { ZavorthSetupStudioExistingConfig } from './ZavorthSetupStudioSchema.js';
 import { setupStudioCopy } from './ZavorthSetupStudioCopy.js';
+import { CHANNEL_IDS } from '../../../domain/channels/catalog/ChannelIdentifiers.js';
 
 export class ZavorthSetupStudioConfigStore {
   private readonly projectRoot: string;
@@ -21,8 +22,8 @@ export class ZavorthSetupStudioConfigStore {
     const provider = env.ZAVORTH_DEFAULT_PROVIDER || env.DEFAULT_LLM_PROVIDER || null;
     const model = this.resolveModel(env, provider);
     const configuredChannels = [
-      env.TELEGRAM_BOT_TOKEN ? 'telegram' : null,
-      env.DISCORD_BOT_TOKEN ? 'discord' : null,
+      env.TELEGRAM_BOT_TOKEN ? CHANNEL_IDS.telegram : null,
+      env.DISCORD_BOT_TOKEN ? CHANNEL_IDS.discord : null,
       env.SLACK_BOT_TOKEN ? 'slack' : null,
       env.WHATSAPP_BOT_TOKEN ? 'whatsapp' : null,
       env.EMAIL_SMTP_URL ? 'email' : null,

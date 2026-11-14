@@ -1,6 +1,7 @@
 import type { ToolDefinition } from '../../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import type { ToolEffectDescriptor, ToolEffectLevel } from './ToolEffectDescriptor.js';
 import { descriptorToIntentKind, normalizeToolName } from './ToolEffectDescriptor.js';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
 const OBSERVATION_TOOLS = new Set([
   'get_datetime',
@@ -286,7 +287,7 @@ function inferDefaultResourceKind(
     return 'secret';
   }
   if (level === 'external_egress') {
-    return toolName.includes('send') || toolName.includes('telegram') || toolName.includes('slack') || toolName.includes('email') ? 'channel'
+    return toolName.includes('send') || toolName.includes(CHANNEL_IDS.telegram) || toolName.includes('slack') || toolName.includes('email') ? 'channel'
       : 'network';
   }
   if (level === 'irreversible_or_destructive' && (toolName.includes('shell') || toolName.includes('bash') || toolName.includes('powershell'))) {

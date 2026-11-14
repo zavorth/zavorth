@@ -1,3 +1,5 @@
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
+
 export const ZAVORTH_SOURCE_CHANNEL_MESH_EXPANSION_CONTRACT_VERSION = '2026-05-05.gate-4' as const;
 
 export const SOURCE_CHANNEL_MESH_PACKAGES = [
@@ -17,8 +19,8 @@ export type ChannelRuntimeId =
   | 'slack'
   | 'whatsapp-cloud'
   | 'whatsapp-baileys'
-  | 'discord'
-  | 'telegram'
+  | typeof CHANNEL_IDS.discord
+  | typeof CHANNEL_IDS.telegram
   | 'signal'
   | 'matrix'
   | 'msteams';

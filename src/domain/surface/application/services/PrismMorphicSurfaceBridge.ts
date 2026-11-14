@@ -1,12 +1,13 @@
 import { logger } from '../../../../logger.js';
 import type { IPrismStateService } from '../contracts/IPrismStateBridge.js';
 import { PRISM_STATE_CHANNEL } from '../contracts/IPrismStateBridge.js';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
 export type TargetSurfaceChannel =
   | 'desktop'
   | 'studio'
   | 'web'
-  | 'telegram'
+  | typeof CHANNEL_IDS.telegram
   | 'whatsapp'
   | 'cli'
   | 'terminal'
@@ -67,7 +68,7 @@ export class PrismMorphicSurfaceBridge implements IPrismMorphicSurfaceBridge {
       case 'web':
         return this.projectRichIframe(input, normalizedChannel);
 
-      case 'telegram':
+      case CHANNEL_IDS.telegram:
         return this.projectTelegram(input);
 
       case 'whatsapp':
@@ -117,7 +118,7 @@ export class PrismMorphicSurfaceBridge implements IPrismMorphicSurfaceBridge {
 
   private normalizeChannel(channel: TargetSurfaceChannel): TargetSurfaceChannel {
     const lower = (channel || 'desktop').toLowerCase();
-    if (lower.includes('tg') || lower.includes('telegram')) return 'telegram';
+    if (lower.includes('tg') || lower.includes(CHANNEL_IDS.telegram)) return CHANNEL_IDS.telegram;
     if (lower.includes('wa') || lower.includes('whatsapp')) return 'whatsapp';
     if (lower.includes('cli') || lower.includes('term') || lower.includes('console')) return 'terminal';
     if (lower.includes('desk') || lower.includes('studio') || lower.includes('web') || lower.includes('electron')) return 'desktop';
@@ -172,7 +173,7 @@ export class PrismMorphicSurfaceBridge implements IPrismMorphicSurfaceBridge {
       .join('\n\n');
 
     return {
-      targetChannel: 'telegram',
+      targetChannel: CHANNEL_IDS.telegram,
       representationKind: 'inline_keyboards',
       contentText,
       telegramInlineKeyboard: keyboardRows,

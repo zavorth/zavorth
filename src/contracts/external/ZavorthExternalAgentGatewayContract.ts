@@ -5,6 +5,7 @@ import type { TransportChainEntry } from '../../domain/ecosystem/domain/external
 import type { UnifiedToolObservation } from '../../domain/ecosystem/domain/external-agents/UnifiedExternalReceipt.js';
 import type { SessionResumeProfileConfig } from '../../domain/ecosystem/domain/external-agents/ExternalAgentSessionBinding.js';
 import type { TransportDegradationNotice } from '../../domain/ecosystem/domain/external-agents/TransportDegradationNotice.js';
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
 export type ZavorthExternalAgentAdapterKind = 'cli' | 'http' | 'acp' | 'mcp' | 'pty';
 export type ZavorthExternalAgentIsolationKind = 'local-supervised' | 'wsl' | 'docker';
@@ -62,7 +63,7 @@ export type ZavorthExternalAgentProfile = {
   createdAt: string;
   updatedAt: string;
   provenance: {
-    source: 'manual' | 'onboarding-candidate' | 'api' | 'telegram';
+    source: 'manual' | 'onboarding-candidate' | 'api' | typeof CHANNEL_IDS.telegram;
     onboardingCandidateId: string | null;
   };
   safety: {

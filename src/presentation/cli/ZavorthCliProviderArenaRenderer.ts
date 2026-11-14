@@ -4,6 +4,7 @@ import {
   type ProviderArenaSnapshot,
   type UniversalAgentRun,
 } from '../../domain/execution/infrastructure/agent/index.js';
+import { PROVIDER_IDS } from '../../domain/providers/catalog/ProviderIdentifiers.js';
 
 export function resolveProviderArenaCliText(args: string): string {
   return String(args || '')
@@ -37,7 +38,7 @@ export function buildProviderArenaCliSnapshot(input: {
       selectionSource: 'current-config',
       readiness: 'ready',
       ready: true,
-      fallbackOrder: ['aigateway', 'openai', 'gemini'],
+      fallbackOrder: ['aigateway', PROVIDER_IDS.openai, PROVIDER_IDS.gemini],
       selectionExplanation: ['current operator config', 'governed fallback enabled'],
       supportsTools: true,
       supportsStreaming: true,
@@ -53,7 +54,7 @@ export function buildProviderArenaCliSnapshot(input: {
         familyId: 'frontier-coding',
         readiness: 'ready',
         ready: true,
-        fallbackOrder: ['aigateway', 'openai', 'gemini'],
+        fallbackOrder: ['aigateway', PROVIDER_IDS.openai, PROVIDER_IDS.gemini],
         explanation: ['current operator config', 'governed fallback enabled'],
       },
     },
@@ -77,7 +78,7 @@ export function buildProviderArenaCliSnapshot(input: {
       modelName: 'claude-sonnet-4.5',
       fallbackAllowed: true,
       fallbackUsed: false,
-      providerChain: ['aigateway', 'openai', 'gemini'],
+      providerChain: ['aigateway', PROVIDER_IDS.openai, PROVIDER_IDS.gemini],
       attempts: [
         {
           providerName: 'aigateway',
@@ -114,7 +115,7 @@ export function buildProviderArenaCliSnapshot(input: {
         routeId: 'aigateway',
         readiness: 'ready',
         ready: true,
-        fallbackOrder: ['aigateway', 'openai', 'gemini'],
+        fallbackOrder: ['aigateway', PROVIDER_IDS.openai, PROVIDER_IDS.gemini],
         explanation: ['current operator config', 'governed fallback enabled'],
         matchedEffectiveProvider: true,
       },

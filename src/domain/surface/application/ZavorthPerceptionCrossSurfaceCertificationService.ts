@@ -20,6 +20,7 @@ import { ZavorthBrowserVisionBridgeService } from '../../channels/application/Za
 import { ZavorthComputerControlPlaneService } from '../../../application/services/ZavorthComputerControlPlaneService.js';
 import { ZavorthPerceptionInvocationRouter } from '../../gateway/application/ZavorthPerceptionInvocationRouter.js';
 import { ZavorthVisionControlPlaneService } from '../../../application/services/ZavorthVisionControlPlaneService.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 type Runtime = {
   now?: () => Date;
@@ -45,8 +46,8 @@ type PhaseSnapshots = {
 const PHASE_6_SURFACES: ZavorthPerceptionCrossSurfaceName[] = [
   'cli',
   'web',
-  'telegram',
-  'discord',
+  CHANNEL_IDS.telegram,
+  CHANNEL_IDS.discord,
   'whatsapp',
   'signal',
   'imessage',
@@ -453,7 +454,7 @@ function buildSurfaceProjection(
   response: SurfaceResponse,
   projection: ZavorthPerceptionZavorthControlProjection,
 ): ZavorthPerceptionSurfaceProjection {
-  const interactive = surface === 'telegram' || surface === 'discord' || surface === 'web';
+  const interactive = surface === CHANNEL_IDS.telegram || surface === CHANNEL_IDS.discord || surface === 'web';
   const commands = Array.from(
     new Set([
       ...REQUIRED_COMMANDS,

@@ -54,6 +54,7 @@ import {
   runExperienceProfiles, runConversationalSetup, runGuidedMissions, runCapabilityStore, runDoItWithMe, runTrustPanel, runTrustApprovalUxFinal, runAutonomySlider, runModelCostGuard, runVisualReceiptsV2, runSatelliteApprovalCompanion, runNaturalRuntimeQuestions, runZavorthControlExperienceHome, runReadyToGo, runOneCommandOperatorCheck, runStayOnline, runSmartCommands, runExternalAgentOnboarding, runExternalAgentMigrationPack, runExternalAgentGateway, runAgentManager, runCapabilities, runCapabilityMesh, runAgentReview, runSkillCurator, runPersistentApprovals, runSkillExpansionPack, runCapabilityCertification, runProviderConsistency, runGatewayMatrix, runExecutionBackends, runAcp, runDynamicWorkflows, runEffortControl, normalizeMeshActivationArgs, resolveProductizationView,
   runUnifiedOnboarding, runChannelLongTailActivation, runChannelCapabilityAtlas, runChannelDeepening, runProviderChannelWizard, runNativeLearningLoop
 } from './ZavorthCliPremiumHandlers.js';
+import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
 export async function runBuiltinLauncher(rawArgs: string[]): Promise<number | null> {
   // Same natural UX as chat: empty → home/status, free text → primary action.
@@ -634,7 +635,7 @@ export async function runBuiltinLauncher(rawArgs: string[]): Promise<number | nu
       'bluebubbles',
       'cli',
       'clickclack',
-      'discord',
+      CHANNEL_IDS.discord,
       'email',
       'feishu',
       'googlechat',
@@ -654,7 +655,7 @@ export async function runBuiltinLauncher(rawArgs: string[]): Promise<number | nu
       'slack',
       'sms',
       'synology-chat',
-      'telegram',
+      CHANNEL_IDS.telegram,
       'tlon',
       'twitch',
       'web',
@@ -705,8 +706,8 @@ export async function runBuiltinLauncher(rawArgs: string[]): Promise<number | nu
       'add',
       'setup',
       'configure',
-      'telegram',
-      'discord',
+      CHANNEL_IDS.telegram,
+      CHANNEL_IDS.discord,
       'slack',
       'whatsapp',
       'signal',

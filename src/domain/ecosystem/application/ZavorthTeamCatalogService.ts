@@ -5,6 +5,7 @@
   type WorkflowStageExecutor,
 } from '../../execution/application/WorkflowRunService.js';
 import { DiscordSurfacePolicyService } from '../../channels/application/DiscordSurfacePolicyService.js';
+import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 type WorkflowRunServiceLike = Pick<WorkflowRunService, 'listRuns'>;
 type DiscordSurfacePolicyLike = Pick<
@@ -42,7 +43,7 @@ export type ZavorthTeamRunSummary = {
 };
 
 export type ZavorthTeamSurfaceAvailability = {
-  surfaceId: 'telegram' | 'web' | 'discord_dm' | 'discord_channel';
+  surfaceId: typeof CHANNEL_IDS.telegram | 'web' | 'discord_dm' | 'discord_channel';
   label: string;
   status: 'available' | 'owner_only' | 'restricted' | 'blocked';
   summary: string;
@@ -358,7 +359,7 @@ export class ZavorthTeamCatalogService {
 
     return [
       {
-        surfaceId: 'telegram',
+        surfaceId: CHANNEL_IDS.telegram,
         label: 'Telegram',
         status: 'available',
         summary: 'Available in the main gateway through /workflow.',

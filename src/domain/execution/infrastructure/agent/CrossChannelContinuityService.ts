@@ -6,6 +6,7 @@ import type {
   UniversalAgentRun,
   UniversalReplyPortStatus,
 } from './UniversalAgentRuntimeTypes.js';
+import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
 export const CROSS_CHANNEL_CONTINUITY_CONTRACT_VERSION = '2026-05-03.cross-channel' as const;
 
@@ -147,8 +148,8 @@ function normalizeChannel(value: unknown): UniversalAgentChannel {
   if (
     raw === 'web'
     || raw === 'cli'
-    || raw === 'telegram'
-    || raw === 'discord'
+    || raw === CHANNEL_IDS.telegram
+    || raw === CHANNEL_IDS.discord
     || raw === 'api'
     || raw === 'slack'
     || raw === 'whatsapp'
@@ -567,10 +568,10 @@ export class CrossChannelContinuityService {
     if (channel === 'cli') {
       return 'Terminal';
     }
-    if (channel === 'telegram') {
+    if (channel === CHANNEL_IDS.telegram) {
       return 'Telegram';
     }
-    if (channel === 'discord') {
+    if (channel === CHANNEL_IDS.discord) {
       return 'Discord';
     }
     if (channel === 'slack') {
