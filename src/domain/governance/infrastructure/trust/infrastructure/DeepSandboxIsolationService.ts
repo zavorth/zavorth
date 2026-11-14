@@ -94,14 +94,14 @@ export class DeepSandboxIsolationService {
     };
   }
 
-  public resolveDecision(
+  public async resolveDecision(
     request: ExecutionRequest,
     input: {
       aggressiveOptIn?: boolean;
       language?: 'javascript' | 'python' | 'shell' | 'wasm';
     } = {},
-  ): DeepSandboxDecision {
-    const snapshot = this.buildSnapshot(input);
+  ): Promise<DeepSandboxDecision> {
+    const snapshot = await this.buildSnapshot(input);
     const policyTier = this.sandboxExecution.resolveSandboxTier(request);
 
     if (snapshot.aggressiveOptIn && snapshot.preferredTier === 'microvm') {

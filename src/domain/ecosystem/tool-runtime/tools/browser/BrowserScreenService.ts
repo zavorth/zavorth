@@ -12,7 +12,6 @@ import {
     type ScreenStatus,
     type ScreenLeaseResult,
     type ScreenThumbnailResult,
-    type ScreenInputMessage,
     DEFAULT_SCREEN_SESSION_KEY,
     screenTicketSchema,
     type ScreenTicket,
@@ -40,7 +39,17 @@ import {
  *    from non-holders while a human holds control (hermes parity).
  */
 
-export { DEFAULT_SCREEN_SESSION_KEY } from './ScreenService.js';
+export {
+    DEFAULT_SCREEN_SESSION_KEY,
+    screenTicketSchema,
+    screenFrameMessageSchema,
+    screenInputMessageSchema,
+} from './ScreenService.js';
+export type {
+    ScreenFrameMessage,
+    ScreenInputMessage,
+    ScreenViewerConnection,
+} from './ScreenService.js';
 const TICKET_TTL_MS = 30_000;
 const MIN_FRAME_INTERVAL_MS = 250;
 const THUMBNAIL_MAX_WIDTH = 1024;

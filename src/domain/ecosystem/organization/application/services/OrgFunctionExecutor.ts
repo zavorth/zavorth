@@ -41,6 +41,7 @@ import type {
   OrganizationRole,
   HierarchyEntry,
   BudgetSatoshis,
+  OrganizationId,
   RoleId,
 } from '../../contracts/OrganizationContracts.js';
 
@@ -551,15 +552,15 @@ export async function executeOrgFunctionCall(
  * work and a non-technical author never copies machine ids. When nothing
  * matches, the error lists what does exist — discovery instead of memorization.
  */
-async function resolveOrganizationId(service: OrganizationChartService, identifier: string): Promise<string> {
+async function resolveOrganizationId(service: OrganizationChartService, identifier: string): Promise<OrganizationId> {
   const wanted = identifier.trim();
   if (!wanted) {
     throw new OrganizationNotFoundError('An organization id or name is required');
   }
 
-  const direct = await service.getOrganization(wanted as never);
+  const direct = await service.getOrganization(wanted as OrganizationId);
   if (direct.success && direct.data) {
-    return direct.data.id;
+    return direct.data.id as OrganizationId;
   }
 
   const listed = await service.listOrganizations();
@@ -571,7 +572,7 @@ async function resolveOrganizationId(service: OrganizationChartService, identifi
     (org: { name: string; id: string }) => org.name.toLowerCase() === wanted.toLowerCase(),
   );
   if (byName) {
-    return byName.id;
+    return byName.id as OrganizationId;
   }
 
   const options = listed.data.map((org: { name: string; id: string }) => `${org.name} (${org.id})`);
@@ -632,13 +633,17 @@ async function handleCreate(
         const entryRecord = (entry ?? {}) as Record<string, unknown>;
         const sparkId = String(entryRecord.sparkId ?? '').trim();
         const roleId = String(entryRecord.roleId ?? '').trim();
-        const required = entryRecord.required ?? true;
+        const required = entryRecord.required === undefined ? true : Boolean(entryRecord.required);
 
         if (!sparkId && !roleId) {
           throw new OrganizationInputError(`Approval chain entry at position ${entryIndex} in chain "${name}" must have either sparkId or roleId`);
         }
 
-        return { sparkId, roleId, required };
+        return {
+          sparkId,
+          ...(roleId ? { roleId: roleId as RoleId } : {}),
+          required,
+        };
       });
 
       return {
@@ -792,7 +797,7 @@ async function handleAdd(
   let createdRole: OrganizationRole | undefined;
   if (!roleId) {
     const roleName = role;
-    const created = await service.addRole(orgId, {
+    const created = await service.addRole(resolvedOrgId, {
       name: roleName,
       description: roleName,
       permissions: [],
@@ -804,7 +809,7 @@ async function handleAdd(
     createdRole = created.data;
   }
 
-  const result = await service.assignSparkToOrg(orgId, sparkId, roleId);
+  const result = await service.assignSparkToOrg(resolvedOrgId, sparkId, roleId);
 
   if (!result.success) {
     return { success: false, message: result.message, error: result.error };

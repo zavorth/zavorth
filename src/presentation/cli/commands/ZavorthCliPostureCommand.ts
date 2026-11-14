@@ -10,13 +10,9 @@ import {
   paintCliTone,
 } from '../ZavorthCliVisualTheme.js';
 
-export type ZavorthCliPostureOptions = {
-  json?: boolean;
-  profileId?: string;
-  autonomyLevel?: 'conservative' | 'balanced' | 'advanced' | 'business' | 'owner';
-  riskBudgetMode?: 'observer' | 'operator' | 'autopilot';
-  workspace?: string;
-};
+import type { ZavorthCliPostureOptions } from '../../../domain/execution/infrastructure/commands/application/contracts/CliCommandOptionContract.js';
+
+export type { ZavorthCliPostureOptions };
 
 const DEFAULT_INSPECT_TOOLS = [
   'read_file',

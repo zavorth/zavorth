@@ -1,23 +1,24 @@
 ﻿import { z } from 'zod';
 import { logger } from '../../../../../logger.js';
 import { BrowserControlLease } from './BrowserControlLease.js';
-import type {
-    IScreenService,
-    type ScreenViewerConnection,
-    type ScreenStatus,
-    type ScreenLeaseResult,
-    type ScreenThumbnailResult,
-    type ScreenInputMessage,
+import { PlaywrightActionTool } from './PlaywrightActionTool.js';
+import {
     DEFAULT_SCREEN_SESSION_KEY,
     screenTicketSchema,
-    type ScreenTicket,
-    screenFrameMessageSchema,
-    type ScreenFrameMessage,
     screenInputMessageSchema,
-    type ScreenInputMessage,
+} from './ScreenService.js';
+import type {
+    IScreenService,
+    ScreenViewerConnection,
+    ScreenInputMessage,
+    ScreenTicket,
+    ScreenFrameMessage,
 } from './ScreenService.js';
 import type { IContainerRuntimeManager } from '../../../../../domain/container-runtime/domain/ports/IContainerRuntimeManager.js';
 import type { ContainerSpec } from '../../../../../domain/container-runtime/domain/models/ContainerSpec.js';
+import type { ContainerHandle } from '../../../../../domain/container-runtime/domain/models/ContainerHandle.js';
+import type RfbClient from 'rfb2';
+import type { RfbRectangle } from 'rfb2';
 import { DesktopEngine } from '../../../../../domain/container-runtime/infrastructure/engines/desktop/DesktopEngine.js';
 
 export { DEFAULT_SCREEN_SESSION_KEY } from './ScreenService.js';
@@ -45,7 +46,7 @@ export type DesktopScreenServiceOptions = {
 
 /** RFB connection state. */
 type RfbConnection = {
-    rfb: any; // RFB instance from rfb2
+    rfb: RfbClient;
     sessionId: string;
     vncUrl: string;
     lastFrameAt: number;
@@ -68,10 +69,10 @@ export class DesktopScreenService implements IScreenService {
     /** The viewer that drove screen.lease.acquire — the only input source. */
     private holderViewerId: string | null = null;
     /** Active desktop container handle (from CRM DesktopEngine). */
-    private desktopHandle: { id: string; engine: string; vncUrl: string } | null = null;
+    private desktopHandle: ContainerHandle | null = null;
 
     public constructor(options: DesktopScreenServiceOptions = {}) {
-        this.lease = options.lease ?? BrowserControlLease.getShared?.() ?? new BrowserControlLease();
+        this.lease = options.lease ?? PlaywrightActionTool.sharedBrowserControlLease();
         this.crm = options.crm ?? null;
         this.desktopEngine = options.desktopEngine ?? null;
         this.agentId = options.agentId ?? 'thea';
@@ -425,7 +426,7 @@ export class DesktopScreenService implements IScreenService {
                 return null;
             }
             vncUrl = vncEntry;
-            this.desktopHandle = { id: handle.id, engine: handle.engine, vncUrl };
+            this.desktopHandle = handle;
         } catch (error: unknown) {
             logger.warn(
                 `[DesktopScreenService] failed to open desktop session for agent '${this.agentId}': ` +
@@ -499,7 +500,7 @@ export class DesktopScreenService implements IScreenService {
         }
     }
 
-    private handleRfbRect(rfbConn: RfbConnection, rect: any): void {
+    private handleRfbRect(rfbConn: RfbConnection, rect: RfbRectangle): void {
         const nowMs = this.now();
         if (nowMs - rfbConn.lastFrameAt < this.minFrameIntervalMs) {
             // Request next frame but don't broadcast
@@ -514,8 +515,10 @@ export class DesktopScreenService implements IScreenService {
             // Convert raw RGB data to JPEG
             // For simplicity, we'll use a basic conversion
             // In production, use a proper image encoding library
-            const jpegBase64 = this.rawToJpegBase64(rect.data, rect.width, rect.height);
-            if (jpegBase64) {
+            void this.rawToJpegBase64(rect.data, rect.width, rect.height).then((jpegBase64) => {
+                if (!jpegBase64) {
+                    return;
+                }
                 this.broadcast(rfbConn.sessionId, {
                     type: 'frame',
                     sessionId: rfbConn.sessionId,
@@ -524,14 +527,31 @@ export class DesktopScreenService implements IScreenService {
                     height: rect.height,
                     ts: new Date(nowMs).toISOString(),
                 });
-            }
+            });
         }
 
         // Request next frame
         rfbConn.rfb.requestRedraw({ x: 0, y: 0, width: rfbConn.width, height: rfbConn.height });
     }
 
-    private rawToJpegBase64(data: Buffer, width: number, height: number): string | null {
+    /** Delivers a frame to every viewer of the session. */
+    private broadcast(sessionId: string, message: ScreenFrameMessage): void {
+        for (const viewer of this.viewers.values()) {
+            if (viewer.sessionId !== sessionId) {
+                continue;
+            }
+            try {
+                viewer.send(message);
+            } catch (error: unknown) {
+                logger.warn(
+                    `[DesktopScreenService] viewer '${viewer.viewerId}' frame delivery failed: ` +
+                        `${error instanceof Error ? error.message : String(error)}`,
+                );
+            }
+        }
+    }
+
+    private async rawToJpegBase64(data: Buffer, width: number, height: number): Promise<string | null> {
         try {
             const pixelCount = width * height;
             const expectedLength = pixelCount * 4; // RGBX
@@ -553,7 +573,10 @@ export class DesktopScreenService implements IScreenService {
                 width,
                 height,
             };
-            const jpegData = jpegEncode(rawImageData, 70); // quality 70
+            // The encoder is an optional capability: a host without it simply
+            // has no desktop screen instead of failing the whole service.
+            const { encode } = await import('jpeg-js');
+            const jpegData = encode(rawImageData, 70); // quality 70
             return Buffer.from(jpegData.data).toString('base64');
         } catch (error: unknown) {
             logger.warn(
