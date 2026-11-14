@@ -1,5 +1,6 @@
 import { cmd } from "@/cli/cmd/cmd"
 import { UI } from "@/cli/ui"
+import { MARK } from "../status"
 import { ChannelService } from "@zavorth/domain/channels/application/ChannelService"
 
 export const ChannelsCommand = cmd({
@@ -15,7 +16,7 @@ export const ChannelsCommand = cmd({
           const service = new ChannelService()
           const channels = await service.list()
           for (const c of channels) {
-            const status = c.connected ? "✓" : "✗"
+            const status = c.connected ? MARK.ok : MARK.fail
             console.log(`${status} ${c.id}: ${c.type} (${c.label})`)
           }
         }

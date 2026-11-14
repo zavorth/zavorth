@@ -1,5 +1,6 @@
 import type { TuiPlugin, TuiPluginApi, TuiPluginModule } from "@zavorth/plugin/tui"
 import { createMemo, Show } from "solid-js"
+import { MARK } from "../../../../status"
 
 const id = "internal:sidebar-footer"
 
@@ -27,7 +28,7 @@ function View(props: { api: TuiPluginApi }) {
             <span style={{ fg: theme().text }}>/connect</span> setup
           </text>
           <text fg={theme().textMuted} onMouseDown={() => props.api.kv.set("dismissed_getting_started", true)}>
-            ✕
+            {MARK.close}
           </text>
         </box>
       </Show>

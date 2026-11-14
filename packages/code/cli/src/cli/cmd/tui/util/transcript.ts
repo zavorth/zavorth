@@ -1,6 +1,7 @@
 import type { AssistantMessage, Part, Provider, UserMessage } from "@zavorth/sdk/v2"
 import { Locale } from "@/util"
 import * as Model from "./model"
+import { MARK } from "../../../status"
 
 export type TranscriptOptions = {
   thinking: boolean
@@ -93,7 +94,7 @@ export function formatPart(part: Part, options: TranscriptOptions): string {
     const origin = (part.metadata as { origin?: { kind?: string; firedAt?: string } } | undefined)?.origin
     if (origin?.kind === "cron" && origin.firedAt) {
       const body = part.text.replace(/^\[cron fire @ [^\]]+\]\s*/, "")
-      return `_🕒 cron fire @ ${origin.firedAt} — ${body}_\n\n`
+      return `_${MARK.repeat} cron fire @ ${origin.firedAt} — ${body}_\n\n`
     }
   }
 

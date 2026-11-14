@@ -2,6 +2,7 @@ import type { Argv } from "yargs"
 import path from "path"
 import { pathToFileURL } from "url"
 import { UI } from "../ui"
+import { MARK } from "../status"
 import { cmd } from "./cmd"
 import { Flag } from "../../flag/flag"
 import { bootstrap } from "../bootstrap"
@@ -69,7 +70,7 @@ function fallback(part: ToolPart) {
     ("title" in state && state.title ? state.title : undefined) ||
     (input && typeof input === "object" && Object.keys(input).length > 0 ? JSON.stringify(input) : "Unknown")
   inline({
-    icon: "⚙",
+    icon: MARK.tool,
     title: `${part.tool} ${title}`,
   })
 }
@@ -82,7 +83,7 @@ function glob(info: ToolProps<typeof GlobTool>) {
   const description =
     num === undefined ? suffix : `${suffix}${suffix ? " · " : ""}${num} ${num === 1 ? "match" : "matches"}`
   inline({
-    icon: "✱",
+    icon: MARK.search,
     title,
     ...(description && { description }),
   })
@@ -96,7 +97,7 @@ function grep(info: ToolProps<typeof GrepTool>) {
   const description =
     num === undefined ? suffix : `${suffix}${suffix ? " · " : ""}${num} ${num === 1 ? "match" : "matches"}`
   inline({
-    icon: "✱",
+    icon: MARK.search,
     title,
     ...(description && { description }),
   })
@@ -166,7 +167,7 @@ function task(info: ToolProps<typeof ActorTool>) {
     typeof op?.subagent_type === "string" && op.subagent_type.trim().length > 0 ? op.subagent_type : "unknown"
   const agent = Locale.titlecase(subagent)
   const desc = typeof op?.description === "string" && op.description.trim().length > 0 ? op.description : undefined
-  const icon = status === "error" ? "✗" : status === "running" ? "•" : "✓"
+  const icon = status === "error" ? MARK.fail : status === "running" ? MARK.running : MARK.ok
   const name = desc ?? `${agent} Task`
   inline({
     icon,
@@ -466,7 +467,7 @@ export const RunCommand = cmd({
                   continue
                 }
                 inline({
-                  icon: "✗",
+                  icon: MARK.fail,
                   title: `${part.tool} failed`,
                 })
                 UI.error(part.state.error)

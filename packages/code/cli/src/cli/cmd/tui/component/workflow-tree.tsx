@@ -4,14 +4,15 @@ import { For, Show, createSignal } from "solid-js"
 import type { WorkflowNode } from "@tui/context/sync"
 import { SplitBorder } from "@tui/component/border"
 import { Spinner } from "@tui/component/spinner"
+import { MARK } from "../../../status"
 
 type AgentNode = Extract<WorkflowNode, { type: "agent" }>
 type WfNode = Extract<WorkflowNode, { type: "workflow" }>
 type PhaseNode = Extract<WorkflowNode, { type: "phase" }>
 
 function glyph(status: string) {
-  if (status === "succeeded" || status === "completed") return "✓"
-  if (status === "failed" || status === "cancelled") return "✗"
+  if (status === "succeeded" || status === "completed") return MARK.ok
+  if (status === "failed" || status === "cancelled") return MARK.fail
   return "○"
 }
 

@@ -1,4 +1,5 @@
 import { cmd } from "@/cli/cmd/cmd"
+import { MARK } from "../status"
 import { TaskService } from "@zavorth/domain/task/application/TaskService"
 
 export const TodoCommand = cmd({
@@ -24,7 +25,7 @@ export const TodoCommand = cmd({
           const service = new TaskService()
           const todos = await service.listTodos()
           for (const t of todos) {
-            console.log(`${t.status === "done" ? "✓" : "○"} ${t.text}`)
+            console.log(`${t.status === "done" ? MARK.ok : MARK.pending} ${t.text}`)
           }
         }
       )

@@ -1,5 +1,6 @@
 import { cmd } from "@/cli/cmd/cmd"
 import { UI } from "@/cli/ui"
+import { MARK } from "../status"
 import { ProviderPort } from "@zavorth/domain/providers/ports/ProviderPort"
 
 export const ProviderCommand = cmd({
@@ -15,7 +16,7 @@ export const ProviderCommand = cmd({
           const providerPort = await import("@zavorth/domain/providers/ports/ProviderPort").then(m => m.ProviderPort)
           const providers = await providerPort.list()
           for (const p of providers) {
-            const status = p.configured ? "✓" : "✗"
+            const status = p.configured ? MARK.ok : MARK.fail
             console.log(`${status} ${p.id}: ${p.label} (${p.defaultModel || "no model"})`)
           }
         }
@@ -66,7 +67,7 @@ export const ProviderCommand = cmd({
           const providerPort = await import("@zavorth/domain/providers/ports/ProviderPort").then(m => m.ProviderPort)
           const health = await providerPort.healthCheck(argv.provider)
           for (const [id, status] of Object.entries(health)) {
-            const icon = status.healthy ? "✓" : "✗"
+            const icon = status.healthy ? MARK.ok : MARK.fail
             console.log(`${icon} ${id}: ${status.message || "OK"}`)
           }
         }

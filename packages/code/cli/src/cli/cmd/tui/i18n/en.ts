@@ -708,9 +708,9 @@ export const dict: Record<string, string> = {
   "tui.ritual.disabled": "Ritual streak hidden",
   "tui.command.ritual.streak.title": "Toggle ritual streak",
 
-  "tui.voice.chip_idle": "[ 🎙  Voice ]",
-  "tui.voice.chip_listening": "[ 🎙  {{time}} ]",
-  "tui.voice.chip_processing": "[ 🎙  .... ]",
+  "tui.voice.chip_idle": "Voice",
+  "tui.voice.chip_listening": "{{time}}",
+  "tui.voice.chip_processing": "....",
   "tui.voice.rail_label": "voice",
   "tui.command.voice.slash.title": "Toggle voice input",
 

@@ -108,9 +108,9 @@ export const dict: Partial<Record<keyof typeof en | string, string>> = {
   "tui.companion.synced": "sincronizado",
   "tui.companion.sync_hint": "Sincronizar estado do companion",
   "tui.command.companion.status.title": "Status do companion",
-  "tui.voice.chip_idle": "[ 🎙  Voz ]",
-  "tui.voice.chip_listening": "[ 🎙  {{time}} ]",
-  "tui.voice.chip_processing": "[ 🎙  .... ]",
+  "tui.voice.chip_idle": "Voz",
+  "tui.voice.chip_listening": "{{time}}",
+  "tui.voice.chip_processing": "....",
   "tui.voice.rail_label": "voz",
   "tui.command.voice.slash.title": "Alternar entrada de voz",
 

@@ -17,6 +17,7 @@ import { Global } from "@/global"
 import { useDialog } from "../../ui/dialog"
 import { getScrollAcceleration } from "../../util/scroll"
 import { useTuiConfig } from "../../context/tui-config"
+import { MARK } from "../../../../status"
 
 type PermissionStage = "permission" | "always" | "reject"
 
@@ -246,7 +247,7 @@ export function PermissionPrompt(props: { request: PermissionRequest }) {
             if (permission === "glob") {
               const pattern = typeof data.pattern === "string" ? data.pattern : ""
               return {
-                icon: "✱",
+                icon: MARK.search,
                 title: `Glob "${pattern}"`,
                 body: (
                   <Show when={pattern}>
@@ -261,7 +262,7 @@ export function PermissionPrompt(props: { request: PermissionRequest }) {
             if (permission === "grep") {
               const pattern = typeof data.pattern === "string" ? data.pattern : ""
               return {
-                icon: "✱",
+                icon: MARK.search,
                 title: `Grep "${pattern}"`,
                 body: (
                   <Show when={pattern}>
@@ -408,7 +409,7 @@ export function PermissionPrompt(props: { request: PermissionRequest }) {
             }
 
             return {
-              icon: "⚙",
+              icon: MARK.tool,
               title: `Call tool ${permission}`,
               body: (
                 <box paddingLeft={1}>

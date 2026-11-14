@@ -3,6 +3,7 @@ import { fileURLToPath } from "bun"
 import { useTheme } from "../context/theme"
 import { useDialog } from "@tui/ui/dialog"
 import { useSync } from "@tui/context/sync"
+import { MARK } from "../../../status"
 import { For, Match, Switch, Show, createMemo } from "solid-js"
 
 export type DialogStatusProps = {}
@@ -71,7 +72,7 @@ export function DialogStatus() {
                     )[item.status],
                   }}
                 >
-                  •
+                  {MARK.running}
                 </text>
                 <text fg={theme.text} wrapMode="word">
                   <b>{key}</b>{" "}
@@ -110,7 +111,7 @@ export function DialogStatus() {
                     }[item.status],
                   }}
                 >
-                  •
+                  {MARK.running}
                 </text>
                 <text fg={theme.text} wrapMode="word">
                   <b>{item.id}</b> <span style={{ fg: theme.textMuted }}>{item.root}</span>
@@ -132,7 +133,7 @@ export function DialogStatus() {
                     fg: theme.success,
                   }}
                 >
-                  •
+                  {MARK.running}
                 </text>
                 <text wrapMode="word" fg={theme.text}>
                   <b>{item.name}</b>
@@ -154,7 +155,7 @@ export function DialogStatus() {
                     fg: theme.success,
                   }}
                 >
-                  •
+                  {MARK.running}
                 </text>
                 <text wrapMode="word" fg={theme.text}>
                   <b>{item.name}</b>

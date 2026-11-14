@@ -1,5 +1,6 @@
 import { cmd } from "@/cli/cmd/cmd"
 import { UI } from "@/cli/ui"
+import { MARK } from "../status"
 import { TaskStore } from "@zavorth/domain/task/application/TaskStore"
 
 export const TaskCommand = cmd({
@@ -15,7 +16,7 @@ export const TaskCommand = cmd({
           const store = new TaskStore()
           const tasks = await store.list()
           for (const task of tasks) {
-            const status = task.completed ? "✓" : task.inProgress ? "→" : "○"
+            const status = task.completed ? MARK.ok : task.inProgress ? "→" : MARK.pending
             console.log(`${status} ${task.id}: ${task.title}`)
           }
         }
