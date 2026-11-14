@@ -17,6 +17,7 @@
 import { AgentLLMRuntime, type AgentLLMRuntimeOptions } from './AgentLLMRuntime.js';
 import { LlmRuntimeService } from '../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { registerClaudeAgentSdkPlugin } from '../../../providers/infrastructure/plugin/ClaudeAgentSdkProviderPlugin.js';
+import { SessionEventLogMirror, SessionEventLogService } from '../sessions/SessionEventLogService.js';
 import type { CanonicalModelRuntime } from '../../../../contracts/runtime/model/index.js';
 
 export type RuntimeCompositionDiagnostics = {
@@ -32,6 +33,8 @@ export class RuntimeCompositionRoot {
 
   private readonly engine: LlmRuntimeService;
   private readonly facade: AgentLLMRuntime;
+  private readonly sessionEventLog: SessionEventLogService;
+  private readonly sessionEventLogMirror: SessionEventLogMirror;
 
   private constructor(private readonly surface: string) {
     // Bespoke transports (Claude Agent SDK) join the canonical runtime
@@ -41,6 +44,11 @@ export class RuntimeCompositionRoot {
     // The facade wraps the SAME engine instance — one execution path per
     // process for every consumer shape (canonical contract or legacy facade).
     this.facade = new AgentLLMRuntime({ llmRuntimeService: this.engine });
+    // The append-only session event log mirrors the session lifecycle once
+    // per process; the underlying persistence services stay untouched.
+    this.sessionEventLog = new SessionEventLogService();
+    this.sessionEventLogMirror = new SessionEventLogMirror(this.sessionEventLog);
+    this.sessionEventLogMirror.attach();
   }
 
   public static getInstance(surface = 'process'): RuntimeCompositionRoot {
@@ -77,6 +85,11 @@ export class RuntimeCompositionRoot {
     options: Omit<AgentLLMRuntimeOptions, 'llmRuntimeService'> = {},
   ): AgentLLMRuntime {
     return new AgentLLMRuntime({ ...options, llmRuntimeService: this.engine });
+  }
+
+  /** The append-only session event log (fork, replay, token events). */
+  public getSessionEventLog(): SessionEventLogService {
+    return this.sessionEventLog;
   }
 
   /** Diagnostics: which runtime (and which facade engine) this process uses. */
