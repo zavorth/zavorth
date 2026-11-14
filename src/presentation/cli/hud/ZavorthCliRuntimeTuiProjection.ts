@@ -15,6 +15,7 @@ import { ZavorthCapabilityActionSurfaceService } from '../../../domain/surface/a
 import type { ZavorthCliRuntimeTuiItem, ZavorthCliRuntimeTuiRow, ZavorthCliRuntimeTuiSnapshot, ZavorthCliRuntimeTuiStatus } from './ZavorthCliRuntimeTuiTypes.js';
 import { logger } from '../../../logger.js';
 import { envString } from '@zavorth/config/runtimeEnv';
+import { envEntryFrom } from '@zavorth/config/processEnvironment.js';
 type JsonObject = Record<string, unknown>;
 
 export type BuildZavorthCliRuntimeTuiSnapshotInput = {
@@ -324,7 +325,7 @@ function buildChannels(env: Record<string, string>): ZavorthCliRuntimeTuiItem[] 
     ['matrix', ['MATRIX_BASE_URL', 'MATRIX_ACCESS_TOKEN']],
   ] as const;
   return channels.map(([id, keys]) => {
-    const ready = keys.some((key) => Boolean(env[key] || process.env[key]));
+    const ready = keys.some((key) => Boolean(envEntryFrom(env, key)));
     return { id, title: id, status: ready ? 'ready' : 'not-configured', detail: ready ? 'credential or bridge detected' : `set ${keys[0]}` };
   });
 }

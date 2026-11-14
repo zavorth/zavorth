@@ -18,6 +18,8 @@
 
 import * as path from 'node:path';
 
+import { homeDirectory } from '@zavorth/config/processEnvironment.js';
+
 import { OrganizationChartService } from './OrganizationChartService.js';
 import type { OrganizationChartServiceOptions } from '../../contracts/OrganizationChartService.js';
 import { BudgetService } from './BudgetService.js';
@@ -404,7 +406,7 @@ export const ORG_FUNCTIONS: readonly {
 
 const defaultStorageRoot = (() => {
   try {
-    return path.resolve(process.env.HOME ?? process.env.USERPROFILE ?? '', '.zavorth');
+    return path.resolve(homeDirectory() ?? '', '.zavorth');
   } catch {
     return path.resolve('.zavorth');
   }

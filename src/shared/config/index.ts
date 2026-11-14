@@ -53,3 +53,12 @@ export {
   envStringOr,
   envValueWithOverride,
 } from './runtimeEnv.js';
+
+export {
+  clearEnvEntry,
+  envEntry,
+  envEntryFrom,
+  homeDirectory,
+  setEnvEntry,
+} from './processEnvironment.js';
+export type { EnvironmentOverlay } from './processEnvironment.js';

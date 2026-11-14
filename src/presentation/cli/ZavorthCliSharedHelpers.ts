@@ -3,6 +3,7 @@ import * as fs from 'fs/promises';
 import * as path from 'path';
 import { TerminalPanel } from './presentation/TerminalPanel.js';
 import { logger } from '../../logger.js';
+import { envEntry } from '@zavorth/config/processEnvironment.js';
 export type JsonObject = Record<string, unknown>;
 
 export function firstArg(args: string[], fallback: string): string {
@@ -240,5 +241,5 @@ export function splitList(value: string): string[] {
 }
 
 export function getEnv(name: string): string | undefined {
-  return process.env[name];
+  return envEntry(name);
 }

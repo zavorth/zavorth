@@ -93,12 +93,12 @@ export const runtimeMemoryScope = (env: NodeJS.ProcessEnv = process.env): Runtim
   return runtimeScope;
 };
 
-export const configureRuntimeMemoryScope = (): void => {
-  const scope = runtimeMemoryScope();
+export const configureRuntimeMemoryScope = (env: NodeJS.ProcessEnv = process.env): void => {
+  const scope = runtimeMemoryScope(env);
   configureMemoryScopeProvider(
     new MemoryScopeProvider(
       scope.resolver,
-      resolveProfileId(process.env.ZAVORTH_PROFILE),
+      resolveProfileId(env.ZAVORTH_PROFILE),
       new MemoryWriteScopeResolver(scope.evidence),
     ),
   );

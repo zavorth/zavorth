@@ -5,7 +5,8 @@ import type { ZavorthMutationPlan } from '../../../contracts/runtime/ZavorthMuta
 import { readEnvFile } from '../doctor/checks/ZavorthDoctorCheckUtils.js';
 import type { ZavorthCliHomeSnapshot, ZavorthCliHomeStatus } from './ZavorthCliHomeTypes.js';
 import { logger } from '../../../logger.js';
-import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';export type BuildZavorthCliHomeSnapshotInput = {
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
+import { envEntryFrom } from '@zavorth/config/processEnvironment.js';export type BuildZavorthCliHomeSnapshotInput = {
   projectRoot: string;
   now?: () => Date;
   mutationPlane?: Pick<ZavorthMutationPlaneService, 'listPlans'> | null;
@@ -126,7 +127,7 @@ function hasAnyProviderCredential(env: Record<string, string>, providerId: strin
     deepseek: ['DEEPSEEK_API_KEY'],
     huggingface: ['HF_TOKEN', 'HUGGINGFACE_API_KEY'],
   };
-  return (candidates[providerId] || []).some((key) => Boolean(env[key] || process.env[key]));
+  return (candidates[providerId] || []).some((key) => Boolean(envEntryFrom(env, key)));
 }
 
 function resolveHomeStatus(input: {

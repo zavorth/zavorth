@@ -20,6 +20,7 @@ import {
   type OrgFunctionCall,
   type OrgFunctionResult,
 } from '../../../ecosystem/organization/application/services/OrgFunctionExecutor.js';
+import { homeDirectory } from '@zavorth/config/processEnvironment.js';
 
 export interface SharedSurfaceOrgCommandPackOptions {
   readonly storageRoot?: string;
@@ -30,7 +31,7 @@ export interface SharedSurfaceOrgCommandPackOptions {
 
 const defaultStorageRoot = (() => {
   try {
-    return path.resolve(process.env.HOME ?? process.env.USERPROFILE ?? '', '.zavorth');
+    return path.resolve(homeDirectory() ?? '', '.zavorth');
   } catch {
     return path.resolve('.zavorth');
   }

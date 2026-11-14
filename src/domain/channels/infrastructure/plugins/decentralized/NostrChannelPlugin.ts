@@ -1,6 +1,7 @@
 import type { ChannelSetupGuidance } from '../../../application/setup-guidance/ChannelSetupGuidanceContract.js';
 import { getChannelSetupGuidanceRegistry } from '../../../application/setup-guidance/ChannelSetupGuidanceRegistry.js';
 import type { CapabilityDescriptor } from '../../../../ecosystem/platform-capability/PlatformCapabilityTypes.js';
+import { channelCredentials } from '@zavorth/config/credentials.js';
 
 export interface NostrEventPayload {
   kind: number;
@@ -45,7 +46,7 @@ export const nostrSetupGuidance: ChannelSetupGuidance = {
 getChannelSetupGuidanceRegistry().register(nostrSetupGuidance);
 
 export function describeNostrCapability(): CapabilityDescriptor {
-  const configured = Boolean(process.env.NOSTR_PRIVATE_KEY);
+  const configured = channelCredentials.isConfigured('NOSTR_PRIVATE_KEY');
   return {
     platform: 'nostr',
     implementationState: 'full',

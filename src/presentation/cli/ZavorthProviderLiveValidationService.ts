@@ -13,6 +13,7 @@ import { ProviderIntegrationRegistry } from '../../domain/providers/catalog/Prov
 import { logger } from '../../logger.js';
 import { asErrorLike } from '../../utils/errorLike.js';
 import { envString } from '@zavorth/config/runtimeEnv';
+import { clearEnvEntry, envEntry, setEnvEntry } from '@zavorth/config/processEnvironment.js';
 export type ZavorthProviderLiveValidationStatus =
   | 'not-requested'
   | 'passed'
@@ -117,13 +118,13 @@ export async function validateZavorthProviderLive(
   try {
     if (secret) {
       for (const envKey of provider.secretEnvKeys) {
-        process.env[envKey] = secret;
+        setEnvEntry(envKey, secret);
       }
     }
     if (provider.modelEnvKey && modelId) {
-      process.env[provider.modelEnvKey] = modelId;
+      setEnvEntry(provider.modelEnvKey, modelId);
     }
-    process.env['ZAVORTH_DEFAULT_PROVIDER'] = provider.id;
+    setEnvEntry('ZAVORTH_DEFAULT_PROVIDER', provider.id);
     clearProviderCache();
 
     const live = await withTimeout(
@@ -289,15 +290,15 @@ function snapshotEnv(secretEnvKeys: string[], modelEnvKey: string | null, provid
     'LLM_PROVIDER',
     `${providerId.toUpperCase()}_MODEL`,
   ]);
-  return new Map(Array.from(keys).map((key) => [key, process.env[key]]));
+  return new Map(Array.from(keys).map((key) => [key, envEntry(key)]));
 }
 
 function restoreEnv(snapshot: Map<string, string | undefined>): void {
   for (const [key, value] of snapshot.entries()) {
     if (value === undefined) {
-      delete process.env[key];
+      clearEnvEntry(key);
     } else {
-      process.env[key] = value;
+      setEnvEntry(key, value);
     }
   }
 }

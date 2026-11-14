@@ -1,6 +1,8 @@
 import type { ChannelSetupGuidance } from '../../../application/setup-guidance/ChannelSetupGuidanceContract.js';
 import { getChannelSetupGuidanceRegistry } from '../../../application/setup-guidance/ChannelSetupGuidanceRegistry.js';
 import type { CapabilityDescriptor } from '../../../../ecosystem/platform-capability/PlatformCapabilityTypes.js';
+import { channelCredentials } from '@zavorth/config/credentials.js';
+import { envEntry } from '@zavorth/config/processEnvironment.js';
 
 export interface TeamsMeetingConfig {
   tenantId?: string;
@@ -50,7 +52,9 @@ export const teamsMeetingSetupGuidance: ChannelSetupGuidance = {
 getChannelSetupGuidanceRegistry().register(teamsMeetingSetupGuidance);
 
 export function describeTeamsMeetingCapability(): CapabilityDescriptor {
-  const configured = Boolean(process.env.TEAMS_MEETINGS_APP_ID && process.env.TEAMS_MEETINGS_APP_SECRET);
+  const configured = Boolean(
+    envEntry('TEAMS_MEETINGS_APP_ID') && channelCredentials.isConfigured('TEAMS_MEETINGS_APP_SECRET'),
+  );
   return {
     platform: 'teams-meetings',
     implementationState: 'full',

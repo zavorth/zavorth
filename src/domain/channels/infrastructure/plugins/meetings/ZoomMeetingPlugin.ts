@@ -1,6 +1,8 @@
 import type { ChannelSetupGuidance } from '../../../application/setup-guidance/ChannelSetupGuidanceContract.js';
 import { getChannelSetupGuidanceRegistry } from '../../../application/setup-guidance/ChannelSetupGuidanceRegistry.js';
 import type { CapabilityDescriptor } from '../../../../ecosystem/platform-capability/PlatformCapabilityTypes.js';
+import { channelCredentials } from '@zavorth/config/credentials.js';
+import { envEntry } from '@zavorth/config/processEnvironment.js';
 
 export interface ZoomMeetingConfig {
   meetingId?: string;
@@ -57,7 +59,9 @@ export const zoomMeetingSetupGuidance: ChannelSetupGuidance = {
 getChannelSetupGuidanceRegistry().register(zoomMeetingSetupGuidance);
 
 export function describeZoomMeetingCapability(): CapabilityDescriptor {
-  const configured = Boolean(process.env.ZOOM_SDK_KEY && process.env.ZOOM_SDK_SECRET);
+  const configured = Boolean(
+    channelCredentials.isConfigured('ZOOM_SDK_KEY') && channelCredentials.isConfigured('ZOOM_SDK_SECRET'),
+  );
   return {
     platform: 'zoom-meetings',
     implementationState: 'full',
@@ -77,7 +81,7 @@ export class ZoomMeetingPlugin {
   private isConnected = false;
 
   public async connectMeeting(config: ZoomMeetingConfig): Promise<{ success: boolean; sessionRoomId: string }> {
-    this.activeMeetingId = config.meetingId || process.env.ZOOM_MEETING_ID || 'zoom-default-room';
+    this.activeMeetingId = config.meetingId || envEntry('ZOOM_MEETING_ID') || 'zoom-default-room';
     this.isConnected = true;
     return {
       success: true,

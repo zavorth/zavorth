@@ -23,6 +23,7 @@ import { Database } from '../../../shared/infrastructure/storage/Database.js';
 import { resolveMemoryScoringRuntime } from '../../../shared/config/recallScoringMode.js';
 import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 import { envString } from '@zavorth/config/runtimeEnv';
+import { envEntryFrom } from '@zavorth/config/processEnvironment.js';
 
 export type BuildZavorthDoctorPremiumInput = {
   projectRoot: string;
@@ -184,7 +185,7 @@ function checkProductReadiness(projectRoot: string): ZavorthDoctorPremiumCheck {
 function checkGatewayConnectivity(env: Record<string, string>): ZavorthDoctorPremiumCheck {
   const endpointKeys = ['SLACK_WEBHOOK_URL', 'DISCORD_WEBHOOK_URL', 'WHATSAPP_BRIDGE_URL', 'MATRIX_BASE_URL', 'TEAMS_WEBHOOK_URL'];
   const configured = endpointKeys.flatMap((key) => {
-    const value = String(env[key] || process.env[key] || '').trim();
+    const value = String(envEntryFrom(env, key) || '').trim();
     return value ? [{ key, value }] : [];
   });
   const invalid = configured.filter(({ value }) => {
@@ -382,14 +383,14 @@ function checkProvider(projectRoot: string, env: Record<string, string>): Zavort
     'GROQ_API_KEY',
     'DEEPSEEK_API_KEY',
   ];
-  const configuredKeys = keyCandidates.filter((key) => Boolean(env[key] || process.env[key]));
+  const configuredKeys = keyCandidates.filter((key) => Boolean(envEntryFrom(env, key)));
   const status: ZavorthDoctorPremiumStatus = provider ? configuredKeys.length > 0 || provider === 'local' ? 'pass' : 'warn' : 'warn';
   return {
     id: 'provider',
     title: 'Model provider',
     status,
     summary: provider
-      ? `Provider selected: ${provider}${configuredKeys.length > 0 ? ` (${configuredKeys.map((key) => `${key}=${redactValue(env[key] || process.env[key] || '')}`).join(', ')})` : ''}`
+      ? `Provider selected: ${provider}${configuredKeys.length > 0 ? ` (${configuredKeys.map((key) => `${key}=${redactValue(envEntryFrom(env, key) || '')}`).join(', ')})` : ''}`
       : 'No default provider selected yet.',
     impact: status === 'pass'
       ? 'The LLM path has enough configuration to start normal agent work.'

@@ -431,6 +431,19 @@ export const connectorCredentials = {
     const ref: SecretRef = { name: 'WHATSAPP_TOKEN', domain: 'connector', description: 'WhatsApp token' };
     return resolveString(explicit, 'WHATSAPP_TOKEN', yamlPathForRef(ref), ref);
   },
+  /**
+   * GitHub API token (GITHUB_TOKEN, or GH_TOKEN for the shorter name).
+   *
+   * The updater reads a release feed from GitHub; the token is optional —
+   * a public repository answers without one.
+   */
+  githubToken(explicit?: string): string | undefined {
+    const ref: SecretRef = { name: 'GITHUB_TOKEN', domain: 'connector', description: 'GitHub API token' };
+    return (
+      resolveString(explicit, 'GITHUB_TOKEN', yamlPathForRef(ref), ref) ??
+      resolveString(undefined, 'GH_TOKEN', yamlPathForRef(ref), ref)
+    );
+  },
   /** Generic accessor for connector credentials without a dedicated method. */
   get(name: string, explicit?: string): string | undefined {
     const ref: SecretRef = { name, domain: 'connector', description: `${name} connector credential` };
@@ -547,6 +560,26 @@ export const channelCredentials = {
   nostrNsec(explicit?: string): string | undefined {
     const ref: SecretRef = { name: 'NOSTR_NSEC', domain: 'connector', description: 'Nostr nsec' };
     return resolveString(explicit, 'NOSTR_NSEC', yamlPathForRef(ref), ref);
+  },
+  googleMeetClientSecret(explicit?: string): string | undefined {
+    const ref: SecretRef = { name: 'GOOGLE_MEET_CLIENT_SECRET', domain: 'connector', description: 'Google Meet OAuth client secret' };
+    return resolveString(explicit, 'GOOGLE_MEET_CLIENT_SECRET', yamlPathForRef(ref), ref);
+  },
+  teamsMeetingsAppSecret(explicit?: string): string | undefined {
+    const ref: SecretRef = { name: 'TEAMS_MEETINGS_APP_SECRET', domain: 'connector', description: 'Teams Meetings Azure app secret' };
+    return resolveString(explicit, 'TEAMS_MEETINGS_APP_SECRET', yamlPathForRef(ref), ref);
+  },
+  zoomSdkKey(explicit?: string): string | undefined {
+    const ref: SecretRef = { name: 'ZOOM_SDK_KEY', domain: 'connector', description: 'Zoom SDK key' };
+    return resolveString(explicit, 'ZOOM_SDK_KEY', yamlPathForRef(ref), ref);
+  },
+  zoomSdkSecret(explicit?: string): string | undefined {
+    const ref: SecretRef = { name: 'ZOOM_SDK_SECRET', domain: 'connector', description: 'Zoom SDK secret' };
+    return resolveString(explicit, 'ZOOM_SDK_SECRET', yamlPathForRef(ref), ref);
+  },
+  /** True when a channel credential is set in any of the accepted sources. */
+  isConfigured(name: string): boolean {
+    return isConfigured({ name, domain: 'connector' });
   },
 };
 
