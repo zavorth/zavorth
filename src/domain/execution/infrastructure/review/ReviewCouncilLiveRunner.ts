@@ -38,9 +38,10 @@ import type {
   ReviewCouncilModelCatalog,
   ReviewCouncilPlan,
   ReviewCouncilResult,
-  ReviewCouncilReviewerDefinition,
+  ReviewCouncilReviewer,
   ReviewCouncilReviewerReceipt,
 } from './ReviewCouncilTypes.js';
+import type { ReviewCouncilReviewerDefinition } from './ReviewCouncilRegistry.js';
 
 export const COUNCIL_LIVE_REVIEW_CONTRACT_VERSION = 'council-live-review/1' as const;
 
@@ -175,7 +176,7 @@ export type ReviewCouncilLiveRequest = {
   workspace?: string | null;
   baseRef?: string | null;
   targetRef?: string | null;
-  reviewers: ReviewCouncilReviewerDefinition[];
+  reviewers: ReviewCouncilReviewer[];
   councilConfig?: ReviewCouncilConfig | null;
   councilCatalog?: ReviewCouncilModelCatalog | null;
   maxDebateRounds?: number | null;
@@ -216,8 +217,21 @@ export class ReviewCouncilLiveRunner {
 
   public async run(input: ReviewCouncilLiveRequest): Promise<ReviewCouncilLiveResult> {
     const workspace = String(input.workspace || process.cwd());
+    
+    // Convert live runner reviewers to registry definition format for the planner
+    const definitions: ReviewCouncilReviewerDefinition[] = input.reviewers.map((reviewer) => ({
+      id: reviewer.reviewerId,
+      name: reviewer.role.label,
+      objective: reviewer.role.objective,
+      kind: 'bug-review' as const, // default kind
+      blind: !reviewer.receivesIntentBriefing,
+      model: reviewer.model.providerId ? `${reviewer.model.providerId}/${reviewer.model.modelId}` : undefined,
+      enabled: true,
+      tags: [],
+    }));
+
     const plan = planReviewCouncil({
-      definitions: input.reviewers,
+      definitions,
       resolvedModels: input.councilConfig?.resolvedModels ?? null,
       pinnedModelIds: input.councilConfig?.pinnedModelIds ?? null,
       catalog: input.councilCatalog ?? null,
@@ -249,7 +263,14 @@ export class ReviewCouncilLiveRunner {
         ? 'git-unavailable'
         : 'not-collected';
 
-    const planeResult = await this.launchReviewers(input, plan, context, approval.approvalId, live);
+    if (!approval.authorized) {
+      return this.withReview(input, plan, [], live, [], {
+        diffText: context.diffText,
+        files: context.files,
+      });
+    }
+
+    const planeResult = await this.launchReviewers(input, plan, context, approval.approvalId!, live);
     const extraction = this.extractFindings(planeResult.agents, plan, live);
 
     return this.withReview(input, plan, extraction.findings, live, extraction.receipts, {

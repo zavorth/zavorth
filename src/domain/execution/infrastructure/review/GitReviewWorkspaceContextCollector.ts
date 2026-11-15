@@ -131,9 +131,9 @@ export async function collectGitWorkspaceReviewContext(input: {
   }
 }
 
-function parseGitCount(value: string): number | undefined {
+function parseGitCount(value: string): number {
   const parsed = Number(value);
-  return Number.isFinite(parsed) && parsed >= 0 ? Math.floor(parsed) : undefined;
+  return Number.isFinite(parsed) && parsed >= 0 ? Math.floor(parsed) : 0;
 }
 
 function normalizeGitStatus(value: string): GovernedReviewContextFile['status'] {

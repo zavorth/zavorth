@@ -388,15 +388,33 @@ function resolveStatus(entries: ZavorthLiveReadinessEvidenceEntry[]): ZavorthLiv
 }
 
 function createDefaultPublicRuntime(): CanonicalPublicApiRuntime {
-  const operationsSnapshot = {
-    maintenance: {
-      startedAt: null,
-      finishedAt: null,
+  // Minimal mock snapshot for proof pack service - uses type assertion to bypass
+  // strict structural typing since this is a test-only mock service.
+  const mockSnapshot = {
+    generatedAt: new Date().toISOString(),
+    sidecars: { total: 0, running: 0, stopped: 0, failed: 0, byType: {} },
+    channels: { total: 0, connected: 0, disconnected: 0, byType: {} },
+    tenants: { total: 0, active: 0, suspended: 0, file: '' },
+    docker: {
+      enabled: false, required: false, available: false, canRun: false,
+      detail: 'Not configured', sandboxRuntime: 'unknown', gvisorActive: false,
+      hardeningActive: false, recommendedAction: null,
+      languages: { javascript: { canRun: false, detail: 'N/A', image: '' }, python: { canRun: false, detail: 'N/A', image: '' }, shell: { canRun: false, detail: 'N/A', image: '' } },
     },
-    errors: {
-      lastError: null,
-    },
-  };
+    firecracker: { enabled: false, available: false, canRun: false, detail: 'Not configured', transport: 'unknown', bridgeReady: false, kvmAvailable: false, kernelPresent: false, rootfsPresent: false, recommendedAction: null },
+    nodeMeshSmoke: { status: 'not-run' as const, nodes: [] },
+    channelProviderDoctor: { total: 0, healthy: 0, degraded: 0, failed: 0, providers: [] },
+    remoteTransportDoctor: { total: 0, healthy: 0, degraded: 0, failed: 0, transports: [] },
+    zavorthBridgeMobileAccess: { enabled: false, pairingCode: null, expiresAt: null },
+    wasm: { enabled: false, available: false, version: null },
+    publish: { status: 'idle' as const, lastPublishedAt: null, lastError: null },
+    maintenance: { startedAt: null, finishedAt: null },
+    maintenanceAutomation: { enabled: false, lastRun: null, nextRun: null, status: 'idle' as const },
+    storage: { sqlite: { path: '', sizeBytes: 0 }, index: { path: '', sizeBytes: 0 } },
+    securityPosture: { mode: 'observer' as const, alerts: [], lastAuditAt: null },
+    resourceBudget: { diskUsageBytes: 0, diskLimitBytes: 0, cpuUsagePercent: 0, memoryUsageBytes: 0, memoryLimitBytes: 0 },
+  } as unknown as OperationsHealthSnapshot;
+  
   return {
     getRuntime: () => null,
     getGateway: () => null,
@@ -405,8 +423,8 @@ function createDefaultPublicRuntime(): CanonicalPublicApiRuntime {
     getPlatformRegistry: () => null,
     getRemoteTransports: () => null,
     getOperationsHealth: () => ({
-      readSnapshotFast: () => operationsSnapshot as unknown as OperationsHealthSnapshot,
-      readSnapshotLive: () => operationsSnapshot as unknown as OperationsHealthSnapshot,
+      readSnapshotFast: () => Promise.resolve(mockSnapshot),
+      readSnapshotLive: () => Promise.resolve(mockSnapshot),
     }),
     getLearningPlane: () => null,
     getLayeredMemory: () => null,

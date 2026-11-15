@@ -776,7 +776,7 @@ function resolveFullFileEncryptionKey(input: {
     return { key: normalizeAtRestKey(input.key), storage: 'runtime' };
   }
 
-  const envKey = vaultKey.memorySqlcipherKey() || vaultKey.memoryFullFileEncryptionKey();
+  const envKey = vaultKey.memorySqlcipherKey() || vaultKey.memoryAtRestKey();
   if (envKey) {
     return { key: normalizeAtRestKey(envKey), storage: 'env' };
   }
@@ -785,7 +785,7 @@ function resolveFullFileEncryptionKey(input: {
     return { key: crypto.randomBytes(32), storage: 'runtime' };
   }
 
-  const requestedStore = input.keyStore || normalizeKeyStore(vaultKey.memoryFullFileKeyStore()) || 'auto';
+  const requestedStore = input.keyStore || normalizeKeyStore(vaultKey.memoryAtRestKey()) || 'auto';
   const keyPath = path.resolve(input.keyPath || input.dbPath.replace(/\.sqlite$/i, '.sqlcipher.key'));
   if (requestedStore !== 'file') {
     const protectedKey = resolveOsProtectedKey(keyPath, requestedStore === 'os');

@@ -40,11 +40,13 @@ import type {
   BudgetSatoshis,
 } from '../../contracts/OrganizationContracts.js';
 
-import type { SparkRegistryService } from '../../../sparks/application/services/SparkRegistryService.js';
+import type {
+  OrganizationChartServiceOptions as OrganizationChartServiceOptionsContract,
+} from '../../contracts/OrganizationChartService.js';
 
 export interface OrganizationChartServiceOptions {
   readonly storageRoot?: string;
-  readonly sparkRegistry?: SparkRegistryService;
+  readonly sparkRegistry?: OrganizationChartServiceOptionsContract['sparkRegistry'];
 }
 
 // Internal storage uses string keys for Maps, branded types used at API boundaries
@@ -57,7 +59,7 @@ interface StoredOrganization {
 
 export class OrganizationChartService {
   private readonly storageRoot: string;
-  private readonly sparkRegistry: SparkRegistryService;
+  private readonly sparkRegistry: OrganizationChartServiceOptionsContract['sparkRegistry'];
   private organizations = new Map<string, StoredOrganization>();
   private initialized = false;
 

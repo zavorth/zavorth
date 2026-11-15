@@ -91,7 +91,16 @@ function toUniversalDescriptor(
         line: (text: string) => { lines.push(text); },
         error: (text: string) => { lines.push(text); },
       };
-      const result = await LazyCommandRegistry.getInstance().dispatch({
+      await loadLazyCommandRegistry();
+      if (!LazyCommandRegistry) {
+        return {
+          success: false,
+          message: 'Command registry is unavailable in this deployment.',
+          error: 'CLI_REGISTRY_UNAVAILABLE',
+        };
+      }
+      const registry = LazyCommandRegistry.getInstance();
+      const result = await registry.dispatch({
         rawInput: [command.id, ...positional].join(' '),
         commandName: command.id,
         args: positional,

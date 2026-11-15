@@ -52,16 +52,16 @@ export class OperationsDashboardService {
   public readSnapshotFast(): OperationsCockpitSnapshot {
     const operations =
       typeof this.operationsHealth.readSnapshotFast === 'function'
-        ? this.operationsHealth.readSnapshotFast()
-        : this.operationsHealth.readSnapshot();
+        ? this.operationsHealth.readSnapshotFast() as unknown as OperationsHealthSnapshot
+        : this.operationsHealth.readSnapshot() as unknown as OperationsHealthSnapshot;
     return this.composeSnapshot(operations);
   }
 
   public readSnapshotLive(): OperationsCockpitSnapshot {
     const operations =
       typeof this.operationsHealth.readSnapshotLive === 'function'
-        ? this.operationsHealth.readSnapshotLive()
-        : this.operationsHealth.readSnapshot();
+        ? this.operationsHealth.readSnapshotLive() as unknown as OperationsHealthSnapshot
+        : this.operationsHealth.readSnapshot() as unknown as OperationsHealthSnapshot;
     return this.composeSnapshot(operations);
   }
 

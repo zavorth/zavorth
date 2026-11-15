@@ -8,6 +8,10 @@ export interface SandboxRequest {
   language: SandboxLanguage;
   timeoutMs?: number;
   env?: Record<string, string>;
+  // Wasm-specific fields (for WasmSandboxRequest compatibility)
+  wasmModule?: string;
+  wasmExport?: string | null;
+  wasmArgs?: number[];
 }
 
 export interface SandboxResult {

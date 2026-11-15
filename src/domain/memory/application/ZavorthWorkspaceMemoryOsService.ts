@@ -180,6 +180,7 @@ export type ZavorthWorkspaceMemoryOsInput = {
   sessionId?: string | null;
   query?: string | null;
   limit?: number | null;
+  workspaceHint?: string | null;
 };
 
 type ZavorthWorkspaceMemoryOsRuntime = {
@@ -454,6 +455,7 @@ export class ZavorthWorkspaceMemoryOsService {
     platform?: string | null;
     chatId?: string | null;
     sessionId?: string | null;
+    workspaceHint?: string | null;
   }): Promise<ZavorthMemoryReviewActionResult> {
     const key = String(input.key || '').trim();
     const userId = String(input.userId || '').trim();

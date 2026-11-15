@@ -37,6 +37,8 @@ export class SovereignExecutiveBriefService {
     dailyBriefService?: DailyBriefService | null,
   ) {
     this.operatorBriefService = operatorBriefService ?? new OperatorBriefService();
+    // DailyBriefService requires a bus listener; a host that wants the daily
+    // brief wired in injects it, the sovereign brief never builds one blind.
     this.dailyBriefService = dailyBriefService ?? null;
   }
 
@@ -64,7 +66,11 @@ export class SovereignExecutiveBriefService {
     let totalChecks = 5;
     try {
       const doctorReport = await getUnifiedDoctorService().runAudit();
-      doctorStatus = doctorReport.overallStatus;
+      doctorStatus = doctorReport.overallStatus === 'healthy'
+        ? 'ok'
+        : doctorReport.overallStatus === 'degraded'
+          ? 'warning'
+          : 'critical';
       passedChecks = doctorReport.summary.passed;
       totalChecks = doctorReport.summary.total;
     } catch {

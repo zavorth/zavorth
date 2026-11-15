@@ -26,8 +26,8 @@ import type { VoiceConsentService } from '../../../../voice/VoiceConsentService.
 import { VoiceConsentService as VoiceConsentServiceImpl } from '../../../../voice/VoiceConsentService.js';
 import {
   VoiceDictationService,
-  type VoiceDictationSilencePolicyOptions,
 } from '../../../../voice/dictation/VoiceDictationService.js';
+import type { VoiceDictationSilencePolicyOptions } from '../../../../voice/dictation/VoiceDictationSilencePolicy.js';
 import type {
   VoiceDictationAudioPort,
   VoiceDictationReceiptPort,

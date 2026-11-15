@@ -28,7 +28,7 @@ import type {
   SelfConfigSubsystem,
   SelfConfigValidation,
 } from '../../../../../contracts/selfconfig/SelfConfigSubsystemContract.js';
-import type { SandboxLanguage } from '../../../../../contracts/selfconfig/SelfConfigSubsystemContract.js';
+import type { SandboxLanguage } from '../../../../../domain/governance/infrastructure/sandbox/ISandboxRuntime.js';
 import {
   SandboxProvisioningLedger,
   type SandboxProvisioningLedgerStore,
@@ -98,16 +98,28 @@ async function getEngineStatus(
   crm: IContainerRuntimeManager | null,
   language: SandboxLanguage,
 ): Promise<{
-  readonly canRun: boolean;
+  readonly enabled: boolean;
+  readonly language: string;
+  readonly image: string;
+  readonly dockerReachable: boolean;
   readonly daemonReachable: boolean;
   readonly imagePresent: boolean;
+  readonly autoPullEnabled: boolean;
+  readonly sandboxRuntime: string;
+  readonly canRun: boolean;
   readonly detail: string;
 }> {
   if (!crm) {
     return {
-      canRun: false,
+      enabled: false,
+      language,
+      image: '',
+      dockerReachable: false,
       daemonReachable: false,
       imagePresent: false,
+      autoPullEnabled: false,
+      sandboxRuntime: 'unknown',
+      canRun: false,
       detail: 'CRM não registrado',
     };
   }
@@ -117,19 +129,31 @@ async function getEngineStatus(
     const anyAvailable = engines.some((e) => e.capabilities.exec === true);
 
     return {
-      canRun: anyAvailable,
+      enabled: anyAvailable,
+      language,
+      image: anyAvailable ? 'container-image' : '',
+      dockerReachable: anyAvailable,
       daemonReachable: anyAvailable,
       imagePresent: anyAvailable,
+      autoPullEnabled: true,
+      sandboxRuntime: 'container',
+      canRun: anyAvailable,
       detail: anyAvailable
         ? 'Engine de container disponível via CRM.'
-        : 'Nenhum engine de container disponível via CRM.',
+        : 'Nenhum engine de container disponível.',
     };
-  } catch (error: unknown) {
+  } catch (error) {
     return {
-      canRun: false,
+      enabled: false,
+      language,
+      image: '',
+      dockerReachable: false,
       daemonReachable: false,
       imagePresent: false,
-      detail: error instanceof Error ? error.message : String(error),
+      autoPullEnabled: false,
+      sandboxRuntime: 'unknown',
+      canRun: false,
+      detail: error instanceof Error ? error.message : 'Erro desconhecido',
     };
   }
 }
@@ -223,7 +247,7 @@ export function composeProvisioningPorts(
   overrides: Partial<SandboxProvisioningPorts> = {},
 ): SandboxProvisioningPorts {
   return {
-    getStatus: overrides.getStatus ?? (async (language) => getEngineStatus(crm, language)),
+    getStatus: overrides.getStatus ?? ((language) => getEngineStatus(crm, language)),
     ledger: overrides.ledger ?? new SandboxProvisioningLedger(),
     pullImage: overrides.pullImage
       ?? ((image: string) => runContainerCommand(crm, image, 'pull', config.dockerSandboxPullTimeoutMs || 300_000)),

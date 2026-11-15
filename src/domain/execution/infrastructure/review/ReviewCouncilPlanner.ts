@@ -21,7 +21,7 @@ export type ReviewCouncilPlanInput = {
   preferredDefault?: { providerId: string; modelId: string } | null;
 };
 
-function roleFor(
+export function roleFor(
   definition: ReviewCouncilReviewerDefinition,
   model: ReviewCouncilModelAssignment,
 ): GovernedReviewAgentRole {

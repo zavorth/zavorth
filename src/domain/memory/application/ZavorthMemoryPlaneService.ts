@@ -67,6 +67,7 @@ type ZavorthMemoryPlaneInput = {
   sessionId?: string | null;
   sourceUserId?: string | null;
   query?: string | null;
+  workspaceHint?: string | null;
 };
 
 export type ZavorthMemoryPlaneEntry = {

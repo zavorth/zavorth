@@ -336,7 +336,8 @@ function renderResult(subcommand: string, args: readonly string[], result: OrgFu
       const targetIdx = args.findIndex((a) => a === '--target');
       const targetIdIdx = args.findIndex((a) => a === '--target-id');
       const target = targetIdx >= 0 ? args[targetIdx + 1] : 'spark';
-      const targetId = targetIdIdx >= 0 ? args[targetIdIdx + 1] : second;
+      const targetId = targetIdIdx >= 0 ? args[targetIdIdx + 1] : args[1] ?? 'unknown';
+      const orgId = args[0] ?? 'unknown';
       const amountArg = args.find((a) => !a.startsWith('--') && !isNaN(Number(a)));
       const amountStr = amountArg ?? '0';
       return `✅ Budget set\n• Organization: ${orgId}\n• ${target}: ${targetId}\n• Limit: ${amountStr} satoshis/day`;

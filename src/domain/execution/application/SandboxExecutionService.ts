@@ -13,7 +13,9 @@ export type SandboxEnvelopeExecutionReport = {
   stdout: string;
   stderr: string;
   exitCode: number | null;
-  durationMs: number;
+  executionTimeMs: number;
+  securityLevel: string;
+  runtime: string;
   envelopeId: string;
   auditId: string;
   sandboxProfile: ZavorthCapabilityRunEnvelope['sandboxProfile'];
@@ -228,7 +230,6 @@ export class SandboxExecutionService {
     stdout: string;
     stderr: string;
     exitCode: number | null;
-    durationMs: number;
     executionTimeMs: number;
     securityLevel: string;
     runtime: string;

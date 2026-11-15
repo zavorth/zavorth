@@ -16,7 +16,6 @@ import { asErrorLike } from '../../../../utils/errorLike.js';
 import type { IContainerRuntimeManager, EngineStatus } from '../../../container-runtime/domain/ports/IContainerRuntimeManager.js';
 import type { SandboxLanguage, SandboxSecurityLevel, SandboxRequest, SandboxResult } from './ISandboxRuntime.js';
 
-export type SandboxSecurityLevel = 'local-jail' | 'wasm' | 'container' | 'microvm';
 export class SecurityOrchestratorEngine {
   private readonly policyService: SandboxPolicyService;
   private readonly crm: IContainerRuntimeManager | null;
@@ -271,7 +270,7 @@ export class SecurityOrchestratorEngine {
       stdout: result.stdout,
       stderr: result.stderr,
       exitCode: result.exitCode,
-      executionTimeMs: result.executionTimeMs,
+      executionTimeMs: result.durationMs,
       securityLevel: 'container',
       runtime: engineName,
     };

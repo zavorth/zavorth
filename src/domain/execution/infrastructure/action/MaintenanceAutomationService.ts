@@ -136,7 +136,7 @@ export class MaintenanceAutomationService {
     }
 
     const now = this.now();
-    const priorityDispatch = this.resolvePriorityDispatch(now);
+    const priorityDispatch = await this.resolvePriorityDispatch(now);
     if (priorityDispatch) {
       this.dispatch('priority', null, priorityDispatch.note, priorityDispatch.actionId);
       return;
@@ -216,9 +216,9 @@ export class MaintenanceAutomationService {
     }
   }
 
-  private resolvePriorityDispatch(now: Date): PriorityDispatchPlan | null {
+  private async resolvePriorityDispatch(now: Date): Promise<PriorityDispatchPlan | null> {
     try {
-      const health = this.operationsHealthService.readSnapshot();
+      const health = await this.operationsHealthService.readSnapshot();
       const nodeMeshSmoke = health.nodeMeshSmoke;
       const channelProviderDoctor = health.channelProviderDoctor;
       const remoteTransportDoctor = health.remoteTransportDoctor;

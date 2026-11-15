@@ -177,19 +177,19 @@ export class DesktopConfigBridgeService {
         process.env.ZAVORTH_DEFAULT_MODEL = value;
         return { ok: true };
       case 'GEMINI_API_KEY':
-        providerKeys.resolve(PROVIDER_IDS.gemini) = value;
+        process.env.GEMINI_API_KEY = value;
         return { ok: true };
       case 'OPENAI_API_KEY':
-        providerKeys.resolve(PROVIDER_IDS.openai) = value;
+        process.env.OPENAI_API_KEY = value;
         return { ok: true };
       case 'ANTHROPIC_API_KEY':
-        providerKeys.resolve(PROVIDER_IDS.anthropic) = value;
+        process.env.ANTHROPIC_API_KEY = value;
         return { ok: true };
       case 'OLLAMA_BASE_URL':
         process.env.OLLAMA_BASE_URL = value;
         return { ok: true };
       case 'GROQ_API_KEY':
-        providerKeys.resolve('groq') = value;
+        process.env.GROQ_API_KEY = value;
         return { ok: true };
       default:
         return { ok: false };

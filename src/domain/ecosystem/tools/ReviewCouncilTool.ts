@@ -14,6 +14,7 @@ import {
 import {
   ReviewCouncilLiveRunner,
   type ReviewCouncilLiveResult,
+  type ReviewCouncilLiveRunnerRuntime,
 } from '../../execution/infrastructure/review/ReviewCouncilLiveRunner.js';
 import { collectGitWorkspaceReviewContext } from '../../execution/infrastructure/review/GitReviewWorkspaceContextCollector.js';
 import { DynamicModelCatalogService } from '../../providers/catalog/DynamicModelCatalogService.js';
@@ -343,10 +344,26 @@ export class ReviewCouncilTool extends BaseTool {
     if (!swarmPlane) {
       return null;
     }
-    let approvalHarness: ConstructorParameters<typeof ReviewCouncilLiveRunner>[0]['approvalHarness'] = null;
+    let approvalHarness: ReviewCouncilLiveRunnerRuntime['approvalHarness'] = null;
     try {
       const { getUnifiedApprovalHarness } = await import('../../governance/infrastructure/approvals/UnifiedApprovalHarnessService.js');
-      approvalHarness = getUnifiedApprovalHarness();
+      const unifiedHarness = getUnifiedApprovalHarness();
+      // Adapter to match CouncilApprovalPort interface
+      approvalHarness = {
+        evaluateAutoApproval: async (input) => {
+          const result = await unifiedHarness.evaluateAutoApproval({
+            actionName: input.actionName,
+            sessionId: input.sessionId,
+            riskLevel: input.riskLevel,
+            actorContext: undefined,
+          });
+          return {
+            autoApproved: result.autoApproved,
+            reason: result.reason,
+            receipt: result.receipt ? { id: result.receipt.id } : undefined,
+          };
+        },
+      };
     } catch (error: unknown) {
       logger.warn('[ReviewCouncil] approval harness unavailable; live reviewers stay unlaunched', error);
     }
@@ -364,7 +381,7 @@ export class ReviewCouncilTool extends BaseTool {
    * Raises the refused launch as a governed permission request — the request
    * the operator already lists and approves through the permissions surface.
    */
-  private resolvePermissionRequester(): ConstructorParameters<typeof ReviewCouncilLiveRunner>[0]['permissionRequester'] {
+  private resolvePermissionRequester(): ReviewCouncilLiveRunnerRuntime['permissionRequester'] {
     try {
       const service = ServiceRegistry.has(ServiceTokens.OperatorSurfacePermissionService)
         ? ServiceRegistry.get(ServiceTokens.OperatorSurfacePermissionService)
@@ -389,7 +406,12 @@ export class ReviewCouncilTool extends BaseTool {
             kind: String(request.kind ?? ''),
             status: String(request.status ?? ''),
           })),
-        createRequest: async (input) => ({
+        createRequest: async (input: {
+          executor: string;
+          kind: string;
+          reason: string;
+          requestedBy?: string | null;
+        }) => ({
           id: String((await requester.createRequest(input)).permission_id ?? ''),
         }),
       };
@@ -447,7 +469,21 @@ export class ReviewCouncilTool extends BaseTool {
       const liveRunner = this.liveRunner ?? (this.service ? null : await this.resolveLiveRunner());
       const councilRunInput = {
         objective: request,
-        reviewers: loadReviewerRegistry(process.cwd()),
+        reviewers: loadReviewerRegistry(process.cwd()).map((definition) => ({
+          reviewerId: definition.id,
+          role: {
+            id: `council-${definition.id}`,
+            kind: (definition.kind ?? 'bug-review') as 'context' | 'bug-review' | 'security-review' | 'policy-review' | 'regression-review' | 'verifier',
+            label: definition.name,
+            objective: definition.objective,
+            readOnly: true,
+            requiresApprovalBeforeMutation: true,
+            model: definition.model ? { providerId: definition.model.split('/')[0] ?? 'unknown', modelId: definition.model.split('/')[1] ?? 'unknown', modelName: definition.model } : undefined,
+            policyTags: [],
+          },
+          receivesIntentBriefing: definition.blind !== true,
+          model: definition.model ? { providerId: definition.model.split('/')[0] ?? 'unknown', modelId: definition.model.split('/')[1] ?? 'unknown' } : { providerId: 'unknown', modelId: 'unknown' },
+        })),
         councilConfig: {
           resolvedModels: confirmed,
           preferredDefault: resolveRuntimePreferredDefault(),

@@ -1,6 +1,7 @@
 import type { OrgFunctionResult } from './OrgFunctionExecutor.js';
 import { OrganizationInputError } from './OrgFunctionExecutor.js';
 import type { ApprovalWorkflowService } from './ApprovalWorkflowService.js';
+import type { RoleId } from '../contracts/OrganizationContracts.js';
 
 export async function handleApprovalChainCreate(
   service: ApprovalWorkflowService,
@@ -24,7 +25,8 @@ export async function handleApprovalChainCreate(
       throw new OrganizationInputError(`Approval chain entry at position ${index} must have either sparkId or roleId`);
     }
 
-    return { sparkId, roleId, required };
+    // Boundary: raw operator args enter the branded RoleId domain type here.
+    return { sparkId, roleId: roleId as RoleId, required };
   });
 
   const result = await service.createApprovalChain({
