@@ -113,7 +113,7 @@ const DEFAULT_CONFIG: CustomThemeConfig = {
   foreground: '#f3f4f6',
   accent: '#2f75c3',
   mode: 'dark',
-  font: 'Google Sans',
+  font: 'Inter',
   fontSize: '14px',
   contrast: 'default',
   conversationSteps: 'default',
@@ -253,15 +253,15 @@ export function applyCustomTheme(config: CustomThemeConfig): void {
 
   // 5. Typography Preferences
   const fontFam =
-    config.font === 'Google Sans'
+    config.font === 'Inter'
+      ? "'Inter', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', sans-serif"
+      : config.font === 'Google Sans'
       ? '"Google Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif'
-      : config.font === 'Inter'
-      ? '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif'
       : config.font === 'JetBrains Mono'
       ? '"JetBrains Mono", Consolas, monospace'
       : config.font === 'Fira Code'
       ? '"Fira Code", monospace'
-      : '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+      : "'Inter', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', sans-serif";
 
   style.setProperty('--zv-font-sans', fontFam);
   style.setProperty('--zv-font-size-base', config.fontSize);

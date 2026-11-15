@@ -121,7 +121,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       {/* Floating Dialog Container */}
       <div
         ref={dialogRef}
-        className="relative z-10 flex flex-col w-full max-w-4xl h-[700px] max-h-[90vh] bg-[var(--zv-alias-surface-canvas)] text-[var(--zv-alias-text-primary)] rounded-2xl shadow-2xl border border-[var(--zv-alias-border-subtle)] overflow-hidden transition-all duration-200 ease-out"
+        className="relative z-10 flex flex-col w-full max-w-[1040px] h-[760px] max-h-[90vh] bg-[var(--zv-alias-surface-canvas)] text-[var(--zv-alias-text-primary)] rounded-2xl shadow-[0_24px_64px_rgba(0,0,0,0.28)] border border-[var(--zv-alias-border-subtle)] overflow-hidden transition-all duration-200 ease-out font-sans"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Clean floating close button */}

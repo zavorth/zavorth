@@ -76,7 +76,6 @@ export function AboutPanel({ host }: AboutPanelProps): ReactElement {
     { label: t('settings.about.platform'), value: info.platform },
     { label: t('settings.about.architecture'), value: info.architecture },
     { label: t('settings.about.electron'), value: info.electronVersion },
-    { label: t('settings.about.workspace'), value: info.workspacePath },
   ];
 
   return (
