@@ -739,7 +739,7 @@ async function readCliOpsQualitySnapshot(
     userId: flags.userId,
     sessionId: flags.sessionId,
     chatId: flags.chatId,
-    workspaceHint: flags.workspaceHint,
+    workspace: flags.workspaceHint,
   });
 }
 

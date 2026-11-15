@@ -5,6 +5,7 @@
  */
 
 import { AdapterRegistry } from '../../domain/providers/infrastructure/adapters/AdapterRegistry.js';
+import { LlmAdapterBridge, type AdapterConfig } from '../../domain/providers/infrastructure/adapters/LlmAdapterBridge.js';
 import { OpenAICompatibleAdapter } from '../../domain/providers/infrastructure/adapters/OpenAICompatibleAdapter.js';
 import { AnthropicAdapter } from '../../domain/providers/infrastructure/adapters/AnthropicAdapter.js';
 import { GoogleGenAiAdapter } from '../../domain/providers/infrastructure/adapters/GoogleGenAiAdapter.js';
@@ -29,10 +30,38 @@ export async function bootstrapZavorthCli(argv: string[] = process.argv.slice(2)
   const config = loadConfig();
 
   const registry = new AdapterRegistry();
-  registry.register(new AnthropicAdapter(), false);
-  registry.register(new OpenAICompatibleAdapter({ id: PROVIDER_IDS.openai, name: 'OpenAI Engine' }), false);
+  const defaultConfig: AdapterConfig = {
+    providerId: 'default',
+    protocol: 'openai_compatible',
+    baseUrl: '',
+    apiKey: '',
+    defaultModel: '',
+    extra: undefined,
+    stdioCommand: undefined,
+    stdioArgs: undefined,
+    stdioEnv: undefined,
+    cwd: undefined,
+    hooks: undefined,
+    onMetrics: undefined,
+    modelCapabilities: undefined,
+    pluginVision: false,
+    unitPrices: undefined,
+    authType: 'bearer',
+    imageInputMode: 'auto',
+  };
+  registry.register(
+    new LlmAdapterBridge(new AnthropicAdapter(), { id: PROVIDER_IDS.anthropic, name: 'Anthropic Engine', config: defaultConfig }),
+    false
+  );
+  registry.register(
+    new LlmAdapterBridge(new OpenAICompatibleAdapter(), { id: PROVIDER_IDS.openai, name: 'OpenAI Engine', config: defaultConfig }),
+    false
+  );
   registry.register(new GoogleGenAiAdapter(), false);
-  registry.register(new OpenAICompatibleAdapter({ id: 'openai-compatible', name: 'Generic OpenAI-Compatible' }), true);
+  registry.register(
+    new LlmAdapterBridge(new OpenAICompatibleAdapter(), { id: 'openai-compatible', name: 'Generic OpenAI-Compatible', config: defaultConfig }),
+    true
+  );
 
   const defaultAdapter = registry.getDefault();
   const llmRuntime = getRuntimeCompositionRoot('cli').createAgentLLMRuntime({ registry });

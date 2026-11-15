@@ -1,16 +1,4 @@
 import readline from 'readline/promises';
-/**
- * Structural stand-in for the legacy gateway event sink.
- *
- * The legacy adapter was purged; this subtree only ever needed the shape of
- * its handleEvent, so the shape is declared here instead of resurrecting the
- * deleted module. Inputs and outputs stay unknown so it keeps accepting
- * whatever the caller passes without importing the purged event contracts.
- */
-export interface LegacyGatewayEventSink {
-  handleEvent(event: unknown): Promise<unknown>;
-}
-
 import { stdin as input, stdout as output } from 'process';
 import { ChannelGatewayFactory } from '../../domain/channels/infrastructure/gateway/ChannelGatewayFactory';
 import { normalizeChannelId } from '../../domain/channels/domain/normalizeChannelId.js';
@@ -18,6 +6,8 @@ import { asErrorLike } from '../../utils/errorLike';
 
 import { CoreOrchestrator } from '../../shared/runtime/core/CoreOrchestrator.js';
 import { LogRepository } from '../../shared/infrastructure/storage/LogRepository.js';
+import { UnifiedGatewayAdapter } from '../../domain/memory/application/context-engine/UnifiedGatewayAdapter.js';
+import { LegacyGatewayEventSink } from './ZavorthCliContract.js';
 import { DiscordSurfacePolicyService } from '../../domain/channels/application/DiscordSurfacePolicyService.js';
 import { buildCliRuntimeFromOverrides } from './ZavorthCliCommandHelpers.js';
 import { ContextEngine } from '../../domain/memory/application/context-engine/ContextEngine.js';
@@ -132,7 +122,7 @@ export async function runZavorthLocalGatewayCommand(rawArgs: string[]): Promise<
     orchestrator.attachContextEngine(contextEngine);
   }
   if (runtime.legacyUnifiedGateway) {
-    orchestrator.attachLegacyGatewayEventSink(runtime.legacyUnifiedGateway as unknown as Pick<LegacyGatewayEventSink, 'recordEvent' | 'handleEvent'>);
+    orchestrator.attachUnifiedGatewayAdapter(runtime.legacyUnifiedGateway as unknown as Pick<UnifiedGatewayAdapter, 'recordEvent' | 'handleEvent'>);
   }
 
   // Channel-agnostic reply capture: the orchestrator notifies every delivered

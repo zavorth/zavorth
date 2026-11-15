@@ -54,7 +54,7 @@ import { InternalSurfaceApiService } from '../../api/internal/InternalSurfaceApi
 import { ZavorthPackagePublisher } from '../../domain/platform-ecosystem/platform/publish/ZavorthPackagePublisher.js';
 import { ExperienceCoreService } from '../../domain/surface/experience/ExperienceCoreService.js';
 import { createBootstrapToolRuntime } from '../../bootstrap/bootstrapToolRuntime.js';
-import { createContextEngineRuntime, wireLegacyUnifiedGatewayAgentCallback } from '../../bootstrap/bootstrapContextEngine.js';
+import { createContextEngineRuntime, wireUnifiedGatewayAgentCallback } from '../../bootstrap/bootstrapContextEngine.js';
 import {
   canonicalizeCliCommandInput,
   createDefaultSessionId,
@@ -737,7 +737,7 @@ async function buildDefaultCliRuntime(options: {
     /* soft */
   }
   if (!envString('ZAVORTH_TOOL_EXPOSURE_PROFILE')) {
-    envString('ZAVORTH_TOOL_EXPOSURE_PROFILE') = 'daily-ops';
+    process.env.ZAVORTH_TOOL_EXPOSURE_PROFILE = 'daily-ops';
   }
   const runtimeDiagnostics = new RuntimeDiagnosticsService(taskManager, logRepo);
   const sharedSurfaceCommandService = new SharedSurfaceCommandService({ runtimeDiagnostics });
@@ -846,13 +846,13 @@ async function buildDefaultCliRuntime(options: {
 
   if (includeLegacyUnifiedGateway) {
     const contextEngineRuntime = createContextEngineRuntime(logRepo);
-    wireLegacyUnifiedGatewayAgentCallback({
+    wireUnifiedGatewayAgentCallback({
       logRepo,
       contextEngine: contextEngineRuntime.contextEngine,
-      legacyUnifiedGateway: contextEngineRuntime.legacyUnifiedGateway,
+      legacyUnifiedGateway: contextEngineRuntime.unifiedGateway,
       runtimeComposition: toolRuntimeServices.runtimeComposition,
     });
-    legacyUnifiedGateway = contextEngineRuntime.legacyUnifiedGateway;
+    legacyUnifiedGateway = contextEngineRuntime.unifiedGateway;
   }
 
   return {

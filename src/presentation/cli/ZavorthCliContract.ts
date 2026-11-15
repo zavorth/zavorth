@@ -8,7 +8,11 @@ import type { Interface as ReadlineInterface } from 'readline/promises';
  * whatever the caller passes without importing the purged event contracts.
  */
 export interface LegacyGatewayEventSink {
-  handleEvent(event: unknown): Promise<unknown>;
+  handleEvent(event: unknown): Promise<{
+    responseText?: string;
+    surface?: string;
+    intentCategory?: string;
+  }>;
 }
 
 import type { SurfaceCommandBoundary } from '../../api/internal/InternalSurfaceApiCompat.js';

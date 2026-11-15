@@ -99,6 +99,7 @@ export const CompanionServiceTokens = {
   CompanionBoardService: registerDynamicToken<CompanionBoardService>('companion.CompanionBoardService'),
   ConnectorVigilanceOnConnect: registerDynamicToken<(serverId: string) => void>('companion.ConnectorVigilanceOnConnect'),
   CompanionSpendRecorder: registerDynamicToken<CompanionSpendRecorder>('companion.CompanionSpendRecorder'),
+  Thea: registerDynamicToken<{ swarmEnabled: boolean }>('companion.thea'),
 };
 
 /**
@@ -163,10 +164,10 @@ export function registerCompanionServices(): void {
       ledger: new TelemetryLedgerService(),
       resolveMode: () => {
         // Thea is now a Spark with isolationMode='desktop' - mode comes from swarmEnabled
-        if (!ServiceRegistry.has('companion.thea')) {
+        if (!ServiceRegistry.has(CompanionServiceTokens.Thea)) {
           return 'unknown';
         }
-        const thea = ServiceRegistry.get('companion.thea');
+        const thea = ServiceRegistry.get(CompanionServiceTokens.Thea);
         return thea?.swarmEnabled ? 'active' : 'off';
       },
     }),

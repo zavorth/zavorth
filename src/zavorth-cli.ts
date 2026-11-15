@@ -234,13 +234,13 @@ async function runBuiltinLauncher(rawArgs: string[]): Promise<number | null> {
   return null;
 }
 
-void runBuiltinLauncher(args)
+void runBuiltinLauncher([...args])
   .then(async (handledExitCode) => {
     if (handledExitCode !== null) {
       return handledExitCode;
     }
     const { runZavorthCli } = await import('./presentation/cli/ZavorthCli.js');
-    return runZavorthCli(args);
+    return runZavorthCli([...args]);
   })
   .then((exitCode) => {
     process.exit(exitCode);
