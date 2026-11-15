@@ -74,7 +74,10 @@ export class WsTransport implements Transport {
       ...config,
       reconnect: { ...DEFAULT_RECONNECT_POLICY, ...config.reconnect },
       heartbeatInterval: config.heartbeatInterval ?? 30000,
-      connectTimeout: config.connectTimeout ?? 10000,
+      // Browsers mint the upgrade ticket before connecting, and a loaded host
+      // answers the handshake slowly; 10s produced false timeouts on healthy
+      // gateways. The timer only guards a genuinely dead endpoint.
+      connectTimeout: config.connectTimeout ?? 30000,
     } as WsTransportConfig & { reconnect: Required<ReconnectPolicy>; heartbeatInterval: number; connectTimeout: number };
   }
 

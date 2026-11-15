@@ -40,9 +40,27 @@ export async function initializeGateway(options: GatewayInitOptions = {}): Promi
   }
 
   try {
+    // Loads retry whenever the socket (re)connects: a slow host can finish
+    // booting the first load burst inside a reconnect window, and losing that
+    // window used to leave every store permanently empty.
+    let dataLoaded = false;
+    const loadHarnessData = async (): Promise<void> => {
+      try {
+        await Promise.all([loadBotsFromGateway(), loadSessionsFromGateway(), loadGroupsFromGateway()]);
+        dataLoaded = true;
+      } catch (error: unknown) {
+        console.error('[GatewayInit] Harness data load failed:', error);
+      }
+    };
+
     // Initialize the gateway client
     const client = await initializeRendererGatewayClient({
-      onStateChange: options.onConnectionChange,
+      onStateChange: (state) => {
+        options.onConnectionChange?.(state);
+        if (state === 'connected' && dataLoaded === false) {
+          void loadHarnessData();
+        }
+      },
       onEvent: (name, payload) => {
         // Could log all events for debugging
       },
@@ -57,7 +75,7 @@ export async function initializeGateway(options: GatewayInitOptions = {}): Promi
     await client.waitUntilReady();
 
     // Load initial data
-    await Promise.all([loadBotsFromGateway(), loadSessionsFromGateway(), loadGroupsFromGateway()]);
+    await loadHarnessData();
 
     // Set up event handlers
     chatEventCleanup = setupChatEventHandlers();

@@ -111,6 +111,9 @@ export class GatewayClientImpl implements GatewayClient {
         if (this.#readyResolver) {
           this.#readyResolver = null;
           this.#readyPromise = null;
+          // The socket is already connected and calls work; a slow host that
+          // has not announced itself yet must not hang initialization forever.
+          resolve(null as unknown as GatewayReadyPayload);
         }
       }, 30_000);
     });

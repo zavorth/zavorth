@@ -154,6 +154,19 @@ export const BotsSidebar: React.FC<BotsSidebarProps> = ({
             <span className="sr-only">{t('sidebar.botCreate')}</span>
           </button>
         )}
+
+        {onCreateGroup && (
+          <button
+            type="button"
+            onClick={onCreateGroup}
+            className="w-7 h-7 rounded-md bg-zv-raised/80 hover:bg-zv-hover hover:text-zv-primary border border-zv-line text-zv-secondary flex items-center justify-center transition-colors cursor-pointer shrink-0 shadow-zv-sm"
+            title={t('bots.sidebar.createGroup')}
+            data-testid="bots-create-group"
+          >
+            <IconUsers size={14} />
+            <span className="sr-only">{t('bots.sidebar.createGroup')}</span>
+          </button>
+        )}
       </div>
 
       {/* Roster of Agents & Multi-Agent Groups */}
