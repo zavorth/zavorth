@@ -35,7 +35,7 @@ function liveRunnerWithPlaneOutputs(outputs: Record<string, string>, approval: {
   }));
   return new ReviewCouncilLiveRunner({
     swarmPlane: { launch },
-    approvalHarness: { evaluateAutoApproval: () => approval },
+    approvalHarness: { evaluateAutoApproval: async () => approval },
     workspaceContext: {
       collect: async () => ({
         files: [{ path: 'src/auth.ts', status: 'modified', additions: 4, deletions: 1 }],
@@ -91,7 +91,7 @@ describe('ReviewCouncilTool live review', () => {
       liveRunner: new ReviewCouncilLiveRunner({
         swarmPlane: { launch: jest.fn(async () => ({ runId: 'r', status: 'completed', agents: [] })) },
         approvalHarness: {
-          evaluateAutoApproval: () => ({
+          evaluateAutoApproval: async () => ({
             autoApproved: false,
             reason: 'no active workspace mandate covers the council launch',
           }),
@@ -147,7 +147,7 @@ describe('ReviewCouncilTool live review', () => {
     try {
       const runner = new ReviewCouncilLiveRunner({
         swarmPlane: { launch: jest.fn(async () => ({ runId: 'r', status: 'completed', agents: [] })) },
-        approvalHarness: { evaluateAutoApproval: () => ({ autoApproved: true }) },
+        approvalHarness: { evaluateAutoApproval: async () => ({ autoApproved: true }) },
         workspaceContext: { collect: async () => ({ files: [], diffText: '', collectedFromGit: false }) },
       });
       const runSpy = jest.spyOn(runner, 'run');
