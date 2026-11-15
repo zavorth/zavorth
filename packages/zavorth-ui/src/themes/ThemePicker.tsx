@@ -99,6 +99,7 @@ export function ThemePicker({
   const [accentInput, setAccentInput] = useState(defaultAccent);
 
   const [hasCustomPalette, setHasCustomPalette] = useState(false);
+  const [skinSearch, setSkinSearch] = useState('');
 
   useEffect(() => {
     if (!hasCustomPalette) {
@@ -221,13 +222,29 @@ export function ThemePicker({
         })}
       </div>
 
-      {skinLabel ? <p className="zv-theme-picker__group-label">{skinLabel}</p> : null}
+      <div className="zv-theme-picker__skins-header">
+        {skinLabel ? <p className="zv-theme-picker__group-label">{skinLabel}</p> : null}
+        <div className="zv-theme-picker__search-wrapper">
+          <Icon name="chrome.search" size={12} className="zv-theme-picker__search-icon" />
+          <input
+            type="text"
+            className="zv-theme-picker__search-input"
+            placeholder={t('common.search') || 'Search presets...'}
+            value={skinSearch}
+            onChange={(e) => setSkinSearch(e.target.value)}
+            aria-label={skinLabel ?? 'Search presets'}
+          />
+        </div>
+      </div>
 
       <div className="zv-theme-picker__grid">
         {theme.skins.map((skin) => {
           const isSelected = theme.committedSkin.id === skin.id;
           const isPreviewing = theme.isPreviewing && theme.skin.id === skin.id;
           const seed = theme.resolvedMode === 'dark' ? skin.dark : skin.light;
+          const matches = !skinSearch.trim() || t(skin.labelKey).toLowerCase().includes(skinSearch.toLowerCase()) || skin.id.includes(skinSearch.toLowerCase());
+
+          if (!matches) return null;
 
           return (
             <button

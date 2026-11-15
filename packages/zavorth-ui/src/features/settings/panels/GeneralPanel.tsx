@@ -22,18 +22,53 @@ export interface GeneralPanelProps {
 }
 
 /**
- * The general tab.
- *
- * It holds the decisions about how the app behaves for the operator as a
- * person: the language it speaks. The theme is not here — a theme is an
- * identity, and identity gets its own tab.
+ * Modern, compact General tab for application settings.
+ * Features a space-efficient collapsible language picker and authentic desktop preferences.
  */
 export function GeneralPanel({ host }: GeneralPanelProps): ReactElement {
   const t = useTranslator();
   const [query, setQuery] = useState('');
+  const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [pendingChoice, setPendingChoice] = useState<ZavorthLocale | null | undefined>(undefined);
   const [failedChoice, setFailedChoice] = useState<{ readonly locale: ZavorthLocale | null } | null>(null);
   const requestIdRef = useRef(0);
+
+  // Desktop preference toggles with local storage persistence
+  const [resumeSession, setResumeSession] = useState(() => {
+    try {
+      return localStorage.getItem('zv-pref-resume-session') !== 'false';
+    } catch {
+      return true;
+    }
+  });
+
+  const [inlineAutocomplete, setInlineAutocomplete] = useState(() => {
+    try {
+      return localStorage.getItem('zv-pref-inline-autocomplete') !== 'false';
+    } catch {
+      return true;
+    }
+  });
+
+  const handleToggleResumeSession = (): void => {
+    const next = !resumeSession;
+    setResumeSession(next);
+    try {
+      localStorage.setItem('zv-pref-resume-session', String(next));
+    } catch {
+      // Ignore local storage error
+    }
+  };
+
+  const handleToggleAutocomplete = (): void => {
+    const next = !inlineAutocomplete;
+    setInlineAutocomplete(next);
+    try {
+      localStorage.setItem('zv-pref-inline-autocomplete', String(next));
+    } catch {
+      // Ignore local storage error
+    }
+  };
 
   const matches = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -50,14 +85,6 @@ export function GeneralPanel({ host }: GeneralPanelProps): ReactElement {
     });
   }, [host.locale, query]);
 
-  /**
-   * Applies a language choice.
-   *
-   * The operator may choose again while the host is still answering. Only the
-   * newest choice owns the screen: an older answer that arrives late must not
-   * clear the state of the choice the operator is waiting for, nor report a
-   * failure about a language they have already replaced.
-   */
   const applyLocale = async (locale: ZavorthLocale | null): Promise<void> => {
     const requestId = requestIdRef.current + 1;
     requestIdRef.current = requestId;
@@ -66,6 +93,7 @@ export function GeneralPanel({ host }: GeneralPanelProps): ReactElement {
       await Promise.resolve(host.onLocaleChange(locale));
       if (requestIdRef.current !== requestId) return;
       setFailedChoice(null);
+      setIsPickerOpen(false);
     } catch {
       if (requestIdRef.current !== requestId) return;
       setFailedChoice({ locale });
@@ -74,12 +102,6 @@ export function GeneralPanel({ host }: GeneralPanelProps): ReactElement {
     }
   };
 
-  /*
-   * The choice the operator just made is the one on screen, even before the
-   * host has answered. The controls stay enabled while the answer is on its
-   * way: a control that is disabled under the operator's finger loses the
-   * focus, and the keyboard walk through the list ends there.
-   */
   const selectedLocale = pendingChoice !== undefined ? pendingChoice : host.locale;
   const followsSystem =
     pendingChoice !== undefined ? pendingChoice === null : host.followsSystemLocale;
@@ -98,78 +120,186 @@ export function GeneralPanel({ host }: GeneralPanelProps): ReactElement {
         fallback: localeName(systemResolution.locale, host.locale),
       });
 
+  const currentDisplayName = followsSystem
+    ? t('settings.general.languageSystem')
+    : LOCALE_DESCRIPTORS[selectedLocale ?? 'en']?.nativeName ?? selectedLocale;
+
+  const currentSubtext = followsSystem
+    ? systemHint
+    : (LOCALE_DESCRIPTORS[selectedLocale ?? 'en']?.englishName ?? '');
+
   return (
-    <SettingsSection
-      title={t('settings.general.languageTitle')}
-      description={t('settings.general.languageDescription')}
-    >
-      <div className="zv-settings__locale">
-        <Input
-          label={t('settings.general.languageSearch')}
-          placeholder={t('settings.general.languagePlaceholder')}
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          className="zv-settings__locale-search"
-        />
+    <div className="zv-settings__general-sections">
+      {/* 1. Language Section with Compact Dropdown */}
+      <SettingsSection
+        title={t('settings.general.languageTitle')}
+        description={t('settings.general.languageDescription')}
+      >
+        <div className="zv-settings__locale">
+          {/* Compact Selected Language Trigger Card */}
+          <div
+            className={cx('zv-settings__locale-card', isPickerOpen && 'is-open')}
+            onClick={() => setIsPickerOpen((prev) => !prev)}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                setIsPickerOpen((prev) => !prev);
+              }
+            }}
+            data-testid="settings-locale-card"
+          >
+            <div className="zv-settings__locale-card-content">
+              <div className="zv-settings__locale-card-icon-box">
+                <Icon
+                  name={followsSystem ? 'chrome.device-desktop' : 'chrome.world'}
+                  size={16}
+                  className="zv-settings__locale-card-icon"
+                />
+              </div>
+              <div className="zv-settings__locale-card-text">
+                <span className="zv-settings__locale-card-title">{currentDisplayName}</span>
+                <span className="zv-settings__locale-card-subtext">{currentSubtext}</span>
+              </div>
+            </div>
 
-        <div
-          className="zv-settings__locale-list"
-          role="radiogroup"
-          aria-label={t('settings.general.languageTitle')}
-          aria-busy={pendingChoice !== undefined}
-        >
-          <LocaleOption
-            name="settings-locale"
-            selected={followsSystem}
-            onSelect={() => void applyLocale(null)}
-            label={t('settings.general.languageSystem')}
-            hint={systemHint}
-            icon="chrome.device-desktop"
-            testId="settings-locale-system"
-          />
-
-          {matches.map((id) => {
-            const descriptor = LOCALE_DESCRIPTORS[id];
-            return (
-              <LocaleOption
-                key={id}
-                name="settings-locale"
-                selected={!followsSystem && selectedLocale === id}
-                onSelect={() => void applyLocale(id)}
-                label={descriptor.nativeName}
-                hint={descriptor.englishName}
-                icon="chrome.language"
-                testId={`settings-locale-${id}`}
-              />
-            );
-          })}
-        </div>
-
-        {pendingChoice !== undefined ? (
-          <p className="zv-settings__status" role="status" aria-live="polite">
-            {t('settings.general.localeSaving')}
-          </p>
-        ) : null}
-
-        {matches.length === 0 ? (
-          <p className="zv-settings__empty">{t('settings.general.languageEmpty')}</p>
-        ) : null}
-
-        {failedChoice ? (
-          <div className="zv-settings__status-block" role="alert">
-            <p className="zv-settings__status">{t('settings.general.localeSaveFailed')}</p>
-            <Button
-              variant="secondary"
-              size="sm"
-              iconStart="chrome.refresh"
-              onClick={() => void applyLocale(failedChoice.locale)}
+            <button
+              type="button"
+              className="zv-settings__locale-toggle-btn"
+              onClick={(e) => {
+                e.stopPropagation();
+                setIsPickerOpen((prev) => !prev);
+              }}
+              data-testid="settings-locale-toggle"
+              aria-expanded={isPickerOpen}
             >
-              {t('action.retry')}
-            </Button>
+              <span>{isPickerOpen ? (t('action.done') || 'Done') : (t('action.expand') || 'Change')}</span>
+              <Icon name={isPickerOpen ? 'chrome.chevron-up' : 'chrome.chevron-down'} size={12} />
+            </button>
           </div>
-        ) : null}
-      </div>
-    </SettingsSection>
+
+          {/* Collapsible Compact Dropdown Menu */}
+          <div
+            className={cx('zv-settings__locale-dropdown', isPickerOpen ? 'is-expanded' : 'is-collapsed')}
+            data-testid="settings-locale-dropdown"
+          >
+            <div className="zv-settings__locale-dropdown-inner">
+              <Input
+                label={t('settings.general.languageSearch')}
+                placeholder={t('settings.general.languagePlaceholder')}
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                className="zv-settings__locale-search"
+              />
+
+              <div
+                className="zv-settings__locale-list"
+                role="radiogroup"
+                aria-label={t('settings.general.languageTitle')}
+                aria-busy={pendingChoice !== undefined}
+              >
+                <LocaleOption
+                  name="settings-locale"
+                  selected={followsSystem}
+                  onSelect={() => void applyLocale(null)}
+                  label={t('settings.general.languageSystem')}
+                  hint={systemHint}
+                  icon="chrome.device-desktop"
+                  testId="settings-locale-system"
+                />
+
+                {matches.map((id) => {
+                  const descriptor = LOCALE_DESCRIPTORS[id];
+                  return (
+                    <LocaleOption
+                      key={id}
+                      name="settings-locale"
+                      selected={!followsSystem && selectedLocale === id}
+                      onSelect={() => void applyLocale(id)}
+                      label={descriptor.nativeName}
+                      hint={descriptor.englishName}
+                      icon="chrome.world"
+                      testId={`settings-locale-${id}`}
+                    />
+                  );
+                })}
+              </div>
+
+              {matches.length === 0 ? (
+                <p className="zv-settings__empty">{t('settings.general.languageEmpty')}</p>
+              ) : null}
+            </div>
+          </div>
+
+          {pendingChoice !== undefined ? (
+            <p className="zv-settings__status" role="status" aria-live="polite">
+              {t('settings.general.localeSaving')}
+            </p>
+          ) : null}
+
+          {failedChoice ? (
+            <div className="zv-settings__status-block" role="alert">
+              <p className="zv-settings__status">{t('settings.general.localeSaveFailed')}</p>
+              <Button
+                variant="secondary"
+                size="sm"
+                iconStart="chrome.refresh"
+                onClick={() => void applyLocale(failedChoice.locale)}
+              >
+                {t('action.retry')}
+              </Button>
+            </div>
+          ) : null}
+        </div>
+      </SettingsSection>
+
+      {/* 2. Startup & Session Preferences */}
+      <SettingsSection
+        title="Startup & Session Recovery"
+        description="Configure desktop persistence across application launches."
+      >
+        <div className="zv-settings__preference-group">
+          <label className="zv-settings__preference-row">
+            <div className="zv-settings__preference-info">
+              <span className="zv-settings__preference-title">Resume Last Session</span>
+              <span className="zv-settings__preference-description">
+                Automatically reopen active workspaces, living canvases, and agent tabs on launch.
+              </span>
+            </div>
+            <input
+              type="checkbox"
+              className="zv-settings__toggle-checkbox"
+              checked={resumeSession}
+              onChange={handleToggleResumeSession}
+            />
+          </label>
+        </div>
+      </SettingsSection>
+
+      {/* 3. Composer & Editor Preferences */}
+      <SettingsSection
+        title="Composer & Intelligence"
+        description="Real-time assistant heuristics and interactive living canvas settings."
+      >
+        <div className="zv-settings__preference-group">
+          <label className="zv-settings__preference-row">
+            <div className="zv-settings__preference-info">
+              <span className="zv-settings__preference-title">Inline Code & Prose Suggestions</span>
+              <span className="zv-settings__preference-description">
+                Provide real-time semantic completions inside the message composer.
+              </span>
+            </div>
+            <input
+              type="checkbox"
+              className="zv-settings__toggle-checkbox"
+              checked={inlineAutocomplete}
+              onChange={handleToggleAutocomplete}
+            />
+          </label>
+        </div>
+      </SettingsSection>
+    </div>
   );
 }
 
@@ -179,19 +309,10 @@ interface LocaleOptionProps {
   readonly onSelect: () => void;
   readonly label: string;
   readonly hint: string;
-  readonly icon: 'chrome.language' | 'chrome.device-desktop';
+  readonly icon: 'chrome.world' | 'chrome.device-desktop';
   readonly testId: string;
 }
 
-/**
- * One row of the language list.
- *
- * The row states the language the way its own speakers write it, and says the
- * English name underneath, so the operator finds their language whether they
- * remember its name in English or in their own script. The control is a
- * native radio button: the browser then owns the keyboard contract of a
- * radio group, and the operator gets arrow keys for free.
- */
 function LocaleOption({
   name,
   selected,

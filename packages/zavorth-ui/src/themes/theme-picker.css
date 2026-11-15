@@ -80,11 +80,51 @@
   text-transform: uppercase;
 }
 
+.zv-theme-picker__skins-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--zv-space-2);
+}
+
+.zv-theme-picker__search-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 170px;
+}
+
+.zv-theme-picker__search-icon {
+  position: absolute;
+  left: 8px;
+  color: var(--zv-alias-text-muted);
+  pointer-events: none;
+}
+
+.zv-theme-picker__search-input {
+  width: 100%;
+  height: 26px;
+  padding: 0 8px 0 26px;
+  border: 1px solid var(--zv-alias-border-subtle);
+  border-radius: var(--zv-radius-md);
+  background: var(--zv-alias-surface-sunken);
+  color: var(--zv-alias-text-primary);
+  font-family: var(--zv-font-sans);
+  font-size: var(--zv-font-size-xs);
+  transition: border-color var(--zv-motion-duration-fast) var(--zv-motion-ease-standard);
+}
+
+.zv-theme-picker__search-input:focus-visible {
+  outline: 2px solid var(--zv-alias-focus-ring);
+  outline-offset: -1px;
+  border-color: var(--zv-alias-border-accent);
+}
+
 .zv-theme-picker__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
-  gap: var(--zv-space-3);
-  max-height: 270px;
+  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+  gap: 6px;
+  max-height: 146px;
   overflow-y: auto;
   padding: 2px;
 }
@@ -92,11 +132,13 @@
 .zv-theme-picker__skin {
   position: relative;
   display: flex;
-  flex-direction: column;
-  gap: var(--zv-space-2);
-  padding: 8px;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 4px 8px;
   border: 1px solid var(--zv-alias-border-subtle);
-  border-radius: var(--zv-radius-xl, 14px);
+  border-radius: var(--zv-radius-lg, 10px);
   background: var(--zv-alias-surface-raised);
   color: var(--zv-alias-text-secondary);
   font-family: var(--zv-font-sans);
@@ -104,14 +146,14 @@
   text-align: left;
   cursor: pointer;
   transition: all var(--zv-motion-duration-fast) var(--zv-motion-ease-standard);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.02);
 }
 
 .zv-theme-picker__skin:hover {
   border-color: var(--zv-alias-border-strong);
   background: var(--zv-alias-surface-hover);
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.07);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
 }
 
 .zv-theme-picker__skin.is-previewing {
@@ -128,10 +170,12 @@
 
 .zv-theme-picker__skin:focus-visible {
   outline: 2px solid var(--zv-alias-focus-ring);
-  outline-offset: 2px;
+  outline-offset: 1px;
 }
 
 .zv-theme-picker__skin-label {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   font-weight: var(--zv-font-weight-medium);
   text-overflow: ellipsis;
@@ -139,32 +183,30 @@
 }
 
 .zv-theme-picker__skin-check {
-  position: absolute;
-  top: var(--zv-space-2);
-  right: var(--zv-space-2);
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
+  width: 14px;
+  height: 14px;
   border-radius: var(--zv-radius-pill);
-  background: var(--zv-alias-surface-canvas);
   color: var(--zv-alias-text-accent);
-  box-shadow: var(--zv-shadow-sm);
 }
 
 /* The miniature preview */
 .zv-theme-picker__preview {
   display: flex;
-  height: 48px;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
   overflow: hidden;
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  border-radius: var(--zv-radius-md);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.04);
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: var(--zv-radius-sm, 6px);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.06);
 }
 
 .zv-theme-picker__preview-rail {
-  width: 12px;
+  width: 6px;
   border-right: 1px solid currentColor;
   opacity: 0.9;
 }
@@ -174,24 +216,24 @@
   flex: 1;
   flex-direction: column;
   justify-content: center;
-  gap: 4px;
-  padding: 0 6px;
+  gap: 2px;
+  padding: 0 3px;
 }
 
 .zv-theme-picker__preview-brand {
-  width: 10px;
-  height: 10px;
+  width: 5px;
+  height: 5px;
   border-radius: var(--zv-radius-pill);
 }
 
 .zv-theme-picker__preview-line {
-  width: 60%;
-  height: 3px;
+  width: 75%;
+  height: 2px;
   border-radius: var(--zv-radius-pill);
 }
 
 .zv-theme-picker__preview-line--muted {
-  width: 38%;
+  width: 45%;
   opacity: 0.65;
 }
 
