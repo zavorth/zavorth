@@ -152,6 +152,14 @@ export class GatewayClientImpl implements GatewayClient {
     return this.#transport.call('session.list', params ?? {});
   }
 
+  /** Activates a session on the socket so its ready/runtime/hydrate frames replay. */
+  async subscribeSession(params: { sessionId: SessionId; replayMode?: 'none' | 'state' | 'full' }): Promise<{ sessionId: string; replayMode: string }> {
+    return this.#transport.call('subscribe', {
+      sessionId: params.sessionId,
+      replayMode: params.replayMode ?? 'full',
+    });
+  }
+
   async getSessionHistory(params: SessionHistoryParams): Promise<SessionHistoryResult> {
     return this.#transport.call('chat.history', params);
   }

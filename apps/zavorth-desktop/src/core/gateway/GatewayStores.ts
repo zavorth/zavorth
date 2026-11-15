@@ -177,41 +177,62 @@ export function setupChatEventHandlers(): () => void {
     chatMessagesStore.set([...current, message]);
   };
 
-  // Helper to update the last message if it's from assistant
-  const updateLastAssistantMessage = (updater: (msg: ChatMessage) => ChatMessage): void => {
+  /**
+   * Inserts or replaces a transcript row by its gateway id. The control socket
+   * streams a message as repeated full-content events with one stable id, so
+   * rows are matched by identity — never by position.
+   */
+  const upsertMessage = (message: ChatMessage): void => {
     const current = chatMessagesStore.get();
-    const last = current[current.length - 1];
-    if (last && last.role === 'assistant') {
-      chatMessagesStore.set([...current.slice(0, -1), updater(last)]);
-    } else {
-      chatMessagesStore.set([...current, updater({ id: `delta-${Date.now()}`, role: 'assistant', content: '', timestamp: Date.now() })]);
+    const index = current.findIndex((item) => item.id === message.id);
+    if (index === -1) {
+      chatMessagesStore.set([...current, message]);
+      return;
     }
+    chatMessagesStore.set([...current.slice(0, index), message, ...current.slice(index + 1)]);
   };
 
   // Handle incoming message deltas
   unsubscribers.push(
     client.on('message.delta', (payload) => {
-      const event = payload as { text: string; sessionId: string };
+      const event = payload as { text: string; sessionId: string; rowId?: string };
       if (event.sessionId !== chatSessionIdStore.get()) return;
 
-      updateLastAssistantMessage((msg) => ({ ...msg, content: msg.content + event.text }));
+      const rowId = event.rowId ?? `delta-${chatSessionIdStore.get()}`;
+      const current = chatMessagesStore.get();
+      const existing = current.find((item) => item.id === rowId);
+      if (existing) {
+        upsertMessage({ ...existing, content: existing.content + event.text });
+        return;
+      }
+      appendMessage({ id: rowId, role: 'assistant', content: event.text, timestamp: Date.now() });
     })
   );
 
-  // Handle message complete
+  // Handle message complete (the control socket repeats the full content per id)
   unsubscribers.push(
     client.on('message.complete', (payload) => {
       const event = payload as {
         sessionId: string;
         rowId: string;
         text: string;
+        role?: 'user' | 'assistant' | 'system';
         usage?: { inputTokens: number; outputTokens: number; totalTokens: number; estimatedCostUsd?: number };
         outcome: 'success' | 'error' | 'interrupted' | 'stopped';
       };
       if (event.sessionId !== chatSessionIdStore.get()) return;
 
-      updateLastAssistantMessage((msg) => ({ ...msg, content: event.text, id: event.rowId }));
-      chatStreamingStore.set(false);
+      upsertMessage({
+        id: event.rowId,
+        role: event.role ?? 'assistant',
+        content: event.text,
+        timestamp: Date.now(),
+        toolCalls: undefined,
+        thoughts: undefined,
+      });
+      if ((event.role ?? 'assistant') === 'assistant') {
+        chatStreamingStore.set(false);
+      }
     })
   );
 
@@ -224,12 +245,12 @@ export function setupChatEventHandlers(): () => void {
     })
   );
 
-  // Handle tool events
+  // Handle tool events (one row per tool call, updated in place)
   unsubscribers.push(
     client.on('tool.start', (payload) => {
       const event = payload as { sessionId: string; callId: string; name: string; args: Record<string, unknown> };
       if (event.sessionId !== chatSessionIdStore.get()) return;
-      appendMessage({ id: event.callId, role: 'tool', content: event.name, timestamp: Date.now() });
+      upsertMessage({ id: event.callId, role: 'tool', content: event.name, timestamp: Date.now() });
     })
   );
 
@@ -237,7 +258,12 @@ export function setupChatEventHandlers(): () => void {
     client.on('tool.complete', (payload) => {
       const event = payload as { sessionId: string; callId: string; name: string; result: unknown; summary?: string };
       if (event.sessionId !== chatSessionIdStore.get()) return;
-      appendMessage({ id: `${event.callId}-result`, role: 'tool', content: event.summary ?? JSON.stringify(event.result), timestamp: Date.now() });
+      upsertMessage({
+        id: event.callId,
+        role: 'tool',
+        content: event.summary ?? JSON.stringify(event.result),
+        timestamp: Date.now(),
+      });
     })
   );
 
@@ -248,6 +274,32 @@ export function setupChatEventHandlers(): () => void {
       if (event.sessionId === chatSessionIdStore.get()) {
         // Could update session title, status, etc.
       }
+    })
+  );
+
+  // Hydrate the transcript from the canonical session snapshot
+  unsubscribers.push(
+    client.on('session.snapshot', (payload) => {
+      const event = payload as {
+        sessionId: string;
+        state?: { snapshot?: { messages?: readonly unknown[] } };
+        snapshot?: { messages?: readonly unknown[] };
+      };
+      if (event.sessionId !== chatSessionIdStore.get()) return;
+
+      const messages = event.snapshot?.messages ?? event.state?.snapshot?.messages;
+      if (!Array.isArray(messages)) return;
+      chatMessagesStore.set(
+        messages.map((row) => {
+          const message = row as { id?: string; role?: string; content?: string; createdAt?: string };
+          return {
+            id: String(message.id ?? ''),
+            role: message.role === 'user' || message.role === 'tool' || message.role === 'system' ? message.role : 'assistant',
+            content: String(message.content ?? ''),
+            timestamp: message.createdAt ? Date.parse(message.createdAt) : Date.now(),
+          };
+        }),
+      );
     })
   );
 

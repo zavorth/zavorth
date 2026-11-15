@@ -311,6 +311,7 @@ export interface GatewayClient {
   // Session methods
   createSession(params: SessionCreateParams): Promise<SessionCreateResult>;
   listSessions(params?: SessionListParams): Promise<SessionListResult>;
+  subscribeSession(params: { sessionId: SessionId; replayMode?: 'none' | 'state' | 'full' }): Promise<{ sessionId: string; replayMode: string }>;
   getSessionHistory(params: SessionHistoryParams): Promise<SessionHistoryResult>;
   sendMessage(params: SessionSendParams): Promise<SessionSendResult>;
   closeSession(sessionId: SessionId): Promise<void>;
@@ -450,6 +451,8 @@ export interface WsTransportConfig extends TransportConfig {
   readonly url: string;
   /** Authentication token */
   readonly token?: string;
+  /** HTTP base of the same gateway, used to mint browser upgrade tickets. */
+  readonly httpBaseUrl?: string;
   /** Reconnection policy */
   readonly reconnect?: ReconnectPolicy;
   /** Heartbeat interval (ms) */

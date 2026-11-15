@@ -534,6 +534,12 @@ export type GatewayEventName =
   | 'tool.complete'
   | 'tool.output_risk'
   | 'session.info'
+  | 'session.runtime'
+  | 'session.snapshot'
+  | 'task.update'
+  | 'workflow.update'
+  | 'permission.request'
+  | 'agent.stream'
   | 'session.usage'
   | 'session.title'
   | 'session.reclaimed'
@@ -605,6 +611,12 @@ export interface GatewayEventMap {
   'tool.complete': ToolCompletePayload;
   'tool.output_risk': ToolOutputRiskPayload;
   'session.info': SessionLiveInfo;
+  'session.runtime': { sessionId: string | null; payload: unknown };
+  'session.snapshot': { sessionId: string; replayMode?: string; state?: unknown; snapshot?: unknown };
+  'task.update': { sessionId: string; task: unknown };
+  'workflow.update': { sessionId: string; workflow: unknown };
+  'permission.request': { sessionId: string; permission: unknown };
+  'agent.stream': { sessionId: string; stream: unknown };
   'session.usage': SessionUsagePayload;
   'session.title': SessionTitlePayload;
   'session.reclaimed': SessionReclaimedPayload;
@@ -675,6 +687,7 @@ export interface MessageCompletePayload {
   readonly sessionId: SessionId;
   readonly rowId: RowId;
   readonly text: string;
+  readonly role?: 'user' | 'assistant' | 'system';
   readonly usage?: UsagePayload;
   readonly outcome: 'success' | 'error' | 'interrupted' | 'stopped';
 }
