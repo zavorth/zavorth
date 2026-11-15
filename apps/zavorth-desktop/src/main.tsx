@@ -14,6 +14,7 @@ import {
   requestMissingTranslations,
 } from './core/i18n/LocaleBus';
 import { initializeGateway, shutdownGateway } from './core/gateway';
+import { initializeCustomTheme } from './core/theme/CustomThemeBus';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
@@ -21,6 +22,7 @@ if (!rootElement) {
 }
 
 startNativeChromeSync();
+initializeCustomTheme();
 
 /** The overrides of a locale that has none, kept stable between renders. */
 const NO_OVERRIDES: Readonly<Record<string, string>> = {};
