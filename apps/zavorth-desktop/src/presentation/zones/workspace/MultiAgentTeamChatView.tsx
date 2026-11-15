@@ -68,7 +68,7 @@ const sentinelSimWidgetSpec = {
   template: 'simulator',
   report: {
     label: 'Agent Pod Concurrency',
-    formulaDescription: 'Dynamic live formula: Throughput = Nodes × 1,250 req/s, Latency = 42 / √Nodes',
+    formulaDescription: 'Dynamic live formula: Throughput = Nodes x 1,250 req/s, Latency = 42 / sqrt(Nodes)',
     min: 1,
     max: 16,
     step: 1,

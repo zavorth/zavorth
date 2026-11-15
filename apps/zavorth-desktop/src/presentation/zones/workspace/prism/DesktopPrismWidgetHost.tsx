@@ -172,8 +172,7 @@ function buildSandboxHtml(spec: DesktopWidgetSpec, mountToken: string, isFullVie
           ${searchable ? `
             <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
               <div style="display: flex; align-items: center; gap: 8px; flex: 1; max-width: 280px; background: var(--bg-normal); border: 1px solid var(--border-normal); border-radius: 8px; padding: 6px 10px;">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color: var(--text-muted); shrink: 0;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-                <input id="dt-search" type="text" placeholder="Search ${rows.length} records..." style="border: none; background: transparent; outline: none; width: 100%; color: var(--text-body); font-size: 0.75rem;" />
+                <input id="dt-search" type="text" placeholder="Search ${rows.length} records..." aria-label="Search records" style="border: none; background: transparent; outline: none; width: 100%; color: var(--text-body); font-size: 0.75rem;" />
               </div>
               <span id="dt-count-badge" style="font-size: 0.6875rem; font-weight: 600; padding: 3px 8px; border-radius: 6px; background: var(--badge-bg); color: var(--text-muted); border: 1px solid var(--border-divider);">${rows.length} records</span>
             </div>
@@ -437,7 +436,17 @@ function buildSandboxHtml(spec: DesktopWidgetSpec, mountToken: string, isFullVie
               if (st === 'completed') {
                 dot.style.background = 'var(--accent)';
                 dot.style.color = '#ffffff';
-                dot.textContent = '✓';
+                // A check drawn with borders: the mark is a drawing, not a
+                // glyph, and the icon set is unreachable inside a widget
+                // sandbox.
+                const mark = document.createElement('div');
+                mark.style.width = '3px';
+                mark.style.height = '6px';
+                mark.style.border = 'solid #ffffff';
+                mark.style.borderWidth = '0 2px 2px 0';
+                mark.style.transform = 'rotate(45deg)';
+                mark.style.marginTop = '-2px';
+                dot.appendChild(mark);
               } else if (st === 'in_progress') {
                 dot.style.background = '#0284c7';
                 dot.style.color = '#ffffff';
@@ -446,7 +455,8 @@ function buildSandboxHtml(spec: DesktopWidgetSpec, mountToken: string, isFullVie
               } else if (st === 'failed') {
                 dot.style.background = '#ef4444';
                 dot.style.color = '#ffffff';
-                dot.textContent = '✕';
+                // The multiplication sign is a safe typographic cross here.
+                dot.textContent = '\u00d7';
               } else {
                 dot.style.background = 'var(--bg-normal)';
                 dot.style.border = '1px solid var(--border-normal)';
@@ -688,7 +698,7 @@ function buildSandboxHtml(spec: DesktopWidgetSpec, mountToken: string, isFullVie
                   btn.style.background = 'rgba(16, 185, 129, 0.12)';
                   letter.style.background = '#10b981';
                   letter.style.color = '#ffffff';
-                  resultTitle.textContent = '✓ Correct!';
+                  resultTitle.textContent = 'Correct!';
                   resultTitle.style.color = '#10b981';
                   expBox.style.background = 'rgba(16, 185, 129, 0.08)';
                   expBox.style.borderColor = 'rgba(16, 185, 129, 0.3)';
@@ -697,7 +707,7 @@ function buildSandboxHtml(spec: DesktopWidgetSpec, mountToken: string, isFullVie
                   btn.style.background = 'rgba(239, 68, 68, 0.12)';
                   letter.style.background = '#ef4444';
                   letter.style.color = '#ffffff';
-                  resultTitle.textContent = '✕ Incorrect';
+                  resultTitle.textContent = 'Incorrect';
                   resultTitle.style.color = '#ef4444';
                   expBox.style.background = 'rgba(239, 68, 68, 0.08)';
                   expBox.style.borderColor = 'rgba(239, 68, 68, 0.3)';

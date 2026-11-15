@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useStore } from '@nanostores/react';
+import { useTranslator } from '@zavorth/ui';
 import {
   IconCode,
   IconFileText,
@@ -145,6 +146,7 @@ function buildWysiwygScript(): string {
 }
 
 export const ZavorthStudioPane: React.FC = () => {
+  const t = useTranslator();
   const tabs = useStore($studioOpenTabs);
   const activeTabId = useStore($studioActiveTabId);
   const viewMode = useStore($studioViewMode);
@@ -281,7 +283,7 @@ export const ZavorthStudioPane: React.FC = () => {
                 }`}
               >
                 <IconEye size={12} />
-                <span>Preview</span>
+                <span>{t('team.preview')}</span>
               </button>
               <button
                 type="button"
@@ -294,7 +296,7 @@ export const ZavorthStudioPane: React.FC = () => {
                 }`}
               >
                 <IconCode size={12} />
-                <span>Code</span>
+                <span>{t('team.code')}</span>
               </button>
               <button
                 type="button"
@@ -326,7 +328,7 @@ export const ZavorthStudioPane: React.FC = () => {
                 }`}
               >
                 <IconFileText size={12} />
-                <span>Preview</span>
+                <span>{t('team.preview')}</span>
               </button>
               <button
                 type="button"
@@ -339,7 +341,7 @@ export const ZavorthStudioPane: React.FC = () => {
                 }`}
               >
                 <IconCode size={12} />
-                <span>Code</span>
+                <span>{t('team.code')}</span>
               </button>
             </>
           ) : (
@@ -355,7 +357,7 @@ export const ZavorthStudioPane: React.FC = () => {
                 }`}
               >
                 <IconCode size={12} />
-                <span>Code</span>
+                <span>{t('team.code')}</span>
               </button>
               <button
                 type="button"
@@ -434,7 +436,7 @@ export const ZavorthStudioPane: React.FC = () => {
             title="Save file (Ctrl+S)"
           >
             <IconDeviceFloppy size={12} />
-            <span>Save</span>
+            <span>{t('action.save')}</span>
           </button>
 
           {/* Export Menu */}
@@ -543,7 +545,7 @@ export const ZavorthStudioPane: React.FC = () => {
                     closeStudioTab(tab.id);
                   }}
                   className="p-0.5 rounded opacity-0 group-hover:opacity-100 hover:bg-zv-hover text-zv-muted hover:text-zv-primary transition-opacity"
-                  title="Close tab"
+                  title={t('workspace.files.closeTab')}
                 >
                   <IconX size={10} />
                 </button>
@@ -667,10 +669,10 @@ export const ZavorthStudioPane: React.FC = () => {
 
                 <span className="truncate">
                   {viewport === 'iphone-17-pro'
-                    ? '340 × 640 · iPhone 17 Pro'
+                    ? t('workspace.viewport.iphone17Pro')
                     : viewport === 'ipad-air'
-                    ? '520 × 640 · iPad Air'
-                    : '100% · Desktop (1440px)'}
+                    ? t('workspace.viewport.ipadAir')
+                    : t('workspace.viewport.desktop')}
                 </span>
 
                 <div className="h-3 w-px bg-zv-line" />

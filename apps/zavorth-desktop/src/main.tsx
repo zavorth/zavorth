@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import ReactDOM from 'react-dom/client';
 import { useStore } from '@nanostores/react';
-import { I18nProvider, ThemeProvider, ToastProvider } from '@zavorth/ui';
+import { I18nProvider, ThemeProvider, ToastProvider, useTranslator } from '@zavorth/ui';
 import '@vscode/codicons/dist/codicon.css';
 import '@zavorth/ui/styles.css';
 import './styles.css';

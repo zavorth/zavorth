@@ -71,7 +71,7 @@ const animationSimulatorWidgetSpec = {
   template: 'simulator',
   report: {
     label: 'Frame Rate & Quality Tuning',
-    formulaDescription: 'Dynamic live formula: Bitrate = FPS × 420 kbps, Render Latency = 12ms + FPS × 1.8ms',
+    formulaDescription: 'Dynamic live formula: Bitrate = FPS x 420 kbps, Render Latency = 12ms + FPS x 1.8ms',
     min: 12,
     max: 60,
     step: 6,
