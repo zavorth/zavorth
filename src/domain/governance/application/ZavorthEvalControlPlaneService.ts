@@ -36,14 +36,54 @@ type EvalHistoryLike = {
   readHistory?: (limit?: number) => ZavorthEvalHistorySnapshot;
 };
 
+type AsyncSnapshotReader = () => Promise<unknown>;
+type MaybeAsyncSnapshotReader = () => unknown | Promise<unknown>;
+
 type OperatorBriefLike = {
-  readSnapshot?: () => unknown;
+  readSnapshot?: AsyncSnapshotReader;
 };
 
 type OperationsHealthLike = {
-  readLastReport?: () => unknown;
-  readSnapshot?: () => unknown;
+  readLastReport?: MaybeAsyncSnapshotReader;
+  readSnapshot?: AsyncSnapshotReader;
 };
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function readOptionalText(source: Record<string, unknown>, key: string): string | null {
+  const value = source[key];
+  return typeof value === 'string' ? value : null;
+}
+
+function toOperatorBriefAttentionSource(value: unknown): OperatorBriefAttentionSource | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+  const narrative = isRecord(value.narrative) ? value.narrative : null;
+  return {
+    operatorSummary: readOptionalText(value, 'operatorSummary'),
+    summary: readOptionalText(value, 'summary'),
+    narrative: narrative
+      ? { operatorSummary: readOptionalText(narrative, 'operatorSummary') }
+      : null,
+  };
+}
+
+function toOperationsHealthAttentionSource(value: unknown): OperationsHealthAttentionSource | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+  const summary = isRecord(value.summary) ? value.summary : null;
+  return {
+    summary: summary
+      ? { attentionMessage: readOptionalText(summary, 'attentionMessage') }
+      : null,
+    attentionMessage: readOptionalText(value, 'attentionMessage'),
+    status: readOptionalText(value, 'status'),
+  };
+}
 
 type ZavorthEvalScope = ProductObservabilitySnapshot['scope'];
 
@@ -242,8 +282,8 @@ export class ZavorthEvalControlPlaneService {
     const normalizedInput = input instanceof Date ? { referenceDate: input } : (input || {});
     const generatedAt = this.now();
     const observability = await this.deps.productObservabilityService.buildSnapshot(normalizedInput);
-    const operatorBrief = this.readOperatorBrief();
-    const operationsHealth = this.readOperationsHealth();
+    const operatorBrief = await this.readOperatorBrief();
+    const operationsHealth = await this.readOperationsHealth();
     const scorecards = buildEvalScorecards(observability, this.maxScorecards);
     const datasets = buildEvalDatasets(observability, scorecards, this.maxDatasets);
     const regressions = buildEvalRegressions(observability, scorecards, operationsHealth, this.maxRegressions);
@@ -297,23 +337,30 @@ export class ZavorthEvalControlPlaneService {
     };
   }
 
-  private readOperatorBrief(): OperatorBriefAttentionSource | null {
+  private async readOperatorBrief(): Promise<OperatorBriefAttentionSource | null> {
     try {
-      return typeof this.deps.operatorBriefService?.readSnapshot === 'function'
-        ? this.deps.operatorBriefService.readSnapshot() as OperatorBriefAttentionSource
-        : null;
-    } catch (error: unknown) {logger.warn('[Zavorth Eval Control Plane] code compilation failed', error); return null; }
+      if (typeof this.deps.operatorBriefService?.readSnapshot !== 'function') {
+        return null;
+      }
+      return toOperatorBriefAttentionSource(await this.deps.operatorBriefService.readSnapshot());
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Eval Control Plane] operator brief read failed', error);
+      return null;
+    }
   }
 
-  private readOperationsHealth(): OperationsHealthAttentionSource | null {
+  private async readOperationsHealth(): Promise<OperationsHealthAttentionSource | null> {
     try {
       if (typeof this.deps.operationsHealthService?.readLastReport === 'function') {
-        return this.deps.operationsHealthService.readLastReport() as OperationsHealthAttentionSource;
+        return toOperationsHealthAttentionSource(await this.deps.operationsHealthService.readLastReport());
       }
       if (typeof this.deps.operationsHealthService?.readSnapshot === 'function') {
-        return this.deps.operationsHealthService.readSnapshot() as OperationsHealthAttentionSource;
+        return toOperationsHealthAttentionSource(await this.deps.operationsHealthService.readSnapshot());
       }
       return null;
-    } catch (error: unknown) {logger.warn('[Zavorth Eval Control Plane] health check failed', error); return null; }
+    } catch (error: unknown) {
+      logger.warn('[Zavorth Eval Control Plane] health check failed', error);
+      return null;
+    }
   }
 }

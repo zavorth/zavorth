@@ -16,10 +16,13 @@ import { GrantVaultSqliteStore } from '../../governance/infrastructure/approvals
 import { TrustLedgerService } from '../../governance/infrastructure/trust/TrustLedgerService.js';
 import { SelfModificationPathPolicyService } from '../../governance/infrastructure/self-modification/SelfModificationPathPolicyService.js';
 import { EcosystemExtensionsSubsystem } from '../../governance/infrastructure/self-modification/subsystems/EcosystemExtensionsSubsystem.js';
-import { ConnectorPluginManager } from '../../../core/ConnectorPluginManager.js';
+import {
+  ConnectorPluginManager,
+  type ConnectorsUserConfig,
+} from '../../../core/ConnectorPluginManager.js';
 import { loadYamlFile } from '../../../shared/config/index.js';
 import { getGlobalUserCredentialVault } from '../../security/vault/UserCredentialVaultService.js';
-import { getConnectorRegistry } from '../../../core/ConnectorRegistry.js';
+import { ZavorthTransactionConnectorRegistryService } from '../../governance/infrastructure/transaction/ZavorthTransactionConnectorRegistryService.js';
 import { ToolHookPipelineService } from '../../workspace/application/ToolHookPipelineService.js';
 import { PluginDiscoveryService } from '../../ecosystem/application/PluginDiscoveryService.js';
 import { UiExtensionRegistry } from '../../surface/ui-extensions/UiExtensionRegistry.js';
@@ -512,14 +515,14 @@ export class SystemIntrospectionService {
     // 10.5. Inspect Connectors (Native + Plugin)
     try {
       const projectRoot = this.projectRoot || (zavorthConfig as { projectRoot?: string }).projectRoot || process.cwd();
-      const connectorConfig = await loadYamlFile<{ connectors: Record<string, any> }>('config/connectors.yaml', { rootDir: projectRoot }) ?? { connectors: {} };
+      const connectorConfig = await loadYamlFile<ConnectorsUserConfig>('config/connectors.yaml', { rootDir: projectRoot }) ?? { connectors: {} };
       const vault = getGlobalUserCredentialVault();
-      const registry = getConnectorRegistry();
+      const registry = new ZavorthTransactionConnectorRegistryService();
       const pluginManager = new ConnectorPluginManager(connectorConfig, vault, registry);
       await pluginManager.initialize();
 
       for (const connector of pluginManager.listConnectors()) {
-        const config = connectorConfig.connectors[connector.id] ?? {};
+        const config = connectorConfig.connectors[connector.id];
         resources.push({
           id: `connector:${connector.id}`,
           category: 'connector',
@@ -539,8 +542,8 @@ export class SystemIntrospectionService {
             isNative: connector.isNative,
             nativeConnectorId: connector.nativeConnectorId,
             capabilities: connector.capabilities,
-            priority: typeof config.priority === 'string' ? parseInt(config.priority, 10) : config.priority,
-            allowedContexts: config.allowedContexts,
+            priority: typeof config?.priority === 'string' ? parseInt(String(config.priority), 10) : config?.priority,
+            allowedContexts: config?.allowedContexts,
             railType: connector.isNative ? connector.nativeConnectorId : undefined,
           },
         });
@@ -644,7 +647,9 @@ export class SystemIntrospectionService {
               const stat = fs.statSync(fullPath);
               size = stat.size;
               mtime = stat.mtime.toISOString();
-            } catch {}
+            } catch {
+              // Keep the zero-value metadata when the file cannot be inspected.
+            }
 
             resources.push({
               id: `visual_component:${relPath}`,
@@ -700,12 +705,16 @@ export class SystemIntrospectionService {
           model: binding.model,
         });
       }
-    } catch {}
+    } catch {
+      // Use the empty route list when the configured route store cannot be read.
+    }
 
     let activeGrantsCount = 0;
     try {
       activeGrantsCount = GrantVaultSqliteStore.getDefaultStore().listActiveGrants().length;
-    } catch {}
+    } catch {
+      // Use the empty route list when the configured route store cannot be read.
+    }
 
     const channelResources = resources.filter((r) => r.category === 'channel');
     const activeChannels = channelResources.map((c) => ({
@@ -766,14 +775,16 @@ export class SystemIntrospectionService {
       });
     }
 
-    let posture = 'balanced';
+    const posture = 'balanced';
     let grantsCount = 0;
     let leasesCount = 0;
     try {
       const grantStore = GrantVaultSqliteStore.getDefaultStore();
       grantsCount = grantStore.listActiveGrants().length;
       leasesCount = grantStore.listActiveLeases().length;
-    } catch {}
+    } catch {
+      // Use the empty route list when the configured route store cannot be read.
+    }
 
     const policy = this.pathPolicy.load();
 

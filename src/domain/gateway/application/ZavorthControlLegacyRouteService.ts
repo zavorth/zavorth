@@ -52,7 +52,7 @@ export type ZavorthControlLegacyRouteDeps = {
   port: number;
   snippetUserId: string;
   getPublicBaseUrl: () => string | null;
-  getClassicZavorthControlHtml: () => string;
+  getClassicZavorthControlHtml: () => Promise<string>;
   getStats: () => Record<string, unknown>;
   getSidecars: () => unknown;
   getRecentLogs: (limit: number) => unknown[];

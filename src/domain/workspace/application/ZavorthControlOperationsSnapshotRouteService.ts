@@ -15,7 +15,7 @@ type OperationsSnapshotDynamic = {
 type WriteJson = (res: http.ServerResponse, body: unknown, statusCode?: number) => void;
 
 type SnapshotReader = {
-  readSnapshot: () => OperationsSnapshotDynamic;
+  readSnapshot: () => Promise<OperationsSnapshotDynamic>;
 };
 
 type SnapshotBuilder = {
@@ -74,17 +74,17 @@ export class ZavorthControlOperationsSnapshotRouteService {
     deps: ZavorthControlOperationsSnapshotRouteDeps,
   ): Promise<boolean> {
     if (pathname === '/api/operations/health') {
-      deps.writeJson(res, deps.operationsHealth.readSnapshot(), 200);
+      deps.writeJson(res, await deps.operationsHealth.readSnapshot(), 200);
       return true;
     }
 
     if (pathname === '/api/operations/cockpit') {
-      deps.writeJson(res, deps.operationsCockpit.readSnapshot(), 200);
+      deps.writeJson(res, await deps.operationsCockpit.readSnapshot(), 200);
       return true;
     }
 
     if (pathname === '/api/operations/brief') {
-      deps.writeJson(res, deps.operatorBrief.readSnapshot(), 200);
+      deps.writeJson(res, await deps.operatorBrief.readSnapshot(), 200);
       return true;
     }
 

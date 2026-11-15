@@ -133,7 +133,7 @@ export function isStrongWebOperatorApprovalAccepted(
   }
   const expected = String(
     surfaceTokens.operatorApprovalToken()
-    || surfaceTokens.runtimeAdapterApprovalToken()
+    || secrets.get('ZAVORTH_RUNTIME_ADAPTER_API_APPROVAL_TOKEN')
     || surfaceTokens.controlOperatorToken()
     || '',
   ).trim();

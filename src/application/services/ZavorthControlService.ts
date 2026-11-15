@@ -121,7 +121,7 @@ export class ZavorthControlService {
     await handleOperationsActionRequestHelper(this as unknown as ZavorthControlFacadeCompat, req, res);
   }
 
-  private getClassicZavorthControlHtml(): string {
+  private async getClassicZavorthControlHtml(): Promise<string> {
     return getClassicZavorthControlHtmlHelper(this as unknown as ZavorthControlFacadeCompat);
   }
 }

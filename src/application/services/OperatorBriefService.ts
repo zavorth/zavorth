@@ -75,23 +75,23 @@ export class OperatorBriefService {
     this.now = runtime.now || (() => new Date());
   }
 
-  public readSnapshot(): OperatorBriefSnapshot {
+  public async readSnapshot(): Promise<OperatorBriefSnapshot> {
     return this.readSnapshotLive();
   }
 
-  public readSnapshotFast(): OperatorBriefSnapshot {
+  public async readSnapshotFast(): Promise<OperatorBriefSnapshot> {
     const cockpit =
       typeof this.operationsCockpit.readSnapshotFast === 'function'
-        ? this.operationsCockpit.readSnapshotFast()
-        : this.operationsCockpit.readSnapshot();
+        ? await this.operationsCockpit.readSnapshotFast()
+        : await this.operationsCockpit.readSnapshot();
     return this.buildSnapshot(cockpit);
   }
 
-  public readSnapshotLive(): OperatorBriefSnapshot {
+  public async readSnapshotLive(): Promise<OperatorBriefSnapshot> {
     const cockpit =
       typeof this.operationsCockpit.readSnapshotLive === 'function'
-        ? this.operationsCockpit.readSnapshotLive()
-        : this.operationsCockpit.readSnapshot();
+        ? await this.operationsCockpit.readSnapshotLive()
+        : await this.operationsCockpit.readSnapshot();
     return this.buildSnapshot(cockpit);
   }
 

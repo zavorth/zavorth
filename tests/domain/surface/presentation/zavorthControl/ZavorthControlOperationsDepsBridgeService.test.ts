@@ -17,9 +17,9 @@ describe('ZavorthControlOperationsDepsBridgeService', () => {
         isLoopbackAddress: jest.fn(),
         resolveZavorthControlToken: jest.fn(),
       },
-      operationsHealth: { readSnapshot: jest.fn() },
-      operationsCockpit: { readSnapshot: jest.fn() },
-      operatorBrief: { readSnapshot: jest.fn() },
+      operationsHealth: { readSnapshot: jest.fn(async () => ({})) },
+      operationsCockpit: { readSnapshot: jest.fn(async () => ({})) },
+      operatorBrief: { readSnapshot: jest.fn(async () => ({})) },
       productObservability: { buildSnapshot: jest.fn() },
       accessManifest: { buildManifest: jest.fn() },
       capabilityCatalog: { buildSnapshot: jest.fn() },
@@ -96,6 +96,9 @@ describe('ZavorthControlOperationsDepsBridgeService', () => {
 
     expect(operationalDeps.continuityUserId).toBe('1');
     expect(overviewDeps.workspaceRoot).toBe('C:/workspace');
+    await expect(routeDeps.operationsHealth.readSnapshot()).resolves.toEqual({});
+    await expect(routeDeps.operationsCockpit.readSnapshot()).resolves.toEqual({});
+    await expect(routeDeps.operatorBrief.readSnapshot()).resolves.toEqual({});
     await expect(routeDeps.readOperationsOverviewSnapshot()).resolves.toEqual({ summary: { posture: 'healthy' } });
     await expect(routeDeps.readOperationsTrustOverviewSnapshot()).resolves.toEqual({ summary: { posture: 'attention' } });
     await expect(routeDeps.readOperationsProductOverviewSnapshot()).resolves.toEqual({ summary: { posture: 'critical' } });

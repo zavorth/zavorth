@@ -8,7 +8,7 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
 describe('ZavorthControlPresentationDepsBridgeService', () => {
-  it('builds classic, core, legacy, and CORS deps from a shared presentation source', () => {
+  it('builds classic, core, legacy, and CORS deps from a shared presentation source', async () => {
     const bridge = new ZavorthControlPresentationDepsBridgeService();
     const source = asPartial({
       authService: { validate: jest.fn() },
@@ -31,7 +31,7 @@ describe('ZavorthControlPresentationDepsBridgeService', () => {
       proactivePermissions: { listPending: jest.fn() },
       echoService: { getPendingPermissions: jest.fn(), resolvePermission: jest.fn() },
       getPublicBaseUrl: jest.fn(() => 'https://public.test'),
-      getClassicZavorthControlHtml: jest.fn(() => '<html></html>'),
+      getClassicZavorthControlHtml: jest.fn(async () => '<html></html>'),
       observability: {
         getStats: jest.fn(),
         getRecentLogs: jest.fn(),
@@ -74,7 +74,7 @@ describe('ZavorthControlPresentationDepsBridgeService', () => {
     expect(source.responseWriter.writeJson).toHaveBeenCalledWith({}, { ok: true }, 202);
     expect(legacy.host).toBe('127.0.0.1');
     expect(legacy.snippetUserId).toBe('1');
-    expect(legacy.getClassicZavorthControlHtml()).toBe('<html></html>');
+    await expect(legacy.getClassicZavorthControlHtml()).resolves.toBe('<html></html>');
     expect(source.getClassicZavorthControlHtml).toHaveBeenCalled();
     legacy.getSkillInstallPlanSnapshot(asPartial({ query: 'pkg' }));
     expect(source.skillInstallPlanPresentation.buildSnapshot).toHaveBeenCalledWith({ query: 'pkg' });

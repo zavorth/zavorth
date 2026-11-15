@@ -56,8 +56,10 @@ export class OperationsReportService {
     referenceDate: Date = this.now(),
     overviewReaders: OperationsReportOverviewReaders = {},
   ): Promise<OperationsReportSnapshot> {
-    const cockpit = this.operationsCockpit.readSnapshot();
-    const operatorBrief = this.operatorBriefService?.readSnapshot() || null;
+    const cockpit = await this.operationsCockpit.readSnapshot();
+    const operatorBrief = this.operatorBriefService
+      ? await this.operatorBriefService.readSnapshot()
+      : null;
     const diagnostics = this.runtimeDiagnostics?.buildSnapshot() || null;
     const recentTasks = this.taskManager?.getRecentTasks(120) || [];
     const continuity = this.sessionContinuityService && this.continuityUserId

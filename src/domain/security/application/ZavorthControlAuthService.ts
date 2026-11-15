@@ -254,7 +254,7 @@ export class ZavorthControlAuthService {
   private getJwtSecret(): string {
     return String(
       secrets.get('ZAVORTH_CONTROL_JWT_SECRET')
-      || surfaceTokens.webAuthJwtSecret()
+      || secrets.get('ZAVORTH_WEB_AUTH_JWT_SECRET')
       || '',
     ).trim();
   }

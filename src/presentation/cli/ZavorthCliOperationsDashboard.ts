@@ -388,13 +388,13 @@ export async function buildCliOperationsCockpitSnapshot(
   runtime: ZavorthCliRuntime,
   flags: ZavorthCliFlags,
 ): Promise<CliOperationsCockpitSnapshot | null> {
-  const cockpit = readCliCockpitSnapshot(runtime, flags.live);
+  const cockpit = await readCliCockpitSnapshot(runtime, flags.live);
   if (!cockpit) {
     return null;
   }
 
   const brief = runtime.operatorBriefService
-    ? readCliBriefSnapshot(runtime, flags.live, cockpit)
+    ? await readCliBriefSnapshot(runtime, flags.live, cockpit)
     : null;
   const status = await buildCliStatusSnapshot(runtime, flags);
   let doctor: CliStage25DoctorSnapshot | null = null;

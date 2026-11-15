@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { PluginDiscoveryService } from '../../../ecosystem/application/PluginDiscoveryService.js';
+import type { ZavorthDiscoveredPlugin } from '../../../../contracts/core/PluginRuntimeContract.js';
 import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
 export type DiscoveredPluginDescriptor = {
@@ -34,26 +35,21 @@ export class PluginMeshDiscoveryService {
 
   public async discover(): Promise<DiscoveredPluginDescriptor[]> {
     try {
-      const snapshot = this.discovery.buildSnapshot({ projectRoot: this.projectRoot });
-      return snapshot.plugins.map((plugin) => {
+      const snapshot = this.discovery.discover({ projectRoot: this.projectRoot });
+      return snapshot.plugins.map((plugin: ZavorthDiscoveredPlugin) => {
         const manifest = plugin.manifest;
-        const category = this.inferCategory(plugin.pluginId, manifest?.description || '');
-        const capabilities: string[] = [];
-
-        if (manifest?.capabilities && typeof manifest.capabilities === 'object') {
-          for (const key of Object.keys(manifest.capabilities)) {
-            capabilities.push(key);
-          }
-        }
+        const description = manifest?.description || manifest?.summary || '';
+        const category = this.inferCategory(plugin.pluginId, description);
+        const capabilities = manifest?.capabilities.map((capability) => capability.id) ?? [];
 
         return {
           id: plugin.pluginId,
-          name: manifest?.name || plugin.pluginId,
-          description: manifest?.description || 'Zavorth extension plugin',
+          name: manifest?.label || plugin.pluginId,
+          description: description || 'Zavorth extension plugin',
           category,
-          installed: plugin.installed,
-          enabled: plugin.enabled,
-          source: plugin.source,
+          installed: plugin.state.installed,
+          enabled: plugin.state.enabled,
+          source: plugin.sourceKind,
           capabilities,
         };
       });

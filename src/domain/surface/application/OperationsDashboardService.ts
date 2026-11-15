@@ -45,23 +45,17 @@ export class OperationsDashboardService {
     this.composer = new OperationsCockpitSnapshotComposer({ now: this.now });
   }
 
-  public readSnapshot(): OperationsCockpitSnapshot {
+  public async readSnapshot(): Promise<OperationsCockpitSnapshot> {
     return this.readSnapshotLive();
   }
 
-  public readSnapshotFast(): OperationsCockpitSnapshot {
-    const operations =
-      typeof this.operationsHealth.readSnapshotFast === 'function'
-        ? this.operationsHealth.readSnapshotFast()
-        : this.operationsHealth.readSnapshot();
+  public async readSnapshotFast(): Promise<OperationsCockpitSnapshot> {
+    const operations = await this.operationsHealth.readSnapshotFast();
     return this.composeSnapshot(operations);
   }
 
-  public readSnapshotLive(): OperationsCockpitSnapshot {
-    const operations =
-      typeof this.operationsHealth.readSnapshotLive === 'function'
-        ? this.operationsHealth.readSnapshotLive()
-        : this.operationsHealth.readSnapshot();
+  public async readSnapshotLive(): Promise<OperationsCockpitSnapshot> {
+    const operations = await this.operationsHealth.readSnapshotLive();
     return this.composeSnapshot(operations);
   }
 

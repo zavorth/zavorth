@@ -46,7 +46,7 @@ type RouteCompatPayload = {
 };
 
 type SnapshotReader = {
-  readSnapshot: () => RouteCompatPayload;
+  readSnapshot: () => Promise<RouteCompatPayload>;
 };
 
 type SnapshotBuilder = {

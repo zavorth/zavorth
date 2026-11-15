@@ -939,7 +939,7 @@ export async function handleZavorthCliRegistryOpsCommand(params: RegistryCommand
   }
 
   if (commandName === 'brief' && runtime.operatorBriefService) {
-    const snapshot = readCliBriefSnapshot(runtime, effectiveFlags.live);
+    const snapshot = await readCliBriefSnapshot(runtime, effectiveFlags.live);
     if (!snapshot) {
       const error = 'Briefing do operador unavailable in this runtime da CLI.';
       writer.error(error);
@@ -1079,7 +1079,8 @@ export async function handleZavorthCliRegistryOpsCommand(params: RegistryCommand
   if (commandName === 'cockpit') {
     const opsIntent = resolveOperationsIntent(args);
     if (opsIntent.mode === 'brief' && runtime.operatorBriefService) {
-      const snapshot = readCliBriefSnapshot(runtime, effectiveFlags.live, readCliCockpitSnapshot(runtime, effectiveFlags.live));
+      const cockpit = await readCliCockpitSnapshot(runtime, effectiveFlags.live);
+      const snapshot = await readCliBriefSnapshot(runtime, effectiveFlags.live, cockpit);
       if (!snapshot) {
         const error = 'Briefing operational unavailable in this runtime da CLI.';
         writer.error(error);

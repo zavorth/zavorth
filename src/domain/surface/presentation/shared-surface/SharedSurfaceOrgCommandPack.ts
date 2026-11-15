@@ -264,7 +264,7 @@ function parseChatHierarchy(args: readonly string[]): unknown | undefined {
 }
 
 function toFunctionCall(subcommand: string, args: readonly string[]): OrgFunctionCall {
-  const [first, second, third] = args;
+  const [first, second] = args;
   switch (subcommand) {
     case 'create':
       return { name: 'org_create', arguments: { name: first, description: args.slice(1).join(' ') } };
@@ -333,10 +333,11 @@ function renderResult(subcommand: string, args: readonly string[], result: OrgFu
       return `✅ Request denied\n• Request ID: ${requestId}\n• Reason: ${reason}`;
     }
     case 'budget': {
+      const [orgId] = args;
       const targetIdx = args.findIndex((a) => a === '--target');
       const targetIdIdx = args.findIndex((a) => a === '--target-id');
       const target = targetIdx >= 0 ? args[targetIdx + 1] : 'spark';
-      const targetId = targetIdIdx >= 0 ? args[targetIdIdx + 1] : second;
+      const targetId = targetIdIdx >= 0 ? args[targetIdIdx + 1] : args[1];
       const amountArg = args.find((a) => !a.startsWith('--') && !isNaN(Number(a)));
       const amountStr = amountArg ?? '0';
       return `✅ Budget set\n• Organization: ${orgId}\n• ${target}: ${targetId}\n• Limit: ${amountStr} satoshis/day`;

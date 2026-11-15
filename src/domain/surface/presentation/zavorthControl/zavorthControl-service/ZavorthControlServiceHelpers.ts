@@ -827,28 +827,38 @@ export function handleOperationsActionRequest(
   );
 }
 
-export function getClassicZavorthControlHtml(service: ZavorthControlFacadeCompat): string {
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function readOptionalText(source: Record<string, unknown>, key: string): string | null {
+  const value = source[key];
+  return typeof value === 'string' ? value : null;
+}
+
+export async function getClassicZavorthControlHtml(service: ZavorthControlFacadeCompat): Promise<string> {
   let auditTrailSummary: string | null = null;
   let auditReplaySummary: string | null = null;
 
   if (service.operationsHealthInjected) {
-    const operationsHealthSnapshot = service.operationsHealth.readSnapshot() as unknown as Record<string, unknown>;
-    const securityRecord = (operationsHealthSnapshot.security ?? {}) as Record<string, unknown>;
-    const lastAuditRaw = securityRecord.lastAudit;
-    const lastAudit =
-      lastAuditRaw && typeof lastAuditRaw === 'object' ? lastAuditRaw as Record<string, unknown> : null;
-    auditTrailSummary =
-      lastAudit && Number(lastAudit.totalEvents || 0) > 0
-        ? `Trail: ${String(lastAudit.totalEvents)} event(s) | last ${String(lastAudit.latestEventType || 'n/a')} | hash ${String(lastAudit.latestChainHash || '').slice(0, 10)}`
-        : null;
-    auditReplaySummary =
-      lastAudit && Array.isArray(lastAudit.recentChain) && lastAudit.recentChain.length ? `Replay: ${(lastAudit.recentChain as Array<{ eventType?: string; taskId?: string }>)
-            .map(
-              (entry) =>
-                `${String(entry?.eventType || 'event')} -> ${String(entry?.taskId || 'task')}`,
-            )
+    const operationsHealthSnapshot = await service.operationsHealth.readSnapshot();
+    const lastAudit = operationsHealthSnapshot.security?.lastAudit;
+    if (lastAudit) {
+      auditTrailSummary =
+        Number(lastAudit.totalEvents || 0) > 0
+          ? `Trail: ${String(lastAudit.totalEvents)} event(s) | last ${String(lastAudit.latestEventType || 'n/a')} | hash ${String(lastAudit.latestChainHash || '').slice(0, 10)}`
+          : null;
+      auditReplaySummary = lastAudit.recentChain.length
+        ? `Replay: ${lastAudit.recentChain
+            .map((entry) => {
+              if (!isRecord(entry)) {
+                return 'event -> task';
+              }
+              return `${readOptionalText(entry, 'eventType') || 'event'} -> ${readOptionalText(entry, 'taskId') || 'task'}`;
+            })
             .join(' | ')}`
         : null;
+    }
   }
 
   return service.classicAssets.render({

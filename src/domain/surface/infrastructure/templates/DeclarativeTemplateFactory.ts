@@ -224,7 +224,7 @@ export class DeclarativePrismTemplate implements PrismTemplateDescriptor<Record<
       html: motionToken === 'none' ? html : applyMotionAttribute(html, motionToken),
       css,
       jsFunctions,
-      jsExpressions,
+      jsExpressions: [...jsExpressions],
       externalScripts: [],
       initialHeight: resolveSizeHeight(size, 260),
     };

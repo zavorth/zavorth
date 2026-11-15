@@ -142,10 +142,10 @@ function formatLayeredMemoryMetrics(
   });
 }
 
-function readCliCockpitSnapshot(
+async function readCliCockpitSnapshot(
   runtime: ZavorthCliRuntime,
   live: boolean,
-): OperationsCockpitSnapshot | null {
+): Promise<OperationsCockpitSnapshot | null> {
   const service = runtime.operationsCockpitService;
   if (!service) {
     return null;
@@ -160,11 +160,11 @@ function readCliCockpitSnapshot(
   return service.readSnapshot();
 }
 
-function readCliBriefSnapshot(
+async function readCliBriefSnapshot(
   runtime: ZavorthCliRuntime,
   live: boolean,
   cockpit: OperationsCockpitSnapshot | null = null,
-): OperatorBriefSnapshot | null {
+): Promise<OperatorBriefSnapshot | null> {
   const service = runtime.operatorBriefService;
   if (!service) {
     return null;

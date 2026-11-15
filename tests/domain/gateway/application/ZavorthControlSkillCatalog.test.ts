@@ -11,7 +11,7 @@ describe('ZavorthControl skill catalog routes', () => {
       port: 33333,
       snippetUserId: '1',
       getPublicBaseUrl: jest.fn(() => 'http://127.0.0.1:33333'),
-      getClassicZavorthControlHtml: jest.fn(() => '<html></html>'),
+      getClassicZavorthControlHtml: jest.fn(async () => '<html></html>'),
       getStats: jest.fn(() => ({})),
       getSidecars: jest.fn(() => ({})),
       getRecentLogs: jest.fn(() => []),

@@ -14,7 +14,7 @@
  * The gate is what applies this; this module is only what decides.
  */
 
-import type { EgressDecision } from './EgressPolicy.js';
+import type { EgressDecision, EgressEnforcementMode } from './EgressPolicy.js';
 
 export type EgressEnforcementLevel = 'off' | 'observe' | 'restrict' | 'enforce';
 

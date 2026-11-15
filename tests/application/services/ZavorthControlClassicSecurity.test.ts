@@ -27,7 +27,7 @@ describe('ZavorthControlService classic security', () => {
     config.zavorthWebAuthToken = 'classic-secret';
     const service = new ZavorthControlService(logRepo, {
       operationsHealthService: asPartial({
-        readSnapshot: jest.fn(() => ({ generatedAt: '2026-04-01T12:00:00.000Z' })),
+        readSnapshot: jest.fn(async () => ({ generatedAt: '2026-04-01T12:00:00.000Z' })),
       }),
     });
     (asPartial(service)).classicAccess.isLoopbackAddress = () => false;
@@ -49,7 +49,7 @@ describe('ZavorthControlService classic security', () => {
     config.zavorthWebAuthToken = 'classic-secret';
     const service = new ZavorthControlService(logRepo, {
       operationsHealthService: asPartial({
-        readSnapshot: jest.fn(() => ({ generatedAt: '2026-04-01T12:00:00.000Z' })),
+        readSnapshot: jest.fn(async () => ({ generatedAt: '2026-04-01T12:00:00.000Z' })),
       }),
     });
     (asPartial(service)).classicAccess.isLoopbackAddress = () => false;

@@ -164,10 +164,10 @@ describe('ZavorthControlService operations cockpit', () => {
 
     const service = new ZavorthControlService(logRepo, {
       operationsHealthService: asPartial({
-        readSnapshot: jest.fn(() => operationsSnapshot),
+        readSnapshot: jest.fn(async () => operationsSnapshot),
       }),
       operationsCockpitService: asPartial({
-        readSnapshot: jest.fn(() => cockpitSnapshot),
+        readSnapshot: jest.fn(async () => cockpitSnapshot),
       }),
     });
 

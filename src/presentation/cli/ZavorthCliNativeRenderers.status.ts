@@ -259,10 +259,10 @@ async function buildCliStatusSnapshot(
   flags: Pick<ZavorthCliFlags, 'userId' | 'chatId' | 'sessionId' | 'platform' | 'live'>,
 ): Promise<CliStatusSnapshot> {
   const cockpit = runtime.operationsCockpitService
-    ? readCliCockpitSnapshot(runtime, flags.live)
+    ? await readCliCockpitSnapshot(runtime, flags.live)
     : null;
   const brief = runtime.operatorBriefService
-    ? readCliBriefSnapshot(runtime, flags.live, cockpit)
+    ? await readCliBriefSnapshot(runtime, flags.live, cockpit)
     : null;
   const gateway = runtime.gatewayService
     ? ('buildSnapshot' in runtime.gatewayService && typeof runtime.gatewayService.buildSnapshot === 'function'

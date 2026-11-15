@@ -306,7 +306,7 @@ interface CapabilityCatalog {
 
 // Operator brief
 interface OperatorBrief {
-  readSnapshot: () => unknown;
+  readSnapshot: () => Promise<unknown>;
 }
 
 // Memory plane snapshot

@@ -283,7 +283,7 @@ export async function handleWebAppSurfaceSkillRoutes(
       return true;
     }
 
-    deps.writeJson(res, { ok: true, brief: deps.operatorBrief.readSnapshot() }, 200);
+    deps.writeJson(res, { ok: true, brief: await deps.operatorBrief.readSnapshot() }, 200);
     return true;
   }
 

@@ -262,8 +262,8 @@ export class TransactionCredentialResolverService {
           (r) =>
             r.id === refIdOrDomain ||
             r.id === `cred:${refIdOrDomain}` ||
-            r.title === refIdOrDomain ||
-            r.source === refIdOrDomain,
+            r.metadata.title === refIdOrDomain ||
+            r.metadata.source === refIdOrDomain,
         );
         if (record) {
           return {

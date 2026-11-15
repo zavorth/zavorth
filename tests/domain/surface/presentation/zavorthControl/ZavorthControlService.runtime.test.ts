@@ -629,7 +629,7 @@ describe('ZavorthControlService', () => {
         })),
       }),
       operatorBriefService: asPartial({
-        readSnapshot: jest.fn(() => ({
+        readSnapshot: jest.fn(async () => ({
           generatedAt: new Date().toISOString(),
           posture: 'watch',
           headline: 'Briefing do operador no app web.',
