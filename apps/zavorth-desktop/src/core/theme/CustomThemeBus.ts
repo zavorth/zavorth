@@ -1,4 +1,5 @@
 import { atom } from 'nanostores';
+import type { ThemePaintState } from '@zavorth/ui';
 
 export interface CustomThemeConfig {
   readonly preset: string;
@@ -321,4 +322,21 @@ export function initializeCustomTheme(): void {
       }
     });
   }
+}
+
+/**
+ * Reactively syncs theme changes from ThemeProvider / ThemePicker into CustomThemeBus.
+ */
+export function syncThemeWithUi(state: ThemePaintState): void {
+  const current = customThemeStore.get();
+  const seed = state.resolvedMode === 'dark' ? state.skin.dark : state.skin.light;
+  const updated: CustomThemeConfig = {
+    ...current,
+    preset: state.skin.id,
+    mode: state.mode,
+    background: seed.canvas,
+    foreground: seed.foreground,
+    accent: seed.stroke,
+  };
+  customThemeStore.set(updated);
 }

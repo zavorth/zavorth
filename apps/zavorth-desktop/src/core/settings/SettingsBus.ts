@@ -1,44 +1,27 @@
 import { atom } from 'nanostores';
 import {
   DEFAULT_SETTINGS_TAB,
+  parseSettingsTab,
   type MessageKey,
   type SettingsSystemInfoStatus,
+  type SettingsTabId,
 } from '@zavorth/ui';
 
-import { desktopBridge } from '@/core/bridge/DesktopBridge';
-import { closeSurface, openSurface } from '@/core/shell/SurfaceBus';
+import { desktopBridge } from '../bridge/DesktopBridge';
+import { closeSurface, openSurface } from '../shell/SurfaceBus';
 import { IPC_CHANNELS } from '../../../electron/bridge/IpcContracts.js';
 import type { SystemInfo } from '../../../electron/bridge/IpcContracts.js';
 
-export type DesktopSettingsTabId =
-  | 'general'
-  | 'appearance'
-  | 'models'
-  | 'providers'
-  | 'gateway'
-  | 'workspace'
-  | 'safety'
-  | 'memory'
-  | 'voice'
-  | 'keybinds'
-  | 'about';
+export type DesktopSettingsTabId = SettingsTabId;
 
-export const DESKTOP_SETTINGS_TABS: readonly DesktopSettingsTabId[] = [
+export const DESKTOP_SETTINGS_TABS: readonly SettingsTabId[] = [
   'general',
   'appearance',
-  'models',
-  'providers',
-  'gateway',
-  'workspace',
-  'safety',
-  'memory',
-  'voice',
-  'keybinds',
   'about',
 ];
 
 /** The settings tab on screen. */
-export const settingsTabStore = atom<DesktopSettingsTabId>(DEFAULT_SETTINGS_TAB as DesktopSettingsTabId);
+export const settingsTabStore = atom<SettingsTabId>(DEFAULT_SETTINGS_TAB);
 
 /** What the host knows about the machine, when it has answered. */
 export const systemInfoStore = atom<SystemInfo | null>(null);
@@ -49,17 +32,13 @@ export const systemInfoStatusStore = atom<SettingsSystemInfoStatus>('loading');
 /** Something the operator has to know, named by a catalogue key. */
 export const settingsNoticeStore = atom<MessageKey | null>(null);
 
-export function parseDesktopSettingsTab(value: string | null | undefined): DesktopSettingsTabId | null {
-  if (typeof value !== 'string') return null;
-  const normalized = value.trim().toLowerCase();
-  return (DESKTOP_SETTINGS_TABS as readonly string[]).includes(normalized)
-    ? (normalized as DesktopSettingsTabId)
-    : null;
+export function parseDesktopSettingsTab(value: string | null | undefined): SettingsTabId | null {
+  return parseSettingsTab(value);
 }
 
 export interface SettingsLinkTarget {
   readonly requested: boolean;
-  readonly tab: DesktopSettingsTabId | null;
+  readonly tab: SettingsTabId | null;
 }
 
 export function readSettingsTargetFromLocation(): SettingsLinkTarget {
@@ -69,10 +48,10 @@ export function readSettingsTargetFromLocation(): SettingsLinkTarget {
   const raw = search.get('tab');
   if (raw === null || raw.trim() === '') return { requested: false, tab: null };
 
-  return { requested: true, tab: parseDesktopSettingsTab(raw) };
+  return { requested: true, tab: parseSettingsTab(raw) };
 }
 
-function writeSettingsTabToLocation(tab: DesktopSettingsTabId): void {
+function writeSettingsTabToLocation(tab: SettingsTabId): void {
   if (typeof window === 'undefined') return;
 
   const search = new URLSearchParams(window.location.search);
@@ -103,13 +82,13 @@ function replaceLocation(query: string): void {
   }
 }
 
-export function setSettingsTab(tab: DesktopSettingsTabId): void {
+export function setSettingsTab(tab: SettingsTabId): void {
   settingsTabStore.set(tab);
   settingsNoticeStore.set(null);
   writeSettingsTabToLocation(tab);
 }
 
-export function openSettings(tab?: DesktopSettingsTabId): void {
+export function openSettings(tab?: SettingsTabId): void {
   const target = tab ?? readSettingsTargetFromLocation().tab ?? settingsTabStore.get();
   settingsTabStore.set(target);
   settingsNoticeStore.set(null);
@@ -148,6 +127,26 @@ export async function loadSystemInfo(): Promise<void> {
   systemInfoStatusStore.set('loading');
 
   try {
+    if (!desktopBridge.isElectron) {
+      const userAgent = typeof navigator !== 'undefined' ? navigator.userAgent : '';
+      const platformName = userAgent.includes('Win')
+        ? 'Windows'
+        : userAgent.includes('Mac')
+        ? 'macOS'
+        : userAgent.includes('Linux')
+        ? 'Linux'
+        : 'Other';
+
+      systemInfoStore.set({
+        appVersion: '2.0.0',
+        platform: platformName,
+        architecture: '64-bit',
+        electronVersion: 'Web Preview',
+      });
+      systemInfoStatusStore.set('ready');
+      return;
+    }
+
     const info = await desktopBridge.sendIpc<SystemInfo | null>(IPC_CHANNELS.SYSTEM_GET_INFO);
     if (!info) {
       systemInfoStore.set(null);

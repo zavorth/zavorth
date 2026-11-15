@@ -14,7 +14,7 @@ import {
   requestMissingTranslations,
 } from './core/i18n/LocaleBus';
 import { initializeGateway, shutdownGateway } from './core/gateway';
-import { initializeCustomTheme } from './core/theme/CustomThemeBus';
+import { initializeCustomTheme, syncThemeWithUi } from './core/theme/CustomThemeBus';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
@@ -86,7 +86,7 @@ const Root: React.FC = () => {
   if (gatewayError && typeof window !== 'undefined' && (window as any).zavorthDesktop) {
     return (
       <I18nProvider locale={locale} overrides={overrides}>
-        <ThemeProvider>
+        <ThemeProvider onThemeChange={syncThemeWithUi}>
           <ToastProvider position="bottom-right" />
           <div className="flex h-full items-center justify-center bg-zv-canvas text-zv-danger p-8">
             <div className="text-center">
@@ -107,7 +107,7 @@ const Root: React.FC = () => {
 
   return (
     <I18nProvider locale={locale} overrides={overrides}>
-      <ThemeProvider>
+      <ThemeProvider onThemeChange={syncThemeWithUi}>
         <ToastProvider position="bottom-right" />
         <App />
       </ThemeProvider>
