@@ -36,7 +36,7 @@ export class MockJsonRpcTransport implements JsonRpcTransportPort {
     this.callHistory.push({ method, params });
     const handler = this.handlers.get(method);
     if (!handler) {
-      throw new Error(`Method "${method}" not implemented on mock transport "${this.id}".`);
+      throw new Error(`JSON-RPC Error [-32601]: Method "${method}" not found on transport "${this.id}".`);
     }
 
     return await handler(params);

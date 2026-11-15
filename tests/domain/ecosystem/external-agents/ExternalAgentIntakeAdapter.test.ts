@@ -54,6 +54,7 @@ describe('ExternalAgentIntakeAdapter (Hexagonal Bridge to CapabilityIntakePort)'
     protocolVersion: 1,
     agentInfo: { name: 'code-review-agent', version: '2.0.0' },
     agentCapabilities: { fs: { read: true } },
+    declaredActions: [],
     declaredTools: [
       {
         name: 'lint_code',
@@ -102,19 +103,24 @@ describe('ExternalAgentIntakeAdapter (Hexagonal Bridge to CapabilityIntakePort)'
 
     const dropTool = candidates.find((c) => c.name === 'drop_database');
     expect(dropTool).toBeDefined();
-    expect(dropTool?.risk).toBe('high'); // drop keyword triggered high risk
+    expect(dropTool?.risk).toBe('high');
 
     const resource = candidates.find((c) => c.name === 'Database Schema');
     expect(resource).toBeDefined();
     expect(resource?.instructionOnly).toBe(true);
   });
 
-  it('converts ACP report and flags approval-required tools as high risk & executable', () => {
+  it('converts ACP report with kind="acp" and flags approval-required tools as high risk & executable', () => {
     const dummyService = new CapabilityIntakeService({ projectRoot: root });
     const adapter = new ExternalAgentIntakeAdapter(dummyService);
 
     const candidates = adapter.convertToCandidates(sampleAcpReport);
     expect(candidates.length).toBe(2);
+    expect(candidates.every((c) => c.kind === 'acp')).toBe(true);
+
+    const lintTool = candidates.find((c) => c.name === 'lint_code');
+    expect(lintTool?.risk).toBe('low');
+    expect(lintTool?.executableCodeDetected).toBe(false);
 
     const shellTool = candidates.find((c) => c.name === 'execute_shell_patch');
     expect(shellTool).toBeDefined();
@@ -134,7 +140,6 @@ describe('ExternalAgentIntakeAdapter (Hexagonal Bridge to CapabilityIntakePort)'
 
     const adapter = new ExternalAgentIntakeAdapter(service);
 
-    // Ingest under trusted-publisher policy
     const result = await adapter.ingest(sampleMcpReport, {
       namespace: 'external/database-agent',
       publisher: '@trusted-db-team',
@@ -155,7 +160,6 @@ describe('ExternalAgentIntakeAdapter (Hexagonal Bridge to CapabilityIntakePort)'
     expect(auditedAction).toBe('capability-intake');
     expect(result.candidates.length).toBeGreaterThanOrEqual(1);
 
-    // Verify cryptographic receipt format
     const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     for (const receipt of result.receipts) {
       if (receipt.id.startsWith('rcpt-trust-')) {
@@ -163,6 +167,111 @@ describe('ExternalAgentIntakeAdapter (Hexagonal Bridge to CapabilityIntakePort)'
         expect(uuidRegex.test(idBody)).toBe(true);
       }
     }
+  });
+
+  it('ingests ACP report end-to-end with dynamic kind="acp"', async () => {
+    const service = new CapabilityIntakeService({
+      projectRoot: root,
+      pipeline: SourceResolutionPipeline.createDefault(),
+    });
+
+    const adapter = new ExternalAgentIntakeAdapter(service);
+
+    const result = await adapter.ingest(sampleAcpReport, {
+      namespace: 'external/review-agent',
+      publisher: '@acp-org',
+      trustPolicy: {
+        kind: 'trusted-publisher',
+        allowedPublishers: ['@acp-org'],
+        maxRiskLevel: 'high',
+        allowExecutable: true,
+        requireSignature: false,
+      },
+      stageRootDir: root,
+      apply: false,
+    });
+
+    expect(result.ok).toBe(true);
+    expect(result.candidates.some((c) => c.kind === 'acp')).toBe(true);
+  });
+
+  it('ingests CLI manifest report end-to-end with dynamic kind="plugin"', async () => {
+    const service = new CapabilityIntakeService({
+      projectRoot: root,
+      pipeline: SourceResolutionPipeline.createDefault(),
+    });
+
+    const adapter = new ExternalAgentIntakeAdapter(service);
+
+    const result = await adapter.ingest(sampleCliReport, {
+      namespace: 'external/cli-tool',
+      publisher: '@cli-tools',
+      trustPolicy: {
+        kind: 'trusted-publisher',
+        allowedPublishers: ['@cli-tools'],
+        maxRiskLevel: 'high',
+        allowExecutable: true,
+        requireSignature: false,
+      },
+      stageRootDir: root,
+      apply: false,
+    });
+
+    expect(result.ok).toBe(true);
+    expect(result.candidates.some((c) => c.kind === 'plugin')).toBe(true);
+  });
+
+  it('automatically cleans up staging directory after ingestion by default', async () => {
+    const stagingParent = path.join(root, 'quarantine-staging');
+    fs.mkdirSync(stagingParent, { recursive: true });
+
+    const service = new CapabilityIntakeService({ projectRoot: root });
+    const adapter = new ExternalAgentIntakeAdapter(service);
+
+    await adapter.ingest(sampleMcpReport, {
+      namespace: 'cleanup/test',
+      publisher: '@clean-team',
+      trustPolicy: {
+        kind: 'trusted-publisher',
+        allowedPublishers: ['@clean-team'],
+        maxRiskLevel: 'high',
+        allowExecutable: false,
+        requireSignature: false,
+      },
+      stageRootDir: stagingParent,
+      apply: false,
+      cleanupStagedDirectory: true,
+    });
+
+    const remainingFiles = fs.readdirSync(stagingParent);
+    expect(remainingFiles.length).toBe(0);
+  });
+
+  it('preserves staging directory when cleanupStagedDirectory is false', async () => {
+    const stagingParent = path.join(root, 'quarantine-preserve');
+    fs.mkdirSync(stagingParent, { recursive: true });
+
+    const service = new CapabilityIntakeService({ projectRoot: root });
+    const adapter = new ExternalAgentIntakeAdapter(service);
+
+    await adapter.ingest(sampleMcpReport, {
+      namespace: 'preserve/test',
+      publisher: '@clean-team',
+      trustPolicy: {
+        kind: 'trusted-publisher',
+        allowedPublishers: ['@clean-team'],
+        maxRiskLevel: 'high',
+        allowExecutable: false,
+        requireSignature: false,
+      },
+      stageRootDir: stagingParent,
+      apply: false,
+      cleanupStagedDirectory: false,
+    });
+
+    const remainingFiles = fs.readdirSync(stagingParent);
+    expect(remainingFiles.length).toBe(1);
+    expect(remainingFiles[0]).toContain('zavorth-introspected-agent-');
   });
 
   it('rejects external agent ingestion when publisher is not in the allowlist', async () => {

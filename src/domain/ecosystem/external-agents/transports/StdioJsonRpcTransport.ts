@@ -1,6 +1,5 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import crypto from 'node:crypto';
-import readline from 'node:readline';
 import type { JsonRpcTransportPort } from '../../../../contracts/capability/external/ExternalAgentIntrospectionContract.js';
 import { JsonRpcResponseSchema } from '../../../../contracts/capability/external/ExternalAgentIntrospectionContract.js';
 
@@ -21,9 +20,9 @@ type PendingRequest = {
 export class StdioJsonRpcTransport implements JsonRpcTransportPort {
   public readonly id: string;
   private child: ChildProcessWithoutNullStreams | null = null;
-  private rl: readline.Interface | null = null;
   private readonly pending = new Map<string | number, PendingRequest>();
   private readonly timeoutMs: number;
+  private buffer = '';
 
   constructor(private readonly options: StdioTransportOptions, id?: string) {
     this.id = id || `stdio-${options.command}`;
@@ -48,25 +47,44 @@ export class StdioJsonRpcTransport implements JsonRpcTransportPort {
 
   private setupChildStreams(): void {
     if (!this.child) return;
-    this.rl = readline.createInterface({ input: this.child.stdout, terminal: false });
-    this.rl.on('line', (line) => this.handleIncomingLine(line));
+    this.child.stdout.on('data', (chunk: Buffer) => this.processIncomingChunk(chunk.toString('utf8')));
     this.child.on('error', (err) => this.rejectAllPending(err));
     this.child.on('close', (code) => {
       this.rejectAllPending(new Error(`Child process exited with code ${code}`));
     });
   }
 
-  private handleIncomingLine(line: string): void {
-    const trimmed = line.trim();
-    if (!trimmed.startsWith('{') || !trimmed.endsWith('}')) return;
+  private processIncomingChunk(chunkText: string): void {
+    this.buffer += chunkText;
+    this.extractAndDispatchMessages();
+  }
 
+  private extractAndDispatchMessages(): void {
+    let newlineIndex = this.buffer.indexOf('\n');
+    while (newlineIndex !== -1) {
+      const line = this.buffer.slice(0, newlineIndex).trim();
+      this.buffer = this.buffer.slice(newlineIndex + 1);
+      if (line.length > 0) {
+        this.dispatchJsonLine(line);
+      }
+      newlineIndex = this.buffer.indexOf('\n');
+    }
+
+    // Try parsing remaining buffer if it contains balanced JSON
+    if (this.buffer.startsWith('{') && this.buffer.endsWith('}')) {
+      const parsed = this.dispatchJsonLine(this.buffer);
+      if (parsed) this.buffer = '';
+    }
+  }
+
+  private dispatchJsonLine(text: string): boolean {
     try {
-      const parsed = JSON.parse(trimmed);
+      const parsed = JSON.parse(text);
       const res = JsonRpcResponseSchema.safeParse(parsed);
-      if (!res.success || res.data.id === null) return;
+      if (!res.success || res.data.id === null) return false;
 
       const pending = this.pending.get(res.data.id);
-      if (!pending) return;
+      if (!pending) return false;
 
       clearTimeout(pending.timer);
       this.pending.delete(res.data.id);
@@ -76,8 +94,9 @@ export class StdioJsonRpcTransport implements JsonRpcTransportPort {
       } else {
         pending.resolve(res.data.result);
       }
+      return true;
     } catch {
-      /* ignore non-json lines/banners */
+      return false;
     }
   }
 
@@ -110,11 +129,10 @@ export class StdioJsonRpcTransport implements JsonRpcTransportPort {
 
   public async close(): Promise<void> {
     this.rejectAllPending(new Error(`Transport "${this.id}" closed.`));
-    this.rl?.close();
     if (this.child && this.child.exitCode === null) {
       this.child.kill();
     }
     this.child = null;
-    this.rl = null;
+    this.buffer = '';
   }
 }

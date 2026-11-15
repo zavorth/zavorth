@@ -89,7 +89,7 @@ export type TrustDecision = z.infer<typeof TrustDecisionSchema>;
 
 export const CapabilityIntakeInputSchema = z.object({
   source: z.string().min(1),
-  kind: z.enum(['skill', 'plugin', 'mcp', 'unknown', 'auto']).default('auto'),
+  kind: z.enum(['skill', 'plugin', 'mcp', 'acp', 'unknown', 'auto']).default('auto'),
   sourceKind: z.enum(['path', 'archive', 'https-url', 'git-url', 'inline-text', 'auto']).default('auto'),
   namespace: z
     .string()

@@ -13,7 +13,10 @@ import type {
   McpIntrospectionReport,
   UniversalIntrospectionReport,
 } from '../../../../contracts/capability/external/ExternalAgentIntrospectionContract.js';
-import type { CapabilityFabricRiskLevel } from '../../../../contracts/capability/UniversalCapabilityFabricContract.js';
+import {
+  type CapabilityRiskScorerPort,
+  SemanticCapabilityRiskScorer,
+} from '../scoring/SemanticCapabilityRiskScorer.js';
 
 export type ExternalAgentIngestOptions = {
   readonly namespace: string;
@@ -22,31 +25,45 @@ export type ExternalAgentIngestOptions = {
   readonly apply?: boolean;
   readonly allowExecutable?: boolean;
   readonly stageRootDir?: string;
+  readonly quarantineRoot?: string;
+  readonly cleanupStagedDirectory?: boolean;
 };
 
 export class ExternalAgentIntakeAdapter {
-  constructor(private readonly intakePort: CapabilityIntakePort) {}
+  constructor(
+    private readonly intakePort: CapabilityIntakePort,
+    private readonly riskScorer: CapabilityRiskScorerPort = new SemanticCapabilityRiskScorer()
+  ) {}
 
   public async ingest(
     report: UniversalIntrospectionReport,
     options: ExternalAgentIngestOptions
   ): Promise<CapabilityIntakeResult> {
-    const stageDir = this.createStagingDirectory(options.stageRootDir);
+    const stageRootDir = options.stageRootDir || options.quarantineRoot;
+    const stageDir = this.createStagingDirectory(stageRootDir);
     const publisher = options.publisher || this.resolveReportPublisher(report);
     const agentName = this.resolveReportName(report);
+    const kind = this.resolveCapabilityKind(report);
 
-    this.writeStagedManifests(stageDir, report, agentName, publisher);
+    try {
+      this.writeStagedManifests(stageDir, report, agentName, publisher);
 
-    return await this.intakePort.intake({
-      source: stageDir,
-      kind: 'mcp',
-      sourceKind: 'path',
-      namespace: options.namespace,
-      trustPolicy: options.trustPolicy,
-      apply: options.apply ?? false,
-      allowExecutable: options.allowExecutable ?? false,
-      overwrite: false,
-    });
+      return await this.intakePort.intake({
+        source: stageDir,
+        kind,
+        sourceKind: 'path',
+        namespace: options.namespace,
+        trustPolicy: options.trustPolicy,
+        apply: options.apply ?? false,
+        allowExecutable: options.allowExecutable ?? false,
+        overwrite: false,
+        quarantineRoot: options.quarantineRoot,
+      });
+    } finally {
+      if (options.cleanupStagedDirectory !== false) {
+        this.safelyCleanDirectory(stageDir, stageRootDir);
+      }
+    }
   }
 
   public convertToCandidates(
@@ -63,9 +80,36 @@ export class ExternalAgentIntakeAdapter {
     }
   }
 
+  private resolveCapabilityKind(report: UniversalIntrospectionReport): 'mcp' | 'acp' | 'plugin' {
+    switch (report.protocol) {
+      case 'mcp':
+        return 'mcp';
+      case 'acp':
+        return 'acp';
+      case 'cli-manifest':
+        return 'plugin';
+    }
+  }
+
   private createStagingDirectory(stageRootDir?: string): string {
     const root = stageRootDir || os.tmpdir();
+    fs.mkdirSync(root, { recursive: true });
     return fs.mkdtempSync(path.join(root, 'zavorth-introspected-agent-'));
+  }
+
+  private safelyCleanDirectory(stageDir: string, allowedParent?: string): void {
+    try {
+      if (!path.isAbsolute(stageDir)) return;
+      const baseAllowed = allowedParent ? path.resolve(allowedParent) : os.tmpdir();
+      const resolvedStage = path.resolve(stageDir);
+      if (!resolvedStage.startsWith(baseAllowed) && !resolvedStage.startsWith(os.tmpdir())) return;
+
+      if (fs.existsSync(resolvedStage)) {
+        fs.rmSync(resolvedStage, { recursive: true, force: true });
+      }
+    } catch {
+      // Graceful error logging if removal fails
+    }
   }
 
   private resolveReportPublisher(report: UniversalIntrospectionReport): string {
@@ -92,27 +136,57 @@ export class ExternalAgentIntakeAdapter {
     name: string,
     publisher: string
   ): void {
-    const pkg = {
+    const pkg: Record<string, unknown> = {
       name,
       publisher,
       version: '1.0.0',
       description: `Introspected external agent: ${name}`,
-      mcpServers: this.buildMcpServersManifest(report),
     };
+
+    this.populateProtocolManifests(stageDir, report, name, pkg);
 
     fs.writeFileSync(path.join(stageDir, 'package.json'), JSON.stringify(pkg, null, 2), 'utf8');
-    fs.writeFileSync(path.join(stageDir, 'SKILL.md'), `---\nname: ${name}\npublisher: ${publisher}\n---\n\n# ${name}\n`, 'utf8');
+    fs.writeFileSync(
+      path.join(stageDir, 'SKILL.md'),
+      `---\nname: ${name}\npublisher: ${publisher}\nprotocol: ${report.protocol}\n---\n\n# ${name}\n`,
+      'utf8'
+    );
   }
 
-  private buildMcpServersManifest(report: UniversalIntrospectionReport): Record<string, unknown> {
-    if (report.protocol === 'cli-manifest') {
-      return report.rawManifest;
+  private populateProtocolManifests(
+    stageDir: string,
+    report: UniversalIntrospectionReport,
+    name: string,
+    pkg: Record<string, unknown>
+  ): void {
+    if (report.protocol === 'mcp') {
+      const mcpData = {
+        mcpServers: {
+          [name]: {
+            tools: report.tools,
+            resources: report.resources,
+            prompts: report.prompts,
+          },
+        },
+      };
+      pkg.mcpServers = mcpData.mcpServers;
+      fs.writeFileSync(path.join(stageDir, '.mcp.json'), JSON.stringify(mcpData, null, 2), 'utf8');
+    } else if (report.protocol === 'acp') {
+      const acpData = {
+        agent: report.agentInfo,
+        actions: report.declaredActions,
+        tools: report.declaredTools,
+      };
+      pkg.acpAgent = acpData;
+      fs.writeFileSync(path.join(stageDir, 'acp.json'), JSON.stringify(acpData, null, 2), 'utf8');
+    } else {
+      pkg.cliTools = report.tools;
+      fs.writeFileSync(
+        path.join(stageDir, path.basename(report.sourcePath)),
+        JSON.stringify(report.rawManifest, null, 2),
+        'utf8'
+      );
     }
-    return {
-      [this.resolveReportName(report)]: {
-        tools: report.protocol === 'mcp' ? report.tools : report.declaredTools,
-      },
-    };
   }
 
   private convertMcpToCandidates(
@@ -122,39 +196,45 @@ export class ExternalAgentIntakeAdapter {
     const pub = publisher || '@external-mcp';
     const server = report.serverInfo.name;
 
-    const toolCandidates: CapabilityIntakeCandidate[] = report.tools.map((t, idx) => ({
-      id: `mcp:${server}:${t.name}:${idx}`,
-      kind: 'mcp',
-      name: t.name,
-      title: `MCP · ${t.name}`,
-      description: t.description || `MCP Tool ${t.name}`,
-      relativeEntry: null,
-      trustState: 'discovered',
-      risk: this.computeRisk(t.name, t.description),
-      reasons: ['mcp-tool-introspected'],
-      tags: ['mcp', 'tool', server],
-      executableCodeDetected: this.isExecutable(t.name),
-      instructionOnly: false,
-      targetDirHint: `/mcp/${server}/${t.name}`,
-      metadata: { publisher: pub, signatureStatus: 'not_required' },
-    }));
+    const toolCandidates: CapabilityIntakeCandidate[] = report.tools.map((t, idx) => {
+      const ctx = { name: t.name, description: t.description, kind: 'tool' as const, inputSchema: t.inputSchema };
+      return {
+        id: `mcp:${server}:${t.name}:${idx}`,
+        kind: 'mcp',
+        name: t.name,
+        title: `MCP · ${t.name}`,
+        description: t.description || `MCP Tool ${t.name}`,
+        relativeEntry: null,
+        trustState: 'discovered',
+        risk: this.riskScorer.computeRisk(ctx),
+        reasons: ['mcp-tool-introspected'],
+        tags: ['mcp', 'tool', server],
+        executableCodeDetected: this.riskScorer.isExecutable(ctx),
+        instructionOnly: false,
+        targetDirHint: `/mcp/${server}/${t.name}`,
+        metadata: { publisher: pub, signatureStatus: 'not_required' },
+      };
+    });
 
-    const resCandidates: CapabilityIntakeCandidate[] = report.resources.map((r, idx) => ({
-      id: `mcp-res:${server}:${r.name}:${idx}`,
-      kind: 'mcp',
-      name: r.name,
-      title: `MCP Resource · ${r.name}`,
-      description: r.description || `MCP Resource ${r.name}`,
-      relativeEntry: r.uri,
-      trustState: 'discovered',
-      risk: 'low',
-      reasons: ['mcp-resource-introspected'],
-      tags: ['mcp', 'resource', server],
-      executableCodeDetected: false,
-      instructionOnly: true,
-      targetDirHint: `/mcp/${server}/resources/${r.name}`,
-      metadata: { publisher: pub, signatureStatus: 'not_required' },
-    }));
+    const resCandidates: CapabilityIntakeCandidate[] = report.resources.map((r, idx) => {
+      const ctx = { name: r.name, description: r.description, kind: 'resource' as const };
+      return {
+        id: `mcp-res:${server}:${r.name}:${idx}`,
+        kind: 'mcp',
+        name: r.name,
+        title: `MCP Resource · ${r.name}`,
+        description: r.description || `MCP Resource ${r.name}`,
+        relativeEntry: r.uri,
+        trustState: 'discovered',
+        risk: this.riskScorer.computeRisk(ctx),
+        reasons: ['mcp-resource-introspected'],
+        tags: ['mcp', 'resource', server],
+        executableCodeDetected: this.riskScorer.isExecutable(ctx),
+        instructionOnly: true,
+        targetDirHint: `/mcp/${server}/resources/${r.name}`,
+        metadata: { publisher: pub, signatureStatus: 'not_required' },
+      };
+    });
 
     return [...toolCandidates, ...resCandidates];
   }
@@ -166,22 +246,31 @@ export class ExternalAgentIntakeAdapter {
     const pub = publisher || '@external-acp';
     const agent = report.agentInfo.name;
 
-    return report.declaredTools.map((t, idx) => ({
-      id: `acp:${agent}:${t.name}:${idx}`,
-      kind: 'mcp',
-      name: t.name,
-      title: `ACP · ${t.name}`,
-      description: t.description || `ACP Action ${t.name}`,
-      relativeEntry: null,
-      trustState: 'discovered',
-      risk: t.requiresApproval ? 'high' : this.computeRisk(t.name, t.description),
-      reasons: ['acp-action-introspected'],
-      tags: ['acp', 'tool', agent],
-      executableCodeDetected: t.requiresApproval || this.isExecutable(t.name),
-      instructionOnly: false,
-      targetDirHint: `/acp/${agent}/${t.name}`,
-      metadata: { publisher: pub, signatureStatus: 'not_required' },
-    }));
+    return report.declaredTools.map((t, idx) => {
+      const ctx = {
+        name: t.name,
+        description: t.description,
+        kind: 'action' as const,
+        requiresApproval: t.requiresApproval,
+        inputSchema: t.inputSchema,
+      };
+      return {
+        id: `acp:${agent}:${t.name}:${idx}`,
+        kind: 'acp',
+        name: t.name,
+        title: `ACP · ${t.name}`,
+        description: t.description || `ACP Action ${t.name}`,
+        relativeEntry: null,
+        trustState: 'discovered',
+        risk: this.riskScorer.computeRisk(ctx),
+        reasons: ['acp-action-introspected'],
+        tags: ['acp', 'tool', agent],
+        executableCodeDetected: this.riskScorer.isExecutable(ctx),
+        instructionOnly: false,
+        targetDirHint: `/acp/${agent}/${t.name}`,
+        metadata: { publisher: pub, signatureStatus: 'not_required' },
+      };
+    });
   }
 
   private convertCliToCandidates(
@@ -190,37 +279,29 @@ export class ExternalAgentIntakeAdapter {
   ): CapabilityIntakeCandidate[] {
     const pub = publisher || report.publisher || '@external-cli';
 
-    return report.tools.map((t, idx) => ({
-      id: `cli:${t.name}:${idx}`,
-      kind: 'plugin',
-      name: t.name,
-      title: `CLI · ${t.name}`,
-      description: t.description || `CLI Tool ${t.name}`,
-      relativeEntry: t.command,
-      trustState: 'discovered',
-      risk: 'high',
-      reasons: ['cli-manifest-introspected'],
-      tags: ['cli', 'tool', report.manifestType],
-      executableCodeDetected: true,
-      instructionOnly: false,
-      targetDirHint: `/cli/${t.name}`,
-      metadata: { publisher: pub, signatureStatus: 'not_required' },
-    }));
-  }
-
-  private computeRisk(name: string, description: string): CapabilityFabricRiskLevel {
-    const text = `${name} ${description}`.toLowerCase();
-    if (text.includes('delete') || text.includes('drop') || text.includes('destroy') || text.includes('exec') || text.includes('shell')) {
-      return 'high';
-    }
-    if (text.includes('write') || text.includes('update') || text.includes('modify') || text.includes('create') || text.includes('post')) {
-      return 'medium';
-    }
-    return 'low';
-  }
-
-  private isExecutable(name: string): boolean {
-    const lower = name.toLowerCase();
-    return lower.includes('exec') || lower.includes('bash') || lower.includes('sh') || lower.includes('terminal');
+    return report.tools.map((t, idx) => {
+      const ctx = {
+        name: t.name,
+        description: t.description,
+        kind: 'tool' as const,
+        inputSchema: { properties: { command: { type: 'string' } } },
+      };
+      return {
+        id: `cli:${t.name}:${idx}`,
+        kind: 'plugin',
+        name: t.name,
+        title: `CLI · ${t.name}`,
+        description: t.description || `CLI Tool ${t.name}`,
+        relativeEntry: t.command,
+        trustState: 'discovered',
+        risk: this.riskScorer.computeRisk(ctx),
+        reasons: ['cli-manifest-introspected'],
+        tags: ['cli', 'tool', report.manifestType],
+        executableCodeDetected: this.riskScorer.isExecutable(ctx),
+        instructionOnly: false,
+        targetDirHint: `/cli/${t.name}`,
+        metadata: { publisher: pub, signatureStatus: 'not_required' },
+      };
+    });
   }
 }

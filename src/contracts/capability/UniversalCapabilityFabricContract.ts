@@ -12,7 +12,7 @@
 export const UNIVERSAL_CAPABILITY_FABRIC_CONTRACT_VERSION =
   'zavorth-universal-capability-fabric/v1' as const;
 
-export type CapabilityFabricKind = 'skill' | 'plugin' | 'mcp' | 'unknown';
+export type CapabilityFabricKind = 'skill' | 'plugin' | 'mcp' | 'acp' | 'unknown';
 
 export type CapabilityFabricSourceKind =
   | 'path'

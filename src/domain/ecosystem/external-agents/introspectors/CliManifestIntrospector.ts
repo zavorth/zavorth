@@ -17,15 +17,31 @@ export class CliManifestIntrospector {
     const rawContent = fs.readFileSync(resolved, 'utf8');
     const parsed = JSON.parse(rawContent) as Record<string, unknown>;
 
-    if (basename === '.mcp.json' || basename.endsWith('.mcp.json')) {
-      return this.parseMcpJson(parsed, resolved);
+    if (basename === '.mcp.json' || basename.endsWith('.mcp.json') || typeof parsed.mcpServers === 'object') {
+      if (basename !== 'package.json') {
+        return this.parseMcpJson(parsed, resolved);
+      }
     }
 
     if (basename === 'package.json') {
       return this.parsePackageJson(parsed, resolved);
     }
 
-    return this.parseAgentJson(parsed, resolved);
+    if (basename === 'agent.json' || basename === 'zavorth.agent.json' || this.isAgentJsonSchema(parsed)) {
+      return this.parseAgentJson(parsed, resolved);
+    }
+
+    throw new Error(
+      `Unsupported or invalid manifest file at "${resolved}". Expected .mcp.json, package.json, or agent.json schema.`
+    );
+  }
+
+  private static isAgentJsonSchema(raw: Record<string, unknown>): boolean {
+    return (
+      Array.isArray(raw.tools) ||
+      (typeof raw.agent === 'object' && raw.agent !== null) ||
+      (typeof raw.name === 'string' && Array.isArray(raw.capabilities))
+    );
   }
 
   private static parseMcpJson(raw: Record<string, unknown>, sourcePath: string): CliManifestReport {
