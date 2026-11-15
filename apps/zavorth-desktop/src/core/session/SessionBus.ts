@@ -423,9 +423,10 @@ export const INITIAL_BOTS: readonly BotSummary[] = [
 // Legacy bots store (fallback when FEAT_REAL_BOTS is disabled)
 export const legacyBotsStore = atom<readonly BotSummary[]>(INITIAL_BOTS);
 
-// Unified bots store — uses gateway data when FEAT_REAL_BOTS is enabled, falls back to legacy
+// Unified bots store — gateway data when FEAT_REAL_BOTS is enabled (real bots
+// or an honest empty list, never the seeds), local data otherwise.
 export const botsStore = computed([legacyBotsStore, gatewayBotsStore], (legacy: readonly BotSummary[], gateway: readonly BotSummary[]): readonly BotSummary[] => {
-  if (isFeatureEnabled('FEAT_REAL_BOTS') && gateway && gateway.length > 0) {
+  if (isFeatureEnabled('FEAT_REAL_BOTS')) {
     return gateway;
   }
   return legacy ?? INITIAL_BOTS;
