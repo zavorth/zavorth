@@ -389,7 +389,7 @@ export class WebAppService {
       || (pathname === '/api/domain/surface/web/nodes/heartbeat' && req.method === 'POST');
 
     if (
-      pathname === '/api/domain/surface/web/zavorthControl'
+      (pathname === '/api/domain/surface/web/zavorthControl' || pathname === '/api/web/zavorthControl')
       && req.method === 'GET'
       && !this.isAuthorized(req, url)
     ) {

@@ -71,10 +71,10 @@ describe('embedded WebApp route ownership', () => {
       ),
       'utf8',
     );
-    const webAppSource = fs.readFileSync(
-      path.join(repositoryRoot, 'src/services/WebAppService.ts'),
-      'utf8',
-    );
+    const webAppServicePath = fs.existsSync(path.join(repositoryRoot, 'src/services/WebAppService.ts'))
+      ? path.join(repositoryRoot, 'src/services/WebAppService.ts')
+      : path.join(repositoryRoot, 'src/domain/surface/application/WebAppService.ts');
+    const webAppSource = fs.readFileSync(webAppServicePath, 'utf8');
 
     expect(helpersSource).toContain("pathname.startsWith('/api/web')");
     expect(webAppSource).toContain("pathname.startsWith('/api/v1')");

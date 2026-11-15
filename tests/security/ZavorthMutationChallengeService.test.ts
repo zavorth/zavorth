@@ -4,14 +4,16 @@ import path from 'node:path';
 
 describe('ZavorthMutationChallengeService', () => {
   const repositoryRoot = path.resolve(__dirname, '..', '..');
-  const securityDir = path.join(repositoryRoot, 'src', 'security');
+  const securityDir = fs.existsSync(path.join(repositoryRoot, 'src', 'security'))
+    ? path.join(repositoryRoot, 'src', 'security')
+    : path.join(repositoryRoot, 'src', 'domain', 'security');
 
   it('confirms the standalone mutation challenge service module was removed', () => {
     const modulePath = path.join(securityDir, 'ZavorthMutationChallengeService.ts');
     expect(fs.existsSync(modulePath)).toBe(false);
   });
 
-  it('does not export ZavorthMutationCthere isllengeService from any security module', () => {
+  it('does not export ZavorthMutationChallengeService from any security module', () => {
     const files = fs.readdirSync(securityDir).filter((f) => f.endsWith('.ts'));
     for (const file of files) {
       const content = fs.readFileSync(path.join(securityDir, file), 'utf8');

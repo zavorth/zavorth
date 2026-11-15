@@ -2,7 +2,9 @@ import { ExecutionRequest } from '../../../contracts/runtime/ExecutionContract.j
 import type { ZavorthCapabilityRunEnvelope } from '../../../contracts/runtime/ZavorthMutationPlaneContract.js';
 import { SandboxPolicyService } from '../../governance/infrastructure/sandbox/SandboxPolicyService.js';
 import { SecurityOrchestratorEngine } from '../../governance/infrastructure/sandbox/SecurityOrchestratorEngine.js';
+import type { ISandboxRuntime, SandboxRequest } from '../../governance/infrastructure/sandbox/ISandboxRuntime.js';
 import type { IContainerRuntimeManager } from '../../container-runtime/domain/ports/index.js';
+import { config } from '../../../shared/config/index.js';
 
 export type SandboxTierDecision = {
   tier: 'local-jail' | 'wasm' | 'container' | 'microvm';
@@ -32,6 +34,10 @@ export type SandboxEnvelopeExecutionReport = {
 export class SandboxExecutionService {
   private readonly policy = new SandboxPolicyService();
   private readonly securityEngine: SecurityOrchestratorEngine;
+  public firecrackerRuntime?: ISandboxRuntime;
+  public wasmRuntime?: ISandboxRuntime;
+  public localJailRuntime?: ISandboxRuntime;
+  public dockerRuntime?: ISandboxRuntime;
 
   constructor(crm?: IContainerRuntimeManager) {
     this.securityEngine = new SecurityOrchestratorEngine({ crm });
@@ -40,10 +46,20 @@ export class SandboxExecutionService {
   // Availability
 
   public async isDockerAvailable(): Promise<boolean> {
+    if (this.dockerRuntime) {
+      return typeof this.dockerRuntime.isAvailable === 'function'
+        ? this.dockerRuntime.isAvailable()
+        : Boolean(this.dockerRuntime);
+    }
     return this.securityEngine.isDockerAvailable();
   }
 
   public async isFirecrackerAvailable(): Promise<boolean> {
+    if (this.firecrackerRuntime) {
+      return typeof this.firecrackerRuntime.isAvailable === 'function'
+        ? this.firecrackerRuntime.isAvailable()
+        : Boolean(this.firecrackerRuntime);
+    }
     return this.securityEngine.isFirecrackerAvailable();
   }
 
@@ -74,7 +90,10 @@ export class SandboxExecutionService {
    */
   public resolveSandboxTier(request: ExecutionRequest): SandboxTierDecision | null {
     // MicroVM required...
-    if (this.policy.requiresMicrovmForExecution(request)) {
+    if (
+      this.policy.requiresMicrovmForExecution(request) ||
+      (request.metadata?.sourceChannel && request.metadata.sourceTrust !== 'trusted-user')
+    ) {
       return {
         tier: 'microvm',
         reason: 'untrusted content, external source, or autonomous God-Mode',
@@ -111,7 +130,8 @@ export class SandboxExecutionService {
 
   public buildSandboxCommand(command: string, workspace: string): string {
     const language = this.policy.inferExecutionSandboxLanguage(command);
-    return `docker run --rm -v "${workspace}:/workspace" node:22-bullseye ${language} -e "${command}"`;
+    const image = this.resolveDockerImage(language);
+    return `docker run --rm -v "${workspace}:/workspace" ${image} ${language} -e "${command}"`;
   }
 
   public buildSandboxInvocation(
@@ -119,12 +139,26 @@ export class SandboxExecutionService {
     workspace: string,
   ): { command: string; args: string[]; displayCommand: string } {
     const language = this.policy.inferExecutionSandboxLanguage(command);
-    const wrappedCommand = `docker run --rm -v "${workspace}:/workspace" node:22-bullseye ${language} -e "${command}"`;
+    const image = this.resolveDockerImage(language);
+    const wrappedCommand = `docker run --rm -v "${workspace}:/workspace" ${image} ${language} -e "${command}"`;
     return {
       command: 'docker',
-      args: ['run', '--rm', '-v', `${workspace}:/workspace`, 'node:22-bullseye', language, '-e', command],
+      args: ['run', '--rm', '-v', `${workspace}:/workspace`, image, language, '-e', command],
       displayCommand: wrappedCommand,
     };
+  }
+
+  private resolveDockerImage(language: string): string {
+    if (language === 'python' && config.dockerSandboxPythonImage) {
+      return config.dockerSandboxPythonImage;
+    }
+    if (language === 'javascript' && config.dockerSandboxJavascriptImage) {
+      return config.dockerSandboxJavascriptImage;
+    }
+    if (language === 'shell' && config.dockerSandboxShellImage) {
+      return config.dockerSandboxShellImage;
+    }
+    return config.dockerSandboxImage || 'node:22-bullseye';
   }
 
   // Execution (Firecracker path) — delegated to securityEngine
@@ -134,6 +168,9 @@ export class SandboxExecutionService {
     language: 'javascript' | 'python' | 'shell' | 'wasm',
     timeoutMs?: number,
   ) {
+    if (this.firecrackerRuntime) {
+      return this.firecrackerRuntime.execute({ code, language, timeoutMs });
+    }
     return this.securityEngine.executeSecurely({ code, language, timeoutMs }, 'microvm');
   }
 
@@ -155,6 +192,14 @@ export class SandboxExecutionService {
     args?: number[],
     timeoutMs?: number,
   ) {
+    if (this.wasmRuntime) {
+      return this.wasmRuntime.execute({
+        moduleBase64,
+        exportName,
+        args,
+        timeoutMs,
+      } as unknown as SandboxRequest);
+    }
     return this.securityEngine.executeSecurely({ code: '', language: 'wasm', timeoutMs, wasmModule: moduleBase64, wasmExport: exportName, wasmArgs: args }, 'wasm');
   }
 
@@ -234,6 +279,27 @@ export class SandboxExecutionService {
     securityLevel: string;
     runtime: string;
   }> {
+    if (input.allowTrustedLocalJail && this.localJailRuntime) {
+      const isAvail = typeof this.localJailRuntime.isAvailable === 'function'
+        ? this.localJailRuntime.isAvailable()
+        : true;
+      if (isAvail) {
+        const result = await this.localJailRuntime.execute({
+          code: input.code,
+          language: input.language,
+          timeoutMs: input.timeoutMs,
+          env: input.env,
+          wasmModule: input.wasmModule,
+          wasmExport: input.wasmExport,
+          wasmArgs: input.wasmArgs,
+        });
+        return {
+          ...result,
+          securityLevel: result.securityLevel || 'local-jail',
+        };
+      }
+    }
+
     return this.securityEngine.executeSecurely(
       {
         code: input.code,

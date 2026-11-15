@@ -45,7 +45,7 @@ describe('CLI remote documentation egress', () => {
   it('exists as a CLI collection namespace module', () => {
     const repositoryRoot = path.resolve(__dirname, '..', '..');
     const source = fs.readFileSync(
-      path.join(repositoryRoot, 'src/presentation/cli//ZavorthCliCollectionNamespace.ts'),
+      path.join(repositoryRoot, 'src/presentation/cli/ZavorthCliCollectionNamespace.ts'),
       'utf8',
     );
 

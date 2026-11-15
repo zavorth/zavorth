@@ -4,7 +4,9 @@ import path from 'node:path';
 
 describe('PrivatePathPermissions', () => {
   const repositoryRoot = path.resolve(__dirname, '..', '..');
-  const securityDir = path.join(repositoryRoot, 'src', 'security');
+  const securityDir = fs.existsSync(path.join(repositoryRoot, 'src', 'security'))
+    ? path.join(repositoryRoot, 'src', 'security')
+    : path.join(repositoryRoot, 'src', 'domain', 'security');
 
   it('confirms the standalone PrivatePathPermissions module was removed', () => {
     const modulePath = path.join(securityDir, 'PrivatePathPermissions.ts');
