@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   INVALID_EXEC_SECRET_REF_IDS,
   VALID_EXEC_SECRET_REF_IDS,
-} from "../../../src/test-utils/secret-ref-test-vectors.js";
+} from "../../apps/zavorth-cockpit/src/test-utils/secret-ref-test-vectors.js";
 import { SecretInputSchema, SecretRefSchema } from "./schema/primitives.js";
 
 /**

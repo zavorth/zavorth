@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { toPublicUpdateRun } from "../../../src/infra/update-run-record.js";
-import { createUpdateRunRecordFixture } from "../../../src/infra/update-run-record.test-support.js";
-import { UpdateRunRecordSchema as LedgerRecordSchema } from "../../../src/infra/update-run-schema.js";
+import { toPublicUpdateRun } from "../../apps/zavorth-cockpit/src/infra/update-run-record.js";
+import { createUpdateRunRecordFixture } from "../../apps/zavorth-cockpit/src/infra/update-run-record.test-support.js";
+import { UpdateRunRecordSchema as LedgerRecordSchema } from "../../apps/zavorth-cockpit/src/infra/update-run-schema.js";
 import {
   validateUpdateRunRecord,
   validateUpdateRunsGetResult,

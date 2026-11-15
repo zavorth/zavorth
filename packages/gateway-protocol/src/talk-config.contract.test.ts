@@ -1,8 +1,8 @@
 // Gateway Protocol tests cover talk config.contract behavior.
 import fs from "node:fs";
 import { describe, expect, it } from "vitest";
-import { buildTalkConfigResponse, normalizeTalkSection } from "../../../src/config/talk.js";
-import type { TalkConfig } from "../../../src/config/types.gateway.js";
+import { buildTalkConfigResponse, normalizeTalkSection } from "../../apps/zavorth-cockpit/src/config/talk.js";
+import type { TalkConfig } from "../../apps/zavorth-cockpit/src/config/types.gateway.js";
 import { validateTalkConfigResult } from "./index.js";
 
 /**

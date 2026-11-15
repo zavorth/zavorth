@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   createThemeDefinitionFixture as themeFixture,
   createThemePaletteFixture as paletteFixture,
-} from "../../../test/helpers/theme-fixture.js";
+} from "../../apps/zavorth-cockpit/test/helpers/theme-fixture.js";
 import { ThemesImportParamsSchema } from "./schema/themes.js";
 import {
   isThemeId,

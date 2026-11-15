@@ -3,7 +3,7 @@ import {
   transcriptGetFixture,
   transcriptListFixture,
   transcriptStatusFixture,
-} from "../../../src/transcripts/library.test-support.js";
+} from "../../apps/zavorth-cockpit/src/transcripts/library.test-support.js";
 import * as p from "./index.js";
 import { copies, schemaValidation, validation } from "./schema/protocol-validation.test-support.js";
 

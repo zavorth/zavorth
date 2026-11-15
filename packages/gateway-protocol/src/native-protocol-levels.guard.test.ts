@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import {
   nativeProtocolOutputDirectories,
   prepareNativeProtocol,
-} from "../../../scripts/prepare-native-protocol.mjs";
+} from "../../apps/zavorth-cockpit/scripts/prepare-native-protocol.mjs";
 import { ProtocolSchemas } from "./schema/protocol-schemas.js";
 import {
   MIN_CLIENT_PROTOCOL_VERSION,
