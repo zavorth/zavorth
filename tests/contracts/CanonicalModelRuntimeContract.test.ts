@@ -480,6 +480,32 @@ describe('CanonicalModelRuntime contracts (Phase 1)', () => {
       expect(normalized.tokens).toEqual({ input: 120, output: 12 });
     });
 
+    it('preserves cache and reasoning token categories during normalization', () => {
+      const normalized = normalizeModelResponse({
+        route: buildRoute(),
+        response: {
+          content: 'ok',
+          toolCalls: [],
+          finishReason: 'stop',
+          tokens: {
+            input: 120,
+            output: 12,
+            cacheRead: 64,
+            cacheWrite: 8,
+            reasoning: 20,
+          },
+        },
+      });
+
+      expect(normalized.tokens).toEqual({
+        input: 120,
+        output: 12,
+        cacheRead: 64,
+        cacheWrite: 8,
+        reasoning: 20,
+      });
+    });
+
     it('normalizes an emulated tool call response to the same internal shape', () => {
       const route = buildRoute();
       const normalized = normalizeModelResponse({

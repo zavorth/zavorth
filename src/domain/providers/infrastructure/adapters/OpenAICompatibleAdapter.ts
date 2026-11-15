@@ -13,7 +13,11 @@ import { streamOpenAICompatibleCompletion } from './OpenAICompatibleStreaming.js
 import type { OpenAICompatibleStreamChunk } from './OpenAICompatibleStreaming.js';
 import { throwProviderHttpError, classifyFailureByStatus } from '../protocols/ProviderFailure.js';
 import type { ProviderErrorDetails } from '../protocols/ProviderFailure.js';
-import type { TokenUsage } from '../protocols/ProviderCost.js';
+import {
+  exclusiveTokenCount,
+  normalizeTokenUsage,
+  type TokenUsage,
+} from '../../domain/ports/TokenUsage.js';
 import { buildEnabledOpenAiConstrainedPayload } from '../llm/constrained/OpenAiStructuredOutputsFormatter.js';
 import { buildOpenAiReasoningEffortBody } from './reasoningEffortPayload.js';
 
@@ -26,14 +30,19 @@ export interface OpenAiUsage {
 }
 
 /**
- * Maps an OpenAI-style usage payload to TokenUsage. Missing fields become 0;
- * cacheRead is present only when the provider reported cached prompt tokens.
+ * Maps an OpenAI-style usage payload to canonical TokenUsage. OpenAI prompt
+ * tokens include cached prompt tokens, and completion tokens include
+ * reasoning tokens, so both are converted to exclusive categories here.
  */
 export function parseOpenAiUsage(usage: OpenAiUsage | undefined): TokenUsage {
-  const input = usage?.prompt_tokens ?? 0;
-  const output = usage?.completion_tokens ?? 0;
   const cached = usage?.prompt_tokens_details?.cached_tokens;
-  return cached === undefined ? { input, output } : { input, output, cacheRead: cached };
+  const reasoning = usage?.completion_tokens_details?.reasoning_tokens;
+  return normalizeTokenUsage({
+    input: exclusiveTokenCount(usage?.prompt_tokens ?? 0, cached ?? 0),
+    output: exclusiveTokenCount(usage?.completion_tokens ?? 0, reasoning ?? 0),
+    ...(cached !== undefined ? { cacheRead: cached } : {}),
+    ...(reasoning !== undefined ? { reasoning } : {}),
+  });
 }
 
 interface OpenAIChatMessage {

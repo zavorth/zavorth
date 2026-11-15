@@ -1,10 +1,11 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
+import { afterEach, describe, expect, it } from '@jest/globals';
 import { ModelCatalogPricingAdapter } from '../../src/domain/governance/pricing/ModelCatalogPricingAdapter.js';
 import { DynamicCostEstimator } from '../../src/domain/governance/pricing/DynamicCostEstimator.js';
-import { resetTokenPricingRuntime } from '../../src/domain/governance/pricing/TokenPricingRuntime.js';
+import { bindTokenPricingPort, resetTokenPricingRuntime } from '../../src/domain/governance/pricing/TokenPricingRuntime.js';
+import { calculateTokenCostUsd } from '../../src/domain/governance/pricing/calculateTokenCostUsd.js';
 import type {
   TokenPriceQuote,
   TokenPricingPort,
@@ -171,9 +172,6 @@ describe('token pricing', () => {
         freshness: 'unknown',
       }),
     };
-    const { bindTokenPricingPort } = require('../../src/domain/governance/pricing/TokenPricingRuntime.js') as {
-      bindTokenPricingPort: (port: TokenPricingPort | null) => void;
-    };
     bindTokenPricingPort(pricing);
 
     const result = DynamicCostEstimator.calculate({
@@ -184,13 +182,119 @@ describe('token pricing', () => {
 
     expect(result.priced).toBe(false);
     expect(result.isFree).toBe(false);
-    expect(result.totalCostUsd).toBe(0);
+    expect(result.totalCostUsd).toBeNull();
     expect(result.rates).toEqual({
       input: 0,
       output: 0,
-      cache_read: 0,
-      cache_write: 0,
     });
     expect(result.pricingSource).toBe('missing-price');
+  });
+
+  it('prices canonical categories directly without deducting cache from input', () => {
+    const cost = calculateTokenCostUsd(
+      {
+        inputUsdPerMillion: 2,
+        outputUsdPerMillion: 10,
+        cacheReadUsdPerMillion: 1,
+        cacheWriteUsdPerMillion: 2.5,
+        reasoningUsdPerMillion: null,
+      },
+      {
+        inputTokens: 1_000,
+        outputTokens: 0,
+        cacheReadTokens: 500,
+        cacheWriteTokens: 0,
+        reasoningTokens: 0,
+      },
+    );
+
+    expect(cost).toBeCloseTo(0.0025);
+  });
+
+  it('prices reasoning separately or at the output rate when no reasoning rate is published', () => {
+    const separatelyPriced = calculateTokenCostUsd(
+      {
+        inputUsdPerMillion: 2,
+        outputUsdPerMillion: 10,
+        cacheReadUsdPerMillion: null,
+        cacheWriteUsdPerMillion: null,
+        reasoningUsdPerMillion: 20,
+      },
+      {
+        inputTokens: 0,
+        outputTokens: 1_000,
+        cacheReadTokens: 0,
+        cacheWriteTokens: 0,
+        reasoningTokens: 1_000,
+      },
+    );
+    const outputRateFallback = calculateTokenCostUsd(
+      {
+        inputUsdPerMillion: 2,
+        outputUsdPerMillion: 10,
+        cacheReadUsdPerMillion: null,
+        cacheWriteUsdPerMillion: null,
+        reasoningUsdPerMillion: null,
+      },
+      {
+        inputTokens: 0,
+        outputTokens: 1_000,
+        cacheReadTokens: 0,
+        cacheWriteTokens: 0,
+        reasoningTokens: 1_000,
+      },
+    );
+
+    expect(separatelyPriced).toBeCloseTo(0.03);
+    expect(outputRateFallback).toBeCloseTo(0.02);
+  });
+
+  it('returns unknown instead of applying a cache fallback ratio', () => {
+    const cost = calculateTokenCostUsd(
+      {
+        inputUsdPerMillion: 2,
+        outputUsdPerMillion: 10,
+        cacheReadUsdPerMillion: null,
+        cacheWriteUsdPerMillion: null,
+        reasoningUsdPerMillion: null,
+      },
+      {
+        inputTokens: 1_000_000,
+        outputTokens: 0,
+        cacheReadTokens: 1_000_000,
+        cacheWriteTokens: 0,
+        reasoningTokens: 0,
+      },
+    );
+
+    expect(cost).toBeNull();
+  });
+
+  it('reports an unknown dynamic cost when a used cache category is unpriced', () => {
+    bindTokenPricingPort({
+      quote: (modelId, providerId) => pricedQuote({
+        modelId,
+        providerId: providerId ?? null,
+        rates: {
+          inputUsdPerMillion: 2,
+          outputUsdPerMillion: 10,
+          cacheReadUsdPerMillion: null,
+          cacheWriteUsdPerMillion: null,
+          reasoningUsdPerMillion: null,
+        },
+      }),
+    });
+
+    const result = DynamicCostEstimator.calculate({
+      modelId: 'model-1',
+      inputTokens: 1_000,
+      outputTokens: 100,
+      cacheReadTokens: 500,
+    });
+
+    expect(result.priced).toBe(true);
+    expect(result.isFree).toBe(false);
+    expect(result.totalCostUsd).toBeNull();
+    expect(result.rates.cache_read).toBeUndefined();
   });
 });

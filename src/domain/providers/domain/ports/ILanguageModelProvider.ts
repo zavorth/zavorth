@@ -3,6 +3,7 @@
  */
 
 import type { ConstrainedDecodingRequest } from '../contracts/ConstrainedDecoding.js';
+import type { TokenUsage } from './TokenUsage.js';
 
 export interface InlineData {
   mimeType: string;
@@ -79,8 +80,8 @@ export interface LlmResponse {
   toolCalls: ToolCall[];
   finishReason: string;
   metadata?: Record<string, unknown>;
-  /** Optional token usage reported by the provider response. Cache fields count cached prompt tokens. */
-  tokens?: { input: number; output: number; cacheRead?: number; cacheWrite?: number };
+  /** Canonical, mutually exclusive token usage reported by the provider. */
+  tokens?: TokenUsage;
 }
 
 export type LlmStreamToolCallDelta = {

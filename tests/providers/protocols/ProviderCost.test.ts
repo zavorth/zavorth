@@ -2,6 +2,10 @@ import {
   buildUsageCostBreakdown,
   estimateUsageCostUsd,
 } from '../../../src/domain/providers/infrastructure/protocols/ProviderCost';
+import {
+  normalizeTokenUsage,
+  totalTokenCount,
+} from '../../../src/domain/providers/domain/ports/TokenUsage';
 import { parseOpenAiUsage } from '../../../src/domain/providers/infrastructure/adapters/OpenAICompatibleAdapter.js';
 import { parseAnthropicUsage } from '../../../src/domain/providers/infrastructure/adapters/AnthropicAdapter.js';
 import { parseGeminiUsage } from '../../../src/domain/providers/infrastructure/adapters/GeminiAdapter';
@@ -12,6 +16,7 @@ describe('ProviderCost', () => {
     outputPerMillionUsd: 15,
     cacheReadPerMillionUsd: 0.3,
     cacheWritePerMillionUsd: 3.75,
+    reasoningPerMillionUsd: 30,
   };
 
   it('returns null when usage or prices are absent', () => {
@@ -31,32 +36,50 @@ describe('ProviderCost', () => {
     expect(breakdown?.output).toBe(7.5);
     expect(breakdown?.cacheRead).toBe(0);
     expect(breakdown?.cacheWrite).toBe(0);
+    expect(breakdown?.reasoning).toBe(0);
     expect(breakdown?.total).toBe(10.5);
     expect(estimateUsageCostUsd({ input: 1_000_000, output: 500_000 }, prices)).toBe(10.5);
   });
 
-  it('includes cache components in the total when prices are set', () => {
+  it('prices exclusive input, output, cache, and reasoning categories directly', () => {
     const breakdown = buildUsageCostBreakdown(
-      { input: 100_000, output: 50_000, cacheRead: 200_000, cacheWrite: 10_000 },
+      { input: 100_000, output: 50_000, cacheRead: 200_000, cacheWrite: 10_000, reasoning: 5_000 },
       prices,
     );
     expect(breakdown?.input).toBeCloseTo(0.3);
     expect(breakdown?.output).toBeCloseTo(0.75);
     expect(breakdown?.cacheRead).toBeCloseTo(0.06);
     expect(breakdown?.cacheWrite).toBeCloseTo(0.0375);
-    expect(breakdown?.total).toBe(1.1475);
+    expect(breakdown?.reasoning).toBeCloseTo(0.15);
+    expect(breakdown?.total).toBeCloseTo(1.2975);
   });
 
-  it('costs cache tokens at zero when cache prices are not set', () => {
+  it('bills reasoning at the output rate when no separate rate is published', () => {
     const breakdown = buildUsageCostBreakdown(
-      { input: 1_000_000, output: 0, cacheRead: 1_000_000 },
-      { inputPerMillionUsd: 1 },
+      { input: 0, output: 50_000, reasoning: 50_000 },
+      { inputPerMillionUsd: 3, outputPerMillionUsd: 15 },
     );
-    expect(breakdown?.cacheRead).toBe(0);
-    expect(breakdown?.total).toBe(1);
+    expect(breakdown?.output).toBeCloseTo(0.75);
+    expect(breakdown?.reasoning).toBeCloseTo(0.75);
+    expect(breakdown?.total).toBeCloseTo(1.5);
   });
 
-  it('never yields NaN for non-finite token counts', () => {
+  it('returns unknown when a used cache category has no published price', () => {
+    expect(
+      buildUsageCostBreakdown(
+        { input: 1_000_000, output: 0, cacheRead: 1_000_000 },
+        { inputPerMillionUsd: 1 },
+      ),
+    ).toBeNull();
+    expect(
+      estimateUsageCostUsd(
+        { input: 1_000_000, output: 0, cacheWrite: 1_000_000 },
+        { inputPerMillionUsd: 1 },
+      ),
+    ).toBeNull();
+  });
+
+  it('never yields NaN for non-finite or negative token counts', () => {
     const breakdown = buildUsageCostBreakdown(
       { input: Number.NaN, output: -5, cacheRead: Number.NaN },
       prices,
@@ -66,18 +89,60 @@ describe('ProviderCost', () => {
   });
 });
 
+describe('canonical token usage', () => {
+  it('normalizes every category to a finite nonnegative count', () => {
+    expect(
+      normalizeTokenUsage({
+        input: -1,
+        output: Number.NaN,
+        cacheRead: Number.POSITIVE_INFINITY,
+        cacheWrite: 4,
+        reasoning: -2,
+      }),
+    ).toEqual({
+      input: 0,
+      output: 0,
+      cacheRead: 0,
+      cacheWrite: 4,
+      reasoning: 0,
+    });
+  });
+
+  it('totals all five mutually exclusive categories', () => {
+    expect(
+      totalTokenCount({
+        input: 1,
+        output: 2,
+        cacheRead: 3,
+        cacheWrite: 4,
+        reasoning: 5,
+      }),
+    ).toBe(15);
+  });
+});
+
 describe('usage parsing per provider shape', () => {
-  it('maps OpenAI cached_tokens to cacheRead', () => {
+  it('subtracts OpenAI cached prompt tokens from input', () => {
     expect(
       parseOpenAiUsage({
         prompt_tokens: 100,
         completion_tokens: 20,
         prompt_tokens_details: { cached_tokens: 64 },
       }),
-    ).toEqual({ input: 100, output: 20, cacheRead: 64 });
+    ).toEqual({ input: 36, output: 20, cacheRead: 64 });
   });
 
-  it('omits cacheRead when OpenAI does not report it', () => {
+  it('subtracts OpenAI reasoning tokens from output and preserves reasoning', () => {
+    expect(
+      parseOpenAiUsage({
+        prompt_tokens: 100,
+        completion_tokens: 20,
+        completion_tokens_details: { reasoning_tokens: 8 },
+      }),
+    ).toEqual({ input: 100, output: 12, reasoning: 8 });
+  });
+
+  it('omits optional categories when OpenAI does not report them', () => {
     expect(parseOpenAiUsage({ prompt_tokens: 10, completion_tokens: 5 })).toEqual({
       input: 10,
       output: 5,
@@ -85,7 +150,7 @@ describe('usage parsing per provider shape', () => {
     expect(parseOpenAiUsage(undefined)).toEqual({ input: 0, output: 0 });
   });
 
-  it('maps Anthropic cache tokens to cacheRead/cacheWrite', () => {
+  it('keeps Anthropic input uncached and maps cache tokens separately', () => {
     expect(
       parseAnthropicUsage({
         input_tokens: 30,
@@ -103,10 +168,22 @@ describe('usage parsing per provider shape', () => {
     });
   });
 
-  it('maps Gemini cachedContentTokenCount to cacheRead', () => {
+  it('subtracts Gemini cached prompt tokens from input and preserves thoughts', () => {
     expect(
-      parseGeminiUsage({ promptTokenCount: 40, candidatesTokenCount: 9, cachedContentTokenCount: 15 }),
-    ).toEqual({ input: 40, output: 9, cacheRead: 15 });
+      parseGeminiUsage({
+        promptTokenCount: 40,
+        candidatesTokenCount: 9,
+        cachedContentTokenCount: 15,
+        thoughtsTokenCount: 6,
+      }),
+    ).toEqual({ input: 25, output: 9, cacheRead: 15, reasoning: 6 });
+  });
+
+  it('omits optional Gemini categories when absent', () => {
+    expect(parseGeminiUsage({ promptTokenCount: 40, candidatesTokenCount: 9 })).toEqual({
+      input: 40,
+      output: 9,
+    });
     expect(parseGeminiUsage(undefined)).toEqual({ input: 0, output: 0 });
   });
 });

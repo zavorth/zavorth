@@ -12,7 +12,11 @@ import { fetchWithTimeout } from '../protocols/utils/http.js';
 import { parseToolArguments } from '../protocols/utils/toolCallParsing.js';
 import { throwProviderHttpError, classifyFailureByStatus } from '../protocols/ProviderFailure.js';
 import type { ProviderErrorDetails, ProviderFailureCategory } from '../protocols/ProviderFailure.js';
-import type { TokenUsage } from '../protocols/ProviderCost.js';
+import {
+  exclusiveTokenCount,
+  normalizeTokenUsage,
+  type TokenUsage,
+} from '../../domain/ports/TokenUsage.js';
 import { buildGeminiFunctionCallingConstrainedPayload } from '../llm/constrained/GeminiFunctionCallingFormatter.js';
 
 /** Raw Gemini usageMetadata as returned by generateContent. */
@@ -20,17 +24,22 @@ export interface GeminiUsageMetadata {
   promptTokenCount?: number;
   candidatesTokenCount?: number;
   cachedContentTokenCount?: number;
+  thoughtsTokenCount?: number;
 }
 
 /**
- * Maps Gemini usageMetadata to TokenUsage. cacheRead counts cached context tokens
- * served instead of re-billed prompt tokens.
+ * Maps Gemini usageMetadata to canonical TokenUsage. Gemini prompt tokens
+ * include cached content tokens, while thoughts are reported separately.
  */
 export function parseGeminiUsage(metadata: GeminiUsageMetadata | undefined): TokenUsage {
-  const input = metadata?.promptTokenCount ?? 0;
-  const output = metadata?.candidatesTokenCount ?? 0;
   const cacheRead = metadata?.cachedContentTokenCount;
-  return cacheRead === undefined ? { input, output } : { input, output, cacheRead };
+  const reasoning = metadata?.thoughtsTokenCount;
+  return normalizeTokenUsage({
+    input: exclusiveTokenCount(metadata?.promptTokenCount ?? 0, cacheRead ?? 0),
+    output: metadata?.candidatesTokenCount ?? 0,
+    ...(cacheRead !== undefined ? { cacheRead } : {}),
+    ...(reasoning !== undefined ? { reasoning } : {}),
+  });
 }
 
 interface GeminiContent {

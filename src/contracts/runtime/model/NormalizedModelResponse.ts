@@ -7,7 +7,10 @@
  * care how the tool call was produced.
  */
 import type { ToolCall } from '../../../domain/providers/domain/ports/ILanguageModelProvider.js';
+import type { TokenUsage } from '../../../domain/providers/domain/ports/TokenUsage.js';
 import type { ResolvedModelRoute } from './ResolvedModelRoute.js';
+
+export type { TokenUsage } from '../../../domain/providers/domain/ports/TokenUsage.js';
 
 export const NORMALIZED_MODEL_RESPONSE_CONTRACT_VERSION =
   'normalized-model-response/v1' as const;
@@ -18,14 +21,6 @@ export type FinishReason =
   | 'tool_calls'
   | 'content_filter'
   | 'error';
-
-export type TokenUsage = {
-  input: number;
-  output: number;
-  reasoning?: number;
-  cacheRead?: number;
-  cacheWrite?: number;
-};
 
 /**
  * Non-sensitive runtime metadata attached to a response. Must never contain

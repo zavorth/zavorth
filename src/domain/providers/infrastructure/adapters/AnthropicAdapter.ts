@@ -12,7 +12,10 @@ import { fetchWithTimeout, readJsonPayloads } from '../protocols/utils/http.js';
 import { asRecord, parseToolArguments } from '../protocols/utils/toolCallParsing.js';
 import { throwProviderHttpError, classifyFailureByStatus } from '../protocols/ProviderFailure.js';
 import type { ProviderErrorDetails, ProviderFailureCategory } from '../protocols/ProviderFailure.js';
-import type { TokenUsage } from '../protocols/ProviderCost.js';
+import {
+  normalizeTokenUsage,
+  type TokenUsage,
+} from '../../domain/ports/TokenUsage.js';
 import { buildAnthropicToolUseConstrainedPayload } from '../llm/constrained/AnthropicToolUseFormatter.js';
 import { buildAnthropicThinkingHint } from './reasoningEffortPayload.js';
 
@@ -25,20 +28,18 @@ export interface AnthropicUsage {
 }
 
 /**
- * Maps an Anthropic usage payload to TokenUsage. cacheRead/cacheWrite are present
- * only when the response reported prompt caching activity.
+ * Maps an Anthropic usage payload to canonical TokenUsage. Anthropic input
+ * tokens are already the uncached portion, so cache categories stay separate.
  */
 export function parseAnthropicUsage(usage: AnthropicUsage | undefined): TokenUsage {
-  const input = usage?.input_tokens ?? 0;
-  const output = usage?.output_tokens ?? 0;
   const cacheRead = usage?.cache_read_input_tokens;
   const cacheWrite = usage?.cache_creation_input_tokens;
-  return {
-    input,
-    output,
+  return normalizeTokenUsage({
+    input: usage?.input_tokens ?? 0,
+    output: usage?.output_tokens ?? 0,
     ...(cacheRead !== undefined ? { cacheRead } : {}),
     ...(cacheWrite !== undefined ? { cacheWrite } : {}),
-  };
+  });
 }
 
 interface AnthropicMessage {

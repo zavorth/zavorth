@@ -13,6 +13,7 @@ import type {
   RuntimeMetadata,
 } from './NormalizedModelResponse.js';
 import type { LlmResponse, ToolCall } from '../../../domain/providers/domain/ports/ILanguageModelProvider.js';
+import { normalizeTokenUsage } from '../../../domain/providers/domain/ports/TokenUsage.js';
 import type { ResolvedModelRoute } from './ResolvedModelRoute.js';
 
 /** Normalize provider finish reasons into the canonical enum. */
@@ -78,10 +79,7 @@ export function normalizeModelResponse(input: {
     finishReason: normalizeFinishReason(response.finishReason),
     ...(response.tokens
       ? {
-          tokens: {
-            input: response.tokens.input,
-            output: response.tokens.output,
-          },
+          tokens: normalizeTokenUsage(response.tokens),
         }
       : {}),
     providerId: route.providerId,

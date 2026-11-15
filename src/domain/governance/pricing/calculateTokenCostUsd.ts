@@ -5,16 +5,16 @@
  * money: the cost estimator and the session token meter. Keeping the rule in
  * one place is what makes two different surfaces report the same cost.
  *
- * The rules (already used by the cost estimator):
+ * The token categories are mutually exclusive:
+ * - input is the uncached prompt and is priced directly;
+ * - output is non-reasoning generated output and is priced directly;
+ * - reasoning is priced separately when published, otherwise at the output rate;
+ * - cache reads and cache writes are priced at their published cache rates.
  *
- * - Cached tokens are billed at their own rate and deducted from the input,
- *   so a cached prompt is never billed twice.
- * - A cache rate that the origin does not publish falls back to a share of
- *   the input rate (read: half, write: one and a quarter).
- * - Reasoning tokens are billed as output tokens unless the origin prices
- *   them separately.
+ * A used cache category without a published rate makes the full cost unknown.
  */
 
+import { normalizeTokenUsage } from '../../providers/domain/ports/TokenUsage.js';
 import type { TokenPriceRates } from './TokenPricingPort.js';
 
 export type TokenUsageForPricing = {
@@ -25,38 +25,45 @@ export type TokenUsageForPricing = {
   readonly reasoningTokens?: number;
 };
 
-const CACHE_READ_FALLBACK_RATIO = 0.5;
-const CACHE_WRITE_FALLBACK_RATIO = 1.25;
+/**
+ * Cost of one turn in USD from the published rates, or null when a used cache
+ * category has no published cache rate.
+ */
+export function calculateTokenCostUsd(
+  rates: TokenPriceRates,
+  usage: TokenUsageForPricing,
+): number | null {
+  const canonical = normalizeTokenUsage({
+    input: usage.inputTokens,
+    output: usage.outputTokens,
+    cacheRead: usage.cacheReadTokens,
+    cacheWrite: usage.cacheWriteTokens,
+    reasoning: usage.reasoningTokens,
+  });
+  const cacheReadTokens = canonical.cacheRead ?? 0;
+  const cacheWriteTokens = canonical.cacheWrite ?? 0;
+  const cacheReadRate = rates.cacheReadUsdPerMillion;
+  const cacheWriteRate = rates.cacheWriteUsdPerMillion;
 
-function nonNegative(value: number | undefined): number {
-  if (value === undefined || value === null || !Number.isFinite(value) || value < 0) return 0;
-  return value;
-}
+  if (cacheReadTokens > 0 && cacheReadRate === null) {
+    return null;
+  }
+  if (cacheWriteTokens > 0 && cacheWriteRate === null) {
+    return null;
+  }
 
-/** Cost of one turn in USD, from the published rates. */
-export function calculateTokenCostUsd(rates: TokenPriceRates, usage: TokenUsageForPricing): number {
-  const inputTokens = nonNegative(usage.inputTokens);
-  const outputTokens = nonNegative(usage.outputTokens);
-  const cacheReadTokens = nonNegative(usage.cacheReadTokens);
-  const cacheWriteTokens = nonNegative(usage.cacheWriteTokens);
-  const reasoningTokens = nonNegative(usage.reasoningTokens);
+  const inputCost = (canonical.input * rates.inputUsdPerMillion) / 1_000_000;
+  const outputCost = (canonical.output * rates.outputUsdPerMillion) / 1_000_000;
+  const reasoningRate = rates.reasoningUsdPerMillion ?? rates.outputUsdPerMillion;
+  const reasoningCost = ((canonical.reasoning ?? 0) * reasoningRate) / 1_000_000;
+  const cacheReadCost = cacheReadRate === null
+    ? 0
+    : (cacheReadTokens * cacheReadRate) / 1_000_000;
+  const cacheWriteCost = cacheWriteRate === null
+    ? 0
+    : (cacheWriteTokens * cacheWriteRate) / 1_000_000;
 
-  const uncachedInputTokens = Math.max(0, inputTokens - cacheReadTokens - cacheWriteTokens);
-  const inputCost = (uncachedInputTokens * rates.inputUsdPerMillion) / 1_000_000;
-
-  const outputRate =
-    reasoningTokens > 0 && rates.reasoningUsdPerMillion !== null
-      ? rates.reasoningUsdPerMillion
-      : rates.outputUsdPerMillion;
-  const outputCost = ((outputTokens + reasoningTokens) * outputRate) / 1_000_000;
-
-  const cacheReadRate =
-    rates.cacheReadUsdPerMillion ?? rates.inputUsdPerMillion * CACHE_READ_FALLBACK_RATIO;
-  const cacheReadCost = (cacheReadTokens * cacheReadRate) / 1_000_000;
-
-  const cacheWriteRate =
-    rates.cacheWriteUsdPerMillion ?? rates.inputUsdPerMillion * CACHE_WRITE_FALLBACK_RATIO;
-  const cacheWriteCost = (cacheWriteTokens * cacheWriteRate) / 1_000_000;
-
-  return Number((inputCost + outputCost + cacheReadCost + cacheWriteCost).toFixed(6));
+  return Number(
+    (inputCost + outputCost + reasoningCost + cacheReadCost + cacheWriteCost).toFixed(6),
+  );
 }
