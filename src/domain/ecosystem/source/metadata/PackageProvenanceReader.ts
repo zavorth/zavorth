@@ -1,11 +1,20 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+/**
+ * Structured provenance reader.
+ *
+ * SECURITY INVARIANT:
+ * Detection of signature files or declared integrity is strictly static artifact discovery.
+ * It DOES NOT constitute cryptographic proof or validation. Real cryptographic verification
+ * is exclusively performed by SignatureVerifierPort implementations.
+ */
 export type PackageProvenance = {
   readonly publisher: string | null;
   readonly name: string | null;
   readonly version: string | null;
-  readonly hasSignatureFile: boolean;
+  readonly hasSignatureArtifacts: boolean;
+  readonly hasSignatureFile: boolean; // Backwards compatible alias
   readonly signatureFile: string | null;
   readonly declaredChecksum: string | null;
 };
@@ -38,6 +47,7 @@ export class PackageProvenanceReader {
   }
 
   private static detectSignatureArtifacts(dir: string): {
+    hasSignatureArtifacts: boolean;
     hasSignatureFile: boolean;
     signatureFile: string | null;
     declaredChecksum: string | null;
@@ -46,13 +56,19 @@ export class PackageProvenanceReader {
       const filePath = path.join(dir, filename);
       if (fs.existsSync(filePath)) {
         return {
+          hasSignatureArtifacts: true,
           hasSignatureFile: true,
           signatureFile: filename,
           declaredChecksum: this.readChecksumFromSidecar(filePath),
         };
       }
     }
-    return { hasSignatureFile: false, signatureFile: null, declaredChecksum: null };
+    return {
+      hasSignatureArtifacts: false,
+      hasSignatureFile: false,
+      signatureFile: null,
+      declaredChecksum: null,
+    };
   }
 
   private static readChecksumFromSidecar(filePath: string): string | null {
@@ -67,7 +83,7 @@ export class PackageProvenanceReader {
 
   private static readFromPackageJson(
     dir: string,
-    sigInfo: { hasSignatureFile: boolean; signatureFile: string | null; declaredChecksum: string | null }
+    sigInfo: { hasSignatureArtifacts: boolean; hasSignatureFile: boolean; signatureFile: string | null; declaredChecksum: string | null }
   ): PackageProvenance {
     const pkgPath = path.join(dir, 'package.json');
     if (!fs.existsSync(pkgPath)) {
@@ -78,12 +94,14 @@ export class PackageProvenanceReader {
       const content = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
       const publisher = content.publisher || (typeof content.author === 'string' ? content.author : content.author?.name);
       const integrity = content.integrity?.checksum || content.checksum || sigInfo.declaredChecksum;
+      const hasArtifact = sigInfo.hasSignatureArtifacts || Boolean(content.integrity || content.signatures);
 
       return {
         publisher: publisher ? String(publisher).trim() : null,
         name: content.name ? String(content.name).trim() : null,
         version: content.version ? String(content.version).trim() : null,
-        hasSignatureFile: sigInfo.hasSignatureFile || Boolean(content.integrity || content.signatures),
+        hasSignatureArtifacts: hasArtifact,
+        hasSignatureFile: hasArtifact,
         signatureFile: sigInfo.signatureFile || (content.signatures ? 'package.json#signatures' : null),
         declaredChecksum: integrity ? String(integrity).trim() : null,
       };
@@ -94,7 +112,7 @@ export class PackageProvenanceReader {
 
   private static readFromPluginJson(
     dir: string,
-    sigInfo: { hasSignatureFile: boolean; signatureFile: string | null; declaredChecksum: string | null }
+    sigInfo: { hasSignatureArtifacts: boolean; hasSignatureFile: boolean; signatureFile: string | null; declaredChecksum: string | null }
   ): PackageProvenance {
     const pluginPath = path.join(dir, 'plugin.json');
     if (!fs.existsSync(pluginPath)) {
@@ -105,12 +123,14 @@ export class PackageProvenanceReader {
       const content = JSON.parse(fs.readFileSync(pluginPath, 'utf8'));
       const publisher = content.publisher || content.author;
       const integrity = content.integrity?.checksum || content.checksum || sigInfo.declaredChecksum;
+      const hasArtifact = sigInfo.hasSignatureArtifacts || Boolean(content.integrity || content.signature);
 
       return {
         publisher: publisher ? String(publisher).trim() : null,
         name: content.name || content.id ? String(content.name || content.id).trim() : null,
         version: content.version ? String(content.version).trim() : null,
-        hasSignatureFile: sigInfo.hasSignatureFile || Boolean(content.integrity || content.signature),
+        hasSignatureArtifacts: hasArtifact,
+        hasSignatureFile: hasArtifact,
         signatureFile: sigInfo.signatureFile || (content.signature ? 'plugin.json#signature' : null),
         declaredChecksum: integrity ? String(integrity).trim() : null,
       };
@@ -121,7 +141,7 @@ export class PackageProvenanceReader {
 
   private static readFromSkillMd(
     dir: string,
-    sigInfo: { hasSignatureFile: boolean; signatureFile: string | null; declaredChecksum: string | null }
+    sigInfo: { hasSignatureArtifacts: boolean; hasSignatureFile: boolean; signatureFile: string | null; declaredChecksum: string | null }
   ): PackageProvenance {
     const skillPath = path.join(dir, 'SKILL.md');
     if (!fs.existsSync(skillPath)) {

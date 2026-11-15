@@ -70,6 +70,7 @@ describe('CapabilityIntakeService & TrustVerifier (Audited Architecture & E2E Pi
       const decision = await TrustVerifier.verify(candidate, policy, 'path');
       expect(decision.allowed).toBe(true);
       expect(decision.code).toBe('APPROVED');
+      expect(decision.signatureStatus).toBe('not_required');
     });
 
     it('denies candidate with PUBLISHER_NOT_IN_ALLOWLIST when publisher is unknown', async () => {
@@ -120,6 +121,7 @@ describe('CapabilityIntakeService & TrustVerifier (Audited Architecture & E2E Pi
       const decisionUnsigned = await TrustVerifier.verify(candidateUnsigned, policy, 'path', registry);
       expect(decisionUnsigned.allowed).toBe(false);
       expect(decisionUnsigned.code).toBe('SIGNATURE_VERIFICATION_FAILED');
+      expect(decisionUnsigned.signatureStatus).toBe('unsigned');
 
       const candidateSigned: CapabilityIntakeCandidate = {
         ...baseCandidate,
@@ -129,6 +131,37 @@ describe('CapabilityIntakeService & TrustVerifier (Audited Architecture & E2E Pi
       const decisionSigned = await TrustVerifier.verify(candidateSigned, policy, 'path', registry);
       expect(decisionSigned.allowed).toBe(true);
       expect(decisionSigned.code).toBe('APPROVED');
+      expect(decisionSigned.signatureStatus).toBe('verified');
+    });
+
+    it('rejects candidate with pre-set signatureValid: true when real verifier fails (no shortcut bypass)', async () => {
+      const failingVerifier: SignatureVerifierPort = {
+        id: 'failing-verifier',
+        verify: async () => ({ ok: false, status: 'mismatch', findings: ['Tampered checksum'] }),
+      };
+
+      const registry = TrustPolicyEvaluatorRegistry.createDefault();
+      registry.register(new TrustedPublisherPolicyEvaluator(failingVerifier));
+
+      // Attacker tries to bypass by injecting signatureValid: true
+      const forgedCandidate: CapabilityIntakeCandidate = {
+        ...baseCandidate,
+        metadata: { publisher: '@anthropic', packageDir: '/path/tampered', signatureValid: true },
+      };
+
+      const policy: TrustPolicy = {
+        kind: 'trusted-publisher',
+        allowedPublishers: ['@anthropic'],
+        maxRiskLevel: 'medium',
+        allowExecutable: false,
+        requireSignature: true,
+      };
+
+      const decision = await TrustVerifier.verify(forgedCandidate, policy, 'path', registry);
+      // Real verifier was invoked; attacker shortcut fails!
+      expect(decision.allowed).toBe(false);
+      expect(decision.code).toBe('SIGNATURE_VERIFICATION_FAILED');
+      expect(decision.signatureStatus).toBe('failed');
     });
 
     it('approves candidate under namespace-scoped policy with APPROVED code', async () => {
@@ -272,6 +305,7 @@ describe('CapabilityIntakeService & TrustVerifier (Audited Architecture & E2E Pi
       // Verify that candidate was enriched with real metadata publisher from the pipeline
       const candidate = result.candidates[0];
       expect(candidate.metadata?.publisher).toBe('@zavorth');
+      expect(candidate.metadata?.signatureStatus).toBe('not_required');
       expect(candidate.trustState).toBe('quarantined');
 
       // UUID v4 format verification: 8-4-4-4-12 hex characters
@@ -335,8 +369,9 @@ describe('CapabilityIntakeService & TrustVerifier (Audited Architecture & E2E Pi
       expect(result.candidates.length).toBeGreaterThanOrEqual(1);
       const candidate = result.candidates[0];
       expect(candidate.metadata?.publisher).toBe('@zavorth');
+      expect(candidate.metadata?.signatureStatus).toBe('verified');
       expect(candidate.metadata?.signatureValid).toBe(true);
-      expect(candidate.metadata?.hasSignatureFile).toBe(true);
+      expect(candidate.metadata?.hasSignatureArtifacts).toBe(true);
     });
 
     it('denies unsigned skill pack when requireSignature: true is requested', async () => {
@@ -381,6 +416,7 @@ describe('CapabilityIntakeService & TrustVerifier (Audited Architecture & E2E Pi
       expect(result.status).toBe('denied');
       const candidate = result.candidates[0];
       expect(candidate.trustState).toBe('denied');
+      expect(candidate.metadata?.signatureStatus).toBe('unsigned');
       expect(candidate.metadata?.signatureValid).toBe(false);
       expect(result.issues[0]).toContain('SIGNATURE_VERIFICATION_FAILED');
     });

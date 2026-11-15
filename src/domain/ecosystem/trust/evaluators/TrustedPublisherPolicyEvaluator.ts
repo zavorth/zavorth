@@ -35,6 +35,7 @@ export class TrustedPublisherPolicyEvaluator implements TrustPolicyEvaluator {
         }),
         policyKind: this.kind,
         riskLevel: candidate.risk,
+        signatureStatus: policy.requireSignature ? 'unverified' : 'not_required',
       };
     }
 
@@ -50,6 +51,7 @@ export class TrustedPublisherPolicyEvaluator implements TrustPolicyEvaluator {
       reason: i18n.t('trust.reason.APPROVED', { fallback, vars: { publisher } }),
       policyKind: this.kind,
       riskLevel: candidate.risk,
+      signatureStatus: policy.requireSignature ? 'verified' : 'not_required',
     };
   }
 
@@ -59,16 +61,6 @@ export class TrustedPublisherPolicyEvaluator implements TrustPolicyEvaluator {
   ): Promise<TrustDecision> {
     const i18n = getI18nService();
     const publisher = candidate.metadata?.publisher || 'unknown';
-
-    if (candidate.metadata?.signatureValid === true) {
-      return {
-        allowed: true,
-        code: 'APPROVED',
-        reason: 'Cryptographic signature verified successfully.',
-        policyKind: this.kind,
-        riskLevel: candidate.risk,
-      };
-    }
 
     if (!this.signatureVerifier) {
       const fallback = `No signature verifier configured to verify candidate from publisher "${publisher}".`;
@@ -81,6 +73,7 @@ export class TrustedPublisherPolicyEvaluator implements TrustPolicyEvaluator {
         }),
         policyKind: this.kind,
         riskLevel: candidate.risk,
+        signatureStatus: 'no_verifier',
       };
     }
 
@@ -96,6 +89,7 @@ export class TrustedPublisherPolicyEvaluator implements TrustPolicyEvaluator {
         }),
         policyKind: this.kind,
         riskLevel: candidate.risk,
+        signatureStatus: 'unverified',
       };
     }
 
@@ -113,6 +107,7 @@ export class TrustedPublisherPolicyEvaluator implements TrustPolicyEvaluator {
           reason: 'Cryptographic signature verified successfully.',
           policyKind: this.kind,
           riskLevel: candidate.risk,
+          signatureStatus: 'verified',
         };
       }
 
@@ -127,6 +122,7 @@ export class TrustedPublisherPolicyEvaluator implements TrustPolicyEvaluator {
         }),
         policyKind: this.kind,
         riskLevel: candidate.risk,
+        signatureStatus: result.status === 'unsigned' ? 'unsigned' : 'failed',
       };
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : String(error);
@@ -136,6 +132,7 @@ export class TrustedPublisherPolicyEvaluator implements TrustPolicyEvaluator {
         reason: `Signature verification threw an error: ${message}`,
         policyKind: this.kind,
         riskLevel: candidate.risk,
+        signatureStatus: 'failed',
       };
     }
   }

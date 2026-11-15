@@ -23,6 +23,7 @@ import {
   type CapabilityIntakeResult,
   type CapabilityIntakeSummary,
   type ICapabilityFabricSubsystem,
+  type SignatureStatus,
 } from '../../../contracts/capability/CapabilityIntakePort.js';
 import type {
   CapabilityFabricCandidate,
@@ -150,9 +151,12 @@ export class CapabilityIntakeService implements CapabilityIntakePort {
       metadata: {
         publisher: fetchResult.metadata?.publisher ?? null,
         packageDir,
+        hasSignatureArtifacts: fetchResult.metadata?.hasSignatureFile ?? false,
         hasSignatureFile: fetchResult.metadata?.hasSignatureFile ?? false,
         signatureFile: fetchResult.metadata?.signatureFile ?? null,
         checksum: fetchResult.metadata?.declaredChecksum ?? null,
+        signatureStatus: 'unverified',
+        signatureValid: false,
       },
     }));
   }
@@ -168,6 +172,9 @@ export class CapabilityIntakeService implements CapabilityIntakePort {
     const evaluated: CapabilityIntakeCandidate[] = [];
     for (const candidate of candidates) {
       const decision = await TrustVerifier.verify(candidate, input.trustPolicy, input.sourceKind, customRegistry);
+      const signatureStatus: SignatureStatus = decision.signatureStatus ?? (input.trustPolicy.requireSignature ? 'failed' : 'not_required');
+      const signatureValid = signatureStatus === 'verified';
+
       if (!decision.allowed) {
         issues.push(`[Trust Denied] ${candidate.id} (${decision.code}): ${decision.reason}`);
         evaluated.push({
@@ -176,7 +183,8 @@ export class CapabilityIntakeService implements CapabilityIntakePort {
           reasons: [...candidate.reasons, decision.reason],
           metadata: {
             ...candidate.metadata,
-            signatureValid: decision.code === 'SIGNATURE_VERIFICATION_FAILED' ? false : candidate.metadata?.signatureValid,
+            signatureStatus,
+            signatureValid,
           },
         });
       } else {
@@ -184,7 +192,8 @@ export class CapabilityIntakeService implements CapabilityIntakePort {
           ...candidate,
           metadata: {
             ...candidate.metadata,
-            signatureValid: input.trustPolicy.requireSignature ? true : candidate.metadata?.signatureValid,
+            signatureStatus,
+            signatureValid,
           },
         });
       }

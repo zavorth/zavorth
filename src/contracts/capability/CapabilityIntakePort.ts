@@ -37,6 +37,17 @@ export type TrustPolicyKind = z.infer<typeof TrustPolicyKindSchema>;
 
 export const RiskLevelSchema = z.enum(['low', 'medium', 'high', 'critical']);
 
+export const SignatureStatusSchema = z.enum([
+  'verified',
+  'failed',
+  'unsigned',
+  'not_required',
+  'no_verifier',
+  'unverified',
+]);
+
+export type SignatureStatus = z.infer<typeof SignatureStatusSchema>;
+
 export const TrustReasonCodeSchema = z.enum([
   'APPROVED',
   'STRICT_POLICY_PREVIEW_ONLY',
@@ -71,6 +82,7 @@ export const TrustDecisionSchema = z.object({
   reason: z.string().min(1),
   policyKind: TrustPolicyKindSchema,
   riskLevel: RiskLevelSchema,
+  signatureStatus: SignatureStatusSchema.optional(),
 });
 
 export type TrustDecision = z.infer<typeof TrustDecisionSchema>;
@@ -98,9 +110,11 @@ export type CapabilityIntakeInput = z.infer<typeof CapabilityIntakeInputSchema>;
 
 export type CapabilityMetadata = {
   readonly publisher?: string | null;
+  readonly signatureStatus?: SignatureStatus;
   readonly signatureValid?: boolean;
   readonly checksum?: string | null;
   readonly packageDir?: string | null;
+  readonly hasSignatureArtifacts?: boolean;
   readonly hasSignatureFile?: boolean;
   readonly signatureFile?: string | null;
 };
