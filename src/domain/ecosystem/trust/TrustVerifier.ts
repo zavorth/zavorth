@@ -18,13 +18,13 @@ import { TrustPolicyEvaluatorRegistry } from './TrustPolicyEvaluatorRegistry.js'
 export class TrustVerifier {
   private static defaultRegistry = TrustPolicyEvaluatorRegistry.createDefault();
 
-  public static verify(
+  public static async verify(
     candidate: CapabilityIntakeCandidate,
     policy: TrustPolicy,
     sourceKind?: CapabilityFabricSourceKind,
     customRegistry?: TrustPolicyEvaluatorRegistry
-  ): TrustDecision {
+  ): Promise<TrustDecision> {
     const registry = customRegistry ?? this.defaultRegistry;
-    return registry.evaluate(candidate, policy, sourceKind);
+    return await registry.evaluate(candidate, policy, sourceKind);
   }
 }

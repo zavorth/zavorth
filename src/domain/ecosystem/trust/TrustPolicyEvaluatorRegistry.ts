@@ -28,11 +28,11 @@ export class TrustPolicyEvaluatorRegistry {
     return this.evaluators.get(kind);
   }
 
-  public evaluate(
+  public async evaluate(
     candidate: CapabilityIntakeCandidate,
     policy: TrustPolicy,
     sourceKind?: CapabilityFabricSourceKind
-  ): TrustDecision {
+  ): Promise<TrustDecision> {
     const riskCheck = this.checkRiskCeiling(candidate.risk, policy.maxRiskLevel, policy.kind);
     if (riskCheck) return riskCheck;
 
@@ -49,7 +49,7 @@ export class TrustPolicyEvaluatorRegistry {
       return this.handleUnregisteredPolicy(policy.kind, candidate.risk);
     }
 
-    return evaluator.evaluate(candidate, policy, sourceKind);
+    return await evaluator.evaluate(candidate, policy, sourceKind);
   }
 
   private checkRiskCeiling(

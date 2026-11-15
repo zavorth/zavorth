@@ -12,11 +12,11 @@ import { getI18nService } from '../../../../i18n/ZavorthI18nService.js';
 export class StrictPolicyEvaluator implements TrustPolicyEvaluator {
   public readonly kind = 'strict' as const;
 
-  public evaluate(
+  public async evaluate(
     candidate: CapabilityIntakeCandidate,
     _policy: TrustPolicy,
     _sourceKind?: CapabilityFabricSourceKind
-  ): TrustDecision {
+  ): Promise<TrustDecision> {
     const fallback = 'Strict policy requires manual interactive preview and approval before ingestion.';
     return {
       allowed: false,

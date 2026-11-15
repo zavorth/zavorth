@@ -7,18 +7,15 @@ import { TrustVerifier } from '../../../../src/domain/ecosystem/trust/TrustVerif
 import { TrustPolicyEvaluatorRegistry } from '../../../../src/domain/ecosystem/trust/TrustPolicyEvaluatorRegistry.js';
 import { TrustedPublisherPolicyEvaluator } from '../../../../src/domain/ecosystem/trust/evaluators/TrustedPublisherPolicyEvaluator.js';
 import { SourceResolutionPipeline } from '../../../../src/domain/ecosystem/source/SourceResolutionPipeline.js';
+import { PluginSignatureService } from '../../../../src/domain/ecosystem/application/PluginSignatureService.js';
 import type { SignatureVerifierPort } from '../../../../src/contracts/capability/source/SourceTransportContract.js';
 import type { CapabilityIntakeCandidate, TrustPolicy } from '../../../../src/contracts/capability/CapabilityIntakePort.js';
 
-function makeTempRoot(prefix: string): string {
-  return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
-}
-
 describe('CapabilityIntakeService & TrustVerifier (Audited Architecture & E2E Pipeline)', () => {
-  let root: string | undefined;
+  let root: string;
 
   beforeEach(() => {
-    root = makeTempRoot('zavorth-audited-intake-');
+    root = fs.mkdtempSync(path.join(os.tmpdir(), 'capability-intake-test-'));
   });
 
   afterEach(() => {
@@ -27,28 +24,24 @@ describe('CapabilityIntakeService & TrustVerifier (Audited Architecture & E2E Pi
     }
   });
 
-  describe('TrustVerifier Strategy Pattern & Value Object', () => {
-    const baseCandidate: CapabilityIntakeCandidate = {
-      id: 'test-candidate-1',
-      kind: 'skill',
-      name: 'test-skill',
-      title: 'Test Skill',
-      description: 'A test capability candidate',
-      relativeEntry: 'SKILL.md',
-      trustState: 'quarantined',
-      risk: 'low',
-      reasons: [],
-      tags: [],
-      executableCodeDetected: false,
-      instructionOnly: true,
-      targetDirHint: 'skills/test-skill',
-      metadata: {
-        publisher: '@zavorth',
-        signatureValid: true,
-      },
-    };
+  const baseCandidate: CapabilityIntakeCandidate = {
+    id: 'skill:test-candidate:0',
+    kind: 'skill',
+    name: 'test-candidate',
+    title: 'skill · test-candidate',
+    description: 'Discovered test candidate',
+    relativeEntry: 'SKILL.md',
+    trustState: 'quarantined',
+    risk: 'low',
+    reasons: ['skill-marker'],
+    tags: ['skill', 'path', 'low'],
+    executableCodeDetected: false,
+    instructionOnly: true,
+    targetDirHint: '/path/hint',
+  };
 
-    it('denies candidate under strict policy with STRICT_POLICY_PREVIEW_ONLY code', () => {
+  describe('TrustVerifier Strategy Pattern & Verification', () => {
+    it('denies candidate under strict policy with STRICT_POLICY_PREVIEW_ONLY code', async () => {
       const policy: TrustPolicy = {
         kind: 'strict',
         maxRiskLevel: 'medium',
@@ -56,12 +49,12 @@ describe('CapabilityIntakeService & TrustVerifier (Audited Architecture & E2E Pi
         requireSignature: false,
       };
 
-      const decision = TrustVerifier.verify(baseCandidate, policy, 'path');
+      const decision = await TrustVerifier.verify(baseCandidate, policy, 'path');
       expect(decision.allowed).toBe(false);
       expect(decision.code).toBe('STRICT_POLICY_PREVIEW_ONLY');
     });
 
-    it('approves candidate with structured metadata publisher', () => {
+    it('approves candidate with structured metadata publisher', async () => {
       const candidate: CapabilityIntakeCandidate = {
         ...baseCandidate,
         metadata: { publisher: '@anthropic', signatureValid: true },
@@ -74,12 +67,12 @@ describe('CapabilityIntakeService & TrustVerifier (Audited Architecture & E2E Pi
         requireSignature: false,
       };
 
-      const decision = TrustVerifier.verify(candidate, policy, 'path');
+      const decision = await TrustVerifier.verify(candidate, policy, 'path');
       expect(decision.allowed).toBe(true);
       expect(decision.code).toBe('APPROVED');
     });
 
-    it('denies candidate with PUBLISHER_NOT_IN_ALLOWLIST when publisher is unknown', () => {
+    it('denies candidate with PUBLISHER_NOT_IN_ALLOWLIST when publisher is unknown', async () => {
       const candidate: CapabilityIntakeCandidate = {
         ...baseCandidate,
         metadata: { publisher: '@untrusted', signatureValid: true },
@@ -92,19 +85,19 @@ describe('CapabilityIntakeService & TrustVerifier (Audited Architecture & E2E Pi
         requireSignature: false,
       };
 
-      const decision = TrustVerifier.verify(candidate, policy, 'path');
+      const decision = await TrustVerifier.verify(candidate, policy, 'path');
       expect(decision.allowed).toBe(false);
       expect(decision.code).toBe('PUBLISHER_NOT_IN_ALLOWLIST');
     });
 
-    it('enforces requireSignature and verifies cryptographic signatures via port', () => {
+    it('enforces requireSignature and verifies cryptographic signatures via port', async () => {
       const mockVerifier: SignatureVerifierPort = {
         id: 'mock-verifier',
-        verify: async (dir) => {
-          if (dir?.includes('valid-sig')) {
+        verify: async (packageDir, options) => {
+          if (packageDir?.includes('valid-sig')) {
             return { ok: true, status: 'verified', findings: [] };
           }
-          return { ok: false, status: 'unsigned', findings: ['No signature'] };
+          return { ok: false, status: 'unsigned', findings: ['No signature found'] };
         },
       };
 
@@ -113,7 +106,7 @@ describe('CapabilityIntakeService & TrustVerifier (Audited Architecture & E2E Pi
 
       const candidateUnsigned: CapabilityIntakeCandidate = {
         ...baseCandidate,
-        metadata: { publisher: '@anthropic', packageDir: '/path/unsigned', signatureValid: false },
+        metadata: { publisher: '@anthropic', packageDir: '/path/unsigned' },
       };
 
       const policy: TrustPolicy = {
@@ -124,21 +117,21 @@ describe('CapabilityIntakeService & TrustVerifier (Audited Architecture & E2E Pi
         requireSignature: true,
       };
 
-      const decisionUnsigned = TrustVerifier.verify(candidateUnsigned, policy, 'path', registry);
+      const decisionUnsigned = await TrustVerifier.verify(candidateUnsigned, policy, 'path', registry);
       expect(decisionUnsigned.allowed).toBe(false);
       expect(decisionUnsigned.code).toBe('SIGNATURE_VERIFICATION_FAILED');
 
       const candidateSigned: CapabilityIntakeCandidate = {
         ...baseCandidate,
-        metadata: { publisher: '@anthropic', packageDir: '/path/valid-sig', signatureValid: true },
+        metadata: { publisher: '@anthropic', packageDir: '/path/valid-sig' },
       };
 
-      const decisionSigned = TrustVerifier.verify(candidateSigned, policy, 'path', registry);
+      const decisionSigned = await TrustVerifier.verify(candidateSigned, policy, 'path', registry);
       expect(decisionSigned.allowed).toBe(true);
       expect(decisionSigned.code).toBe('APPROVED');
     });
 
-    it('approves candidate under namespace-scoped policy with APPROVED code', () => {
+    it('approves candidate under namespace-scoped policy with APPROVED code', async () => {
       const candidate: CapabilityIntakeCandidate = {
         ...baseCandidate,
         id: 'mcp/github-explorer',
@@ -151,12 +144,12 @@ describe('CapabilityIntakeService & TrustVerifier (Audited Architecture & E2E Pi
         requireSignature: false,
       };
 
-      const decision = TrustVerifier.verify(candidate, policy, 'path');
+      const decision = await TrustVerifier.verify(candidate, policy, 'path');
       expect(decision.allowed).toBe(true);
       expect(decision.code).toBe('APPROVED');
     });
 
-    it('denies candidate with NAMESPACE_UNAUTHORIZED when namespace does not match', () => {
+    it('denies candidate with NAMESPACE_UNAUTHORIZED when namespace does not match', async () => {
       const candidate: CapabilityIntakeCandidate = {
         ...baseCandidate,
         id: 'unauthorized/rogue-tool',
@@ -169,12 +162,12 @@ describe('CapabilityIntakeService & TrustVerifier (Audited Architecture & E2E Pi
         requireSignature: false,
       };
 
-      const decision = TrustVerifier.verify(candidate, policy, 'path');
+      const decision = await TrustVerifier.verify(candidate, policy, 'path');
       expect(decision.allowed).toBe(false);
       expect(decision.code).toBe('NAMESPACE_UNAUTHORIZED');
     });
 
-    it('enforces offline-only policy rejecting remote transports with OFFLINE_TRANSPORT_FORBIDDEN', () => {
+    it('enforces offline-only policy rejecting remote transports with OFFLINE_TRANSPORT_FORBIDDEN', async () => {
       const policy: TrustPolicy = {
         kind: 'offline-only',
         maxRiskLevel: 'medium',
@@ -182,16 +175,16 @@ describe('CapabilityIntakeService & TrustVerifier (Audited Architecture & E2E Pi
         requireSignature: false,
       };
 
-      const decisionRemote = TrustVerifier.verify(baseCandidate, policy, 'https-url');
+      const decisionRemote = await TrustVerifier.verify(baseCandidate, policy, 'https-url');
       expect(decisionRemote.allowed).toBe(false);
       expect(decisionRemote.code).toBe('OFFLINE_TRANSPORT_FORBIDDEN');
 
-      const decisionLocal = TrustVerifier.verify(baseCandidate, policy, 'path');
+      const decisionLocal = await TrustVerifier.verify(baseCandidate, policy, 'path');
       expect(decisionLocal.allowed).toBe(true);
       expect(decisionLocal.code).toBe('APPROVED');
     });
 
-    it('enforces risk ceiling with RISK_CEILING_EXCEEDED', () => {
+    it('enforces risk ceiling with RISK_CEILING_EXCEEDED', async () => {
       const highRiskCandidate: CapabilityIntakeCandidate = {
         ...baseCandidate,
         risk: 'critical',
@@ -203,12 +196,12 @@ describe('CapabilityIntakeService & TrustVerifier (Audited Architecture & E2E Pi
         requireSignature: false,
       };
 
-      const decision = TrustVerifier.verify(highRiskCandidate, policy, 'path');
+      const decision = await TrustVerifier.verify(highRiskCandidate, policy, 'path');
       expect(decision.allowed).toBe(false);
       expect(decision.code).toBe('RISK_CEILING_EXCEEDED');
     });
 
-    it('enforces executable code gating with EXECUTABLE_CODE_FORBIDDEN', () => {
+    it('enforces executable code gating with EXECUTABLE_CODE_FORBIDDEN', async () => {
       const executableCandidate: CapabilityIntakeCandidate = {
         ...baseCandidate,
         executableCodeDetected: true,
@@ -220,7 +213,7 @@ describe('CapabilityIntakeService & TrustVerifier (Audited Architecture & E2E Pi
         requireSignature: false,
       };
 
-      const decision = TrustVerifier.verify(executableCandidate, policy, 'path');
+      const decision = await TrustVerifier.verify(executableCandidate, policy, 'path');
       expect(decision.allowed).toBe(false);
       expect(decision.code).toBe('EXECUTABLE_CODE_FORBIDDEN');
     });
@@ -289,6 +282,107 @@ describe('CapabilityIntakeService & TrustVerifier (Audited Architecture & E2E Pi
           expect(uuidRegex.test(rawId)).toBe(true);
         }
       }
+    });
+
+    it('verifies real cryptographic signature end-to-end on signed skill pack', async () => {
+      if (!root) throw new Error('Root not initialized');
+
+      // 1. Create a signed skill package
+      const signedSkillDir = path.join(root, 'pack-signed-crypto');
+      fs.mkdirSync(signedSkillDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(signedSkillDir, 'package.json'),
+        JSON.stringify({ name: 'crypto-signed-skill', publisher: '@zavorth', version: '2.0.0' }),
+        'utf8'
+      );
+      fs.writeFileSync(
+        path.join(signedSkillDir, 'SKILL.md'),
+        '---\nname: crypto-signed-skill\npublisher: @zavorth\n---\n\n# Crypto Signed Skill Content\n',
+        'utf8'
+      );
+
+      // Sign the package using PluginSignatureService creating a real SIGNATURE sidecar
+      const sigService = new PluginSignatureService();
+      const signResult = sigService.signPackage(signedSkillDir);
+      expect(signResult.ok).toBe(true);
+      expect(fs.existsSync(path.join(signedSkillDir, 'SIGNATURE'))).toBe(true);
+
+      const service = new CapabilityIntakeService({
+        projectRoot: root,
+        pipeline: SourceResolutionPipeline.createDefault(),
+      });
+
+      // 2. Intake with requireSignature: true -> must succeed because real signature is present and valid
+      const result = await service.intake({
+        source: signedSkillDir,
+        kind: 'skill',
+        sourceKind: 'path',
+        namespace: 'crypto/signed-pack',
+        trustPolicy: {
+          kind: 'trusted-publisher',
+          allowedPublishers: ['@zavorth'],
+          maxRiskLevel: 'medium',
+          allowExecutable: false,
+          requireSignature: true,
+        },
+        apply: false,
+        allowExecutable: false,
+        overwrite: false,
+      });
+
+      expect(result.ok).toBe(true);
+      expect(result.status).toBe('preview-only');
+      expect(result.candidates.length).toBeGreaterThanOrEqual(1);
+      const candidate = result.candidates[0];
+      expect(candidate.metadata?.publisher).toBe('@zavorth');
+      expect(candidate.metadata?.signatureValid).toBe(true);
+      expect(candidate.metadata?.hasSignatureFile).toBe(true);
+    });
+
+    it('denies unsigned skill pack when requireSignature: true is requested', async () => {
+      if (!root) throw new Error('Root not initialized');
+
+      const unsignedDir = path.join(root, 'pack-unsigned-strict');
+      fs.mkdirSync(unsignedDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(unsignedDir, 'package.json'),
+        JSON.stringify({ name: 'unsigned-skill', publisher: '@zavorth', version: '1.0.0' }),
+        'utf8'
+      );
+      fs.writeFileSync(
+        path.join(unsignedDir, 'SKILL.md'),
+        '---\nname: unsigned-skill\npublisher: @zavorth\n---\n\n# Unsigned Skill\n',
+        'utf8'
+      );
+
+      const service = new CapabilityIntakeService({
+        projectRoot: root,
+        pipeline: SourceResolutionPipeline.createDefault(),
+      });
+
+      const result = await service.intake({
+        source: unsignedDir,
+        kind: 'skill',
+        sourceKind: 'path',
+        namespace: 'crypto/unsigned-pack',
+        trustPolicy: {
+          kind: 'trusted-publisher',
+          allowedPublishers: ['@zavorth'],
+          maxRiskLevel: 'medium',
+          allowExecutable: false,
+          requireSignature: true,
+        },
+        apply: false,
+        allowExecutable: false,
+        overwrite: false,
+      });
+
+      expect(result.ok).toBe(false);
+      expect(result.status).toBe('denied');
+      const candidate = result.candidates[0];
+      expect(candidate.trustState).toBe('denied');
+      expect(candidate.metadata?.signatureValid).toBe(false);
+      expect(result.issues[0]).toContain('SIGNATURE_VERIFICATION_FAILED');
     });
 
     it('handles transport fetch failure cleanly with structured error receipt', async () => {

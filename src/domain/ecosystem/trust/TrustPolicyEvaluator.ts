@@ -21,5 +21,5 @@ export interface TrustPolicyEvaluator {
     candidate: CapabilityIntakeCandidate,
     policy: TrustPolicy,
     sourceKind?: CapabilityFabricSourceKind
-  ): TrustDecision;
+  ): Promise<TrustDecision>;
 }

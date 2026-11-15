@@ -98,20 +98,20 @@ export class CapabilityIntakeService implements CapabilityIntakePort {
         quarantineRoot: validatedInput.quarantineRoot,
       });
 
-      return this.processSnapshot(snapshot, fetchResult, validatedInput, issues);
+      return await this.processSnapshot(snapshot, fetchResult, validatedInput, issues);
     } catch (error: unknown) {
       return this.handleIntakeFailure(error, validatedInput);
     }
   }
 
-  private processSnapshot(
+  private async processSnapshot(
     snapshot: CapabilityFabricSnapshot,
     fetchResult: TransportFetchResult,
     input: CapabilityIntakeInput,
     issues: string[]
-  ): CapabilityIntakeResult {
+  ): Promise<CapabilityIntakeResult> {
     const enrichedCandidates = this.enrichCandidates(snapshot.candidates, fetchResult);
-    const evaluatedCandidates = this.evaluateTrust(enrichedCandidates, input, issues);
+    const evaluatedCandidates = await this.evaluateTrust(enrichedCandidates, input, issues);
     const receipts = this.mergeReceipts(snapshot.receipts, evaluatedCandidates, input);
     const summary = this.computeSummary(evaluatedCandidates, snapshot);
     const status = this.determineFinalStatus(summary, input.apply);
@@ -144,36 +144,52 @@ export class CapabilityIntakeService implements CapabilityIntakePort {
     candidates: readonly CapabilityFabricCandidate[],
     fetchResult: TransportFetchResult
   ): CapabilityIntakeCandidate[] {
+    const packageDir = fetchResult.metadata?.packageDir ?? fetchResult.resolvedPath;
     return candidates.map((candidate) => ({
       ...candidate,
       metadata: {
         publisher: fetchResult.metadata?.publisher ?? null,
-        packageDir: fetchResult.metadata?.packageDir ?? fetchResult.resolvedPath,
-        signatureValid: false, // Evaluated cryptographically by signature verifier
+        packageDir,
+        hasSignatureFile: fetchResult.metadata?.hasSignatureFile ?? false,
+        signatureFile: fetchResult.metadata?.signatureFile ?? null,
+        checksum: fetchResult.metadata?.declaredChecksum ?? null,
       },
     }));
   }
 
-  private evaluateTrust(
+  private async evaluateTrust(
     candidates: readonly CapabilityIntakeCandidate[],
     input: CapabilityIntakeInput,
     issues: string[]
-  ): CapabilityIntakeCandidate[] {
+  ): Promise<CapabilityIntakeCandidate[]> {
     const customRegistry = TrustPolicyEvaluatorRegistry.createDefault();
     customRegistry.register(new TrustedPublisherPolicyEvaluator(this.pipeline.getSignatureVerifier()));
 
-    return candidates.map((candidate) => {
-      const decision = TrustVerifier.verify(candidate, input.trustPolicy, input.sourceKind, customRegistry);
+    const evaluated: CapabilityIntakeCandidate[] = [];
+    for (const candidate of candidates) {
+      const decision = await TrustVerifier.verify(candidate, input.trustPolicy, input.sourceKind, customRegistry);
       if (!decision.allowed) {
         issues.push(`[Trust Denied] ${candidate.id} (${decision.code}): ${decision.reason}`);
-        return {
+        evaluated.push({
           ...candidate,
           trustState: 'denied',
           reasons: [...candidate.reasons, decision.reason],
-        };
+          metadata: {
+            ...candidate.metadata,
+            signatureValid: decision.code === 'SIGNATURE_VERIFICATION_FAILED' ? false : candidate.metadata?.signatureValid,
+          },
+        });
+      } else {
+        evaluated.push({
+          ...candidate,
+          metadata: {
+            ...candidate.metadata,
+            signatureValid: input.trustPolicy.requireSignature ? true : candidate.metadata?.signatureValid,
+          },
+        });
       }
-      return candidate;
-    });
+    }
+    return evaluated;
   }
 
   private mergeReceipts(
@@ -231,9 +247,12 @@ export class CapabilityIntakeService implements CapabilityIntakePort {
     summary: CapabilityIntakeSummary,
     isApplyRequested: boolean
   ): 'passed' | 'partial' | 'denied' | 'preview-only' {
-    if (!isApplyRequested) return 'preview-only';
     if (summary.totalCandidates === 0) return 'denied';
     if (summary.deniedCandidates === summary.totalCandidates) return 'denied';
+    if (!isApplyRequested) {
+      if (summary.deniedCandidates > 0) return 'partial';
+      return 'preview-only';
+    }
     if (summary.deniedCandidates > 0) return 'partial';
     return 'passed';
   }

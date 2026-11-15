@@ -15,11 +15,11 @@ export class TrustedPublisherPolicyEvaluator implements TrustPolicyEvaluator {
 
   constructor(private readonly signatureVerifier?: SignatureVerifierPort) {}
 
-  public evaluate(
+  public async evaluate(
     candidate: CapabilityIntakeCandidate,
     policy: TrustPolicy,
     _sourceKind?: CapabilityFabricSourceKind
-  ): TrustDecision {
+  ): Promise<TrustDecision> {
     const publisher = candidate.metadata?.publisher?.trim();
     const allowedList = policy.allowedPublishers ?? [];
     const i18n = getI18nService();
@@ -29,14 +29,17 @@ export class TrustedPublisherPolicyEvaluator implements TrustPolicyEvaluator {
       return {
         allowed: false,
         code: 'PUBLISHER_NOT_IN_ALLOWLIST',
-        reason: i18n.t('trust.reason.PUBLISHER_NOT_IN_ALLOWLIST', { fallback, vars: { publisher: publisher || 'unspecified' } }),
+        reason: i18n.t('trust.reason.PUBLISHER_NOT_IN_ALLOWLIST', {
+          fallback,
+          vars: { publisher: publisher || 'unspecified' },
+        }),
         policyKind: this.kind,
         riskLevel: candidate.risk,
       };
     }
 
     if (policy.requireSignature) {
-      const sigDecision = this.verifySignature(candidate);
+      const sigDecision = await this.verifySignature(candidate, policy);
       if (!sigDecision.allowed) return sigDecision;
     }
 
@@ -50,30 +53,90 @@ export class TrustedPublisherPolicyEvaluator implements TrustPolicyEvaluator {
     };
   }
 
-  private verifySignature(candidate: CapabilityIntakeCandidate): TrustDecision {
+  private async verifySignature(
+    candidate: CapabilityIntakeCandidate,
+    policy: TrustPolicy
+  ): Promise<TrustDecision> {
     const i18n = getI18nService();
+    const publisher = candidate.metadata?.publisher || 'unknown';
 
-    // If metadata already carries a verified signature status
     if (candidate.metadata?.signatureValid === true) {
       return {
         allowed: true,
         code: 'APPROVED',
-        reason: 'Signature verified successfully.',
+        reason: 'Cryptographic signature verified successfully.',
         policyKind: this.kind,
         riskLevel: candidate.risk,
       };
     }
 
-    const fallback = `Candidate from publisher "${candidate.metadata?.publisher}" lacks a valid cryptographic signature.`;
-    return {
-      allowed: false,
-      code: 'SIGNATURE_VERIFICATION_FAILED',
-      reason: i18n.t('trust.reason.SIGNATURE_VERIFICATION_FAILED', {
-        fallback,
-        vars: { publisher: candidate.metadata?.publisher || 'unknown' },
-      }),
-      policyKind: this.kind,
-      riskLevel: candidate.risk,
-    };
+    if (!this.signatureVerifier) {
+      const fallback = `No signature verifier configured to verify candidate from publisher "${publisher}".`;
+      return {
+        allowed: false,
+        code: 'SIGNATURE_VERIFICATION_FAILED',
+        reason: i18n.t('trust.reason.SIGNATURE_VERIFICATION_FAILED', {
+          fallback,
+          vars: { publisher },
+        }),
+        policyKind: this.kind,
+        riskLevel: candidate.risk,
+      };
+    }
+
+    const packageDir = candidate.metadata?.packageDir;
+    if (!packageDir) {
+      const fallback = `Candidate from publisher "${publisher}" lacks a valid package directory for signature verification.`;
+      return {
+        allowed: false,
+        code: 'SIGNATURE_VERIFICATION_FAILED',
+        reason: i18n.t('trust.reason.SIGNATURE_VERIFICATION_FAILED', {
+          fallback,
+          vars: { publisher },
+        }),
+        policyKind: this.kind,
+        riskLevel: candidate.risk,
+      };
+    }
+
+    try {
+      const result = await this.signatureVerifier.verify(packageDir, {
+        requireSignature: true,
+        publicKeyPem: policy.publicKeyPem,
+        hmacSecret: policy.hmacSecret,
+      });
+
+      if (result.ok && result.status === 'verified') {
+        return {
+          allowed: true,
+          code: 'APPROVED',
+          reason: 'Cryptographic signature verified successfully.',
+          policyKind: this.kind,
+          riskLevel: candidate.risk,
+        };
+      }
+
+      const findings = result.findings.length > 0 ? ` (${result.findings.join(', ')})` : '';
+      const fallback = `Candidate from publisher "${publisher}" failed signature verification: status=${result.status}${findings}.`;
+      return {
+        allowed: false,
+        code: 'SIGNATURE_VERIFICATION_FAILED',
+        reason: i18n.t('trust.reason.SIGNATURE_VERIFICATION_FAILED', {
+          fallback,
+          vars: { publisher },
+        }),
+        policyKind: this.kind,
+        riskLevel: candidate.risk,
+      };
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      return {
+        allowed: false,
+        code: 'SIGNATURE_VERIFICATION_FAILED',
+        reason: `Signature verification threw an error: ${message}`,
+        policyKind: this.kind,
+        riskLevel: candidate.risk,
+      };
+    }
   }
 }

@@ -57,6 +57,8 @@ export const TrustPolicySchema = z.object({
   allowedPublishers: z.array(z.string().min(1)).optional(),
   trustedNamespaces: z.array(z.string().min(1)).optional(),
   requireSignature: z.boolean().default(false),
+  publicKeyPem: z.string().optional(),
+  hmacSecret: z.string().optional(),
   maxRiskLevel: RiskLevelSchema.default('medium'),
   allowExecutable: z.boolean().default(false),
 });
@@ -99,6 +101,8 @@ export type CapabilityMetadata = {
   readonly signatureValid?: boolean;
   readonly checksum?: string | null;
   readonly packageDir?: string | null;
+  readonly hasSignatureFile?: boolean;
+  readonly signatureFile?: string | null;
 };
 
 export type CapabilityIntakeCandidate = CapabilityFabricCandidate & {

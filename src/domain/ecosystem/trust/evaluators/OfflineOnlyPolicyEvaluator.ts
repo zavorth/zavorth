@@ -12,11 +12,11 @@ import { getI18nService } from '../../../../i18n/ZavorthI18nService.js';
 export class OfflineOnlyPolicyEvaluator implements TrustPolicyEvaluator {
   public readonly kind = 'offline-only' as const;
 
-  public evaluate(
+  public async evaluate(
     candidate: CapabilityIntakeCandidate,
     _policy: TrustPolicy,
     sourceKind?: CapabilityFabricSourceKind
-  ): TrustDecision {
+  ): Promise<TrustDecision> {
     const i18n = getI18nService();
 
     if (sourceKind === 'https-url' || sourceKind === 'git-url') {
@@ -24,7 +24,10 @@ export class OfflineOnlyPolicyEvaluator implements TrustPolicyEvaluator {
       return {
         allowed: false,
         code: 'OFFLINE_TRANSPORT_FORBIDDEN',
-        reason: i18n.t('trust.reason.OFFLINE_TRANSPORT_FORBIDDEN', { fallback, vars: { transport: sourceKind } }),
+        reason: i18n.t('trust.reason.OFFLINE_TRANSPORT_FORBIDDEN', {
+          fallback,
+          vars: { transport: sourceKind },
+        }),
         policyKind: this.kind,
         riskLevel: candidate.risk,
       };

@@ -45,6 +45,9 @@ export type TransportFetchResult = {
     readonly branch?: string;
     readonly isLocal?: boolean;
     readonly packageDir?: string;
+    readonly hasSignatureFile?: boolean;
+    readonly signatureFile?: string | null;
+    readonly declaredChecksum?: string | null;
   };
   readonly error?: string;
 };

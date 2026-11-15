@@ -87,6 +87,9 @@ export class SourceResolutionPipeline {
         ...fetchResult.metadata,
         publisher: provenance.publisher || fetchResult.metadata?.publisher,
         packageDir: finalPath,
+        hasSignatureFile: provenance.hasSignatureFile,
+        signatureFile: provenance.signatureFile,
+        declaredChecksum: provenance.declaredChecksum,
       },
     };
   }
@@ -106,15 +109,22 @@ export class SourceResolutionPipeline {
   }
 
   private resolveRealProvenance(targetPath: string, fallbackPublisher?: string) {
-    if (!fs.existsSync(targetPath)) return { publisher: fallbackPublisher || null };
+    if (!fs.existsSync(targetPath)) {
+      return { publisher: fallbackPublisher || null, hasSignatureFile: false, signatureFile: null, declaredChecksum: null };
+    }
     const stat = fs.statSync(targetPath);
-    if (!stat.isDirectory()) return { publisher: fallbackPublisher || null };
+    if (!stat.isDirectory()) {
+      return { publisher: fallbackPublisher || null, hasSignatureFile: false, signatureFile: null, declaredChecksum: null };
+    }
 
     const detected = PackageProvenanceReader.readProvenance(targetPath);
     return {
       publisher: detected.publisher || fallbackPublisher || null,
       name: detected.name,
       version: detected.version,
+      hasSignatureFile: detected.hasSignatureFile,
+      signatureFile: detected.signatureFile,
+      declaredChecksum: detected.declaredChecksum,
     };
   }
 

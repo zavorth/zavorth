@@ -12,11 +12,11 @@ import { getI18nService } from '../../../../i18n/ZavorthI18nService.js';
 export class NamespaceScopedPolicyEvaluator implements TrustPolicyEvaluator {
   public readonly kind = 'namespace-scoped' as const;
 
-  public evaluate(
+  public async evaluate(
     candidate: CapabilityIntakeCandidate,
     policy: TrustPolicy,
     _sourceKind?: CapabilityFabricSourceKind
-  ): TrustDecision {
+  ): Promise<TrustDecision> {
     const trustedPrefixes = policy.trustedNamespaces ?? [];
     const isAuthorized = trustedPrefixes.some((prefix) => candidate.id.startsWith(prefix));
     const i18n = getI18nService();
