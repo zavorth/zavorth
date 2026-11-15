@@ -141,9 +141,10 @@ export function buildSurfaceCapabilitiesBlock(ctx: SurfaceCapabilityContext): st
   return lines.join('\n');
 }
 
-export function buildIntrospectionDigestBlock(): string {
+export async function buildIntrospectionDigestBlock(): Promise<string> {
   try {
-    const digest = SystemIntrospectionService.getInstance().getIntrospectionDigest();
+    const resources = await SystemIntrospectionService.getInstance().collectAllResources();
+    const digest = SystemIntrospectionService.getInstance().getIntrospectionDigest(resources);
     const activeRouteStrs = digest.activeTaskRoutes
       .map((r) => `${r.taskKey}->${r.provider}:${r.model}`)
       .slice(0, 5);
@@ -248,13 +249,13 @@ export class DynamicSystemPromptService {
    * @param intentCategory - Detected intent category from the classifier.
    * @param basePrompt - The full base system prompt (used as fallback for 'full' tier).
    * @param context - Optional runtime context containing channel and live surface evidence.
-   * @returns DynamicSystemPromptResult with the selected prompt and metadata.
+   * @returns Promise of DynamicSystemPromptResult with the selected prompt and metadata.
    */
-  getPrompt(
+  async getPrompt(
     intentCategory: string | null | undefined,
     basePrompt: string,
     context?: DynamicSystemPromptContext,
-  ): DynamicSystemPromptResult {
+  ): Promise<DynamicSystemPromptResult> {
     const tier = this.resolveTier(intentCategory);
 
     let prompt: string;
@@ -294,7 +295,7 @@ export class DynamicSystemPromptService {
       }
 
       // Inject Level 1 passive Introspection Digest for live capability awareness.
-      const introspectionBlock = buildIntrospectionDigestBlock();
+      const introspectionBlock = await buildIntrospectionDigestBlock();
       if (introspectionBlock) {
         prompt += introspectionBlock;
       }

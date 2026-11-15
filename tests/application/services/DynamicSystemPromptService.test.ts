@@ -3,71 +3,71 @@ import { DynamicSystemPromptService } from '../../../src/application/services/Dy
 describe('DynamicSystemPromptService', () => {
   const FULL_PROMPT = 'A'.repeat(60000); // ~15K tokens
 
-  it('returns minimal prompt for conversation intent', () => {
+  it('returns minimal prompt for conversation intent', async () => {
     const service = new DynamicSystemPromptService();
-    const result = service.getPrompt('conversation', FULL_PROMPT);
+    const result = await service.getPrompt('conversation', FULL_PROMPT);
 
     expect(result.tier).toBe('minimal');
     expect(result.tokenEstimate).toBeLessThan(1000);
     expect(result.prompt).toContain('Zavorth');
   });
 
-  it('returns standard prompt for information intent', () => {
+  it('returns standard prompt for information intent', async () => {
     const service = new DynamicSystemPromptService();
-    const result = service.getPrompt('information', FULL_PROMPT);
+    const result = await service.getPrompt('information', FULL_PROMPT);
 
     expect(result.tier).toBe('standard');
     expect(result.tokenEstimate).toBeGreaterThan(50);
     expect(result.tokenEstimate).toBeLessThan(1000);
   });
 
-  it('returns standard prompt for file_operation intent', () => {
+  it('returns standard prompt for file_operation intent', async () => {
     const service = new DynamicSystemPromptService();
-    const result = service.getPrompt('file_operation', FULL_PROMPT);
+    const result = await service.getPrompt('file_operation', FULL_PROMPT);
 
     expect(result.tier).toBe('standard');
   });
 
-  it('returns standard prompt for configuration intent', () => {
+  it('returns standard prompt for configuration intent', async () => {
     const service = new DynamicSystemPromptService();
-    const result = service.getPrompt('configuration', FULL_PROMPT);
+    const result = await service.getPrompt('configuration', FULL_PROMPT);
 
     expect(result.tier).toBe('standard');
   });
 
-  it('returns standard prompt for memory intent', () => {
+  it('returns standard prompt for memory intent', async () => {
     const service = new DynamicSystemPromptService();
-    const result = service.getPrompt('memory', FULL_PROMPT);
+    const result = await service.getPrompt('memory', FULL_PROMPT);
 
     expect(result.tier).toBe('standard');
   });
 
-  it('returns standard prompt for desktop intent', () => {
+  it('returns standard prompt for desktop intent', async () => {
     const service = new DynamicSystemPromptService();
-    const result = service.getPrompt('desktop', FULL_PROMPT);
+    const result = await service.getPrompt('desktop', FULL_PROMPT);
 
     expect(result.tier).toBe('standard');
   });
 
-  it('returns full prompt for execution intent', () => {
+  it('returns full prompt for execution intent', async () => {
     const service = new DynamicSystemPromptService();
-    const result = service.getPrompt('execution', FULL_PROMPT);
+    const result = await service.getPrompt('execution', FULL_PROMPT);
 
     expect(result.tier).toBe('full');
     expect(result.prompt).toContain(FULL_PROMPT);
   });
 
-  it('returns full prompt for research intent', () => {
+  it('returns full prompt for research intent', async () => {
     const service = new DynamicSystemPromptService();
-    const result = service.getPrompt('research', FULL_PROMPT);
+    const result = await service.getPrompt('research', FULL_PROMPT);
 
     expect(result.tier).toBe('full');
     expect(result.prompt).toContain(FULL_PROMPT);
   });
 
-  it('returns full prompt for full_toolset intent', () => {
+  it('returns full prompt for full_toolset intent', async () => {
     const service = new DynamicSystemPromptService();
-    const result = service.getPrompt('full_toolset', FULL_PROMPT);
+    const result = await service.getPrompt('full_toolset', FULL_PROMPT);
 
     expect(result.tier).toBe('full');
     expect(result.prompt).toContain(FULL_PROMPT);
@@ -87,40 +87,40 @@ describe('DynamicSystemPromptService', () => {
     expect(service.calculateTokens('')).toBe(0);
   });
 
-  it('handles null intent gracefully', () => {
+  it('handles null intent gracefully', async () => {
     const service = new DynamicSystemPromptService();
-    const result = service.getPrompt(null, FULL_PROMPT);
+    const result = await service.getPrompt(null, FULL_PROMPT);
 
     expect(result.tier).toBe('standard');
     expect(result.intentCategory).toBe('unknown');
   });
 
-  it('handles undefined intent gracefully', () => {
+  it('handles undefined intent gracefully', async () => {
     const service = new DynamicSystemPromptService();
-    const result = service.getPrompt(undefined, FULL_PROMPT);
+    const result = await service.getPrompt(undefined, FULL_PROMPT);
 
     expect(result.tier).toBe('standard');
     expect(result.intentCategory).toBe('unknown');
   });
 
-  it('handles unknown intent category', () => {
+  it('handles unknown intent category', async () => {
     const service = new DynamicSystemPromptService();
-    const result = service.getPrompt('unknown_category', FULL_PROMPT);
+    const result = await service.getPrompt('unknown_category', FULL_PROMPT);
 
     expect(result.tier).toBe('standard');
   });
 
-  it('minimal prompt is significantly smaller than full prompt', () => {
+  it('minimal prompt is significantly smaller than full prompt', async () => {
     const service = new DynamicSystemPromptService();
-    const minimal = service.getPrompt('conversation', FULL_PROMPT);
-    const full = service.getPrompt('execution', FULL_PROMPT);
+    const minimal = await service.getPrompt('conversation', FULL_PROMPT);
+    const full = await service.getPrompt('execution', FULL_PROMPT);
 
     expect(minimal.tokenEstimate).toBeLessThan(full.tokenEstimate / 10);
   });
 
-  it('returns correct metadata', () => {
+  it('returns correct metadata', async () => {
     const service = new DynamicSystemPromptService();
-    const result = service.getPrompt('research', FULL_PROMPT);
+    const result = await service.getPrompt('research', FULL_PROMPT);
 
     expect(result).toHaveProperty('prompt');
     expect(result).toHaveProperty('tier');
@@ -129,50 +129,50 @@ describe('DynamicSystemPromptService', () => {
     expect(result.intentCategory).toBe('research');
   });
 
-  it('allows custom tier prompts', () => {
+  it('allows custom tier prompts', async () => {
     const customMinimal = 'Custom minimal prompt';
     const service = new DynamicSystemPromptService({
       tierPrompts: { minimal: customMinimal },
     });
-    const result = service.getPrompt('conversation', FULL_PROMPT);
+    const result = await service.getPrompt('conversation', FULL_PROMPT);
 
     expect(result.prompt).toBe(customMinimal);
   });
 
-  it('falls back to base prompt for full tier when custom not provided', () => {
+  it('falls back to base prompt for full tier when custom not provided', async () => {
     const service = new DynamicSystemPromptService();
     const customFull = 'Custom full prompt with all context';
-    const result = service.getPrompt('execution', customFull);
+    const result = await service.getPrompt('execution', customFull);
 
     expect(result.prompt).toContain(customFull);
   });
 
-  it('suggests the generative UI path instead of forcing it on the full tier', () => {
+  it('suggests the generative UI path instead of forcing it on the full tier', async () => {
     const service = new DynamicSystemPromptService();
-    const result = service.getPrompt('execution', '');
+    const result = await service.getPrompt('execution', '');
 
     expect(result.tier).toBe('full');
     expect(result.prompt).toContain('offer the visual path to the user as a suggestion');
   });
 
-  it('prefers the light macro-template path for structured data on the full tier', () => {
+  it('prefers the light macro-template path for structured data on the full tier', async () => {
     const service = new DynamicSystemPromptService();
-    const result = service.getPrompt('execution', '');
+    const result = await service.getPrompt('execution', '');
 
     expect(result.prompt).toContain('macro-template with a JSON report');
   });
 
-  it('teaches the motion vocabulary as data on the full tier', () => {
+  it('teaches the motion vocabulary as data on the full tier', async () => {
     const service = new DynamicSystemPromptService();
-    const result = service.getPrompt('execution', '');
+    const result = await service.getPrompt('execution', '');
 
     expect(result.prompt).toContain('motion token from the universal vocabulary');
     expect(result.prompt).toContain('reveal-stagger');
   });
 
-  it('offers the widget tool on the standard tier', () => {
+  it('offers the widget tool on the standard tier', async () => {
     const service = new DynamicSystemPromptService();
-    const result = service.getPrompt('information', FULL_PROMPT);
+    const result = await service.getPrompt('information', FULL_PROMPT);
 
     expect(result.tier).toBe('standard');
     expect(result.prompt).toContain('as a suggestion');
