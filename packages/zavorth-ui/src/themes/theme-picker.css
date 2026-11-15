@@ -42,12 +42,6 @@
     color var(--zv-motion-duration-fast) var(--zv-motion-ease-standard);
 }
 
-/*
- * The radio button is the control the browser owns: it keeps the keyboard
- * contract of a radio group — arrows move and choose — while the label stays
- * the thing the operator sees. The button itself is kept in the tree, and out
- * of the way.
- */
 .zv-theme-picker__mode-input {
   position: absolute;
   width: 1px;
@@ -90,7 +84,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
   gap: var(--zv-space-3);
-  max-height: 420px;
+  max-height: 380px;
   overflow-y: auto;
   padding-right: var(--zv-space-1);
 }
@@ -118,14 +112,6 @@
   background: var(--zv-alias-surface-hover);
 }
 
-/*
- * A preview is a look, not a decision.
- *
- * The committed skin keeps the accent frame; the skin being looked at only
- * says that it is the one on screen. The rule comes before `is-active` so a
- * committed skin that happens to be the one under the pointer keeps its own
- * frame.
- */
 .zv-theme-picker__skin.is-previewing {
   border-color: var(--zv-alias-border-strong);
   border-style: dashed;
@@ -150,11 +136,6 @@
   white-space: nowrap;
 }
 
-/*
- * The committed skin carries a mark of its own. A frame alone is a colour
- * and a border; the mark says which palette is in use even when the frame
- * cannot be told apart.
- */
 .zv-theme-picker__skin-check {
   position: absolute;
   top: var(--zv-space-2);
@@ -170,7 +151,7 @@
   box-shadow: var(--zv-shadow-sm);
 }
 
-/* The miniature. */
+/* The miniature preview */
 .zv-theme-picker__preview {
   display: flex;
   height: 42px;
@@ -217,4 +198,136 @@
   font-family: var(--zv-font-sans);
   font-size: var(--zv-font-size-xs);
   line-height: var(--zv-line-height-normal);
+}
+
+/* Custom palette controls */
+
+.zv-theme-picker__custom {
+  display: flex;
+  flex-direction: column;
+  gap: var(--zv-space-3);
+  padding: var(--zv-space-4);
+  border: 1px solid var(--zv-alias-border-subtle);
+  border-radius: var(--zv-radius-lg);
+  background: var(--zv-alias-surface-raised);
+}
+
+.zv-theme-picker__custom-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.zv-theme-picker__custom-reset {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--zv-space-1);
+  padding: 2px var(--zv-space-2);
+  border: 0;
+  border-radius: var(--zv-radius-sm);
+  background: transparent;
+  color: var(--zv-alias-text-muted);
+  font-family: var(--zv-font-sans);
+  font-size: var(--zv-font-size-xs);
+  cursor: pointer;
+  transition: color var(--zv-motion-duration-fast) var(--zv-motion-ease-standard),
+    background var(--zv-motion-duration-fast) var(--zv-motion-ease-standard);
+}
+
+.zv-theme-picker__custom-reset:hover {
+  background: var(--zv-alias-surface-hover);
+  color: var(--zv-alias-text-primary);
+}
+
+.zv-theme-picker__custom-reset:focus-visible {
+  outline: 2px solid var(--zv-alias-focus-ring);
+  outline-offset: 1px;
+}
+
+.zv-theme-picker__custom-rows {
+  display: flex;
+  flex-direction: column;
+}
+
+.zv-theme-picker__custom-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--zv-space-4);
+  padding: var(--zv-space-2) 0;
+  border-bottom: 1px solid var(--zv-alias-border-subtle);
+}
+
+.zv-theme-picker__custom-row:last-child {
+  border-bottom: 0;
+}
+
+.zv-theme-picker__custom-label {
+  color: var(--zv-alias-text-secondary);
+  font-family: var(--zv-font-sans);
+  font-size: var(--zv-font-size-sm);
+  font-weight: var(--zv-font-weight-medium);
+}
+
+.zv-theme-picker__custom-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--zv-space-2);
+}
+
+.zv-theme-picker__swatch-btn {
+  position: relative;
+  display: block;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  border: 1px solid var(--zv-alias-border-default);
+  border-radius: var(--zv-radius-md);
+  box-shadow: var(--zv-alias-shadow-sm);
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform var(--zv-motion-duration-fast) var(--zv-motion-ease-standard),
+    border-color var(--zv-motion-duration-fast) var(--zv-motion-ease-standard);
+}
+
+.zv-theme-picker__swatch-btn:hover {
+  transform: scale(1.08);
+  border-color: var(--zv-alias-border-strong);
+}
+
+.zv-theme-picker__color-input {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.zv-theme-picker__hex-input {
+  width: 82px;
+  height: 26px;
+  padding: 0 var(--zv-space-2);
+  border: 1px solid var(--zv-alias-border-subtle);
+  border-radius: var(--zv-radius-md);
+  background: var(--zv-alias-surface-sunken);
+  color: var(--zv-alias-text-primary);
+  font-family: var(--zv-font-mono);
+  font-size: var(--zv-font-size-xs);
+  text-transform: uppercase;
+  transition: border-color var(--zv-motion-duration-fast) var(--zv-motion-ease-standard);
+}
+
+.zv-theme-picker__hex-input:hover {
+  border-color: var(--zv-alias-border-strong);
+}
+
+.zv-theme-picker__hex-input:focus-visible {
+  outline: 2px solid var(--zv-alias-focus-ring);
+  outline-offset: -1px;
+  border-color: var(--zv-alias-border-accent);
 }
