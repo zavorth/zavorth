@@ -32,6 +32,8 @@ export {
   chatStreamingStore,
   setupChatEventHandlers,
   openChatSession,
+  openGroupChatSession,
+  activeGroupMembersStore,
   closeChatSession,
   sendChatMessage,
   // Connection

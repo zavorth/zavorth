@@ -155,6 +155,8 @@ export interface ChatMessage {
   readonly role: 'user' | 'assistant' | 'system' | 'tool';
   readonly content: string;
   readonly timestamp: number;
+  /** Session that produced the row in a multi-bot room (member id). */
+  readonly author?: string;
   readonly toolCalls?: readonly unknown[];
   readonly thoughts?: string;
 }
@@ -162,6 +164,31 @@ export interface ChatMessage {
 export const chatMessagesStore = atom<readonly ChatMessage[]>([]);
 export const chatSessionIdStore = atom<string | null>(null);
 export const chatStreamingStore = atom<boolean>(false);
+/** Member sessions of the open group room; null outside a group. */
+export const activeGroupMembersStore = atom<readonly string[] | null>(null);
+
+/** Opens a group room: messages fan out to every member session. */
+export function openGroupChatSession(groupId: string, memberIds: readonly string[]): void {
+  chatSessionIdStore.set(groupId);
+  activeGroupMembersStore.set([...memberIds]);
+  chatMessagesStore.set([]);
+  chatStreamingStore.set(false);
+}
+
+function appendMessage(message: ChatMessage): void {
+  chatMessagesStore.set([...chatMessagesStore.get(), message]);
+}
+
+/** Inserts or replaces a transcript row by its gateway id. */
+function upsertMessage(message: ChatMessage): void {
+  const current = chatMessagesStore.get();
+  const index = current.findIndex((item) => item.id === message.id);
+  if (index === -1) {
+    chatMessagesStore.set([...current, message]);
+    return;
+  }
+  chatMessagesStore.set([...current.slice(0, index), message, ...current.slice(index + 1)]);
+}
 
 export function setupChatEventHandlers(): () => void {
   const client = getRendererGatewayClient();
@@ -172,41 +199,27 @@ export function setupChatEventHandlers(): () => void {
 
   const unsubscribers: (() => void)[] = [];
 
-  // Helper to append a message
-  const appendMessage = (message: ChatMessage): void => {
-    const current = chatMessagesStore.get();
-    chatMessagesStore.set([...current, message]);
-  };
-
-  /**
-   * Inserts or replaces a transcript row by its gateway id. The control socket
-   * streams a message as repeated full-content events with one stable id, so
-   * rows are matched by identity — never by position.
-   */
-  const upsertMessage = (message: ChatMessage): void => {
-    const current = chatMessagesStore.get();
-    const index = current.findIndex((item) => item.id === message.id);
-    if (index === -1) {
-      chatMessagesStore.set([...current, message]);
-      return;
-    }
-    chatMessagesStore.set([...current.slice(0, index), message, ...current.slice(index + 1)]);
+  /** A row belongs to the open conversation or to a member of the open group room. */
+  const isRelevantSession = (sessionId: string): boolean => {
+    if (sessionId === chatSessionIdStore.get()) return true;
+    const members = activeGroupMembersStore.get();
+    return members !== null && members.includes(sessionId);
   };
 
   // Handle incoming message deltas
   unsubscribers.push(
     client.on('message.delta', (payload) => {
       const event = payload as { text: string; sessionId: string; rowId?: string };
-      if (event.sessionId !== chatSessionIdStore.get()) return;
+      if (!isRelevantSession(event.sessionId)) return;
 
-      const rowId = event.rowId ?? `delta-${chatSessionIdStore.get()}`;
+      const rowId = event.rowId ?? `delta-${event.sessionId}`;
       const current = chatMessagesStore.get();
       const existing = current.find((item) => item.id === rowId);
       if (existing) {
         upsertMessage({ ...existing, content: existing.content + event.text });
         return;
       }
-      appendMessage({ id: rowId, role: 'assistant', content: event.text, timestamp: Date.now() });
+      appendMessage({ id: rowId, role: 'assistant', content: event.text, timestamp: Date.now(), author: event.sessionId });
     })
   );
 
@@ -221,13 +234,14 @@ export function setupChatEventHandlers(): () => void {
         usage?: { inputTokens: number; outputTokens: number; totalTokens: number; estimatedCostUsd?: number };
         outcome: 'success' | 'error' | 'interrupted' | 'stopped';
       };
-      if (event.sessionId !== chatSessionIdStore.get()) return;
+      if (!isRelevantSession(event.sessionId)) return;
 
       upsertMessage({
         id: event.rowId,
         role: event.role ?? 'assistant',
         content: event.text,
         timestamp: Date.now(),
+        author: event.sessionId,
         toolCalls: undefined,
         thoughts: undefined,
       });
@@ -337,6 +351,7 @@ export function openChatSession(sessionId: string): void {
 
 export function closeChatSession(): void {
   chatSessionIdStore.set(null);
+  activeGroupMembersStore.set(null);
   chatMessagesStore.set([]);
   chatStreamingStore.set(false);
 }
@@ -392,12 +407,20 @@ export async function createGatewayGroup(name: string, memberIds: readonly strin
   return mapped;
 }
 
-export function sendChatMessage(content: string): Promise<SessionSendResult> {
+export function sendChatMessage(content: string): Promise<SessionSendResult | readonly SessionSendResult[]> {
   const sessionId = chatSessionIdStore.get();
   if (!sessionId) {
     throw new Error('No active chat session');
   }
   chatStreamingStore.set(true);
+
+  const members = activeGroupMembersStore.get();
+  if (members && members.length > 0) {
+    // Group room: the operator speaks once and every member session answers.
+    appendMessage({ id: 'user-' + Date.now(), role: 'user', content, timestamp: Date.now() });
+    return Promise.all(members.map((memberId) => sendMessageToGateway(memberId, content)));
+  }
+
   return sendMessageToGateway(sessionId, content);
 }
 

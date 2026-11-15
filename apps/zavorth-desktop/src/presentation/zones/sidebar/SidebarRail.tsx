@@ -44,7 +44,7 @@ import {
   openSurface,
 } from '@/core/shell/SurfaceBus';
 import { openSettings } from '@/core/settings/SettingsBus';
-import { createGatewayGroup } from '@/core/gateway/GatewayStores';
+import { createGatewayGroup, openGroupChatSession } from '@/core/gateway/GatewayStores';
 import { ProjectContextMenu } from './ProjectContextMenu';
 import { DisplayOptionsPopover } from './DisplayOptionsPopover';
 import { BotForgeModal } from '@/presentation/zones/bots/BotForgeModal';
@@ -208,7 +208,13 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
           selectedGroupIdStore.set(groupId);
           selectedBotIdStore.set(null);
           openSurface('workspace');
-          void spawnBotGroupSession(groupId);
+          const group = (botGroups ?? []).find((g) => g.id === groupId);
+          if (group && group.memberIds.length > 0) {
+            // Gateway group: open a real room whose messages reach every member.
+            openGroupChatSession(group.id, group.memberIds);
+          } else {
+            void spawnBotGroupSession(groupId);
+          }
         }}
         onSpawnBotSession={(id) => {
           if (id.startsWith('bot-group-') || botGroups.some((g) => g.id === id)) {
@@ -237,7 +243,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
         onCreateGroup={() => {
           // Real multi-bot room: created on the gateway, with the focused bot
           // as its first member so the group opens on a live conversation.
-          const memberIds = selectedBotId ? [selectedBotId] : [];
+          const memberIds = activeSessionId ? [activeSessionId] : [];
           void createGatewayGroup(t('bots.sidebar.createGroup'), memberIds)
             .then((group) => {
               setSidebarTab('bots');
