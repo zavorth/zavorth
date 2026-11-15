@@ -46,7 +46,12 @@ export class SecurityOrchestratorEngine {
   public isDockerAvailable(): boolean {
     if (this.getDockerRuntime) {
       const runtime = this.getDockerRuntime();
-      return typeof runtime?.isAvailable === 'function' ? runtime.isAvailable() : Boolean(runtime);
+      if (!runtime) return false;
+      if (typeof runtime.isAvailable === 'function') {
+        const available = runtime.isAvailable();
+        return typeof available === 'boolean' ? available : true;
+      }
+      return true;
     }
     if (!this.crm) return false;
     const engines = this.crm.listEnginesSync();
@@ -56,7 +61,12 @@ export class SecurityOrchestratorEngine {
   public isFirecrackerAvailable(): boolean {
     if (this.getFirecrackerRuntime) {
       const runtime = this.getFirecrackerRuntime();
-      return typeof runtime?.isAvailable === 'function' ? runtime.isAvailable() : Boolean(runtime);
+      if (!runtime) return false;
+      if (typeof runtime.isAvailable === 'function') {
+        const available = runtime.isAvailable();
+        return typeof available === 'boolean' ? available : true;
+      }
+      return true;
     }
     if (!this.crm) return false;
     const engines = this.crm.listEnginesSync();

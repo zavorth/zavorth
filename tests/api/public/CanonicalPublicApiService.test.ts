@@ -46,17 +46,17 @@ function createService(input: {
 }
 
 describe('CanonicalPublicApiService', () => {
-  it('ignores stale unfinished maintenance snapshots when reporting gateway status', () => {
+  it('ignores stale unfinished maintenance snapshots when reporting gateway status', async () => {
     const service = createService({
       runtimePresent: true,
       maintenanceStartedAt: '2026-03-29T06:08:52.807Z',
       maintenanceFinishedAt: null,
     });
 
-    expect(service.readGatewayStatus().status).toBe('ready');
+    expect((await service.readGatewayStatus()).status).toBe('ready');
   });
 
-  it('keeps ops health healthy when the latest operational signal is only a warning', () => {
+  it('keeps ops health healthy when the latest operational signal is only a warning', async () => {
     const service = createService({
       runtimePresent: true,
       lastError: {
@@ -67,10 +67,10 @@ describe('CanonicalPublicApiService', () => {
       },
     });
 
-    expect(service.readOpsHealth().healthy).toBe(true);
+    expect((await service.readOpsHealth()).healthy).toBe(true);
   });
 
-  it('marks ops health unhealthy when the latest operational signal is an error', () => {
+  it('marks ops health unhealthy when the latest operational signal is an error', async () => {
     const service = createService({
       runtimePresent: true,
       lastError: {
@@ -81,7 +81,7 @@ describe('CanonicalPublicApiService', () => {
       },
     });
 
-    expect(service.readOpsHealth().healthy).toBe(false);
+    expect((await service.readOpsHealth()).healthy).toBe(false);
   });
 
   it('exposes canonical runtime api projections without granting execution authority', async () => {
@@ -89,8 +89,8 @@ describe('CanonicalPublicApiService', () => {
       runtimePresent: true,
     });
 
-    const status = service.readRuntimeStatus();
-    const health = service.readRuntimeHealth();
+    const status = await service.readRuntimeStatus();
+    const health = await service.readRuntimeHealth();
     const providers = service.readProviders();
     const channels = service.readChannels();
     const approvals = await service.readApprovals({ status: 'all' });

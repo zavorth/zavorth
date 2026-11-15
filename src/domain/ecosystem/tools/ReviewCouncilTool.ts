@@ -503,7 +503,21 @@ export class ReviewCouncilTool extends BaseTool {
                 policyTags: [],
               },
               receivesIntentBriefing: definition.blind !== true,
-              model: definition.model ? { providerId: definition.model.split('/')[0] ?? 'unknown', modelId: definition.model.split('/')[1] ?? 'unknown' } : { providerId: 'unknown', modelId: 'unknown' },
+              model: definition.model
+                ? {
+                    providerId: definition.model.split('/')[0] ?? 'unknown',
+                    modelId: definition.model.split('/')[1] ?? 'unknown',
+                    modelName: definition.model,
+                    resolution: 'operator-pinned' as const,
+                    reducedIndependence: false,
+                  }
+                : {
+                    providerId: 'unknown',
+                    modelId: 'unknown',
+                    modelName: 'unknown',
+                    resolution: 'unresolved' as const,
+                    reducedIndependence: true,
+                  },
             })),
             councilConfig: councilRunInput.councilConfig,
             councilCatalog: catalog,

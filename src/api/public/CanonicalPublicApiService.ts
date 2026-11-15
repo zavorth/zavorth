@@ -670,7 +670,9 @@ export class CanonicalPublicApiService implements CanonicalPublicApiPort {
       });
       // Central post-approval effects (for example selfmod apply/rollback) run
       // right after the governed approval; their honest outcome rides the summary.
-      const effectReply = formatPostApprovalEffectReply(await service.runPostApprovalEffects(result));
+      const effectReply = typeof service.runPostApprovalEffects === 'function'
+        ? formatPostApprovalEffectReply(await service.runPostApprovalEffects(result))
+        : null;
       return this.buildGovernedActionResult({
         action: 'approval.approve',
         target: approvalId,

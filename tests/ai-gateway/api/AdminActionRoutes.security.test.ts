@@ -4,14 +4,10 @@ import { dirname, resolve } from 'path';
 
 function readApiRoute(...segments: string[]): string {
     const file = resolve(__dirname, '../../../src/ai-gateway/app/api', ...segments, 'route.ts');
-    // Routes consolidated into the zavorth-control app moved out of ai-gateway;
-    // fall back to that app root. Files under either root may be barrels
-    // pointing at further barrels (e.g. the presentation layer). Follow the
-    // chain (both re-export forms) so the auth assertions see the handler
-    // that actually runs.
+    const presentationFallback = resolve(__dirname, '../../../src/presentation/zavorth-control/app/api', ...segments, 'route.ts');
     const fallback = resolve(__dirname, '../../../src/zavorth-control/app/api', ...segments, 'route.ts');
     const barrelPattern = /^\s*(?:export\s*\{[^}]*\}\s*from|export\s*\*\s*from)\s*['"]([^'"]+)['"];?\s*$/;
-    let current = existsSync(file) ? file : fallback;
+    let current = existsSync(file) ? file : (existsSync(presentationFallback) ? presentationFallback : fallback);
     for (let hop = 0; hop < 8; hop += 1) {
       const content = readFileSync(current, 'utf8');
       const reexport = barrelPattern.exec(content);

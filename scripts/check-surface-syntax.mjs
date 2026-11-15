@@ -14,6 +14,11 @@ const targetDefinitions = [
     label: 'web components',
     path: path.join(root, 'src', 'web', 'components'),
   },
+  {
+    id: 'ai-gateway',
+    label: 'ai gateway',
+    path: path.join(root, 'src', 'ai-gateway'),
+  },
 ];
 const extensions = new Set(['.ts', '.tsx']);
 const requestedTargets = process.argv

@@ -1,7 +1,7 @@
 import type { OrgFunctionResult } from './OrgFunctionExecutor.js';
 import { OrganizationInputError } from './OrgFunctionExecutor.js';
 import type { ApprovalWorkflowService } from './ApprovalWorkflowService.js';
-import type { RoleId } from '../../contracts/OrganizationContracts.js';
+import type { OrganizationId, RoleId } from '../../contracts/OrganizationContracts.js';
 
 export async function handleApprovalChainCreate(
   service: ApprovalWorkflowService,
@@ -33,7 +33,7 @@ export async function handleApprovalChainCreate(
     name,
     description,
     entries,
-  }, orgId);
+  }, orgId as OrganizationId);
 
   return {
     success: result.success,

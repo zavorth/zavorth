@@ -29,7 +29,7 @@ export interface ExecutiveBriefReport {
 }
 
 export class SovereignExecutiveBriefService {
-  private readonly operatorBriefService: OperatorBriefService;
+  private readonly operatorBriefService: OperatorBriefService | null;
   private readonly dailyBriefService: DailyBriefService | null;
 
   public constructor(

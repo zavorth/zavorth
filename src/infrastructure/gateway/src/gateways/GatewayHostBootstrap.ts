@@ -3,6 +3,7 @@ import { PublicApiRouter } from '../../../../api/public/PublicApiRouter.js';
 import { configureCanonicalPublicApi } from '../../../../api/public/endpoints.js';
 import { CliChannelAdapter } from '../../../../domain/channels/infrastructure/adapters/CliChannelAdapter.js';
 import { WebChannelAdapter } from '../../../../domain/channels/infrastructure/adapters/WebChannelAdapter.js';
+import { TelegramGateway } from '../../../../domain/channels/infrastructure/plugins/telegram/TelegramGateway.js';
 import { GatewayHostService, type GatewayHostOptions } from './core/GatewayHostService.js';
 import { GatewayRuntime } from './core/GatewayRuntime.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
@@ -32,9 +33,11 @@ export async function buildGatewayCore(env: NodeJS.ProcessEnv): Promise<GatewayC
     }),
   );
   const webAdapter = new WebChannelAdapter(runtime.events, apiRouter);
+  const telegramAdapter = new TelegramGateway({ eventBus: runtime.events });
 
   await runtime.registerChannel(new CliChannelAdapter(runtime.events));
   await runtime.registerChannel(webAdapter);
+  await runtime.registerChannel(telegramAdapter);
 
   return {
     runtime,
