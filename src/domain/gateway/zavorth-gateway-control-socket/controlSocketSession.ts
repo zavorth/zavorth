@@ -34,6 +34,7 @@ export async function initializeGatewayControlConnection(input: {
     sessionId: input.sessionId,
     heartbeat: null,
     unsubscribe: null,
+    controlPlane: null,
   };
 
   const heartbeatIntervalMs = Number(input.deps.heartbeatIntervalMs || 15_000) || 15_000;
@@ -81,6 +82,7 @@ export async function activateGatewayControlSession(input: {
     chatId,
     userId: input.deps.getUserId(),
   });
+  input.state.controlPlane = runtime.controlPlane;
 
   input.send(buildGatewayControlReadyEvent({
     sessionId: input.sessionId,

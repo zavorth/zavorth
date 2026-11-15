@@ -804,6 +804,25 @@ describe('ZavorthGatewayControlSocketService', () => {
       }),
     );
 
+    client.send(JSON.stringify({ id: 'hello-fallback-1', method: 'hello' }));
+    const hello = await waitForSocketMessage(
+      messages,
+      (payload) => payload.type === 'response' && payload.id === 'hello-fallback-1',
+    );
+    expect(hello).toEqual(
+      expect.objectContaining({
+        ok: true,
+        result: expect.objectContaining({
+          sessionId: 'ws-created-fallback',
+          chatId: 'web:ws-created-fallback',
+          controlPlane: expect.objectContaining({
+            preferredTransport: 'ws',
+            websocketPath: '/api/web/gateway/ws',
+          }),
+        }),
+      }),
+    );
+
     client.close();
     await once(client, 'close');
     socketService.shutdown();

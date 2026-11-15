@@ -284,6 +284,8 @@ export type GatewayConnectionState = {
   sessionId: string;
   heartbeat: ReturnType<typeof setInterval> | null;
   unsubscribe: (() => void) | null;
+  /** Control plane captured at connect so `hello` never rebuilds the runtime snapshot. */
+  controlPlane: ZavorthGatewayRuntimeSnapshot['controlPlane'] | null;
 };
 
 export type GatewayControlSocketSend = (payload: GatewayControlSocketEvent) => void;

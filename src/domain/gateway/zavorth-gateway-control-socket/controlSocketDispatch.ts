@@ -65,11 +65,16 @@ export async function handleGatewayControlSocketMessage(input: {
 
   try {
     if (method === 'hello') {
-      const runtime = await buildRuntimeForSession(input.deps, input.state.sessionId);
+      // The connect-time runtime build already produced this session's control
+      // plane; rebuilding the full canonical snapshot on demand made `hello`
+      // hang on slow hosts for data that never changed within the connection.
+      const controlPlane =
+        input.state.controlPlane ??
+        (await buildRuntimeForSession(input.deps, input.state.sessionId)).controlPlane;
       input.sendResponse(requestId, {
         sessionId: input.state.sessionId,
         chatId: input.deps.getChatId(input.state.sessionId),
-        controlPlane: runtime.controlPlane,
+        controlPlane,
       });
       return;
     }
