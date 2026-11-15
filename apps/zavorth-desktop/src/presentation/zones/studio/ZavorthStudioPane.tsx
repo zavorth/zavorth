@@ -236,14 +236,19 @@ export const ZavorthStudioPane: React.FC = () => {
       {/* ===================================================================== */}
       {/* 1. CLAUDE DESIGN STYLE SLEEK HEADER                                   */}
       {/* ===================================================================== */}
-      <header className="h-10 px-2.5 bg-zv-canvas border-b border-zv-line flex items-center justify-between shrink-0 z-20">
-        {/* Left: Sidebar Toggle + File Icon + Name + Dirty indicator + Rev */}
-        <div className="flex items-center gap-2 min-w-0">
-          
+      <header className="h-11 px-3 bg-zv-canvas border-b border-zv-line flex items-center justify-between shrink-0 z-20">
+        {/* Left: Studio Branding Mark + File Crumb + Stage */}
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="flex items-center gap-1.5 font-semibold text-[13px] text-zv-primary tracking-tight shrink-0">
+            <span className="size-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_rgba(52,211,153,0.6)]" />
+            <span>Zavorth Studio</span>
+          </div>
 
-          <div className="flex items-center gap-1.5 min-w-0">
-            <FileTypeIcon fileName={activeTab.name} extension={activeTab.language} size={15} />
-            <span className="font-medium text-[12px] text-zv-primary truncate max-w-[180px]">
+          <span className="text-zv-disabled text-[11px] shrink-0">/</span>
+
+          <div className="flex items-center gap-1.5 min-w-0 bg-zv-raised/70 px-2 py-0.5 rounded-md border border-zv-line">
+            <FileTypeIcon fileName={activeTab.name} extension={activeTab.language} size={13} />
+            <span className="font-medium text-[11.5px] text-zv-primary truncate max-w-[140px]">
               {activeTab.name}
             </span>
 
@@ -251,10 +256,14 @@ export const ZavorthStudioPane: React.FC = () => {
               <span className="size-1.5 rounded-full bg-emerald-400 shrink-0 animate-pulse" title="Unsaved changes" />
             )}
 
-            <span className="rounded px-1.5 py-0.2 font-mono text-[9.5px] bg-zv-sunken/80 border border-zv-line text-zv-muted shrink-0">
+            <span className="rounded px-1.5 py-0.2 font-mono text-[9px] bg-zv-sunken/80 border border-zv-line text-zv-muted shrink-0">
               Rev #{activeTab.revision}
             </span>
           </div>
+
+          <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[9.5px] font-semibold text-emerald-400 border border-emerald-500/20 uppercase tracking-wider font-mono shrink-0 hidden sm:inline-block">
+            Draft
+          </span>
         </div>
 
         {/* Center: Intelligent Segmented View Mode Toggle */}
@@ -578,12 +587,12 @@ export const ZavorthStudioPane: React.FC = () => {
                 isPointerActive={isCanvasPointerActive}
               />
               <div
-                className={`transition-all duration-300 overflow-hidden relative z-10 ${
+                className={`transition-all duration-300 overflow-hidden relative z-10 flex flex-col ${
                   viewport === 'iphone-17-pro'
-                    ? 'w-[340px] h-[640px] rounded-[40px] bg-black border-[3px] border-white/15 p-3 shadow-[0_30px_70px_-15px_rgba(0,0,0,0.8),0_0_0_1px_rgba(255,255,255,0.08)]'
+                    ? 'w-[340px] h-[640px] rounded-[42px] bg-black border-[4px] border-zinc-800 p-3 shadow-[0_30px_70px_-15px_rgba(0,0,0,0.85),0_0_0_1px_rgba(255,255,255,0.08)]'
                     : viewport === 'ipad-air'
-                    ? 'w-[520px] h-[640px] rounded-[24px] bg-black border-[3px] border-white/15 p-2.5 shadow-[0_30px_70px_-15px_rgba(0,0,0,0.8),0_0_0_1px_rgba(255,255,255,0.08)]'
-                    : 'w-full h-full rounded-xl bg-black border border-zv-line shadow-zv-lg'
+                    ? 'w-[520px] h-[640px] rounded-[26px] bg-black border-[4px] border-zinc-800 p-2.5 shadow-[0_30px_70px_-15px_rgba(0,0,0,0.85),0_0_0_1px_rgba(255,255,255,0.08)]'
+                    : 'w-full h-full rounded-xl bg-black border border-white/10 shadow-zv-lg'
                 }`}
                 style={{
                   transform: `scale(${scale / 100})`,
@@ -592,10 +601,25 @@ export const ZavorthStudioPane: React.FC = () => {
               >
                 {/* Dynamic Island Header for iPhone */}
                 {viewport === 'iphone-17-pro' && (
-                  <div className="relative mb-2 flex h-5 items-center justify-center">
+                  <div className="relative mb-2 flex h-5 items-center justify-center shrink-0">
                     <div className="h-4 w-24 rounded-full bg-zinc-900 border border-zinc-700/60 flex items-center justify-end px-2">
                       <div className="size-2 rounded-full bg-indigo-950 border border-indigo-500/40" />
                     </div>
+                  </div>
+                )}
+
+                {/* Browser Chrome Header for Desktop */}
+                {viewport === 'desktop' && (
+                  <div className="h-7 px-3 bg-zinc-900 border-b border-zinc-800 flex items-center justify-between text-[11px] text-zinc-400 font-mono shrink-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className="size-2 rounded-full bg-rose-500/80" />
+                      <span className="size-2 rounded-full bg-amber-500/80" />
+                      <span className="size-2 rounded-full bg-emerald-500/80" />
+                    </div>
+                    <div className="px-3 py-0.5 rounded bg-zinc-800/80 text-[10px] text-zinc-300 border border-zinc-700/50">
+                      https://app.local/{activeTab.name}
+                    </div>
+                    <span className="text-[10px] text-emerald-400">● 200 OK</span>
                   </div>
                 )}
 
@@ -605,12 +629,12 @@ export const ZavorthStudioPane: React.FC = () => {
                   title="Zavorth Studio Preview"
                   srcDoc={iframeSrcDoc}
                   sandbox="allow-scripts allow-same-origin"
-                  className={`h-full w-full bg-zv-canvas border-none ${
+                  className={`flex-1 w-full bg-zv-canvas border-none ${
                     viewport === 'iphone-17-pro'
                       ? 'rounded-[28px]'
                       : viewport === 'ipad-air'
                       ? 'rounded-[16px]'
-                      : 'rounded-xl'
+                      : 'rounded-b-xl'
                   }`}
                 />
               </div>
@@ -646,12 +670,15 @@ export const ZavorthStudioPane: React.FC = () => {
                     ? '340 × 640 · iPhone 17 Pro'
                     : viewport === 'ipad-air'
                     ? '520 × 640 · iPad Air'
-                    : '100% · Desktop Viewport'}
+                    : '100% · Desktop (1440px)'}
                 </span>
 
                 <div className="h-3 w-px bg-zv-line" />
 
-                <span className="text-emerald-400 font-medium">Double-click text to live edit (0 tokens)</span>
+                <div className="flex items-center gap-1.5 text-emerald-400 font-medium">
+                  <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  <span>Double-click text to live edit ($0.00 / 0 tokens)</span>
+                </div>
               </div>
             </div>
           )}
