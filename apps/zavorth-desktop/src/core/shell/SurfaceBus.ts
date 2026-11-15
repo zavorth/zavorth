@@ -11,6 +11,7 @@ export type DesktopSurface = 'workspace' | 'marketplace' | 'bots' | 'settings';
 
 /** The surface on screen. */
 export const activeSurfaceStore = atom<DesktopSurface>('workspace');
+export const previousSurfaceStore = atom<DesktopSurface>('workspace');
 
 /**
  * Shows a surface.
@@ -18,15 +19,19 @@ export const activeSurfaceStore = atom<DesktopSurface>('workspace');
  * @param surface - The surface to show.
  */
 export function openSurface(surface: DesktopSurface): void {
+  if (surface === 'settings') {
+    const current = activeSurfaceStore.get();
+    if (current !== 'settings') {
+      previousSurfaceStore.set(current);
+    }
+  }
   activeSurfaceStore.set(surface);
 }
 
 /**
- * Goes back to the workspace.
- *
- * Every surface that is not the workspace is a detour from it, and every
- * detour ends the same way.
+ * Goes back to the previous surface or workspace.
  */
 export function closeSurface(): void {
-  activeSurfaceStore.set('workspace');
+  const prev = previousSurfaceStore.get();
+  activeSurfaceStore.set(prev === 'settings' ? 'workspace' : prev);
 }

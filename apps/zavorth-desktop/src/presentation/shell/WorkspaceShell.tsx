@@ -4,10 +4,10 @@ import { MarketplaceView } from '@zavorth/ui';
 import { SidebarRail } from '@/presentation/zones/sidebar/SidebarRail';
 import { UnifiedWorkspace } from '@/presentation/zones/workspace/UnifiedWorkspace';
 import { BotCreatorView } from '@/presentation/zones/bots/BotCreatorView';
-import { SettingsSurface } from '@/presentation/zones/settings/SettingsSurface';
+import { SettingsModal } from '@/presentation/zones/settings/SettingsModal';
 import { initRuntimeSync, saveBot, spawnBotSession, setSelectedBotId, editingBotStore } from '@/core/session/SessionBus';
 import { activeSurfaceStore, closeSurface } from '@/core/shell/SurfaceBus';
-import { openSettingsFromLink } from '@/core/settings/SettingsBus';
+import { openSettings, closeSettings, openSettingsFromLink } from '@/core/settings/SettingsBus';
 import { desktopMarketplaceOperations } from '@/core/marketplace/MarketplaceBus';
 
 export const WorkspaceShell: React.FC = () => {
@@ -23,6 +23,18 @@ export const WorkspaceShell: React.FC = () => {
     openSettingsFromLink();
   }, []);
 
+  // Global shortcut: Ctrl+, or Cmd+, opens settings modal
+  useEffect(() => {
+    const handleGlobalKeys = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === ',') {
+        e.preventDefault();
+        openSettings();
+      }
+    };
+    window.addEventListener('keydown', handleGlobalKeys);
+    return () => window.removeEventListener('keydown', handleGlobalKeys);
+  }, []);
+
   return (
     <div className="flex h-screen w-screen bg-zv-canvas text-zv-primary overflow-hidden select-none">
       {/* Zone 1: Sidebar (Reaches all the way to top of window) */}
@@ -30,7 +42,7 @@ export const WorkspaceShell: React.FC = () => {
         <SidebarRail onToggleCollapse={() => setIsSidebarOpen(false)} />
       )}
 
-      {/* Main Surface: Unified Workspace, Marketplace View, Bot Creator or Settings */}
+      {/* Main Surface: Unified Workspace, Marketplace View, Bot Creator */}
       <main className="flex-1 flex overflow-hidden">
         {activeSurface === 'marketplace' ? (
           <MarketplaceView
@@ -59,12 +71,16 @@ export const WorkspaceShell: React.FC = () => {
             }}
             className="flex-1"
           />
-        ) : activeSurface === 'settings' ? (
-          <SettingsSurface className="flex-1" />
         ) : (
           <UnifiedWorkspace />
         )}
       </main>
+
+      {/* Settings Modal (Modern Pop-up Overlay) */}
+      <SettingsModal
+        isOpen={activeSurface === 'settings'}
+        onClose={closeSettings}
+      />
     </div>
   );
 };
