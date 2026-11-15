@@ -14,8 +14,9 @@ import { THEME_PALETTE_ROLES, type ThemeMode, type ThemeSeed } from './types';
 /**
  * The theme picker.
  *
- * Provides brightness mode (System / Light / Dark), curated skins, and custom
- * palette controls for Background, Foreground, and Accent.
+ * Provides brightness mode (System / Light / Dark), curated skins in miniature
+ * window preview cards, and live custom palette controls for Background,
+ * Foreground, and Accent applied dynamically across the entire desktop.
  */
 
 const MODE_ENTRIES: readonly {
@@ -53,20 +54,39 @@ function toStandardHex(color: string, fallback: string): string {
   return rgb ? toHex(rgb) : fallback;
 }
 
-/** A miniature of the product, painted in the skin's own colours. */
+/** Miniature desktop window preview frame, painted in the skin's own colors. */
 function SkinPreview({ seed }: { seed: ThemeSeed }): ReactElement {
   return (
-    <span className="zv-theme-picker__preview" style={{ backgroundColor: seed.canvas, borderColor: seed.border }}>
-      <span className="zv-theme-picker__preview-rail" style={{ backgroundColor: seed.raised }} />
-      <span className="zv-theme-picker__preview-body">
-        <span className="zv-theme-picker__preview-brand" style={{ backgroundColor: seed.stroke }} />
-        <span className="zv-theme-picker__preview-line" style={{ backgroundColor: seed.foreground }} />
-        <span
-          className="zv-theme-picker__preview-line zv-theme-picker__preview-line--muted"
-          style={{ backgroundColor: seed.mutedForeground }}
+    <div
+      className="zv-theme-picker__preview"
+      style={{ backgroundColor: seed.canvas, borderColor: seed.border }}
+    >
+      <div className="zv-theme-picker__preview-inner">
+        <div
+          className="zv-theme-picker__preview-rail"
+          style={{ backgroundColor: seed.raised, borderColor: seed.border }}
         />
-      </span>
-    </span>
+        <div className="zv-theme-picker__preview-body">
+          <div
+            className="zv-theme-picker__preview-line"
+            style={{ backgroundColor: seed.foreground }}
+          />
+          <div
+            className="zv-theme-picker__preview-line zv-theme-picker__preview-line--muted"
+            style={{ backgroundColor: seed.mutedForeground }}
+          />
+          <div className="zv-theme-picker__preview-bubble-box">
+            <div
+              className="zv-theme-picker__preview-bubble"
+              style={{
+                backgroundColor: seed.stroke ?? seed.accent,
+                borderColor: seed.border,
+              }}
+            />
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -198,91 +218,107 @@ export function ThemePicker({
 
   return (
     <div className={cx('zv-theme-picker', className)}>
-      {modeLabel ? <p className="zv-theme-picker__group-label">{modeLabel}</p> : null}
-
-      <div className="zv-theme-picker__modes" role="radiogroup" aria-label={modeLabel ?? t('display.theme')}>
-        {MODE_ENTRIES.map((entry) => {
-          const isActive = theme.mode === entry.value;
-          return (
-            <label
-              key={entry.value}
-              className={cx('zv-theme-picker__mode', isActive && 'is-active')}
-            >
-              <input
-                type="radio"
-                name="zavorth-theme-mode"
-                className="zv-theme-picker__mode-input"
-                checked={isActive}
-                onChange={() => theme.setMode(entry.value)}
-              />
-              <Icon name={entry.icon} size={13} />
-              <span>{t(entry.labelKey)}</span>
-            </label>
-          );
-        })}
-      </div>
-
-      <div className="zv-theme-picker__skins-header">
-        {skinLabel ? <p className="zv-theme-picker__group-label">{skinLabel}</p> : null}
-        <div className="zv-theme-picker__search-wrapper">
-          <Icon name="chrome.search" size={12} className="zv-theme-picker__search-icon" />
-          <input
-            type="text"
-            className="zv-theme-picker__search-input"
-            placeholder={t('common.search') || 'Search presets...'}
-            value={skinSearch}
-            onChange={(e) => setSkinSearch(e.target.value)}
-            aria-label={skinLabel ?? 'Search presets'}
-          />
+      {/* 1. Mode Switcher (Segmented Control) */}
+      <div className="zv-theme-picker__section">
+        {modeLabel ? <p className="zv-theme-picker__group-label">{modeLabel}</p> : null}
+        <div className="zv-theme-picker__modes" role="radiogroup" aria-label={modeLabel ?? t('display.theme')}>
+          {MODE_ENTRIES.map((entry) => {
+            const isActive = theme.mode === entry.value;
+            return (
+              <label
+                key={entry.value}
+                className={cx('zv-theme-picker__mode', isActive && 'is-active')}
+              >
+                <input
+                  type="radio"
+                  name="zavorth-theme-mode"
+                  className="zv-theme-picker__mode-input"
+                  checked={isActive}
+                  onChange={() => theme.setMode(entry.value)}
+                />
+                <Icon name={entry.icon} size={14} />
+                <span>{t(entry.labelKey)}</span>
+              </label>
+            );
+          })}
         </div>
       </div>
 
-      <div className="zv-theme-picker__grid">
-        {theme.skins.map((skin) => {
-          const isSelected = theme.committedSkin.id === skin.id;
-          const isPreviewing = theme.isPreviewing && theme.skin.id === skin.id;
-          const seed = theme.resolvedMode === 'dark' ? skin.dark : skin.light;
-          const matches = !skinSearch.trim() || t(skin.labelKey).toLowerCase().includes(skinSearch.toLowerCase()) || skin.id.includes(skinSearch.toLowerCase());
+      {/* 2. Theme Presets Grid */}
+      <div className="zv-theme-picker__section">
+        <div className="zv-theme-picker__skins-header">
+          {skinLabel ? <p className="zv-theme-picker__group-label">{skinLabel}</p> : null}
+          <div className="zv-theme-picker__search-wrapper">
+            <Icon name="chrome.search" size={13} className="zv-theme-picker__search-icon" />
+            <input
+              type="text"
+              className="zv-theme-picker__search-input"
+              placeholder={t('common.search') || 'Filter skins…'}
+              value={skinSearch}
+              onChange={(e) => setSkinSearch(e.target.value)}
+              aria-label={skinLabel ?? 'Filter skins'}
+            />
+          </div>
+        </div>
 
-          if (!matches) return null;
+        <div className="zv-theme-picker__grid">
+          {theme.skins.map((skin) => {
+            const isSelected = theme.committedSkin.id === skin.id;
+            const isPreviewing = theme.isPreviewing && theme.skin.id === skin.id;
+            const seed = theme.resolvedMode === 'dark' ? skin.dark : skin.light;
+            const matches =
+              !skinSearch.trim() ||
+              t(skin.labelKey).toLowerCase().includes(skinSearch.toLowerCase()) ||
+              skin.id.includes(skinSearch.toLowerCase());
 
-          return (
-            <button
-              key={skin.id}
-              type="button"
-              aria-pressed={isSelected}
-              className={cx(
-                'zv-theme-picker__skin',
-                isPreviewing && 'is-previewing',
-                isSelected && 'is-active',
-              )}
-              onMouseEnter={() => theme.previewSkin(skin.id)}
-              onMouseLeave={() => theme.clearPreview()}
-              onFocus={() => theme.previewSkin(skin.id)}
-              onBlur={() => theme.clearPreview()}
-              onClick={() => {
-                setHasCustomPalette(false);
-                theme.setSkin(skin.id);
-                onSkinChange?.(skin.id);
-              }}
-            >
-              <SkinPreview seed={seed} />
-              <span className="zv-theme-picker__skin-label">{t(skin.labelKey)}</span>
-              {isSelected ? (
-                <span className="zv-theme-picker__skin-check" aria-hidden="true">
-                  <Icon name="chrome.check" size={12} />
-                </span>
-              ) : null}
-            </button>
-          );
-        })}
+            if (!matches) return null;
+
+            return (
+              <button
+                key={skin.id}
+                type="button"
+                aria-pressed={isSelected}
+                className={cx(
+                  'zv-theme-picker__skin',
+                  isPreviewing && 'is-previewing',
+                  isSelected && 'is-active',
+                )}
+                onMouseEnter={() => theme.previewSkin(skin.id)}
+                onMouseLeave={() => theme.clearPreview()}
+                onFocus={() => theme.previewSkin(skin.id)}
+                onBlur={() => theme.clearPreview()}
+                onClick={() => {
+                  setHasCustomPalette(false);
+                  theme.setSkin(skin.id);
+                  onSkinChange?.(skin.id);
+                }}
+              >
+                <SkinPreview seed={seed} />
+                <div className="zv-theme-picker__skin-footer">
+                  <span className="zv-theme-picker__skin-label">{t(skin.labelKey)}</span>
+                  {isSelected ? (
+                    <span className="zv-theme-picker__skin-check" aria-hidden="true">
+                      <Icon name="chrome.check" size={13} />
+                    </span>
+                  ) : null}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        <p className="zv-theme-picker__description">{t(theme.skin.descriptionKey)}</p>
       </div>
 
-      <p className="zv-theme-picker__description">{t(theme.skin.descriptionKey)}</p>
-
+      {/* 3. Custom Palette (Live Desktop Skin Engine) */}
       <div className="zv-theme-picker__custom">
         <div className="zv-theme-picker__custom-header">
-          <p className="zv-theme-picker__group-label">{customPaletteLabel ?? 'Custom Palette'}</p>
+          <div className="zv-theme-picker__custom-title-box">
+            <p className="zv-theme-picker__group-label">{customPaletteLabel ?? 'Custom Palette'}</p>
+            <p className="zv-theme-picker__custom-tagline">
+              Fine-tune interface tokens or craft your own desktop skin in real time.
+            </p>
+          </div>
           {hasCustomPalette ? (
             <button
               type="button"
