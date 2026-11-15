@@ -8,10 +8,9 @@ import type {
   AgentSummary,
   SessionSummary,
   SessionHistoryResult,
-  TranscriptRow,
-  TranscriptRowKind,
   RowId,
   SessionId,
+  SessionSendResult,
 } from '@zavorth/gateway-client-core';
 
 import { getRendererGatewayClient } from './RendererGatewayClient.js';
@@ -150,14 +149,13 @@ export async function createGatewaySession(title: string): Promise<string> {
   return result.sessionId;
 }
 
-export async function sendMessageToGateway(sessionId: string, content: string): Promise<string> {
+export async function sendMessageToGateway(sessionId: string, content: string): Promise<SessionSendResult> {
   const client = getRendererGatewayClient();
   if (!client) {
     throw new Error('Gateway client not initialized');
   }
 
-  const result = await client.sendMessage({ sessionId: sessionId as SessionId, content });
-  return result.rowId as string;
+  return client.sendMessage({ sessionId: sessionId as SessionId, message: content });
 }
 
 export async function getSessionHistoryFromGateway(
@@ -195,36 +193,6 @@ export interface ChatMessage {
 export const chatMessagesStore = atom<readonly ChatMessage[]>([]);
 export const chatSessionIdStore = atom<string | null>(null);
 export const chatStreamingStore = atom<boolean>(false);
-
-function mapTranscriptRowToMessage(row: TranscriptRow): ChatMessage {
-  return {
-    id: row.rowId as string,
-    role: mapRole(row.kind),
-    content: row.content,
-    timestamp: row.timestamp,
-    toolCalls: row.toolName ? [{ name: row.toolName, args: row.toolArgs }] : undefined,
-    thoughts: row.reasoning,
-  };
-}
-
-function mapRole(kind: TranscriptRowKind): 'user' | 'assistant' | 'system' | 'tool' {
-  switch (kind) {
-    case 'user':
-      return 'user';
-    case 'assistant':
-      return 'assistant';
-    case 'tool':
-      return 'tool';
-    case 'system':
-      return 'system';
-    case 'reasoning':
-      return 'assistant';
-    case 'interim':
-      return 'assistant';
-    default:
-      return 'system';
-  }
-}
 
 export function setupChatEventHandlers(): () => void {
   const client = getRendererGatewayClient();
@@ -334,7 +302,7 @@ export function closeChatSession(): void {
   chatStreamingStore.set(false);
 }
 
-export function sendChatMessage(content: string): Promise<string> {
+export function sendChatMessage(content: string): Promise<SessionSendResult> {
   const sessionId = chatSessionIdStore.get();
   if (!sessionId) {
     throw new Error('No active chat session');
