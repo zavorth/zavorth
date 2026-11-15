@@ -40,15 +40,18 @@ export async function initializeGatewayControlConnection(input: {
   const heartbeatIntervalMs = Number(input.deps.heartbeatIntervalMs || 15_000) || 15_000;
   const replayMode = normalizeGatewayControlReplayMode(input.url.searchParams.get('replay'));
 
+  // Requests are answered from the moment the socket opens: the message
+  // listener is installed BEFORE hydration, so a client that talks during
+  // the replay window is answered instead of silently dropped.
+  input.ws.on('message', (message) => {
+    void input.onMessage(state, message.toString());
+  });
+
   await input.activateSession(state, input.sessionId, replayMode);
 
   state.heartbeat = setInterval(() => {
     input.send(buildGatewayControlHeartbeatEvent(state.sessionId));
   }, heartbeatIntervalMs);
-
-  input.ws.on('message', (message) => {
-    void input.onMessage(state, message.toString());
-  });
 
   input.ws.on('close', () => {
     if (state.heartbeat) {

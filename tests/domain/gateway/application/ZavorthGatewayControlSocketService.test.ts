@@ -403,6 +403,20 @@ describe('ZavorthGatewayControlSocketService', () => {
 
     await once(client, 'open');
 
+    // A request fired during the hydration window must still be answered —
+    // the listener is installed before the replay, not after it.
+    client.send(JSON.stringify({ id: 'early-ping-1', method: 'ping' }));
+    const earlyPong = await waitForSocketMessage(
+      messages,
+      (payload) => payload.type === 'response' && payload.id === 'early-ping-1',
+    );
+    expect(earlyPong).toEqual(
+      expect.objectContaining({
+        ok: true,
+        result: expect.objectContaining({ pong: true }),
+      }),
+    );
+
     const ready = await waitForSocketMessage(messages, (payload) => payload.type === 'ready');
     const runtime = await waitForSocketMessage(messages, (payload) => payload.type === 'runtime');
     const hydrate = await waitForSocketMessage(messages, (payload) => payload.type === 'hydrate');
