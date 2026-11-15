@@ -512,7 +512,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
                 <IconUsers size={13} className="text-zv-accent" />
                 <span>Multi-Agent Coordination</span>
               </div>
-              <span className="text-[10px] font-mono px-1.5 py-0.2 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+              <span className="text-[10px] font-mono px-1.5 py-0.2 rounded-full bg-zv-success-soft text-zv-success border border-zv-line-success/20">
                 2 subagents completed
               </span>
             </div>
@@ -532,7 +532,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
               </div>
               <div className="flex justify-between items-baseline">
                 <span className="text-zv-muted">Subagent Success</span>
-                <span className="font-mono text-emerald-400 font-semibold tabular-nums">100%</span>
+                <span className="font-mono text-zv-success font-semibold tabular-nums">100%</span>
               </div>
             </div>
 

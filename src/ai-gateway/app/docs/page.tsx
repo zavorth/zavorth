@@ -315,17 +315,17 @@ export default function DocsPage() {
             <ProviderTable
               title={t("providerTypeFree")}
               providers={FREE_PROVIDERS}
-              colorDot="bg-green-500"
+              colorDot="bg-success"
             />
             <ProviderTable
               title={t("providerTypeOAuth")}
               providers={OAUTH_PROVIDERS}
-              colorDot="bg-blue-500"
+              colorDot="bg-info"
             />
             <ProviderTable
               title={t("providerTypeApiKey")}
               providers={APIKEY_PROVIDERS}
-              colorDot="bg-amber-500"
+              colorDot="bg-warning"
             />
           </div>
         </section>
@@ -508,19 +508,19 @@ POST /a2a  (JSON-RPC: message/send | message/stream)`}</code>
                       <span
                         className={`inline-flex items-center gap-1 text-xs ${
                           p.type === "free"
-                            ? "text-green-500"
+                            ? "text-success"
                             : p.type === "oauth"
-                              ? "text-blue-500"
-                              : "text-amber-500"
+                              ? "text-info"
+                              : "text-warning"
                         }`}
                       >
                         <span
                           className={`size-1.5 rounded-full ${
                             p.type === "free"
-                              ? "bg-green-500"
+                              ? "bg-success"
                               : p.type === "oauth"
-                                ? "bg-blue-500"
-                                : "bg-amber-500"
+                                ? "bg-info"
+                                : "bg-warning"
                           }`}
                         />
                         {getProviderTypeLabel(p.type)}

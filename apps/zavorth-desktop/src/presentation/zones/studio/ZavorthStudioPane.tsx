@@ -240,7 +240,7 @@ export const ZavorthStudioPane: React.FC = () => {
         {/* Left: Studio Branding Mark + File Crumb + Stage */}
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="flex items-center gap-1.5 font-semibold text-[13px] text-zv-primary tracking-tight shrink-0">
-            <span className="size-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_rgba(52,211,153,0.6)]" />
+            <span className="size-2 rounded-full bg-zv-success-solid animate-pulse shadow-[0_0_8px_rgba(52,211,153,0.6)]" />
             <span>Zavorth Studio</span>
           </div>
 
@@ -253,7 +253,7 @@ export const ZavorthStudioPane: React.FC = () => {
             </span>
 
             {activeTab.isDirty && (
-              <span className="size-1.5 rounded-full bg-emerald-400 shrink-0 animate-pulse" title="Unsaved changes" />
+              <span className="size-1.5 rounded-full bg-zv-success-solid shrink-0 animate-pulse" title="Unsaved changes" />
             )}
 
             <span className="rounded px-1.5 py-0.2 font-mono text-[9px] bg-zv-sunken/80 border border-zv-line text-zv-muted shrink-0">
@@ -261,7 +261,7 @@ export const ZavorthStudioPane: React.FC = () => {
             </span>
           </div>
 
-          <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[9.5px] font-semibold text-emerald-400 border border-emerald-500/20 uppercase tracking-wider font-mono shrink-0 hidden sm:inline-block">
+          <span className="rounded-full bg-zv-success-soft px-2 py-0.5 text-[9.5px] font-semibold text-zv-success border border-zv-line-success/20 uppercase tracking-wider font-mono shrink-0 hidden sm:inline-block">
             Draft
           </span>
         </div>
@@ -308,7 +308,7 @@ export const ZavorthStudioPane: React.FC = () => {
               >
                 <IconShieldCheck size={12} />
                 <span>Audit</span>
-                <span className="rounded bg-emerald-500/10 px-1 text-[9px] text-emerald-400 font-mono">
+                <span className="rounded bg-zv-success-soft px-1 text-[9px] text-zv-success font-mono">
                   {a11yScore}%
                 </span>
               </button>
@@ -418,7 +418,7 @@ export const ZavorthStudioPane: React.FC = () => {
             className="size-7 rounded-md flex items-center justify-center text-zv-muted hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
             title={copied ? 'Copied!' : 'Copy code to clipboard'}
           >
-            {copied ? <IconCheck size={13} className="text-emerald-400" /> : <IconCopy size={13} />}
+            {copied ? <IconCheck size={13} className="text-zv-success" /> : <IconCopy size={13} />}
           </button>
 
           {/* Save Button */}
@@ -458,7 +458,7 @@ export const ZavorthStudioPane: React.FC = () => {
                     setIsExportMenuOpen(false);
                   }}
                 >
-                  <IconCode size={13} className="text-amber-400" />
+                  <IconCode size={13} className="text-zv-warning" />
                   <span>Export HTML Bundle</span>
                 </button>
                 <button
@@ -469,7 +469,7 @@ export const ZavorthStudioPane: React.FC = () => {
                     setIsExportMenuOpen(false);
                   }}
                 >
-                  <IconFileText size={13} className="text-blue-400" />
+                  <IconFileText size={13} className="text-zv-info" />
                   <span>Export Markdown</span>
                 </button>
                 <button
@@ -480,7 +480,7 @@ export const ZavorthStudioPane: React.FC = () => {
                     setIsExportMenuOpen(false);
                   }}
                 >
-                  <IconSparkles size={13} className="text-indigo-400" />
+                  <IconSparkles size={13} className="text-zv-violet" />
                   <span>Export React Component</span>
                 </button>
                 <button
@@ -491,7 +491,7 @@ export const ZavorthStudioPane: React.FC = () => {
                     setIsExportMenuOpen(false);
                   }}
                 >
-                  <IconCheck size={13} className="text-emerald-400" />
+                  <IconCheck size={13} className="text-zv-success" />
                   <span>Export Snapshot JSON</span>
                 </button>
               </div>
@@ -504,12 +504,12 @@ export const ZavorthStudioPane: React.FC = () => {
       {/* 2. ZERO-TOKEN EDIT SLIDING NOTIFICATION BANNER                        */}
       {/* ===================================================================== */}
       {lastEditNotice && (
-        <div className="h-7 px-3 bg-emerald-500/10 border-b border-emerald-500/20 text-emerald-400 flex items-center justify-between text-[11px] font-mono animate-in slide-in-from-top-1 duration-200 shrink-0">
+        <div className="h-7 px-3 bg-zv-success-soft border-b border-zv-line-success/20 text-zv-success flex items-center justify-between text-[11px] font-mono animate-in slide-in-from-top-1 duration-200 shrink-0">
           <div className="flex items-center gap-2">
-            <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <span className="size-1.5 rounded-full bg-zv-success-solid animate-pulse" />
             <span>{lastEditNotice}</span>
           </div>
-          <span className="text-[10px] text-emerald-400/80">Deterministic Auto-Update</span>
+          <span className="text-[10px] text-zv-success">Deterministic Auto-Update</span>
         </div>
       )}
 
@@ -533,7 +533,7 @@ export const ZavorthStudioPane: React.FC = () => {
               <FileTypeIcon fileName={tab.name} extension={tab.language} size={12} />
               <span className="truncate max-w-[130px]">{tab.name}</span>
               {tab.isDirty && (
-                <span className="size-1.5 rounded-full bg-emerald-400 shrink-0" title="Unsaved changes" />
+                <span className="size-1.5 rounded-full bg-zv-success-solid shrink-0" title="Unsaved changes" />
               )}
               {tabs.length > 1 && (
                 <button
@@ -603,7 +603,7 @@ export const ZavorthStudioPane: React.FC = () => {
                 {viewport === 'iphone-17-pro' && (
                   <div className="relative mb-2 flex h-5 items-center justify-center shrink-0">
                     <div className="h-4 w-24 rounded-full bg-zinc-900 border border-zinc-700/60 flex items-center justify-end px-2">
-                      <div className="size-2 rounded-full bg-indigo-950 border border-indigo-500/40" />
+                      <div className="size-2 rounded-full bg-zv-violet-soft border border-zv-line-violet/40" />
                     </div>
                   </div>
                 )}
@@ -612,14 +612,14 @@ export const ZavorthStudioPane: React.FC = () => {
                 {viewport === 'desktop' && (
                   <div className="h-7 px-3 bg-zinc-900 border-b border-zinc-800 flex items-center justify-between text-[11px] text-zinc-400 font-mono shrink-0">
                     <div className="flex items-center gap-1.5">
-                      <span className="size-2 rounded-full bg-rose-500/80" />
-                      <span className="size-2 rounded-full bg-amber-500/80" />
-                      <span className="size-2 rounded-full bg-emerald-500/80" />
+                      <span className="size-2 rounded-full bg-zv-danger/80" />
+                      <span className="size-2 rounded-full bg-zv-warning/80" />
+                      <span className="size-2 rounded-full bg-zv-success/80" />
                     </div>
                     <div className="px-3 py-0.5 rounded bg-zinc-800/80 text-[10px] text-zinc-300 border border-zinc-700/50">
                       https://app.local/{activeTab.name}
                     </div>
-                    <span className="text-[10px] text-emerald-400">● 200 OK</span>
+                    <span className="text-[10px] text-zv-success">● 200 OK</span>
                   </div>
                 )}
 
@@ -675,8 +675,8 @@ export const ZavorthStudioPane: React.FC = () => {
 
                 <div className="h-3 w-px bg-zv-line" />
 
-                <div className="flex items-center gap-1.5 text-emerald-400 font-medium">
-                  <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                <div className="flex items-center gap-1.5 text-zv-success font-medium">
+                  <span className="size-1.5 rounded-full bg-zv-success-solid animate-pulse" />
                   <span>Double-click text to live edit ($0.00 / 0 tokens)</span>
                 </div>
               </div>
@@ -832,25 +832,17 @@ export const ZavorthStudioPane: React.FC = () => {
               {/* Score Hero Card */}
               <div className="p-5 rounded-2xl border border-zv-line bg-zv-raised shadow-zv-sm flex items-center justify-between">
                 <div className="flex items-center gap-4">
-                  {/* Radial Progress Gauge Ring */}
+                  {/* Radial Progress Gauge Ring — drawn with a conic gradient so the gauge stays inside the design system */}
                   <div className="relative size-16 flex items-center justify-center shrink-0">
-                    <svg className="size-full -rotate-90" viewBox="0 0 36 36">
-                      <path
-                        className="text-zv-sunken stroke-current"
-                        strokeWidth="3.5"
-                        fill="none"
-                        d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                      />
-                      <path
-                        className="text-emerald-400 stroke-current transition-all duration-500 ease-out"
-                        strokeDasharray={`${a11yScore}, 100`}
-                        strokeWidth="3.5"
-                        strokeLinecap="round"
-                        fill="none"
-                        d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                      />
-                    </svg>
-                    <span className="absolute text-[15px] font-bold font-mono text-emerald-400">
+                    <div
+                      className="size-full rounded-full transition-all duration-500 ease-out"
+                      style={{
+                        background: `conic-gradient(var(--color-zv-success) ${a11yScore}%, var(--color-zv-sunken) ${a11yScore}%)`,
+                        mask: 'radial-gradient(circle, transparent 60%, #000 61%)',
+                        WebkitMask: 'radial-gradient(circle, transparent 60%, #000 61%)',
+                      }}
+                    />
+                    <span className="absolute text-[15px] font-bold font-mono text-zv-success">
                       {a11yScore}%
                     </span>
                   </div>
@@ -858,7 +850,7 @@ export const ZavorthStudioPane: React.FC = () => {
                   <div>
                     <h3 className="text-[14px] font-semibold text-zv-primary flex items-center gap-2">
                       <span>WCAG 2.2 AA Accessibility &amp; Compliance</span>
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-zv-success-soft text-zv-success border border-zv-line-success/20">
                         {a11yScore === 100 ? 'Compliant' : 'Minor Warning'}
                       </span>
                     </h3>
@@ -875,7 +867,7 @@ export const ZavorthStudioPane: React.FC = () => {
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11.5px] font-medium transition-all cursor-pointer ${
                     a11yScore === 100
                       ? 'bg-zv-sunken text-zv-muted border border-zv-line cursor-default'
-                      : 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-zv-sm hover:shadow-zv-md'
+                      : 'bg-zv-success-solid hover:bg-zv-success-bright text-white shadow-zv-sm hover:shadow-zv-md'
                   }`}
                 >
                   <IconSparkles size={13} className={isAuditing ? 'animate-spin' : ''} />
@@ -887,34 +879,34 @@ export const ZavorthStudioPane: React.FC = () => {
               <div className="grid grid-cols-2 gap-3">
                 <div className="p-3 rounded-xl bg-zv-raised border border-zv-line flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <IconCheck size={14} className="text-emerald-400" />
+                    <IconCheck size={14} className="text-zv-success" />
                     <span className="text-[12px] font-medium text-zv-primary">Color Contrast Ratio (SC 1.4.3)</span>
                   </div>
-                  <span className="font-mono text-[10.5px] text-emerald-400">Passed (≥ 4.5:1)</span>
+                  <span className="font-mono text-[10.5px] text-zv-success">Passed (≥ 4.5:1)</span>
                 </div>
 
                 <div className="p-3 rounded-xl bg-zv-raised border border-zv-line flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <IconCheck size={14} className="text-emerald-400" />
+                    <IconCheck size={14} className="text-zv-success" />
                     <span className="text-[12px] font-medium text-zv-primary">Touch Hitboxes (SC 2.5.5)</span>
                   </div>
-                  <span className="font-mono text-[10.5px] text-emerald-400">Passed (≥ 44px)</span>
+                  <span className="font-mono text-[10.5px] text-zv-success">Passed (≥ 44px)</span>
                 </div>
 
                 <div className="p-3 rounded-xl bg-zv-raised border border-zv-line flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <IconCheck size={14} className="text-emerald-400" />
+                    <IconCheck size={14} className="text-zv-success" />
                     <span className="text-[12px] font-medium text-zv-primary">Heading Monotonicity (SC 1.3.1)</span>
                   </div>
-                  <span className="font-mono text-[10.5px] text-emerald-400">Passed (H1 → H2)</span>
+                  <span className="font-mono text-[10.5px] text-zv-success">Passed (H1 → H2)</span>
                 </div>
 
                 <div className="p-3 rounded-xl bg-zv-raised border border-zv-line flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <IconCheck size={14} className="text-emerald-400" />
+                    <IconCheck size={14} className="text-zv-success" />
                     <span className="text-[12px] font-medium text-zv-primary">Document Language (SC 3.1.1)</span>
                   </div>
-                  <span className="font-mono text-[10.5px] text-emerald-400">Passed (lang="en")</span>
+                  <span className="font-mono text-[10.5px] text-zv-success">Passed (lang="en")</span>
                 </div>
               </div>
 
@@ -931,7 +923,7 @@ export const ZavorthStudioPane: React.FC = () => {
                     disabled={!activeTab.isDirty}
                     className={`flex items-center gap-1 px-2 py-0.5 rounded text-[10.5px] font-medium transition-colors ${
                       activeTab.isDirty
-                        ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20 hover:bg-rose-500/20 cursor-pointer'
+                        ? 'bg-zv-danger-soft text-zv-danger border border-zv-line-danger/20 hover:bg-zv-danger/20 cursor-pointer'
                         : 'text-zv-disabled border border-transparent opacity-40 cursor-default'
                     }`}
                   >
@@ -942,12 +934,13 @@ export const ZavorthStudioPane: React.FC = () => {
 
                 {activeTab.isDirty ? (
                   <div className="p-4 bg-zv-code font-mono text-[11px] leading-relaxed overflow-x-auto space-y-1">
-                    <div className="text-rose-400 bg-rose-500/10 -mx-4 px-4 py-0.5">- {activeTab.originalContent.slice(0, 90)}...</div>
-                    <div className="text-emerald-400 bg-emerald-500/10 -mx-4 px-4 py-0.5">+ {activeTab.content.slice(0, 90)}...</div>
+                    <div className="text-zv-danger bg-zv-danger-soft -mx-4 px-4 py-0.5">- {activeTab.originalContent.slice(0, 90)}...</div>
+                    <div className="text-zv-success bg-zv-success-soft -mx-4 px-4 py-0.5">+ {activeTab.content.slice(0, 90)}...</div>
                   </div>
                 ) : (
                   <div className="p-6 text-center text-[12px] text-zv-muted font-mono bg-zv-canvas/40">
-                    ✓ Clean buffer. Synchronized with repository state. Zero uncommitted diffs.
+                    <IconCheck size={12} className="inline-block mr-1.5 -mt-0.5" aria-hidden="true" />
+                    Clean buffer. Synchronized with repository state. Zero uncommitted diffs.
                   </div>
                 )}
               </div>

@@ -227,7 +227,7 @@ export function ConnectionCard({
                 {isBusy ? text.connecting : text.connect}
               </button>
             </div>
-            {error ? <p className="text-[11px] text-rose-400" data-testid="zv-connection-card-error">{error}</p> : null}
+            {error ? <p className="text-[11px] text-error" data-testid="zv-connection-card-error">{error}</p> : null}
             <p className="text-[10px] text-slate-600">{text.tokenHelp}</p>
           </motion.div>
         ) : (

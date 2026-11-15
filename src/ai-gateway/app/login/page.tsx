@@ -87,24 +87,24 @@ export default function LoginPage() {
 
   const nodeWarningBanner = !nodeCompatible && nodeVersion ? (
     <div className="w-full max-w-lg mx-auto mb-6 animate-in fade-in slide-in-from-top-2 duration-500">
-      <div className="bg-red-950/60 border-2 border-red-500/40 rounded-2xl p-6 shadow-lg shadow-red-900/20 backdrop-blur-sm">
+      <div className="bg-error/60 border-2 border-error/40 rounded-2xl p-6 shadow-lg shadow-error/30 backdrop-blur-sm">
         <div className="flex items-start gap-4">
-          <div className="w-12 h-12 rounded-xl bg-red-500/20 flex items-center justify-center flex-shrink-0 mt-0.5">
-            <span className="material-symbols-outlined text-red-400 text-[28px]">error</span>
+          <div className="w-12 h-12 rounded-xl bg-error/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+            <span className="material-symbols-outlined text-error text-[28px]">error</span>
           </div>
           <div className="flex-1 min-w-0">
-            <h3 className="text-base font-bold text-red-300 mb-1">{t("nodeIncompatibleTitle")}</h3>
-            <p className="text-sm text-red-200/80 leading-relaxed mb-3">
+            <h3 className="text-base font-bold text-error mb-1">{t("nodeIncompatibleTitle")}</h3>
+            <p className="text-sm text-error leading-relaxed mb-3">
               {t("nodeIncompatibleDesc", { version: nodeVersion })}
             </p>
-            <div className="bg-black/40 rounded-lg px-4 py-3 font-mono text-sm border border-red-500/20">
-              <div className="flex items-center gap-2 text-red-300/60 mb-1">
+            <div className="bg-black/40 rounded-lg px-4 py-3 font-mono text-sm border border-error/20">
+              <div className="flex items-center gap-2 text-error mb-1">
                 <span className="material-symbols-outlined text-[14px]">terminal</span>
                 <span className="text-xs">{t("nodeIncompatibleFixLabel")}</span>
               </div>
-              <code className="text-amber-300">nvm install 22 && nvm use 22</code>
+              <code className="text-warning">nvm install 22 && nvm use 22</code>
             </div>
-            <p className="text-xs text-red-300/50 mt-3 flex items-center gap-1.5">
+            <p className="text-xs text-error mt-3 flex items-center gap-1.5">
               <span className="material-symbols-outlined text-[14px]">info</span>
               {t("nodeIncompatibleHint")}
             </p>
@@ -175,8 +175,8 @@ export default function LoginPage() {
           className={`w-full max-w-md transition-all duration-700 ease-out ${mounted ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"}`}
         >
           <div className="text-center mb-10">
-            <div className="inline-flex items-center justify-center w-20 h-20 rounded-3xl bg-gradient-to-br from-amber-500/10 to-amber-500/5 border border-amber-500/10 mb-6">
-              <span className="material-symbols-outlined text-amber-500 text-[40px]">
+            <div className="inline-flex items-center justify-center w-20 h-20 rounded-3xl bg-gradient-to-br from-amber-500/10 to-amber-500/5 border border-warning/10 mb-6">
+              <span className="material-symbols-outlined text-warning text-[40px]">
                 shield_person
               </span>
             </div>
@@ -243,7 +243,7 @@ export default function LoginPage() {
                 className="h-11"
               />
               {error && (
-                <p className="text-sm text-red-500 flex items-center gap-1.5 pt-1">
+                <p className="text-sm text-error flex items-center gap-1.5 pt-1">
                   <span className="material-symbols-outlined text-base">error</span>
                   {error}
                 </p>

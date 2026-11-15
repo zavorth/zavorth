@@ -15,7 +15,7 @@ export function OAuthModalProviderHint({
 
   if (isGoogleOAuthProvider(provider)) {
     return (
-      <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
+      <div className="rounded-lg border border-warning/30 bg-warning/10 p-3 text-xs text-warning">
         <span className="material-symbols-outlined text-sm align-middle mr-1">warning</span>
         <strong>Remote access + Google OAuth:</strong> The default credentials only accept
         redirects to <code>localhost</code>. After authorizing, your browser will try to open{" "}
@@ -35,7 +35,7 @@ export function OAuthModalProviderHint({
   }
 
   return (
-    <div className="rounded-lg border border-blue-500/30 bg-blue-500/10 p-3 text-xs text-blue-200">
+    <div className="rounded-lg border border-info/30 bg-info/10 p-3 text-xs text-info">
       <span className="material-symbols-outlined text-sm align-middle mr-1">info</span>
       <strong>Remote access:</strong> Since you&after;re accessing Zavorth remotely, after
       authorizing you&after;ll see an error page (localhost not found). That&after;s expected - just

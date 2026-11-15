@@ -39,11 +39,11 @@ export function RequestLoggerQuickFilters({
             className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium border transition-all ${
               activeFilter === filter.key
                 ? filter.key === "error"
-                  ? "bg-red-500/20 text-red-700 dark:text-red-400 border-red-500/40"
+                  ? "bg-error/20 text-error border-error/40"
                   : filter.key === "ok"
-                    ? "bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border-emerald-500/40"
+                    ? "bg-success/20 text-success border-success/40"
                     : filter.key === "combo"
-                      ? "bg-violet-500/20 text-violet-700 dark:text-violet-300 border-violet-500/40"
+                      ? "bg-accent/20 text-accent border-accent/40"
                       : "bg-primary text-white border-primary"
                 : "bg-bg-subtle border-border text-text-muted hover:border-text-muted"
             }`}

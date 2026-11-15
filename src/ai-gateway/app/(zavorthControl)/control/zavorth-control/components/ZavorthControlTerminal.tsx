@@ -331,7 +331,7 @@ export function ZavorthControlTerminal({
               title="Copy output"
               aria-label="Copy terminal output"
             >
-              {copied ? <Check size={13} className="text-emerald-400" /> : <Copy size={13} />}
+              {copied ? <Check size={13} className="text-success" /> : <Copy size={13} />}
             </button>
             <button
               type="button"
@@ -384,7 +384,7 @@ export function ZavorthControlTerminal({
 
         {/* Input Cursor Echo */}
         <span className="inline-flex items-center">
-          <span className="text-sky-300 font-bold">{inputBuffer}</span>
+          <span className="text-info font-bold">{inputBuffer}</span>
           <span className="inline-block w-1.5 h-3.5 bg-foreground/90 ml-0.5 animate-pulse" />
         </span>
       </div>

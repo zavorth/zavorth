@@ -169,10 +169,10 @@ export default function RequestLoggerDetail({ log, detail, loading, onClose, onC
                 <span className="px-2 py-0.5 rounded bg-primary/20 text-primary text-xs font-bold">
                   Total In: {tokenStats.totalIn.toLocaleString()}
                 </span>
-                <span className="px-2 py-0.5 rounded bg-sky-500/20 text-sky-700 dark:text-sky-400 text-xs font-bold">
+                <span className="px-2 py-0.5 rounded bg-info/20 text-info text-xs font-bold">
                   Cache Read: {formatTokenValue(tokenStats.cacheRead)}
                 </span>
-                <span className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-700 dark:text-amber-400 text-xs font-bold">
+                <span className="px-2 py-0.5 rounded bg-warning/20 text-warning text-xs font-bold">
                   Cache Write: {formatTokenValue(tokenStats.cacheWrite)}
                 </span>
               </div>
@@ -182,10 +182,10 @@ export default function RequestLoggerDetail({ log, detail, loading, onClose, onC
                 Output
               </div>
               <div className="flex flex-wrap items-center gap-1.5" data-testid="token-group-output">
-                <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 text-xs font-bold">
+                <span className="px-2 py-0.5 rounded bg-success/20 text-success text-xs font-bold">
                   Total Out: {tokenStats.totalOut.toLocaleString()}
                 </span>
-                <span className="px-2 py-0.5 rounded bg-violet-500/20 text-violet-700 dark:text-violet-400 text-xs font-bold">
+                <span className="px-2 py-0.5 rounded bg-accent/20 text-accent text-xs font-bold">
                   Reasoning: {formatTokenValue(tokenStats.reasoning)}
                 </span>
               </div>
@@ -202,7 +202,7 @@ export default function RequestLoggerDetail({ log, detail, loading, onClose, onC
                 className={`text-sm font-medium font-mono ${
                   (detail?.requestedModel || log.requestedModel) &&
                   (detail?.requestedModel || log.requestedModel) !== log.model
-                    ? "text-amber-600 dark:text-amber-400"
+                    ? "text-warning"
                     : "text-text-muted"
                 }`}
               >
@@ -260,7 +260,7 @@ export default function RequestLoggerDetail({ log, detail, loading, onClose, onC
             <div>
               <div className="text-[10px] text-text-muted uppercase tracking-wider mb-1">Combo</div>
               {detail?.comboName || log.comboName ? (
-                <span className="inline-block px-2.5 py-1 rounded-full text-[10px] font-bold bg-violet-500/20 text-violet-700 dark:text-violet-300 border border-violet-500/30">
+                <span className="inline-block px-2.5 py-1 rounded-full text-[10px] font-bold bg-accent/20 text-accent border border-accent/30">
                   {detail?.comboName || log.comboName}
                 </span>
               ) : (
@@ -270,11 +270,11 @@ export default function RequestLoggerDetail({ log, detail, loading, onClose, onC
           </div>
 
           {(detail?.error || log.error) && (
-            <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/30">
-              <div className="text-[10px] text-red-600 dark:text-red-400 uppercase tracking-wider mb-1 font-bold">
+            <div className="p-4 rounded-xl bg-error/10 border border-error/30">
+              <div className="text-[10px] text-error uppercase tracking-wider mb-1 font-bold">
                 Error
               </div>
-              <div className="text-sm text-red-600 dark:text-red-300 font-mono">
+              <div className="text-sm text-error font-mono">
                 {detail?.error || log.error}
               </div>
             </div>

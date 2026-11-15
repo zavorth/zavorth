@@ -28,19 +28,19 @@ interface LogEntry {
 const LEVEL_COLORS: Record<string, string> = {
   debug: "text-gray-400",
   trace: "text-gray-500",
-  info: "text-cyan-400",
-  warn: "text-yellow-400",
-  error: "text-red-400",
-  fatal: "text-fuchsia-400",
+  info: "text-info",
+  warn: "text-warning",
+  error: "text-error",
+  fatal: "text-accent",
 };
 
 const LEVEL_BG: Record<string, string> = {
   debug: "bg-gray-500/10 border-gray-500/20",
   trace: "bg-gray-500/10 border-gray-500/20",
-  info: "bg-cyan-500/10 border-cyan-500/20",
-  warn: "bg-yellow-500/10 border-yellow-500/20",
-  error: "bg-red-500/10 border-red-500/20",
-  fatal: "bg-fuchsia-500/10 border-fuchsia-500/20",
+  info: "bg-info/10 border-info/20",
+  warn: "bg-warning/10 border-warning/20",
+  error: "bg-error/10 border-error/20",
+  fatal: "bg-accent/10 border-accent/20",
 };
 
 const POLL_INTERVAL = 5000; // 5 seconds
@@ -163,7 +163,7 @@ export default function ConsoleLogViewer() {
           onClick={() => setAutoScroll(!autoScroll)}
           title={autoScroll ? "Disable auto-scroll" : "Enable auto-scroll"}
           className={`px-3 py-2 rounded-lg text-sm font-medium border transition-colors ${
-            autoScroll ? "bg-cyan-500/15 text-cyan-400 border-cyan-500/30"
+            autoScroll ? "bg-info/15 text-info border-info/30"
               : "bg-[var(--color-bg)] text-[var(--color-text-muted)] border-[var(--color-border)]"
           }`}
         >
@@ -184,7 +184,7 @@ export default function ConsoleLogViewer() {
 
         {/* Status */}
         <div className="flex items-center gap-2 ml-auto text-xs text-[var(--color-text-muted)]">
-          <span className="inline-block w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+          <span className="inline-block w-2 h-2 rounded-full bg-success animate-pulse" />
           <span>{filteredLogs.length} entries</span>
           <span className="text-[var(--color-text-muted)]/50">•</span>
           <span>Last 1h</span>
@@ -200,7 +200,7 @@ export default function ConsoleLogViewer() {
       {/* Error */}
       {error && (
         <div
-          className="p-4 rounded-lg bg-red-500/10 border border-red-500/30 text-red-400 text-sm"
+          className="p-4 rounded-lg bg-error/10 border border-error/30 text-error text-sm"
           role="alert"
         >
           <span className="material-symbols-outlined text-[16px] align-middle mr-2">error</span>
@@ -252,7 +252,7 @@ export default function ConsoleLogViewer() {
                 <div
                   key={idx}
                   className={`group flex items-start gap-2 px-2 py-1 rounded hover:bg-white/5 transition-colors ${
-                    level === "error" || level === "fatal" ? "bg-red-500/5" : ""
+                    level === "error" || level === "fatal" ? "bg-error/5" : ""
                   }`}
                 >
                   {/* Timestamp */}

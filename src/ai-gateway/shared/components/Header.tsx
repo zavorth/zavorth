@@ -227,7 +227,7 @@ export default function Header({ onMenuClick, showMenuButton = true }) {
         {/* Logout button */}
         <button
           onClick={handleLogout}
-          className="flex items-center justify-center p-2 rounded-lg text-text-muted hover:text-red-500 hover:bg-red-500/10 transition-all"
+          className="flex items-center justify-center p-2 rounded-lg text-text-muted hover:text-error hover:bg-error/10 transition-all"
           title={t("logout")}
         >
           <IconLogout className="w-4 h-4" />

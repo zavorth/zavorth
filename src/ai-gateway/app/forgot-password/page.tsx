@@ -34,7 +34,7 @@ export default function ForgotPasswordPage() {
             <div className="flex-1">
               <h2 className="text-lg font-semibold mb-1">{t("methodCliTitle")}</h2>
               <p className="text-sm text-text-muted mb-3">{t("methodCliDescription")}</p>
-              <div className="bg-black/30 rounded-lg p-3 mb-3 font-mono text-sm text-green-400 border border-white/5">
+              <div className="bg-black/30 rounded-lg p-3 mb-3 font-mono text-sm text-success border border-white/5">
                 <code>npx zavorth reset-password</code>
               </div>
               <p className="text-xs text-text-muted">{t("methodCliHint")}</p>
@@ -45,7 +45,7 @@ export default function ForgotPasswordPage() {
         {/* Method 2: Database Reset */}
         <Card className="mb-6">
           <div className="flex items-start gap-4 p-2">
-            <div className="flex items-center justify-center size-10 rounded-lg bg-amber-500/10 text-amber-500 shrink-0 mt-0.5">
+            <div className="flex items-center justify-center size-10 rounded-lg bg-warning/10 text-warning shrink-0 mt-0.5">
               <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                 database
               </span>
@@ -59,7 +59,7 @@ export default function ForgotPasswordPage() {
                   {t("setPasswordInYour")}{" "}
                   <code className="bg-black/30 px-1 rounded text-text-main">.env</code>{" "}
                   {t("fileLabelSuffix")}
-                  <div className="bg-black/30 rounded-lg p-2 mt-1 font-mono text-xs text-green-400 border border-white/5">
+                  <div className="bg-black/30 rounded-lg p-2 mt-1 font-mono text-xs text-success border border-white/5">
                     INITIAL_PASSWORD={t("newPasswordPlaceholder")}
                   </div>
                 </li>

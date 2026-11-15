@@ -108,7 +108,7 @@ export function ZavorthPdfViewer({
       {/* Top Toolbar */}
       <header className="zv-pdf-viewer__toolbar flex items-center justify-between px-3 py-2 bg-[#131416] border-b border-white/10 text-xs gap-2 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="text-red-400 font-mono text-[11px] font-bold px-1.5 py-0.5 rounded bg-red-500/10 border border-red-500/20">
+          <span className="text-error font-mono text-[11px] font-bold px-1.5 py-0.5 rounded bg-error/10 border border-error/20">
             PDF
           </span>
           <span className="font-medium text-white/90 truncate max-w-[180px]" title={fileName}>

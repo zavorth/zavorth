@@ -149,7 +149,7 @@ export default function OnboardingPage() {
     return (
       <div className="min-h-screen bg-zinc-950 text-zinc-100 flex items-center justify-center p-6">
         <div className="flex items-center gap-3 text-sm text-zinc-400">
-          <div className="size-4 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
+          <div className="size-4 border-2 border-success border-t-transparent rounded-full animate-spin" />
           Loading Zavorth Setup...
         </div>
       </div>
@@ -163,7 +163,7 @@ export default function OnboardingPage() {
         <div className="flex items-center justify-between border-b border-zinc-800 pb-5 mb-6">
           <div>
             <div className="flex items-center gap-2">
-              <span className="size-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
+              <span className="size-2.5 rounded-full bg-success shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
               <h1 className="text-xl font-bold tracking-tight text-white">Zavorth Setup Cockpit</h1>
             </div>
             <p className="text-xs text-zinc-400 mt-1">Universal Day-Zero Configuration</p>
@@ -199,7 +199,7 @@ export default function OnboardingPage() {
                     disabled={saving}
                     className={`flex flex-col items-start gap-1 p-3.5 rounded-xl border text-left transition-all ${
                       isSelected
-                        ? 'border-emerald-500 bg-emerald-950/20 ring-1 ring-emerald-500/30'
+                        ? 'border-success bg-success/20 ring-1 ring-success/30'
                         : 'border-zinc-800 bg-zinc-900/40 hover:border-zinc-700 hover:bg-zinc-800/30'
                     }`}
                   >
@@ -209,7 +209,7 @@ export default function OnboardingPage() {
                         <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-zinc-800 text-zinc-300">
                           {p.mode}
                         </span>
-                        <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-800/40">
+                        <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-success/20 text-success border border-success/40">
                           {p.badge}
                         </span>
                       </div>
@@ -230,16 +230,16 @@ export default function OnboardingPage() {
             </h2>
 
             {discovery?.recommended ? (
-              <div className="p-4 rounded-xl border border-emerald-500/40 bg-emerald-950/20">
+              <div className="p-4 rounded-xl border border-success/40 bg-success/20">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="size-2 rounded-full bg-emerald-400" />
-                    <span className="text-sm font-semibold text-emerald-300">
+                    <span className="size-2 rounded-full bg-success" />
+                    <span className="text-sm font-semibold text-success">
                       Zero-Config Provider Detected: {discovery.recommended.name}
                     </span>
                   </div>
                   {discovery.recommended.detectedModel && (
-                    <span className="text-xs font-mono bg-emerald-900/40 text-emerald-300 px-2 py-0.5 rounded border border-emerald-700/30">
+                    <span className="text-xs font-mono bg-success/40 text-success px-2 py-0.5 rounded border border-success/30">
                       {discovery.recommended.detectedModel}
                     </span>
                   )}
@@ -252,7 +252,7 @@ export default function OnboardingPage() {
                     type="button"
                     onClick={handleAutoLink}
                     disabled={saving}
-                    className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-xs rounded-lg transition-colors shadow-lg shadow-emerald-950"
+                    className="px-4 py-2 bg-success hover:bg-success text-white font-medium text-xs rounded-lg transition-colors shadow-lg shadow-success/30"
                   >
                     Connect {discovery.recommended.name} (1-Click)
                   </button>
@@ -296,7 +296,7 @@ export default function OnboardingPage() {
               </div>
               <div className="flex justify-between text-xs">
                 <span className="text-zinc-500">Linked AI Provider:</span>
-                <span className="font-semibold text-emerald-400">
+                <span className="font-semibold text-success">
                   {snapshot?.linkedProvider?.providerId || 'Ollama (Local)'}
                 </span>
               </div>
@@ -317,7 +317,7 @@ export default function OnboardingPage() {
                 type="button"
                 onClick={handleComplete}
                 disabled={saving}
-                className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-xs rounded-lg transition-colors"
+                className="px-5 py-2 bg-success hover:bg-success text-white font-medium text-xs rounded-lg transition-colors"
               >
                 Complete Setup & Launch
               </button>
@@ -339,7 +339,7 @@ export default function OnboardingPage() {
             <div className="pt-4 flex justify-center gap-3">
               <a
                 href="/control"
-                className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-xs rounded-lg transition-colors"
+                className="px-5 py-2.5 bg-success hover:bg-success text-white font-medium text-xs rounded-lg transition-colors"
               >
                 Open Studio Cockpit →
               </a>

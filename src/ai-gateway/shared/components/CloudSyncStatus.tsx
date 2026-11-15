@@ -14,10 +14,10 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 
 const STATUS_CONFIG = {
-  connected: { icon: "cloud_done", color: "text-green-500", label: "Cloud" },
-  syncing: { icon: "cloud_sync", color: "text-blue-400 animate-pulse", label: "Syncing..." },
-  disconnected: { icon: "cloud_off", color: "text-amber-500", label: "Cloud Off" },
-  error: { icon: "cloud_off", color: "text-red-400", label: "Cloud Error" },
+  connected: { icon: "cloud_done", color: "text-success", label: "Cloud" },
+  syncing: { icon: "cloud_sync", color: "text-info animate-pulse", label: "Syncing..." },
+  disconnected: { icon: "cloud_off", color: "text-warning", label: "Cloud Off" },
+  error: { icon: "cloud_off", color: "text-error", label: "Cloud Error" },
   disabled: { icon: "cloud_off", color: "text-text-muted/50", label: "Disabled" },
 };
 
@@ -89,7 +89,7 @@ export default function CloudSyncStatus({ collapsed = false }) {
       </span>
       {!collapsed && (
         <span
-          className={`truncate ${status === "connected" ? "text-green-500" : "text-text-muted"}`}
+          className={`truncate ${status === "connected" ? "text-success" : "text-text-muted"}`}
         >
           {config.label}
         </span>

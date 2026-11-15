@@ -310,7 +310,7 @@ export function WidgetInspectorSheet({
                                   title="Copy CSS rules to clipboard"
                                   aria-label="Copy CSS rules"
                                 >
-                                  {copiedCss ? <Check size={11} className="text-emerald-400" /> : <Copy size={11} />}
+                                  {copiedCss ? <Check size={11} className="text-success" /> : <Copy size={11} />}
                                   <span>{copiedCss ? 'Copied' : 'CSS'}</span>
                                 </button>
                               </div>

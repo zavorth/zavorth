@@ -20,27 +20,27 @@ import {
 
 const TYPE_CONFIG = {
   success: {
-    bg: "bg-emerald-500/10",
-    border: "border-emerald-500/40",
-    icon: "text-emerald-500",
+    bg: "bg-success/10",
+    border: "border-success/40",
+    icon: "text-success",
     iconComponent: IconCheck,
   },
   error: {
-    bg: "bg-rose-500/10",
-    border: "border-rose-500/40",
-    icon: "text-rose-500",
+    bg: "bg-error/10",
+    border: "border-error/40",
+    icon: "text-error",
     iconComponent: IconX,
   },
   warning: {
-    bg: "bg-amber-500/10",
-    border: "border-amber-500/40",
-    icon: "text-amber-500",
+    bg: "bg-warning/10",
+    border: "border-warning/40",
+    icon: "text-warning",
     iconComponent: IconAlertTriangle,
   },
   info: {
-    bg: "bg-blue-500/10",
-    border: "border-blue-500/40",
-    icon: "text-blue-500",
+    bg: "bg-info/10",
+    border: "border-info/40",
+    icon: "text-info",
     iconComponent: IconInfo,
   },
 };

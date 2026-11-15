@@ -99,6 +99,24 @@
       "categories": [
         "style"
       ]
+    },
+    "apps/zavorth-desktop/src/core/theme/CustomThemeBus.ts": {
+      "reason": "Theme data: the seed palettes of the custom theme engine. A custom theme is authored as raw colours by definition — the operator picks them before any token exists — so this is the same category as the shipped theme palettes the config already exempts.",
+      "categories": [
+        "style"
+      ]
+    },
+    "apps/zavorth-desktop/src/presentation/zones/bots/BotCreatorView.tsx": {
+      "reason": "Seed data: the identity palette of the suggestion presets the product ships with. A bot's colour is part of who it is and stays the same when the theme changes, and the value is drawn into an SVG fill attribute, which cannot resolve a CSS custom property. This is the same rationale that exempts SessionBus and the theme palettes.",
+      "categories": [
+        "style"
+      ]
+    },
+    "src/ai-gateway/shared/components/Avatar.tsx": {
+      "reason": "Identity data: the wheel the avatar colour is hashed from. The colour is who the person is, not chrome — it is derived from the name and must stay stable no matter which theme paints the surface behind it, which is the same rationale that exempts the bot artwork.",
+      "categories": [
+        "tailwind"
+      ]
     }
   },
   "scanDirs": [

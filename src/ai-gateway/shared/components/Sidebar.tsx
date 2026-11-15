@@ -315,7 +315,7 @@ export default function Sidebar({
             title={t("restart")}
             className={cn(
               "flex items-center justify-center gap-2 rounded-lg font-medium transition-all",
-              "text-amber-500 hover:bg-amber-500/10 border border-amber-500/20 hover:border-amber-500/40",
+              "text-warning hover:bg-warning/10 border border-warning/20 hover:border-warning/40",
               collapsed ? "p-2" : "flex-1 min-w-0 px-3 py-2 text-xs"
             )}
           >
@@ -327,7 +327,7 @@ export default function Sidebar({
             title={t("shutdown")}
             className={cn(
               "flex items-center justify-center gap-2 rounded-lg font-medium transition-all",
-              "text-red-500 hover:bg-red-500/10 border border-red-500/20 hover:border-red-500/40",
+              "text-error hover:bg-error/10 border border-error/20 hover:border-error/40",
               collapsed ? "p-2" : "flex-1 min-w-0 px-3 py-2 text-xs"
             )}
           >
@@ -364,7 +364,7 @@ export default function Sidebar({
       {isDisconnected && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm">
           <div className="text-center p-8">
-            <div className="flex items-center justify-center size-16 rounded-full bg-red-500/20 text-red-500 mx-auto mb-4">
+            <div className="flex items-center justify-center size-16 rounded-full bg-error/20 text-error mx-auto mb-4">
               <span className="material-symbols-outlined text-[32px]">power_off</span>
             </div>
             <h2 className="text-xl font-semibold text-white mb-2">Server Disconnected</h2>

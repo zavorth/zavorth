@@ -146,7 +146,7 @@ export default function UsageAnalytics() {
   }, [analytics]);
 
   if (loading && !analytics) return <CardSkeleton />;
-  if (error) return <Card className="p-6 text-center text-red-500">Error: {error}</Card>;
+  if (error) return <Card className="p-6 text-center text-error">Error: {error}</Card>;
 
   const s = analytics?.summary ?? EMPTY_ANALYTICS_SUMMARY;
 
@@ -197,13 +197,13 @@ export default function UsageAnalytics() {
           icon="output"
           label="Output Tokens"
           value={fmt(s.completionTokens)}
-          color="text-emerald-500"
+          color="text-success"
         />
         <StatCard
           icon="payments"
           label="Est. Cost"
           value={fmtCost(s.totalCost)}
-          color="text-amber-500"
+          color="text-warning"
         />
       </div>
 
@@ -214,7 +214,7 @@ export default function UsageAnalytics() {
             title: "Infrastructure",
             items: [
               { icon: "group", label: "Accounts", value: s.uniqueAccounts || 0 },
-              { icon: "dns", label: "Providers", value: providerCount, color: "text-indigo-500" },
+              { icon: "dns", label: "Providers", value: providerCount, color: "text-accent" },
               { icon: "vpn_key", label: "API Keys", value: s.uniqueApiKeys || 0 },
               { icon: "model_training", label: "Models", value: s.uniqueModels || 0 },
             ],
@@ -226,7 +226,7 @@ export default function UsageAnalytics() {
                 icon: "speed",
                 label: "Avg Tokens/Req",
                 value: fmt(avgTokensPerReq),
-                color: "text-cyan-500",
+                color: "text-info",
               },
               {
                 icon: "request_quote",
@@ -238,13 +238,13 @@ export default function UsageAnalytics() {
                 icon: "compare_arrows",
                 label: "I/O Ratio",
                 value: `${ioRatio}x`,
-                color: "text-violet-500",
+                color: "text-accent",
               },
               {
                 icon: "swap_horiz",
                 label: "Fallback Rate",
                 value: `${Number(s.fallbackRatePct || 0).toFixed(1)}%`,
-                color: "text-amber-500",
+                color: "text-warning",
               },
             ],
           },
@@ -252,14 +252,14 @@ export default function UsageAnalytics() {
             title: "Highlights",
             wideValues: true,
             items: [
-              { icon: "star", label: "Top Model", value: topModel, color: "text-pink-500" },
+              { icon: "star", label: "Top Model", value: topModel, color: "text-accent" },
               { icon: "cloud", label: "Top Provider", value: topProvider, color: "text-teal-500" },
-              { icon: "today", label: "Busiest Day", value: busiestDay, color: "text-rose-500" },
+              { icon: "today", label: "Busiest Day", value: busiestDay, color: "text-error" },
               {
                 icon: "network_node",
                 label: "Diversity",
                 value: `${providerDiversity.toFixed(1)}%`,
-                color: "text-sky-500",
+                color: "text-info",
               },
             ],
           },

@@ -108,29 +108,29 @@ export const PrismWidgetCard: React.FC<PrismWidgetCardProps> = ({
       case 'interactive-choice':
       case 'single-choice':
       case 'multi-choice':
-        return <IconChecklist size={13} className="text-emerald-400" />;
+        return <IconChecklist size={13} className="text-zv-success" />;
       case 'data-table':
-        return <IconTable size={13} className="text-sky-400" />;
+        return <IconTable size={13} className="text-zv-info" />;
       case 'timeline-view':
-        return <IconTimeline size={13} className="text-amber-400" />;
+        return <IconTimeline size={13} className="text-zv-warning" />;
       case 'map-view':
-        return <IconCompass size={13} className="text-emerald-400" />;
+        return <IconCompass size={13} className="text-zv-success" />;
       case 'simulator':
       case 'slider':
-        return <IconAdjustments size={13} className="text-violet-400" />;
+        return <IconAdjustments size={13} className="text-zv-violet" />;
       case 'quiz':
-        return <IconHelpCircle size={13} className="text-pink-400" />;
+        return <IconHelpCircle size={13} className="text-zv-violet" />;
       case 'chart-view':
       case 'streaming-chart':
-        return <IconChartBar size={13} className="text-sky-400" />;
+        return <IconChartBar size={13} className="text-zv-info" />;
       case 'interactive-form':
-        return <IconForms size={13} className="text-amber-400" />;
+        return <IconForms size={13} className="text-zv-warning" />;
       case '3d-model':
       case 'threejs':
       case 'canvas-studio':
-        return <IconEye size={13} className="text-violet-400" />;
+        return <IconEye size={13} className="text-zv-violet" />;
       default:
-        return <IconPuzzle size={13} className="text-emerald-400" />;
+        return <IconPuzzle size={13} className="text-zv-success" />;
     }
   };
 
@@ -177,7 +177,7 @@ export const PrismWidgetCard: React.FC<PrismWidgetCardProps> = ({
             aria-label={widget.pinned ? 'Unpin widget' : 'Pin widget'}
             className={`size-6 rounded flex items-center justify-center transition-colors cursor-pointer ${
               widget.pinned
-                ? 'bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25'
+                ? 'bg-zv-success-soft text-zv-success hover:bg-zv-success/25'
                 : 'text-zv-muted hover:bg-zv-hover hover:text-zv-primary'
             }`}
             onClick={handleTogglePin}
@@ -216,7 +216,7 @@ export const PrismWidgetCard: React.FC<PrismWidgetCardProps> = ({
                   className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover cursor-pointer"
                   onClick={handleCopyState}
                 >
-                  {copiedState ? <IconCheck size={13} className="text-emerald-400" /> : <IconCopy size={13} />}
+                  {copiedState ? <IconCheck size={13} className="text-zv-success" /> : <IconCopy size={13} />}
                   <span>{copiedState ? 'State Copied!' : 'Copy State JSON'}</span>
                 </button>
 
