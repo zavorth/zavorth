@@ -23,14 +23,12 @@ import {
   type AgentSummary,
   type GroupCreateParams,
   type GroupListParams,
-  type GroupSendParams,
   type GroupSetLeaderParams,
-  type GroupSetPolicyParams,
-  type GroupNoteParams,
+  type GroupUpdateParams,
+  type GroupDeleteParams,
   type GroupCreateResult,
   type GroupSummary,
   type GroupListResult,
-  type GroupNoteResult,
   type McpCatalogParams,
   type McpCatalogResult,
   type McpServerSummary,
@@ -82,10 +80,9 @@ const GATEWAY_IPC_CHANNELS = {
   // Groups/Rooms
   GROUP_CREATE: 'gateway:group-create',
   GROUP_LIST: 'gateway:group-list',
-  GROUP_SEND: 'gateway:group-send',
+  GROUP_UPDATE: 'gateway:group-update',
   GROUP_SET_LEADER: 'gateway:group-set-leader',
-  GROUP_SET_POLICY: 'gateway:group-set-policy',
-  GROUP_ADD_NOTE: 'gateway:group-add-note',
+  GROUP_DELETE: 'gateway:group-delete',
 
   // MCP
   MCP_CATALOG: 'gateway:mcp-catalog',
@@ -243,24 +240,19 @@ export function initializeGatewayIpcBridge(mainWindow: BrowserWindow): () => voi
     return gatewayClient.listGroups(params);
   }) as unknown as () => void);
 
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.GROUP_SEND, async (_: IpcMainInvokeEvent, params: GroupSendParams) => {
+  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.GROUP_UPDATE, async (_: IpcMainInvokeEvent, params: GroupUpdateParams) => {
     if (!gatewayClient) throw new Error('Gateway client not initialized');
-    return gatewayClient.sendToGroup(params);
+    return gatewayClient.updateGroup(params);
   }) as unknown as () => void);
 
   ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.GROUP_SET_LEADER, async (_: IpcMainInvokeEvent, params: GroupSetLeaderParams) => {
     if (!gatewayClient) throw new Error('Gateway client not initialized');
-    await gatewayClient.setGroupLeader(params);
+    return gatewayClient.setGroupLeader(params);
   }) as unknown as () => void);
 
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.GROUP_SET_POLICY, async (_: IpcMainInvokeEvent, params: GroupSetPolicyParams) => {
+  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.GROUP_DELETE, async (_: IpcMainInvokeEvent, params: GroupDeleteParams) => {
     if (!gatewayClient) throw new Error('Gateway client not initialized');
-    await gatewayClient.setGroupPolicy(params);
-  }) as unknown as () => void);
-
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.GROUP_ADD_NOTE, async (_: IpcMainInvokeEvent, params: GroupNoteParams) => {
-    if (!gatewayClient) throw new Error('Gateway client not initialized');
-    return gatewayClient.addGroupNote(params);
+    await gatewayClient.deleteGroup(params);
   }) as unknown as () => void);
 
   // MCP handlers

@@ -48,10 +48,9 @@ import type {
   AgentListParams,
   GroupCreateParams,
   GroupListParams,
-  GroupSendParams,
   GroupSetLeaderParams,
-  GroupSetPolicyParams,
-  GroupNoteParams,
+  GroupUpdateParams,
+  GroupDeleteParams,
   McpCatalogParams,
   McpServersAddParams,
   McpServersTestParams,
@@ -183,27 +182,26 @@ export class GatewayClientImpl implements GatewayClient {
   // ============================================================================
 
   async createGroup(params: GroupCreateParams): Promise<GroupCreateResult> {
-    return this.#transport.call('groups.create', params);
+    return this.#transport.call('sessions.groups.create', params);
   }
 
   async listGroups(params?: GroupListParams): Promise<GroupListResult> {
-    return this.#transport.call('groups.list', params ?? {});
+    return this.#transport.call('sessions.groups.list', params ?? {});
   }
 
-  async sendToGroup(params: GroupSendParams): Promise<SessionSendResult> {
-    return this.#transport.call('groups.send', params);
+  async updateGroup(params: GroupUpdateParams): Promise<GroupSummary> {
+    return this.#transport.call('sessions.groups.update', params);
   }
 
-  async setGroupLeader(params: GroupSetLeaderParams): Promise<void> {
-    await this.#transport.call('groups.promote', params);
+  async setGroupLeader(params: GroupSetLeaderParams): Promise<GroupSummary> {
+    return this.#transport.call('sessions.groups.update', {
+      groupId: params.groupId,
+      leaderSessionId: params.leaderSessionId,
+    });
   }
 
-  async setGroupPolicy(params: GroupSetPolicyParams): Promise<void> {
-    await this.#transport.call('groups.policy', params);
-  }
-
-  async addGroupNote(params: GroupNoteParams): Promise<{ noteId: string; timestamp: number }> {
-    return this.#transport.call('groups.note.add', params);
+  async deleteGroup(params: GroupDeleteParams): Promise<void> {
+    await this.#transport.call('sessions.groups.delete', params);
   }
 
   // ============================================================================

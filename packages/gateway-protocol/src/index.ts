@@ -180,22 +180,8 @@ export interface AgentSummary {
 }
 
 // ============================================================================
-// Group/Room Methods (Multi-agent rooms with leader)
+// Session Group Methods (Multi-bot rooms backed by the host catalog)
 // ============================================================================
-
-export interface GroupCreateParams {
-  readonly title: string;
-  readonly memberAgentIds: readonly AgentId[];
-  readonly leaderId?: AgentId;
-  readonly routingPolicy?: 'everyone' | 'lead' | 'auto';
-  readonly budget?: GroupBudget;
-  readonly notes?: string;
-}
-
-export interface GroupCreateResult {
-  readonly groupId: GroupId;
-  readonly sessionId: SessionId;
-}
 
 export interface GroupBudget {
   readonly maxWallClockMs?: number;
@@ -203,52 +189,46 @@ export interface GroupBudget {
   readonly maxEstimatedCostUsd?: number;
 }
 
+/** A session group as the host catalog stores and returns it. */
+export interface GroupSummary {
+  readonly id: GroupId;
+  readonly name: string;
+  readonly sessionIds: readonly SessionId[];
+  readonly leaderSessionId: SessionId | null;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export interface GroupCreateParams {
+  readonly name: string;
+  readonly sessionIds?: readonly SessionId[];
+  readonly leaderSessionId?: SessionId | null;
+}
+
+export type GroupCreateResult = GroupSummary;
+
 export interface GroupListParams {
-  readonly profile?: string;
+  readonly sessionId?: SessionId;
 }
 
 export interface GroupListResult {
   readonly groups: readonly GroupSummary[];
 }
 
-export interface GroupSummary {
-  readonly id: GroupId;
-  readonly title: string;
-  readonly sessionId: SessionId;
-  readonly memberCount: number;
-  readonly leaderId?: AgentId;
-  readonly routingPolicy: 'everyone' | 'lead' | 'auto';
-  readonly status: 'active' | 'idle' | 'closed';
-  readonly createdAt: number;
-  readonly updatedAt: number;
-}
-
-export interface GroupSendParams {
-  readonly groupId: GroupId;
-  readonly agentId: AgentId;
-  readonly content: string;
-  readonly metadata?: Record<string, unknown>;
-}
-
 export interface GroupSetLeaderParams {
   readonly groupId: GroupId;
-  readonly leaderId: AgentId;
+  readonly leaderSessionId: SessionId | null;
 }
 
-export interface GroupSetPolicyParams {
+export interface GroupUpdateParams {
   readonly groupId: GroupId;
-  readonly policy: 'everyone' | 'lead' | 'auto';
+  readonly name?: string;
+  readonly sessionIds?: readonly SessionId[];
+  readonly leaderSessionId?: SessionId | null;
 }
 
-export interface GroupNoteParams {
+export interface GroupDeleteParams {
   readonly groupId: GroupId;
-  readonly content: string;
-  readonly authorId: AgentId | 'human';
-}
-
-export interface GroupNoteResult {
-  readonly noteId: string;
-  readonly timestamp: number;
 }
 
 // ============================================================================
