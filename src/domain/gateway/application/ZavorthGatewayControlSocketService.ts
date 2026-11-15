@@ -55,9 +55,15 @@ export class ZavorthGatewayControlSocketService {
     }
 
     const requestedSessionId = String(url.searchParams.get('sessionId') || '').trim();
-    const resolvedSessionId = requestedSessionId
-      || String(deps.resolveSessionId(url) || '').trim()
-      || deps.createSession();
+    let bridgeSessionId = '';
+    try {
+      bridgeSessionId = String(deps.resolveSessionId(url) || '').trim();
+    } catch {
+      // A bridge that cannot resolve a session yields to the createSession
+      // fallback instead of throwing out of the upgrade and killing the host.
+      bridgeSessionId = '';
+    }
+    const resolvedSessionId = requestedSessionId || bridgeSessionId || deps.createSession();
 
     this.ensureNoServerInstance();
     this.wss!.handleUpgrade(req, socket, head, (ws) => {

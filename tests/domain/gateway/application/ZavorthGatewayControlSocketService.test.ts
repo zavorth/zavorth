@@ -696,4 +696,117 @@ describe('ZavorthGatewayControlSocketService', () => {
     await new Promise<void>((resolve) => server.close(() => resolve()));
     expect(subscribeRealtime).toHaveBeenCalled();
   });
+
+  it('falls back to createSession when the runtime bridge cannot resolve a session', async () => {
+    const socketService = new ZavorthGatewayControlSocketService('/api/web/gateway/ws');
+    const server = http.createServer();
+    const unsubscribe = jest.fn();
+
+    server.on('upgrade', (req, socket, head) => {
+      const handled = socketService.handleUpgrade(req, socket, head, {
+        path: '/api/web/gateway/ws',
+        authorize: (_request, url) => String(url.searchParams.get('token') || '') === 'ws-secret',
+        resolveSessionId: () => {
+          throw new Error('sessionId required.');
+        },
+        createSession: () => 'ws-created-fallback',
+        getChatId: (sessionId) => `web:${sessionId}`,
+        getUserId: () => 'telegram-admin',
+        ensureSession: jest.fn(),
+        captureBaseline: jest.fn(async () => undefined),
+        subscribeRealtime: jest.fn(() => unsubscribe),
+        buildRuntime: jest.fn(async (input) => ({
+          generatedAt: '2026-04-12T18:00:00.000Z',
+          auth: { enabled: false, source: 'none', tokenFile: null },
+          health: { status: 'ready', summary: 'Gateway WS pronto.' },
+          controlPlane: {
+            preferredTransport: 'ws',
+            availableTransports: ['ws'],
+            websocketPath: '/api/web/gateway/ws',
+            sessionId: input.sessionId,
+            chatId: input.chatId,
+          },
+          sessionBus: { transport: 'sse', sessionsTracked: 1, listenersAttached: 1, activeSessionIds: [input.sessionId] },
+          gateway: { generatedAt: '2026-04-12T18:00:00.000Z', summary: {}, narrative: { headline: 'Gateway', operatorSummary: 'Gateway ready.' } },
+        })),
+        buildCanonicalState: jest.fn(async (sessionId: string) => asPartial({
+          gateway: null,
+          session: { sessionId, chatId: `web:${sessionId}`, tasks: [], permissions: [] },
+          snapshot: { sessionId, chatId: `web:${sessionId}`, tasks: [], permissions: [], messages: [] },
+          productMode: null,
+          controlPlane: null,
+        })),
+        buildCanonicalHistory: jest.fn(async (sessionId: string) => asPartial({
+          gateway: null,
+          session: { sessionId, chatId: `web:${sessionId}`, tasks: [], permissions: [] },
+        })),
+        patchSession: jest.fn(async (input) => ({ ok: true, sessionId: input.sessionId })),
+        listApprovals: jest.fn(async (sessionId: string) => ({ generatedAt: '', sessionId, pending: [], recent: [], mutationPlans: [] })),
+        resolveApproval: jest.fn(async (input) => ({ ok: true, approvalId: input.approvalId, decision: input.decision })),
+        listArtifacts: jest.fn(async (input) => ({ ok: true, sessionId: input.sessionId, artifacts: [], toolRuns: [], filesTouched: [] })),
+        readArtifactDiff: jest.fn(async (input) => ({ ok: true, sessionId: input.sessionId, toolRunId: input.toolRunId, diff: { summary: '', patches: [] } })),
+        previewMemoryRecall: jest.fn(async (input) => ({ ok: true, sessionId: input.sessionId, query: input.query || '' })),
+        listMemorySources: jest.fn(async (sessionId: string) => ({ ok: true, sessionId, sources: [] })),
+        getProductMode: jest.fn(async () => ({ ok: true, productMode: { id: 'builder' } })),
+        getModeEscalation: jest.fn(async () => ({ ok: true, modeEscalation: null })),
+        setProductMode: jest.fn(async (input) => ({ ok: true, productMode: { id: input.mode } })),
+        resolveModeEscalation: jest.fn(async () => ({ ok: true, decision: 'approve', snapshot: null })),
+        listCapabilities: jest.fn(async () => ({ capabilities: [] })),
+        enableCapability: jest.fn(async (input) => ({ ok: true, capabilityId: input.capabilityId })),
+        disableCapability: jest.fn(async (input) => ({ ok: true, capabilityId: input.capabilityId })),
+        previewSelfmod: jest.fn(async () => ({ ok: true })),
+        applySelfmod: jest.fn(async () => ({ ok: true })),
+        rollbackSelfmod: jest.fn(async () => ({ ok: true })),
+        abortChat: jest.fn(async (input) => ({ ok: true, sessionId: input.sessionId, status: 'abort_requested' })),
+        readDesktopResources: jest.fn(async () => ({ version: 1, generatedAt: '', host: null, totals: null, groups: [], items: [], topConsumers: [], recommendedActions: [], warnings: [], recommendations: [] })),
+        spawnSession: jest.fn(async () => ({ sessionId: 'ws-spawned-fallback' })),
+        processChatSend: jest.fn(async (body) => ({ sessionId: String(body.sessionId || ''), taskId: 'task-fallback-1' })),
+      });
+      if (!handled) {
+        socket.destroy();
+      }
+    });
+
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()));
+    const address = server.address();
+    if (!address || typeof address === 'string') {
+      throw new Error('Porta TCP indisponivel para o teste do gateway WebSocket.');
+    }
+
+    // No sessionId in the query on purpose: only the throwing bridge stands between the client and a dead host.
+    const client = new WebSocket(
+      `ws://127.0.0.1:${address.port}/api/web/gateway/ws?token=ws-secret`,
+    );
+    const messages: Array<Record<string, unknown>> = [];
+    client.on('message', (payload) => {
+      messages.push(JSON.parse(payload.toString()));
+    });
+
+    await once(client, 'open');
+
+    const ready = await waitForSocketMessage(messages, (payload) => payload.type === 'ready');
+    expect(ready).toEqual(
+      expect.objectContaining({
+        sessionId: 'ws-created-fallback',
+        chatId: 'web:ws-created-fallback',
+      }),
+    );
+
+    client.send(JSON.stringify({ id: 'ping-fallback-1', method: 'ping' }));
+    const pong = await waitForSocketMessage(
+      messages,
+      (payload) => payload.type === 'response' && payload.id === 'ping-fallback-1',
+    );
+    expect(pong).toEqual(
+      expect.objectContaining({
+        ok: true,
+        result: expect.objectContaining({ pong: true }),
+      }),
+    );
+
+    client.close();
+    await once(client, 'close');
+    socketService.shutdown();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  });
 });
