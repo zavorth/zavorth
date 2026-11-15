@@ -29,14 +29,14 @@ export interface ExecutiveBriefReport {
 }
 
 export class SovereignExecutiveBriefService {
-  private readonly operatorBriefService: OperatorBriefService;
+  private readonly operatorBriefService: OperatorBriefService | null;
   private readonly dailyBriefService: DailyBriefService | null;
 
   public constructor(
-    operatorBriefService?: OperatorBriefService,
+    operatorBriefService?: OperatorBriefService | null,
     dailyBriefService?: DailyBriefService | null,
   ) {
-    this.operatorBriefService = operatorBriefService ?? new OperatorBriefService();
+    this.operatorBriefService = operatorBriefService ?? null;
     this.dailyBriefService = dailyBriefService ?? null;
   }
 
@@ -52,10 +52,12 @@ export class SovereignExecutiveBriefService {
 
     // 1. Gather operator operational snapshot
     let operatorSnapshot: OperatorBriefSnapshot | null = null;
-    try {
-      operatorSnapshot = await this.operatorBriefService.readSnapshot();
-    } catch {
-      // Fallback if telemetry services are initializing
+    if (this.operatorBriefService) {
+      try {
+        operatorSnapshot = await this.operatorBriefService.readSnapshot();
+      } catch {
+        // Fallback if telemetry services are initializing
+      }
     }
 
     // 2. Gather unified doctor diagnostics
@@ -64,7 +66,11 @@ export class SovereignExecutiveBriefService {
     let totalChecks = 5;
     try {
       const doctorReport = await getUnifiedDoctorService().runAudit();
-      doctorStatus = doctorReport.overallStatus;
+      doctorStatus = doctorReport.overallStatus === 'healthy'
+        ? 'ok'
+        : doctorReport.overallStatus === 'degraded'
+        ? 'warning'
+        : 'critical';
       passedChecks = doctorReport.summary.passed;
       totalChecks = doctorReport.summary.total;
     } catch {

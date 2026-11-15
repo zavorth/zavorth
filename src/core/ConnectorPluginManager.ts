@@ -5,16 +5,72 @@
  * Usa conectores nativos do transaction plane via ConnectorBridge.
  */
 
+import { ZavorthTransactionConnectorRegistryService } from '../domain/governance/infrastructure/transaction/ZavorthTransactionConnectorRegistryService.js';
+import {
+  RUNTIME_SYSTEM_ACTOR_ID,
+  UserCredentialVaultService,
+  type CredentialItem,
+} from '../domain/security/vault/UserCredentialVaultService.js';
+import { BUILTIN_CONNECTORS, type BuiltinConnectorId } from '../domain/ecosystem/infrastructure/connectors/index.js';
+import {
+  loadAndRegisterNativeConnectors,
+  CONNECTOR_RAIL_TYPES,
+} from './ConnectorBridge.js';
+
+/** Declarative manifest used by built-in and user connector plugins. */
+export interface PluginManifest {
+  readonly id: string;
+  readonly label: string;
+  readonly version: string;
+  readonly kind: string;
+  readonly summary: string;
+  readonly description: string;
+  readonly tags: readonly string[];
+  readonly capabilities: readonly {
+    readonly id: string;
+    readonly description: string;
+  }[];
+  readonly permissions: string | readonly Record<string, unknown>[];
+  readonly configSchema?: {
+    readonly type: string;
+    readonly properties?: Readonly<Record<string, unknown>>;
+    readonly required?: readonly string[];
+  };
+  readonly entrypoint?: {
+    readonly module?: string;
+    readonly exportName?: string;
+    readonly runtime?: string;
+  };
+  readonly lifecycle?: {
+    readonly actions: readonly string[];
+    readonly defaultAction: string;
+  };
+  readonly policy?: Readonly<Record<string, unknown>>;
+}
+
+type PluginDescriptor = {
+  readonly manifest: PluginManifest;
+  readonly config: Record<string, unknown>;
+};
+
+function isNativeConnectorId(id: string): boolean {
+  return Object.hasOwn(CONNECTOR_RAIL_TYPES, id);
+}
+
+function isBuiltinConnectorId(id: string): id is BuiltinConnectorId {
+  return Object.hasOwn(BUILTIN_CONNECTORS, id);
+}
+
 // Minimal PluginManager implementation (avoids @zavorth/plugin-sdk/server which doesn't exist)
 class PluginManager {
-  private plugins = new Map<string, any>();
-  private onPluginLoaded: (plugin: any) => void | Promise<void>;
+  private plugins = new Map<string, PluginDescriptor>();
+  private onPluginLoaded: (plugin: PluginDescriptor) => void | Promise<void>;
   private onPluginUnloaded: (id: string) => void | Promise<void>;
   private onPluginError: (id: string, error: Error) => void | Promise<void>;
 
   constructor(options: {
     pluginRoots: string[];
-    onPluginLoaded: (plugin: any) => void | Promise<void>;
+    onPluginLoaded: (plugin: PluginDescriptor) => void | Promise<void>;
     onPluginUnloaded: (id: string) => void | Promise<void>;
     onPluginError: (id: string, error: Error) => void | Promise<void>;
   }) {
@@ -27,11 +83,14 @@ class PluginManager {
     // No-op for built-in connectors
   }
 
-  async getPlugin(id: string): Promise<any> {
+  async getPlugin(id: string): Promise<PluginDescriptor | undefined> {
     return this.plugins.get(id);
   }
 
-  async loadPlugin(id: string, options: any): Promise<void> {
+  async loadPlugin(
+    _id: string,
+    _options: { config: Record<string, unknown>; priority: number },
+  ): Promise<void> {
     // Built-in connectors are loaded via ConnectorBridge, not plugin system
     // This is a no-op for native connectors
   }
@@ -41,17 +100,6 @@ class PluginManager {
     await this.onPluginUnloaded(id);
   }
 }
-import { ZavorthTransactionConnectorRegistryService } from '../domain/governance/infrastructure/transaction/ZavorthTransactionConnectorRegistryService.js';
-import { UserCredentialVaultService } from '../domain/security/vault/UserCredentialVaultService.js';
-import { BUILTIN_CONNECTORS, type BuiltinConnectorId } from '../domain/ecosystem/infrastructure/connectors/index.js';
-import type { PluginManifest } from '@zavorth/plugin-sdk';
-import { definePlugin, isDefinedPlugin } from '@zavorth/plugin-sdk';
-import { 
-  loadAndRegisterNativeConnectors, 
-  registerNativeConnectorAsRail,
-  createValueRailAdapterFromPaymentConnector,
-  CONNECTOR_RAIL_TYPES 
-} from './ConnectorBridge.js';
 
 export interface ConnectorPluginConfig {
   enabled: boolean;
@@ -63,6 +111,10 @@ export interface ConnectorPluginConfig {
 
 export interface ConnectorsUserConfig {
   connectors: Record<string, ConnectorPluginConfig>;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 export interface LoadedConnectorPlugin {
@@ -118,7 +170,7 @@ export class ConnectorPluginManager {
     for (const [id, config] of Object.entries(this.userConfig.connectors)) {
       if (!config.enabled) continue;
       
-      if (CONNECTOR_RAIL_TYPES[id]) {
+      if (isNativeConnectorId(id)) {
         nativeConnectorIds.push(id);
       } else {
         pluginConnectorIds.push(id);
@@ -171,7 +223,7 @@ export class ConnectorPluginManager {
       entrypoint: { module: '', exportName: 'register', runtime: 'node' },
       lifecycle: { actions: ['enable', 'disable', 'doctor'], defaultAction: 'doctor' },
       policy: { defaultTrust: 'review', requiresApproval: true, allowNetworkByDefault: true, sandboxProfile: 'networked' },
-    } as PluginManifest;
+    };
   }
 
   private getNativeLabel(id: string): string {
@@ -251,44 +303,77 @@ export class ConnectorPluginManager {
   }
 
   private async loadPluginConnector(id: string, config: ConnectorPluginConfig): Promise<void> {
-    const builtin = BUILTIN_CONNECTORS[id as BuiltinConnectorId];
-    let plugin = builtin;
-    
+    const plugin: PluginDescriptor | undefined = isBuiltinConnectorId(id)
+      ? { manifest: BUILTIN_CONNECTORS[id], config: config.config }
+      : await this.pluginManager.getPlugin(id);
+
     if (!plugin) {
-      plugin = await this.pluginManager.getPlugin(id);
-      if (!plugin) {
-        throw new Error(`Connector ${id} not found`);
-      }
+      throw new Error(`Connector ${id} not found`);
     }
 
-    const validatedConfig = this.validateConfig(plugin, config.config);
-    const resolvedConfig = this.vault.resolveSecret(validatedConfig);
-    
-    await this.pluginManager.loadPlugin(id, { 
+    const validatedConfig = this.validateConfig(plugin.manifest, config.config);
+    const resolvedConfig = this.resolveConfigSecrets(plugin.manifest, validatedConfig);
+
+    await this.pluginManager.loadPlugin(id, {
       config: resolvedConfig,
       priority: config.priority,
     });
   }
 
   private validateConfig(manifest: PluginManifest, config: Record<string, unknown>): Record<string, unknown> {
-    if (!manifest.configSchema) return config;
-    const schema = manifest.configSchema as { required?: string[] };
-    if (schema.required) {
-      for (const field of schema.required) {
-        if (!config[field]) {
-          throw new Error(`Required config field '${field}' missing for connector`);
-        }
+    for (const field of manifest.configSchema?.required ?? []) {
+      if (config[field] === undefined || config[field] === null || config[field] === '') {
+        throw new Error(`Required config field '${field}' missing for connector`);
       }
     }
     return config;
   }
 
-  private async onPluginLoaded(plugin: any): Promise<void> {
+  private resolveConfigSecrets(
+    manifest: PluginManifest,
+    config: Record<string, unknown>,
+  ): Record<string, unknown> {
+    const resolved = { ...config };
+    const properties = manifest.configSchema?.properties ?? {};
+
+    for (const [field, property] of Object.entries(properties)) {
+      if (!isRecord(property) || property.format !== 'secret') {
+        continue;
+      }
+
+      const secretRef = resolved[field];
+      if (typeof secretRef !== 'string' || secretRef.length === 0) {
+        continue;
+      }
+
+      const credential = this.vault.resolveSecret(secretRef, {
+        actorId: RUNTIME_SYSTEM_ACTOR_ID,
+      });
+      resolved[field] = this.connectorSecretValue(credential);
+    }
+
+    return resolved;
+  }
+
+  private connectorSecretValue(credential: CredentialItem): string {
+    switch (credential.kind) {
+      case 'api_key':
+        return credential.key;
+      case 'login':
+        return credential.password;
+      case 'totp':
+        return credential.totpSecret;
+      case 'card':
+        throw new Error('Card credentials cannot be used as connector configuration secrets.');
+    }
+  }
+
+  private async onPluginLoaded(plugin: PluginDescriptor): Promise<void> {
     if (plugin.manifest.kind !== 'connector') return;
 
     const id = plugin.manifest.id;
-    const capabilities = plugin.manifest.capabilities.map((c: any) => c.id);
-    
+    const capabilities = plugin.manifest.capabilities.map((capability) => capability.id);
+
     this.loadedConnectors.set(id, {
       id,
       manifest: plugin.manifest,
@@ -304,7 +389,7 @@ export class ConnectorPluginManager {
     this.loadedConnectors.delete(id);
   }
 
-  private onPluginError(id: string, error: Error): void {
+  private onPluginError(id: string, _error: Error): void {
     const connector = this.loadedConnectors.get(id);
     if (connector) connector.healthy = false;
   }
@@ -343,7 +428,7 @@ export class ConnectorPluginManager {
   }
 
   async enable(id: string, config?: Record<string, unknown>): Promise<void> {
-    const configEntry = this.userConfig.connectors[id];
+    const configEntry = this.readConfigEntry(id);
     if (!configEntry) throw new Error(`Connector ${id} not in user config`);
     
     this.userConfig.connectors[id] = {
@@ -352,9 +437,9 @@ export class ConnectorPluginManager {
       config: { ...configEntry.config, ...config },
     };
     
-    if (CONNECTOR_RAIL_TYPES[id]) {
+    if (isNativeConnectorId(id)) {
       // Nativo: registrar via bridge
-      const { registerNativeConnectorAsRail, loadAndRegisterNativeConnectors } = await import('./ConnectorBridge.js');
+      const { loadAndRegisterNativeConnectors } = await import('./ConnectorBridge.js');
       await loadAndRegisterNativeConnectors(this.registry, [id]);
       this.loadedConnectors.set(id, {
         ...this.loadedConnectors.get(id)!,
@@ -368,12 +453,12 @@ export class ConnectorPluginManager {
   }
 
   async disable(id: string): Promise<void> {
-    const configEntry = this.userConfig.connectors[id];
+    const configEntry = this.readConfigEntry(id);
     if (!configEntry) throw new Error(`Connector ${id} not in user config`);
     
     this.userConfig.connectors[id] = { ...configEntry, enabled: false };
     
-    if (CONNECTOR_RAIL_TYPES[id]) {
+    if (isNativeConnectorId(id)) {
       this.loadedConnectors.delete(id);
     } else {
       await this.pluginManager.unloadPlugin(id);
@@ -381,7 +466,7 @@ export class ConnectorPluginManager {
   }
 
   async configure(id: string, config: Record<string, unknown>): Promise<void> {
-    const configEntry = this.userConfig.connectors[id];
+    const configEntry = this.readConfigEntry(id);
     if (!configEntry) throw new Error(`Connector ${id} not in user config`);
     
     this.userConfig.connectors[id] = {
@@ -395,7 +480,7 @@ export class ConnectorPluginManager {
     }
   }
 
-  async install(source: string): Promise<string> {
+  async install(_source: string): Promise<string> {
     throw new Error('Connector installation not yet implemented');
   }
 
@@ -404,15 +489,26 @@ export class ConnectorPluginManager {
     delete this.userConfig.connectors[id];
   }
 
+  private readConfigEntry(id: string): ConnectorPluginConfig | undefined {
+    return Object.hasOwn(this.userConfig.connectors, id)
+      ? this.userConfig.connectors[id]
+      : undefined;
+  }
+
   async getHealth(id: string): Promise<{ healthy: boolean; lastCheck: string; error?: string } | undefined> {
     const connector = this.loadedConnectors.get(id);
-    return connector?.healthy ? { healthy: true, lastCheck: connector.lastHealthCheck.toISOString() } : undefined;
+    if (!connector) {
+      return undefined;
+    }
+    return connector.healthy
+      ? { healthy: true, lastCheck: connector.lastHealthCheck.toISOString() }
+      : { healthy: false, lastCheck: connector.lastHealthCheck.toISOString() };
   }
 
   async shutdown(): Promise<void> {
     if (this.healthCheckInterval) clearInterval(this.healthCheckInterval);
     for (const id of this.loadedConnectors.keys()) {
-      if (!CONNECTOR_RAIL_TYPES[id]) {
+      if (!isNativeConnectorId(id)) {
         await this.pluginManager.unloadPlugin(id);
       }
     }

@@ -35,6 +35,8 @@ export interface SourceDocument {
   readonly status: SourceDocumentStatus;
   readonly chunkCount: number;
   readonly wordCount: number;
+  /** Token count materialized after successful indexing. */
+  readonly totalTokens?: number;
   readonly active: boolean;
   readonly createdAt: string;
   readonly updatedAt: string;

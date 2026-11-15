@@ -8,13 +8,15 @@
 import { createHash } from 'node:crypto';
 import type {
   TransactionConnector,
-  ConnectorRegistry as IConnectorRegistry,
   TransactionAction,
+  TransactionActionMetadata,
   ConnectorExecutionResult,
-  ConnectorValidationResult,
   ConnectorHealth,
-  ConnectorMetadata,
 } from '../contracts/connector/TransactionConnectorContracts.js';
+import type {
+  ZavorthTransactionActionKind,
+  ZavorthValueRailAdapter,
+} from '../contracts/transaction/ZavorthTransactionPlaneContract.js';
 import { CapabilityRegistry, getCapabilityRegistry } from '../core/CapabilityRegistry.js';
 
 /**
@@ -86,6 +88,7 @@ export class ConnectorRegistry {
   private readonly config: ConnectorRegistryConfig;
   private readonly healthCheckTimeouts = new Map<string, ReturnType<typeof setTimeout>>();
   private readonly capabilityRegistry: CapabilityRegistry;
+  private readonly valueRailAdapters = new Map<string, ZavorthValueRailAdapter>();
 
   constructor(config: Partial<ConnectorRegistryConfig> = {}) {
     this.config = { ...DEFAULT_CONFIG, ...config };
@@ -186,7 +189,6 @@ export class ConnectorRegistry {
 
     // Score each connector based on health, priority, and capabilities
     const scored = connectors.map(connector => {
-      const entry = this.connectors.get(connector.id)!;
       const priorityEntry = this.actionPriorities.get(actionType)?.find(p => p.connectorId === connector.id);
       const priority = priorityEntry?.priority ?? 0;
       const healthWeight = priorityEntry?.healthWeight ?? 1;
@@ -276,7 +278,7 @@ export class ConnectorRegistry {
       const connectorStartTime = Date.now();
 
       try {
-        const result = await this.executeWithTimeout(connector, action);
+        const result = await this.executeWithTimeout(connector, action, executionId);
         const executionTimeMs = Date.now() - connectorStartTime;
 
         if (result.success) {
@@ -293,7 +295,7 @@ export class ConnectorRegistry {
           };
         }
 
-        lastError = new Error(result.error || 'Execution failed');
+        lastError = new Error(result.error?.message || 'Execution failed');
       } catch (error) {
         lastError = error instanceof Error ? error : new Error(String(error));
       }
@@ -433,6 +435,7 @@ export class ConnectorRegistry {
     }
     this.connectors.clear();
     this.actionPriorities.clear();
+    this.valueRailAdapters.clear();
     this.capabilityRegistry.shutdown();
   }
 
@@ -454,7 +457,7 @@ export class ConnectorRegistry {
     priority += connector.supportedActions.length * 5;
 
     // Lower priority for deprecated
-    if (connector.metadata.deprecated) {
+    if (connector.metadata.deprecated === true) {
       priority -= 1000;
     }
 
@@ -487,7 +490,7 @@ export class ConnectorRegistry {
       }
 
       // Sort by priority
-      for (const [action, priorities] of this.actionPriorities.entries()) {
+      for (const priorities of this.actionPriorities.values()) {
         priorities.sort((a, b) => b.priority - a.priority);
       }
     }
@@ -566,20 +569,23 @@ export class ConnectorRegistry {
    */
   private async executeWithTimeout(
     connector: TransactionConnector,
-    action: TransactionAction
-  ): Promise<{
-    success: boolean;
-    data?: unknown;
-    error?: string;
-    metadata?: Record<string, unknown>;
-    receipts?: readonly { id: string; type: string; summary: string; metadata?: Record<string, unknown> }[];
-  }> {
-    const actionWithTimeout = {
+    action: TransactionAction,
+    executionId: string,
+  ): Promise<ConnectorExecutionResult> {
+    const metadata: TransactionActionMetadata = {
+      id: action.metadata?.id ?? executionId,
+      idempotencyKey: action.metadata?.idempotencyKey ?? executionId,
+      correlationId: action.metadata?.correlationId,
+      traceId: action.metadata?.traceId,
+      priority: action.metadata?.priority ?? 'normal',
+      timeoutMs: action.metadata?.timeoutMs ?? 30_000,
+      retryPolicy: action.metadata?.retryPolicy,
+      compensation: action.metadata?.compensation,
+    };
+
+    const actionWithTimeout: TransactionAction = {
       ...action,
-      metadata: {
-        ...action.metadata,
-        timeoutMs: action.metadata?.timeoutMs ?? 30_000,
-      },
+      metadata,
     };
 
     return connector.execute(actionWithTimeout);
@@ -650,19 +656,39 @@ export class ConnectorRegistry {
   /**
    * Registers a ValueRailAdapter for use in the transaction plane
    */
-  registerValueRailAdapter(adapter: any): void {
-    // Store the adapter in the capability registry for discovery
+  registerValueRailAdapter(adapter: ZavorthValueRailAdapter): void {
+    this.valueRailAdapters.set(adapter.id, adapter);
+
+    const probeBalance = adapter.probeBalance?.bind(adapter);
     this.capabilityRegistry.register({
       type: adapter.id,
       name: adapter.name,
       version: '1.0.0',
       capabilities: adapter.supportedActions,
       isHealthy: true,
-      healthCheck: adapter.probeBalance?.bind(adapter),
+      healthCheck: probeBalance
+        ? async () => {
+            const probe = await probeBalance();
+            return {
+              healthy: true,
+              lastCheck: probe.probedAt,
+              details: {
+                ...(probe.details ?? {}),
+                balance: probe.balance,
+                currency: probe.currency,
+                isStale: probe.isStale,
+              },
+            };
+          }
+        : undefined,
       metadata: {
-        railType: adapter.railType,
-        declaredFeeHint: adapter.declaredFeeHint,
-        valueRailAdapter: true,
+        id: adapter.id,
+        name: adapter.name,
+        version: '1.0.0',
+        description: `Value rail adapter for ${adapter.railType}.`,
+        category: 'value-rail',
+        tags: [adapter.railType],
+        author: 'Zavorth',
       },
     });
   }
@@ -670,26 +696,24 @@ export class ConnectorRegistry {
   /**
    * Gets all registered ValueRailAdapters
    */
-  getValueRailAdapters(): any[] {
-    const adapters = this.capabilityRegistry.listAll().filter(c => c.metadata?.valueRailAdapter === true);
-    return adapters;
+  getValueRailAdapters(): readonly ZavorthValueRailAdapter[] {
+    return Array.from(this.valueRailAdapters.values());
   }
 
   /**
    * Gets a specific ValueRailAdapter by ID
    */
-  getValueRailAdapter(id: string): any {
-    const adapter = this.capabilityRegistry.get(id);
-    if (adapter && adapter.metadata?.valueRailAdapter) {
-      return adapter;
-    }
-    return undefined;
+  getValueRailAdapter(id: string): ZavorthValueRailAdapter | undefined {
+    return this.valueRailAdapters.get(id);
   }
 
   /**
    * Finds a ValueRailAdapter that supports a specific action
    */
-  findValueRailAdapterForAction(actionKind: string, preferredAdapterId?: string): any | undefined {
+  findValueRailAdapterForAction(
+    actionKind: ZavorthTransactionActionKind,
+    preferredAdapterId?: string,
+  ): ZavorthValueRailAdapter | undefined {
     if (preferredAdapterId) {
       const specific = this.getValueRailAdapter(preferredAdapterId);
       if (specific && specific.supportedActions.includes(actionKind)) {
@@ -697,14 +721,9 @@ export class ConnectorRegistry {
       }
     }
 
-    const explicit = this.capabilityRegistry.listAll().find((adapter: any) =>
-      adapter.metadata?.valueRailAdapter && adapter.supportedActions.includes(actionKind)
+    return this.getValueRailAdapters().find((adapter) =>
+      adapter.supportedActions.includes(actionKind)
     );
-    if (explicit) {
-      return explicit;
-    }
-
-    return undefined;
   }
 }
 

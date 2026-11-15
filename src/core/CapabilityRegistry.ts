@@ -9,7 +9,6 @@ import type {
   CapabilityProvider,
   CapabilityRegistry as ICapabilityRegistry,
   ConnectorHealth,
-  ConnectorMetadata,
 } from '../contracts/connector/TransactionConnectorContracts.js';
 
 /**
@@ -226,11 +225,14 @@ export class CapabilityRegistry implements ICapabilityRegistry {
     this.healthCheckTimeouts.set(type, timeoutId);
 
     try {
-      const health = await entry.provider.healthCheck!();
+      const observedHealth = await entry.provider.healthCheck!();
       clearTimeout(timeoutId);
       this.healthCheckTimeouts.delete(type);
 
-      health.lastCheck = new Date().toISOString();
+      const health: ConnectorHealth = {
+        ...observedHealth,
+        lastCheck: new Date().toISOString(),
+      };
       entry.health = health;
       entry.lastHealthCheck = Date.now();
 

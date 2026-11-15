@@ -21,6 +21,7 @@ import { softInjectPluginOsPrompt } from '../../domain/ecosystem/application/Plu
 import { SystemIntrospectionService } from '../../domain/observability/introspection/SystemIntrospectionService.js';
 import { logger } from '../../logger.js';
 import { asErrorLike } from '../../utils/errorLike.js';
+import type { IIntrospectableResource } from '../../contracts/introspection/SystemIntrospectionContract.js';
 
 export type PromptTier = 'minimal' | 'standard' | 'full';
 
@@ -45,6 +46,34 @@ export type DynamicSystemPromptResult = {
 
 /** Approximate tokens per character (English text, ~4 chars per token). */
 const CHARS_PER_TOKEN = 4;
+
+let cachedIntrospectionResources: readonly IIntrospectableResource[] | null = null;
+let introspectionRefreshPromise: Promise<void> | null = null;
+
+/**
+ * Resource collection became asynchronous when the introspection service began
+ * loading external state. Keep the prompt API synchronous by refreshing the
+ * canonical snapshot in the background and using the latest completed sample.
+ */
+function refreshIntrospectionResources(service: SystemIntrospectionService): void {
+  if (introspectionRefreshPromise) {
+    return;
+  }
+
+  introspectionRefreshPromise = service
+    .collectAllResources()
+    .then((resources) => {
+      cachedIntrospectionResources = resources;
+    })
+    .catch((error: unknown) => {
+      logger.warn('[DynamicSystemPromptService] Introspection resource refresh degraded', {
+        error: asErrorLike(error).message,
+      });
+    })
+    .finally(() => {
+      introspectionRefreshPromise = null;
+    });
+}
 
 /**
  * Maps each intent category to its recommended prompt tier.
@@ -143,7 +172,9 @@ export function buildSurfaceCapabilitiesBlock(ctx: SurfaceCapabilityContext): st
 
 export function buildIntrospectionDigestBlock(): string {
   try {
-    const digest = SystemIntrospectionService.getInstance().getIntrospectionDigest();
+    const service = SystemIntrospectionService.getInstance();
+    refreshIntrospectionResources(service);
+    const digest = service.getIntrospectionDigest(cachedIntrospectionResources ?? []);
     const activeRouteStrs = digest.activeTaskRoutes
       .map((r) => `${r.taskKey}->${r.provider}:${r.model}`)
       .slice(0, 5);

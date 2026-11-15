@@ -2,7 +2,6 @@ import { logger } from '../../../../logger.js';
 import { connectorCredentials, secrets } from '@zavorth/config/credentials.js';
 import { envEntry } from '@zavorth/config/processEnvironment.js';
 import { getChannelPluginRegistry } from '../../infrastructure/gateway/ChannelPluginRegistry.js';
-import type { ChannelPluginManifest } from '../../application/plugins/ChannelPluginManifest.js';
 
 export type ChannelSurfaceType = 'messaging' | 'voice' | 'webhook' | 'custom';
 
@@ -299,11 +298,11 @@ export class ChannelLiveReadinessProbeService {
         credentials: [{ name: 'bot token', envRef: 'TELEGRAM_BOT_TOKEN', required: true }],
         probe: async (creds, fetcher) => {
           const token = creds.required.get('bot token');
-          if (!token) return { status: 'reachable_uncredentialed' as const, hasLiveCredentials: false, metadata: { note: 'TELEGRAM_BOT_TOKEN not set' } };
+          if (!token) return { status: 'reachable_uncredentialed' as const, latencyMs: null, hasLiveCredentials: false, metadata: { note: 'TELEGRAM_BOT_TOKEN not set' } };
           const res = await fetcher(`https://api.telegram.org/bot${token}/getMe`, { signal: AbortSignal.timeout(6000) });
           const data = (await res.json()) as { ok?: boolean; description?: string };
-          if (data.ok) return { status: 'live_certified' as const, hasLiveCredentials: true, metadata: { botVerified: true } };
-          return { status: 'degraded' as const, hasLiveCredentials: false, error: data.description || 'Invalid token' };
+          if (data.ok) return { status: 'live_certified' as const, latencyMs: null, hasLiveCredentials: true, metadata: { botVerified: true } };
+          return { status: 'degraded' as const, latencyMs: null, hasLiveCredentials: false, error: data.description || 'Invalid token' };
         },
       },
       discord: {
@@ -315,10 +314,10 @@ export class ChannelLiveReadinessProbeService {
         ],
         probe: async (creds, fetcher) => {
           const token = creds.optional.get('bot token') ?? creds.required.get('bot token');
-          if (!token) return { status: 'reachable_uncredentialed' as const, hasLiveCredentials: false, metadata: { note: 'DISCORD_BOT_TOKEN not set' } };
+          if (!token) return { status: 'reachable_uncredentialed' as const, latencyMs: null, hasLiveCredentials: false, metadata: { note: 'DISCORD_BOT_TOKEN not set' } };
           const res = await fetcher('https://discord.com/api/v10/users/@me', { headers: { Authorization: `Bot ${token}` }, signal: AbortSignal.timeout(6000) });
-          if (res.ok) return { status: 'live_certified' as const, hasLiveCredentials: true, metadata: { gatewayReady: true } };
-          return { status: 'degraded' as const, hasLiveCredentials: false, error: `Discord HTTP ${res.status}` };
+          if (res.ok) return { status: 'live_certified' as const, latencyMs: null, hasLiveCredentials: true, metadata: { gatewayReady: true } };
+          return { status: 'degraded' as const, latencyMs: null, hasLiveCredentials: false, error: `Discord HTTP ${res.status}` };
         },
       },
       slack: {
@@ -327,11 +326,11 @@ export class ChannelLiveReadinessProbeService {
         credentials: [{ name: 'bot token', envRef: 'SLACK_BOT_TOKEN', required: true }],
         probe: async (creds, fetcher) => {
           const token = creds.required.get('bot token');
-          if (!token) return { status: 'reachable_uncredentialed' as const, hasLiveCredentials: false, metadata: { note: 'SLACK_BOT_TOKEN not set' } };
+          if (!token) return { status: 'reachable_uncredentialed' as const, latencyMs: null, hasLiveCredentials: false, metadata: { note: 'SLACK_BOT_TOKEN not set' } };
           const res = await fetcher('https://slack.com/api/auth.test', { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json; charset=utf-8' }, signal: AbortSignal.timeout(6000) });
           const data = (await res.json()) as { ok?: boolean; error?: string };
-          if (data.ok) return { status: 'live_certified' as const, hasLiveCredentials: true, metadata: { socketModeReady: true } };
-          return { status: 'degraded' as const, hasLiveCredentials: false, error: data.error || 'Slack auth.test rejected' };
+          if (data.ok) return { status: 'live_certified' as const, latencyMs: null, hasLiveCredentials: true, metadata: { socketModeReady: true } };
+          return { status: 'degraded' as const, latencyMs: null, hasLiveCredentials: false, error: data.error || 'Slack auth.test rejected' };
         },
       },
       whatsapp: {
@@ -416,10 +415,10 @@ export class ChannelLiveReadinessProbeService {
         probe: async (creds, fetcher) => {
           const homeserver = creds.required.get('homeserver') ?? envEntry('MATRIX_BASE_URL');
           const token = creds.required.get('access token');
-          if (!homeserver || !token) return { status: 'reachable_uncredentialed' as const, hasLiveCredentials: false };
+          if (!homeserver || !token) return { status: 'reachable_uncredentialed' as const, latencyMs: null, hasLiveCredentials: false };
           const res = await fetcher(`${homeserver}/_synapse/admin/v1/health`, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(6000) });
-          if (res.ok) return { status: 'live_certified' as const, hasLiveCredentials: true, metadata: { apiStatus: 'ok' } };
-          return { status: 'degraded' as const, hasLiveCredentials: false, error: `Matrix HTTP ${res.status}` };
+          if (res.ok) return { status: 'live_certified' as const, latencyMs: null, hasLiveCredentials: true, metadata: { apiStatus: 'ok' } };
+          return { status: 'degraded' as const, latencyMs: null, hasLiveCredentials: false, error: `Matrix HTTP ${res.status}` };
         },
       },
       imessage: {

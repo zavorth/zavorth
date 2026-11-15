@@ -24,10 +24,8 @@
 import { AudioTranscriptionService } from '../../../../application/AudioTranscriptionService.js';
 import type { VoiceConsentService } from '../../../../voice/VoiceConsentService.js';
 import { VoiceConsentService as VoiceConsentServiceImpl } from '../../../../voice/VoiceConsentService.js';
-import {
-  VoiceDictationService,
-  type VoiceDictationSilencePolicyOptions,
-} from '../../../../voice/dictation/VoiceDictationService.js';
+import { VoiceDictationService } from '../../../../voice/dictation/VoiceDictationService.js';
+import type { VoiceDictationSilencePolicyOptions } from '../../../../voice/dictation/VoiceDictationSilencePolicy.js';
 import type {
   VoiceDictationAudioPort,
   VoiceDictationReceiptPort,

@@ -6,10 +6,6 @@
  * and automatic fallback without hardcoded logic.
  */
 
-import type { ZavorthTransactionActionKind } from '../transaction/ZavorthTransactionPlaneContract.js';
-import type { ZavorthTransactionConnectorMode } from '../transaction/ZavorthTransactionConnectorContract.js';
-import type { ZavorthTransactionPreview } from '../transaction/ZavorthTransactionPreviewContract.js';
-
 /**
  * Result of connector validation
  */
@@ -387,8 +383,6 @@ export interface ConnectorRegistry {
 /**
  * Re-export for external use
  */
-export type {
-  ZavorthTransactionActionKind,
-  ZavorthTransactionConnectorMode,
-  ZavorthTransactionPreview,
-} from '../transaction/ZavorthTransactionPlaneContract.js';
+export type { ZavorthTransactionActionKind } from '../transaction/ZavorthTransactionPlaneContract.js';
+export type { ZavorthTransactionConnectorMode } from '../transaction/ZavorthTransactionConnectorContract.js';
+export type { ZavorthTransactionPreview } from '../transaction/ZavorthTransactionPreviewContract.js';

@@ -2,30 +2,18 @@ import { ServiceRegistry } from './ServiceRegistry.js';
 import { ServiceTokens, registerDynamicToken } from './ServiceTokens.js';
 import type { AgentRunRuntimeEventBus } from '../domain/execution/infrastructure/agent/AgentRunServiceRuntimeContracts.js';
 import { ExecutionApprovalTokens } from './executionApprovalTokens.js';
-import { CompositeAgentRunRuntimeEventBus } from '../domain/execution/infrastructure/agent/CompositeAgentRunRuntimeEventBus.js';
 import { CompanionVigilanceService } from '../domain/channels/companion/application/services/CompanionVigilanceService.js';
 import { DailyBriefService } from '../domain/channels/companion/application/services/DailyBriefService.js';
 import { ConversationCoordinatorService } from '../domain/channels/companion/application/services/ConversationCoordinatorService.js';
 import { CompanionBoardService } from '../domain/channels/companion/application/services/CompanionBoardService.js';
 import { SwarmScalePlaneService } from '../domain/execution/infrastructure/SwarmScalePlaneService.js';
 import type { SwarmScaleLlmRuntimePort } from '../domain/execution/infrastructure/agent/AgentRunServiceRuntimeContracts.js';
-import { ToolExecutor } from '@zavorth/domain/execution/infrastructure/executors/ToolExecutor.js';
-import { LogRepository } from '@zavorth/shared/infrastructure/storage/LogRepository.js';
-import { SemanticClassifierModel } from '@zavorth/domain/governance/policy/SemanticClassifierModel.js';
-import { createLlmSemanticJudgeDelegate } from '@zavorth/domain/governance/policy/LlmSemanticJudgeDelegate.js';
-import { ProviderFactory } from '../domain/providers/infrastructure/adapters/ProviderFactory.js';
 import { CanonicalCompanionApprovalAdapter } from '../infrastructure/companion/adapters/CanonicalCompanionApprovalAdapter.js';
-import { McpVigilanceSourceAdapter } from '../infrastructure/companion/adapters/McpVigilanceSourceAdapter.js';
-import { McpVigilanceManifestLoader, synthesizeVigilanceSource } from '../domain/channels/companion/infrastructure/McpVigilanceManifest.js';
-import type {
-  CompanionEventBusPort,
-  IVigilanceSource,
-} from '../domain/channels/companion/contracts/CompanionVigilanceContracts.js';
+import type { CompanionEventBusPort } from '../domain/channels/companion/contracts/CompanionVigilanceContracts.js';
 import { RuntimeLlmPortAdapter } from '../infrastructure/companion/adapters/RuntimeLlmPortAdapter.js';
 import { RuntimeBusListenerAdapter } from '../infrastructure/companion/adapters/RuntimeBusListenerAdapter.js';
 import { CentralConversationDeliveryAdapter } from '../infrastructure/companion/adapters/CentralConversationDeliveryAdapter.js';
 import { defaultChannelGatewayRegistry } from '../domain/channels/infrastructure/gateway/ChannelGatewayRegistry.js';
-import { COMPANION_EVENT_CYCLE } from '../domain/channels/companion/contracts/CompanionVigilanceContracts.js';
 import { SwarmScalePlanePortAdapter } from '../infrastructure/companion/adapters/SwarmScalePlanePortAdapter.js';
 import { SwarmBoardReaderAdapter } from '../infrastructure/companion/adapters/SwarmBoardReaderAdapter.js';
 import { SwarmPlaneEventBusAdapter } from '../infrastructure/companion/adapters/SwarmPlaneEventBusAdapter.js';
@@ -41,6 +29,7 @@ import { McpConnectorDiscoveryAdapter } from '../infrastructure/companion/adapte
 import { GitRepoDiscoveryAdapter } from '../infrastructure/companion/adapters/GitRepoDiscoveryAdapter.js';
 import { logger } from '../logger.js';
 import { CHANNEL_IDS } from '../domain/channels/catalog/ChannelIdentifiers.js';
+import { SparkRegistryToken } from './sparkRegistryToken.js';
 
 /**
  * Companion bounded-context composition (F0-F5).
@@ -162,12 +151,12 @@ export function registerCompanionServices(): void {
     new CompanionSpendRecorder({
       ledger: new TelemetryLedgerService(),
       resolveMode: () => {
-        // Thea is now a Spark with isolationMode='desktop' - mode comes from swarmEnabled
-        if (!ServiceRegistry.has('companion.thea')) {
+        // Thea is a Spark with isolationMode='desktop'; swarmEnabled owns its mode.
+        if (!ServiceRegistry.has(SparkRegistryToken)) {
           return 'unknown';
         }
-        const thea = ServiceRegistry.get('companion.thea');
-        return thea?.swarmEnabled ? 'active' : 'off';
+        const thea = ServiceRegistry.get(SparkRegistryToken).getOrCreateTheaSpark();
+        return thea.swarmEnabled ? 'active' : 'off';
       },
     }),
   );
