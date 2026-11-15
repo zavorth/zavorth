@@ -156,9 +156,29 @@ export function applyCustomTheme(config: CustomThemeConfig): void {
   root.setAttribute('data-zv-mode', resolvedMode);
   root.setAttribute('data-zv-theme-preset', config.preset);
 
-  const bg = config.background;
-  const fg = config.foreground;
+  let bg = config.background;
+  let fg = config.foreground;
   const accent = config.accent;
+
+  if (config.preset !== 'custom') {
+    if (resolvedMode === 'light') {
+      bg = '#ffffff';
+      fg = '#1f2328';
+    } else {
+      bg = config.background && config.background !== '#ffffff' ? config.background : '#0a0a0c';
+      fg = config.foreground && config.foreground !== '#1f2328' ? config.foreground : '#f3f4f6';
+    }
+  } else {
+    const [r, g, b] = hexToRgb(bg);
+    const bgLuminance = (r * 299 + g * 587 + b * 114) / 1000;
+    const [fr, fgCol, fb] = hexToRgb(fg);
+    const fgLuminance = (fr * 299 + fgCol * 587 + fb * 114) / 1000;
+    if (bgLuminance > 140 && fgLuminance > 140) {
+      fg = '#1f2328';
+    } else if (bgLuminance < 100 && fgLuminance < 100) {
+      fg = '#f3f4f6';
+    }
+  }
 
   // Derive contextual palette
   const raised = isDark ? mixHex(bg, fg, 0.05) : '#ffffff';
@@ -208,6 +228,25 @@ export function applyCustomTheme(config: CustomThemeConfig): void {
   style.setProperty('--zv-skin-accent-hover', accentHover);
   style.setProperty('--zv-skin-accent-soft', accentSoft);
   style.setProperty('--zv-skin-accent-contrast', isDark ? '#ffffff' : '#0a0a0c');
+
+  // Direct alias bindings for Tailwind classes
+  const hoverSurface = isDark ? mixHex(bg, fg, 0.08) : mixHex(bg, '#000000', 0.05);
+  style.setProperty('--zv-alias-surface-canvas', bg);
+  style.setProperty('--zv-alias-surface-raised', raised);
+  style.setProperty('--zv-alias-surface-sunken', sunken);
+  style.setProperty('--zv-alias-surface-overlay', overlay);
+  style.setProperty('--zv-alias-surface-code', sunken);
+  style.setProperty('--zv-alias-surface-hover', hoverSurface);
+  style.setProperty('--zv-alias-text-primary', fg);
+  style.setProperty('--zv-alias-text-secondary', mixHex(fg, bg, 0.25));
+  style.setProperty('--zv-alias-text-muted', mutedText);
+  style.setProperty('--zv-alias-border-subtle', borderSubtle);
+  style.setProperty('--zv-alias-border-default', borderDefault);
+  style.setProperty('--zv-alias-border-strong', borderStrong);
+  style.setProperty('--zv-alias-accent-solid', accent);
+  style.setProperty('--zv-alias-accent-hover', accentHover);
+  style.setProperty('--zv-alias-accent-soft', accentSoft);
+  style.setProperty('--zv-alias-accent-contrast', isDark ? '#ffffff' : '#0a0a0c');
 
   // 5. Typography Preferences
   const fontFam =
