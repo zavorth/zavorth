@@ -48,6 +48,7 @@ export const CHANNEL_IDS = {
   ntfy: 'ntfy',
   x: 'x',
   twilio: 'twilio',
+  zulip: 'zulip',
 } as const;
 
 /** The value of a channel identifier — the string the rest of the system speaks. */
