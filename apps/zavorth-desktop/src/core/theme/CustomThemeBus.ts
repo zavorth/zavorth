@@ -190,7 +190,8 @@ export function applyCustomTheme(config: CustomThemeConfig): void {
   const borderStrong = isDark ? mixHex(fg, bg, 0.3) : mixHex(fg, bg, 0.35);
   const mutedText = mixHex(fg, bg, 0.45);
   const accentHover = isDark ? mixHex(accent, '#ffffff', 0.15) : mixHex(accent, '#000000', 0.15);
-  const accentSoft = isDark ? mixHex(accent, bg, 0.15) : mixHex(accent, bg, 0.12);
+  const accentSoft = isDark ? mixHex(bg, accent, 0.22) : mixHex(bg, accent, 0.12);
+  const textAccent = isDark ? mixHex(accent, '#ffffff', 0.35) : mixHex(accent, '#000000', 0.20);
 
   const style = root.style;
 
@@ -247,6 +248,7 @@ export function applyCustomTheme(config: CustomThemeConfig): void {
   style.setProperty('--zv-alias-accent-solid', accent);
   style.setProperty('--zv-alias-accent-hover', accentHover);
   style.setProperty('--zv-alias-accent-soft', accentSoft);
+  style.setProperty('--zv-alias-text-accent', textAccent);
   style.setProperty('--zv-alias-accent-contrast', isDark ? '#ffffff' : '#0a0a0c');
 
   // 5. Typography Preferences
@@ -339,4 +341,5 @@ export function syncThemeWithUi(state: ThemePaintState): void {
     accent: seed.stroke,
   };
   customThemeStore.set(updated);
+  applyCustomTheme(updated);
 }
