@@ -293,7 +293,7 @@ export class ConnectorRegistry {
           };
         }
 
-        lastError = new Error(result.error || 'Execution failed');
+        lastError = new Error(result.error?.message || 'Execution failed');
       } catch (error) {
         lastError = error instanceof Error ? error : new Error(String(error));
       }
@@ -567,18 +567,18 @@ export class ConnectorRegistry {
   private async executeWithTimeout(
     connector: TransactionConnector,
     action: TransactionAction
-  ): Promise<{
-    success: boolean;
-    data?: unknown;
-    error?: string;
-    metadata?: Record<string, unknown>;
-    receipts?: readonly { id: string; type: string; summary: string; metadata?: Record<string, unknown> }[];
-  }> {
-    const actionWithTimeout = {
+  ): Promise<ConnectorExecutionResult> {
+    const actionWithTimeout: TransactionAction = {
       ...action,
       metadata: {
-        ...action.metadata,
+        id: action.metadata?.id ?? `timeout-${Date.now()}`,
+        idempotencyKey: action.metadata?.idempotencyKey ?? `idem-${Date.now()}`,
+        correlationId: action.metadata?.correlationId,
+        traceId: action.metadata?.traceId,
+        priority: action.metadata?.priority ?? 'normal',
         timeoutMs: action.metadata?.timeoutMs ?? 30_000,
+        retryPolicy: action.metadata?.retryPolicy,
+        compensation: action.metadata?.compensation,
       },
     };
 
@@ -655,11 +655,18 @@ export class ConnectorRegistry {
     this.capabilityRegistry.register({
       type: adapter.id,
       name: adapter.name,
-      version: '1.0.0',
+      version: adapter.version || '1.0.0',
       capabilities: adapter.supportedActions,
       isHealthy: true,
       healthCheck: adapter.probeBalance?.bind(adapter),
       metadata: {
+        id: adapter.id,
+        name: adapter.name,
+        version: adapter.version || '1.0.0',
+        description: adapter.description || `ValueRail adapter ${adapter.id}`,
+        category: adapter.category || 'payment',
+        tags: adapter.tags || [],
+        author: adapter.author || 'zavorth',
         railType: adapter.railType,
         declaredFeeHint: adapter.declaredFeeHint,
         valueRailAdapter: true,

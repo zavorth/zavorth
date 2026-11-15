@@ -61,3 +61,31 @@ declare module 'qrcode' {
   export function toString(text: string, options?: Record<string, unknown>): Promise<string>;
 }
 
+declare module '@zavorth/plugin-sdk' {
+  export type DefinePluginInput = {
+    id: string;
+    label?: string;
+    version?: string;
+    kind?: string;
+    summary?: string;
+    description?: string;
+    tags?: string[];
+    capabilities?: Array<string | ({ id: string } & Record<string, unknown>)>;
+    tools?: Record<string, unknown>;
+    hooks?: Record<string, (...args: unknown[]) => unknown> | Array<{ event: string; handler: (...args: unknown[]) => unknown }>;
+    permissions?: Array<Record<string, unknown>> | 'auto';
+    policy?: Record<string, unknown>;
+    entrypoint?: { module?: string; exportName?: string; runtime?: string };
+    setup?: (ctx: unknown) => void | Promise<void>;
+    zavorthVersion?: string;
+  };
+
+  export type DefinedPlugin = {
+    kind: 'zavorth.defined-plugin';
+    manifest: unknown;
+  };
+
+  export function definePlugin(input: DefinePluginInput): DefinedPlugin;
+  export function isDefinedPlugin(value: unknown): value is DefinedPlugin;
+}
+

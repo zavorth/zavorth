@@ -33,12 +33,12 @@ export const VirtualExternalCapabilityDescriptorSchema = z.object({
   protocol: z.enum(['mcp', 'acp', 'cli-manifest']),
   kind: z.enum(['mcp', 'acp', 'plugin', 'skill', 'unknown']),
   description: z.string().default('External tool bridged into Zavorth runtime.'),
-  parameters: z.record(z.unknown()).default({ type: 'object', properties: {} }),
+  parameters: z.record(z.string(), z.unknown()).default({ type: 'object', properties: {} }),
   risk: z.enum(['low', 'medium', 'high', 'critical']),
   executable: z.boolean().default(false),
   isolationTier: SandboxIsolationTierSchema.default('local-jail'),
   requiresApproval: z.boolean().default(false),
-  metadata: z.record(z.unknown()).default({}),
+  metadata: z.record(z.string(), z.unknown()).default({}),
 });
 
 export type VirtualExternalCapabilityDescriptor = z.infer<typeof VirtualExternalCapabilityDescriptorSchema>;

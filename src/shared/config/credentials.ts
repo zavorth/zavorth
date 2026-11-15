@@ -161,7 +161,7 @@ function yamlPathForRef(ref: SecretRef): string[] {
 export const providerKeys = {
   /** Resolve a provider API key. Prefers explicit > env > zavorth.yml. */
   resolve(
-    provider: 'gemini' | 'openai' | 'anthropic' | 'groq' | 'deepseek' | 'openrouter' | 'huggingface' | 'elevenlabs' | 'puter',
+    provider: 'gemini' | 'openai' | 'anthropic' | 'groq' | 'deepseek' | 'openrouter' | 'huggingface' | 'elevenlabs' | 'puter' | 'minimax' | 'aistudio',
     explicit?: string,
   ): string | undefined {
     const envMap: Record<string, string> = {
@@ -174,6 +174,8 @@ export const providerKeys = {
       huggingface: 'HUGGINGFACE_API_KEY',
       elevenlabs: 'ELEVENLABS_API_KEY',
       puter: 'PUTER_AUTH_TOKEN',
+      minimax: 'MINIMAX_API_KEY',
+      aistudio: 'AISTUDIO_API_KEY',
     };
     const ref: SecretRef = { name: envMap[provider], domain: 'provider', description: `${provider} LLM API key` };
     return resolveString(explicit, envMap[provider], yamlPathForRef(ref), ref);
@@ -265,6 +267,14 @@ export const surfaceTokens = {
   controlOperatorToken(explicit?: string): string | undefined {
     const ref: SecretRef = { name: 'ZAVORTH_ZAVORTH_CONTROL_OPERATOR_TOKEN', domain: 'surface', description: 'ZavorthControl operator token' };
     return resolveString(explicit, 'ZAVORTH_ZAVORTH_CONTROL_OPERATOR_TOKEN', yamlPathForRef(ref), ref);
+  },
+  gatewayToken(explicit?: string): string | undefined {
+    const ref: SecretRef = { name: 'ZAVORTH_GATEWAY_TOKEN', domain: 'surface', description: 'Runtime gateway ingress token' };
+    return resolveString(explicit, 'ZAVORTH_GATEWAY_TOKEN', yamlPathForRef(ref), ref);
+  },
+  runtimeAdapterApprovalToken(explicit?: string): string | undefined {
+    const ref: SecretRef = { name: 'ZAVORTH_RUNTIME_ADAPTER_APPROVAL_TOKEN', domain: 'surface', description: 'Runtime adapter operator approval token' };
+    return resolveString(explicit, 'ZAVORTH_RUNTIME_ADAPTER_APPROVAL_TOKEN', yamlPathForRef(ref), ref);
   },
   requireWebAuthToken(explicit?: string): string {
     const ref: SecretRef = { name: 'ZAVORTH_WEB_AUTH_TOKEN', domain: 'surface', description: 'Web app authentication token (required)' };

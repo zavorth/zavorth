@@ -23,7 +23,7 @@ export const JsonRpcRequestSchema = z.object({
   jsonrpc: z.literal('2.0').default('2.0'),
   id: JsonRpcIdSchema,
   method: z.string().min(1),
-  params: z.record(z.unknown()).optional(),
+  params: z.record(z.string(), z.unknown()).optional(),
 });
 export type JsonRpcRequest = z.infer<typeof JsonRpcRequestSchema>;
 
@@ -53,7 +53,7 @@ export interface JsonRpcTransportPort {
 export const McpToolSchema = z.object({
   name: z.string().min(1),
   description: z.string().default(''),
-  inputSchema: z.record(z.unknown()).default({}),
+  inputSchema: z.record(z.string(), z.unknown()).default({}),
 });
 export type McpTool = z.infer<typeof McpToolSchema>;
 
@@ -88,14 +88,14 @@ export const McpIntrospectionReportSchema = z.object({
   tools: z.array(McpToolSchema),
   resources: z.array(McpResourceSchema),
   prompts: z.array(McpPromptSchema),
-  rawCapabilities: z.record(z.unknown()).optional(),
+  rawCapabilities: z.record(z.string(), z.unknown()).optional(),
 });
 export type McpIntrospectionReport = z.infer<typeof McpIntrospectionReportSchema>;
 
 export const AcpToolSchema = z.object({
   name: z.string().min(1),
   description: z.string().default(''),
-  parameters: z.record(z.unknown()).default({}),
+  parameters: z.record(z.string(), z.unknown()).default({}),
   requiresApproval: z.boolean().default(false),
 });
 export type AcpTool = z.infer<typeof AcpToolSchema>;
@@ -107,9 +107,9 @@ export const AcpIntrospectionReportSchema = z.object({
     name: z.string(),
     version: z.string().optional(),
   }),
-  agentCapabilities: z.record(z.unknown()).default({}),
+  agentCapabilities: z.record(z.string(), z.unknown()).default({}),
   declaredTools: z.array(AcpToolSchema),
-  sessionSchemas: z.record(z.unknown()).default({}),
+  sessionSchemas: z.record(z.string(), z.unknown()).default({}),
 });
 export type AcpIntrospectionReport = z.infer<typeof AcpIntrospectionReportSchema>;
 
@@ -118,7 +118,7 @@ export const CliDeclaredToolSchema = z.object({
   command: z.string().min(1),
   description: z.string().default(''),
   args: z.array(z.string()).default([]),
-  env: z.record(z.string()).optional(),
+  env: z.record(z.string(), z.string()).optional(),
 });
 export type CliDeclaredTool = z.infer<typeof CliDeclaredToolSchema>;
 
@@ -129,7 +129,7 @@ export const CliManifestReportSchema = z.object({
   publisher: z.string().nullable().default(null),
   version: z.string().nullable().default(null),
   tools: z.array(CliDeclaredToolSchema),
-  rawManifest: z.record(z.unknown()).default({}),
+  rawManifest: z.record(z.string(), z.unknown()).default({}),
 });
 export type CliManifestReport = z.infer<typeof CliManifestReportSchema>;
 

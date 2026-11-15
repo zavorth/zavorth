@@ -230,12 +230,11 @@ export class CapabilityRegistry implements ICapabilityRegistry {
       clearTimeout(timeoutId);
       this.healthCheckTimeouts.delete(type);
 
-      health.lastCheck = new Date().toISOString();
-      entry.health = health;
+      entry.health = { ...health, lastCheck: new Date().toISOString() };
       entry.lastHealthCheck = Date.now();
 
-      this.emit('healthChange', { type, health });
-      return health;
+      this.emit('healthChange', { type, health: entry.health });
+      return entry.health;
     } catch (error) {
       clearTimeout(timeoutId);
       this.healthCheckTimeouts.delete(type);

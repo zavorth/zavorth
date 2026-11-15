@@ -217,6 +217,10 @@ export interface ConnectorMetadata {
   readonly icon?: string;
   readonly deprecated?: boolean;
   readonly replacedBy?: string;
+  // Value Rail Adapter extensions
+  readonly railType?: string;
+  readonly valueRailAdapter?: boolean;
+  readonly declaredFeeHint?: string;
 }
 
 /**
@@ -389,6 +393,6 @@ export interface ConnectorRegistry {
  */
 export type {
   ZavorthTransactionActionKind,
-  ZavorthTransactionConnectorMode,
-  ZavorthTransactionPreview,
+  ZavorthTransactionExecutionMode,
+  ZavorthValueRailType,
 } from '../transaction/ZavorthTransactionPlaneContract.js';
