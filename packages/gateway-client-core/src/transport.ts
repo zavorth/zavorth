@@ -38,6 +38,8 @@ import type {
   SessionRewindResult,
   AgentListParams,
   AgentListResult,
+  AgentCreateParams,
+  AgentUpdateParams,
   AgentSummary,
   GroupCreateParams,
   GroupListParams,
@@ -156,6 +158,8 @@ export type {
   SessionRewindResult,
   AgentListParams,
   AgentListResult,
+  AgentCreateParams,
+  AgentUpdateParams,
   AgentSummary,
   GroupCreateParams,
   GroupListParams,
@@ -315,6 +319,8 @@ export interface GatewayClient {
 
   // Agent/Bot methods
   listAgents(params?: AgentListParams): Promise<AgentListResult>;
+  createAgent(params: AgentCreateParams): Promise<AgentSummary>;
+  updateAgent(params: AgentUpdateParams): Promise<AgentSummary>;
 
   // Group/Room methods
   createGroup(params: GroupCreateParams): Promise<GroupCreateResult>;

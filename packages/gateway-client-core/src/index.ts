@@ -55,6 +55,8 @@ export type {
   SessionRewindResult,
   AgentListParams,
   AgentListResult,
+  AgentCreateParams,
+  AgentUpdateParams,
   AgentSummary,
   GroupCreateParams,
   GroupListParams,

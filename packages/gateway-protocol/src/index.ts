@@ -169,14 +169,26 @@ export interface AgentListResult {
 export interface AgentSummary {
   readonly id: AgentId;
   readonly name: string;
-  readonly role: string;
-  readonly model?: string;
-  readonly tools: readonly string[];
-  readonly composition: 'solo' | 'swarm' | 'specialist' | 'researcher' | 'verifier';
-  readonly isolationMode: 'direct' | 'temp-worktree' | 'container';
-  readonly presence: 'active' | 'idle' | 'busy' | 'offline';
-  readonly mandate?: string;
-  readonly group?: string;
+  readonly modelProfile: string | null;
+  readonly workspaceHint: string | null;
+  readonly composition: string | null;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export interface AgentCreateParams {
+  readonly name: string;
+  readonly modelProfile?: string | null;
+  readonly workspaceHint?: string | null;
+  readonly composition?: string | null;
+}
+
+export interface AgentUpdateParams {
+  readonly agentId: AgentId;
+  readonly name?: string | null;
+  readonly modelProfile?: string | null;
+  readonly workspaceHint?: string | null;
+  readonly composition?: string | null;
 }
 
 // ============================================================================

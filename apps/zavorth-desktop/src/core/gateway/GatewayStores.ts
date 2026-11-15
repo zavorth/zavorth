@@ -2,7 +2,7 @@
 // Replaces mock stores with real gateway data.
 
 import { atom } from 'nanostores';
-import type { BotSummary, BotComposition, BotIsolationMode, BotPresence } from '@zavorth/ui';
+import type { BotSummary, BotComposition } from '@zavorth/ui';
 import type {
   GatewayClient,
   AgentSummary,
@@ -21,46 +21,14 @@ import { getRendererGatewayClient } from './RendererGatewayClient.js';
 
 function mapComposition(gateway: AgentSummary['composition']): BotComposition {
   switch (gateway) {
-    case 'solo':
-      return 'specialist';
     case 'swarm':
       return 'swarm';
-    case 'specialist':
-      return 'specialist';
     case 'researcher':
       return 'researcher';
     case 'verifier':
       return 'verifier';
     default:
       return 'specialist';
-  }
-}
-
-function mapIsolationMode(gateway: AgentSummary['isolationMode']): BotIsolationMode {
-  switch (gateway) {
-    case 'direct':
-      return 'direct';
-    case 'temp-worktree':
-      return 'temp-worktree';
-    case 'container':
-      return 'docker';
-    default:
-      return 'direct';
-  }
-}
-
-function mapPresence(gateway: AgentSummary['presence']): BotPresence {
-  switch (gateway) {
-    case 'active':
-      return 'active';
-    case 'idle':
-      return 'idle';
-    case 'busy':
-      return 'busy';
-    case 'offline':
-      return 'idle';
-    default:
-      return 'idle';
   }
 }
 
@@ -76,17 +44,17 @@ function mapAgentToBot(agent: AgentSummary): BotSummary {
   return {
     id: agent.id,
     name: agent.name,
-    role: agent.role,
+    role: agent.composition ?? 'assistant',
     avatar: 'sparkles',
     composition: mapComposition(agent.composition),
-    isolationMode: mapIsolationMode(agent.isolationMode),
-    presence: mapPresence(agent.presence),
-    modelPreference: agent.model,
-    allowedTools: agent.tools,
-    mandate: agent.mandate,
+    isolationMode: 'direct',
+    presence: 'idle',
+    modelPreference: agent.modelProfile ?? undefined,
+    allowedTools: undefined,
+    mandate: undefined,
     look: 'face',
     shape: 'diamond',
-    group: agent.group,
+    group: undefined,
   };
 }
 

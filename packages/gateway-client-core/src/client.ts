@@ -46,6 +46,9 @@ import type {
   SessionDeleteParams,
   SessionRewindParams,
   AgentListParams,
+  AgentListResult,
+  AgentCreateParams,
+  AgentUpdateParams,
   GroupCreateParams,
   GroupListParams,
   GroupSetLeaderParams,
@@ -173,8 +176,16 @@ export class GatewayClientImpl implements GatewayClient {
   // Agent/Bot Methods
   // ============================================================================
 
-  async listAgents(params?: AgentListParams): Promise<{ agents: readonly AgentSummary[] }> {
+  async listAgents(params?: AgentListParams): Promise<AgentListResult> {
     return this.#transport.call('agents.list', params ?? {});
+  }
+
+  async createAgent(params: AgentCreateParams): Promise<AgentSummary> {
+    return this.#transport.call('agents.create', params);
+  }
+
+  async updateAgent(params: AgentUpdateParams): Promise<AgentSummary> {
+    return this.#transport.call('agents.update', params);
   }
 
   // ============================================================================
