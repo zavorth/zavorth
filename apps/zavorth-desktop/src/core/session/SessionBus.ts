@@ -19,7 +19,7 @@ import {
   type CronBudgetOverview,
 } from '../../../electron/bridge/IpcContracts.js';
 import { isFeatureEnabled } from '../gateway/FeatureFlags.js';
-import { botsStore as gatewayBotsStore, gatewaySessionsStore, loadBotsFromGateway, loadSessionsFromGateway } from '../gateway/GatewayStores.js';
+import { botsStore as gatewayBotsStore, gatewaySessionsStore, gatewayGroupsStore, loadBotsFromGateway, loadSessionsFromGateway } from '../gateway/GatewayStores.js';
 import { openSurface } from '../shell/SurfaceBus.js';
 
 export interface ActiveModelConfig {
@@ -576,7 +576,16 @@ export const INITIAL_BOT_GROUPS: readonly BotGroupSummary[] = [
   },
 ];
 
-export const botGroupsStore = atom<readonly BotGroupSummary[]>(INITIAL_BOT_GROUPS);
+export const localGroupsStore = atom<readonly BotGroupSummary[]>(INITIAL_BOT_GROUPS);
+
+// Unified groups store — gateway session groups when FEAT_REAL_BOTS is
+// enabled (real groups or an honest empty list), local data otherwise.
+export const botGroupsStore = computed([localGroupsStore, gatewayGroupsStore], (local: readonly BotGroupSummary[], gateway: readonly BotGroupSummary[]): readonly BotGroupSummary[] => {
+  if (isFeatureEnabled('FEAT_REAL_BOTS')) {
+    return gateway;
+  }
+  return local;
+});
 export const selectedGroupIdStore = atom<string | null>(null);
 export const pinnedBotIdsStore = atom<readonly string[]>(['launch-team', 'atlas']);
 
@@ -645,7 +654,7 @@ export function createBotGroup(title: string, memberIds: string[], leaderId?: st
     description: `${memberIds.length} agents coordinating`,
   };
 
-  botGroupsStore.set([newGroup, ...botGroupsStore.get()]);
+  localGroupsStore.set([newGroup, ...localGroupsStore.get()]);
   ensureBotGroupSession(newGroup);
   return newGroup;
 }
@@ -660,7 +669,7 @@ if (typeof window !== 'undefined') {
     createGroup: (title: string, memberIds: string[], leaderId?: string) =>
       createBotGroup(title, memberIds, leaderId),
     listBots: () => botsStore.get(),
-    listGroups: () => botGroupsStore.get(),
+    listGroups: () => botGroupsStore.get() ?? [],
   };
 }
 

@@ -2,12 +2,13 @@
 // Replaces mock stores with real gateway data.
 
 import { atom } from 'nanostores';
-import type { BotSummary, BotComposition } from '@zavorth/ui';
+import type { BotSummary, BotComposition, BotGroupSummary } from '@zavorth/ui';
 import type {
   GatewayClient,
   AgentSummary,
   SessionSummary,
   SessionHistoryResult,
+  GroupSummary,
   RowId,
   SessionId,
   SessionSendResult,
@@ -338,6 +339,57 @@ export function closeChatSession(): void {
   chatSessionIdStore.set(null);
   chatMessagesStore.set([]);
   chatStreamingStore.set(false);
+}
+
+// ============================================================================
+// Groups Store (Real Gateway Session Groups)
+// ============================================================================
+
+export const gatewayGroupsStore = atom<readonly BotGroupSummary[]>([]);
+export const groupsLoadingStore = atom<boolean>(false);
+export const groupsErrorStore = atom<string | null>(null);
+
+function mapGroupToBotGroup(group: GroupSummary): BotGroupSummary {
+  return {
+    id: group.id,
+    title: group.name,
+    memberIds: [...group.sessionIds],
+    leaderId: group.leaderSessionId ?? undefined,
+    sessionId: group.sessionIds[0],
+    isPinned: false,
+  };
+}
+
+export async function loadGroupsFromGateway(): Promise<void> {
+  const client = getRendererGatewayClient();
+  if (!client) {
+    groupsErrorStore.set('Gateway client not initialized');
+    return;
+  }
+
+  groupsLoadingStore.set(true);
+  groupsErrorStore.set(null);
+  try {
+    const result = await client.listGroups({});
+    gatewayGroupsStore.set(result.groups.map(mapGroupToBotGroup));
+  } catch (error) {
+    groupsErrorStore.set(error instanceof Error ? error.message : 'Failed to load groups');
+    console.error('[GatewayStores] Failed to load groups:', error);
+  } finally {
+    groupsLoadingStore.set(false);
+  }
+}
+
+export async function createGatewayGroup(name: string, memberIds: readonly string[]): Promise<BotGroupSummary> {
+  const client = getRendererGatewayClient();
+  if (!client) {
+    throw new Error('Gateway client not initialized');
+  }
+
+  const group = await client.createGroup({ name, sessionIds: memberIds as unknown as readonly SessionId[] });
+  const mapped = mapGroupToBotGroup(group);
+  gatewayGroupsStore.set([...gatewayGroupsStore.get(), mapped]);
+  return mapped;
 }
 
 export function sendChatMessage(content: string): Promise<SessionSendResult> {

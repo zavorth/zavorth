@@ -5,6 +5,7 @@ import { initializeRendererGatewayClient, disconnectRendererGatewayClient } from
 import {
   loadBotsFromGateway,
   loadSessionsFromGateway,
+  loadGroupsFromGateway,
   setupChatEventHandlers,
   setupConnectionStatusHandlers,
 } from './GatewayStores.js';
@@ -56,7 +57,7 @@ export async function initializeGateway(options: GatewayInitOptions = {}): Promi
     await client.waitUntilReady();
 
     // Load initial data
-    await Promise.all([loadBotsFromGateway(), loadSessionsFromGateway()]);
+    await Promise.all([loadBotsFromGateway(), loadSessionsFromGateway(), loadGroupsFromGateway()]);
 
     // Set up event handlers
     chatEventCleanup = setupChatEventHandlers();

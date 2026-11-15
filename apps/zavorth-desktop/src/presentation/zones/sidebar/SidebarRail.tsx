@@ -44,6 +44,7 @@ import {
   openSurface,
 } from '@/core/shell/SurfaceBus';
 import { openSettings } from '@/core/settings/SettingsBus';
+import { createGatewayGroup } from '@/core/gateway/GatewayStores';
 import { ProjectContextMenu } from './ProjectContextMenu';
 import { DisplayOptionsPopover } from './DisplayOptionsPopover';
 import { BotForgeModal } from '@/presentation/zones/bots/BotForgeModal';
@@ -232,6 +233,21 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
         onCreateBot={() => {
           setSidebarTab('bots');
           openBotCreator();
+        }}
+        onCreateGroup={() => {
+          // Real multi-bot room: created on the gateway, with the focused bot
+          // as its first member so the group opens on a live conversation.
+          const memberIds = selectedBotId ? [selectedBotId] : [];
+          void createGatewayGroup(t('bots.sidebar.createGroup'), memberIds)
+            .then((group) => {
+              setSidebarTab('bots');
+              selectedBotIdStore.set(null);
+              selectedGroupIdStore.set(group.id);
+              openSurface('workspace');
+            })
+            .catch((error: unknown) => {
+              console.error('[SidebarRail] Failed to create gateway group:', error);
+            });
         }}
         onEditBot={(bot) => {
           setSidebarTab('bots');
