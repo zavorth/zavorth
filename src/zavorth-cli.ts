@@ -10,7 +10,7 @@ import { initCliLocale } from './i18n/cli.js';
  */
 initCliLocale();
 
-const args: readonly string[] = process.argv.slice(2);
+const args: string[] = process.argv.slice(2);
 
 /**
  * CLI entry facade.

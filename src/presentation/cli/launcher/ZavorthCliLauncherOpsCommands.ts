@@ -35,7 +35,7 @@ import {
   runProductizationProtectedRuntime,
 } from '../ZavorthCliExperienceCommands.js';
 import { runZavorthMinimalRuntimeNamespace } from '../ZavorthCliMinimalRuntimeNamespace.js';
-import { envString } from '@zavorth/config/runtimeEnv';
+import { setEnvEntry } from '@zavorth/config/processEnvironment';
 import {
   runPremiumDoctor,
   runRuntimeResourceDoctor,
@@ -219,7 +219,7 @@ export async function runZavorthCliLauncherOpsCommands(
     };
   // User-facing connect commands run clean: infrastructure logs
   // (SQLite, provider config, adapter registry) stay in the debug file.
-  envString('ZAVORTH_QUIET') = '1';
+  setEnvEntry('ZAVORTH_QUIET', '1');
     const result = await handleZavorthConnectCliCommand({
       args: restArgs,
       flags: {

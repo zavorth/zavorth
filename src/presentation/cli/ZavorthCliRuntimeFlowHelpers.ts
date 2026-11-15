@@ -51,6 +51,15 @@ import {
   resolveWorkflowQueueAction,
   summarizeWorkflowQueueJobs,
 } from './ZavorthCliFlowHelpers.js';
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function readGatewayResult(value: unknown): Record<string, unknown> {
+  return isRecord(value) ? value : {};
+}
+
 export async function executeCliWorkflowQueueCommand(
   runtime: ZavorthCliRuntime,
   args: string,
@@ -585,7 +594,7 @@ export async function executeCliLegacyUnifiedConversation(
   const trimmed = String(normalized || '').trim();
 
   try {
-    const result = await legacyUnifiedGateway.handleEvent({
+    const rawResult = await legacyUnifiedGateway.handleEvent({
       surface: flags.platform,
       chatId: flags.chatId,
       userId: flags.userId,
@@ -604,6 +613,7 @@ export async function executeCliLegacyUnifiedConversation(
         responseDecision: responseDecision || null,
       },
     });
+    const result = readGatewayResult(rawResult);
 
     const outputReplies = Array.from(
       new Set(

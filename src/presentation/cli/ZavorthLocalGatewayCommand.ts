@@ -1,15 +1,4 @@
 import readline from 'readline/promises';
-/**
- * Structural stand-in for the legacy gateway event sink.
- *
- * The legacy adapter was purged; this subtree only ever needed the shape of
- * its handleEvent, so the shape is declared here instead of resurrecting the
- * deleted module. Inputs and outputs stay unknown so it keeps accepting
- * whatever the caller passes without importing the purged event contracts.
- */
-export interface LegacyGatewayEventSink {
-  handleEvent(event: unknown): Promise<unknown>;
-}
 
 import { stdin as input, stdout as output } from 'process';
 import { ChannelGatewayFactory } from '../../domain/channels/infrastructure/gateway/ChannelGatewayFactory';
@@ -21,7 +10,20 @@ import { LogRepository } from '../../shared/infrastructure/storage/LogRepository
 import { DiscordSurfacePolicyService } from '../../domain/channels/application/DiscordSurfacePolicyService.js';
 import { buildCliRuntimeFromOverrides } from './ZavorthCliCommandHelpers.js';
 import { ContextEngine } from '../../domain/memory/application/context-engine/ContextEngine.js';
+import type { UnifiedGatewayAdapter } from '../../domain/memory/application/context-engine/UnifiedGatewayAdapter.js';
 import type { PlatformKey } from '../../contracts/core/PlatformContract.js';
+
+function isUnifiedGatewayAdapter(
+  value: unknown,
+): value is Pick<UnifiedGatewayAdapter, 'recordEvent' | 'handleEvent'> {
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+  if (!('recordEvent' in value) || !('handleEvent' in value)) {
+    return false;
+  }
+  return typeof value.recordEvent === 'function' && typeof value.handleEvent === 'function';
+}
 
 function readStringFlag(args: string[], name: string): string | null {
   const direct = args.find((arg) => arg.startsWith(`--${name}=`));
@@ -131,8 +133,8 @@ export async function runZavorthLocalGatewayCommand(rawArgs: string[]): Promise<
   if (contextEngine) {
     orchestrator.attachContextEngine(contextEngine);
   }
-  if (runtime.legacyUnifiedGateway) {
-    orchestrator.attachLegacyGatewayEventSink(runtime.legacyUnifiedGateway as unknown as Pick<LegacyGatewayEventSink, 'recordEvent' | 'handleEvent'>);
+  if (isUnifiedGatewayAdapter(runtime.legacyUnifiedGateway)) {
+    orchestrator.attachUnifiedGatewayAdapter(runtime.legacyUnifiedGateway);
   }
 
   // Channel-agnostic reply capture: the orchestrator notifies every delivered

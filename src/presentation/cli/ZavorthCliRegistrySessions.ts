@@ -113,7 +113,6 @@ export async function handleZavorthCliRegistrySessionsCommand(params: RegistryCo
       platform: effectiveFlags.platform,
       chatId: effectiveFlags.chatId,
       sessionId: effectiveFlags.sessionId,
-      workspaceHint: effectiveFlags.workspaceHint,
     });
     const body = effectiveFlags.json
       ? JSON.stringify(snapshot, null, 2)
@@ -303,7 +302,6 @@ export async function handleZavorthCliRegistrySessionsCommand(params: RegistryCo
           platform: effectiveFlags.platform,
           chatId: effectiveFlags.chatId,
           sessionId: effectiveFlags.sessionId,
-          workspaceHint: effectiveFlags.workspaceHint,
         });
         const body = effectiveFlags.json
           ? JSON.stringify(resolution, null, 2)
@@ -320,7 +318,6 @@ export async function handleZavorthCliRegistrySessionsCommand(params: RegistryCo
           platform: effectiveFlags.platform,
           chatId: effectiveFlags.chatId,
           sessionId: effectiveFlags.sessionId,
-          workspaceHint: effectiveFlags.workspaceHint,
         });
         const body = effectiveFlags.json
           ? JSON.stringify(result, null, 2)
@@ -339,7 +336,6 @@ export async function handleZavorthCliRegistrySessionsCommand(params: RegistryCo
           platform: effectiveFlags.platform,
           chatId: effectiveFlags.chatId,
           sessionId: effectiveFlags.sessionId,
-          workspaceHint: effectiveFlags.workspaceHint,
         });
         const body = effectiveFlags.json
           ? JSON.stringify(result, null, 2)
@@ -353,7 +349,6 @@ export async function handleZavorthCliRegistrySessionsCommand(params: RegistryCo
         platform: effectiveFlags.platform,
         chatId: effectiveFlags.chatId,
         sessionId: effectiveFlags.sessionId,
-        workspaceHint: effectiveFlags.workspaceHint,
         query: rest || null,
       });
       const body = effectiveFlags.json
@@ -400,7 +395,6 @@ export async function handleZavorthCliRegistrySessionsCommand(params: RegistryCo
         platform: effectiveFlags.platform,
         chatId: effectiveFlags.chatId,
         sessionId: effectiveFlags.sessionId,
-        workspaceHint: effectiveFlags.workspaceHint,
       });
       const body = effectiveFlags.json
         ? JSON.stringify(snapshot, null, 2)

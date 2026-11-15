@@ -14,17 +14,12 @@ export interface YamlLoadOptions {
  * Custom YAML schema that ignores unknown tags like !vault
  * We create a schema that extends FAILSAFE_SCHEMA and adds the !vault tag
  */
-const CUSTOM_SCHEMA = new yaml.Schema({
-  explicit: [
-    // Include all types from FAILSAFE_SCHEMA
-    ...yaml.FAILSAFE_SCHEMA.explicit,
-    // Ignore unknown tags by treating them as strings
-    new yaml.Type('!vault', {
-      kind: 'scalar',
-      construct: (data: string) => data,
-    }),
-  ],
-});
+const CUSTOM_SCHEMA = yaml.FAILSAFE_SCHEMA.extend(
+  new yaml.Type('!vault', {
+    kind: 'scalar',
+    construct: (data: string) => data,
+  }),
+);
 
 /**
  * Load a YAML file from the project root or specified directory.

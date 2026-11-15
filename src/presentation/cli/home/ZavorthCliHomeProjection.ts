@@ -34,7 +34,7 @@ export function buildZavorthCliHomeSnapshot(
     : 'missing';
   const zavorthControl = fs.existsSync(path.join(projectRoot, 'src', 'ai-gateway', 'app', '(zavorthControl)', 'control')) ? 'available'
     : 'missing';
-  const gatewayToken = env.ZAVORTH_WEB_AUTH_TOKEN || env.ZAVORTH_GATEWAY_TOKEN || surfaceTokens.webAuthToken() || surfaceTokens.gatewayToken() ? 'present'
+  const gatewayToken = env.ZAVORTH_WEB_AUTH_TOKEN || env.ZAVORTH_GATEWAY_TOKEN || surfaceTokens.webAuthToken() ? 'present'
     : 'missing';
   const status = resolveHomeStatus({
     providerConfigured,

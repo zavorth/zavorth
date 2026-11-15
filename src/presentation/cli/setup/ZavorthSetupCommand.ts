@@ -147,8 +147,8 @@ async function runSetupWizard(
 
   const lines = [
     `Profile:        ${snapshot.profileId || 'developer'}`,
-    `Daily Mode:     ${snapshot.posture.dailyMode}`,
-    `Autonomy:       ${snapshot.posture.autonomy}`,
+    `Daily Mode:     ${snapshot.posture?.dailyMode ?? 'personal'}`,
+    `Autonomy:       ${snapshot.posture?.autonomy ?? 'balanced'}`,
     `Linked AI:      ${providerLabel}`,
     `Surface:        CLI`,
     '',
@@ -268,7 +268,7 @@ Options:
   const displayConfig = formatDisplayPath(plan.targetEnvPath);
   const snapshot = onboardingService.getSnapshot('local-user');
   const profileLabel = snapshot.profileId
-    ? `${snapshot.profileId} (${snapshot.posture.dailyMode} / ${snapshot.posture.autonomy})`
+    ? `${snapshot.profileId} (${snapshot.posture?.dailyMode ?? 'personal'} / ${snapshot.posture?.autonomy ?? 'balanced'})`
     : 'Not configured (run zavorth setup wizard)';
 
   const lines: string[] = [

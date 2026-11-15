@@ -16,6 +16,7 @@ import {
 import { logger } from '../../../logger.js';
 import { errorMessage } from '../../../utils/errorLike.js';
 import { envString } from '@zavorth/config/runtimeEnv';
+import { setEnvEntry } from '@zavorth/config/processEnvironment';
 
 export async function runRuntimeResourceDoctor(rawArgs: string[], strict: boolean): Promise<number> {
   const { RuntimeResourceBudgetService } = await import('../../../../src/domain/governance/application/services/RuntimeResourceBudgetService.js');
@@ -153,7 +154,7 @@ export async function runZavorthHomeCommand(rawArgs: string[]): Promise<number> 
   let switchResult: { written: boolean; envFile: string; key: 'ZAVORTH_HOME' } | null = null;
   if (subcommand === 'switch' && rawArgs.includes('--apply') && snapshot.isolated && snapshot.root) {
     switchResult = writeZavorthHomeEnvSelection(projectRoot, snapshot.root);
-    envString('ZAVORTH_HOME') = snapshot.root;
+    setEnvEntry('ZAVORTH_HOME', snapshot.root);
   }
 
   if (rawArgs.includes('--json')) {

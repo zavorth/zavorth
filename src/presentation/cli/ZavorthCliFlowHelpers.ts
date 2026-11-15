@@ -36,6 +36,14 @@ import { asErrorLike } from '../../utils/errorLike.js';
 import { resolveCliLegacyUnifiedGateway } from './ZavorthCliRuntimeFlowHelpers.js';
 import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function readGatewayResult(value: unknown): Record<string, unknown> {
+  return isRecord(value) ? value : {};
+}
+
 export function defaultWriter(): CliWriter {
   return {
     line: (text: string) => {
@@ -724,7 +732,7 @@ async function executeCliUniversalFallback(input: {
 
   const legacyUnifiedGateway = resolveCliLegacyUnifiedGateway(runtime);
   if (legacyUnifiedGateway) {
-    const result = await legacyUnifiedGateway.handleEvent({
+    const rawResult = await legacyUnifiedGateway.handleEvent({
       surface: flags.platform,
       chatId: flags.chatId,
       userId: flags.userId,
@@ -742,6 +750,7 @@ async function executeCliUniversalFallback(input: {
         cli: true,
       },
     });
+    const result = readGatewayResult(rawResult);
     const outputReplies = Array.from(new Set(
       [...replies, String(result.responseText || '').trim()]
         .map((entry) => String(entry || '').trim())

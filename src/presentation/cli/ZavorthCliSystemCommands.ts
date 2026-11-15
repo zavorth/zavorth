@@ -3,6 +3,7 @@ import { asErrorLike } from '../../utils/errorLike';
 import { existsSync, readFileSync, writeFileSync } from 'fs';
 import path from 'path';
 import { envString } from '@zavorth/config/runtimeEnv';
+import { setEnvEntry } from '@zavorth/config/processEnvironment';
 
 import {
   logCliError,
@@ -158,7 +159,7 @@ export async function runZavorthHomeCommand(rawArgs: string[]): Promise<number> 
   let switchResult: { written: boolean; envFile: string; key: 'ZAVORTH_HOME' } | null = null;
   if (subcommand === 'switch' && rawArgs.includes('--apply') && snapshot.isolated && snapshot.root) {
     switchResult = writeZavorthHomeEnvSelection(projectRoot, snapshot.root);
-    envString('ZAVORTH_HOME') = snapshot.root;
+    setEnvEntry('ZAVORTH_HOME', snapshot.root);
   }
 
   if (rawArgs.includes('--json')) {

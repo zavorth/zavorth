@@ -405,7 +405,7 @@ function checkProvider(projectRoot: string, env: Record<string, string>): Zavort
 }
 
 function checkGateway(projectRoot: string, env: Record<string, string>): ZavorthDoctorPremiumCheck {
-  const hasToken = Boolean(env.ZAVORTH_WEB_AUTH_TOKEN || env.ZAVORTH_GATEWAY_TOKEN || surfaceTokens.webAuthToken() || surfaceTokens.gatewayToken());
+  const hasToken = Boolean(env.ZAVORTH_WEB_AUTH_TOKEN || env.ZAVORTH_GATEWAY_TOKEN || surfaceTokens.webAuthToken());
   const hasGatewayCode = fileExists(projectRoot, 'src/host.ts') || fileExists(projectRoot, 'src/index.ts');
   return {
     id: 'gateway',

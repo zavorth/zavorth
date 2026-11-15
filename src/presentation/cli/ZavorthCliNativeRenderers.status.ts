@@ -266,7 +266,7 @@ async function buildCliStatusSnapshot(
     : null;
   const gateway = runtime.gatewayService
     ? ('buildSnapshot' in runtime.gatewayService && typeof runtime.gatewayService.buildSnapshot === 'function'
-      ? runtime.gatewayService.buildSnapshot({
+      ? await runtime.gatewayService.buildSnapshot({
           userId: flags.userId,
           chatId: null,
           sessionId: null,

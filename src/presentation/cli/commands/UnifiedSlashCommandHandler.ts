@@ -36,6 +36,7 @@ import { EnvFileService } from '../../../domain/workspace/application/EnvFileSer
 import { config } from '../../../shared/config/index.js';
 import { getUnifiedDoctorService } from '../../../domain/governance/application/ZavorthUnifiedDoctorService.js';
 import { envString } from '@zavorth/config/runtimeEnv';
+import { setEnvEntry } from '@zavorth/config/processEnvironment';
 
 const globalSatelliteBridge = new CrossSurfaceSatelliteBridgeService();
 const globalInterruptSteeringController = getDefaultInterruptSteeringController();
@@ -1130,7 +1131,7 @@ export class UnifiedSlashCommandHandler {
             envService.upsertEntries(envPath, [
               { key: 'LLM_PROVIDER', value: providerId, overwrite: true },
             ]);
-            envString('LLM_PROVIDER') = providerId;
+            setEnvEntry('LLM_PROVIDER', providerId);
             (config as unknown as Record<string, unknown>).llmProvider = providerId;
             successLines.push(`[Day Zero Bootstrap] Configured "${providerId}" as active LLM_PROVIDER in .env.`);
           }

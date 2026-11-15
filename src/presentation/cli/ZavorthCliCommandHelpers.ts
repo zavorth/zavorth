@@ -54,7 +54,7 @@ import { InternalSurfaceApiService } from '../../api/internal/InternalSurfaceApi
 import { ZavorthPackagePublisher } from '../../domain/platform-ecosystem/platform/publish/ZavorthPackagePublisher.js';
 import { ExperienceCoreService } from '../../domain/surface/experience/ExperienceCoreService.js';
 import { createBootstrapToolRuntime } from '../../bootstrap/bootstrapToolRuntime.js';
-import { createContextEngineRuntime, wireLegacyUnifiedGatewayAgentCallback } from '../../bootstrap/bootstrapContextEngine.js';
+import { createContextEngineRuntime, wireUnifiedGatewayAgentCallback } from '../../bootstrap/bootstrapContextEngine.js';
 import {
   canonicalizeCliCommandInput,
   createDefaultSessionId,
@@ -71,6 +71,7 @@ import {
 } from './CliNaturalConvention.js';
 import type { ZavorthCliFlags, ZavorthCliRuntime, ZavorthCliServiceOverrides } from './ZavorthCliContract.js';
 import { envString } from '@zavorth/config/runtimeEnv';
+import { setEnvEntry } from '@zavorth/config/processEnvironment';
 import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
 function buildSessionPlaneInput(
@@ -737,7 +738,7 @@ async function buildDefaultCliRuntime(options: {
     /* soft */
   }
   if (!envString('ZAVORTH_TOOL_EXPOSURE_PROFILE')) {
-    envString('ZAVORTH_TOOL_EXPOSURE_PROFILE') = 'daily-ops';
+    setEnvEntry('ZAVORTH_TOOL_EXPOSURE_PROFILE', 'daily-ops');
   }
   const runtimeDiagnostics = new RuntimeDiagnosticsService(taskManager, logRepo);
   const sharedSurfaceCommandService = new SharedSurfaceCommandService({ runtimeDiagnostics });
@@ -846,13 +847,14 @@ async function buildDefaultCliRuntime(options: {
 
   if (includeLegacyUnifiedGateway) {
     const contextEngineRuntime = createContextEngineRuntime(logRepo);
-    wireLegacyUnifiedGatewayAgentCallback({
+    wireUnifiedGatewayAgentCallback({
       logRepo,
       contextEngine: contextEngineRuntime.contextEngine,
-      legacyUnifiedGateway: contextEngineRuntime.legacyUnifiedGateway,
+      unifiedGateway: contextEngineRuntime.unifiedGateway,
       runtimeComposition: toolRuntimeServices.runtimeComposition,
+      sessionAnchorService: contextEngineRuntime.sessionAnchorService,
     });
-    legacyUnifiedGateway = contextEngineRuntime.legacyUnifiedGateway;
+    legacyUnifiedGateway = contextEngineRuntime.unifiedGateway;
   }
 
   return {
