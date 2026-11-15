@@ -25,13 +25,13 @@ function workspaceContext(overrides: Partial<{ files: unknown[]; diffText: strin
 
 function approvingHarness(): CouncilApprovalPort {
   return {
-    evaluateAutoApproval: () => ({ autoApproved: true, reason: 'read-only mandate active', receipt: { id: 'apr_council_1' } }),
+    evaluateAutoApproval: async () => ({ autoApproved: true, reason: 'read-only mandate active', receipt: { id: 'apr_council_1' } }),
   };
 }
 
 function refusingHarness(): CouncilApprovalPort {
   return {
-    evaluateAutoApproval: () => ({ autoApproved: false, reason: 'no active workspace mandate covers the council launch' }),
+    evaluateAutoApproval: async () => ({ autoApproved: false, reason: 'no active workspace mandate covers the council launch' }),
   };
 }
 
@@ -89,7 +89,7 @@ function runner(input: {
 
 function harnessWithPending(reason = 'no active workspace mandate covers the council launch'): CouncilApprovalPort {
   return {
-    evaluateAutoApproval: () => ({ autoApproved: false, reason }),
+    evaluateAutoApproval: async () => ({ autoApproved: false, reason }),
   };
 }
 
