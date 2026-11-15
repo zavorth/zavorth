@@ -22,6 +22,15 @@ export async function startZavorthControlService(service: ZavorthControlServerSe
 
   return new Promise((resolve, reject) => {
     service.server = http.createServer((req, res) => {
+      // CORS is emitted here so every route - including the browser upgrade
+      // ticket - answers preflights from the origins the gateway allows.
+      const corsApplied = service.webApp.applyCorsHeaders(req, res);
+      if (corsApplied && req.method === 'OPTIONS') {
+        res.writeHead(204);
+        res.end();
+        return;
+      }
+
       Promise.resolve(service.routeRequest(req, res)).catch((error: unknown) => {
         const message = error instanceof Error ? error.message : String(error);
         service.logRepo.log(

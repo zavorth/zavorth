@@ -365,7 +365,7 @@ export async function initializeRendererGatewayClient(config?: Partial<Transport
         clientId: `zavorth-browser-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
         url: resolveBrowserGatewayUrl(),
         token: resolveBrowserGatewayToken(),
-        httpBaseUrl: new URL(resolveBrowserGatewayUrl()).origin,
+        httpBaseUrl: new URL(resolveBrowserGatewayUrl().replace(/^ws/, 'http')).origin,
         onStateChange: config?.onStateChange,
         onEvent: config?.onEvent,
         onServerRequest: config?.onServerRequest,

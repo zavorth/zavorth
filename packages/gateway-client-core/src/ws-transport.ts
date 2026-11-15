@@ -92,7 +92,7 @@ export class WsTransport implements Transport {
     if (!this.#config.token || !this.#isBrowser()) {
       return base;
     }
-    const httpBase = (this.#config.httpBaseUrl ?? new URL(base).origin).replace(/\/+$/, '');
+    const httpBase = (this.#config.httpBaseUrl ?? new URL(base.replace(/^ws/, 'http')).origin).replace(/\/+$/, '');
     try {
       const response = await fetch(`${httpBase}/api/auth/ticket`, {
         method: 'POST',
