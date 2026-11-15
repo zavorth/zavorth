@@ -229,7 +229,7 @@ export class CompanionModeCommandDescriptor
             success: true,
             message: 'Thea setup proposal ready.',
             formattedOutput: proposal.card,
-            data: proposal as CompanionModeCommandData,
+            data: { ...proposal },
           };
         }
         try {

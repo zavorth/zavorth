@@ -16,10 +16,9 @@ import { GrantVaultSqliteStore } from '../../governance/infrastructure/approvals
 import { TrustLedgerService } from '../../governance/infrastructure/trust/TrustLedgerService.js';
 import { SelfModificationPathPolicyService } from '../../governance/infrastructure/self-modification/SelfModificationPathPolicyService.js';
 import { EcosystemExtensionsSubsystem } from '../../governance/infrastructure/self-modification/subsystems/EcosystemExtensionsSubsystem.js';
-import { ConnectorPluginManager } from '../../../core/ConnectorPluginManager.js';
+import { getConnectorRegistryWrapper } from '../../../core/ConnectorRegistryWrapper.js';
 import { loadYamlFile } from '../../../shared/config/index.js';
-import { getGlobalUserCredentialVault } from '../../security/vault/UserCredentialVaultService.js';
-import { getConnectorRegistry } from '../../../core/ConnectorRegistry.js';
+
 import { ToolHookPipelineService } from '../../workspace/application/ToolHookPipelineService.js';
 import { PluginDiscoveryService } from '../../ecosystem/application/PluginDiscoveryService.js';
 import { UiExtensionRegistry } from '../../surface/ui-extensions/UiExtensionRegistry.js';
@@ -513,12 +512,13 @@ export class SystemIntrospectionService {
     try {
       const projectRoot = this.projectRoot || (zavorthConfig as { projectRoot?: string }).projectRoot || process.cwd();
       const connectorConfig = await loadYamlFile<{ connectors: Record<string, any> }>('config/connectors.yaml', { rootDir: projectRoot }) ?? { connectors: {} };
-      const vault = getGlobalUserCredentialVault();
-      const registry = getConnectorRegistry();
-      const pluginManager = new ConnectorPluginManager(connectorConfig, vault, registry);
-      await pluginManager.initialize();
+      // The bootstrap seam owns the registry and the plugin manager; the call is
+      // idempotent, so a standalone introspection still provisions the system.
+      const wrapper = getConnectorRegistryWrapper();
+      await wrapper.initializePluginSystem(projectRoot);
+      const pluginManager = wrapper.getPluginManager();
 
-      for (const connector of pluginManager.listConnectors()) {
+      for (const connector of pluginManager?.listConnectors() ?? []) {
         const config = connectorConfig.connectors[connector.id] ?? {};
         resources.push({
           id: `connector:${connector.id}`,

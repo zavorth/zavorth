@@ -222,10 +222,8 @@ export class MemoryArtifactsRuntimeLiveService {
       sourceArtifactIds: ['artifact:intent-model2-wiki'],
     });
     const persisted = this.readJson<(MemoryWikiPageRef & { body: string; tags: string[]; sourceArtifactIds: string[] }) | null>(pagePath, null);
-    const reloaded = new MemoryWikiService({
-      now: this.now,
-      pages: persisted ? [persisted] : [],
-    });
+    // Reload from disk: the constructor syncs the storage the upsert wrote to.
+    const reloaded = new MemoryWikiService({ now: this.now });
     const search = reloaded.searchPages({ query: 'runtime memory', limit: 3, sessionId: 'gate-12' });
     return {
       ok: Boolean(persisted && search.ok && search.pages.length > 0),

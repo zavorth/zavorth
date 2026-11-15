@@ -94,10 +94,10 @@ export interface SandboxProvisioningPorts {
 /**
  * Obtém o status do engine para uma linguagem via CRM.
  */
-async function getEngineStatus(
+function getEngineStatus(
   crm: IContainerRuntimeManager | null,
   language: SandboxLanguage,
-): Promise<{
+): {
   readonly enabled: boolean;
   readonly language: string;
   readonly image: string;
@@ -108,7 +108,7 @@ async function getEngineStatus(
   readonly sandboxRuntime: string;
   readonly canRun: boolean;
   readonly detail: string;
-}> {
+} {
   if (!crm) {
     return {
       enabled: false,
@@ -125,7 +125,7 @@ async function getEngineStatus(
   }
 
   try {
-    const engines = await crm.listEngines();
+    const engines = crm.listEnginesSync();
     const anyAvailable = engines.some((e) => e.capabilities.exec === true);
 
     return {

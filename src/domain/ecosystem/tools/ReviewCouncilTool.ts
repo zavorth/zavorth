@@ -360,7 +360,7 @@ export class ReviewCouncilTool extends BaseTool {
           return {
             autoApproved: result.autoApproved,
             reason: result.reason,
-            receipt: result.receipt ? { id: result.receipt.id } : undefined,
+            receipt: result.receipt ? { id: result.receipt.receiptId } : undefined,
           };
         },
       };
@@ -467,23 +467,12 @@ export class ReviewCouncilTool extends BaseTool {
       // default, unless this composition already carries a review service —
       // then that service stays in charge instead of silently replacing it.
       const liveRunner = this.liveRunner ?? (this.service ? null : await this.resolveLiveRunner());
+      // The registry is the single source of reviewers: the planning service
+      // consumes the raw definitions, the live runner consumes planned ones.
+      const councilDefinitions = loadReviewerRegistry(process.cwd());
       const councilRunInput = {
         objective: request,
-        reviewers: loadReviewerRegistry(process.cwd()).map((definition) => ({
-          reviewerId: definition.id,
-          role: {
-            id: `council-${definition.id}`,
-            kind: (definition.kind ?? 'bug-review') as 'context' | 'bug-review' | 'security-review' | 'policy-review' | 'regression-review' | 'verifier',
-            label: definition.name,
-            objective: definition.objective,
-            readOnly: true,
-            requiresApprovalBeforeMutation: true,
-            model: definition.model ? { providerId: definition.model.split('/')[0] ?? 'unknown', modelId: definition.model.split('/')[1] ?? 'unknown', modelName: definition.model } : undefined,
-            policyTags: [],
-          },
-          receivesIntentBriefing: definition.blind !== true,
-          model: definition.model ? { providerId: definition.model.split('/')[0] ?? 'unknown', modelId: definition.model.split('/')[1] ?? 'unknown' } : { providerId: 'unknown', modelId: 'unknown' },
-        })),
+        reviewers: councilDefinitions,
         councilConfig: {
           resolvedModels: confirmed,
           preferredDefault: resolveRuntimePreferredDefault(),
@@ -500,10 +489,30 @@ export class ReviewCouncilTool extends BaseTool {
       };
       const result: ReviewCouncilResult | ReviewCouncilLiveResult = liveRunner
         ? await liveRunner.run({
-          ...councilRunInput,
-          sessionId: String(args.runId || this.runId || '').trim() || null,
-          approvalId: typeof args.approvalId === 'string' ? args.approvalId : null,
-        })
+            objective: request,
+            reviewers: councilDefinitions.map((definition) => ({
+              reviewerId: definition.id,
+              role: {
+                id: `council-${definition.id}`,
+                kind: (definition.kind ?? 'bug-review') as 'context' | 'bug-review' | 'security-review' | 'policy-review' | 'regression-review' | 'verifier',
+                label: definition.name,
+                objective: definition.objective,
+                readOnly: true,
+                requiresApprovalBeforeMutation: true,
+                model: definition.model ? { providerId: definition.model.split('/')[0] ?? 'unknown', modelId: definition.model.split('/')[1] ?? 'unknown', modelName: definition.model } : undefined,
+                policyTags: [],
+              },
+              receivesIntentBriefing: definition.blind !== true,
+              model: definition.model ? { providerId: definition.model.split('/')[0] ?? 'unknown', modelId: definition.model.split('/')[1] ?? 'unknown' } : { providerId: 'unknown', modelId: 'unknown' },
+            })),
+            councilConfig: councilRunInput.councilConfig,
+            councilCatalog: catalog,
+            workspace: councilRunInput.workspace,
+            targetRef: councilRunInput.targetRef,
+            fixRound: councilRunInput.fixRound,
+            sessionId: String(args.runId || this.runId || '').trim() || null,
+            approvalId: typeof args.approvalId === 'string' ? args.approvalId : null,
+          })
         : await service.run(councilRunInput);
 
       const snapshot = buildReviewCouncilZavorthControlSnapshot(result);

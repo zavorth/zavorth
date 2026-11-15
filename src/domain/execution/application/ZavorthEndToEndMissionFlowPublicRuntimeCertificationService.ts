@@ -379,8 +379,8 @@ function createDefaultPublicRuntime(): CanonicalPublicApiRuntime {
     getPlatformRegistry: () => null,
     getRemoteTransports: () => null,
     getOperationsHealth: () => ({
-      readSnapshotFast: () => operationsSnapshot as unknown as OperationsHealthSnapshot,
-      readSnapshotLive: () => operationsSnapshot as unknown as OperationsHealthSnapshot,
+      readSnapshotFast: async () => operationsSnapshot as unknown as OperationsHealthSnapshot,
+      readSnapshotLive: async () => operationsSnapshot as unknown as OperationsHealthSnapshot,
     }),
     getLearningPlane: () => null,
     getLayeredMemory: () => null,

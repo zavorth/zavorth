@@ -20,13 +20,14 @@ import type {
   OrganizationValidationResult,
   ListOrganizationsOptions,
   OrganizationMembersQuery,
+  SparkOrganizationMeta,
 } from './OrganizationContracts.js';
 
 export interface OrganizationChartServiceOptions {
   readonly storageRoot?: string;
   readonly sparkRegistry?: {
     getSpark(id: string): Promise<{ id: string; name: string } | null>;
-    updateSpark(id: string, input: { organization?: { orgId?: string; roleId?: string; reportsTo?: string; budgetPerDay?: number; approvalChainId?: string; approvalChain?: any[] } }): Promise<any>;
+    updateSpark(id: string, input: { organization?: SparkOrganizationMeta }): Promise<any>;
     initialize?: () => Promise<void>;
   };
 }

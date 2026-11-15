@@ -54,13 +54,13 @@ export interface IApprovalWorkflowService {
   /**
    * Updates an approval chain.
    */
-  updateApprovalChain(chainId: string, input: Partial<CreateApprovalChainInput>): Promise<OrganizationResult<ApprovalChain>>;
+  updateApprovalChain(orgId: string, chainId: string, input: Partial<CreateApprovalChainInput>): Promise<OrganizationResult<ApprovalChain>>;
 
   /**
    * Deletes an approval chain.
    * Fails if chain is referenced by active Sparks.
    */
-  deleteApprovalChain(chainId: string): Promise<OrganizationResult<void>>;
+  deleteApprovalChain(orgId: string, chainId: string): Promise<OrganizationResult<void>>;
 
   /**
    * Adds an entry to an approval chain.

@@ -849,7 +849,7 @@ async function buildDefaultCliRuntime(options: {
     wireUnifiedGatewayAgentCallback({
       logRepo,
       contextEngine: contextEngineRuntime.contextEngine,
-      legacyUnifiedGateway: contextEngineRuntime.unifiedGateway,
+      unifiedGateway: contextEngineRuntime.unifiedGateway,
       runtimeComposition: toolRuntimeServices.runtimeComposition,
     });
     legacyUnifiedGateway = contextEngineRuntime.unifiedGateway;

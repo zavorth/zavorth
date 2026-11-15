@@ -59,7 +59,7 @@ interface StoredOrganization {
 
 export class OrganizationChartService {
   private readonly storageRoot: string;
-  private readonly sparkRegistry: OrganizationChartServiceOptionsContract['sparkRegistry'];
+  private readonly sparkRegistry: NonNullable<OrganizationChartServiceOptionsContract['sparkRegistry']>;
   private organizations = new Map<string, StoredOrganization>();
   private initialized = false;
 
@@ -803,7 +803,7 @@ export class OrganizationChartService {
     // Clear spark's org metadata
     const sparkDef = await this.sparkRegistry.getSpark(cleanSparkId);
     if (sparkDef) {
-      await this.sparkRegistry.updateSpark(cleanSparkId, { organization: undefined } as any);
+      await this.sparkRegistry.updateSpark(cleanSparkId, { organization: undefined });
     }
 
     return { success: true, message: 'Spark removed from organization' };

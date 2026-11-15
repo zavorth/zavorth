@@ -174,7 +174,9 @@ export class ExternalAgentIntakeAdapter {
     } else if (report.protocol === 'acp') {
       const acpData = {
         agent: report.agentInfo,
-        actions: report.declaredActions,
+        // ACP exposes its actions as declared tools — the same list the
+        // intake converter maps to action candidates.
+        actions: report.declaredTools,
         tools: report.declaredTools,
       };
       pkg.acpAgent = acpData;
@@ -252,7 +254,7 @@ export class ExternalAgentIntakeAdapter {
         description: t.description,
         kind: 'action' as const,
         requiresApproval: t.requiresApproval,
-        inputSchema: t.inputSchema,
+        inputSchema: t.parameters,
       };
       return {
         id: `acp:${agent}:${t.name}:${idx}`,

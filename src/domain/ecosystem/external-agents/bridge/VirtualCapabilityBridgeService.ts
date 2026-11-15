@@ -25,8 +25,32 @@ import {
   VirtualExternalCapabilityTool,
   type VirtualToolRuntimeOptions,
 } from './VirtualExternalCapabilityTool.js';
-import type { AgentToolSecurityDefinition } from '../../../security/AgentSecurityPolicyEngine.js';
+import type {
+  AgentToolCapability,
+  AgentToolSecurityDefinition,
+  AgentSecuritySurface,
+} from '../../../security/AgentSecurityPolicyEngine.js';
 import { normalizeAgentToolSecurityDefinition } from '../../../security/AgentSecurityPolicyEngine.js';
+
+/** Security surface per bridged protocol — the vocabulary the policy engine accepts. */
+const EXTERNAL_AGENT_SECURITY_SURFACE: Record<
+  VirtualExternalCapabilityDescriptor['protocol'],
+  AgentSecuritySurface
+> = {
+  mcp: 'mcp-tool',
+  acp: 'runtime-adapter',
+  'cli-manifest': 'plugin',
+};
+
+/** Capabilities per bridged protocol — every bridged tool reaches outbound and runs sandboxed. */
+const EXTERNAL_AGENT_CAPABILITIES: Record<
+  VirtualExternalCapabilityDescriptor['protocol'],
+  AgentToolCapability[]
+> = {
+  mcp: ['mcp'],
+  acp: ['network'],
+  'cli-manifest': ['execution'],
+};
 
 export type BridgeOptions = {
   readonly namespace?: string;
@@ -160,8 +184,12 @@ export class VirtualCapabilityBridgeService {
 
     return normalizeAgentToolSecurityDefinition({
       toolName: descriptor.name,
-      surface: descriptor.protocol === 'mcp' ? 'mcp-tool' : 'tool',
-      capabilities: ['external-agent', descriptor.protocol, descriptor.isolationTier],
+      surface: EXTERNAL_AGENT_SECURITY_SURFACE[descriptor.protocol],
+      capabilities: [
+        'external-send',
+        'sandbox',
+        ...EXTERNAL_AGENT_CAPABILITIES[descriptor.protocol],
+      ],
       defaultRisk: isDangerous ? 'dangerous' : 'review',
       requiresConfirmation: descriptor.requiresApproval,
       canExfiltrateData: descriptor.protocol === 'mcp' || descriptor.protocol === 'acp',

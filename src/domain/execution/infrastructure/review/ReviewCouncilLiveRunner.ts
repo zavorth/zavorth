@@ -72,7 +72,7 @@ export type CouncilApprovalPort = {
     actionName: string;
     sessionId?: string;
     riskLevel?: 'safe' | 'low' | 'medium' | 'high' | 'critical';
-  }): CouncilApprovalGrant;
+  }): Promise<CouncilApprovalGrant>;
 };
 
 /**
@@ -304,7 +304,7 @@ export class ReviewCouncilLiveRunner {
         permissionRequestId: null,
       };
     }
-    const grant = this.approvalHarness.evaluateAutoApproval({
+    const grant = await this.approvalHarness.evaluateAutoApproval({
       actionName: COUNCIL_LIVE_REVIEW_ACTION_NAME,
       ...(input.sessionId ? { sessionId: input.sessionId } : {}),
       riskLevel: 'low',

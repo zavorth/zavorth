@@ -44,7 +44,7 @@ export class ZavorthDefaultTranscriptionAdapter implements IMultimodalTranscript
     mimeType: string,
     options: { language?: string; prompt?: string } = {}
   ): Promise<TranscriptionResult> {
-    const result = await this.transcriptionService.transcribeAudio({
+    const result = await this.transcriptionService.transcribe({
       audio,
       mimeType,
       language: options.language || 'auto',

@@ -1,7 +1,7 @@
 import type { OrgFunctionResult } from './OrgFunctionExecutor.js';
 import { OrganizationInputError } from './OrgFunctionExecutor.js';
 import type { ApprovalWorkflowService } from './ApprovalWorkflowService.js';
-import type { RoleId } from '../contracts/OrganizationContracts.js';
+import type { RoleId } from '../../contracts/OrganizationContracts.js';
 
 export async function handleApprovalChainCreate(
   service: ApprovalWorkflowService,
@@ -19,7 +19,7 @@ export async function handleApprovalChainCreate(
   const entries = rawEntries.map((entry: Record<string, unknown>, index: number) => {
     const sparkId = String(entry.sparkId ?? '').trim();
     const roleId = String(entry.roleId ?? '').trim();
-    const required = entry.required ?? true;
+    const required = entry.required === undefined ? true : Boolean(entry.required);
 
     if (!sparkId && !roleId) {
       throw new OrganizationInputError(`Approval chain entry at position ${index} must have either sparkId or roleId`);

@@ -62,7 +62,7 @@ function providerManifestDefaultModel(providerId: string): string | null {
     }
 
     for (const route of manifest.routes) {
-      const routeAliases = [route.providerId, route.providerName, ...route.aliases].map(normalizeProviderToken);
+      const routeAliases = [route.providerId, route.providerName, ...(route.aliases ?? [])].map(normalizeProviderToken);
       if (!routeAliases.includes(normalized)) continue;
       const routeModels = route.models ?? [];
       const primaryModel = routeModels.find((model) => model.primary) ?? routeModels[0];
