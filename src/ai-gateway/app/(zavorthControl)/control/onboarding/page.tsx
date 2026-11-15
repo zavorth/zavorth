@@ -328,7 +328,7 @@ export default function OnboardingPage() {
         {/* Step 4: Finished */}
         {step === 4 && (
           <div className="space-y-5 text-center py-4">
-            <div className="size-12 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 flex items-center justify-center mx-auto">
+            <div className="size-12 rounded-full bg-success/10 border border-success/30 text-success flex items-center justify-center mx-auto">
               <Check size={20} aria-hidden="true" />
             </div>
             <h2 className="text-lg font-bold text-white">Zavorth is Ready!</h2>
