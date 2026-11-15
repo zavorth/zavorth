@@ -152,6 +152,13 @@ export class WebAppSecurityService {
       origins.add(`http://${configuredHost}:${webPort}`);
     }
 
+    for (const extra of config.zavorthWebCorsOrigins) {
+      const normalizedExtra = this.normalizeOrigin(extra);
+      if (normalizedExtra) {
+        origins.add(normalizedExtra);
+      }
+    }
+
     return Array.from(origins);
   }
 
