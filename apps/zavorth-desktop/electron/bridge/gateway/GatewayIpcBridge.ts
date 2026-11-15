@@ -34,10 +34,10 @@ import {
   type McpServerSummary,
   type McpServersAddParams,
   type McpServersTestParams,
-  type ApprovalPendingParams,
-  type ApprovalPendingResult,
-  type ApprovalRespondParams,
-  type ApprovalRespondResult,
+  type ApprovalListParams,
+  type ApprovalListResult,
+  type ApprovalResolveParams,
+  type ApprovalResolveResult,
   type PendingApproval,
   type ApprovalScope,
   type SpendApprovalRequest,
@@ -272,14 +272,14 @@ export function initializeGatewayIpcBridge(mainWindow: BrowserWindow): () => voi
   }) as unknown as () => void);
 
   // Approval handlers
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.APPROVAL_PENDING, async (_: IpcMainInvokeEvent, params?: ApprovalPendingParams) => {
+  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.APPROVAL_PENDING, async (_: IpcMainInvokeEvent, params?: ApprovalListParams) => {
     if (!gatewayClient) throw new Error('Gateway client not initialized');
-    return gatewayClient.getPendingApprovals(params);
+    return gatewayClient.listApprovals(params);
   }) as unknown as () => void);
 
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.APPROVAL_RESPOND, async (_: IpcMainInvokeEvent, params: ApprovalRespondParams) => {
+  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.APPROVAL_RESPOND, async (_: IpcMainInvokeEvent, params: ApprovalResolveParams) => {
     if (!gatewayClient) throw new Error('Gateway client not initialized');
-    return gatewayClient.respondToApproval(params);
+    return gatewayClient.resolveApproval(params);
   }) as unknown as () => void);
 
   // Spend/Cost Approval handlers

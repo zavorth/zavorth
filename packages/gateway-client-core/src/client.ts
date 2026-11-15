@@ -19,8 +19,10 @@ import type {
   GroupListResult,
   McpCatalogResult,
   McpServerSummary,
-  ApprovalPendingResult,
-  ApprovalRespondResult,
+  ApprovalListParams,
+  ApprovalListResult,
+  ApprovalResolveParams,
+  ApprovalResolveResult,
   McpCostEstimate,
   McpCostCapLimits,
   SpendApprovalRequest,
@@ -57,8 +59,6 @@ import type {
   McpCatalogParams,
   McpServersAddParams,
   McpServersTestParams,
-  ApprovalPendingParams,
-  ApprovalRespondParams,
 } from '@zavorth/gateway-protocol';
 
 // ============================================================================
@@ -243,12 +243,12 @@ export class GatewayClientImpl implements GatewayClient {
   // Approval Methods
   // ============================================================================
 
-  async getPendingApprovals(params?: ApprovalPendingParams): Promise<ApprovalPendingResult> {
-    return this.#transport.call('approval.pending', params ?? {});
+  async listApprovals(params?: ApprovalListParams): Promise<ApprovalListResult> {
+    return this.#transport.call('approval.list', params ?? {});
   }
 
-  async respondToApproval(params: ApprovalRespondParams): Promise<ApprovalRespondResult> {
-    return this.#transport.call('approval.respond', params);
+  async resolveApproval(params: ApprovalResolveParams): Promise<ApprovalResolveResult> {
+    return this.#transport.call('approval.resolve', params);
   }
 
   // ============================================================================

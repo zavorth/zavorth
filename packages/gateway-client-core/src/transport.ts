@@ -54,10 +54,10 @@ import type {
   McpServerSummary,
   McpServersAddParams,
   McpServersTestParams,
-  ApprovalPendingParams,
-  ApprovalPendingResult,
-  ApprovalRespondParams,
-  ApprovalRespondResult,
+  ApprovalListParams,
+  ApprovalListResult,
+  ApprovalResolveParams,
+  ApprovalResolveResult,
   PendingApproval,
   ApprovalScope,
   SpendApprovalRequest,
@@ -174,10 +174,10 @@ export type {
   McpServerSummary,
   McpServersAddParams,
   McpServersTestParams,
-  ApprovalPendingParams,
-  ApprovalPendingResult,
-  ApprovalRespondParams,
-  ApprovalRespondResult,
+  ApprovalListParams,
+  ApprovalListResult,
+  ApprovalResolveParams,
+  ApprovalResolveResult,
   PendingApproval,
   ApprovalScope,
   SpendApprovalRequest,
@@ -336,8 +336,8 @@ export interface GatewayClient {
   testMcpServer(params: McpServersTestParams): Promise<unknown>;
 
   // Approval methods
-  getPendingApprovals(params?: ApprovalPendingParams): Promise<ApprovalPendingResult>;
-  respondToApproval(params: ApprovalRespondParams): Promise<ApprovalRespondResult>;
+  listApprovals(params?: ApprovalListParams): Promise<ApprovalListResult>;
+  resolveApproval(params: ApprovalResolveParams): Promise<ApprovalResolveResult>;
 
   // Spend/Cost Approval methods
   requestSpendApproval(request: SpendApprovalRequest): Promise<SpendApprovalResponse>;

@@ -19,8 +19,8 @@ import type {
   GroupListResult,
   McpCatalogResult,
   McpServerSummary,
-  ApprovalPendingResult,
-  ApprovalRespondResult,
+  ApprovalListResult,
+  ApprovalResolveResult,
   McpCostEstimate,
   McpCostCapLimits,
   SpendApprovalRequest,
@@ -49,8 +49,8 @@ import type {
   McpCatalogParams,
   McpServersAddParams,
   McpServersTestParams,
-  ApprovalPendingParams,
-  ApprovalRespondParams,
+  ApprovalListParams,
+  ApprovalResolveParams,
 } from '@zavorth/gateway-protocol';
 
 // ============================================================================

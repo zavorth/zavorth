@@ -303,6 +303,15 @@ export function setupChatEventHandlers(): () => void {
     })
   );
 
+  // A permission request enters the approval plane — refresh the queue
+  unsubscribers.push(
+    client.on('permission.request', (payload) => {
+      const event = payload as { sessionId: string };
+      if (event.sessionId && event.sessionId !== chatSessionIdStore.get()) return;
+      void loadApprovalsFromGateway();
+    }),
+  );
+
   return () => {
     for (const unsub of unsubscribers) {
       unsub();
@@ -314,6 +323,15 @@ export function openChatSession(sessionId: string): void {
   chatSessionIdStore.set(sessionId);
   chatMessagesStore.set([]);
   chatStreamingStore.set(false);
+
+  // Activating the session on the socket replays its ready/runtime/hydrate
+  // frames, which hydrate the transcript through the snapshot event.
+  const client = getRendererGatewayClient();
+  if (client) {
+    void client.subscribeSession({ sessionId: sessionId as SessionId, replayMode: 'full' }).catch((error: unknown) => {
+      console.error('[GatewayStores] Failed to activate session:', error);
+    });
+  }
 }
 
 export function closeChatSession(): void {
@@ -329,6 +347,55 @@ export function sendChatMessage(content: string): Promise<SessionSendResult> {
   }
   chatStreamingStore.set(true);
   return sendMessageToGateway(sessionId, content);
+}
+
+// ============================================================================
+// Approvals Store (Real Gateway Approval Plane)
+// ============================================================================
+
+export const approvalsStore = atom<readonly Record<string, unknown>[]>([]);
+export const approvalsLoadingStore = atom<boolean>(false);
+export const approvalsErrorStore = atom<string | null>(null);
+
+export async function loadApprovalsFromGateway(sessionId?: string): Promise<void> {
+  const client = getRendererGatewayClient();
+  if (!client) {
+    approvalsErrorStore.set('Gateway client not initialized');
+    return;
+  }
+
+  approvalsLoadingStore.set(true);
+  approvalsErrorStore.set(null);
+  try {
+    const result = await client.listApprovals({
+      sessionId: (sessionId ?? chatSessionIdStore.get()) as SessionId | undefined,
+      limit: 50,
+    });
+    approvalsStore.set(result.pending ?? []);
+  } catch (error) {
+    approvalsErrorStore.set(error instanceof Error ? error.message : 'Failed to load approvals');
+    console.error('[GatewayStores] Failed to load approvals:', error);
+  } finally {
+    approvalsLoadingStore.set(false);
+  }
+}
+
+export async function resolveGatewayApproval(
+  approvalId: string,
+  decision: 'approve' | 'reject',
+  sessionId?: string,
+): Promise<void> {
+  const client = getRendererGatewayClient();
+  if (!client) {
+    throw new Error('Gateway client not initialized');
+  }
+
+  await client.resolveApproval({
+    approvalId,
+    decision,
+    sessionId: (sessionId ?? chatSessionIdStore.get()) as SessionId | null,
+  });
+  await loadApprovalsFromGateway(sessionId);
 }
 
 // ============================================================================

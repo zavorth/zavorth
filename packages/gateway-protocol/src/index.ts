@@ -319,12 +319,38 @@ export interface McpServersTestParams {
 
 export type ApprovalScope = 'once' | 'session' | 'duration' | 'always';
 
-export interface ApprovalPendingParams {
+export interface ApprovalListParams {
   readonly sessionId?: SessionId;
+  readonly limit?: number;
 }
 
-export interface ApprovalPendingResult {
-  readonly approvals: readonly PendingApproval[];
+/**
+ * Canonical approval plane payload. Pending entries are the session's live
+ * permission requests (status 'pending'); mutationPlans are the governance
+ * plane's pending action plans awaiting the same decision.
+ */
+export interface ApprovalListResult {
+  readonly generatedAt: string;
+  readonly sessionId: string;
+  readonly pending: readonly Record<string, unknown>[];
+  readonly recent: readonly Record<string, unknown>[];
+  readonly mutationPlans: readonly Record<string, unknown>[];
+  readonly commands: Record<string, unknown> | null;
+}
+
+export interface ApprovalResolveParams {
+  readonly approvalId: string;
+  readonly decision: 'approve' | 'reject';
+  readonly sessionId?: SessionId | null;
+  readonly scope?: string | null;
+  readonly approvalCode?: string | null;
+}
+
+export interface ApprovalResolveResult {
+  readonly ok: boolean;
+  readonly approvalId?: string;
+  readonly decision?: string;
+  readonly [key: string]: unknown;
 }
 
 export interface PendingApproval {
@@ -347,11 +373,6 @@ export interface ApprovalRespondParams {
   readonly decision: 'allow' | 'deny' | 'other';
   readonly scope: ApprovalScope;
   readonly customResponse?: string;
-}
-
-export interface ApprovalRespondResult {
-  readonly accepted: boolean;
-  readonly receiptId?: string;
 }
 
 // ============================================================================
