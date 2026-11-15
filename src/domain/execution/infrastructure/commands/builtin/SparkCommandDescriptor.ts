@@ -248,7 +248,7 @@ export class SparkCommandDescriptor implements UniversalCommandDescriptor<SparkC
         const effectivePrompt = prompt || 'Standby for instructions.';
 
         // Execute the spark's task using the governed SparkExecutor
-        const executor = await createSparkExecutor(this.registry);
+        const executor = await createSparkExecutor({ registryService: this.registry });
         const result = await executor.executeSparkTask(
             spark.id,
             spark.name,

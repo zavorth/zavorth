@@ -28,12 +28,29 @@ export type NestedSubagentStatus =
   | 'cancelled'
   | 'failed';
 
+export type NestedSubagentBudgetInput = SubagentBudgetInput & {
+  readonly maxTurns?: number;
+  readonly maxTokens?: number;
+};
+
+function createNestedSubagentBudget(input: NestedSubagentBudgetInput): SubagentBudget {
+  const { maxTurns, maxTokens, ...canonicalBudget } = input;
+  return createSubagentBudget({
+    ...canonicalBudget,
+    metadata: {
+      ...(canonicalBudget.metadata ?? {}),
+      ...(maxTurns === undefined ? {} : { requestedMaxTurns: maxTurns }),
+      ...(maxTokens === undefined ? {} : { requestedMaxTokens: maxTokens }),
+    },
+  });
+}
+
 export interface NestedSubagentSpec {
   readonly roleId: string;
   readonly goal: string;
   readonly allowedTools?: readonly string[];
   readonly maxDepth?: number;
-  readonly budget?: SubagentBudgetInput;
+  readonly budget?: NestedSubagentBudgetInput;
   readonly boundary?: Partial<SubagentApprovalBoundaryInput>;
   readonly metadata?: Readonly<Record<string, unknown>>;
 }
@@ -129,7 +146,7 @@ export class NestedSubagentSessionTreeService {
       mode: (spec.allowedTools?.length ?? 0) > 0 ? 'supervised' : 'read_only',
     });
 
-    const budget = createSubagentBudget(spec.budget ?? { maxTurns: 10, maxTokens: 50_000 });
+    const budget = createNestedSubagentBudget(spec.budget ?? { maxTurns: 10, maxTokens: 50_000 });
 
     const boundary = createSubagentApprovalBoundary({
       scope,

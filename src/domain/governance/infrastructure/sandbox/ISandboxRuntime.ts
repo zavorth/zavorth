@@ -8,6 +8,12 @@ export interface SandboxRequest {
   language: SandboxLanguage;
   timeoutMs?: number;
   env?: Record<string, string>;
+  /** Governed opt-in for executing low-risk code in the local jail. */
+  allowTrustedLocalJail?: boolean;
+  /** Base64 WebAssembly module used when `language` is `wasm`. */
+  wasmModule?: string;
+  wasmExport?: string | null;
+  wasmArgs?: number[];
 }
 
 export interface SandboxResult {

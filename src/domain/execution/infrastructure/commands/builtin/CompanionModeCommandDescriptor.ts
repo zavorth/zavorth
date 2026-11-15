@@ -29,6 +29,35 @@ type CompanionModeAction = NonNullable<CompanionModeCommandArgs['action']>;
 
 export type CompanionModeCommandData = Record<string, unknown>;
 
+function isUnknownArray(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function parseWatchSources(value: unknown): string[] | undefined {
+  if (value === undefined) return undefined;
+  if (!isUnknownArray(value)) {
+    throw new TypeError('watch must be an array of source identifiers.');
+  }
+  return value.map((source) => {
+    if (typeof source !== 'string') {
+      throw new TypeError('watch must contain only source identifiers.');
+    }
+    return source;
+  });
+}
+
+function parseNotes(value: unknown): Record<string, unknown> | undefined {
+  if (value === undefined) return undefined;
+  if (!isRecord(value)) {
+    throw new TypeError('notes must be an object.');
+  }
+  return value;
+}
+
 const POSITIONAL_ACTIONS: Record<string, CompanionModeAction> = {
   status: 'status',
   activate: 'activate',
@@ -187,7 +216,9 @@ export class CompanionModeCommandDescriptor
 
       case 'browser': {
         const verb = this.resolveBrowserVerb(args);
-        const executor = await createSparkExecutor(new SparkRegistryService(this.storageRoot ? { storageRoot: this.storageRoot } : undefined));
+        const executor = await createSparkExecutor({
+          registryService: new SparkRegistryService(this.storageRoot ? { storageRoot: this.storageRoot } : undefined),
+        });
 
         const result = await executor.executeSparkTask(
           'thea',
@@ -211,7 +242,7 @@ export class CompanionModeCommandDescriptor
       }
 
       case 'setup':
-      case 'apply':
+      case 'apply': {
         // Delegate to onboarding (kept for backward compatibility)
         const onboarding = ServiceRegistry.has(CompanionOnboardingToken)
           ? ServiceRegistry.get(CompanionOnboardingToken)
@@ -229,22 +260,22 @@ export class CompanionModeCommandDescriptor
             success: true,
             message: 'Thea setup proposal ready.',
             formattedOutput: proposal.card,
-            data: proposal,
+            data: { proposal },
           };
         }
         try {
           const profile = await onboarding.applyProposal({
-            watchSources: Array.isArray(args.watch) ? args.watch : undefined,
+            watchSources: parseWatchSources(args.watch),
             briefTime: typeof args.briefTime === 'string' ? args.briefTime : undefined,
             quietStart: typeof args.quietStart === 'string' ? args.quietStart : undefined,
             quietEnd: typeof args.quietEnd === 'string' ? args.quietEnd : undefined,
-            notes: typeof args.notes === 'object' && args.notes !== null ? args.notes : undefined,
+            notes: parseNotes(args.notes),
           });
           return {
             success: true,
             message: 'Thea profile saved.',
             formattedOutput: `Thea profile saved: watching ${profile.watchSources.length} source(s), daily brief at ${profile.briefTime}, quiet hours ${profile.quietHours.start} - ${profile.quietHours.end}.`,
-            data: profile,
+            data: { profile },
           };
         } catch (error) {
           if (error instanceof (await import('../../../../channels/companion/contracts/CompanionProfileContracts.js')).CompanionProfileValidationError) {
@@ -256,6 +287,7 @@ export class CompanionModeCommandDescriptor
           }
           throw error;
         }
+      }
 
       default:
         return {

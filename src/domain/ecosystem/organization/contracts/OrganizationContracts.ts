@@ -20,6 +20,16 @@ export type OrganizationId = string & { readonly __brand: unique symbol };
  */
 export type RoleId = string & { readonly __brand: unique symbol };
 
+/** Validates an external organization identifier before it enters the organization model. */
+export function isOrganizationId(value: unknown): value is OrganizationId {
+  return typeof value === 'string' && /^[a-z0-9][a-z0-9_-]*$/.test(value);
+}
+
+/** Validates an external role identifier before it enters the organization model. */
+export function isRoleId(value: unknown): value is RoleId {
+  return typeof value === 'string' && /^[a-z0-9][a-z0-9_-]*$/.test(value);
+}
+
 /**
  * Budget limit in satoshis (1 BTC = 100_000_000 satoshis).
  * Using satoshis as base unit for precision and compatibility with GrantKernel.

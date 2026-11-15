@@ -15,8 +15,7 @@ import { logger } from '../../../../logger.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 import type { IContainerRuntimeManager, EngineStatus } from '../../../container-runtime/domain/ports/IContainerRuntimeManager.js';
 import type { SandboxLanguage, SandboxSecurityLevel, SandboxRequest, SandboxResult } from './ISandboxRuntime.js';
-
-export type SandboxSecurityLevel = 'local-jail' | 'wasm' | 'container' | 'microvm';
+import { WasmSandboxRuntime } from './WasmSandboxRuntime.js';
 export class SecurityOrchestratorEngine {
   private readonly policyService: SandboxPolicyService;
   private readonly crm: IContainerRuntimeManager | null;
@@ -107,8 +106,23 @@ export class SecurityOrchestratorEngine {
     const initialHash = this.calculateCodeHash(request.code);
 
     // 1. Resolve política de segurança usando nossas regras
-    const policy = this.policyService.resolveCodeExecutionPolicy(request.language, request.code, preferredLevel);
+    const policy = this.policyService.resolveCodeExecutionPolicy(
+      request.language,
+      request.code,
+      preferredLevel,
+      { allowTrustedLocalJail: request.allowTrustedLocalJail },
+    );
     logger.info(`[SecurityOrchestrator] Resolved policy: level=${policy.securityLevel}, reason="${policy.reason}"`);
+
+    if (request.language === 'wasm') {
+      const wasmResult = await new WasmSandboxRuntime().execute({
+        moduleBase64: request.wasmModule ?? request.code,
+        exportName: request.wasmExport,
+        args: request.wasmArgs,
+        timeoutMs: request.timeoutMs,
+      });
+      return wasmResult;
+    }
 
     // 2. Executa TOCTOU imediatamente antes da execução
     const preExecHash = this.calculateCodeHash(request.code);
@@ -271,7 +285,7 @@ export class SecurityOrchestratorEngine {
       stdout: result.stdout,
       stderr: result.stderr,
       exitCode: result.exitCode,
-      executionTimeMs: result.executionTimeMs,
+      executionTimeMs: result.durationMs,
       securityLevel: 'container',
       runtime: engineName,
     };

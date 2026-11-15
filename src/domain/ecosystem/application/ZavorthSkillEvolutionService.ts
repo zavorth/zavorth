@@ -799,7 +799,7 @@ export class ZavorthSkillEvolutionService {
         id: input.sandbox.envelopeId,
         kind: 'sandbox',
         status: input.sandbox.exitCode === 0 ? 'passed' : 'failed',
-        summary: `Sandbox ${input.sandbox.runtime} exitCode=${input.sandbox.exitCode}.`,
+        summary: `Sandbox ${input.sandbox.sandboxProfile} exitCode=${input.sandbox.exitCode}.`,
         ref: input.sandbox.auditId,
         metadata: {
           stdout: input.sandbox.stdout.slice(0, 1000),

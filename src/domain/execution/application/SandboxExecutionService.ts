@@ -233,18 +233,23 @@ export class SandboxExecutionService {
     securityLevel: string;
     runtime: string;
   }> {
-    return this.securityEngine.executeSecurely(
+    const result = await this.securityEngine.executeSecurely(
       {
         code: input.code,
         language: input.language,
         timeoutMs: input.timeoutMs,
         env: input.env,
+        allowTrustedLocalJail: input.allowTrustedLocalJail,
         wasmModule: input.wasmModule,
         wasmExport: input.wasmExport,
         wasmArgs: input.wasmArgs,
       },
       input.preferredLevel || 'auto'
     );
+    return {
+      ...result,
+      durationMs: result.executionTimeMs,
+    };
   }
 
   private profileToPreferredLevel(

@@ -1,6 +1,7 @@
 import type { OrgFunctionResult } from './OrgFunctionExecutor.js';
 import { OrganizationInputError } from './OrgFunctionExecutor.js';
 import type { ApprovalWorkflowService } from './ApprovalWorkflowService.js';
+import { isOrganizationId, isRoleId, type RoleId } from '../../contracts/OrganizationContracts.js';
 
 export async function handleApprovalChainCreate(
   service: ApprovalWorkflowService,
@@ -14,17 +15,34 @@ export async function handleApprovalChainCreate(
   if (!orgId || !name || !Array.isArray(rawEntries) || rawEntries.length === 0) {
     return { success: false, message: 'orgId, name, and entries are required', error: 'MISSING_ARGS' };
   }
+  if (!isOrganizationId(orgId)) {
+    throw new OrganizationInputError('orgId is invalid');
+  }
 
   const entries = rawEntries.map((entry: Record<string, unknown>, index: number) => {
     const sparkId = String(entry.sparkId ?? '').trim();
-    const roleId = String(entry.roleId ?? '').trim();
-    const required = entry.required ?? true;
+    const rawRoleId = String(entry.roleId ?? '').trim();
+    const rawRequired = entry.required ?? true;
+    let roleId: RoleId | undefined;
 
-    if (!sparkId && !roleId) {
+    if (!sparkId && !rawRoleId) {
       throw new OrganizationInputError(`Approval chain entry at position ${index} must have either sparkId or roleId`);
     }
+    if (typeof rawRequired !== 'boolean') {
+      throw new OrganizationInputError(`Approval chain entry at position ${index} has an invalid required flag`);
+    }
+    if (rawRoleId) {
+      if (!isRoleId(rawRoleId)) {
+        throw new OrganizationInputError(`Approval chain entry at position ${index} has an invalid roleId`);
+      }
+      roleId = rawRoleId;
+    }
 
-    return { sparkId, roleId, required };
+    return {
+      sparkId,
+      ...(roleId ? { roleId } : {}),
+      required: rawRequired,
+    };
   });
 
   const result = await service.createApprovalChain({

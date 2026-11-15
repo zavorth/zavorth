@@ -94,5 +94,6 @@ export interface UpdateSparkInput {
   readonly maxConcurrency?: number;
   readonly scheduleRoutines?: readonly SparkRoutine[];
   readonly metadata?: Readonly<Record<string, unknown>>;
-  readonly organization?: SparkOrganizationMeta;
+  /** Set to `null` to remove organization metadata. */
+  readonly organization?: SparkOrganizationMeta | null;
 }

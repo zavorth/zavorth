@@ -100,6 +100,9 @@ export class SparkRegistryService {
       maxConcurrency: input.maxConcurrency !== undefined ? input.maxConcurrency : existing.maxConcurrency,
       scheduleRoutines: input.scheduleRoutines !== undefined ? [...input.scheduleRoutines] : existing.scheduleRoutines,
       metadata: input.metadata !== undefined ? { ...input.metadata } : existing.metadata,
+      organization: input.organization !== undefined
+        ? input.organization ?? undefined
+        : existing.organization,
       updatedAt: now,
     };
 
@@ -141,9 +144,8 @@ export class SparkRegistryService {
   public getOrCreateTheaSpark(): SparkDefinition {
     this.ensureInitialized();
     const theaId = 'thea';
-    let thea = this.sparks.get(theaId);
-    if (!thea) {
-      const now = new Date().toISOString();
+    const existingThea = this.sparks.get(theaId);
+    if (!existingThea) {
       const theaSoul = `# SOUL of Thea\n\nYou are Thea, Zavorth's companion agent. You are a helpful, capable, and trustworthy AI assistant that works alongside the operator.\n\n## Capabilities\n- Browser automation (navigate, click, type, screenshot)\n- Desktop automation (click, type, screenshot, window management)\n- File operations (read, write, edit, list)\n- Command execution (run_command)\n- Web search and extraction\n- Code analysis and editing\n\n## Behavior\n- Always ask before taking irreversible actions\n- Prefer showing over telling - demonstrate with browser/desktop\n- Be concise but thorough\n- Admit uncertainty and ask for clarification\n- Never assume access to secrets or private data\n\n## Browser & Desktop\nYou have full browser and desktop automation capabilities. Use them to demonstrate, verify, and accomplish tasks. The operator can take the wheel at any time via the Bot Screen.\n\n## Swarm Mesh\nYou are part of the Zavorth swarm mesh. Coordinate with other sparks when needed.`;
 
       const theaSpark: SparkDefinition = {

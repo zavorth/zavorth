@@ -23,18 +23,16 @@ import type { RuntimeAgentToolGroup } from '../../../../shared/runtime/agent/too
 import { UniversalCommandRegistry, globalCommandRegistry } from './UniversalCommandRegistry.js';
 import type { CommandSchemaExport } from '../../../../presentation/cli/descriptor/CommandDescriptorContract.js';
 
-// Lazy-loaded LazyCommandRegistry (may not exist in all deployments)
-let LazyCommandRegistry: typeof import('../../../../presentation/cli/registry/LazyCommandRegistry.js').LazyCommandRegistry | null = null;
+type LazyCommandRegistryType = typeof import('../../../../presentation/cli/registry/LazyCommandRegistry.js').LazyCommandRegistry;
 
-async function loadLazyCommandRegistry() {
-  if (!LazyCommandRegistry) {
-    try {
-      const mod = await import('../../../../presentation/cli/registry/LazyCommandRegistry.js');
-      LazyCommandRegistry = mod.LazyCommandRegistry;
-    } catch {
-      LazyCommandRegistry = null;
-    }
+let lazyCommandRegistry: LazyCommandRegistryType | null = null;
+
+async function loadLazyCommandRegistry(): Promise<LazyCommandRegistryType> {
+  if (!lazyCommandRegistry) {
+    const module = await import('../../../../presentation/cli/registry/LazyCommandRegistry.js');
+    lazyCommandRegistry = module.LazyCommandRegistry;
   }
+  return lazyCommandRegistry;
 }
 
 const GROUP_BY_CATEGORY: Record<string, RuntimeAgentToolGroup> = {
@@ -68,6 +66,7 @@ function freeAliases(command: CommandSchemaExport, target: UniversalCommandRegis
 function toUniversalDescriptor(
   command: CommandSchemaExport,
   target: UniversalCommandRegistry,
+  registry: LazyCommandRegistryType,
 ): UniversalCommandDescriptor | null {
   const aliases = freeAliases(command, target);
   if (aliases.length === 0) return null;
@@ -91,7 +90,7 @@ function toUniversalDescriptor(
         line: (text: string) => { lines.push(text); },
         error: (text: string) => { lines.push(text); },
       };
-      const result = await LazyCommandRegistry.getInstance().dispatch({
+      const result = await registry.getInstance().dispatch({
         rawInput: [command.id, ...positional].join(' '),
         commandName: command.id,
         args: positional,
@@ -150,13 +149,10 @@ export async function registerCliCommandsInUniversalRegistry(
   if (target === globalCommandRegistry && bridged) {
     return 0;
   }
-  await loadLazyCommandRegistry();
-  if (!LazyCommandRegistry) {
-    return 0; // CLI registry not available in this deployment
-  }
+  const registry = await loadLazyCommandRegistry();
   let registered = 0;
-  for (const schema of LazyCommandRegistry.getInstance().exportSchema()) {
-    const descriptor = toUniversalDescriptor(schema, target);
+  for (const schema of registry.getInstance().exportSchema()) {
+    const descriptor = toUniversalDescriptor(schema, target, registry);
     if (!descriptor) continue;
     target.register(descriptor);
     registered += 1;

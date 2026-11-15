@@ -14,6 +14,7 @@ import {
 import {
   ReviewCouncilLiveRunner,
   type ReviewCouncilLiveResult,
+  type ReviewCouncilLiveRunnerRuntime,
 } from '../../execution/infrastructure/review/ReviewCouncilLiveRunner.js';
 import { collectGitWorkspaceReviewContext } from '../../execution/infrastructure/review/GitReviewWorkspaceContextCollector.js';
 import { DynamicModelCatalogService } from '../../providers/catalog/DynamicModelCatalogService.js';
@@ -343,7 +344,7 @@ export class ReviewCouncilTool extends BaseTool {
     if (!swarmPlane) {
       return null;
     }
-    let approvalHarness: ConstructorParameters<typeof ReviewCouncilLiveRunner>[0]['approvalHarness'] = null;
+    let approvalHarness: ReviewCouncilLiveRunnerRuntime['approvalHarness'] = null;
     try {
       const { getUnifiedApprovalHarness } = await import('../../governance/infrastructure/approvals/UnifiedApprovalHarnessService.js');
       approvalHarness = getUnifiedApprovalHarness();
@@ -364,7 +365,7 @@ export class ReviewCouncilTool extends BaseTool {
    * Raises the refused launch as a governed permission request — the request
    * the operator already lists and approves through the permissions surface.
    */
-  private resolvePermissionRequester(): ConstructorParameters<typeof ReviewCouncilLiveRunner>[0]['permissionRequester'] {
+  private resolvePermissionRequester(): ReviewCouncilLiveRunnerRuntime['permissionRequester'] {
     try {
       const service = ServiceRegistry.has(ServiceTokens.OperatorSurfacePermissionService)
         ? ServiceRegistry.get(ServiceTokens.OperatorSurfacePermissionService)

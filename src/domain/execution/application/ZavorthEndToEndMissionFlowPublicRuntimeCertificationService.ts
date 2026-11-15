@@ -6,7 +6,8 @@ import {
   type ZavorthEndToEndMissionFlowPublicRuntimeCertificationSnapshot,
 } from '../../../contracts/release/ZavorthEndToEndMissionFlowPublicRuntimeCertificationContract.js';
 import type { CanonicalPublicApiRuntime } from '../../../api/public/canonical-public-api/types.js';
-import type { OperationsHealthSnapshot } from '../../observability/application/OperationsHealthService.js';
+import { OperationsHealthService } from '../../observability/application/OperationsHealthService.js';
+import { LogRepository } from '../../../shared/infrastructure/storage/LogRepository.js';
 import { ZavorthSchedulerPerceptionDeviceLiveCompletionService } from '../../../application/services/ZavorthSchedulerPerceptionDeviceLiveCompletionService.js';
 import { ZavorthSubagentSkillLiveCompletionService } from './ZavorthSubagentSkillLiveCompletionService.js';
 
@@ -362,15 +363,7 @@ function resolveStatus(entries: ZavorthEndToEndMissionFlowCertificationEntry[]):
 }
 
 function createDefaultPublicRuntime(): CanonicalPublicApiRuntime {
-  const operationsSnapshot = {
-    maintenance: {
-      startedAt: null,
-      finishedAt: null,
-    },
-    errors: {
-      lastError: null,
-    },
-  };
+  const operationsHealth = new OperationsHealthService(new LogRepository());
   return {
     getRuntime: () => null,
     getGateway: () => null,
@@ -378,10 +371,7 @@ function createDefaultPublicRuntime(): CanonicalPublicApiRuntime {
     getNodeMesh: () => null,
     getPlatformRegistry: () => null,
     getRemoteTransports: () => null,
-    getOperationsHealth: () => ({
-      readSnapshotFast: () => operationsSnapshot as unknown as OperationsHealthSnapshot,
-      readSnapshotLive: () => operationsSnapshot as unknown as OperationsHealthSnapshot,
-    }),
+    getOperationsHealth: () => operationsHealth,
     getLearningPlane: () => null,
     getLayeredMemory: () => null,
   };

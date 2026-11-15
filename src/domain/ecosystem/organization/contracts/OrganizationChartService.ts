@@ -6,6 +6,10 @@
  */
 
 import type {
+  SparkDefinition,
+  UpdateSparkInput,
+} from '../../sparks/contracts/SparkContracts.js';
+import type {
   Organization,
   OrganizationId,
   RoleId,
@@ -22,13 +26,14 @@ import type {
   OrganizationMembersQuery,
 } from './OrganizationContracts.js';
 
+export interface OrganizationSparkRegistryPort {
+  getSpark(id: string): SparkDefinition | null;
+  updateSpark(id: string, input: UpdateSparkInput): SparkDefinition;
+}
+
 export interface OrganizationChartServiceOptions {
   readonly storageRoot?: string;
-  readonly sparkRegistry?: {
-    getSpark(id: string): Promise<{ id: string; name: string } | null>;
-    updateSpark(id: string, input: { organization?: { orgId?: string; roleId?: string; reportsTo?: string; budgetPerDay?: number; approvalChainId?: string; approvalChain?: any[] } }): Promise<any>;
-    initialize?: () => Promise<void>;
-  };
+  readonly sparkRegistry?: OrganizationSparkRegistryPort;
 }
 
 /**

@@ -73,8 +73,8 @@ export function parseGitFiles(nameStatus: string, numstat: string): GovernedRevi
     const parts = line.split('\t');
     if (parts.length < 3) continue;
     stats.set(parts[2] || '', {
-      additions: parseGitCount(parts[0]),
-      deletions: parseGitCount(parts[1]),
+      additions: parseGitCount(parts[0]) ?? 0,
+      deletions: parseGitCount(parts[1]) ?? 0,
     });
   }
   return nameStatus.split(/\r?\n/)
@@ -88,8 +88,8 @@ export function parseGitFiles(nameStatus: string, numstat: string): GovernedRevi
       return {
         path: filePath,
         status: normalizeGitStatus(rawStatus),
-        additions: stat?.additions,
-        deletions: stat?.deletions,
+        additions: stat?.additions ?? 0,
+        deletions: stat?.deletions ?? 0,
         language: inferLanguage(filePath),
       };
     })

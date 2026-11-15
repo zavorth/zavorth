@@ -68,7 +68,7 @@ export class CodexQueryTool extends BaseTool {
         results: results.map((r) => ({
           chunkId: r.chunk.id,
           sourceId: r.chunk.sourceId,
-          heading: r.chunk.heading,
+          heading: r.chunk.parentSectionTitle || r.chunk.headingBreadcrumbs.at(-1) || '',
           score: r.score,
           lines: `${r.chunk.startLine}-${r.chunk.endLine}`,
           snippet: r.chunk.content.slice(0, 400),

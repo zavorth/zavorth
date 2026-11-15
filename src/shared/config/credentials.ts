@@ -11,8 +11,7 @@
  * not at import time. This allows graceful degradation and clear error messages.
  */
 
-import { getEnv } from './env.js';
-import { loadZavorthYaml, ProviderSettings } from './zavorthYaml.js';
+import { loadZavorthYaml } from './zavorthYaml.js';
 import { logger } from '../../logger.js';
 
 /** Opaque reference to a secret — never holds the value. */
@@ -36,6 +35,21 @@ export class MissingCredentialError extends Error {
   }
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function readYamlPath(root: unknown, yamlPath: readonly string[]): unknown {
+  let current = root;
+  for (const key of yamlPath) {
+    if (!isRecord(current) || !(key in current)) {
+      return undefined;
+    }
+    current = current[key];
+  }
+  return current;
+}
+
 /** Internal: resolves a string value from the precedence chain. */
 function resolveString(
   explicit: string | undefined,
@@ -56,16 +70,7 @@ function resolveString(
     return envVal.trim();
   }
 
-  const yaml = loadZavorthYaml();
-  let yamlVal: unknown = yaml;
-  for (const key of yamlPath) {
-    if (yamlVal && typeof yamlVal === 'object' && key in yamlVal) {
-      yamlVal = (yamlVal as Record<string, unknown>)[key];
-    } else {
-      yamlVal = undefined;
-      break;
-    }
-  }
+  const yamlVal = readYamlPath(loadZavorthYaml(), yamlPath);
   if (typeof yamlVal === 'string' && yamlVal.trim()) {
     sources.push(`zavorth.yml:${yamlPath.join('.')}`);
     return yamlVal.trim();
@@ -100,16 +105,7 @@ function requireString(
     return envVal.trim();
   }
 
-  const yaml = loadZavorthYaml();
-  let yamlVal: unknown = yaml;
-  for (const key of yamlPath) {
-    if (yamlVal && typeof yamlVal === 'object' && key in yamlVal) {
-      yamlVal = (yamlVal as Record<string, unknown>)[key];
-    } else {
-      yamlVal = undefined;
-      break;
-    }
-  }
+  const yamlVal = readYamlPath(loadZavorthYaml(), yamlPath);
   if (typeof yamlVal === 'string' && yamlVal.trim()) {
     sources.push(`zavorth.yml:${yamlPath.join('.')}`);
     return yamlVal.trim();
@@ -157,44 +153,66 @@ function yamlPathForRef(ref: SecretRef): string[] {
    Consumers import ONE group, never individual keys.
 ────────────────────────────────────────────────────────────────────────────── */
 
+/** Provider credentials supported by the shared credential resolver. */
+export type ProviderCredentialId =
+  | 'gemini'
+  | 'openai'
+  | 'anthropic'
+  | 'groq'
+  | 'deepseek'
+  | 'minimax'
+  | 'qwen'
+  | 'openrouter'
+  | 'huggingface'
+  | 'elevenlabs'
+  | 'puter';
+
+const PROVIDER_CREDENTIAL_IDS = [
+  'gemini',
+  'openai',
+  'anthropic',
+  'groq',
+  'deepseek',
+  'minimax',
+  'qwen',
+  'openrouter',
+  'huggingface',
+  'elevenlabs',
+  'puter',
+] as const;
+
+const PROVIDER_CREDENTIAL_ENV: Record<ProviderCredentialId, string> = {
+  gemini: 'GEMINI_API_KEY',
+  openai: 'OPENAI_API_KEY',
+  anthropic: 'ANTHROPIC_API_KEY',
+  groq: 'GROQ_API_KEY',
+  deepseek: 'DEEPSEEK_API_KEY',
+  minimax: 'MINIMAX_API_KEY',
+  qwen: 'QWEN_API_KEY',
+  openrouter: 'OPENROUTER_API_KEY',
+  huggingface: 'HUGGINGFACE_API_KEY',
+  elevenlabs: 'ELEVENLABS_API_KEY',
+  puter: 'PUTER_AUTH_TOKEN',
+};
+
 /** Provider LLM API keys (gemini, openai, anthropic, groq, deepseek, etc.) */
 export const providerKeys = {
   /** Resolve a provider API key. Prefers explicit > env > zavorth.yml. */
   resolve(
-    provider: 'gemini' | 'openai' | 'anthropic' | 'groq' | 'deepseek' | 'openrouter' | 'huggingface' | 'elevenlabs' | 'puter',
+    provider: ProviderCredentialId,
     explicit?: string,
   ): string | undefined {
-    const envMap: Record<string, string> = {
-      gemini: 'GEMINI_API_KEY',
-      openai: 'OPENAI_API_KEY',
-      anthropic: 'ANTHROPIC_API_KEY',
-      groq: 'GROQ_API_KEY',
-      deepseek: 'DEEPSEEK_API_KEY',
-      openrouter: 'OPENROUTER_API_KEY',
-      huggingface: 'HUGGINGFACE_API_KEY',
-      elevenlabs: 'ELEVENLABS_API_KEY',
-      puter: 'PUTER_AUTH_TOKEN',
-    };
+    const envMap = PROVIDER_CREDENTIAL_ENV;
     const ref: SecretRef = { name: envMap[provider], domain: 'provider', description: `${provider} LLM API key` };
     return resolveString(explicit, envMap[provider], yamlPathForRef(ref), ref);
   },
 
   /** Require a provider API key (throws if missing). */
   require(
-    provider: 'gemini' | 'openai' | 'anthropic' | 'groq' | 'deepseek' | 'openrouter' | 'huggingface' | 'elevenlabs' | 'puter',
+    provider: ProviderCredentialId,
     explicit?: string,
   ): string {
-    const envMap: Record<string, string> = {
-      gemini: 'GEMINI_API_KEY',
-      openai: 'OPENAI_API_KEY',
-      anthropic: 'ANTHROPIC_API_KEY',
-      groq: 'GROQ_API_KEY',
-      deepseek: 'DEEPSEEK_API_KEY',
-      openrouter: 'OPENROUTER_API_KEY',
-      huggingface: 'HUGGINGFACE_API_KEY',
-      elevenlabs: 'ELEVENLABS_API_KEY',
-      puter: 'PUTER_AUTH_TOKEN',
-    };
+    const envMap = PROVIDER_CREDENTIAL_ENV;
     const ref: SecretRef = { name: envMap[provider], domain: 'provider', description: `${provider} LLM API key (required)` };
     return requireString(explicit, envMap[provider], yamlPathForRef(ref), ref);
   },
@@ -218,11 +236,10 @@ export const providerKeys = {
 
   /** Get all configured provider keys as a map (for router initialization). */
   getAll(): Record<string, string> {
-    const providers = ['gemini', 'openai', 'anthropic', 'groq', 'deepseek', 'openrouter', 'huggingface', 'elevenlabs', 'puter'] as const;
     const result: Record<string, string> = {};
-    for (const p of providers) {
-      const val = this.resolve(p);
-      if (val) result[p] = val;
+    for (const provider of PROVIDER_CREDENTIAL_IDS) {
+      const value = this.resolve(provider);
+      if (value) result[provider] = value;
     }
     return result;
   },

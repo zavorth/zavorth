@@ -17,6 +17,7 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
 
+import { isOrganizationId, isRoleId } from '../../contracts/OrganizationContracts.js';
 import type {
   Organization,
   OrganizationId,
@@ -36,16 +37,16 @@ import type {
   ListOrganizationsOptions,
   OrganizationMembersQuery,
   OrganizationError,
-  SparkOrganizationMeta,
   BudgetSatoshis,
 } from '../../contracts/OrganizationContracts.js';
 
-import type { SparkRegistryService } from '../../../sparks/application/services/SparkRegistryService.js';
+import { SparkRegistryService } from '../../../sparks/application/services/SparkRegistryService.js';
+import type {
+  OrganizationChartServiceOptions,
+  OrganizationSparkRegistryPort,
+} from '../../contracts/OrganizationChartService.js';
 
-export interface OrganizationChartServiceOptions {
-  readonly storageRoot?: string;
-  readonly sparkRegistry?: SparkRegistryService;
-}
+export type { OrganizationChartServiceOptions } from '../../contracts/OrganizationChartService.js';
 
 // Internal storage uses string keys for Maps, branded types used at API boundaries
 interface StoredOrganization {
@@ -57,13 +58,13 @@ interface StoredOrganization {
 
 export class OrganizationChartService {
   private readonly storageRoot: string;
-  private readonly sparkRegistry: SparkRegistryService;
+  private readonly sparkRegistry: OrganizationSparkRegistryPort;
   private organizations = new Map<string, StoredOrganization>();
   private initialized = false;
 
   constructor(options: OrganizationChartServiceOptions = {}) {
     this.storageRoot = options.storageRoot ?? path.resolve(os.homedir(), '.zavorth', 'organizations');
-    this.sparkRegistry = options.sparkRegistry ?? new (require('@zavorth/domain/ecosystem/sparks/application/services/SparkRegistryService').SparkRegistryService)({
+    this.sparkRegistry = options.sparkRegistry ?? new SparkRegistryService({
       storageRoot: path.resolve(os.homedir(), '.zavorth', 'sparks'),
     });
   }
@@ -742,8 +743,12 @@ export class OrganizationChartService {
     await this.ensureInitialized();
 
     const cleanOrgId = this.sanitizeId(orgId);
-    const cleanRoleId = this.sanitizeId(roleId) as RoleId;
+    const cleanRoleId = this.sanitizeId(roleId);
     const cleanSparkId = sparkId.trim();
+
+    if (!isOrganizationId(cleanOrgId) || !isRoleId(cleanRoleId)) {
+      return { success: false, message: 'Organization or role identifier is invalid', error: 'VALIDATION_ERROR' };
+    }
 
     const stored = this.organizations.get(cleanOrgId) ?? this.loadOrganization(cleanOrgId);
     if (!stored) return { success: false, message: `Organization "${cleanOrgId}" not found`, error: 'ORGANIZATION_NOT_FOUND' };
@@ -751,7 +756,7 @@ export class OrganizationChartService {
     if (!stored.roles.has(cleanRoleId)) return { success: false, message: `Role "${cleanRoleId}" not found in organization`, error: 'ROLE_NOT_FOUND' };
 
     // Verify spark exists in registry
-    const spark = await this.sparkRegistry.getSpark(cleanSparkId);
+    const spark = this.sparkRegistry.getSpark(cleanSparkId);
     if (!spark) return { success: false, message: `Spark "${cleanSparkId}" not found in registry`, error: 'SPARK_NOT_IN_ORG' };
 
     // Check if spark already assigned
@@ -766,17 +771,13 @@ export class OrganizationChartService {
     stored.members.set(cleanSparkId, { sparkId: cleanSparkId, roleId: cleanRoleId, joinedAt: new Date().toISOString() });
 
     // Update spark's organization metadata
-    const sparkDef = await this.sparkRegistry.getSpark(cleanSparkId);
+    const sparkDef = this.sparkRegistry.getSpark(cleanSparkId);
     if (sparkDef) {
-      await this.sparkRegistry.updateSpark(cleanSparkId, {
+      this.sparkRegistry.updateSpark(cleanSparkId, {
         organization: {
           orgId: cleanOrgId,
           roleId: cleanRoleId,
-          reportsTo: undefined,
-          budgetPerDay: undefined,
-          approvalChainId: undefined,
-          approvalChain: undefined,
-        } as SparkOrganizationMeta,
+        },
       });
     }
 
@@ -799,9 +800,9 @@ export class OrganizationChartService {
     this.persistOrganization(stored);
 
     // Clear spark's org metadata
-    const sparkDef = await this.sparkRegistry.getSpark(cleanSparkId);
+    const sparkDef = this.sparkRegistry.getSpark(cleanSparkId);
     if (sparkDef) {
-      await this.sparkRegistry.updateSpark(cleanSparkId, { organization: undefined } as any);
+      this.sparkRegistry.updateSpark(cleanSparkId, { organization: null });
     }
 
     return { success: true, message: 'Spark removed from organization' };

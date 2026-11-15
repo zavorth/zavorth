@@ -11,6 +11,7 @@ import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 export interface ZavorthSalesNegotiatorToolOptions {
   salesPack?: SalesPackMvpService;
   engine?: ISalesIntelligenceEngine;
+  mandateService?: WorkspaceTaskMandateService;
   maxAutonomousDiscountPercent?: number;
 }
 

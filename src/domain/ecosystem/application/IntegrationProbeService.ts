@@ -202,7 +202,7 @@ export class IntegrationProbeService {
   }
 
   private async runMiniMaxProbe(manifest: IntegrationManifest): Promise<IntegrationProbeSnapshot> {
-    const apiKey = String(config.minimaxApiKey || providerKeys.resolve('minimax') || '').trim();
+    const apiKey = String(config.minimaxApiKey || providerKeys.resolve(PROVIDER_IDS.minimax) || '').trim();
     if (!apiKey) {
       return this.createSnapshot(manifest, {
         status: 'not_configured',
@@ -229,7 +229,7 @@ export class IntegrationProbeService {
 
   private async runGeminiProbe(manifest: IntegrationManifest): Promise<IntegrationProbeSnapshot> {
     const apiKey = String(
-      config.aiStudioApiKey || String(providerKeys.resolve(PROVIDER_IDS.gemini) || '') || providerKeys.resolve('aistudio') || providerKeys.resolve(PROVIDER_IDS.gemini) || '',
+      config.aiStudioApiKey || providerKeys.resolve(PROVIDER_IDS.gemini) || '',
     ).trim();
     if (!apiKey) {
       return this.createSnapshot(manifest, {

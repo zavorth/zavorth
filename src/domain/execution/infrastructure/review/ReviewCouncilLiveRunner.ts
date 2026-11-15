@@ -38,9 +38,10 @@ import type {
   ReviewCouncilModelCatalog,
   ReviewCouncilPlan,
   ReviewCouncilResult,
-  ReviewCouncilReviewerDefinition,
   ReviewCouncilReviewerReceipt,
 } from './ReviewCouncilTypes.js';
+import type { ReviewCouncilReviewerDefinition } from './ReviewCouncilRegistry.js';
+import type { EvaluateApprovalResult } from '../../../../contracts/approval/UnifiedApprovalContract.js';
 
 export const COUNCIL_LIVE_REVIEW_CONTRACT_VERSION = 'council-live-review/1' as const;
 
@@ -60,11 +61,7 @@ export type ReviewWorkspaceContextPort = {
   }): Promise<ReviewWorkspaceContext>;
 };
 
-export type CouncilApprovalGrant = {
-  autoApproved: boolean;
-  reason?: string;
-  receipt?: { id: string };
-};
+export type CouncilApprovalGrant = EvaluateApprovalResult;
 
 export type CouncilApprovalPort = {
   evaluateAutoApproval(input: {
@@ -239,6 +236,11 @@ export class ReviewCouncilLiveRunner {
       live.permissionRequestId = approval.permissionRequestId;
       return this.withReview(input, plan, [], live, []);
     }
+    if (!approval.approvalId) {
+      live.status = 'approval-required';
+      live.approvalReason = 'the approval grant did not include an approval identifier';
+      return this.withReview(input, plan, [], live, []);
+    }
 
     const context = await this.collectContext(input, workspace);
     live.collectedFromGit = context.collectedFromGit;
@@ -303,7 +305,7 @@ export class ReviewCouncilLiveRunner {
       authorized: true,
       // A grant without a receipt is still a grant: the receipt id is
       // traceability, never the authorization itself.
-      approvalId: grant.receipt?.id ?? null,
+      approvalId: grant.receipt?.approvalId ?? null,
       reason: grant.reason || 'read-only mandate active',
       permissionRequestId: null,
     };

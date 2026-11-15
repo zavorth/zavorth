@@ -203,6 +203,7 @@ export class CodexVaultService {
         status: 'indexed',
         chunkCount: processed.chunks.length,
         wordCount: words,
+        totalTokens: processed.chunks.reduce((total, chunk) => total + chunk.tokenCount, 0),
       };
     } catch (error) {
       const errorMsg = error instanceof Error ? error.message : String(error);

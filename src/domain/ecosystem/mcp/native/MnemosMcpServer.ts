@@ -159,7 +159,7 @@ export class MnemosMcpServer {
               scopeMode: c.scopeMode,
               tags: c.tags,
               sourceCount: sources.length,
-              activeSourceCount: sources.filter((s) => s.isActive).length,
+              activeSourceCount: sources.filter((source) => source.active).length,
               artifactCount: artifacts.length,
               createdAt: c.createdAt,
               updatedAt: c.updatedAt,
@@ -233,7 +233,7 @@ export class MnemosMcpServer {
                     results: results.map((r) => ({
                       chunkId: r.chunk.id,
                       sourceId: r.chunk.sourceId,
-                      heading: r.chunk.heading,
+                      heading: r.chunk.parentSectionTitle || r.chunk.headingBreadcrumbs.at(-1) || '',
                       score: r.score,
                       startLine: r.chunk.startLine,
                       endLine: r.chunk.endLine,
