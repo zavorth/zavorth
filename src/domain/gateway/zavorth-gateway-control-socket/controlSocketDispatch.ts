@@ -12,6 +12,8 @@ import type { ZavorthGatewayRuntimeSnapshot } from '../application/ZavorthGatewa
 import { asErrorLike } from '../../../utils/errorLike.js';
 import { DesktopSessionResumeCompactionService } from '../../surface/infrastructure/adapters/desktop-bridge/DesktopSessionResumeCompactionService.js';
 import { DesktopConfigBridgeService } from '../../surface/infrastructure/adapters/desktop-bridge/DesktopConfigBridgeService.js';
+import { resolveGatewayBotRegistry } from '../application/GatewayBotRegistryService.js';
+import { resolveGatewaySessionGroupCatalog } from '../application/GatewaySessionGroupCatalogService.js';
 import { handleCronManage } from './controlSocketCronManage.js';
 
 // Screen/Bot Screen imports
@@ -544,6 +546,99 @@ export async function handleGatewayControlSocketMessage(input: {
       cur[parts[parts.length - 1]] = value;
       configBridge.saveConfig(patch);
       input.sendResponse(requestId, { ok: true, key, value });
+      return;
+    }
+
+    if (method === 'agents.list') {
+      const registry = resolveGatewayBotRegistry();
+      input.sendResponse(requestId, { agents: registry.list() });
+      return;
+    }
+
+    if (method === 'agents.create') {
+      const registry = resolveGatewayBotRegistry();
+      const record = registry.create({
+        name: String(params.name || ''),
+        modelProfile: typeof params.modelProfile === 'string' ? params.modelProfile : null,
+        workspaceHint: typeof params.workspaceHint === 'string' ? params.workspaceHint : null,
+        composition: typeof params.composition === 'string' ? params.composition : null,
+      });
+      input.sendResponse(requestId, record);
+      return;
+    }
+
+    if (method === 'agents.update') {
+      const registry = resolveGatewayBotRegistry();
+      const record = registry.update(String(params.agentId || params.id || ''), {
+        name: typeof params.name === 'string' ? params.name : undefined,
+        modelProfile: typeof params.modelProfile === 'string' ? params.modelProfile : undefined,
+        workspaceHint: typeof params.workspaceHint === 'string' ? params.workspaceHint : undefined,
+        composition: typeof params.composition === 'string' ? params.composition : undefined,
+      });
+      if (!record) {
+        input.sendError(
+          requestId,
+          'invalid_params',
+          `Unknown agent: ${String(params.agentId || params.id || '(empty)').trim()}`,
+        );
+        return;
+      }
+      input.sendResponse(requestId, record);
+      return;
+    }
+
+    if (method === 'sessions.groups.list') {
+      const catalog = resolveGatewaySessionGroupCatalog();
+      input.sendResponse(requestId, { groups: catalog.list() });
+      return;
+    }
+
+    if (method === 'sessions.groups.create') {
+      const catalog = resolveGatewaySessionGroupCatalog();
+      const record = catalog.create({
+        name: String(params.name || ''),
+        sessionIds: Array.isArray(params.sessionIds)
+          ? params.sessionIds.map((value: unknown) => String(value || ''))
+          : [],
+        leaderSessionId: typeof params.leaderSessionId === 'string' ? params.leaderSessionId : null,
+      });
+      input.sendResponse(requestId, record);
+      return;
+    }
+
+    if (method === 'sessions.groups.update') {
+      const catalog = resolveGatewaySessionGroupCatalog();
+      const record = catalog.update(String(params.groupId || params.id || ''), {
+        name: typeof params.name === 'string' ? params.name : undefined,
+        sessionIds: Array.isArray(params.sessionIds)
+          ? params.sessionIds.map((value: unknown) => String(value || ''))
+          : undefined,
+        leaderSessionId: typeof params.leaderSessionId === 'string' ? params.leaderSessionId : undefined,
+      });
+      if (!record) {
+        input.sendError(
+          requestId,
+          'invalid_params',
+          `Unknown session group: ${String(params.groupId || params.id || '(empty)').trim()}`,
+        );
+        return;
+      }
+      input.sendResponse(requestId, record);
+      return;
+    }
+
+    if (method === 'sessions.groups.delete') {
+      const catalog = resolveGatewaySessionGroupCatalog();
+      const deleted = catalog.delete(String(params.groupId || params.id || ''));
+      if (!deleted) {
+        input.sendError(
+          requestId,
+          'invalid_params',
+          `Unknown session group: ${String(params.groupId || params.id || '(empty)').trim()}`,
+        );
+        return;
+      }
+      input.sendResponse(requestId, { ok: true, groupId: String(params.groupId || params.id || '') });
       return;
     }
 
