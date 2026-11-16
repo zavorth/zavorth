@@ -3,11 +3,11 @@ import { useStore } from '@nanostores/react';
 import {
   PRISM_CHANNELS,
   type DesktopWidgetSpec,
-} from '@/core/prism/contracts';
+} from '../../../../core/prism/contracts.js';
 import {
   $desktopWidgets,
   setDesktopWidgetState,
-} from '@/core/prism/widgetsStore';
+} from '../../../../core/prism/widgetsStore.js';
 
 export interface DesktopPrismWidgetHostProps {
   widgetId?: string;
@@ -31,11 +31,10 @@ function escapeHtml(str: unknown): string {
 }
 
 /**
- * Generates the complete sandboxed HTML payload for living surfaces,
- * embedding the Universal Bidirectional Bridge and CSS variables.
+ * Compiles the inner HTML/DOM structure for a living surface based on its
+ * specification, template, or custom code.
  */
-function buildSandboxHtml(spec: DesktopWidgetSpec, mountToken: string, isFullView: boolean, isDark: boolean): string {
-  const initialStateJson = JSON.stringify(spec.state ?? {});
+export function compileWidgetContent(spec: DesktopWidgetSpec, isFullView = false): string {
   const title = spec.title || 'Dynamic Living Surface';
   const report = (spec.report ?? {}) as Record<string, unknown>;
 
@@ -884,6 +883,312 @@ function buildSandboxHtml(spec: DesktopWidgetSpec, mountToken: string, isFullVie
           }
         </script>
       `;
+    } else if (spec.template === 'streaming-chart') {
+      customContent = `
+        <div style="padding: 16px; font-family: inherit;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <div>
+              <div style="font-size: 0.875rem; font-weight: 600; color: var(--text-heading);">${escapeHtml(title)}</div>
+              <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 2px;">Real-Time Rolling Telemetry</div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span id="stream-rate" style="font-family: monospace; font-size: 0.75rem; color: #10b981; font-weight: 600;">32 ops/s</span>
+              <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #10b981;"></span>
+            </div>
+          </div>
+          <canvas id="stream-canvas" width="600" height="160" style="width: 100%; height: 160px; background: var(--bg-normal); border: 1px solid var(--border-normal); border-radius: 8px;"></canvas>
+          <div style="display: flex; justify-content: space-between; font-size: 0.6875rem; color: var(--text-muted); margin-top: 6px;">
+            <span>-60s</span><span>-30s</span><span style="color: #10b981; font-weight: 600;">NOW</span>
+          </div>
+        </div>
+        <script>
+          (function() {
+            var canvas = document.getElementById('stream-canvas');
+            if (!canvas) return;
+            var ctx = canvas.getContext('2d');
+            var points = [];
+            var maxPoints = 50;
+            for (var i = 0; i < maxPoints; i++) {
+              points.push(40 + Math.sin(i * 0.3) * 20 + Math.random() * 15);
+            }
+
+            function draw() {
+              var w = canvas.width;
+              var h = canvas.height;
+              ctx.clearRect(0, 0, w, h);
+
+              ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+              ctx.lineWidth = 1;
+              for (var y = 30; y < h; y += 40) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(w, y);
+                ctx.stroke();
+              }
+
+              var grad = ctx.createLinearGradient(0, 0, 0, h);
+              grad.addColorStop(0, 'rgba(16, 185, 129, 0.35)');
+              grad.addColorStop(1, 'rgba(16, 185, 129, 0.0)');
+
+              ctx.beginPath();
+              var step = w / (maxPoints - 1);
+              ctx.moveTo(0, h - points[0]);
+              for (var j = 1; j < points.length; j++) {
+                ctx.lineTo(j * step, h - points[j]);
+              }
+              ctx.lineTo(w, h);
+              ctx.lineTo(0, h);
+              ctx.closePath();
+              ctx.fillStyle = grad;
+              ctx.fill();
+
+              ctx.beginPath();
+              ctx.moveTo(0, h - points[0]);
+              for (var k = 1; k < points.length; k++) {
+                ctx.lineTo(k * step, h - points[k]);
+              }
+              ctx.strokeStyle = '#10b981';
+              ctx.lineWidth = 2.5;
+              ctx.stroke();
+
+              var lastX = (points.length - 1) * step;
+              var lastY = h - points[points.length - 1];
+              ctx.beginPath();
+              ctx.arc(lastX, lastY, 4, 0, Math.PI * 2);
+              ctx.fillStyle = '#ffffff';
+              ctx.fill();
+              ctx.strokeStyle = '#10b981';
+              ctx.lineWidth = 2;
+              ctx.stroke();
+            }
+
+            draw();
+
+            var timer = setInterval(function() {
+              var next = 40 + Math.sin(Date.now() * 0.003) * 25 + Math.random() * 20;
+              points.shift();
+              points.push(next);
+              draw();
+              var rate = document.getElementById('stream-rate');
+              if (rate) {
+                rate.textContent = Math.round(next * 1.5) + ' ops/s';
+              }
+            }, 800);
+
+            window.addEventListener('unload', function() { clearInterval(timer); });
+          })();
+        </script>
+      `;
+    } else if (spec.template === '3d-model' || spec.template === 'threejs') {
+      customContent = `
+        <div style="padding: 16px; font-family: inherit;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <div style="font-size: 0.875rem; font-weight: 600; color: var(--text-heading);">${escapeHtml(title)}</div>
+            <span style="font-size: 0.6875rem; color: #8b5cf6; font-weight: 600; font-family: monospace;">Interactive 3D Mesh</span>
+          </div>
+          <canvas id="three-canvas" width="600" height="220" style="width: 100%; height: 220px; background: #07080c; border: 1px solid var(--border-normal); border-radius: 8px; cursor: grab;"></canvas>
+          <div style="display: flex; justify-content: space-between; font-size: 0.6875rem; color: var(--text-muted); margin-top: 6px;">
+            <span>Drag to rotate viewport</span>
+            <span style="font-family: monospace;">Geometry: Torus Wireframe (24x12)</span>
+          </div>
+        </div>
+        <script>
+          (function() {
+            var canvas = document.getElementById('three-canvas');
+            if (!canvas) return;
+            var ctx = canvas.getContext('2d');
+            var rotX = 0.4;
+            var rotY = 0.6;
+            var isDragging = false;
+            var lastMouseX = 0;
+            var lastMouseY = 0;
+
+            canvas.addEventListener('mousedown', function(e) {
+              isDragging = true;
+              lastMouseX = e.clientX;
+              lastMouseY = e.clientY;
+              canvas.style.cursor = 'grabbing';
+            });
+            window.addEventListener('mouseup', function() {
+              isDragging = false;
+              if (canvas) canvas.style.cursor = 'grab';
+            });
+            window.addEventListener('mousemove', function(e) {
+              if (!isDragging) return;
+              var dx = e.clientX - lastMouseX;
+              var dy = e.clientY - lastMouseY;
+              rotY += dx * 0.01;
+              rotX += dy * 0.01;
+              lastMouseX = e.clientX;
+              lastMouseY = e.clientY;
+              draw();
+            });
+
+            function project(x, y, z, cx, cy, fov) {
+              var radY = rotY;
+              var radX = rotX;
+              var x1 = x * Math.cos(radY) + z * Math.sin(radY);
+              var z1 = -x * Math.sin(radY) + z * Math.cos(radY);
+              var y2 = y * Math.cos(radX) - z1 * Math.sin(radX);
+              var z2 = y * Math.sin(radX) + z1 * Math.cos(radX);
+
+              var distance = 300 + z2;
+              if (distance < 10) distance = 10;
+              var factor = fov / distance;
+              return {
+                x: cx + x1 * factor,
+                y: cy + y2 * factor,
+                z: z2
+              };
+            }
+
+            function draw() {
+              var w = canvas.width;
+              var h = canvas.height;
+              var cx = w / 2;
+              var cy = h / 2;
+              ctx.fillStyle = '#07080c';
+              ctx.fillRect(0, 0, w, h);
+
+              var R = 70;
+              var r = 26;
+              var segU = 20;
+              var segV = 10;
+
+              ctx.strokeStyle = 'rgba(139, 92, 246, 0.75)';
+              ctx.lineWidth = 1.2;
+
+              for (var u = 0; u < segU; u++) {
+                var theta = (u / segU) * Math.PI * 2;
+                var nextTheta = ((u + 1) / segU) * Math.PI * 2;
+                for (var v = 0; v < segV; v++) {
+                  var phi = (v / segV) * Math.PI * 2;
+                  var nextPhi = ((v + 1) / segV) * Math.PI * 2;
+
+                  var x0 = (R + r * Math.cos(phi)) * Math.cos(theta);
+                  var y0 = (R + r * Math.cos(phi)) * Math.sin(theta);
+                  var z0 = r * Math.sin(phi);
+
+                  var x1 = (R + r * Math.cos(nextPhi)) * Math.cos(theta);
+                  var y1 = (R + r * Math.cos(nextPhi)) * Math.sin(theta);
+                  var z1 = r * Math.sin(nextPhi);
+
+                  var p0 = project(x0, y0, z0, cx, cy, 300);
+                  var p1 = project(x1, y1, z1, cx, cy, 300);
+
+                  ctx.beginPath();
+                  ctx.moveTo(p0.x, p0.y);
+                  ctx.lineTo(p1.x, p1.y);
+                  ctx.stroke();
+                }
+              }
+            }
+
+            draw();
+            var animTimer = setInterval(function() {
+              if (!isDragging) {
+                rotY += 0.015;
+                draw();
+              }
+            }, 50);
+
+            window.addEventListener('unload', function() { clearInterval(animTimer); });
+          })();
+        </script>
+      `;
+    } else if (spec.template === 'canvas-studio') {
+      customContent = `
+        <div style="padding: 16px; font-family: inherit;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <div>
+              <div style="font-size: 0.875rem; font-weight: 600; color: var(--text-heading);">${escapeHtml(title)}</div>
+              <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 2px;">Canvas Studio Board & Topology Mesh</div>
+            </div>
+            <span style="font-size: 0.6875rem; color: #10b981; font-weight: 600; background: rgba(16, 185, 129, 0.1); padding: 2px 8px; border-radius: 9999px;">2D Active Mesh</span>
+          </div>
+          <canvas id="canvas-board" width="600" height="200" style="width: 100%; height: 200px; background: var(--bg-normal); border: 1px solid var(--border-normal); border-radius: 8px; cursor: default;"></canvas>
+          <div style="display: flex; justify-content: space-between; font-size: 0.6875rem; color: var(--text-muted); margin-top: 6px;">
+            <span>Nodes: Gateway Node, Vault Guard, Vector Store</span>
+            <span>Encrypted IPC Link Active</span>
+          </div>
+        </div>
+        <script>
+          (function() {
+            var canvas = document.getElementById('canvas-board');
+            if (!canvas) return;
+            var ctx = canvas.getContext('2d');
+            var w = canvas.width;
+            var h = canvas.height;
+
+            var nodes = [
+              { id: 'node_gw', label: 'Gateway Node', x: 80, y: 100, color: '#10b981' },
+              { id: 'node_sec', label: 'Vault Guard', x: 300, y: 60, color: '#8b5cf6' },
+              { id: 'node_db', label: 'Vector Store', x: 480, y: 130, color: '#3b82f6' }
+            ];
+
+            function draw() {
+              ctx.clearRect(0, 0, w, h);
+
+              ctx.lineWidth = 2;
+              ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+              ctx.setLineDash([4, 4]);
+
+              ctx.beginPath();
+              ctx.moveTo(nodes[0].x, nodes[0].y);
+              ctx.lineTo(nodes[1].x, nodes[1].y);
+              ctx.stroke();
+
+              ctx.beginPath();
+              ctx.moveTo(nodes[1].x, nodes[1].y);
+              ctx.lineTo(nodes[2].x, nodes[2].y);
+              ctx.stroke();
+
+              ctx.setLineDash([]);
+
+              nodes.forEach(function(node) {
+                ctx.fillStyle = 'rgba(20, 24, 35, 0.9)';
+                ctx.strokeStyle = node.color;
+                ctx.lineWidth = 1.5;
+                var nw = 120;
+                var nh = 40;
+                var nx = node.x - nw / 2;
+                var ny = node.y - nh / 2;
+
+                ctx.beginPath();
+                ctx.roundRect(nx, ny, nw, nh, 8);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.arc(nx + 14, node.y, 4, 0, Math.PI * 2);
+                ctx.fillStyle = node.color;
+                ctx.fill();
+
+                ctx.fillStyle = '#ffffff';
+                ctx.font = '600 11px sans-serif';
+                ctx.fillText(node.label, nx + 26, node.y + 4);
+              });
+            }
+
+            draw();
+          })();
+        </script>
+      `;
+    } else if (spec.template === 'media-embed') {
+      customContent = `
+        <div style="padding: 16px; font-family: inherit;">
+          <div style="font-size: 0.875rem; font-weight: 600; color: var(--text-heading); margin-bottom: 8px;">${escapeHtml(title)}</div>
+          <div style="width: 100%; height: 180px; background: #000000; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; overflow: hidden; border: 1px solid var(--border-normal);">
+            <div style="width: 48px; height: 48px; border-radius: 50%; background: rgba(255, 255, 255, 0.2); display: flex; align-items: center; justify-content: center; backdrop-blur: 8px; cursor: pointer;">
+              <div style="width: 0; height: 0; border-top: 8px solid transparent; border-bottom: 8px solid transparent; border-left: 14px solid #ffffff; margin-left: 3px;"></div>
+            </div>
+            <div style="position: absolute; bottom: 8px; left: 12px; right: 12px; display: flex; align-items: center; justify-content: space-between; color: #a1a1aa; font-size: 0.6875rem;">
+              <span>00:00 / 02:45</span>
+              <span>1080p 60fps</span>
+            </div>
+          </div>
+        </div>
+      `;
     } else {
       customContent = `
         <div style="padding: 20px; font-family: inherit;">
@@ -893,6 +1198,27 @@ function buildSandboxHtml(spec: DesktopWidgetSpec, mountToken: string, isFullVie
       `;
     }
   }
+
+  if (!customContent) {
+    customContent = `
+      <div style="padding: 20px; font-family: inherit;">
+        <div style="font-size: 0.875rem; font-weight: 600; color: var(--text-heading);">${escapeHtml(title)}</div>
+        <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px;">Dynamic living surface ready for interaction.</p>
+      </div>
+    `;
+  }
+
+  return customContent;
+}
+
+/**
+ * Generates the complete sandboxed HTML payload for living surfaces,
+ * embedding the Universal Bidirectional Bridge, snapshot listener, and CSS variables.
+ */
+function buildSandboxHtml(spec: DesktopWidgetSpec, mountToken: string, isFullView: boolean, isDark: boolean): string {
+  const initialStateJson = JSON.stringify(spec.state ?? {});
+  const title = spec.title || 'Dynamic Living Surface';
+  const customContent = compileWidgetContent(spec, isFullView);
 
   return `<!DOCTYPE html>
 <html lang="en" class="${isDark ? 'dark' : ''}">
@@ -1008,6 +1334,91 @@ function buildSandboxHtml(spec: DesktopWidgetSpec, mountToken: string, isFullVie
         }
       }
 
+      window.addEventListener('message', function(evt) {
+        if (!evt.data || typeof evt.data !== 'object') return;
+        if (evt.data.type !== ${JSON.stringify(PRISM_CHANNELS.SNAPSHOT_REQUEST)}) return;
+        var reqId = evt.data.id;
+
+        function sendReply(dataUrl, error) {
+          parent.postMessage({
+            type: ${JSON.stringify(PRISM_CHANNELS.SNAPSHOT_REPLY)},
+            id: reqId,
+            dataUrl: dataUrl,
+            error: error
+          }, '*');
+        }
+
+        try {
+          var primaryCanvas = document.querySelector('canvas');
+          if (primaryCanvas && typeof primaryCanvas.toDataURL === 'function') {
+            try {
+              var canvasUrl = primaryCanvas.toDataURL('image/png');
+              if (canvasUrl && canvasUrl.indexOf('data:image/png') === 0) {
+                sendReply(canvasUrl);
+                return;
+              }
+            } catch (canvasErr) {}
+          }
+
+          var root = document.getElementById('prism-root') || document.body;
+          var rect = root.getBoundingClientRect();
+          var w = Math.max(320, Math.ceil(rect.width || root.offsetWidth || 400));
+          var h = Math.max(120, Math.ceil(rect.height || root.offsetHeight || 300));
+
+          var offscreen = document.createElement('canvas');
+          offscreen.width = w * 2;
+          offscreen.height = h * 2;
+          var ctx = offscreen.getContext('2d');
+          if (!ctx) {
+            sendReply(null, 'Canvas 2D context unavailable');
+            return;
+          }
+          ctx.scale(2, 2);
+          ctx.fillStyle = ${isDark ? "'#090a0f'" : "'#ffffff'"};
+          ctx.fillRect(0, 0, w, h);
+
+          var styles = document.querySelector('style') ? document.querySelector('style').innerHTML : '';
+          var clone = root.cloneNode(true);
+          var svgData = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '">' +
+            '<foreignObject width="100%" height="100%">' +
+            '<div xmlns="http://www.w3.org/1999/xhtml" class="' + (document.documentElement.className || '') + '">' +
+            '<style>' + styles + '</style>' +
+            clone.outerHTML +
+            '</div>' +
+            '</foreignObject>' +
+            '</svg>';
+
+          var img = new Image();
+          var svgBlob = new Blob([svgData], { type: 'image/svg+xml;charset=utf-8' });
+          var blobUrl = URL.createObjectURL(svgBlob);
+
+          img.onload = function() {
+            try {
+              ctx.drawImage(img, 0, 0);
+              URL.revokeObjectURL(blobUrl);
+              sendReply(offscreen.toDataURL('image/png'));
+            } catch (err) {
+              URL.revokeObjectURL(blobUrl);
+              sendReply(offscreen.toDataURL('image/png'));
+            }
+          };
+
+          img.onerror = function() {
+            URL.revokeObjectURL(blobUrl);
+            ctx.fillStyle = '#10b981';
+            ctx.fillRect(16, 16, 8, h - 32);
+            ctx.fillStyle = ${isDark ? "'#ffffff'" : "'#09090b'"};
+            ctx.font = 'bold 16px sans-serif';
+            ctx.fillText(${JSON.stringify(title)}, 36, 40);
+            sendReply(offscreen.toDataURL('image/png'));
+          };
+
+          img.src = blobUrl;
+        } catch (ex) {
+          sendReply(null, ex && ex.message ? ex.message : String(ex));
+        }
+      });
+
       window.addEventListener('load', notifyHeight);
       window.addEventListener('resize', notifyHeight);
       if (typeof ResizeObserver === 'function') {
@@ -1024,16 +1435,34 @@ function buildSandboxHtml(spec: DesktopWidgetSpec, mountToken: string, isFullVie
 </html>`;
 }
 
-export const DesktopPrismWidgetHost: React.FC<DesktopPrismWidgetHostProps> = ({
-  widgetId,
-  spec: initialSpec,
-  fullView = false,
-  className = '',
-  onIntent,
-}) => {
+export interface DesktopPrismWidgetHostHandle {
+  getIframe: () => HTMLIFrameElement | null;
+}
+
+export const DesktopPrismWidgetHost = React.forwardRef<
+  DesktopPrismWidgetHostHandle,
+  DesktopPrismWidgetHostProps
+>(function DesktopPrismWidgetHost(
+  {
+    widgetId,
+    spec: initialSpec,
+    fullView = false,
+    className = '',
+    onIntent,
+  },
+  ref
+) {
   const mountToken = useId();
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const widgets = useStore($desktopWidgets);
+
+  React.useImperativeHandle(
+    ref,
+    () => ({
+      getIframe: () => iframeRef.current,
+    }),
+    []
+  );
 
   const isDark = typeof document !== 'undefined' && document.documentElement.getAttribute('data-zv-mode') === 'dark';
 
@@ -1114,4 +1543,4 @@ export const DesktopPrismWidgetHost: React.FC<DesktopPrismWidgetHostProps> = ({
       />
     </div>
   );
-};
+});
