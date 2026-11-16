@@ -150,9 +150,7 @@ export function GeneralPanel({ host }: GeneralPanelProps): ReactElement {
 
       {/* 1. LANGUAGE & REGION */}
       <div className="zv-settings__section-group">
-        <h3 className="zv-settings__section-header-tag">
-          {t('settings.general.languageTitle') || 'LANGUAGE & REGION'}
-        </h3>
+        <h3 className="zv-settings__section-header-tag">LANGUAGE & REGION</h3>
 
         <div className="zv-settings__row zv-settings__row--stacked">
           <div className="zv-settings__row-main">
