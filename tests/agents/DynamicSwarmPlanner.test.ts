@@ -26,7 +26,8 @@ describe('DynamicSwarmPlanner (Planning-Only Multi-Agent Decomposition)', () => 
     expect(plan.specialists.length).toBeGreaterThan(0);
     expect(plan.treeView).toBeDefined();
     expect(plan.estimatedTokens).toBeGreaterThan(0);
-    expect(plan.estimatedCostUsd).toBeGreaterThanOrEqual(0);
+    expect(plan.estimatedCostUsd).not.toBeNull();
+    expect(plan.estimatedCostUsd ?? -1).toBeGreaterThanOrEqual(0);
     expect(plan.note).toContain('Planning-only output');
   });
 });

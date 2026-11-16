@@ -39,11 +39,10 @@ export class InMemoryEncryptedStorage implements EncryptedStorage {
 
     for (const record of records) {
       const id = record.id || crypto.randomUUID();
-      const storedRecord = {
+      const storedRecord: MemoryKnowledgeRecord = {
         ...record,
         id,
-        // Store vector hash for similarity
-        vector_hash: record.vector_hash || this.hashVector(record.vector_json || '[]'),
+        vectorHash: record.vectorHash || this.hashVector(JSON.stringify(record.vector ?? [])),
       };
       this.store.set(id, storedRecord);
     }
@@ -52,10 +51,7 @@ export class InMemoryEncryptedStorage implements EncryptedStorage {
   async exportAll(): Promise<MemoryKnowledgeRecord[]> {
     if (!this.initialized) throw new Error('Not initialized');
 
-    return Array.from(this.store.values()).map(record => ({
-      ...record,
-      vector_hash: undefined, // Don't export internal hash
-    }));
+    return Array.from(this.store.values()).map((record) => ({ ...record }));
   }
 
   async migrate(from: EncryptedStorage, _key: CryptoKey | string): Promise<MigrationResult> {

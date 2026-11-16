@@ -7,6 +7,7 @@ import {
 } from '../../../src/domain/execution/infrastructure/sessions/SessionEventJournal.js';
 import { ZavorthSessionEventJournalStore } from '../../../src/domain/execution/infrastructure/sessions/ZavorthSessionEventJournalStore.js';
 import { SessionJournalProjection } from '../../../src/domain/execution/infrastructure/sessions/SessionJournalProjection.js';
+import { SessionForkService } from '../../../src/domain/execution/infrastructure/sessions/SessionForkService.js';
 import {
   ZavorthSessionForkEngine,
   type ZavorthSessionRecord,
@@ -45,12 +46,20 @@ describe('ZavorthSessionEventJournalStore', () => {
   let dir: string;
   let dbPath: string;
   let journal: SessionEventJournal;
+  let projection: SessionJournalProjection;
+  let forkService: SessionForkService;
   let store: ZavorthSessionEventJournalStore;
 
   beforeEach(() => {
     ({ dir, dbPath } = createTempJournalPath());
     journal = new SessionEventJournal({ dbPath });
-    store = new ZavorthSessionEventJournalStore(journal, new SessionJournalProjection(journal));
+    projection = new SessionJournalProjection(journal);
+    forkService = new SessionForkService(journal, projection);
+    store = new ZavorthSessionEventJournalStore({
+      journal,
+      projection,
+      forkOwner: forkService,
+    });
   });
 
   afterEach(() => {
@@ -60,6 +69,43 @@ describe('ZavorthSessionEventJournalStore', () => {
 
   it('returns null for a session without an event journal', async () => {
     expect(await store.getSession('ses_unknown')).toBeNull();
+  });
+
+  it('delegates branching to the bound fork owner', async () => {
+    const forkFromTurn = jest.fn(() => ({
+      ok: true,
+      newSessionId: 'ses_owner_branch',
+      parentSessionId: 'ses_owner_source',
+      retainedTurns: 2,
+      title: 'Owner branch',
+      forkedAt: '2026-11-15T00:00:00.000Z',
+      surface: 'web',
+    }));
+    const delegatingStore = new ZavorthSessionEventJournalStore({
+      journal,
+      projection,
+      forkOwner: {
+        forkFromTurn,
+        forkWholeSession: jest.fn(() => ({
+          ok: false,
+          newSessionId: '',
+          parentSessionId: '',
+          retainedTurns: 0,
+          title: '',
+          forkedAt: '',
+          surface: 'web',
+          error: 'not used',
+          reason: 'not-found' as const,
+        })),
+      },
+    });
+
+    const result = await delegatingStore.forkByPrefix('ses_owner_source', 2, { surface: 'web' });
+
+    expect(forkFromTurn).toHaveBeenCalledWith('ses_owner_source', 2, { surface: 'web' });
+    expect(result.ok).toBe(true);
+    expect(result.forkedSessionId).toBe('ses_owner_branch');
+    expect(result.lineage?.originatingSurface).toBe('web');
   });
 
   it('persists a fork-shaped record as appends and reconstructs it by replay', async () => {
@@ -113,13 +159,21 @@ describe('ZavorthSessionForkEngine over the event journal store', () => {
   let dir: string;
   let dbPath: string;
   let journal: SessionEventJournal;
+  let projection: SessionJournalProjection;
+  let forkService: SessionForkService;
   let store: ZavorthSessionEventJournalStore;
   let engine: ZavorthSessionForkEngine;
 
   beforeEach(() => {
     ({ dir, dbPath } = createTempJournalPath());
     journal = new SessionEventJournal({ dbPath });
-    store = new ZavorthSessionEventJournalStore(journal, new SessionJournalProjection(journal));
+    projection = new SessionJournalProjection(journal);
+    forkService = new SessionForkService(journal, projection);
+    store = new ZavorthSessionEventJournalStore({
+      journal,
+      projection,
+      forkOwner: forkService,
+    });
     engine = new ZavorthSessionForkEngine(store);
   });
 

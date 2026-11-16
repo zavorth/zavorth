@@ -1,4 +1,4 @@
-import * as crypto from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 
 export interface ZavorthSessionTranscriptMessage {
   id: string;
@@ -51,46 +51,21 @@ export interface ZavorthSessionStoreAdapter {
   saveSession(session: ZavorthSessionRecord): Promise<void>;
   listBranches?(parentSessionId: string): Promise<ZavorthSessionRecord[]>;
   /**
-   * Optional capability: branch the session by keeping its first
-   * `retainedTurns` turns. A store that owns the history (the event journal)
-   * implements it, so the fork decision lives with the history instead of
-   * being copied around by the engine.
+   * Branches the session by keeping its first `retainedTurns` turns.
+   *
+   * The store must delegate to the process-wide fork owner. The engine never
+   * becomes a second history owner by copying messages itself.
    */
-  forkByPrefix?(
+  forkByPrefix(
     sourceSessionId: string,
     retainedTurns: number,
-    options?: { newSessionId?: string; title?: string; surface?: string },
+    options?: {
+      newSessionId?: string;
+      title?: string;
+      surface?: string;
+      metadata?: Record<string, unknown>;
+    },
   ): Promise<ZavorthForkSessionResult>;
-}
-
-/**
- * In-memory fallback adapter for sessions when external database is not attached.
- */
-export class ZavorthInMemorySessionStore implements ZavorthSessionStoreAdapter {
-  private readonly sessions = new Map<string, ZavorthSessionRecord>();
-
-  async getSession(sessionId: string): Promise<ZavorthSessionRecord | null> {
-    const found = this.sessions.get(sessionId);
-    if (!found) {
-      return null;
-    }
-    return JSON.parse(JSON.stringify(found)) as ZavorthSessionRecord;
-  }
-
-  async saveSession(session: ZavorthSessionRecord): Promise<void> {
-    this.sessions.set(session.id, JSON.parse(JSON.stringify(session)) as ZavorthSessionRecord);
-  }
-
-  async listBranches(parentSessionId: string): Promise<ZavorthSessionRecord[]> {
-    const results: ZavorthSessionRecord[] = [];
-    const values = Array.from(this.sessions.values());
-    for (const item of values) {
-      if (item.lineage?.parentSessionId === parentSessionId) {
-        results.push(JSON.parse(JSON.stringify(item)) as ZavorthSessionRecord);
-      }
-    }
-    return results;
-  }
 }
 
 /**
@@ -100,8 +75,8 @@ export class ZavorthInMemorySessionStore implements ZavorthSessionStoreAdapter {
 export class ZavorthSessionForkEngine {
   private readonly store: ZavorthSessionStoreAdapter;
 
-  constructor(store?: ZavorthSessionStoreAdapter) {
-    this.store = store ?? new ZavorthInMemorySessionStore();
+  constructor(store: ZavorthSessionStoreAdapter) {
+    this.store = store;
   }
 
   /**
@@ -123,7 +98,6 @@ export class ZavorthSessionForkEngine {
 
     const messages = Array.isArray(source.messages) ? source.messages : [];
     let sliceIndex = messages.length;
-    let targetMessageId: string | null = null;
 
     if (input.messageId) {
       const foundIdx = messages.findIndex((msg) => msg.id === input.messageId);
@@ -138,7 +112,6 @@ export class ZavorthSessionForkEngine {
         };
       }
       sliceIndex = foundIdx + 1;
-      targetMessageId = input.messageId;
     } else if (typeof input.turnIndex === 'number') {
       if (input.turnIndex < 0 || input.turnIndex >= messages.length) {
         return {
@@ -151,67 +124,23 @@ export class ZavorthSessionForkEngine {
         };
       }
       sliceIndex = input.turnIndex + 1;
-      targetMessageId = messages[input.turnIndex]?.id ?? null;
-    } else if (messages.length > 0) {
-      targetMessageId = messages[messages.length - 1]?.id ?? null;
     }
 
-    const copiedMessages: ZavorthSessionTranscriptMessage[] = messages
-      .slice(0, sliceIndex)
-      .map((msg) => ({
-        ...msg,
-        id: crypto.randomUUID(),
-        metadata: {
-          ...(msg.metadata ?? {}),
-          forkSourceMessageId: msg.id,
-        },
-      }));
-
-    const newSessionId = input.customSessionId || `session_fork_${crypto.randomUUID().slice(0, 12)}`;
+    const newSessionId = input.customSessionId || `ses_fork_${randomUUID().replace(/-/g, '').slice(0, 12)}`;
     const branchTitle = input.branchTitle?.trim() || `${source.title || 'Session'} (Fork #${sliceIndex})`;
 
-    // The store that owns the history decides where the branch is cut.
-    if (this.store.forkByPrefix) {
-      return this.store.forkByPrefix(input.sourceSessionId, sliceIndex, {
-        newSessionId,
-        title: branchTitle,
-        surface: input.surface,
-      });
-    }
-
-    const lineage: ZavorthSessionLineage = {
-      parentSessionId: source.id,
-      forkPointMessageId: targetMessageId,
-      forkPointTurnIndex: sliceIndex - 1,
-      branchTitle,
-      forkedAt: Date.now(),
-      originatingSurface: input.surface || 'generic',
-    };
-
-    const newRecord: ZavorthSessionRecord = {
-      id: newSessionId,
+    // The store delegates to the process-wide owner, which decides where the
+    // branch is cut and records its lineage.
+    return this.store.forkByPrefix(input.sourceSessionId, sliceIndex, {
+      newSessionId,
       title: branchTitle,
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-      messages: copiedMessages,
-      lineage,
+      ...(input.surface ? { surface: input.surface } : {}),
       metadata: {
         ...(source.metadata ?? {}),
         ...(input.metadata ?? {}),
         isFork: true,
       },
-    };
-
-    await this.store.saveSession(newRecord);
-
-    return {
-      ok: true,
-      forkedSessionId: newSessionId,
-      sourceSessionId: source.id,
-      messagesCopied: copiedMessages.length,
-      lineage,
-      error: null,
-    };
+    });
   }
 
   /**

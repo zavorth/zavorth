@@ -37,6 +37,50 @@ export interface SandboxProvisioningLedgerOptions {
 
 const LEDGER_FILE = 'sandbox-provisioning-ledger.json';
 
+export function parseSandboxProvisioningReceipt(
+  value: unknown,
+): SandboxProvisioningReceipt | null {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    return null;
+  }
+  const record = value as Record<string, unknown>;
+  const image = typeof record['image'] === 'string' ? record['image'].trim() : '';
+  const language = typeof record['language'] === 'string' ? record['language'].trim() : '';
+  const provisionedAt = typeof record['provisionedAt'] === 'string'
+    ? record['provisionedAt']
+    : '';
+  const decidedBy = typeof record['decidedBy'] === 'string' ? record['decidedBy'].trim() : '';
+  const probe = record['probe'];
+  if (
+    !image
+    || !language
+    || !provisionedAt
+    || !decidedBy
+    || typeof probe !== 'object'
+    || probe === null
+    || Array.isArray(probe)
+  ) {
+    return null;
+  }
+  const probeRecord = probe as Record<string, unknown>;
+  if (
+    typeof probeRecord['ok'] !== 'boolean'
+    || typeof probeRecord['detail'] !== 'string'
+  ) {
+    return null;
+  }
+  return {
+    image,
+    language,
+    provisionedAt,
+    probe: {
+      ok: probeRecord['ok'],
+      detail: probeRecord['detail'],
+    },
+    decidedBy,
+  };
+}
+
 export class SandboxProvisioningLedger implements SandboxProvisioningLedgerStore {
   private readonly filePath: string;
   private readonly existsImpl: (p: string) => boolean;
@@ -57,13 +101,27 @@ export class SandboxProvisioningLedger implements SandboxProvisioningLedgerStore
       if (!this.existsImpl(this.filePath)) {
         return [];
       }
-      const parsed = JSON.parse(this.readImpl(this.filePath)) as { receipts?: unknown };
-      return Array.isArray(parsed.receipts) ? (parsed.receipts as SandboxProvisioningReceipt[]) : [];
-    } catch (error: unknown) {
-      logger.warn('[SandboxProvisioningLedger] unreadable ledger; reporting empty (fail-soft, never fabricate)', {
-        error: error instanceof Error ? error.message : String(error),
+      const parsed = JSON.parse(this.readImpl(this.filePath)) as unknown;
+      if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+        throw new Error('ledger root must be an object');
+      }
+      const rawReceipts = (parsed as Record<string, unknown>)['receipts'];
+      if (!Array.isArray(rawReceipts)) {
+        throw new Error('ledger receipts must be an array');
+      }
+      return rawReceipts.map((rawReceipt) => {
+        const receipt = parseSandboxProvisioningReceipt(rawReceipt);
+        if (!receipt) {
+          throw new Error('ledger contains an invalid provisioning receipt');
+        }
+        return receipt;
       });
-      return [];
+    } catch (error: unknown) {
+      const detail = error instanceof Error ? error.message : String(error);
+      logger.error('[SandboxProvisioningLedger] unreadable ledger; refusing to fabricate state.', {
+        error: detail,
+      });
+      throw new Error(`Sandbox provisioning ledger is unreadable: ${detail}`);
     }
   }
 

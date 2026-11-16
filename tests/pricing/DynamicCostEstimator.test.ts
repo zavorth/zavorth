@@ -124,4 +124,50 @@ describe('DynamicCostEstimator', () => {
     expect(result.totalCostUsd).toBe(25.0);
     expect(DynamicCostEstimator.formatUsd(result.totalCostUsd)).toBe('$25.00');
   });
+
+  it('keeps a partial override unknown when a used category has no price', () => {
+    const result = DynamicCostEstimator.calculate({
+      modelId: 'custom-model-without-a-quote',
+      inputTokens: 1_000,
+      outputTokens: 1_000,
+      pricingOverrides: { input: 5 },
+    });
+
+    expect(result.totalCostUsd).toBeNull();
+    expect(result.pricingSource).toBe('caller-override');
+  });
+
+  it('accepts a partial override when every used category is priced', () => {
+    const result = DynamicCostEstimator.calculate({
+      modelId: 'custom-model-without-a-quote',
+      inputTokens: 1_000_000,
+      outputTokens: 0,
+      pricingOverrides: { input: 5 },
+    });
+
+    expect(result.totalCostUsd).toBe(5);
+  });
+
+  it('rejects invalid pricing overrides', () => {
+    expect(() => DynamicCostEstimator.calculate({
+      modelId: 'custom-model',
+      inputTokens: 1,
+      outputTokens: 1,
+      pricingOverrides: { input: Number.NaN },
+    })).toThrow("invalid 'input' pricing override");
+  });
+
+  it('prices reasoning at the output rate when no separate rate is published', () => {
+    bindQuote(quote());
+
+    const result = DynamicCostEstimator.calculate({
+      modelId: 'test-model',
+      inputTokens: 0,
+      outputTokens: 1_000,
+      reasoningTokens: 1_000,
+    });
+
+    expect(result.totalCostUsd).toBeCloseTo(0.03);
+    expect(result.rates.reasoning).toBe(15);
+  });
 });

@@ -50,6 +50,11 @@ export interface ToolDefinition {
   };
 }
 
+/**
+ * Legacy adapter token shape with canonical category semantics.
+ * `promptTokens` is uncached input, `completionTokens` is non-reasoning
+ * output, and `totalTokens` sums all five mutually exclusive categories.
+ */
 export interface TokenUsage {
   promptTokens: number;
   completionTokens: number;
@@ -98,7 +103,8 @@ export interface CompletionResult {
   model: string;
   provider: string;
   latencyMs: number;
-  costUsd: number;
+  /** Null when the model price is unknown. */
+  costUsd: number | null;
 }
 
 export interface ModelMetadata {
@@ -116,6 +122,7 @@ export interface ModelMetadata {
     output: number;
     cache_read?: number;
     cache_write?: number;
+    reasoning?: number;
   };
 }
 

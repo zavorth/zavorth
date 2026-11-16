@@ -10,6 +10,7 @@ import { VariantPickerModal } from '../presentation/VariantPickerModal.js';
 import { SessionPickerModal } from '../presentation/SessionPickerModal.js';
 import { SessionPersistenceService } from '../../../shared/infrastructure/storage/SessionPersistenceService.js';
 import { DynamicSwarmPlanner } from '../../../domain/execution/agents/DynamicSwarmPlanner.js';
+import { DynamicCostEstimator } from '../../../domain/governance/pricing/DynamicCostEstimator.js';
 import { ProjectEvolutionMemoryService } from '../../../shared/infrastructure/storage/ProjectEvolutionMemoryService.js';
 import { TerminalAudioNotifier } from '../presentation/TerminalAudioNotifier.js';
 import { SwarmTreeRenderer } from '../presentation/SwarmTreeRenderer.js';
@@ -641,7 +642,7 @@ export class UnifiedSlashCommandHandler {
             `  - Plan ID: ${plan.planId}`,
             `  - Specialists planned: ${plan.specialists.length}`,
             `  - Estimated tokens: ${plan.estimatedTokens}`,
-            `  - Estimated cost: $${plan.estimatedCostUsd.toFixed(4)}`,
+            `  - Estimated cost: ${DynamicCostEstimator.formatUsd(plan.estimatedCostUsd)}`,
             `  - Note: Planning only — no specialist work was executed.`,
           ].join('\n');
           writer.line(output);
@@ -681,7 +682,7 @@ export class UnifiedSlashCommandHandler {
 
           const lines: string[] = [];
           lines.push('');
-          lines.push(TerminalTheme.colors.success(`✓ Swarm Plan Ready (${plan.specialists.length} specialists · est. $${plan.estimatedCostUsd.toFixed(4)})`));
+          lines.push(TerminalTheme.colors.success(`✓ Swarm Plan Ready (${plan.specialists.length} specialists · est. ${DynamicCostEstimator.formatUsd(plan.estimatedCostUsd)})`));
           lines.push('');
           lines.push(plan.treeView);
           lines.push(TerminalTheme.colors.dim(`  Note: ${plan.note}`));

@@ -9,8 +9,8 @@ import { HealthMonitorService } from '../domain/container-runtime/application/He
 import { EngineSelector } from '../domain/container-runtime/domain/services/EngineSelector.js';
 import { registerAllContainerEngines } from '../domain/container-runtime/infrastructure/engines/ContainerRuntimeEngineRegistry.js';
 import { SubsystemRegistry } from '../domain/governance/infrastructure/self-modification/SubsystemRegistry.js';
-import { ContainerEngineSubsystem } from '../domain/container-runtime/application/ContainerEngineSubsystem.js';
 import { registerContainerEngineSubsystem } from './containerEngineSubsystemWiring.js';
+import { registerSandboxProvisioningSubsystem } from './sandboxProvisioningSubsystemWiring.js';
 
 export { SparkRegistryToken };
 
@@ -110,10 +110,14 @@ export function registerCrmServices(): void {
     return new ContainerRuntimeManager(engineRegistry, selector, healthMonitor);
   });
 
-  // Register the container-engine subsystem into the shared SubsystemRegistry
-  // so meta-tools (system_config, selfmod, knowledge) can read and steer
-  // the CRM engine through natural language.
+  // Register the container-engine and sandbox-provisioning subsystems into the
+  // shared SubsystemRegistry so system_config can inspect and govern them.
   registerContainerEngineSubsystemInRegistry();
+  const registry = getSubsystemRegistry();
+  const crm = ServiceRegistry.has(CrmTokens.ContainerRuntimeManager)
+    ? (ServiceRegistry.get(CrmTokens.ContainerRuntimeManager) as ContainerRuntimeManager)
+    : null;
+  registerSandboxProvisioningSubsystem(registry, crm);
 
   logger.info('[CRM] Container Runtime Manager stack registered (7 engines).');
 }

@@ -5,7 +5,6 @@ import type {
   ExecResult,
   EngineCapabilities,
 } from '../models/index.js';
-import type { IContainerEngine } from './IContainerEngine.js';
 
 export interface EngineStatus {
   readonly name: string;
@@ -32,10 +31,21 @@ export interface ManagerHealth {
  * every consumer (sparks, browser, terminal, MCP, desktop). The manager
  * picks the best engine, applies fallback chains, and monitors health.
  */
+export interface ContainerImageOperationResult {
+  readonly ok: boolean;
+  readonly detail: string;
+  readonly engines: readonly string[];
+}
+
 export interface IContainerRuntimeManager {
   create(spec: ContainerSpec, preferences?: EnginePreferences): Promise<ContainerHandle>;
   exec(handle: ContainerHandle, request: ExecRequest): Promise<ExecResult>;
   remove(handle: ContainerHandle): Promise<void>;
+  /**
+   * Removes an image from every available engine that owns local images.
+   * An image that is already absent is treated as successfully removed.
+   */
+  removeImage(image: string): Promise<ContainerImageOperationResult>;
   listEngines(): Promise<readonly EngineStatus[]>;
   listContainers(): Promise<readonly ContainerHandle[]>;
   health(): Promise<ManagerHealth>;

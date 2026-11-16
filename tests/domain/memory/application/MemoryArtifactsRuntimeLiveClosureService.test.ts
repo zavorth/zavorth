@@ -78,6 +78,8 @@ describe('MemoryArtifactsRuntimeLiveClosureService Intent model2', () => {
     expect(wiki.ok).toBe(true);
     expect(wiki.persisted).toBe(true);
     expect(wiki.searched).toBe(true);
+    expect(wiki.sourceArtifactIdsRoundTripped).toBe(true);
+    expect(wiki.sourceArtifactIds).toEqual(['artifact:intent-model2-wiki']);
     expect(fs.existsSync(wiki.pagePath)).toBe(true);
   });
 

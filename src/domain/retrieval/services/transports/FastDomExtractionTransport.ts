@@ -1,5 +1,6 @@
 import { TokenDietSynthesizer, type SynthesizedDietResult } from '../TokenDietSynthesizer.js';
 import type { ExtractRequest, ExtractedDocument } from '../../contracts/IEpistemicRetrievalEngine.js';
+import { safeFetch } from '../../../security/SafeFetchService.js';
 
 export interface DomInspectionVerdict {
   isSpaPlaceholder: boolean;
@@ -15,7 +16,7 @@ export class FastDomExtractionTransport {
     const startTime = Date.now();
     const timeout = request.timeoutMs ?? 15000;
 
-    const response = await fetch(request.url, {
+    const response = await safeFetch(request.url, {
       method: 'GET',
       headers: {
         'User-Agent':
@@ -24,6 +25,9 @@ export class FastDomExtractionTransport {
         'Accept-Language': 'en-US,en;q=0.9',
       },
       signal: AbortSignal.timeout(timeout),
+    }, {
+      serviceName: 'Epistemic Fast DOM extraction',
+      forceHttps: false,
     });
 
     const status = response.status;

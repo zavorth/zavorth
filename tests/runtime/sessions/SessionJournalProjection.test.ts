@@ -47,6 +47,28 @@ describe('SessionJournalProjection', () => {
     });
   });
 
+  it('projects reasoning tokens instead of hardcoding them to zero', () => {
+    journal.append('ses_reasoning_projection', {
+      kind: 'tokens.recorded',
+      inputTokens: 100,
+      outputTokens: 20,
+      reasoningTokens: 15,
+      cacheReadTokens: 5,
+    });
+
+    const usage = projection.projectUsage('ses_reasoning_projection');
+    const projected = projection.projectSession('ses_reasoning_projection');
+
+    expect(usage.reasoningTokens).toBe(15);
+    expect(projected?.tokens).toMatchObject({
+      input: 100,
+      output: 20,
+      reasoning: 15,
+      cache_read: 5,
+      cache_write: 0,
+    });
+  });
+
   it('projects the journal spend onto a session record without inventing free cost', () => {
     journal.append('ses_record_projection', {
       kind: 'tokens.recorded',

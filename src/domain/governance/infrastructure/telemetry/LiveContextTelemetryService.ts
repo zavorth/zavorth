@@ -17,13 +17,29 @@ export interface ContextWindowSnapshot {
   completionTokens: number;
   reasoningTokens: number;
   cacheReadTokens: number;
+  cacheWriteTokens: number;
   totalTokens: number;
   utilizationRatio: number; // 0.0 to 1.0
   utilizationPercent: number; // 0 to 100
   alertLevel: 'nominal' | 'warning' | 'critical';
-  estimatedCostUsd: number;
-  cacheSavingsUsd: number;
+  estimatedCostUsd: number | null;
+  cacheSavingsUsd: number | null;
   compactionRecommended: boolean;
+}
+
+function requireTokenCount(value: number, field: string): number {
+  if (!Number.isInteger(value) || value < 0) {
+    throw new Error(`Context telemetry requires a finite, nonnegative integer for '${field}'.`);
+  }
+  return value;
+}
+
+function requireContextLimit(value: number | undefined): number | undefined {
+  if (value === undefined) return undefined;
+  if (!Number.isInteger(value) || value <= 0) {
+    throw new Error('Context telemetry requires a positive integer context limit.');
+  }
+  return value;
 }
 
 export class LiveContextTelemetryService {
@@ -69,16 +85,19 @@ export class LiveContextTelemetryService {
     completionTokens?: number;
     reasoningTokens?: number;
     cacheReadTokens?: number;
+    cacheWriteTokens?: number;
     customContextLimit?: number;
   }): ContextWindowSnapshot {
     const model = input.model || getModelForProvider(OPENAI_PROVIDER_ID);
-    const limit = Math.max(1, input.customContextLimit || this.getModelLimit(model));
-    const promptTokens = Math.max(0, input.promptTokens || 0);
-    const completionTokens = Math.max(0, input.completionTokens || 0);
-    const reasoningTokens = Math.max(0, input.reasoningTokens || 0);
-    const cacheReadTokens = Math.max(0, input.cacheReadTokens || 0);
+    const customLimit = requireContextLimit(input.customContextLimit);
+    const limit = customLimit ?? this.getModelLimit(model);
+    const promptTokens = requireTokenCount(input.promptTokens, 'promptTokens');
+    const completionTokens = requireTokenCount(input.completionTokens ?? 0, 'completionTokens');
+    const reasoningTokens = requireTokenCount(input.reasoningTokens ?? 0, 'reasoningTokens');
+    const cacheReadTokens = requireTokenCount(input.cacheReadTokens ?? 0, 'cacheReadTokens');
+    const cacheWriteTokens = requireTokenCount(input.cacheWriteTokens ?? 0, 'cacheWriteTokens');
 
-    const totalTokens = promptTokens + completionTokens;
+    const totalTokens = promptTokens + completionTokens + reasoningTokens + cacheReadTokens + cacheWriteTokens;
     const utilizationRatio = Math.min(1, Math.max(0, totalTokens / limit));
     const utilizationPercent = Math.round(utilizationRatio * 1000) / 10; // 1 decimal place
 
@@ -91,19 +110,10 @@ export class LiveContextTelemetryService {
       outputTokens: completionTokens,
       reasoningTokens,
       cacheReadTokens,
+      cacheWriteTokens,
     });
 
-    // Approximate cache discount: standard input cost vs cache read cost (approx 90% savings on cached tokens)
-    const baseInputCost = DynamicCostEstimator.estimateCost(model, {
-      inputTokens: cacheReadTokens,
-      outputTokens: 0,
-    });
-    const cacheReadCost = DynamicCostEstimator.estimateCost(model, {
-      inputTokens: 0,
-      outputTokens: 0,
-      cacheReadTokens,
-    });
-    const cacheSavingsUsd = Math.max(0, baseInputCost - cacheReadCost);
+    const cacheSavingsUsd = this.calculateCacheSavingsUsd(model, cacheReadTokens);
 
     return {
       model,
@@ -112,6 +122,7 @@ export class LiveContextTelemetryService {
       completionTokens,
       reasoningTokens,
       cacheReadTokens,
+      cacheWriteTokens,
       totalTokens,
       utilizationRatio,
       utilizationPercent,
@@ -122,13 +133,32 @@ export class LiveContextTelemetryService {
     };
   }
 
+  private static calculateCacheSavingsUsd(model: string, cacheReadTokens: number): number | null {
+    if (cacheReadTokens === 0) {
+      return 0;
+    }
+    const standardInputCost = DynamicCostEstimator.estimateCost(model, {
+      inputTokens: cacheReadTokens,
+      outputTokens: 0,
+    });
+    const cacheReadCost = DynamicCostEstimator.estimateCost(model, {
+      inputTokens: 0,
+      outputTokens: 0,
+      cacheReadTokens,
+    });
+    if (standardInputCost === null || cacheReadCost === null) {
+      return null;
+    }
+    return Math.max(0, standardInputCost - cacheReadCost);
+  }
+
   /**
    * Renders a clean 1-line ANSI / TUI summary bar.
    */
   static renderSummaryBar(snapshot: ContextWindowSnapshot): string {
     const formattedTotal = this.formatTokens(snapshot.totalTokens);
     const formattedLimit = this.formatTokens(snapshot.maxContextLimit);
-    const cost = `$${snapshot.estimatedCostUsd.toFixed(4)}`;
+    const cost = DynamicCostEstimator.formatUsd(snapshot.estimatedCostUsd);
     return `[Context: ${formattedTotal} / ${formattedLimit} (${snapshot.utilizationPercent}%) | Level: ${snapshot.alertLevel.toUpperCase()} | Cost: ${cost}]`;
   }
 

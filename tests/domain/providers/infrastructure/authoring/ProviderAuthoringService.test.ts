@@ -676,6 +676,75 @@ describe('ProviderAuthoringService', () => {
     delete process.env.ZAVORTH_TEST_QUIRKY_KEY;
   }, 90_000);
 
+  it('fails closed when a drafting turn cannot be priced', async () => {
+    process.env.ZAVORTH_TEST_QUIRKY_KEY = 'test-secret-value';
+    const root = makeTempRoot();
+    const service = new ProviderAuthoringService({
+      llmChat: async () => ({
+        source: '```ts\n' + goodSource(fixture.baseUrl, 'ZAVORTH_TEST_QUIRKY_KEY') + '\n```',
+        usage: { inputTokens: 6, outputTokens: 6 },
+      }),
+      approval: makeFakeApprovalPort().port,
+      budget: {
+        effectiveMaxCents: 100,
+        recordUsage: () => null,
+        isExhausted: () => true,
+      },
+    });
+
+    const result = await service.authorProvider({
+      providerId: 'quirky-api',
+      baseUrl: fixture.baseUrl,
+      apiKeyEnv: 'ZAVORTH_TEST_QUIRKY_KEY',
+      defaultModel: 'quirky-mini',
+      docs: DOCS,
+      targetDir: path.join(root, 'quirky-api'),
+    });
+
+    expect(result.outcome).toBe('failed');
+    expect(result.message).toContain('could not be priced');
+    expect(result.registered).toBe(false);
+    expect(fs.existsSync(path.join(root, 'quirky-api'))).toBe(false);
+
+    delete process.env.ZAVORTH_TEST_QUIRKY_KEY;
+  }, 90_000);
+
+  it.each([-1, Number.NaN, Number.POSITIVE_INFINITY])(
+    'fails closed when a drafting turn reports invalid token usage (%s)',
+    async (invalidTokens) => {
+      const root = makeTempRoot();
+      let budgetWasRecorded = false;
+      const service = new ProviderAuthoringService({
+        llmChat: async () => ({
+          source: '```ts\n' + goodSource(fixture.baseUrl, 'ZAVORTH_TEST_QUIRKY_KEY') + '```',
+          usage: { inputTokens: invalidTokens, outputTokens: 1 },
+        }),
+        budget: {
+          effectiveMaxCents: 100,
+          recordUsage: () => {
+            budgetWasRecorded = true;
+            return 0;
+          },
+          isExhausted: () => false,
+        },
+      });
+
+      const result = await service.authorProvider({
+        providerId: 'quirky-api',
+        baseUrl: fixture.baseUrl,
+        apiKeyEnv: 'ZAVORTH_TEST_QUIRKY_KEY',
+        defaultModel: 'quirky-mini',
+        docs: DOCS,
+        targetDir: path.join(root, 'quirky-api'),
+      });
+
+      expect(result.outcome).toBe('failed');
+      expect(result.message).toContain('invalid inputTokens usage');
+      expect(result.registered).toBe(false);
+      expect(budgetWasRecorded).toBe(false);
+    },
+  );
+
   it('never leaks the secret value into prompts — only the env variable name', async () => {
     process.env.ZAVORTH_TEST_QUIRKY_KEY = 'super-secret-value-xyz';
     const root = makeTempRoot();

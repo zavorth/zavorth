@@ -65,6 +65,26 @@ describe('GitMarkdownWikiService', () => {
     expect(fileContent).toContain('All domain events must cross ports.');
   });
 
+  it('round-trips source artifact ids through markdown frontmatter', () => {
+    const sourceArtifactIds = ['artifact:intent-model2-wiki', 'artifact:follow-up'];
+    const upsertRes = service.upsertPage({
+      title: 'Runtime Memory Provenance',
+      body: 'The source artifact must survive a disk reload.',
+      tags: ['runtime'],
+      sourceArtifactIds,
+    });
+
+    expect(upsertRes.ok).toBe(true);
+
+    const reloaded = new GitMarkdownWikiService({
+      storageDir: tmpWikiDir,
+      autoGitCommit: false,
+    });
+    const page = reloaded.getPage('runtime-memory-provenance');
+
+    expect(page?.sourceArtifactIds).toEqual(sourceArtifactIds);
+  });
+
   it('reads and synchronizes pages created externally on disk', () => {
     const externalFile = path.join(tmpWikiDir, 'manual-page.md');
     fs.writeFileSync(
@@ -171,7 +191,7 @@ describe('WikiTool', () => {
   beforeEach(() => {
     tmpWikiDir = path.join(os.tmpdir(), `zavorth_wiki_tool_${Date.now()}`);
     // Configure singleton service
-    const service = GitMarkdownWikiService.getInstance({
+    GitMarkdownWikiService.getInstance({
       storageDir: tmpWikiDir,
       autoGitCommit: false,
     });

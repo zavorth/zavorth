@@ -19,10 +19,10 @@ import { LlmRuntimeService } from '../../../../../src/domain/providers/infrastru
 import { registerClaudeAgentSdkPlugin } from '../../../providers/infrastructure/plugin/ClaudeAgentSdkProviderPlugin.js';
 import { SessionEventJournal, getSharedSessionEventJournal, resetSharedSessionEventJournal } from '../sessions/SessionEventJournal.js';
 import { SessionEventLogMirror, getSharedSessionEventLogMirror, resetSharedSessionEventLogMirror } from '../sessions/SessionEventLogMirror.js';
-import { SessionForkService } from '../sessions/SessionForkService.js';
+import { resolveSessionForkService } from '../sessions/SessionForkRuntime.js';
 import { SessionJournalProjection } from '../sessions/SessionJournalProjection.js';
 import { SessionJournalDiagnosticsAdapter } from '../sessions/SessionJournalDiagnosticsAdapter.js';
-import { bindSessionForkRuntime } from '../../../../shared/infrastructure/storage/SessionForkRuntime.js';
+import { bindSessionForkRuntime, type SessionForkPort } from '../../../../shared/infrastructure/storage/SessionForkRuntime.js';
 import { SessionTokenMeter } from '../sessions/SessionTokenMeter.js';
 import {
   ModelPricingSubsystem,
@@ -53,7 +53,7 @@ export class RuntimeCompositionRoot {
   private readonly sessionEventLogMirror: SessionEventLogMirror;
   private readonly sessionJournalProjection: SessionJournalProjection;
   private readonly sessionJournalDiagnostics: SessionJournalDiagnosticsAdapter;
-  private readonly sessionForkService: SessionForkService;
+  private readonly sessionForkService: SessionForkPort;
   private readonly sessionTokenMeter: SessionTokenMeter;
   private readonly modelPricingSubsystem: ModelPricingSubsystem;
   private readonly tokenPricingPort: TokenPricingPort;
@@ -88,17 +88,19 @@ export class RuntimeCompositionRoot {
     // The facade wraps the SAME engine instance — one execution path per
     // process for every consumer shape (canonical contract or legacy facade).
     this.facade = new AgentLLMRuntime({ llmRuntimeService: this.engine });
-    // Branching has a single owner: the journal decides the cut and the
-    // lineage; every surface forks through this service.
-    this.sessionForkService = new SessionForkService(
-      this.sessionEventJournal,
-      this.sessionJournalProjection,
-    );
-    bindSessionForkRuntime(this.sessionForkService);
+    // Branching has one process-wide owner. The resolver creates it over the
+    // shared journal when no runtime was bound yet and returns the existing
+    // owner otherwise, so the composition root cannot replace it with a
+    // competing service.
+    this.sessionForkService = resolveSessionForkService();
     // The previously unwired fork engine is adopted through its own store
-    // port, backed by the same event journal.
+    // port, backed by the same owner and event journal.
     this.sessionForkEngine = new ZavorthSessionForkEngine(
-      new ZavorthSessionEventJournalStore(this.sessionEventJournal, this.sessionJournalProjection),
+      new ZavorthSessionEventJournalStore({
+        journal: this.sessionEventJournal,
+        projection: this.sessionJournalProjection,
+        forkOwner: this.sessionForkService,
+      }),
     );
   }
 
@@ -163,7 +165,7 @@ export class RuntimeCompositionRoot {
   }
 
   /** The single owner of session branching. */
-  public getSessionForkService(): SessionForkService {
+  public getSessionForkService(): SessionForkPort {
     return this.sessionForkService;
   }
 

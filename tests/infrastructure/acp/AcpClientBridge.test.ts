@@ -7,11 +7,25 @@ import { SessionPersistenceService } from '../../../src/shared/infrastructure/st
 import { SessionEventJournal } from '../../../src/domain/execution/infrastructure/sessions/SessionEventJournal.js';
 import { SessionJournalProjection } from '../../../src/domain/execution/infrastructure/sessions/SessionJournalProjection.js';
 import { SessionForkService } from '../../../src/domain/execution/infrastructure/sessions/SessionForkService.js';
+import { bindSessionForkRuntime } from '../../../src/shared/infrastructure/storage/SessionForkRuntime.js';
+import {
+  bindTokenPricingPort,
+  resetTokenPricingRuntime,
+} from '../../../src/domain/governance/pricing/TokenPricingRuntime.js';
 
 jest.mock('../../../src/domain/providers/infrastructure/adapters/ProviderFactory.js', () => ({
   ProviderFactory: {
     create: jest.fn().mockReturnValue({
-      chat: jest.fn().mockResolvedValue({ content: 'Test response from provider' }),
+      chat: jest.fn(async () => ({
+        content: 'Test response from provider',
+        tokens: {
+          input: 10,
+          output: 20,
+          reasoning: 5,
+          cacheRead: 2,
+          cacheWrite: 1,
+        },
+      })),
     }),
   },
 }));
@@ -26,10 +40,13 @@ describe('AcpClientBridge (Desktop & Dashboard Coexistence)', () => {
     journalDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-acp-bridge-'));
     journal = new SessionEventJournal({ dbPath: path.join(journalDir, 'events.db') });
     const projection = new SessionJournalProjection(journal);
-    bridge = new AcpClientBridge(new SessionForkService(journal, projection));
+    bindSessionForkRuntime(new SessionForkService(journal, projection));
+    bridge = new AcpClientBridge();
   });
 
   afterEach(() => {
+    resetTokenPricingRuntime();
+    bindSessionForkRuntime(null);
     journal.close();
     fs.rmSync(journalDir, { recursive: true, force: true });
   });
@@ -64,8 +81,68 @@ describe('AcpClientBridge (Desktop & Dashboard Coexistence)', () => {
     const result = await bridge.sendPrompt(session.id, 'Help me implement an agnostic router');
     expect(result.response).toBe('Test response from provider');
     expect(result.cost).toBeGreaterThanOrEqual(0);
+    expect(result.turnCost).toBeNull();
+    expect(result.costStatus).toBe('partial');
+    expect(result.unpricedTurns).toBe(1);
+    expect(result.tokens).toEqual({
+      input: 10,
+      output: 20,
+      reasoning: 5,
+      cache_read: 2,
+      cache_write: 1,
+    });
     expect(events).toContain('thought');
     expect(events).toContain('chunk');
+  });
+
+  it('preserves known spend when the current turn has no governed price', async () => {
+    const session = await bridge.getOrCreateSession('Priced Subtotal Session');
+    SessionPersistenceService.updateSession(session.id, { cost: 0.25 });
+
+    const result = await bridge.sendPrompt(session.id, 'Continue the audited task');
+    const stored = SessionPersistenceService.getSession(session.id);
+
+    expect(result.cost).toBe(0.25);
+    expect(result.turnCost).toBeNull();
+    expect(stored?.cost).toBe(0.25);
+    expect(stored?.costStatus).toBe('partial');
+    expect(stored?.unpricedTurns).toBe(1);
+  });
+
+  it('preserves an unknown cost status when a later turn has a known price', async () => {
+    const session = await bridge.getOrCreateSession('Unknown Status Session', 'priced-model');
+    SessionPersistenceService.updateSession(session.id, {
+      cost: 0.25,
+      costStatus: 'unknown',
+      unpricedTurns: 0,
+    });
+    bindTokenPricingPort({
+      quote: (modelId, providerId) => ({
+        status: 'priced',
+        modelId,
+        providerId: providerId ?? null,
+        source: 'acp-test-pricing',
+        rates: {
+          inputUsdPerMillion: 1,
+          outputUsdPerMillion: 2,
+          cacheReadUsdPerMillion: 0.5,
+          cacheWriteUsdPerMillion: 0.75,
+          reasoningUsdPerMillion: 3,
+        },
+        updatedAt: '2026-11-15T00:00:00.000Z',
+        free: false,
+        freshness: 'fresh',
+      }),
+    });
+
+    const result = await bridge.sendPrompt(session.id, 'Continue with a priced turn');
+    const stored = SessionPersistenceService.getSession(session.id);
+
+    expect(result.turnCost).not.toBeNull();
+    expect(result.cost).toBeGreaterThan(0.25);
+    expect(result.costStatus).toBe('unknown');
+    expect(result.unpricedTurns).toBe(0);
+    expect(stored?.costStatus).toBe('unknown');
   });
 
   it('should fork session into a child branch for desktop branching', async () => {

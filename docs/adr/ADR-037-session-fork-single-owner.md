@@ -3,8 +3,9 @@
 - Status: Accepted
 - Date: 2026-11-14
 - Scope: session branching (`SessionForkService`, `SessionJournalProjection`,
-  `ZavorthSessionEventJournalStore`, `SessionTimelineNavigatorService`,
-  `AcpClientBridge`, `UnifiedSlashCommandHandler`, session record store)
+  `ZavorthSessionEventJournalStore`, `ZavorthSessionForkEngine`,
+  `SessionForkRuntime`, `SessionPersistenceService`, `SessionTimelineNavigatorService`,
+  `AcpClientBridge`, `UnifiedSlashCommandHandler`, and the gateway fork route)
 
 ## Context
 
@@ -30,30 +31,33 @@ to be the thing that owns the history: the event journal.
 session record is the branch's projection.**
 
 1. **`SessionEventJournal.forkByPrefix` is the primitive.** It copies the
-   source prefix into the new session's journal, writes the `session.forked`
-   event and never touches the source. The copy is one transaction, and the
-   copied creation event can carry the branch's own title.
-2. **`SessionForkService` is the owner.** It resolves the parent, syncs the
-   parent into the journal (so the cut is never taken on a partial history),
-   forks by prefix and materializes the branch record. Every surface — CLI,
-   ACP, the fork engine — goes through it.
+   source's `session.created` event and retained `message.appended` events into
+   the new session's journal, appends the `session.forked` event, and never
+   modifies the source journal. The copied events and lineage are written in
+   one transaction; the copied creation event can carry the branch title. The
+   branch record is materialized after that transaction.
+2. **`SessionForkService` is the owner.** It resolves the parent, synchronizes
+   the parent into the journal so the cut is never taken on a partial history,
+   forks by prefix, and then materializes the branch JSON record. The CLI,
+   ACP, gateway, and fork-engine adapter all delegate to this owner.
 3. **`SessionJournalProjection` is the only place that maps a record onto the
    journal and back.** The mirror, the journal-backed store and the fork
    service all use it, so "which events describe this record" is decided once.
    The mirror no longer derives lineage on its own: the projection adopts a
    branch that was created without the journal (legacy records) and the fork
    owner writes the lineage for every new branch.
-4. **The fork engine prefers the store's capability.** `ZavorthSessionStoreAdapter`
-   gained an optional `forkByPrefix`; when the store owns the history, the
-   engine asks it where to cut instead of copying messages itself. A store
-   without the capability keeps the generic copy path.
-5. **The contract lives next to the record store.** The record store is in the
-   shared layer and is consumed by surfaces that never boot the domain runtime
-   (the gateway app is protected). `SessionForkRuntime` therefore defines the
-   fork port and its process-wide binding in the shared layer; the domain
-   binds the journal-backed owner and `resolveSessionForkService()` creates one
-   on demand. No surface can fork without lineage, and there is never a second
-   implementation running beside it.
+4. **The fork engine delegates instead of copying.** `ZavorthSessionStoreAdapter.forkByPrefix`
+   is a required capability. The engine delegates to the store, and the
+   journal-backed store delegates to the process-wide `SessionForkPort`.
+   Neither the engine nor an in-memory fallback copies messages or writes
+   lineage.
+5. **The contract lives next to the record store.** The shared layer owns the
+   `SessionForkPort` and its process-wide binding so surfaces can branch
+   without depending on a domain implementation. The gateway binds the
+   journal-backed owner during Node startup;
+   `resolveSessionForkService()` returns the bound owner or creates and binds
+   one on demand. `SessionPersistenceService.forkSession()` requires that owner
+   and fails closed when it is absent; binding a competing owner is refused.
 6. **A branch starts with its own spend.** The copied history keeps its cost
    attributed to the parent session; the branch's cost and token totals start
    at zero, exactly like its journal (the fork copies no `tokens.recorded`
@@ -75,14 +79,16 @@ session record is the branch's projection.**
 ## Consequences
 
 Positive: one fork decision per process; one lineage per branch; the journal
-can replay a branch and list its children; the mirror, the store and the fork
+can replay a branch and list its children; the mirror, the store, and the fork
 service no longer duplicate the record↔journal mapping; the previously
-unwired fork engine became the cross-surface path it was designed to be.
+unwired fork engine is backed by the same journal-owned service without an
+independent history-copy or lineage path.
 
-Negative: branching a session now requires the journal, so a process without
-the journal runtime keeps the record-level branch (the protected gateway app).
-That branch is adopted by the journal — with its lineage — as soon as the
-session is mirrored, so the two paths converge instead of competing.
+Negative: branching now requires a bound journal-backed owner. A process
+without one fails closed. The gateway binds one at startup and returns HTTP
+503 with code `session-fork-runtime-unavailable` if it is unavailable. Legacy
+record-only branches can still be adopted when mirrored, but normal fork paths
+no longer create them.
 
 ## Reversal cost
 

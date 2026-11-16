@@ -7,23 +7,51 @@ import type {
 } from '../contracts/IEpistemicRetrievalEngine.js';
 import { EpistemicResultCache } from './EpistemicResultCache.js';
 import { DuckDuckGoSearchTransport } from './transports/DuckDuckGoSearchTransport.js';
-import { FastDomExtractionTransport } from './transports/FastDomExtractionTransport.js';
-import { HeadlessCdpExtractionTransport } from './transports/HeadlessCdpExtractionTransport.js';
+import {
+  FastDomExtractionTransport,
+  type DomInspectionVerdict,
+} from './transports/FastDomExtractionTransport.js';
+import {
+  HeadlessBrowserSecurityError,
+  HeadlessCdpExtractionTransport,
+} from './transports/HeadlessCdpExtractionTransport.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { assertPublicHttpTargetAllowed } from '../../../ai-gateway/lib/security/egressGuard.js';
+
+type FastDomExtractionResult = {
+  readonly document: ExtractedDocument;
+  readonly verdict: DomInspectionVerdict;
+};
+
+type FastDomTransport = {
+  inspectAndExtract(request: ExtractRequest): Promise<FastDomExtractionResult>;
+};
 
 export interface RetrievalEngineOptions {
   searchCacheTtlMs?: number;
   extractCacheTtlMs?: number;
+  headlessTransport?: Pick<HeadlessCdpExtractionTransport, 'extract'>;
+  fastDomTransport?: FastDomTransport;
+  validateUrl?: (url: string) => Promise<unknown>;
 }
 
 export class UniversalEpistemicRetrievalEngine implements IEpistemicRetrievalEngine {
   private readonly cache: EpistemicResultCache;
+  private readonly headlessTransport: Pick<HeadlessCdpExtractionTransport, 'extract'>;
+  private readonly fastDomTransport: FastDomTransport;
+  private readonly validateUrl: (url: string) => Promise<unknown>;
 
   public constructor(options: RetrievalEngineOptions = {}) {
     this.cache = new EpistemicResultCache({
       searchTtlMs: options.searchCacheTtlMs,
       extractTtlMs: options.extractCacheTtlMs,
     });
+    this.headlessTransport = options.headlessTransport ?? new HeadlessCdpExtractionTransport();
+    this.fastDomTransport = options.fastDomTransport ?? FastDomExtractionTransport;
+    this.validateUrl = options.validateUrl
+      ?? ((url: string) => assertPublicHttpTargetAllowed(url, {
+        serviceName: 'Epistemic extraction',
+      }));
   }
 
   public async search(query: SearchQuery): Promise<SearchResult> {
@@ -40,32 +68,32 @@ export class UniversalEpistemicRetrievalEngine implements IEpistemicRetrievalEng
   }
 
   public async extract(request: ExtractRequest): Promise<ExtractedDocument> {
-    // 1. SSRF Safety Gate
+    const mode = request.mode ?? 'auto';
     const safety = EpistemicResultCache.isSafeUrl(request.url);
     if (!safety.safe) {
       throw new Error(`[Security Refusal] Unsafe target URL blocked by SSRF filter: ${safety.reason}`);
     }
+    try {
+      await this.validateUrl(request.url);
+    } catch (error: unknown) {
+      const detail = error instanceof Error ? error.message : String(error);
+      throw new Error(`[Security Refusal] Unsafe target URL blocked by SSRF filter: ${detail}`);
+    }
 
-    // 2. Cache Gate
-    const cached = this.cache.getExtract(request.url);
+    const cached = this.cache.getExtract(request.url, mode);
     if (cached) {
       return cached;
     }
 
-    const mode = request.mode ?? 'auto';
-
-    // 3. Explicit Headless CDP dispatch
     if (mode === 'headless_cdp') {
-      const doc = await HeadlessCdpExtractionTransport.extract(request);
-      this.cache.setExtract(request.url, doc);
-      return doc;
+      const document = await this.headlessTransport.extract(request);
+      this.cache.setExtract(request.url, mode, document);
+      return document;
     }
 
-    // 4. Fast DOM Extraction & Signature Inspection
     try {
-      const { document, verdict } = await FastDomExtractionTransport.inspectAndExtract(request);
+      const { document, verdict } = await this.fastDomTransport.inspectAndExtract(request);
 
-      // If anti-bot challenge detected
       if (verdict.isCloudflareChallenge) {
         logger.warn(`[UniversalRetrieval] Target threw anti-bot challenge: ${request.url}`);
         const challengeDoc: ExtractedDocument = {
@@ -76,20 +104,30 @@ export class UniversalEpistemicRetrievalEngine implements IEpistemicRetrievalEng
         return challengeDoc;
       }
 
-      // If empty SPA container and mode is 'auto', adaptively escalate to Headless CDP
       if (verdict.isSpaPlaceholder && mode === 'auto') {
         logger.info(`[UniversalRetrieval] Empty SPA container detected on ${request.url}. Adaptively routing to Headless CDP...`);
-        const cdpDoc = await HeadlessCdpExtractionTransport.extract(request);
-        this.cache.setExtract(request.url, cdpDoc);
-        return cdpDoc;
+        try {
+          const cdpDocument = await this.headlessTransport.extract(request);
+          this.cache.setExtract(request.url, mode, cdpDocument);
+          return cdpDocument;
+        } catch (error: unknown) {
+          if (error instanceof HeadlessBrowserSecurityError) {
+            throw error;
+          }
+          logger.warn(
+            `[UniversalRetrieval] Headless escalation unavailable for ${request.url}; returning the verified Fast DOM document.`,
+            {
+              error: error instanceof Error ? error.message : String(error),
+            },
+          );
+        }
       }
 
-      // Normal static or server-rendered HTML
-      this.cache.setExtract(request.url, document);
+      this.cache.setExtract(request.url, mode, document);
       return document;
-    } catch (err) {
-      logger.error(`[UniversalRetrieval] Extraction failed for ${request.url}: ${err instanceof Error ? err.message : String(err)}`);
-      throw err;
+    } catch (error: unknown) {
+      logger.error(`[UniversalRetrieval] Extraction failed for ${request.url}: ${error instanceof Error ? error.message : String(error)}`);
+      throw error;
     }
   }
 

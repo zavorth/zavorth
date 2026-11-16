@@ -5,6 +5,7 @@
 
 import { BaseTool } from './BaseTool.js';
 import { LiveContextTelemetryService } from '../../../domain/governance/infrastructure/telemetry/LiveContextTelemetryService.js';
+import { DynamicCostEstimator } from '../../../domain/governance/pricing/DynamicCostEstimator.js';
 import { getModelForProvider } from '../../../shared/config/index.js';
 import { OPENAI_PROVIDER_ID } from '../../providers/infrastructure/adapters/ids.js';
 
@@ -14,6 +15,7 @@ export interface ZavorthContextMeterInput {
   completionTokens?: number;
   reasoningTokens?: number;
   cacheReadTokens?: number;
+  cacheWriteTokens?: number;
   customContextLimit?: number;
 }
 
@@ -31,7 +33,7 @@ export class ZavorthContextMeterTool extends BaseTool {
       },
       promptTokens: {
         type: 'number',
-        description: 'Input prompt tokens consumed so far.',
+        description: 'Uncached input prompt tokens consumed so far.',
       },
       completionTokens: {
         type: 'number',
@@ -44,6 +46,10 @@ export class ZavorthContextMeterTool extends BaseTool {
       cacheReadTokens: {
         type: 'number',
         description: 'Cached prompt tokens read with discount.',
+      },
+      cacheWriteTokens: {
+        type: 'number',
+        description: 'Cached prompt tokens written.',
       },
       customContextLimit: {
         type: 'number',
@@ -67,6 +73,7 @@ export class ZavorthContextMeterTool extends BaseTool {
       completionTokens: input.completionTokens || 1_500,
       reasoningTokens: input.reasoningTokens || 0,
       cacheReadTokens: input.cacheReadTokens || 8_000,
+      cacheWriteTokens: input.cacheWriteTokens || 0,
       customContextLimit: input.customContextLimit,
     });
 
@@ -76,7 +83,7 @@ export class ZavorthContextMeterTool extends BaseTool {
       status: 'success',
       snapshot,
       summaryBar,
-      message: `Context window utilization is ${snapshot.utilizationPercent}% (level: ${snapshot.alertLevel}). Estimated cost: $${snapshot.estimatedCostUsd.toFixed(4)}.`,
+      message: `Context window utilization is ${snapshot.utilizationPercent}% (level: ${snapshot.alertLevel}). Estimated cost: ${DynamicCostEstimator.formatUsd(snapshot.estimatedCostUsd)}.`,
     });
   }
 }

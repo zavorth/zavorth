@@ -18,6 +18,11 @@ import {
 } from './subsystems/ModelPricingSubsystem.js';
 import { ModelPricingSubsystemPricingAdapter } from './subsystems/ModelPricingSubsystemPricingAdapter.js';
 import { bindTokenPricingPort } from '../../pricing/TokenPricingRuntime.js';
+import {
+  composeProvisioningPorts,
+  SandboxProvisioningSubsystem,
+} from './subsystems/SandboxProvisioningSubsystem.js';
+import type { IContainerRuntimeManager } from '../../../container-runtime/domain/ports/IContainerRuntimeManager.js';
 
 export function createDefaultSubsystemRegistry(options?: {
   routeService?: TaskRouteService;
@@ -25,6 +30,7 @@ export function createDefaultSubsystemRegistry(options?: {
   trustOptions?: TrustSubsystemOptions;
   pricingSubsystem?: ModelPricingSubsystem;
   pricingOptions?: ModelPricingSubsystemOptions;
+  containerRuntimeManager?: IContainerRuntimeManager | null;
 }): SubsystemRegistry {
   const registry = new SubsystemRegistry();
   registry.register(new TaskRouteSubsystem(options || {}));
@@ -38,6 +44,9 @@ export function createDefaultSubsystemRegistry(options?: {
   registry.register(new EcosystemExtensionsSubsystem());
   registry.register(new ConnectorsSubsystem());
   registry.register(new RuntimeGovernanceSubsystem());
+  registry.register(new SandboxProvisioningSubsystem({
+    ports: composeProvisioningPorts(options?.containerRuntimeManager ?? null),
+  }));
   const pricingSubsystem = options?.pricingSubsystem
     ?? (options?.pricingOptions
       ? new ModelPricingSubsystem(options.pricingOptions)

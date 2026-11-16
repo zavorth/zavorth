@@ -17,6 +17,7 @@ import type {
   TokenUsage,
   ToolDefinition,
 } from './LLMAdapterContract.js';
+import { estimateUsageCostUsd } from '../protocols/ProviderCost.js';
 import type {
   AdapterConfig,
   ProtocolAdapter,
@@ -25,11 +26,12 @@ import type {
 import type {
   ChatMessage as ProtocolChatMessage,
   LlmResponse,
-  LlmStreamEvent,
   ProviderChatOptions,
   ToolCall as ProtocolToolCall,
 } from '../../domain/ports/ILanguageModelProvider.js';
 import { reasoningEffortFromThinkingOptions } from './reasoningEffortPayload.js';
+import { DynamicCostEstimator } from '../../../governance/pricing/DynamicCostEstimator.js';
+import { normalizeTokenUsage, totalTokenCount } from '../../domain/ports/TokenUsage.js';
 
 export interface LlmAdapterBridgeOptions {
   /** Adapter id used for registry lookups (e.g. `openai`, `anthropic`). */
@@ -74,7 +76,8 @@ export class LlmAdapterBridge implements LLMAdapter {
         this.toProviderOptions(options),
       );
       const usage = this.mapUsage(response.tokens);
-      this.emitMetrics('chat', startedAt, true, usage);
+      const costUsd = this.estimateCost(options.model, usage);
+      this.emitMetrics('chat', startedAt, true, usage, costUsd);
       return {
         content: response.content ?? '',
         toolCalls: this.fromProtocolToolCalls(response.toolCalls),
@@ -83,7 +86,7 @@ export class LlmAdapterBridge implements LLMAdapter {
         model: options.model,
         provider: this.id,
         latencyMs: Date.now() - startedAt,
-        costUsd: 0,
+        costUsd,
       };
     } catch (error: unknown) {
       this.emitMetrics('chat', startedAt, false);
@@ -97,6 +100,8 @@ export class LlmAdapterBridge implements LLMAdapter {
   ): AsyncIterable<StreamChunk> {
     const startedAt = Date.now();
     let lastUsage: TokenUsage | undefined;
+    let lastCostUsd: number | null | undefined;
+    let succeeded = false;
     try {
       for await (const event of this.adapter.streamChat(
         this.config,
@@ -112,6 +117,7 @@ export class LlmAdapterBridge implements LLMAdapter {
         }
         if (event.type === 'done' && event.response) {
           lastUsage = this.mapUsage(event.response.tokens);
+          lastCostUsd = this.estimateCost(options.model, lastUsage);
           yield {
             deltaText: '',
             finishReason: this.mapStopReason(event.response.finishReason),
@@ -119,8 +125,9 @@ export class LlmAdapterBridge implements LLMAdapter {
           };
         }
       }
+      succeeded = true;
     } finally {
-      this.emitMetrics('streamChat', startedAt, true, lastUsage);
+      this.emitMetrics('streamChat', startedAt, succeeded, lastUsage, lastCostUsd);
     }
   }
 
@@ -236,15 +243,44 @@ export class LlmAdapterBridge implements LLMAdapter {
     if (!tokens) {
       return { promptTokens: 0, completionTokens: 0, totalTokens: 0 };
     }
-    const promptTokens = tokens.input;
-    const completionTokens = tokens.output;
+    const canonical = normalizeTokenUsage({
+      input: tokens.input,
+      output: tokens.output,
+      ...(tokens.cacheRead !== undefined ? { cacheRead: tokens.cacheRead } : {}),
+      ...(tokens.cacheWrite !== undefined ? { cacheWrite: tokens.cacheWrite } : {}),
+      ...(tokens.reasoning !== undefined ? { reasoning: tokens.reasoning } : {}),
+    });
     return {
-      promptTokens,
-      completionTokens,
-      totalTokens: promptTokens + completionTokens,
-      ...(tokens.cacheRead !== undefined ? { cacheReadTokens: tokens.cacheRead } : {}),
-      ...(tokens.cacheWrite !== undefined ? { cacheWriteTokens: tokens.cacheWrite } : {}),
+      promptTokens: canonical.input,
+      completionTokens: canonical.output,
+      totalTokens: totalTokenCount(canonical),
+      ...(canonical.cacheRead !== undefined ? { cacheReadTokens: canonical.cacheRead } : {}),
+      ...(canonical.cacheWrite !== undefined ? { cacheWriteTokens: canonical.cacheWrite } : {}),
+      ...(canonical.reasoning !== undefined ? { reasoningTokens: canonical.reasoning } : {}),
     };
+  }
+
+  private estimateCost(model: string, usage: TokenUsage): number | null {
+    const canonicalUsage = {
+      input: usage.promptTokens,
+      output: usage.completionTokens,
+      ...(usage.cacheReadTokens !== undefined ? { cacheRead: usage.cacheReadTokens } : {}),
+      ...(usage.cacheWriteTokens !== undefined ? { cacheWrite: usage.cacheWriteTokens } : {}),
+      ...(usage.reasoningTokens !== undefined ? { reasoning: usage.reasoningTokens } : {}),
+    };
+    const configuredCost = estimateUsageCostUsd(canonicalUsage, this.config.unitPrices);
+    if (configuredCost !== null) {
+      return configuredCost;
+    }
+    return DynamicCostEstimator.calculate({
+      modelId: model,
+      providerId: this.id,
+      inputTokens: canonicalUsage.input,
+      outputTokens: canonicalUsage.output,
+      ...(canonicalUsage.cacheRead !== undefined ? { cacheReadTokens: canonicalUsage.cacheRead } : {}),
+      ...(canonicalUsage.cacheWrite !== undefined ? { cacheWriteTokens: canonicalUsage.cacheWrite } : {}),
+      ...(canonicalUsage.reasoning !== undefined ? { reasoningTokens: canonicalUsage.reasoning } : {}),
+    }).totalCostUsd;
   }
 
   private emitMetrics(
@@ -252,6 +288,7 @@ export class LlmAdapterBridge implements LLMAdapter {
     startTimeMs: number,
     success: boolean,
     tokens?: TokenUsage,
+    estimatedCostUsd?: number | null,
   ): void {
     this.onMetrics?.({
       providerId: this.id,
@@ -267,9 +304,11 @@ export class LlmAdapterBridge implements LLMAdapter {
               output: tokens.completionTokens,
               ...(tokens.cacheReadTokens !== undefined ? { cacheRead: tokens.cacheReadTokens } : {}),
               ...(tokens.cacheWriteTokens !== undefined ? { cacheWrite: tokens.cacheWriteTokens } : {}),
+              ...(tokens.reasoningTokens !== undefined ? { reasoning: tokens.reasoningTokens } : {}),
             },
           }
         : {}),
+      ...(estimatedCostUsd !== undefined ? { estimatedCostUsd } : {}),
     });
   }
 }

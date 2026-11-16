@@ -36,9 +36,13 @@ import type {
   CompletionOptions,
   CompletionResult,
   StreamChunk,
+  TokenUsage as AdapterTokenUsage,
   ToolCall,
 } from '../../../providers/infrastructure/adapters/LLMAdapterContract.js';
 import type { ChatMessage as RuntimeChatMessage } from '../../../../domain/providers/domain/ports/ILanguageModelProvider.js';
+import type { TokenUsage as CanonicalTokenUsage } from '../../../../domain/providers/domain/ports/TokenUsage.js';
+import { normalizeTokenUsage, totalTokenCount } from '../../../../domain/providers/domain/ports/TokenUsage.js';
+import { DynamicCostEstimator } from '../../../../domain/governance/pricing/DynamicCostEstimator.js';
 import { LlmRuntimeService } from '../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import type { LlmRuntimeResult, LlmRuntimeStreamEvent } from '../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import { PROVIDER_IDS } from '../../../providers/catalog/ProviderIdentifiers.js';
@@ -199,23 +203,27 @@ export class AgentLLMRuntime {
 
     const mappedToolCalls = this.mapToolCallsToAdapter(runtimeResult);
     const finishReason = this.mapFinishReason(runtimeResult, mappedToolCalls.length > 0);
-    const inputTokens = runtimeResult.response.tokens?.input || 0;
-    const outputTokens = runtimeResult.response.tokens?.output || 0;
-    const costRecord = recordOrNull(runtimeResult.metadata?.cost);
+    const usage = mapCanonicalUsage(runtimeResult.response.tokens);
+    const actualModel = runtimeResult.modelName ?? options.model;
+    const costUsd = DynamicCostEstimator.calculate({
+      modelId: actualModel,
+      providerId: runtimeResult.providerName,
+      inputTokens: usage.promptTokens,
+      outputTokens: usage.completionTokens,
+      ...(usage.cacheReadTokens !== undefined ? { cacheReadTokens: usage.cacheReadTokens } : {}),
+      ...(usage.cacheWriteTokens !== undefined ? { cacheWriteTokens: usage.cacheWriteTokens } : {}),
+      ...(usage.reasoningTokens !== undefined ? { reasoningTokens: usage.reasoningTokens } : {}),
+    }).totalCostUsd;
 
     return {
       content: runtimeResult.response.content || '',
       toolCalls: mappedToolCalls.length > 0 ? mappedToolCalls : undefined,
       finishReason,
-      usage: {
-        promptTokens: inputTokens,
-        completionTokens: outputTokens,
-        totalTokens: inputTokens + outputTokens,
-      },
-      model: options.model,
+      usage,
+      model: actualModel,
       provider: runtimeResult.providerName,
       latencyMs: Date.now() - startTime,
-      costUsd: typeof costRecord?.estimatedUsd === 'number' ? costRecord.estimatedUsd : 0,
+      costUsd,
     };
   }
 
@@ -428,8 +436,7 @@ export class AgentLLMRuntime {
 
   private finalStreamChunk(result: LlmRuntimeResult): StreamChunk {
     const mappedToolCalls = this.mapToolCallsToAdapter(result);
-    const inputTokens = result.response.tokens?.input || 0;
-    const outputTokens = result.response.tokens?.output || 0;
+    const usage = mapCanonicalUsage(result.response.tokens);
     const finishReason = toStreamFinishReason(this.mapFinishReason(result, mappedToolCalls.length > 0));
     return {
       deltaText: '',
@@ -442,19 +449,24 @@ export class AgentLLMRuntime {
         })),
       } : {}),
       finishReason,
-      usage: {
-        promptTokens: inputTokens,
-        completionTokens: outputTokens,
-        totalTokens: inputTokens + outputTokens,
-      },
+      usage,
     };
   }
 }
 
-function recordOrNull(value: unknown): Record<string, unknown> | null {
-  return value && typeof value === 'object' && !Array.isArray(value)
-    ? value as Record<string, unknown>
-    : null;
+function mapCanonicalUsage(tokens: CanonicalTokenUsage | undefined): AdapterTokenUsage {
+  if (!tokens) {
+    return { promptTokens: 0, completionTokens: 0, totalTokens: 0 };
+  }
+  const canonical = normalizeTokenUsage(tokens);
+  return {
+    promptTokens: canonical.input,
+    completionTokens: canonical.output,
+    totalTokens: totalTokenCount(canonical),
+    ...(canonical.cacheRead !== undefined ? { cacheReadTokens: canonical.cacheRead } : {}),
+    ...(canonical.cacheWrite !== undefined ? { cacheWriteTokens: canonical.cacheWrite } : {}),
+    ...(canonical.reasoning !== undefined ? { reasoningTokens: canonical.reasoning } : {}),
+  };
 }
 
 /** The adapter stream contract has no 'error' finish reason; failures throw instead. */

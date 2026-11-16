@@ -4,6 +4,29 @@ import path from 'node:path';
 
 const BASELINE_PATH = path.resolve(import.meta.dirname, 'typecheck-tests-baseline.json');
 const TSC_ENTRY = path.resolve(import.meta.dirname, '..', 'node_modules', 'typescript', 'bin', 'tsc');
+const DEFAULT_MAX_OLD_SPACE_SIZE_MB = 4096;
+const MIN_MAX_OLD_SPACE_SIZE_MB = 512;
+const MAX_MAX_OLD_SPACE_SIZE_MB = 8192;
+
+function resolveMaxOldSpaceSizeMb(): number {
+  const rawValue = process.env.ZAVORTH_TSC_MAX_OLD_SPACE_SIZE?.trim();
+  if (!rawValue) {
+    return DEFAULT_MAX_OLD_SPACE_SIZE_MB;
+  }
+
+  const parsed = Number(rawValue);
+  if (
+    !Number.isSafeInteger(parsed)
+    || parsed < MIN_MAX_OLD_SPACE_SIZE_MB
+    || parsed > MAX_MAX_OLD_SPACE_SIZE_MB
+  ) {
+    throw new Error(
+      `ZAVORTH_TSC_MAX_OLD_SPACE_SIZE must be an integer between ` +
+      `${MIN_MAX_OLD_SPACE_SIZE_MB} and ${MAX_MAX_OLD_SPACE_SIZE_MB} MB.`,
+    );
+  }
+  return parsed;
+}
 
 interface TypecheckTestsBaseline {
   errorCount: number;
@@ -29,7 +52,15 @@ function writeBaseline(errorCount: number): void {
 function countTypeErrors(): number {
   const result = spawnSync(
     process.execPath,
-    ['--max-old-space-size=8192', TSC_ENTRY, '-p', 'tsconfig.typecheck.json', '--noEmit', '--pretty', 'false'],
+    [
+      `--max-old-space-size=${resolveMaxOldSpaceSizeMb()}`,
+      TSC_ENTRY,
+      '-p',
+      'tsconfig.typecheck.json',
+      '--noEmit',
+      '--pretty',
+      'false',
+    ],
     { cwd: path.resolve(import.meta.dirname, '..'), encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
   );
   if (result.error) {

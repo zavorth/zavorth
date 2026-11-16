@@ -10,7 +10,6 @@ import type { ExecutionResult } from '../../../contracts/runtime/ExecutionContra
 import { ArtifactPipelineService } from '../../workspace/application/ArtifactPipelineService.js';
 import { CodexRuntimePlaneService } from '../../execution/application/CodexRuntimePlaneService.js';
 import { MemoryWikiService } from './MemoryWikiService.js';
-import type { MemoryWikiPageRef } from '../../../contracts/memory/HybridMemoryContract.js';
 import { OpenShellRemoteSandboxService } from '../../security/application/OpenShellRemoteSandboxService.js';
 import { PluginRegistryService } from '../../ecosystem/application/PluginRegistryService.js';
 import { WorkflowRunService } from '../../execution/application/WorkflowRunService.js';
@@ -42,6 +41,8 @@ export type WikiLiveProof = {
   ok: boolean;
   persisted: boolean;
   searched: boolean;
+  sourceArtifactIdsRoundTripped: boolean;
+  sourceArtifactIds: readonly string[];
   pagePath: string;
   receiptId: string;
   secretValuesSerialized: false;
@@ -203,7 +204,7 @@ export class MemoryArtifactsRuntimeLiveService {
 
   public async runWikiPersistenceProof(): Promise<WikiLiveProof> {
     const wikiDir = this.ensureDir('wiki');
-    const service = new MemoryWikiService({ now: this.now });
+    const service = new MemoryWikiService({ now: this.now, storageDir: wikiDir });
     const upsert = service.upsertPage({
       title: 'Intent model2 Runtime Memory',
       body: 'Wiki memory persistence and search are part of the Intent model2 live closure.',
@@ -214,23 +215,22 @@ export class MemoryArtifactsRuntimeLiveService {
     if (!upsert.ok || !upsert.page) {
       throw new Error(upsert.error || 'Intent model2 wiki upsert failed.');
     }
-    const pagePath = path.join(wikiDir, `${upsert.page.pageId}.json`);
-    this.writeJson(pagePath, {
-      ...upsert.page,
-      body: 'Wiki memory persistence and search are part of the Intent model2 live closure.',
-      tags: ['gate-12', 'runtime', 'memory'],
-      sourceArtifactIds: ['artifact:intent-model2-wiki'],
-    });
-    const persisted = this.readJson<(MemoryWikiPageRef & { body: string; tags: string[]; sourceArtifactIds: string[] }) | null>(pagePath, null);
-    const reloaded = new MemoryWikiService({
-      now: this.now,
-      pages: persisted ? [persisted] : [],
-    });
+    const pagePath = path.join(wikiDir, `${upsert.page.pageId}.md`);
+    const persisted = fs.existsSync(pagePath) && fs.readFileSync(pagePath, 'utf8').trim().length > 0;
+    const reloaded = new MemoryWikiService({ now: this.now, storageDir: wikiDir });
+    const reloadedPage = reloaded.getPage(upsert.page.pageId);
+    const expectedSourceArtifactIds = ['artifact:intent-model2-wiki'];
+    const sourceArtifactIds = reloadedPage?.sourceArtifactIds ?? [];
+    const sourceArtifactIdsRoundTripped = sourceArtifactIds.length === expectedSourceArtifactIds.length
+      && sourceArtifactIds.every((artifactId, index) => artifactId === expectedSourceArtifactIds[index]);
     const search = reloaded.searchPages({ query: 'runtime memory', limit: 3, sessionId: 'gate-12' });
+    const searched = search.ok && search.pages.length > 0;
     return {
-      ok: Boolean(persisted && search.ok && search.pages.length > 0),
-      persisted: Boolean(persisted),
-      searched: search.ok && search.pages.length > 0,
+      ok: Boolean(persisted && searched && sourceArtifactIdsRoundTripped),
+      persisted,
+      searched,
+      sourceArtifactIdsRoundTripped,
+      sourceArtifactIds,
       pagePath,
       receiptId: search.receiptId,
       secretValuesSerialized: false,

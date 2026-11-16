@@ -6,6 +6,7 @@
  */
 import { logger } from '../../../../../logger.js';
 import { config } from '../../../../../shared/config/index.js';
+import { envEntry } from '../../../../../shared/config/processEnvironment.js';
 import {
   execCommandSync,
   execNativeCommandSync,
@@ -34,6 +35,14 @@ type DockerAsyncResult = {
   exitCode: number | null;
 };
 
+function isMissingImageOutput(output: string): boolean {
+  return /(?:no such image|not found|image does not exist)/i.test(String(output || ''));
+}
+
+function isMissingContainerOutput(output: string): boolean {
+  return /(?:no such container|not found)/i.test(String(output || ''));
+}
+
 export class DockerEngine implements IContainerEngine {
   public readonly name = 'docker';
   public readonly capabilities: EngineCapabilities = {
@@ -53,7 +62,7 @@ export class DockerEngine implements IContainerEngine {
       process.platform === 'win32'
         ? 'C:\\temp\\zavorth_docker_jails'
         : '/tmp/zavorth_docker_jails';
-    if (!DockerEngine.garbageCollected) {
+    if (!DockerEngine.garbageCollected && envEntry('NODE_ENV') !== 'test') {
       DockerEngine.garbageCollected = true;
       setTimeout(() => {
         void this.cleanupOrphanedJails().catch((err: unknown) => {
@@ -96,7 +105,7 @@ export class DockerEngine implements IContainerEngine {
       engine: 'docker',
       status: 'running',
       ports: this.extractPorts(spec),
-      urls: this.extractUrls(spec, containerId),
+      urls: this.extractUrls(spec),
       createdAt: new Date(),
       expiresAt: spec.ttlMs
         ? new Date(Date.now() + spec.ttlMs)
@@ -140,12 +149,49 @@ export class DockerEngine implements IContainerEngine {
   public async remove(handle: ContainerHandle): Promise<void> {
     const cli = String(config.dockerCliPath || 'docker');
     const result = this.runSync(cli, ['rm', '-f', handle.id], 15_000);
-    if (result.status !== 0 && result.status !== null) {
-      logger.warn('[DockerEngine] Container removal non-zero exit', {
-        id: handle.id,
-        status: result.status,
-        stderr: result.stderr,
-      });
+    if (result.status === 0) {
+      return;
+    }
+    if (
+      result.status !== null
+      && (isMissingContainerOutput(result.stderr) || isMissingContainerOutput(result.stdout))
+    ) {
+      return;
+    }
+    const detail = result.stderr.trim()
+      || result.stdout.trim()
+      || result.error?.message
+      || `exit ${result.status ?? 'unknown'}`;
+    logger.warn('[DockerEngine] Container removal failed', {
+      id: handle.id,
+      status: result.status,
+      stderr: detail,
+    });
+    throw new Error(`Docker could not remove container ${handle.id}: ${detail}`);
+  }
+
+  public async removeImage(image: string): Promise<void> {
+    const normalizedImage = String(image || '').trim();
+    if (!normalizedImage) {
+      throw new Error('Docker image removal requires an explicit image reference.');
+    }
+
+    const cli = String(config.dockerCliPath || 'docker');
+    const inspect = await this.runAsync(cli, ['image', 'inspect', normalizedImage], 15_000);
+    if (inspect.exitCode !== 0) {
+      if (isMissingImageOutput(inspect.stderr) || isMissingImageOutput(inspect.stdout)) {
+        return;
+      }
+      throw new Error(
+        `Docker could not inspect image ${normalizedImage}: ${inspect.stderr.trim() || 'unknown error'}`,
+      );
+    }
+
+    const removal = await this.runAsync(cli, ['image', 'rm', '-f', normalizedImage], 30_000);
+    if (removal.exitCode !== 0) {
+      throw new Error(
+        `Docker could not remove image ${normalizedImage}: ${removal.stderr.trim() || 'unknown error'}`,
+      );
     }
   }
 
@@ -337,7 +383,7 @@ export class DockerEngine implements IContainerEngine {
     );
   }
 
-  private extractUrls(spec: ContainerSpec, containerId: string): readonly string[] {
+  private extractUrls(spec: ContainerSpec): readonly string[] {
     const urls: string[] = [];
     for (const p of spec.network?.ports ?? []) {
       const host = p.host ?? '127.0.0.1';

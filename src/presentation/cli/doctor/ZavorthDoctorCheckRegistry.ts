@@ -665,7 +665,7 @@ export function checkMemoryCorpusHealth(projectRoot: string): ZavorthDoctorPremi
       status: 'warn',
       summary: `Memory corpus has maintenance issues: ${issues.join(', ')}.`,
       impact: 'Degraded recall performance, stale locks, or potential re-ingestion loops.',
-      fixCommand: 'zavorth doctor memory-repair',
+      fixCommand: 'zavorth doctor --fix',
       canAutoFix: true,
       evidence,
     };

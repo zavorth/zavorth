@@ -37,4 +37,11 @@ export interface IContainerEngine {
 
   /** Stop and remove a container. Idempotent. */
   remove(handle: ContainerHandle): Promise<void>;
+
+  /**
+   * Remove a locally cached image when the engine supports image lifecycle
+   * operations. The operation is idempotent: an absent image is already in the
+   * requested state.
+   */
+  removeImage?(image: string): Promise<void>;
 }

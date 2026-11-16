@@ -4,7 +4,6 @@ import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 import { resolveSessionForkService } from './SessionForkRuntime.js';
 import type {
   SessionForkFailureReason,
-  SessionForkPort,
 } from '../../../../shared/infrastructure/storage/SessionForkRuntime.js';
 
 export interface SessionTurnSummary {
@@ -53,7 +52,6 @@ export interface RetryFromTurnResult {
 }
 
 export class SessionTimelineNavigatorService {
-  constructor(private readonly forkRuntime: SessionForkPort | null = null) {}
 
   public getTimeline(sessionId: string): SessionTimeline | null {
     const session = SessionPersistenceService.getSession(sessionId);
@@ -124,7 +122,7 @@ export class SessionTimelineNavigatorService {
       );
     }
 
-    const runtime = this.forkRuntime ?? resolveSessionForkService();
+    const runtime = resolveSessionForkService();
 
     let checkpointLedgerKey: string | null = null;
     if (checkpointFiles && checkpointFiles.length > 0) {
@@ -167,7 +165,7 @@ export class SessionTimelineNavigatorService {
 
   /** Branches a session, keeping its whole history. */
   public forkCurrentSession(sessionId: string, customTitle?: string): ForkFromTurnResult {
-    const runtime = this.forkRuntime ?? resolveSessionForkService();
+    const runtime = resolveSessionForkService();
 
     const session = SessionPersistenceService.getSession(sessionId);
     if (!session) {

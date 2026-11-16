@@ -30,26 +30,59 @@ export function createProviderAuthoringBudgetPort(
   const contract = new ZavorthModelCostGuardService().buildContract({
     request: options.request,
     ...(options.maxCents !== undefined ? { maxCents: options.maxCents } : {}),
-    ...(options.profile ? { profile: options.profile as never } : {}),
+    ...(options.profile ? { profile: options.profile } : {}),
   });
 
   const effectiveMaxCents = contract.budget.effectiveMaxCents;
-  let spentCents = 0;
+  let spentUsd = 0;
+  let hasUnpricedTurn = false;
+
+  const hasValidUsage = (usage: {
+    readonly inputTokens: number;
+    readonly outputTokens: number;
+    readonly cacheReadTokens?: number;
+    readonly cacheWriteTokens?: number;
+    readonly reasoningTokens?: number;
+  }): boolean => {
+    const counts = [
+      usage.inputTokens,
+      usage.outputTokens,
+      usage.cacheReadTokens,
+      usage.cacheWriteTokens,
+      usage.reasoningTokens,
+    ];
+    return counts.every(
+      (count) => count === undefined
+        || (typeof count === 'number' && Number.isInteger(count) && count >= 0),
+    );
+  };
 
   return {
     effectiveMaxCents,
-    recordUsage(usage): number {
+    recordUsage(usage): number | null {
+      if (!hasValidUsage(usage)) {
+        hasUnpricedTurn = true;
+        return null;
+      }
       const costUsd = DynamicCostEstimator.estimateCost(usage.modelId || 'default', {
         inputTokens: usage.inputTokens,
         outputTokens: usage.outputTokens,
         ...(usage.cacheReadTokens !== undefined ? { cacheReadTokens: usage.cacheReadTokens } : {}),
         ...(usage.cacheWriteTokens !== undefined ? { cacheWriteTokens: usage.cacheWriteTokens } : {}),
+        ...(usage.reasoningTokens !== undefined ? { reasoningTokens: usage.reasoningTokens } : {}),
       });
-      spentCents += Math.round(costUsd * 100);
-      return spentCents;
+      if (costUsd === null) {
+        hasUnpricedTurn = true;
+        return null;
+      }
+      spentUsd += costUsd;
+      return Math.round(spentUsd * 100);
     },
     isExhausted(): boolean {
-      return contract.budget.stopWhenExceeded && spentCents >= effectiveMaxCents;
+      if (hasUnpricedTurn) {
+        return true;
+      }
+      return contract.budget.stopWhenExceeded && spentUsd * 100 >= effectiveMaxCents;
     },
   };
 }

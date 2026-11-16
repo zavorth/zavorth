@@ -1,10 +1,8 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import {
-  SessionEventJournal,
-  type SessionEvent,
-} from '../../../src/domain/execution/infrastructure/sessions/SessionEventJournal.js';
+import Database from 'better-sqlite3';
+import { SessionEventJournal } from '../../../src/domain/execution/infrastructure/sessions/SessionEventJournal.js';
 
 function createTempJournalPath(): { dir: string; dbPath: string } {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-journal-'));
@@ -63,7 +61,7 @@ describe('SessionEventJournal', () => {
     journal.append('ses_tamper', { kind: 'session.closed' });
 
     // Simulates an attacker with disk access rewriting history.
-    const Database = require('better-sqlite3');
+
     const db = new Database(dbPath);
     db.prepare("UPDATE session_event SET payload_json = ? WHERE session_id = ? AND seq = 1").run(
       JSON.stringify({ kind: 'session.created', title: 'forged', directory: '/d', model: 'm' }),
@@ -81,7 +79,7 @@ describe('SessionEventJournal', () => {
   it('refuses to append onto a tampered tail instead of building on corrupt history', () => {
     journal.append('ses_broken', { kind: 'session.created', title: 'T', directory: '/d', model: 'm' });
 
-    const Database = require('better-sqlite3');
+
     const db = new Database(dbPath);
     db.prepare("UPDATE session_event SET hash = ? WHERE session_id = ? AND seq = 1").run(
       'deadbeef',
@@ -105,7 +103,7 @@ describe('SessionEventJournal', () => {
     expect(incremental.events).toHaveLength(2);
     expect(incremental.events[0].seq).toBe(3);
 
-    const Database = require('better-sqlite3');
+
     const db = new Database(dbPath);
     db.prepare('DELETE FROM session_event WHERE session_id = ? AND seq = ?').run('ses_cursor', 2);
     db.close();
@@ -113,6 +111,33 @@ describe('SessionEventJournal', () => {
     const truncated = journal.replay('ses_cursor', { sinceSeq: 2 });
     expect(truncated.integrity).toBe('broken');
     expect(truncated.error).toContain('truncated');
+  });
+
+  it('verifies the history behind an incremental replay anchor', () => {
+    journal.append('ses_cursor_anchor', { kind: 'session.created', title: 'T', directory: '/d', model: 'm' });
+    appendMessageTurns(journal, 'ses_cursor_anchor', 3);
+
+
+    const db = new Database(dbPath);
+    db.prepare("UPDATE session_event SET payload_json = ? WHERE session_id = ? AND seq = 1").run(
+      JSON.stringify({ kind: 'session.created', title: 'forged', directory: '/d', model: 'm' }),
+      'ses_cursor_anchor',
+    );
+    db.close();
+
+    const replay = journal.replay('ses_cursor_anchor', { sinceSeq: 2 });
+
+    expect(replay.integrity).toBe('broken');
+    expect(replay.error).toContain('fails hash verification');
+  });
+
+  it('rejects a cursor beyond the journal tail', () => {
+    journal.append('ses_cursor_beyond', { kind: 'session.created', title: 'T', directory: '/d', model: 'm' });
+
+    const replay = journal.replay('ses_cursor_beyond', { sinceSeq: 99 });
+
+    expect(replay.integrity).toBe('broken');
+    expect(replay.error).toContain('truncated');
   });
 
   it('caps a replay and reports that more events remain', () => {
@@ -188,6 +213,33 @@ describe('SessionEventJournal', () => {
       expect(sourceReplay.events).toHaveLength(6);
     });
 
+    it('streams only the requested prefix so later corruption outside it does not block the fork', () => {
+      const replaySpy = jest.spyOn(journal, 'replay');
+
+      const db = new Database(dbPath);
+      db.prepare("UPDATE session_event SET hash = 'tampered-later' WHERE session_id = ? AND seq = 5").run(sessionId);
+      db.close();
+
+      const result = journal.forkByPrefix(sessionId, 2, { newSessionId: 'ses_fork_prefix' });
+
+      expect(result.ok).toBe(true);
+      expect(result.copiedEvents).toBe(3);
+      expect(replaySpy).not.toHaveBeenCalled();
+      expect(journal.replay('ses_fork_prefix').events.map((event) => event.payload.kind)).toEqual([
+        'session.created',
+        'message.appended',
+        'message.appended',
+        'session.forked',
+      ]);
+
+      const sourceDb = new Database(dbPath);
+      const sourceRows = sourceDb
+        .prepare('SELECT COUNT(*) AS count FROM session_event WHERE session_id = ?')
+        .get(sessionId) as { count: number };
+      sourceDb.close();
+      expect(sourceRows.count).toBe(6);
+    });
+
     it('rejects out-of-bounds fork points', () => {
       const result = journal.forkByPrefix(sessionId, 9);
       expect(result.ok).toBe(false);
@@ -195,7 +247,7 @@ describe('SessionEventJournal', () => {
     });
 
     it('rejects forking a session whose journal is corrupt', () => {
-      const Database = require('better-sqlite3');
+
       const db = new Database(dbPath);
       db.prepare("UPDATE session_event SET hash = 'tampered' WHERE session_id = ? AND seq = 2").run(sessionId);
       db.close();

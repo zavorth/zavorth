@@ -95,6 +95,15 @@ export async function registerNodejs(): Promise<void> {
   const { enforceEnvSchema } = await import("@/lib/envSchema");
   enforceEnvSchema();
 
+  // Bind the journal-backed session fork owner before the server accepts a
+  // request. The binding lives on globalThis, so route bundles in this Node
+  // process resolve the same owner.
+  const { resolveSessionForkService } = await import(
+    "../domain/execution/infrastructure/sessions/SessionForkRuntime.js"
+  );
+  resolveSessionForkService();
+  logger.info("[STARTUP] Session fork owner bound");
+
   // Trigger request-log layout migration during startup, before any request hits usageDb.
   await import("@/lib/usage/migrations").catch((err) =>
     handleOptionalStartupImport(err, "usage migrations")

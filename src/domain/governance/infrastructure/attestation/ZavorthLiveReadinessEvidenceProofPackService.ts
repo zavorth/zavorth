@@ -13,7 +13,8 @@ import type { ZavorthTerminalBackendSnapshot } from '../../../../contracts/runti
 import type { ZavorthProviderReadinessMatrixSnapshot } from '../../../../contracts/provider/ZavorthProviderReadinessMatrixContract.js';
 import { CanonicalPublicApiService } from '../../../../api/public/CanonicalPublicApiService.js';
 import type { CanonicalPublicApiRuntime } from '../../../../api/public/canonical-public-api/types.js';
-import type { OperationsHealthSnapshot } from '../../../observability/application/OperationsHealthService.js';
+import { OperationsHealthService } from '../../../observability/application/OperationsHealthService.js';
+import { LogRepository } from '../../../../shared/infrastructure/storage/LogRepository.js';
 import { ProviderChannelSmokeProofService } from '../../../providers/application/services/ProviderChannelSmokeProofService.js';
 import { ZavorthTerminalBackendsService } from '../../../surface/infrastructure/terminal/ZavorthTerminalBackendsService.js';
 import { ZavorthProviderReadinessMatrixService } from '../../../providers/application/services/ZavorthProviderReadinessMatrixService.js';
@@ -388,15 +389,7 @@ function resolveStatus(entries: ZavorthLiveReadinessEvidenceEntry[]): ZavorthLiv
 }
 
 function createDefaultPublicRuntime(): CanonicalPublicApiRuntime {
-  const operationsSnapshot = {
-    maintenance: {
-      startedAt: null,
-      finishedAt: null,
-    },
-    errors: {
-      lastError: null,
-    },
-  };
+  const operationsHealth = new OperationsHealthService(new LogRepository());
   return {
     getRuntime: () => null,
     getGateway: () => null,
@@ -404,10 +397,7 @@ function createDefaultPublicRuntime(): CanonicalPublicApiRuntime {
     getNodeMesh: () => null,
     getPlatformRegistry: () => null,
     getRemoteTransports: () => null,
-    getOperationsHealth: () => ({
-      readSnapshotFast: () => operationsSnapshot as unknown as OperationsHealthSnapshot,
-      readSnapshotLive: () => operationsSnapshot as unknown as OperationsHealthSnapshot,
-    }),
+    getOperationsHealth: () => operationsHealth,
     getLearningPlane: () => null,
     getLayeredMemory: () => null,
   };

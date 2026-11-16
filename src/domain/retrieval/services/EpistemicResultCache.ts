@@ -1,4 +1,8 @@
-import type { SearchResult, ExtractedDocument } from '../contracts/IEpistemicRetrievalEngine.js';
+import type {
+  SearchResult,
+  ExtractedDocument,
+  ExtractionMode,
+} from '../contracts/IEpistemicRetrievalEngine.js';
 
 interface CacheEntry<T> {
   value: T;
@@ -69,21 +73,31 @@ export class EpistemicResultCache {
     });
   }
 
-  public getExtract(url: string): ExtractedDocument | null {
-    const entry = this.extractCache.get(url);
+  public getExtract(url: string, mode: ExtractionMode = 'auto'): ExtractedDocument | null {
+    const key = this.extractKey(url, mode);
+    const entry = this.extractCache.get(key);
     if (!entry) return null;
     if (Date.now() > entry.expiresAt) {
-      this.extractCache.delete(url);
+      this.extractCache.delete(key);
       return null;
     }
     return { ...entry.value, fromCache: true };
   }
 
-  public setExtract(url: string, doc: ExtractedDocument, ttlMs?: number): void {
-    this.extractCache.set(url, {
+  public setExtract(
+    url: string,
+    mode: ExtractionMode,
+    doc: ExtractedDocument,
+    ttlMs?: number,
+  ): void {
+    this.extractCache.set(this.extractKey(url, mode), {
       value: doc,
       expiresAt: Date.now() + (ttlMs ?? this.defaultExtractTtlMs),
     });
+  }
+
+  private extractKey(url: string, mode: ExtractionMode): string {
+    return `extract:${mode}:${url}`;
   }
 
   public clear(): void {
