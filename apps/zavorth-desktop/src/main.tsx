@@ -27,6 +27,24 @@ initializeCustomTheme();
 /** The overrides of a locale that has none, kept stable between renders. */
 const NO_OVERRIDES: Readonly<Record<string, string>> = {};
 
+const GatewayErrorView: React.FC<{ error: Error }> = ({ error }) => {
+  const t = useTranslator();
+  return (
+    <div className="flex h-full items-center justify-center bg-zv-canvas text-zv-danger p-8">
+      <div className="text-center">
+        <h2 className="text-lg font-semibold mb-2">Gateway Connection Failed</h2>
+        <p className="text-zv-muted mb-4">{error.message}</p>
+        <button
+          onClick={() => window.location.reload()}
+          className="px-4 py-2 rounded-lg bg-zv-accent text-zv-accent-contrast hover:bg-zv-accent-hover"
+        >
+          {t('action.retry')}
+        </button>
+      </div>
+    </div>
+  );
+};
+
 /**
  * The root of the desktop.
  *
@@ -45,7 +63,6 @@ const Root: React.FC = () => {
   const overridesByLocale = useStore(localeOverridesStore);
   const overrides = overridesByLocale[locale] ?? NO_OVERRIDES;
   const [gatewayError, setGatewayError] = useState<Error | null>(null);
-  const t = useTranslator();
 
   useEffect(() => {
     void initializeLocale().then(() => requestMissingTranslations());
@@ -89,18 +106,7 @@ const Root: React.FC = () => {
       <I18nProvider locale={locale} overrides={overrides}>
         <ThemeProvider onThemeChange={syncThemeWithUi}>
           <ToastProvider position="bottom-right" />
-          <div className="flex h-full items-center justify-center bg-zv-canvas text-zv-danger p-8">
-            <div className="text-center">
-              <h2 className="text-lg font-semibold mb-2">Gateway Connection Failed</h2>
-              <p className="text-zv-muted mb-4">{gatewayError.message}</p>
-              <button
-                onClick={() => window.location.reload()}
-                className="px-4 py-2 rounded-lg bg-zv-accent text-zv-accent-contrast hover:bg-zv-accent-hover"
-              >
-                {t('action.retry')}
-              </button>
-            </div>
-          </div>
+          <GatewayErrorView error={gatewayError} />
         </ThemeProvider>
       </I18nProvider>
     );

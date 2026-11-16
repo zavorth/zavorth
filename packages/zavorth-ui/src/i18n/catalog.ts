@@ -376,6 +376,7 @@ export const EN_MESSAGES = {
   'settings.subtitle': 'Preferences for the application',
   'settings.tab.general': 'General',
   'settings.tab.appearance': 'Appearance',
+  'settings.tab.providers': 'AI Providers',
   'settings.tab.about': 'About',
   'settings.general.behaviorTitle': 'Application Behavior',
   'settings.general.behaviorDescription': 'Startup preferences, session recovery, and editor behavior.',

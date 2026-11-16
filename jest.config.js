@@ -131,6 +131,8 @@ module.exports = {
     '^(\\..*/.*?)\\.js$': '$1', // Mapeamento para imports relativos com extensao .js no TypeScript
     '^server-only$': '<rootDir>/tests/mocks/serverOnlyEmpty.js',
     '^jose$': '<rootDir>/tests/mocks/jose.cjs.mock.js',
+    '^nanostores$': '<rootDir>/tests/mocks/nanostores.cjs.js',
+    '^@nanostores/react$': '<rootDir>/tests/mocks/nanostores-react.cjs.js',
   },
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json', 'node'],
   transformIgnorePatterns: ['/node_modules/(?!(jose|@panva|openid-client)/)'],

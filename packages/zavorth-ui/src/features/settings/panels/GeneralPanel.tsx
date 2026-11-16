@@ -14,7 +14,6 @@ import {
 import type { ZavorthLocale } from '../../../i18n/locales';
 import { useTranslator } from '../../../i18n/react';
 import { cx } from '../../../utils/cx';
-import { SettingsSection } from '../SettingsSection';
 import type { SettingsHost } from '../types';
 
 export interface GeneralPanelProps {
@@ -22,8 +21,8 @@ export interface GeneralPanelProps {
 }
 
 /**
- * Modern, compact General tab for application settings.
- * Features a space-efficient collapsible language picker and authentic desktop preferences.
+ * Authentic Desktop General Settings tab for Zavorth.
+ * Directly mirrors the flat canvas, uppercase section tags, and hairline rows of Hermes Desktop.
  */
 export function GeneralPanel({ host }: GeneralPanelProps): ReactElement {
   const t = useTranslator();
@@ -142,67 +141,54 @@ export function GeneralPanel({ host }: GeneralPanelProps): ReactElement {
     ? t('settings.general.languageSystem')
     : LOCALE_DESCRIPTORS[selectedLocale ?? 'en']?.nativeName ?? selectedLocale;
 
-  const currentSubtext = followsSystem
-    ? systemHint
-    : (LOCALE_DESCRIPTORS[selectedLocale ?? 'en']?.englishName ?? '');
-
   return (
-    <div className="zv-settings__general-sections">
-      {/* 1. Language Section with Compact Dropdown */}
-      <SettingsSection
-        title={t('settings.general.languageTitle')}
-        description={t('settings.general.languageDescription')}
-      >
-        <div className="zv-settings__locale">
-          {/* Compact Selected Language Trigger Card */}
-          <div
-            className={cx('zv-settings__locale-card', isPickerOpen && 'is-open')}
-            onClick={() => setIsPickerOpen((prev) => !prev)}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                setIsPickerOpen((prev) => !prev);
-              }
-            }}
-            data-testid="settings-locale-card"
-          >
-            <div className="zv-settings__locale-card-content">
-              <div className="zv-settings__locale-card-icon-box">
-                <Icon
-                  name={followsSystem ? 'chrome.device-desktop' : 'chrome.world'}
-                  size={16}
-                  className="zv-settings__locale-card-icon"
-                />
-              </div>
-              <div className="zv-settings__locale-card-text">
-                <span className="zv-settings__locale-card-title">{currentDisplayName}</span>
-                <span className="zv-settings__locale-card-subtext">{currentSubtext}</span>
-              </div>
+    <div className="zv-settings__panel">
+      {/* Top Header Title */}
+      <header className="zv-settings__panel-header">
+        <h2 className="zv-settings__panel-title">{t('settings.tab.general') || 'General'}</h2>
+      </header>
+
+      {/* 1. LANGUAGE & REGION */}
+      <div className="zv-settings__section-group">
+        <h3 className="zv-settings__section-header-tag">
+          {t('settings.general.languageTitle') || 'LANGUAGE & REGION'}
+        </h3>
+
+        <div className="zv-settings__row zv-settings__row--stacked">
+          <div className="zv-settings__row-main">
+            <div className="zv-settings__row-info">
+              <span className="zv-settings__row-title">
+                {t('settings.general.languageTitle') || 'Interface Language (i18n)'}
+              </span>
+              <span className="zv-settings__row-desc">
+                {t('settings.general.languageDescription') || 'Application display language with instant reactive switching across all views.'}
+              </span>
             </div>
 
+            {/* Language Selector Trigger */}
             <button
               type="button"
-              className="zv-settings__locale-toggle-btn"
-              onClick={(e) => {
-                e.stopPropagation();
-                setIsPickerOpen((prev) => !prev);
-              }}
-              data-testid="settings-locale-toggle"
+              className={cx('zv-settings__locale-trigger', isPickerOpen && 'is-open')}
+              onClick={() => setIsPickerOpen((prev) => !prev)}
               aria-expanded={isPickerOpen}
+              data-testid="settings-locale-card"
             >
-              <span>{isPickerOpen ? (t('action.done') || 'Done') : (t('action.expand') || 'Change')}</span>
+              <Icon
+                name={followsSystem ? 'chrome.device-desktop' : 'chrome.world'}
+                size={14}
+                className="zv-settings__locale-trigger-icon"
+              />
+              <span className="zv-settings__locale-trigger-text">{currentDisplayName}</span>
               <Icon name={isPickerOpen ? 'chrome.chevron-up' : 'chrome.chevron-down'} size={12} />
             </button>
           </div>
 
-          {/* Collapsible Compact Dropdown Menu */}
+          {/* Expandable Language Dropdown Tray */}
           <div
-            className={cx('zv-settings__locale-dropdown', isPickerOpen ? 'is-expanded' : 'is-collapsed')}
+            className={cx('zv-settings__locale-tray', isPickerOpen ? 'is-expanded' : 'is-collapsed')}
             data-testid="settings-locale-dropdown"
           >
-            <div className="zv-settings__locale-dropdown-inner">
+            <div className="zv-settings__locale-tray-inner">
               <Input
                 label={t('settings.general.languageSearch')}
                 placeholder={t('settings.general.languagePlaceholder')}
@@ -270,60 +256,122 @@ export function GeneralPanel({ host }: GeneralPanelProps): ReactElement {
             </div>
           ) : null}
         </div>
-      </SettingsSection>
+      </div>
 
-      {/* 2. Application Behavior Preferences */}
-      <SettingsSection
-        title={t('settings.general.behaviorTitle')}
-        description={t('settings.general.behaviorDescription')}
-      >
-        <div className="zv-settings__preference-group">
-          <label className="zv-settings__preference-row">
-            <div className="zv-settings__preference-info">
-              <span className="zv-settings__preference-title">{t('settings.general.resumeSessionTitle')}</span>
-              <span className="zv-settings__preference-description">
-                {t('settings.general.resumeSessionDescription')}
-              </span>
-            </div>
-            <input
-              type="checkbox"
-              className="zv-settings__toggle-checkbox"
-              checked={resumeSession}
-              onChange={handleToggleResumeSession}
-            />
-          </label>
+      {/* 2. STARTUP & SESSION RECOVERY */}
+      <div className="zv-settings__section-group">
+        <h3 className="zv-settings__section-header-tag">STARTUP & SESSION RECOVERY</h3>
 
-          <label className="zv-settings__preference-row">
-            <div className="zv-settings__preference-info">
-              <span className="zv-settings__preference-title">{t('settings.general.inlineAutocompleteTitle')}</span>
-              <span className="zv-settings__preference-description">
-                {t('settings.general.inlineAutocompleteDescription')}
-              </span>
-            </div>
-            <input
-              type="checkbox"
-              className="zv-settings__toggle-checkbox"
-              checked={inlineAutocomplete}
-              onChange={handleToggleAutocomplete}
-            />
-          </label>
-
-          <label className="zv-settings__preference-row">
-            <div className="zv-settings__preference-info">
-              <span className="zv-settings__preference-title">{t('settings.general.doubleClickEditTitle')}</span>
-              <span className="zv-settings__preference-description">
-                {t('settings.general.doubleClickEditDescription')}
-              </span>
-            </div>
-            <input
-              type="checkbox"
-              className="zv-settings__toggle-checkbox"
-              checked={doubleClickEdit}
-              onChange={handleToggleDoubleClickEdit}
-            />
-          </label>
+        {/* Row 1: Resume Last Session */}
+        <div className="zv-settings__row">
+          <div className="zv-settings__row-info">
+            <span className="zv-settings__row-title">{t('settings.general.resumeSessionTitle')}</span>
+            <span className="zv-settings__row-desc">{t('settings.general.resumeSessionDescription')}</span>
+          </div>
+          <input
+            type="checkbox"
+            className="zv-settings__toggle-checkbox"
+            checked={resumeSession}
+            onChange={handleToggleResumeSession}
+            aria-label={t('settings.general.resumeSessionTitle')}
+          />
         </div>
-      </SettingsSection>
+
+        {/* Row 2: Default Workspace Path */}
+        <div className="zv-settings__row">
+          <div className="zv-settings__row-info">
+            <span className="zv-settings__row-title">Default Workspace Path</span>
+            <span className="zv-settings__row-desc">
+              Base filesystem directory for projects, terminal sessions, and living canvases.
+            </span>
+          </div>
+          <div className="zv-settings__path-badge" title={host.systemInfo?.workspacePath ?? 'C:\\DEV WORKSPACE'}>
+            <Icon name="chrome.folder" size={13} className="zv-settings__path-icon" />
+            <span className="zv-settings__path-text">{host.systemInfo?.workspacePath ?? 'C:\\DEV WORKSPACE'}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* 3. COMPOSER & EDITOR */}
+      <div className="zv-settings__section-group">
+        <h3 className="zv-settings__section-header-tag">COMPOSER & EDITOR</h3>
+
+        {/* Row 1: Inline Autocomplete */}
+        <div className="zv-settings__row">
+          <div className="zv-settings__row-info">
+            <span className="zv-settings__row-title">{t('settings.general.inlineAutocompleteTitle')}</span>
+            <span className="zv-settings__row-desc">{t('settings.general.inlineAutocompleteDescription')}</span>
+          </div>
+          <input
+            type="checkbox"
+            className="zv-settings__toggle-checkbox"
+            checked={inlineAutocomplete}
+            onChange={handleToggleAutocomplete}
+            aria-label={t('settings.general.inlineAutocompleteTitle')}
+          />
+        </div>
+
+        {/* Row 2: Double-Click Live Text Edit */}
+        <div className="zv-settings__row">
+          <div className="zv-settings__row-info">
+            <span className="zv-settings__row-title">{t('settings.general.doubleClickEditTitle')}</span>
+            <span className="zv-settings__row-desc">{t('settings.general.doubleClickEditDescription')}</span>
+          </div>
+          <input
+            type="checkbox"
+            className="zv-settings__toggle-checkbox"
+            checked={doubleClickEdit}
+            onChange={handleToggleDoubleClickEdit}
+            aria-label={t('settings.general.doubleClickEditTitle')}
+          />
+        </div>
+      </div>
+
+      {/* 4. UPDATES & CHANNELS */}
+      <div className="zv-settings__section-group">
+        <h3 className="zv-settings__section-header-tag">UPDATES & CHANNELS</h3>
+
+        <div className="zv-settings__row">
+          <div className="zv-settings__row-info">
+            <span className="zv-settings__row-title">Update Channel</span>
+            <span className="zv-settings__row-desc">Version 2.0.0 is the latest stable build.</span>
+          </div>
+          <div className="zv-settings__channel-controls">
+            <div className="zv-settings__select-wrapper">
+              <select className="zv-settings__select" defaultValue="stable" aria-label="Update Channel">
+                <option value="stable">Stable (Curated)</option>
+                <option value="nightly">Nightly (Dev)</option>
+              </select>
+              <Icon name="chrome.chevron-down" size={12} className="zv-settings__select-chevron" />
+            </div>
+            <button type="button" className="zv-settings__btn-secondary">
+              <Icon name="chrome.refresh" size={12} />
+              <span>Check</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* 5. TELEMETRY & SOVEREIGNTY */}
+      <div className="zv-settings__section-group">
+        <h3 className="zv-settings__section-header-tag">TELEMETRY & SOVEREIGNTY</h3>
+
+        <div className="zv-settings__row">
+          <div className="zv-settings__row-info">
+            <span className="zv-settings__row-title">Anonymous Diagnostics</span>
+            <span className="zv-settings__row-desc">
+              Help improve stability by sending anonymous crash reports. Zero chat content is ever sent.
+            </span>
+          </div>
+          <input
+            type="checkbox"
+            className="zv-settings__toggle-checkbox"
+            checked={false}
+            readOnly
+            aria-label="Anonymous Diagnostics"
+          />
+        </div>
+      </div>
     </div>
   );
 }

@@ -14,6 +14,7 @@
 @theme inline {
   /* Surfaces */
   --color-zv-canvas: var(--zv-alias-surface-canvas);
+  --color-zv-surface: var(--zv-alias-surface-raised);
   --color-zv-raised: var(--zv-alias-surface-raised);
   --color-zv-overlay: var(--zv-alias-surface-overlay);
   --color-zv-sunken: var(--zv-alias-surface-sunken);

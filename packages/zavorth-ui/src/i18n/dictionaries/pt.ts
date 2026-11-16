@@ -360,6 +360,7 @@ export const pt = defineLocale({
   'settings.subtitle': 'Preferências do aplicativo',
   'settings.tab.general': 'Geral',
   'settings.tab.appearance': 'Aparência',
+  'settings.tab.providers': 'Provedores de IA',
   'settings.tab.about': 'Sobre',
   'settings.general.languageTitle': 'Idioma',
   'settings.general.languageDescription': 'Escolha o idioma do aplicativo. A opção "Seguir o sistema" usa o idioma configurado no sistema operacional.',
