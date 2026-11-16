@@ -1,13 +1,11 @@
 import React, { useState, useMemo } from 'react';
 import { IconCheck, IconSearch, IconChevronRight, IconChevronDown } from '@tabler/icons-react';
+import { useStore } from '@nanostores/react';
 import { useTranslator } from '@zavorth/ui';
 import { EFFORT_STEPS, EffortSlider } from './EffortSlider';
+import { $allAvailableModels, type ModelOption } from '../../../core/providers/ProvidersBus';
 
-export interface ModelOption {
-  readonly id: string;
-  readonly name: string;
-  readonly provider: string;
-}
+export type { ModelOption };
 
 export interface ModelSelectorPopoverProps {
   readonly currentModelId: string;
@@ -43,6 +41,9 @@ export const ModelSelectorPopover: React.FC<ModelSelectorPopoverProps> = ({
   onClose,
 }) => {
   const t = useTranslator();
+  const dynamicModels = useStore($allAvailableModels);
+  const activeModelPool = dynamicModels.length > 0 ? dynamicModels : CATALOG_MODELS;
+
   const [searchQuery, setSearchQuery] = useState('');
   const [isEffortExpanded, setIsEffortExpanded] = useState(false);
   // The gateway holds the thinking level; the desktop shows its own wording.
@@ -52,11 +53,11 @@ export const ModelSelectorPopover: React.FC<ModelSelectorPopoverProps> = ({
   // Intelligent filter matching model names and provider names
   const filteredModels = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return CATALOG_MODELS;
-    return CATALOG_MODELS.filter(
+    if (!q) return activeModelPool;
+    return activeModelPool.filter(
       (m) => m.name.toLowerCase().includes(q) || m.provider.toLowerCase().includes(q)
     );
-  }, [searchQuery]);
+  }, [searchQuery, activeModelPool]);
 
   // Group by provider
   const groupedByProvider = useMemo(() => {

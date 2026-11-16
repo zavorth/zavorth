@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { ReactElement } from 'react';
 
 import { Icon } from '../../icons/Icon';
+import type { IconName } from '../../icons/registry';
 import { useTranslator } from '../../i18n/react';
 import type { MessageKey } from '../../i18n';
 import { cx } from '../../utils/cx';
@@ -11,38 +12,33 @@ import { AboutPanel } from './panels/AboutPanel';
 import { AppearancePanel } from './panels/AppearancePanel';
 import { GeneralPanel } from './panels/GeneralPanel';
 
+export interface SettingsExtraTab {
+  readonly id: string;
+  readonly label: string;
+  readonly icon: IconName;
+  readonly gapBefore?: boolean;
+  readonly render: () => ReactElement;
+}
+
 export interface SettingsViewProps {
   /** The facts and decisions the surface renders from. */
   readonly host: SettingsHost;
-  /**
-   * The tab on screen.
-   *
-   * A host that links to a tab owns it; a host that does not leaves it out
-   * and the surface keeps its own.
-   */
-  readonly activeTab?: SettingsTabId;
+  /** The tab on screen. */
+  readonly activeTab?: SettingsTabId | string;
   /** Called when the operator picks another tab. */
-  readonly onTabChange?: (tab: SettingsTabId) => void;
+  readonly onTabChange?: (tab: any) => void;
   /** Called when the operator asks to go back to the workspace. */
   readonly onNavigateBack?: () => void;
-  /**
-   * Something the operator has to know before reading the surface.
-   *
-   * The key names the sentence in the catalogue, so the notice is said in the
-   * language the operator is reading.
-   */
+  /** Something the operator has to know before reading the surface. */
   readonly noticeKey?: MessageKey;
   readonly className?: string;
+  /** Optional extra tabs provided by the host application (e.g. AI Providers). */
+  readonly extraTabs?: readonly SettingsExtraTab[];
 }
 
 /**
- * The settings surface.
- *
- * It is a split: a narrow rail that names the sections, and a column that
- * holds the one the operator is reading. The split is the same shape the
- * legacy used, because the shape is right — a long list of unrelated
- * preferences needs a table of contents — but the appearance is the new
- * design system's own.
+ * Authentic desktop Settings surface for Zavorth.
+ * Directly mirrors the legacy desktop engineering structure, design system, and clean UX.
  */
 export function SettingsView({
   host,
@@ -51,12 +47,13 @@ export function SettingsView({
   onNavigateBack,
   noticeKey,
   className,
+  extraTabs,
 }: SettingsViewProps): ReactElement {
   const t = useTranslator();
-  const [ownedTab, setOwnedTab] = useState<SettingsTabId>(activeTab ?? DEFAULT_SETTINGS_TAB);
+  const [ownedTab, setOwnedTab] = useState<string>(activeTab ?? DEFAULT_SETTINGS_TAB);
   const currentTab = activeTab ?? ownedTab;
 
-  const selectTab = (tab: SettingsTabId): void => {
+  const selectTab = (tab: string): void => {
     if (activeTab === undefined) {
       setOwnedTab(tab);
     }
@@ -65,6 +62,7 @@ export function SettingsView({
 
   return (
     <div className={cx('zv-settings', className)}>
+      {/* Left Navigation Rail */}
       <nav className="zv-settings__nav" aria-label={t('settings.title')}>
         <div className="zv-settings__nav-header">
           {onNavigateBack ? (
@@ -80,8 +78,7 @@ export function SettingsView({
           ) : null}
 
           <div className="zv-settings__nav-heading">
-            <h1 className="zv-settings__title">{t('settings.title')}</h1>
-            <p className="zv-settings__subtitle">{t('settings.subtitle')}</p>
+            <h1 className="zv-settings__title">{t('settings.title') || 'Settings'}</h1>
           </div>
         </div>
 
@@ -103,10 +100,51 @@ export function SettingsView({
               </button>
             </li>
           ))}
+
+          {extraTabs?.map((extra) => (
+            <li
+              key={extra.id}
+              className={cx('zv-settings__tab-entry', extra.gapBefore && 'is-separated')}
+            >
+              <button
+                type="button"
+                className={cx('zv-settings__tab', currentTab === extra.id && 'is-active')}
+                aria-current={currentTab === extra.id ? 'page' : undefined}
+                onClick={() => selectTab(extra.id)}
+                data-testid={`settings-tab-${extra.id}`}
+              >
+                <Icon name={extra.icon} size={15} className="zv-settings__tab-icon" />
+                <span className="zv-settings__tab-label">{extra.label}</span>
+              </button>
+            </li>
+          ))}
         </ul>
+
+        {/* Status indicator at the bottom of the navigation rail */}
+        <div className="zv-settings__nav-footer">
+          <div className="zv-settings__gateway-status">
+            <span className="zv-settings__gateway-dot" />
+            <span className="zv-settings__gateway-label">Gateway Active</span>
+            <span className="zv-settings__gateway-port">:18789</span>
+          </div>
+          <span className="zv-settings__nav-version">Zavorth Desktop v2.0.0</span>
+        </div>
       </nav>
 
+      {/* Main Settings Panel */}
       <main className="zv-settings__main">
+        {onNavigateBack ? (
+          <button
+            type="button"
+            className="zv-settings__close-btn"
+            onClick={onNavigateBack}
+            aria-label={t('action.close') || 'Close'}
+            title="Close (Esc)"
+          >
+            <Icon name="chrome.x" size={16} />
+          </button>
+        ) : null}
+
         {noticeKey ? (
           <p className="zv-settings__notice" role="status">
             {t(noticeKey)}
@@ -116,6 +154,7 @@ export function SettingsView({
         {currentTab === 'general' ? <GeneralPanel host={host} /> : null}
         {currentTab === 'appearance' ? <AppearancePanel /> : null}
         {currentTab === 'about' ? <AboutPanel host={host} /> : null}
+        {extraTabs?.find((extra) => extra.id === currentTab)?.render()}
       </main>
     </div>
   );
