@@ -216,7 +216,7 @@ export const pt = defineLocale({
   'effort.panel.synthesisModel': 'Modelo de Síntese:',
   'effort.selector.hint': 'Controle de esforço cognitivo e orçamento de execução',
   'effort.selector.label': 'Esforço',
-  'marketplace.title': 'Marketplace e Personalização',
+  'marketplace.title': 'Personalizar',
   'marketplace.badge': 'Núcleo Soberano',
   'marketplace.backToWorkspace': 'Voltar ao Workspace',
   'marketplace.searchPlaceholder': 'Pesquisar plugins, skills, MCP...',
