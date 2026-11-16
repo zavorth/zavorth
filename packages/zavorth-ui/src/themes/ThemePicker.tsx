@@ -213,7 +213,7 @@ export function ThemePicker({
             className={cx('zv-settings__segmented-btn', contrastMode === 'default' && 'is-active')}
             onClick={() => setContrastMode('default')}
           >
-            Default
+            {t('common.default')}
           </button>
           <button
             type="button"
