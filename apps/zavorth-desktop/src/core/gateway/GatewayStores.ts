@@ -2,7 +2,7 @@
 // Replaces mock stores with real gateway data.
 
 import { atom } from 'nanostores';
-import type { BotSummary, BotComposition, BotGroupSummary } from '@zavorth/ui';
+import type { BotSummary, BotIsolationMode, BotGroupSummary } from '@zavorth/ui';
 import type {
   GatewayClient,
   AgentSummary,
@@ -20,16 +20,18 @@ import { getRendererGatewayClient } from './RendererGatewayClient.js';
 // Type Mappings (Gateway Protocol -> UI)
 // ============================================================================
 
-function mapComposition(gateway: AgentSummary['composition']): BotComposition {
-  switch (gateway) {
-    case 'swarm':
-      return 'swarm';
-    case 'researcher':
-      return 'researcher';
-    case 'verifier':
-      return 'verifier';
+// Personas carry no composition class on the wire — the registry owns the
+// role, the model preference and the isolation mode. The sidebar still needs
+// a display class, so a real persona renders as a specialist.
+function mapIsolationMode(mode: string): BotIsolationMode {
+  switch (mode) {
+    case 'temp-worktree':
+    case 'docker':
+    case 'wsl':
+    case 'external-sandbox':
+      return mode;
     default:
-      return 'specialist';
+      return 'direct';
   }
 }
 
@@ -45,10 +47,10 @@ function mapAgentToBot(agent: AgentSummary): BotSummary {
   return {
     id: agent.id,
     name: agent.name,
-    role: agent.composition ?? 'assistant',
+    role: agent.role,
     avatar: 'sparkles',
-    composition: mapComposition(agent.composition),
-    isolationMode: 'direct',
+    composition: 'specialist',
+    isolationMode: mapIsolationMode(agent.isolationMode),
     presence: 'idle',
     modelPreference: agent.modelProfile ?? undefined,
     allowedTools: undefined,
