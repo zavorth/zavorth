@@ -93,39 +93,39 @@
         "./packages/model-catalog-core/src/provider-model-id-normalize.ts"
       ],
       "@zavorth/model-catalog-core/*": ["./packages/model-catalog-core/src/*"],
-      "@zavorth/gateway-client": ["../packages/gateway-client/src/index.ts"],
-      "@zavorth/gateway-client/browser": ["../packages/gateway-client/src/browser.ts"],
+      "@zavorth/gateway-client": ["../../packages/gateway-client/src/index.ts"],
+      "@zavorth/gateway-client/browser": ["../../packages/gateway-client/src/browser.ts"],
       "@zavorth/gateway-client/scope-upgrade": [
-        "../packages/gateway-client/src/scope-upgrade.ts"
+        "../../packages/gateway-client/src/scope-upgrade.ts"
       ],
       "@zavorth/gateway-client/websocket-data": [
-        "../packages/gateway-client/src/websocket-data.ts"
+        "../../packages/gateway-client/src/websocket-data.ts"
       ],
-      "@zavorth/gateway-client/*": ["../packages/gateway-client/src/*"],
-      "@zavorth/gateway-protocol": ["../packages/gateway-protocol/src/index.ts"],
+      "@zavorth/gateway-client/*": ["../../packages/gateway-client/src/*"],
+      "@zavorth/gateway-protocol": ["../../packages/gateway-protocol/src/index.ts"],
       "@zavorth/gateway-protocol/client-info": [
-        "../packages/gateway-protocol/src/client-info.ts"
+        "../../packages/gateway-protocol/src/client-info.ts"
       ],
       "@zavorth/gateway-protocol/connect-error-details": [
-        "../packages/gateway-protocol/src/connect-error-details.ts"
+        "../../packages/gateway-protocol/src/connect-error-details.ts"
       ],
       "@zavorth/gateway-protocol/gateway-error-details": [
-        "../packages/gateway-protocol/src/gateway-error-details.ts"
+        "../../packages/gateway-protocol/src/gateway-error-details.ts"
       ],
       "@zavorth/gateway-protocol/frame-guards": [
-        "../packages/gateway-protocol/src/frame-guards.ts"
+        "../../packages/gateway-protocol/src/frame-guards.ts"
       ],
-      "@zavorth/gateway-protocol/schema": ["../packages/gateway-protocol/src/schema.ts"],
-      "@zavorth/gateway-protocol/session-row-deltas": ["../packages/gateway-protocol/src/session-row-deltas.ts"],
+      "@zavorth/gateway-protocol/schema": ["../../packages/gateway-protocol/src/schema.ts"],
+      "@zavorth/gateway-protocol/session-row-deltas": ["../../packages/gateway-protocol/src/session-row-deltas.ts"],
       "@zavorth/gateway-protocol/restart-unavailable": [
-        "../packages/gateway-protocol/src/restart-unavailable.ts"
+        "../../packages/gateway-protocol/src/restart-unavailable.ts"
       ],
       "@zavorth/gateway-protocol/startup-unavailable": [
-        "../packages/gateway-protocol/src/startup-unavailable.ts"
+        "../../packages/gateway-protocol/src/startup-unavailable.ts"
       ],
-      "@zavorth/gateway-protocol/system-agent-context": ["../packages/gateway-protocol/src/system-agent-context.ts"],
-      "@zavorth/gateway-protocol/version": ["../packages/gateway-protocol/src/version.ts"],
-      "@zavorth/gateway-protocol/*": ["../packages/gateway-protocol/src/*"],
+      "@zavorth/gateway-protocol/system-agent-context": ["../../packages/gateway-protocol/src/system-agent-context.ts"],
+      "@zavorth/gateway-protocol/version": ["../../packages/gateway-protocol/src/version.ts"],
+      "@zavorth/gateway-protocol/*": ["../../packages/gateway-protocol/src/*"],
       "@zavorth/media-generation-core": ["./packages/media-generation-core/src/index.ts"],
       "@zavorth/media-generation-core/capability-model-ref": [
         "./packages/media-generation-core/src/capability-model-ref.ts"
