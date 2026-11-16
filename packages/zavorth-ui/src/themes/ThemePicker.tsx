@@ -12,10 +12,8 @@ import { useTheme } from './provider';
 import { THEME_PALETTE_ROLES, type ThemeMode, type ThemeSeed } from './types';
 
 /**
- * The theme picker.
- *
- * Provides brightness mode (System / Light / Dark), curated skins, and custom
- * palette controls for Background, Foreground, and Accent.
+ * Authentic Desktop Theme Picker for Zavorth.
+ * Directly mirrors the flat canvas, uppercase section headers, and compact row controls of Hermes Desktop.
  */
 
 const MODE_ENTRIES: readonly {
@@ -99,7 +97,6 @@ export function ThemePicker({
   const [accentInput, setAccentInput] = useState(defaultAccent);
 
   const [hasCustomPalette, setHasCustomPalette] = useState(false);
-  const [skinSearch, setSkinSearch] = useState('');
 
   useEffect(() => {
     if (!hasCustomPalette) {
@@ -198,197 +195,280 @@ export function ThemePicker({
 
   return (
     <div className={cx('zv-theme-picker', className)}>
-      <div className="zv-theme-picker__mode-row">
-        <div className="zv-theme-picker__mode-info">
-          <span className="zv-theme-picker__mode-title">{modeLabel ?? t('settings.appearance.modeLabel')}</span>
-          <span className="zv-theme-picker__mode-desc">{t('settings.appearance.modeDescription')}</span>
+      {/* 1. APPEARANCE SECTION */}
+      <div className="zv-settings__section-group">
+        <h3 className="zv-settings__section-header-tag">
+          {t('settings.appearance.themeTitle') || 'APPEARANCE'}
+        </h3>
+
+        {/* Row 1: Mode (Theme) */}
+        <div className="zv-settings__row">
+          <div className="zv-settings__row-info">
+            <span className="zv-settings__row-title">{modeLabel ?? t('settings.appearance.modeLabel')}</span>
+            <span className="zv-settings__row-desc">{t('settings.appearance.modeDescription')}</span>
+          </div>
+
+          <div className="zv-theme-picker__modes" role="radiogroup" aria-label={modeLabel ?? t('display.theme')}>
+            {MODE_ENTRIES.map((entry) => {
+              const isActive = theme.mode === entry.value;
+              return (
+                <label
+                  key={entry.value}
+                  className={cx('zv-theme-picker__mode', isActive && 'is-active')}
+                  title={t(entry.labelKey)}
+                >
+                  <input
+                    type="radio"
+                    name="zavorth-theme-mode"
+                    className="zv-theme-picker__mode-input"
+                    checked={isActive}
+                    onChange={() => theme.setMode(entry.value)}
+                  />
+                  <Icon name={entry.icon} size={14} className="zv-theme-picker__mode-icon" />
+                  <span className="zv-theme-picker__mode-label">{t(entry.labelKey)}</span>
+                </label>
+              );
+            })}
+          </div>
         </div>
 
-        <div className="zv-theme-picker__modes" role="radiogroup" aria-label={modeLabel ?? t('display.theme')}>
-          {MODE_ENTRIES.map((entry) => {
-            const isActive = theme.mode === entry.value;
-            return (
-              <label
-                key={entry.value}
-                className={cx('zv-theme-picker__mode', isActive && 'is-active')}
-              >
-                <input
-                  type="radio"
-                  name="zavorth-theme-mode"
-                  className="zv-theme-picker__mode-input"
-                  checked={isActive}
-                  onChange={() => theme.setMode(entry.value)}
-                />
-                <Icon name={entry.icon} size={13} />
-                <span>{t(entry.labelKey)}</span>
-              </label>
-            );
-          })}
+        {/* Row 2: Contrast */}
+        <div className="zv-settings__row">
+          <div className="zv-settings__row-info">
+            <span className="zv-settings__row-title">Contrast</span>
+            <span className="zv-settings__row-desc">Adjust UI contrast level</span>
+          </div>
+          <div className="zv-theme-picker__segmented-control">
+            <button type="button" className="zv-theme-picker__segment is-active">Default</button>
+            <button type="button" className="zv-theme-picker__segment">Strong</button>
+          </div>
+        </div>
+
+        {/* Row 3: Font */}
+        <div className="zv-settings__row">
+          <div className="zv-settings__row-info">
+            <span className="zv-settings__row-title">Font</span>
+            <span className="zv-settings__row-desc">Primary application typography</span>
+          </div>
+          <div className="zv-settings__select-wrapper">
+            <select className="zv-settings__select" defaultValue="Google Sans">
+              <option value="Google Sans">Google Sans</option>
+              <option value="Inter">Inter</option>
+              <option value="System">System Default</option>
+            </select>
+            <Icon name="chrome.chevron-down" size={12} className="zv-settings__select-chevron" />
+          </div>
+        </div>
+
+        {/* Row 4: Font Size */}
+        <div className="zv-settings__row">
+          <div className="zv-settings__row-info">
+            <span className="zv-settings__row-title">Font Size</span>
+            <span className="zv-settings__row-desc">Base scale for chat and editor typography</span>
+          </div>
+          <div className="zv-settings__select-wrapper">
+            <select className="zv-settings__select" defaultValue="14px">
+              <option value="12px">12px</option>
+              <option value="13px">13px</option>
+              <option value="14px">14px</option>
+              <option value="15px">15px</option>
+              <option value="16px">16px</option>
+            </select>
+            <Icon name="chrome.chevron-down" size={12} className="zv-settings__select-chevron" />
+          </div>
         </div>
       </div>
 
-      <div className="zv-theme-picker__skins-header">
-        <div className="zv-theme-picker__skins-header-text">
-          <span className="zv-theme-picker__skins-title">{skinLabel ?? t('settings.appearance.skinLabel')}</span>
-          <span className="zv-theme-picker__skins-desc">{t('settings.appearance.skinDescription')}</span>
-        </div>
-        <div className="zv-theme-picker__search-wrapper">
-          <Icon name="chrome.search" size={12} className="zv-theme-picker__search-icon" />
-          <input
-            type="text"
-            className="zv-theme-picker__search-input"
-            placeholder={t('common.search') || 'Search...'}
-            value={skinSearch}
-            onChange={(e) => setSkinSearch(e.target.value)}
-            aria-label={skinLabel ?? 'Search palettes'}
-          />
-        </div>
-      </div>
+      {/* 2. DARK THEME (CUSTOM ENGINE) SECTION */}
+      <div className="zv-settings__section-group">
+        <h3 className="zv-settings__section-header-tag">
+          {customPaletteLabel ?? (theme.resolvedMode === 'dark' ? 'DARK THEME (CUSTOM ENGINE)' : 'COLOR THEME (CUSTOM ENGINE)')}
+        </h3>
 
-      <div className="zv-theme-picker__grid">
-        {theme.skins.map((skin) => {
-          const isSelected = theme.committedSkin.id === skin.id;
-          const isPreviewing = theme.isPreviewing && theme.skin.id === skin.id;
-          const seed = theme.resolvedMode === 'dark' ? skin.dark : skin.light;
-          const matches = !skinSearch.trim() || t(skin.labelKey).toLowerCase().includes(skinSearch.toLowerCase()) || skin.id.includes(skinSearch.toLowerCase());
+        {/* Row 1: Preset Dropdown */}
+        <div className="zv-settings__row">
+          <div className="zv-settings__row-info">
+            <span className="zv-settings__row-title">{skinLabel ?? t('settings.appearance.skinLabel')}</span>
+            <span className="zv-settings__row-desc">{t(theme.skin.descriptionKey)}</span>
+          </div>
 
-          if (!matches) return null;
-
-          return (
-            <button
-              key={skin.id}
-              type="button"
-              aria-pressed={isSelected}
-              className={cx(
-                'zv-theme-picker__skin',
-                isPreviewing && 'is-previewing',
-                isSelected && 'is-active',
-              )}
-              onMouseEnter={() => theme.previewSkin(skin.id)}
-              onMouseLeave={() => theme.clearPreview()}
-              onFocus={() => theme.previewSkin(skin.id)}
-              onBlur={() => theme.clearPreview()}
-              onClick={() => {
+          <div className="zv-settings__select-wrapper">
+            <select
+              className="zv-settings__select"
+              value={theme.skin.id}
+              onChange={(e) => {
                 setHasCustomPalette(false);
-                theme.setSkin(skin.id);
-                onSkinChange?.(skin.id);
+                theme.setSkin(e.target.value);
+                onSkinChange?.(e.target.value);
               }}
+              aria-label={skinLabel ?? 'Theme preset'}
             >
-              <SkinPreview seed={seed} />
-              <span className="zv-theme-picker__skin-label">{t(skin.labelKey)}</span>
-              {isSelected ? (
-                <span className="zv-theme-picker__skin-check" aria-hidden="true">
-                  <Icon name="chrome.check" size={12} />
-                </span>
-              ) : null}
-            </button>
-          );
-        })}
-      </div>
-
-      <p className="zv-theme-picker__description">{t(theme.skin.descriptionKey)}</p>
-
-      <div className="zv-theme-picker__custom">
-        <div className="zv-theme-picker__custom-header">
-          <div className="zv-theme-picker__custom-header-text">
-            <span className="zv-theme-picker__custom-title">{customPaletteLabel ?? t('settings.appearance.customPalette')}</span>
-            <span className="zv-theme-picker__custom-desc">{t('settings.appearance.customPaletteDescription')}</span>
+              {theme.skins.map((skin) => (
+                <option key={skin.id} value={skin.id}>
+                  {t(skin.labelKey)}
+                </option>
+              ))}
+            </select>
+            <Icon name="chrome.chevron-down" size={12} className="zv-settings__select-chevron" />
           </div>
-          {hasCustomPalette ? (
+        </div>
+
+        {/* Compact Palette Swatch Quick-Picker Strip (Height ~26px chips) */}
+        <div className="zv-theme-picker__skins-strip-container">
+          <div className="zv-theme-picker__grid" role="listbox" aria-label={skinLabel ?? 'Palettes'}>
+            {theme.skins.map((skin) => {
+              const isSelected = theme.committedSkin.id === skin.id;
+              const isPreviewing = theme.isPreviewing && theme.skin.id === skin.id;
+              const seed = theme.resolvedMode === 'dark' ? skin.dark : skin.light;
+
+              return (
+                <button
+                  key={skin.id}
+                  type="button"
+                  role="option"
+                  aria-pressed={isSelected}
+                  className={cx(
+                    'zv-theme-picker__skin',
+                    isPreviewing && 'is-previewing',
+                    isSelected && 'is-active',
+                  )}
+                  onMouseEnter={() => theme.previewSkin(skin.id)}
+                  onMouseLeave={() => theme.clearPreview()}
+                  onFocus={() => theme.previewSkin(skin.id)}
+                  onBlur={() => theme.clearPreview()}
+                  onClick={() => {
+                    setHasCustomPalette(false);
+                    theme.setSkin(skin.id);
+                    onSkinChange?.(skin.id);
+                  }}
+                  title={t(skin.labelKey)}
+                >
+                  <span className="zv-theme-picker__skin-dot" style={{ backgroundColor: seed.accent ?? seed.stroke }} />
+                  <SkinPreview seed={seed} />
+                  <span className="zv-theme-picker__skin-label">{t(skin.labelKey)}</span>
+                  {isSelected ? (
+                    <span className="zv-theme-picker__skin-check" aria-hidden="true">
+                      <Icon name="chrome.check" size={10} />
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Row 2: Background Swatch + Hex Pill */}
+        <div className="zv-theme-picker__custom-row zv-settings__row">
+          <div className="zv-settings__row-info">
+            <span className="zv-theme-picker__custom-label zv-settings__row-title">{backgroundLabel}</span>
+            <span className="zv-settings__row-desc">
+              {theme.resolvedMode === 'dark' ? 'Window background canvas color' : 'Light background canvas color'}
+            </span>
+          </div>
+          <div className="zv-theme-picker__color-pill">
+            <label
+              className="zv-theme-picker__swatch-btn"
+              style={{ backgroundColor: bgHex }}
+              title={`${backgroundLabel} color swatch`}
+            >
+              <input
+                type="color"
+                className="zv-theme-picker__color-input"
+                value={bgHex}
+                onChange={(e) => handleBgPickerChange(e.target.value)}
+                aria-label={`${backgroundLabel} color picker`}
+              />
+            </label>
+            <input
+              type="text"
+              className="zv-theme-picker__hex-input"
+              value={bgInput}
+              onChange={(e) => handleBgInputChange(e.target.value)}
+              aria-label={`${backgroundLabel} hex value`}
+              spellCheck={false}
+            />
+          </div>
+        </div>
+
+        {/* Row 3: Foreground Swatch + Hex Pill */}
+        <div className="zv-theme-picker__custom-row zv-settings__row">
+          <div className="zv-settings__row-info">
+            <span className="zv-theme-picker__custom-label zv-settings__row-title">{foregroundLabel}</span>
+            <span className="zv-settings__row-desc">Primary typography and labels</span>
+          </div>
+          <div className="zv-theme-picker__color-pill">
+            <label
+              className="zv-theme-picker__swatch-btn"
+              style={{ backgroundColor: fgHex }}
+              title={`${foregroundLabel} color swatch`}
+            >
+              <input
+                type="color"
+                className="zv-theme-picker__color-input"
+                value={fgHex}
+                onChange={(e) => handleFgPickerChange(e.target.value)}
+                aria-label={`${foregroundLabel} color picker`}
+              />
+            </label>
+            <input
+              type="text"
+              className="zv-theme-picker__hex-input"
+              value={fgInput}
+              onChange={(e) => handleFgInputChange(e.target.value)}
+              aria-label={`${foregroundLabel} hex value`}
+              spellCheck={false}
+            />
+          </div>
+        </div>
+
+        {/* Row 4: Accent Swatch + Hex Pill */}
+        <div className="zv-theme-picker__custom-row zv-settings__row">
+          <div className="zv-settings__row-info">
+            <span className="zv-theme-picker__custom-label zv-settings__row-title">{accentLabel}</span>
+            <span className="zv-settings__row-desc">Brand highlights and active states</span>
+          </div>
+          <div className="zv-theme-picker__color-pill">
+            <label
+              className="zv-theme-picker__swatch-btn"
+              style={{ backgroundColor: accentHex }}
+              title={`${accentLabel} color swatch`}
+            >
+              <input
+                type="color"
+                className="zv-theme-picker__color-input"
+                value={accentHex}
+                onChange={(e) => handleAccentPickerChange(e.target.value)}
+                aria-label={`${accentLabel} color picker`}
+              />
+            </label>
+            <input
+              type="text"
+              className="zv-theme-picker__hex-input"
+              value={accentInput}
+              onChange={(e) => handleAccentInputChange(e.target.value)}
+              aria-label={`${accentLabel} hex value`}
+              spellCheck={false}
+            />
+          </div>
+        </div>
+
+        {/* Reset Row if custom overrides exist */}
+        {hasCustomPalette ? (
+          <div className="zv-settings__row">
+            <div className="zv-settings__row-info">
+              <span className="zv-settings__row-title">{t('action.reset') || 'Reset Colors'}</span>
+              <span className="zv-settings__row-desc">Discard custom overrides and restore preset defaults</span>
+            </div>
             <button
               type="button"
-              className="zv-theme-picker__custom-reset"
+              className="zv-theme-picker__custom-reset zv-settings__btn-secondary"
               onClick={handleResetToSkin}
-              title={t('action.reset')}
             >
-              <Icon name="chrome.refresh" size={12} />
-              <span>{t('action.reset')}</span>
+              <Icon name="chrome.refresh" size={13} />
+              <span>{t('action.reset') || 'Reset to Preset'}</span>
             </button>
-          ) : null}
-        </div>
-
-        <div className="zv-theme-picker__custom-rows">
-          <div className="zv-theme-picker__custom-row">
-            <span className="zv-theme-picker__custom-label">{backgroundLabel}</span>
-            <div className="zv-theme-picker__custom-controls">
-              <label
-                className="zv-theme-picker__swatch-btn"
-                style={{ backgroundColor: bgHex }}
-                title={`${backgroundLabel} color swatch`}
-              >
-                <input
-                  type="color"
-                  className="zv-theme-picker__color-input"
-                  value={bgHex}
-                  onChange={(e) => handleBgPickerChange(e.target.value)}
-                  aria-label={`${backgroundLabel} color picker`}
-                />
-              </label>
-              <input
-                type="text"
-                className="zv-theme-picker__hex-input"
-                value={bgInput}
-                onChange={(e) => handleBgInputChange(e.target.value)}
-                aria-label={`${backgroundLabel} hex value`}
-                spellCheck={false}
-              />
-            </div>
           </div>
-
-          <div className="zv-theme-picker__custom-row">
-            <span className="zv-theme-picker__custom-label">{foregroundLabel}</span>
-            <div className="zv-theme-picker__custom-controls">
-              <label
-                className="zv-theme-picker__swatch-btn"
-                style={{ backgroundColor: fgHex }}
-                title={`${foregroundLabel} color swatch`}
-              >
-                <input
-                  type="color"
-                  className="zv-theme-picker__color-input"
-                  value={fgHex}
-                  onChange={(e) => handleFgPickerChange(e.target.value)}
-                  aria-label={`${foregroundLabel} color picker`}
-                />
-              </label>
-              <input
-                type="text"
-                className="zv-theme-picker__hex-input"
-                value={fgInput}
-                onChange={(e) => handleFgInputChange(e.target.value)}
-                aria-label={`${foregroundLabel} hex value`}
-                spellCheck={false}
-              />
-            </div>
-          </div>
-
-          <div className="zv-theme-picker__custom-row">
-            <span className="zv-theme-picker__custom-label">{accentLabel}</span>
-            <div className="zv-theme-picker__custom-controls">
-              <label
-                className="zv-theme-picker__swatch-btn"
-                style={{ backgroundColor: accentHex }}
-                title={`${accentLabel} color swatch`}
-              >
-                <input
-                  type="color"
-                  className="zv-theme-picker__color-input"
-                  value={accentHex}
-                  onChange={(e) => handleAccentPickerChange(e.target.value)}
-                  aria-label={`${accentLabel} color picker`}
-                />
-              </label>
-              <input
-                type="text"
-                className="zv-theme-picker__hex-input"
-                value={accentInput}
-                onChange={(e) => handleAccentInputChange(e.target.value)}
-                aria-label={`${accentLabel} hex value`}
-                spellCheck={false}
-              />
-            </div>
-          </div>
-        </div>
+        ) : null}
       </div>
     </div>
   );
