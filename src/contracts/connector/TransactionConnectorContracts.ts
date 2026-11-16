@@ -396,3 +396,8 @@ export type {
   ZavorthTransactionExecutionMode,
   ZavorthValueRailType,
 } from '../transaction/ZavorthTransactionPlaneContract.js';
+// The two transaction-plane types are declared in their own contract modules;
+// they stay re-exported here so the connector contracts barrel keeps the
+// public surface it always had.
+export type { ZavorthTransactionConnectorMode } from '../transaction/ZavorthTransactionConnectorContract.js';
+export type { ZavorthTransactionPreview } from '../transaction/ZavorthTransactionPreviewContract.js';
