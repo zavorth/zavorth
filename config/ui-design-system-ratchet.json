@@ -117,6 +117,18 @@
       "categories": [
         "tailwind"
       ]
+    },
+    "apps/zavorth-desktop/src/core/studio/StudioStore.ts": {
+      "reason": "Sample artwork: the default canvas the studio opens is a hand-authored SVG illustration, gradient and all. It is the content of the sample file, not a component of the interface, so the icon set has nothing to say about it.",
+      "categories": [
+        "svg"
+      ]
+    },
+    "apps/zavorth-desktop/src/presentation/zones/workspace/prism/DesktopPrismWidgetHost.tsx": {
+      "reason": "Rasterization envelope: the foreignObject SVG that wraps a cloned widget DOM is the standard technique the PNG export uses to turn a live surface into a bitmap. It is an image envelope, not an icon.",
+      "categories": [
+        "svg"
+      ]
     }
   },
   "scanDirs": [
