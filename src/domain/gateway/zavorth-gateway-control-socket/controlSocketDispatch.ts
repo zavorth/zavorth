@@ -15,6 +15,7 @@ import { DesktopConfigBridgeService } from '../../surface/infrastructure/adapter
 import { resolveGatewayAgentDirectory } from '../application/GatewayAgentDirectoryService.js';
 import { resolveGatewaySessionGroupCatalog } from '../application/GatewaySessionGroupCatalogService.js';
 import { handleCronManage } from './controlSocketCronManage.js';
+import { GatewayRoomSendError, handleRoomSend } from './controlSocketRoom.js';
 
 // Screen/Bot Screen imports
 import { BrowserScreenService } from '../../ecosystem/tool-runtime/tools/browser/BrowserScreenService.js';
@@ -52,6 +53,8 @@ export async function handleGatewayControlSocketMessage(input: {
   activateSession: (sessionId: string, replayMode: GatewayControlReplayMode) => Promise<void>;
   sendResponse: GatewayControlSocketSendResponse;
   sendError: GatewayControlSocketSendError;
+  /** Broadcasts a host event to every connected client. */
+  sendEvent?: (type: string, payload: unknown) => void;
 }): Promise<void> {
   let request: GatewayControlSocketRequest;
   try {
@@ -639,6 +642,26 @@ export async function handleGatewayControlSocketMessage(input: {
         return;
       }
       input.sendResponse(requestId, { ok: true, groupId: String(params.groupId || params.id || '') });
+      return;
+    }
+
+    if (method === 'room.send') {
+      try {
+        const outcome = await handleRoomSend({
+          params,
+          catalog: resolveGatewaySessionGroupCatalog(),
+          processChatSend: input.deps.processChatSend,
+          sendEvent: input.sendEvent,
+        });
+        input.sendResponse(requestId, outcome);
+      } catch (error: unknown) {
+        const code = error instanceof GatewayRoomSendError ? error.code : 'request_failed';
+        input.sendError(
+          requestId,
+          code,
+          error instanceof Error ? error.message : 'Failed to route the room message.',
+        );
+      }
       return;
     }
 

@@ -173,6 +173,7 @@ export class ZavorthGatewayControlSocketService {
       ),
       sendResponse: (id, result) => this.sendResponse(ws, id, result),
       sendError: (id, code, message) => this.sendError(ws, id, code, message),
+      sendEvent: (type, payload) => this.broadcastGatewayEvent({ type, payload }),
     });
   }
 
