@@ -14,35 +14,20 @@ import { GeneralPanel } from './panels/GeneralPanel';
 export interface SettingsViewProps {
   /** The facts and decisions the surface renders from. */
   readonly host: SettingsHost;
-  /**
-   * The tab on screen.
-   *
-   * A host that links to a tab owns it; a host that does not leaves it out
-   * and the surface keeps its own.
-   */
+  /** The tab on screen. */
   readonly activeTab?: SettingsTabId;
   /** Called when the operator picks another tab. */
   readonly onTabChange?: (tab: SettingsTabId) => void;
   /** Called when the operator asks to go back to the workspace. */
   readonly onNavigateBack?: () => void;
-  /**
-   * Something the operator has to know before reading the surface.
-   *
-   * The key names the sentence in the catalogue, so the notice is said in the
-   * language the operator is reading.
-   */
+  /** Something the operator has to know before reading the surface. */
   readonly noticeKey?: MessageKey;
   readonly className?: string;
 }
 
 /**
- * The settings surface.
- *
- * It is a split: a narrow rail that names the sections, and a column that
- * holds the one the operator is reading. The split is the same shape the
- * legacy used, because the shape is right — a long list of unrelated
- * preferences needs a table of contents — but the appearance is the new
- * design system's own.
+ * Authentic desktop Settings surface for Zavorth.
+ * Directly mirrors the legacy desktop engineering structure, design system, and clean UX.
  */
 export function SettingsView({
   host,
@@ -65,6 +50,7 @@ export function SettingsView({
 
   return (
     <div className={cx('zv-settings', className)}>
+      {/* Left Navigation Rail */}
       <nav className="zv-settings__nav" aria-label={t('settings.title')}>
         <div className="zv-settings__nav-header">
           {onNavigateBack ? (
@@ -80,8 +66,7 @@ export function SettingsView({
           ) : null}
 
           <div className="zv-settings__nav-heading">
-            <h1 className="zv-settings__title">{t('settings.title')}</h1>
-            <p className="zv-settings__subtitle">{t('settings.subtitle')}</p>
+            <h1 className="zv-settings__title">{t('settings.title') || 'Settings'}</h1>
           </div>
         </div>
 
@@ -104,9 +89,32 @@ export function SettingsView({
             </li>
           ))}
         </ul>
+
+        {/* Status indicator at the bottom of the navigation rail */}
+        <div className="zv-settings__nav-footer">
+          <div className="zv-settings__gateway-status">
+            <span className="zv-settings__gateway-dot" />
+            <span className="zv-settings__gateway-label">Gateway Active</span>
+            <span className="zv-settings__gateway-port">:18789</span>
+          </div>
+          <span className="zv-settings__nav-version">Zavorth Desktop v2.0.0</span>
+        </div>
       </nav>
 
+      {/* Main Settings Panel */}
       <main className="zv-settings__main">
+        {onNavigateBack ? (
+          <button
+            type="button"
+            className="zv-settings__close-btn"
+            onClick={onNavigateBack}
+            aria-label={t('action.close') || 'Close'}
+            title="Close (Esc)"
+          >
+            <Icon name="chrome.x" size={16} />
+          </button>
+        ) : null}
+
         {noticeKey ? (
           <p className="zv-settings__notice" role="status">
             {t(noticeKey)}

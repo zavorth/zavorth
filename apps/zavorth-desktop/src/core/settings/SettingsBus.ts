@@ -12,16 +12,17 @@ import { closeSurface, openSurface } from '../shell/SurfaceBus';
 import { IPC_CHANNELS } from '../../../electron/bridge/IpcContracts.js';
 import type { SystemInfo } from '../../../electron/bridge/IpcContracts.js';
 
-export type DesktopSettingsTabId = SettingsTabId;
+export type DesktopSettingsTabId = SettingsTabId | 'providers';
 
-export const DESKTOP_SETTINGS_TABS: readonly SettingsTabId[] = [
+export const DESKTOP_SETTINGS_TABS: readonly DesktopSettingsTabId[] = [
   'general',
   'appearance',
+  'providers',
   'about',
 ];
 
 /** The settings tab on screen. */
-export const settingsTabStore = atom<SettingsTabId>(DEFAULT_SETTINGS_TAB);
+export const settingsTabStore = atom<DesktopSettingsTabId>(DEFAULT_SETTINGS_TAB);
 
 /** What the host knows about the machine, when it has answered. */
 export const systemInfoStore = atom<SystemInfo | null>(null);
@@ -32,13 +33,14 @@ export const systemInfoStatusStore = atom<SettingsSystemInfoStatus>('loading');
 /** Something the operator has to know, named by a catalogue key. */
 export const settingsNoticeStore = atom<MessageKey | null>(null);
 
-export function parseDesktopSettingsTab(value: string | null | undefined): SettingsTabId | null {
+export function parseDesktopSettingsTab(value: string | null | undefined): DesktopSettingsTabId | null {
+  if (value === 'providers') return 'providers';
   return parseSettingsTab(value);
 }
 
 export interface SettingsLinkTarget {
   readonly requested: boolean;
-  readonly tab: SettingsTabId | null;
+  readonly tab: DesktopSettingsTabId | null;
 }
 
 export function readSettingsTargetFromLocation(): SettingsLinkTarget {
@@ -48,10 +50,10 @@ export function readSettingsTargetFromLocation(): SettingsLinkTarget {
   const raw = search.get('tab');
   if (raw === null || raw.trim() === '') return { requested: false, tab: null };
 
-  return { requested: true, tab: parseSettingsTab(raw) };
+  return { requested: true, tab: parseDesktopSettingsTab(raw) };
 }
 
-function writeSettingsTabToLocation(tab: SettingsTabId): void {
+function writeSettingsTabToLocation(tab: DesktopSettingsTabId): void {
   if (typeof window === 'undefined') return;
 
   const search = new URLSearchParams(window.location.search);
@@ -82,13 +84,13 @@ function replaceLocation(query: string): void {
   }
 }
 
-export function setSettingsTab(tab: SettingsTabId): void {
+export function setSettingsTab(tab: DesktopSettingsTabId): void {
   settingsTabStore.set(tab);
   settingsNoticeStore.set(null);
   writeSettingsTabToLocation(tab);
 }
 
-export function openSettings(tab?: SettingsTabId): void {
+export function openSettings(tab?: DesktopSettingsTabId): void {
   const target = tab ?? readSettingsTargetFromLocation().tab ?? settingsTabStore.get();
   settingsTabStore.set(target);
   settingsNoticeStore.set(null);

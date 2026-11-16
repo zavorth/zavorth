@@ -301,6 +301,9 @@ export {
   SETTINGS_TABS,
   SettingsSection,
   SettingsView,
+  GeneralPanel,
+  AppearancePanel,
+  AboutPanel,
 } from './features/settings';
 export type {
   SettingsHost,
