@@ -135,4 +135,36 @@ describe('room.send on the control socket', () => {
     expect(delivered).toEqual([]);
     expect(errors[0].code).toBe('invalid_params');
   });
+
+  it('rejects clearing the leader of a lead room', async () => {
+    const groupId = await createRoom('lead', 'session-b');
+
+    await send('sessions.groups.update', { groupId, leaderSessionId: null });
+
+    expect(errors).toHaveLength(1);
+    expect(errors[0].code).toBe('invalid_params');
+    expect(errors[0].message).toMatch(/needs a leader session/);
+  });
+
+  it('clears the leader of a room that does not need one', async () => {
+    const groupId = await createRoom('everyone', 'session-b');
+
+    await send('sessions.groups.update', { groupId, leaderSessionId: null });
+
+    expect(errors).toEqual([]);
+    const updated = responses[responses.length - 1].result as { leaderSessionId: string | null };
+    expect(updated.leaderSessionId).toBeNull();
+  });
+
+  it('rejects an unknown routing policy', async () => {
+    await send('sessions.groups.create', {
+      name: 'Probe Invalid',
+      sessionIds: ['session-a'],
+      routing: 'policy-que-nao-existe',
+    });
+
+    expect(errors).toHaveLength(1);
+    expect(errors[0].code).toBe('invalid_params');
+    expect(errors[0].message).toMatch(/Unknown room routing policy/);
+  });
 });

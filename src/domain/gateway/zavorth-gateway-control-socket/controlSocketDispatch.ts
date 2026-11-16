@@ -42,7 +42,31 @@ function getTargetSessionId(params: Record<string, unknown>, state: GatewayConne
  * instead of the gateway quietly normalizing it to a policy nobody asked for.
  */
 function readRoutingPolicy(value: unknown): GatewayRoomRoutingPolicy | undefined {
-  return typeof value === 'string' ? (value as GatewayRoomRoutingPolicy) : undefined;
+  if (value === undefined || value === null) {
+    return undefined;
+  }
+  if (typeof value === 'string') {
+    return value as GatewayRoomRoutingPolicy;
+  }
+  throw new Error('routing must be one of everyone, lead or auto.');
+}
+
+/**
+ * A session id on the wire. Absent keeps the current value, a string sets it
+ * and null clears it. The distinction matters: clearing the leader of a `lead`
+ * room has to be rejected, not silently ignored.
+ */
+function readOptionalSessionId(value: unknown, field: string): string | null | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (value === null) {
+    return null;
+  }
+  if (typeof value === 'string') {
+    return value;
+  }
+  throw new Error(`${field} must be a session id string or null.`);
 }
 
 async function buildRuntimeForSession(
@@ -636,7 +660,7 @@ export async function handleGatewayControlSocketMessage(input: {
           sessionIds: Array.isArray(params.sessionIds)
             ? params.sessionIds.map((value: unknown) => String(value || ''))
             : undefined,
-          leaderSessionId: typeof params.leaderSessionId === 'string' ? params.leaderSessionId : undefined,
+          leaderSessionId: readOptionalSessionId(params.leaderSessionId, 'leaderSessionId'),
           routing: readRoutingPolicy(params.routing),
         });
         if (!record) {
