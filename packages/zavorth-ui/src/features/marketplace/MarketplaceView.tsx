@@ -190,80 +190,71 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
     [visibleItems]
   );
 
-  const renderCard = (item: MarketplaceItem) => {
+  const renderRow = (item: MarketplaceItem) => {
     const isBusy = busyItems.has(item.id);
     return (
       <div
         key={item.id}
-        className="flex flex-col justify-between p-4 rounded-xl bg-zv-canvas border border-zv-line hover:border-zv-line-strong transition-all group"
+        className="flex items-center justify-between p-3.5 hover:bg-zv-hover transition-colors gap-3"
       >
-        <div className="flex flex-col gap-3">
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <BrandIcon name={item.brandIcon || item.id} size={36} />
-              <div className="flex flex-col">
-                <div className="flex items-center gap-2">
-                  <span className="font-semibold text-[13.5px] text-zv-primary group-hover:text-zv-primary transition-colors">
-                    {item.name}
-                  </span>
-                  {item.version && (
-                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-zv-raised text-zv-secondary font-mono border border-zv-line-strong">
-                      {t('common.version')}{item.version}
-                    </span>
-                  )}
-                </div>
-                {item.author && (
-                  <span className="text-[11px] text-zv-muted">{t('common.by')}{item.author}</span>
-                )}
-              </div>
-            </div>
-
-            <span
-              className={`text-[10.5px] font-medium px-2 py-0.5 rounded-full border ${
-                item.installed
-                  ? 'bg-zv-success-soft text-zv-success border-zv-line-success'
-                  : 'bg-zv-raised text-zv-secondary border-zv-line'
-              }`}
-            >
-              {item.installed ? t('marketplace.installed') : t('marketplace.available')}
-            </span>
+        {/* Left: Brand Icon & Item Meta */}
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-zv-raised border border-zv-line shrink-0 overflow-hidden">
+            <BrandIcon name={item.brandIcon || item.id} size={20} />
           </div>
 
-          <p className="text-[12px] text-zv-secondary leading-relaxed line-clamp-2">
-            {item.description}
-          </p>
+          <div className="min-w-0 flex flex-col">
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-medium text-zv-primary truncate">
+                {item.name}
+              </span>
+              {item.version && (
+                <span className="text-[10px] text-zv-muted font-mono">
+                  v{item.version}
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-zv-muted truncate mt-0.5">
+              {item.description}
+            </p>
+          </div>
         </div>
 
-        <div className="mt-4 pt-3 border-t border-zv-line flex items-center justify-between">
-          <div className="flex items-center gap-1.5 overflow-hidden">
-            {item.capabilities?.slice(0, 2).map((cap) => (
-              <span
-                key={cap}
-                className="text-[10px] px-1.5 py-0.5 rounded bg-zv-raised text-zv-muted font-mono truncate border border-zv-line"
-              >
-                {cap}
+        {/* Right: Status & Action Button */}
+        <div className="flex items-center gap-3 shrink-0">
+          {item.installed ? (
+            <div className="flex items-center gap-2">
+              <span className="flex items-center gap-1.5 text-xs text-zv-muted">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                <span>{t('marketplace.installed')}</span>
               </span>
-            ))}
-          </div>
-
-          <button
-            type="button"
-            disabled={isBusy}
-            onClick={(e) => handleToggleInstall(item, e)}
-            className={`px-3 py-1 rounded-md text-[11.5px] font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
-              item.installed
-                ? 'bg-zv-danger-soft text-zv-danger hover:bg-zv-danger-solid/15 border border-zv-line-danger'
-                : 'bg-zv-overlay text-zv-primary hover:bg-zv-hover border border-zv-line-strong'
-            } disabled:opacity-50`}
-          >
-            {isBusy ? (
-              <span className="animate-spin inline-block w-3 h-3 border-2 border-current border-t-transparent rounded-full" />
-            ) : item.installed ? (
-              'Uninstall'
-            ) : (
-              'Install'
-            )}
-          </button>
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={(e) => handleToggleInstall(item, e)}
+                className="px-2.5 py-1 rounded-md text-xs text-zv-muted hover:text-rose-500 hover:bg-rose-500/10 border border-zv-line transition-colors cursor-pointer disabled:opacity-50"
+              >
+                {isBusy ? (
+                  <span className="animate-spin inline-block w-3 h-3 border-2 border-current border-t-transparent rounded-full" />
+                ) : (
+                  'Desinstalar'
+                )}
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              disabled={isBusy}
+              onClick={(e) => handleToggleInstall(item, e)}
+              className="px-3 py-1 rounded-md text-xs font-medium bg-zv-raised hover:bg-zv-hover text-zv-primary border border-zv-line transition-colors cursor-pointer flex items-center gap-1.5 disabled:opacity-50"
+            >
+              {isBusy ? (
+                <span className="animate-spin inline-block w-3 h-3 border-2 border-current border-t-transparent rounded-full" />
+              ) : (
+                'Instalar'
+              )}
+            </button>
+          )}
         </div>
       </div>
     );
@@ -364,7 +355,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                   onClick={() => setSkillFilter(filter)}
                   className={`h-6 px-2.5 rounded-md text-[11px] font-medium transition-colors cursor-pointer capitalize ${
                     skillFilter === filter
-                      ? 'bg-zv-violet-soft text-zv-primary'
+                      ? 'bg-zv-canvas text-zv-primary shadow-xs border border-zv-line'
                       : 'text-zv-muted hover:text-zv-primary'
                   }`}
                 >
@@ -396,56 +387,56 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
           {!isLoading && activeTab === 'plugins' && (
             <>
               {channelPlugins.length > 0 && (
-                <section className="flex flex-col gap-3">
-                  <h3 className="text-[12px] font-semibold text-zv-secondary uppercase tracking-wider">
+                <section className="flex flex-col gap-2">
+                  <h3 className="text-xs font-semibold text-zv-muted uppercase tracking-wider px-1">
                     {t('marketplace.section.channels')} ({channelPlugins.length})
                   </h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                    {channelPlugins.map(renderCard)}
+                  <div className="rounded-xl border border-zv-line bg-zv-canvas divide-y divide-zv-line overflow-hidden shadow-xs">
+                    {channelPlugins.map(renderRow)}
                   </div>
                 </section>
               )}
 
               {integrationPlugins.length > 0 && (
-                <section className="flex flex-col gap-3">
-                  <h3 className="text-[12px] font-semibold text-zv-secondary uppercase tracking-wider">
+                <section className="flex flex-col gap-2">
+                  <h3 className="text-xs font-semibold text-zv-muted uppercase tracking-wider px-1">
                     {t('marketplace.section.bridges')} ({integrationPlugins.length})
                   </h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                    {integrationPlugins.map(renderCard)}
+                  <div className="rounded-xl border border-zv-line bg-zv-canvas divide-y divide-zv-line overflow-hidden shadow-xs">
+                    {integrationPlugins.map(renderRow)}
                   </div>
                 </section>
               )}
 
               {infrastructurePlugins.length > 0 && (
-                <section className="flex flex-col gap-3">
-                  <h3 className="text-[12px] font-semibold text-zv-secondary uppercase tracking-wider">
+                <section className="flex flex-col gap-2">
+                  <h3 className="text-xs font-semibold text-zv-muted uppercase tracking-wider px-1">
                     {t('marketplace.section.infrastructure')} ({infrastructurePlugins.length})
                   </h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                    {infrastructurePlugins.map(renderCard)}
+                  <div className="rounded-xl border border-zv-line bg-zv-canvas divide-y divide-zv-line overflow-hidden shadow-xs">
+                    {infrastructurePlugins.map(renderRow)}
                   </div>
                 </section>
               )}
 
               {searchPlugins.length > 0 && (
-                <section className="flex flex-col gap-3">
-                  <h3 className="text-[12px] font-semibold text-zv-secondary uppercase tracking-wider">
+                <section className="flex flex-col gap-2">
+                  <h3 className="text-xs font-semibold text-zv-muted uppercase tracking-wider px-1">
                     {t('marketplace.section.search')} ({searchPlugins.length})
                   </h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                    {searchPlugins.map(renderCard)}
+                  <div className="rounded-xl border border-zv-line bg-zv-canvas divide-y divide-zv-line overflow-hidden shadow-xs">
+                    {searchPlugins.map(renderRow)}
                   </div>
                 </section>
               )}
 
               {corePlugins.length > 0 && (
-                <section className="flex flex-col gap-3">
-                  <h3 className="text-[12px] font-semibold text-zv-secondary uppercase tracking-wider">
+                <section className="flex flex-col gap-2">
+                  <h3 className="text-xs font-semibold text-zv-muted uppercase tracking-wider px-1">
                     {t('marketplace.section.memory')} ({corePlugins.length})
                   </h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                    {corePlugins.map(renderCard)}
+                  <div className="rounded-xl border border-zv-line bg-zv-canvas divide-y divide-zv-line overflow-hidden shadow-xs">
+                    {corePlugins.map(renderRow)}
                   </div>
                 </section>
               )}
@@ -453,8 +444,8 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
           )}
 
           {!isLoading && activeTab === 'skills' && visibleItems.length > 0 && (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-              {visibleItems.map(renderCard)}
+            <div className="rounded-xl border border-zv-line bg-zv-canvas divide-y divide-zv-line overflow-hidden shadow-xs">
+              {visibleItems.map(renderRow)}
             </div>
           )}
         </div>
@@ -463,41 +454,39 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
       {/* Right Sidebar: customization (stats and custom additions) */}
       <aside className="w-80 border-l border-zv-line bg-zv-canvas flex flex-col p-5 gap-5 shrink-0">
         <div className="flex flex-col gap-1">
-          <span className="font-semibold text-[14px] text-zv-primary">{t('marketplace.customizeTitle')}</span>
-          <span className="text-[12px] text-zv-muted leading-relaxed">
-            {t('marketplace.customizeBody')}</span>
+          <span className="font-semibold text-sm text-zv-primary">{t('marketplace.customizeTitle')}</span>
+          <span className="text-xs text-zv-muted leading-relaxed">
+            {t('marketplace.customizeBody')}
+          </span>
         </div>
 
-        {/* Stats Summary Cards */}
-        <div className="grid grid-cols-2 gap-3">
-          <div className="p-3 rounded-lg bg-zv-canvas border border-zv-line flex flex-col">
-            <span className="text-[10.5px] uppercase font-semibold text-zv-muted">{t('marketplace.activePlugins')}</span>
-            <span className="text-[20px] font-bold text-zv-success mt-0.5">{installedPluginsCount}</span>
-          </div>
-          <div className="p-3 rounded-lg bg-zv-canvas border border-zv-line flex flex-col">
-            <span className="text-[10.5px] uppercase font-semibold text-zv-muted">{t('marketplace.activeSkills')}</span>
-            <span className="text-[20px] font-bold text-zv-accent mt-0.5">{installedSkillsCount}</span>
-          </div>
+        {/* Quiet Stats Summary */}
+        <div className="flex items-center justify-between p-3 rounded-xl bg-zv-raised border border-zv-line text-xs">
+          <span className="text-zv-muted">Ativos no Workspace</span>
+          <span className="font-medium text-zv-primary">
+            {installedPluginsCount} plugins • {installedSkillsCount} skills
+          </span>
         </div>
 
         {/* Action Button: Add Custom Item */}
         <button
           type="button"
           onClick={() => setShowAddModal(true)}
-          className="w-full h-9 rounded-lg bg-zv-violet-solid hover:bg-zv-violet-hover text-zv-violet-contrast font-medium text-[12.5px] transition-colors cursor-pointer flex items-center justify-center gap-2 shadow-zv-sm"
+          className="w-full h-8 rounded-lg border border-zv-line bg-zv-canvas hover:bg-zv-raised text-zv-primary font-medium text-xs transition-colors cursor-pointer flex items-center justify-center gap-2 shadow-xs"
         >
-          <Icon name="chrome.plus" size={14} />
+          <Icon name="chrome.plus" size={13} />
           <span>{t('marketplace.addCustom')}</span>
         </button>
 
         {/* System Invariant Notice */}
-        <div className="mt-auto p-3.5 rounded-lg bg-zv-canvas border border-zv-line flex flex-col gap-2">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-zv-success-solid" />
-            <span className="text-[11.5px] font-medium text-zv-primary">{t('marketplace.governanceTitle')}</span>
+        <div className="mt-auto p-3.5 rounded-xl border border-zv-line bg-zv-raised flex flex-col gap-1.5 text-xs">
+          <div className="flex items-center gap-1.5 font-medium text-zv-primary">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+            <span>{t('marketplace.governanceTitle')}</span>
           </div>
-          <span className="text-[11px] text-zv-secondary leading-relaxed">
-            {t('marketplace.governanceBody')}</span>
+          <span className="text-[11px] text-zv-muted leading-relaxed">
+            {t('marketplace.governanceBody')}
+          </span>
         </div>
       </aside>
 
@@ -580,7 +569,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                   {t('action.cancel')}</button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 rounded-lg bg-zv-violet-solid hover:bg-zv-violet-hover text-zv-violet-contrast text-[12px] font-medium transition-colors cursor-pointer"
+                  className="px-4 py-1.5 rounded-lg bg-zv-primary hover:opacity-90 text-zv-canvas text-[12px] font-medium transition-colors cursor-pointer"
                 >
                   {t('action.add')}</button>
               </div>
