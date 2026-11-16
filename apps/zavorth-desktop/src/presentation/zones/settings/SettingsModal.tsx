@@ -4,6 +4,7 @@ import {
   Icon,
   SettingsView,
   useTranslator,
+  type SettingsExtraTab,
   type SettingsHost,
   type SettingsTabId,
   type ZavorthLocale,
@@ -19,6 +20,7 @@ import {
   loadSystemInfo,
 } from '@/core/settings/SettingsBus';
 import { activeWorkspaceStore } from '@/core/session/SessionBus';
+import { ProvidersSettingsPanel } from './panels/ProvidersSettingsPanel';
 
 export interface SettingsModalProps {
   readonly isOpen: boolean;
@@ -100,6 +102,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     [locale, localePreference, sysInfo, sysInfoStatus, activeWorkspace],
   );
 
+  const extraTabs: readonly SettingsExtraTab[] = useMemo(
+    () => [
+      {
+        id: 'providers',
+        label: 'AI Providers',
+        icon: 'chrome.plug',
+        render: () => <ProvidersSettingsPanel />,
+      },
+    ],
+    [],
+  );
+
   if (!isOpen) {
     return null;
   }
@@ -144,6 +158,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             onTabChange={setSettingsTab}
             onNavigateBack={onClose}
             noticeKey={noticeKey ?? undefined}
+            extraTabs={extraTabs}
             className="h-full"
           />
         </div>

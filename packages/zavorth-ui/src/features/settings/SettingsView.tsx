@@ -11,6 +11,14 @@ import { AboutPanel } from './panels/AboutPanel';
 import { AppearancePanel } from './panels/AppearancePanel';
 import { GeneralPanel } from './panels/GeneralPanel';
 
+export interface SettingsExtraTab {
+  readonly id: string;
+  readonly label: string;
+  readonly icon: any;
+  readonly gapBefore?: boolean;
+  readonly render: () => ReactElement;
+}
+
 export interface SettingsViewProps {
   /** The facts and decisions the surface renders from. */
   readonly host: SettingsHost;
@@ -20,9 +28,9 @@ export interface SettingsViewProps {
    * A host that links to a tab owns it; a host that does not leaves it out
    * and the surface keeps its own.
    */
-  readonly activeTab?: SettingsTabId;
+  readonly activeTab?: SettingsTabId | string;
   /** Called when the operator picks another tab. */
-  readonly onTabChange?: (tab: SettingsTabId) => void;
+  readonly onTabChange?: (tab: any) => void;
   /** Called when the operator asks to go back to the workspace. */
   readonly onNavigateBack?: () => void;
   /**
@@ -33,6 +41,8 @@ export interface SettingsViewProps {
    */
   readonly noticeKey?: MessageKey;
   readonly className?: string;
+  /** Optional extra tabs provided by the host application (e.g. AI Providers). */
+  readonly extraTabs?: readonly SettingsExtraTab[];
 }
 
 /**
@@ -51,12 +61,13 @@ export function SettingsView({
   onNavigateBack,
   noticeKey,
   className,
+  extraTabs,
 }: SettingsViewProps): ReactElement {
   const t = useTranslator();
-  const [ownedTab, setOwnedTab] = useState<SettingsTabId>(activeTab ?? DEFAULT_SETTINGS_TAB);
+  const [ownedTab, setOwnedTab] = useState<string>(activeTab ?? DEFAULT_SETTINGS_TAB);
   const currentTab = activeTab ?? ownedTab;
 
-  const selectTab = (tab: SettingsTabId): void => {
+  const selectTab = (tab: string): void => {
     if (activeTab === undefined) {
       setOwnedTab(tab);
     }
@@ -103,7 +114,37 @@ export function SettingsView({
               </button>
             </li>
           ))}
+
+          {extraTabs?.map((extra) => (
+            <li
+              key={extra.id}
+              className={cx('zv-settings__tab-entry', extra.gapBefore && 'is-separated')}
+            >
+              <button
+                type="button"
+                className={cx('zv-settings__tab', currentTab === extra.id && 'is-active')}
+                aria-current={currentTab === extra.id ? 'page' : undefined}
+                onClick={() => selectTab(extra.id)}
+                data-testid={`settings-tab-${extra.id}`}
+              >
+                <Icon name={extra.icon} size={15} className="zv-settings__tab-icon" />
+                <span className="zv-settings__tab-label">{extra.label}</span>
+              </button>
+            </li>
+          ))}
         </ul>
+
+        {/* Footer with Gateway Status Badge */}
+        <div className="zv-settings__nav-footer">
+          <div className="zv-settings__gateway-badge">
+            <span className="zv-settings__gateway-dot" />
+            <span className="zv-settings__gateway-label">Gateway Active</span>
+            <span className="zv-settings__gateway-port">:18789</span>
+          </div>
+          <span className="zv-settings__version-caption">
+            Zavorth Desktop v{host.systemInfo?.appVersion ?? '2.0.0'}
+          </span>
+        </div>
       </nav>
 
       <main className="zv-settings__main">
@@ -116,6 +157,7 @@ export function SettingsView({
         {currentTab === 'general' ? <GeneralPanel host={host} /> : null}
         {currentTab === 'appearance' ? <AppearancePanel /> : null}
         {currentTab === 'about' ? <AboutPanel host={host} /> : null}
+        {extraTabs?.find((extra) => extra.id === currentTab)?.render()}
       </main>
     </div>
   );
