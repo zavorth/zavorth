@@ -45,7 +45,6 @@ const Root: React.FC = () => {
   const overridesByLocale = useStore(localeOverridesStore);
   const overrides = overridesByLocale[locale] ?? NO_OVERRIDES;
   const [gatewayError, setGatewayError] = useState<Error | null>(null);
-  const t = useTranslator();
 
   useEffect(() => {
     void initializeLocale().then(() => requestMissingTranslations());
@@ -97,7 +96,7 @@ const Root: React.FC = () => {
                 onClick={() => window.location.reload()}
                 className="px-4 py-2 rounded-lg bg-zv-accent text-zv-accent-contrast hover:bg-zv-accent-hover"
               >
-                {t('action.retry')}
+                Retry
               </button>
             </div>
           </div>
