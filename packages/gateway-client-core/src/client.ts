@@ -59,7 +59,7 @@ import type {
   McpCatalogParams,
   McpServersAddParams,
   McpServersTestParams,
-} from '@zavorth/gateway-protocol';
+} from './protocol.js';
 
 // ============================================================================
 // Gateway Client Implementation

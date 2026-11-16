@@ -118,7 +118,7 @@ import type {
   BrowserControllerCancelPayload,
   BrowserProgressPayload,
   UsagePayload,
-} from '@zavorth/gateway-protocol';
+} from './protocol.js';
 
 // Re-export all protocol types for consumers
 export type {
