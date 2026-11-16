@@ -29,10 +29,25 @@ import {
   togglePinDesktopWidget,
   upsertDesktopWidget,
   setDesktopWidgetState,
-} from '@/core/prism/widgetsStore';
-import type { DesktopWidgetSpec } from '@/core/prism/contracts';
-import { copyWidgetStateJson, downloadWidgetHtml } from '@/core/prism/export';
-import { DesktopPrismWidgetHost } from './DesktopPrismWidgetHost';
+} from '../../../../core/prism/widgetsStore.js';
+import type { DesktopWidgetSpec } from '../../../../core/prism/contracts.js';
+import {
+  IconPhoto,
+  IconFileCode,
+} from '@tabler/icons-react';
+import {
+  copyWidgetStateJson,
+  downloadWidgetHtml,
+  downloadWidgetStateJson,
+  copyWidgetSnapshot,
+  downloadWidgetSnapshot,
+  generateStandaloneWidgetBundle,
+} from '../../../../core/prism/export.js';
+import {
+  DesktopPrismWidgetHost,
+  compileWidgetContent,
+  type DesktopPrismWidgetHostHandle,
+} from './DesktopPrismWidgetHost.js';
 
 export interface PrismWidgetCardProps {
   spec: Partial<DesktopWidgetSpec> & { title: string };
@@ -51,11 +66,15 @@ export const PrismWidgetCard: React.FC<PrismWidgetCardProps> = ({
   // Register or retrieve in reactive store
   const widget = spec.id && widgets[spec.id] ? widgets[spec.id]! : upsertDesktopWidget(spec);
 
+  const hostRef = useRef<DesktopPrismWidgetHostHandle | null>(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [copiedState, setCopiedState] = useState(false);
+  const [copiedSnapshot, setCopiedSnapshot] = useState(false);
   const [remountKey, setRemountKey] = useState(0);
   const menuRef = useRef<HTMLDivElement | null>(null);
+
+  const isDark = typeof document !== 'undefined' && document.documentElement.getAttribute('data-zv-mode') === 'dark';
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -86,11 +105,35 @@ export const PrismWidgetCard: React.FC<PrismWidgetCardProps> = ({
     setIsMenuOpen(false);
   }, [widget.state]);
 
-  const handleDownloadBundle = useCallback(() => {
-    const htmlPayload = `<!-- Zavorth PrismUI Standalone Export: ${widget.title} -->\n<!DOCTYPE html><html><body><h1>${widget.title}</h1><pre>${JSON.stringify(widget.state ?? {}, null, 2)}</pre></body></html>`;
-    downloadWidgetHtml(widget.title, htmlPayload);
+  const handleDownloadStateJson = useCallback(() => {
+    downloadWidgetStateJson(widget.title, widget);
     setIsMenuOpen(false);
-  }, [widget.title, widget.state]);
+  }, [widget]);
+
+  const handleDownloadBundle = useCallback(() => {
+    const innerHtml = compileWidgetContent(widget, false);
+    const bundle = generateStandaloneWidgetBundle(widget, innerHtml, isDark);
+    downloadWidgetHtml(widget.title, bundle);
+    setIsMenuOpen(false);
+  }, [widget, isDark]);
+
+  const handleCopySnapshot = useCallback(async () => {
+    const iframe = hostRef.current?.getIframe();
+    if (!iframe) return;
+    const ok = await copyWidgetSnapshot(iframe);
+    if (ok) {
+      setCopiedSnapshot(true);
+      setTimeout(() => setCopiedSnapshot(false), 2000);
+    }
+    setIsMenuOpen(false);
+  }, []);
+
+  const handleDownloadSnapshot = useCallback(async () => {
+    const iframe = hostRef.current?.getIframe();
+    if (!iframe) return;
+    await downloadWidgetSnapshot(widget.title, iframe);
+    setIsMenuOpen(false);
+  }, [widget.title]);
 
   const handleResetState = useCallback(() => {
     setDesktopWidgetState(widget.id, {});
@@ -210,7 +253,7 @@ export const PrismWidgetCard: React.FC<PrismWidgetCardProps> = ({
             </button>
 
             {isMenuOpen && (
-              <div className="absolute right-0 top-7 z-50 flex w-48 flex-col rounded-xl border border-zv-line bg-zv-raised/95 p-1 text-[11.5px] shadow-zv-lg backdrop-blur-xl">
+              <div className="absolute right-0 top-7 z-50 flex w-52 flex-col rounded-xl border border-zv-line bg-zv-raised/95 p-1 text-[11.5px] shadow-zv-lg backdrop-blur-xl">
                 <button
                   type="button"
                   className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover cursor-pointer"
@@ -223,11 +266,40 @@ export const PrismWidgetCard: React.FC<PrismWidgetCardProps> = ({
                 <button
                   type="button"
                   className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover cursor-pointer"
-                  onClick={handleDownloadBundle}
+                  onClick={handleDownloadStateJson}
                 >
                   <IconDownload size={13} />
+                  <span>Download State JSON</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover cursor-pointer"
+                  onClick={handleDownloadBundle}
+                >
+                  <IconFileCode size={13} />
                   <span>Download HTML Bundle</span>
                 </button>
+
+                <button
+                  type="button"
+                  className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover cursor-pointer"
+                  onClick={handleCopySnapshot}
+                >
+                  {copiedSnapshot ? <IconCheck size={13} className="text-zv-success" /> : <IconPhoto size={13} />}
+                  <span>{copiedSnapshot ? 'Snapshot Copied!' : 'Copy PNG Snapshot'}</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover cursor-pointer"
+                  onClick={handleDownloadSnapshot}
+                >
+                  <IconPhoto size={13} />
+                  <span>Download PNG Snapshot</span>
+                </button>
+
+                <div className="my-1 border-t border-zv-line/60" />
 
                 <button
                   type="button"
@@ -256,6 +328,7 @@ export const PrismWidgetCard: React.FC<PrismWidgetCardProps> = ({
       {!isCollapsed && (
         <div className="relative w-full p-0">
           <DesktopPrismWidgetHost
+            ref={hostRef}
             key={remountKey}
             spec={widget}
             widgetId={widget.id}
