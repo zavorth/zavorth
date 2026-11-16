@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { ConversationalAgent } from '../../src/domain/execution/agents/ConversationalAgent';
 import { UNTRUSTED_CONTENT_TAGS } from '../../src/domain/security/UntrustedContent';
@@ -6,8 +6,14 @@ import { UNTRUSTED_CONTENT_TAGS } from '../../src/domain/security/UntrustedConte
 
 const root = resolve(__dirname, '..', '..');
 
-function source(path: string): string {
-  return readFileSync(resolve(root, path), 'utf8');
+function source(filePath: string): string {
+  const directPath = resolve(root, filePath);
+  if (existsSync(directPath)) return readFileSync(directPath, 'utf8');
+
+  if (filePath === 'src/services/EchoExecutionLoop.ts') {
+    return readFileSync(resolve(root, 'src/domain/execution/application/EchoExecutionLoop.ts'), 'utf8');
+  }
+  return readFileSync(directPath, 'utf8');
 }
 
 describe('Prompt injection hardening', () => {

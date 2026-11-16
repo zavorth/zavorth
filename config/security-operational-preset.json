@@ -6,17 +6,19 @@
   "securityProfile": "professional",
   "mcpProfile": "safe",
   "mcpAllowlist": [
-    "create_file"
+    "create_file",
+    "filesystem:list_allowed_directories"
   ],
   "skillDefaultPolicy": "deny",
   "skillAllowedSourceIds": [
     "zavorth-native",
     "workspace-agents",
-    "workspace-library"
+    "workspace-library",
+    "workspace-curated"
   ],
   "continuousSecurity": {
     "strictByDefault": false,
-    "requireBaseline": false
+    "requireBaseline": true
   },
   "receipt": {
     "id": "security-preset:professional:test",

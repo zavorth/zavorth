@@ -14,6 +14,16 @@ describe("Security CI gate", () => {
     expect(packageJson.scripts?.["security:audit"]).toBe("node scripts/security-ci-check.mjs");
   });
 
+  it("keeps root TypeScript checks within the governed heap limit", () => {
+    const packageJson = JSON.parse(readFileSync(join(repoRoot, "package.json"), "utf8")) as {
+      scripts?: Record<string, string>;
+    };
+
+    for (const scriptName of ["runtime:build", "runtime:check", "typecheck"]) {
+      expect(packageJson.scripts?.[scriptName]).toContain("--max-old-space-size=4096");
+    }
+  });
+
   it("keeps the CI workflow on locked installs and the security gate", () => {
     const workflow = readFileSync(join(repoRoot, ".github", "workflows", "security.yml"), "utf8");
 
@@ -57,6 +67,8 @@ describe("Security CI gate", () => {
     expect(script).toContain("LocalExecutor.test.ts");
     expect(script).toContain("SandboxPolicyService.test.ts");
     expect(script).toContain("AutomaticBrowserTool.test.ts");
+    expect(script).toContain('"tsx", "dist", "cli.mjs"');
+    expect(script).not.toContain('"tsx", "dist", "cli.cjs"');
   });
 
   it("keeps the operational security doctor in the command catalog without growing package scripts", () => {

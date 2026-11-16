@@ -48,7 +48,7 @@ describe('SecurityOperationalPreset', () => {
       activePreset: 'professional',
       securityProfile: 'professional',
       mcpProfile: 'safe',
-      mcpAllowlist: ['create_file'],
+      mcpAllowlist: ['create_file', 'filesystem:list_allowed_directories'],
       skillDefaultPolicy: 'deny',
     }));
     expect(formatApplySecurityOperationalPresetResult(result)).toContain('preset applied');
@@ -60,6 +60,7 @@ describe('SecurityOperationalPreset', () => {
       policyFile: path.join(root, 'config', 'mcp-tool-policy.json'),
     });
     expect(mcpPolicy.decide('create_file').allowed).toBe(true);
+    expect(mcpPolicy.decide('filesystem:list_allowed_directories').allowed).toBe(true);
     expect(mcpPolicy.decide('remote_shell').allowed).toBe(false);
 
     const skillPolicy = new SkillTrustPolicyService({
@@ -67,6 +68,7 @@ describe('SecurityOperationalPreset', () => {
       policyFile: path.join(root, 'config', 'skill-allowlist.json'),
     });
     expect(skillPolicy.evaluateSkill('zavorth-native', 'task-planning').allowed).toBe(true);
+    expect(skillPolicy.evaluateSource('workspace-curated').allowed).toBe(true);
     expect(skillPolicy.evaluateSource('workspace-imported-library').allowed).toBe(true);
     expect(skillPolicy.evaluateSkill('workspace-imported-library', 'security-threat-model').allowed).toBe(false);
     expect(skillPolicy.evaluateSkill('external-review-source', 'security-threat-model').allowed).toBe(false);

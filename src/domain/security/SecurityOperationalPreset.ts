@@ -105,6 +105,11 @@ const LOCAL_SKILL_RULES = [
     reason: 'Curated local library maintained within the workspace.',
   },
   {
+    sourceId: 'workspace-curated',
+    mode: 'all' as const,
+    reason: 'Curated skill packages reviewed and maintained within the workspace.',
+  },
+  {
     sourceId: 'workspace-imported-library',
     mode: 'review' as const,
     reason: 'Imports remain under review until explicitly promoted to a native or curated source.',
@@ -125,7 +130,7 @@ const PRESETS: Record<SecurityOperationalPresetId, SecurityOperationalPresetDefi
     },
     skillPolicy: {
       defaultPolicy: 'deny',
-      allowedSourceIds: ['zavorth-native', 'workspace-agents', 'workspace-library'],
+      allowedSourceIds: ['zavorth-native', 'workspace-agents', 'workspace-library', 'workspace-curated'],
       rules: LOCAL_SKILL_RULES,
     },
     continuousSecurity: {
@@ -142,15 +147,15 @@ const PRESETS: Record<SecurityOperationalPresetId, SecurityOperationalPresetDefi
     aliases: ['work', 'work', 'dev', 'professional', 'developer'],
     label: 'Individual professional',
     audience: 'Developer, operator, or power user on personal/work machine',
-    summary: 'Balances productivity and security: professional profile, MCP safe with create_file explicitly allowed, local and curated skills.',
+    summary: 'Balances productivity and security: professional profile, MCP safe with file creation and read-only directory discovery explicitly allowed, local and curated skills.',
     securityProfile: 'professional',
     mcpPolicy: {
       profile: 'safe',
-      allowlist: ['create_file'],
+      allowlist: ['create_file', 'filesystem:list_allowed_directories'],
     },
     skillPolicy: {
       defaultPolicy: 'deny',
-      allowedSourceIds: ['zavorth-native', 'workspace-agents', 'workspace-library'],
+      allowedSourceIds: ['zavorth-native', 'workspace-agents', 'workspace-library', 'workspace-curated'],
       rules: LOCAL_SKILL_RULES,
     },
     continuousSecurity: {
@@ -159,7 +164,7 @@ const PRESETS: Record<SecurityOperationalPresetId, SecurityOperationalPresetDefi
     },
     operatorNotes: [
       'Recommended preset for daily development.',
-      'MCP create_file is allowed via allowlist, but dangerous tools remain blocked.',
+      'MCP file creation and read-only directory discovery are allowed via the allowlist, but dangerous tools remain blocked.',
     ],
   },
   enterprise: {
@@ -175,7 +180,7 @@ const PRESETS: Record<SecurityOperationalPresetId, SecurityOperationalPresetDefi
     },
     skillPolicy: {
       defaultPolicy: 'deny',
-      allowedSourceIds: ['zavorth-native', 'workspace-agents', 'workspace-library'],
+      allowedSourceIds: ['zavorth-native', 'workspace-agents', 'workspace-library', 'workspace-curated'],
       rules: LOCAL_SKILL_RULES,
     },
     continuousSecurity: {

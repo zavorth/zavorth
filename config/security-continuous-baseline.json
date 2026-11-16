@@ -1,84 +1,84 @@
 {
   "version": 1,
-  "updatedAt": "2026-07-15T05:00:27.801Z",
+  "updatedAt": "2026-11-16T11:32:52.983Z",
   "snapshot": {
     "controls": [
       {
-        "id": "security/AgentSecurityPolicyEngine",
-        "relativePath": "src/security/AgentSecurityPolicyEngine.ts",
-        "sha256": "b38e8d11ff70c106916c37af9ecf1986f7a03cbf2f03feb9c425d32fad1fa185",
+        "id": "domain/security/AgentSecurityPolicyEngine",
+        "relativePath": "src/domain/security/AgentSecurityPolicyEngine.ts",
+        "sha256": "d1f73aa8493213013273461cf6dc17e8bd130fe164165f541bddd749b8465971",
         "present": true
       },
       {
-        "id": "security/AgentToolSecurityCatalog",
-        "relativePath": "src/security/AgentToolSecurityCatalog.ts",
-        "sha256": "a30383af370612aead971a2d73d9e8d8a0434988ab33516fc8dcc9100cbc788b",
+        "id": "domain/security/AgentToolSecurityCatalog",
+        "relativePath": "src/domain/security/AgentToolSecurityCatalog.ts",
+        "sha256": "5f0eb642210c98b191537f55acb286e8e9043d54321b986d83075f5a61ced99f",
         "present": true
       },
       {
-        "id": "security/ApprovalSigningKeyService",
-        "relativePath": "src/security/ApprovalSigningKeyService.ts",
-        "sha256": "19de8b5f658b2cb6eb293bc59ed82b20dcdd0507ba5bc1d4187f7321e3b3d6ac",
+        "id": "domain/security/ApprovalSigningKeyService",
+        "relativePath": "src/domain/security/ApprovalSigningKeyService.ts",
+        "sha256": "6c456e4eef843cf99dbc603afb0c7177b089f7f3a4d6b496ad3c015fd0fe1f4f",
         "present": true
       },
       {
-        "id": "security/ContinuousSecurityMonitor",
-        "relativePath": "src/security/ContinuousSecurityMonitor.ts",
-        "sha256": "f15866b07e94e0d5ade36a8acb267117f80ead58fcaaf7d2e492f5fbfbc51b8b",
+        "id": "domain/security/ContinuousSecurityMonitor",
+        "relativePath": "src/domain/security/ContinuousSecurityMonitor.ts",
+        "sha256": "0d57fb7ad2e536445d3f0ea55022469e4d17bfeb2ef67a6ba0c970b39e4cb441",
         "present": true
       },
       {
-        "id": "security/LlmEgressGuard",
-        "relativePath": "src/security/LlmEgressGuard.ts",
-        "sha256": "9eb251bcd099be68fe6f8b166b4b23cede34bccd337d761ffede4c1797e2fa37",
+        "id": "domain/security/LlmEgressGuard",
+        "relativePath": "src/domain/security/LlmEgressGuard.ts",
+        "sha256": "69c516055fee20a4074a8b45c01e71c0ba9b107a75dc4fbdd897b8ea06346d27",
         "present": true
       },
       {
-        "id": "security/SafeFetchService",
-        "relativePath": "src/security/SafeFetchService.ts",
-        "sha256": "3d300e2aad16fee6c097c358fb7f009e24532c3dadb2374c44d39c995fdfd58a",
+        "id": "domain/security/SafeFetchService",
+        "relativePath": "src/domain/security/SafeFetchService.ts",
+        "sha256": "d407b237bad1d77eac4d0126a174c07e656f575c4c4992c95cff7fc268ca604c",
         "present": true
       },
       {
-        "id": "security/SecurityPolicyBroker",
-        "relativePath": "src/security/SecurityPolicyBroker.ts",
-        "sha256": "cf5d9b8748710e974b05ad091f970fdac8bf8a048a0ced3a482fb57ecfe92d2c",
+        "id": "domain/security/SecurityPolicyBroker",
+        "relativePath": "src/domain/security/SecurityPolicyBroker.ts",
+        "sha256": "e8c6ef28eae94e17bdaa682d23ded6414eba101e259f145cd18092ca9f5bdfae",
         "present": true
       },
       {
-        "id": "security/SecurityOperationalPreset",
-        "relativePath": "src/security/SecurityOperationalPreset.ts",
-        "sha256": "a738fda78bbdcebe72e7c4d6e7e6443afc0bd4dd2c5aedb934fa53c995a89f35",
+        "id": "domain/security/SecurityOperationalPreset",
+        "relativePath": "src/domain/security/SecurityOperationalPreset.ts",
+        "sha256": "8c06ae8bf0764ae3242633632248d44ccf7f2812a881f0b737869985b74152be",
         "present": true
       },
       {
-        "id": "security/SecurityProfile",
-        "relativePath": "src/security/SecurityProfile.ts",
-        "sha256": "fcc51d9bb27084df303bf4dcf16db20ef139189c36f32f8f0c847872acf77ce4",
+        "id": "domain/security/SecurityProfile",
+        "relativePath": "src/domain/security/SecurityProfile.ts",
+        "sha256": "de8efbffd480cd6dc28866aff5d63496de9f3e7e9d98a990ead09725f2618d84",
         "present": true
       },
       {
-        "id": "security/SensitiveDataGuard",
-        "relativePath": "src/security/SensitiveDataGuard.ts",
-        "sha256": "5b7d5333f75b6f1b791e132fe8969145e304c65665bfcce3c1e4dde9f0542ef7",
+        "id": "domain/security/SensitiveDataGuard",
+        "relativePath": "src/domain/security/SensitiveDataGuard.ts",
+        "sha256": "fb8b3a034508f47906316edfc8084a6e21a50b80abb7b97330cb5ae96977f91f",
         "present": true
       },
       {
-        "id": "security/ToolApprovalEnvelope",
-        "relativePath": "src/security/ToolApprovalEnvelope.ts",
-        "sha256": "737ad77e96b60578f1dce788a31edf5f89bf27078b5a3b9b4ca39277ee592dc5",
+        "id": "domain/security/ToolApprovalEnvelope",
+        "relativePath": "src/domain/security/ToolApprovalEnvelope.ts",
+        "sha256": "542c254a438d6e9d3aa2706d4b290aaea78e9cbf29d8c8604d0f3d98d331c6ff",
         "present": true
       },
       {
-        "id": "security/ToolOutputTrust",
-        "relativePath": "src/security/ToolOutputTrust.ts",
-        "sha256": "8eb1228e5214d3ec50c3e1c8a2d8a5ceb8f62f3521b9c9ee332857e95606043b",
+        "id": "domain/security/ToolOutputTrust",
+        "relativePath": "src/domain/security/ToolOutputTrust.ts",
+        "sha256": "fd1beac6951eaaf9fb6ce7222426bbf3df38ff365892b27795a80a24f7e9c93b",
         "present": true
       },
       {
-        "id": "security/UntrustedContent",
-        "relativePath": "src/security/UntrustedContent.ts",
-        "sha256": "1a524318dac20b0572a0f641c5b0a258ba339eb58202869d7501e8ad40f1b8ac",
+        "id": "domain/security/UntrustedContent",
+        "relativePath": "src/domain/security/UntrustedContent.ts",
+        "sha256": "7139e1949ce85542a03c69ec1f81c12065c6b38f93a66709740fab841d3ddead",
         "present": true
       }
     ],
@@ -140,37 +140,37 @@
       {
         "id": "tests/domain/security/SecurityProfile.test.ts",
         "relativePath": "tests/domain/security/SecurityProfile.test.ts",
-        "sha256": "fabff1c83c877f44b900db1e4d52668b0170f7c0b08a5c4501920ec545a6579b",
+        "sha256": "dc7df114e980d4c2e5561fdb5d3525d62792c32348837e413a9c00f3608c0fa8",
         "present": true
       },
       {
         "id": "tests/domain/security/SecurityPolicyBroker.test.ts",
         "relativePath": "tests/domain/security/SecurityPolicyBroker.test.ts",
-        "sha256": "b1b654a81df9e2dea6684b6c6e21f1d47ce5be9b0db554d137c5145f1b11858a",
+        "sha256": "c03e1e52ba596ec5770b2e2f27452444706552b12bbb06931a7abaa6988a71b8",
         "present": true
       },
       {
         "id": "tests/domain/security/SecurityOperationalPreset.test.ts",
         "relativePath": "tests/domain/security/SecurityOperationalPreset.test.ts",
-        "sha256": "ed2f85ba305e9fbac125d2b2bc7bfb99d976fd5ca0b0327791091c78a14b1e4b",
+        "sha256": "275a7a91889ed5411f1afe431b9dc61ff76fad13b60ff37784f1d8a96fe79a3b",
         "present": true
       },
       {
         "id": "tests/domain/security/OperationalSecurityDoctor.test.ts",
         "relativePath": "tests/domain/security/OperationalSecurityDoctor.test.ts",
-        "sha256": "babe6541b28fe4a6bed53917188037d6b77bd4ca05684f43b6c901a6209b0f20",
+        "sha256": "bab846077d9ab86238b0a485a330d0ba02b7dab9d097082fa26fdaebaa25d9a3",
         "present": true
       },
       {
         "id": "tests/domain/security/ContinuousSecurityMonitor.test.ts",
         "relativePath": "tests/domain/security/ContinuousSecurityMonitor.test.ts",
-        "sha256": "51850dc431d9703642918400fe05db4285b379cc299016ef59020b9837f9bf2b",
+        "sha256": "1f51ea3b32eb30ffb3c935679c2527a2d2a0e4b8f4fc8fce8701d2cb10df4d18",
         "present": true
       },
       {
         "id": "tests/execution/ToolExecutor.security-policy.test.ts",
         "relativePath": "tests/execution/ToolExecutor.security-policy.test.ts",
-        "sha256": "460541c179512285603d353a038091ce869ca696df8ceed0596511e6678af58d",
+        "sha256": "8ff25ae3f61df033af70d8780536458a02b91ab1821927b59cbc93deb136d010",
         "present": true
       }
     ],
@@ -178,7 +178,7 @@
       {
         "id": ".githooks/pre-commit",
         "relativePath": ".githooks/pre-commit",
-        "sha256": "67848089c3bed000b91296ee495c3e35aa2d056a66cb7072575e40907d08eebb",
+        "sha256": "506682e2e99e6a4d748d218de81a916cd42b55cb181c46a74f06b78c62a1f5c7",
         "present": true
       },
       {
@@ -192,38 +192,38 @@
       {
         "id": "scripts/security-ci-check.mjs",
         "relativePath": "scripts/security-ci-check.mjs",
-        "sha256": "a7106e75c422fba640656b154a45d9f88c19627ea4eae512eb8c05e6a29246a3",
+        "sha256": "b097797e9f9ce107b5a37515efa39e94e745a370076f31bb74dfc93c049eca23",
         "present": true
       },
       {
         "id": "scripts/security-continuous.ts",
         "relativePath": "scripts/security-continuous.ts",
-        "sha256": "72ffa4092295e48a73e98c2f3f5d4a026fbe76b69519271c5f859920b8ebf4cf",
+        "sha256": "01f5c8286ec5d2ad0808e65e7d598aaec48225dce7e39b0b64b102679c6602aa",
         "present": true
       },
       {
         "id": "scripts/security-doctor.ts",
         "relativePath": "scripts/security-doctor.ts",
-        "sha256": "c03568e43cf00955d014e23e85c0225217048d3318cbe876bb28d4fae26f690f",
+        "sha256": "8be5af0d22b8e774804e870883a42e5c8fc3b62538bff7d11688f7d8d36a5483",
         "present": true
       },
       {
         "id": "scripts/security-preset.ts",
         "relativePath": "scripts/security-preset.ts",
-        "sha256": "5bba4223e438dc601246daef6281aa49d94f1884465fbea6d25951d2885b4092",
+        "sha256": "ac9c13c5b0eab35df18880d9ab6b2a5d71428275e96575a71fe49f58bdcbae44",
         "present": true
       },
       {
         "id": "scripts/command-catalog.json",
         "relativePath": "scripts/command-catalog.json",
-        "sha256": "af6273213de116d0fced456b95645b567ba267a20fc6a730db38a4b27df1a654",
+        "sha256": "2ed2bfd67ee95ad867f8641a3771a61efa5f22a4f41d188d305af038c01cd01e",
         "present": true
       }
     ],
     "ciWorkflow": {
       "id": "security-workflow",
       "relativePath": ".github/workflows/security.yml",
-      "sha256": "ac267fc9b9fd1a0676522e4067e8a69a90ecf3e3c616d78ea817565f0d7579f4",
+      "sha256": "829d42b1b0bdde02f60ff15973fb28c93ed06aa1025174671e95993182dd12cd",
       "present": true
     }
   }

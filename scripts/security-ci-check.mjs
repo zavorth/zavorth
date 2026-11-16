@@ -9,7 +9,7 @@ const npmCommand = npmCli && existsSync(npmCli) ? process.execPath : process.pla
 const npmArgs = npmCli && existsSync(npmCli) ? [npmCli] : [];
 const bunCommand = process.platform === "win32" ? "bun.exe" : "bun";
 const jestCli = resolve(root, "node_modules", "jest", "bin", "jest.js");
-const tsxCli = resolve(root, "node_modules", "tsx", "dist", "cli.cjs");
+const tsxCli = resolve(root, "node_modules", "tsx", "dist", "cli.mjs");
 const securityNodeOptions = mergeNodeOptions(process.env.NODE_OPTIONS, "--max-old-space-size=4096");
 
 const requiredSecurityTests = [
