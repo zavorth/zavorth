@@ -9,6 +9,7 @@ export {
   SETTINGS_TABS,
 } from './settingsTabs';
 export type {
+  SettingsExtraTab,
   SettingsHost,
   SettingsSystemInfo,
   SettingsSystemInfoStatus,

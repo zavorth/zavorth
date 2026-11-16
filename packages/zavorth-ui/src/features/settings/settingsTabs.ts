@@ -19,8 +19,13 @@ export const SETTINGS_TABS: readonly SettingsTabDefinition[] = [
 export const DEFAULT_SETTINGS_TAB: SettingsTabId = 'general';
 
 /** Reports whether a string names a tab that exists. */
-export function isSettingsTabId(value: unknown): value is SettingsTabId {
-  return typeof value === 'string' && SETTINGS_TABS.some((tab) => tab.id === value);
+export function isSettingsTabId(value: unknown, extraTabIds?: readonly string[]): value is SettingsTabId {
+  if (typeof value !== 'string') return false;
+  return (
+    SETTINGS_TABS.some((tab) => tab.id === value) ||
+    value === 'providers' ||
+    (extraTabIds ? extraTabIds.includes(value) : false)
+  );
 }
 
 /**
@@ -30,9 +35,12 @@ export function isSettingsTabId(value: unknown): value is SettingsTabId {
  * strict about the name: an unknown tab is not a tab, it is a broken link,
  * and the caller falls back to the default instead of rendering nothing.
  */
-export function parseSettingsTab(value: string | null | undefined): SettingsTabId | null {
+export function parseSettingsTab(
+  value: string | null | undefined,
+  extraTabIds?: readonly string[],
+): SettingsTabId | null {
   if (typeof value !== 'string') return null;
 
   const normalized = value.trim().toLowerCase();
-  return isSettingsTabId(normalized) ? normalized : null;
+  return isSettingsTabId(normalized, extraTabIds) ? normalized : null;
 }

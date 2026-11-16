@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { MessageKey } from '../../i18n';
 import type { ZavorthLocale } from '../../i18n/locales';
 import type { IconName } from '../../icons/registry';
@@ -8,7 +9,16 @@ import type { IconName } from '../../icons/registry';
  * The identifiers are stable strings because they travel in the address bar:
  * a tab that can be linked to has to have a name that survives a release.
  */
-export type SettingsTabId = 'general' | 'appearance' | 'about';
+export type SettingsTabId = 'general' | 'appearance' | 'about' | 'providers' | (string & {});
+
+/** Extension tab supplied by desktop or plugins. */
+export interface SettingsExtraTab {
+  readonly id: SettingsTabId;
+  readonly label: string;
+  readonly icon: IconName;
+  readonly render: () => ReactNode;
+  readonly gapBefore?: boolean;
+}
 
 /** One entry of the settings navigation. */
 export interface SettingsTabDefinition {
