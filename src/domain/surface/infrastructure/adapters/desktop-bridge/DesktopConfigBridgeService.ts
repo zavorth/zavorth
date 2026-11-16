@@ -6,6 +6,18 @@ import { findProjectRoot } from '../../../../../shared/config/configHelpers.js';
 import { logger } from '../../../../../logger.js';
 import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 import { PROVIDER_IDS } from '../../../../providers/catalog/ProviderIdentifiers.js';
+import { setEnvEntry, envEntry } from '@zavorth/config/processEnvironment.js';
+
+/** The environment entries the desktop settings surface is allowed to write. */
+const BRIDGE_ENV_KEYS: ReadonlySet<string> = new Set([
+  'ZAVORTH_DEFAULT_PROVIDER',
+  'ZAVORTH_DEFAULT_MODEL',
+  'GEMINI_API_KEY',
+  'OPENAI_API_KEY',
+  'ANTHROPIC_API_KEY',
+  'OLLAMA_BASE_URL',
+  'GROQ_API_KEY',
+]);
 
 export interface DesktopEnvVarInfo {
   readonly key: string;
@@ -140,12 +152,12 @@ export class DesktopConfigBridgeService {
     ];
 
     const sourceValues: Record<string, string | undefined> = {
-      ZAVORTH_DEFAULT_PROVIDER: process.env.ZAVORTH_DEFAULT_PROVIDER,
-      ZAVORTH_DEFAULT_MODEL: process.env.ZAVORTH_DEFAULT_MODEL,
+      ZAVORTH_DEFAULT_PROVIDER: envEntry('ZAVORTH_DEFAULT_PROVIDER'),
+      ZAVORTH_DEFAULT_MODEL: envEntry('ZAVORTH_DEFAULT_MODEL'),
       GEMINI_API_KEY: providerKeys.resolve(PROVIDER_IDS.gemini),
       OPENAI_API_KEY: providerKeys.resolve(PROVIDER_IDS.openai),
       ANTHROPIC_API_KEY: providerKeys.resolve(PROVIDER_IDS.anthropic),
-      OLLAMA_BASE_URL: process.env.OLLAMA_BASE_URL,
+      OLLAMA_BASE_URL: envEntry('OLLAMA_BASE_URL'),
       GROQ_API_KEY: providerKeys.resolve('groq'),
     };
 
@@ -169,30 +181,12 @@ export class DesktopConfigBridgeService {
     if (!cleanKey) {
       return { ok: false };
     }
-    switch (cleanKey) {
-      case 'ZAVORTH_DEFAULT_PROVIDER':
-        process.env.ZAVORTH_DEFAULT_PROVIDER = value;
-        return { ok: true };
-      case 'ZAVORTH_DEFAULT_MODEL':
-        process.env.ZAVORTH_DEFAULT_MODEL = value;
-        return { ok: true };
-      case 'GEMINI_API_KEY':
-        process.env.GEMINI_API_KEY = value;
-        return { ok: true };
-      case 'OPENAI_API_KEY':
-        process.env.OPENAI_API_KEY = value;
-        return { ok: true };
-      case 'ANTHROPIC_API_KEY':
-        process.env.ANTHROPIC_API_KEY = value;
-        return { ok: true };
-      case 'OLLAMA_BASE_URL':
-        process.env.OLLAMA_BASE_URL = value;
-        return { ok: true };
-      case 'GROQ_API_KEY':
-        process.env.GROQ_API_KEY = value;
-        return { ok: true };
-      default:
-        return { ok: false };
+    // The environment belongs to the config layer: the bridge asks it to write
+    // instead of reaching for process.env itself.
+    if (!BRIDGE_ENV_KEYS.has(cleanKey)) {
+      return { ok: false };
     }
+    setEnvEntry(cleanKey, value);
+    return { ok: true };
   }
 }
