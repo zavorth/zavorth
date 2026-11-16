@@ -11,6 +11,7 @@
         "packages/zavorth-ui/src/motion/**",
         "packages/zavorth-ui/src/i18n/**",
         "packages/zavorth-ui/src/styles/**",
+        "packages/zavorth-ui/src/index.ts",
         "packages/zavorth-core/src/domain/failure/**",
         "packages/zavorth-core/src/**/action*",
         "scripts/phase-scope-ratchet.mjs",
