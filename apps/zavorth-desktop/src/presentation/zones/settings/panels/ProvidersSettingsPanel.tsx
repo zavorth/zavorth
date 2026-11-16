@@ -17,6 +17,7 @@ import {
   IconChevronDown,
   IconChevronUp,
 } from '@tabler/icons-react';
+import { useTranslator } from '@zavorth/ui';
 import {
   $providers,
   $providersList,
@@ -492,6 +493,7 @@ const CreateCustomProviderModal: React.FC<CreateCustomModalProps> = ({
   onClose,
   onCreated,
 }) => {
+  const t = useTranslator();
   const [name, setName] = useState('');
   const [apiType, setApiType] = useState<ProviderApiType>('openai-compatible');
   const [baseUrl, setBaseUrl] = useState('');
@@ -702,7 +704,7 @@ const CreateCustomProviderModal: React.FC<CreateCustomModalProps> = ({
               onClick={onClose}
               className="px-3.5 py-1.5 rounded-lg border border-[var(--zv-alias-border-subtle)] hover:bg-[var(--zv-alias-surface-hover)] text-[var(--zv-alias-text-secondary)] hover:text-[var(--zv-alias-text-primary)] text-xs font-medium transition-colors"
             >
-              Cancel
+              {t('action.cancel')}
             </button>
             <button
               type="submit"
