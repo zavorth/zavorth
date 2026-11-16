@@ -12,7 +12,7 @@ import type { ZavorthGatewayRuntimeSnapshot } from '../application/ZavorthGatewa
 import { asErrorLike } from '../../../utils/errorLike.js';
 import { DesktopSessionResumeCompactionService } from '../../surface/infrastructure/adapters/desktop-bridge/DesktopSessionResumeCompactionService.js';
 import { DesktopConfigBridgeService } from '../../surface/infrastructure/adapters/desktop-bridge/DesktopConfigBridgeService.js';
-import { resolveGatewayBotRegistry } from '../application/GatewayBotRegistryService.js';
+import { resolveGatewayAgentDirectory } from '../application/GatewayAgentDirectoryService.js';
 import { resolveGatewaySessionGroupCatalog } from '../application/GatewaySessionGroupCatalogService.js';
 import { handleCronManage } from './controlSocketCronManage.js';
 
@@ -550,30 +550,30 @@ export async function handleGatewayControlSocketMessage(input: {
     }
 
     if (method === 'agents.list') {
-      const registry = resolveGatewayBotRegistry();
-      input.sendResponse(requestId, { agents: registry.list() });
+      const directory = resolveGatewayAgentDirectory();
+      input.sendResponse(requestId, { agents: await directory.list() });
       return;
     }
 
     if (method === 'agents.create') {
-      const registry = resolveGatewayBotRegistry();
-      const record = registry.create({
+      const directory = resolveGatewayAgentDirectory();
+      const record = await directory.create({
         name: String(params.name || ''),
         modelProfile: typeof params.modelProfile === 'string' ? params.modelProfile : null,
-        workspaceHint: typeof params.workspaceHint === 'string' ? params.workspaceHint : null,
-        composition: typeof params.composition === 'string' ? params.composition : null,
+        role: typeof params.role === 'string' ? params.role : null,
+        isolationMode: typeof params.isolationMode === 'string' ? params.isolationMode : null,
       });
       input.sendResponse(requestId, record);
       return;
     }
 
     if (method === 'agents.update') {
-      const registry = resolveGatewayBotRegistry();
-      const record = registry.update(String(params.agentId || params.id || ''), {
+      const directory = resolveGatewayAgentDirectory();
+      const record = await directory.update({
+        agentId: String(params.agentId || params.id || ''),
         name: typeof params.name === 'string' ? params.name : undefined,
         modelProfile: typeof params.modelProfile === 'string' ? params.modelProfile : undefined,
-        workspaceHint: typeof params.workspaceHint === 'string' ? params.workspaceHint : undefined,
-        composition: typeof params.composition === 'string' ? params.composition : undefined,
+        role: typeof params.role === 'string' ? params.role : undefined,
       });
       if (!record) {
         input.sendError(
