@@ -31,6 +31,18 @@ export { Menu, MenuItem, MenuSeparator } from './Menu';
 export type { MenuAlign, MenuItemProps, MenuProps, MenuSeparatorProps, MenuTriggerProps } from './Menu';
 export { Tooltip } from './Tooltip';
 export type { TooltipPlacement, TooltipProps } from './Tooltip';
+export { PortalProvider, usePortalContainer } from './portal-context';
+export type { PortalProviderProps } from './portal-context';
+export { useAnchoredPosition } from './useAnchoredPosition';
+export type {
+  AnchoredAlign,
+  AnchoredPositionOptions,
+  AnchoredPositionResult,
+  AnchoredSide,
+  UseAnchoredPositionOptions,
+  UseAnchoredPositionReturn,
+  VirtualPoint,
+} from './useAnchoredPosition';
 export {
   ToastProvider,
   useToast,

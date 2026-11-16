@@ -22,6 +22,8 @@ import { Icon } from '../icons/Icon';
 import { useTranslator } from '../i18n';
 import { prefersReducedMotion } from '../motion';
 import { cx } from '../utils/cx';
+import { usePortalContainer } from './portal-context';
+import { useModalA11y } from './useModalA11y';
 
 const DEFAULT_EXIT_DURATION_MS = 110;
 
@@ -50,10 +52,6 @@ export function resolveMotionDurationFastMs(): number {
     return DEFAULT_EXIT_DURATION_MS;
   }
 }
-
-/** Focusable element selector conforming to WAI-ARIA modal dialog practices. */
-const FOCUSABLE_SELECTOR =
-  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 interface DialogContextValue {
   readonly titleId: string;
@@ -150,9 +148,25 @@ export function Dialog({
 
   const portalRef = useRef<HTMLDivElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const previouslyFocusedElementRef = useRef<HTMLElement | null>(null);
-  const isPointerDownOnBackdrop = useRef<boolean>(false);
   const exitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const contextPortalContainer = usePortalContainer();
+  const effectivePortalContainer = portalContainer ?? contextPortalContainer;
+
+  const {
+    handleKeyDown,
+    handleContentPointerDown,
+    handleBackdropPointerDown,
+    handleBackdropClick,
+  } = useModalA11y({
+    open,
+    containerRef,
+    portalRef,
+    initialFocusRef,
+    persistent,
+    onClose,
+    portalContainer: effectivePortalContainer,
+  });
 
   // Manage mount / unmount lifecycle and exit transitions
   useEffect(() => {
@@ -195,137 +209,6 @@ export function Dialog({
     };
   }, [open, isRendered, isExiting, keepMounted, exitDurationMs]);
 
-  // Manage sibling inert & aria-hidden attributes while modal is open (A1)
-  useEffect(() => {
-    if (!open || typeof document === 'undefined') {
-      return undefined;
-    }
-
-    const portalEl = portalRef.current;
-    if (!portalEl) return undefined;
-
-    const mountTarget = portalContainer ?? document.body;
-    if (!mountTarget) return undefined;
-
-    const originalAttributes = new Map<HTMLElement, { inert: boolean; ariaHidden: string | null }>();
-    const siblings = Array.from(mountTarget.children) as HTMLElement[];
-
-    for (const sibling of siblings) {
-      if (sibling === portalEl || sibling.contains(portalEl)) {
-        continue;
-      }
-      const tag = sibling.tagName.toLowerCase();
-      if (tag === 'script' || tag === 'style' || tag === 'link') {
-        continue;
-      }
-      originalAttributes.set(sibling, {
-        inert: sibling.hasAttribute('inert') || (sibling as { inert?: boolean }).inert === true,
-        ariaHidden: sibling.getAttribute('aria-hidden'),
-      });
-      sibling.setAttribute('aria-hidden', 'true');
-      sibling.setAttribute('inert', '');
-      try {
-        (sibling as { inert?: boolean }).inert = true;
-      } catch {
-        // Ignored in environments without HTMLElement.inert support
-      }
-    }
-
-    return () => {
-      for (const [sibling, prev] of originalAttributes.entries()) {
-        if (prev.ariaHidden !== null) {
-          sibling.setAttribute('aria-hidden', prev.ariaHidden);
-        } else {
-          sibling.removeAttribute('aria-hidden');
-        }
-        if (prev.inert) {
-          sibling.setAttribute('inert', '');
-          try {
-            (sibling as { inert?: boolean }).inert = true;
-          } catch {
-            // Ignored
-          }
-        } else {
-          sibling.removeAttribute('inert');
-          try {
-            (sibling as { inert?: boolean }).inert = false;
-          } catch {
-            // Ignored
-          }
-        }
-      }
-    };
-  }, [open, portalContainer]);
-
-  // Manage document.body scroll lock while modal is open (A2)
-  useEffect(() => {
-    if (!open || typeof document === 'undefined') {
-      return undefined;
-    }
-
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
-    return () => {
-      document.body.style.overflow = prevOverflow;
-    };
-  }, [open]);
-
-  // Initial focus management & focus restoration
-  useEffect(() => {
-    if (!open) {
-      if (previouslyFocusedElementRef.current && typeof previouslyFocusedElementRef.current.focus === 'function') {
-        previouslyFocusedElementRef.current.focus();
-        previouslyFocusedElementRef.current = null;
-      }
-      return undefined;
-    }
-
-    if (typeof document !== 'undefined') {
-      previouslyFocusedElementRef.current = document.activeElement as HTMLElement | null;
-    }
-
-    // Queue focus to next frame so portal and children are committed
-    const rafId = requestAnimationFrame(() => {
-      if (!containerRef.current) return;
-
-      if (initialFocusRef?.current) {
-        initialFocusRef.current.focus();
-        return;
-      }
-
-      const focusables = Array.from(
-        containerRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
-      ).filter((el) => !el.hasAttribute('disabled') && !el.hasAttribute('aria-hidden'));
-
-      const firstFocusable = focusables[0];
-      if (firstFocusable) {
-        firstFocusable.focus();
-      } else {
-        // C3: If no focusable children exist inside dialog, focus the modal container itself
-        containerRef.current.focus();
-      }
-    });
-
-    return () => {
-      cancelAnimationFrame(rafId);
-    };
-  }, [open, initialFocusRef]);
-
-  // Window pointerup listener to ensure pointer-drag guard is cleanly reset
-  useEffect(() => {
-    const handleGlobalPointerUp = (): void => {
-      isPointerDownOnBackdrop.current = false;
-    };
-    if (typeof window !== 'undefined') {
-      window.addEventListener('pointerup', handleGlobalPointerUp);
-      return () => {
-        window.removeEventListener('pointerup', handleGlobalPointerUp);
-      };
-    }
-    return undefined;
-  }, []);
-
   const registerTitle = useCallback(() => {
     setHasTitle(true);
     return () => setHasTitle(false);
@@ -335,78 +218,6 @@ export function Dialog({
     setHasDescription(true);
     return () => setHasDescription(false);
   }, []);
-
-  // Keyboard navigation & strict Focus Trap
-  const handleKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
-    if (event.key === 'Escape') {
-      if (!persistent) {
-        event.preventDefault();
-        event.stopPropagation();
-        onClose();
-      }
-      return;
-    }
-
-    if (event.key === 'Tab') {
-      if (!containerRef.current) return;
-
-      const focusables = Array.from(
-        containerRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
-      ).filter((el) => !el.hasAttribute('disabled') && !el.hasAttribute('aria-hidden'));
-
-      if (focusables.length === 0) {
-        event.preventDefault();
-        containerRef.current.focus();
-        return;
-      }
-
-      const first = focusables[0];
-      const last = focusables[focusables.length - 1];
-      const active = document.activeElement;
-
-      if (!first || !last) {
-        event.preventDefault();
-        containerRef.current.focus();
-        return;
-      }
-
-      if (event.shiftKey) {
-        if (active === first || active === containerRef.current) {
-          event.preventDefault();
-          last.focus();
-        }
-      } else {
-        if (active === last) {
-          event.preventDefault();
-          first.focus();
-        }
-      }
-    }
-  };
-
-  // Pointer Drag Guard:
-  // If user starts pointerdown inside content and releases on backdrop, do NOT dismiss
-  const handleBackdropPointerDown = (event: ReactPointerEvent<HTMLDivElement>): void => {
-    if (event.target === event.currentTarget) {
-      isPointerDownOnBackdrop.current = true;
-    } else {
-      isPointerDownOnBackdrop.current = false;
-    }
-  };
-
-  const handleBackdropClick = (event: ReactMouseEvent<HTMLDivElement>): void => {
-    if (event.target === event.currentTarget && isPointerDownOnBackdrop.current) {
-      if (!persistent) {
-        onClose();
-      }
-    }
-    isPointerDownOnBackdrop.current = false;
-  };
-
-  const handleContentPointerDown = (event: ReactPointerEvent<HTMLDivElement>): void => {
-    isPointerDownOnBackdrop.current = false;
-    event.stopPropagation();
-  };
 
   // Resolve accessible labelling attributes
   const resolvedLabelledBy = explicitLabelledBy ?? (hasTitle ? defaultTitleId : undefined);
@@ -467,7 +278,7 @@ export function Dialog({
     </DialogContext.Provider>
   );
 
-  const mountTarget = portalContainer ?? (typeof document !== 'undefined' ? document.body : null);
+  const mountTarget = effectivePortalContainer ?? (typeof document !== 'undefined' ? document.body : null);
   if (!mountTarget) {
     return isHidden ? null : content;
   }

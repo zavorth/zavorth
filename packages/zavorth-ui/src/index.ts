@@ -151,6 +151,8 @@ export {
   Tooltip,
   ToastProvider,
   useToast,
+  PortalProvider,
+  usePortalContainer,
 } from './primitives';
 export type {
   ApprovalCardProps,
@@ -187,6 +189,7 @@ export type {
   ToastAction,
   PromiseToastOptions,
   ToastApi,
+  PortalProviderProps,
 } from './primitives';
 
 export { HostProvider, createHost, useHost, useHostCapabilities } from './host';
