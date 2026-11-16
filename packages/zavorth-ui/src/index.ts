@@ -310,6 +310,7 @@ export type {
   SettingsTabDefinition,
   SettingsTabId,
   SettingsViewProps,
+  SettingsExtraTab,
 } from './features/settings';
 
 

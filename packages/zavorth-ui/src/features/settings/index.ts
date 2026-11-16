@@ -1,7 +1,7 @@
 export { SettingsSection } from './SettingsSection';
 export type { SettingsSectionProps } from './SettingsSection';
 export { SettingsView } from './SettingsView';
-export type { SettingsViewProps } from './SettingsView';
+export type { SettingsViewProps, SettingsExtraTab } from './SettingsView';
 export {
   DEFAULT_SETTINGS_TAB,
   isSettingsTabId,
