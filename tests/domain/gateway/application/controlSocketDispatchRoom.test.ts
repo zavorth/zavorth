@@ -1,0 +1,138 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+import type {
+  GatewayControlSocketDeps,
+  GatewayConnectionState,
+} from '../../../../src/domain/gateway/zavorth-gateway-control-socket/controlSocketTypes.js';
+import { handleGatewayControlSocketMessage } from '../../../../src/domain/gateway/zavorth-gateway-control-socket/controlSocketDispatch.js';
+
+describe('room.send on the control socket', () => {
+  let tempDir: string;
+  let catalogFile: string;
+  let delivered: string[];
+  let events: { type: string; payload: Record<string, unknown> }[];
+  let responses: { id: string | null; result: unknown }[];
+  let errors: { id: string | null; code: string; message: string }[];
+
+  const state: GatewayConnectionState = {
+    sessionId: 'session-operator',
+    heartbeat: null,
+    unsubscribe: null,
+    controlPlane: null,
+  };
+
+  const deps = {
+    processChatSend: async (body: Record<string, unknown>) => {
+      delivered.push(String(body.sessionId));
+      return { sessionId: body.sessionId };
+    },
+  } as unknown as GatewayControlSocketDeps;
+
+  beforeAll(() => {
+    tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-room-socket-'));
+    catalogFile = path.join(tempDir, 'groups.json');
+    // The catalog is a process-wide singleton: point it at the temp file
+    // before the first use so the test never touches the real runtime file.
+    process.env.ZAVORTH_GATEWAY_SESSION_GROUPS_FILE = catalogFile;
+  });
+
+  afterAll(() => {
+    delete process.env.ZAVORTH_GATEWAY_SESSION_GROUPS_FILE;
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  });
+
+  beforeEach(() => {
+    delivered = [];
+    events = [];
+    responses = [];
+    errors = [];
+  });
+
+  const send = async (method: string, params: Record<string, unknown>) => {
+    await handleGatewayControlSocketMessage({
+      rawMessage: JSON.stringify({ jsonrpc: '2.0', id: 'req-1', method, params }),
+      state,
+      deps,
+      activateSession: async () => {},
+      sendResponse: (id, result) => {
+        responses.push({ id, result });
+      },
+      sendError: (id, code, message) => {
+        errors.push({ id, code, message });
+      },
+      sendEvent: (type, payload) => {
+        events.push({ type, payload: payload as Record<string, unknown> });
+      },
+    });
+  };
+
+  const createRoom = async (
+    routing: 'everyone' | 'lead' | 'auto',
+    leaderSessionId: string | null,
+  ) => {
+    await send('sessions.groups.create', {
+      name: 'Launch Team',
+      sessionIds: ['session-a', 'session-b'],
+      leaderSessionId,
+      routing,
+    });
+    const created = responses[responses.length - 1].result as { id: string };
+    responses = [];
+    return created.id;
+  };
+
+  it('routes a room message to the members the policy picks', async () => {
+    const groupId = await createRoom('lead', 'session-b');
+
+    await send('room.send', { groupId, message: 'status?' });
+
+    expect(errors).toEqual([]);
+    expect(delivered).toEqual(['session-b']);
+    const outcome = responses[responses.length - 1].result as {
+      policy: string;
+      recipients: string[];
+      assignments: { sessionId: string; ok: boolean }[];
+    };
+    expect(outcome.policy).toBe('lead');
+    expect(outcome.recipients).toEqual(['session-b']);
+    expect(outcome.assignments).toEqual([{ sessionId: 'session-b', ok: true }]);
+  });
+
+  it('announces the routing and every assignment as host events', async () => {
+    const groupId = await createRoom('everyone', null);
+
+    await send('room.send', { groupId, message: 'status?' });
+
+    expect(events.map((event) => event.type)).toEqual([
+      'room.routed',
+      'room.assignment',
+      'room.assignment',
+    ]);
+    expect(events[0].payload).toEqual(
+      expect.objectContaining({
+        groupId,
+        policy: 'everyone',
+        recipients: ['session-a', 'session-b'],
+      }),
+    );
+  });
+
+  it('answers an unknown room with an error instead of a silent success', async () => {
+    await send('room.send', { groupId: 'group-missing', message: 'status?' });
+
+    expect(delivered).toEqual([]);
+    expect(errors).toHaveLength(1);
+    expect(errors[0].code).toBe('not_found');
+  });
+
+  it('answers a message-less request with an error', async () => {
+    const groupId = await createRoom('everyone', null);
+
+    await send('room.send', { groupId, message: '   ' });
+
+    expect(delivered).toEqual([]);
+    expect(errors[0].code).toBe('invalid_params');
+  });
+});

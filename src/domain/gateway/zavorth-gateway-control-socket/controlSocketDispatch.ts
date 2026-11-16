@@ -14,6 +14,7 @@ import { DesktopSessionResumeCompactionService } from '../../surface/infrastruct
 import { DesktopConfigBridgeService } from '../../surface/infrastructure/adapters/desktop-bridge/DesktopConfigBridgeService.js';
 import { resolveGatewayAgentDirectory } from '../application/GatewayAgentDirectoryService.js';
 import { resolveGatewaySessionGroupCatalog } from '../application/GatewaySessionGroupCatalogService.js';
+import type { GatewayRoomRoutingPolicy } from '../application/GatewayRoomRoutingService.js';
 import { handleCronManage } from './controlSocketCronManage.js';
 import { GatewayRoomSendError, handleRoomSend } from './controlSocketRoom.js';
 
@@ -33,6 +34,15 @@ function getRequestParams(request: GatewayControlSocketRequest): Record<string, 
 
 function getTargetSessionId(params: Record<string, unknown>, state: GatewayConnectionState): string {
   return String(params.sessionId || '').trim() || state.sessionId;
+}
+
+/**
+ * The routing policy of a room as it arrives on the wire. An unknown value is
+ * passed through on purpose: the catalog rejects it with a clear message
+ * instead of the gateway quietly normalizing it to a policy nobody asked for.
+ */
+function readRoutingPolicy(value: unknown): GatewayRoomRoutingPolicy | undefined {
+  return typeof value === 'string' ? (value as GatewayRoomRoutingPolicy) : undefined;
 }
 
 async function buildRuntimeForSession(
@@ -598,35 +608,53 @@ export async function handleGatewayControlSocketMessage(input: {
 
     if (method === 'sessions.groups.create') {
       const catalog = resolveGatewaySessionGroupCatalog();
-      const record = catalog.create({
-        name: String(params.name || ''),
-        sessionIds: Array.isArray(params.sessionIds)
-          ? params.sessionIds.map((value: unknown) => String(value || ''))
-          : [],
-        leaderSessionId: typeof params.leaderSessionId === 'string' ? params.leaderSessionId : null,
-      });
-      input.sendResponse(requestId, record);
+      try {
+        const record = catalog.create({
+          name: String(params.name || ''),
+          sessionIds: Array.isArray(params.sessionIds)
+            ? params.sessionIds.map((value: unknown) => String(value || ''))
+            : [],
+          leaderSessionId: typeof params.leaderSessionId === 'string' ? params.leaderSessionId : null,
+          routing: readRoutingPolicy(params.routing),
+        });
+        input.sendResponse(requestId, record);
+      } catch (error: unknown) {
+        input.sendError(
+          requestId,
+          'invalid_params',
+          error instanceof Error ? error.message : 'Failed to create the session group.',
+        );
+      }
       return;
     }
 
     if (method === 'sessions.groups.update') {
       const catalog = resolveGatewaySessionGroupCatalog();
-      const record = catalog.update(String(params.groupId || params.id || ''), {
-        name: typeof params.name === 'string' ? params.name : undefined,
-        sessionIds: Array.isArray(params.sessionIds)
-          ? params.sessionIds.map((value: unknown) => String(value || ''))
-          : undefined,
-        leaderSessionId: typeof params.leaderSessionId === 'string' ? params.leaderSessionId : undefined,
-      });
-      if (!record) {
+      try {
+        const record = catalog.update(String(params.groupId || params.id || ''), {
+          name: typeof params.name === 'string' ? params.name : undefined,
+          sessionIds: Array.isArray(params.sessionIds)
+            ? params.sessionIds.map((value: unknown) => String(value || ''))
+            : undefined,
+          leaderSessionId: typeof params.leaderSessionId === 'string' ? params.leaderSessionId : undefined,
+          routing: readRoutingPolicy(params.routing),
+        });
+        if (!record) {
+          input.sendError(
+            requestId,
+            'invalid_params',
+            `Unknown session group: ${String(params.groupId || params.id || '(empty)').trim()}`,
+          );
+          return;
+        }
+        input.sendResponse(requestId, record);
+      } catch (error: unknown) {
         input.sendError(
           requestId,
           'invalid_params',
-          `Unknown session group: ${String(params.groupId || params.id || '(empty)').trim()}`,
+          error instanceof Error ? error.message : 'Failed to update the session group.',
         );
-        return;
       }
-      input.sendResponse(requestId, record);
       return;
     }
 
