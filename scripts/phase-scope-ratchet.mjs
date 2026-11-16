@@ -28,6 +28,15 @@ function runGit(command) {
   }
 }
 
+function matchesBranchPattern(branch, pattern) {
+  if (pattern === branch) return true;
+  if (pattern.endsWith("*")) {
+    const prefix = pattern.slice(0, -1);
+    return branch.startsWith(prefix);
+  }
+  return false;
+}
+
 function getCurrentBranch() {
   const branch = runGit("rev-parse --abbrev-ref HEAD");
   return branch || "";
@@ -36,31 +45,39 @@ function getCurrentBranch() {
 // Resolve current phase:
 // 1. Explicit CLI argument: --phase F<n>
 // 2. Branch map: config.branches[branchName]
-// 3. Fallback: config.currentPhase (if legacy)
 const phaseFlagIndex = args.indexOf("--phase");
 let currentPhase = phaseFlagIndex !== -1 && args[phaseFlagIndex + 1] ? args[phaseFlagIndex + 1] : null;
 
 if (!currentPhase) {
   const currentBranch = getCurrentBranch();
+
+  // Check mapped phases in config.branches
   if (config.branches && typeof config.branches === "object") {
     currentPhase = config.branches[currentBranch];
     if (!currentPhase) {
       for (const [branchPattern, phase] of Object.entries(config.branches)) {
-        if (branchPattern.endsWith("*") && currentBranch.startsWith(branchPattern.slice(0, -1))) {
+        if (matchesBranchPattern(currentBranch, branchPattern)) {
           currentPhase = phase;
           break;
         }
       }
     }
   }
-  if (!currentPhase && config.currentPhase) {
-    currentPhase = config.currentPhase;
-  }
-}
 
-if (!currentPhase) {
-  console.log(`[phase-scope] SKIP: Branch '${getCurrentBranch()}' has no phase scope restriction configured.`);
-  process.exit(0);
+  // If not mapped, check config.unrestricted (FAIL-OPEN only for explicit unrestricted branches)
+  if (!currentPhase) {
+    const unrestricted = Array.isArray(config.unrestricted) ? config.unrestricted : [];
+    const isUnrestricted = unrestricted.some((pattern) => matchesBranchPattern(currentBranch, pattern));
+    if (isUnrestricted) {
+      console.log(`[phase-scope] SKIP: Branch '${currentBranch}' is explicitly unrestricted in config/phase-scope.json.`);
+      process.exit(0);
+    }
+
+    // FAIL-CLOSED: Any unmapped and non-unrestricted branch MUST fail
+    console.error(`[phase-scope] FAILED (FAIL-CLOSED): Branch '${currentBranch}' has no phase scope defined and is not listed under 'unrestricted' in config/phase-scope.json.`);
+    console.error(`[phase-scope] To resolve this, map the branch to a phase (e.g. "F0") under 'branches' or add it to 'unrestricted'.`);
+    process.exit(1);
+  }
 }
 
 const currentPhaseConfig = config.phases?.[currentPhase];

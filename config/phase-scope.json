@@ -7,6 +7,18 @@
     "wip/f0-primitives": "F0",
     "wip/f0-*": "F0"
   },
+  "unrestricted": [
+    "feature/unified-surfaces-core-ui",
+    "feat/*",
+    "wip/f1-*",
+    "wip/f2-*",
+    "wip/f3-*",
+    "wip/f4-*",
+    "wip/f5-*",
+    "wip/f6-*",
+    "wip/f7-*",
+    "main"
+  ],
   "phases": {
     "F0": {
       "name": "F0 — Primitives, Foundations & Core Error Domain",
