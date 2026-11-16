@@ -6,7 +6,7 @@ import { ToolRegistry } from '../../../../src/domain/ecosystem/tools/ToolRegistr
 import { VirtualCapabilityBridgeService } from '../../../../src/domain/ecosystem/external-agents/bridge/VirtualCapabilityBridgeService.js';
 import { CapabilityIntakeService } from '../../../../src/domain/ecosystem/application/CapabilityIntakeService.js';
 import { ExternalAgentIntakeAdapter } from '../../../../src/domain/ecosystem/external-agents/adapters/ExternalAgentIntakeAdapter.js';
-import type { McpIntrospectionReport } from '../../../../contracts/capability/external/ExternalAgentIntrospectionContract.js';
+import type { McpIntrospectionReport } from '../../../../src/contracts/capability/external/ExternalAgentIntrospectionContract.js';
 import type { ExternalToolInvokerPort } from '../../../../src/domain/ecosystem/external-agents/ports/ExternalToolInvokerPort.js';
 
 describe('Python Thin SDK Integration (ACP + Embedded MCP Server)', () => {
