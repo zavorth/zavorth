@@ -202,10 +202,14 @@ export interface GroupBudget {
   readonly maxEstimatedCostUsd?: number;
 }
 
+/** How a room decides who answers a message. */
+export type GroupRoutingPolicy = 'everyone' | 'lead' | 'auto';
+
 /** A session group as the host catalog stores and returns it. */
 export interface GroupSummary {
   readonly id: GroupId;
   readonly name: string;
+  readonly routing: GroupRoutingPolicy;
   readonly sessionIds: readonly SessionId[];
   readonly leaderSessionId: SessionId | null;
   readonly createdAt: string;
@@ -216,6 +220,7 @@ export interface GroupCreateParams {
   readonly name: string;
   readonly sessionIds?: readonly SessionId[];
   readonly leaderSessionId?: SessionId | null;
+  readonly routing?: GroupRoutingPolicy;
 }
 
 export type GroupCreateResult = GroupSummary;
@@ -238,10 +243,59 @@ export interface GroupUpdateParams {
   readonly name?: string;
   readonly sessionIds?: readonly SessionId[];
   readonly leaderSessionId?: SessionId | null;
+  readonly routing?: GroupRoutingPolicy;
 }
 
 export interface GroupDeleteParams {
   readonly groupId: GroupId;
+}
+
+// ---------------------------------------------------------------------------
+// Room Messaging (the host routes, the client does not fan out)
+// ---------------------------------------------------------------------------
+
+/** The delivery of one message to one member session. */
+export interface RoomAssignment {
+  readonly sessionId: SessionId;
+  readonly ok: boolean;
+  readonly error?: string;
+}
+
+export interface RoomSendParams {
+  readonly groupId: GroupId;
+  readonly message: string;
+  /** The session the message came from; the host records it, never routes to it. */
+  readonly sessionId?: SessionId;
+  readonly platform?: string;
+}
+
+export interface RoomSendResult {
+  readonly groupId: GroupId;
+  readonly policy: GroupRoutingPolicy;
+  readonly reason: string;
+  readonly recipients: readonly SessionId[];
+  readonly assignments: readonly RoomAssignment[];
+}
+
+/** The routing decision the host made for a room message. */
+export interface RoomRoutedEventPayload {
+  readonly groupId: GroupId;
+  readonly policy: GroupRoutingPolicy;
+  readonly reason: string;
+  readonly recipients: readonly SessionId[];
+  readonly originSessionId: SessionId | null;
+  readonly at: string;
+}
+
+/** The delivery of a room message to one member session. */
+export interface RoomAssignmentEventPayload {
+  readonly groupId: GroupId;
+  readonly sessionId: SessionId;
+  readonly policy: GroupRoutingPolicy;
+  readonly reason: string;
+  readonly ok: boolean;
+  readonly error?: string;
+  readonly at: string;
 }
 
 // ============================================================================
@@ -568,6 +622,8 @@ export type GatewayEventName =
   | 'session.resume_progress'
   | 'session.control.update'
   | 'sessions.changed'
+  | 'room.routed'
+  | 'room.assignment'
   | 'agent.terminal.output'
   | 'terminal.close'
   | 'subagent.start'
@@ -645,6 +701,8 @@ export interface GatewayEventMap {
   'session.resume_progress': SessionResumeProgressPayload;
   'session.control.update': SessionControlUpdatePayload;
   'sessions.changed': ChangeSignalPayload;
+  'room.routed': RoomRoutedEventPayload;
+  'room.assignment': RoomAssignmentEventPayload;
   'agent.terminal.output': TerminalOutputPayload;
   'terminal.close': TerminalClosePayload;
   'subagent.start': SubagentEventPayload;

@@ -91,6 +91,8 @@ export interface BotGroupSummary {
   readonly title: string;
   readonly memberIds: readonly string[];
   readonly leaderId?: string | undefined;
+  /** How the host routes a room message: everyone, lead or auto. */
+  readonly routing?: 'everyone' | 'lead' | 'auto' | undefined;
   readonly sessionId?: string | undefined;
   readonly isPinned?: boolean | undefined;
   readonly description?: string | undefined;

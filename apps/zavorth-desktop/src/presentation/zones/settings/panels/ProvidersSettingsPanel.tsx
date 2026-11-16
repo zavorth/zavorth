@@ -1,32 +1,25 @@
 import React, { useState, useMemo } from 'react';
 import { useStore } from '@nanostores/react';
+import { useTranslator } from '@zavorth/ui';
 import {
-  IconCpu,
-  IconPlug,
   IconPlus,
   IconSearch,
-  IconRefresh,
   IconTrash,
   IconEye,
   IconEyeOff,
   IconCheck,
-  IconAlertCircle,
-  IconServer,
-  IconActivity,
-  IconWorld,
   IconChevronDown,
   IconChevronUp,
+  IconLoader2,
+  IconX,
 } from '@tabler/icons-react';
 import {
-  $providers,
   $providersList,
-  $providerStats,
   toggleProvider,
   updateProviderConfig,
   addCustomProvider,
   removeCustomProvider,
   probeProviderLatency,
-  probeAllProviders,
 } from '@/core/providers/ProvidersBus';
 import type {
   ProviderRecord,
@@ -36,29 +29,65 @@ import type {
 
 type ProviderFilterCategory = 'all' | 'active' | 'cloud' | 'local' | 'custom';
 
+/** Renders a minimal brand/protocol monogram icon */
+function ProviderBrandIcon({ provider }: { readonly provider: ProviderRecord }) {
+  const name = provider.name.toLowerCase();
+  let monogram = provider.name.slice(0, 2).toUpperCase();
+  let bgClass = 'bg-[var(--zv-alias-surface-raised)] text-[var(--zv-alias-text-secondary)]';
+
+  if (name.includes('anthropic') || name.includes('claude')) {
+    monogram = 'AN';
+    bgClass = 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20';
+  } else if (name.includes('openai') || name.includes('gpt')) {
+    monogram = 'OA';
+    bgClass = 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20';
+  } else if (name.includes('deepseek')) {
+    monogram = 'DS';
+    bgClass = 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20';
+  } else if (name.includes('groq')) {
+    monogram = 'GQ';
+    bgClass = 'bg-orange-500/10 text-orange-600 dark:text-orange-400 border border-orange-500/20';
+  } else if (name.includes('ollama')) {
+    monogram = 'OL';
+    bgClass = 'bg-zinc-500/10 text-zinc-600 dark:text-zinc-300 border border-zinc-500/20';
+  } else if (name.includes('mistral')) {
+    monogram = 'MS';
+    bgClass = 'bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20';
+  } else if (name.includes('gemini') || name.includes('google')) {
+    monogram = 'GO';
+    bgClass = 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20';
+  }
+
+  return (
+    <div
+      className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-semibold tracking-tight shrink-0 select-none ${bgClass}`}
+    >
+      {monogram}
+    </div>
+  );
+}
+
 export const ProvidersSettingsPanel: React.FC = () => {
+  const t = useTranslator();
   const providers = useStore($providersList);
-  const stats = useStore($providerStats);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [filterCategory, setFilterCategory] = useState<ProviderFilterCategory>('all');
-  const [isProbingAll, setIsProbingAll] = useState(false);
   const [probingId, setProbingId] = useState<string | null>(null);
   const [expandedProviderId, setExpandedProviderId] = useState<string | null>(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
-  // Filtered providers
+  // Filtered providers list
   const filteredProviders = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return providers.filter((p) => {
-      // Category match
       if (filterCategory === 'active' && !p.enabled) return false;
       if (filterCategory === 'custom' && !p.isCustom) return false;
       if (filterCategory === 'local' && p.type !== 'ollama' && !p.baseUrl.includes('localhost')) return false;
-      if (filterCategory === 'cloud' && (p.isCustom || p.type === 'ollama' || p.baseUrl.includes('localhost')))
+      if (filterCategory === 'cloud' && (p.isCustom || p.type === 'ollama' || p.baseUrl.includes('localhost'))) {
         return false;
+      }
 
-      // Text query match
       if (!q) return true;
       return (
         p.name.toLowerCase().includes(q) ||
@@ -68,15 +97,6 @@ export const ProvidersSettingsPanel: React.FC = () => {
       );
     });
   }, [providers, searchQuery, filterCategory]);
-
-  const handleProbeAll = async () => {
-    setIsProbingAll(true);
-    try {
-      await probeAllProviders();
-    } finally {
-      setIsProbingAll(false);
-    }
-  };
 
   const handleProbeSingle = async (id: string) => {
     setProbingId(id);
@@ -88,92 +108,40 @@ export const ProvidersSettingsPanel: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col gap-6 p-6 max-w-5xl mx-auto text-zv-primary font-sans">
-      {/* 1. Network Telemetry Radar Banner */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-zv-surface to-zv-canvas border border-zv-line p-5 shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="flex items-center justify-center w-11 h-11 rounded-xl bg-zv-accent/10 border border-zv-accent/20 text-zv-accent">
-              <IconActivity size={22} className={isProbingAll ? 'animate-spin' : ''} />
-            </div>
-            <div>
-              <h2 className="text-base font-semibold tracking-tight text-zv-primary flex items-center gap-2">
-                AI Provider Mesh & Latency Radar
-                <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
-                  Live
-                </span>
-              </h2>
-              <p className="text-xs text-zv-muted">
-                Dynamic LLM orchestration, model failovers, latency metrics, and custom endpoints.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleProbeAll}
-              disabled={isProbingAll}
-              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-zv-surface border border-zv-line hover:border-zv-line-accent text-xs font-medium text-zv-primary hover:text-zv-accent transition-colors disabled:opacity-50"
-            >
-              <IconRefresh size={14} className={isProbingAll ? 'animate-spin' : ''} />
-              <span>{isProbingAll ? 'Probing Mesh...' : 'Probe Radar'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setIsCreateModalOpen(true)}
-              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-zv-accent text-white hover:bg-zv-accent/90 text-xs font-medium shadow-sm transition-all"
-            >
-              <IconPlus size={14} />
-              <span>Register Custom</span>
-            </button>
-          </div>
+    <div className="flex flex-col gap-5 p-6 max-w-4xl mx-auto text-[var(--zv-alias-text-primary)] font-sans">
+      {/* 1. Header: Clean title and quiet Add button */}
+      <div className="flex items-center justify-between pb-4 border-b border-[var(--zv-alias-border-subtle)]">
+        <div>
+          <h2 className="text-base font-semibold text-[var(--zv-alias-text-primary)]">AI Model Providers</h2>
+          <p className="text-xs text-[var(--zv-alias-text-muted)] mt-0.5">
+            Manage endpoints, API credentials, and models available for reasoning.
+          </p>
         </div>
-
-        {/* Radar Telemetry Metrics */}
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mt-4 pt-4 border-t border-zv-line/60">
-          <div>
-            <span className="text-[10px] uppercase tracking-wider text-zv-muted font-semibold">Total Nodes</span>
-            <p className="text-lg font-bold text-zv-primary">{stats.totalProviders}</p>
-          </div>
-          <div>
-            <span className="text-[10px] uppercase tracking-wider text-zv-muted font-semibold">Active Mesh</span>
-            <p className="text-lg font-bold text-emerald-500">{stats.activeProviders}</p>
-          </div>
-          <div>
-            <span className="text-[10px] uppercase tracking-wider text-zv-muted font-semibold">Custom Endpoints</span>
-            <p className="text-lg font-bold text-zv-accent">{stats.customProvidersCount}</p>
-          </div>
-          <div>
-            <span className="text-[10px] uppercase tracking-wider text-zv-muted font-semibold">Avg Latency</span>
-            <p className="text-lg font-bold text-zv-primary">
-              {stats.avgLatencyMs > 0 ? `${stats.avgLatencyMs}ms` : '—'}
-            </p>
-          </div>
-          <div>
-            <span className="text-[10px] uppercase tracking-wider text-zv-muted font-semibold">Avg TTFT</span>
-            <p className="text-lg font-bold text-zv-primary">{stats.avgTtftMs > 0 ? `${stats.avgTtftMs}ms` : '—'}</p>
-          </div>
-        </div>
+        <button
+          type="button"
+          data-testid="add-provider-btn"
+          onClick={() => setIsCreateModalOpen(true)}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--zv-alias-text-primary)] text-[var(--zv-alias-surface-canvas)] hover:opacity-90 text-xs font-medium transition-opacity cursor-pointer shadow-xs"
+        >
+          <IconPlus size={14} />
+          <span>Add Provider</span>
+        </button>
       </div>
 
-      {/* 2. Controls & Filter Bar */}
+      {/* 2. Search & Segmented Filter */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        {/* Search */}
-        <div className="relative flex-1 max-w-md">
-          <IconSearch size={14} className="absolute left-3 top-2.5 text-zv-muted" />
+        <div className="relative flex-1 max-w-xs">
+          <IconSearch size={14} className="absolute left-3 top-2.5 text-[var(--zv-alias-text-muted)]" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search provider by name, model, or URL..."
-            className="w-full bg-zv-surface border border-zv-line focus:border-zv-line-accent rounded-lg pl-9 pr-3 py-1.5 text-xs text-zv-primary placeholder-zv-muted outline-none transition-colors"
+            placeholder="Search providers or models..."
+            className="w-full bg-[var(--zv-alias-surface-sunken)] border border-[var(--zv-alias-border-subtle)] focus:border-[var(--zv-alias-border-accent)] rounded-lg pl-9 pr-3 py-1.5 text-xs text-[var(--zv-alias-text-primary)] placeholder:[var(--zv-alias-text-muted)] outline-none transition-colors"
           />
         </div>
 
-        {/* Filter Pills */}
-        <div className="flex items-center gap-1.5 bg-zv-surface border border-zv-line rounded-lg p-1 text-xs">
+        <div className="flex items-center gap-1 bg-[var(--zv-alias-surface-sunken)] p-1 rounded-lg border border-[var(--zv-alias-border-subtle)] text-xs">
           {(
             [
               { id: 'all', label: 'All' },
@@ -187,10 +155,10 @@ export const ProvidersSettingsPanel: React.FC = () => {
               key={cat.id}
               type="button"
               onClick={() => setFilterCategory(cat.id)}
-              className={`px-2.5 py-1 rounded-md transition-colors ${
+              className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
                 filterCategory === cat.id
-                  ? 'bg-zv-accent text-white font-medium shadow-xs'
-                  : 'text-zv-muted hover:text-zv-primary'
+                  ? 'bg-[var(--zv-alias-surface-canvas)] text-[var(--zv-alias-text-primary)] font-medium shadow-xs border border-[var(--zv-alias-border-subtle)]'
+                  : 'text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)]'
               }`}
             >
               {cat.label}
@@ -199,17 +167,15 @@ export const ProvidersSettingsPanel: React.FC = () => {
         </div>
       </div>
 
-      {/* 3. Providers Cards List */}
-      <div className="flex flex-col gap-3">
+      {/* 3. Divided List of Providers */}
+      <div className="rounded-xl border border-[var(--zv-alias-border-subtle)] bg-[var(--zv-alias-surface-canvas)] divide-y divide-[var(--zv-alias-border-subtle)] overflow-hidden">
         {filteredProviders.length === 0 ? (
-          <div className="flex flex-col items-center justify-center p-12 border border-dashed border-zv-line rounded-xl text-center">
-            <IconAlertCircle size={32} className="text-zv-muted mb-2" />
-            <p className="text-sm font-medium text-zv-primary">No AI providers found</p>
-            <p className="text-xs text-zv-muted mt-1">Try clearing your search query or registering a custom provider.</p>
+          <div className="p-8 text-center text-xs text-[var(--zv-alias-text-muted)]">
+            No AI providers found matching your filter.
           </div>
         ) : (
           filteredProviders.map((provider) => (
-            <ProviderCard
+            <ProviderRow
               key={provider.id}
               provider={provider}
               isProbing={probingId === provider.id}
@@ -225,7 +191,7 @@ export const ProvidersSettingsPanel: React.FC = () => {
         )}
       </div>
 
-      {/* 4. Custom Provider Registration Modal */}
+      {/* 4. Modal: Register Custom Provider */}
       {isCreateModalOpen && (
         <CreateCustomProviderModal
           isOpen={isCreateModalOpen}
@@ -240,9 +206,9 @@ export const ProvidersSettingsPanel: React.FC = () => {
   );
 };
 
-/* ---------------- Provider Card Component ---------------- */
+/* ---------------- Provider Row Component ---------------- */
 
-interface ProviderCardProps {
+interface ProviderRowProps {
   readonly provider: ProviderRecord;
   readonly isProbing: boolean;
   readonly isExpanded: boolean;
@@ -252,7 +218,7 @@ interface ProviderCardProps {
   readonly onDelete?: () => void;
 }
 
-const ProviderCard: React.FC<ProviderCardProps> = ({
+const ProviderRow: React.FC<ProviderRowProps> = ({
   provider,
   isProbing,
   isExpanded,
@@ -263,7 +229,6 @@ const ProviderCard: React.FC<ProviderCardProps> = ({
 }) => {
   const [apiKeyInput, setApiKeyInput] = useState(provider.apiKey || '');
   const [baseUrlInput, setBaseUrlInput] = useState(provider.baseUrl);
-  const [priorityInput, setPriorityInput] = useState(provider.priority);
   const [showApiKey, setShowApiKey] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
 
@@ -271,77 +236,59 @@ const ProviderCard: React.FC<ProviderCardProps> = ({
     updateProviderConfig(provider.id, {
       apiKey: apiKeyInput.trim() || undefined,
       baseUrl: baseUrlInput.trim(),
-      priority: Number(priorityInput) || 50,
     });
     setIsSaved(true);
     setTimeout(() => setIsSaved(false), 2000);
   };
 
-  const latencyColor =
-    !provider.latencyMs || provider.latencyMs > 500
-      ? 'text-amber-500 bg-amber-500/10 border-amber-500/20'
-      : provider.latencyMs < 100
-      ? 'text-emerald-500 bg-emerald-500/10 border-emerald-500/20'
-      : 'text-blue-500 bg-blue-500/10 border-blue-500/20';
-
   return (
-    <div
-      className={`rounded-xl border transition-all ${
-        provider.enabled
-          ? 'bg-zv-surface border-zv-line shadow-xs'
-          : 'bg-zv-canvas/60 border-zv-line/40 opacity-75'
-      }`}
-    >
-      <div className="flex items-center justify-between p-4 gap-4">
-        {/* Left: Info & Badges */}
-        <div className="flex items-center gap-3.5 min-w-0">
-          <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-zv-canvas border border-zv-line text-zv-muted flex-shrink-0">
-            {provider.type === 'ollama' ? (
-              <IconServer size={20} className="text-cyan-500" />
-            ) : provider.isCustom ? (
-              <IconPlug size={20} className="text-zv-accent" />
-            ) : (
-              <IconCpu size={20} className="text-zv-primary" />
-            )}
-          </div>
+    <div className={`transition-colors ${provider.enabled ? '' : 'opacity-60 bg-[var(--zv-alias-surface-sunken)]/20'}`}>
+      <div className="flex items-center justify-between px-4 py-3 gap-3">
+        {/* Left: Monogram Icon and Name/URL */}
+        <div className="flex items-center gap-3 min-w-0">
+          <ProviderBrandIcon provider={provider} />
 
           <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="text-sm font-semibold text-zv-primary truncate">{provider.name}</h3>
+            <div className="flex items-center gap-2">
+              <span className="text-[13px] font-medium text-[var(--zv-alias-text-primary)] truncate">
+                {provider.name}
+              </span>
               {provider.isCustom && (
-                <span className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.2 rounded bg-purple-500/10 text-purple-500 border border-purple-500/20">
+                <span className="text-[10px] font-medium px-1.5 py-0.2 rounded bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20">
                   Custom
                 </span>
               )}
-              <span className="text-[10px] px-1.5 py-0.2 rounded bg-zv-canvas text-zv-muted border border-zv-line">
-                {provider.apiType}
-              </span>
-              <span className="text-[10px] px-1.5 py-0.2 rounded bg-zv-canvas text-zv-muted border border-zv-line">
-                {provider.models.length} {provider.models.length === 1 ? 'model' : 'models'}
+              <span className="text-[11px] text-[var(--zv-alias-text-muted)]">
+                • {provider.models.length} {provider.models.length === 1 ? 'model' : 'models'}
               </span>
             </div>
-            <p className="text-xs text-zv-muted truncate mt-0.5">{provider.baseUrl}</p>
+            <p className="text-[11.5px] text-[var(--zv-alias-text-muted)] font-mono truncate mt-0.5">
+              {provider.baseUrl}
+            </p>
           </div>
         </div>
 
-        {/* Right: Metrics & Actions */}
-        <div className="flex items-center gap-3 flex-shrink-0">
-          {/* Latency Pill */}
+        {/* Right: Latency Dot, Toggle Switch, Expand Button */}
+        <div className="flex items-center gap-3 shrink-0">
           {provider.enabled && (
-            <div className={`hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-mono font-medium ${latencyColor}`}>
-              <span className={`w-1.5 h-1.5 rounded-full ${provider.status === 'ready' ? 'bg-emerald-500' : 'bg-amber-500'}`} />
-              <span>{provider.latencyMs ? `${provider.latencyMs}ms` : '—'}</span>
+            <div className="hidden sm:flex items-center gap-1.5 text-[11px] font-mono text-[var(--zv-alias-text-muted)]">
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  provider.status === 'ready' ? 'bg-emerald-500' : 'bg-amber-500'
+                }`}
+              />
+              <span>{provider.latencyMs ? `${provider.latencyMs}ms` : 'active'}</span>
             </div>
           )}
 
-          {/* Toggle Switch */}
+          {/* Clean Switch */}
           <button
             type="button"
             role="switch"
             aria-checked={provider.enabled}
             onClick={() => onToggleActive(!provider.enabled)}
-            className={`relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-              provider.enabled ? 'bg-emerald-500' : 'bg-zv-muted/30'
+            className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+              provider.enabled ? 'bg-emerald-500' : 'bg-[var(--zv-alias-border-default)]'
             }`}
           >
             <span
@@ -351,49 +298,50 @@ const ProviderCard: React.FC<ProviderCardProps> = ({
             />
           </button>
 
-          {/* Expand Settings Drawer */}
+          {/* Expand Drawer Button */}
           <button
             type="button"
+            data-testid="expand-provider-btn"
             onClick={onToggleExpand}
-            className="p-1.5 rounded-lg text-zv-muted hover:text-zv-primary hover:bg-zv-canvas border border-transparent hover:border-zv-line transition-colors"
+            className="p-1 rounded-md text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)] hover:bg-[var(--zv-alias-surface-hover)] transition-colors cursor-pointer"
             title="Configure Provider"
+            aria-expanded={isExpanded}
           >
             {isExpanded ? <IconChevronUp size={16} /> : <IconChevronDown size={16} />}
           </button>
         </div>
       </div>
 
-      {/* Expanded Settings Drawer */}
+      {/* Expanded Drawer */}
       {isExpanded && (
-        <div className="border-t border-zv-line p-4 bg-zv-canvas/40 flex flex-col gap-4 text-xs animate-in fade-in duration-150">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="p-4 bg-[var(--zv-alias-surface-sunken)]/40 border-t border-[var(--zv-alias-border-subtle)] flex flex-col gap-3 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {/* Base URL */}
-            <div className="flex flex-col gap-1.5">
-              <label className="font-medium text-zv-primary">Endpoint Base URL</label>
+            <div className="flex flex-col gap-1">
+              <label className="text-[11px] font-medium text-[var(--zv-alias-text-secondary)]">Endpoint Base URL</label>
               <input
                 type="text"
                 value={baseUrlInput}
                 onChange={(e) => setBaseUrlInput(e.target.value)}
-                placeholder="https://api.openai.com/v1"
-                className="w-full bg-zv-surface border border-zv-line focus:border-zv-line-accent rounded-lg px-3 py-1.5 text-xs text-zv-primary outline-none"
+                className="w-full bg-[var(--zv-alias-surface-canvas)] border border-[var(--zv-alias-border-subtle)] focus:border-[var(--zv-alias-border-accent)] rounded-lg px-2.5 py-1.5 text-xs text-[var(--zv-alias-text-primary)] font-mono outline-none"
               />
             </div>
 
             {/* API Key */}
-            <div className="flex flex-col gap-1.5">
-              <label className="font-medium text-zv-primary">API Key / Bearer Secret</label>
+            <div className="flex flex-col gap-1">
+              <label className="text-[11px] font-medium text-[var(--zv-alias-text-secondary)]">API Key / Secret (Local Vault)</label>
               <div className="relative">
                 <input
                   type={showApiKey ? 'text' : 'password'}
                   value={apiKeyInput}
                   onChange={(e) => setApiKeyInput(e.target.value)}
                   placeholder="sk-... or leave empty for local"
-                  className="w-full bg-zv-surface border border-zv-line focus:border-zv-line-accent rounded-lg pl-3 pr-8 py-1.5 text-xs text-zv-primary font-mono outline-none"
+                  className="w-full bg-[var(--zv-alias-surface-canvas)] border border-[var(--zv-alias-border-subtle)] focus:border-[var(--zv-alias-border-accent)] rounded-lg pl-2.5 pr-8 py-1.5 text-xs text-[var(--zv-alias-text-primary)] font-mono outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => setShowApiKey(!showApiKey)}
-                  className="absolute right-2.5 top-2 text-zv-muted hover:text-zv-primary"
+                  className="absolute right-2 top-2 text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)] cursor-pointer"
                 >
                   {showApiKey ? <IconEyeOff size={14} /> : <IconEye size={14} />}
                 </button>
@@ -401,37 +349,16 @@ const ProviderCard: React.FC<ProviderCardProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {/* Priority */}
-            <div className="flex flex-col gap-1.5">
-              <label className="font-medium text-zv-primary">Priority (Lower number runs first)</label>
-              <input
-                type="number"
-                value={priorityInput}
-                onChange={(e) => setPriorityInput(Number(e.target.value))}
-                min={1}
-                max={100}
-                className="w-full bg-zv-surface border border-zv-line focus:border-zv-line-accent rounded-lg px-3 py-1.5 text-xs text-zv-primary outline-none"
-              />
-            </div>
-
-            {/* Chat & Models Endpoints */}
-            <div className="flex flex-col gap-1.5">
-              <label className="font-medium text-zv-primary">Inference Paths</label>
-              <div className="text-zv-muted font-mono bg-zv-surface px-3 py-1.5 rounded-lg border border-zv-line text-[11px] truncate">
-                Chat: {provider.chatPath || '/chat/completions'} | Models: {provider.modelsPath || '/models'}
-              </div>
-            </div>
-          </div>
-
           {/* Model Catalog Preview */}
-          <div className="flex flex-col gap-1.5">
-            <label className="font-medium text-zv-primary">Available Models ({provider.models.length})</label>
-            <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto custom-scrollbar p-1 bg-zv-surface border border-zv-line rounded-lg">
+          <div className="flex flex-col gap-1">
+            <label className="text-[11px] font-medium text-[var(--zv-alias-text-secondary)]">
+              Configured Models ({provider.models.length})
+            </label>
+            <div className="flex flex-wrap gap-1">
               {provider.models.map((m) => (
                 <span
                   key={m.id}
-                  className="text-[11px] px-2 py-0.5 rounded bg-zv-canvas text-zv-primary border border-zv-line font-mono"
+                  className="text-[10.5px] px-2 py-0.5 rounded bg-[var(--zv-alias-surface-canvas)] text-[var(--zv-alias-text-secondary)] border border-[var(--zv-alias-border-subtle)] font-mono"
                 >
                   {m.name || m.id}
                 </span>
@@ -439,16 +366,16 @@ const ProviderCard: React.FC<ProviderCardProps> = ({
             </div>
           </div>
 
-          {/* Actions Bar */}
-          <div className="flex items-center justify-between pt-2 border-t border-zv-line/60">
+          {/* Action Row */}
+          <div className="flex items-center justify-between pt-2 border-t border-[var(--zv-alias-border-subtle)]">
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={onProbe}
                 disabled={isProbing}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zv-surface border border-zv-line hover:border-zv-line-accent text-zv-primary text-xs font-medium transition-colors disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[var(--zv-alias-surface-canvas)] border border-[var(--zv-alias-border-subtle)] hover:bg-[var(--zv-alias-surface-hover)] text-[var(--zv-alias-text-secondary)] hover:text-[var(--zv-alias-text-primary)] text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
               >
-                <IconActivity size={14} className={isProbing ? 'animate-spin' : ''} />
+                {isProbing ? <IconLoader2 size={13} className="animate-spin" /> : null}
                 <span>{isProbing ? 'Testing...' : 'Test Connection'}</span>
               </button>
 
@@ -456,10 +383,10 @@ const ProviderCard: React.FC<ProviderCardProps> = ({
                 <button
                   type="button"
                   onClick={onDelete}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-rose-500 hover:bg-rose-500/10 text-xs font-medium transition-colors"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-rose-500 hover:bg-rose-500/10 text-xs font-medium transition-colors cursor-pointer"
                 >
-                  <IconTrash size={14} />
-                  <span>Delete Custom</span>
+                  <IconTrash size={13} />
+                  <span>Delete</span>
                 </button>
               )}
             </div>
@@ -467,9 +394,9 @@ const ProviderCard: React.FC<ProviderCardProps> = ({
             <button
               type="button"
               onClick={handleSave}
-              className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-zv-accent text-white hover:bg-zv-accent/90 text-xs font-medium shadow-xs transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-[var(--zv-alias-text-primary)] text-[var(--zv-alias-surface-canvas)] hover:opacity-90 text-xs font-medium transition-opacity cursor-pointer shadow-xs"
             >
-              {isSaved ? <IconCheck size={14} /> : null}
+              {isSaved ? <IconCheck size={13} /> : null}
               <span>{isSaved ? 'Saved' : 'Save Changes'}</span>
             </button>
           </div>
@@ -492,13 +419,11 @@ const CreateCustomProviderModal: React.FC<CreateCustomModalProps> = ({
   onClose,
   onCreated,
 }) => {
+  const t = useTranslator();
   const [name, setName] = useState('');
   const [apiType, setApiType] = useState<ProviderApiType>('openai-compatible');
   const [baseUrl, setBaseUrl] = useState('');
   const [apiKey, setApiKey] = useState('');
-  const [prefix, setPrefix] = useState('');
-  const [chatPath, setChatPath] = useState('/chat/completions');
-  const [modelsPath, setModelsPath] = useState('/models');
   const [modelsInput, setModelsInput] = useState('llama-3.1-70b, deepseek-coder');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -507,11 +432,11 @@ const CreateCustomProviderModal: React.FC<CreateCustomModalProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
-      setErrorMsg('Provider name is required');
+      setErrorMsg('Provider name is required.');
       return;
     }
     if (!baseUrl.trim()) {
-      setErrorMsg('Endpoint Base URL is required');
+      setErrorMsg('Endpoint Base URL is required.');
       return;
     }
 
@@ -526,189 +451,139 @@ const CreateCustomProviderModal: React.FC<CreateCustomModalProps> = ({
         apiType,
         baseUrl: baseUrl.trim(),
         apiKey: apiKey.trim() || undefined,
-        prefix: prefix.trim() || undefined,
-        chatPath: chatPath.trim() || undefined,
-        modelsPath: modelsPath.trim() || undefined,
         models: modelsList.length > 0 ? modelsList : undefined,
       };
 
       const created = addCustomProvider(payload);
       onCreated(created);
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to register custom provider');
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to register provider');
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md">
-      <div className="relative w-full max-w-lg bg-[var(--zv-alias-surface-canvas)] text-[var(--zv-alias-text-primary)] border border-[var(--zv-alias-border-subtle)] rounded-2xl shadow-[0_24px_64px_rgba(0,0,0,0.28)] p-6 flex flex-col gap-4 font-sans animate-in fade-in zoom-in-95 duration-150">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+      <div className="relative w-full max-w-md bg-[var(--zv-alias-surface-canvas)] text-[var(--zv-alias-text-primary)] border border-[var(--zv-alias-border-subtle)] rounded-xl shadow-2xl p-5 flex flex-col gap-4 font-sans animate-in fade-in zoom-in-95 duration-150">
         <div className="flex items-center justify-between pb-3 border-b border-[var(--zv-alias-border-subtle)]">
           <div>
-            <h3 className="text-base font-semibold text-[var(--zv-alias-text-primary)]">Register Custom AI Provider</h3>
-            <p className="text-xs text-[var(--zv-alias-text-muted)]">Connect your own vLLM, Ollama, LM Studio, or OpenAI-compatible gateway.</p>
+            <h3 className="text-sm font-semibold text-[var(--zv-alias-text-primary)]">
+              Add Custom AI Provider
+            </h3>
+            <p className="text-xs text-[var(--zv-alias-text-muted)] mt-0.5">
+              Connect a local vLLM, Ollama, LM Studio, or OpenAI-compatible gateway.
+            </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)] p-1.5 rounded-lg hover:bg-[var(--zv-alias-surface-hover)] transition-colors"
+            className="text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)] p-1 rounded-md hover:bg-[var(--zv-alias-surface-hover)] transition-colors cursor-pointer"
+            aria-label={t('action.close')}
           >
-            ✕
+            <IconX size={14} />
           </button>
         </div>
 
         {errorMsg && (
-          <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-500 text-xs">
+          <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-500 text-xs">
             {errorMsg}
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4 text-xs">
-          {/* Architecture Selector */}
-          <div className="flex flex-col gap-1.5">
-            <label className="font-medium text-[var(--zv-alias-text-primary)]">API Protocol Architecture</label>
-            <div className="grid grid-cols-2 gap-2">
+        <form onSubmit={handleSubmit} className="flex flex-col gap-3 text-xs">
+          {/* Segmented Architecture Switch */}
+          <div className="flex flex-col gap-1">
+            <label className="text-[11px] font-medium text-[var(--zv-alias-text-secondary)]">API Protocol Architecture</label>
+            <div className="grid grid-cols-2 p-0.5 rounded-lg bg-[var(--zv-alias-surface-sunken)] border border-[var(--zv-alias-border-subtle)]">
               <button
                 type="button"
-                onClick={() => {
-                  setApiType('openai-compatible');
-                  setChatPath('/chat/completions');
-                  setModelsPath('/models');
-                }}
-                className={`p-3 rounded-xl border text-left transition-all ${
+                onClick={() => setApiType('openai-compatible')}
+                className={`py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                   apiType === 'openai-compatible'
-                    ? 'border-[var(--zv-alias-border-accent)] bg-[var(--zv-alias-surface-raised)] shadow-sm'
-                    : 'border-[var(--zv-alias-border-subtle)] bg-[var(--zv-alias-surface-sunken)] hover:border-[var(--zv-alias-border-default)]'
+                    ? 'bg-[var(--zv-alias-surface-canvas)] text-[var(--zv-alias-text-primary)] shadow-xs'
+                    : 'text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)]'
                 }`}
               >
-                <div className={`font-semibold text-xs ${apiType === 'openai-compatible' ? 'text-[var(--zv-alias-text-accent)]' : 'text-[var(--zv-alias-text-primary)]'}`}>
-                  OpenAI Compatible
-                </div>
-                <div className="text-[10px] text-[var(--zv-alias-text-muted)] mt-0.5">vLLM, LocalAI, FastChat, TGI</div>
+                OpenAI Compatible
               </button>
-
               <button
                 type="button"
-                onClick={() => {
-                  setApiType('custom-rest');
-                  setChatPath('/generate');
-                  setModelsPath('/list');
-                }}
-                className={`p-3 rounded-xl border text-left transition-all ${
+                onClick={() => setApiType('custom-rest')}
+                className={`py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
                   apiType === 'custom-rest'
-                    ? 'border-[var(--zv-alias-border-accent)] bg-[var(--zv-alias-surface-raised)] shadow-sm'
-                    : 'border-[var(--zv-alias-border-subtle)] bg-[var(--zv-alias-surface-sunken)] hover:border-[var(--zv-alias-border-default)]'
+                    ? 'bg-[var(--zv-alias-surface-canvas)] text-[var(--zv-alias-text-primary)] shadow-xs'
+                    : 'text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)]'
                 }`}
               >
-                <div className={`font-semibold text-xs ${apiType === 'custom-rest' ? 'text-[var(--zv-alias-text-accent)]' : 'text-[var(--zv-alias-text-primary)]'}`}>
-                  Custom REST Endpoint
-                </div>
-                <div className="text-[10px] text-[var(--zv-alias-text-muted)] mt-0.5">Proprietary internal API or proxy</div>
+                Custom REST
               </button>
             </div>
           </div>
 
-          {/* Name & Prefix */}
-          <div className="grid grid-cols-2 gap-3">
-            <div className="flex flex-col gap-1">
-              <label className="font-medium text-[var(--zv-alias-text-primary)]">Provider Name *</label>
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Corp Local Cluster"
-                required
-                className="bg-[var(--zv-alias-surface-sunken)] border border-[var(--zv-alias-border-subtle)] focus:border-[var(--zv-alias-border-accent)] rounded-lg px-3 py-2 text-xs text-[var(--zv-alias-text-primary)] placeholder:text-[var(--zv-alias-text-muted)] outline-none transition-colors"
-              />
-            </div>
-            <div className="flex flex-col gap-1">
-              <label className="font-medium text-[var(--zv-alias-text-primary)]">Identifier Prefix (Optional)</label>
-              <input
-                type="text"
-                value={prefix}
-                onChange={(e) => setPrefix(e.target.value)}
-                placeholder="e.g. corp/"
-                className="bg-[var(--zv-alias-surface-sunken)] border border-[var(--zv-alias-border-subtle)] focus:border-[var(--zv-alias-border-accent)] rounded-lg px-3 py-2 text-xs text-[var(--zv-alias-text-primary)] placeholder:text-[var(--zv-alias-text-muted)] outline-none transition-colors"
-              />
-            </div>
+          {/* Name */}
+          <div className="flex flex-col gap-1">
+            <label className="text-[11px] font-medium text-[var(--zv-alias-text-secondary)]">Provider Name *</label>
+            <input
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. vLLM Local Server"
+              required
+              className="bg-[var(--zv-alias-surface-sunken)] border border-[var(--zv-alias-border-subtle)] focus:border-[var(--zv-alias-border-accent)] rounded-lg px-2.5 py-1.5 text-xs text-[var(--zv-alias-text-primary)] outline-none"
+            />
           </div>
 
           {/* Base URL */}
           <div className="flex flex-col gap-1">
-            <label className="font-medium text-[var(--zv-alias-text-primary)]">Endpoint Base URL *</label>
+            <label className="text-[11px] font-medium text-[var(--zv-alias-text-secondary)]">Endpoint Base URL *</label>
             <input
               type="text"
               value={baseUrl}
               onChange={(e) => setBaseUrl(e.target.value)}
-              placeholder="http://localhost:8000/v1 or https://ai.corp.internal/v1"
+              placeholder="http://localhost:8000/v1"
               required
-              className="bg-[var(--zv-alias-surface-sunken)] border border-[var(--zv-alias-border-subtle)] focus:border-[var(--zv-alias-border-accent)] rounded-lg px-3 py-2 text-xs text-[var(--zv-alias-text-primary)] placeholder:text-[var(--zv-alias-text-muted)] outline-none transition-colors"
+              className="bg-[var(--zv-alias-surface-sunken)] border border-[var(--zv-alias-border-subtle)] focus:border-[var(--zv-alias-border-accent)] rounded-lg px-2.5 py-1.5 text-xs text-[var(--zv-alias-text-primary)] font-mono outline-none"
             />
           </div>
 
-          {/* Paths if Custom REST */}
-          {apiType === 'custom-rest' && (
-            <div className="grid grid-cols-2 gap-3">
-              <div className="flex flex-col gap-1">
-                <label className="font-medium text-[var(--zv-alias-text-primary)]">Chat Endpoint Path</label>
-                <input
-                  type="text"
-                  value={chatPath}
-                  onChange={(e) => setChatPath(e.target.value)}
-                  placeholder="/generate"
-                  className="bg-[var(--zv-alias-surface-sunken)] border border-[var(--zv-alias-border-subtle)] focus:border-[var(--zv-alias-border-accent)] rounded-lg px-3 py-2 text-xs text-[var(--zv-alias-text-primary)] font-mono outline-none transition-colors"
-                />
-              </div>
-              <div className="flex flex-col gap-1">
-                <label className="font-medium text-[var(--zv-alias-text-primary)]">Models List Path</label>
-                <input
-                  type="text"
-                  value={modelsPath}
-                  onChange={(e) => setModelsPath(e.target.value)}
-                  placeholder="/list"
-                  className="bg-[var(--zv-alias-surface-sunken)] border border-[var(--zv-alias-border-subtle)] focus:border-[var(--zv-alias-border-accent)] rounded-lg px-3 py-2 text-xs text-[var(--zv-alias-text-primary)] font-mono outline-none transition-colors"
-                />
-              </div>
-            </div>
-          )}
-
           {/* API Key */}
           <div className="flex flex-col gap-1">
-            <label className="font-medium text-[var(--zv-alias-text-primary)]">Bearer / API Token (Optional for local)</label>
+            <label className="text-[11px] font-medium text-[var(--zv-alias-text-secondary)]">API Key (Optional for local)</label>
             <input
               type="password"
               value={apiKey}
               onChange={(e) => setApiKey(e.target.value)}
-              placeholder="Bearer secret or leave blank"
-              className="bg-[var(--zv-alias-surface-sunken)] border border-[var(--zv-alias-border-subtle)] focus:border-[var(--zv-alias-border-accent)] rounded-lg px-3 py-2 text-xs text-[var(--zv-alias-text-primary)] font-mono outline-none transition-colors"
+              placeholder="Leave blank for local endpoints without authentication"
+              className="bg-[var(--zv-alias-surface-sunken)] border border-[var(--zv-alias-border-subtle)] focus:border-[var(--zv-alias-border-accent)] rounded-lg px-2.5 py-1.5 text-xs text-[var(--zv-alias-text-primary)] font-mono outline-none"
             />
           </div>
 
           {/* Models */}
           <div className="flex flex-col gap-1">
-            <label className="font-medium text-[var(--zv-alias-text-primary)]">Initial Model Names (Comma-separated)</label>
+            <label className="text-[11px] font-medium text-[var(--zv-alias-text-secondary)]">Models (Comma-separated)</label>
             <input
               type="text"
               value={modelsInput}
               onChange={(e) => setModelsInput(e.target.value)}
-              placeholder="e.g. qwen-2.5-coder-32b, deepseek-r1"
-              className="bg-[var(--zv-alias-surface-sunken)] border border-[var(--zv-alias-border-subtle)] focus:border-[var(--zv-alias-border-accent)] rounded-lg px-3 py-2 text-xs text-[var(--zv-alias-text-primary)] placeholder:text-[var(--zv-alias-text-muted)] outline-none transition-colors"
+              placeholder="llama-3.1-70b, mistral-large"
+              className="bg-[var(--zv-alias-surface-sunken)] border border-[var(--zv-alias-border-subtle)] focus:border-[var(--zv-alias-border-accent)] rounded-lg px-2.5 py-1.5 text-xs text-[var(--zv-alias-text-primary)] font-mono outline-none"
             />
           </div>
 
-          {/* Footer Actions */}
+          {/* Actions */}
           <div className="flex items-center justify-end gap-2 pt-3 border-t border-[var(--zv-alias-border-subtle)]">
             <button
               type="button"
+              data-testid="custom-provider-modal-cancel"
               onClick={onClose}
-              className="px-3.5 py-1.5 rounded-lg border border-[var(--zv-alias-border-subtle)] hover:bg-[var(--zv-alias-surface-hover)] text-[var(--zv-alias-text-secondary)] hover:text-[var(--zv-alias-text-primary)] text-xs font-medium transition-colors"
+              className="px-3 py-1.5 rounded-lg text-[var(--zv-alias-text-secondary)] hover:text-[var(--zv-alias-text-primary)] hover:bg-[var(--zv-alias-surface-hover)] transition-colors cursor-pointer"
             >
-              Cancel
+              {t('action.cancel')}
             </button>
             <button
               type="submit"
-              className="px-4 py-1.5 rounded-lg bg-[var(--zv-alias-border-accent)] text-white hover:opacity-90 text-xs font-medium shadow-xs transition-opacity"
+              className="px-3.5 py-1.5 rounded-lg bg-[var(--zv-alias-text-primary)] text-[var(--zv-alias-surface-canvas)] hover:opacity-90 font-medium transition-opacity cursor-pointer shadow-xs"
             >
-              Register Provider
+              Save Provider
             </button>
           </div>
         </form>

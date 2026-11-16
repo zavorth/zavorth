@@ -66,6 +66,9 @@ export type {
   GroupCreateResult,
   GroupSummary,
   GroupListResult,
+  GroupRoutingPolicy,
+  RoomSendParams,
+  RoomSendResult,
   McpCatalogParams,
   McpCatalogResult,
   McpServerSummary,
@@ -91,3 +94,9 @@ export type {
   ServerRequestMap,
   ServerRequestMethod,
 } from './transport.js';
+
+export type {
+  RoomAssignment,
+  RoomRoutedEventPayload,
+  RoomAssignmentEventPayload,
+} from './protocol.js';

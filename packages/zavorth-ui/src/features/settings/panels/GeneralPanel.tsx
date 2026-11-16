@@ -109,10 +109,10 @@ export function GeneralPanel({ host }: GeneralPanelProps): ReactElement {
   const currentDisplayName = useMemo(() => {
     if (followsSystem) {
       const systemResolved = resolveLocaleDetailed(host.systemLanguageTag);
-      return `${t('settings.general.languageSystem')} (${localeDisplayName(systemResolved.locale)})`;
+      return `${t('settings.general.languageSystem')} (${localeDisplayName(systemResolved.locale, host.locale)})`;
     }
-    return selectedLocale ? localeDisplayName(selectedLocale) : t('settings.general.languageSystem');
-  }, [followsSystem, host.systemLanguageTag, selectedLocale, t]);
+    return selectedLocale ? localeDisplayName(selectedLocale, host.locale) : t('settings.general.languageSystem');
+  }, [followsSystem, host.systemLanguageTag, host.locale, selectedLocale, t]);
 
   const applyLocale = async (choice: ZavorthLocale | null): Promise<void> => {
     const requestId = ++requestIdRef.current;
@@ -133,10 +133,19 @@ export function GeneralPanel({ host }: GeneralPanelProps): ReactElement {
     }
   };
 
-  const systemHint = useMemo(() => {
-    const resolved = resolveLocaleDetailed(host.systemLanguageTag);
-    return `${t('settings.general.languageSystemTag')}: ${localeDisplayName(resolved.locale)}`;
-  }, [host.systemLanguageTag, t]);
+  const systemResolution = resolveLocaleDetailed(host.systemLanguageTag ?? null);
+  const systemLanguageName = host.systemLanguageTag
+    ? localeDisplayName(host.systemLanguageTag, host.locale)
+    : '';
+
+  const systemHint = !host.systemLanguageTag
+    ? t('settings.general.languageSystemUnknown')
+    : systemResolution.exact
+      ? t('settings.general.languageSystemResolved', { language: systemLanguageName })
+      : t('settings.general.languageSystemFallback', {
+        language: systemLanguageName,
+        fallback: localeName(systemResolution.locale, host.locale),
+      });
 
   return (
     <div className="zv-settings__panel">
@@ -147,17 +156,17 @@ export function GeneralPanel({ host }: GeneralPanelProps): ReactElement {
       {/* 1. LANGUAGE & REGION */}
       <div className="zv-settings__section-group">
         <h3 className="zv-settings__section-header-tag">
-          {t('settings.general.languageTitle') || 'LANGUAGE & REGION'}
+          {t('settings.general.languageTitle')}
         </h3>
 
         <div className="zv-settings__row zv-settings__row--stacked">
           <div className="zv-settings__row-main">
             <div className="zv-settings__row-info">
               <span className="zv-settings__row-title">
-                {t('settings.general.languageTitle') || 'Interface Language'}
+                {t('settings.general.languageTitle')}
               </span>
               <span className="zv-settings__row-desc">
-                {t('settings.general.languageDescription') || 'Application display language with instant reactive switching across all views.'}
+                {t('settings.general.languageDescription')}
               </span>
             </div>
 
@@ -256,9 +265,7 @@ export function GeneralPanel({ host }: GeneralPanelProps): ReactElement {
 
       {/* 2. STARTUP & SESSION RECOVERY */}
       <div className="zv-settings__section-group">
-        <h3 className="zv-settings__section-header-tag">
-          {t('settings.general.startupSection') || 'STARTUP & SESSION'}
-        </h3>
+        <h3 className="zv-settings__section-header-tag">STARTUP & SESSION</h3>
 
         {/* Row 1: Resume Last Session */}
         <div className="zv-settings__row">
@@ -281,9 +288,7 @@ export function GeneralPanel({ host }: GeneralPanelProps): ReactElement {
 
       {/* 3. COMPOSER & EDITOR */}
       <div className="zv-settings__section-group">
-        <h3 className="zv-settings__section-header-tag">
-          {t('settings.general.composerSection') || 'COMPOSER & EDITOR'}
-        </h3>
+        <h3 className="zv-settings__section-header-tag">COMPOSER & EDITOR</h3>
 
         {/* Row 1: Inline Autocomplete */}
         <div className="zv-settings__row">
@@ -316,59 +321,6 @@ export function GeneralPanel({ host }: GeneralPanelProps): ReactElement {
               checked={doubleClickEdit}
               onChange={handleToggleDoubleClickEdit}
               aria-label={t('settings.general.doubleClickEditTitle')}
-            />
-            <span className="zv-settings__switch-slider" />
-          </label>
-        </div>
-      </div>
-
-      {/* 4. UPDATES & CHANNELS */}
-      <div className="zv-settings__section-group">
-        <h3 className="zv-settings__section-header-tag">
-          {t('settings.general.updatesSection') || 'UPDATES & CHANNELS'}
-        </h3>
-
-        <div className="zv-settings__row">
-          <div className="zv-settings__row-info">
-            <span className="zv-settings__row-title">Update Channel</span>
-            <span className="zv-settings__row-desc">Version 2.0.0 is the latest stable build.</span>
-          </div>
-          <div className="zv-settings__channel-controls">
-            <div className="zv-settings__select-wrapper">
-              <select className="zv-settings__select" defaultValue="stable" aria-label="Update Channel">
-                <option value="stable">Stable (Curated)</option>
-                <option value="nightly">Nightly (Dev)</option>
-              </select>
-              <Icon name="chrome.chevron-down" size={12} className="zv-settings__select-chevron" />
-            </div>
-            <button type="button" className="zv-settings__btn-secondary">
-              <Icon name="chrome.refresh" size={12} />
-              <span>Check</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* 5. TELEMETRY & PRIVACY */}
-      <div className="zv-settings__section-group">
-        <h3 className="zv-settings__section-header-tag">
-          {t('settings.general.telemetrySection') || 'TELEMETRY & PRIVACY'}
-        </h3>
-
-        <div className="zv-settings__row">
-          <div className="zv-settings__row-info">
-            <span className="zv-settings__row-title">Anonymous Diagnostics</span>
-            <span className="zv-settings__row-desc">
-              Help improve stability by sending anonymous crash reports. Zero chat content is ever sent.
-            </span>
-          </div>
-          <label className="zv-settings__switch">
-            <input
-              type="checkbox"
-              className="zv-settings__switch-input"
-              checked={false}
-              readOnly
-              aria-label="Anonymous Diagnostics"
             />
             <span className="zv-settings__switch-slider" />
           </label>

@@ -17,6 +17,7 @@ import type {
   GroupCreateResult,
   GroupSummary,
   GroupListResult,
+  RoomSendResult,
   McpCatalogResult,
   McpServerSummary,
   ApprovalListParams,
@@ -56,6 +57,7 @@ import type {
   GroupSetLeaderParams,
   GroupUpdateParams,
   GroupDeleteParams,
+  RoomSendParams,
   McpCatalogParams,
   McpServersAddParams,
   McpServersTestParams,
@@ -224,6 +226,14 @@ export class GatewayClientImpl implements GatewayClient {
 
   async deleteGroup(params: GroupDeleteParams): Promise<void> {
     await this.#transport.call('sessions.groups.delete', params);
+  }
+
+  /**
+   * Sends a message to a room. The host resolves the room's routing policy
+   * and decides who answers - the client never fans out on its own.
+   */
+  async sendRoomMessage(params: RoomSendParams): Promise<RoomSendResult> {
+    return this.#transport.call('room.send', params);
   }
 
   // ============================================================================

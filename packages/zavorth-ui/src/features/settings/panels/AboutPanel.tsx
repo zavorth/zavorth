@@ -103,14 +103,12 @@ export function AboutPanel({ host }: AboutPanelProps): ReactElement {
 
       {/* 1. UPDATES */}
       <div className="zv-settings__section-group">
-        <h3 className="zv-settings__section-header-tag">
-          {t('settings.about.updatesTitle') || 'UPDATES'}
-        </h3>
+        <h3 className="zv-settings__section-header-tag">UPDATES</h3>
 
         <div className="zv-settings__row">
           <div className="zv-settings__row-info">
             <span className="zv-settings__row-title">
-              {justChecked ? (t('settings.about.upToDate') || "You're on the latest version of Zavorth.") : 'Zavorth Desktop Update'}
+              {justChecked ? "You're on the latest version of Zavorth." : 'Zavorth Desktop Update'}
             </span>
             <span className="zv-settings__row-desc">
               {checking ? 'Checking for updates…' : justChecked ? 'Checked just now · Latest build active' : 'Automatic updates are enabled in background.'}
@@ -123,7 +121,7 @@ export function AboutPanel({ host }: AboutPanelProps): ReactElement {
               onClick={handleCheckUpdates}
               disabled={checking}
             >
-              <Icon name="chrome.refresh" size={12} className={checking ? 'animate-spin' : undefined} />
+              <Icon name="chrome.refresh" size={12} className={checking ? 'animate-spin' : ''} />
               <span>{checking ? 'Checking…' : justChecked ? 'Check Again' : 'Check for Updates'}</span>
             </button>
             <a
@@ -141,9 +139,7 @@ export function AboutPanel({ host }: AboutPanelProps): ReactElement {
 
       {/* 2. SYSTEM SPECIFICATIONS */}
       <div className="zv-settings__section-group">
-        <h3 className="zv-settings__section-header-tag">
-          {t('settings.about.specsTitle') || 'SYSTEM SPECIFICATIONS'}
-        </h3>
+        <h3 className="zv-settings__section-header-tag">SYSTEM SPECIFICATIONS</h3>
 
         <div className="zv-settings__about-specs">
           {rows.map((row) => (
@@ -157,9 +153,7 @@ export function AboutPanel({ host }: AboutPanelProps): ReactElement {
 
       {/* 3. RESOURCES & LICENSE */}
       <div className="zv-settings__section-group">
-        <h3 className="zv-settings__section-header-tag">
-          {t('settings.about.resourcesTitle') || 'RESOURCES & LICENSE'}
-        </h3>
+        <h3 className="zv-settings__section-header-tag">RESOURCES & LICENSE</h3>
 
         <div className="zv-settings__row">
           <div className="zv-settings__row-info">

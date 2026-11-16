@@ -49,6 +49,9 @@ import type {
   GroupCreateResult,
   GroupSummary,
   GroupListResult,
+  GroupRoutingPolicy,
+  RoomSendParams,
+  RoomSendResult,
   McpCatalogParams,
   McpCatalogResult,
   McpServerSummary,
@@ -169,6 +172,9 @@ export type {
   GroupCreateResult,
   GroupSummary,
   GroupListResult,
+  GroupRoutingPolicy,
+  RoomSendParams,
+  RoomSendResult,
   McpCatalogParams,
   McpCatalogResult,
   McpServerSummary,
@@ -329,6 +335,11 @@ export interface GatewayClient {
   updateGroup(params: GroupUpdateParams): Promise<GroupSummary>;
   setGroupLeader(params: GroupSetLeaderParams): Promise<GroupSummary>;
   deleteGroup(params: GroupDeleteParams): Promise<void>;
+  /**
+   * Sends a message to a room. The host resolves the room's routing policy
+   * and decides who answers - the client never fans out on its own.
+   */
+  sendRoomMessage(params: RoomSendParams): Promise<RoomSendResult>;
 
   // MCP methods
   getMcpCatalog(params?: McpCatalogParams): Promise<McpCatalogResult>;

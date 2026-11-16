@@ -9,9 +9,12 @@ import type {
   SessionSummary,
   SessionHistoryResult,
   GroupSummary,
+  GroupId,
+  GroupRoutingPolicy,
   RowId,
   SessionId,
   SessionSendResult,
+  RoomSendResult,
 } from '@zavorth/gateway-client-core';
 
 import { getRendererGatewayClient } from './RendererGatewayClient.js';
@@ -168,10 +171,13 @@ export const chatSessionIdStore = atom<string | null>(null);
 export const chatStreamingStore = atom<boolean>(false);
 /** Member sessions of the open group room; null outside a group. */
 export const activeGroupMembersStore = atom<readonly string[] | null>(null);
+/** The open group room; null when a plain session is open. */
+export const activeGroupIdStore = atom<string | null>(null);
 
-/** Opens a group room: messages fan out to every member session. */
+/** Opens a group room: the host routes the messages to the members it picks. */
 export function openGroupChatSession(groupId: string, memberIds: readonly string[]): void {
   chatSessionIdStore.set(groupId);
+  activeGroupIdStore.set(groupId);
   activeGroupMembersStore.set([...memberIds]);
   chatMessagesStore.set([]);
   chatStreamingStore.set(false);
@@ -338,6 +344,8 @@ export function setupChatEventHandlers(): () => void {
 
 export function openChatSession(sessionId: string): void {
   chatSessionIdStore.set(sessionId);
+  activeGroupIdStore.set(null);
+  activeGroupMembersStore.set(null);
   chatMessagesStore.set([]);
   chatStreamingStore.set(false);
 
@@ -353,6 +361,7 @@ export function openChatSession(sessionId: string): void {
 
 export function closeChatSession(): void {
   chatSessionIdStore.set(null);
+  activeGroupIdStore.set(null);
   activeGroupMembersStore.set(null);
   chatMessagesStore.set([]);
   chatStreamingStore.set(false);
@@ -372,6 +381,7 @@ function mapGroupToBotGroup(group: GroupSummary): BotGroupSummary {
     title: group.name,
     memberIds: [...group.sessionIds],
     leaderId: group.leaderSessionId ?? undefined,
+    routing: group.routing,
     sessionId: group.sessionIds[0],
     isPinned: false,
   };
@@ -397,30 +407,71 @@ export async function loadGroupsFromGateway(): Promise<void> {
   }
 }
 
-export async function createGatewayGroup(name: string, memberIds: readonly string[]): Promise<BotGroupSummary> {
+export async function createGatewayGroup(
+  name: string,
+  memberIds: readonly string[],
+  routing: GroupRoutingPolicy = 'everyone',
+): Promise<BotGroupSummary> {
   const client = getRendererGatewayClient();
   if (!client) {
     throw new Error('Gateway client not initialized');
   }
 
-  const group = await client.createGroup({ name, sessionIds: memberIds as unknown as readonly SessionId[] });
+  const group = await client.createGroup({
+    name,
+    sessionIds: memberIds as unknown as readonly SessionId[],
+    routing,
+  });
   const mapped = mapGroupToBotGroup(group);
   gatewayGroupsStore.set([...gatewayGroupsStore.get(), mapped]);
   return mapped;
 }
 
-export function sendChatMessage(content: string): Promise<SessionSendResult | readonly SessionSendResult[]> {
+/** Changes the routing policy of a room; the host owns who answers. */
+export async function updateGatewayGroupRouting(
+  groupId: string,
+  routing: GroupRoutingPolicy,
+): Promise<BotGroupSummary> {
+  const client = getRendererGatewayClient();
+  if (!client) {
+    throw new Error('Gateway client not initialized');
+  }
+
+  const group = await client.updateGroup({ groupId: groupId as GroupId, routing });
+  const mapped = mapGroupToBotGroup(group);
+  gatewayGroupsStore.set(
+    gatewayGroupsStore.get().map((item) => (item.id === mapped.id ? mapped : item)),
+  );
+  return mapped;
+}
+
+/** Hands a message to a room; the host decides which members answer. */
+export async function sendRoomMessageToGateway(
+  groupId: string,
+  content: string,
+): Promise<RoomSendResult> {
+  const client = getRendererGatewayClient();
+  if (!client) {
+    throw new Error('Gateway client not initialized');
+  }
+
+  return client.sendRoomMessage({ groupId: groupId as GroupId, message: content });
+}
+
+export function sendChatMessage(
+  content: string,
+): Promise<SessionSendResult | RoomSendResult | readonly SessionSendResult[]> {
   const sessionId = chatSessionIdStore.get();
   if (!sessionId) {
     throw new Error('No active chat session');
   }
   chatStreamingStore.set(true);
 
-  const members = activeGroupMembersStore.get();
-  if (members && members.length > 0) {
-    // Group room: the operator speaks once and every member session answers.
+  const groupId = activeGroupIdStore.get();
+  if (groupId) {
+    // Group room: the host owns the routing. The client does not fan out.
     appendMessage({ id: 'user-' + Date.now(), role: 'user', content, timestamp: Date.now() });
-    return Promise.all(members.map((memberId) => sendMessageToGateway(memberId, content)));
+    return sendRoomMessageToGateway(groupId, content);
   }
 
   return sendMessageToGateway(sessionId, content);
