@@ -54,9 +54,15 @@ function getChangedFiles() {
   if (statusOutput) {
     for (const line of statusOutput.split("\n")) {
       if (!line) continue;
-      // Format: XY <file> or XY <orig> -> <file>
-      const filePart = line.slice(3).trim();
-      const actualFile = filePart.includes("->") ? filePart.split("->")[1].trim() : filePart;
+      const match = line.match(/^..\s+(.*)$/);
+      if (!match) continue;
+      let actualFile = match[1].trim();
+      if (actualFile.startsWith('"') && actualFile.endsWith('"')) {
+        actualFile = actualFile.slice(1, -1);
+      }
+      if (actualFile.includes("->")) {
+        actualFile = actualFile.split("->")[1].trim();
+      }
       files.add(actualFile);
     }
   }
