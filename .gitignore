@@ -226,6 +226,7 @@ package.json.backup
 # === generated native skills (runtime artifacts, not source) ===
 .zavorth/generated-skills/
 skill-library/native/auto_*/
+skill-library/imported/auto_*/
 
 # === Session clone / fork scratch residue (never version) ===
 clone-*/
