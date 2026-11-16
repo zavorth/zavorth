@@ -51,7 +51,7 @@ import type {
   McpServersTestParams,
   ApprovalListParams,
   ApprovalResolveParams,
-} from '@zavorth/gateway-protocol';
+} from '@zavorth/gateway-client-core';
 
 // ============================================================================
 // Type for window.zavorthDesktop (defined in preload.ts)
