@@ -50,6 +50,14 @@ export function GeneralPanel({ host }: GeneralPanelProps): ReactElement {
     }
   });
 
+  const [doubleClickEdit, setDoubleClickEdit] = useState(() => {
+    try {
+      return localStorage.getItem('zv-pref-double-click-edit') !== 'false';
+    } catch {
+      return true;
+    }
+  });
+
   const handleToggleResumeSession = (): void => {
     const next = !resumeSession;
     setResumeSession(next);
@@ -65,6 +73,16 @@ export function GeneralPanel({ host }: GeneralPanelProps): ReactElement {
     setInlineAutocomplete(next);
     try {
       localStorage.setItem('zv-pref-inline-autocomplete', String(next));
+    } catch {
+      // Ignore local storage error
+    }
+  };
+
+  const handleToggleDoubleClickEdit = (): void => {
+    const next = !doubleClickEdit;
+    setDoubleClickEdit(next);
+    try {
+      localStorage.setItem('zv-pref-double-click-edit', String(next));
     } catch {
       // Ignore local storage error
     }
@@ -254,17 +272,17 @@ export function GeneralPanel({ host }: GeneralPanelProps): ReactElement {
         </div>
       </SettingsSection>
 
-      {/* 2. Startup & Session Preferences */}
+      {/* 2. Application Behavior Preferences */}
       <SettingsSection
-        title="Startup & Session Recovery"
-        description="Configure desktop persistence across application launches."
+        title={t('settings.general.behaviorTitle')}
+        description={t('settings.general.behaviorDescription')}
       >
         <div className="zv-settings__preference-group">
           <label className="zv-settings__preference-row">
             <div className="zv-settings__preference-info">
-              <span className="zv-settings__preference-title">Resume Last Session</span>
+              <span className="zv-settings__preference-title">{t('settings.general.resumeSessionTitle')}</span>
               <span className="zv-settings__preference-description">
-                Automatically reopen active workspaces, living canvases, and agent tabs on launch.
+                {t('settings.general.resumeSessionDescription')}
               </span>
             </div>
             <input
@@ -274,20 +292,12 @@ export function GeneralPanel({ host }: GeneralPanelProps): ReactElement {
               onChange={handleToggleResumeSession}
             />
           </label>
-        </div>
-      </SettingsSection>
 
-      {/* 3. Composer & Editor Preferences */}
-      <SettingsSection
-        title="Composer & Intelligence"
-        description="Real-time assistant heuristics and interactive living canvas settings."
-      >
-        <div className="zv-settings__preference-group">
           <label className="zv-settings__preference-row">
             <div className="zv-settings__preference-info">
-              <span className="zv-settings__preference-title">Inline Code & Prose Suggestions</span>
+              <span className="zv-settings__preference-title">{t('settings.general.inlineAutocompleteTitle')}</span>
               <span className="zv-settings__preference-description">
-                Provide real-time semantic completions inside the message composer.
+                {t('settings.general.inlineAutocompleteDescription')}
               </span>
             </div>
             <input
@@ -295,6 +305,21 @@ export function GeneralPanel({ host }: GeneralPanelProps): ReactElement {
               className="zv-settings__toggle-checkbox"
               checked={inlineAutocomplete}
               onChange={handleToggleAutocomplete}
+            />
+          </label>
+
+          <label className="zv-settings__preference-row">
+            <div className="zv-settings__preference-info">
+              <span className="zv-settings__preference-title">{t('settings.general.doubleClickEditTitle')}</span>
+              <span className="zv-settings__preference-description">
+                {t('settings.general.doubleClickEditDescription')}
+              </span>
+            </div>
+            <input
+              type="checkbox"
+              className="zv-settings__toggle-checkbox"
+              checked={doubleClickEdit}
+              onChange={handleToggleDoubleClickEdit}
             />
           </label>
         </div>

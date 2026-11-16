@@ -236,6 +236,10 @@
   transition: background var(--zv-motion-duration-fast) var(--zv-motion-ease-standard);
 }
 
+.zv-settings__preference-row + .zv-settings__preference-row {
+  border-top: 1px solid var(--zv-alias-border-subtle);
+}
+
 .zv-settings__preference-row:hover {
   background: var(--zv-alias-surface-hover);
 }
