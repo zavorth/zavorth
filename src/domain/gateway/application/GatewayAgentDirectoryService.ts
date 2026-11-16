@@ -11,8 +11,8 @@
 import path from 'node:path';
 import os from 'node:os';
 
-import { PersonaRegistryService, type Persona } from '../../execution/infrastructure/agent/roster/PersonaRegistryService.js';
-import { sanitizePersonaId } from '../../execution/infrastructure/agent/roster/PersonaContract.js';
+import { PersonaRegistryService } from '../../execution/infrastructure/agent/roster/PersonaRegistryService.js';
+import { sanitizePersonaId, PERSONA_ISOLATION_MODES, type Persona, type PersonaIsolationMode } from '../../execution/infrastructure/agent/roster/PersonaContract.js';
 import { logger } from '../../../logger.js';
 
 /** A persona as the control socket presents it. */
@@ -43,6 +43,25 @@ export type GatewayAgentUpdateInput = {
 function normalizeOptional(value: string | null | undefined): string | null {
   const trimmed = String(value ?? '').trim();
   return trimmed.length > 0 ? trimmed : null;
+}
+
+/**
+ * Narrows the wire's isolation mode onto the contract's own vocabulary.
+ *
+ * The control socket sends the mode as a plain string, while the persona
+ * registry speaks the union the contract declares. An unknown value is
+ * refused with the contract's message instead of being quietly mapped to a
+ * mode the operator did not ask for.
+ */
+function toIsolationMode(value: string | null | undefined): PersonaIsolationMode {
+  const trimmed = String(value ?? '').trim();
+  if (trimmed.length === 0) {
+    return 'direct';
+  }
+  if ((PERSONA_ISOLATION_MODES as readonly string[]).includes(trimmed)) {
+    return trimmed as PersonaIsolationMode;
+  }
+  throw new Error(`Invalid isolationMode '${trimmed}'. Valid modes: ${PERSONA_ISOLATION_MODES.join(', ')}`);
 }
 
 function mapPersona(persona: Persona): GatewayAgentSummary {
@@ -89,7 +108,7 @@ export class GatewayAgentDirectoryService {
       role: normalizeOptional(input.role) ?? name,
       systemPrompt: `You are ${name}. ${normalizeOptional(input.role) ?? ''}`.trim(),
       modelPreference: normalizeOptional(input.modelProfile),
-      isolationMode: normalizeOptional(input.isolationMode) ?? 'direct',
+      isolationMode: toIsolationMode(input.isolationMode),
     });
     return mapPersona(persona);
   }
