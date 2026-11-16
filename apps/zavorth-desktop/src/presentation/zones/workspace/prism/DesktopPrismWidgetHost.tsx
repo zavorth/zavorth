@@ -834,7 +834,7 @@ function buildSandboxHtml(spec: DesktopWidgetSpec, mountToken: string, isFullVie
     } else if (spec.template === 'metric-card') {
       const metric = spec.report?.value ?? spec.report?.metric ?? '100%';
       const subtitle = spec.report?.label ?? spec.report?.subtitle ?? 'All systems operational';
-      const delta = spec.report?.delta as string || '+14.2% vs last cycle';
+      const delta = (spec.report?.delta as string) || '+14.2% vs last cycle';
 
       customContent = `
         <div style="display:flex; flex-direction:column; justify-content:center; align-items:center; height:100%; text-align:center; padding: 24px; font-family: inherit;">
@@ -863,6 +863,148 @@ function buildSandboxHtml(spec: DesktopWidgetSpec, mountToken: string, isFullVie
           </div>
           <div style="display: flex; justify-content: space-between; font-size: 0.6875rem; color: var(--text-muted); margin-top: 6px;">
             <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span>
+          </div>
+        </div>
+      `;
+    } else if (spec.template === 'streaming-chart') {
+      customContent = `
+        <div style="padding: 16px; font-family: inherit;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+            <div>
+              <div style="font-size: 0.8125rem; font-weight: 600; color: var(--text-heading);">${escapeHtml(title)}</div>
+              <div style="font-size: 0.6875rem; color: var(--text-muted);">Realtime Telemetry Stream</div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #10b981; box-shadow: 0 0 8px #10b981;"></span>
+              <span id="stream-rate" style="font-size: 0.75rem; font-family: monospace; font-weight: 600; color: #10b981;">0.0 ops/s</span>
+            </div>
+          </div>
+          <div style="height: 140px; width: 100%; border: 1px solid var(--border-normal); border-radius: 8px; background: var(--bg-normal); overflow: hidden; position: relative;">
+            <canvas id="stream-canvas" style="width: 100%; height: 100%; display: block;"></canvas>
+          </div>
+        </div>
+        <script>
+          (function() {
+            var canvas = document.getElementById('stream-canvas');
+            if (!canvas) return;
+            var ctx = canvas.getContext('2d');
+            var buffer = [40, 45, 52, 48, 60, 58, 65, 72, 68, 80, 85, 78, 92];
+            function resize() { canvas.width = canvas.clientWidth; canvas.height = canvas.clientHeight; }
+            resize();
+            window.addEventListener('resize', resize);
+            function tick() {
+              var last = buffer[buffer.length - 1];
+              var delta = (Math.random() - 0.48) * 8;
+              var next = Math.max(20, Math.min(100, last + delta));
+              buffer.push(next);
+              if (buffer.length > 28) buffer.shift();
+              draw();
+              var rateEl = document.getElementById('stream-rate');
+              if (rateEl) rateEl.textContent = next.toFixed(1) + ' ops/s';
+            }
+            function draw() {
+              ctx.clearRect(0, 0, canvas.width, canvas.height);
+              var w = canvas.width, h = canvas.height;
+              var step = w / (buffer.length - 1);
+              ctx.beginPath();
+              ctx.strokeStyle = '#10b981';
+              ctx.lineWidth = 2;
+              for (var i = 0; i < buffer.length; i++) {
+                var x = i * step;
+                var y = h - (buffer[i] / 100) * (h - 20) - 10;
+                if (i === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+              }
+              ctx.stroke();
+              ctx.lineTo(w, h);
+              ctx.lineTo(0, h);
+              ctx.closePath();
+              ctx.fillStyle = 'rgba(16, 185, 129, 0.08)';
+              ctx.fill();
+            }
+            setInterval(tick, 600);
+            draw();
+          })();
+        </script>
+      `;
+    } else if (spec.template === '3d-model' || spec.template === 'threejs') {
+      customContent = `
+        <div style="display:flex; flex-direction:column; height:240px; padding:16px; font-family: inherit;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <span style="font-size: 0.8125rem; font-weight: 600; color: var(--text-heading);">${escapeHtml(title)} (3D Viewport)</span>
+            <span style="font-size: 0.6875rem; color: var(--accent); font-family: monospace; font-weight: 600;">WebGL Wireframe</span>
+          </div>
+          <canvas id="canvas-3d" style="flex:1; width:100%; border-radius: 8px; background: rgba(0,0,0,0.25); border: 1px solid var(--border-normal); cursor: grab;"></canvas>
+        </div>
+        <script>
+          (function() {
+            var canvas = document.getElementById('canvas-3d');
+            if (!canvas) return;
+            var ctx = canvas.getContext('2d');
+            var angleX = 0, angleY = 0;
+            var isDragging = false, lastX = 0, lastY = 0;
+            function resize() { canvas.width = canvas.clientWidth; canvas.height = canvas.clientHeight; }
+            resize();
+            window.addEventListener('resize', resize);
+            canvas.addEventListener('mousedown', function(e) { isDragging = true; lastX = e.clientX; lastY = e.clientY; canvas.style.cursor = 'grabbing'; });
+            window.addEventListener('mouseup', function() { isDragging = false; if (canvas) canvas.style.cursor = 'grab'; });
+            window.addEventListener('mousemove', function(e) {
+              if (!isDragging) return;
+              angleY += (e.clientX - lastX) * 0.01;
+              angleX += (e.clientY - lastY) * 0.01;
+              lastX = e.clientX; lastY = e.clientY;
+            });
+            function render() {
+              ctx.clearRect(0, 0, canvas.width, canvas.height);
+              var cx = canvas.width / 2; var cy = canvas.height / 2;
+              var radius = Math.min(cx, cy) * 0.65;
+              ctx.save(); ctx.translate(cx, cy); ctx.strokeStyle = '#10b981'; ctx.lineWidth = 1.6;
+              var steps = 16;
+              for (var i = 0; i < steps; i++) {
+                var theta = (i / steps) * Math.PI * 2 + angleY;
+                var r = radius * (0.8 + 0.2 * Math.sin(theta * 2 + angleX));
+                var x = r * Math.cos(theta);
+                var y = (r * 0.55) * Math.sin(theta + angleX);
+                if (i === 0) ctx.beginPath();
+                ctx.lineTo(x, y);
+              }
+              ctx.closePath(); ctx.stroke(); ctx.restore();
+              if (!isDragging) { angleY += 0.012; angleX += 0.006; }
+              requestAnimationFrame(render);
+            }
+            render();
+          })();
+        </script>
+      `;
+    } else if (spec.template === 'canvas-studio') {
+      customContent = `
+        <div style="padding: 16px; font-family: inherit;">
+          <div style="font-size: 0.8125rem; font-weight: 600; color: var(--text-heading); margin-bottom: 8px;">${escapeHtml(title)} (Agent Topology)</div>
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px;">
+            <div style="padding: 10px; border: 1px solid var(--border-normal); border-radius: 8px; background: var(--bg-normal); text-align: center;">
+              <div style="font-size: 0.6875rem; color: var(--text-muted); text-transform: uppercase;">Gateway</div>
+              <div style="font-size: 0.8125rem; font-weight: 600; color: var(--accent); margin-top: 4px;">Connected</div>
+            </div>
+            <div style="padding: 10px; border: 1px solid var(--border-normal); border-radius: 8px; background: var(--bg-normal); text-align: center;">
+              <div style="font-size: 0.6875rem; color: var(--text-muted); text-transform: uppercase;">Agent Fabric</div>
+              <div style="font-size: 0.8125rem; font-weight: 600; color: #10b981; margin-top: 4px;">Active</div>
+            </div>
+            <div style="padding: 10px; border: 1px solid var(--border-normal); border-radius: 8px; background: var(--bg-normal); text-align: center;">
+              <div style="font-size: 0.6875rem; color: var(--text-muted); text-transform: uppercase;">Vector Store</div>
+              <div style="font-size: 0.8125rem; font-weight: 600; color: #6366f1; margin-top: 4px;">Encrypted</div>
+            </div>
+          </div>
+        </div>
+      `;
+    } else if (spec.template === 'media-embed') {
+      const mediaUrl = (report.mediaUrl || report.url) as string || '';
+      customContent = `
+        <div style="padding: 12px 14px; font-family: inherit;">
+          <div style="font-size: 0.8125rem; font-weight: 600; color: var(--text-heading); margin-bottom: 8px;">${escapeHtml(title)}</div>
+          <div style="border-radius: 8px; overflow: hidden; background: #000; border: 1px solid var(--border-normal);">
+            <video controls style="width: 100%; max-height: 280px; display: block;" src="${escapeHtml(mediaUrl)}">
+              Your browser does not support media playback.
+            </video>
           </div>
         </div>
       `;

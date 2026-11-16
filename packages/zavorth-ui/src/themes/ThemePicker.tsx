@@ -198,41 +198,49 @@ export function ThemePicker({
 
   return (
     <div className={cx('zv-theme-picker', className)}>
-      {modeLabel ? <p className="zv-theme-picker__group-label">{modeLabel}</p> : null}
+      <div className="zv-theme-picker__mode-row">
+        <div className="zv-theme-picker__mode-info">
+          <span className="zv-theme-picker__mode-title">{modeLabel ?? t('settings.appearance.modeLabel')}</span>
+          <span className="zv-theme-picker__mode-desc">{t('settings.appearance.themeDescription')}</span>
+        </div>
 
-      <div className="zv-theme-picker__modes" role="radiogroup" aria-label={modeLabel ?? t('display.theme')}>
-        {MODE_ENTRIES.map((entry) => {
-          const isActive = theme.mode === entry.value;
-          return (
-            <label
-              key={entry.value}
-              className={cx('zv-theme-picker__mode', isActive && 'is-active')}
-            >
-              <input
-                type="radio"
-                name="zavorth-theme-mode"
-                className="zv-theme-picker__mode-input"
-                checked={isActive}
-                onChange={() => theme.setMode(entry.value)}
-              />
-              <Icon name={entry.icon} size={13} />
-              <span>{t(entry.labelKey)}</span>
-            </label>
-          );
-        })}
+        <div className="zv-theme-picker__modes" role="radiogroup" aria-label={modeLabel ?? t('display.theme')}>
+          {MODE_ENTRIES.map((entry) => {
+            const isActive = theme.mode === entry.value;
+            return (
+              <label
+                key={entry.value}
+                className={cx('zv-theme-picker__mode', isActive && 'is-active')}
+              >
+                <input
+                  type="radio"
+                  name="zavorth-theme-mode"
+                  className="zv-theme-picker__mode-input"
+                  checked={isActive}
+                  onChange={() => theme.setMode(entry.value)}
+                />
+                <Icon name={entry.icon} size={13} />
+                <span>{t(entry.labelKey)}</span>
+              </label>
+            );
+          })}
+        </div>
       </div>
 
       <div className="zv-theme-picker__skins-header">
-        {skinLabel ? <p className="zv-theme-picker__group-label">{skinLabel}</p> : null}
+        <div className="zv-theme-picker__skins-header-text">
+          <span className="zv-theme-picker__skins-title">{skinLabel ?? t('settings.appearance.skinLabel')}</span>
+          <span className="zv-theme-picker__skins-desc">{t('settings.appearance.themeDescription')}</span>
+        </div>
         <div className="zv-theme-picker__search-wrapper">
           <Icon name="chrome.search" size={12} className="zv-theme-picker__search-icon" />
           <input
             type="text"
             className="zv-theme-picker__search-input"
-            placeholder={t('common.search') || 'Search presets...'}
+            placeholder={t('common.search') || 'Buscar...'}
             value={skinSearch}
             onChange={(e) => setSkinSearch(e.target.value)}
-            aria-label={skinLabel ?? 'Search presets'}
+            aria-label={skinLabel ?? 'Buscar paletas'}
           />
         </div>
       </div>
@@ -282,7 +290,10 @@ export function ThemePicker({
 
       <div className="zv-theme-picker__custom">
         <div className="zv-theme-picker__custom-header">
-          <p className="zv-theme-picker__group-label">{customPaletteLabel ?? 'Custom Palette'}</p>
+          <div className="zv-theme-picker__custom-header-text">
+            <span className="zv-theme-picker__custom-title">{customPaletteLabel ?? t('settings.appearance.themeTitle')}</span>
+            <span className="zv-theme-picker__custom-desc">{t('settings.appearance.themeDescription')}</span>
+          </div>
           {hasCustomPalette ? (
             <button
               type="button"
