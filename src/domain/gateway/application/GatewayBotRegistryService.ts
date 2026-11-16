@@ -48,7 +48,7 @@ export class GatewayBotRegistryService {
   constructor(filePath?: string) {
     this.filePath =
       filePath ??
-      process.env.ZAVORTH_GATEWAY_BOTS_FILE ??
+      envString('ZAVORTH_GATEWAY_BOTS_FILE') ??
       path.resolve(process.cwd(), 'data', 'runtime', 'gateway-bots.json');
   }
 

@@ -44,7 +44,7 @@ export class GatewaySessionGroupCatalogService {
   constructor(filePath?: string) {
     this.filePath =
       filePath ??
-      process.env.ZAVORTH_GATEWAY_SESSION_GROUPS_FILE ??
+      envString('ZAVORTH_GATEWAY_SESSION_GROUPS_FILE') ??
       path.resolve(process.cwd(), 'data', 'runtime', 'gateway-session-groups.json');
   }
 

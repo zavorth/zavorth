@@ -71,6 +71,7 @@ import {
 } from './CliNaturalConvention.js';
 import type { ZavorthCliFlags, ZavorthCliRuntime, ZavorthCliServiceOverrides } from './ZavorthCliContract.js';
 import { envString } from '@zavorth/config/runtimeEnv';
+import { setEnvEntry } from '@zavorth/config/processEnvironment.js';
 import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
 function buildSessionPlaneInput(
@@ -737,7 +738,7 @@ async function buildDefaultCliRuntime(options: {
     /* soft */
   }
   if (!envString('ZAVORTH_TOOL_EXPOSURE_PROFILE')) {
-    process.env.ZAVORTH_TOOL_EXPOSURE_PROFILE = 'daily-ops';
+    setEnvEntry('ZAVORTH_TOOL_EXPOSURE_PROFILE', 'daily-ops');
   }
   const runtimeDiagnostics = new RuntimeDiagnosticsService(taskManager, logRepo);
   const sharedSurfaceCommandService = new SharedSurfaceCommandService({ runtimeDiagnostics });
