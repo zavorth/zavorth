@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useStore } from '@nanostores/react';
 import { useTranslator } from '@zavorth/ui';
 import {
@@ -6,18 +6,12 @@ import {
   IconFileText,
   IconEye,
   IconGitCompare,
-  IconDeviceMobile,
-  IconDeviceTablet,
-  IconDeviceDesktop,
   IconDeviceFloppy,
-  IconRotateClockwise,
   IconDownload,
   IconCheck,
   IconPlus,
   IconX,
   IconShieldCheck,
-  IconTextWrap,
-  IconTextWrapDisabled,
   IconSparkles,
   IconSearch,
   IconCopy,
@@ -25,14 +19,28 @@ import {
   IconLayoutSidebarLeftCollapse,
   IconZoomIn,
   IconZoomOut,
-  IconChevronDown,
+  IconPin,
+  IconPalette,
+  IconDeviceDesktop,
+  IconNetwork,
+  IconTerminal2,
 } from '@tabler/icons-react';
+
 import {
   $studioOpenTabs,
   $studioActiveTabId,
   $studioViewMode,
   $studioViewport,
+  $studioArtboardLayout,
   $studioA11yScore,
+  $studioCritiqueFindings,
+  $studioPins,
+  $studioSelectedPinId,
+  $studioLogs,
+  $studioLogFilter,
+  $studioLogSearch,
+  $studioSpatialNodes,
+  $studioTokens,
   $studioLastEditNotice,
   $studioScale,
   $studioIsFileTreeOpen,
@@ -43,24 +51,49 @@ import {
   rollbackStudioTab,
   applyDirectEdit,
   autoFixA11yAudit,
+  addStudioPin,
+  resolveStudioPin,
+  deleteStudioPin,
+  clearStudioLogs,
+  updateSpatialNodePosition,
   createNewStudioFile,
   exportStudioDesign,
   setStudioScale,
+  setStudioViewport,
+  setStudioArtboardLayout,
   toggleStudioFileTree,
   openFileInStudio,
   type StudioViewMode,
   type StudioViewportDevice,
-} from '@/core/studio/StudioStore';
+  type StudioArtboardLayout,
+} from '../../../core/studio/StudioStore';
+
 import { FileTypeIcon } from '../workspace/FileTypeIcon';
 import { StudioLivingCanvasBackground } from './StudioLivingCanvasBackground';
 
+import { StudioPdfViewer } from './viewers/StudioPdfViewer';
+import { StudioMarkdownViewer } from './viewers/StudioMarkdownViewer';
+import { StudioCodeViewer } from './viewers/StudioCodeViewer';
+import { StudioMediaViewer } from './viewers/StudioMediaViewer';
+import { StudioJsonViewer } from './viewers/StudioJsonViewer';
+import { StudioBinaryViewer } from './viewers/StudioBinaryViewer';
+import { StudioDiffViewer } from './viewers/StudioDiffViewer';
+
+import { StudioCritiqueTab } from './tabs/StudioCritiqueTab';
+import { StudioDesignPinsOverlay } from './tabs/StudioDesignPinsOverlay';
+import { StudioTokensTab } from './tabs/StudioTokensTab';
+import { StudioVariantsTab } from './tabs/StudioVariantsTab';
+import { StudioNodeMapTab } from './tabs/StudioNodeMapTab';
+import { StudioLogsTab } from './tabs/StudioLogsTab';
+
 const WORKSPACE_FILES = [
   { name: 'index.html', path: 'index.html', extension: 'html', language: 'html' },
-  { name: 'styles.css', path: 'styles.css', extension: 'css', language: 'css' },
-  { name: 'app.js', path: 'app.js', extension: 'js', language: 'javascript' },
   { name: 'README.md', path: 'README.md', extension: 'md', language: 'markdown' },
-  { name: 'serve.py', path: 'serve.py', extension: 'py', language: 'python' },
-  { name: 'devpreview-companion.js', path: 'devpreview-companion.js', extension: 'js', language: 'javascript' },
+  { name: 'config.json', path: 'config.json', extension: 'json', language: 'json' },
+  { name: 'brand-mark.svg', path: 'brand-mark.svg', extension: 'svg', language: 'svg' },
+  { name: 'specification.pdf', path: 'specification.pdf', extension: 'pdf', language: 'pdf' },
+  { name: 'firmware-dump.bin', path: 'firmware-dump.bin', extension: 'bin', language: 'binary' },
+  { name: 'agent-runtime.ts', path: 'agent-runtime.ts', extension: 'ts', language: 'typescript' },
 ];
 
 function buildWysiwygScript(): string {
@@ -151,27 +184,33 @@ export const ZavorthStudioPane: React.FC = () => {
   const activeTabId = useStore($studioActiveTabId);
   const viewMode = useStore($studioViewMode);
   const viewport = useStore($studioViewport);
+  const artboardLayout = useStore($studioArtboardLayout);
   const a11yScore = useStore($studioA11yScore);
+  const critiqueFindings = useStore($studioCritiqueFindings);
+  const pins = useStore($studioPins);
+  const selectedPinId = useStore($studioSelectedPinId);
+  const logs = useStore($studioLogs);
+  const logFilter = useStore($studioLogFilter);
+  const logSearch = useStore($studioLogSearch);
+  const spatialNodes = useStore($studioSpatialNodes);
+  const tokens = useStore($studioTokens);
   const lastEditNotice = useStore($studioLastEditNotice);
   const scale = useStore($studioScale);
   const isFileTreeOpen = useStore($studioIsFileTreeOpen);
-  const [canvasPointer, setCanvasPointer] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
-  const [isCanvasPointerActive, setIsCanvasPointerActive] = useState(false);
 
-  const [copied, setCopied] = useState(false);
-  const [isExportMenuOpen, setIsExportMenuOpen] = useState(false);
-  const [isWrapped, setIsWrapped] = useState(true);
-  const [isAuditing, setIsAuditing] = useState(false);
-  const [fileFilter, setFileFilter] = useState('');
+  const [canvasPointer, setCanvasPointer] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [isCanvasPointerActive, setIsCanvasPointerActive] = useState<boolean>(false);
+  const [copied, setCopied] = useState<boolean>(false);
+  const [isExportMenuOpen, setIsExportMenuOpen] = useState<boolean>(false);
+  const [fileFilter, setFileFilter] = useState<string>('');
 
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const exportRef = useRef<HTMLDivElement | null>(null);
 
   const activeTab = useMemo(() => {
-    return tabs.find((t) => t.id === activeTabId) || tabs[0];
+    return tabs.find((tab) => tab.id === activeTabId) || tabs[0];
   }, [tabs, activeTabId]);
 
-  // Close export dropdown when clicking outside
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (exportRef.current && !exportRef.current.contains(e.target as Node)) {
@@ -184,7 +223,6 @@ export const ZavorthStudioPane: React.FC = () => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [isExportMenuOpen]);
 
-  // Handle direct-edit messages from preview iframe
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
       if (!event.data || typeof event.data !== 'object') return;
@@ -216,37 +254,32 @@ export const ZavorthStudioPane: React.FC = () => {
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const handleAutoFix = () => {
-    setIsAuditing(true);
-    setTimeout(() => {
-      autoFixA11yAudit();
-      setIsAuditing(false);
-    }, 600);
-  };
-
-  const isVisualFile = activeTab.language === 'html' || activeTab.language === 'svg';
-  const isDocFile = activeTab.language === 'markdown';
-
-  const filteredFiles = useMemo(() => {
+  const filteredWorkspaceFiles = useMemo(() => {
     if (!fileFilter.trim()) return WORKSPACE_FILES;
     const lower = fileFilter.toLowerCase();
     return WORKSPACE_FILES.filter((f) => f.name.toLowerCase().includes(lower));
   }, [fileFilter]);
 
   return (
-    <div className="flex-1 flex flex-col h-full bg-zv-canvas overflow-hidden select-none text-[12px]">
-      {/* ===================================================================== */}
-      {/* 1. CLAUDE DESIGN STYLE SLEEK HEADER                                   */}
-      {/* ===================================================================== */}
+    <div data-testid="zavorth-studio-pane" className="flex-1 flex flex-col h-full bg-zv-canvas overflow-hidden select-none text-[12px]">
+      {/* 1. MASTER HEADER */}
       <header className="h-11 px-3 bg-zv-canvas border-b border-zv-line flex items-center justify-between shrink-0 z-20">
-        {/* Left: Studio Branding Mark + File Crumb + Stage */}
         <div className="flex items-center gap-2.5 min-w-0">
+          <button
+            type="button"
+            onClick={toggleStudioFileTree}
+            className="p-1.5 rounded-md hover:bg-zv-hover text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
+            title={isFileTreeOpen ? 'Collapse File Tree' : 'Expand File Tree'}
+          >
+            {isFileTreeOpen ? <IconLayoutSidebarLeftCollapse size={15} /> : <IconLayoutSidebar size={15} />}
+          </button>
+
           <div className="flex items-center gap-1.5 font-semibold text-[13px] text-zv-primary tracking-tight shrink-0">
-            <span className="size-2 rounded-full bg-zv-success-solid animate-pulse shadow-[0_0_8px_rgba(52,211,153,0.6)]" />
+            <span className="size-2 rounded-full bg-zv-success animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.6)]" />
             <span>Zavorth Studio</span>
           </div>
 
-          <span className="text-zv-disabled text-[11px] shrink-0">/</span>
+          <span className="text-zv-muted text-[11px] shrink-0">/</span>
 
           <div className="flex items-center gap-1.5 min-w-0 bg-zv-raised/70 px-2 py-0.5 rounded-md border border-zv-line">
             <FileTypeIcon fileName={activeTab.name} extension={activeTab.language} size={13} />
@@ -255,197 +288,176 @@ export const ZavorthStudioPane: React.FC = () => {
             </span>
 
             {activeTab.isDirty && (
-              <span className="size-1.5 rounded-full bg-zv-success-solid shrink-0 animate-pulse" title="Unsaved changes" />
+              <span className="size-1.5 rounded-full bg-zv-success shrink-0 animate-pulse" title="Unsaved changes" />
             )}
 
             <span className="rounded px-1.5 py-0.2 font-mono text-[9px] bg-zv-sunken/80 border border-zv-line text-zv-muted shrink-0">
               Rev #{activeTab.revision}
             </span>
           </div>
-
-          <span className="rounded-full bg-zv-success-soft px-2 py-0.5 text-[9.5px] font-semibold text-zv-success border border-zv-line-success/20 uppercase tracking-wider font-mono shrink-0 hidden sm:inline-block">
-            Draft
-          </span>
         </div>
 
-        {/* Center: Intelligent Segmented View Mode Toggle */}
+        {/* Center: Primary View Mode Switcher */}
         <div className="flex items-center p-0.5 rounded-lg bg-zv-sunken border border-zv-line text-[11px] font-medium">
-          {isVisualFile ? (
-            <>
-              <button
-                type="button"
-                data-testid="studio-mode-canvas"
-                onClick={() => $studioViewMode.set('canvas')}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-md transition-all cursor-pointer ${
-                  viewMode === 'canvas'
-                    ? 'bg-zv-raised text-zv-primary font-semibold shadow-xs'
-                    : 'text-zv-muted hover:text-zv-primary'
-                }`}
-              >
-                <IconEye size={12} />
-                <span>{t('team.preview')}</span>
-              </button>
-              <button
-                type="button"
-                data-testid="studio-mode-code"
-                onClick={() => $studioViewMode.set('code')}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-md transition-all cursor-pointer ${
-                  viewMode === 'code'
-                    ? 'bg-zv-raised text-zv-primary font-semibold shadow-xs'
-                    : 'text-zv-muted hover:text-zv-primary'
-                }`}
-              >
-                <IconCode size={12} />
-                <span>{t('team.code')}</span>
-              </button>
-              <button
-                type="button"
-                data-testid="studio-mode-diff"
-                onClick={() => $studioViewMode.set('diff')}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-md transition-all cursor-pointer ${
-                  viewMode === 'diff'
-                    ? 'bg-zv-raised text-zv-primary font-semibold shadow-xs'
-                    : 'text-zv-muted hover:text-zv-primary'
-                }`}
-              >
-                <IconShieldCheck size={12} />
-                <span>Audit</span>
-                <span className="rounded bg-zv-success-soft px-1 text-[9px] text-zv-success font-mono">
-                  {a11yScore}%
-                </span>
-              </button>
-            </>
-          ) : isDocFile ? (
-            <>
-              <button
-                type="button"
-                data-testid="studio-mode-document"
-                onClick={() => $studioViewMode.set('document')}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-md transition-all cursor-pointer ${
-                  viewMode === 'document'
-                    ? 'bg-zv-raised text-zv-primary font-semibold shadow-xs'
-                    : 'text-zv-muted hover:text-zv-primary'
-                }`}
-              >
-                <IconFileText size={12} />
-                <span>{t('team.preview')}</span>
-              </button>
-              <button
-                type="button"
-                data-testid="studio-mode-code"
-                onClick={() => $studioViewMode.set('code')}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-md transition-all cursor-pointer ${
-                  viewMode === 'code'
-                    ? 'bg-zv-raised text-zv-primary font-semibold shadow-xs'
-                    : 'text-zv-muted hover:text-zv-primary'
-                }`}
-              >
-                <IconCode size={12} />
-                <span>{t('team.code')}</span>
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                type="button"
-                data-testid="studio-mode-code"
-                onClick={() => $studioViewMode.set('code')}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-md transition-all cursor-pointer ${
-                  viewMode === 'code'
-                    ? 'bg-zv-raised text-zv-primary font-semibold shadow-xs'
-                    : 'text-zv-muted hover:text-zv-primary'
-                }`}
-              >
-                <IconCode size={12} />
-                <span>{t('team.code')}</span>
-              </button>
-              <button
-                type="button"
-                data-testid="studio-mode-diff"
-                onClick={() => $studioViewMode.set('diff')}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-md transition-all cursor-pointer ${
-                  viewMode === 'diff'
-                    ? 'bg-zv-raised text-zv-primary font-semibold shadow-xs'
-                    : 'text-zv-muted hover:text-zv-primary'
-                }`}
-              >
-                <IconGitCompare size={12} />
-                <span>Diff</span>
-              </button>
-            </>
+          {activeTab.fileType === 'html' && (
+            <button
+              type="button"
+              data-testid="studio-mode-canvas"
+              onClick={() => $studioViewMode.set('canvas')}
+              className={`flex items-center gap-1 px-2.5 py-1 rounded-md transition-all cursor-pointer ${
+                viewMode === 'canvas' || viewMode === 'pins'
+                  ? 'bg-zv-raised text-zv-primary font-semibold shadow-xs'
+                  : 'text-zv-muted hover:text-zv-primary'
+              }`}
+            >
+              <IconEye size={12} />
+              <span>Canvas</span>
+            </button>
           )}
+
+          {activeTab.fileType === 'markdown' && (
+            <button
+              type="button"
+              data-testid="studio-mode-document"
+              onClick={() => $studioViewMode.set('document')}
+              className={`flex items-center gap-1 px-2.5 py-1 rounded-md transition-all cursor-pointer ${
+                viewMode === 'document'
+                  ? 'bg-zv-raised text-zv-primary font-semibold shadow-xs'
+                  : 'text-zv-muted hover:text-zv-primary'
+              }`}
+            >
+              <IconFileText size={12} />
+              <span>Document</span>
+            </button>
+          )}
+
+          {activeTab.fileType === 'pdf' && (
+            <button
+              type="button"
+              data-testid="studio-mode-pdf"
+              onClick={() => $studioViewMode.set('pdf')}
+              className={`flex items-center gap-1 px-2.5 py-1 rounded-md transition-all cursor-pointer ${
+                viewMode === 'pdf'
+                  ? 'bg-zv-raised text-zv-primary font-semibold shadow-xs'
+                  : 'text-zv-muted hover:text-zv-primary'
+              }`}
+            >
+              <IconFileText size={12} />
+              <span>PDF Viewer</span>
+            </button>
+          )}
+
+          {(activeTab.fileType === 'media' || activeTab.fileType === 'svg') && (
+            <button
+              type="button"
+              data-testid="studio-mode-media"
+              onClick={() => $studioViewMode.set('media')}
+              className={`flex items-center gap-1 px-2.5 py-1 rounded-md transition-all cursor-pointer ${
+                viewMode === 'media'
+                  ? 'bg-zv-raised text-zv-primary font-semibold shadow-xs'
+                  : 'text-zv-muted hover:text-zv-primary'
+              }`}
+            >
+              <IconEye size={12} />
+              <span>Visualizer</span>
+            </button>
+          )}
+
+          {activeTab.fileType === 'json' && (
+            <button
+              type="button"
+              data-testid="studio-mode-json"
+              onClick={() => $studioViewMode.set('json')}
+              className={`flex items-center gap-1 px-2.5 py-1 rounded-md transition-all cursor-pointer ${
+                viewMode === 'json'
+                  ? 'bg-zv-raised text-zv-primary font-semibold shadow-xs'
+                  : 'text-zv-muted hover:text-zv-primary'
+              }`}
+            >
+              <IconEye size={12} />
+              <span>JSON Tree</span>
+            </button>
+          )}
+
+          {activeTab.fileType === 'binary' && (
+            <button
+              type="button"
+              data-testid="studio-mode-binary"
+              onClick={() => $studioViewMode.set('binary')}
+              className={`flex items-center gap-1 px-2.5 py-1 rounded-md transition-all cursor-pointer ${
+                viewMode === 'binary'
+                  ? 'bg-zv-raised text-zv-primary font-semibold shadow-xs'
+                  : 'text-zv-muted hover:text-zv-primary'
+              }`}
+            >
+              <IconCode size={12} />
+              <span>Hex Dump</span>
+            </button>
+          )}
+
+          {activeTab.fileType !== 'binary' && (
+            <button
+              type="button"
+              data-testid="studio-mode-code"
+              onClick={() => $studioViewMode.set('code')}
+              className={`flex items-center gap-1 px-2.5 py-1 rounded-md transition-all cursor-pointer ${
+                viewMode === 'code'
+                  ? 'bg-zv-raised text-zv-primary font-semibold shadow-xs'
+                  : 'text-zv-muted hover:text-zv-primary'
+              }`}
+            >
+              <IconCode size={12} />
+              <span>Code</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            data-testid="studio-mode-diff"
+            onClick={() => $studioViewMode.set('diff')}
+            className={`flex items-center gap-1 px-2.5 py-1 rounded-md transition-all cursor-pointer ${
+              viewMode === 'diff'
+                ? 'bg-zv-raised text-zv-primary font-semibold shadow-xs'
+                : 'text-zv-muted hover:text-zv-primary'
+            }`}
+          >
+            <IconGitCompare size={12} />
+            <span>Diff</span>
+          </button>
         </div>
 
-        {/* Right: Viewport Switcher + Copy + Export + Save */}
+        {/* Right: Actions (Copy, Save, Export) */}
         <div className="flex items-center gap-1 shrink-0">
-          {viewMode === 'canvas' && (
-            <div className="flex items-center gap-0.5 bg-zv-sunken p-0.5 rounded-md border border-zv-line mr-1">
-              <button
-                type="button"
-                className={`size-6 rounded flex items-center justify-center transition-colors cursor-pointer ${
-                  viewport === 'iphone-17-pro' ? 'bg-zv-raised text-zv-primary shadow-xs' : 'text-zv-muted hover:text-zv-primary'
-                }`}
-                onClick={() => $studioViewport.set('iphone-17-pro')}
-                title="Mobile (iPhone 17 Pro)"
-              >
-                <IconDeviceMobile size={13} />
-              </button>
-              <button
-                type="button"
-                className={`size-6 rounded flex items-center justify-center transition-colors cursor-pointer ${
-                  viewport === 'ipad-air' ? 'bg-zv-raised text-zv-primary shadow-xs' : 'text-zv-muted hover:text-zv-primary'
-                }`}
-                onClick={() => $studioViewport.set('ipad-air')}
-                title="Tablet (iPad Air)"
-              >
-                <IconDeviceTablet size={13} />
-              </button>
-              <button
-                type="button"
-                className={`size-6 rounded flex items-center justify-center transition-colors cursor-pointer ${
-                  viewport === 'desktop' ? 'bg-zv-raised text-zv-primary shadow-xs' : 'text-zv-muted hover:text-zv-primary'
-                }`}
-                onClick={() => $studioViewport.set('desktop')}
-                title="Desktop Viewport"
-              >
-                <IconDeviceDesktop size={13} />
-              </button>
-            </div>
-          )}
-
-          {/* Copy Button */}
           <button
             type="button"
             onClick={handleCopyCode}
             className="size-7 rounded-md flex items-center justify-center text-zv-muted hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
-            title={copied ? 'Copied!' : 'Copy code to clipboard'}
+            title={copied ? 'Copied!' : 'Copy buffer content'}
           >
             {copied ? <IconCheck size={13} className="text-zv-success" /> : <IconCopy size={13} />}
           </button>
 
-          {/* Save Button */}
           <button
             type="button"
             onClick={() => saveStudioTab(activeTab.id)}
             disabled={!activeTab.isDirty}
             className={`flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium border transition-colors cursor-pointer ${
               activeTab.isDirty
-                ? 'bg-zv-accent-solid text-zv-accent-contrast border-transparent hover:opacity-90 shadow-xs'
+                ? 'bg-zv-accent text-white border-transparent hover:opacity-90 shadow-xs'
                 : 'bg-transparent text-zv-muted border-transparent opacity-60 cursor-default'
             }`}
-            title="Save file (Ctrl+S)"
+            title="Save file"
           >
             <IconDeviceFloppy size={12} />
-            <span>{t('action.save')}</span>
+            <span>Save</span>
           </button>
 
-          {/* Export Menu */}
           <div className="relative" ref={exportRef}>
             <button
               type="button"
               className="size-7 rounded-md flex items-center justify-center text-zv-muted hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
               onClick={() => setIsExportMenuOpen(!isExportMenuOpen)}
-              title="Export artifact"
+              title="Export artifact bundle"
             >
               <IconDownload size={13} />
             </button>
@@ -460,7 +472,7 @@ export const ZavorthStudioPane: React.FC = () => {
                     setIsExportMenuOpen(false);
                   }}
                 >
-                  <IconCode size={13} className="text-zv-warning" />
+                  <IconCode size={13} className="text-amber-400" />
                   <span>Export HTML Bundle</span>
                 </button>
                 <button
@@ -471,7 +483,7 @@ export const ZavorthStudioPane: React.FC = () => {
                     setIsExportMenuOpen(false);
                   }}
                 >
-                  <IconFileText size={13} className="text-zv-info" />
+                  <IconFileText size={13} className="text-sky-400" />
                   <span>Export Markdown</span>
                 </button>
                 <button
@@ -482,7 +494,7 @@ export const ZavorthStudioPane: React.FC = () => {
                     setIsExportMenuOpen(false);
                   }}
                 >
-                  <IconSparkles size={13} className="text-zv-violet" />
+                  <IconSparkles size={13} className="text-purple-400" />
                   <span>Export React Component</span>
                 </button>
                 <button
@@ -493,7 +505,7 @@ export const ZavorthStudioPane: React.FC = () => {
                     setIsExportMenuOpen(false);
                   }}
                 >
-                  <IconCheck size={13} className="text-zv-success" />
+                  <IconCheck size={13} className="text-emerald-400" />
                   <span>Export Snapshot JSON</span>
                 </button>
               </div>
@@ -502,22 +514,166 @@ export const ZavorthStudioPane: React.FC = () => {
         </div>
       </header>
 
-      {/* ===================================================================== */}
-      {/* 2. ZERO-TOKEN EDIT SLIDING NOTIFICATION BANNER                        */}
-      {/* ===================================================================== */}
+      {/* 2. ANALYTICAL GOVERNANCE & MULTI-SURFACE SUB-BAR */}
+      <div className="h-9 px-3 bg-zv-sunken/40 border-b border-zv-line flex items-center justify-between shrink-0 text-[11px]">
+        <div className="flex items-center gap-1">
+          <span className="text-zv-muted text-[10.5px] font-semibold uppercase tracking-wider mr-1">
+            Surfaces:
+          </span>
+
+          <button
+            type="button"
+            data-testid="studio-mode-critique"
+            onClick={() => $studioViewMode.set('critique')}
+            className={`flex items-center gap-1.5 px-2 py-0.5 rounded-md transition-all cursor-pointer ${
+              viewMode === 'critique'
+                ? 'bg-zv-raised text-zv-primary font-semibold border border-zv-line shadow-xs'
+                : 'text-zv-muted hover:text-zv-primary'
+            }`}
+          >
+            <IconShieldCheck size={13} className="text-emerald-400" />
+            <span>WCAG 2.2</span>
+            <span className="rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-1 font-mono text-[9.5px]">
+              {a11yScore}%
+            </span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="studio-mode-pins"
+            onClick={() => $studioViewMode.set('pins')}
+            className={`flex items-center gap-1.5 px-2 py-0.5 rounded-md transition-all cursor-pointer ${
+              viewMode === 'pins'
+                ? 'bg-zv-raised text-zv-primary font-semibold border border-zv-line shadow-xs'
+                : 'text-zv-muted hover:text-zv-primary'
+            }`}
+          >
+            <IconPin size={13} className="text-amber-400" />
+            <span>Pins</span>
+            <span className="rounded bg-amber-500/10 text-amber-400 border border-amber-500/20 px-1 font-mono text-[9.5px]">
+              {pins.length}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="studio-mode-tokens"
+            onClick={() => $studioViewMode.set('tokens')}
+            className={`flex items-center gap-1.5 px-2 py-0.5 rounded-md transition-all cursor-pointer ${
+              viewMode === 'tokens'
+                ? 'bg-zv-raised text-zv-primary font-semibold border border-zv-line shadow-xs'
+                : 'text-zv-muted hover:text-zv-primary'
+            }`}
+          >
+            <IconPalette size={13} className="text-purple-400" />
+            <span>Tokens</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="studio-mode-variants"
+            onClick={() => $studioViewMode.set('variants')}
+            className={`flex items-center gap-1.5 px-2 py-0.5 rounded-md transition-all cursor-pointer ${
+              viewMode === 'variants'
+                ? 'bg-zv-raised text-zv-primary font-semibold border border-zv-line shadow-xs'
+                : 'text-zv-muted hover:text-zv-primary'
+            }`}
+          >
+            <IconDeviceDesktop size={13} className="text-sky-400" />
+            <span>Variants</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="studio-mode-nodemap"
+            onClick={() => $studioViewMode.set('nodemap')}
+            className={`flex items-center gap-1.5 px-2 py-0.5 rounded-md transition-all cursor-pointer ${
+              viewMode === 'nodemap'
+                ? 'bg-zv-raised text-zv-primary font-semibold border border-zv-line shadow-xs'
+                : 'text-zv-muted hover:text-zv-primary'
+            }`}
+          >
+            <IconNetwork size={13} className="text-zv-accent" />
+            <span>2D Mesh</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="studio-mode-logs"
+            onClick={() => $studioViewMode.set('logs')}
+            className={`flex items-center gap-1.5 px-2 py-0.5 rounded-md transition-all cursor-pointer ${
+              viewMode === 'logs'
+                ? 'bg-zv-raised text-zv-primary font-semibold border border-zv-line shadow-xs'
+                : 'text-zv-muted hover:text-zv-primary'
+            }`}
+          >
+            <IconTerminal2 size={13} className="text-emerald-400" />
+            <span>Logs</span>
+            <span className="rounded bg-zv-sunken text-zv-muted border border-zv-line px-1 font-mono text-[9.5px]">
+              {logs.length}
+            </span>
+          </button>
+        </div>
+
+        {/* Right: Scale & Viewport indicators */}
+        <div className="flex items-center gap-2">
+          {viewMode === 'canvas' && (
+            <div className="flex items-center gap-1 bg-zv-sunken p-0.5 rounded border border-zv-line">
+              {(['iphone-17-pro', 'ipad-air', 'desktop'] as const).map((dev) => (
+                <button
+                  key={dev}
+                  type="button"
+                  onClick={() => setStudioViewport(dev)}
+                  className={`px-1.5 py-0.5 rounded text-[10px] font-mono capitalize transition-all cursor-pointer ${
+                    viewport === dev
+                      ? 'bg-zv-accent text-white font-semibold'
+                      : 'text-zv-muted hover:text-zv-primary'
+                  }`}
+                >
+                  {dev === 'iphone-17-pro' ? 'Mobile' : dev === 'ipad-air' ? 'Tablet' : 'Desktop'}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div className="flex items-center gap-1 bg-zv-sunken p-0.5 rounded border border-zv-line">
+            <button
+              type="button"
+              onClick={() => setStudioScale(scale - 10)}
+              disabled={scale <= 50}
+              className="p-0.5 rounded hover:bg-zv-hover text-zv-muted hover:text-zv-primary disabled:opacity-40"
+              title="Zoom Out"
+            >
+              <IconZoomOut size={12} />
+            </button>
+            <span className="text-[10px] font-mono px-1 min-w-[32px] text-center text-zv-primary">
+              {scale}%
+            </span>
+            <button
+              type="button"
+              onClick={() => setStudioScale(scale + 10)}
+              disabled={scale >= 150}
+              className="p-0.5 rounded hover:bg-zv-hover text-zv-muted hover:text-zv-primary disabled:opacity-40"
+              title="Zoom In"
+            >
+              <IconZoomIn size={12} />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* 3. ZERO-TOKEN NOTICE */}
       {lastEditNotice && (
-        <div className="h-7 px-3 bg-zv-success-soft border-b border-zv-line-success/20 text-zv-success flex items-center justify-between text-[11px] font-mono animate-in slide-in-from-top-1 duration-200 shrink-0">
+        <div className="h-7 px-3 bg-emerald-500/10 border-b border-emerald-500/20 text-emerald-400 flex items-center justify-between text-[11px] font-mono animate-in slide-in-from-top-1 duration-200 shrink-0">
           <div className="flex items-center gap-2">
-            <span className="size-1.5 rounded-full bg-zv-success-solid animate-pulse" />
+            <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
             <span>{lastEditNotice}</span>
           </div>
-          <span className="text-[10px] text-zv-success">Deterministic Auto-Update</span>
+          <span className="text-[10px] text-emerald-400/80">Deterministic Zero-Token Update</span>
         </div>
       )}
 
-      {/* ===================================================================== */}
-      {/* 3. MULTI-TAB STRIP                                                    */}
-      {/* ===================================================================== */}
+      {/* 4. MULTI-TAB STRIP */}
       <div className="h-8 bg-zv-sunken/40 border-b border-zv-line flex items-center px-1.5 overflow-x-auto scrollbar-none gap-1 shrink-0">
         {tabs.map((tab) => {
           const isActive = tab.id === activeTab.id;
@@ -535,7 +691,7 @@ export const ZavorthStudioPane: React.FC = () => {
               <FileTypeIcon fileName={tab.name} extension={tab.language} size={12} />
               <span className="truncate max-w-[130px]">{tab.name}</span>
               {tab.isDirty && (
-                <span className="size-1.5 rounded-full bg-zv-success-solid shrink-0" title="Unsaved changes" />
+                <span className="size-1.5 rounded-full bg-emerald-400 shrink-0" title="Unsaved changes" />
               )}
               {tabs.length > 1 && (
                 <button
@@ -545,7 +701,7 @@ export const ZavorthStudioPane: React.FC = () => {
                     closeStudioTab(tab.id);
                   }}
                   className="p-0.5 rounded opacity-0 group-hover:opacity-100 hover:bg-zv-hover text-zv-muted hover:text-zv-primary transition-opacity"
-                  title={t('workspace.files.closeTab')}
+                  title="Close tab"
                 >
                   <IconX size={10} />
                 </button>
@@ -564,18 +720,66 @@ export const ZavorthStudioPane: React.FC = () => {
         </button>
       </div>
 
-      {/* ===================================================================== */}
-      {/* 4. WORKBENCH BODY: COLLAPSIBLE FILE EXPLORER + ACTIVE STUDIO SURFACE */}
-      {/* ===================================================================== */}
+      {/* 5. WORKBENCH BODY: COLLAPSIBLE FILE EXPLORER + MAIN SURFACE */}
       <div className="flex-1 flex min-h-0 overflow-hidden">
-        {/* Main Studio Viewport */}
+        {/* Collapsible File Explorer */}
+        {isFileTreeOpen && (
+          <aside className="w-56 border-r border-zv-line bg-zv-raised/60 flex flex-col shrink-0">
+            <div className="h-9 px-3 border-b border-zv-line flex items-center justify-between">
+              <span className="font-semibold text-[11px] uppercase tracking-wider text-zv-muted">
+                Workspace Files
+              </span>
+              <button
+                type="button"
+                onClick={() => createNewStudioFile('document.md', 'markdown')}
+                className="p-1 rounded hover:bg-zv-hover text-zv-muted hover:text-zv-primary"
+                title="Create file"
+              >
+                <IconPlus size={13} />
+              </button>
+            </div>
+
+            <div className="p-2 border-b border-zv-line">
+              <div className="relative">
+                <IconSearch size={12} className="absolute left-2 top-2 text-zv-muted" />
+                <input
+                  type="text"
+                  value={fileFilter}
+                  onChange={(e) => setFileFilter(e.target.value)}
+                  placeholder="Filter files..."
+                  className="w-full pl-6 pr-2 py-1 text-[11px] bg-zv-sunken border border-zv-line rounded text-zv-primary placeholder-zv-muted outline-hidden focus:border-zv-accent"
+                />
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-1 space-y-0.5">
+              {filteredWorkspaceFiles.map((wf) => {
+                const isOpened = tabs.some((tabItem) => tabItem.path === wf.path || tabItem.name === wf.name);
+                return (
+                  <div
+                    key={wf.path}
+                    onClick={() => openFileInStudio(wf.path)}
+                    className={`flex items-center gap-2 px-2 py-1.5 rounded-md text-[11px] cursor-pointer transition-colors ${
+                      isOpened
+                        ? 'bg-zv-raised text-zv-primary font-medium border border-zv-line'
+                        : 'text-zv-muted hover:bg-zv-hover hover:text-zv-primary'
+                    }`}
+                  >
+                    <FileTypeIcon fileName={wf.name} extension={wf.extension} size={13} />
+                    <span className="truncate flex-1">{wf.name}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </aside>
+        )}
+
+        {/* Main Surface */}
         <div className="flex-1 flex flex-col min-w-0 bg-zv-canvas overflow-hidden relative">
-          {/* ================================================================= */}
-          {/* MODE: CANVAS (Preview / Living Surface in Device Viewport)        */}
-          {/* ================================================================= */}
-          {viewMode === 'canvas' && (
+          {/* A. CANVAS / PREVIEW MODE */}
+          {(viewMode === 'canvas' || viewMode === 'pins') && (
             <div
-              className="relative flex-1 min-h-0 overflow-auto flex flex-col items-center justify-center p-6 bg-zv-code select-none"
+              className="relative flex-1 min-h-0 overflow-auto flex items-center justify-center p-6 bg-zv-code select-none"
               onMouseMove={(e) => {
                 const rect = e.currentTarget.getBoundingClientRect();
                 setCanvasPointer({ x: e.clientX - rect.left, y: e.clientY - rect.top });
@@ -588,12 +792,13 @@ export const ZavorthStudioPane: React.FC = () => {
                 pointerY={canvasPointer.y}
                 isPointerActive={isCanvasPointerActive}
               />
+
               <div
                 className={`transition-all duration-300 overflow-hidden relative z-10 flex flex-col ${
                   viewport === 'iphone-17-pro'
-                    ? 'w-[340px] h-[640px] rounded-[42px] bg-black border-[4px] border-zinc-800 p-3 shadow-[0_30px_70px_-15px_rgba(0,0,0,0.85),0_0_0_1px_rgba(255,255,255,0.08)]'
+                    ? 'w-[340px] h-[640px] rounded-[42px] bg-black border-[4px] border-zinc-800 p-3 shadow-2xl'
                     : viewport === 'ipad-air'
-                    ? 'w-[520px] h-[640px] rounded-[26px] bg-black border-[4px] border-zinc-800 p-2.5 shadow-[0_30px_70px_-15px_rgba(0,0,0,0.85),0_0_0_1px_rgba(255,255,255,0.08)]'
+                    ? 'w-[520px] h-[640px] rounded-[26px] bg-black border-[4px] border-zinc-800 p-2.5 shadow-2xl'
                     : 'w-full h-full rounded-xl bg-black border border-white/10 shadow-zv-lg'
                 }`}
                 style={{
@@ -601,352 +806,173 @@ export const ZavorthStudioPane: React.FC = () => {
                   transformOrigin: 'center center',
                 }}
               >
-                {/* Dynamic Island Header for iPhone */}
                 {viewport === 'iphone-17-pro' && (
                   <div className="relative mb-2 flex h-5 items-center justify-center shrink-0">
                     <div className="h-4 w-24 rounded-full bg-zinc-900 border border-zinc-700/60 flex items-center justify-end px-2">
-                      <div className="size-2 rounded-full bg-zv-violet-soft border border-zv-line-violet/40" />
+                      <div className="size-2 rounded-full bg-purple-500" />
                     </div>
                   </div>
                 )}
 
-                {/* Browser Chrome Header for Desktop */}
                 {viewport === 'desktop' && (
                   <div className="h-7 px-3 bg-zinc-900 border-b border-zinc-800 flex items-center justify-between text-[11px] text-zinc-400 font-mono shrink-0">
                     <div className="flex items-center gap-1.5">
-                      <span className="size-2 rounded-full bg-zv-danger/80" />
-                      <span className="size-2 rounded-full bg-zv-warning/80" />
-                      <span className="size-2 rounded-full bg-zv-success/80" />
+                      <span className="size-2 rounded-full bg-rose-500/80" />
+                      <span className="size-2 rounded-full bg-amber-500/80" />
+                      <span className="size-2 rounded-full bg-emerald-500/80" />
                     </div>
                     <div className="px-3 py-0.5 rounded bg-zinc-800/80 text-[10px] text-zinc-300 border border-zinc-700/50">
                       https://app.local/{activeTab.name}
                     </div>
-                    <span className="text-[10px] text-zv-success">● 200 OK</span>
+                    <span className="text-[10px] text-emerald-400">● 200 OK</span>
                   </div>
                 )}
 
-                {/* Sandboxed Live Preview Iframe */}
-                <iframe
-                  ref={iframeRef}
-                  title="Zavorth Studio Preview"
-                  srcDoc={iframeSrcDoc}
-                  sandbox="allow-scripts allow-same-origin"
-                  className={`flex-1 w-full bg-zv-canvas border-none ${
-                    viewport === 'iphone-17-pro'
-                      ? 'rounded-[28px]'
-                      : viewport === 'ipad-air'
-                      ? 'rounded-[16px]'
-                      : 'rounded-b-xl'
-                  }`}
-                />
-              </div>
-
-              {/* Floating Bottom Canvas Utility Pill */}
-              <div className="absolute bottom-4 z-10 flex items-center gap-3 px-3 py-1.5 rounded-full bg-zv-raised/90 border border-zv-line backdrop-blur-md shadow-zv-md text-[11px] text-zv-muted font-mono">
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => setStudioScale(scale - 10)}
-                    disabled={scale <= 50}
-                    className="p-1 rounded hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer disabled:opacity-40"
-                    title="Zoom out"
-                  >
-                    <IconZoomOut size={12} />
-                  </button>
-                  <span className="w-10 text-center text-zv-primary font-medium">{scale}%</span>
-                  <button
-                    type="button"
-                    onClick={() => setStudioScale(scale + 10)}
-                    disabled={scale >= 150}
-                    className="p-1 rounded hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer disabled:opacity-40"
-                    title="Zoom in"
-                  >
-                    <IconZoomIn size={12} />
-                  </button>
-                </div>
-
-                <div className="h-3 w-px bg-zv-line" />
-
-                <span className="truncate">
-                  {viewport === 'iphone-17-pro'
-                    ? t('workspace.viewport.iphone17Pro')
-                    : viewport === 'ipad-air'
-                    ? t('workspace.viewport.ipadAir')
-                    : t('workspace.viewport.desktop')}
-                </span>
-
-                <div className="h-3 w-px bg-zv-line" />
-
-                <div className="flex items-center gap-1.5 text-zv-success font-medium">
-                  <span className="size-1.5 rounded-full bg-zv-success-solid animate-pulse" />
-                  <span>Double-click text to live edit ($0.00 / 0 tokens)</span>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* ================================================================= */}
-          {/* MODE: CODE (Buffer with Gutter & Live Syntax Viewer)              */}
-          {/* ================================================================= */}
-          {viewMode === 'code' && (
-            <div className="flex-1 flex flex-col overflow-hidden bg-zv-code font-mono text-[11.5px] leading-relaxed">
-              <div className="flex-1 flex min-h-0 overflow-auto">
-                {/* Line numbers gutter */}
-                <div className="w-10 py-3 pr-2.5 pl-2 select-none text-zv-disabled text-right border-r border-zv-line/40 bg-zv-canvas/40 shrink-0 font-mono text-[11px]">
-                  {activeTab.content.split('\n').map((_, idx) => (
-                    <div key={idx} className="h-5 leading-5">{idx + 1}</div>
-                  ))}
-                </div>
-
-                {/* Editable Code Buffer */}
-                <textarea
-                  value={activeTab.content}
-                  onChange={(e) => updateStudioContent(activeTab.id, e.target.value)}
-                  wrap={isWrapped ? 'soft' : 'off'}
-                  className="flex-1 h-full p-3 bg-transparent text-zv-secondary resize-none outline-none font-mono text-[11.5px] leading-5 scrollbar-thin scrollbar-thumb-zv-scrollbar"
-                  spellCheck={false}
-                />
-              </div>
-
-              {/* Status bar */}
-              <div className="h-6 px-3 bg-zv-canvas border-t border-zv-line flex items-center justify-between text-[10.5px] text-zv-muted font-mono shrink-0">
-                <div className="flex items-center gap-3">
-                  <span className="uppercase text-zv-accent">{activeTab.language}</span>
-                  <span>{activeTab.content.split('\n').length} lines</span>
-                  <span>{activeTab.content.length} chars</span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setIsWrapped(!isWrapped)}
-                    className="hover:text-zv-primary transition-colors cursor-pointer"
-                  >
-                    Wrap: {isWrapped ? 'ON' : 'OFF'}
-                  </button>
-                  <span>UTF-8</span>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* ================================================================= */}
-          {/* MODE: DOCUMENT (Split Markdown Source & Editorial View)           */}
-          {/* ================================================================= */}
-          {viewMode === 'document' && (
-            <div className="flex-1 flex flex-col overflow-hidden bg-zv-canvas">
-              {/* Document Toolbar */}
-              <div className="h-7 px-3 bg-zv-sunken/40 border-b border-zv-line flex items-center justify-between text-[11px] text-zv-muted shrink-0">
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => updateStudioContent(activeTab.id, `${activeTab.content}\n# New Section\n`)}
-                    className="px-1.5 py-0.5 rounded hover:bg-zv-hover hover:text-zv-primary transition-colors font-semibold"
-                  >
-                    H1
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => updateStudioContent(activeTab.id, `${activeTab.content}\n## New Subsection\n`)}
-                    className="px-1.5 py-0.5 rounded hover:bg-zv-hover hover:text-zv-primary transition-colors font-semibold"
-                  >
-                    H2
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => updateStudioContent(activeTab.id, `${activeTab.content}\n- Bullet item\n`)}
-                    className="px-1.5 py-0.5 rounded hover:bg-zv-hover hover:text-zv-primary transition-colors"
-                  >
-                    • List
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => updateStudioContent(activeTab.id, `${activeTab.content}\n\`\`\`ts\n// Code snippet\n\`\`\`\n`)}
-                    className="px-1.5 py-0.5 rounded hover:bg-zv-hover hover:text-zv-primary transition-colors font-mono text-[10px]"
-                  >
-                    {'</>'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => updateStudioContent(activeTab.id, `${activeTab.content}\n> Important quote\n`)}
-                    className="px-1.5 py-0.5 rounded hover:bg-zv-hover hover:text-zv-primary transition-colors"
-                  >
-                    &ldquo; Quote
-                  </button>
-                </div>
-                <span className="font-mono text-[10.5px]">Split Editor &amp; Reader</span>
-              </div>
-
-              {/* Split Body */}
-              <div className="flex-1 flex min-h-0 overflow-hidden divide-x divide-zv-line">
-                {/* Left: Markdown Source Editor */}
-                <div className="flex-1 flex flex-col p-3 overflow-auto bg-zv-code">
-                  <textarea
-                    value={activeTab.content}
-                    onChange={(e) => updateStudioContent(activeTab.id, e.target.value)}
-                    className="flex-1 w-full bg-transparent text-zv-primary resize-none outline-none font-mono text-[11.5px] leading-relaxed scrollbar-thin"
-                    spellCheck={false}
-                  />
-                </div>
-
-                {/* Right: Editorial Formatted Document View */}
-                <div className="flex-1 p-6 overflow-y-auto bg-zv-canvas font-sans leading-relaxed text-zv-primary select-text">
-                  <div className="max-w-xl mx-auto space-y-4">
-                    {activeTab.content.split('\n\n').map((block, idx) => {
-                      const trimmed = block.trim();
-                      if (trimmed.startsWith('# ')) {
-                        return <h1 key={idx} className="text-[20px] font-bold text-zv-primary border-b border-zv-line pb-2">{trimmed.slice(2)}</h1>;
-                      }
-                      if (trimmed.startsWith('## ')) {
-                        return <h2 key={idx} className="text-[16px] font-semibold text-zv-primary mt-4">{trimmed.slice(3)}</h2>;
-                      }
-                      if (trimmed.startsWith('### ')) {
-                        return <h3 key={idx} className="text-[13px] font-semibold text-zv-secondary mt-3">{trimmed.slice(4)}</h3>;
-                      }
-                      if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
-                        return (
-                          <ul key={idx} className="list-disc pl-5 space-y-1 text-[12.5px] text-zv-secondary">
-                            {trimmed.split('\n').map((item, itemIdx) => (
-                              <li key={itemIdx}>{item.replace(/^[-*]\s+/, '')}</li>
-                            ))}
-                          </ul>
-                        );
-                      }
-                      if (trimmed.startsWith('> ')) {
-                        return (
-                          <blockquote key={idx} className="border-l-2 border-zv-accent pl-3 italic text-zv-muted text-[12.5px]">
-                            {trimmed.slice(2)}
-                          </blockquote>
-                        );
-                      }
-                      return <p key={idx} className="text-[12.5px] text-zv-secondary leading-relaxed">{trimmed}</p>;
-                    })}
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* ================================================================= */}
-          {/* MODE: AUDIT & DIFF (WCAG 2.2 AA Compliance Dashboard + Diffs)    */}
-          {/* ================================================================= */}
-          {viewMode === 'diff' && (
-            <div className="flex-1 p-6 overflow-y-auto bg-zv-canvas flex flex-col gap-5">
-              {/* Score Hero Card */}
-              <div className="p-5 rounded-2xl border border-zv-line bg-zv-raised shadow-zv-sm flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                  {/* Radial Progress Gauge Ring — drawn with a conic gradient so the gauge stays inside the design system */}
-                  <div className="relative size-16 flex items-center justify-center shrink-0">
-                    <div
-                      className="size-full rounded-full transition-all duration-500 ease-out"
-                      style={{
-                        background: `conic-gradient(var(--color-zv-success) ${a11yScore}%, var(--color-zv-sunken) ${a11yScore}%)`,
-                        mask: 'radial-gradient(circle, transparent 60%, #000 61%)',
-                        WebkitMask: 'radial-gradient(circle, transparent 60%, #000 61%)',
-                      }}
-                    />
-                    <span className="absolute text-[15px] font-bold font-mono text-zv-success">
-                      {a11yScore}%
-                    </span>
-                  </div>
-
-                  <div>
-                    <h3 className="text-[14px] font-semibold text-zv-primary flex items-center gap-2">
-                      <span>WCAG 2.2 AA Accessibility &amp; Compliance</span>
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-zv-success-soft text-zv-success border border-zv-line-success/20">
-                        {a11yScore === 100 ? 'Compliant' : 'Minor Warning'}
-                      </span>
-                    </h3>
-                    <p className="text-[11.5px] text-zv-muted mt-0.5 leading-relaxed">
-                      Deterministic audit inspecting contrast ratios (≥ 4.5:1), touch targets ($44\times 44$px), and semantic tree.
-                    </p>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleAutoFix}
-                  disabled={isAuditing || a11yScore === 100}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11.5px] font-medium transition-all cursor-pointer ${
-                    a11yScore === 100
-                      ? 'bg-zv-sunken text-zv-muted border border-zv-line cursor-default'
-                      : 'bg-zv-success-solid hover:bg-zv-success-bright text-white shadow-zv-sm hover:shadow-zv-md'
-                  }`}
-                >
-                  <IconSparkles size={13} className={isAuditing ? 'animate-spin' : ''} />
-                  <span>{isAuditing ? 'Auto-Fixing...' : a11yScore === 100 ? 'All Checks Passed' : 'Auto-Fix (0 tokens)'}</span>
-                </button>
-              </div>
-
-              {/* Rules Checklist Matrix */}
-              <div className="grid grid-cols-2 gap-3">
-                <div className="p-3 rounded-xl bg-zv-raised border border-zv-line flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <IconCheck size={14} className="text-zv-success" />
-                    <span className="text-[12px] font-medium text-zv-primary">Color Contrast Ratio (SC 1.4.3)</span>
-                  </div>
-                  <span className="font-mono text-[10.5px] text-zv-success">Passed (≥ 4.5:1)</span>
-                </div>
-
-                <div className="p-3 rounded-xl bg-zv-raised border border-zv-line flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <IconCheck size={14} className="text-zv-success" />
-                    <span className="text-[12px] font-medium text-zv-primary">Touch Hitboxes (SC 2.5.5)</span>
-                  </div>
-                  <span className="font-mono text-[10.5px] text-zv-success">Passed (≥ 44px)</span>
-                </div>
-
-                <div className="p-3 rounded-xl bg-zv-raised border border-zv-line flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <IconCheck size={14} className="text-zv-success" />
-                    <span className="text-[12px] font-medium text-zv-primary">Heading Monotonicity (SC 1.3.1)</span>
-                  </div>
-                  <span className="font-mono text-[10.5px] text-zv-success">Passed (H1 → H2)</span>
-                </div>
-
-                <div className="p-3 rounded-xl bg-zv-raised border border-zv-line flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <IconCheck size={14} className="text-zv-success" />
-                    <span className="text-[12px] font-medium text-zv-primary">Document Language (SC 3.1.1)</span>
-                  </div>
-                  <span className="font-mono text-[10.5px] text-zv-success">Passed (lang="en")</span>
-                </div>
-              </div>
-
-              {/* Surgical Revision Diff Viewer */}
-              <div className="rounded-2xl border border-zv-line bg-zv-raised overflow-hidden">
-                <div className="h-9 px-4 bg-zv-sunken/40 border-b border-zv-line flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[12px] font-semibold text-zv-primary">Surgical Revisions &amp; Diffs</span>
-                    <span className="font-mono text-[10.5px] text-zv-muted">Revision #{activeTab.revision}</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => rollbackStudioTab(activeTab.id)}
-                    disabled={!activeTab.isDirty}
-                    className={`flex items-center gap-1 px-2 py-0.5 rounded text-[10.5px] font-medium transition-colors ${
-                      activeTab.isDirty
-                        ? 'bg-zv-danger-soft text-zv-danger border border-zv-line-danger/20 hover:bg-zv-danger/20 cursor-pointer'
-                        : 'text-zv-disabled border border-transparent opacity-40 cursor-default'
+                <div className="flex-1 w-full relative overflow-hidden">
+                  <iframe
+                    ref={iframeRef}
+                    title="Zavorth Studio Preview"
+                    srcDoc={iframeSrcDoc}
+                    sandbox="allow-scripts allow-same-origin"
+                    className={`size-full bg-zv-canvas border-none ${
+                      viewport === 'iphone-17-pro'
+                        ? 'rounded-[28px]'
+                        : viewport === 'ipad-air'
+                        ? 'rounded-[16px]'
+                        : 'rounded-b-xl'
                     }`}
-                  >
-                    <IconRotateClockwise size={11} />
-                    <span>Rollback</span>
-                  </button>
-                </div>
+                  />
 
-                {activeTab.isDirty ? (
-                  <div className="p-4 bg-zv-code font-mono text-[11px] leading-relaxed overflow-x-auto space-y-1">
-                    <div className="text-zv-danger bg-zv-danger-soft -mx-4 px-4 py-0.5">- {activeTab.originalContent.slice(0, 90)}...</div>
-                    <div className="text-zv-success bg-zv-success-soft -mx-4 px-4 py-0.5">+ {activeTab.content.slice(0, 90)}...</div>
-                  </div>
-                ) : (
-                  <div className="p-6 text-center text-[12px] text-zv-muted font-mono bg-zv-canvas/40">
-                    <IconCheck size={12} className="inline-block mr-1.5 -mt-0.5" aria-hidden="true" />
-                    Clean buffer. Synchronized with repository state. Zero uncommitted diffs.
-                  </div>
-                )}
+                  {viewMode === 'pins' && (
+                    <StudioDesignPinsOverlay
+                      pins={pins}
+                      selectedPinId={selectedPinId}
+                      isPinModeActive={true}
+                      onSelectPin={(id) => $studioSelectedPinId.set(id)}
+                      onAddPin={(x, y, comment) => addStudioPin(x, y, comment)}
+                      onResolvePin={(id) => resolveStudioPin(id)}
+                      onDeletePin={(id) => deleteStudioPin(id)}
+                    />
+                  )}
+                </div>
+              </div>
+
+              <div className="absolute bottom-4 z-10 flex items-center gap-3 px-3 py-1.5 rounded-full bg-zv-raised/90 border border-zv-line backdrop-blur-md shadow-zv-md text-[11px] text-zv-muted font-mono">
+                <span className="text-emerald-400 flex items-center gap-1.5">
+                  <span className="size-1.5 rounded-full bg-emerald-400 animate-pulse" />
+                  <span>Double-click text to live edit (0 tokens)</span>
+                </span>
               </div>
             </div>
+          )}
+
+          {/* B. CODE MODE */}
+          {viewMode === 'code' && (
+            <StudioCodeViewer
+              content={activeTab.content}
+              language={activeTab.language}
+              onChange={(newContent) => updateStudioContent(activeTab.id, newContent)}
+            />
+          )}
+
+          {/* C. MARKDOWN DOCUMENT MODE */}
+          {viewMode === 'document' && (
+            <StudioMarkdownViewer
+              content={activeTab.content}
+              onChange={(newContent) => updateStudioContent(activeTab.id, newContent)}
+            />
+          )}
+
+          {/* D. PDF VIEWER MODE */}
+          {viewMode === 'pdf' && (
+            <StudioPdfViewer
+              fileName={activeTab.name}
+              content={activeTab.content}
+              binaryData={activeTab.binaryData}
+            />
+          )}
+
+          {/* E. MEDIA / SVG VIEWER MODE */}
+          {viewMode === 'media' && (
+            <StudioMediaViewer
+              fileName={activeTab.name}
+              content={activeTab.content}
+              binaryData={activeTab.binaryData}
+            />
+          )}
+
+          {/* F. JSON VIEWER MODE */}
+          {viewMode === 'json' && (
+            <StudioJsonViewer
+              content={activeTab.content}
+              onChange={(newContent) => updateStudioContent(activeTab.id, newContent)}
+            />
+          )}
+
+          {/* G. BINARY HEX VIEWER MODE */}
+          {viewMode === 'binary' && (
+            <StudioBinaryViewer
+              fileName={activeTab.name}
+              content={activeTab.content}
+              binaryData={activeTab.binaryData}
+            />
+          )}
+
+          {/* H. DIFF MODE */}
+          {viewMode === 'diff' && (
+            <StudioDiffViewer
+              originalContent={activeTab.originalContent}
+              currentContent={activeTab.content}
+              revision={activeTab.revision}
+              onRollback={() => rollbackStudioTab(activeTab.id)}
+            />
+          )}
+
+          {/* I. CRITIQUE (WCAG 2.2 AA) TAB */}
+          {viewMode === 'critique' && (
+            <StudioCritiqueTab
+              score={a11yScore}
+              findings={critiqueFindings}
+              onAutoFix={autoFixA11yAudit}
+            />
+          )}
+
+          {/* J. TOKENS TAB */}
+          {viewMode === 'tokens' && (
+            <StudioTokensTab tokens={tokens} />
+          )}
+
+          {/* K. VARIANTS TAB */}
+          {viewMode === 'variants' && (
+            <StudioVariantsTab
+              viewport={viewport}
+              layout={artboardLayout}
+              onSelectViewport={(dev) => setStudioViewport(dev)}
+              onSelectLayout={(lay) => setStudioArtboardLayout(lay)}
+              content={iframeSrcDoc}
+              scale={scale}
+              onScaleChange={(s) => setStudioScale(s)}
+            />
+          )}
+
+          {/* L. NODE MAP TAB */}
+          {viewMode === 'nodemap' && (
+            <StudioNodeMapTab
+              nodes={spatialNodes}
+              onUpdatePosition={(id, x, y) => updateSpatialNodePosition(id, x, y)}
+            />
+          )}
+
+          {/* M. LOGS TAB */}
+          {viewMode === 'logs' && (
+            <StudioLogsTab
+              logs={logs}
+              filter={logFilter}
+              search={logSearch}
+              onFilterChange={(f) => $studioLogFilter.set(f)}
+              onSearchChange={(s) => $studioLogSearch.set(s)}
+              onClearLogs={clearStudioLogs}
+            />
           )}
         </div>
       </div>
