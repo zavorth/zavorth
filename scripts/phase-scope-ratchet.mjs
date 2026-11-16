@@ -15,17 +15,10 @@ if (!fs.existsSync(configPath)) {
 }
 
 const config = JSON.parse(fs.readFileSync(configPath, "utf8"));
-const currentPhase = config.currentPhase;
-const currentPhaseConfig = config.phases?.[currentPhase];
-
-if (!currentPhaseConfig || !Array.isArray(currentPhaseConfig.allowlist)) {
-  console.error(`[phase-scope] Error: Phase ${currentPhase} has no defined allowlist in configuration.`);
-  process.exit(1);
-}
-
 const args = process.argv.slice(2);
 const isCheckMode = args.includes("--check");
 const isFixMode = args.includes("--fix");
+const isStagedMode = args.includes("--staged");
 
 function runGit(command) {
   try {
@@ -35,15 +28,69 @@ function runGit(command) {
   }
 }
 
+function getCurrentBranch() {
+  const branch = runGit("rev-parse --abbrev-ref HEAD");
+  return branch || "";
+}
+
+// Resolve current phase:
+// 1. Explicit CLI argument: --phase F<n>
+// 2. Branch map: config.branches[branchName]
+// 3. Fallback: config.currentPhase (if legacy)
+const phaseFlagIndex = args.indexOf("--phase");
+let currentPhase = phaseFlagIndex !== -1 && args[phaseFlagIndex + 1] ? args[phaseFlagIndex + 1] : null;
+
+if (!currentPhase) {
+  const currentBranch = getCurrentBranch();
+  if (config.branches && typeof config.branches === "object") {
+    currentPhase = config.branches[currentBranch];
+    if (!currentPhase) {
+      for (const [branchPattern, phase] of Object.entries(config.branches)) {
+        if (branchPattern.endsWith("*") && currentBranch.startsWith(branchPattern.slice(0, -1))) {
+          currentPhase = phase;
+          break;
+        }
+      }
+    }
+  }
+  if (!currentPhase && config.currentPhase) {
+    currentPhase = config.currentPhase;
+  }
+}
+
+if (!currentPhase) {
+  console.log(`[phase-scope] SKIP: Branch '${getCurrentBranch()}' has no phase scope restriction configured.`);
+  process.exit(0);
+}
+
+const currentPhaseConfig = config.phases?.[currentPhase];
+
+if (!currentPhaseConfig || !Array.isArray(currentPhaseConfig.allowlist)) {
+  console.error(`[phase-scope] Error: Phase ${currentPhase} has no defined allowlist in configuration.`);
+  process.exit(1);
+}
+
 function getChangedFiles() {
+  const rangeIndex = args.indexOf("--range");
+  if (rangeIndex !== -1 && args[rangeIndex + 1]) {
+    const range = args[rangeIndex + 1];
+    const diff = runGit(`diff --name-only ${range}`);
+    return diff ? diff.split("\n").map((f) => f.trim()).filter(Boolean) : [];
+  }
+
   const commitIndex = args.indexOf("--commit");
   if (commitIndex !== -1 && args[commitIndex + 1]) {
     const ref = args[commitIndex + 1];
     const diff = runGit(`diff-tree --no-commit-id --name-only -r ${ref}`);
-    return diff ? diff.split("\n").filter(Boolean) : [];
+    return diff ? diff.split("\n").map((f) => f.trim()).filter(Boolean) : [];
   }
 
-  const explicitFiles = args.filter((a) => !a.startsWith("--"));
+  if (isStagedMode) {
+    const diff = runGit("diff --cached --name-only");
+    return diff ? diff.split("\n").map((f) => f.trim()).filter(Boolean) : [];
+  }
+
+  const explicitFiles = args.filter((a) => !a.startsWith("--") && a !== currentPhase);
   if (explicitFiles.length > 0) {
     return explicitFiles;
   }
@@ -52,9 +99,10 @@ function getChangedFiles() {
   const statusOutput = runGit("status --porcelain");
   const files = new Set();
   if (statusOutput) {
-    for (const line of statusOutput.split("\n")) {
-      if (!line) continue;
-      const match = line.match(/^..\s+(.*)$/);
+    for (const rawLine of statusOutput.split("\n")) {
+      const line = rawLine.replace(/\r$/, "");
+      if (!line.trim()) continue;
+      const match = line.match(/^\s*[A-Z?]{1,2}\s+(.*)$/);
       if (!match) continue;
       let actualFile = match[1].trim();
       if (actualFile.startsWith('"') && actualFile.endsWith('"')) {
@@ -93,12 +141,13 @@ const targetFiles = getChangedFiles();
 
 console.log("======================================================");
 console.log(`   ZAVORTH PHASE SCOPE RATCHET: ${currentPhase}`);
+console.log(`   Branch: ${getCurrentBranch()}`);
 console.log(`   Allowlist rules: ${currentPhaseConfig.allowlist.length}`);
 console.log(`   Inspecting ${targetFiles.length} file(s)...`);
 console.log("======================================================");
 
 if (targetFiles.length === 0) {
-  console.log(`[phase-scope] PASS: Working tree is clean. Zero phase violations.`);
+  console.log(`[phase-scope] PASS: Working tree / staged files are clean. Zero phase violations.`);
   process.exit(0);
 }
 

@@ -14,6 +14,7 @@ export {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  resolveMotionDurationFastMs,
 } from './Dialog';
 export type {
   DialogBodyProps,

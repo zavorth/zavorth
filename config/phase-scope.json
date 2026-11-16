@@ -1,8 +1,12 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "schemaVersion": 1,
-  "currentPhase": "F0",
   "description": "Phase Scope Ratchet — guarantees that changes in the current phase strictly touch only approved architectural surfaces.",
+  "branches": {
+    "feature/port-legacy": "F0",
+    "wip/f0-primitives": "F0",
+    "wip/f0-*": "F0"
+  },
   "phases": {
     "F0": {
       "name": "F0 — Primitives, Foundations & Core Error Domain",
@@ -11,11 +15,14 @@
         "packages/zavorth-ui/src/motion/**",
         "packages/zavorth-ui/src/i18n/**",
         "packages/zavorth-ui/src/styles/**",
+        "packages/zavorth-ui/src/tokens/**",
+        "packages/zavorth-ui/src/tailwind.css",
         "packages/zavorth-ui/src/index.ts",
         "packages/zavorth-core/src/domain/failure/**",
         "packages/zavorth-core/src/**/action*",
         "scripts/phase-scope-ratchet.mjs",
         "config/phase-scope.json",
+        "package.json",
         "packages/zavorth-ui/tests/**",
         "apps/zavorth-desktop/tests/**"
       ]

@@ -584,7 +584,7 @@
   position: relative;
   z-index: var(--zv-layer-overlay);
   width: 100%;
-  max-width: 520px;
+  max-width: var(--zv-specific-dialog-max-width, 520px);
   background: var(--zv-alias-surface-overlay);
   border: 1px solid var(--zv-alias-border-default);
   border-radius: var(--zv-radius-lg);
@@ -644,7 +644,7 @@
 .zv-dialog__body {
   padding: 0 var(--zv-space-6);
   overflow-y: auto;
-  max-height: calc(85vh - 120px);
+  max-height: calc(85vh - (var(--zv-space-10) * 3));
   color: var(--zv-alias-text-secondary);
   font-size: var(--zv-font-size-md);
   line-height: var(--zv-line-height-relaxed);

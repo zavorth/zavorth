@@ -23,8 +23,33 @@ import { useTranslator } from '../i18n';
 import { prefersReducedMotion } from '../motion';
 import { cx } from '../utils/cx';
 
-/** Duration of the exit animation in milliseconds (matches --zv-motion-duration-fast: 110ms). */
-const EXIT_DURATION_MS = 110;
+const DEFAULT_EXIT_DURATION_MS = 110;
+
+/**
+ * Resolves the fast motion duration in milliseconds from `--zv-motion-duration-fast`.
+ * In environments where `getComputedStyle` is not available, falls back to 110ms.
+ */
+export function resolveMotionDurationFastMs(): number {
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return DEFAULT_EXIT_DURATION_MS;
+  }
+  try {
+    const raw = getComputedStyle(document.documentElement).getPropertyValue('--zv-motion-duration-fast').trim();
+    if (!raw) return DEFAULT_EXIT_DURATION_MS;
+    if (raw.endsWith('ms')) {
+      const parsed = parseFloat(raw);
+      return Number.isFinite(parsed) && parsed >= 0 ? parsed : DEFAULT_EXIT_DURATION_MS;
+    }
+    if (raw.endsWith('s')) {
+      const parsed = parseFloat(raw) * 1000;
+      return Number.isFinite(parsed) && parsed >= 0 ? parsed : DEFAULT_EXIT_DURATION_MS;
+    }
+    const parsed = parseFloat(raw);
+    return Number.isFinite(parsed) && parsed >= 0 ? parsed : DEFAULT_EXIT_DURATION_MS;
+  } catch {
+    return DEFAULT_EXIT_DURATION_MS;
+  }
+}
 
 /** Focusable element selector conforming to WAI-ARIA modal dialog practices. */
 const FOCUSABLE_SELECTOR =
@@ -82,6 +107,11 @@ export interface DialogProps {
   readonly 'aria-describedby'?: string;
   /** Custom portal container node. Defaults to `document.body` if available. */
   readonly portalContainer?: HTMLElement | null;
+  /**
+   * Optional custom duration of the exit transition in milliseconds.
+   * If omitted, dynamically resolved from `--zv-motion-duration-fast` (110ms default).
+   */
+  readonly exitDurationMs?: number;
   /** Custom class name applied to the dialog content container. */
   readonly className?: string;
   /** Custom class name applied to the backdrop scrim. */
@@ -101,6 +131,7 @@ export function Dialog({
   keepMounted = false,
   persistent = false,
   initialFocusRef,
+  exitDurationMs,
   'aria-labelledby': explicitLabelledBy,
   'aria-describedby': explicitDescribedBy,
   portalContainer,
@@ -117,6 +148,7 @@ export function Dialog({
   const defaultTitleId = `zv-dialog-title-${dialogId}`;
   const defaultDescriptionId = `zv-dialog-desc-${dialogId}`;
 
+  const portalRef = useRef<HTMLDivElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const previouslyFocusedElementRef = useRef<HTMLElement | null>(null);
   const isPointerDownOnBackdrop = useRef<boolean>(false);
@@ -136,7 +168,8 @@ export function Dialog({
 
     // When transitioning from open to closed:
     if (isRendered && !isExiting) {
-      const duration = prefersReducedMotion() ? 0 : EXIT_DURATION_MS;
+      const resolvedExitDuration = exitDurationMs ?? resolveMotionDurationFastMs();
+      const duration = prefersReducedMotion() ? 0 : resolvedExitDuration;
       if (duration === 0) {
         setIsExiting(false);
         if (!keepMounted) {
@@ -160,7 +193,83 @@ export function Dialog({
         exitTimerRef.current = null;
       }
     };
-  }, [open, isRendered, isExiting, keepMounted]);
+  }, [open, isRendered, isExiting, keepMounted, exitDurationMs]);
+
+  // Manage sibling inert & aria-hidden attributes while modal is open (A1)
+  useEffect(() => {
+    if (!open || typeof document === 'undefined') {
+      return undefined;
+    }
+
+    const portalEl = portalRef.current;
+    if (!portalEl) return undefined;
+
+    const mountTarget = portalContainer ?? document.body;
+    if (!mountTarget) return undefined;
+
+    const originalAttributes = new Map<HTMLElement, { inert: boolean; ariaHidden: string | null }>();
+    const siblings = Array.from(mountTarget.children) as HTMLElement[];
+
+    for (const sibling of siblings) {
+      if (sibling === portalEl || sibling.contains(portalEl)) {
+        continue;
+      }
+      const tag = sibling.tagName.toLowerCase();
+      if (tag === 'script' || tag === 'style' || tag === 'link') {
+        continue;
+      }
+      originalAttributes.set(sibling, {
+        inert: sibling.hasAttribute('inert') || (sibling as { inert?: boolean }).inert === true,
+        ariaHidden: sibling.getAttribute('aria-hidden'),
+      });
+      sibling.setAttribute('aria-hidden', 'true');
+      sibling.setAttribute('inert', '');
+      try {
+        (sibling as { inert?: boolean }).inert = true;
+      } catch {
+        // Ignored in environments without HTMLElement.inert support
+      }
+    }
+
+    return () => {
+      for (const [sibling, prev] of originalAttributes.entries()) {
+        if (prev.ariaHidden !== null) {
+          sibling.setAttribute('aria-hidden', prev.ariaHidden);
+        } else {
+          sibling.removeAttribute('aria-hidden');
+        }
+        if (prev.inert) {
+          sibling.setAttribute('inert', '');
+          try {
+            (sibling as { inert?: boolean }).inert = true;
+          } catch {
+            // Ignored
+          }
+        } else {
+          sibling.removeAttribute('inert');
+          try {
+            (sibling as { inert?: boolean }).inert = false;
+          } catch {
+            // Ignored
+          }
+        }
+      }
+    };
+  }, [open, portalContainer]);
+
+  // Manage document.body scroll lock while modal is open (A2)
+  useEffect(() => {
+    if (!open || typeof document === 'undefined') {
+      return undefined;
+    }
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [open]);
 
   // Initial focus management & focus restoration
   useEffect(() => {
@@ -322,6 +431,7 @@ export function Dialog({
   const content = (
     <DialogContext.Provider value={contextValue}>
       <div
+        ref={portalRef}
         className="zv-dialog-portal"
         hidden={isHidden}
         style={isHidden ? { display: 'none' } : undefined}

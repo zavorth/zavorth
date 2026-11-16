@@ -9,6 +9,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  resolveMotionDurationFastMs,
 } from '../src/primitives';
 import { click, dispatch, press, render, settle } from './harness';
 
@@ -282,6 +283,69 @@ describe('Dialog', () => {
     await click(closeBtn);
     expect(onClose).toHaveBeenCalledTimes(1);
 
+    view.unmount();
+  });
+
+  it('marks sibling elements with inert and aria-hidden while open, restoring them on unmount (A1)', async () => {
+    const siblingApp = document.createElement('main');
+    siblingApp.id = 'app-root';
+    siblingApp.innerHTML = '<button id="outside-btn">Outside</button>';
+    document.body.appendChild(siblingApp);
+
+    expect(siblingApp.hasAttribute('inert')).toBe(false);
+    expect(siblingApp.hasAttribute('aria-hidden')).toBe(false);
+
+    const view = await render(
+      <Dialog open={true} onClose={vi.fn()}>
+        <DialogTitle>Modal</DialogTitle>
+      </Dialog>
+    );
+
+    expect(siblingApp.hasAttribute('inert')).toBe(true);
+    expect(siblingApp.getAttribute('aria-hidden')).toBe('true');
+
+    view.unmount();
+
+    expect(siblingApp.hasAttribute('inert')).toBe(false);
+    expect(siblingApp.hasAttribute('aria-hidden')).toBe(false);
+
+    siblingApp.remove();
+  });
+
+  it('locks body scroll (overflow: hidden) while open and restores prior overflow on close (A2)', async () => {
+    document.body.style.overflow = 'auto';
+
+    const view = await render(
+      <Dialog open={true} onClose={vi.fn()}>
+        <DialogTitle>Modal Scroll Lock</DialogTitle>
+      </Dialog>
+    );
+
+    expect(document.body.style.overflow).toBe('hidden');
+
+    view.unmount();
+
+    expect(document.body.style.overflow).toBe('auto');
+    document.body.style.overflow = '';
+  });
+
+  it('dynamically resolves motion duration and accepts custom exitDurationMs (A5)', async () => {
+    // Default fallback when token is unset or standard
+    expect(resolveMotionDurationFastMs()).toBeGreaterThanOrEqual(0);
+
+    // Dynamic resolution from CSS variable
+    document.documentElement.style.setProperty('--zv-motion-duration-fast', '250ms');
+    expect(resolveMotionDurationFastMs()).toBe(250);
+    document.documentElement.style.removeProperty('--zv-motion-duration-fast');
+
+    // Custom exitDurationMs prop accepted by Dialog
+    const view = await render(
+      <Dialog open={true} exitDurationMs={0} onClose={vi.fn()}>
+        <DialogTitle>Instant Exit Dialog</DialogTitle>
+      </Dialog>
+    );
+
+    expect(document.body.querySelector('[role="dialog"]')).not.toBeNull();
     view.unmount();
   });
 });
