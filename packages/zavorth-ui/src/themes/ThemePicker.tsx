@@ -168,15 +168,16 @@ export function ThemePicker({
 
   return (
     <div className={cx('zv-theme-picker', className)}>
-      {/* 1. SECTION: APPEARANCE */}
+      {/* 1. SECTION: THEME & DISPLAY */}
       <div className="zv-settings__section-title">
-        {modeLabel ?? 'APPEARANCE'}
+        {modeLabel ?? t('settings.appearance.theme')}
       </div>
 
       {/* Row 1: Theme Mode */}
       <div className="zv-settings__list-row">
         <div className="zv-settings__row-info">
-          <span className="zv-settings__row-title">{t('display.theme') || 'Theme'}</span>
+          <span className="zv-settings__row-title">{t('display.theme') || 'Theme Mode'}</span>
+          <span className="zv-settings__row-desc">{t('settings.appearance.modeDescription') || 'Switch between light, dark, or system brightness.'}</span>
         </div>
         <div className="zv-theme-picker__modes" role="radiogroup" aria-label={modeLabel ?? t('display.theme')}>
           {MODE_ENTRIES.map((entry) => {
@@ -205,7 +206,8 @@ export function ThemePicker({
       {/* Row 2: Contrast */}
       <div className="zv-settings__list-row">
         <div className="zv-settings__row-info">
-          <span className="zv-settings__row-title">Contrast</span>
+          <span className="zv-settings__row-title">{t('settings.appearance.contrast') || 'Contrast'}</span>
+          <span className="zv-settings__row-desc">{t('settings.appearance.contrastDesc') || 'Interface borders and element contrast'}</span>
         </div>
         <div className="zv-settings__segmented">
           <button
@@ -213,14 +215,14 @@ export function ThemePicker({
             className={cx('zv-settings__segmented-btn', contrastMode === 'default' && 'is-active')}
             onClick={() => setContrastMode('default')}
           >
-            Default
+            {t('common.default')}
           </button>
           <button
             type="button"
             className={cx('zv-settings__segmented-btn', contrastMode === 'strong' && 'is-active')}
             onClick={() => setContrastMode('strong')}
           >
-            Strong
+            {t('settings.appearance.contrastStrong') || 'Strong'}
           </button>
         </div>
       </div>
@@ -228,7 +230,8 @@ export function ThemePicker({
       {/* Row 3: Font */}
       <div className="zv-settings__list-row">
         <div className="zv-settings__row-info">
-          <span className="zv-settings__row-title">Font</span>
+          <span className="zv-settings__row-title">{t('settings.appearance.font') || 'Interface Font'}</span>
+          <span className="zv-settings__row-desc">{t('settings.appearance.fontDesc') || 'Typeface family used across workspace'}</span>
         </div>
         <select
           className="zv-settings__select"
@@ -246,7 +249,8 @@ export function ThemePicker({
       {/* Row 4: Font Size */}
       <div className="zv-settings__list-row">
         <div className="zv-settings__row-info">
-          <span className="zv-settings__row-title">Font Size</span>
+          <span className="zv-settings__row-title">{t('settings.appearance.fontSize') || 'Font Size'}</span>
+          <span className="zv-settings__row-desc">{t('settings.appearance.fontSizeDesc') || 'Base scale for UI text and controls'}</span>
         </div>
         <select
           className="zv-settings__select"
@@ -254,23 +258,25 @@ export function ThemePicker({
           onChange={(e) => setFontSize(e.target.value)}
           aria-label="Font Size"
         >
-          <option value="12px">12px</option>
+          <option value="12px">12px (Compact)</option>
           <option value="13px">13px</option>
-          <option value="14px">14px</option>
+          <option value="14px">14px (Default)</option>
           <option value="15px">15px</option>
-          <option value="16px">16px</option>
+          <option value="16px">16px (Large)</option>
         </select>
       </div>
 
-      {/* 2. SECTION: THEME PALETTE / CUSTOM ENGINE */}
+      {/* 2. SECTION: THEME PALETTE */}
       <div className="zv-settings__section-title">
-        {theme.resolvedMode === 'dark' ? 'DARK THEME (CUSTOM ENGINE)' : 'LIGHT THEME (CUSTOM ENGINE)'}
+        {theme.resolvedMode === 'dark'
+          ? (t('settings.appearance.paletteDark') || 'DARK PALETTE')
+          : (t('settings.appearance.paletteLight') || 'LIGHT PALETTE')}
       </div>
 
       {/* Row 5: Preset Selection Dropdown */}
       <div className="zv-settings__list-row zv-settings__list-row--wrap">
         <div className="zv-settings__row-info">
-          <span className="zv-settings__row-title">{skinLabel ?? 'Preset'}</span>
+          <span className="zv-settings__row-title">{skinLabel ?? (t('settings.appearance.preset') || 'Palette Preset')}</span>
           <span className="zv-settings__row-desc">{t(theme.skin.descriptionKey)}</span>
         </div>
         <select

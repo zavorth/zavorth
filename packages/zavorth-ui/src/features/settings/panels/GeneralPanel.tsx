@@ -102,51 +102,47 @@ export function GeneralPanel({ host }: GeneralPanelProps): ReactElement {
     });
   }, [host.locale, query]);
 
-  const applyLocale = async (locale: ZavorthLocale | null): Promise<void> => {
-    const requestId = requestIdRef.current + 1;
-    requestIdRef.current = requestId;
-    setPendingChoice(locale);
-    try {
-      await Promise.resolve(host.onLocaleChange(locale));
-      if (requestIdRef.current !== requestId) return;
-      setFailedChoice(null);
-      setIsPickerOpen(false);
-    } catch {
-      if (requestIdRef.current !== requestId) return;
-      setFailedChoice({ locale });
-    } finally {
-      if (requestIdRef.current === requestId) setPendingChoice(undefined);
-    }
-  };
-
   const selectedLocale = pendingChoice !== undefined ? pendingChoice : host.locale;
   const followsSystem =
     pendingChoice !== undefined ? pendingChoice === null : host.followsSystemLocale;
 
-  const systemResolution = resolveLocaleDetailed(host.systemLanguageTag ?? null);
-  const systemLanguageName = host.systemLanguageTag
-    ? localeDisplayName(host.systemLanguageTag, host.locale)
-    : '';
+  const currentDisplayName = useMemo(() => {
+    if (followsSystem) {
+      const systemResolved = resolveLocaleDetailed(host.systemLanguageTag);
+      return `${t('settings.general.languageSystem')} (${localeDisplayName(systemResolved.locale)})`;
+    }
+    return selectedLocale ? localeDisplayName(selectedLocale) : t('settings.general.languageSystem');
+  }, [followsSystem, host.systemLanguageTag, selectedLocale, t]);
 
-  const systemHint = !host.systemLanguageTag
-    ? t('settings.general.languageSystemUnknown')
-    : systemResolution.exact
-      ? t('settings.general.languageSystemResolved', { language: systemLanguageName })
-      : t('settings.general.languageSystemFallback', {
-        language: systemLanguageName,
-        fallback: localeName(systemResolution.locale, host.locale),
-      });
+  const applyLocale = async (choice: ZavorthLocale | null): Promise<void> => {
+    const requestId = ++requestIdRef.current;
+    setPendingChoice(choice);
+    setFailedChoice(null);
 
-  const currentDisplayName = followsSystem
-    ? t('settings.general.languageSystem')
-    : LOCALE_DESCRIPTORS[selectedLocale ?? 'en']?.nativeName ?? selectedLocale;
+    try {
+      await host.onLocaleChange(choice);
+      if (requestId === requestIdRef.current) {
+        setPendingChoice(undefined);
+        setIsPickerOpen(false);
+      }
+    } catch {
+      if (requestId === requestIdRef.current) {
+        setPendingChoice(undefined);
+        setFailedChoice({ locale: choice });
+      }
+    }
+  };
+
+  const systemHint = useMemo(() => {
+    const resolved = resolveLocaleDetailed(host.systemLanguageTag);
+    return `${t('settings.general.languageSystemTag')}: ${localeDisplayName(resolved.locale)}`;
+  }, [host.systemLanguageTag, t]);
 
   return (
     <div className="zv-settings__panel">
-      {/* Top Header Title */}
-      <header className="zv-settings__panel-header">
-        <h2 className="zv-settings__panel-title">{t('settings.tab.general') || 'General'}</h2>
-      </header>
+      <div className="zv-settings__panel-header">
+        <h2 className="zv-settings__panel-title">{t('settings.tab.general')}</h2>
+      </div>
 
       {/* 1. LANGUAGE & REGION */}
       <div className="zv-settings__section-group">
@@ -158,7 +154,7 @@ export function GeneralPanel({ host }: GeneralPanelProps): ReactElement {
           <div className="zv-settings__row-main">
             <div className="zv-settings__row-info">
               <span className="zv-settings__row-title">
-                {t('settings.general.languageTitle') || 'Interface Language (i18n)'}
+                {t('settings.general.languageTitle') || 'Interface Language'}
               </span>
               <span className="zv-settings__row-desc">
                 {t('settings.general.languageDescription') || 'Application display language with instant reactive switching across all views.'}
@@ -260,7 +256,9 @@ export function GeneralPanel({ host }: GeneralPanelProps): ReactElement {
 
       {/* 2. STARTUP & SESSION RECOVERY */}
       <div className="zv-settings__section-group">
-        <h3 className="zv-settings__section-header-tag">STARTUP & SESSION RECOVERY</h3>
+        <h3 className="zv-settings__section-header-tag">
+          {t('settings.general.startupSection') || 'STARTUP & SESSION'}
+        </h3>
 
         {/* Row 1: Resume Last Session */}
         <div className="zv-settings__row">
@@ -268,33 +266,24 @@ export function GeneralPanel({ host }: GeneralPanelProps): ReactElement {
             <span className="zv-settings__row-title">{t('settings.general.resumeSessionTitle')}</span>
             <span className="zv-settings__row-desc">{t('settings.general.resumeSessionDescription')}</span>
           </div>
-          <input
-            type="checkbox"
-            className="zv-settings__toggle-checkbox"
-            checked={resumeSession}
-            onChange={handleToggleResumeSession}
-            aria-label={t('settings.general.resumeSessionTitle')}
-          />
-        </div>
-
-        {/* Row 2: Default Workspace Path */}
-        <div className="zv-settings__row">
-          <div className="zv-settings__row-info">
-            <span className="zv-settings__row-title">Default Workspace Path</span>
-            <span className="zv-settings__row-desc">
-              Base filesystem directory for projects, terminal sessions, and living canvases.
-            </span>
-          </div>
-          <div className="zv-settings__path-badge" title={host.systemInfo?.workspacePath ?? 'C:\\DEV WORKSPACE'}>
-            <Icon name="chrome.folder" size={13} className="zv-settings__path-icon" />
-            <span className="zv-settings__path-text">{host.systemInfo?.workspacePath ?? 'C:\\DEV WORKSPACE'}</span>
-          </div>
+          <label className="zv-settings__switch">
+            <input
+              type="checkbox"
+              className="zv-settings__switch-input"
+              checked={resumeSession}
+              onChange={handleToggleResumeSession}
+              aria-label={t('settings.general.resumeSessionTitle')}
+            />
+            <span className="zv-settings__switch-slider" />
+          </label>
         </div>
       </div>
 
       {/* 3. COMPOSER & EDITOR */}
       <div className="zv-settings__section-group">
-        <h3 className="zv-settings__section-header-tag">COMPOSER & EDITOR</h3>
+        <h3 className="zv-settings__section-header-tag">
+          {t('settings.general.composerSection') || 'COMPOSER & EDITOR'}
+        </h3>
 
         {/* Row 1: Inline Autocomplete */}
         <div className="zv-settings__row">
@@ -302,13 +291,16 @@ export function GeneralPanel({ host }: GeneralPanelProps): ReactElement {
             <span className="zv-settings__row-title">{t('settings.general.inlineAutocompleteTitle')}</span>
             <span className="zv-settings__row-desc">{t('settings.general.inlineAutocompleteDescription')}</span>
           </div>
-          <input
-            type="checkbox"
-            className="zv-settings__toggle-checkbox"
-            checked={inlineAutocomplete}
-            onChange={handleToggleAutocomplete}
-            aria-label={t('settings.general.inlineAutocompleteTitle')}
-          />
+          <label className="zv-settings__switch">
+            <input
+              type="checkbox"
+              className="zv-settings__switch-input"
+              checked={inlineAutocomplete}
+              onChange={handleToggleAutocomplete}
+              aria-label={t('settings.general.inlineAutocompleteTitle')}
+            />
+            <span className="zv-settings__switch-slider" />
+          </label>
         </div>
 
         {/* Row 2: Double-Click Live Text Edit */}
@@ -317,19 +309,24 @@ export function GeneralPanel({ host }: GeneralPanelProps): ReactElement {
             <span className="zv-settings__row-title">{t('settings.general.doubleClickEditTitle')}</span>
             <span className="zv-settings__row-desc">{t('settings.general.doubleClickEditDescription')}</span>
           </div>
-          <input
-            type="checkbox"
-            className="zv-settings__toggle-checkbox"
-            checked={doubleClickEdit}
-            onChange={handleToggleDoubleClickEdit}
-            aria-label={t('settings.general.doubleClickEditTitle')}
-          />
+          <label className="zv-settings__switch">
+            <input
+              type="checkbox"
+              className="zv-settings__switch-input"
+              checked={doubleClickEdit}
+              onChange={handleToggleDoubleClickEdit}
+              aria-label={t('settings.general.doubleClickEditTitle')}
+            />
+            <span className="zv-settings__switch-slider" />
+          </label>
         </div>
       </div>
 
       {/* 4. UPDATES & CHANNELS */}
       <div className="zv-settings__section-group">
-        <h3 className="zv-settings__section-header-tag">UPDATES & CHANNELS</h3>
+        <h3 className="zv-settings__section-header-tag">
+          {t('settings.general.updatesSection') || 'UPDATES & CHANNELS'}
+        </h3>
 
         <div className="zv-settings__row">
           <div className="zv-settings__row-info">
@@ -352,9 +349,11 @@ export function GeneralPanel({ host }: GeneralPanelProps): ReactElement {
         </div>
       </div>
 
-      {/* 5. TELEMETRY & SOVEREIGNTY */}
+      {/* 5. TELEMETRY & PRIVACY */}
       <div className="zv-settings__section-group">
-        <h3 className="zv-settings__section-header-tag">TELEMETRY & SOVEREIGNTY</h3>
+        <h3 className="zv-settings__section-header-tag">
+          {t('settings.general.telemetrySection') || 'TELEMETRY & PRIVACY'}
+        </h3>
 
         <div className="zv-settings__row">
           <div className="zv-settings__row-info">
@@ -363,13 +362,16 @@ export function GeneralPanel({ host }: GeneralPanelProps): ReactElement {
               Help improve stability by sending anonymous crash reports. Zero chat content is ever sent.
             </span>
           </div>
-          <input
-            type="checkbox"
-            className="zv-settings__toggle-checkbox"
-            checked={false}
-            readOnly
-            aria-label="Anonymous Diagnostics"
-          />
+          <label className="zv-settings__switch">
+            <input
+              type="checkbox"
+              className="zv-settings__switch-input"
+              checked={false}
+              readOnly
+              aria-label="Anonymous Diagnostics"
+            />
+            <span className="zv-settings__switch-slider" />
+          </label>
         </div>
       </div>
     </div>

@@ -91,89 +91,99 @@ export function AboutPanel({ host }: AboutPanelProps): ReactElement {
       {/* Brand Hero */}
       <div className="zv-settings__about-hero">
         <div className="zv-settings__about-brandmark">
-          <Icon name="chrome.sparkles" size={32} className="zv-settings__about-brandmark-icon" />
+          <Icon name="chrome.sparkles" size={24} className="zv-settings__about-brandmark-icon" />
         </div>
         <div className="zv-settings__about-meta">
-          <h2 className="zv-settings__about-name">Zavorth</h2>
+          <h2 className="zv-settings__about-name">{t('chat.bubble.author')}</h2>
           <p className="zv-settings__about-sub">
-            {t('settings.about.version')} {info.appVersion ?? '2.0.0'} ({info.platform ?? 'Windows'} x64) · Production Build
+            {t('settings.about.version')} {info.appVersion ?? '2.0.0'} ({info.platform ?? 'Windows'} {info.architecture ?? '64-bit'}) · Production Build
           </p>
         </div>
       </div>
 
       {/* 1. UPDATES */}
-      <div className="zv-settings__section-title">UPDATES</div>
+      <div className="zv-settings__section-group">
+        <h3 className="zv-settings__section-header-tag">
+          {t('settings.about.updatesTitle') || 'UPDATES'}
+        </h3>
 
-      <div className="zv-settings__list-row">
-        <div className="zv-settings__row-info">
-          <span className="zv-settings__row-title">Automatic Updates</span>
-          <span className="zv-settings__row-desc">
-            {checking
-              ? 'Checking for updates…'
-              : justChecked
-                ? 'Checked just now. You are running the latest release (v2.0.0 · main-7b2c9df).'
-                : 'Zavorth checks for updates automatically and downloads them in the background.'}
-          </span>
-        </div>
-        <div className="zv-settings__row-actions">
-          <button
-            type="button"
-            className="zv-settings__btn zv-settings__btn--secondary"
-            onClick={handleCheckUpdates}
-            disabled={checking}
-          >
-            <Icon name="chrome.refresh" size={13} className={checking ? 'zv-spin' : ''} />
-            <span>{checking ? 'Checking…' : 'Check for Updates'}</span>
-          </button>
-          <a
-            href="https://github.com/zavorth/zavorth/releases"
-            target="_blank"
-            rel="noreferrer"
-            className="zv-settings__btn zv-settings__btn--subtle"
-          >
-            <span>Release Notes</span>
-            <Icon name="chrome.arrow-up-right" size={12} />
-          </a>
+        <div className="zv-settings__row">
+          <div className="zv-settings__row-info">
+            <span className="zv-settings__row-title">
+              {justChecked ? (t('settings.about.upToDate') || "You're on the latest version of Zavorth.") : 'Zavorth Desktop Update'}
+            </span>
+            <span className="zv-settings__row-desc">
+              {checking ? 'Checking for updates…' : justChecked ? 'Checked just now · Latest build active' : 'Automatic updates are enabled in background.'}
+            </span>
+          </div>
+          <div className="zv-settings__channel-controls">
+            <button
+              type="button"
+              className="zv-settings__btn-secondary"
+              onClick={handleCheckUpdates}
+              disabled={checking}
+            >
+              <Icon name="chrome.refresh" size={12} className={checking ? 'animate-spin' : undefined} />
+              <span>{checking ? 'Checking…' : justChecked ? 'Check Again' : 'Check for Updates'}</span>
+            </button>
+            <a
+              href="https://github.com/zavorth/zavorth/releases"
+              target="_blank"
+              rel="noreferrer"
+              className="zv-settings__btn-secondary"
+            >
+              <span>Release Notes</span>
+              <Icon name="chrome.arrow-up-right" size={11} />
+            </a>
+          </div>
         </div>
       </div>
 
       {/* 2. SYSTEM SPECIFICATIONS */}
-      <div className="zv-settings__section-title">SYSTEM SPECIFICATIONS</div>
+      <div className="zv-settings__section-group">
+        <h3 className="zv-settings__section-header-tag">
+          {t('settings.about.specsTitle') || 'SYSTEM SPECIFICATIONS'}
+        </h3>
 
-      <dl className="zv-settings__facts">
-        {rows.map((row) => (
-          <div key={row.label} className="zv-settings__list-row zv-settings__fact-row">
-            <dt className="zv-settings__fact-label">{row.label}</dt>
-            <dd className="zv-settings__fact-value">{row.value ?? t('common.unknown')}</dd>
-          </div>
-        ))}
-      </dl>
-
-      {/* 3. RESOURCES & LEGAL */}
-      <div className="zv-settings__section-title">RESOURCES & LICENSE</div>
-
-      <div className="zv-settings__list-row">
-        <div className="zv-settings__row-info">
-          <span className="zv-settings__row-title">GitHub Repository</span>
-          <span className="zv-settings__row-desc">Source code, issues, discussions, and releases.</span>
+        <div className="zv-settings__about-specs">
+          {rows.map((row) => (
+            <div key={row.label} className="zv-settings__about-spec-item">
+              <span className="zv-settings__about-spec-label">{row.label}</span>
+              <span className="zv-settings__about-spec-value">{row.value ?? t('common.unknown')}</span>
+            </div>
+          ))}
         </div>
-        <a
-          href="https://github.com/zavorth/zavorth"
-          target="_blank"
-          rel="noreferrer"
-          className="zv-settings__btn zv-settings__btn--subtle"
-        >
-          <span>github.com/zavorth/zavorth</span>
-          <Icon name="chrome.arrow-up-right" size={12} />
-        </a>
       </div>
 
-      <div className="zv-settings__list-row">
-        <div className="zv-settings__row-info">
-          <span className="zv-settings__row-title">License</span>
-          <span className="zv-settings__row-desc">Open-source software licensed under MIT.</span>
+      {/* 3. RESOURCES & LICENSE */}
+      <div className="zv-settings__section-group">
+        <h3 className="zv-settings__section-header-tag">
+          {t('settings.about.resourcesTitle') || 'RESOURCES & LICENSE'}
+        </h3>
+
+        <div className="zv-settings__row">
+          <div className="zv-settings__row-info">
+            <span className="zv-settings__row-title">GitHub Repository</span>
+            <span className="zv-settings__row-desc">Source code, issues, discussions, and releases.</span>
+          </div>
+          <a
+            href="https://github.com/zavorth/zavorth"
+            target="_blank"
+            rel="noreferrer"
+            className="zv-settings__btn-secondary"
+          >
+            <span>github.com/zavorth/zavorth</span>
+            <Icon name="chrome.arrow-up-right" size={11} />
+          </a>
         </div>
-        <span className="zv-settings__badge">MIT License</span>
+
+        <div className="zv-settings__row">
+          <div className="zv-settings__row-info">
+            <span className="zv-settings__row-title">License</span>
+            <span className="zv-settings__row-desc">Open-source software licensed under MIT.</span>
+          </div>
+          <span className="zv-settings__btn-secondary">MIT License</span>
+        </div>
       </div>
     </div>
   );
