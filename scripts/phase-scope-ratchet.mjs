@@ -26,6 +26,7 @@ if (!currentPhaseConfig || !Array.isArray(currentPhaseConfig.allowlist)) {
 const args = process.argv.slice(2);
 const isCheckMode = args.includes("--check");
 const isFixMode = args.includes("--fix");
+const isStagedMode = args.includes("--staged");
 
 function runGit(command) {
   try {
@@ -36,11 +37,23 @@ function runGit(command) {
 }
 
 function getChangedFiles() {
+  const rangeIndex = args.indexOf("--range");
+  if (rangeIndex !== -1 && args[rangeIndex + 1]) {
+    const range = args[rangeIndex + 1];
+    const diff = runGit(`diff --name-only ${range}`);
+    return diff ? diff.split("\n").map((f) => f.trim()).filter(Boolean) : [];
+  }
+
   const commitIndex = args.indexOf("--commit");
   if (commitIndex !== -1 && args[commitIndex + 1]) {
     const ref = args[commitIndex + 1];
     const diff = runGit(`diff-tree --no-commit-id --name-only -r ${ref}`);
-    return diff ? diff.split("\n").filter(Boolean) : [];
+    return diff ? diff.split("\n").map((f) => f.trim()).filter(Boolean) : [];
+  }
+
+  if (isStagedMode) {
+    const diff = runGit("diff --cached --name-only");
+    return diff ? diff.split("\n").map((f) => f.trim()).filter(Boolean) : [];
   }
 
   const explicitFiles = args.filter((a) => !a.startsWith("--"));
@@ -92,7 +105,7 @@ console.log(`   Inspecting ${targetFiles.length} file(s)...`);
 console.log("======================================================");
 
 if (targetFiles.length === 0) {
-  console.log(`[phase-scope] PASS: Working tree is clean. Zero phase violations.`);
+  console.log(`[phase-scope] PASS: Zero files to inspect or working tree is clean.`);
   process.exit(0);
 }
 
@@ -103,7 +116,7 @@ for (const file of targetFiles) {
     const candidatePhase = findAlternativePhase(file);
     violations.push({
       file,
-      candidatePhase: candidatePhase ? candidatePhase.toLowerCase() : "unknown",
+      candidatePhase: candidatePhase ? candidatePhase.toUpperCase() : "UNKNOWN",
     });
   }
 }
@@ -115,16 +128,16 @@ if (violations.length === 0) {
 
 console.error(`\n[phase-scope] FAILED: ${violations.length} out-of-phase file(s) detected for phase ${currentPhase}:\n`);
 for (const v of violations) {
-  console.error(`  - ${v.file} (belongs to: ${v.candidatePhase.toUpperCase()})`);
+  console.error(`  - ${v.file} (belongs to: ${v.candidatePhase})`);
 }
 
 if (isFixMode) {
   console.log(`\n[phase-scope] --fix mode: Stashing violating files into scoped wip branches...`);
   const groupedByPhase = new Map();
   for (const v of violations) {
-    const list = groupedByPhase.get(v.candidatePhase) || [];
+    const list = groupedByPhase.get(v.candidatePhase.toLowerCase()) || [];
     list.push(v.file);
-    groupedByPhase.set(v.candidatePhase, list);
+    groupedByPhase.set(v.candidatePhase.toLowerCase(), list);
   }
 
   for (const [phase, files] of groupedByPhase.entries()) {
@@ -138,6 +151,6 @@ if (isFixMode) {
   }
 }
 
-console.error(`\nRatchet violation: Commit aborted or check failed.`);
-console.error(`To proceed in ${currentPhase}, only modify paths declared in config/phase-scope.json for ${currentPhase}.`);
+console.error(`\nRatchet violation: Commit aborted or verification failed.`);
+console.error(`To proceed in ${currentPhase}, only touch paths declared in config/phase-scope.json for ${currentPhase}.`);
 process.exit(1);

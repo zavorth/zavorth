@@ -10,11 +10,12 @@
         "packages/zavorth-ui/src/primitives/**",
         "packages/zavorth-ui/src/motion/**",
         "packages/zavorth-ui/src/i18n/**",
-        "packages/zavorth-ui/src/styles/**",
+        "packages/zavorth-ui/src/tailwind.css",
         "packages/zavorth-core/src/domain/failure/**",
         "packages/zavorth-core/src/**/action*",
         "scripts/phase-scope-ratchet.mjs",
         "config/phase-scope.json",
+        "package.json",
         "packages/zavorth-ui/tests/**",
         "apps/zavorth-desktop/tests/**"
       ]
@@ -24,7 +25,11 @@
       "allowlist": [
         "apps/zavorth-desktop/src/presentation/components/**",
         "apps/zavorth-desktop/src/presentation/layout/**",
-        "packages/zavorth-ui/src/components/**"
+        "apps/zavorth-desktop/src/presentation/zones/shell/**",
+        "apps/zavorth-desktop/src/presentation/zones/sidebar/**",
+        "apps/zavorth-desktop/src/presentation/zones/rail/**",
+        "apps/zavorth-desktop/src/presentation/zones/chat/**",
+        "packages/zavorth-ui/src/features/**"
       ]
     },
     "F2": {
@@ -37,10 +42,11 @@
       ]
     },
     "F3": {
-      "name": "F3 — Prism Living Widgets & Gateway Wire Parity",
+      "name": "F3 — Prism Living Widgets, Studio & Gateway Wire Parity",
       "allowlist": [
         "apps/zavorth-desktop/src/core/prism/**",
-        "apps/zavorth-desktop/src/presentation/zones/prism/**",
+        "apps/zavorth-desktop/src/presentation/zones/workspace/prism/**",
+        "apps/zavorth-desktop/src/presentation/zones/studio/**",
         "src/domain/gateway/**"
       ]
     },
