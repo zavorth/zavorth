@@ -189,10 +189,12 @@ export type {
 export {
   BrandIcon,
   MarketplaceView,
+  CustomizeView,
 } from './features/marketplace';
 export type {
   BrandIconProps,
   MarketplaceViewProps,
+  CustomizeViewProps,
   MarketplaceItem,
   MarketplaceTab,
   SkillFilterGroup,

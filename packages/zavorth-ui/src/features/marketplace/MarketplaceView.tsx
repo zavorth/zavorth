@@ -14,6 +14,9 @@ export interface MarketplaceViewProps {
   readonly operations?: MarketplaceOperations;
   readonly initialPlugins?: readonly MarketplaceItem[];
   readonly initialSkills?: readonly MarketplaceItem[];
+  readonly initialTab?: MarketplaceTab;
+  readonly renderProviders?: () => React.ReactNode;
+  readonly activeProvidersCount?: number;
   readonly onNavigateBack?: () => void;
   readonly className?: string;
 }
@@ -22,11 +25,17 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
   operations,
   initialPlugins = [],
   initialSkills = [],
+  initialTab,
+  renderProviders,
+  activeProvidersCount,
   onNavigateBack,
   className,
 }) => {
   const t = useTranslator();
-  const [activeTab, setActiveTab] = useState<MarketplaceTab>('plugins');
+  const [activeTab, setActiveTab] = useState<MarketplaceTab>(() => {
+    if (initialTab) return initialTab;
+    return renderProviders ? 'providers' : 'plugins';
+  });
   const [skillFilter, setSkillFilter] = useState<SkillFilterGroup>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -309,6 +318,26 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
         {/* Tab & Filter Bar */}
         <div className="px-6 py-2.5 border-b border-zv-line bg-zv-canvas flex items-center justify-between">
           <div className="flex items-center gap-1.5">
+            {renderProviders && (
+              <button
+                type="button"
+                onClick={() => setActiveTab('providers')}
+                className={`h-7 px-3 rounded-md text-[12px] font-medium flex items-center gap-2 transition-colors cursor-pointer ${
+                  activeTab === 'providers'
+                    ? 'bg-zv-surface text-zv-primary border border-zv-line shadow-xs'
+                    : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
+                }`}
+                data-testid="tab-providers"
+              >
+                <span>{t('settings.tab.providers')}</span>
+                {activeProvidersCount !== undefined && (
+                  <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-zv-canvas text-zv-muted">
+                    {activeProvidersCount}
+                  </span>
+                )}
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => setActiveTab('plugins')}
@@ -317,6 +346,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                   ? 'bg-zv-surface text-zv-primary border border-zv-line shadow-xs'
                   : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
               }`}
+              data-testid="tab-plugins"
             >
               <span>{t('marketplace.pluginsTab')}</span>
               <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-zv-canvas text-zv-muted">
@@ -332,6 +362,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                   ? 'bg-zv-surface text-zv-primary border border-zv-line shadow-xs'
                   : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
               }`}
+              data-testid="tab-skills"
             >
               <span>{t('marketplace.skillsTab')}</span>
               <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-zv-canvas text-zv-muted">
@@ -362,14 +393,20 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
 
         {/* Scrollable Items List */}
         <div className="flex-1 overflow-y-auto px-6 py-5 flex flex-col gap-5 scrollbar-thin">
-          {isLoading && (
+          {activeTab === 'providers' && renderProviders && (
+            <div className="w-full">
+              {renderProviders()}
+            </div>
+          )}
+
+          {isLoading && activeTab !== 'providers' && (
             <div className="flex items-center justify-center p-12 text-zv-muted text-[13px] gap-2">
               <span className="animate-spin inline-block w-4 h-4 border-2 border-current border-t-transparent rounded-full" />
               <span>{t('common.loading')}</span>
             </div>
           )}
 
-          {!isLoading && visibleItems.length === 0 && (
+          {!isLoading && activeTab !== 'providers' && visibleItems.length === 0 && (
             <div className="flex flex-col items-center justify-center p-12 border border-dashed border-zv-line rounded-xl text-center">
               <span className="text-[13px] font-medium text-zv-primary">{t('marketplace.emptyTitle')}</span>
               <span className="text-[11.5px] text-zv-muted mt-1">{t('marketplace.emptyBody')}</span>
@@ -454,6 +491,12 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
 
         {/* Quiet Summary Card */}
         <div className="p-3.5 rounded-xl bg-zv-surface border border-zv-line flex flex-col gap-2 text-xs">
+          {activeProvidersCount !== undefined && (
+            <div className="flex items-center justify-between">
+              <span className="text-zv-muted">{t('settings.tab.providers')}</span>
+              <span className="font-semibold text-zv-primary">{activeProvidersCount}</span>
+            </div>
+          )}
           <div className="flex items-center justify-between">
             <span className="text-zv-muted">{t('marketplace.activePlugins')}</span>
             <span className="font-semibold text-zv-primary">{installedPluginsCount}</span>

@@ -1,10 +1,12 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useStore } from '@nanostores/react';
 import { MarketplaceView } from '@zavorth/ui';
 import { SidebarRail } from '@/presentation/zones/sidebar/SidebarRail';
 import { UnifiedWorkspace } from '@/presentation/zones/workspace/UnifiedWorkspace';
 import { BotCreatorView } from '@/presentation/zones/bots/BotCreatorView';
 import { SettingsModal } from '@/presentation/zones/settings/SettingsModal';
+import { ProvidersSettingsPanel } from '@/presentation/zones/settings/panels/ProvidersSettingsPanel';
+import { $providersList } from '@/core/providers/ProvidersBus';
 import { initRuntimeSync, saveBot, spawnBotSession, setSelectedBotId, editingBotStore } from '@/core/session/SessionBus';
 import { activeSurfaceStore, closeSurface } from '@/core/shell/SurfaceBus';
 import { openSettings, closeSettings, openSettingsFromLink } from '@/core/settings/SettingsBus';
@@ -14,6 +16,12 @@ export const WorkspaceShell: React.FC = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const activeSurface = useStore(activeSurfaceStore);
   const editingBot = useStore(editingBotStore);
+  const providersList = useStore($providersList);
+
+  const activeProvidersCount = useMemo(
+    () => providersList.filter((p) => p.enabled).length,
+    [providersList]
+  );
 
   useEffect(() => {
     void initRuntimeSync();
@@ -48,6 +56,8 @@ export const WorkspaceShell: React.FC = () => {
           <MarketplaceView
             operations={desktopMarketplaceOperations}
             onNavigateBack={closeSurface}
+            renderProviders={() => <ProvidersSettingsPanel />}
+            activeProvidersCount={activeProvidersCount}
             className="flex-1"
           />
         ) : activeSurface === 'bots' ? (

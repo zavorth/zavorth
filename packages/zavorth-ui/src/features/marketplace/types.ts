@@ -1,4 +1,4 @@
-export type MarketplaceTab = 'plugins' | 'skills';
+export type MarketplaceTab = 'providers' | 'plugins' | 'skills';
 
 export type SkillFilterGroup = 'all' | 'personal' | 'system';
 
@@ -7,7 +7,7 @@ export type PluginSection = 'channels' | 'integrations' | 'infrastructure' | 'se
 export interface MarketplaceItem {
   readonly id: string;
   readonly name: string;
-  readonly category: MarketplaceTab;
+  readonly category: 'plugins' | 'skills';
   readonly section: PluginSection | 'installed';
   readonly brandIcon: string;
   readonly description: string;

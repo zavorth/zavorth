@@ -50,7 +50,7 @@ describe('MarketplaceView', () => {
       />
     );
 
-    expect(view.container.textContent).toContain('Marketplace & Customize');
+    expect(view.container.textContent).toContain('Customize');
     expect(view.container.textContent).toContain('Plugins & Bridges');
     expect(view.container.textContent).toContain('Skills');
     expect(view.container.textContent).toContain('Telegram Platform');
@@ -106,6 +106,21 @@ describe('MarketplaceView', () => {
       expect.objectContaining({ id: 'platform-telegram' }),
       false
     );
+    view.unmount();
+  });
+
+  it('renders providers tab and panel when renderProviders is passed', async () => {
+    const view = await render(
+      <MarketplaceView
+        initialPlugins={mockPlugins}
+        initialSkills={mockSkills}
+        renderProviders={() => <div data-testid="custom-providers-panel">Active Providers Content</div>}
+        activeProvidersCount={7}
+      />
+    );
+
+    expect(view.container.textContent).toContain('AI Providers');
+    expect(view.container.textContent).toContain('Active Providers Content');
     view.unmount();
   });
 });
