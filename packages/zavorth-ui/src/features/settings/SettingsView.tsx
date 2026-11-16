@@ -83,7 +83,7 @@ export function SettingsView({
         </div>
 
         <ul className="zv-settings__tabs">
-          {SETTINGS_TABS.map((tab) => (
+          {SETTINGS_TABS.filter((tab) => tab.id !== 'about').map((tab) => (
             <li
               key={tab.id}
               className={cx('zv-settings__tab-entry', tab.gapBefore && 'is-separated')}
@@ -115,6 +115,24 @@ export function SettingsView({
               >
                 <Icon name={extra.icon} size={15} className="zv-settings__tab-icon" />
                 <span className="zv-settings__tab-label">{extra.label}</span>
+              </button>
+            </li>
+          ))}
+
+          {SETTINGS_TABS.filter((tab) => tab.id === 'about').map((tab) => (
+            <li
+              key={tab.id}
+              className={cx('zv-settings__tab-entry', tab.gapBefore && 'is-separated')}
+            >
+              <button
+                type="button"
+                className={cx('zv-settings__tab', currentTab === tab.id && 'is-active')}
+                aria-current={currentTab === tab.id ? 'page' : undefined}
+                onClick={() => selectTab(tab.id)}
+                data-testid={`settings-tab-${tab.id}`}
+              >
+                <Icon name={tab.icon} size={15} className="zv-settings__tab-icon" />
+                <span className="zv-settings__tab-label">{t(tab.labelKey)}</span>
               </button>
             </li>
           ))}

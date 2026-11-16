@@ -27,12 +27,12 @@ import {
   removeCustomProvider,
   probeProviderLatency,
   probeAllProviders,
-} from '../../../../core/providers/ProvidersBus';
+} from '@/core/providers/ProvidersBus';
 import type {
   ProviderRecord,
   ProviderApiType,
   CreateCustomProviderPayload,
-} from '../../../../core/providers/ProviderContracts';
+} from '@/core/providers/ProviderContracts';
 
 type ProviderFilterCategory = 'all' | 'active' | 'cloud' | 'local' | 'custom';
 
@@ -540,17 +540,17 @@ const CreateCustomProviderModal: React.FC<CreateCustomModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-      <div className="relative w-full max-w-lg bg-zv-surface text-zv-primary border border-zv-line rounded-2xl shadow-zv-xl p-6 flex flex-col gap-4 font-sans animate-in fade-in zoom-in-95 duration-150">
-        <div className="flex items-center justify-between pb-3 border-b border-zv-line">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md">
+      <div className="relative w-full max-w-lg bg-[var(--zv-alias-surface-canvas)] text-[var(--zv-alias-text-primary)] border border-[var(--zv-alias-border-subtle)] rounded-2xl shadow-[0_24px_64px_rgba(0,0,0,0.28)] p-6 flex flex-col gap-4 font-sans animate-in fade-in zoom-in-95 duration-150">
+        <div className="flex items-center justify-between pb-3 border-b border-[var(--zv-alias-border-subtle)]">
           <div>
-            <h3 className="text-base font-semibold text-zv-primary">Register Custom AI Provider</h3>
-            <p className="text-xs text-zv-muted">Connect your own vLLM, Ollama, LM Studio, or OpenAI-compatible gateway.</p>
+            <h3 className="text-base font-semibold text-[var(--zv-alias-text-primary)]">Register Custom AI Provider</h3>
+            <p className="text-xs text-[var(--zv-alias-text-muted)]">Connect your own vLLM, Ollama, LM Studio, or OpenAI-compatible gateway.</p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="text-zv-muted hover:text-zv-primary p-1 rounded-lg"
+            className="text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)] p-1.5 rounded-lg hover:bg-[var(--zv-alias-surface-hover)] transition-colors"
           >
             ✕
           </button>
@@ -565,7 +565,7 @@ const CreateCustomProviderModal: React.FC<CreateCustomModalProps> = ({
         <form onSubmit={handleSubmit} className="flex flex-col gap-4 text-xs">
           {/* Architecture Selector */}
           <div className="flex flex-col gap-1.5">
-            <label className="font-medium text-zv-primary">API Protocol Architecture</label>
+            <label className="font-medium text-[var(--zv-alias-text-primary)]">API Protocol Architecture</label>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
@@ -574,14 +574,16 @@ const CreateCustomProviderModal: React.FC<CreateCustomModalProps> = ({
                   setChatPath('/chat/completions');
                   setModelsPath('/models');
                 }}
-                className={`p-2.5 rounded-lg border text-left transition-colors ${
+                className={`p-3 rounded-xl border text-left transition-all ${
                   apiType === 'openai-compatible'
-                    ? 'border-zv-accent bg-zv-accent/10 text-zv-accent font-medium'
-                    : 'border-zv-line bg-zv-canvas text-zv-muted hover:text-zv-primary'
+                    ? 'border-[var(--zv-alias-border-accent)] bg-[var(--zv-alias-surface-raised)] shadow-sm'
+                    : 'border-[var(--zv-alias-border-subtle)] bg-[var(--zv-alias-surface-sunken)] hover:border-[var(--zv-alias-border-default)]'
                 }`}
               >
-                <div className="font-semibold text-xs">OpenAI Compatible</div>
-                <div className="text-[10px] opacity-80 mt-0.5">vLLM, LocalAI, FastChat, TGI</div>
+                <div className={`font-semibold text-xs ${apiType === 'openai-compatible' ? 'text-[var(--zv-alias-text-accent)]' : 'text-[var(--zv-alias-text-primary)]'}`}>
+                  OpenAI Compatible
+                </div>
+                <div className="text-[10px] text-[var(--zv-alias-text-muted)] mt-0.5">vLLM, LocalAI, FastChat, TGI</div>
               </button>
 
               <button
@@ -591,14 +593,16 @@ const CreateCustomProviderModal: React.FC<CreateCustomModalProps> = ({
                   setChatPath('/generate');
                   setModelsPath('/list');
                 }}
-                className={`p-2.5 rounded-lg border text-left transition-colors ${
+                className={`p-3 rounded-xl border text-left transition-all ${
                   apiType === 'custom-rest'
-                    ? 'border-zv-accent bg-zv-accent/10 text-zv-accent font-medium'
-                    : 'border-zv-line bg-zv-canvas text-zv-muted hover:text-zv-primary'
+                    ? 'border-[var(--zv-alias-border-accent)] bg-[var(--zv-alias-surface-raised)] shadow-sm'
+                    : 'border-[var(--zv-alias-border-subtle)] bg-[var(--zv-alias-surface-sunken)] hover:border-[var(--zv-alias-border-default)]'
                 }`}
               >
-                <div className="font-semibold text-xs">Custom REST Endpoint</div>
-                <div className="text-[10px] opacity-80 mt-0.5">Proprietary internal API or proxy</div>
+                <div className={`font-semibold text-xs ${apiType === 'custom-rest' ? 'text-[var(--zv-alias-text-accent)]' : 'text-[var(--zv-alias-text-primary)]'}`}>
+                  Custom REST Endpoint
+                </div>
+                <div className="text-[10px] text-[var(--zv-alias-text-muted)] mt-0.5">Proprietary internal API or proxy</div>
               </button>
             </div>
           </div>
@@ -606,38 +610,38 @@ const CreateCustomProviderModal: React.FC<CreateCustomModalProps> = ({
           {/* Name & Prefix */}
           <div className="grid grid-cols-2 gap-3">
             <div className="flex flex-col gap-1">
-              <label className="font-medium text-zv-primary">Provider Name *</label>
+              <label className="font-medium text-[var(--zv-alias-text-primary)]">Provider Name *</label>
               <input
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Corp Local Cluster"
                 required
-                className="bg-zv-canvas border border-zv-line focus:border-zv-line-accent rounded-lg px-3 py-1.5 text-xs text-zv-primary outline-none"
+                className="bg-[var(--zv-alias-surface-sunken)] border border-[var(--zv-alias-border-subtle)] focus:border-[var(--zv-alias-border-accent)] rounded-lg px-3 py-2 text-xs text-[var(--zv-alias-text-primary)] placeholder:text-[var(--zv-alias-text-muted)] outline-none transition-colors"
               />
             </div>
             <div className="flex flex-col gap-1">
-              <label className="font-medium text-zv-primary">Identifier Prefix (Optional)</label>
+              <label className="font-medium text-[var(--zv-alias-text-primary)]">Identifier Prefix (Optional)</label>
               <input
                 type="text"
                 value={prefix}
                 onChange={(e) => setPrefix(e.target.value)}
                 placeholder="e.g. corp/"
-                className="bg-zv-canvas border border-zv-line focus:border-zv-line-accent rounded-lg px-3 py-1.5 text-xs text-zv-primary outline-none"
+                className="bg-[var(--zv-alias-surface-sunken)] border border-[var(--zv-alias-border-subtle)] focus:border-[var(--zv-alias-border-accent)] rounded-lg px-3 py-2 text-xs text-[var(--zv-alias-text-primary)] placeholder:text-[var(--zv-alias-text-muted)] outline-none transition-colors"
               />
             </div>
           </div>
 
           {/* Base URL */}
           <div className="flex flex-col gap-1">
-            <label className="font-medium text-zv-primary">Endpoint Base URL *</label>
+            <label className="font-medium text-[var(--zv-alias-text-primary)]">Endpoint Base URL *</label>
             <input
               type="text"
               value={baseUrl}
               onChange={(e) => setBaseUrl(e.target.value)}
               placeholder="http://localhost:8000/v1 or https://ai.corp.internal/v1"
               required
-              className="bg-zv-canvas border border-zv-line focus:border-zv-line-accent rounded-lg px-3 py-1.5 text-xs text-zv-primary outline-none"
+              className="bg-[var(--zv-alias-surface-sunken)] border border-[var(--zv-alias-border-subtle)] focus:border-[var(--zv-alias-border-accent)] rounded-lg px-3 py-2 text-xs text-[var(--zv-alias-text-primary)] placeholder:text-[var(--zv-alias-text-muted)] outline-none transition-colors"
             />
           </div>
 
@@ -645,23 +649,23 @@ const CreateCustomProviderModal: React.FC<CreateCustomModalProps> = ({
           {apiType === 'custom-rest' && (
             <div className="grid grid-cols-2 gap-3">
               <div className="flex flex-col gap-1">
-                <label className="font-medium text-zv-primary">Chat Endpoint Path</label>
+                <label className="font-medium text-[var(--zv-alias-text-primary)]">Chat Endpoint Path</label>
                 <input
                   type="text"
                   value={chatPath}
                   onChange={(e) => setChatPath(e.target.value)}
                   placeholder="/generate"
-                  className="bg-zv-canvas border border-zv-line focus:border-zv-line-accent rounded-lg px-3 py-1.5 text-xs text-zv-primary font-mono outline-none"
+                  className="bg-[var(--zv-alias-surface-sunken)] border border-[var(--zv-alias-border-subtle)] focus:border-[var(--zv-alias-border-accent)] rounded-lg px-3 py-2 text-xs text-[var(--zv-alias-text-primary)] font-mono outline-none transition-colors"
                 />
               </div>
               <div className="flex flex-col gap-1">
-                <label className="font-medium text-zv-primary">Models List Path</label>
+                <label className="font-medium text-[var(--zv-alias-text-primary)]">Models List Path</label>
                 <input
                   type="text"
                   value={modelsPath}
                   onChange={(e) => setModelsPath(e.target.value)}
                   placeholder="/list"
-                  className="bg-zv-canvas border border-zv-line focus:border-zv-line-accent rounded-lg px-3 py-1.5 text-xs text-zv-primary font-mono outline-none"
+                  className="bg-[var(--zv-alias-surface-sunken)] border border-[var(--zv-alias-border-subtle)] focus:border-[var(--zv-alias-border-accent)] rounded-lg px-3 py-2 text-xs text-[var(--zv-alias-text-primary)] font-mono outline-none transition-colors"
                 />
               </div>
             </div>
@@ -669,40 +673,40 @@ const CreateCustomProviderModal: React.FC<CreateCustomModalProps> = ({
 
           {/* API Key */}
           <div className="flex flex-col gap-1">
-            <label className="font-medium text-zv-primary">Bearer / API Token (Optional for local)</label>
+            <label className="font-medium text-[var(--zv-alias-text-primary)]">Bearer / API Token (Optional for local)</label>
             <input
               type="password"
               value={apiKey}
               onChange={(e) => setApiKey(e.target.value)}
               placeholder="Bearer secret or leave blank"
-              className="bg-zv-canvas border border-zv-line focus:border-zv-line-accent rounded-lg px-3 py-1.5 text-xs text-zv-primary font-mono outline-none"
+              className="bg-[var(--zv-alias-surface-sunken)] border border-[var(--zv-alias-border-subtle)] focus:border-[var(--zv-alias-border-accent)] rounded-lg px-3 py-2 text-xs text-[var(--zv-alias-text-primary)] font-mono outline-none transition-colors"
             />
           </div>
 
           {/* Models */}
           <div className="flex flex-col gap-1">
-            <label className="font-medium text-zv-primary">Initial Model Names (Comma-separated)</label>
+            <label className="font-medium text-[var(--zv-alias-text-primary)]">Initial Model Names (Comma-separated)</label>
             <input
               type="text"
               value={modelsInput}
               onChange={(e) => setModelsInput(e.target.value)}
               placeholder="e.g. qwen-2.5-coder-32b, deepseek-r1"
-              className="bg-zv-canvas border border-zv-line focus:border-zv-line-accent rounded-lg px-3 py-1.5 text-xs text-zv-primary outline-none"
+              className="bg-[var(--zv-alias-surface-sunken)] border border-[var(--zv-alias-border-subtle)] focus:border-[var(--zv-alias-border-accent)] rounded-lg px-3 py-2 text-xs text-[var(--zv-alias-text-primary)] placeholder:text-[var(--zv-alias-text-muted)] outline-none transition-colors"
             />
           </div>
 
           {/* Footer Actions */}
-          <div className="flex items-center justify-end gap-2 pt-3 border-t border-zv-line">
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-[var(--zv-alias-border-subtle)]">
             <button
               type="button"
               onClick={onClose}
-              className="px-3.5 py-1.5 rounded-lg border border-zv-line hover:bg-zv-canvas text-zv-muted hover:text-zv-primary text-xs font-medium"
+              className="px-3.5 py-1.5 rounded-lg border border-[var(--zv-alias-border-subtle)] hover:bg-[var(--zv-alias-surface-hover)] text-[var(--zv-alias-text-secondary)] hover:text-[var(--zv-alias-text-primary)] text-xs font-medium transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="px-4 py-1.5 rounded-lg bg-zv-accent text-white hover:bg-zv-accent/90 text-xs font-medium shadow-xs"
+              className="px-4 py-1.5 rounded-lg bg-[var(--zv-alias-border-accent)] text-white hover:opacity-90 text-xs font-medium shadow-xs transition-opacity"
             >
               Register Provider
             </button>

@@ -106,12 +106,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     () => [
       {
         id: 'providers',
-        label: 'AI Providers',
+        label: t('settings.tab.providers') || 'Provedores de IA',
         icon: 'chrome.plug',
         render: () => <ProvidersSettingsPanel />,
       },
     ],
-    [],
+    [t],
   );
 
   if (!isOpen) {
@@ -156,7 +156,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             host={settingsHost}
             activeTab={activeTab}
             onTabChange={setSettingsTab}
-            onNavigateBack={onClose}
             noticeKey={noticeKey ?? undefined}
             extraTabs={extraTabs}
             className="h-full"
