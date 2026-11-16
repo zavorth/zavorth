@@ -94,7 +94,7 @@ export function AboutPanel({ host }: AboutPanelProps): ReactElement {
           <Icon name="chrome.sparkles" size={32} className="zv-settings__about-brandmark-icon" />
         </div>
         <div className="zv-settings__about-meta">
-          <h2 className="zv-settings__about-name">Zavorth</h2>
+          <h2 className="zv-settings__about-name">{t('chat.bubble.author')}</h2>
           <p className="zv-settings__about-sub">
             {t('settings.about.version')} {info.appVersion ?? '2.0.0'} ({info.platform ?? 'Windows'} x64) · Production Build
           </p>

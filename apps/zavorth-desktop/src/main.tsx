@@ -32,7 +32,7 @@ const GatewayErrorView: React.FC<{ error: Error }> = ({ error }) => {
   return (
     <div className="flex h-full items-center justify-center bg-zv-canvas text-zv-danger p-8">
       <div className="text-center">
-        <h2 className="text-lg font-semibold mb-2">Gateway Connection Failed</h2>
+        <h2 className="text-lg font-semibold mb-2">{t('common.error')}</h2>
         <p className="text-zv-muted mb-4">{error.message}</p>
         <button
           onClick={() => window.location.reload()}

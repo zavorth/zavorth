@@ -8,7 +8,7 @@ import type { IconName } from '../../icons/registry';
  * The identifiers are stable strings because they travel in the address bar:
  * a tab that can be linked to has to have a name that survives a release.
  */
-export type SettingsTabId = 'general' | 'appearance' | 'about';
+export type SettingsTabId = 'general' | 'appearance' | 'providers' | 'about';
 
 /** One entry of the settings navigation. */
 export interface SettingsTabDefinition {
