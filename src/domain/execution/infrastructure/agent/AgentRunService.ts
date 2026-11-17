@@ -10,8 +10,8 @@
  * the runtime contracts in `AgentRunServiceRuntimeContracts.ts`; the support
  * surfaces (lifecycle, governance, approval governance, runtime events,
  * execution) are delegated to their `flows/*` support modules, and the
- * specialized flows are installed as prototype methods by
- * `installAgentRunSpecializedFlows`.
+ * specialized flows are composed as typed instances via `this.flows.*`
+ * conforming to `AgentRunFlows`.
  */
 
 import { ReplyPipeline } from '../reply/ReplyPipeline.js';

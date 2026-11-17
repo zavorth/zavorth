@@ -31,7 +31,6 @@ const COMPOSITION_FILES = [
   path.join(rootDir, 'src/domain/execution/infrastructure/agent/AgentRunSwarmFlows.ts'),
   path.join(rootDir, 'src/domain/execution/infrastructure/agent/flows/AgentRunPlanningFlows.ts'),
   path.join(rootDir, 'src/domain/execution/infrastructure/agent/flows/AgentRunFlows.ts'),
-  path.join(rootDir, 'src/domain/execution/infrastructure/agent/flows/AgentRunSpecializedFlows.ts'),
   path.join(rootDir, 'src/domain/execution/infrastructure/agent/flows/AgentRunSpecializedFlowUtils.ts'),
 ];
 
