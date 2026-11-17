@@ -70,8 +70,21 @@ export {
   ZAVORTH_MOTION_STATES,
   motionStateAttributes,
   prefersReducedMotion,
+  MotionCurves,
+  lerpScalar,
+  clampScalar,
+  normalizedSegment,
+  createCubicBezierSolver,
+  SmoothCollapseCurve,
+  SpringSimulation,
+  TrackedScalar,
 } from './motion';
-export type { ZavorthMotionState } from './motion';
+export type {
+  ZavorthMotionState,
+  EasingFunction,
+  SpringParameters,
+  TrackedScalarMode,
+} from './motion';
 
 export {
   CHROME_ICONS,

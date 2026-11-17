@@ -44,3 +44,17 @@ export function prefersReducedMotion(): boolean {
   }
   return view.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
+
+export {
+  MotionCurves,
+  lerpScalar,
+  clampScalar,
+  normalizedSegment,
+  createCubicBezierSolver,
+  SmoothCollapseCurve,
+} from './curves';
+export type { EasingFunction } from './curves';
+
+export { SpringSimulation, TrackedScalar } from './spring';
+export type { SpringParameters, TrackedScalarMode } from './spring';
+

@@ -36,6 +36,7 @@
         "config/phase-scope.json",
         "config/ui-design-system-ratchet.json",
         "package.json",
+        "docs/adr/**",
         "packages/zavorth-ui/tests/**",
         "packages/zavorth-ui/playground/**",
         "apps/zavorth-desktop/tests/**"
