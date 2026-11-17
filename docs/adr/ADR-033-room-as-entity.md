@@ -2,6 +2,7 @@
 
 - Status: accepted
 - Date: 2026-11-16
+- Last amended: 2026-11-17 (acréscimo do evento `room.message` e do lado do desktop)
 - Author: unification phase (branch `feature/unified-surfaces-core-ui`)
 
 ## Context

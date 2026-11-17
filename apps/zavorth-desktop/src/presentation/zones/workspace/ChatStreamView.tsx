@@ -41,6 +41,7 @@ import {
   type BotGroupSummary,
 } from '@zavorth/ui';
 import { activeGroupIdStore } from '@/core/gateway/GatewayStores';
+import { roomPolicyLabel } from '@/core/gateway/roomPolicyLabel';
 import type { ToolCallExecution } from '@/core/session/types';
 import { MultiAgentTeamChatView } from './MultiAgentTeamChatView';
 import { RoomTranscriptView } from './RoomTranscriptView';
@@ -262,10 +263,10 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
               </span>
               {activeGroup?.routing && (
                 <span
-                  className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-zv-raised border border-zv-line text-zv-secondary shrink-0"
+                  className="text-[10px] px-2 py-0.5 rounded-full bg-zv-raised border border-zv-line text-zv-secondary shrink-0"
                   data-testid="room-routing-policy"
                 >
-                  {activeGroup.routing}
+                  {t(roomPolicyLabel(activeGroup.routing))}
                 </span>
               )}
             </div>

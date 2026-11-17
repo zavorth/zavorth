@@ -8,6 +8,7 @@ import {
   roomMessagesStore,
   roomRoutingStore,
 } from '@/core/gateway/GatewayStores';
+import { roomPolicyLabel } from '@/core/gateway/roomPolicyLabel';
 
 /**
  * The room's own conversation.
@@ -82,10 +83,19 @@ export const RoomTranscriptView: React.FC<{ readonly roomId: string }> = ({ room
           className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-zv-muted border-t border-zv-line pt-3"
           data-testid="room-routing"
         >
-          <span className="font-mono px-2 py-0.5 rounded-full bg-zv-raised border border-zv-line text-zv-secondary">
-            {routing.policy}
+          <span className="px-2 py-0.5 rounded-full bg-zv-raised border border-zv-line text-zv-secondary">
+            {t(roomPolicyLabel(routing.policy))}
           </span>
-          <span>{t('room.routing.reason')}: {routing.reason}</span>
+          <span>
+            {t('room.routing.recipients')}:{' '}
+            {routing.assignments.length > 0
+              ? routing.assignments
+                  .map((assignment) => memberNames.get(assignment.sessionId) ?? assignment.sessionId)
+                  .join(', ')
+              : routing.recipients
+                  .map((sessionId) => memberNames.get(sessionId) ?? sessionId)
+                  .join(', ')}
+          </span>
           {routing.assignments.map((assignment) => (
             <span
               key={assignment.sessionId}
