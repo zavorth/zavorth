@@ -1763,6 +1763,62 @@ export function isCatalogSearchKeywordsParams(
 ): value is import("typebox").Static<
   typeof import("../../schema-modules.js").CatalogSearchKeywordsParamsSchema
 >;
+export function isRoomsListParams(
+  value: unknown,
+): value is import("typebox").Static<
+  typeof import("../../schema-modules.js").RoomsListParamsSchema
+>;
+export function isRoomsListResult(
+  value: unknown,
+): value is import("typebox").Static<
+  typeof import("../../schema-modules.js").RoomsListResultSchema
+>;
+export function isRoomsCreateParams(
+  value: unknown,
+): value is import("typebox").Static<
+  typeof import("../../schema-modules.js").RoomsCreateParamsSchema
+>;
+export function isRoomsCreateResult(
+  value: unknown,
+): value is import("typebox").Static<
+  typeof import("../../schema-modules.js").RoomsCreateResultSchema
+>;
+export function isRoomsUpdateParams(
+  value: unknown,
+): value is import("typebox").Static<
+  typeof import("../../schema-modules.js").RoomsUpdateParamsSchema
+>;
+export function isRoomsUpdateResult(
+  value: unknown,
+): value is import("typebox").Static<
+  typeof import("../../schema-modules.js").RoomsUpdateResultSchema
+>;
+export function isRoomsDeleteParams(
+  value: unknown,
+): value is import("typebox").Static<
+  typeof import("../../schema-modules.js").RoomsDeleteParamsSchema
+>;
+export function isRoomsDeleteResult(
+  value: unknown,
+): value is import("typebox").Static<
+  typeof import("../../schema-modules.js").RoomsDeleteResultSchema
+>;
+export function isRoomSendParams(
+  value: unknown,
+): value is import("typebox").Static<typeof import("../../schema-modules.js").RoomSendParamsSchema>;
+export function isRoomSendResult(
+  value: unknown,
+): value is import("typebox").Static<typeof import("../../schema-modules.js").RoomSendResultSchema>;
+export function isRoomRoutedEventPayload(
+  value: unknown,
+): value is import("typebox").Static<
+  typeof import("../../schema-modules.js").RoomRoutedEventPayloadSchema
+>;
+export function isRoomAssignmentEventPayload(
+  value: unknown,
+): value is import("typebox").Static<
+  typeof import("../../schema-modules.js").RoomAssignmentEventPayloadSchema
+>;
 export function isSessionPortalListParams(
   value: unknown,
 ): value is import("typebox").Static<

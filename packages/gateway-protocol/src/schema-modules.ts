@@ -67,6 +67,7 @@ export * from "./schema/plugins.js";
 export * from "./schema/portals.js";
 export * from "./schema/progress-card.js";
 export * from "./schema/projects.js";
+export * from "./schema/rooms.js";
 export * from "./schema/wizard.js";
 export * from "./schema/worker-admission.js";
 export * from "./schema/worker-inference.js";
