@@ -3,8 +3,11 @@ import { defineLocale } from '../dictionary';
 export const fil = defineLocale({
   'action.approve': 'Aprubahan',
   'action.cancel': 'Kanselahin',
+  'action.confirm': 'Kumpirmahin',
   'action.close': 'Isara',
   'status.loading': 'Naglo-load...',
+  'status.working': 'Gumagana...',
+  'status.done': 'Tapos na',
   'action.copy': 'Kopyahin',
   'action.deny': 'Tanggihan',
   'action.dismiss': 'Alisin',

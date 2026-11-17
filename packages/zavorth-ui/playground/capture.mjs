@@ -39,6 +39,7 @@ async function runCapture() {
   const page = await context.newPage();
 
   try {
+    // 1. Capture primary static and inline interactive sections
     await page.goto(`${baseUrl}/index.html`, { waitUntil: 'networkidle' });
     await page.waitForTimeout(500);
 
@@ -75,19 +76,23 @@ async function runCapture() {
       }
     }
 
-    // ConfirmDialog states if available
-    const confirmSections = [
-      { id: 'section-confirm-dialog-idle', file: 'confirm-dialog-idle.png' },
-      { id: 'section-confirm-dialog-pending', file: 'confirm-dialog-pending.png' },
-      { id: 'section-confirm-dialog-error', file: 'confirm-dialog-error.png' },
-      { id: 'section-confirm-dialog-destructive', file: 'confirm-dialog-destructive.png' },
+    // 2. Capture ConfirmDialog states
+    const confirmVariants = [
+      { query: 'idle', file: 'confirm-dialog-idle.png' },
+      { query: 'destructive', file: 'confirm-dialog-destructive.png' },
+      { query: 'pending', file: 'confirm-dialog-pending.png' },
+      { query: 'error', file: 'confirm-dialog-error.png' },
     ];
 
-    for (const { id, file } of confirmSections) {
-      const element = await page.$(`#${id}`);
-      if (element) {
+    for (const { query, file } of confirmVariants) {
+      await page.goto(`${baseUrl}/index.html?dialog=${query}`, { waitUntil: 'networkidle' });
+      await page.waitForSelector('.zv-dialog', { timeout: 3000 });
+      await page.waitForTimeout(400);
+
+      const dialogElement = await page.$('.zv-dialog');
+      if (dialogElement) {
         const dest = path.join(outputDir, file);
-        await element.screenshot({ path: dest });
+        await dialogElement.screenshot({ path: dest });
         console.log(`[capture] Captured: ${dest}`);
       }
     }

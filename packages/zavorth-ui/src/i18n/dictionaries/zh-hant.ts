@@ -3,8 +3,11 @@ import { defineLocale } from '../dictionary';
 export const zhHant = defineLocale({
   'action.approve': '核准',
   'action.cancel': '取消',
+  'action.confirm': '確認',
   'action.close': '關閉',
   'status.loading': '載入中...',
+  'status.working': '處理中...',
+  'status.done': '完成',
   'action.copy': '複製',
   'action.deny': '拒絕',
   'action.dismiss': '忽略',

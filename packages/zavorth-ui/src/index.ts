@@ -177,6 +177,7 @@ export {
   Kbd,
   KbdGroup,
   KbdCombo,
+  ConfirmDialog,
 } from './primitives';
 export type {
   ApprovalCardProps,
@@ -246,6 +247,9 @@ export type {
   KbdProps,
   KbdGroupProps,
   KbdComboProps,
+  ConfirmDialogProps,
+  ConfirmDialogStatus,
+  ConfirmSecondaryAction,
 } from './primitives';
 
 export { HostProvider, createHost, useHost, useHostCapabilities } from './host';

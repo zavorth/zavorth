@@ -3,8 +3,11 @@ import { defineLocale } from '../dictionary';
 export const bg = defineLocale({
   'action.approve': 'Одобри',
   'action.cancel': 'Отказ',
+  'action.confirm': 'Потвърждаване',
   'action.close': 'Затвори',
   'status.loading': 'Зареждане...',
+  'status.working': 'Обработка...',
+  'status.done': 'Готово',
   'action.copy': 'Копирай',
   'action.deny': 'Отхвърли',
   'action.dismiss': 'Закрий',

@@ -3,8 +3,11 @@ import { defineLocale } from '../dictionary';
 export const hu = defineLocale({
   'action.approve': 'Jóváhagyás',
   'action.cancel': 'Mégse',
+  'action.confirm': 'Megerősítés',
   'action.close': 'Bezárás',
   'status.loading': 'Betöltés...',
+  'status.working': 'Folyamatban...',
+  'status.done': 'Kész',
   'action.copy': 'Másolás',
   'action.deny': 'Elutasítás',
   'action.dismiss': 'Elvetés',

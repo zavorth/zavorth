@@ -3,8 +3,11 @@ import { defineLocale } from '../dictionary';
 export const fa = defineLocale({
   'action.approve': 'تأیید',
   'action.cancel': 'لغو',
+  'action.confirm': 'تأیید',
   'action.close': 'بستن',
   'status.loading': 'در حال بارگذاری...',
+  'status.working': 'در حال انجام...',
+  'status.done': 'انجام شد',
   'action.copy': 'کپی',
   'action.deny': 'رد کردن',
   'action.dismiss': 'نادیده گرفتن',

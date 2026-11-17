@@ -3,8 +3,11 @@ import { defineLocale } from '../dictionary';
 export const cs = defineLocale({
   'action.approve': 'Schválit',
   'action.cancel': 'Zrušit',
+  'action.confirm': 'Potvrdit',
   'action.close': 'Zavřít',
   'status.loading': 'Načítání...',
+  'status.working': 'Pracuji...',
+  'status.done': 'Hotovo',
   'action.copy': 'Kopírovat',
   'action.deny': 'Odmítnout',
   'action.dismiss': 'Odmítnout',

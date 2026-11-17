@@ -104,12 +104,12 @@ export interface DialogProps {
    */
   readonly 'aria-describedby'?: string;
   /** Custom portal container node. Defaults to `document.body` if available. */
-  readonly portalContainer?: HTMLElement | null;
+  readonly portalContainer?: HTMLElement | null | undefined;
   /**
    * Optional custom duration of the exit transition in milliseconds.
    * If omitted, dynamically resolved from `--zv-motion-duration-fast` (110ms default).
    */
-  readonly exitDurationMs?: number;
+  readonly exitDurationMs?: number | undefined;
   /** Custom class name applied to the dialog content container. */
   readonly className?: string;
   /** Custom class name applied to the backdrop scrim. */

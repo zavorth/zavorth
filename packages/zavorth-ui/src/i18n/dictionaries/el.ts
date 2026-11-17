@@ -3,8 +3,11 @@ import { defineLocale } from '../dictionary';
 export const el = defineLocale({
   'action.approve': 'Έγκριση',
   'action.cancel': 'Ακύρωση',
+  'action.confirm': 'Επιβεβαίωση',
   'action.close': 'Κλείσιμο',
   'status.loading': 'Φόρτωση...',
+  'status.working': 'Επεξεργασία...',
+  'status.done': 'Έτοιμο',
   'action.copy': 'Αντιγραφή',
   'action.deny': 'Άρνηση',
   'action.dismiss': 'Απόρριψη',

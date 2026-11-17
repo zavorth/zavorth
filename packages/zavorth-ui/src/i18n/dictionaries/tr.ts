@@ -3,8 +3,11 @@ import { defineLocale } from '../dictionary';
 export const tr = defineLocale({
   'action.approve': 'Onayla',
   'action.cancel': 'İptal',
+  'action.confirm': 'Onayla',
   'action.close': 'Kapat',
   'status.loading': 'Yükleniyor...',
+  'status.working': 'İşleniyor...',
+  'status.done': 'Tamamlandı',
   'action.copy': 'Kopyala',
   'action.deny': 'Reddet',
   'action.dismiss': 'Kapat',

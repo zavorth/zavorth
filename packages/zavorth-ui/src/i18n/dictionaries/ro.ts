@@ -3,8 +3,11 @@ import { defineLocale } from '../dictionary';
 export const ro = defineLocale({
   'action.approve': 'Aprobă',
   'action.cancel': 'Anulează',
+  'action.confirm': 'Confirmă',
   'action.close': 'Închide',
   'status.loading': 'Se încarcă...',
+  'status.working': 'Se procesează...',
+  'status.done': 'Gata',
   'action.copy': 'Copiază',
   'action.deny': 'Respinge',
   'action.dismiss': 'Respinge',

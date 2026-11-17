@@ -3,8 +3,11 @@ import { defineLocale } from '../dictionary';
 export const id = defineLocale({
   'action.approve': 'Setujui',
   'action.cancel': 'Batal',
+  'action.confirm': 'Konfirmasi',
   'action.close': 'Tutup',
   'status.loading': 'Memuat...',
+  'status.working': 'Memproses...',
+  'status.done': 'Selesai',
   'action.copy': 'Salin',
   'action.deny': 'Tolak',
   'action.dismiss': 'Abaikan',

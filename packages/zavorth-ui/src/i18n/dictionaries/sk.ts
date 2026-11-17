@@ -3,8 +3,11 @@ import { defineLocale } from '../dictionary';
 export const sk = defineLocale({
   'action.approve': 'Schváliť',
   'action.cancel': 'Zrušiť',
+  'action.confirm': 'Potvrdiť',
   'action.close': 'Zavrieť',
   'status.loading': 'Načítava sa...',
+  'status.working': 'Spracováva sa...',
+  'status.done': 'Hotovo',
   'action.copy': 'Kopírovať',
   'action.deny': 'Zamietnuť',
   'action.dismiss': 'Odstrániť',

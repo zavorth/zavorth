@@ -3,8 +3,11 @@ import { defineLocale } from '../dictionary';
 export const hi = defineLocale({
   'action.approve': 'अनुमोदित करें',
   'action.cancel': 'रद्द करें',
+  'action.confirm': 'पुष्टि करें',
   'action.close': 'बंद करें',
   'status.loading': 'लोड हो रहा है...',
+  'status.working': 'प्रक्रिया जारी है...',
+  'status.done': 'पूर्ण',
   'action.copy': 'कॉपी करें',
   'action.deny': 'अस्वीकार करें',
   'action.dismiss': 'खारिज करें',

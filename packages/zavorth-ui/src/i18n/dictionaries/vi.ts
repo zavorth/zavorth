@@ -3,8 +3,11 @@ import { defineLocale } from '../dictionary';
 export const vi = defineLocale({
   'action.approve': 'Phê duyệt',
   'action.cancel': 'Hủy',
+  'action.confirm': 'Xác nhận',
   'action.close': 'Đóng',
   'status.loading': 'Đang tải...',
+  'status.working': 'Đang xử lý...',
+  'status.done': 'Hoàn tất',
   'action.copy': 'Sao chép',
   'action.deny': 'Từ chối',
   'action.dismiss': 'Bỏ qua',

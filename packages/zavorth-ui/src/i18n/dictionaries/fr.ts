@@ -3,8 +3,11 @@ import { defineLocale } from '../dictionary';
 export const fr = defineLocale({
   'action.approve': 'Approuver',
   'action.cancel': 'Annuler',
+  'action.confirm': 'Confirmer',
   'action.close': 'Fermer',
   'status.loading': 'Chargement...',
+  'status.working': 'Traitement en cours...',
+  'status.done': 'Terminé',
   'action.copy': 'Copier',
   'action.deny': 'Refuser',
   'action.dismiss': 'Ignorer',

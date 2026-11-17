@@ -3,8 +3,11 @@ import { defineLocale } from '../dictionary';
 export const ga = defineLocale({
   'action.approve': 'Ceadaigh',
   'action.cancel': 'Cealaigh',
+  'action.confirm': 'Deimhnigh',
   'action.close': 'Dún',
   'status.loading': 'Ag lódáil...',
+  'status.working': 'Ag obair...',
+  'status.done': 'Déanta',
   'action.copy': 'Copyaigh',
   'action.deny': 'Diúltaigh',
   'action.dismiss': 'Cuir i leataobh',

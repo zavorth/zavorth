@@ -17,6 +17,7 @@
 export const EN_MESSAGES = {
   'action.approve': 'Approve',
   'action.cancel': 'Cancel',
+  'action.confirm': 'Confirm',
   'action.close': 'Close',
   'action.copy': 'Copy',
   'action.deny': 'Deny',
@@ -44,6 +45,8 @@ export const EN_MESSAGES = {
   'action.openFile': 'Open file',
   'action.clearSearch': 'Clear search',
   'status.loading': 'Loading...',
+  'status.working': 'Working...',
+  'status.done': 'Done',
   'approval.command': 'Command',
   'approval.expires': 'Expires',
   'approval.reason': 'Reason',

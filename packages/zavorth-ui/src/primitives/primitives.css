@@ -1548,6 +1548,31 @@
   gap: var(--zv-space-1);
 }
 
+/* ConfirmDialog */
+.zv-confirm-dialog {
+  max-width: 28rem;
+}
+
+.zv-confirm-dialog__error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--zv-space-2);
+  padding: var(--zv-space-2) var(--zv-space-3);
+  margin-top: var(--zv-space-3);
+  border-radius: var(--zv-radius-sm);
+  background-color: var(--zv-alias-danger-soft);
+  border: 1px solid var(--zv-alias-border-danger);
+  color: var(--zv-alias-text-danger);
+  font-size: var(--zv-font-size-xs);
+  line-height: 1.4;
+}
+
+.zv-confirm-dialog__error-icon {
+  margin-top: 1px;
+  flex-shrink: 0;
+}
+
+
 
 
 

@@ -3,8 +3,11 @@ import { defineLocale } from '../dictionary';
 export const he = defineLocale({
   'action.approve': 'אישור',
   'action.cancel': 'ביטול',
+  'action.confirm': 'אישור',
   'action.close': 'סגירה',
   'status.loading': 'טוען...',
+  'status.working': 'בעבודה...',
+  'status.done': 'הושלם',
   'action.copy': 'העתקה',
   'action.deny': 'דחייה',
   'action.dismiss': 'התעלמות',

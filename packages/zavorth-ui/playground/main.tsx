@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../src/tokens/tokens.css';
 import '../src/primitives/primitives.css';
 import { I18nProvider } from '../src/i18n';
 import {
   Button,
+  ConfirmDialog,
   ContextMenu,
   EmptyState,
   ErrorState,
@@ -18,8 +19,110 @@ import {
   Skeleton,
 } from '../src/primitives';
 
+function ConfirmDialogPreviewPending(): React.ReactElement {
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const btn = document.querySelector<HTMLButtonElement>('.zv-button--primary');
+      btn?.click();
+    }, 100);
+    return () => clearTimeout(timer);
+  }, []);
+
+  return (
+    <ConfirmDialog
+      open={true}
+      onClose={() => {}}
+      onConfirm={() => new Promise(() => {})}
+      title="Deploying autonomous agent"
+      description="Provisioning runtime containers and validating safety boundaries..."
+      busyLabel="Deploying..."
+    />
+  );
+}
+
+function ConfirmDialogPreviewError(): React.ReactElement {
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const btn = document.querySelector<HTMLButtonElement>('.zv-button--primary');
+      btn?.click();
+    }, 100);
+    return () => clearTimeout(timer);
+  }, []);
+
+  return (
+    <ConfirmDialog
+      open={true}
+      onClose={() => {}}
+      onConfirm={() => {
+        throw new Error('Gateway connection failed: status 503 Service Unavailable');
+      }}
+      title="Sync cluster state"
+      description="Attempting to reconcile distributed agent state with the central mesh."
+    />
+  );
+}
+
 export function PlaygroundApp(): React.ReactElement {
   const [popoverOpen, setPopoverOpen] = useState(true);
+  const [dialogQuery, setDialogQuery] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      setDialogQuery(params.get('dialog'));
+    }
+  }, []);
+
+  if (dialogQuery === 'idle') {
+    return (
+      <I18nProvider locale="en">
+        <ConfirmDialog
+          open={true}
+          onClose={() => {}}
+          title="Discard unsaved changes?"
+          description="Your recent edits to the system prompt will be lost if you leave without saving."
+          confirmLabel="Discard"
+          cancelLabel="Keep Editing"
+        />
+      </I18nProvider>
+    );
+  }
+
+  if (dialogQuery === 'pending') {
+    return (
+      <I18nProvider locale="en">
+        <ConfirmDialogPreviewPending />
+      </I18nProvider>
+    );
+  }
+
+  if (dialogQuery === 'error') {
+    return (
+      <I18nProvider locale="en">
+        <ConfirmDialogPreviewError />
+      </I18nProvider>
+    );
+  }
+
+  if (dialogQuery === 'destructive') {
+    return (
+      <I18nProvider locale="en">
+        <ConfirmDialog
+          open={true}
+          onClose={() => {}}
+          destructive={true}
+          title="Delete worktree and branches?"
+          description="This will permanently delete local directory and unpushed git commits. This operation cannot be undone."
+          confirmLabel="Delete Permanently"
+          cancelLabel="Cancel"
+          secondaryAction={{
+            label: 'Archive Worktree',
+            onClick: () => {},
+          }}
+        />
+      </I18nProvider>
+    );
+  }
 
   return (
     <I18nProvider locale="en">
@@ -188,6 +291,19 @@ export function PlaygroundApp(): React.ReactElement {
                 Right-click or press Shift+F10 here to summon ContextMenu
               </div>
             </ContextMenu>
+          </div>
+        </section>
+
+        {/* 8. ConfirmDialog Launchers */}
+        <section id="section-confirm-dialog" data-testid="section-confirm-dialog" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          <h2 style={{ fontSize: '1.125rem', borderBottom: '1px solid var(--zv-alias-border-default)', paddingBottom: '0.5rem' }}>
+            ConfirmDialog (Interactive Variants)
+          </h2>
+          <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+            <Button onClick={() => window.open('?dialog=idle', '_blank')}>Open Idle Variant</Button>
+            <Button onClick={() => window.open('?dialog=destructive', '_blank')} variant="danger">Open Destructive Variant</Button>
+            <Button onClick={() => window.open('?dialog=pending', '_blank')}>Open Pending Variant</Button>
+            <Button onClick={() => window.open('?dialog=error', '_blank')}>Open Error Variant</Button>
           </div>
         </section>
       </div>

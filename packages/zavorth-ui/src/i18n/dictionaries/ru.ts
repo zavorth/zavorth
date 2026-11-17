@@ -3,8 +3,11 @@ import { defineLocale } from '../dictionary';
 export const ru = defineLocale({
   'action.approve': 'Одобрить',
   'action.cancel': 'Отмена',
+  'action.confirm': 'Подтвердить',
   'action.close': 'Закрыть',
   'status.loading': 'Загрузка...',
+  'status.working': 'Выполняется...',
+  'status.done': 'Готово',
   'action.copy': 'Копировать',
   'action.deny': 'Отклонить',
   'action.dismiss': 'Скрыть',

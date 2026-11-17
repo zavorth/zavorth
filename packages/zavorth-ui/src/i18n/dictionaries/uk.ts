@@ -3,8 +3,11 @@ import { defineLocale } from '../dictionary';
 export const uk = defineLocale({
   'action.approve': 'Підтвердити',
   'action.cancel': 'Скасувати',
+  'action.confirm': 'Підтвердити',
   'action.close': 'Закрити',
   'status.loading': 'Завантаження...',
+  'status.working': 'Виконується...',
+  'status.done': 'Готово',
   'action.copy': 'Копіювати',
   'action.deny': 'Відхилити',
   'action.dismiss': 'Закрити',

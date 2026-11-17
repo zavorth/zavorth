@@ -3,8 +3,11 @@ import { defineLocale } from '../dictionary';
 export const no = defineLocale({
   'action.approve': 'Godkjenn',
   'action.cancel': 'Avbryt',
+  'action.confirm': 'Bekreft',
   'action.close': 'Lukk',
   'status.loading': 'Laster inn...',
+  'status.working': 'Arbeider...',
+  'status.done': 'Ferdig',
   'action.copy': 'Kopier',
   'action.deny': 'Nekt',
   'action.dismiss': 'Lukk',

@@ -3,8 +3,11 @@ import { defineLocale } from '../dictionary';
 export const fi = defineLocale({
   'action.approve': 'Hyväksy',
   'action.cancel': 'Peruuta',
+  'action.confirm': 'Vahvista',
   'action.close': 'Sulje',
   'status.loading': 'Ladataan...',
+  'status.working': 'Käsitellään...',
+  'status.done': 'Valmis',
   'action.copy': 'Kopioi',
   'action.deny': 'Hylkää',
   'action.dismiss': 'Ohita',

@@ -3,8 +3,11 @@ import { defineLocale } from '../dictionary';
 export const th = defineLocale({
   'action.approve': 'อนุมัติ',
   'action.cancel': 'ยกเลิก',
+  'action.confirm': 'ยืนยัน',
   'action.close': 'ปิด',
   'status.loading': 'กำลังโหลด...',
+  'status.working': 'กำลังทำงาน...',
+  'status.done': 'เสร็จสิ้น',
   'action.copy': 'คัดลอก',
   'action.deny': 'ปฏิเสธ',
   'action.dismiss': 'ปิดทิ้ง',

@@ -3,8 +3,11 @@ import { defineLocale } from '../dictionary';
 export const ja = defineLocale({
   'action.approve': '承認',
   'action.cancel': 'キャンセル',
+  'action.confirm': '確認',
   'action.close': '閉じる',
   'status.loading': '読み込み中...',
+  'status.working': '処理中...',
+  'status.done': '完了',
   'action.copy': 'コピー',
   'action.deny': '拒否',
   'action.dismiss': '閉じる',
