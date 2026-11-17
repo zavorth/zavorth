@@ -317,6 +317,49 @@ export interface RoomMessageEventPayload {
   readonly at: string;
 }
 
+/** A piece of a member's answer, as it is being written. */
+export interface RoomMessageDeltaEventPayload {
+  readonly groupId: GroupId;
+  /** The turn this piece belongs to. */
+  readonly turnId: string;
+  /** The member that is writing. */
+  readonly sessionId: SessionId;
+  /** The text written since the previous piece. */
+  readonly delta: string;
+  /** Everything the member has written so far. */
+  readonly accumulated: string;
+  readonly at: string;
+}
+
+/** One line of the room's transcript, as the host kept it. */
+export interface RoomHistoryEntry {
+  readonly id: string;
+  readonly groupId: GroupId;
+  readonly turnId: string;
+  readonly sessionId: SessionId | null;
+  readonly role: 'user' | 'assistant';
+  readonly content: string;
+  readonly at: string;
+}
+
+export interface RoomHistoryParams {
+  readonly groupId: GroupId;
+  /** How many lines to read. */
+  readonly limit?: number;
+  /** Read the lines older than this line id. */
+  readonly before?: string | null;
+}
+
+export interface RoomHistoryResult {
+  readonly groupId: GroupId;
+  /** The lines of this page, oldest first. */
+  readonly entries: readonly RoomHistoryEntry[];
+  /** True when older lines exist beyond this page. */
+  readonly hasMore: boolean;
+  /** Cursor for the next older page. */
+  readonly nextBefore: string | null;
+}
+
 // ============================================================================
 // Transcript Row (Session History)
 // ============================================================================
@@ -644,6 +687,7 @@ export type GatewayEventName =
   | 'room.routed'
   | 'room.assignment'
   | 'room.message'
+  | 'room.message.delta'
   | 'agent.terminal.output'
   | 'terminal.close'
   | 'subagent.start'
@@ -724,6 +768,7 @@ export interface GatewayEventMap {
   'room.routed': RoomRoutedEventPayload;
   'room.assignment': RoomAssignmentEventPayload;
   'room.message': RoomMessageEventPayload;
+  'room.message.delta': RoomMessageDeltaEventPayload;
   'agent.terminal.output': TerminalOutputPayload;
   'terminal.close': TerminalClosePayload;
   'subagent.start': SubagentEventPayload;

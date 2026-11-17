@@ -14,6 +14,7 @@ import { DesktopSessionResumeCompactionService } from '../../surface/infrastruct
 import { DesktopConfigBridgeService } from '../../surface/infrastructure/adapters/desktop-bridge/DesktopConfigBridgeService.js';
 import { resolveGatewayAgentDirectory } from '../application/GatewayAgentDirectoryService.js';
 import { resolveGatewaySessionGroupCatalog } from '../application/GatewaySessionGroupCatalogService.js';
+import { resolveGatewayRoomTranscriptService } from '../application/GatewayRoomTranscriptService.js';
 import type { GatewayRoomRoutingPolicy } from '../application/GatewayRoomRoutingService.js';
 import { handleCronManage } from './controlSocketCronManage.js';
 import { GatewayRoomSendError, handleRoomSend } from './controlSocketRoom.js';
@@ -684,16 +685,37 @@ export async function handleGatewayControlSocketMessage(input: {
 
     if (method === 'sessions.groups.delete') {
       const catalog = resolveGatewaySessionGroupCatalog();
-      const deleted = catalog.delete(String(params.groupId || params.id || ''));
+      const groupId = String(params.groupId || params.id || '');
+      const deleted = catalog.delete(groupId);
       if (!deleted) {
         input.sendError(
           requestId,
           'invalid_params',
-          `Unknown session group: ${String(params.groupId || params.id || '(empty)').trim()}`,
+          `Unknown session group: ${groupId.trim() || '(empty)'}`,
         );
         return;
       }
-      input.sendResponse(requestId, { ok: true, groupId: String(params.groupId || params.id || '') });
+      // The room's conversation dies with the room: a transcript that outlives
+      // its room is a leak, not a history.
+      resolveGatewayRoomTranscriptService().remove(groupId);
+      input.sendResponse(requestId, { ok: true, groupId });
+      return;
+    }
+
+    if (method === 'room.history') {
+      try {
+        const page = resolveGatewayRoomTranscriptService().read(String(params.groupId || params.id || ''), {
+          limit: typeof params.limit === 'number' ? params.limit : undefined,
+          before: typeof params.before === 'string' ? params.before : null,
+        });
+        input.sendResponse(requestId, page);
+      } catch (error: unknown) {
+        input.sendError(
+          requestId,
+          'invalid_params',
+          error instanceof Error ? error.message : 'Failed to read the room history.',
+        );
+      }
       return;
     }
 
@@ -702,6 +724,7 @@ export async function handleGatewayControlSocketMessage(input: {
         const outcome = await handleRoomSend({
           params,
           catalog: resolveGatewaySessionGroupCatalog(),
+          transcript: resolveGatewayRoomTranscriptService(),
           processChatSend: input.deps.processChatSend,
           sendEvent: input.sendEvent,
         });

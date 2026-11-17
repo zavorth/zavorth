@@ -20,6 +20,7 @@
 import { randomUUID } from 'node:crypto';
 
 import type { GatewaySessionGroupCatalogService } from '../application/GatewaySessionGroupCatalogService.js';
+import type { GatewayRoomTranscriptService } from '../application/GatewayRoomTranscriptService.js';
 import {
   GatewayRoomRoutingError,
   GatewayRoomRoutingService,
@@ -73,9 +74,22 @@ export type GatewayRoomSendOutcome = {
 
 export type GatewayRoomEventSender = (type: string, payload: unknown) => void;
 
+/** The line of the room's conversation, as it travels on the wire. */
+export type GatewayRoomMessagePayload = {
+  readonly groupId: string;
+  readonly turnId: string;
+  readonly messageId: string;
+  readonly sessionId: string | null;
+  readonly role: 'user' | 'assistant';
+  readonly content: string;
+  readonly at: string;
+};
+
 export async function handleRoomSend(input: {
   params: Record<string, unknown>;
   catalog: GatewaySessionGroupCatalogService;
+  /** Where the room's conversation is kept; absent means "not recorded". */
+  transcript?: GatewayRoomTranscriptService;
   processChatSend: (body: Record<string, unknown>) => Promise<Record<string, unknown>>;
   sendEvent?: GatewayRoomEventSender;
 }): Promise<GatewayRoomSendOutcome> {
@@ -109,7 +123,7 @@ export async function handleRoomSend(input: {
     at: new Date().toISOString(),
   });
 
-  input.sendEvent?.('room.message', {
+  const operatorMessage: GatewayRoomMessagePayload = {
     groupId,
     turnId,
     messageId: randomUUID(),
@@ -117,7 +131,9 @@ export async function handleRoomSend(input: {
     role: 'user',
     content: message,
     at: new Date().toISOString(),
-  });
+  };
+  input.sendEvent?.('room.message', operatorMessage);
+  recordRoomMessage(input, operatorMessage);
 
   const assignments: GatewayRoomAssignment[] = [];
   for (const sessionId of decision.recipientSessionIds) {
@@ -125,7 +141,7 @@ export async function handleRoomSend(input: {
     assignments.push(delivery.assignment);
 
     if (delivery.reply) {
-      input.sendEvent?.('room.message', {
+      const replyMessage: GatewayRoomMessagePayload = {
         groupId,
         turnId,
         messageId: delivery.reply.messageId,
@@ -133,7 +149,9 @@ export async function handleRoomSend(input: {
         role: 'assistant',
         content: delivery.reply.content,
         at: new Date().toISOString(),
-      });
+      };
+      input.sendEvent?.('room.message', replyMessage);
+      recordRoomMessage(input, replyMessage);
     }
 
     input.sendEvent?.('room.assignment', {
@@ -156,6 +174,27 @@ export async function handleRoomSend(input: {
     recipients: decision.recipientSessionIds,
     assignments,
   };
+}
+
+/**
+ * Keeps the room's own record of what was said.
+ *
+ * The transcript is the room's memory: without it, a surface that opens the
+ * room reads an empty conversation even though the room already answered.
+ */
+function recordRoomMessage(
+  input: { readonly transcript?: GatewayRoomTranscriptService },
+  payload: GatewayRoomMessagePayload,
+): void {
+  input.transcript?.append({
+    id: payload.messageId,
+    groupId: payload.groupId,
+    turnId: payload.turnId,
+    role: payload.role,
+    sessionId: payload.sessionId,
+    content: payload.content,
+    at: payload.at,
+  });
 }
 
 function resolveRouting(

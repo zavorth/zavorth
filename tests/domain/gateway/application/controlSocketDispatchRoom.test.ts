@@ -26,20 +26,37 @@ describe('room.send on the control socket', () => {
   const deps = {
     processChatSend: async (body: Record<string, unknown>) => {
       delivered.push(String(body.sessionId));
-      return { sessionId: body.sessionId };
+      const message = String(body.message ?? '');
+      return {
+        sessionId: body.sessionId,
+        snapshot: {
+          messages: [
+            { id: 'user-row', role: 'user', content: message, createdAt: new Date().toISOString() },
+            {
+              id: 'assistant-row',
+              role: 'assistant',
+              content: `reply from ${String(body.sessionId)}`,
+              createdAt: new Date().toISOString(),
+            },
+          ],
+        },
+      };
     },
   } as unknown as GatewayControlSocketDeps;
 
   beforeAll(() => {
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-room-socket-'));
     catalogFile = path.join(tempDir, 'groups.json');
-    // The catalog is a process-wide singleton: point it at the temp file
-    // before the first use so the test never touches the real runtime file.
+    // The catalog and the transcript are process-wide singletons: point them
+    // at the temp folder before the first use so the test never touches the
+    // real runtime files.
     process.env.ZAVORTH_GATEWAY_SESSION_GROUPS_FILE = catalogFile;
+    process.env.ZAVORTH_GATEWAY_ROOM_TRANSCRIPTS_DIR = path.join(tempDir, 'rooms');
   });
 
   afterAll(() => {
     delete process.env.ZAVORTH_GATEWAY_SESSION_GROUPS_FILE;
+    delete process.env.ZAVORTH_GATEWAY_ROOM_TRANSCRIPTS_DIR;
     fs.rmSync(tempDir, { recursive: true, force: true });
   });
 
@@ -108,7 +125,9 @@ describe('room.send on the control socket', () => {
     expect(events.map((event) => event.type)).toEqual([
       'room.routed',
       'room.message',
+      'room.message',
       'room.assignment',
+      'room.message',
       'room.assignment',
     ]);
     expect(events[0].payload).toEqual(
@@ -167,5 +186,56 @@ describe('room.send on the control socket', () => {
     expect(errors).toHaveLength(1);
     expect(errors[0].code).toBe('invalid_params');
     expect(errors[0].message).toMatch(/Unknown room routing policy/);
+  });
+
+  it('keeps what the room said and reads it back with room.history', async () => {
+    const groupId = await createRoom('everyone', null);
+
+    await send('room.send', { groupId, message: 'status?' });
+    expect(errors).toEqual([]);
+
+    await send('room.history', { groupId });
+    expect(errors).toEqual([]);
+    const page = responses[responses.length - 1].result as {
+      groupId: string;
+      entries: { role: string; sessionId: string | null; content: string; turnId: string }[];
+      hasMore: boolean;
+    };
+
+    expect(page.groupId).toBe(groupId);
+    expect(page.hasMore).toBe(false);
+    expect(page.entries.map((entry) => entry.content)).toEqual([
+      'status?',
+      'reply from session-a',
+      'reply from session-b',
+    ]);
+    expect(page.entries[0].role).toBe('user');
+    expect(page.entries[0].sessionId).toBeNull();
+    expect(page.entries[1].sessionId).toBe('session-a');
+    const turnIds = new Set(page.entries.map((entry) => entry.turnId));
+    expect(turnIds.size).toBe(1);
+  });
+
+  it('reads an empty history for a room that never spoke', async () => {
+    await send('room.history', { groupId: 'group-silent' });
+
+    expect(errors).toEqual([]);
+    const page = responses[responses.length - 1].result as { entries: unknown[] };
+    expect(page.entries).toEqual([]);
+  });
+
+  it('takes the room transcript down with the room', async () => {
+    const groupId = await createRoom('everyone', null);
+    await send('room.send', { groupId, message: 'status?' });
+    await send('room.history', { groupId });
+    const before = responses[responses.length - 1].result as { entries: unknown[] };
+    expect(before.entries.length).toBeGreaterThan(0);
+
+    await send('sessions.groups.delete', { groupId });
+    expect(errors).toEqual([]);
+
+    await send('room.history', { groupId });
+    const after = responses[responses.length - 1].result as { entries: unknown[] };
+    expect(after.entries).toEqual([]);
   });
 });

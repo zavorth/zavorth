@@ -52,6 +52,11 @@ import type {
   GroupRoutingPolicy,
   RoomSendParams,
   RoomSendResult,
+  RoomHistoryParams,
+  RoomHistoryResult,
+  RoomHistoryEntry,
+  RoomMessageEventPayload,
+  RoomMessageDeltaEventPayload,
   McpCatalogParams,
   McpCatalogResult,
   McpServerSummary,
@@ -175,6 +180,11 @@ export type {
   GroupRoutingPolicy,
   RoomSendParams,
   RoomSendResult,
+  RoomHistoryParams,
+  RoomHistoryResult,
+  RoomHistoryEntry,
+  RoomMessageEventPayload,
+  RoomMessageDeltaEventPayload,
   McpCatalogParams,
   McpCatalogResult,
   McpServerSummary,
@@ -340,6 +350,12 @@ export interface GatewayClient {
    * and decides who answers - the client never fans out on its own.
    */
   sendRoomMessage(params: RoomSendParams): Promise<RoomSendResult>;
+  /**
+   * Reads the room's own transcript. The host keeps what the room said, so a
+   * surface that opens the room reads the conversation instead of an empty
+   * screen.
+   */
+  getRoomHistory(params: RoomHistoryParams): Promise<RoomHistoryResult>;
 
   // MCP methods
   getMcpCatalog(params?: McpCatalogParams): Promise<McpCatalogResult>;
