@@ -726,6 +726,7 @@ export async function handleGatewayControlSocketMessage(input: {
           catalog: resolveGatewaySessionGroupCatalog(),
           transcript: resolveGatewayRoomTranscriptService(),
           processChatSend: input.deps.processChatSend,
+          subscribeRealtime: input.deps.subscribeRealtime,
           sendEvent: input.sendEvent,
         });
         input.sendResponse(requestId, outcome);

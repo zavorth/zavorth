@@ -21,6 +21,7 @@ import { randomUUID } from 'node:crypto';
 
 import type { GatewaySessionGroupCatalogService } from '../application/GatewaySessionGroupCatalogService.js';
 import type { GatewayRoomTranscriptService } from '../application/GatewayRoomTranscriptService.js';
+import type { WebRealtimeEvent } from '../../surface/infrastructure/session/WebRealtimeService.js';
 import {
   GatewayRoomRoutingError,
   GatewayRoomRoutingService,
@@ -74,6 +75,12 @@ export type GatewayRoomSendOutcome = {
 
 export type GatewayRoomEventSender = (type: string, payload: unknown) => void;
 
+/** Subscribes to the realtime of a member session while it is answering. */
+export type GatewayRoomRealtimeSubscriber = (
+  sessionId: string,
+  listener: (event: WebRealtimeEvent) => void,
+) => () => void;
+
 /** The line of the room's conversation, as it travels on the wire. */
 export type GatewayRoomMessagePayload = {
   readonly groupId: string;
@@ -91,6 +98,8 @@ export async function handleRoomSend(input: {
   /** Where the room's conversation is kept; absent means "not recorded". */
   transcript?: GatewayRoomTranscriptService;
   processChatSend: (body: Record<string, unknown>) => Promise<Record<string, unknown>>;
+  /** Where the member's realtime comes from; absent means "no streaming". */
+  subscribeRealtime?: GatewayRoomRealtimeSubscriber;
   sendEvent?: GatewayRoomEventSender;
 }): Promise<GatewayRoomSendOutcome> {
   const groupId = String(input.params.groupId ?? input.params.id ?? '').trim();
@@ -137,7 +146,7 @@ export async function handleRoomSend(input: {
 
   const assignments: GatewayRoomAssignment[] = [];
   for (const sessionId of decision.recipientSessionIds) {
-    const delivery = await deliverToMember(input, sessionId, message, platform);
+    const delivery = await deliverToMember(input, groupId, turnId, sessionId, message, platform);
     assignments.push(delivery.assignment);
 
     if (delivery.reply) {
@@ -215,12 +224,21 @@ async function deliverToMember(
   input: {
     params: Record<string, unknown>;
     processChatSend: (body: Record<string, unknown>) => Promise<Record<string, unknown>>;
+    subscribeRealtime?: GatewayRoomRealtimeSubscriber;
+    sendEvent?: GatewayRoomEventSender;
   },
+  groupId: string,
+  turnId: string,
   sessionId: string,
   message: string,
   platform: string,
 ): Promise<{ assignment: GatewayRoomAssignment; reply: { messageId: string; content: string } | null }> {
   const startedAt = Date.now();
+  // The member writes while it answers: the host forwards what it is writing
+  // so the room shows the answer growing, not only the finished line.
+  const unsubscribe = input.subscribeRealtime?.(sessionId, (event) => {
+    emitRoomDelta(input, groupId, turnId, sessionId, event);
+  });
   try {
     const result = await input.processChatSend({
       ...input.params,
@@ -242,7 +260,44 @@ async function deliverToMember(
       },
       reply: null,
     };
+  } finally {
+    unsubscribe?.();
   }
+}
+
+/**
+ * Forwards a piece of the member's answer to the room.
+ *
+ * The host publishes the assistant stream on the member's realtime: the
+ * provider's own tokens when the provider streams, and the host's own
+ * progressive publication when it does not. Either way the room shows what
+ * the member is writing. The finished line still arrives as `room.message`,
+ * which stays the authoritative text.
+ */
+function emitRoomDelta(
+  input: { readonly sendEvent?: GatewayRoomEventSender },
+  groupId: string,
+  turnId: string,
+  sessionId: string,
+  event: WebRealtimeEvent,
+): void {
+  if (event.type !== 'agent-stream') {
+    return;
+  }
+  const payload = event.payload as { phase?: unknown; delta?: unknown; accumulated?: unknown };
+  const delta = typeof payload.delta === 'string' ? payload.delta : '';
+  const phase = typeof payload.phase === 'string' ? payload.phase : '';
+  if (!delta || phase === 'done') {
+    return;
+  }
+  input.sendEvent?.('room.message.delta', {
+    groupId,
+    turnId,
+    sessionId,
+    delta,
+    accumulated: typeof payload.accumulated === 'string' ? payload.accumulated : '',
+    at: new Date().toISOString(),
+  });
 }
 
 /**

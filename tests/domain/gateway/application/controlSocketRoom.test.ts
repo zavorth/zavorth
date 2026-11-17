@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { GatewaySessionGroupCatalogService } from '../../../../src/domain/gateway/application/GatewaySessionGroupCatalogService.js';
+import type { WebRealtimeEvent } from '../../../../src/domain/surface/infrastructure/session/WebRealtimeService.js';
 import {
   GatewayRoomSendError,
   handleRoomSend,
@@ -313,5 +314,94 @@ describe('handleRoomSend', () => {
     await expect(
       handleRoomSend({ params: { groupId: room.id, message: '  ' }, catalog, processChatSend: async () => ({}) }),
     ).rejects.toMatchObject({ code: 'invalid_params' });
+  });
+
+  it('forwards what the member is writing while it answers', async () => {
+    const room = createRoom({ routing: 'lead', leaderSessionId: 'session-a' });
+    const { events, sendEvent } = recorder();
+    const listeners = new Map<string, (event: WebRealtimeEvent) => void>();
+    const unsubscribed: string[] = [];
+
+    const outcome = await handleRoomSend({
+      params: { groupId: room.id, message: 'status?' },
+      catalog,
+      processChatSend: async (body) => {
+        const listener = listeners.get(String(body.sessionId));
+        listener?.({
+          id: 'stream-1',
+          type: 'agent-stream',
+          createdAt: new Date().toISOString(),
+          payload: { eventType: 'agent.stream.assistant', sessionId: body.sessionId, phase: 'delta', delta: 'work', accumulated: 'work' },
+        });
+        listener?.({
+          id: 'stream-2',
+          type: 'agent-stream',
+          createdAt: new Date().toISOString(),
+          payload: { eventType: 'agent.stream.assistant', sessionId: body.sessionId, phase: 'delta', delta: 'ing', accumulated: 'working' },
+        });
+        return { sessionId: body.sessionId };
+      },
+      subscribeRealtime: (sessionId, listener) => {
+        listeners.set(sessionId, listener);
+        return () => {
+          unsubscribed.push(sessionId);
+          listeners.delete(sessionId);
+        };
+      },
+      sendEvent,
+    });
+
+    const deltas = events.filter((event) => event.type === 'room.message.delta');
+    expect(deltas.map((event) => event.payload)).toEqual([
+      expect.objectContaining({
+        groupId: room.id,
+        turnId: outcome.turnId,
+        sessionId: 'session-a',
+        delta: 'work',
+        accumulated: 'work',
+      }),
+      expect.objectContaining({
+        turnId: outcome.turnId,
+        sessionId: 'session-a',
+        delta: 'ing',
+        accumulated: 'working',
+      }),
+    ]);
+    expect(unsubscribed).toEqual(['session-a']);
+  });
+
+  it('ignores the realtime events that are not the member writing', async () => {
+    const room = createRoom({ routing: 'lead', leaderSessionId: 'session-a' });
+    const { events, sendEvent } = recorder();
+    let listener: ((event: WebRealtimeEvent) => void) | null = null;
+
+    await handleRoomSend({
+      params: { groupId: room.id, message: 'status?' },
+      catalog,
+      processChatSend: async () => {
+        listener?.({
+          id: 'tool-1',
+          type: 'tool',
+          createdAt: new Date().toISOString(),
+          payload: { id: 'tool-1', name: 'search' } as never,
+        });
+        listener?.({
+          id: 'stream-done',
+          type: 'agent-stream',
+          createdAt: new Date().toISOString(),
+          payload: { eventType: 'agent.stream.assistant', sessionId: 'session-a', phase: 'done', delta: '', accumulated: 'done' },
+        });
+        return { sessionId: 'session-a' };
+      },
+      subscribeRealtime: (_sessionId, subscribed) => {
+        listener = subscribed;
+        return () => {
+          listener = null;
+        };
+      },
+      sendEvent,
+    });
+
+    expect(events.filter((event) => event.type === 'room.message.delta')).toHaveLength(0);
   });
 });
