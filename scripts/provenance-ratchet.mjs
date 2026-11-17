@@ -73,10 +73,15 @@ function loadConfig() {
 
 /** Resolves a reference root against the workspace that holds the siblings. */
 function resolveReferenceRoot(referenceRoot) {
-  const workspaceRoot = process.env.ZAVORTH_WORKSPACE_ROOT ?? path.resolve(repoRoot, '..');
-  return path.isAbsolute(referenceRoot)
-    ? referenceRoot
-    : path.resolve(workspaceRoot, referenceRoot);
+  if (path.isAbsolute(referenceRoot)) return referenceRoot;
+  if (process.env.ZAVORTH_WORKSPACE_ROOT) {
+    return path.resolve(process.env.ZAVORTH_WORKSPACE_ROOT, referenceRoot);
+  }
+  const defaultSibling = path.resolve(repoRoot, '..', referenceRoot);
+  if (fs.existsSync(defaultSibling)) return defaultSibling;
+  const worktreeSibling = path.resolve(repoRoot, '../../Projetos', referenceRoot);
+  if (fs.existsSync(worktreeSibling)) return worktreeSibling;
+  return defaultSibling;
 }
 
 function walk(dir, extensions, ignoredDirectories) {

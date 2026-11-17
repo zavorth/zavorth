@@ -88,7 +88,23 @@ function generateIndex(): void {
   }
 
   const outputPath = path.join(rootDir, 'docs', 'scripts-index.md');
-  fs.writeFileSync(outputPath, lines.join('\n'), 'utf8');
+  const newContent = lines.join('\n');
+
+  if (process.argv.includes('--check')) {
+    if (!fs.existsSync(outputPath)) {
+      console.error(`[FAIL] ${outputPath} does not exist. Run 'npm run docs:scripts:generate' to create it.`);
+      process.exit(1);
+    }
+    const existingContent = fs.readFileSync(outputPath, 'utf8');
+    if (existingContent.trim() !== newContent.trim()) {
+      console.error(`[FAIL] docs/scripts-index.md is out of sync with package.json scripts. Run 'npm run docs:scripts:generate' to update.`);
+      process.exit(1);
+    }
+    console.log(`[PASS] docs/scripts-index.md is synchronized with all ${entries.length} package.json scripts.`);
+    process.exit(0);
+  }
+
+  fs.writeFileSync(outputPath, newContent, 'utf8');
   console.log(`Generated ${outputPath} with ${entries.length} scripts across ${categories.size} categories.`);
 }
 
