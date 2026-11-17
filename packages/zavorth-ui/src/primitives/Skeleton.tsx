@@ -37,9 +37,9 @@ export function Skeleton({
             className={cx(
               'zv-skeleton',
               'zv-skeleton--text',
+              idx === lines - 1 && 'zv-skeleton--short',
               isReducedMotion && 'zv-skeleton--reduced-motion'
             )}
-            style={idx === lines - 1 ? { width: '75%' } : undefined}
           />
         ))}
       </div>

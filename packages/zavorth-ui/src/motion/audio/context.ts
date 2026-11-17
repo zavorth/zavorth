@@ -94,6 +94,40 @@ export function getMasterAudioGain(): GainNode | null {
   return masterGain;
 }
 
+export interface AudioDispatchEvent {
+  readonly cue: string;
+  readonly params: Record<string, unknown>;
+  readonly timestamp: number;
+}
+
+export type AudioDispatchObserver = (event: AudioDispatchEvent) => void;
+
+let audioObservers: AudioDispatchObserver[] = [];
+
+/**
+ * Registers an observer for audio cue dispatches (used by ChannelInspector / diagnostic tools).
+ */
+export function registerAudioObserver(observer: AudioDispatchObserver): () => void {
+  audioObservers.push(observer);
+  return () => {
+    audioObservers = audioObservers.filter((obs) => obs !== observer);
+  };
+}
+
+/**
+ * Dispatches an audio notification event to all registered observers.
+ */
+export function notifyAudioDispatch(cue: string, params: Record<string, unknown>): void {
+  const event: AudioDispatchEvent = { cue, params, timestamp: Date.now() };
+  for (const observer of audioObservers) {
+    try {
+      observer(event);
+    } catch {
+      // Observer boundary protection
+    }
+  }
+}
+
 /**
  * For testing and cleanup purposes: closes and resets the shared AudioContext.
  */
@@ -108,4 +142,5 @@ export function resetAudioContextForTesting(): void {
   sharedContext = null;
   masterGain = null;
   audioMuted = true;
+  audioObservers = [];
 }

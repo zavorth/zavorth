@@ -29,6 +29,7 @@ export interface HapticPulse {
 export type HapticPattern = readonly HapticPulse[];
 
 export interface HapticTriggerOptions {
+  readonly intent?: HapticIntent;
   readonly [key: string]: unknown;
 }
 
@@ -158,7 +159,7 @@ export function triggerHaptic(
 
   const pattern = HAPTIC_INTENT_REGISTRY[intent] ?? SELECTION_PATTERN;
   try {
-    const outcome = activeChannel(pattern, options);
+    const outcome = activeChannel(pattern, { ...options, intent });
     if (outcome && typeof outcome.catch === 'function') {
       outcome.catch(() => undefined);
     }

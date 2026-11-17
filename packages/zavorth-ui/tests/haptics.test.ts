@@ -69,7 +69,7 @@ describe('Haptics Engine & Intent Registry', () => {
 
     triggerHaptic('success');
     expect(mockChannel).toHaveBeenCalledTimes(1);
-    expect(mockChannel).toHaveBeenCalledWith(HAPTIC_INTENT_REGISTRY.success, undefined);
+    expect(mockChannel).toHaveBeenCalledWith(HAPTIC_INTENT_REGISTRY.success, { intent: 'success' });
   });
 
   it('does not dispatch when haptics are muted', () => {

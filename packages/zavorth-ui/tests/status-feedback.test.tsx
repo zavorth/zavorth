@@ -78,6 +78,10 @@ describe('Skeleton', () => {
 
     const lines = view.container.querySelectorAll('.zv-skeleton--text');
     expect(lines.length).toBe(3);
+    expect(lines[0]?.classList.contains('zv-skeleton--short')).toBe(false);
+    expect(lines[1]?.classList.contains('zv-skeleton--short')).toBe(false);
+    expect(lines[2]?.classList.contains('zv-skeleton--short')).toBe(true);
+    expect(lines[2]?.getAttribute('style')).toBeNull();
 
     view.unmount();
   });

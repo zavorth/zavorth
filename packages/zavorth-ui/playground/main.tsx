@@ -10,11 +10,14 @@ import {
   isHapticsMuted,
   playCompletionSound,
   playWakeSound,
+  playTick,
   registerHapticChannel,
+  registerAudioObserver,
   toggleAudioMuted,
   toggleHapticsMuted,
   triggerHaptic,
 } from '../src/motion';
+import type { HapticPulse } from '../src/motion';
 import {
   Button,
   ConfirmDialog,
@@ -88,8 +91,13 @@ function SpringTraceCanvas(): React.ReactElement {
     const startY = 160;
     const targetY = 50;
 
+    // Resolve design tokens dynamically so canvas never uses literal hex
+    const rootStyle = typeof window !== 'undefined' ? getComputedStyle(document.documentElement) : null;
+    const accentColor = rootStyle?.getPropertyValue('--zv-alias-accent-solid').trim() || '#3b82f6';
+    const targetLineColor = rootStyle?.getPropertyValue('--zv-alias-border-default').trim() || 'rgba(255, 255, 255, 0.25)';
+
     // Draw dashed target baseline
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+    ctx.strokeStyle = targetLineColor;
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.setLineDash([4, 4]);
@@ -102,7 +110,7 @@ function SpringTraceCanvas(): React.ReactElement {
     const sim = new SpringSimulation(startY, 0.5, 0.72);
     sim.target = targetY;
 
-    ctx.strokeStyle = '#3b82f6';
+    ctx.strokeStyle = accentColor;
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.moveTo(0, startY);
@@ -142,25 +150,150 @@ function SpringTraceCanvas(): React.ReactElement {
   );
 }
 
+const ALL_37_ANIMATIONS = [
+  'particle-rise',
+  'particle-sway',
+  'particle-pop',
+  'particle-flash',
+  'arc-border',
+  'code-card-stream-enter',
+  'code-card-stream-glow',
+  'intro-caret',
+  'intro-dot',
+  'intro-float-a',
+  'intro-float-b',
+  'intro-float-c',
+  'intro-hover-a',
+  'intro-hover-b',
+  'pet-egg-wobble',
+  'pet-egg-glow',
+  'pet-egg-shadow',
+  'pet-reveal-pop',
+  'progress-slide',
+  'reaction-pop',
+  'setting-field-flash',
+  'thread-jump-in',
+  'thread-jump-out',
+  'timeline-loading',
+  'tooltip-exit',
+  'tour-pop-in',
+  'tour-pop-next',
+  'tour-arc-spin',
+  'kanban-arc-spin',
+  'voice-bar-pulse',
+  'wake-indicator-breathe',
+  'tip-outline-pulse',
+  'dock-pulse',
+  'dock-shimmer',
+  'dock-typing',
+  'glyph-spinner-advance',
+  'hover-marquee',
+] as const;
+
+function ReducedMotionAudit(): React.ReactElement {
+  const [evidence, setEvidence] = useState<string>('Auditing computed styles...');
+
+  useEffect(() => {
+    const checkEvidence = () => {
+      const el = document.querySelector('.zv-anim-dock-pulse');
+      if (el && typeof window !== 'undefined') {
+        const computed = window.getComputedStyle(el);
+        const duration = computed.animationDuration;
+        const animation = computed.animationName;
+        const isReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        setEvidence(
+          `prefers-reduced-motion: ${isReduced ? 'reduce' : 'no-preference'} | ` +
+          `computed animationDuration: ${duration} | animationName: ${animation}`
+        );
+      }
+    };
+    checkEvidence();
+    const interval = setInterval(checkEvidence, 500);
+    return () => clearInterval(interval);
+  }, []);
+
+  return (
+    <div
+      id="reduced-motion-audit"
+      data-testid="reduced-motion-audit"
+      style={{
+        padding: '0.75rem 1rem',
+        border: '1px solid var(--zv-alias-border-default)',
+        borderRadius: 'var(--zv-radius-md)',
+        background: 'var(--zv-alias-surface-sunken)',
+        fontFamily: 'monospace',
+        fontSize: '0.75rem',
+        color: 'var(--zv-alias-text-default)',
+      }}
+    >
+      <div style={{ fontWeight: 600, marginBottom: '0.25rem', color: 'var(--zv-alias-text-contrast)' }}>
+        Reduced Motion Computed Verification:
+      </div>
+      <div>{evidence}</div>
+    </div>
+  );
+}
+
 function AnimationGallery(): React.ReactElement {
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1.5rem' }}>
-      <div style={{ padding: '1rem', border: '1px solid var(--zv-alias-border-default)', borderRadius: 'var(--zv-radius-md)', textAlign: 'center' }}>
-        <span style={{ display: 'block', fontSize: '0.75rem', color: 'var(--zv-alias-text-muted)', marginBottom: '0.5rem' }}>zv-anim-arc-border</span>
-        <div className="zv-anim-arc-border" style={{ width: '36px', height: '36px', margin: '0 auto', background: 'var(--zv-alias-accent-solid)', borderRadius: '50%' }} />
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+      <div
+        id="animation-gallery-grid"
+        data-testid="animation-gallery-grid"
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))',
+          gap: '0.75rem',
+          maxHeight: '440px',
+          overflowY: 'auto',
+          padding: '0.75rem',
+          border: '1px solid var(--zv-alias-border-default)',
+          borderRadius: 'var(--zv-radius-md)',
+          background: 'var(--zv-alias-surface-sunken)',
+        }}
+      >
+        {ALL_37_ANIMATIONS.map((name) => (
+          <div
+            key={name}
+            style={{
+              padding: '0.75rem 0.5rem',
+              border: '1px solid var(--zv-alias-border-default)',
+              borderRadius: 'var(--zv-radius-sm)',
+              background: 'var(--zv-alias-surface-default)',
+              textAlign: 'center',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              minHeight: '85px',
+            }}
+          >
+            <div
+              className={`zv-anim-${name}`}
+              style={{
+                width: '28px',
+                height: '28px',
+                margin: '0 auto',
+                background: 'var(--zv-alias-accent-solid)',
+                borderRadius: name.includes('egg') || name.includes('dot') ? '50%' : 'var(--zv-radius-xs)',
+              }}
+            />
+            <span
+              style={{
+                display: 'block',
+                fontSize: '0.625rem',
+                color: 'var(--zv-alias-text-muted)',
+                marginTop: '0.5rem',
+                wordBreak: 'break-word',
+                lineHeight: 1.2,
+              }}
+            >
+              {name}
+            </span>
+          </div>
+        ))}
       </div>
-      <div style={{ padding: '1rem', border: '1px solid var(--zv-alias-border-default)', borderRadius: 'var(--zv-radius-md)', textAlign: 'center' }}>
-        <span style={{ display: 'block', fontSize: '0.75rem', color: 'var(--zv-alias-text-muted)', marginBottom: '0.5rem' }}>zv-anim-intro-float-a</span>
-        <div className="zv-anim-intro-float-a" style={{ width: '36px', height: '36px', margin: '0 auto', background: 'var(--zv-alias-accent-solid)', borderRadius: 'var(--zv-radius-sm)' }} />
-      </div>
-      <div style={{ padding: '1rem', border: '1px solid var(--zv-alias-border-default)', borderRadius: 'var(--zv-radius-md)', textAlign: 'center' }}>
-        <span style={{ display: 'block', fontSize: '0.75rem', color: 'var(--zv-alias-text-muted)', marginBottom: '0.5rem' }}>zv-anim-pet-egg-wobble</span>
-        <div className="zv-anim-pet-egg-wobble" style={{ width: '30px', height: '40px', margin: '0 auto', background: 'var(--zv-alias-text-warning)', borderRadius: '50%' }} />
-      </div>
-      <div style={{ padding: '1rem', border: '1px solid var(--zv-alias-border-default)', borderRadius: 'var(--zv-radius-md)', textAlign: 'center' }}>
-        <span style={{ display: 'block', fontSize: '0.75rem', color: 'var(--zv-alias-text-muted)', marginBottom: '0.5rem' }}>zv-anim-dock-pulse</span>
-        <div className="zv-anim-dock-pulse" style={{ width: '36px', height: '36px', margin: '0 auto', background: 'var(--zv-alias-text-success)', borderRadius: 'var(--zv-radius-md)' }} />
-      </div>
+      <ReducedMotionAudit />
     </div>
   );
 }
@@ -171,35 +304,68 @@ function ChannelInspector(): React.ReactElement {
   const [hapticsMuteState, setHapticsMuteState] = useState(isHapticsMuted());
 
   useEffect(() => {
-    registerHapticChannel((pattern) => {
-      const entry = `[Haptic] Dispatched pattern (${pattern.length} pulses)`;
-      setLogs((prev) => [entry, ...prev.slice(0, 5)]);
+    const unregisterHaptic = registerHapticChannel((pattern, options) => {
+      const formatPulse = (p: HapticPulse) => {
+        const delayStr = p.delay ? `+${p.delay}ms ` : '';
+        const intensityStr = p.intensity !== undefined ? `@${p.intensity.toFixed(2)}` : '';
+        return `${delayStr}${p.duration}ms${intensityStr}`;
+      };
+      const patternStr = `[${pattern.map(formatPulse).join(', ')}]`;
+      const intent = options?.intent ?? 'unknown';
+      const entry = `haptic:${intent} ${patternStr}`;
+      setLogs((prev) => [entry, ...prev.slice(0, 9)]);
     });
-    return () => registerHapticChannel(null);
+
+    const unregisterAudio = registerAudioObserver((event) => {
+      let paramStr = '';
+      if (event.cue === 'tick') {
+        paramStr = `{${event.params.freq}, ${event.params.dur}}`;
+      } else if (event.cue === 'wake') {
+        paramStr = `{notes: ${event.params.notes}, ${event.params.dur}s}`;
+      } else if (event.cue === 'completion') {
+        paramStr = `{preset: #${event.params.presetId} (${event.params.name}), voices: ${event.params.voices}, engines: ${event.params.engines}}`;
+      } else {
+        paramStr = JSON.stringify(event.params);
+      }
+      const entry = `audio:${event.cue} ${paramStr}`;
+      setLogs((prev) => [entry, ...prev.slice(0, 9)]);
+    });
+
+    return () => {
+      registerHapticChannel(null);
+      unregisterAudio();
+    };
   }, []);
 
   const handleAudioToggle = () => {
     const next = toggleAudioMuted();
     setAudioMuteState(next);
-    setLogs((prev) => [`[Audio] Mute state: ${next ? 'MUTED' : 'UNMUTED'}`, ...prev.slice(0, 5)]);
+    setLogs((prev) => [`audio:state {muted: ${next}}`, ...prev.slice(0, 9)]);
   };
 
   const handleHapticsToggle = () => {
     const next = toggleHapticsMuted();
     setHapticsMuteState(next);
-    setLogs((prev) => [`[Haptics] Mute state: ${next ? 'MUTED' : 'UNMUTED'}`, ...prev.slice(0, 5)]);
+    setLogs((prev) => [`haptic:state {muted: ${next}}`, ...prev.slice(0, 9)]);
   };
 
   const handleWake = () => {
     playWakeSound();
     triggerHaptic('open');
-    setLogs((prev) => ['[Sensory] Triggered Wake Sound + Open Haptic', ...prev.slice(0, 5)]);
   };
 
   const handleComplete = () => {
-    playCompletionSound();
+    playCompletionSound(1);
     triggerHaptic('success');
-    setLogs((prev) => ['[Sensory] Triggered Completion Sound + Success Haptic', ...prev.slice(0, 5)]);
+  };
+
+  const handleTick = () => {
+    playTick();
+    triggerHaptic('selection');
+  };
+
+  const handleWarning = () => {
+    triggerHaptic('warning');
   };
 
   return (
@@ -207,6 +373,8 @@ function ChannelInspector(): React.ReactElement {
       <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
         <Button onClick={handleWake}>Trigger Wake</Button>
         <Button onClick={handleComplete} variant="primary">Trigger Complete</Button>
+        <Button onClick={handleTick} variant="secondary">Trigger Tick</Button>
+        <Button onClick={handleWarning} variant="danger">Trigger Warning Haptic</Button>
         <Button onClick={handleAudioToggle} variant="secondary">
           {audioMuteState ? 'Audio: MUTED (default)' : 'Audio: ACTIVE'}
         </Button>
@@ -214,8 +382,30 @@ function ChannelInspector(): React.ReactElement {
           {hapticsMuteState ? 'Haptics: MUTED' : 'Haptics: ACTIVE (default)'}
         </Button>
       </div>
-      <div style={{ background: 'var(--zv-alias-surface-sunken)', padding: '0.75rem', borderRadius: 'var(--zv-radius-sm)', fontFamily: 'monospace', fontSize: '0.75rem', minHeight: '60px' }}>
-        {logs.length === 0 ? <span style={{ color: 'var(--zv-alias-text-muted)' }}>Click sensory triggers above to observe dispatch logs.</span> : logs.map((l, i) => <div key={i}>{l}</div>)}
+      <div
+        id="channel-inspector-logs"
+        data-testid="channel-inspector-logs"
+        style={{
+          background: 'var(--zv-alias-surface-sunken)',
+          padding: '0.75rem 1rem',
+          borderRadius: 'var(--zv-radius-sm)',
+          fontFamily: 'monospace',
+          fontSize: '0.75rem',
+          minHeight: '80px',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '0.25rem',
+        }}
+      >
+        {logs.length === 0 ? (
+          <span style={{ color: 'var(--zv-alias-text-muted)' }}>Click sensory triggers above to observe dispatch logs.</span>
+        ) : (
+          logs.map((l, i) => (
+            <div key={i} style={{ color: l.startsWith('audio:') ? 'var(--zv-alias-accent-solid)' : 'var(--zv-alias-text-default)' }}>
+              {l}
+            </div>
+          ))
+        )}
       </div>
     </div>
   );

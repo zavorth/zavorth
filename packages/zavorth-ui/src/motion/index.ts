@@ -74,8 +74,12 @@ export {
   stopThinkingSound,
   isThinkingSoundActive,
   playCompletionSound,
+  COMPLETION_SOUND_PRESETS,
+  resolveCompletionSoundPreset,
+  registerAudioObserver,
+  notifyAudioDispatch,
 } from './audio';
-export type { IntroPad } from './audio';
+export type { IntroPad, CompletionSoundPreset, AudioDispatchEvent, AudioDispatchObserver } from './audio';
 
 export {
   HAPTIC_INTENT_REGISTRY,

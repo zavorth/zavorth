@@ -1433,6 +1433,10 @@
   margin-bottom: var(--zv-space-2);
 }
 
+.zv-skeleton--short {
+  width: 75%;
+}
+
 .zv-skeleton-group {
   display: flex;
   flex-direction: column;

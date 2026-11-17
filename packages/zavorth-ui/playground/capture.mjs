@@ -61,6 +61,21 @@ async function runCapture() {
       await page.mouse.click(10, 10);
       await page.waitForTimeout(100);
 
+      // For channel inspector, click triggers to populate the log with actual parameters before capturing
+      if (id === 'section-motion-channels') {
+        const wakeBtn = await page.$('button:has-text("Trigger Wake")');
+        if (wakeBtn) await wakeBtn.click();
+        await page.waitForTimeout(100);
+
+        const completeBtn = await page.$('button:has-text("Trigger Complete")');
+        if (completeBtn) await completeBtn.click();
+        await page.waitForTimeout(100);
+
+        const tickBtn = await page.$('button:has-text("Trigger Tick")');
+        if (tickBtn) await tickBtn.click();
+        await page.waitForTimeout(150);
+      }
+
       const element = await page.$(`#${id}`);
       if (element) {
         const dest = path.join(outputDir, file);

@@ -5,7 +5,10 @@
  * and turn completion without shipping binary audio asset files.
  */
 
-import { getAudioContext, getMasterAudioGain, isAudioMuted } from './context';
+import { getAudioContext, getMasterAudioGain, isAudioMuted, notifyAudioDispatch } from './context';
+import { playCompletionSound } from './completion';
+
+export { playCompletionSound };
 
 export interface IntroPad {
   readonly setLevel: (level: number) => void;
@@ -122,6 +125,8 @@ export function playTick(pitchMultiplier = 1): void {
 
     osc.start(t0);
     osc.stop(t0 + 0.3);
+
+    notifyAudioDispatch('tick', { freq: '587Hz→440Hz', dur: 0.09, pitch: pitchMultiplier });
   } catch {
     // WebAudio safety boundary
   }
@@ -153,6 +158,8 @@ export function playSwell(): void {
 
     osc.start(t0);
     osc.stop(t0 + 3.4);
+
+    notifyAudioDispatch('swell', { freq: '110Hz→220Hz', dur: 2.4 });
   } catch {
     // WebAudio safety boundary
   }
@@ -186,6 +193,8 @@ export function playLatch(): void {
       osc.start(t0 + v.delay);
       osc.stop(t0 + v.delay + 0.8);
     }
+
+    notifyAudioDispatch('latch', { freq: '293Hz+440Hz', dur: 0.7 });
   } catch {
     // WebAudio safety boundary
   }
@@ -221,6 +230,8 @@ export function playResolve(): void {
       osc.start(t0 + partial.delay);
       osc.stop(t0 + partial.delay + 1.2);
     }
+
+    notifyAudioDispatch('resolve', { freq: '587Hz→1175Hz', dur: 1.1 });
   } catch {
     // WebAudio safety boundary
   }
@@ -254,6 +265,8 @@ export function playWakeSound(): void {
       osc.start(t0 + tone.delay);
       osc.stop(t0 + tone.delay + tone.dur + 0.02);
     }
+
+    notifyAudioDispatch('wake', { notes: 'G5→C6', dur: 0.38 });
   } catch {
     // WebAudio safety boundary
   }
@@ -318,40 +331,6 @@ export function stopThinkingSound(): void {
   if (thinkingTimer !== null) {
     clearTimeout(thinkingTimer);
     thinkingTimer = null;
-  }
-}
-
-/**
- * Plays a resolving three-tone completion chime (C5 -> E5 -> G5).
- */
-export function playCompletionSound(variantId = 1): void {
-  const context = getAudioContext();
-  const master = getMasterAudioGain();
-  if (!context || !master || isAudioMuted()) return;
-
-  try {
-    const t0 = context.currentTime + 0.01;
-    const baseFreq = variantId === 2 ? 440 : 523.25;
-    const chord = [
-      { freq: baseFreq, gain: 0.07, delay: 0, dur: 0.25 },
-      { freq: baseFreq * 1.25, gain: 0.065, delay: 0.08, dur: 0.35 },
-      { freq: baseFreq * 1.5, gain: 0.06, delay: 0.18, dur: 0.5 },
-    ] as const;
-
-    for (const note of chord) {
-      const osc = context.createOscillator();
-      const gain = context.createGain();
-
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(note.freq, t0 + note.delay);
-      applyExponentialEnvelope(gain, t0 + note.delay, note.gain, 0.01, note.dur);
-
-      osc.connect(gain);
-      gain.connect(master);
-      osc.start(t0 + note.delay);
-      osc.stop(t0 + note.delay + note.dur + 0.02);
-    }
-  } catch {
-    // WebAudio safety boundary
+    notifyAudioDispatch('thinking', { status: 'stopped' });
   }
 }
