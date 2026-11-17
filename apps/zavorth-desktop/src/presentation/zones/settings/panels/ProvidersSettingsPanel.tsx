@@ -113,10 +113,11 @@ export function getProviderCapabilities(provider: ProviderRecord): readonly Prov
   }
 
   // Local execution runtime
+  const pTypeStr = provider.type as string;
   if (
-    provider.type === 'ollama' ||
-    provider.type === 'vllm' ||
-    provider.type === 'lmstudio' ||
+    pTypeStr === 'ollama' ||
+    pTypeStr === 'vllm' ||
+    pTypeStr === 'lmstudio' ||
     provider.baseUrl.includes('localhost') ||
     provider.baseUrl.includes('127.0.0.1')
   ) {
@@ -142,10 +143,11 @@ export const ProvidersSettingsPanel: React.FC = () => {
       // Suppress duplicate alias records
       if (ALIAS_SUPPRESSION[p.id]) return false;
 
+      const pTypeStr = p.type as string;
       const isLocal =
-        p.type === 'ollama' ||
-        p.type === 'vllm' ||
-        p.type === 'lmstudio' ||
+        pTypeStr === 'ollama' ||
+        pTypeStr === 'vllm' ||
+        pTypeStr === 'lmstudio' ||
         p.baseUrl.includes('localhost') ||
         p.baseUrl.includes('127.0.0.1');
 
@@ -315,10 +317,11 @@ const ProviderCard: React.FC<ProviderCardProps> = ({
   const description = useMemo(() => getProviderDescription(provider), [provider]);
 
   const hasApiKey = Boolean(provider.apiKey && provider.apiKey.trim().length > 0);
+  const pTypeStr = provider.type as string;
   const isLocal =
-    provider.type === 'ollama' ||
-    provider.type === 'vllm' ||
-    provider.type === 'lmstudio' ||
+    pTypeStr === 'ollama' ||
+    pTypeStr === 'vllm' ||
+    pTypeStr === 'lmstudio' ||
     provider.baseUrl.includes('localhost') ||
     provider.baseUrl.includes('127.0.0.1');
 
@@ -455,10 +458,11 @@ const ConfigureProviderModal: React.FC<ConfigureModalProps> = ({
   const [showApiKey, setShowApiKey] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
 
+  const pTypeStr = provider.type as string;
   const isLocal =
-    provider.type === 'ollama' ||
-    provider.type === 'vllm' ||
-    provider.type === 'lmstudio' ||
+    pTypeStr === 'ollama' ||
+    pTypeStr === 'vllm' ||
+    pTypeStr === 'lmstudio' ||
     provider.baseUrl.includes('localhost') ||
     provider.baseUrl.includes('127.0.0.1');
 
