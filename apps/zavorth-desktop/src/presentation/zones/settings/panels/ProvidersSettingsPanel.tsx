@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useStore } from '@nanostores/react';
-import { useTranslator, BrandIcon } from '@zavorth/ui';
+import { useTranslator } from '@zavorth/ui';
 import {
   IconPlus,
   IconSearch,
@@ -28,11 +28,6 @@ import type {
 } from '@/core/providers/ProviderContracts';
 
 type ProviderFilterCategory = 'all' | 'active' | 'cloud' | 'local' | 'custom';
-
-/** Renders an authentic brand icon using the shared design system */
-function ProviderBrandIcon({ provider }: { readonly provider: ProviderRecord }) {
-  return <BrandIcon name={provider.name} size={32} />;
-}
 
 export const ProvidersSettingsPanel: React.FC = () => {
   const t = useTranslator();
@@ -75,12 +70,12 @@ export const ProvidersSettingsPanel: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col gap-5 p-6 max-w-4xl mx-auto text-[var(--zv-alias-text-primary)] font-sans">
-      {/* 1. Header: Clean title and quiet Add button */}
-      <div className="flex items-center justify-between pb-4 border-b border-[var(--zv-alias-border-subtle)]">
+    <div className="zv-settings__panel font-sans">
+      {/* 1. Header: Clean title, description, and subtle Add Provider button */}
+      <div className="zv-settings__panel-header flex items-center justify-between pb-3">
         <div>
-          <h2 className="text-base font-semibold text-[var(--zv-alias-text-primary)]">AI Model Providers</h2>
-          <p className="text-xs text-[var(--zv-alias-text-muted)] mt-0.5">
+          <h2 className="zv-settings__panel-title">AI Model Providers</h2>
+          <p className="zv-settings__panel-desc mt-0.5">
             Manage endpoints, API credentials, and models available for reasoning.
           </p>
         </div>
@@ -88,27 +83,27 @@ export const ProvidersSettingsPanel: React.FC = () => {
           type="button"
           data-testid="add-provider-btn"
           onClick={() => setIsCreateModalOpen(true)}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[var(--zv-alias-text-primary)] text-[var(--zv-alias-surface-canvas)] hover:opacity-90 text-xs font-medium transition-opacity cursor-pointer shadow-xs"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/5 text-xs font-medium text-[var(--zv-alias-text-primary)] transition-colors cursor-pointer"
         >
-          <IconPlus size={14} />
+          <IconPlus size={13} />
           <span>Add Provider</span>
         </button>
       </div>
 
-      {/* 2. Search & Segmented Filter */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+      {/* 2. Compact Search & Flat Category Pills */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2 pb-3">
         <div className="relative flex-1 max-w-xs">
-          <IconSearch size={14} className="absolute left-3 top-2.5 text-[var(--zv-alias-text-muted)]" />
+          <IconSearch size={13} className="absolute left-2.5 top-2 text-[var(--zv-alias-text-muted)]" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search providers or models..."
-            className="w-full bg-[var(--zv-alias-surface-sunken)] border border-[var(--zv-alias-border-subtle)] focus:border-[var(--zv-alias-border-accent)] rounded-lg pl-9 pr-3 py-1.5 text-xs text-[var(--zv-alias-text-primary)] placeholder:[var(--zv-alias-text-muted)] outline-none transition-colors"
+            className="w-full bg-black/[0.03] dark:bg-white/[0.03] border border-black/10 dark:border-white/[0.06] focus:border-black/20 dark:focus:border-white/20 rounded-lg pl-8 pr-3 py-1.5 text-xs text-[var(--zv-alias-text-primary)] placeholder-[var(--zv-alias-text-muted)] outline-none transition-colors"
           />
         </div>
 
-        <div className="flex items-center gap-1 bg-[var(--zv-alias-surface-sunken)] p-1 rounded-lg border border-[var(--zv-alias-border-subtle)] text-xs">
+        <div className="flex items-center gap-1 text-xs">
           {(
             [
               { id: 'all', label: 'All' },
@@ -122,9 +117,9 @@ export const ProvidersSettingsPanel: React.FC = () => {
               key={cat.id}
               type="button"
               onClick={() => setFilterCategory(cat.id)}
-              className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
+              className={`px-2.5 py-1 rounded-md text-xs transition-colors cursor-pointer ${
                 filterCategory === cat.id
-                  ? 'bg-[var(--zv-alias-surface-canvas)] text-[var(--zv-alias-text-primary)] font-medium shadow-xs border border-[var(--zv-alias-border-subtle)]'
+                  ? 'bg-black/10 dark:bg-white/10 text-[var(--zv-alias-text-primary)] font-medium'
                   : 'text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)]'
               }`}
             >
@@ -134,10 +129,10 @@ export const ProvidersSettingsPanel: React.FC = () => {
         </div>
       </div>
 
-      {/* 3. Divided List of Providers */}
-      <div className="rounded-xl border border-[var(--zv-alias-border-subtle)] bg-[var(--zv-alias-surface-canvas)] divide-y divide-[var(--zv-alias-border-subtle)] overflow-hidden">
+      {/* 3. Pure Flat List of Providers (Harness Studio Architecture) */}
+      <div className="flex flex-col divide-y divide-black/5 dark:divide-white/[0.04]">
         {filteredProviders.length === 0 ? (
-          <div className="p-8 text-center text-xs text-[var(--zv-alias-text-muted)]">
+          <div className="py-8 text-center text-xs text-[var(--zv-alias-text-muted)]">
             No AI providers found matching your filter.
           </div>
         ) : (
@@ -208,59 +203,68 @@ const ProviderRow: React.FC<ProviderRowProps> = ({
     setTimeout(() => setIsSaved(false), 2000);
   };
 
-  return (
-    <div className={`transition-colors ${provider.enabled ? '' : 'opacity-60 bg-[var(--zv-alias-surface-sunken)]/20'}`}>
-      <div className="flex items-center justify-between px-4 py-3 gap-3">
-        {/* Left: Monogram Icon and Name/URL */}
-        <div className="flex items-center gap-3 min-w-0">
-          <ProviderBrandIcon provider={provider} />
+  const hasApiKey = Boolean(provider.apiKey && provider.apiKey.trim().length > 0);
+  const isLocal = provider.type === 'ollama' || provider.baseUrl.includes('localhost');
 
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <span className="text-[13px] font-medium text-[var(--zv-alias-text-primary)] truncate">
-                {provider.name}
-              </span>
-              {provider.isCustom && (
-                <span className="text-[10px] font-medium px-1.5 py-0.2 rounded bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20">
-                  Custom
-                </span>
-              )}
-              <span className="text-[11px] text-[var(--zv-alias-text-muted)]">
-                • {provider.models.length} {provider.models.length === 1 ? 'model' : 'models'}
-              </span>
-            </div>
-            <p className="text-[11.5px] text-[var(--zv-alias-text-muted)] font-mono truncate mt-0.5">
-              {provider.baseUrl}
-            </p>
+  return (
+    <div className={`py-2.5 transition-colors ${provider.enabled ? '' : 'opacity-60'}`}>
+      <div className="flex items-center justify-between gap-3">
+        {/* Left: Status Dot, Provider Name, Badge, Subtitle */}
+        <div className="flex items-center gap-2.5 min-w-0">
+          {/* Status Dot: green if enabled and ready/has key, amber if enabled without key (unless local), gray if disabled */}
+          <span
+            className={`w-2 h-2 rounded-full shrink-0 transition-colors ${
+              !provider.enabled
+                ? 'bg-zinc-600'
+                : hasApiKey || isLocal
+                ? 'bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.4)]'
+                : 'bg-amber-500'
+            }`}
+            title={
+              !provider.enabled
+                ? 'Disabled'
+                : hasApiKey || isLocal
+                ? 'Configured & Active'
+                : 'Missing API Key'
+            }
+          />
+
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="text-[13px] font-medium text-[var(--zv-alias-text-primary)]">
+              {provider.name}
+            </span>
+
+            <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/[0.04] border border-black/5 dark:border-white/[0.06] text-[var(--zv-alias-text-muted)]">
+              {provider.isCustom ? 'Custom' : isLocal ? 'Local' : 'Cloud'}
+            </span>
+
+            <span className="text-[11.5px] text-[var(--zv-alias-text-muted)] truncate hidden sm:inline">
+              • {provider.models.length} {provider.models.length === 1 ? 'model' : 'models'}
+            </span>
           </div>
         </div>
 
-        {/* Right: Latency Dot, Toggle Switch, Expand Button */}
+        {/* Right: Latency Metric, Clean iOS Toggle Switch, Expand Button */}
         <div className="flex items-center gap-3 shrink-0">
-          {provider.enabled && (
-            <div className="hidden sm:flex items-center gap-1.5 text-[11px] font-mono text-[var(--zv-alias-text-muted)]">
-              <span
-                className={`w-1.5 h-1.5 rounded-full ${
-                  provider.status === 'ready' ? 'bg-emerald-500' : 'bg-amber-500'
-                }`}
-              />
-              <span>{provider.latencyMs ? `${provider.latencyMs}ms` : 'active'}</span>
-            </div>
-          )}
+          {provider.enabled && provider.latencyMs ? (
+            <span className="hidden sm:inline text-[11px] font-mono text-[var(--zv-alias-text-muted)]">
+              {provider.latencyMs}ms
+            </span>
+          ) : null}
 
-          {/* Clean Switch */}
+          {/* Clean Flat iOS Switch */}
           <button
             type="button"
             role="switch"
             aria-checked={provider.enabled}
             onClick={() => onToggleActive(!provider.enabled)}
-            className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-              provider.enabled ? 'bg-emerald-500' : 'bg-[var(--zv-alias-border-default)]'
+            className={`relative inline-flex h-4.5 w-8 shrink-0 cursor-pointer rounded-full transition-colors duration-200 ease-in-out focus:outline-none ${
+              provider.enabled ? 'bg-emerald-500' : 'bg-zinc-700/60'
             }`}
           >
             <span
-              className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition duration-200 ease-in-out ${
-                provider.enabled ? 'translate-x-4' : 'translate-x-0'
+              className={`inline-block h-3.5 w-3.5 mt-0.5 ml-0.5 rounded-full bg-white shadow-sm transition duration-200 ease-in-out ${
+                provider.enabled ? 'translate-x-3.5' : 'translate-x-0'
               }`}
             />
           </button>
@@ -270,18 +274,18 @@ const ProviderRow: React.FC<ProviderRowProps> = ({
             type="button"
             data-testid="expand-provider-btn"
             onClick={onToggleExpand}
-            className="p-1 rounded-md text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)] hover:bg-[var(--zv-alias-surface-hover)] transition-colors cursor-pointer"
+            className="p-1 rounded-md text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)] hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer"
             title="Configure Provider"
             aria-expanded={isExpanded}
           >
-            {isExpanded ? <IconChevronUp size={16} /> : <IconChevronDown size={16} />}
+            {isExpanded ? <IconChevronUp size={15} /> : <IconChevronDown size={15} />}
           </button>
         </div>
       </div>
 
-      {/* Expanded Drawer */}
+      {/* Inset Configuration Drawer */}
       {isExpanded && (
-        <div className="p-4 bg-[var(--zv-alias-surface-sunken)]/40 border-t border-[var(--zv-alias-border-subtle)] flex flex-col gap-3 text-xs">
+        <div className="mt-2.5 mb-1 p-3.5 rounded-lg bg-black/[0.03] dark:bg-white/[0.02] border border-black/5 dark:border-white/[0.05] flex flex-col gap-3 text-xs">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {/* Base URL */}
             <div className="flex flex-col gap-1">
@@ -290,7 +294,7 @@ const ProviderRow: React.FC<ProviderRowProps> = ({
                 type="text"
                 value={baseUrlInput}
                 onChange={(e) => setBaseUrlInput(e.target.value)}
-                className="w-full bg-[var(--zv-alias-surface-canvas)] border border-[var(--zv-alias-border-subtle)] focus:border-[var(--zv-alias-border-accent)] rounded-lg px-2.5 py-1.5 text-xs text-[var(--zv-alias-text-primary)] font-mono outline-none"
+                className="w-full bg-black/5 dark:bg-white/[0.03] border border-black/10 dark:border-white/[0.07] focus:border-black/20 dark:focus:border-white/20 rounded-md px-2.5 py-1.5 text-xs text-[var(--zv-alias-text-primary)] font-mono outline-none"
               />
             </div>
 
@@ -303,14 +307,14 @@ const ProviderRow: React.FC<ProviderRowProps> = ({
                   value={apiKeyInput}
                   onChange={(e) => setApiKeyInput(e.target.value)}
                   placeholder="sk-... or leave empty for local"
-                  className="w-full bg-[var(--zv-alias-surface-canvas)] border border-[var(--zv-alias-border-subtle)] focus:border-[var(--zv-alias-border-accent)] rounded-lg pl-2.5 pr-8 py-1.5 text-xs text-[var(--zv-alias-text-primary)] font-mono outline-none"
+                  className="w-full bg-black/5 dark:bg-white/[0.03] border border-black/10 dark:border-white/[0.07] focus:border-black/20 dark:focus:border-white/20 rounded-md pl-2.5 pr-8 py-1.5 text-xs text-[var(--zv-alias-text-primary)] font-mono outline-none"
                 />
                 <button
                   type="button"
                   onClick={() => setShowApiKey(!showApiKey)}
                   className="absolute right-2 top-2 text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)] cursor-pointer"
                 >
-                  {showApiKey ? <IconEyeOff size={14} /> : <IconEye size={14} />}
+                  {showApiKey ? <IconEyeOff size={13} /> : <IconEye size={13} />}
                 </button>
               </div>
             </div>
@@ -325,7 +329,7 @@ const ProviderRow: React.FC<ProviderRowProps> = ({
               {provider.models.map((m) => (
                 <span
                   key={m.id}
-                  className="text-[10.5px] px-2 py-0.5 rounded bg-[var(--zv-alias-surface-canvas)] text-[var(--zv-alias-text-secondary)] border border-[var(--zv-alias-border-subtle)] font-mono"
+                  className="text-[10px] px-2 py-0.5 rounded bg-black/5 dark:bg-white/[0.04] text-[var(--zv-alias-text-secondary)] border border-black/5 dark:border-white/[0.06] font-mono"
                 >
                   {m.name || m.id}
                 </span>
@@ -334,15 +338,15 @@ const ProviderRow: React.FC<ProviderRowProps> = ({
           </div>
 
           {/* Action Row */}
-          <div className="flex items-center justify-between pt-2 border-t border-[var(--zv-alias-border-subtle)]">
+          <div className="flex items-center justify-between pt-2 border-t border-black/5 dark:border-white/[0.05]">
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={onProbe}
                 disabled={isProbing}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[var(--zv-alias-surface-canvas)] border border-[var(--zv-alias-border-subtle)] hover:bg-[var(--zv-alias-surface-hover)] text-[var(--zv-alias-text-secondary)] hover:text-[var(--zv-alias-text-primary)] text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/5 text-[var(--zv-alias-text-secondary)] hover:text-[var(--zv-alias-text-primary)] text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
               >
-                {isProbing ? <IconLoader2 size={13} className="animate-spin" /> : null}
+                {isProbing ? <IconLoader2 size={12} className="animate-spin" /> : null}
                 <span>{isProbing ? 'Testing...' : 'Test Connection'}</span>
               </button>
 
@@ -352,7 +356,7 @@ const ProviderRow: React.FC<ProviderRowProps> = ({
                   onClick={onDelete}
                   className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-rose-500 hover:bg-rose-500/10 text-xs font-medium transition-colors cursor-pointer"
                 >
-                  <IconTrash size={13} />
+                  <IconTrash size={12} />
                   <span>Delete</span>
                 </button>
               )}
@@ -363,7 +367,7 @@ const ProviderRow: React.FC<ProviderRowProps> = ({
               onClick={handleSave}
               className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-[var(--zv-alias-text-primary)] text-[var(--zv-alias-surface-canvas)] hover:opacity-90 text-xs font-medium transition-opacity cursor-pointer shadow-xs"
             >
-              {isSaved ? <IconCheck size={13} /> : null}
+              {isSaved ? <IconCheck size={12} /> : null}
               <span>{isSaved ? 'Saved' : 'Save Changes'}</span>
             </button>
           </div>
@@ -429,9 +433,9 @@ const CreateCustomProviderModal: React.FC<CreateCustomModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-      <div className="relative w-full max-w-md bg-[var(--zv-alias-surface-canvas)] text-[var(--zv-alias-text-primary)] border border-[var(--zv-alias-border-subtle)] rounded-xl shadow-2xl p-5 flex flex-col gap-4 font-sans animate-in fade-in zoom-in-95 duration-150">
-        <div className="flex items-center justify-between pb-3 border-b border-[var(--zv-alias-border-subtle)]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+      <div className="relative w-full max-w-md bg-[var(--zv-alias-surface-canvas)] text-[var(--zv-alias-text-primary)] border border-black/10 dark:border-white/[0.08] rounded-xl shadow-2xl p-5 flex flex-col gap-4 font-sans animate-in fade-in zoom-in-95 duration-150">
+        <div className="flex items-center justify-between pb-3 border-b border-black/5 dark:border-white/[0.06]">
           <div>
             <h3 className="text-sm font-semibold text-[var(--zv-alias-text-primary)]">
               Add Custom AI Provider
@@ -443,7 +447,7 @@ const CreateCustomProviderModal: React.FC<CreateCustomModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)] p-1 rounded-md hover:bg-[var(--zv-alias-surface-hover)] transition-colors cursor-pointer"
+            className="text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)] p-1 rounded-md hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer"
             aria-label={t('action.close')}
           >
             <IconX size={14} />
@@ -460,7 +464,7 @@ const CreateCustomProviderModal: React.FC<CreateCustomModalProps> = ({
           {/* Segmented Architecture Switch */}
           <div className="flex flex-col gap-1">
             <label className="text-[11px] font-medium text-[var(--zv-alias-text-secondary)]">API Protocol Architecture</label>
-            <div className="grid grid-cols-2 p-0.5 rounded-lg bg-[var(--zv-alias-surface-sunken)] border border-[var(--zv-alias-border-subtle)]">
+            <div className="grid grid-cols-2 p-0.5 rounded-lg bg-black/5 dark:bg-white/[0.04] border border-black/5 dark:border-white/[0.06]">
               <button
                 type="button"
                 onClick={() => setApiType('openai-compatible')}
@@ -495,7 +499,7 @@ const CreateCustomProviderModal: React.FC<CreateCustomModalProps> = ({
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. vLLM Local Server"
               required
-              className="bg-[var(--zv-alias-surface-sunken)] border border-[var(--zv-alias-border-subtle)] focus:border-[var(--zv-alias-border-accent)] rounded-lg px-2.5 py-1.5 text-xs text-[var(--zv-alias-text-primary)] outline-none"
+              className="bg-black/5 dark:bg-white/[0.03] border border-black/10 dark:border-white/[0.07] focus:border-black/20 dark:focus:border-white/20 rounded-md px-2.5 py-1.5 text-xs text-[var(--zv-alias-text-primary)] outline-none"
             />
           </div>
 
@@ -508,7 +512,7 @@ const CreateCustomProviderModal: React.FC<CreateCustomModalProps> = ({
               onChange={(e) => setBaseUrl(e.target.value)}
               placeholder="http://localhost:8000/v1"
               required
-              className="bg-[var(--zv-alias-surface-sunken)] border border-[var(--zv-alias-border-subtle)] focus:border-[var(--zv-alias-border-accent)] rounded-lg px-2.5 py-1.5 text-xs text-[var(--zv-alias-text-primary)] font-mono outline-none"
+              className="bg-black/5 dark:bg-white/[0.03] border border-black/10 dark:border-white/[0.07] focus:border-black/20 dark:focus:border-white/20 rounded-md px-2.5 py-1.5 text-xs text-[var(--zv-alias-text-primary)] font-mono outline-none"
             />
           </div>
 
@@ -520,7 +524,7 @@ const CreateCustomProviderModal: React.FC<CreateCustomModalProps> = ({
               value={apiKey}
               onChange={(e) => setApiKey(e.target.value)}
               placeholder="Leave blank for local endpoints without authentication"
-              className="bg-[var(--zv-alias-surface-sunken)] border border-[var(--zv-alias-border-subtle)] focus:border-[var(--zv-alias-border-accent)] rounded-lg px-2.5 py-1.5 text-xs text-[var(--zv-alias-text-primary)] font-mono outline-none"
+              className="bg-black/5 dark:bg-white/[0.03] border border-black/10 dark:border-white/[0.07] focus:border-black/20 dark:focus:border-white/20 rounded-md px-2.5 py-1.5 text-xs text-[var(--zv-alias-text-primary)] font-mono outline-none"
             />
           </div>
 
@@ -532,23 +536,23 @@ const CreateCustomProviderModal: React.FC<CreateCustomModalProps> = ({
               value={modelsInput}
               onChange={(e) => setModelsInput(e.target.value)}
               placeholder="llama-3.1-70b, mistral-large"
-              className="bg-[var(--zv-alias-surface-sunken)] border border-[var(--zv-alias-border-subtle)] focus:border-[var(--zv-alias-border-accent)] rounded-lg px-2.5 py-1.5 text-xs text-[var(--zv-alias-text-primary)] font-mono outline-none"
+              className="bg-black/5 dark:bg-white/[0.03] border border-black/10 dark:border-white/[0.07] focus:border-black/20 dark:focus:border-white/20 rounded-md px-2.5 py-1.5 text-xs text-[var(--zv-alias-text-primary)] font-mono outline-none"
             />
           </div>
 
           {/* Actions */}
-          <div className="flex items-center justify-end gap-2 pt-3 border-t border-[var(--zv-alias-border-subtle)]">
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-black/5 dark:border-white/[0.06]">
             <button
               type="button"
               data-testid="custom-provider-modal-cancel"
               onClick={onClose}
-              className="px-3 py-1.5 rounded-lg text-[var(--zv-alias-text-secondary)] hover:text-[var(--zv-alias-text-primary)] hover:bg-[var(--zv-alias-surface-hover)] transition-colors cursor-pointer"
+              className="px-3 py-1.5 rounded-md text-[var(--zv-alias-text-secondary)] hover:text-[var(--zv-alias-text-primary)] hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer"
             >
               {t('action.cancel')}
             </button>
             <button
               type="submit"
-              className="px-3.5 py-1.5 rounded-lg bg-[var(--zv-alias-text-primary)] text-[var(--zv-alias-surface-canvas)] hover:opacity-90 font-medium transition-opacity cursor-pointer shadow-xs"
+              className="px-3.5 py-1.5 rounded-md bg-[var(--zv-alias-text-primary)] text-[var(--zv-alias-surface-canvas)] hover:opacity-90 font-medium transition-opacity cursor-pointer shadow-xs"
             >
               Save Provider
             </button>

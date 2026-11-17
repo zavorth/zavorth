@@ -1,9 +1,10 @@
 import React, { useState, useMemo } from 'react';
-import { IconCheck, IconSearch, IconChevronRight, IconChevronDown } from '@tabler/icons-react';
+import { IconCheck, IconSearch, IconPlus, IconChevronRight, IconChevronDown } from '@tabler/icons-react';
 import { useStore } from '@nanostores/react';
 import { useTranslator } from '@zavorth/ui';
 import { EFFORT_STEPS, EffortSlider } from './EffortSlider';
 import { $allAvailableModels, type ModelOption } from '../../../core/providers/ProvidersBus';
+import { openSettings } from '@/core/settings/SettingsBus';
 
 export type { ModelOption };
 
@@ -76,17 +77,32 @@ export const ModelSelectorPopover: React.FC<ModelSelectorPopoverProps> = ({
       aria-label={t('composer.model.title')}
       className="absolute bottom-full right-0 mb-2 w-[260px] bg-zv-canvas border border-zv-line rounded-xl shadow-zv-xl p-1 z-50 flex flex-col gap-0.5 text-[11.5px] select-none animate-in fade-in zoom-in-95 duration-100"
     >
-      {/* Compact Search Input with Magnifying Glass */}
-      <div className="relative px-1 pt-0.5 pb-1">
-        <IconSearch size={12} className="absolute left-3 top-2.5 text-zv-muted" />
-        <input
-          type="text"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder={t('composer.model.search')}
-          className="w-full bg-zv-canvas border border-zv-line focus:border-zv-line-accent rounded-lg pl-7 pr-2 py-1 text-[11px] text-zv-primary placeholder-zv-muted outline-none transition-colors"
-          autoFocus
-        />
+      {/* Compact Search & Add Provider Row */}
+      <div className="flex items-center gap-1 px-1 pt-0.5 pb-1">
+        <div className="relative flex-1">
+          <IconSearch size={12} className="absolute left-2 top-2 text-zv-muted" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={t('composer.model.search')}
+            className="w-full bg-zv-canvas border border-zv-line focus:border-zv-line-accent rounded-lg pl-6 pr-2 py-1 text-[11px] text-zv-primary placeholder-zv-muted outline-none transition-colors"
+            autoFocus
+          />
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            onClose();
+            openSettings('providers');
+          }}
+          className="flex items-center gap-1 px-2 py-1 rounded-lg border border-zv-line hover:border-zv-line-accent text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors shrink-0 text-[10.5px] cursor-pointer"
+          title={t('settings.tab.providers')}
+          aria-label={t('settings.tab.providers')}
+        >
+          <IconPlus size={11} />
+          <span>{t('action.add')}</span>
+        </button>
       </div>
 
       {/* Compact Model List Grouped by Provider (Clean Names, Zero Subtitles) */}
@@ -157,6 +173,21 @@ export const ModelSelectorPopover: React.FC<ModelSelectorPopoverProps> = ({
             />
           </div>
         )}
+      </div>
+
+      {/* Subtle Manage Providers Footer */}
+      <div className="border-t border-zv-line pt-1 mt-0.5 px-1">
+        <button
+          type="button"
+          onClick={() => {
+            onClose();
+            openSettings('providers');
+          }}
+          className="w-full flex items-center justify-center gap-1.5 py-1 text-[10.5px] text-zv-muted hover:text-zv-primary hover:bg-zv-hover rounded-md transition-colors cursor-pointer"
+        >
+          <IconPlus size={11} />
+          <span>{t('settings.tab.providers')}</span>
+        </button>
       </div>
     </div>
   );
