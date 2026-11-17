@@ -28,8 +28,8 @@
   max-width: 230px;
   padding: 20px 14px 16px 14px;
   overflow-y: auto;
-  background: var(--zv-alias-surface-sunken, #101012);
-  border-right: 1px solid rgba(255, 255, 255, 0.07);
+  background: var(--zv-alias-surface-canvas, #141416);
+  border-right: 1px solid var(--zv-alias-border-subtle, rgba(255, 255, 255, 0.07));
 }
 
 .zv-settings__nav-header {
@@ -72,14 +72,20 @@
   width: 100%;
   height: 30px;
   padding: 0 8px 0 28px;
-  background: var(--zv-alias-surface-raised, #18181b);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--zv-alias-surface-raised, rgba(255, 255, 255, 0.05));
+  border: 1px solid var(--zv-alias-border-subtle, rgba(255, 255, 255, 0.08));
   border-radius: 6px;
   color: var(--zv-alias-text-primary, #f4f4f5);
   font-family: var(--zv-font-sans);
   font-size: 12.5px;
   outline: none;
   transition: border-color var(--zv-motion-duration-fast, 120ms);
+}
+
+[data-zv-mode='light'] .zv-settings__search-input {
+  background: rgba(0, 0, 0, 0.03);
+  border-color: rgba(0, 0, 0, 0.08);
+  color: #18181b;
 }
 
 .zv-settings__search-input:focus {
@@ -104,7 +110,7 @@
 .zv-settings__tab-entry.is-separated {
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid var(--zv-alias-border-subtle, rgba(255, 255, 255, 0.06));
 }
 
 .zv-settings__tab {
@@ -131,9 +137,20 @@
   color: var(--zv-alias-text-primary, #f4f4f5);
 }
 
+[data-zv-mode='light'] .zv-settings__tab:hover {
+  background: rgba(0, 0, 0, 0.04);
+  color: #18181b;
+}
+
 .zv-settings__tab.is-active {
-  background: #27272a;
+  background: rgba(255, 255, 255, 0.09);
   color: #ffffff;
+  font-weight: 500;
+}
+
+[data-zv-mode='light'] .zv-settings__tab.is-active {
+  background: rgba(0, 0, 0, 0.07);
+  color: #18181b;
   font-weight: 500;
 }
 
@@ -263,11 +280,25 @@
   justify-content: space-between;
   gap: 20px;
   padding: 13px 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid var(--zv-alias-border-subtle, rgba(255, 255, 255, 0.06));
 }
 
 .zv-settings__row:last-child {
   border-bottom: 0;
+}
+
+.zv-settings__row--stacked {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+}
+
+.zv-settings__row-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  width: 100%;
 }
 
 .zv-settings__row-info {
@@ -414,14 +445,14 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  height: 30px;
+  height: 32px;
   padding: 0 12px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   border-radius: 6px;
-  background: var(--zv-alias-surface-raised, #1c1c1f);
+  background: rgba(255, 255, 255, 0.08);
   color: var(--zv-alias-text-primary, #f4f4f5);
   font-family: var(--zv-font-sans);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 500;
   cursor: pointer;
   transition: all var(--zv-motion-duration-fast, 120ms);
@@ -430,8 +461,9 @@
 
 .zv-settings__locale-trigger:hover,
 .zv-settings__locale-trigger.is-open {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.25);
+  color: #ffffff;
 }
 
 .zv-settings__locale-tray {
@@ -547,4 +579,114 @@
   font-size: 12px;
   color: var(--zv-alias-text-muted, #71717a);
   padding: 8px 4px;
+}
+
+/* ==========================================================
+   CLOSE BUTTON (MODAL HEADER)
+   ========================================================== */
+
+.zv-settings__close-btn {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--zv-alias-text-muted, #71717a);
+  cursor: pointer;
+  transition: all var(--zv-motion-duration-fast, 120ms);
+}
+
+.zv-settings__close-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--zv-alias-text-primary, #f4f4f5);
+}
+
+[data-zv-mode='light'] .zv-settings__close-btn:hover {
+  background: rgba(0, 0, 0, 0.06);
+  color: #18181b;
+}
+
+/* ==========================================================
+   SOCIAL LINKS FOOTER (ABOUT TAB)
+   ========================================================== */
+
+.zv-settings__social-footer {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--zv-alias-border-subtle, rgba(255, 255, 255, 0.06));
+}
+
+.zv-settings__social-icons {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.zv-settings__social-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--zv-alias-text-secondary, #a1a1aa);
+  text-decoration: none;
+  cursor: pointer;
+  transition: all var(--zv-motion-duration-fast, 120ms);
+}
+
+[data-zv-mode='light'] .zv-settings__social-btn {
+  background: rgba(0, 0, 0, 0.04);
+  border-color: rgba(0, 0, 0, 0.08);
+  color: #52525b;
+}
+
+.zv-settings__social-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.2);
+  color: var(--zv-alias-text-primary, #f4f4f5);
+  transform: translateY(-1px);
+}
+
+[data-zv-mode='light'] .zv-settings__social-btn:hover {
+  background: rgba(0, 0, 0, 0.08);
+  border-color: rgba(0, 0, 0, 0.16);
+  color: #18181b;
+  transform: translateY(-1px);
+}
+
+/* Light mode adjustments for locale trigger and options */
+[data-zv-mode='light'] .zv-settings__locale-trigger {
+  background: rgba(0, 0, 0, 0.03);
+  border-color: rgba(0, 0, 0, 0.1);
+  color: #18181b;
+}
+
+[data-zv-mode='light'] .zv-settings__locale-trigger:hover,
+[data-zv-mode='light'] .zv-settings__locale-trigger.is-open {
+  background: rgba(0, 0, 0, 0.06);
+  border-color: rgba(0, 0, 0, 0.2);
+}
+
+[data-zv-mode='light'] .zv-settings__locale-tray {
+  background: #ffffff;
+  border-color: rgba(0, 0, 0, 0.1);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+[data-zv-mode='light'] .zv-settings__locale-option:hover {
+  background: rgba(0, 0, 0, 0.04);
+}
+
+[data-zv-mode='light'] .zv-settings__locale-option.is-active {
+  background: rgba(0, 0, 0, 0.07);
+  color: #18181b;
 }

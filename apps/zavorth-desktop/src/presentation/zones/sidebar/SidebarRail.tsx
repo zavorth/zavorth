@@ -209,15 +209,23 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
           selectedBotIdStore.set(null);
           openSurface('workspace');
           const group = (botGroups ?? []).find((g) => g.id === groupId);
-          if (group && group.memberIds.length > 0) {
-            // Gateway group: open a real room whose messages reach every member.
+          if (group) {
+            // Gateway room: the host owns the routing and the transcript.
             openGroupChatSession(group.id, group.memberIds);
-          } else {
-            void spawnBotGroupSession(groupId);
+            return;
           }
+          void spawnBotGroupSession(groupId);
         }}
         onSpawnBotSession={(id) => {
-          if (id.startsWith('bot-group-') || botGroups.some((g) => g.id === id)) {
+          const group = botGroups.find((g) => g.id === id);
+          if (group) {
+            // The bots rail calls both handlers for a group; the room is the
+            // same target, so it opens the real room and nothing else.
+            selectedGroupIdStore.set(group.id);
+            selectedBotIdStore.set(null);
+            openSurface('workspace');
+            openGroupChatSession(group.id, group.memberIds);
+          } else if (id.startsWith('bot-group-')) {
             const grpId = id.replace(/^bot-group-/, '');
             selectedGroupIdStore.set(grpId);
             selectedBotIdStore.set(null);

@@ -1,4 +1,15 @@
-export type MarketplaceTab = 'providers' | 'plugins' | 'skills';
+export type MarketplaceTab = 'skills' | 'connectors' | 'plugins' | 'providers';
+
+export type MarketplaceViewMode = 'discover' | 'yours';
+
+export type ToolPermissionState = 'allow' | 'approval' | 'deny';
+
+export interface ConnectorTool {
+  readonly id: string;
+  readonly name: string;
+  readonly description?: string;
+  readonly permission: ToolPermissionState;
+}
 
 export type SkillFilterGroup = 'all' | 'personal' | 'system';
 
@@ -7,7 +18,7 @@ export type PluginSection = 'channels' | 'integrations' | 'infrastructure' | 'se
 export interface MarketplaceItem {
   readonly id: string;
   readonly name: string;
-  readonly category: 'plugins' | 'skills';
+  readonly category: 'plugins' | 'skills' | 'connectors' | 'providers';
   readonly section: PluginSection | 'installed';
   readonly brandIcon: string;
   readonly description: string;
@@ -17,6 +28,9 @@ export interface MarketplaceItem {
   readonly filterGroup?: 'personal' | 'system';
   readonly capabilities?: readonly string[];
   readonly status?: 'active' | 'inactive' | 'error' | 'installing';
+  readonly endpointUrl?: string;
+  readonly typeLabel?: 'Desktop' | 'Web' | 'Custom' | 'Cloud';
+  readonly tools?: readonly ConnectorTool[];
 }
 
 export interface CustomItemPayload {
@@ -32,4 +46,5 @@ export interface MarketplaceOperations {
   readonly togglePluginInstall: (item: MarketplaceItem, nextState: boolean) => Promise<boolean>;
   readonly toggleSkillInstall: (item: MarketplaceItem, nextState: boolean) => Promise<boolean>;
   readonly addCustomItem?: (payload: CustomItemPayload) => Promise<boolean>;
+  readonly updateToolPermission?: (itemId: string, toolId: string, permission: ToolPermissionState) => Promise<boolean>;
 }

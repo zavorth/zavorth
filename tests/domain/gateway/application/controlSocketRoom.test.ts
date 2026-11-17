@@ -111,6 +111,7 @@ describe('handleRoomSend', () => {
 
     expect(events.map((event) => event.type)).toEqual([
       'room.routed',
+      'room.message',
       'room.assignment',
       'room.assignment',
     ]);
@@ -122,9 +123,75 @@ describe('handleRoomSend', () => {
         originSessionId: 'session-operator',
       }),
     );
-    expect(events[1].payload).toEqual(
+    expect(events[2].payload).toEqual(
       expect.objectContaining({ sessionId: 'session-a', ok: true }),
     );
+  });
+
+  it('emits the room conversation: the operator message and each member reply', async () => {
+    const room = createRoom({});
+    const { events, sendEvent } = recorder();
+
+    await handleRoomSend({
+      params: { groupId: room.id, message: 'status?' },
+      catalog,
+      processChatSend: async (body) => ({
+        sessionId: body.sessionId,
+        snapshot: {
+          messages: [
+            { id: `user-${body.sessionId}`, role: 'user', content: 'status?' },
+            { id: `reply-${body.sessionId}`, role: 'assistant', content: `${body.sessionId} answered` },
+          ],
+        },
+      }),
+      sendEvent,
+    });
+
+    const messages = events.filter((event) => event.type === 'room.message');
+    expect(messages.map((event) => event.payload)).toEqual([
+      expect.objectContaining({ groupId: room.id, role: 'user', content: 'status?', sessionId: null }),
+      expect.objectContaining({ role: 'assistant', content: 'session-a answered', sessionId: 'session-a' }),
+      expect.objectContaining({ role: 'assistant', content: 'session-b answered', sessionId: 'session-b' }),
+    ]);
+  });
+
+  it('reports no reply when the member produced no assistant message', async () => {
+    const room = createRoom({ routing: 'lead', leaderSessionId: 'session-a' });
+    const { events, sendEvent } = recorder();
+
+    await handleRoomSend({
+      params: { groupId: room.id, message: 'status?' },
+      catalog,
+      processChatSend: async (body) => ({
+        sessionId: body.sessionId,
+        snapshot: {
+          messages: [{ id: `user-${body.sessionId}`, role: 'user', content: 'status?' }],
+        },
+      }),
+      sendEvent,
+    });
+
+    const messages = events.filter((event) => event.type === 'room.message');
+    expect(messages).toHaveLength(1);
+    expect(messages[0].payload).toEqual(expect.objectContaining({ role: 'user' }));
+  });
+
+  it('does not report a reply from a failed delivery', async () => {
+    const room = createRoom({ routing: 'lead', leaderSessionId: 'session-a' });
+    const { events, sendEvent } = recorder();
+
+    await handleRoomSend({
+      params: { groupId: room.id, message: 'status?' },
+      catalog,
+      processChatSend: async () => {
+        throw new Error('session-a is offline');
+      },
+      sendEvent,
+    });
+
+    const messages = events.filter((event) => event.type === 'room.message');
+    expect(messages).toHaveLength(1);
+    expect(messages[0].payload).toEqual(expect.objectContaining({ role: 'user' }));
   });
 
   it('reports a failed delivery without losing the other deliveries', async () => {

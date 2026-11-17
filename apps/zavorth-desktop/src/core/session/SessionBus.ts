@@ -19,7 +19,7 @@ import {
   type CronBudgetOverview,
 } from '../../../electron/bridge/IpcContracts.js';
 import { isFeatureEnabled } from '../gateway/FeatureFlags.js';
-import { botsStore as gatewayBotsStore, gatewaySessionsStore, gatewayGroupsStore, loadBotsFromGateway, loadSessionsFromGateway } from '../gateway/GatewayStores.js';
+import { botsStore as gatewayBotsStore, gatewaySessionsStore, gatewayGroupsStore, loadBotsFromGateway, loadSessionsFromGateway, closeRoomChatSession } from '../gateway/GatewayStores.js';
 import { openSurface } from '../shell/SurfaceBus.js';
 
 export interface ActiveModelConfig {
@@ -128,6 +128,7 @@ export function getSplitSession(): WorkspaceSession | undefined {
 }
 
 export function setActiveSession(id: string): void {
+  closeRoomChatSession();
   activeSessionIdStore.set(id);
 }
 
@@ -531,6 +532,7 @@ export function syncModelForBot(bot: BotSummary): void {
 
 /** Opens the conversation with an agent and brings it to the foreground. */
 export function spawnBotSession(botId: string): string {
+  closeRoomChatSession();
   selectedBotIdStore.set(botId);
   const sessionId = ensureBotSession(botId);
   activeSessionIdStore.set(sessionId);
@@ -631,6 +633,7 @@ export function ensureBotGroupSession(group: BotGroupSummary): string {
 }
 
 export function spawnBotGroupSession(groupId: string): string {
+  closeRoomChatSession();
   selectedGroupIdStore.set(groupId);
   selectedBotIdStore.set(null);
   const group = botGroupsStore.get().find((g) => g.id === groupId);

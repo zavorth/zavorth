@@ -4,11 +4,13 @@ import {
   Icon,
   SettingsView,
   useTranslator,
+  MarketplaceView,
   type SettingsExtraTab,
   type SettingsHost,
   type SettingsTabId,
   type ZavorthLocale,
 } from '@zavorth/ui';
+import { desktopMarketplaceOperations } from '@/core/marketplace/MarketplaceBus';
 
 import { localeStore, localePreferenceStore, setLocale } from '@/core/i18n/LocaleBus';
 import {
@@ -105,6 +107,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const extraTabs: readonly SettingsExtraTab[] = useMemo(
     () => [
       {
+        id: 'customize',
+        label: t('marketplace.title') || 'Customize',
+        icon: 'chrome.puzzle',
+        render: () => (
+          <MarketplaceView
+            operations={desktopMarketplaceOperations}
+            initialMode="yours"
+            initialTab="connectors"
+            className="p-1"
+          />
+        ),
+      },
+      {
         id: 'providers',
         label: t('settings.tab.providers') || 'Provedores de IA',
         icon: 'chrome.plug',
@@ -138,11 +153,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         className="relative z-10 flex flex-col w-full max-w-[1040px] h-[760px] max-h-[90vh] bg-[var(--zv-alias-surface-canvas)] text-[var(--zv-alias-text-primary)] rounded-2xl shadow-[0_24px_64px_rgba(0,0,0,0.28)] border border-[var(--zv-alias-border-subtle)] overflow-hidden transition-all duration-200 ease-out font-sans"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Clean floating close button */}
+        {/* Clean ghost close button */}
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 z-20 flex items-center justify-center w-8 h-8 rounded-lg bg-[var(--zv-alias-surface-raised)] hover:bg-[var(--zv-alias-surface-hover)] text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)] border border-[var(--zv-alias-border-subtle)] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--zv-alias-focus-ring)]"
+          className="absolute top-4 right-4 z-20 flex items-center justify-center w-8 h-8 rounded-md bg-transparent hover:bg-black/5 dark:hover:bg-white/10 text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--zv-alias-focus-ring)]"
           aria-label={t('action.close') || 'Close'}
           title="Close (Esc)"
           data-testid="settings-modal-close"

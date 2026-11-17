@@ -99,4 +99,5 @@ export type {
   RoomAssignment,
   RoomRoutedEventPayload,
   RoomAssignmentEventPayload,
+  RoomMessageEventPayload,
 } from './protocol.js';

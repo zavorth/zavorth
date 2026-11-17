@@ -275,6 +275,206 @@ const BRAND_MARKS: readonly BrandEntry[] = [
       ),
     },
   },
+  {
+    keywords: ['figma'],
+    mark: {
+      surface: '#1e1e1e',
+      glyph: (size) => (
+        <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="3" fill="#1ABCFE" />
+          <path d="M9 3H12V9H9C7.34 9 6 7.66 6 6C6 4.34 7.34 3 9 3Z" fill="#F24E1E" />
+          <path d="M12 3H15C16.66 3 18 4.34 18 6C18 7.66 16.66 9 15 9H12V3Z" fill="#FF7262" />
+          <path d="M12 9H15C16.66 9 18 10.34 18 12C18 13.66 16.66 15 15 15H12V9Z" fill="#1ABCFE" />
+          <path d="M9 15H12V21H9C7.34 21 6 19.66 6 18C6 16.34 7.34 15 9 15Z" fill="#0ACF83" />
+          <circle cx="9" cy="12" r="3" fill="#A259FF" />
+        </svg>
+      ),
+    },
+  },
+  {
+    keywords: ['canva'],
+    mark: {
+      surface: '#00C4CC',
+      glyph: (size) => (
+        <span style={{ fontSize: `${size * 0.38}px`, fontWeight: 800, color: '#ffffff', fontFamily: 'system-ui, sans-serif' }}>
+          Ca
+        </span>
+      ),
+    },
+  },
+  {
+    keywords: ['gdrive', 'drive'],
+    mark: {
+      surface: '#0F9D58',
+      glyph: (size) => (
+        <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M8.5 3L15.5 3L22 14.5L15 14.5L8.5 3Z" fill="#FFC107" />
+          <path d="M1.5 14.5L5 8.5L12 20.5L8.5 20.5L1.5 14.5Z" fill="#2196F3" />
+          <path d="M5.5 20.5L19 20.5L22.5 14.5L9 14.5L5.5 20.5Z" fill="#4CAF50" />
+        </svg>
+      ),
+    },
+  },
+  {
+    keywords: ['calendar'],
+    mark: {
+      surface: '#4285F4',
+      glyph: (size) => (
+        <span style={{ fontSize: `${size * 0.38}px`, fontWeight: 800, color: '#ffffff', fontFamily: 'system-ui, sans-serif' }}>
+          31
+        </span>
+      ),
+    },
+  },
+  {
+    keywords: ['microsoft', 'office', 'm365'],
+    mark: {
+      surface: '#24292e',
+      glyph: (size) => (
+        <svg width={size * 0.55} height={size * 0.55} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="2" y="2" width="9" height="9" fill="#F25022" />
+          <rect x="13" y="2" width="9" height="9" fill="#7FBA00" />
+          <rect x="2" y="13" width="9" height="9" fill="#00A4EF" />
+          <rect x="13" y="13" width="9" height="9" fill="#FFB900" />
+        </svg>
+      ),
+    },
+  },
+  {
+    keywords: ['higgsfield'],
+    mark: {
+      surface: '#151515',
+      glyph: (size) => (
+        <span style={{ fontSize: `${size * 0.42}px`, fontWeight: 900, color: '#30E391', fontFamily: 'system-ui, sans-serif' }}>
+          H
+        </span>
+      ),
+    },
+  },
+  {
+    keywords: ['1password'],
+    mark: {
+      surface: '#0A85EA',
+      glyph: (size) => (
+        <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 8v8" />
+        </svg>
+      ),
+    },
+  },
+  {
+    keywords: ['cloudflare'],
+    mark: {
+      surface: '#F38020',
+      glyph: (size) => (
+        <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true">
+          <path d="M18.6 15.5H7.4c-2.4 0-4.4-2-4.4-4.4 0-2.2 1.6-4 3.7-4.3C7.5 4 10 2 13 2c3.5 0 6.3 2.6 6.8 6 1.8.4 3.2 2 3.2 4 0 2.2-1.8 3.5-4.4 3.5z" />
+        </svg>
+      ),
+    },
+  },
+  {
+    keywords: ['stripe'],
+    mark: {
+      surface: '#635BFF',
+      glyph: (size) => (
+        <span style={{ fontSize: `${size * 0.42}px`, fontWeight: 900, color: '#ffffff', fontFamily: 'system-ui, sans-serif' }}>
+          S
+        </span>
+      ),
+    },
+  },
+  {
+    keywords: ['posthog'],
+    mark: {
+      surface: '#1d1f27',
+      glyph: (size) => (
+        <span style={{ fontSize: `${size * 0.36}px`, fontWeight: 800, color: '#F54E00', fontFamily: 'system-ui, sans-serif' }}>
+          PH
+        </span>
+      ),
+    },
+  },
+  {
+    keywords: ['anthropic', 'claude'],
+    mark: {
+      surface: '#CC785C',
+      glyph: (size) => (
+        <span style={{ fontSize: `${size * 0.44}px`, fontWeight: 900, color: '#ffffff', fontFamily: 'system-ui, sans-serif' }}>
+          A
+        </span>
+      ),
+    },
+  },
+  {
+    keywords: ['openai', 'chatgpt', 'gpt'],
+    mark: {
+      surface: '#10A37F',
+      glyph: (size) => (
+        <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 3a9 9 0 0 0 0 18" />
+          <path d="M12 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0" />
+        </svg>
+      ),
+    },
+  },
+  {
+    keywords: ['deepseek'],
+    mark: {
+      surface: '#0066FF',
+      glyph: (size) => (
+        <span style={{ fontSize: `${size * 0.36}px`, fontWeight: 900, color: '#ffffff', fontFamily: 'system-ui, sans-serif', letterSpacing: '-0.5px' }}>
+          DS
+        </span>
+      ),
+    },
+  },
+  {
+    keywords: ['groq'],
+    mark: {
+      surface: '#F55036',
+      glyph: (size) => (
+        <span style={{ fontSize: `${size * 0.42}px`, fontWeight: 900, color: '#ffffff', fontFamily: 'system-ui, sans-serif' }}>
+          G
+        </span>
+      ),
+    },
+  },
+  {
+    keywords: ['mistral'],
+    mark: {
+      surface: '#FF7000',
+      glyph: (size) => (
+        <span style={{ fontSize: `${size * 0.42}px`, fontWeight: 900, color: '#ffffff', fontFamily: 'system-ui, sans-serif' }}>
+          M
+        </span>
+      ),
+    },
+  },
+  {
+    keywords: ['ollama'],
+    mark: {
+      surface: '#24292E',
+      glyph: (size) => (
+        <span style={{ fontSize: `${size * 0.38}px`, fontWeight: 800, color: '#ffffff', fontFamily: 'system-ui, sans-serif' }}>
+          OL
+        </span>
+      ),
+    },
+  },
+  {
+    keywords: ['gemini'],
+    mark: {
+      surface: '#1A73E8',
+      glyph: (size) => (
+        <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true">
+          <path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z" />
+        </svg>
+      ),
+    },
+  },
 ];
 
 /**

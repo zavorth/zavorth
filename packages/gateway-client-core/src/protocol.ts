@@ -298,6 +298,17 @@ export interface RoomAssignmentEventPayload {
   readonly at: string;
 }
 
+/** One line of the room's own conversation. */
+export interface RoomMessageEventPayload {
+  readonly groupId: GroupId;
+  readonly messageId: string;
+  /** The member that answered; null for the operator's own message. */
+  readonly sessionId: SessionId | null;
+  readonly role: 'user' | 'assistant';
+  readonly content: string;
+  readonly at: string;
+}
+
 // ============================================================================
 // Transcript Row (Session History)
 // ============================================================================
@@ -624,6 +635,7 @@ export type GatewayEventName =
   | 'sessions.changed'
   | 'room.routed'
   | 'room.assignment'
+  | 'room.message'
   | 'agent.terminal.output'
   | 'terminal.close'
   | 'subagent.start'
@@ -703,6 +715,7 @@ export interface GatewayEventMap {
   'sessions.changed': ChangeSignalPayload;
   'room.routed': RoomRoutedEventPayload;
   'room.assignment': RoomAssignmentEventPayload;
+  'room.message': RoomMessageEventPayload;
   'agent.terminal.output': TerminalOutputPayload;
   'terminal.close': TerminalClosePayload;
   'subagent.start': SubagentEventPayload;

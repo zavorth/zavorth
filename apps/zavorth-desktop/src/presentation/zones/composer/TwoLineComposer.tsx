@@ -33,6 +33,7 @@ import {
   deliverPromptToBot,
   cancelActiveStream,
   botsStore,
+  activeSessionIdStore,
 } from '@/core/session/SessionBus';
 import {
   buildMentionCandidates,
@@ -42,6 +43,8 @@ import {
   type MentionCandidate,
   type MentionQuery,
 } from '@/core/session/mentions';
+import { activeGroupIdStore, sendRoomMessageToGateway } from '@/core/gateway/GatewayStores';
+import { planComposerSend } from '@/core/gateway/roomSendPlan';
 import { CommandMenuPopover } from './CommandMenuPopover';
 import { ModelSelectorPopover, AVAILABLE_MODELS, ModelOption } from './ModelSelectorPopover';
 import { PermissionPopover } from './PermissionPopover';
@@ -164,6 +167,24 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     attachPickedElement(null);
     closeAllPopovers();
 
+    const plan = planComposerSend({
+      groupId: activeGroupIdStore.get(),
+      sessionId: activeSessionIdStore.get(),
+    });
+
+    if (plan.target.kind === 'room') {
+      // The room owns the routing: the host decides who answers and the
+      // client never fans the message out on its own.
+      void sendRoomMessageToGateway(plan.target.groupId, trimmed).catch((error: unknown) => {
+        toast.error(t('composer.room.sendFailed'), {
+          description: error instanceof Error ? error.message : String(error),
+          duration: 8000,
+        });
+        console.error('Failed to send the room message:', error);
+      });
+      return;
+    }
+
     void dispatchPromptToAgent(
       trimmed || 'Inspect and refactor attached element',
       element
@@ -175,7 +196,9 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         : undefined
     );
 
-    deliverToMentionedAgents(trimmed);
+    if (plan.deliverMentionsLocally) {
+      deliverToMentionedAgents(trimmed);
+    }
   };
 
   /**

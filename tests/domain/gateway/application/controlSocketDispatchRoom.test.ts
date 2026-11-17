@@ -107,6 +107,7 @@ describe('room.send on the control socket', () => {
 
     expect(events.map((event) => event.type)).toEqual([
       'room.routed',
+      'room.message',
       'room.assignment',
       'room.assignment',
     ]);

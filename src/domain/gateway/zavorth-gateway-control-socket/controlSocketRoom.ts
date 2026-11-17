@@ -6,11 +6,15 @@
  * anymore: it hands the room and the message to the host and receives the
  * decision back, so every surface routes identically.
  *
- * Two events make the decision auditable:
+ * Three events make the decision auditable:
  * - `room.routed` — the decision itself: policy, recipients and the reason.
  * - `room.assignment` — one per recipient, emitted after the delivery attempt
  *   so it carries the outcome (`ok`/`error`) of that member.
+ * - `room.message` — the room's own conversation: the operator's message and
+ *   the reply each member produced for it.
  */
+import { randomUUID } from 'node:crypto';
+
 import type { GatewaySessionGroupCatalogService } from '../application/GatewaySessionGroupCatalogService.js';
 import {
   GatewayRoomRoutingError,
@@ -36,6 +40,21 @@ export type GatewayRoomAssignment = {
   readonly sessionId: string;
   readonly ok: boolean;
   readonly error?: string;
+};
+
+/**
+ * One line of the room's own conversation.
+ *
+ * The member sessions keep their private transcripts; the room needs a
+ * transcript of its own, otherwise a surface that opened the room has no way
+ * to show what the room did with the message.
+ */
+export type GatewayRoomMessage = {
+  readonly messageId: string;
+  /** The member that answered; null for the operator's own message. */
+  readonly sessionId: string | null;
+  readonly role: 'user' | 'assistant';
+  readonly content: string;
 };
 
 export type GatewayRoomSendOutcome = {
@@ -82,17 +101,38 @@ export async function handleRoomSend(input: {
     at: new Date().toISOString(),
   });
 
+  input.sendEvent?.('room.message', {
+    groupId,
+    messageId: randomUUID(),
+    sessionId: null,
+    role: 'user',
+    content: message,
+    at: new Date().toISOString(),
+  });
+
   const assignments: GatewayRoomAssignment[] = [];
   for (const sessionId of decision.recipientSessionIds) {
-    const assignment = await deliverToMember(input, sessionId, message, platform);
-    assignments.push(assignment);
+    const delivery = await deliverToMember(input, sessionId, message, platform);
+    assignments.push(delivery.assignment);
+
+    if (delivery.reply) {
+      input.sendEvent?.('room.message', {
+        groupId,
+        messageId: delivery.reply.messageId,
+        sessionId,
+        role: 'assistant',
+        content: delivery.reply.content,
+        at: new Date().toISOString(),
+      });
+    }
+
     input.sendEvent?.('room.assignment', {
       groupId,
       sessionId,
       policy: decision.policy,
       reason: decision.reason,
-      ok: assignment.ok,
-      ...(assignment.error === undefined ? {} : { error: assignment.error }),
+      ok: delivery.assignment.ok,
+      ...(delivery.assignment.error === undefined ? {} : { error: delivery.assignment.error }),
       at: new Date().toISOString(),
     });
   }
@@ -128,23 +168,90 @@ async function deliverToMember(
   sessionId: string,
   message: string,
   platform: string,
-): Promise<GatewayRoomAssignment> {
+): Promise<{ assignment: GatewayRoomAssignment; reply: { messageId: string; content: string } | null }> {
+  const startedAt = Date.now();
   try {
-    await input.processChatSend({
+    const result = await input.processChatSend({
       ...input.params,
       message,
       text: message,
       sessionId,
       platform,
     });
-    return { sessionId, ok: true };
+    return {
+      assignment: { sessionId, ok: true },
+      reply: extractReply(result, message, startedAt),
+    };
   } catch (error: unknown) {
     return {
-      sessionId,
-      ok: false,
-      error: error instanceof Error ? error.message : String(error),
+      assignment: {
+        sessionId,
+        ok: false,
+        error: error instanceof Error ? error.message : String(error),
+      },
+      reply: null,
     };
   }
+}
+
+/**
+ * Reads the reply the member produced for this delivery.
+ *
+ * The member session keeps its own transcript, so the reply is the first
+ * assistant row recorded after the message this delivery sent. A turn that
+ * produced no assistant row yields no reply: the room reports the delivery
+ * outcome, never a message nobody wrote.
+ */
+function extractReply(
+  result: Record<string, unknown> | undefined,
+  message: string,
+  startedAt: number,
+): { messageId: string; content: string } | null {
+  const snapshot = result?.snapshot as
+    | { messages?: readonly { id?: string; role?: string; content?: string; createdAt?: string }[] }
+    | undefined;
+  const messages = snapshot?.messages ?? [];
+  if (messages.length === 0) {
+    return null;
+  }
+
+  const userIndex = findLastIndex(messages, (entry) =>
+    entry.role === 'user' && String(entry.content ?? '').trim() === message);
+  if (userIndex >= 0) {
+    for (const entry of messages.slice(userIndex + 1)) {
+      if (entry.role === 'assistant') {
+        return {
+          messageId: String(entry.id ?? randomUUID()),
+          content: String(entry.content ?? ''),
+        };
+      }
+    }
+    return null;
+  }
+
+  // The turn recorded the message under a different text; only a reply
+  // created after this delivery started can belong to it.
+  const last = messages[messages.length - 1];
+  if (last?.role !== 'assistant') {
+    return null;
+  }
+  const createdAt = Date.parse(String(last.createdAt ?? ''));
+  if (!Number.isFinite(createdAt) || createdAt < startedAt) {
+    return null;
+  }
+  return {
+    messageId: String(last.id ?? randomUUID()),
+    content: String(last.content ?? ''),
+  };
+}
+
+function findLastIndex<T>(items: readonly T[], predicate: (item: T) => boolean): number {
+  for (let index = items.length - 1; index >= 0; index -= 1) {
+    if (predicate(items[index])) {
+      return index;
+    }
+  }
+  return -1;
 }
 
 function readMessage(params: Record<string, unknown>): string {

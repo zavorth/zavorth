@@ -4,6 +4,7 @@ import type { ReactElement } from 'react';
 import { Icon } from '../../../icons/Icon';
 import { useTranslator } from '../../../i18n/react';
 import { Button } from '../../../primitives/Button';
+import { GithubSocialIcon, XSocialIcon } from '../SocialIcons';
 import type { SettingsHost } from '../types';
 
 export interface AboutPanelProps {
@@ -80,9 +81,6 @@ export function AboutPanel({ host }: AboutPanelProps): ReactElement {
       {/* Header */}
       <div className="zv-settings__panel-header">
         <h2 className="zv-settings__panel-title">{t('settings.about.title')}</h2>
-        <p className="zv-settings__panel-desc">
-          Zavorth Desktop {info.appVersion ? `v${info.appVersion}` : 'v2.0.0'} ({info.platform ?? 'Windows'} {info.architecture ?? 'x64'}) · Stable Channel
-        </p>
       </div>
 
       {/* 1. UPDATES SECTION */}
@@ -152,61 +150,44 @@ export function AboutPanel({ host }: AboutPanelProps): ReactElement {
         </div>
       </div>
 
-      {/* 2. SYSTEM INFORMATION */}
+      {/* 2. SPECIFICATIONS */}
       <div className="zv-settings__section-group">
         <h3 className="zv-settings__section-title">System specifications</h3>
 
         <div className="zv-settings__row">
           <div className="zv-settings__row-info">
             <span className="zv-settings__row-title">{t('settings.about.version')}</span>
-            <span className="zv-settings__row-desc">Installed desktop binary build identifier.</span>
+            <span className="zv-settings__row-desc">
+              {info.platform ? `${info.platform} ${info.architecture ? `(${info.architecture})` : ''}` : 'Desktop version'}
+            </span>
           </div>
-          <span className="zv-settings__row-badge">{info.appVersion ?? '2.0.0'} (Build 7b2c9df)</span>
-        </div>
-
-        <div className="zv-settings__row">
-          <div className="zv-settings__row-info">
-            <span className="zv-settings__row-title">{t('settings.about.platform')}</span>
-            <span className="zv-settings__row-desc">Operating system environment and architecture.</span>
-          </div>
-          <span className="zv-settings__row-badge">{info.platform ?? 'Windows'} ({info.architecture ?? '64-bit'})</span>
-        </div>
-
-        <div className="zv-settings__row">
-          <div className="zv-settings__row-info">
-            <span className="zv-settings__row-title">{t('settings.about.electron')}</span>
-            <span className="zv-settings__row-desc">Desktop native shell execution runtime.</span>
-          </div>
-          <span className="zv-settings__row-badge">{info.electronVersion ?? 'Desktop Host (v32.2.0)'}</span>
+          <span className="zv-settings__row-badge">{info.appVersion ?? '2.0.0'}</span>
         </div>
       </div>
 
-      {/* 3. PROJECT & COMMUNITY */}
-      <div className="zv-settings__section-group">
-        <h3 className="zv-settings__section-title">Project & Community</h3>
-
-        <div className="zv-settings__row">
-          <div className="zv-settings__row-info">
-            <span className="zv-settings__row-title">GitHub Repository</span>
-            <span className="zv-settings__row-desc">Source code, developer discussions, and issue tracking.</span>
-          </div>
+      {/* 3. SOCIAL ICONS */}
+      <div className="zv-settings__social-footer">
+        <div className="zv-settings__social-icons">
           <a
             href="https://github.com/zavorth/zavorth"
             target="_blank"
             rel="noreferrer"
-            className="zv-settings__btn-action"
+            className="zv-settings__social-btn"
+            aria-label={t('theme.skin.github')}
+            title={t('theme.skin.github')}
           >
-            <span>github.com/zavorth/zavorth</span>
-            <Icon name="chrome.arrow-up-right" size={11} />
+            <GithubSocialIcon size={18} />
           </a>
-        </div>
-
-        <div className="zv-settings__row">
-          <div className="zv-settings__row-info">
-            <span className="zv-settings__row-title">Open source license</span>
-            <span className="zv-settings__row-desc">Free, sovereign software distributed under the MIT License.</span>
-          </div>
-          <span className="zv-settings__row-badge">MIT License</span>
+          <a
+            href="https://x.com/zavorth"
+            target="_blank"
+            rel="noreferrer"
+            className="zv-settings__social-btn"
+            aria-label="X"
+            title="X"
+          >
+            <XSocialIcon size={16} />
+          </a>
         </div>
       </div>
     </div>

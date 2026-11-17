@@ -28,6 +28,12 @@ The reference implementation (hermes-agent `DiscussionRoom`) makes the room
 own its routing: a policy (`everyone` / `lead` / `auto`) plus `room.routed`
 and `room.assignment` events.
 
+A fourth problem only shows up when the room is opened for real: the control
+socket streams the realtime events of the session it subscribed to, and the
+member sessions keep their own private transcripts. A surface that opened a
+room therefore had no way to show what the room did with the message - it
+could route the message and then display nothing.
+
 ## Alternatives considered
 
 1. **Keep the client fan-out; add a `routing` field for display only.**
@@ -69,10 +75,14 @@ and `room.assignment` events.
    member at a time), and answers with the decision plus one outcome per
    member. The desktop stopped fanning out: `sendChatMessage` in a room calls
    `room.send`, so the browser and the desktop route identically.
-4. **Two events make the decision visible.** `room.routed` carries the
-   decision (policy, recipients, reason, origin); `room.assignment` is
-   emitted per member after the delivery attempt, so it carries the outcome
-   (`ok` / `error`).
+4. **Three events make the room visible.**
+   - `room.routed` carries the decision (policy, recipients, reason, origin).
+   - `room.assignment` is emitted per member after the delivery attempt, so
+     it carries the outcome (`ok` / `error`).
+   - `room.message` carries the room's own conversation: the operator's
+     message once, and the reply each selected member produced for it. The
+     reply is read from the member's transcript, so the room never invents a
+     line nobody wrote; a delivery with no assistant row reports no message.
 5. **Invalid input fails honestly.** An unknown policy is rejected, `lead`
    without a leader is rejected, a leader that is not a member is rejected,
    an unknown room answers `not_found`, and a message-less request answers
@@ -94,6 +104,9 @@ and `room.assignment` events.
   - Deliveries are sequential: one slow member delays the others.
   - A failed member delivery does not fail the room - the assignment carries
     `ok: false` and the error.
+  - The room transcript starts empty when the room is opened: the wire has no
+    room history yet, so a surface shows the conversation that happens while
+    it is open. The member transcripts keep the full history.
   - The policy vocabulary is declared twice (host union and wire union). The
     wire contract is types only, by design (ADR-032), so the client does not
     validate it at runtime; the host rejects what it does not know.

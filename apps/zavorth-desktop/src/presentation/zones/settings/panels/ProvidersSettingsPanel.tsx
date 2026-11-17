@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useStore } from '@nanostores/react';
-import { useTranslator } from '@zavorth/ui';
+import { useTranslator, BrandIcon } from '@zavorth/ui';
 import {
   IconPlus,
   IconSearch,
@@ -29,42 +29,9 @@ import type {
 
 type ProviderFilterCategory = 'all' | 'active' | 'cloud' | 'local' | 'custom';
 
-/** Renders a minimal brand/protocol monogram icon */
+/** Renders an authentic brand icon using the shared design system */
 function ProviderBrandIcon({ provider }: { readonly provider: ProviderRecord }) {
-  const name = provider.name.toLowerCase();
-  let monogram = provider.name.slice(0, 2).toUpperCase();
-  let bgClass = 'bg-[var(--zv-alias-surface-raised)] text-[var(--zv-alias-text-secondary)]';
-
-  if (name.includes('anthropic') || name.includes('claude')) {
-    monogram = 'AN';
-    bgClass = 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20';
-  } else if (name.includes('openai') || name.includes('gpt')) {
-    monogram = 'OA';
-    bgClass = 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20';
-  } else if (name.includes('deepseek')) {
-    monogram = 'DS';
-    bgClass = 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20';
-  } else if (name.includes('groq')) {
-    monogram = 'GQ';
-    bgClass = 'bg-orange-500/10 text-orange-600 dark:text-orange-400 border border-orange-500/20';
-  } else if (name.includes('ollama')) {
-    monogram = 'OL';
-    bgClass = 'bg-zinc-500/10 text-zinc-600 dark:text-zinc-300 border border-zinc-500/20';
-  } else if (name.includes('mistral')) {
-    monogram = 'MS';
-    bgClass = 'bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20';
-  } else if (name.includes('gemini') || name.includes('google')) {
-    monogram = 'GO';
-    bgClass = 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20';
-  }
-
-  return (
-    <div
-      className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-semibold tracking-tight shrink-0 select-none ${bgClass}`}
-    >
-      {monogram}
-    </div>
-  );
+  return <BrandIcon name={provider.name} size={32} />;
 }
 
 export const ProvidersSettingsPanel: React.FC = () => {

@@ -31,6 +31,12 @@ module.exports = {
       '<rootDir>/packages/gateway-protocol/src/index.ts',
     '^@zavorth/gateway-protocol/(.*)$':
       '<rootDir>/packages/gateway-protocol/src/$1.ts',
+    // The desktop's shared Gateway client is consumed as source by the Electron
+    // main process and by the renderer; the tests resolve the same map.
+    '^@zavorth/gateway-client-core$':
+      '<rootDir>/packages/gateway-client-core/src/index.ts',
+    '^@zavorth/gateway-client-core/(.*)$':
+      '<rootDir>/packages/gateway-client-core/src/$1.ts',
     '^@zavorth/normalization-core/(.*)$':
       '<rootDir>/apps/zavorth-cockpit/packages/normalization-core/src/$1.ts',
     '^@zavorth/retry$': '<rootDir>/apps/zavorth-cockpit/packages/retry/src/index.ts',
@@ -107,7 +113,7 @@ module.exports = {
     '^react$': '<rootDir>/node_modules/react',
     '^react-dom$': '<rootDir>/node_modules/react-dom',
     '^react-dom/client$': '<rootDir>/node_modules/react-dom/client',
-    '^electron$': '<rootDir>/node_modules/electron',
+    '^electron$': '<rootDir>/tests/mocks/electron.cjs.js',
     // Legacy absolute relative imports used by older desktop tests
     '^.*/apps/zavorth-desktop/node_modules/react$': '<rootDir>/node_modules/react',
     '^.*/apps/zavorth-desktop/node_modules/react-dom$': '<rootDir>/node_modules/react-dom',

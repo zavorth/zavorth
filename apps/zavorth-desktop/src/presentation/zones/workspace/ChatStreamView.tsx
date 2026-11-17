@@ -40,8 +40,10 @@ import {
   type BotSummary,
   type BotGroupSummary,
 } from '@zavorth/ui';
+import { activeGroupIdStore } from '@/core/gateway/GatewayStores';
 import type { ToolCallExecution } from '@/core/session/types';
 import { MultiAgentTeamChatView } from './MultiAgentTeamChatView';
+import { RoomTranscriptView } from './RoomTranscriptView';
 import { EmptySessionView } from './EmptySessionView';
 import { CollapsibleToolChip } from './CollapsibleToolChip';
 import { McpToolWidget } from './McpToolWidget';
@@ -136,9 +138,13 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
 
   const bots = useStore(botsStore);
   const botGroups = useStore(botGroupsStore);
+  const openRoomId = useStore(activeGroupIdStore);
   const activeSession = allSessions.find((s) => s.id === targetSessionId);
 
+  const isOpenRoom = Boolean(openRoomId);
+
   const isGroupSession = Boolean(
+    isOpenRoom ||
     activeSession?.workspaceId === 'group' ||
     (activeSession?.id && activeSession.id.startsWith('bot-group-')) ||
     botGroups.some((g: BotGroupSummary) => g.sessionId === targetSessionId || g.id === targetSessionId)
@@ -146,6 +152,9 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
 
   const activeGroup = useMemo(() => {
     if (!isGroupSession) return null;
+    if (openRoomId) {
+      return botGroups.find((g: BotGroupSummary) => g.id === openRoomId) ?? null;
+    }
     return (
       botGroups.find(
         (g: BotGroupSummary) =>
@@ -154,10 +163,10 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
           g.id === activeSession?.id?.replace(/^bot-group-/, '')
       ) ?? null
     );
-  }, [isGroupSession, botGroups, targetSessionId, activeSession]);
+  }, [isGroupSession, openRoomId, botGroups, targetSessionId, activeSession]);
 
   const groupMembers = useMemo(() => {
-    const memberIds = activeGroup?.memberIds ?? ['atlas', 'pulse', 'scout'];
+    const memberIds = activeGroup?.memberIds ?? [];
     return memberIds.map((id) => {
       const b = bots.find((bot: BotSummary) => bot.id === id);
       return {
@@ -251,6 +260,14 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
               <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-zv-raised border border-zv-line text-zv-muted shrink-0">
                 {groupMembers.length} agents
               </span>
+              {activeGroup?.routing && (
+                <span
+                  className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-zv-raised border border-zv-line text-zv-secondary shrink-0"
+                  data-testid="room-routing-policy"
+                >
+                  {activeGroup.routing}
+                </span>
+              )}
             </div>
           </div>
         ) : isBotSession && activeBot ? (
@@ -436,7 +453,9 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
           onStartSideChat={(text) => createNewSession(`Side chat: ${text.slice(0, 18)}...`)}
         />
 
-        {isGroupSession ? (
+        {isOpenRoom && openRoomId ? (
+          <RoomTranscriptView roomId={openRoomId} />
+        ) : isGroupSession ? (
           <MultiAgentTeamChatView channelId={activeGroup?.id ?? 'launch'} onReply={onReplyText} />
         ) : messages.length === 0 ? (
           isBotSession && activeBot ? (

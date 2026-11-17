@@ -15,6 +15,9 @@ import type {
   SessionId,
   SessionSendResult,
   RoomSendResult,
+  RoomRoutedEventPayload,
+  RoomAssignmentEventPayload,
+  RoomMessageEventPayload,
 } from '@zavorth/gateway-client-core';
 
 import { getRendererGatewayClient } from './RendererGatewayClient.js';
@@ -174,6 +177,43 @@ export const activeGroupMembersStore = atom<readonly string[] | null>(null);
 /** The open group room; null when a plain session is open. */
 export const activeGroupIdStore = atom<string | null>(null);
 
+/** One line of the room's own conversation, as the host reported it. */
+export interface RoomMessage {
+  readonly id: string;
+  readonly role: 'user' | 'assistant';
+  readonly content: string;
+  readonly timestamp: number;
+  /** The member session that answered; null for the operator's message. */
+  readonly author: string | null;
+}
+
+/** The routing decision the host made for the last room message. */
+export interface RoomRoutingState {
+  readonly groupId: string;
+  readonly policy: GroupRoutingPolicy;
+  readonly reason: string;
+  readonly recipients: readonly string[];
+  readonly at: string;
+  readonly assignments: readonly RoomAssignmentState[];
+}
+
+export interface RoomAssignmentState {
+  readonly sessionId: string;
+  readonly ok: boolean;
+  readonly error?: string;
+}
+
+export const roomMessagesStore = atom<readonly RoomMessage[]>([]);
+export const roomRoutingStore = atom<RoomRoutingState | null>(null);
+
+/** Leaves the open room: the next message goes to a plain session again. */
+export function closeRoomChatSession(): void {
+  activeGroupIdStore.set(null);
+  activeGroupMembersStore.set(null);
+  roomMessagesStore.set([]);
+  roomRoutingStore.set(null);
+}
+
 /** Opens a group room: the host routes the messages to the members it picks. */
 export function openGroupChatSession(groupId: string, memberIds: readonly string[]): void {
   chatSessionIdStore.set(groupId);
@@ -181,6 +221,8 @@ export function openGroupChatSession(groupId: string, memberIds: readonly string
   activeGroupMembersStore.set([...memberIds]);
   chatMessagesStore.set([]);
   chatStreamingStore.set(false);
+  roomMessagesStore.set([]);
+  roomRoutingStore.set(null);
 }
 
 function appendMessage(message: ChatMessage): void {
@@ -213,6 +255,63 @@ export function setupChatEventHandlers(): () => void {
     const members = activeGroupMembersStore.get();
     return members !== null && members.includes(sessionId);
   };
+
+  // The room's own routing decision, as the host made it.
+  unsubscribers.push(
+    client.on('room.routed', (payload) => {
+      const event = payload as RoomRoutedEventPayload;
+      if (event.groupId !== activeGroupIdStore.get()) return;
+      roomRoutingStore.set({
+        groupId: event.groupId,
+        policy: event.policy,
+        reason: event.reason,
+        recipients: [...event.recipients],
+        at: event.at,
+        assignments: [],
+      });
+    })
+  );
+
+  // The outcome of one delivery inside the open room.
+  unsubscribers.push(
+    client.on('room.assignment', (payload) => {
+      const event = payload as RoomAssignmentEventPayload;
+      const current = roomRoutingStore.get();
+      if (!current || current.groupId !== event.groupId) return;
+      const assignment: RoomAssignmentState = {
+        sessionId: event.sessionId,
+        ok: event.ok,
+        ...(event.error === undefined ? {} : { error: event.error }),
+      };
+      roomRoutingStore.set({
+        ...current,
+        assignments: [
+          ...current.assignments.filter((item) => item.sessionId !== event.sessionId),
+          assignment,
+        ],
+      });
+    })
+  );
+
+  // The room's conversation: the operator's message and the members' replies.
+  unsubscribers.push(
+    client.on('room.message', (payload) => {
+      const event = payload as RoomMessageEventPayload;
+      if (event.groupId !== activeGroupIdStore.get()) return;
+      const current = roomMessagesStore.get();
+      if (current.some((item) => item.id === event.messageId)) return;
+      roomMessagesStore.set([
+        ...current,
+        {
+          id: event.messageId,
+          role: event.role,
+          content: event.content,
+          timestamp: Date.parse(event.at) || Date.now(),
+          author: event.sessionId,
+        },
+      ]);
+    })
+  );
 
   // Handle incoming message deltas
   unsubscribers.push(
@@ -348,6 +447,8 @@ export function openChatSession(sessionId: string): void {
   activeGroupMembersStore.set(null);
   chatMessagesStore.set([]);
   chatStreamingStore.set(false);
+  roomMessagesStore.set([]);
+  roomRoutingStore.set(null);
 
   // Activating the session on the socket replays its ready/runtime/hydrate
   // frames, which hydrate the transcript through the snapshot event.
@@ -365,6 +466,8 @@ export function closeChatSession(): void {
   activeGroupMembersStore.set(null);
   chatMessagesStore.set([]);
   chatStreamingStore.set(false);
+  roomMessagesStore.set([]);
+  roomRoutingStore.set(null);
 }
 
 // ============================================================================
@@ -469,8 +572,8 @@ export function sendChatMessage(
 
   const groupId = activeGroupIdStore.get();
   if (groupId) {
-    // Group room: the host owns the routing. The client does not fan out.
-    appendMessage({ id: 'user-' + Date.now(), role: 'user', content, timestamp: Date.now() });
+    // Group room: the host owns the routing and the transcript. The client
+    // does not fan out and does not invent a row the host has not sent.
     return sendRoomMessageToGateway(groupId, content);
   }
 
