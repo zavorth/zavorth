@@ -2,7 +2,8 @@
 
 - Status: accepted
 - Date: 2026-11-16
-- Last amended: 2026-11-17 (acréscimo do evento `room.message` e do lado do desktop)
+- Last amended: 2026-11-17 (acréscimo do evento `room.message`, do lado do
+  desktop e das limitações M8/M9 do red team)
 - Author: unification phase (branch `feature/unified-surfaces-core-ui`)
 
 ## Context
@@ -111,6 +112,19 @@ could route the message and then display nothing.
   - The policy vocabulary is declared twice (host union and wire union). The
     wire contract is types only, by design (ADR-032), so the client does not
     validate it at runtime; the host rejects what it does not know.
+  - **The client timeout does not cancel the host-side delivery (M8).** The
+    desktop's gateway call gives up after 60 seconds, but the host keeps
+    delivering the message to the members it selected. The operator is told
+    the truth - "the room may still be working" - and the turn that
+    eventually completes still shows up in the transcript. A retry, on the
+    other hand, sends the message a second time. Cancelling a delivery is
+    not on the wire yet, so the client cannot promise that a timeout stops
+    anything.
+  - **The `room.send` contract is not final (M9).** Phase 2 replaces the
+    mention heuristic with a content-based decision. That changes what the
+    request carries and what the decision explains, so the shape of
+    `room.send` and of `room.routed` will change. A client written against
+    Phase 1 must not treat the current shape as permanent.
 - Reversal cost: low to medium. The routing service is pure and isolated,
   `room.send` is additive, and the old client fan-out could be restored with
   one branch - but restoring it would bring back the divergence.
