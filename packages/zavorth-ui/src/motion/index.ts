@@ -58,3 +58,40 @@ export type { EasingFunction } from './curves';
 export { SpringSimulation, TrackedScalar } from './spring';
 export type { SpringParameters, TrackedScalarMode } from './spring';
 
+export {
+  getAudioContext,
+  getMasterAudioGain,
+  isAudioMuted,
+  setAudioMuted,
+  toggleAudioMuted,
+  startPad,
+  playTick,
+  playSwell,
+  playLatch,
+  playResolve,
+  playWakeSound,
+  startThinkingSound,
+  stopThinkingSound,
+  isThinkingSoundActive,
+  playCompletionSound,
+} from './audio';
+export type { IntroPad } from './audio';
+
+export {
+  HAPTIC_INTENT_REGISTRY,
+  isHapticsMuted,
+  setHapticsMuted,
+  toggleHapticsMuted,
+  registerHapticChannel,
+  getHapticChannel,
+  triggerHaptic,
+} from './haptics';
+export type {
+  HapticIntent,
+  HapticPulse,
+  HapticPattern,
+  HapticTriggerOptions,
+  HapticChannel,
+} from './haptics';
+
+
