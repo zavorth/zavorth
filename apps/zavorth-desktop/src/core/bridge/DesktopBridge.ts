@@ -80,7 +80,7 @@ class SovereignDesktopBridge implements DesktopBridge {
 
   constructor() {
     this.isElectron = typeof window !== 'undefined' && Boolean(window.zavorthDesktop);
-    this.platform = window.zavorthDesktop?.platform ?? 'web';
+    this.platform = typeof window !== 'undefined' ? (window.zavorthDesktop?.platform ?? 'web') : 'web';
   }
 
   async sendIpc<TResult = unknown, TPayload = unknown>(

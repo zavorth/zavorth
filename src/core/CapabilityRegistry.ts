@@ -236,8 +236,8 @@ export class CapabilityRegistry implements ICapabilityRegistry {
       entry.health = health;
       entry.lastHealthCheck = Date.now();
 
-      this.emit('healthChange', { type, health });
-      return health;
+      this.emit('healthChange', { type, health: entry.health });
+      return entry.health;
     } catch (error) {
       clearTimeout(timeoutId);
       this.healthCheckTimeouts.delete(type);

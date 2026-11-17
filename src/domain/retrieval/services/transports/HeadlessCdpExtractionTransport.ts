@@ -14,7 +14,6 @@ export class HeadlessCdpExtractionTransport {
       // @ts-expect-error dynamic optional import
       const puppeteer = await import('puppeteer');
       if (puppeteer && puppeteer.launch) {
-        // @ts-expect-error dynamic optional import
         browser = await puppeteer.launch({
           headless: true,
           args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu'],

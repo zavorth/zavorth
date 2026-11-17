@@ -32,8 +32,17 @@ export {
   chatStreamingStore,
   setupChatEventHandlers,
   openChatSession,
+  openGroupChatSession,
+  activeGroupMembersStore,
+  activeGroupIdStore,
   closeChatSession,
   sendChatMessage,
+  sendRoomMessageToGateway,
+  // Groups (rooms)
+  gatewayGroupsStore,
+  loadGroupsFromGateway,
+  createGatewayGroup,
+  updateGatewayGroupRouting,
   // Connection
   gatewayConnectionStateStore,
   setupConnectionStatusHandlers,

@@ -69,6 +69,7 @@ const EXEC_EXTENSIONS = new Set(['.js', '.mjs', '.cjs', '.ts', '.tsx', '.py', '.
 const SKILL_MARKERS = new Set(['skill.md', 'skills.md']);
 const PLUGIN_MARKERS = new Set(['plugin.json', 'extension.json', 'zavorth.plugin.json']);
 const MCP_MARKERS = new Set(['mcp.json', 'mcp-servers.json', 'servers.json']);
+const ACP_MARKERS = new Set(['acp.json', '.acp.json', 'agent.json', 'zavorth.agent.json']);
 
 export class UniversalCapabilitySubsystemService {
   private readonly projectRoot: string;
@@ -370,6 +371,7 @@ export class UniversalCapabilitySubsystemService {
     const hasSkill = lowerNames.some((n) => SKILL_MARKERS.has(n)) || files.some((f) => /skill\.md$/i.test(f));
     const hasPlugin = lowerNames.some((n) => PLUGIN_MARKERS.has(n));
     const hasMcp = lowerNames.some((n) => MCP_MARKERS.has(n));
+    const hasAcp = lowerNames.some((n) => ACP_MARKERS.has(n));
     const exec = files.some((f) => EXEC_EXTENSIONS.has(path.extname(f).toLowerCase()));
     const secretLike = files.some((f) => {
       try {
@@ -388,6 +390,7 @@ export class UniversalCapabilitySubsystemService {
       if (hasSkill) kinds.push('skill');
       if (hasPlugin) kinds.push('plugin');
       if (hasMcp) kinds.push('mcp');
+      if (hasAcp) kinds.push('acp');
       if (kinds.length === 0) kinds.push(exec ? 'plugin' : 'skill');
     }
 
@@ -434,7 +437,9 @@ export class UniversalCapabilitySubsystemService {
         ? PLUGIN_MARKERS
         : kind === 'mcp'
           ? MCP_MARKERS
-          : new Set<string>();
+          : kind === 'acp'
+            ? ACP_MARKERS
+            : new Set<string>();
     for (const file of files) {
       if (prefer.has(path.basename(file).toLowerCase())) {
         return path.relative(root, file).replace(/\\/g, '/');
@@ -445,7 +450,7 @@ export class UniversalCapabilitySubsystemService {
 
   private riskFor(kind: CapabilityFabricKind, exec: boolean, secretLike: boolean): CapabilityFabricRiskLevel {
     if (secretLike) return 'critical';
-    if (kind === 'mcp') return exec ? 'high' : 'medium';
+    if (kind === 'mcp' || kind === 'acp') return exec ? 'high' : 'medium';
     if (kind === 'plugin' && exec) return 'high';
     if (kind === 'plugin') return 'medium';
     if (kind === 'skill') return exec ? 'medium' : 'low';

@@ -164,10 +164,12 @@ function parseCanonicalSheets(input: unknown): CanonicalSheet[] | undefined {
         rows: Array.isArray(sheet.rows)
           ? sheet.rows.map((r) =>
               Array.isArray(r)
-                ? r.map((c) =>
-                    typeof c === 'number' || typeof c === 'boolean' || c === null
+                ? r.map((c): string | number | boolean | null =>
+                    typeof c === 'number' || typeof c === 'boolean'
                       ? c
-                      : String(c),
+                      : c === null
+                        ? null
+                        : String(c),
                   )
                 : [],
             )

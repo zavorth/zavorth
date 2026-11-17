@@ -137,13 +137,13 @@ export function ApiKeyTable({ byApiKey }) {
                 <td className="px-4 py-2.5 text-right font-mono text-primary">
                   {fmt(row.promptTokens)}
                 </td>
-                <td className="px-4 py-2.5 text-right font-mono text-emerald-500">
+                <td className="px-4 py-2.5 text-right font-mono text-success">
                   {fmt(row.completionTokens)}
                 </td>
                 <td className="px-4 py-2.5 text-right font-mono font-semibold">
                   {fmt(row.totalTokens)}
                 </td>
-                <td className="px-4 py-2.5 text-right font-mono text-amber-500">
+                <td className="px-4 py-2.5 text-right font-mono text-warning">
                   {fmtCost(row.cost)}
                 </td>
               </tr>
@@ -262,13 +262,13 @@ export function ModelTable({ byModel }) {
                 <td className="px-4 py-2.5 text-right font-mono text-primary">
                   {fmt(m.promptTokens)}
                 </td>
-                <td className="px-4 py-2.5 text-right font-mono text-emerald-500">
+                <td className="px-4 py-2.5 text-right font-mono text-success">
                   {fmt(m.completionTokens)}
                 </td>
                 <td className="px-4 py-2.5 text-right font-mono font-semibold">
                   {fmt(m.totalTokens)}
                 </td>
-                <td className="px-4 py-2.5 text-right font-mono text-amber-500">
+                <td className="px-4 py-2.5 text-right font-mono text-warning">
                   {fmtCost(m.cost)}
                 </td>
                 <td className="px-4 py-2.5 text-right">
@@ -297,7 +297,7 @@ export function UsageDetail({ summary }) {
   const items = [
     { label: "Input", value: summary?.promptTokens, color: "text-primary" },
     { label: "Cache read", value: 0, color: "text-text-muted" },
-    { label: "Output", value: summary?.completionTokens, color: "text-emerald-500" },
+    { label: "Output", value: summary?.completionTokens, color: "text-success" },
   ];
 
   return (
@@ -433,13 +433,13 @@ export function ProviderTable({ byProvider }) {
                   <td className="px-4 py-2.5 text-right font-mono text-primary">
                     {fmt(p.promptTokens)}
                   </td>
-                  <td className="px-4 py-2.5 text-right font-mono text-emerald-500">
+                  <td className="px-4 py-2.5 text-right font-mono text-success">
                     {fmt(p.completionTokens)}
                   </td>
                   <td className="px-4 py-2.5 text-right font-mono font-semibold">
                     {fmt(p.totalTokens)}
                   </td>
-                  <td className="px-4 py-2.5 text-right font-mono text-amber-500">
+                  <td className="px-4 py-2.5 text-right font-mono text-warning">
                     {fmtCost(p.cost)}
                   </td>
                   <td className="px-4 py-2.5 text-right">

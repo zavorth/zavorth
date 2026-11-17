@@ -10,6 +10,11 @@ export function buildWebRuntimeConfig(projectRoot: string) {
     zavorthWebHost: process.env.ZAVORTH_WEB_HOST || '127.0.0.1',
     zavorthWebPort: parseEnvInt(process.env.ZAVORTH_WEB_PORT || process.env.PORT, 3000),
     zavorthWebAuthToken: process.env.ZAVORTH_WEB_AUTH_TOKEN || '',
+    /** Extra browser origins allowed to talk to the gateway (comma separated). */
+    zavorthWebCorsOrigins: (process.env.ZAVORTH_WEB_CORS_ORIGINS || '')
+      .split(',')
+      .map((entry) => entry.trim())
+      .filter((entry) => entry.length > 0),
     zavorthWebAuthTokenFile:
       process.env.ZAVORTH_WEB_AUTH_TOKEN_FILE ||
       path.resolve(projectRoot, 'data', 'runtime', 'web-api-token.txt'),

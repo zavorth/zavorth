@@ -198,7 +198,7 @@ export class DeclarativePrismTemplate implements PrismTemplateDescriptor<Record<
     let html = renderTemplateBody(this.declaration.bodyHtml ?? '', validated);
     let css = [getBasePrismStyles(), this.declaration.css ?? ''].filter(Boolean).join('\n');
     let jsFunctions = '';
-    let jsExpressions: readonly string[] = [];
+    let jsExpressions: string[] = [];
 
     if (this.declaration.renderer) {
       const sandboxedRenderer = new SandboxedTemplateRenderer();
@@ -212,7 +212,7 @@ export class DeclarativePrismTemplate implements PrismTemplateDescriptor<Record<
           jsFunctions = renderResult.result.jsFunctions;
         }
         if (renderResult.result.jsExpressions) {
-          jsExpressions = renderResult.result.jsExpressions;
+          jsExpressions = Array.from(renderResult.result.jsExpressions);
         }
       }
     }

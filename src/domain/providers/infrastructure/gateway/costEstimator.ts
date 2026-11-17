@@ -13,20 +13,24 @@ export interface CostEstimateParams {
   model: string;
   inputTokens: number;
   maxOutputTokens?: number;
-  pricingOverrides?: { input?: number; output?: number; cache_read?: number; cache_write?: number };
+  pricingOverrides?: { input?: number; output?: number; cache_read?: number; cache_write?: number; reasoning?: number };
 }
 
 export interface CostEstimateResult {
   model: string;
   inputTokens: number;
   outputTokens: number;
-  inputCost: number;
-  outputCost: number;
-  totalCost: number;
+  inputCost: number | null;
+  outputCost: number | null;
+  totalCost: number | null;
+}
+
+function isRecord(value: unknown): value is JsonRecord {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function asRecord(value: unknown): JsonRecord {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as JsonRecord) : {};
+  return isRecord(value) ? value : {};
 }
 
 function toFiniteNumber(value: unknown): number | null {
@@ -97,8 +101,12 @@ export function estimateCost(params: CostEstimateParams): CostEstimateResult {
     pricingOverrides,
   });
 
-  const inputCost = Number(((inputTokens * result.rates.input) / 1_000_000).toFixed(6));
-  const outputCost = Number(((maxOutputTokens * result.rates.output) / 1_000_000).toFixed(6));
+  const inputCost = result.totalCostUsd === null
+    ? null
+    : Number(((inputTokens * result.rates.input) / 1_000_000).toFixed(6));
+  const outputCost = result.totalCostUsd === null
+    ? null
+    : Number(((maxOutputTokens * result.rates.output) / 1_000_000).toFixed(6));
 
   return {
     model,
@@ -113,7 +121,8 @@ export function estimateCost(params: CostEstimateParams): CostEstimateResult {
 /**
  * Format a cost value for display.
  */
-export function formatCost(usd: number): string {
+export function formatCost(usd: number | null): string {
+  if (usd === null) return "Unknown";
   if (usd <= 0) return "$0.00";
   if (usd < 0.01) return `$${(usd * 100).toFixed(4)}¢`;
   return `$${usd.toFixed(4)}`;

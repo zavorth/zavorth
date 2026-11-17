@@ -31,7 +31,12 @@ export class SessionForkService implements SessionForkPort {
   ): SessionForkOutcome {
     const parent = this.projection.resolveRecord(sourceSessionId);
     if (!parent) {
-      return this.failure(sourceSessionId, `Session '${sourceSessionId}' not found.`, 'not-found');
+      return this.failure(
+        sourceSessionId,
+        `Session '${sourceSessionId}' not found.`,
+        'not-found',
+        options,
+      );
     }
 
     const messages = parent.messages ?? [];
@@ -40,6 +45,7 @@ export class SessionForkService implements SessionForkPort {
         sourceSessionId,
         `Turn index ${retainedTurns} is out of bounds (session has ${messages.length} turns).`,
         'out-of-bounds',
+        options,
       );
     }
 
@@ -49,7 +55,12 @@ export class SessionForkService implements SessionForkPort {
   public forkWholeSession(sourceSessionId: string, options: SessionForkOptions = {}): SessionForkOutcome {
     const parent = this.projection.resolveRecord(sourceSessionId);
     if (!parent) {
-      return this.failure(sourceSessionId, `Session '${sourceSessionId}' not found.`, 'not-found');
+      return this.failure(
+        sourceSessionId,
+        `Session '${sourceSessionId}' not found.`,
+        'not-found',
+        options,
+      );
     }
 
     const retainedTurns = (parent.messages ?? []).length;
@@ -74,6 +85,7 @@ export class SessionForkService implements SessionForkPort {
     const newSessionId =
       options.newSessionId ?? `ses_${Date.now()}_${crypto.randomBytes(3).toString('hex')}`;
     const title = options.title?.trim() || `${parent.title || 'Session'} (fork @ turn ${retainedTurns})`;
+    const surface = options.surface?.trim() || 'generic';
 
     const fork = this.journal.forkByPrefix(parent.id, retainedTurns, { newSessionId, title });
     if (!fork.ok) {
@@ -81,6 +93,7 @@ export class SessionForkService implements SessionForkPort {
         parent.id,
         fork.error ?? 'The session journal refused the fork.',
         'journal-refused',
+        options,
       );
     }
 
@@ -93,10 +106,34 @@ export class SessionForkService implements SessionForkPort {
         parent.id,
         `The forked session '${newSessionId}' is missing from the journal.`,
         'journal-refused',
+        options,
       );
     }
 
-    SessionPersistenceService.saveSession(this.buildBranchRecord(parent, newSessionId, title, retainedTurns));
+    const forkedAt = branchState.timeUpdated;
+    if (!forkedAt) {
+      return this.failure(
+        parent.id,
+        `The forked session '${newSessionId}' has no canonical creation time.`,
+        'journal-refused',
+        options,
+      );
+    }
+
+    try {
+      SessionPersistenceService.saveSession(
+        this.buildBranchRecord(parent, newSessionId, title, retainedTurns, forkedAt, options.metadata),
+      );
+    } catch (error: unknown) {
+      return this.failure(
+        parent.id,
+        `The forked session '${newSessionId}' could not be materialized: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+        'journal-refused',
+        options,
+      );
+    }
 
     return {
       ok: true,
@@ -104,6 +141,8 @@ export class SessionForkService implements SessionForkPort {
       parentSessionId: parent.id,
       retainedTurns,
       title,
+      forkedAt,
+      surface,
     };
   }
 
@@ -112,8 +151,9 @@ export class SessionForkService implements SessionForkPort {
     newSessionId: string,
     title: string,
     retainedTurns: number,
+    forkedAt: string,
+    metadata: Record<string, unknown> | undefined,
   ): SessionRecord {
-    const now = new Date().toISOString();
     return {
       id: newSessionId,
       parentId: parent.id,
@@ -124,6 +164,8 @@ export class SessionForkService implements SessionForkPort {
       // The branch owns its own spend: the copied history keeps its cost
       // attributed to the parent session.
       cost: 0,
+      costStatus: 'complete',
+      unpricedTurns: 0,
       tokens: { input: 0, output: 0, reasoning: 0, cache_read: 0, cache_write: 0 },
       todos: (parent.todos ?? []).map((todo) => ({
         ...todo,
@@ -131,9 +173,20 @@ export class SessionForkService implements SessionForkPort {
         sessionId: newSessionId,
       })),
       messagesCount: retainedTurns,
-      messages: (parent.messages ?? []).slice(0, retainedTurns).map((message) => ({ ...message })),
-      timeCreated: now,
-      timeUpdated: now,
+      messages: (parent.messages ?? [])
+        .slice(0, retainedTurns)
+        .map((message, index) => ({
+          ...message,
+          metadata: {
+            ...(message.metadata ?? {}),
+            forkSourceMessageId: message.id ?? `evt_${index}`,
+          },
+        })),
+      ...(parent.metadata || metadata
+        ? { metadata: { ...(parent.metadata ?? {}), ...(metadata ?? {}) } }
+        : {}),
+      timeCreated: forkedAt,
+      timeUpdated: forkedAt,
     };
   }
 
@@ -141,6 +194,7 @@ export class SessionForkService implements SessionForkPort {
     parentSessionId: string,
     error: string,
     reason: SessionForkFailureReason,
+    options: SessionForkOptions,
   ): SessionForkOutcome {
     return {
       ok: false,
@@ -148,6 +202,8 @@ export class SessionForkService implements SessionForkPort {
       parentSessionId,
       retainedTurns: 0,
       title: '',
+      forkedAt: '',
+      surface: options.surface?.trim() || 'generic',
       error,
       reason,
     };

@@ -24,6 +24,7 @@ import type {
   OrganizationValidationResult,
   ListOrganizationsOptions,
   OrganizationMembersQuery,
+  SparkOrganizationMeta,
 } from './OrganizationContracts.js';
 
 export interface OrganizationSparkRegistryPort {

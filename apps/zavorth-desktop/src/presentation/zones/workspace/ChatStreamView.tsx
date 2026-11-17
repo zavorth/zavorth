@@ -71,7 +71,7 @@ const animationSimulatorWidgetSpec = {
   template: 'simulator',
   report: {
     label: 'Frame Rate & Quality Tuning',
-    formulaDescription: 'Dynamic live formula: Bitrate = FPS × 420 kbps, Render Latency = 12ms + FPS × 1.8ms',
+    formulaDescription: 'Dynamic live formula: Bitrate = FPS x 420 kbps, Render Latency = 12ms + FPS x 1.8ms',
     min: 12,
     max: 60,
     step: 6,
@@ -236,20 +236,20 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   return (
     <div className="flex-1 h-full flex flex-col bg-zv-canvas overflow-hidden select-none">
       {/* Window header */}
-      <header className="h-9 px-4 border-b border-zv-line flex items-center justify-between shrink-0 bg-zv-canvas">
+      <header className="h-11 px-4 border-b border-zv-line flex items-center justify-between shrink-0 bg-zv-canvas">
         {/* Title / Tabs Group */}
         {isGroupSession ? (
-          <div className="flex items-center gap-2.5 min-w-0" data-testid="group-chat-header">
+          <div className="flex items-center gap-3 min-w-0" data-testid="group-chat-header">
             <ChannelClusterAvatar
               members={groupMembers}
-              size={32}
+              size={28}
             />
-            <div className="flex flex-col min-w-0">
-              <h2 className="text-[13px] font-semibold text-zv-primary tracking-tight truncate">
+            <div className="flex items-center gap-2 min-w-0">
+              <h2 className="text-[13.5px] font-semibold text-zv-primary tracking-tight truncate">
                 {activeGroup?.title ?? activeSession?.title ?? 'Team Channel'}
               </h2>
-              <span className="text-[11px] text-zv-muted truncate">
-                {activeGroup?.description ?? 'Atlas, Pulse, Scout'}
+              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-zv-raised border border-zv-line text-zv-muted shrink-0">
+                {groupMembers.length} agents
               </span>
             </div>
           </div>
@@ -257,7 +257,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
           <div className="flex items-center gap-2.5 min-w-0" data-testid="bot-chat-header">
             <div className="relative shrink-0">
               <ProceduralAvatar
-                size={30}
+                size={28}
                 name={activeBot.name}
                 shape={activeBot.shape}
                 color={activeBot.color}
@@ -265,17 +265,15 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
               />
               <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-zv-success border-2 border-zv-canvas ring-1 ring-zv-success/40" />
             </div>
-            <div className="flex flex-col min-w-0">
-              <div className="flex items-center gap-2">
-                <h2 className="text-[13.5px] font-semibold text-zv-primary tracking-tight truncate">
-                  {activeBot.name}
-                </h2>
-                <span className="text-[10.5px] font-mono text-zv-muted">
-                  @{activeBot.id}
-                </span>
-              </div>
-              <span className="text-[11px] text-zv-muted truncate max-w-[420px]">
-                {activeBot.role ?? 'Active Autonomous Agent'}
+            <div className="flex items-center gap-2 min-w-0">
+              <h2 className="text-[13.5px] font-semibold text-zv-primary tracking-tight truncate">
+                {activeBot.name}
+              </h2>
+              <span className="text-[10.5px] font-mono text-zv-muted">
+                @{activeBot.id}
+              </span>
+              <span className="text-[11px] text-zv-muted truncate hidden sm:inline-block max-w-[280px]">
+                · {activeBot.role ?? 'Active Autonomous Agent'}
               </span>
             </div>
           </div>

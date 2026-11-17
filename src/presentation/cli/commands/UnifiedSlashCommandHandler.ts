@@ -36,7 +36,7 @@ import { EnvFileService } from '../../../domain/workspace/application/EnvFileSer
 import { config } from '../../../shared/config/index.js';
 import { getUnifiedDoctorService } from '../../../domain/governance/application/ZavorthUnifiedDoctorService.js';
 import { envString } from '@zavorth/config/runtimeEnv';
-import { setEnvEntry } from '@zavorth/config/processEnvironment';
+import { setEnvEntry } from '@zavorth/config/processEnvironment.js';
 
 const globalSatelliteBridge = new CrossSurfaceSatelliteBridgeService();
 const globalInterruptSteeringController = getDefaultInterruptSteeringController();

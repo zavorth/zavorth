@@ -1,9 +1,18 @@
-import { readFileSync } from 'fs';
+import { existsSync, readFileSync } from 'fs';
 import { resolve } from 'path';
 
 
 function readSource(...segments: string[]): string {
-  return readFileSync(resolve(__dirname, '../../src', ...segments), 'utf8');
+  const directPath = resolve(__dirname, '../../src', ...segments);
+  if (existsSync(directPath)) return readFileSync(directPath, 'utf8');
+
+  if (segments[0] === 'execution' && segments[1] === 'LocalExecutor.ts') {
+    return readFileSync(resolve(__dirname, '../../src/domain/execution/infrastructure/executors/LocalExecutor.ts'), 'utf8');
+  }
+  if (segments[0] === 'services' && segments[1] === 'sandbox' && segments[2] === 'LocalJailSandboxRuntime.ts') {
+    return readFileSync(resolve(__dirname, '../../src/domain/governance/infrastructure/sandbox/LocalJailSandboxRuntime.ts'), 'utf8');
+  }
+  return readFileSync(directPath, 'utf8');
 }
 
 describe('execution and sandbox hardening', () => {

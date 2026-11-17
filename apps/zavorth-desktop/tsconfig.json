@@ -18,6 +18,12 @@
     "jsx": "react-jsx",
     "baseUrl": ".",
     "paths": {
+      "@zavorth/gateway-client": ["../../packages/gateway-client/src/index.ts"],
+      "@zavorth/gateway-client/*": ["../../packages/gateway-client/src/*"],
+      "@zavorth/gateway-client-core": ["../../packages/gateway-client-core/src/index.ts"],
+      "@zavorth/gateway-client-core/*": ["../../packages/gateway-client-core/src/*"],
+      "@zavorth/gateway-protocol": ["../../packages/gateway-protocol/src/index.ts"],
+      "@zavorth/gateway-protocol/*": ["../../packages/gateway-protocol/src/*"],
       "@zavorth/ui": ["../../packages/zavorth-ui/src/index.ts"],
       "@zavorth/ui/*": ["../../packages/zavorth-ui/src/*"],
       "@/*": ["src/*"]

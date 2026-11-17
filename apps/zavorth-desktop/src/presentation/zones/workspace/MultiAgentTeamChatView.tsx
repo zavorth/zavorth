@@ -9,7 +9,7 @@ import {
   IconEye,
   IconSparkles,
 } from '@tabler/icons-react';
-import { ProceduralAvatar, ChannelClusterAvatar, Icon, type IconName } from '@zavorth/ui';
+import { ProceduralAvatar, Icon, type IconName } from '@zavorth/ui';
 import { useTranslator } from '@zavorth/ui';
 import { PrismWidgetCard } from './prism/PrismWidgetCard';
 
@@ -68,7 +68,7 @@ const sentinelSimWidgetSpec = {
   template: 'simulator',
   report: {
     label: 'Agent Pod Concurrency',
-    formulaDescription: 'Dynamic live formula: Throughput = Nodes × 1,250 req/s, Latency = 42 / √Nodes',
+    formulaDescription: 'Dynamic live formula: Throughput = Nodes x 1,250 req/s, Latency = 42 / sqrt(Nodes)',
     min: 1,
     max: 16,
     step: 1,
@@ -154,8 +154,8 @@ export const MultiAgentTeamChatView: React.FC<MultiAgentTeamChatViewProps> = ({
 
         <div className="flex-1 min-w-0 flex flex-col gap-1">
           <div className="flex items-center gap-2">
-            <span className="text-[12.5px] font-semibold text-sky-400">Scout</span>
-            <span className="text-[10px] px-1.5 py-0.2 rounded bg-sky-500/10 text-sky-400 font-mono">
+            <span className="text-[12.5px] font-semibold text-zv-info">Scout</span>
+            <span className="text-[10px] px-1.5 py-0.2 rounded bg-zv-info-soft text-zv-info font-mono">
               Research
             </span>
           </div>
@@ -199,8 +199,8 @@ export const MultiAgentTeamChatView: React.FC<MultiAgentTeamChatViewProps> = ({
 
         <div className="flex-1 min-w-0 flex flex-col gap-2">
           <div className="flex items-center gap-2">
-            <span className="text-[12.5px] font-semibold text-emerald-400">Forge</span>
-            <span className="text-[10px] px-1.5 py-0.2 rounded bg-emerald-500/10 text-emerald-400 font-mono">
+            <span className="text-[12.5px] font-semibold text-zv-success">Forge</span>
+            <span className="text-[10px] px-1.5 py-0.2 rounded bg-zv-success-soft text-zv-success font-mono">
               Build & QA
             </span>
           </div>
@@ -227,8 +227,8 @@ export const MultiAgentTeamChatView: React.FC<MultiAgentTeamChatViewProps> = ({
 
         <div className="flex-1 min-w-0 flex flex-col gap-2">
           <div className="flex items-center gap-2">
-            <span className="text-[12.5px] font-semibold text-amber-400">Sentinel Guard</span>
-            <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/10 text-amber-400 font-mono">
+            <span className="text-[12.5px] font-semibold text-zv-warning">Sentinel Guard</span>
+            <span className="text-[10px] px-1.5 py-0.2 rounded bg-zv-warning-soft text-zv-warning font-mono">
               Cluster Ops
             </span>
           </div>

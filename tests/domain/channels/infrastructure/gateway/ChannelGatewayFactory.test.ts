@@ -31,7 +31,7 @@ describe('ChannelGatewayFactory', () => {
     'matrix', 'line', 'google-chat', 'feishu', 'irc', 'qq', 'zalo', 'wecom', 'weixin', 'yuanbao',
     'sms', 'home-assistant', 'voice-call', 'google-meet', 'twitch', 'nextcloud-talk', 'mattermost',
     'synology-chat', 'clickclack', 'nostr', 'telegram', 'discord', 'slack', 'whatsapp', 'signal',
-    'imessage', 'teams', 'email', 'instagram', 'a2a', 'ntfy', 'x', 'twilio',
+    'imessage', 'teams', 'email', 'instagram', 'a2a', 'ntfy', 'x', 'twilio', 'zulip',
   ];
 
   it('registers every declared webhook channel with its canonical identifier', () => {

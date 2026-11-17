@@ -14,28 +14,60 @@ import { SandboxPolicyService } from './SandboxPolicyService.js';
 import { logger } from '../../../../logger.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 import type { IContainerRuntimeManager, EngineStatus } from '../../../container-runtime/domain/ports/IContainerRuntimeManager.js';
-import type { SandboxLanguage, SandboxSecurityLevel, SandboxRequest, SandboxResult } from './ISandboxRuntime.js';
+import type { SandboxLanguage, SandboxSecurityLevel, SandboxRequest, SandboxResult, ISandboxRuntime } from './ISandboxRuntime.js';
 import { WasmSandboxRuntime } from './WasmSandboxRuntime.js';
+
+export interface SecurityOrchestratorOptions {
+  crm?: IContainerRuntimeManager;
+  getFirecrackerRuntime?: () => ISandboxRuntime;
+  getDockerRuntime?: () => ISandboxRuntime;
+  getWasmRuntime?: () => ISandboxRuntime;
+  getLocalJailRuntime?: () => ISandboxRuntime;
+}
 export class SecurityOrchestratorEngine {
   private readonly policyService: SandboxPolicyService;
   private readonly crm: IContainerRuntimeManager | null;
+  private readonly getFirecrackerRuntime?: () => ISandboxRuntime;
+  private readonly getDockerRuntime?: () => ISandboxRuntime;
+  private readonly getWasmRuntime?: () => ISandboxRuntime;
+  private readonly getLocalJailRuntime?: () => ISandboxRuntime;
   private readonly now: () => Date;
 
-  constructor(options?: {
-    crm?: IContainerRuntimeManager;
-  }) {
+  constructor(options?: SecurityOrchestratorOptions) {
     this.policyService = new SandboxPolicyService();
     this.crm = options?.crm ?? null;
+    this.getFirecrackerRuntime = options?.getFirecrackerRuntime;
+    this.getDockerRuntime = options?.getDockerRuntime;
+    this.getWasmRuntime = options?.getWasmRuntime;
+    this.getLocalJailRuntime = options?.getLocalJailRuntime;
     this.now = () => new Date();
   }
 
   public isDockerAvailable(): boolean {
+    if (this.getDockerRuntime) {
+      const runtime = this.getDockerRuntime();
+      if (!runtime) return false;
+      if (typeof runtime.isAvailable === 'function') {
+        const available = runtime.isAvailable();
+        return typeof available === 'boolean' ? available : true;
+      }
+      return true;
+    }
     if (!this.crm) return false;
     const engines = this.crm.listEnginesSync();
     return engines.some((e) => e.name === 'docker' && e.capabilities.exec);
   }
 
   public isFirecrackerAvailable(): boolean {
+    if (this.getFirecrackerRuntime) {
+      const runtime = this.getFirecrackerRuntime();
+      if (!runtime) return false;
+      if (typeof runtime.isAvailable === 'function') {
+        const available = runtime.isAvailable();
+        return typeof available === 'boolean' ? available : true;
+      }
+      return true;
+    }
     if (!this.crm) return false;
     const engines = this.crm.listEnginesSync();
     return engines.some((e) => e.name === 'firecracker' && e.capabilities.exec);
@@ -130,25 +162,40 @@ export class SecurityOrchestratorEngine {
       throw new Error('TOCTOU integrity violation: Code modified between check and execution.');
     }
 
-    // 3. Tenta o nível alvo primeiro, com fallback em cadeia via CRM
+    // 3. Tenta o nível alvo primeiro, com fallback em cadeia via CRM ou runtimes injetados
     const levelsToTry = this.getFallbackCascade(policy.securityLevel);
 
     for (const level of levelsToTry) {
       try {
-        // Verifica se algum engine do CRM consegue atender esse nível
-        const engineName = await this.pickEngineForLevel(level);
-        if (!engineName) {
-          logger.warn(`[SecurityOrchestrator] No engine available for level ${level}. Trying fallback...`);
-          continue;
+        if (this.crm) {
+          const engineName = await this.pickEngineForLevel(level);
+          if (engineName) {
+            const execResult = await this.execViaCRM(engineName, request);
+            logger.info(`[SecurityOrchestrator] Executing script with level: ${level} via engine ${engineName}`);
+            return {
+              ...execResult,
+              securityLevel: level,
+              runtime: engineName,
+            };
+          }
         }
 
-        const execResult = await this.execViaCRM(engineName, request);
-        logger.info(`[SecurityOrchestrator] Executing script with level: ${level} via engine ${engineName}`);
-        return {
-          ...execResult,
-          securityLevel: level,
-          runtime: engineName,
-        };
+        const runtime = this.getRuntimeForLevel(level);
+        if (runtime) {
+          const isAvail = typeof runtime.isAvailable === 'function' ? runtime.isAvailable() : true;
+          if (!isAvail) {
+            logger.warn(`[SecurityOrchestrator] Runtime for level ${level} is not available. Trying fallback...`);
+            continue;
+          }
+          const execResult = await runtime.execute(request);
+          logger.info(`[SecurityOrchestrator] Executing script with level: ${level} via injected runtime`);
+          return {
+            ...execResult,
+            securityLevel: execResult.securityLevel || level,
+          };
+        }
+
+        logger.warn(`[SecurityOrchestrator] No engine available for level ${level}. Trying fallback...`);
       } catch (error: unknown) {
         const err = asErrorLike(error);
         logger.error(`[SecurityOrchestrator] Failed executing with level ${level}: ${err.message}. Trying next fallback...`);
@@ -190,6 +237,21 @@ export class SecurityOrchestratorEngine {
       case 'local-jail':
       default:
         return ['local-jail', 'wasm'];
+    }
+  }
+
+  private getRuntimeForLevel(level: SandboxSecurityLevel): ISandboxRuntime | null {
+    switch (level) {
+      case 'microvm':
+        return this.getFirecrackerRuntime ? this.getFirecrackerRuntime() : null;
+      case 'container':
+        return this.getDockerRuntime ? this.getDockerRuntime() : null;
+      case 'wasm':
+        return this.getWasmRuntime ? this.getWasmRuntime() : null;
+      case 'local-jail':
+        return this.getLocalJailRuntime ? this.getLocalJailRuntime() : null;
+      default:
+        return null;
     }
   }
 

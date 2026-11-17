@@ -2,16 +2,19 @@
 // Replaces mock stores with real gateway data.
 
 import { atom } from 'nanostores';
-import type { BotSummary, BotComposition, BotIsolationMode, BotPresence } from '@zavorth/ui';
+import type { BotSummary, BotIsolationMode, BotGroupSummary } from '@zavorth/ui';
 import type {
   GatewayClient,
   AgentSummary,
   SessionSummary,
   SessionHistoryResult,
-  TranscriptRow,
-  TranscriptRowKind,
+  GroupSummary,
+  GroupId,
+  GroupRoutingPolicy,
   RowId,
   SessionId,
+  SessionSendResult,
+  RoomSendResult,
 } from '@zavorth/gateway-client-core';
 
 import { getRendererGatewayClient } from './RendererGatewayClient.js';
@@ -20,48 +23,18 @@ import { getRendererGatewayClient } from './RendererGatewayClient.js';
 // Type Mappings (Gateway Protocol -> UI)
 // ============================================================================
 
-function mapComposition(gateway: AgentSummary['composition']): BotComposition {
-  switch (gateway) {
-    case 'solo':
-      return 'specialist';
-    case 'swarm':
-      return 'swarm';
-    case 'specialist':
-      return 'specialist';
-    case 'researcher':
-      return 'researcher';
-    case 'verifier':
-      return 'verifier';
-    default:
-      return 'specialist';
-  }
-}
-
-function mapIsolationMode(gateway: AgentSummary['isolationMode']): BotIsolationMode {
-  switch (gateway) {
-    case 'direct':
-      return 'direct';
+// Personas carry no composition class on the wire — the registry owns the
+// role, the model preference and the isolation mode. The sidebar still needs
+// a display class, so a real persona renders as a specialist.
+function mapIsolationMode(mode: string): BotIsolationMode {
+  switch (mode) {
     case 'temp-worktree':
-      return 'temp-worktree';
-    case 'container':
-      return 'docker';
+    case 'docker':
+    case 'wsl':
+    case 'external-sandbox':
+      return mode;
     default:
       return 'direct';
-  }
-}
-
-function mapPresence(gateway: AgentSummary['presence']): BotPresence {
-  switch (gateway) {
-    case 'active':
-      return 'active';
-    case 'idle':
-      return 'idle';
-    case 'busy':
-      return 'busy';
-    case 'offline':
-      return 'idle';
-    default:
-      return 'idle';
   }
 }
 
@@ -79,15 +52,15 @@ function mapAgentToBot(agent: AgentSummary): BotSummary {
     name: agent.name,
     role: agent.role,
     avatar: 'sparkles',
-    composition: mapComposition(agent.composition),
+    composition: 'specialist',
     isolationMode: mapIsolationMode(agent.isolationMode),
-    presence: mapPresence(agent.presence),
-    modelPreference: agent.model,
-    allowedTools: agent.tools,
-    mandate: agent.mandate,
+    presence: 'idle',
+    modelPreference: agent.modelProfile ?? undefined,
+    allowedTools: undefined,
+    mandate: undefined,
     look: 'face',
     shape: 'diamond',
-    group: agent.group,
+    group: undefined,
   };
 }
 
@@ -150,14 +123,13 @@ export async function createGatewaySession(title: string): Promise<string> {
   return result.sessionId;
 }
 
-export async function sendMessageToGateway(sessionId: string, content: string): Promise<string> {
+export async function sendMessageToGateway(sessionId: string, content: string): Promise<SessionSendResult> {
   const client = getRendererGatewayClient();
   if (!client) {
     throw new Error('Gateway client not initialized');
   }
 
-  const result = await client.sendMessage({ sessionId: sessionId as SessionId, content });
-  return result.rowId as string;
+  return client.sendMessage({ sessionId: sessionId as SessionId, message: content });
 }
 
 export async function getSessionHistoryFromGateway(
@@ -188,6 +160,8 @@ export interface ChatMessage {
   readonly role: 'user' | 'assistant' | 'system' | 'tool';
   readonly content: string;
   readonly timestamp: number;
+  /** Session that produced the row in a multi-bot room (member id). */
+  readonly author?: string;
   readonly toolCalls?: readonly unknown[];
   readonly thoughts?: string;
 }
@@ -195,35 +169,33 @@ export interface ChatMessage {
 export const chatMessagesStore = atom<readonly ChatMessage[]>([]);
 export const chatSessionIdStore = atom<string | null>(null);
 export const chatStreamingStore = atom<boolean>(false);
+/** Member sessions of the open group room; null outside a group. */
+export const activeGroupMembersStore = atom<readonly string[] | null>(null);
+/** The open group room; null when a plain session is open. */
+export const activeGroupIdStore = atom<string | null>(null);
 
-function mapTranscriptRowToMessage(row: TranscriptRow): ChatMessage {
-  return {
-    id: row.rowId as string,
-    role: mapRole(row.kind),
-    content: row.content,
-    timestamp: row.timestamp,
-    toolCalls: row.toolName ? [{ name: row.toolName, args: row.toolArgs }] : undefined,
-    thoughts: row.reasoning,
-  };
+/** Opens a group room: the host routes the messages to the members it picks. */
+export function openGroupChatSession(groupId: string, memberIds: readonly string[]): void {
+  chatSessionIdStore.set(groupId);
+  activeGroupIdStore.set(groupId);
+  activeGroupMembersStore.set([...memberIds]);
+  chatMessagesStore.set([]);
+  chatStreamingStore.set(false);
 }
 
-function mapRole(kind: TranscriptRowKind): 'user' | 'assistant' | 'system' | 'tool' {
-  switch (kind) {
-    case 'user':
-      return 'user';
-    case 'assistant':
-      return 'assistant';
-    case 'tool':
-      return 'tool';
-    case 'system':
-      return 'system';
-    case 'reasoning':
-      return 'assistant';
-    case 'interim':
-      return 'assistant';
-    default:
-      return 'system';
+function appendMessage(message: ChatMessage): void {
+  chatMessagesStore.set([...chatMessagesStore.get(), message]);
+}
+
+/** Inserts or replaces a transcript row by its gateway id. */
+function upsertMessage(message: ChatMessage): void {
+  const current = chatMessagesStore.get();
+  const index = current.findIndex((item) => item.id === message.id);
+  if (index === -1) {
+    chatMessagesStore.set([...current, message]);
+    return;
   }
+  chatMessagesStore.set([...current.slice(0, index), message, ...current.slice(index + 1)]);
 }
 
 export function setupChatEventHandlers(): () => void {
@@ -235,47 +207,55 @@ export function setupChatEventHandlers(): () => void {
 
   const unsubscribers: (() => void)[] = [];
 
-  // Helper to append a message
-  const appendMessage = (message: ChatMessage): void => {
-    const current = chatMessagesStore.get();
-    chatMessagesStore.set([...current, message]);
-  };
-
-  // Helper to update the last message if it's from assistant
-  const updateLastAssistantMessage = (updater: (msg: ChatMessage) => ChatMessage): void => {
-    const current = chatMessagesStore.get();
-    const last = current[current.length - 1];
-    if (last && last.role === 'assistant') {
-      chatMessagesStore.set([...current.slice(0, -1), updater(last)]);
-    } else {
-      chatMessagesStore.set([...current, updater({ id: `delta-${Date.now()}`, role: 'assistant', content: '', timestamp: Date.now() })]);
-    }
+  /** A row belongs to the open conversation or to a member of the open group room. */
+  const isRelevantSession = (sessionId: string): boolean => {
+    if (sessionId === chatSessionIdStore.get()) return true;
+    const members = activeGroupMembersStore.get();
+    return members !== null && members.includes(sessionId);
   };
 
   // Handle incoming message deltas
   unsubscribers.push(
     client.on('message.delta', (payload) => {
-      const event = payload as { text: string; sessionId: string };
-      if (event.sessionId !== chatSessionIdStore.get()) return;
+      const event = payload as { text: string; sessionId: string; rowId?: string };
+      if (!isRelevantSession(event.sessionId)) return;
 
-      updateLastAssistantMessage((msg) => ({ ...msg, content: msg.content + event.text }));
+      const rowId = event.rowId ?? `delta-${event.sessionId}`;
+      const current = chatMessagesStore.get();
+      const existing = current.find((item) => item.id === rowId);
+      if (existing) {
+        upsertMessage({ ...existing, content: existing.content + event.text });
+        return;
+      }
+      appendMessage({ id: rowId, role: 'assistant', content: event.text, timestamp: Date.now(), author: event.sessionId });
     })
   );
 
-  // Handle message complete
+  // Handle message complete (the control socket repeats the full content per id)
   unsubscribers.push(
     client.on('message.complete', (payload) => {
       const event = payload as {
         sessionId: string;
         rowId: string;
         text: string;
+        role?: 'user' | 'assistant' | 'system';
         usage?: { inputTokens: number; outputTokens: number; totalTokens: number; estimatedCostUsd?: number };
         outcome: 'success' | 'error' | 'interrupted' | 'stopped';
       };
-      if (event.sessionId !== chatSessionIdStore.get()) return;
+      if (!isRelevantSession(event.sessionId)) return;
 
-      updateLastAssistantMessage((msg) => ({ ...msg, content: event.text, id: event.rowId }));
-      chatStreamingStore.set(false);
+      upsertMessage({
+        id: event.rowId,
+        role: event.role ?? 'assistant',
+        content: event.text,
+        timestamp: Date.now(),
+        author: event.sessionId,
+        toolCalls: undefined,
+        thoughts: undefined,
+      });
+      if ((event.role ?? 'assistant') === 'assistant') {
+        chatStreamingStore.set(false);
+      }
     })
   );
 
@@ -288,12 +268,12 @@ export function setupChatEventHandlers(): () => void {
     })
   );
 
-  // Handle tool events
+  // Handle tool events (one row per tool call, updated in place)
   unsubscribers.push(
     client.on('tool.start', (payload) => {
       const event = payload as { sessionId: string; callId: string; name: string; args: Record<string, unknown> };
       if (event.sessionId !== chatSessionIdStore.get()) return;
-      appendMessage({ id: event.callId, role: 'tool', content: event.name, timestamp: Date.now() });
+      upsertMessage({ id: event.callId, role: 'tool', content: event.name, timestamp: Date.now() });
     })
   );
 
@@ -301,7 +281,12 @@ export function setupChatEventHandlers(): () => void {
     client.on('tool.complete', (payload) => {
       const event = payload as { sessionId: string; callId: string; name: string; result: unknown; summary?: string };
       if (event.sessionId !== chatSessionIdStore.get()) return;
-      appendMessage({ id: `${event.callId}-result`, role: 'tool', content: event.summary ?? JSON.stringify(event.result), timestamp: Date.now() });
+      upsertMessage({
+        id: event.callId,
+        role: 'tool',
+        content: event.summary ?? JSON.stringify(event.result),
+        timestamp: Date.now(),
+      });
     })
   );
 
@@ -315,6 +300,41 @@ export function setupChatEventHandlers(): () => void {
     })
   );
 
+  // Hydrate the transcript from the canonical session snapshot
+  unsubscribers.push(
+    client.on('session.snapshot', (payload) => {
+      const event = payload as {
+        sessionId: string;
+        state?: { snapshot?: { messages?: readonly unknown[] } };
+        snapshot?: { messages?: readonly unknown[] };
+      };
+      if (event.sessionId !== chatSessionIdStore.get()) return;
+
+      const messages = event.snapshot?.messages ?? event.state?.snapshot?.messages;
+      if (!Array.isArray(messages)) return;
+      chatMessagesStore.set(
+        messages.map((row) => {
+          const message = row as { id?: string; role?: string; content?: string; createdAt?: string };
+          return {
+            id: String(message.id ?? ''),
+            role: message.role === 'user' || message.role === 'tool' || message.role === 'system' ? message.role : 'assistant',
+            content: String(message.content ?? ''),
+            timestamp: message.createdAt ? Date.parse(message.createdAt) : Date.now(),
+          };
+        }),
+      );
+    })
+  );
+
+  // A permission request enters the approval plane — refresh the queue
+  unsubscribers.push(
+    client.on('permission.request', (payload) => {
+      const event = payload as { sessionId: string };
+      if (event.sessionId && event.sessionId !== chatSessionIdStore.get()) return;
+      void loadApprovalsFromGateway();
+    }),
+  );
+
   return () => {
     for (const unsub of unsubscribers) {
       unsub();
@@ -324,23 +344,186 @@ export function setupChatEventHandlers(): () => void {
 
 export function openChatSession(sessionId: string): void {
   chatSessionIdStore.set(sessionId);
+  activeGroupIdStore.set(null);
+  activeGroupMembersStore.set(null);
   chatMessagesStore.set([]);
   chatStreamingStore.set(false);
+
+  // Activating the session on the socket replays its ready/runtime/hydrate
+  // frames, which hydrate the transcript through the snapshot event.
+  const client = getRendererGatewayClient();
+  if (client) {
+    void client.subscribeSession({ sessionId: sessionId as SessionId, replayMode: 'full' }).catch((error: unknown) => {
+      console.error('[GatewayStores] Failed to activate session:', error);
+    });
+  }
 }
 
 export function closeChatSession(): void {
   chatSessionIdStore.set(null);
+  activeGroupIdStore.set(null);
+  activeGroupMembersStore.set(null);
   chatMessagesStore.set([]);
   chatStreamingStore.set(false);
 }
 
-export function sendChatMessage(content: string): Promise<string> {
+// ============================================================================
+// Groups Store (Real Gateway Session Groups)
+// ============================================================================
+
+export const gatewayGroupsStore = atom<readonly BotGroupSummary[]>([]);
+export const groupsLoadingStore = atom<boolean>(false);
+export const groupsErrorStore = atom<string | null>(null);
+
+function mapGroupToBotGroup(group: GroupSummary): BotGroupSummary {
+  return {
+    id: group.id,
+    title: group.name,
+    memberIds: [...group.sessionIds],
+    leaderId: group.leaderSessionId ?? undefined,
+    routing: group.routing,
+    sessionId: group.sessionIds[0],
+    isPinned: false,
+  };
+}
+
+export async function loadGroupsFromGateway(): Promise<void> {
+  const client = getRendererGatewayClient();
+  if (!client) {
+    groupsErrorStore.set('Gateway client not initialized');
+    return;
+  }
+
+  groupsLoadingStore.set(true);
+  groupsErrorStore.set(null);
+  try {
+    const result = await client.listGroups({});
+    gatewayGroupsStore.set(result.groups.map(mapGroupToBotGroup));
+  } catch (error) {
+    groupsErrorStore.set(error instanceof Error ? error.message : 'Failed to load groups');
+    console.error('[GatewayStores] Failed to load groups:', error);
+  } finally {
+    groupsLoadingStore.set(false);
+  }
+}
+
+export async function createGatewayGroup(
+  name: string,
+  memberIds: readonly string[],
+  routing: GroupRoutingPolicy = 'everyone',
+): Promise<BotGroupSummary> {
+  const client = getRendererGatewayClient();
+  if (!client) {
+    throw new Error('Gateway client not initialized');
+  }
+
+  const group = await client.createGroup({
+    name,
+    sessionIds: memberIds as unknown as readonly SessionId[],
+    routing,
+  });
+  const mapped = mapGroupToBotGroup(group);
+  gatewayGroupsStore.set([...gatewayGroupsStore.get(), mapped]);
+  return mapped;
+}
+
+/** Changes the routing policy of a room; the host owns who answers. */
+export async function updateGatewayGroupRouting(
+  groupId: string,
+  routing: GroupRoutingPolicy,
+): Promise<BotGroupSummary> {
+  const client = getRendererGatewayClient();
+  if (!client) {
+    throw new Error('Gateway client not initialized');
+  }
+
+  const group = await client.updateGroup({ groupId: groupId as GroupId, routing });
+  const mapped = mapGroupToBotGroup(group);
+  gatewayGroupsStore.set(
+    gatewayGroupsStore.get().map((item) => (item.id === mapped.id ? mapped : item)),
+  );
+  return mapped;
+}
+
+/** Hands a message to a room; the host decides which members answer. */
+export async function sendRoomMessageToGateway(
+  groupId: string,
+  content: string,
+): Promise<RoomSendResult> {
+  const client = getRendererGatewayClient();
+  if (!client) {
+    throw new Error('Gateway client not initialized');
+  }
+
+  return client.sendRoomMessage({ groupId: groupId as GroupId, message: content });
+}
+
+export function sendChatMessage(
+  content: string,
+): Promise<SessionSendResult | RoomSendResult | readonly SessionSendResult[]> {
   const sessionId = chatSessionIdStore.get();
   if (!sessionId) {
     throw new Error('No active chat session');
   }
   chatStreamingStore.set(true);
+
+  const groupId = activeGroupIdStore.get();
+  if (groupId) {
+    // Group room: the host owns the routing. The client does not fan out.
+    appendMessage({ id: 'user-' + Date.now(), role: 'user', content, timestamp: Date.now() });
+    return sendRoomMessageToGateway(groupId, content);
+  }
+
   return sendMessageToGateway(sessionId, content);
+}
+
+// ============================================================================
+// Approvals Store (Real Gateway Approval Plane)
+// ============================================================================
+
+export const approvalsStore = atom<readonly Record<string, unknown>[]>([]);
+export const approvalsLoadingStore = atom<boolean>(false);
+export const approvalsErrorStore = atom<string | null>(null);
+
+export async function loadApprovalsFromGateway(sessionId?: string): Promise<void> {
+  const client = getRendererGatewayClient();
+  if (!client) {
+    approvalsErrorStore.set('Gateway client not initialized');
+    return;
+  }
+
+  approvalsLoadingStore.set(true);
+  approvalsErrorStore.set(null);
+  try {
+    const result = await client.listApprovals({
+      sessionId: (sessionId ?? chatSessionIdStore.get()) as SessionId | undefined,
+      limit: 50,
+    });
+    approvalsStore.set(result.pending ?? []);
+  } catch (error) {
+    approvalsErrorStore.set(error instanceof Error ? error.message : 'Failed to load approvals');
+    console.error('[GatewayStores] Failed to load approvals:', error);
+  } finally {
+    approvalsLoadingStore.set(false);
+  }
+}
+
+export async function resolveGatewayApproval(
+  approvalId: string,
+  decision: 'approve' | 'reject',
+  sessionId?: string,
+): Promise<void> {
+  const client = getRendererGatewayClient();
+  if (!client) {
+    throw new Error('Gateway client not initialized');
+  }
+
+  await client.resolveApproval({
+    approvalId,
+    decision,
+    sessionId: (sessionId ?? chatSessionIdStore.get()) as SessionId | null,
+  });
+  await loadApprovalsFromGateway(sessionId);
 }
 
 // ============================================================================

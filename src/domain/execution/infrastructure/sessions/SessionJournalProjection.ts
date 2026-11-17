@@ -51,11 +51,13 @@ export type SessionUsageProjection = {
   readonly turns: number;
   readonly inputTokens: number;
   readonly outputTokens: number;
+  readonly reasoningTokens: number;
   readonly cacheReadTokens: number;
   readonly cacheWriteTokens: number;
   readonly costUsd: number;
   readonly unpricedTurns: number;
   readonly costStatus: SessionCostStatus;
+  readonly pendingTurns: number;
 };
 
 /** Projection seam consumed by the session token meter. */
@@ -137,12 +139,35 @@ export class SessionJournalProjection implements SessionUsageProjectionPort {
 
   /** Materializes the session from the journal alone. */
   public projectSession(sessionId: string): SessionProjection | null {
-    const replay = this.journal.replay(sessionId);
-    if (replay.integrity === 'missing') return null;
-    if (replay.integrity === 'broken') {
-      throw new Error(`Event journal for '${sessionId}' is corrupt: ${replay.error}`);
+    const events: SessionEvent[] = [];
+    let sinceSeq = 0;
+    for (;;) {
+      const replay = this.journal.replay(sessionId, { sinceSeq, maxEvents: 5_000 });
+      if (replay.integrity === 'missing') return null;
+      if (replay.integrity === 'broken') {
+        throw new Error(`Event journal for '${sessionId}' is corrupt: ${replay.error}`);
+      }
+      events.push(...replay.events);
+      if (!replay.truncated) break;
+      sinceSeq = replay.nextSeq;
     }
-    return this.projectEvents(sessionId, replay.events);
+
+    const projection = this.projectEvents(sessionId, events);
+    if (!projection) return null;
+    const usage = this.projectUsage(sessionId);
+    return {
+      ...projection,
+      tokens: {
+        input: usage.inputTokens,
+        output: usage.outputTokens,
+        reasoning: usage.reasoningTokens,
+        cache_read: usage.cacheReadTokens,
+        cache_write: usage.cacheWriteTokens,
+      },
+      cost: usage.costUsd,
+      unpricedTurns: usage.unpricedTurns,
+      costStatus: usage.costStatus,
+    };
   }
 
   /**
@@ -185,11 +210,13 @@ export class SessionJournalProjection implements SessionUsageProjectionPort {
       turns: totals.turns,
       inputTokens: totals.inputTokens,
       outputTokens: totals.outputTokens,
+      reasoningTokens: totals.reasoningTokens,
       cacheReadTokens: totals.cacheReadTokens,
       cacheWriteTokens: totals.cacheWriteTokens,
       costUsd: totals.costUsd,
       unpricedTurns: totals.unpricedTurns,
       costStatus: totals.unpricedTurns > 0 ? 'partial' : 'complete',
+      pendingTurns: totals.pendingTurns,
     };
   }
 
@@ -204,7 +231,7 @@ export class SessionJournalProjection implements SessionUsageProjectionPort {
       tokens: {
         input: usage.inputTokens,
         output: usage.outputTokens,
-        reasoning: 0,
+        reasoning: usage.reasoningTokens,
         cache_read: usage.cacheReadTokens,
         cache_write: usage.cacheWriteTokens,
       },
@@ -253,10 +280,11 @@ export class SessionJournalProjection implements SessionUsageProjectionPort {
         case 'tokens.recorded':
           tokens.input += payload.inputTokens;
           tokens.output += payload.outputTokens;
+          tokens.reasoning += payload.reasoningTokens ?? 0;
           tokens.cache_read += payload.cacheReadTokens ?? 0;
           tokens.cache_write += payload.cacheWriteTokens ?? 0;
           cost += payload.costUsd ?? 0;
-          if (payload.costUsd === undefined) unpricedTurns += 1;
+          if (payload.costUsd === undefined || payload.costUsd === null) unpricedTurns += 1;
           break;
         default:
           // Lifecycle and audit events do not shape the session record.

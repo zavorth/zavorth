@@ -347,7 +347,23 @@ export class ReviewCouncilTool extends BaseTool {
     let approvalHarness: ReviewCouncilLiveRunnerRuntime['approvalHarness'] = null;
     try {
       const { getUnifiedApprovalHarness } = await import('../../governance/infrastructure/approvals/UnifiedApprovalHarnessService.js');
-      approvalHarness = getUnifiedApprovalHarness();
+      const unifiedHarness = getUnifiedApprovalHarness();
+      // Adapter to match CouncilApprovalPort interface
+      approvalHarness = {
+        evaluateAutoApproval: async (input) => {
+          const result = await unifiedHarness.evaluateAutoApproval({
+            actionName: input.actionName,
+            sessionId: input.sessionId,
+            riskLevel: input.riskLevel,
+            actorContext: undefined,
+          });
+          return {
+            autoApproved: result.autoApproved,
+            reason: result.reason,
+            receipt: result.receipt ? { id: result.receipt.receiptId } : undefined,
+          };
+        },
+      };
     } catch (error: unknown) {
       logger.warn('[ReviewCouncil] approval harness unavailable; live reviewers stay unlaunched', error);
     }
@@ -390,7 +406,12 @@ export class ReviewCouncilTool extends BaseTool {
             kind: String(request.kind ?? ''),
             status: String(request.status ?? ''),
           })),
-        createRequest: async (input) => ({
+        createRequest: async (input: {
+          executor: string;
+          kind: string;
+          reason: string;
+          requestedBy?: string | null;
+        }) => ({
           id: String((await requester.createRequest(input)).permission_id ?? ''),
         }),
       };
@@ -446,9 +467,12 @@ export class ReviewCouncilTool extends BaseTool {
       // default, unless this composition already carries a review service —
       // then that service stays in charge instead of silently replacing it.
       const liveRunner = this.liveRunner ?? (this.service ? null : await this.resolveLiveRunner());
+      // The registry is the single source of reviewers: the planning service
+      // consumes the raw definitions, the live runner consumes planned ones.
+      const councilDefinitions = loadReviewerRegistry(process.cwd());
       const councilRunInput = {
         objective: request,
-        reviewers: loadReviewerRegistry(process.cwd()),
+        reviewers: councilDefinitions,
         councilConfig: {
           resolvedModels: confirmed,
           preferredDefault: resolveRuntimePreferredDefault(),
@@ -465,10 +489,44 @@ export class ReviewCouncilTool extends BaseTool {
       };
       const result: ReviewCouncilResult | ReviewCouncilLiveResult = liveRunner
         ? await liveRunner.run({
-          ...councilRunInput,
-          sessionId: String(args.runId || this.runId || '').trim() || null,
-          approvalId: typeof args.approvalId === 'string' ? args.approvalId : null,
-        })
+            objective: request,
+            reviewers: councilDefinitions.map((definition) => ({
+              reviewerId: definition.id,
+              role: {
+                id: `council-${definition.id}`,
+                kind: (definition.kind ?? 'bug-review') as 'context' | 'bug-review' | 'security-review' | 'policy-review' | 'regression-review' | 'verifier',
+                label: definition.name,
+                objective: definition.objective,
+                readOnly: true,
+                requiresApprovalBeforeMutation: true,
+                model: definition.model ? { providerId: definition.model.split('/')[0] ?? 'unknown', modelId: definition.model.split('/')[1] ?? 'unknown', modelName: definition.model } : undefined,
+                policyTags: [],
+              },
+              receivesIntentBriefing: definition.blind !== true,
+              model: definition.model
+                ? {
+                    providerId: definition.model.split('/')[0] ?? 'unknown',
+                    modelId: definition.model.split('/')[1] ?? 'unknown',
+                    modelName: definition.model,
+                    resolution: 'operator-pinned' as const,
+                    reducedIndependence: false,
+                  }
+                : {
+                    providerId: 'unknown',
+                    modelId: 'unknown',
+                    modelName: 'unknown',
+                    resolution: 'unresolved' as const,
+                    reducedIndependence: true,
+                  },
+            })),
+            councilConfig: councilRunInput.councilConfig,
+            councilCatalog: catalog,
+            workspace: councilRunInput.workspace,
+            targetRef: councilRunInput.targetRef,
+            fixRound: councilRunInput.fixRound,
+            sessionId: String(args.runId || this.runId || '').trim() || null,
+            approvalId: typeof args.approvalId === 'string' ? args.approvalId : null,
+          })
         : await service.run(councilRunInput);
 
       const snapshot = buildReviewCouncilZavorthControlSnapshot(result);

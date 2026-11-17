@@ -42,7 +42,7 @@ export interface IApprovalWorkflowService {
   createApprovalChain(input: CreateApprovalChainInput, orgId?: OrganizationId): Promise<OrganizationResult<ApprovalChain>>;
 
   /**
-   * Gets an approval chain by ID within an organization.
+   * Gets an approval chain by ID within its organization.
    */
   getApprovalChain(orgId: string, chainId: string): Promise<OrganizationResult<ApprovalChain | null>>;
 

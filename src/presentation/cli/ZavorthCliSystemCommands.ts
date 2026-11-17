@@ -3,7 +3,7 @@ import { asErrorLike } from '../../utils/errorLike';
 import { existsSync, readFileSync, writeFileSync } from 'fs';
 import path from 'path';
 import { envString } from '@zavorth/config/runtimeEnv';
-import { setEnvEntry } from '@zavorth/config/processEnvironment';
+import { setEnvEntry } from '@zavorth/config/processEnvironment.js';
 
 import {
   logCliError,

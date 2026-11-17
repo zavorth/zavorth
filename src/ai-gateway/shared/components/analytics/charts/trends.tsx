@@ -106,11 +106,11 @@ export function DailyTrendChart({ dailyTrend }) {
           <span className="w-2 h-2 rounded-full bg-primary/70" /> Input
         </span>
         <span className="flex items-center gap-1">
-          <span className="w-2 h-2 rounded-full bg-emerald-500/70" /> Output
+          <span className="w-2 h-2 rounded-full bg-success/70" /> Output
         </span>
         {hasCost && (
           <span className="flex items-center gap-1">
-            <span className="w-2 h-2 rounded-full bg-amber-500/70" /> Cost ($)
+            <span className="w-2 h-2 rounded-full bg-warning/70" /> Cost ($)
           </span>
         )}
       </div>

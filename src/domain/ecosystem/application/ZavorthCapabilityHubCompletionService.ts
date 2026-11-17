@@ -156,7 +156,7 @@ export class ZavorthCapabilityHubCompletionService {
   }
 
   private inspectCheckpoint(definition: CapabilityCheckpointDefinition): CapabilityHubCompletionCheckpoint {
-    const missingFiles = definition.requiredFiles.filter((file) => !fs.existsSync(path.join(this.rootDir, file)));
+    const missingFiles = definition.requiredFiles.filter((file) => !this.resolveFileExists(file));
     return {
       id: definition.id,
       title: definition.title,
@@ -165,6 +165,43 @@ export class ZavorthCapabilityHubCompletionService {
       missingFiles,
       gate: definition.gate,
     };
+  }
+
+  private resolveFileExists(file: string): boolean {
+    if (fs.existsSync(path.join(this.rootDir, file))) {
+      return true;
+    }
+    const baseName = path.basename(file);
+    const dddCandidates: string[] = [];
+
+    if (file.startsWith('src/contracts/')) {
+      dddCandidates.push(
+        path.join(this.rootDir, 'src', 'contracts', 'capability', baseName),
+        path.join(this.rootDir, 'src', 'contracts', 'core', baseName),
+        path.join(this.rootDir, 'src', 'contracts', 'runtime', baseName),
+        path.join(this.rootDir, 'src', 'contracts', 'external', baseName),
+      );
+    } else if (file.startsWith('src/services/')) {
+      dddCandidates.push(
+        path.join(this.rootDir, 'src', 'domain', 'ecosystem', 'application', baseName),
+        path.join(this.rootDir, 'src', 'domain', 'governance', 'application', baseName),
+        path.join(this.rootDir, 'src', 'domain', 'infrastructure', 'application', baseName),
+        path.join(this.rootDir, 'src', 'domain', 'execution', 'application', baseName),
+        path.join(this.rootDir, 'src', 'domain', 'surface', 'application', baseName),
+        path.join(this.rootDir, 'src', 'domain', 'gateway', 'application', baseName),
+      );
+    } else if (file.startsWith('tests/services/')) {
+      dddCandidates.push(
+        path.join(this.rootDir, 'tests', 'domain', 'ecosystem', 'application', baseName),
+        path.join(this.rootDir, 'tests', 'domain', 'governance', 'application', baseName),
+        path.join(this.rootDir, 'tests', 'domain', 'infrastructure', 'application', baseName),
+        path.join(this.rootDir, 'tests', 'domain', 'execution', 'application', baseName),
+        path.join(this.rootDir, 'tests', 'domain', 'surface', 'application', baseName),
+        path.join(this.rootDir, 'tests', 'domain', 'gateway', 'application', baseName),
+      );
+    }
+
+    return dddCandidates.some((candidate) => fs.existsSync(candidate));
   }
 
   private runJourneys(): CapabilityHubCompletionJourney[] {

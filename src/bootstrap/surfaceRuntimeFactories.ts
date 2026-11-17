@@ -29,6 +29,7 @@ import { SelfModificationCommandService } from '../domain/governance/infrastruct
 import { resolveSchedulerEngineOnce } from '../domain/execution/infrastructure/composition/SchedulerEngineComposition.js';
 import { AutomationHubService } from '../application/automation/AutomationHubService.js';
 import { registerSurfaceRuntimeGovernanceFactories } from './surfaceRuntimeGovernanceFactories.js';
+import type { SurfaceResponse } from '../contracts/surface/SurfaceResponseContract.js';
 import type { PermissionService } from '../domain/security/application/services/PermissionService.js';
 import { SharedSurfaceCommandService } from '../domain/workspace/application/SharedSurfaceCommandService.js';
 import { InternalSurfaceApiService } from '../api/internal/InternalSurfaceApiService.js';

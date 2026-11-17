@@ -1,15 +1,5 @@
 import { globalSpinner } from './presentation/TerminalSpinner.js';
-/**
- * Structural stand-in for the legacy gateway event sink.
- *
- * The legacy adapter was purged; this subtree only ever needed the shape of
- * its handleEvent, so the shape is declared here instead of resurrecting the
- * deleted module. Inputs and outputs stay unknown so it keeps accepting
- * whatever the caller passes without importing the purged event contracts.
- */
-export interface LegacyGatewayEventSink {
-  handleEvent(event: unknown): Promise<unknown>;
-}
+import { LegacyGatewayEventSink } from './ZavorthCliContract.js';
 
 import type {
   ZavorthCliFlags,

@@ -91,7 +91,7 @@ function renderInlineMarkdown(text: string): React.ReactNode[] {
       return (
         <code
           key={i}
-          className="px-1.5 py-0.5 rounded-md bg-white/[0.06] border border-white/[0.08] text-cyan-300 text-[13px] font-mono"
+          className="px-1.5 py-0.5 rounded-md bg-white/[0.06] border border-white/[0.08] text-info text-[13px] font-mono"
         >
           {part.slice(1, -1)}
         </code>
@@ -168,26 +168,26 @@ function ThinkingBlock({ content, isLast }: { content: string; isLast: boolean }
 function ToolCallCard({ call, index }: { call: ToolCallBlock; index: number }) {
   const statusIcon = {
     running: (
-      <span className="material-symbols-outlined text-[14px] text-cyan-400 animate-spin">
+      <span className="material-symbols-outlined text-[14px] text-info animate-spin">
         progress_activity
       </span>
     ),
     done: (
-      <span className="material-symbols-outlined text-[14px] text-emerald-400">
+      <span className="material-symbols-outlined text-[14px] text-success">
         check_circle
       </span>
     ),
     error: (
-      <span className="material-symbols-outlined text-[14px] text-red-400">
+      <span className="material-symbols-outlined text-[14px] text-error">
         error
       </span>
     ),
   };
 
   const statusBorder = {
-    running: "border-cyan-500/20",
-    done: "border-emerald-500/20",
-    error: "border-red-500/20",
+    running: "border-info/20",
+    done: "border-success/20",
+    error: "border-error/20",
   };
 
   return (
@@ -220,7 +220,7 @@ function StreamingDots() {
       {[0, 1, 2].map((i) => (
         <motion.span
           key={i}
-          className="block w-1.5 h-1.5 rounded-full bg-cyan-400/70"
+          className="block w-1.5 h-1.5 rounded-full bg-info/70"
           animate={{ opacity: [0.3, 1, 0.3], scale: [0.85, 1.1, 0.85] }}
           transition={{
             duration: 1.2,
@@ -308,7 +308,7 @@ export function ExpressiveResponseRenderer({
                         animate="visible"
                       >
                         {block.type === "text" && (
-                          <p className="text-[15px] leading-7 text-cyan-50/90">
+                          <p className="text-[15px] leading-7 text-info">
                             {renderInlineMarkdown(block.content)}
                           </p>
                         )}

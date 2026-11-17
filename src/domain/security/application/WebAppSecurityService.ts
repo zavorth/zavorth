@@ -33,7 +33,13 @@ export class WebAppSecurityService {
     return this.auth.validate(resolved);
   }
 
-  public issueUpgradeTicket(req: http.IncomingMessage, ttlMs = 5_000): {
+  /**
+   * Mints a single-use ticket for a websocket upgrade. The window is generous
+   * because the browser mints it during page boot: the socket only opens after
+   * the module graph and the first render settle, which on a cold disk can
+   * take tens of seconds. Single use still bounds replay.
+   */
+  public issueUpgradeTicket(req: http.IncomingMessage, ttlMs = 60_000): {
     ok: true;
     ticket: string;
     expiresAt: string;
@@ -150,6 +156,13 @@ export class WebAppSecurityService {
     const configuredHost = String(config.zavorthWebHost || '').trim();
     if (configuredHost && !['0.0.0.0', '::', '[::]'].includes(configuredHost)) {
       origins.add(`http://${configuredHost}:${webPort}`);
+    }
+
+    for (const extra of config.zavorthWebCorsOrigins) {
+      const normalizedExtra = this.normalizeOrigin(extra);
+      if (normalizedExtra) {
+        origins.add(normalizedExtra);
+      }
     }
 
     return Array.from(origins);

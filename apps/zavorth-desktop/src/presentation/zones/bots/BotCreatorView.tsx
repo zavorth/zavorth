@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { IconDice, IconSparkles, IconChevronDown, IconArrowLeft } from '@tabler/icons-react';
-import type { BotSummary } from '@zavorth/ui';
+import type { BotSummary, MessageKey } from '@zavorth/ui';
 import {
   ProceduralAvatar,
   AVATAR_SHAPE_IDS,
@@ -20,78 +20,78 @@ export interface BotCreatorViewProps {
 
 export interface SuggestionPreset {
   readonly id: string;
-  readonly name: string;
-  readonly purpose: string;
+  readonly nameKey: MessageKey;
+  readonly purposeKey: MessageKey;
   readonly shape: AvatarShapeId;
   readonly color: string;
   readonly model: string;
 }
 
-const COLOR_PRESETS: readonly { id: string; hex: string; label: string }[] = [
-  { id: 'red', hex: '#eb423f', label: 'Vermelho' },
-  { id: 'orange', hex: '#f36c21', label: 'Laranja' },
-  { id: 'amber', hex: '#f5a623', label: 'Âmbar' },
-  { id: 'lime', hex: '#8ece34', label: 'Lima' },
-  { id: 'green', hex: '#34c759', label: 'Verde' },
-  { id: 'turquoise', hex: '#30b0c7', label: 'Turquesa' },
-  { id: 'sky', hex: '#38bdf8', label: 'Céu' },
-  { id: 'blue', hex: '#007aff', label: 'Azul' },
-  { id: 'navy', hex: '#34479c', label: 'Marinho' },
-  { id: 'indigo', hex: '#5d67ee', label: 'Índigo' },
-  { id: 'violet', hex: '#7b61ff', label: 'Violeta' },
-  { id: 'magenta', hex: '#d946ef', label: 'Magenta' },
-  { id: 'pink', hex: '#f27ba5', label: 'Rosa' },
-  { id: 'wine', hex: '#a8324e', label: 'Vinho' },
-  { id: 'brown', hex: '#8b5e3c', label: 'Marrom' },
-  { id: 'sand', hex: '#d6b98c', label: 'Areia' },
-  { id: 'grey', hex: '#a3a3a3', label: 'Cinza' },
+const COLOR_PRESETS: readonly { id: string; hex: string; labelKey: MessageKey }[] = [
+  { id: 'red', hex: '#eb423f', labelKey: 'bots.avatar.color.red' },
+  { id: 'orange', hex: '#f36c21', labelKey: 'bots.avatar.color.orange' },
+  { id: 'amber', hex: '#f5a623', labelKey: 'bots.avatar.color.amber' },
+  { id: 'lime', hex: '#8ece34', labelKey: 'bots.avatar.color.lime' },
+  { id: 'green', hex: '#34c759', labelKey: 'bots.avatar.color.green' },
+  { id: 'turquoise', hex: '#30b0c7', labelKey: 'bots.avatar.color.turquoise' },
+  { id: 'sky', hex: '#38bdf8', labelKey: 'bots.avatar.color.sky' },
+  { id: 'blue', hex: '#007aff', labelKey: 'bots.avatar.color.blue' },
+  { id: 'navy', hex: '#34479c', labelKey: 'bots.avatar.color.navy' },
+  { id: 'indigo', hex: '#5d67ee', labelKey: 'bots.avatar.color.indigo' },
+  { id: 'violet', hex: '#7b61ff', labelKey: 'bots.avatar.color.violet' },
+  { id: 'magenta', hex: '#d946ef', labelKey: 'bots.avatar.color.magenta' },
+  { id: 'pink', hex: '#f27ba5', labelKey: 'bots.avatar.color.pink' },
+  { id: 'wine', hex: '#a8324e', labelKey: 'bots.avatar.color.wine' },
+  { id: 'brown', hex: '#8b5e3c', labelKey: 'bots.avatar.color.brown' },
+  { id: 'sand', hex: '#d6b98c', labelKey: 'bots.avatar.color.sand' },
+  { id: 'grey', hex: '#a3a3a3', labelKey: 'bots.avatar.color.grey' },
 ];
 
 const SUGGESTIONS: readonly SuggestionPreset[] = [
   {
     id: 'inbox-helper',
-    name: 'Assistente de e-mail',
-    purpose: 'Rascunha respostas e não deixa nenhum retorno passar.',
+    nameKey: 'bots.creator.suggestion.inboxHelper.name',
+    purposeKey: 'bots.creator.suggestion.inboxHelper.purpose',
     shape: 'squircle',
     color: '#d946ef',
     model: 'Claude-3.7-Sonnet',
   },
   {
     id: 'trip-planner',
-    name: 'Planejador de viagens',
-    purpose: 'Compara opções e monta roteiros práticos.',
+    nameKey: 'bots.creator.suggestion.tripPlanner.name',
+    purposeKey: 'bots.creator.suggestion.tripPlanner.purpose',
     shape: 'teardrop',
     color: '#007aff',
     model: 'GPT-4o',
   },
   {
     id: 'personal-organizer',
-    name: 'Organizador pessoal',
-    purpose: 'Transforma notas, pendências e tarefas em um plano simples.',
+    nameKey: 'bots.creator.suggestion.personalOrganizer.name',
+    purposeKey: 'bots.creator.suggestion.personalOrganizer.purpose',
     shape: 'hexagon',
     color: '#f5a623',
     model: 'DeepSeek-V4.1-Flash',
   },
   {
     id: 'shopping-scout',
-    name: 'Consultor de compras',
-    purpose: 'Compara opções e busca o melhor custo-benefício na web.',
+    nameKey: 'bots.creator.suggestion.shoppingScout.name',
+    purposeKey: 'bots.creator.suggestion.shoppingScout.purpose',
     shape: 'squircle',
     color: '#34c759',
     model: 'Gemini-2.0-Flash',
   },
   {
     id: 'code-engineer',
-    name: 'Engenheiro de código',
-    purpose: 'Escreve código limpo, tipos estritos e revisa pull requests.',
+    nameKey: 'bots.creator.suggestion.codeEngineer.name',
+    purposeKey: 'bots.creator.suggestion.codeEngineer.purpose',
     shape: 'hexagon',
     color: '#5d67ee',
     model: 'DeepSeek-V4.1-Flash',
   },
   {
     id: 'researcher',
-    name: 'Pesquisador de pautas',
-    purpose: 'Sintetiza documentos, busca informações e resume tópicos complexos.',
+    nameKey: 'bots.creator.suggestion.researcher.name',
+    purposeKey: 'bots.creator.suggestion.researcher.purpose',
     shape: 'pebble',
     color: '#f36c21',
     model: 'Claude-3.7-Sonnet',
@@ -142,8 +142,8 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
 
   const handleSelectSuggestion = (suggestion: SuggestionPreset) => {
     setActiveSuggestionId(suggestion.id);
-    setName(suggestion.name);
-    setPurpose(suggestion.purpose);
+    setName(t(suggestion.nameKey));
+    setPurpose(t(suggestion.purposeKey));
     setShape(suggestion.shape);
     setColor(suggestion.color);
     setModel(suggestion.model);
@@ -224,7 +224,7 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
               type="button"
               onClick={onNavigateBack}
               className="p-1 rounded text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer mr-1"
-              title="Voltar"
+              title={t('action.back')}
             >
               <IconArrowLeft size={14} />
             </button>
@@ -237,7 +237,7 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
             motion="idle"
           />
           <h1 className="text-[13px] font-medium text-zv-primary truncate">
-            {isEditing ? `Editar agente: ${displayName}` : displayName}
+            {isEditing ? t('bots.creator.editTitle', { name: displayName }) : displayName}
           </h1>
         </div>
       </header>
@@ -268,7 +268,7 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
               <button
                 type="button"
                 onClick={() => handleSelectColor(undefined)}
-                title="Cor automática (baseada no DNA do nome)"
+                title={t('bots.creator.autoColor')}
                 className={`w-6 h-6 rounded-full flex items-center justify-center transition-all cursor-pointer ${
                   color === undefined
                     ? 'ring-2 ring-offset-2 ring-offset-zv-canvas ring-zv-accent shadow-zv-sm scale-110'
@@ -286,7 +286,7 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
                     key={c.id}
                     type="button"
                     onClick={() => handleSelectColor(c.hex)}
-                    title={c.label}
+                    title={t(c.labelKey)}
                     className={`w-6 h-6 rounded-full transition-all cursor-pointer ${
                       isSelected
                         ? 'ring-2 ring-offset-2 ring-offset-zv-canvas ring-zv-accent shadow-zv-sm scale-110'
@@ -395,7 +395,7 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
               </div>
             </div>
 
-            {/* Submit Button: Criar ou Salvar agente */}
+            {/* Submit Button: create or save the agent */}
             <div className="pt-2 flex justify-center">
               <button
                 type="submit"
@@ -416,7 +416,7 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
                 {t('bots.creator.suggestions')}
               </h2>
               <span className="text-[10.5px] text-zv-muted font-mono">
-                {SUGGESTIONS.length} templates
+                {t('bots.creator.templateCount', { count: SUGGESTIONS.length })}
               </span>
             </div>
 
@@ -438,13 +438,13 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
                       <div className="flex items-center gap-2.5 min-w-0">
                         <ProceduralAvatar
                           size={28}
-                          name={s.name}
+                          name={t(s.nameKey)}
                           shape={s.shape}
                           color={s.color}
                           motion="idle"
                         />
                         <strong className="text-[12.5px] font-semibold text-zv-primary group-hover:text-zv-accent transition-colors truncate">
-                          {s.name}
+                          {t(s.nameKey)}
                         </strong>
                       </div>
                       <span className="text-[9.5px] font-mono px-1.5 py-0.5 rounded-full bg-zv-overlay border border-zv-line text-zv-secondary shrink-0">
@@ -452,7 +452,7 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
                       </span>
                     </div>
                     <span className="text-[11.5px] text-zv-muted line-clamp-2 leading-relaxed">
-                      {s.purpose}
+                      {t(s.purposeKey)}
                     </span>
                   </button>
                 );

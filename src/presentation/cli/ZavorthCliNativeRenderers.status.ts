@@ -265,13 +265,13 @@ async function buildCliStatusSnapshot(
     ? await readCliBriefSnapshot(runtime, flags.live, cockpit)
     : null;
   const gateway = runtime.gatewayService
-    ? ('buildSnapshot' in runtime.gatewayService && typeof runtime.gatewayService.buildSnapshot === 'function'
-      ? await runtime.gatewayService.buildSnapshot({
+    ? await ('buildSnapshot' in runtime.gatewayService && typeof runtime.gatewayService.buildSnapshot === 'function'
+      ? runtime.gatewayService.buildSnapshot({
           userId: flags.userId,
           chatId: null,
           sessionId: null,
         })
-      : await runtime.gatewayService.buildHydratedSnapshot({
+      : runtime.gatewayService.buildHydratedSnapshot({
           userId: flags.userId,
           chatId: null,
           sessionId: null,

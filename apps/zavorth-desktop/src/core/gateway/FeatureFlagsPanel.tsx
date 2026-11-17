@@ -12,6 +12,7 @@ import {
   disableAllFeatures,
   type FeatureFlag,
 } from './FeatureFlags.js';
+import { useTranslator } from '@zavorth/ui';
 
 const FLAG_LABELS: Record<FeatureFlag, string> = {
   FEAT_REAL_BOTS: 'Real Bots (from Gateway)',
@@ -36,6 +37,7 @@ export const FeatureFlagsPanel: React.FC<{ isOpen: boolean; onClose: () => void 
   if (!isOpen) return null;
 
   const flags = useMemo(() => getAllFeatureFlags(), []);
+  const t = useTranslator();
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
@@ -111,7 +113,7 @@ export const FeatureFlagsPanel: React.FC<{ isOpen: boolean; onClose: () => void 
             onClick={resetFeatureFlags}
             className="px-3 py-1.5 rounded-lg text-sm font-medium bg-zv-muted/10 text-zv-muted hover:bg-zv-muted/20 transition-colors"
           >
-            <IconRefresh size={14} className="inline mr-1" /> Reset
+            <IconRefresh size={14} className="inline mr-1" /> {t('action.reset')}
           </button>
         </footer>
       </div>

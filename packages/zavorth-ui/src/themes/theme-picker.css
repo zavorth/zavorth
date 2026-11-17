@@ -1,53 +1,48 @@
 /*
- * The theme picker.
+ * The theme picker stylesheet.
  *
- * The tiles are small on purpose: a theme list is a catalogue, not a
- * gallery. Each tile shows the palette as a miniature of the product — a
- * rail, a brand mark and two lines of text — because that is what the
- * operator is choosing between.
+ * Compact, refined desktop appearance controls.
+ * Zero bulky grids, zero excessive cards, space-efficient swatches.
  */
 
 .zv-theme-picker {
   display: flex;
   flex-direction: column;
-  gap: var(--zv-space-4);
   width: 100%;
 }
 
+/* ==========================================================
+   MODE SEGMENTED CONTROL
+   ========================================================== */
+
 .zv-theme-picker__modes {
-  display: flex;
-  gap: var(--zv-space-1);
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 2px;
   padding: 2px;
   border: 1px solid var(--zv-alias-border-subtle);
-  border-radius: var(--zv-radius-lg);
+  border-radius: var(--zv-radius-lg, 8px);
   background: var(--zv-alias-surface-sunken);
 }
 
 .zv-theme-picker__mode {
-  display: flex;
-  flex: 1;
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: var(--zv-space-2);
-  padding: var(--zv-space-2) var(--zv-space-3);
+  gap: 6px;
+  padding: 5px 12px;
   border: 0;
-  border-radius: var(--zv-radius-md);
+  border-radius: var(--zv-radius-md, 6px);
   background: transparent;
   color: var(--zv-alias-text-muted);
   font-family: var(--zv-font-sans);
-  font-size: var(--zv-font-size-sm);
-  font-weight: var(--zv-font-weight-medium);
+  font-size: var(--zv-font-size-xs, 12px);
+  font-weight: 500;
   cursor: pointer;
-  transition: background var(--zv-motion-duration-fast) var(--zv-motion-ease-standard),
-    color var(--zv-motion-duration-fast) var(--zv-motion-ease-standard);
+  transition: all var(--zv-motion-duration-fast, 120ms) var(--zv-motion-ease-standard);
+  white-space: nowrap;
 }
 
-/*
- * The radio button is the control the browser owns: it keeps the keyboard
- * contract of a radio group — arrows move and choose — while the label stays
- * the thing the operator sees. The button itself is kept in the tree, and out
- * of the way.
- */
 .zv-theme-picker__mode-input {
   position: absolute;
   width: 1px;
@@ -60,11 +55,6 @@
   white-space: nowrap;
 }
 
-.zv-theme-picker__mode:has(.zv-theme-picker__mode-input:focus-visible) {
-  outline: 2px solid var(--zv-alias-focus-ring);
-  outline-offset: -2px;
-}
-
 .zv-theme-picker__mode:hover {
   color: var(--zv-alias-text-primary);
   background: var(--zv-alias-surface-hover);
@@ -73,148 +63,199 @@
 .zv-theme-picker__mode.is-active {
   color: var(--zv-alias-text-primary);
   background: var(--zv-alias-surface-raised);
-  box-shadow: var(--zv-alias-shadow-sm);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  font-weight: 600;
 }
 
-.zv-theme-picker__group-label {
-  margin: 0;
-  color: var(--zv-alias-text-muted);
-  font-family: var(--zv-font-sans);
-  font-size: var(--zv-font-size-xs);
-  font-weight: var(--zv-font-weight-semibold);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+/* ==========================================================
+   SKIN SELECTION & COMPACT QUICK SWATCH STRIP
+   ========================================================== */
+
+.zv-theme-picker__skin-select {
+  min-width: 180px;
 }
 
-.zv-theme-picker__grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
-  gap: var(--zv-space-3);
-  max-height: 420px;
+.zv-theme-picker__skins-strip-container {
+  width: 100%;
+  padding: 8px 0 14px 0;
+  border-bottom: 1px solid var(--zv-alias-border-subtle);
+}
+
+.zv-theme-picker__skins-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-height: 86px;
   overflow-y: auto;
-  padding-right: var(--zv-space-1);
+  padding: 2px;
 }
 
 .zv-theme-picker__skin {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: var(--zv-space-2);
-  padding: var(--zv-space-2);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
   border: 1px solid var(--zv-alias-border-subtle);
-  border-radius: var(--zv-radius-lg);
-  background: var(--zv-alias-surface-raised);
+  border-radius: 9999px;
+  background: var(--zv-alias-surface-sunken);
   color: var(--zv-alias-text-secondary);
   font-family: var(--zv-font-sans);
-  font-size: var(--zv-font-size-xs);
-  text-align: left;
+  font-size: 11.5px;
   cursor: pointer;
-  transition: border-color var(--zv-motion-duration-fast) var(--zv-motion-ease-standard),
-    background var(--zv-motion-duration-fast) var(--zv-motion-ease-standard);
+  white-space: nowrap;
+  transition: all var(--zv-motion-duration-fast, 120ms) var(--zv-motion-ease-standard);
 }
 
 .zv-theme-picker__skin:hover {
-  border-color: var(--zv-alias-border-strong);
   background: var(--zv-alias-surface-hover);
-}
-
-/*
- * A preview is a look, not a decision.
- *
- * The committed skin keeps the accent frame; the skin being looked at only
- * says that it is the one on screen. The rule comes before `is-active` so a
- * committed skin that happens to be the one under the pointer keeps its own
- * frame.
- */
-.zv-theme-picker__skin.is-previewing {
+  color: var(--zv-alias-text-primary);
   border-color: var(--zv-alias-border-strong);
-  border-style: dashed;
 }
 
-.zv-theme-picker__skin.is-active {
-  border-color: var(--zv-alias-border-accent);
-  border-style: solid;
-  background: var(--zv-alias-accent-soft);
+.zv-theme-picker__skin.is-previewing {
+  border-color: var(--zv-alias-accent-solid, #7c96ee);
+  border-style: dashed;
   color: var(--zv-alias-text-primary);
 }
 
-.zv-theme-picker__skin:focus-visible {
-  outline: 2px solid var(--zv-alias-focus-ring);
-  outline-offset: 2px;
+.zv-theme-picker__skin.is-active {
+  background: var(--zv-alias-accent-soft);
+  color: var(--zv-alias-accent-solid, #7c96ee);
+  border-color: var(--zv-alias-accent-solid, #7c96ee);
+  font-weight: 600;
+}
+
+.zv-theme-picker__skin-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: 0 0 8px;
 }
 
 .zv-theme-picker__skin-label {
-  overflow: hidden;
-  font-weight: var(--zv-font-weight-medium);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: 11.5px;
 }
 
-/*
- * The committed skin carries a mark of its own. A frame alone is a colour
- * and a border; the mark says which palette is in use even when the frame
- * cannot be told apart.
- */
 .zv-theme-picker__skin-check {
-  position: absolute;
-  top: var(--zv-space-2);
-  right: var(--zv-space-2);
+  margin-left: 2px;
+  color: var(--zv-alias-accent-solid, #7c96ee);
+}
+
+/* ==========================================================
+   CUSTOM COLOR ROWS (BACKGROUND, FOREGROUND, ACCENT)
+   ========================================================== */
+
+.zv-theme-picker__custom-row {
   display: flex;
   align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  border-radius: var(--zv-radius-pill);
-  background: var(--zv-alias-surface-canvas);
-  color: var(--zv-alias-text-accent);
-  box-shadow: var(--zv-shadow-sm);
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 44px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--zv-alias-border-subtle);
 }
 
-/* The miniature. */
-.zv-theme-picker__preview {
-  display: flex;
-  height: 42px;
+.zv-theme-picker__custom-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--zv-alias-text-primary);
+}
+
+.zv-theme-picker__color-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 6px;
+  border: 1px solid var(--zv-alias-border-subtle);
+  border-radius: var(--zv-radius-md, 6px);
+  background: var(--zv-alias-surface-sunken);
+}
+
+.zv-theme-picker__swatch-btn {
+  position: relative;
+  display: block;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  border: 1px solid var(--zv-alias-border-strong);
+  border-radius: var(--zv-radius-sm, 4px);
+  cursor: pointer;
   overflow: hidden;
-  border: 1px solid;
-  border-radius: var(--zv-radius-sm);
+  transition: transform var(--zv-motion-duration-fast, 120ms) var(--zv-motion-ease-standard);
 }
 
-.zv-theme-picker__preview-rail {
-  width: 12px;
-  border-right: 1px solid currentColor;
-  opacity: 0.9;
+.zv-theme-picker__swatch-btn:hover {
+  transform: scale(1.08);
 }
 
-.zv-theme-picker__preview-body {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  justify-content: center;
-  gap: 4px;
-  padding: 0 6px;
-}
-
-.zv-theme-picker__preview-brand {
-  width: 10px;
-  height: 10px;
-  border-radius: var(--zv-radius-pill);
-}
-
-.zv-theme-picker__preview-line {
-  width: 60%;
-  height: 3px;
-  border-radius: var(--zv-radius-pill);
-}
-
-.zv-theme-picker__preview-line--muted {
-  width: 38%;
-  opacity: 0.65;
-}
-
-.zv-theme-picker__description {
+.zv-theme-picker__color-input {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
   margin: 0;
-  color: var(--zv-alias-text-muted);
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.zv-theme-picker__hex-input {
+  width: 70px;
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid var(--zv-alias-border-subtle);
+  border-radius: var(--zv-radius-sm, 4px);
+  background: var(--zv-alias-surface-raised);
+  color: var(--zv-alias-text-primary);
+  font-family: var(--zv-font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  text-transform: uppercase;
+  outline: none;
+  transition: border-color var(--zv-motion-duration-fast, 120ms) var(--zv-motion-ease-standard);
+}
+
+.zv-theme-picker__hex-input:hover {
+  border-color: var(--zv-alias-border-strong);
+}
+
+.zv-theme-picker__hex-input:focus-visible {
+  border-color: var(--zv-alias-accent-solid, #7c96ee);
+  outline: 2px solid var(--zv-alias-focus-ring);
+  outline-offset: -1px;
+}
+
+.zv-theme-picker__custom-reset-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 44px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--zv-alias-border-subtle);
+}
+
+.zv-theme-picker__custom-reset {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--zv-alias-border-subtle);
+  border-radius: var(--zv-radius-md, 6px);
+  background: var(--zv-alias-surface-sunken);
+  color: var(--zv-alias-text-primary);
   font-family: var(--zv-font-sans);
-  font-size: var(--zv-font-size-xs);
-  line-height: var(--zv-line-height-normal);
+  font-size: var(--zv-font-size-xs, 12px);
+  font-weight: 500;
+  cursor: pointer;
+  transition: all var(--zv-motion-duration-fast, 120ms) var(--zv-motion-ease-standard);
+}
+
+.zv-theme-picker__custom-reset:hover {
+  background: var(--zv-alias-surface-hover);
+  border-color: var(--zv-alias-border-strong);
 }

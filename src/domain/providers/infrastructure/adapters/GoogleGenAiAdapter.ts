@@ -6,6 +6,9 @@
 import { safeFetch } from '../../../security/SafeFetchService.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 import { DynamicCostEstimator } from '../../../governance/pricing/DynamicCostEstimator.js';
+import { parseGeminiUsage } from './GeminiAdapter.js';
+import { PROVIDER_IDS } from '../../catalog/ProviderIdentifiers.js';
+import { totalTokenCount } from '../../domain/ports/TokenUsage.js';
 import type {
   LLMAdapter,
   ChatMessage,
@@ -32,10 +35,11 @@ interface GoogleGenAiCandidate {
 }
 
 interface GoogleGenAiUsageMetadata {
-  promptTokenCount: number;
-  candidatesTokenCount: number;
-  totalTokenCount: number;
+  promptTokenCount?: number;
+  candidatesTokenCount?: number;
+  totalTokenCount?: number;
   cachedContentTokenCount?: number;
+  thoughtsTokenCount?: number;
 }
 
 interface GoogleGenAiResponse {
@@ -58,13 +62,143 @@ interface GoogleGenAiStreamCandidate {
 
 interface GoogleGenAiStreamResponse {
   candidates: GoogleGenAiStreamCandidate[];
+  usageMetadata?: GoogleGenAiUsageMetadata;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function parseOptionalTokenCount(
+  value: unknown,
+  field: string,
+): number | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) {
+    throw new Error(`Google Gemini returned an invalid ${field} token count.`);
+  }
+  return value;
+}
+
+function parseUsageMetadata(value: unknown): GoogleGenAiUsageMetadata | undefined {
+  if (value === undefined) return undefined;
+  if (!isRecord(value)) {
+    throw new Error('Google Gemini returned invalid usage metadata.');
+  }
+  const promptTokenCount = parseOptionalTokenCount(value['promptTokenCount'], 'prompt');
+  const candidatesTokenCount = parseOptionalTokenCount(value['candidatesTokenCount'], 'candidate');
+  const totalTokenCount = parseOptionalTokenCount(value['totalTokenCount'], 'total');
+  const cachedContentTokenCount = parseOptionalTokenCount(value['cachedContentTokenCount'], 'cached');
+  const thoughtsTokenCount = parseOptionalTokenCount(value['thoughtsTokenCount'], 'thoughts');
+  return {
+    ...(promptTokenCount !== undefined ? { promptTokenCount } : {}),
+    ...(candidatesTokenCount !== undefined ? { candidatesTokenCount } : {}),
+    ...(totalTokenCount !== undefined ? { totalTokenCount } : {}),
+    ...(cachedContentTokenCount !== undefined ? { cachedContentTokenCount } : {}),
+    ...(thoughtsTokenCount !== undefined ? { thoughtsTokenCount } : {}),
+  };
+}
+
+function parseParts(value: unknown): GoogleGenAiCandidate['content']['parts'] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value)) {
+    throw new Error('Google Gemini returned invalid candidate parts.');
+  }
+  return value.map((partValue) => {
+    if (!isRecord(partValue)) {
+      throw new Error('Google Gemini returned an invalid candidate part.');
+    }
+    const text = partValue['text'];
+    const thought = partValue['thought'];
+    const functionCallValue = partValue['functionCall'];
+    if (text !== undefined && typeof text !== 'string') {
+      throw new Error('Google Gemini returned invalid candidate text.');
+    }
+    if (thought !== undefined && typeof thought !== 'string') {
+      throw new Error('Google Gemini returned invalid candidate thought content.');
+    }
+    if (functionCallValue !== undefined && !isRecord(functionCallValue)) {
+      throw new Error('Google Gemini returned an invalid function call.');
+    }
+    const functionCall = functionCallValue
+      ? {
+          name: typeof functionCallValue['name'] === 'string' ? functionCallValue['name'] : '',
+          args: isRecord(functionCallValue['args']) ? functionCallValue['args'] : {},
+        }
+      : undefined;
+    return {
+      ...(typeof text === 'string' ? { text } : {}),
+      ...(typeof thought === 'string' ? { thought } : {}),
+      ...(functionCall ? { functionCall } : {}),
+    };
+  });
+}
+
+function parseCandidates(value: unknown): GoogleGenAiCandidate[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value)) {
+    throw new Error('Google Gemini returned invalid candidates.');
+  }
+  return value.map((candidateValue) => {
+    if (!isRecord(candidateValue) || !isRecord(candidateValue['content'])) {
+      throw new Error('Google Gemini returned an invalid candidate.');
+    }
+    const finishReason = candidateValue['finishReason'];
+    if (finishReason !== undefined && typeof finishReason !== 'string') {
+      throw new Error('Google Gemini returned an invalid candidate finish reason.');
+    }
+    return {
+      content: { parts: parseParts(candidateValue['content']['parts']) },
+      ...(typeof finishReason === 'string' ? { finishReason } : {}),
+    };
+  });
+}
+
+function parseGoogleGenAiResponse(value: unknown): GoogleGenAiResponse {
+  if (!isRecord(value)) {
+    throw new Error('Google Gemini returned an invalid response envelope.');
+  }
+  const usageMetadata = parseUsageMetadata(value['usageMetadata']);
+  return {
+    candidates: parseCandidates(value['candidates']),
+    ...(usageMetadata ? { usageMetadata } : {}),
+  };
+}
+
+function parseGoogleGenAiStreamResponse(value: unknown): GoogleGenAiStreamResponse {
+  if (!isRecord(value)) {
+    throw new Error('Google Gemini returned an invalid stream event.');
+  }
+  const usageMetadata = parseUsageMetadata(value['usageMetadata']);
+  return {
+    candidates: parseCandidates(value['candidates']),
+    ...(usageMetadata ? { usageMetadata } : {}),
+  };
+}
+
+function mapGoogleUsage(metadata: GoogleGenAiUsageMetadata | undefined): TokenUsage {
+  const canonical = parseGeminiUsage(metadata);
+  return {
+    promptTokens: canonical.input,
+    completionTokens: canonical.output,
+    totalTokens: totalTokenCount(canonical),
+    ...(canonical.cacheRead !== undefined ? { cacheReadTokens: canonical.cacheRead } : {}),
+    ...(canonical.cacheWrite !== undefined ? { cacheWriteTokens: canonical.cacheWrite } : {}),
+    ...(canonical.reasoning !== undefined ? { reasoningTokens: canonical.reasoning } : {}),
+  };
 }
 
 export interface GoogleGenAiAdapterConfig {
   apiKey?: string;
   baseUrl?: string;
   defaultModel?: string;
-  costEstimator?: (model: string, usage: { inputTokens: number; outputTokens: number; reasoningTokens?: number; cacheReadTokens?: number }) => number;
+  costEstimator?: (model: string, usage: {
+    inputTokens: number;
+    outputTokens: number;
+    reasoningTokens?: number;
+    cacheReadTokens?: number;
+    cacheWriteTokens?: number;
+  }) => number | null;
 }
 
 export class GoogleGenAiAdapter implements LLMAdapter {
@@ -111,7 +245,7 @@ export class GoogleGenAiAdapter implements LLMAdapter {
         throw new Error(`HTTP ${response.status} from Google Gemini: ${errorText}`);
       }
 
-      const data = (await response.json()) as GoogleGenAiResponse;
+      const data = parseGoogleGenAiResponse(await response.json());
       const candidate = data.candidates?.[0] ?? {
         content: { parts: [] },
         finishReason: 'STOP',
@@ -141,24 +275,37 @@ export class GoogleGenAiAdapter implements LLMAdapter {
         }
       }
 
-      const usage: TokenUsage = {
-        promptTokens: data.usageMetadata?.promptTokenCount || 0,
-        completionTokens: data.usageMetadata?.candidatesTokenCount || 0,
-        totalTokens: data.usageMetadata?.totalTokenCount || 0,
-        cacheReadTokens: data.usageMetadata?.cachedContentTokenCount || 0,
-      };
+      const usage = mapGoogleUsage(data.usageMetadata);
 
       const costUsd = this.customCostEstimator
         ? this.customCostEstimator(model, {
             inputTokens: usage.promptTokens,
             outputTokens: usage.completionTokens,
-            cacheReadTokens: usage.cacheReadTokens,
+            ...(usage.reasoningTokens !== undefined
+              ? { reasoningTokens: usage.reasoningTokens }
+              : {}),
+            ...(usage.cacheReadTokens !== undefined
+              ? { cacheReadTokens: usage.cacheReadTokens }
+              : {}),
+            ...(usage.cacheWriteTokens !== undefined
+              ? { cacheWriteTokens: usage.cacheWriteTokens }
+              : {}),
           })
-        : DynamicCostEstimator.estimateCost(model, {
+        : DynamicCostEstimator.calculate({
+            modelId: model,
+            providerId: PROVIDER_IDS.gemini,
             inputTokens: usage.promptTokens,
             outputTokens: usage.completionTokens,
-            cacheReadTokens: usage.cacheReadTokens,
-          });
+            ...(usage.reasoningTokens !== undefined
+              ? { reasoningTokens: usage.reasoningTokens }
+              : {}),
+            ...(usage.cacheReadTokens !== undefined
+              ? { cacheReadTokens: usage.cacheReadTokens }
+              : {}),
+            ...(usage.cacheWriteTokens !== undefined
+              ? { cacheWriteTokens: usage.cacheWriteTokens }
+              : {}),
+          }).totalCostUsd;
 
       return {
         content: textContent,
@@ -207,56 +354,95 @@ export class GoogleGenAiAdapter implements LLMAdapter {
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
     let buffer = '';
+    let lastUsage: TokenUsage | undefined;
+    let streamFinished = false;
+
+    const parseSseLines = (lines: string[]): {
+      readonly finished: boolean;
+      readonly events: GoogleGenAiStreamResponse[];
+    } => {
+      const events: GoogleGenAiStreamResponse[] = [];
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (!trimmed.startsWith('data:')) continue;
+        const dataText = trimmed.slice(5).trim();
+        if (dataText === '[DONE]') {
+          return { finished: true, events };
+        }
+        if (!dataText) continue;
+
+        let parsed: unknown;
+        try {
+          parsed = JSON.parse(dataText);
+        } catch (error: unknown) {
+          const message = error instanceof Error ? error.message : String(error);
+          throw new Error(`Google Gemini returned an invalid stream event: ${message}`);
+        }
+        events.push(parseGoogleGenAiStreamResponse(parsed));
+      }
+      return { finished: false, events };
+    };
+
+    function* emitEvent(event: GoogleGenAiStreamResponse): Generator<StreamChunk, void, unknown> {
+      if (event.usageMetadata) {
+        lastUsage = mapGoogleUsage(event.usageMetadata);
+      }
+      const candidate = event.candidates[0];
+      if (!candidate) return;
+
+      for (const part of candidate.content.parts) {
+        if (part.text) {
+          yield { deltaText: part.text };
+        }
+        if (part.thought) {
+          yield { deltaText: '', deltaReasoning: part.thought };
+        }
+        if (part.functionCall) {
+          yield {
+            deltaText: '',
+            toolCallDeltas: [
+              {
+                index: 0,
+                name: part.functionCall.name,
+                arguments: JSON.stringify(part.functionCall.args),
+              },
+            ],
+          };
+        }
+      }
+    }
 
     try {
-      while (true) {
+      while (!streamFinished) {
         const { done, value } = await reader.read();
-        if (done) break;
+        if (done) {
+          buffer += decoder.decode();
+          const parsed = parseSseLines(buffer.split('\n'));
+          for (const event of parsed.events) {
+            yield* emitEvent(event);
+          }
+          streamFinished = true;
+          break;
+        }
 
         buffer += decoder.decode(value, { stream: true });
         const lines = buffer.split('\n');
-        buffer = lines.pop() || '';
-
-        for (const line of lines) {
-          const trimmed = line.trim();
-          if (!trimmed.startsWith('data: ')) continue;
-          const dataStr = trimmed.slice(6);
-          if (dataStr === '[DONE]') return;
-
-          try {
-            const data = JSON.parse(dataStr) as GoogleGenAiStreamResponse;
-            const candidate = data.candidates?.[0];
-            if (!candidate) continue;
-
-            const parts = candidate.content.parts || [];
-            for (const part of parts) {
-              if (part.text) {
-                yield { deltaText: part.text };
-              }
-              if (part.thought) {
-                yield { deltaText: '', deltaReasoning: part.thought };
-              }
-              if (part.functionCall) {
-                yield {
-                  deltaText: '',
-                  toolCallDeltas: [
-                    {
-                      index: 0,
-                      name: part.functionCall.name,
-                      arguments: JSON.stringify(part.functionCall.args || {}),
-                    },
-                  ],
-                };
-              }
-            }
-          } catch {
-            // Safe ignore of partial SSE JSON
-          }
+        buffer = lines.pop() ?? '';
+        const parsed = parseSseLines(lines);
+        for (const event of parsed.events) {
+          yield* emitEvent(event);
         }
+        streamFinished = parsed.finished;
       }
     } finally {
       reader.releaseLock();
     }
+
+    yield {
+      deltaText: '',
+      finishReason: 'stop',
+      ...(lastUsage ? { usage: lastUsage } : {}),
+    };
   }
 
   public async listModels(): Promise<ModelMetadata[]> {

@@ -62,7 +62,7 @@ export class CodexIngestTool extends BaseTool {
         codexId: source.codexId,
         title: source.title,
         chunkCount: source.chunkCount,
-        totalTokens: source.totalTokens,
+        wordCount: source.wordCount,
         status: source.status,
       });
     } catch (error) {

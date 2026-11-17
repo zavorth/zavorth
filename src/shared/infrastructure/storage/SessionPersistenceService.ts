@@ -8,7 +8,11 @@ import * as path from 'path';
 import * as os from 'os';
 import crypto from 'node:crypto';
 import { logger } from '../../../logger.js';
-import { resolveSessionForkRuntime } from './SessionForkRuntime.js';
+import {
+  bindSessionForkRuntime,
+  requireSessionForkRuntime,
+  type SessionForkOptions,
+} from './SessionForkRuntime.js';
 
 export interface SessionTokensUsage {
   input: number;
@@ -44,7 +48,15 @@ export interface SessionRecord {
   tokens: SessionTokensUsage;
   todos: TodoRecord[];
   messagesCount: number;
-  messages?: Array<{ role: string; content: string; timestamp: string }>;
+  messages?: Array<{
+    id?: string;
+    role: string;
+    content: string;
+    timestamp: string;
+    metadata?: Record<string, unknown>;
+  }>;
+  /** Optional metadata carried by the session projection. */
+  metadata?: Record<string, unknown>;
   timeCreated: string;
   timeUpdated: string;
   createdAt?: string | number;
@@ -65,6 +77,150 @@ export type StoredMessage = {
 export type SessionLifecycleEvent = 'created' | 'updated' | 'closed' | 'archived' | 'deleted';
 export type SessionLifecycleListener = (event: SessionLifecycleEvent, session: SessionRecord) => void | Promise<void>;
 
+export type SessionPersistenceForkOptions = Pick<SessionForkOptions, 'title' | 'newSessionId' | 'surface'>;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isSafeSessionId(id: string): boolean {
+  return Boolean(
+    id
+    && id !== '.'
+    && id !== '..'
+    && !id.includes('/')
+    && !id.includes('\\')
+    && !id.includes(':')
+    && !id.includes('\0'),
+  );
+}
+
+function stringValue(value: unknown, fallback = ''): string {
+  return typeof value === 'string' ? value : fallback;
+}
+
+function optionalStringValue(value: unknown): string | undefined {
+  return typeof value === 'string' ? value : undefined;
+}
+
+function nullableStringValue(value: unknown): string | null | undefined {
+  if (value === null) return null;
+  return optionalStringValue(value);
+}
+
+function numberValue(value: unknown, fallback = 0): number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+}
+
+function nonnegativeIntegerValue(value: unknown, fallback = 0): number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : fallback;
+}
+
+function parseCostStatus(value: unknown): SessionCostStatus | undefined {
+  return value === 'complete' || value === 'partial' || value === 'unknown' ? value : undefined;
+}
+
+function parseTokens(value: unknown): SessionTokensUsage {
+  if (!isRecord(value)) {
+    return { input: 0, output: 0, reasoning: 0, cache_read: 0, cache_write: 0 };
+  }
+  return {
+    input: numberValue(value['input']),
+    output: numberValue(value['output']),
+    reasoning: numberValue(value['reasoning']),
+    cache_read: numberValue(value['cache_read']),
+    cache_write: numberValue(value['cache_write']),
+  };
+}
+
+function parseMessages(value: unknown): NonNullable<SessionRecord['messages']> | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const messages: NonNullable<SessionRecord['messages']> = [];
+  for (const item of value) {
+    if (!isRecord(item)) continue;
+    const role = stringValue(item['role']);
+    const content = stringValue(item['content']);
+    if (!role || !content) continue;
+    const timestamp = item['timestamp'];
+    const id = optionalStringValue(item['id']);
+    const metadata = item['metadata'];
+    messages.push({
+      ...(id ? { id } : {}),
+      role,
+      content,
+      timestamp: typeof timestamp === 'string'
+        ? timestamp
+        : typeof timestamp === 'number' && Number.isFinite(timestamp)
+          ? new Date(timestamp).toISOString()
+          : '',
+      ...(isRecord(metadata) ? { metadata: { ...metadata } } : {}),
+    });
+  }
+  return messages;
+}
+
+function parseTodos(value: unknown): TodoRecord[] {
+  if (!Array.isArray(value)) return [];
+  const todos: TodoRecord[] = [];
+  for (const item of value) {
+    if (!isRecord(item)) continue;
+    const id = stringValue(item['id']);
+    const sessionId = stringValue(item['sessionId']);
+    const content = stringValue(item['content']);
+    const status = item['status'];
+    if (!id || !sessionId || !content) continue;
+    if (status !== 'pending' && status !== 'in_progress' && status !== 'completed') continue;
+    todos.push({
+      id,
+      sessionId,
+      content,
+      status,
+      timeCreated: stringValue(item['timeCreated']),
+      timeUpdated: stringValue(item['timeUpdated']),
+    });
+  }
+  return todos;
+}
+
+/** Validates and normalizes one persisted record without trusting its JSON shape. */
+function parseSessionRecord(value: unknown): SessionRecord | null {
+  if (!isRecord(value)) return null;
+  const id = stringValue(value['id']);
+  if (!id) return null;
+
+  const messages = parseMessages(value['messages']);
+  const costStatus = parseCostStatus(value['costStatus']);
+  const parentId = value['parentId'];
+  const archivedAt = nullableStringValue(value['archivedAt']);
+  const archivedBy = nullableStringValue(value['archivedBy']);
+  const createdAt = value['createdAt'];
+  const updatedAt = value['updatedAt'];
+  const metadata = value['metadata'];
+
+  return {
+    id,
+    parentId: typeof parentId === 'string' ? parentId : null,
+    title: stringValue(value['title']),
+    directory: stringValue(value['directory']),
+    model: stringValue(value['model']),
+    variant: stringValue(value['variant']),
+    cost: numberValue(value['cost']),
+    ...(costStatus ? { costStatus } : {}),
+    unpricedTurns: nonnegativeIntegerValue(value['unpricedTurns']),
+    tokens: parseTokens(value['tokens']),
+    todos: parseTodos(value['todos']),
+    messagesCount: nonnegativeIntegerValue(value['messagesCount'], messages?.length ?? 0),
+    ...(messages ? { messages } : {}),
+    ...(isRecord(metadata) ? { metadata: { ...metadata } } : {}),
+    timeCreated: stringValue(value['timeCreated']),
+    timeUpdated: stringValue(value['timeUpdated']),
+    ...(typeof createdAt === 'string' || typeof createdAt === 'number' ? { createdAt } : {}),
+    ...(typeof updatedAt === 'string' || typeof updatedAt === 'number' ? { updatedAt } : {}),
+    ...(typeof archivedAt === 'string' || archivedAt === null ? { archivedAt } : {}),
+    ...(typeof archivedBy === 'string' || archivedBy === null ? { archivedBy } : {}),
+  };
+}
+
 export class SessionPersistenceService {
   private static storageDir: string | null = null;
   private static cache: Map<string, SessionRecord> = new Map();
@@ -82,17 +238,24 @@ export class SessionPersistenceService {
   }
 
   /**
-   * Emits a session lifecycle event safely.
+   * Emits a session lifecycle event without hiding asynchronous failures.
    */
   private static emitLifecycle(event: SessionLifecycleEvent, session: SessionRecord): void {
     for (const listener of this.lifecycleListeners) {
       try {
-        void listener(event, session);
-      } catch (err: unknown) {
-        logger.warn('Session lifecycle listener error', {
+        const result = listener(event, session);
+        void Promise.resolve(result).catch((error: unknown) => {
+          logger.warn('Session lifecycle listener rejected', {
+            event,
+            sessionId: session.id,
+            error: error instanceof Error ? error.message : String(error),
+          });
+        });
+      } catch (error: unknown) {
+        logger.warn('Session lifecycle listener failed', {
           event,
           sessionId: session.id,
-          error: err instanceof Error ? err.message : String(err),
+          error: error instanceof Error ? error.message : String(error),
         });
       }
     }
@@ -120,6 +283,9 @@ export class SessionPersistenceService {
   }
 
   private static getFilePath(id: string): string {
+    if (!isSafeSessionId(id)) {
+      throw new Error(`Invalid session id '${id}'.`);
+    }
     return path.join(this.getStorageDir(), `${id}.json`);
   }
 
@@ -129,21 +295,35 @@ export class SessionPersistenceService {
     const dir = this.getStorageDir();
     try {
       const files = fs.readdirSync(dir);
-      for (const f of files) {
-        if (f.endsWith('.json')) {
-          try {
-            const raw = fs.readFileSync(path.join(dir, f), 'utf-8');
-            const data: SessionRecord = JSON.parse(raw);
-            if (data.id) {
-              this.cache.set(data.id, data);
-            }
-          } catch {
-            // Ignore malformed files
-          }
-        }
+      for (const file of files) {
+        if (!file.endsWith('.json')) continue;
+        const record = this.readSessionFile(path.join(dir, file));
+        if (record) this.cache.set(record.id, record);
       }
-    } catch {
-      // Storage directory may be empty
+    } catch (error: unknown) {
+      logger.warn('Session persistence could not enumerate the session store.', {
+        directory: dir,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+
+  private static readSessionFile(filePath: string): SessionRecord | null {
+    if (!fs.existsSync(filePath)) return null;
+    try {
+      const raw = fs.readFileSync(filePath, 'utf-8');
+      const parsed: unknown = JSON.parse(raw);
+      const record = parseSessionRecord(parsed);
+      if (!record) {
+        logger.warn('Session persistence ignored a malformed session record.', { filePath });
+      }
+      return record;
+    } catch (error: unknown) {
+      logger.warn('Session persistence could not read a session record.', {
+        filePath,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      return null;
     }
   }
 
@@ -174,6 +354,7 @@ export class SessionPersistenceService {
       },
       todos: params.todos || [],
       messagesCount: params.messagesCount || 0,
+      ...(params.metadata ? { metadata: { ...params.metadata } } : {}),
       timeCreated: params.timeCreated || now,
       timeUpdated: now,
     };
@@ -197,10 +378,21 @@ export class SessionPersistenceService {
 
   /**
    * Retrieves a session by ID.
+   *
+   * The cache can be stale when the daemon and gateway run in separate
+   * processes. A cache miss therefore rereads the persisted record before
+   * reporting that the session does not exist.
    */
   static getSession(id: string): SessionRecord | null {
     this.init();
-    return this.cache.get(id) || null;
+    const cached = this.cache.get(id);
+    if (cached) return cached;
+
+    if (!isSafeSessionId(id)) return null;
+    const persisted = this.readSessionFile(this.getFilePath(id));
+    if (!persisted || persisted.id !== id) return null;
+    this.cache.set(id, persisted);
+    return persisted;
   }
 
   /**
@@ -278,56 +470,38 @@ export class SessionPersistenceService {
   }
 
   /**
-   * Forks a session into a child branch (for branching workflows).
+   * Forks a session into a child branch through the process-wide owner.
    *
-   * When the runtime bound a fork owner (the session journal), the branch is
-   * decided there: the journal owns the history and the lineage, and the
-   * record is materialized as its projection. Without a bound owner there is
-   * no journal in this process, so the branch is materialized from the record
-   * alone.
+   * The record store never copies a session by itself: the bound owner owns
+   * the history, lineage and canonical branch metadata. A process without an
+   * owner fails closed.
    */
-  static forkSession(parentId: string, newTitle?: string): SessionRecord | null {
+  static forkSession(
+    parentId: string,
+    options: SessionPersistenceForkOptions | string = {},
+  ): SessionRecord | null {
     this.init();
+    const forkOptions = typeof options === 'string' ? { title: options } : options;
+    const title = forkOptions.title?.trim();
+    const surface = forkOptions.surface?.trim() || 'session-persistence';
+    const runtime = requireSessionForkRuntime();
+    const outcome = runtime.forkWholeSession(parentId, {
+      ...(title ? { title } : {}),
+      ...(forkOptions.newSessionId ? { newSessionId: forkOptions.newSessionId } : {}),
+      surface,
+    });
 
-    const runtime = resolveSessionForkRuntime();
-    if (runtime) {
-      const outcome = runtime.forkWholeSession(parentId, {
-        ...(newTitle ? { title: newTitle } : {}),
-      });
-      if (!outcome.ok) {
-        if (outcome.reason === 'not-found') return null;
-        throw new Error(outcome.error ?? 'The session fork failed.');
-      }
-      return this.cache.get(outcome.newSessionId) ?? null;
+    if (!outcome.ok) {
+      if (outcome.reason === 'not-found') return null;
+      throw new Error(outcome.error ?? 'The session fork failed.');
     }
 
-    const parent = this.cache.get(parentId);
-    if (!parent) return null;
-
-    const forkId = `ses_${crypto.randomBytes(6).toString('hex')}`;
-    const now = new Date().toISOString();
-
-    const forked: SessionRecord = {
-      id: forkId,
-      parentId: parent.id,
-      title: newTitle || `Branch of ${parent.title}`,
-      directory: parent.directory,
-      model: parent.model,
-      variant: parent.variant,
-      cost: parent.cost,
-      costStatus: parent.costStatus ?? 'complete',
-      unpricedTurns: parent.unpricedTurns ?? 0,
-      tokens: { ...parent.tokens },
-      todos: parent.todos.map((t) => ({ ...t, id: `todo_${crypto.randomBytes(4).toString('hex')}` })),
-      messagesCount: parent.messagesCount,
-      messages: parent.messages?.map((message) => ({ ...message })),
-      timeCreated: now,
-      timeUpdated: now,
-    };
-
-    this.cache.set(forkId, forked);
-    this.saveToDisk(forked);
-    this.emitLifecycle('created', forked);
+    const forked = this.getSession(outcome.newSessionId);
+    if (!forked) {
+      throw new Error(
+        `The session fork owner reported branch '${outcome.newSessionId}', but its record was not materialized.`,
+      );
+    }
     return forked;
   }
 
@@ -390,11 +564,16 @@ export class SessionPersistenceService {
   }
 
   private static saveToDisk(record: SessionRecord): void {
+    const filePath = this.getFilePath(record.id);
     try {
-      const filePath = this.getFilePath(record.id);
       fs.writeFileSync(filePath, JSON.stringify(record, null, 2), 'utf-8');
-    } catch {
-      // Non-blocking disk write
+    } catch (error: unknown) {
+      logger.error('Session persistence could not write a session record.', {
+        sessionId: record.id,
+        filePath,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      throw error instanceof Error ? error : new Error(String(error));
     }
   }
 
@@ -422,5 +601,6 @@ export class SessionPersistenceService {
     this.cache.clear();
     this.lifecycleListeners.clear();
     this.initialized = false;
+    bindSessionForkRuntime(null);
   }
 }

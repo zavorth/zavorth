@@ -36,7 +36,11 @@ export class SovereignExecutiveBriefService {
     operatorBriefService?: OperatorBriefService | null,
     dailyBriefService?: DailyBriefService | null,
   ) {
+    // Like the daily brief: a host that wants the operator telemetry wired in
+    // injects the service; without one the brief runs on doctor diagnostics.
     this.operatorBriefService = operatorBriefService ?? null;
+    // DailyBriefService requires a bus listener; a host that wants the daily
+    // brief wired in injects it, the sovereign brief never builds one blind.
     this.dailyBriefService = dailyBriefService ?? null;
   }
 
@@ -52,12 +56,12 @@ export class SovereignExecutiveBriefService {
 
     // 1. Gather operator operational snapshot
     let operatorSnapshot: OperatorBriefSnapshot | null = null;
-    if (this.operatorBriefService) {
-      try {
-        operatorSnapshot = await this.operatorBriefService.readSnapshot();
-      } catch {
-        // Fallback if telemetry services are initializing
-      }
+    try {
+      operatorSnapshot = this.operatorBriefService
+        ? await this.operatorBriefService.readSnapshot()
+        : null;
+    } catch {
+      // Fallback if telemetry services are initializing
     }
 
     // 2. Gather unified doctor diagnostics
@@ -69,8 +73,8 @@ export class SovereignExecutiveBriefService {
       doctorStatus = doctorReport.overallStatus === 'healthy'
         ? 'ok'
         : doctorReport.overallStatus === 'degraded'
-        ? 'warning'
-        : 'critical';
+          ? 'warning'
+          : 'critical';
       passedChecks = doctorReport.summary.passed;
       totalChecks = doctorReport.summary.total;
     } catch {

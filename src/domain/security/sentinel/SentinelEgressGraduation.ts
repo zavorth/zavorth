@@ -100,5 +100,3 @@ export function graduatedEgressResponse(
 export function toEgressEnforcementLevel(mode: 'observe' | 'enforce'): EgressEnforcementLevel {
   return mode === 'enforce' ? 'enforce' : 'observe';
 }
-
-export type { EgressEnforcementMode };

@@ -94,7 +94,7 @@ export default function ProxyLogDetail({ log, onClose }) {
               <div className="text-[10px] text-text-muted uppercase tracking-wider mb-1">
                 Public IP
               </div>
-              <div className="text-sm font-medium font-mono text-emerald-400">
+              <div className="text-sm font-medium font-mono text-success">
                 {log.publicIp || "-"}
               </div>
             </div>
@@ -166,11 +166,11 @@ export default function ProxyLogDetail({ log, onClose }) {
           </div>
 
           {log.error && (
-            <div className="p-4 rounded-xl bg-red-500/10 border border-red-500/30">
-              <div className="text-[10px] text-red-400 uppercase tracking-wider mb-1 font-bold">
+            <div className="p-4 rounded-xl bg-error/10 border border-error/30">
+              <div className="text-[10px] text-error uppercase tracking-wider mb-1 font-bold">
                 Error
               </div>
-              <div className="text-sm text-red-300 font-mono">{log.error}</div>
+              <div className="text-sm text-error font-mono">{log.error}</div>
             </div>
           )}
 

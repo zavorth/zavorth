@@ -71,7 +71,7 @@ export class ExtensionErrorBoundary extends Component<
         return this.props.fallback;
       }
       return (
-        <div className="p-3 border border-red-500/30 rounded bg-red-950/20 text-xs text-red-300">
+        <div className="p-3 border border-error/30 rounded bg-error/20 text-xs text-error">
           <p className="font-semibold">Extension failed: {this.props.extensionId}</p>
           <p className="opacity-80">{this.state.error?.message || 'Rendering error'}</p>
         </div>

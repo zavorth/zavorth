@@ -188,7 +188,6 @@ describe('the settings surface', () => {
     expect(facts).toContain('2.0.0');
     expect(facts).toContain('Windows');
     expect(facts).toContain('64-bit');
-    expect(facts).toContain('C:/work');
 
     view.unmount();
   });

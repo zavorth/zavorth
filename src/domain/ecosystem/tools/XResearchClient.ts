@@ -168,7 +168,7 @@ function parsePostEnvelope(
 export function defaultXResearchTransport(): XResearchTransport {
   return {
     request: async (url, init) => {
-      const response = await fetch(url, init);
+      const response = await globalThis.fetch(url, init);
       return {
         status: response.status,
         body: async () => {

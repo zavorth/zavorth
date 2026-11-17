@@ -389,7 +389,7 @@ export class WebAppService {
       || (pathname === '/api/domain/surface/web/nodes/heartbeat' && req.method === 'POST');
 
     if (
-      pathname === '/api/domain/surface/web/zavorthControl'
+      (pathname === '/api/domain/surface/web/zavorthControl' || pathname === '/api/web/zavorthControl')
       && req.method === 'GET'
       && !this.isAuthorized(req, url)
     ) {
@@ -535,7 +535,12 @@ export class WebAppService {
     return this.conversation;
   }
 
-  private applyCorsHeaders(req: http.IncomingMessage, res: http.ServerResponse): boolean {
+  /**
+   * Applies the CORS policy to one exchange and reports whether the origin
+   * is allowed. The server lifecycle calls it before routing so preflights
+   * and the browser upgrade ticket are answered from the same policy.
+   */
+  public applyCorsHeaders(req: http.IncomingMessage, res: http.ServerResponse): boolean {
     return this.composition.webSecurity.applyCorsHeaders(req, res);
   }
 }

@@ -41,6 +41,7 @@ import { TerminalPane } from './TerminalPane';
 import { $activeRailWidgetId, onOpenWidgetInRail } from '@/core/prism/widgetsStore';
 import { DesktopPrismWidgetHost } from './prism/DesktopPrismWidgetHost';
 import { ZavorthStudioPane } from '../studio/ZavorthStudioPane';
+import { openFileInStudio } from '@/core/studio/StudioStore';
 
 export type RightRailTab = 'feed' | 'files' | 'changes' | 'terminal' | 'studio' | 'session' | 'widget';
 
@@ -283,7 +284,18 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
       {/* ===================================================================== */}
       {/* TAB: FILES & STUDIO (Zavorth Studio Workspace & Claude Design)       */}
       {/* ===================================================================== */}
-      {(currentTab === 'files' || currentTab === 'studio') && <ZavorthStudioPane />}
+            {/* TAB: FILES (Workspace File Explorer & Code Preview) */}
+      {currentTab === 'files' && (
+        <FilesPane
+          onOpenFileInStudio={(filePath) => {
+            openFileInStudio(filePath);
+            setTab('studio');
+          }}
+        />
+      )}
+
+      {/* TAB: STUDIO (Zavorth Studio Workbench & Claude Design) */}
+      {currentTab === 'studio' && <ZavorthStudioPane />}
 
       {/* ===================================================================== */}
       {/* TAB: CHANGES (Git Changes & Unified Diff Viewer)                      */}
@@ -500,7 +512,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
                 <IconUsers size={13} className="text-zv-accent" />
                 <span>Multi-Agent Coordination</span>
               </div>
-              <span className="text-[10px] font-mono px-1.5 py-0.2 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+              <span className="text-[10px] font-mono px-1.5 py-0.2 rounded-full bg-zv-success-soft text-zv-success border border-zv-line-success/20">
                 2 subagents completed
               </span>
             </div>
@@ -520,7 +532,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
               </div>
               <div className="flex justify-between items-baseline">
                 <span className="text-zv-muted">Subagent Success</span>
-                <span className="font-mono text-emerald-400 font-semibold tabular-nums">100%</span>
+                <span className="font-mono text-zv-success font-semibold tabular-nums">100%</span>
               </div>
             </div>
 

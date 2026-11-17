@@ -1,0 +1,115 @@
+import {
+  GatewayRoomRoutingError,
+  GatewayRoomRoutingService,
+  type GatewayRoomGroup,
+} from '../../../../src/domain/gateway/application/GatewayRoomRoutingService.js';
+
+describe('GatewayRoomRoutingService', () => {
+  const routing = new GatewayRoomRoutingService();
+
+  const group = (overrides: Partial<GatewayRoomGroup> = {}): GatewayRoomGroup => ({
+    id: 'group-1',
+    routing: 'everyone',
+    sessionIds: ['session-a', 'session-b'],
+    leaderSessionId: null,
+    ...overrides,
+  });
+
+  it('routes to every member under the everyone policy', () => {
+    const decision = routing.resolve(group({ routing: 'everyone' }), 'hello room');
+
+    expect(decision.policy).toBe('everyone');
+    expect(decision.recipientSessionIds).toEqual(['session-a', 'session-b']);
+    expect(decision.reason).toBe('policy=everyone');
+  });
+
+  it('routes only to the leader under the lead policy', () => {
+    const decision = routing.resolve(
+      group({ routing: 'lead', leaderSessionId: 'session-b' }),
+      'hello room',
+    );
+
+    expect(decision.policy).toBe('lead');
+    expect(decision.recipientSessionIds).toEqual(['session-b']);
+    expect(decision.leaderSessionId).toBe('session-b');
+  });
+
+  it('fails honestly when the lead policy has no leader', () => {
+    expect(() => routing.resolve(group({ routing: 'lead' }), 'hello room')).toThrow(
+      GatewayRoomRoutingError,
+    );
+    expect(() => routing.resolve(group({ routing: 'lead' }), 'hello room')).toThrow(
+      /has no leader session/,
+    );
+  });
+
+  it('routes to the mentioned member under the auto policy', () => {
+    const decision = routing.resolve(
+      group({ routing: 'auto' }),
+      'ping @session-b about the deploy',
+    );
+
+    expect(decision.policy).toBe('auto');
+    expect(decision.recipientSessionIds).toEqual(['session-b']);
+    expect(decision.mentionedSessionIds).toEqual(['session-b']);
+    expect(decision.reason).toContain('mention=session-b');
+  });
+
+  it('routes to every mentioned member under the auto policy', () => {
+    const decision = routing.resolve(
+      group({ routing: 'auto' }),
+      '@session-a and @session-b, compare notes',
+    );
+
+    expect(decision.recipientSessionIds).toEqual(['session-a', 'session-b']);
+  });
+
+  it('falls back to the leader under the auto policy when nobody is mentioned', () => {
+    const decision = routing.resolve(
+      group({ routing: 'auto', leaderSessionId: 'session-a' }),
+      'who owns the release?',
+    );
+
+    expect(decision.recipientSessionIds).toEqual(['session-a']);
+    expect(decision.reason).toBe('policy=auto; fallback=leader');
+  });
+
+  it('falls back to every member under the auto policy without mention nor leader', () => {
+    const decision = routing.resolve(group({ routing: 'auto' }), 'general question');
+
+    expect(decision.recipientSessionIds).toEqual(['session-a', 'session-b']);
+    expect(decision.reason).toBe('policy=auto; fallback=everyone');
+  });
+
+  it('ignores mentions that do not match a member exactly', () => {
+    const decision = routing.resolve(
+      group({ routing: 'auto', sessionIds: ['session-a'] }),
+      '@session-alpha is not a member',
+    );
+
+    expect(decision.mentionedSessionIds).toEqual([]);
+    expect(decision.reason).toBe('policy=auto; fallback=everyone');
+  });
+
+  it('ignores mentions of sessions that are not members', () => {
+    const decision = routing.resolve(
+      group({ routing: 'auto' }),
+      'ask @session-zzz please',
+    );
+
+    expect(decision.mentionedSessionIds).toEqual([]);
+    expect(decision.recipientSessionIds).toEqual(['session-a', 'session-b']);
+  });
+
+  it('refuses to route a room without members', () => {
+    expect(() => routing.resolve(group({ routing: 'everyone', sessionIds: [] }), 'hello')).toThrow(
+      /no member session/,
+    );
+  });
+
+  it('refuses an unknown routing policy instead of guessing one', () => {
+    expect(() =>
+      routing.resolve(group({ routing: 'whatever' as GatewayRoomGroup['routing'] }), 'hello'),
+    ).toThrow(/Unknown room routing policy/);
+  });
+});

@@ -76,12 +76,12 @@ export function RequestLoggerToolbar({
       <button
         onClick={onToggleRecording}
         className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium border transition-colors ${
-          recording ? "bg-red-500/10 border-red-500/30 text-red-700 dark:text-red-400"
+          recording ? "bg-error/10 border-error/30 text-error"
             : "bg-bg-subtle border-border text-text-muted"
         }`}
       >
         <span
-          className={`w-2 h-2 rounded-full ${recording ? "bg-red-500 animate-pulse" : "bg-text-muted"}`}
+          className={`w-2 h-2 rounded-full ${recording ? "bg-error animate-pulse" : "bg-text-muted"}`}
         />
         {recording ? "Recording" : "Paused"}
       </button>
@@ -90,13 +90,13 @@ export function RequestLoggerToolbar({
         onClick={onToggleDetailLogging}
         disabled={detailLoggingLoading}
         className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium border transition-colors disabled:opacity-60 ${
-          detailLoggingEnabled ? "bg-amber-500/10 border-amber-500/30 text-amber-700 dark:text-amber-300"
+          detailLoggingEnabled ? "bg-warning/10 border-warning/30 text-warning"
             : "bg-bg-subtle border-border text-text-muted"
         }`}
         title="Capture pipeline payloads for new requests"
       >
         <span
-          className={`w-2 h-2 rounded-full ${detailLoggingEnabled ? "bg-amber-500" : "bg-text-muted"}`}
+          className={`w-2 h-2 rounded-full ${detailLoggingEnabled ? "bg-warning" : "bg-text-muted"}`}
         />
         {detailLoggingLoading ? "Updating pipeline logs..."
           : detailLoggingEnabled ? "Pipeline Logs On"
@@ -172,16 +172,16 @@ export function RequestLoggerToolbar({
         <span className="px-2 py-1 rounded bg-bg-subtle border border-border font-mono">
           {stats.totalCount} total
         </span>
-        <span className="px-2 py-1 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-mono">
+        <span className="px-2 py-1 rounded bg-success/10 text-success font-mono">
           {stats.okCount} OK
         </span>
         {stats.errorCount > 0 && (
-          <span className="px-2 py-1 rounded bg-red-500/10 text-red-700 dark:text-red-400 font-mono">
+          <span className="px-2 py-1 rounded bg-error/10 text-error font-mono">
             {stats.errorCount} ERR
           </span>
         )}
         {stats.comboCount > 0 && (
-          <span className="px-2 py-1 rounded bg-violet-500/10 text-violet-700 dark:text-violet-400 font-mono">
+          <span className="px-2 py-1 rounded bg-accent/10 text-accent font-mono">
             {stats.comboCount} combo
           </span>
         )}

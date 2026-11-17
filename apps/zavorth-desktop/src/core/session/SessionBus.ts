@@ -19,7 +19,7 @@ import {
   type CronBudgetOverview,
 } from '../../../electron/bridge/IpcContracts.js';
 import { isFeatureEnabled } from '../gateway/FeatureFlags.js';
-import { botsStore as gatewayBotsStore, gatewaySessionsStore, loadBotsFromGateway, loadSessionsFromGateway } from '../gateway/GatewayStores.js';
+import { botsStore as gatewayBotsStore, gatewaySessionsStore, gatewayGroupsStore, loadBotsFromGateway, loadSessionsFromGateway } from '../gateway/GatewayStores.js';
 import { openSurface } from '../shell/SurfaceBus.js';
 
 export interface ActiveModelConfig {
@@ -423,9 +423,10 @@ export const INITIAL_BOTS: readonly BotSummary[] = [
 // Legacy bots store (fallback when FEAT_REAL_BOTS is disabled)
 export const legacyBotsStore = atom<readonly BotSummary[]>(INITIAL_BOTS);
 
-// Unified bots store — uses gateway data when FEAT_REAL_BOTS is enabled, falls back to legacy
+// Unified bots store — gateway data when FEAT_REAL_BOTS is enabled (real bots
+// or an honest empty list, never the seeds), local data otherwise.
 export const botsStore = computed([legacyBotsStore, gatewayBotsStore], (legacy: readonly BotSummary[], gateway: readonly BotSummary[]): readonly BotSummary[] => {
-  if (isFeatureEnabled('FEAT_REAL_BOTS') && gateway && gateway.length > 0) {
+  if (isFeatureEnabled('FEAT_REAL_BOTS')) {
     return gateway;
   }
   return legacy ?? INITIAL_BOTS;
@@ -575,7 +576,16 @@ export const INITIAL_BOT_GROUPS: readonly BotGroupSummary[] = [
   },
 ];
 
-export const botGroupsStore = atom<readonly BotGroupSummary[]>(INITIAL_BOT_GROUPS);
+export const localGroupsStore = atom<readonly BotGroupSummary[]>(INITIAL_BOT_GROUPS);
+
+// Unified groups store — gateway session groups when FEAT_REAL_BOTS is
+// enabled (real groups or an honest empty list), local data otherwise.
+export const botGroupsStore = computed([localGroupsStore, gatewayGroupsStore], (local: readonly BotGroupSummary[], gateway: readonly BotGroupSummary[]): readonly BotGroupSummary[] => {
+  if (isFeatureEnabled('FEAT_REAL_BOTS')) {
+    return gateway;
+  }
+  return local;
+});
 export const selectedGroupIdStore = atom<string | null>(null);
 export const pinnedBotIdsStore = atom<readonly string[]>(['launch-team', 'atlas']);
 
@@ -644,7 +654,7 @@ export function createBotGroup(title: string, memberIds: string[], leaderId?: st
     description: `${memberIds.length} agents coordinating`,
   };
 
-  botGroupsStore.set([newGroup, ...botGroupsStore.get()]);
+  localGroupsStore.set([newGroup, ...localGroupsStore.get()]);
   ensureBotGroupSession(newGroup);
   return newGroup;
 }
@@ -659,7 +669,7 @@ if (typeof window !== 'undefined') {
     createGroup: (title: string, memberIds: string[], leaderId?: string) =>
       createBotGroup(title, memberIds, leaderId),
     listBots: () => botsStore.get(),
-    listGroups: () => botGroupsStore.get(),
+    listGroups: () => botGroupsStore.get() ?? [],
   };
 }
 
@@ -1066,6 +1076,7 @@ export async function updateActiveWorkspace(project: WorkspaceProject): Promise<
       workspaceId: project.id,
       workspaceName: project.name,
       workspacePath: project.path,
+      sessionKey: activeSessionIdStore.get(),
     });
   } catch (err) {
     console.error('Failed to sync workspace with backend:', err);

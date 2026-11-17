@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import ReactDOM from 'react-dom/client';
 import { useStore } from '@nanostores/react';
-import { I18nProvider, ThemeProvider, ToastProvider } from '@zavorth/ui';
+import { I18nProvider, ThemeProvider, ToastProvider, useTranslator } from '@zavorth/ui';
 import '@vscode/codicons/dist/codicon.css';
 import '@zavorth/ui/styles.css';
 import './styles.css';
@@ -14,6 +14,7 @@ import {
   requestMissingTranslations,
 } from './core/i18n/LocaleBus';
 import { initializeGateway, shutdownGateway } from './core/gateway';
+import { initializeCustomTheme, syncThemeWithUi } from './core/theme/CustomThemeBus';
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
@@ -21,9 +22,28 @@ if (!rootElement) {
 }
 
 startNativeChromeSync();
+initializeCustomTheme();
 
 /** The overrides of a locale that has none, kept stable between renders. */
 const NO_OVERRIDES: Readonly<Record<string, string>> = {};
+
+const GatewayErrorView: React.FC<{ error: Error }> = ({ error }) => {
+  const t = useTranslator();
+  return (
+    <div className="flex h-full items-center justify-center bg-zv-canvas text-zv-danger p-8">
+      <div className="text-center">
+        <h2 className="text-lg font-semibold mb-2">Gateway Connection Failed</h2>
+        <p className="text-zv-muted mb-4">{error.message}</p>
+        <button
+          onClick={() => window.location.reload()}
+          className="px-4 py-2 rounded-lg bg-zv-accent text-zv-accent-contrast hover:bg-zv-accent-hover"
+        >
+          {t('action.retry')}
+        </button>
+      </div>
+    </div>
+  );
+};
 
 /**
  * The root of the desktop.
@@ -84,20 +104,9 @@ const Root: React.FC = () => {
   if (gatewayError && typeof window !== 'undefined' && (window as any).zavorthDesktop) {
     return (
       <I18nProvider locale={locale} overrides={overrides}>
-        <ThemeProvider>
+        <ThemeProvider onThemeChange={syncThemeWithUi}>
           <ToastProvider position="bottom-right" />
-          <div className="flex h-full items-center justify-center bg-zv-canvas text-zv-danger p-8">
-            <div className="text-center">
-              <h2 className="text-lg font-semibold mb-2">Gateway Connection Failed</h2>
-              <p className="text-zv-muted mb-4">{gatewayError.message}</p>
-              <button
-                onClick={() => window.location.reload()}
-                className="px-4 py-2 rounded-lg bg-zv-accent text-zv-accent-contrast hover:bg-zv-accent-hover"
-              >
-                Retry
-              </button>
-            </div>
-          </div>
+          <GatewayErrorView error={gatewayError} />
         </ThemeProvider>
       </I18nProvider>
     );
@@ -105,7 +114,7 @@ const Root: React.FC = () => {
 
   return (
     <I18nProvider locale={locale} overrides={overrides}>
-      <ThemeProvider>
+      <ThemeProvider onThemeChange={syncThemeWithUi}>
         <ToastProvider position="bottom-right" />
         <App />
       </ThemeProvider>

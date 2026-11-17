@@ -12,7 +12,11 @@ import type { ZavorthGatewayRuntimeSnapshot } from '../application/ZavorthGatewa
 import { asErrorLike } from '../../../utils/errorLike.js';
 import { DesktopSessionResumeCompactionService } from '../../surface/infrastructure/adapters/desktop-bridge/DesktopSessionResumeCompactionService.js';
 import { DesktopConfigBridgeService } from '../../surface/infrastructure/adapters/desktop-bridge/DesktopConfigBridgeService.js';
+import { resolveGatewayAgentDirectory } from '../application/GatewayAgentDirectoryService.js';
+import { resolveGatewaySessionGroupCatalog } from '../application/GatewaySessionGroupCatalogService.js';
+import type { GatewayRoomRoutingPolicy } from '../application/GatewayRoomRoutingService.js';
 import { handleCronManage } from './controlSocketCronManage.js';
+import { GatewayRoomSendError, handleRoomSend } from './controlSocketRoom.js';
 
 // Screen/Bot Screen imports
 import { BrowserScreenService } from '../../ecosystem/tool-runtime/tools/browser/BrowserScreenService.js';
@@ -30,6 +34,39 @@ function getRequestParams(request: GatewayControlSocketRequest): Record<string, 
 
 function getTargetSessionId(params: Record<string, unknown>, state: GatewayConnectionState): string {
   return String(params.sessionId || '').trim() || state.sessionId;
+}
+
+/**
+ * The routing policy of a room as it arrives on the wire. An unknown value is
+ * passed through on purpose: the catalog rejects it with a clear message
+ * instead of the gateway quietly normalizing it to a policy nobody asked for.
+ */
+function readRoutingPolicy(value: unknown): GatewayRoomRoutingPolicy | undefined {
+  if (value === undefined || value === null) {
+    return undefined;
+  }
+  if (typeof value === 'string') {
+    return value as GatewayRoomRoutingPolicy;
+  }
+  throw new Error('routing must be one of everyone, lead or auto.');
+}
+
+/**
+ * A session id on the wire. Absent keeps the current value, a string sets it
+ * and null clears it. The distinction matters: clearing the leader of a `lead`
+ * room has to be rejected, not silently ignored.
+ */
+function readOptionalSessionId(value: unknown, field: string): string | null | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (value === null) {
+    return null;
+  }
+  if (typeof value === 'string') {
+    return value;
+  }
+  throw new Error(`${field} must be a session id string or null.`);
 }
 
 async function buildRuntimeForSession(
@@ -50,6 +87,8 @@ export async function handleGatewayControlSocketMessage(input: {
   activateSession: (sessionId: string, replayMode: GatewayControlReplayMode) => Promise<void>;
   sendResponse: GatewayControlSocketSendResponse;
   sendError: GatewayControlSocketSendError;
+  /** Broadcasts a host event to every connected client. */
+  sendEvent?: (type: string, payload: unknown) => void;
 }): Promise<void> {
   let request: GatewayControlSocketRequest;
   try {
@@ -65,11 +104,16 @@ export async function handleGatewayControlSocketMessage(input: {
 
   try {
     if (method === 'hello') {
-      const runtime = await buildRuntimeForSession(input.deps, input.state.sessionId);
+      // The connect-time runtime build already produced this session's control
+      // plane; rebuilding the full canonical snapshot on demand made `hello`
+      // hang on slow hosts for data that never changed within the connection.
+      const controlPlane =
+        input.state.controlPlane ??
+        (await buildRuntimeForSession(input.deps, input.state.sessionId)).controlPlane;
       input.sendResponse(requestId, {
         sessionId: input.state.sessionId,
         chatId: input.deps.getChatId(input.state.sessionId),
-        controlPlane: runtime.controlPlane,
+        controlPlane,
       });
       return;
     }
@@ -539,6 +583,137 @@ export async function handleGatewayControlSocketMessage(input: {
       cur[parts[parts.length - 1]] = value;
       configBridge.saveConfig(patch);
       input.sendResponse(requestId, { ok: true, key, value });
+      return;
+    }
+
+    if (method === 'agents.list') {
+      const directory = resolveGatewayAgentDirectory();
+      input.sendResponse(requestId, { agents: await directory.list() });
+      return;
+    }
+
+    if (method === 'agents.create') {
+      const directory = resolveGatewayAgentDirectory();
+      const record = await directory.create({
+        name: String(params.name || ''),
+        modelProfile: typeof params.modelProfile === 'string' ? params.modelProfile : null,
+        role: typeof params.role === 'string' ? params.role : null,
+        isolationMode: typeof params.isolationMode === 'string' ? params.isolationMode : null,
+      });
+      input.sendResponse(requestId, record);
+      return;
+    }
+
+    if (method === 'agents.update') {
+      const directory = resolveGatewayAgentDirectory();
+      const record = await directory.update({
+        agentId: String(params.agentId || params.id || ''),
+        name: typeof params.name === 'string' ? params.name : undefined,
+        modelProfile: typeof params.modelProfile === 'string' ? params.modelProfile : undefined,
+        role: typeof params.role === 'string' ? params.role : undefined,
+      });
+      if (!record) {
+        input.sendError(
+          requestId,
+          'invalid_params',
+          `Unknown agent: ${String(params.agentId || params.id || '(empty)').trim()}`,
+        );
+        return;
+      }
+      input.sendResponse(requestId, record);
+      return;
+    }
+
+    if (method === 'sessions.groups.list') {
+      const catalog = resolveGatewaySessionGroupCatalog();
+      input.sendResponse(requestId, { groups: catalog.list() });
+      return;
+    }
+
+    if (method === 'sessions.groups.create') {
+      const catalog = resolveGatewaySessionGroupCatalog();
+      try {
+        const record = catalog.create({
+          name: String(params.name || ''),
+          sessionIds: Array.isArray(params.sessionIds)
+            ? params.sessionIds.map((value: unknown) => String(value || ''))
+            : [],
+          leaderSessionId: typeof params.leaderSessionId === 'string' ? params.leaderSessionId : null,
+          routing: readRoutingPolicy(params.routing),
+        });
+        input.sendResponse(requestId, record);
+      } catch (error: unknown) {
+        input.sendError(
+          requestId,
+          'invalid_params',
+          error instanceof Error ? error.message : 'Failed to create the session group.',
+        );
+      }
+      return;
+    }
+
+    if (method === 'sessions.groups.update') {
+      const catalog = resolveGatewaySessionGroupCatalog();
+      try {
+        const record = catalog.update(String(params.groupId || params.id || ''), {
+          name: typeof params.name === 'string' ? params.name : undefined,
+          sessionIds: Array.isArray(params.sessionIds)
+            ? params.sessionIds.map((value: unknown) => String(value || ''))
+            : undefined,
+          leaderSessionId: readOptionalSessionId(params.leaderSessionId, 'leaderSessionId'),
+          routing: readRoutingPolicy(params.routing),
+        });
+        if (!record) {
+          input.sendError(
+            requestId,
+            'invalid_params',
+            `Unknown session group: ${String(params.groupId || params.id || '(empty)').trim()}`,
+          );
+          return;
+        }
+        input.sendResponse(requestId, record);
+      } catch (error: unknown) {
+        input.sendError(
+          requestId,
+          'invalid_params',
+          error instanceof Error ? error.message : 'Failed to update the session group.',
+        );
+      }
+      return;
+    }
+
+    if (method === 'sessions.groups.delete') {
+      const catalog = resolveGatewaySessionGroupCatalog();
+      const deleted = catalog.delete(String(params.groupId || params.id || ''));
+      if (!deleted) {
+        input.sendError(
+          requestId,
+          'invalid_params',
+          `Unknown session group: ${String(params.groupId || params.id || '(empty)').trim()}`,
+        );
+        return;
+      }
+      input.sendResponse(requestId, { ok: true, groupId: String(params.groupId || params.id || '') });
+      return;
+    }
+
+    if (method === 'room.send') {
+      try {
+        const outcome = await handleRoomSend({
+          params,
+          catalog: resolveGatewaySessionGroupCatalog(),
+          processChatSend: input.deps.processChatSend,
+          sendEvent: input.sendEvent,
+        });
+        input.sendResponse(requestId, outcome);
+      } catch (error: unknown) {
+        const code = error instanceof GatewayRoomSendError ? error.code : 'request_failed';
+        input.sendError(
+          requestId,
+          code,
+          error instanceof Error ? error.message : 'Failed to route the room message.',
+        );
+      }
       return;
     }
 

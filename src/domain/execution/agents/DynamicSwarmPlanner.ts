@@ -23,7 +23,7 @@ export interface SwarmExecutionPlan {
   specialists: TailoredSpecialist[];
   treeView: string;
   estimatedTokens: number;
-  estimatedCostUsd: number;
+  estimatedCostUsd: number | null;
   note: string;
 }
 
@@ -75,7 +75,7 @@ export class DynamicSwarmPlanner {
     const treeView = SwarmTreeRenderer.renderTree(rootNodes);
 
     const totalTokens = specialists.reduce((acc, s) => acc + s.maxTokensBudget, 0);
-    const estimatedCostUsd = DynamicCostEstimator.estimateCost('Claude 3.7 Sonnet', {
+    const estimatedCostUsd = DynamicCostEstimator.estimateCost('claude-3-7-sonnet-20250219', {
       inputTokens: Math.floor(totalTokens * 0.7),
       outputTokens: Math.floor(totalTokens * 0.3),
       reasoningTokens: 0,

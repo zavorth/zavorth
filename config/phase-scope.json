@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "schemaVersion": 1,
+  "currentPhase": "F0",
+  "description": "Phase Scope Ratchet — guarantees that changes in the current phase strictly touch only approved architectural surfaces.",
+  "phases": {
+    "F0": {
+      "name": "F0 — Primitives, Foundations & Core Error Domain",
+      "allowlist": [
+        "packages/zavorth-ui/src/primitives/**",
+        "packages/zavorth-ui/src/motion/**",
+        "packages/zavorth-ui/src/i18n/**",
+        "packages/zavorth-ui/src/styles/**",
+        "packages/zavorth-core/src/domain/failure/**",
+        "packages/zavorth-core/src/**/action*",
+        "scripts/phase-scope-ratchet.mjs",
+        "config/phase-scope.json",
+        "packages/zavorth-ui/tests/**",
+        "apps/zavorth-desktop/tests/**"
+      ]
+    },
+    "F1": {
+      "name": "F1 — Chrome, Layout Shell & Navigation",
+      "allowlist": [
+        "apps/zavorth-desktop/src/presentation/components/**",
+        "apps/zavorth-desktop/src/presentation/layout/**",
+        "packages/zavorth-ui/src/components/**"
+      ]
+    },
+    "F2": {
+      "name": "F2 — Settings, Personas & Appearance Surface",
+      "allowlist": [
+        "packages/zavorth-ui/src/features/settings/**",
+        "packages/zavorth-ui/src/themes/**",
+        "apps/zavorth-desktop/src/core/settings/**",
+        "apps/zavorth-desktop/src/presentation/zones/settings/**"
+      ]
+    },
+    "F3": {
+      "name": "F3 — Prism Living Widgets & Gateway Wire Parity",
+      "allowlist": [
+        "apps/zavorth-desktop/src/core/prism/**",
+        "apps/zavorth-desktop/src/presentation/zones/prism/**",
+        "src/domain/gateway/**"
+      ]
+    },
+    "F4": {
+      "name": "F4 — Providers & Channels Mesh",
+      "allowlist": [
+        "apps/zavorth-desktop/src/core/providers/**",
+        "apps/zavorth-desktop/src/core/channels/**"
+      ]
+    }
+  }
+}

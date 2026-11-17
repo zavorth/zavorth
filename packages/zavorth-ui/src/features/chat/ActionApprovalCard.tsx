@@ -70,11 +70,11 @@ export const ActionApprovalCard: React.FC<ActionApprovalCardProps> = ({
     return rawText.split('\n').map((line, idx) => {
       let lineStyle = 'text-zv-secondary';
       if (line.startsWith('+') && !line.startsWith('+++')) {
-        lineStyle = 'text-emerald-400 bg-emerald-500/10 font-medium px-1 rounded-xs';
+        lineStyle = 'text-zv-success bg-zv-success-soft font-medium px-1 rounded-xs';
       } else if (line.startsWith('-') && !line.startsWith('---')) {
-        lineStyle = 'text-rose-400 bg-rose-500/10 font-medium px-1 rounded-xs';
+        lineStyle = 'text-zv-danger bg-zv-danger-soft font-medium px-1 rounded-xs';
       } else if (line.startsWith('@@')) {
-        lineStyle = 'text-indigo-400 font-mono text-[10.5px] opacity-80';
+        lineStyle = 'text-zv-violet font-mono text-[10.5px] opacity-80';
       }
 
       return (

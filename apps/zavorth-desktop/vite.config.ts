@@ -23,8 +23,8 @@ function themeBootPlugin(): Plugin {
     name: 'zavorth-theme-boot',
     transformIndexHtml: {
       order: 'pre',
-      handler: () => ({
-        html: '',
+      handler: (html) => ({
+        html,
         tags: [
           {
             tag: 'script',

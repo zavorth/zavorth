@@ -71,7 +71,7 @@ import {
 } from './CliNaturalConvention.js';
 import type { ZavorthCliFlags, ZavorthCliRuntime, ZavorthCliServiceOverrides } from './ZavorthCliContract.js';
 import { envString } from '@zavorth/config/runtimeEnv';
-import { setEnvEntry } from '@zavorth/config/processEnvironment';
+import { setEnvEntry } from '@zavorth/config/processEnvironment.js';
 import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
 function buildSessionPlaneInput(

@@ -1,5 +1,4 @@
 import readline from 'readline/promises';
-
 import { stdin as input, stdout as output } from 'process';
 import { ChannelGatewayFactory } from '../../domain/channels/infrastructure/gateway/ChannelGatewayFactory';
 import { normalizeChannelId } from '../../domain/channels/domain/normalizeChannelId.js';
@@ -7,6 +6,8 @@ import { asErrorLike } from '../../utils/errorLike';
 
 import { CoreOrchestrator } from '../../shared/runtime/core/CoreOrchestrator.js';
 import { LogRepository } from '../../shared/infrastructure/storage/LogRepository.js';
+import { UnifiedGatewayAdapter } from '../../domain/memory/application/context-engine/UnifiedGatewayAdapter.js';
+import { LegacyGatewayEventSink } from './ZavorthCliContract.js';
 import { DiscordSurfacePolicyService } from '../../domain/channels/application/DiscordSurfacePolicyService.js';
 import { buildCliRuntimeFromOverrides } from './ZavorthCliCommandHelpers.js';
 import { ContextEngine } from '../../domain/memory/application/context-engine/ContextEngine.js';

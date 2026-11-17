@@ -146,7 +146,7 @@ export class NestedSubagentSessionTreeService {
       mode: (spec.allowedTools?.length ?? 0) > 0 ? 'supervised' : 'read_only',
     });
 
-    const budget = createNestedSubagentBudget(spec.budget ?? { maxTurns: 10, maxTokens: 50_000 });
+    const budget = createSubagentBudget(spec.budget);
 
     const boundary = createSubagentApprovalBoundary({
       scope,

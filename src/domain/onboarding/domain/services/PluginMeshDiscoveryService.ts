@@ -49,7 +49,7 @@ export class PluginMeshDiscoveryService {
           category,
           installed: plugin.state.installed,
           enabled: plugin.state.enabled,
-          source: plugin.sourceKind,
+          source: plugin.sourceKind === 'bundled' ? 'bundled' : plugin.sourceKind === 'workspace' ? 'workspace' : 'user',
           capabilities,
         };
       });

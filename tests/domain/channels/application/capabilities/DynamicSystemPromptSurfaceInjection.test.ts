@@ -23,9 +23,9 @@ describe('DynamicSystemPromptService Surface Capability Injection', () => {
     }
   });
 
-  it('keeps minimal tier lightweight without surface capabilities block', () => {
+  it('keeps minimal tier lightweight without surface capabilities block', async () => {
     const service = new DynamicSystemPromptService();
-    const result = service.getPrompt('conversation', FULL_PROMPT, {
+    const result = await service.getPrompt('conversation', FULL_PROMPT, {
       channel: 'telegram',
       chatId: 'chat_123',
       evidenceStore: testStore,
@@ -35,9 +35,9 @@ describe('DynamicSystemPromptService Surface Capability Injection', () => {
     expect(result.prompt).not.toContain('## Surface Capabilities & Active Hints');
   });
 
-  it('injects active surface capabilities and limits on standard tier for healthy channel', () => {
+  it('injects active surface capabilities and limits on standard tier for healthy channel', async () => {
     const service = new DynamicSystemPromptService();
-    const result = service.getPrompt('information', FULL_PROMPT, {
+    const result = await service.getPrompt('information', FULL_PROMPT, {
       channel: 'telegram',
       chatId: 'chat_123',
       evidenceStore: testStore,
@@ -50,7 +50,7 @@ describe('DynamicSystemPromptService Surface Capability Injection', () => {
     expect(result.prompt).toContain('Native Interactive Buttons: Enabled');
   });
 
-  it('dynamically adapts prompt to fallback numbered text when affordance degrades in evidence store', () => {
+  it('dynamically adapts prompt to fallback numbered text when affordance degrades in evidence store', async () => {
     const channel = 'telegram';
     const chatId = 'chat_degraded_456';
 
@@ -71,7 +71,7 @@ describe('DynamicSystemPromptService Surface Capability Injection', () => {
     });
 
     const service = new DynamicSystemPromptService();
-    const result = service.getPrompt('execution', FULL_PROMPT, {
+    const result = await service.getPrompt('execution', FULL_PROMPT, {
       channel,
       chatId,
       evidenceStore: testStore,
@@ -84,9 +84,9 @@ describe('DynamicSystemPromptService Surface Capability Injection', () => {
     expect(result.prompt).toContain('Live Surface Evidence Hints:');
   });
 
-  it('gracefully handles unknown channels by using default profile', () => {
+  it('gracefully handles unknown channels by using default profile', async () => {
     const service = new DynamicSystemPromptService();
-    const result = service.getPrompt('configuration', FULL_PROMPT, {
+    const result = await service.getPrompt('configuration', FULL_PROMPT, {
       channel: 'custom_matrix_channel',
       chatId: 'room_abc',
       evidenceStore: testStore,
@@ -97,9 +97,9 @@ describe('DynamicSystemPromptService Surface Capability Injection', () => {
     expect(result.prompt).toContain('Platform: custom_matrix_channel');
   });
 
-  it('offers the visual widget path on interactive surfaces without forcing it', () => {
+  it('offers the visual widget path on interactive surfaces without forcing it', async () => {
     const service = new DynamicSystemPromptService();
-    const result = service.getPrompt('information', FULL_PROMPT, {
+    const result = await service.getPrompt('information', FULL_PROMPT, {
       channel: 'web',
       chatId: 'chat_web_1',
       evidenceStore: testStore,
@@ -112,9 +112,9 @@ describe('DynamicSystemPromptService Surface Capability Injection', () => {
     expect(result.prompt).toContain('If the user asked for a plain text answer, answer in text.');
   });
 
-  it('marks the visual widget path unavailable on surfaces that cannot render it', () => {
+  it('marks the visual widget path unavailable on surfaces that cannot render it', async () => {
     const service = new DynamicSystemPromptService();
-    const result = service.getPrompt('information', FULL_PROMPT, {
+    const result = await service.getPrompt('information', FULL_PROMPT, {
       channel: 'telegram',
       chatId: 'chat_tg_1',
       evidenceStore: testStore,

@@ -19,8 +19,8 @@ import type {
   GroupListResult,
   McpCatalogResult,
   McpServerSummary,
-  ApprovalPendingResult,
-  ApprovalRespondResult,
+  ApprovalListResult,
+  ApprovalResolveResult,
   McpCostEstimate,
   McpCostCapLimits,
   SpendApprovalRequest,
@@ -43,16 +43,15 @@ import type {
   AgentListParams,
   GroupCreateParams,
   GroupListParams,
-  GroupSendParams,
   GroupSetLeaderParams,
-  GroupSetPolicyParams,
-  GroupNoteParams,
+  GroupUpdateParams,
+  GroupDeleteParams,
   McpCatalogParams,
   McpServersAddParams,
   McpServersTestParams,
-  ApprovalPendingParams,
-  ApprovalRespondParams,
-} from '@zavorth/gateway-protocol';
+  ApprovalListParams,
+  ApprovalResolveParams,
+} from '@zavorth/gateway-client-core';
 
 // ============================================================================
 // Type for window.zavorthDesktop (defined in preload.ts)
@@ -350,19 +349,49 @@ export async function initializeRendererGatewayClient(config?: Partial<Transport
     return rendererGatewayClient;
   }
 
-  const transport = new RendererIpcTransport({
-    clientId: `zavorth-renderer-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-    onStateChange: config?.onStateChange,
-    onEvent: config?.onEvent,
-    onServerRequest: config?.onServerRequest,
-  });
+  const { createGatewayClient, WsTransport } = await import('@zavorth/gateway-client-core');
 
-  const { createGatewayClient } = await import('@zavorth/gateway-client-core');
+  // Electron talks to the gateway through the main process; the same renderer
+  // in a browser speaks to the control socket directly — web IS the desktop.
+  const desktopApi = getDesktopApi();
+  const transport: Transport = desktopApi
+    ? new RendererIpcTransport({
+        clientId: `zavorth-renderer-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        onStateChange: config?.onStateChange,
+        onEvent: config?.onEvent,
+        onServerRequest: config?.onServerRequest,
+      })
+    : new WsTransport({
+        clientId: `zavorth-browser-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        url: resolveBrowserGatewayUrl(),
+        token: resolveBrowserGatewayToken(),
+        httpBaseUrl: new URL(resolveBrowserGatewayUrl().replace(/^ws/, 'http')).origin,
+        onStateChange: config?.onStateChange,
+        onEvent: config?.onEvent,
+        onServerRequest: config?.onServerRequest,
+      });
+
   rendererGatewayClient = createGatewayClient(transport);
 
   await rendererGatewayClient.connect();
 
   return rendererGatewayClient;
+}
+
+function readViteEnv(name: string): string {
+  const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
+  return String(env?.[name] ?? '').trim();
+}
+
+function resolveBrowserGatewayUrl(): string {
+  return (
+    readViteEnv('VITE_ZAVORTH_GATEWAY_URL') ||
+    'ws://127.0.0.1:3000/api/domain/surface/web/gateway/ws'
+  );
+}
+
+function resolveBrowserGatewayToken(): string {
+  return readViteEnv('VITE_ZAVORTH_GATEWAY_TOKEN');
 }
 
 export async function disconnectRendererGatewayClient(): Promise<void> {

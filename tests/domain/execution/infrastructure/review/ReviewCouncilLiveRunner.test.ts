@@ -25,13 +25,13 @@ function workspaceContext(overrides: Partial<{ files: unknown[]; diffText: strin
 
 function approvingHarness(): CouncilApprovalPort {
   return {
-    evaluateAutoApproval: () => ({ autoApproved: true, reason: 'read-only mandate active', receipt: { id: 'apr_council_1' } }),
+    evaluateAutoApproval: async () => ({ autoApproved: true, reason: 'read-only mandate active', receipt: { id: 'apr_council_1' } }),
   };
 }
 
 function refusingHarness(): CouncilApprovalPort {
   return {
-    evaluateAutoApproval: () => ({ autoApproved: false, reason: 'no active workspace mandate covers the council launch' }),
+    evaluateAutoApproval: async () => ({ autoApproved: false, reason: 'no active workspace mandate covers the council launch' }),
   };
 }
 
@@ -89,7 +89,7 @@ function runner(input: {
 
 function harnessWithPending(reason = 'no active workspace mandate covers the council launch'): CouncilApprovalPort {
   return {
-    evaluateAutoApproval: () => ({ autoApproved: false, reason }),
+    evaluateAutoApproval: async () => ({ autoApproved: false, reason }),
   };
 }
 
@@ -111,7 +111,36 @@ function request() {
   return {
     objective: 'review the auth hardening before commit',
     workspace: 'C:/repo',
-    reviewers: REVIEW_COUNCIL_DEFAULT_REGISTRY.reviewers,
+    // The live runner consumes planned reviewers: the registry definitions
+    // resolved into the reviewer/role/assignment shape the council plans.
+    reviewers: REVIEW_COUNCIL_DEFAULT_REGISTRY.reviewers.map((definition) => ({
+      reviewerId: definition.id,
+      role: {
+        id: `council-${definition.id}`,
+        kind: (definition.kind ?? 'bug-review') as 'context' | 'bug-review' | 'security-review' | 'policy-review' | 'regression-review' | 'verifier',
+        label: definition.name,
+        objective: definition.objective,
+        readOnly: true as const,
+        requiresApprovalBeforeMutation: true as const,
+        policyTags: [] as string[],
+      },
+      receivesIntentBriefing: definition.blind !== true,
+      model: definition.model
+        ? {
+            providerId: definition.model.split('/')[0] ?? 'unknown',
+            modelId: definition.model.split('/')[1] ?? 'unknown',
+            modelName: definition.model,
+            resolution: 'operator-pinned' as const,
+            reducedIndependence: false,
+          }
+        : {
+            providerId: 'unknown',
+            modelId: 'unknown',
+            modelName: 'unknown',
+            resolution: 'unresolved' as const,
+            reducedIndependence: true,
+          },
+    })),
     councilCatalog: catalog,
     sessionId: 'session-council-live',
   };

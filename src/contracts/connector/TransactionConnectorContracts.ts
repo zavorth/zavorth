@@ -213,6 +213,10 @@ export interface ConnectorMetadata {
   readonly icon?: string;
   readonly deprecated?: boolean;
   readonly replacedBy?: string;
+  // Value Rail Adapter extensions
+  readonly railType?: string;
+  readonly valueRailAdapter?: boolean;
+  readonly declaredFeeHint?: string;
 }
 
 /**
@@ -383,6 +387,13 @@ export interface ConnectorRegistry {
 /**
  * Re-export for external use
  */
-export type { ZavorthTransactionActionKind } from '../transaction/ZavorthTransactionPlaneContract.js';
+export type {
+  ZavorthTransactionActionKind,
+  ZavorthTransactionExecutionMode,
+  ZavorthValueRailType,
+} from '../transaction/ZavorthTransactionPlaneContract.js';
+// The two transaction-plane types are declared in their own contract modules;
+// they stay re-exported here so the connector contracts barrel keeps the
+// public surface it always had.
 export type { ZavorthTransactionConnectorMode } from '../transaction/ZavorthTransactionConnectorContract.js';
 export type { ZavorthTransactionPreview } from '../transaction/ZavorthTransactionPreviewContract.js';

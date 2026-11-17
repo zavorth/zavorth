@@ -35,7 +35,7 @@ import {
   runProductizationProtectedRuntime,
 } from '../ZavorthCliExperienceCommands.js';
 import { runZavorthMinimalRuntimeNamespace } from '../ZavorthCliMinimalRuntimeNamespace.js';
-import { setEnvEntry } from '@zavorth/config/processEnvironment';
+import { setEnvEntry } from '@zavorth/config/processEnvironment.js';
 import {
   runPremiumDoctor,
   runRuntimeResourceDoctor,

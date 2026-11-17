@@ -4,6 +4,7 @@ import path from 'path';
 import { BaseTool } from './BaseTool.js';
 import type { ToolDefinition } from '@zavorth/domain/providers/domain/ports/ILanguageModelProvider.ts';
 import { DynamicSwarmPlanner } from '../../../domain/execution/agents/DynamicSwarmPlanner.js';
+import { DynamicCostEstimator } from '../../../domain/governance/pricing/DynamicCostEstimator.js';
 import { logger } from '../../../logger.js';
 import { detectPromptInjectionIndicators } from '../../../domain/security/UntrustedContent.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
@@ -761,7 +762,7 @@ export class ZavorthDelegateTool extends BaseTool {
           `  - Status: planned (no background execution — planning only)`,
           `  - Specialists planned: ${plan.specialists.length}`,
           `  - Estimated tokens: ${plan.estimatedTokens}`,
-          `  - Estimated cost: $${plan.estimatedCostUsd.toFixed(4)}`,
+          `  - Estimated cost: ${DynamicCostEstimator.formatUsd(plan.estimatedCostUsd)}`,
           `  - Description: ${taskDescription}`,
           ...this.formatSpawnReceipt(spawn),
           `  - Note: This is a planning output. No specialist work was executed.`,

@@ -4,7 +4,9 @@ import path from 'node:path';
 
 describe('ZavorthApprovalProofService', () => {
   const repositoryRoot = path.resolve(__dirname, '..', '..');
-  const securityDir = path.join(repositoryRoot, 'src', 'security');
+  const securityDir = fs.existsSync(path.join(repositoryRoot, 'src', 'security'))
+    ? path.join(repositoryRoot, 'src', 'security')
+    : path.join(repositoryRoot, 'src', 'domain', 'security');
 
   it('confirms the standalone approval proof service module was removed', () => {
     const modulePath = path.join(securityDir, 'ZavorthApprovalProofService.ts');

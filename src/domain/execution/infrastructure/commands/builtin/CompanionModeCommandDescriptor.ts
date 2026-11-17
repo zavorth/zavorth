@@ -216,9 +216,7 @@ export class CompanionModeCommandDescriptor
 
       case 'browser': {
         const verb = this.resolveBrowserVerb(args);
-        const executor = await createSparkExecutor({
-          registryService: new SparkRegistryService(this.storageRoot ? { storageRoot: this.storageRoot } : undefined),
-        });
+        const executor = await createSparkExecutor({ registryService: new SparkRegistryService(this.storageRoot ? { storageRoot: this.storageRoot } : undefined) });
 
         const result = await executor.executeSparkTask(
           'thea',
@@ -260,7 +258,7 @@ export class CompanionModeCommandDescriptor
             success: true,
             message: 'Thea setup proposal ready.',
             formattedOutput: proposal.card,
-            data: { proposal },
+            data: { ...proposal },
           };
         }
         try {

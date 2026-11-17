@@ -118,12 +118,8 @@ export class SkinEngine {
   private static skinListeners: Array<(skin: SkinConfig) => void> = [];
 
   public static getSkinsDirectory(): string {
-    const home = envString('ZAVORTH_HOME');
-    if (home) {
-      return path.join(home, 'skins');
-    }
-    const homeDir = os.homedir();
-    return path.join(homeDir, '.zavorth', 'skins');
+    const homeDir = envString('ZAVORTH_HOME') ?? path.join(os.homedir(), '.zavorth');
+    return path.join(homeDir, 'skins');
   }
 
   public static getActiveSkin(): SkinConfig {

@@ -95,34 +95,53 @@ export type ProviderAuthoringApprovalPort = {
  * level) and the cost estimator prices the reported usage. The provider domain
  * only knows this contract; the composition layer binds the implementation.
  */
+export type ProviderAuthoringUsage = {
+  modelId?: string;
+  inputTokens: number;
+  outputTokens: number;
+  cacheReadTokens?: number;
+  cacheWriteTokens?: number;
+  reasoningTokens?: number;
+};
+
 export type ProviderAuthoringBudgetPort = {
   /** Effective budget of the drafting run, in cents. */
   effectiveMaxCents: number;
-  /** Records the usage of one attempt and returns the accumulated spend, in cents. */
-  recordUsage(usage: {
-    modelId?: string;
-    inputTokens: number;
-    outputTokens: number;
-    cacheReadTokens?: number;
-    cacheWriteTokens?: number;
-  }): number;
-  /** True when the accumulated spend reached the budget. */
+  /**
+   * Records one attempt. Returns the accumulated known spend in cents, or null
+   * when the turn could not be priced against the governed price source.
+   */
+  recordUsage(usage: ProviderAuthoringUsage): number | null;
+  /** True when the budget is exhausted or an unpriced turn makes the ceiling unprovable. */
   isExhausted(): boolean;
 };
 
 /** One authoring turn: the drafted source and the usage the model reported. */
 export type ProviderAuthoringLlmTurn = {
   source: string;
-  usage?: {
-    modelId?: string;
-    inputTokens: number;
-    outputTokens: number;
-    cacheReadTokens?: number;
-    cacheWriteTokens?: number;
-  };
+  usage?: ProviderAuthoringUsage;
 };
 
 export type ProviderAuthoringOutcome = 'awaiting_approval' | 'registered' | 'failed';
+
+function invalidUsageField(usage: ProviderAuthoringUsage): string | null {
+  const counts: Array<[string, number | undefined]> = [
+    ['inputTokens', usage.inputTokens],
+    ['outputTokens', usage.outputTokens],
+    ['cacheReadTokens', usage.cacheReadTokens],
+    ['cacheWriteTokens', usage.cacheWriteTokens],
+    ['reasoningTokens', usage.reasoningTokens],
+  ];
+  for (const [field, value] of counts) {
+    if (value !== undefined && (!Number.isInteger(value) || value < 0)) {
+      return field;
+    }
+  }
+  if (usage.modelId !== undefined && usage.modelId.trim().length === 0) {
+    return 'modelId';
+  }
+  return null;
+}
 
 /** A drafted provider plugin that waits for an operator decision. */
 export interface ProviderAuthoringCandidate {
@@ -199,6 +218,7 @@ export class ProviderAuthoringService {
                 outputTokens: tokens.output,
                 ...(tokens.cacheRead !== undefined ? { cacheReadTokens: tokens.cacheRead } : {}),
                 ...(tokens.cacheWrite !== undefined ? { cacheWriteTokens: tokens.cacheWrite } : {}),
+                ...(tokens.reasoning !== undefined ? { reasoningTokens: tokens.reasoning } : {}),
               },
             }
             : {}),
@@ -273,24 +293,39 @@ export class ProviderAuthoringService {
     for (let iteration = 1; iteration <= maxIterations; iteration++) {
       const turn = await this.llmChat(buildAuthoringMessages(brief, history));
 
-      // The drafting run is priced by the platform: the reported usage is
-      // accumulated and the loop stops when the budget is exhausted, so a
-      // pathological loop can never spend without a ceiling.
-      if (turn.usage && this.budget) {
-        this.budget.recordUsage(turn.usage);
-        if (this.budget.isExhausted()) {
-          return {
-            providerId,
-            outcome: 'failed',
-            pluginDir,
-            candidateDir: stagingRoot,
-            manifestPath: path.join(pluginDir, 'manifest.json'),
-            entrypointPath: path.join(pluginDir, 'index.cjs'),
-            registered: false,
-            harnessReport: lastReport,
-            message: `Authoring stopped: the drafting budget of ${this.budget.effectiveMaxCents} cents was exhausted after ${iteration} iteration(s).`,
-          };
+      // The drafting run is priced by the platform. An unpriced turn cannot be
+      // proven within the ceiling, so it stops the loop instead of pretending
+      // that the model call was free.
+      let budgetFailureMessage: string | null = null;
+      if (this.budget) {
+        if (!turn.usage) {
+          budgetFailureMessage = `Authoring stopped after ${iteration} iteration(s): the model did not report usage, so the drafting budget could not be enforced.`;
+        } else {
+          const invalidField = invalidUsageField(turn.usage);
+          if (invalidField) {
+            budgetFailureMessage = `Authoring stopped after ${iteration} iteration(s): the model reported invalid ${invalidField} usage, so the drafting budget could not be enforced.`;
+          } else {
+            const accumulatedSpend = this.budget.recordUsage(turn.usage);
+            if (accumulatedSpend === null) {
+              budgetFailureMessage = `Authoring stopped after ${iteration} iteration(s): the model cost could not be priced, so the drafting budget could not be proven.`;
+            } else if (this.budget.isExhausted()) {
+              budgetFailureMessage = `Authoring stopped: the drafting budget of ${this.budget.effectiveMaxCents} cents was exhausted after ${iteration} iteration(s).`;
+            }
+          }
         }
+      }
+      if (budgetFailureMessage) {
+        return {
+          providerId,
+          outcome: 'failed',
+          pluginDir,
+          candidateDir: stagingRoot,
+          manifestPath: path.join(pluginDir, 'manifest.json'),
+          entrypointPath: path.join(pluginDir, 'index.cjs'),
+          registered: false,
+          harnessReport: lastReport,
+          message: budgetFailureMessage,
+        };
       }
 
       const source = extractAuthoredTypeScript(turn.source);

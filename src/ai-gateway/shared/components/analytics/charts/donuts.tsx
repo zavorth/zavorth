@@ -217,7 +217,7 @@ export function ProviderCostDonut({ byProvider }) {
                 />
                 <span className="truncate text-text-main capitalize">{seg.name}</span>
               </div>
-              <span className="font-mono font-medium text-amber-500 shrink-0">
+              <span className="font-mono font-medium text-warning shrink-0">
                 {fmtCost(seg.value)}
               </span>
             </div>

@@ -22,15 +22,15 @@ module.exports = {
     // The desktop consumes the shared Gateway client as source; the tests that
     // exercise it resolve the same map the desktop's type checker and bundler use.
     '^@zavorth/gateway-client/protocol$':
-      '<rootDir>/apps/zavorth-cockpit/packages/gateway-client/src/protocol-client.ts',
+      '<rootDir>/packages/gateway-client/src/protocol-client.ts',
     '^@zavorth/gateway-client/device-auth$':
-      '<rootDir>/apps/zavorth-cockpit/packages/gateway-client/src/device-auth.ts',
+      '<rootDir>/packages/gateway-client/src/device-auth.ts',
     '^@zavorth/gateway-client/connect-auth$':
-      '<rootDir>/apps/zavorth-cockpit/packages/gateway-client/src/connect-auth.ts',
+      '<rootDir>/packages/gateway-client/src/connect-auth.ts',
     '^@zavorth/gateway-protocol$':
-      '<rootDir>/apps/zavorth-cockpit/packages/gateway-protocol/src/index.ts',
+      '<rootDir>/packages/gateway-protocol/src/index.ts',
     '^@zavorth/gateway-protocol/(.*)$':
-      '<rootDir>/apps/zavorth-cockpit/packages/gateway-protocol/src/$1.ts',
+      '<rootDir>/packages/gateway-protocol/src/$1.ts',
     '^@zavorth/normalization-core/(.*)$':
       '<rootDir>/apps/zavorth-cockpit/packages/normalization-core/src/$1.ts',
     '^@zavorth/retry$': '<rootDir>/apps/zavorth-cockpit/packages/retry/src/index.ts',
@@ -131,6 +131,8 @@ module.exports = {
     '^(\\..*/.*?)\\.js$': '$1', // Mapeamento para imports relativos com extensao .js no TypeScript
     '^server-only$': '<rootDir>/tests/mocks/serverOnlyEmpty.js',
     '^jose$': '<rootDir>/tests/mocks/jose.cjs.mock.js',
+    '^nanostores$': '<rootDir>/tests/mocks/nanostores.cjs.js',
+    '^@nanostores/react$': '<rootDir>/tests/mocks/nanostores-react.cjs.js',
   },
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json', 'node'],
   transformIgnorePatterns: ['/node_modules/(?!(jose|@panva|openid-client)/)'],

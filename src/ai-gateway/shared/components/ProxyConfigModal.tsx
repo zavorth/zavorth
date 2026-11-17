@@ -375,11 +375,11 @@ export default function ProxyConfigModal({
         <div className="flex flex-col gap-5">
           {/* Inheritance indicator */}
           {level !== "global" && !hasOwnProxy && inheritedFrom && (
-            <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-blue-500/10 border border-blue-500/20 text-sm">
-              <span className="material-symbols-outlined text-blue-400 text-base">
+            <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-info/10 border border-info/20 text-sm">
+              <span className="material-symbols-outlined text-info text-base">
                 subdirectory_arrow_right
               </span>
-              <span className="text-blue-300">
+              <span className="text-info">
                 Inheriting from <strong>{inheritedFrom.level}</strong>: {inheritedFrom.proxy?.type}
                 ://{inheritedFrom.proxy?.host}:{inheritedFrom.proxy?.port}
               </span>
@@ -531,7 +531,7 @@ export default function ProxyConfigModal({
 
           {/* Test Result */}
           {formError && (
-            <div className="px-4 py-3 rounded-lg border border-red-500/30 bg-red-500/10 text-sm text-red-400">
+            <div className="px-4 py-3 rounded-lg border border-error/30 bg-error/10 text-sm text-error">
               {formError}
             </div>
           )}
@@ -540,13 +540,13 @@ export default function ProxyConfigModal({
             <div
               className={`flex items-center gap-3 px-4 py-3 rounded-lg border ${
                 testResult.success
-                  ? "bg-emerald-500/10 border-emerald-500/30"
-                  : "bg-red-500/10 border-red-500/30"
+                  ? "bg-success/10 border-success/30"
+                  : "bg-error/10 border-error/30"
               }`}
             >
               <span
                 className={`material-symbols-outlined text-xl ${
-                  testResult.success ? "text-emerald-400" : "text-red-400"
+                  testResult.success ? "text-success" : "text-error"
                 }`}
               >
                 {testResult.success ? "check_circle" : "error"}
@@ -554,14 +554,14 @@ export default function ProxyConfigModal({
               <div className="flex-1">
                 {testResult.success ? (
                   <div>
-                    <span className="text-sm font-medium text-emerald-400">Connected</span>
+                    <span className="text-sm font-medium text-success">Connected</span>
                     <span className="text-text-muted text-xs ml-2">
-                      IP: <span className="font-mono text-emerald-300">{testResult.publicIp}</span>
+                      IP: <span className="font-mono text-success">{testResult.publicIp}</span>
                       {testResult.latencyMs && ` · ${testResult.latencyMs}ms`}
                     </span>
                   </div>
                 ) : (
-                  <div className="text-sm text-red-400">
+                  <div className="text-sm text-error">
                     {testResult.error || "Connection failed"}
                     {testResult.latencyMs && (
                       <span className="text-text-muted text-xs ml-2">
@@ -594,7 +594,7 @@ export default function ProxyConfigModal({
                   icon="delete"
                   onClick={handleClear}
                   disabled={saving}
-                  className="!text-red-400 hover:!bg-red-500/10"
+                  className="!text-error hover:!bg-error/10"
                 >
                   Clear
                 </Button>

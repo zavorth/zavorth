@@ -663,7 +663,7 @@ export class ConnectorRegistry {
     this.capabilityRegistry.register({
       type: adapter.id,
       name: adapter.name,
-      version: '1.0.0',
+      version: adapter.version || '1.0.0',
       capabilities: adapter.supportedActions,
       isHealthy: true,
       healthCheck: probeBalance
@@ -684,11 +684,14 @@ export class ConnectorRegistry {
       metadata: {
         id: adapter.id,
         name: adapter.name,
-        version: '1.0.0',
-        description: `Value rail adapter for ${adapter.railType}.`,
-        category: 'value-rail',
-        tags: [adapter.railType],
-        author: 'Zavorth',
+        version: adapter.version || '1.0.0',
+        description: adapter.description || `ValueRail adapter ${adapter.id}`,
+        category: adapter.category || 'payment',
+        tags: adapter.tags || [],
+        author: adapter.author || 'zavorth',
+        railType: adapter.railType,
+        declaredFeeHint: adapter.declaredFeeHint,
+        valueRailAdapter: true,
       },
     });
   }

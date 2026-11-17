@@ -88,6 +88,7 @@ export const CompanionServiceTokens = {
   CompanionBoardService: registerDynamicToken<CompanionBoardService>('companion.CompanionBoardService'),
   ConnectorVigilanceOnConnect: registerDynamicToken<(serverId: string) => void>('companion.ConnectorVigilanceOnConnect'),
   CompanionSpendRecorder: registerDynamicToken<CompanionSpendRecorder>('companion.CompanionSpendRecorder'),
+  Thea: registerDynamicToken<{ swarmEnabled: boolean }>('companion.thea'),
 };
 
 /**

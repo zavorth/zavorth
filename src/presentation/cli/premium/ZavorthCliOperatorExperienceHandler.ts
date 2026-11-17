@@ -16,7 +16,7 @@ import {
 import { logger } from '../../../logger.js';
 import { errorMessage } from '../../../utils/errorLike.js';
 import { envString } from '@zavorth/config/runtimeEnv';
-import { setEnvEntry } from '@zavorth/config/processEnvironment';
+import { setEnvEntry } from '@zavorth/config/processEnvironment.js';
 
 export async function runRuntimeResourceDoctor(rawArgs: string[], strict: boolean): Promise<number> {
   const { RuntimeResourceBudgetService } = await import('../../../../src/domain/governance/application/services/RuntimeResourceBudgetService.js');

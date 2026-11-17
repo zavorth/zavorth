@@ -14,7 +14,6 @@ import {
 import type { ZavorthLocale } from '../../../i18n/locales';
 import { useTranslator } from '../../../i18n/react';
 import { cx } from '../../../utils/cx';
-import { SettingsSection } from '../SettingsSection';
 import type { SettingsHost } from '../types';
 
 export interface GeneralPanelProps {
@@ -22,18 +21,71 @@ export interface GeneralPanelProps {
 }
 
 /**
- * The general tab.
- *
- * It holds the decisions about how the app behaves for the operator as a
- * person: the language it speaks. The theme is not here — a theme is an
- * identity, and identity gets its own tab.
+ * Authentic Desktop General Settings tab for Zavorth.
+ * Directly mirrors the flat canvas, uppercase section tags, and hairline rows of Hermes Desktop.
  */
 export function GeneralPanel({ host }: GeneralPanelProps): ReactElement {
   const t = useTranslator();
   const [query, setQuery] = useState('');
+  const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [pendingChoice, setPendingChoice] = useState<ZavorthLocale | null | undefined>(undefined);
   const [failedChoice, setFailedChoice] = useState<{ readonly locale: ZavorthLocale | null } | null>(null);
   const requestIdRef = useRef(0);
+
+  // Desktop preference toggles with local storage persistence
+  const [resumeSession, setResumeSession] = useState(() => {
+    try {
+      return localStorage.getItem('zv-pref-resume-session') !== 'false';
+    } catch {
+      return true;
+    }
+  });
+
+  const [inlineAutocomplete, setInlineAutocomplete] = useState(() => {
+    try {
+      return localStorage.getItem('zv-pref-inline-autocomplete') !== 'false';
+    } catch {
+      return true;
+    }
+  });
+
+  const [doubleClickEdit, setDoubleClickEdit] = useState(() => {
+    try {
+      return localStorage.getItem('zv-pref-double-click-edit') !== 'false';
+    } catch {
+      return true;
+    }
+  });
+
+  const handleToggleResumeSession = (): void => {
+    const next = !resumeSession;
+    setResumeSession(next);
+    try {
+      localStorage.setItem('zv-pref-resume-session', String(next));
+    } catch {
+      // Ignore local storage error
+    }
+  };
+
+  const handleToggleAutocomplete = (): void => {
+    const next = !inlineAutocomplete;
+    setInlineAutocomplete(next);
+    try {
+      localStorage.setItem('zv-pref-inline-autocomplete', String(next));
+    } catch {
+      // Ignore local storage error
+    }
+  };
+
+  const handleToggleDoubleClickEdit = (): void => {
+    const next = !doubleClickEdit;
+    setDoubleClickEdit(next);
+    try {
+      localStorage.setItem('zv-pref-double-click-edit', String(next));
+    } catch {
+      // Ignore local storage error
+    }
+  };
 
   const matches = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -50,39 +102,36 @@ export function GeneralPanel({ host }: GeneralPanelProps): ReactElement {
     });
   }, [host.locale, query]);
 
-  /**
-   * Applies a language choice.
-   *
-   * The operator may choose again while the host is still answering. Only the
-   * newest choice owns the screen: an older answer that arrives late must not
-   * clear the state of the choice the operator is waiting for, nor report a
-   * failure about a language they have already replaced.
-   */
-  const applyLocale = async (locale: ZavorthLocale | null): Promise<void> => {
-    const requestId = requestIdRef.current + 1;
-    requestIdRef.current = requestId;
-    setPendingChoice(locale);
-    try {
-      await Promise.resolve(host.onLocaleChange(locale));
-      if (requestIdRef.current !== requestId) return;
-      setFailedChoice(null);
-    } catch {
-      if (requestIdRef.current !== requestId) return;
-      setFailedChoice({ locale });
-    } finally {
-      if (requestIdRef.current === requestId) setPendingChoice(undefined);
-    }
-  };
-
-  /*
-   * The choice the operator just made is the one on screen, even before the
-   * host has answered. The controls stay enabled while the answer is on its
-   * way: a control that is disabled under the operator's finger loses the
-   * focus, and the keyboard walk through the list ends there.
-   */
   const selectedLocale = pendingChoice !== undefined ? pendingChoice : host.locale;
   const followsSystem =
     pendingChoice !== undefined ? pendingChoice === null : host.followsSystemLocale;
+
+  const currentDisplayName = useMemo(() => {
+    if (followsSystem) {
+      const systemResolved = resolveLocaleDetailed(host.systemLanguageTag);
+      return `${t('settings.general.languageSystem')} (${localeDisplayName(systemResolved.locale, host.locale)})`;
+    }
+    return selectedLocale ? localeDisplayName(selectedLocale, host.locale) : t('settings.general.languageSystem');
+  }, [followsSystem, host.systemLanguageTag, host.locale, selectedLocale, t]);
+
+  const applyLocale = async (choice: ZavorthLocale | null): Promise<void> => {
+    const requestId = ++requestIdRef.current;
+    setPendingChoice(choice);
+    setFailedChoice(null);
+
+    try {
+      await host.onLocaleChange(choice);
+      if (requestId === requestIdRef.current) {
+        setPendingChoice(undefined);
+        setIsPickerOpen(false);
+      }
+    } catch {
+      if (requestId === requestIdRef.current) {
+        setPendingChoice(undefined);
+        setFailedChoice({ locale: choice });
+      }
+    }
+  };
 
   const systemResolution = resolveLocaleDetailed(host.systemLanguageTag ?? null);
   const systemLanguageName = host.systemLanguageTag
@@ -99,77 +148,185 @@ export function GeneralPanel({ host }: GeneralPanelProps): ReactElement {
       });
 
   return (
-    <SettingsSection
-      title={t('settings.general.languageTitle')}
-      description={t('settings.general.languageDescription')}
-    >
-      <div className="zv-settings__locale">
-        <Input
-          label={t('settings.general.languageSearch')}
-          placeholder={t('settings.general.languagePlaceholder')}
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          className="zv-settings__locale-search"
-        />
+    <div className="zv-settings__panel">
+      <div className="zv-settings__panel-header">
+        <h2 className="zv-settings__panel-title">{t('settings.tab.general')}</h2>
+      </div>
 
-        <div
-          className="zv-settings__locale-list"
-          role="radiogroup"
-          aria-label={t('settings.general.languageTitle')}
-          aria-busy={pendingChoice !== undefined}
-        >
-          <LocaleOption
-            name="settings-locale"
-            selected={followsSystem}
-            onSelect={() => void applyLocale(null)}
-            label={t('settings.general.languageSystem')}
-            hint={systemHint}
-            icon="chrome.device-desktop"
-            testId="settings-locale-system"
-          />
+      {/* 1. LANGUAGE & REGION */}
+      <div className="zv-settings__section-group">
+        <h3 className="zv-settings__section-header-tag">
+          {t('settings.general.languageTitle')}
+        </h3>
 
-          {matches.map((id) => {
-            const descriptor = LOCALE_DESCRIPTORS[id];
-            return (
-              <LocaleOption
-                key={id}
-                name="settings-locale"
-                selected={!followsSystem && selectedLocale === id}
-                onSelect={() => void applyLocale(id)}
-                label={descriptor.nativeName}
-                hint={descriptor.englishName}
-                icon="chrome.language"
-                testId={`settings-locale-${id}`}
+        <div className="zv-settings__row zv-settings__row--stacked">
+          <div className="zv-settings__row-main">
+            <div className="zv-settings__row-info">
+              <span className="zv-settings__row-title">
+                {t('settings.general.languageTitle')}
+              </span>
+              <span className="zv-settings__row-desc">
+                {t('settings.general.languageDescription')}
+              </span>
+            </div>
+
+            {/* Language Selector Trigger */}
+            <button
+              type="button"
+              className={cx('zv-settings__locale-trigger', isPickerOpen && 'is-open')}
+              onClick={() => setIsPickerOpen((prev) => !prev)}
+              aria-expanded={isPickerOpen}
+              data-testid="settings-locale-card"
+            >
+              <Icon
+                name={followsSystem ? 'chrome.device-desktop' : 'chrome.world'}
+                size={14}
+                className="zv-settings__locale-trigger-icon"
               />
-            );
-          })}
+              <span className="zv-settings__locale-trigger-text">{currentDisplayName}</span>
+              <Icon name={isPickerOpen ? 'chrome.chevron-up' : 'chrome.chevron-down'} size={12} />
+            </button>
+          </div>
+
+          {/* Expandable Language Dropdown Tray */}
+          <div
+            className={cx('zv-settings__locale-tray', isPickerOpen ? 'is-expanded' : 'is-collapsed')}
+            data-testid="settings-locale-dropdown"
+          >
+            <div className="zv-settings__locale-tray-inner">
+              <Input
+                label={t('settings.general.languageSearch')}
+                placeholder={t('settings.general.languagePlaceholder')}
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                className="zv-settings__locale-search"
+              />
+
+              <div
+                className="zv-settings__locale-list"
+                role="radiogroup"
+                aria-label={t('settings.general.languageTitle')}
+                aria-busy={pendingChoice !== undefined}
+              >
+                <LocaleOption
+                  name="settings-locale"
+                  selected={followsSystem}
+                  onSelect={() => void applyLocale(null)}
+                  label={t('settings.general.languageSystem')}
+                  hint={systemHint}
+                  icon="chrome.device-desktop"
+                  testId="settings-locale-system"
+                />
+
+                {matches.map((id) => {
+                  const descriptor = LOCALE_DESCRIPTORS[id];
+                  return (
+                    <LocaleOption
+                      key={id}
+                      name="settings-locale"
+                      selected={!followsSystem && selectedLocale === id}
+                      onSelect={() => void applyLocale(id)}
+                      label={descriptor.nativeName}
+                      hint={descriptor.englishName}
+                      icon="chrome.world"
+                      testId={`settings-locale-${id}`}
+                    />
+                  );
+                })}
+              </div>
+
+              {matches.length === 0 ? (
+                <p className="zv-settings__empty">{t('settings.general.languageEmpty')}</p>
+              ) : null}
+            </div>
+          </div>
+
+          {pendingChoice !== undefined ? (
+            <p className="zv-settings__status" role="status" aria-live="polite">
+              {t('settings.general.localeSaving')}
+            </p>
+          ) : null}
+
+          {failedChoice ? (
+            <div className="zv-settings__status-block" role="alert">
+              <p className="zv-settings__status">{t('settings.general.localeSaveFailed')}</p>
+              <Button
+                variant="secondary"
+                size="sm"
+                iconStart="chrome.refresh"
+                onClick={() => void applyLocale(failedChoice.locale)}
+              >
+                {t('action.retry')}
+              </Button>
+            </div>
+          ) : null}
+        </div>
+      </div>
+
+      {/* 2. STARTUP & SESSION RECOVERY */}
+      <div className="zv-settings__section-group">
+        <h3 className="zv-settings__section-header-tag">STARTUP & SESSION</h3>
+
+        {/* Row 1: Resume Last Session */}
+        <div className="zv-settings__row">
+          <div className="zv-settings__row-info">
+            <span className="zv-settings__row-title">{t('settings.general.resumeSessionTitle')}</span>
+            <span className="zv-settings__row-desc">{t('settings.general.resumeSessionDescription')}</span>
+          </div>
+          <label className="zv-settings__switch">
+            <input
+              type="checkbox"
+              className="zv-settings__switch-input"
+              checked={resumeSession}
+              onChange={handleToggleResumeSession}
+              aria-label={t('settings.general.resumeSessionTitle')}
+            />
+            <span className="zv-settings__switch-slider" />
+          </label>
+        </div>
+      </div>
+
+      {/* 3. COMPOSER & EDITOR */}
+      <div className="zv-settings__section-group">
+        <h3 className="zv-settings__section-header-tag">COMPOSER & EDITOR</h3>
+
+        {/* Row 1: Inline Autocomplete */}
+        <div className="zv-settings__row">
+          <div className="zv-settings__row-info">
+            <span className="zv-settings__row-title">{t('settings.general.inlineAutocompleteTitle')}</span>
+            <span className="zv-settings__row-desc">{t('settings.general.inlineAutocompleteDescription')}</span>
+          </div>
+          <label className="zv-settings__switch">
+            <input
+              type="checkbox"
+              className="zv-settings__switch-input"
+              checked={inlineAutocomplete}
+              onChange={handleToggleAutocomplete}
+              aria-label={t('settings.general.inlineAutocompleteTitle')}
+            />
+            <span className="zv-settings__switch-slider" />
+          </label>
         </div>
 
-        {pendingChoice !== undefined ? (
-          <p className="zv-settings__status" role="status" aria-live="polite">
-            {t('settings.general.localeSaving')}
-          </p>
-        ) : null}
-
-        {matches.length === 0 ? (
-          <p className="zv-settings__empty">{t('settings.general.languageEmpty')}</p>
-        ) : null}
-
-        {failedChoice ? (
-          <div className="zv-settings__status-block" role="alert">
-            <p className="zv-settings__status">{t('settings.general.localeSaveFailed')}</p>
-            <Button
-              variant="secondary"
-              size="sm"
-              iconStart="chrome.refresh"
-              onClick={() => void applyLocale(failedChoice.locale)}
-            >
-              {t('action.retry')}
-            </Button>
+        {/* Row 2: Double-Click Live Text Edit */}
+        <div className="zv-settings__row">
+          <div className="zv-settings__row-info">
+            <span className="zv-settings__row-title">{t('settings.general.doubleClickEditTitle')}</span>
+            <span className="zv-settings__row-desc">{t('settings.general.doubleClickEditDescription')}</span>
           </div>
-        ) : null}
+          <label className="zv-settings__switch">
+            <input
+              type="checkbox"
+              className="zv-settings__switch-input"
+              checked={doubleClickEdit}
+              onChange={handleToggleDoubleClickEdit}
+              aria-label={t('settings.general.doubleClickEditTitle')}
+            />
+            <span className="zv-settings__switch-slider" />
+          </label>
+        </div>
       </div>
-    </SettingsSection>
+    </div>
   );
 }
 
@@ -179,19 +336,10 @@ interface LocaleOptionProps {
   readonly onSelect: () => void;
   readonly label: string;
   readonly hint: string;
-  readonly icon: 'chrome.language' | 'chrome.device-desktop';
+  readonly icon: 'chrome.world' | 'chrome.device-desktop';
   readonly testId: string;
 }
 
-/**
- * One row of the language list.
- *
- * The row states the language the way its own speakers write it, and says the
- * English name underneath, so the operator finds their language whether they
- * remember its name in English or in their own script. The control is a
- * native radio button: the browser then owns the keyboard contract of a
- * radio group, and the operator gets arrow keys for free.
- */
 function LocaleOption({
   name,
   selected,

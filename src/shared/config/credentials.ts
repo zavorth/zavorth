@@ -283,6 +283,14 @@ export const surfaceTokens = {
     const ref: SecretRef = { name: 'ZAVORTH_ZAVORTH_CONTROL_OPERATOR_TOKEN', domain: 'surface', description: 'ZavorthControl operator token' };
     return resolveString(explicit, 'ZAVORTH_ZAVORTH_CONTROL_OPERATOR_TOKEN', yamlPathForRef(ref), ref);
   },
+  gatewayToken(explicit?: string): string | undefined {
+    const ref: SecretRef = { name: 'ZAVORTH_GATEWAY_TOKEN', domain: 'surface', description: 'Runtime gateway ingress token' };
+    return resolveString(explicit, 'ZAVORTH_GATEWAY_TOKEN', yamlPathForRef(ref), ref);
+  },
+  runtimeAdapterApprovalToken(explicit?: string): string | undefined {
+    const ref: SecretRef = { name: 'ZAVORTH_RUNTIME_ADAPTER_APPROVAL_TOKEN', domain: 'surface', description: 'Runtime adapter operator approval token' };
+    return resolveString(explicit, 'ZAVORTH_RUNTIME_ADAPTER_APPROVAL_TOKEN', yamlPathForRef(ref), ref);
+  },
   requireWebAuthToken(explicit?: string): string {
     const ref: SecretRef = { name: 'ZAVORTH_WEB_AUTH_TOKEN', domain: 'surface', description: 'Web app authentication token (required)' };
     return requireString(explicit, 'ZAVORTH_WEB_AUTH_TOKEN', yamlPathForRef(ref), ref);
