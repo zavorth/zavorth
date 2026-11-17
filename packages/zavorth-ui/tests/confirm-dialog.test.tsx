@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ConfirmDialog } from '../src/primitives';
+import { ConfirmDialog, resolveConfirmDialogDoneBeatMs } from '../src/primitives';
 import { click, press, render, settle } from './harness';
 
 describe('ConfirmDialog', () => {
@@ -270,5 +270,22 @@ describe('ConfirmDialog', () => {
     expect(handleClose).toHaveBeenCalledTimes(1);
 
     view.unmount();
+  });
+
+  it('resolves done beat duration from css token and falls back cleanly', () => {
+    expect(resolveConfirmDialogDoneBeatMs()).toBe(600);
+
+    const originalGetComputedStyle = window.getComputedStyle;
+    window.getComputedStyle = vi.fn().mockReturnValue({
+      getPropertyValue: (prop: string) => (prop === '--zv-specific-confirm-dialog-done-beat' ? '450ms' : ''),
+    });
+    expect(resolveConfirmDialogDoneBeatMs()).toBe(450);
+
+    window.getComputedStyle = vi.fn().mockReturnValue({
+      getPropertyValue: (prop: string) => (prop === '--zv-specific-confirm-dialog-done-beat' ? '0.8s' : ''),
+    });
+    expect(resolveConfirmDialogDoneBeatMs()).toBe(800);
+
+    window.getComputedStyle = originalGetComputedStyle;
   });
 });

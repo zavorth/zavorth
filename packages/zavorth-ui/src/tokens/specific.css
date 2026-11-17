@@ -143,4 +143,7 @@
 
   /* Kbd */
   --zv-specific-kbd-min-width: 1.25rem;
+
+  /* ConfirmDialog */
+  --zv-specific-confirm-dialog-done-beat: 600ms;
 }

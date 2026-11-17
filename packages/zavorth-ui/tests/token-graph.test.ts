@@ -117,7 +117,8 @@ describe('the token graph', () => {
       .filter((name) => !name.startsWith('--zv-specific-loader-'))
       .filter((name) => !name.startsWith('--zv-specific-skeleton-'))
       .filter((name) => !name.startsWith('--zv-specific-empty-state-'))
-      .filter((name) => !name.startsWith('--zv-specific-kbd-'));
+      .filter((name) => !name.startsWith('--zv-specific-kbd-'))
+      .filter((name) => !name.startsWith('--zv-specific-confirm-dialog-'));
 
     const missing = expected.filter((name) => !bridged.has(name));
 

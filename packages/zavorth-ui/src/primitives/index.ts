@@ -99,7 +99,7 @@ export { ErrorState } from './ErrorState';
 export type { ErrorStateProps } from './ErrorState';
 export { Kbd, KbdGroup, KbdCombo } from './Kbd';
 export type { KbdProps, KbdGroupProps, KbdComboProps } from './Kbd';
-export { ConfirmDialog } from './ConfirmDialog';
+export { ConfirmDialog, resolveConfirmDialogDoneBeatMs } from './ConfirmDialog';
 export type { ConfirmDialogProps, ConfirmDialogStatus, ConfirmSecondaryAction } from './ConfirmDialog';
 
 

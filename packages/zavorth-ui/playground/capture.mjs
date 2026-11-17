@@ -53,6 +53,11 @@ async function runCapture() {
     ];
 
     for (const { id, file } of sections) {
+      // Close any active overlay (Escape and click outside) so anchored overlays do not bleed across sections
+      await page.keyboard.press('Escape');
+      await page.mouse.click(10, 10);
+      await page.waitForTimeout(100);
+
       const element = await page.$(`#${id}`);
       if (element) {
         const dest = path.join(outputDir, file);
@@ -64,6 +69,10 @@ async function runCapture() {
     // ContextMenu screenshot: right-click the target surface
     const contextSurface = await page.$('#context-menu-surface');
     if (contextSurface) {
+      await page.keyboard.press('Escape');
+      await page.mouse.click(10, 10);
+      await page.waitForTimeout(100);
+
       await contextSurface.click({ button: 'right' });
       await page.waitForSelector('.zv-context-menu', { timeout: 3000 });
       await page.waitForTimeout(200);
@@ -74,6 +83,10 @@ async function runCapture() {
         await sectionContextMenu.screenshot({ path: dest });
         console.log(`[capture] Captured: ${dest}`);
       }
+
+      await page.keyboard.press('Escape');
+      await page.mouse.click(10, 10);
+      await page.waitForTimeout(100);
     }
 
     // 2. Capture ConfirmDialog states

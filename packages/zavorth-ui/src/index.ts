@@ -178,6 +178,7 @@ export {
   KbdGroup,
   KbdCombo,
   ConfirmDialog,
+  resolveConfirmDialogDoneBeatMs,
 } from './primitives';
 export type {
   ApprovalCardProps,

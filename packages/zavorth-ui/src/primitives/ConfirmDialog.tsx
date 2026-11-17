@@ -21,6 +21,36 @@ import {
   DialogTitle,
 } from './Dialog';
 
+const DEFAULT_CONFIRM_DIALOG_DONE_BEAT_MS = 600;
+
+/**
+ * Resolves the confirm dialog done beat duration in milliseconds from
+ * `--zv-specific-confirm-dialog-done-beat`. Falls back to 600ms when not present or in SSR.
+ */
+export function resolveConfirmDialogDoneBeatMs(): number {
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return DEFAULT_CONFIRM_DIALOG_DONE_BEAT_MS;
+  }
+  try {
+    const raw = getComputedStyle(document.documentElement)
+      .getPropertyValue('--zv-specific-confirm-dialog-done-beat')
+      .trim();
+    if (!raw) return DEFAULT_CONFIRM_DIALOG_DONE_BEAT_MS;
+    if (raw.endsWith('ms')) {
+      const parsed = parseFloat(raw);
+      return Number.isFinite(parsed) && parsed >= 0 ? parsed : DEFAULT_CONFIRM_DIALOG_DONE_BEAT_MS;
+    }
+    if (raw.endsWith('s')) {
+      const parsed = parseFloat(raw) * 1000;
+      return Number.isFinite(parsed) && parsed >= 0 ? parsed : DEFAULT_CONFIRM_DIALOG_DONE_BEAT_MS;
+    }
+    const parsed = parseFloat(raw);
+    return Number.isFinite(parsed) && parsed >= 0 ? parsed : DEFAULT_CONFIRM_DIALOG_DONE_BEAT_MS;
+  } catch {
+    return DEFAULT_CONFIRM_DIALOG_DONE_BEAT_MS;
+  }
+}
+
 export interface ConfirmSecondaryAction {
   /** Label for the secondary action button. */
   readonly label: string;
@@ -155,7 +185,7 @@ export function ConfirmDialog({
       closeTimerRef.current = setTimeout(() => {
         closeTimerRef.current = null;
         onClose();
-      }, 600);
+      }, resolveConfirmDialogDoneBeatMs());
     } catch (err) {
       setStatus('idle');
       setError(err instanceof Error ? err.message : 'Operation failed');
