@@ -25,6 +25,29 @@ export type {
   DialogProps,
   DialogTitleProps,
 } from './Dialog';
+export {
+  Sheet,
+  SheetBody,
+  SheetClose,
+  SheetDescription,
+  SheetFooter,
+  SheetHeader,
+  SheetTitle,
+} from './Sheet';
+export type {
+  SheetBodyProps,
+  SheetCloseProps,
+  SheetDescriptionProps,
+  SheetFooterProps,
+  SheetHeaderProps,
+  SheetProps,
+  SheetSide,
+  SheetTitleProps,
+} from './Sheet';
+export { Popover } from './Popover';
+export type { PopoverProps, PopoverTriggerProps } from './Popover';
+export { ContextMenu } from './ContextMenu';
+export type { ContextMenuProps } from './ContextMenu';
 export { Input } from './Input';
 export type { InputProps } from './Input';
 export { Menu, MenuItem, MenuSeparator } from './Menu';
