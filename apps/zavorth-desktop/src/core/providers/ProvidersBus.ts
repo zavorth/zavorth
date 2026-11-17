@@ -188,6 +188,24 @@ const CANONICAL_PROVIDER_MODELS: Record<string, ProviderModelItem[]> = {
       modalities: ['text', 'image', 'tools'],
     },
   ],
+  vllm: [
+    {
+      id: 'vllm-local',
+      name: 'vLLM Local Server',
+      contextLength: 128_000,
+      reasoning: false,
+      modalities: ['text', 'tools'],
+    },
+  ],
+  lmstudio: [
+    {
+      id: 'lmstudio-local',
+      name: 'LM Studio Local Server',
+      contextLength: 128_000,
+      reasoning: false,
+      modalities: ['text', 'tools'],
+    },
+  ],
 };
 
 /** Initial built-in providers derived canonically from central REGISTRY. */
@@ -227,6 +245,50 @@ function buildInitialCanonicalProviders(): Record<string, ProviderRecord> {
       status: 'ready',
       latencyMs: entry.type === 'ollama' ? 24 : 140,
       ttftMs: entry.type === 'ollama' ? 35 : 220,
+      updatedAt: now,
+    };
+  }
+
+  if (!result['vllm']) {
+    result['vllm'] = {
+      id: 'vllm',
+      name: 'vLLM',
+      type: 'vllm' as ProviderRecord['type'],
+      apiType: 'openai-compatible',
+      enabled: false,
+      isCustom: false,
+      baseUrl: 'http://localhost:8000/v1',
+      priority: 60,
+      chatPath: '/chat/completions',
+      modelsPath: '/models',
+      models: [
+        { id: 'vllm-local', name: 'vLLM Local Server', contextLength: 128_000, reasoning: false, modalities: ['text', 'tools'] },
+      ],
+      status: 'ready',
+      latencyMs: 15,
+      ttftMs: 25,
+      updatedAt: now,
+    };
+  }
+
+  if (!result['lmstudio']) {
+    result['lmstudio'] = {
+      id: 'lmstudio',
+      name: 'LM Studio',
+      type: 'lmstudio' as ProviderRecord['type'],
+      apiType: 'openai-compatible',
+      enabled: false,
+      isCustom: false,
+      baseUrl: 'http://localhost:1234/v1',
+      priority: 61,
+      chatPath: '/chat/completions',
+      modelsPath: '/models',
+      models: [
+        { id: 'lmstudio-local', name: 'LM Studio Local Server', contextLength: 128_000, reasoning: false, modalities: ['text', 'tools'] },
+      ],
+      status: 'ready',
+      latencyMs: 18,
+      ttftMs: 30,
       updatedAt: now,
     };
   }
@@ -293,6 +355,7 @@ export const $allAvailableModels = computed($providersList, (providers): readonl
       });
     }
   }
+
   return result;
 });
 

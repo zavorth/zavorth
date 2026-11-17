@@ -133,3 +133,90 @@
 ::-webkit-scrollbar-thumb:hover {
   background: var(--zv-alias-scrollbar-thumb-hover);
 }
+
+/* ==========================================================
+   MINIMALIST ADAPTIVE MODAL TOKENS (LIGHT & DARK DUAL MODE)
+   ========================================================== */
+.modal-surface {
+  background-color: #141416;
+  color: #ededed;
+  border-color: rgba(255, 255, 255, 0.08);
+}
+:root[data-zv-mode='light'] .modal-surface,
+:root[data-theme='light'] .modal-surface,
+html:not(.dark) .modal-surface {
+  background-color: #ffffff;
+  color: #18181b;
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+.modal-border-subtle {
+  border-color: rgba(255, 255, 255, 0.08);
+}
+:root[data-zv-mode='light'] .modal-border-subtle,
+:root[data-theme='light'] .modal-border-subtle,
+html:not(.dark) .modal-border-subtle {
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+.modal-row:hover {
+  background-color: rgba(255, 255, 255, 0.04);
+}
+:root[data-zv-mode='light'] .modal-row:hover,
+:root[data-theme='light'] .modal-row:hover,
+html:not(.dark) .modal-row:hover {
+  background-color: rgba(0, 0, 0, 0.04);
+}
+
+.modal-row-active {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+:root[data-zv-mode='light'] .modal-row-active,
+:root[data-theme='light'] .modal-row-active,
+html:not(.dark) .modal-row-active {
+  background-color: rgba(0, 0, 0, 0.06);
+}
+
+.modal-input {
+  color: #ededed;
+}
+.modal-input::placeholder {
+  color: #71717a;
+}
+:root[data-zv-mode='light'] .modal-input,
+:root[data-theme='light'] .modal-input,
+html:not(.dark) .modal-input {
+  color: #18181b;
+}
+:root[data-zv-mode='light'] .modal-input::placeholder,
+:root[data-theme='light'] .modal-input::placeholder,
+html:not(.dark) .modal-input::placeholder {
+  color: #a1a1aa;
+}
+
+.modal-text-muted {
+  color: #71717a;
+}
+:root[data-zv-mode='light'] .modal-text-muted,
+:root[data-theme='light'] .modal-text-muted,
+html:not(.dark) .modal-text-muted {
+  color: #71717a;
+}
+
+.modal-text-secondary {
+  color: #a1a1aa;
+}
+:root[data-zv-mode='light'] .modal-text-secondary,
+:root[data-theme='light'] .modal-text-secondary,
+html:not(.dark) .modal-text-secondary {
+  color: #52525b;
+}
+
+.modal-toggle-off {
+  background-color: rgba(255, 255, 255, 0.12);
+}
+:root[data-zv-mode='light'] .modal-toggle-off,
+:root[data-theme='light'] .modal-toggle-off,
+html:not(.dark) .modal-toggle-off {
+  background-color: rgba(0, 0, 0, 0.12);
+}

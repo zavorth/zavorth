@@ -687,6 +687,53 @@ const BRAND_MARKS: readonly BrandEntry[] = [
     },
   },
   {
+    keywords: ['vllm'],
+    mark: {
+      surface: 'linear-gradient(135deg, #1E1B4B 0%, #312E81 100%)',
+      glyph: (size) => (
+        <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M4 4l8 16 8-16h-4l-4 9-4-9H4z" fill="#38BDF8" />
+          <path d="M8 4l4 9 4-9h-2.5l-1.5 4-1.5-4H8z" fill="#818CF8" />
+        </svg>
+      ),
+    },
+  },
+  {
+    keywords: ['lmstudio', 'lm-studio'],
+    mark: {
+      surface: 'linear-gradient(135deg, #3B0764 0%, #5B21B6 100%)',
+      glyph: (size) => (
+        <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24" fill="none" stroke={ON_BRAND_GLYPH} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="11" height="11" rx="2" />
+          <rect x="10" y="10" width="11" height="11" rx="2" fill="rgba(255,255,255,0.25)" />
+        </svg>
+      ),
+    },
+  },
+  {
+    keywords: ['xai', 'grok'],
+    mark: {
+      surface: '#000000',
+      glyph: (size) => (
+        <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
+          <path d="M2.5 3h4.6l5.2 7.1L17.5 3h4l-6.8 9.3L22 21h-4.6l-5.6-7.6L6.5 21h-4l7.2-9.8L2.5 3z" />
+        </svg>
+      ),
+    },
+  },
+  {
+    keywords: ['perplexity'],
+    mark: {
+      surface: '#1A2F34',
+      glyph: (size) => (
+        <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24" fill="none" stroke="#22D3EE" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M12 2v20M4 8l16 8M4 16L20 8" />
+          <circle cx="12" cy="12" r="3" fill="#22D3EE" stroke="none" />
+        </svg>
+      ),
+    },
+  },
+  {
     keywords: ['runway'],
     mark: {
       surface: '#000000',
@@ -753,22 +800,68 @@ const SKILL_CUBE_MARK: BrandMark = {
   glyph: (size) => <SkillCubeGlyph size={size} />,
 };
 
-const FALLBACK_MARK: BrandMark = {
-  surface: '#161b22',
-  glyph: (size) => (
-    <svg width={size * 0.55} height={size * 0.55} viewBox="0 0 24 24" fill="none" stroke="#8b949e" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
-    </svg>
-  ),
-};
+const MONOGRAM_PALETTES: readonly string[] = [
+  'linear-gradient(135deg, #4F46E5 0%, #3730A3 100%)', // Indigo
+  'linear-gradient(135deg, #0D9488 0%, #115E59 100%)', // Teal
+  'linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%)', // Blue
+  'linear-gradient(135deg, #7C3AED 0%, #5B21B6 100%)', // Violet
+  'linear-gradient(135deg, #D97706 0%, #B45309 100%)', // Amber
+  'linear-gradient(135deg, #E11D48 0%, #BE123C 100%)', // Rose
+  'linear-gradient(135deg, #059669 0%, #047857 100%)', // Emerald
+  'linear-gradient(135deg, #475569 0%, #334155 100%)', // Slate
+];
+
+/**
+ * Generates an adaptive, premium typographic monogram mark for custom or unmapped providers.
+ */
+function getMonogramMark(name: string): BrandMark {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) {
+    hash = (hash << 5) - hash + name.charCodeAt(i);
+    hash |= 0;
+  }
+  const palette = MONOGRAM_PALETTES[Math.abs(hash) % MONOGRAM_PALETTES.length] ?? 'linear-gradient(135deg, #6366F1 0%, #4F46E5 100%)';
+
+  const cleaned = name.replace(/[^a-zA-Z0-9\s]/g, '').trim();
+  const parts = cleaned.split(/\s+/).filter(Boolean);
+  let initials = 'AI';
+  const first = parts[0];
+  const second = parts[1];
+  if (first && second && first[0] && second[0]) {
+    initials = (first[0] + second[0]).toUpperCase();
+  } else if (first && first.length >= 2) {
+    initials = first.slice(0, 2).toUpperCase();
+  } else if (first && first.length === 1) {
+    initials = first.toUpperCase();
+  }
+
+  return {
+    surface: palette,
+    glyph: (size) => (
+      <span
+        style={{
+          fontSize: `${Math.round(size * 0.38)}px`,
+          fontWeight: 700,
+          color: ON_BRAND_GLYPH,
+          letterSpacing: '-0.02em',
+          lineHeight: 1,
+          fontFamily: 'system-ui, -apple-system, sans-serif',
+          userSelect: 'none',
+        }}
+      >
+        {initials}
+      </span>
+    ),
+  };
+}
 
 const SKILL_CUBE_KEYWORDS = ['skill', 'arquiteto', 'clean-code'];
 
 /**
  * Finds the brand mark for a catalog item.
  *
- * The identifier of a catalog item is the only input: the brand is derived
- * from it, so a host never has to teach the catalog where a mark comes from.
+ * If a custom or unmapped provider is given, dynamically renders a
+ * high-typography monogram avatar on an adaptive gradient surface.
  */
 export function resolveBrandMark(identifier: string): BrandMark {
   const normalized = identifier.toLowerCase();
@@ -783,7 +876,7 @@ export function resolveBrandMark(identifier: string): BrandMark {
     return SKILL_CUBE_MARK;
   }
 
-  return FALLBACK_MARK;
+  return getMonogramMark(identifier);
 }
 
 export interface BrandIconProps {
