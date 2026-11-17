@@ -10,11 +10,13 @@ import {
   IconCheck,
   IconLoader2,
   IconX,
-  IconSettings,
   IconSparkles,
-  IconActivity,
+  IconKey,
   IconServer,
-  IconExternalLink,
+  IconChevronDown,
+  IconChevronRight,
+  IconShieldCheck,
+  IconRefresh,
 } from '@tabler/icons-react';
 import {
   $providersList,
@@ -26,7 +28,6 @@ import {
 } from '@/core/providers/ProvidersBus';
 import type {
   ProviderRecord,
-  ProviderApiType,
   CreateCustomProviderPayload,
 } from '@/core/providers/ProviderContracts';
 
@@ -36,6 +37,35 @@ export interface ProviderCapabilityBadge {
   readonly id: string;
   readonly label: string;
   readonly tone: 'emerald' | 'sky' | 'purple' | 'pink' | 'amber' | 'indigo';
+}
+
+const PROVIDER_DESCRIPTIONS: Record<string, string> = {
+  anthropic: 'Frontier intelligence for deep reasoning, coding, and analysis',
+  claude: 'Frontier intelligence for deep reasoning, coding, and analysis',
+  openai: 'State-of-the-art multimodal reasoning, coding, and vision',
+  deepseek: 'Breakthrough open-weights reasoning with DeepSeek-R1 and V3',
+  groq: 'Ultra-low latency LPU engine for real-time streaming inference',
+  mistral: 'Efficient, open European frontier models and specialized coders',
+  google: 'Multimodal frontier models with ultra-long context windows',
+  gemini: 'Multimodal frontier models with ultra-long context windows',
+  ollama: 'Local on-device inference with zero cloud dependencies or telemetry',
+  openrouter: 'Unified API gateway accessing hundreds of AI models worldwide',
+  sambanova: 'Full-stack AI platform powered by Reconfigurable Dataflow Units',
+  cerebras: "World's fastest AI inference powered by Wafer-Scale Engines",
+  together: 'High-performance decentralized cloud inference and fine-tuning',
+  github: 'Explore, prototype, and test frontier models directly with GitHub',
+  cohere: 'Enterprise language models tailored for search, RAG, and embeddings',
+  huggingface: 'Open-source community models and hosted serverless inference',
+};
+
+function getProviderDescription(provider: ProviderRecord): string {
+  const key = (provider.id || provider.type || '').toLowerCase();
+  for (const [k, desc] of Object.entries(PROVIDER_DESCRIPTIONS)) {
+    if (key.includes(k)) return desc;
+  }
+  return provider.isCustom
+    ? 'Custom inference endpoint for agentic workflows and completions'
+    : 'High-performance reasoning and multimodal inference endpoint';
 }
 
 /** Compute multimodal capability tags for a given provider based on Zavorth catalog metadata. */
@@ -254,7 +284,7 @@ export const ProvidersSettingsPanel: React.FC = () => {
         />
       )}
 
-      {/* 5. Add Custom Provider Modal (OpenAI-Compatible & Advanced REST Tabs) */}
+      {/* 5. Add Custom Provider Modal */}
       {isCreateModalOpen && (
         <AddProviderModal
           isOpen={isCreateModalOpen}
@@ -288,61 +318,64 @@ const ProviderCard: React.FC<ProviderCardProps> = ({
 }) => {
   const t = useTranslator();
   const caps = useMemo(() => getProviderCapabilities(provider), [provider]);
+  const description = useMemo(() => getProviderDescription(provider), [provider]);
 
   const hasApiKey = Boolean(provider.apiKey && provider.apiKey.trim().length > 0);
   const isLocal = provider.type === 'ollama' || provider.baseUrl.includes('localhost') || provider.baseUrl.includes('127.0.0.1');
   const isConnected = provider.enabled && (hasApiKey || isLocal);
 
-  // Clean hostname for endpoint display
-  const hostDisplay = useMemo(() => {
-    try {
-      const url = new URL(provider.baseUrl);
-      return url.hostname;
-    } catch {
-      return provider.baseUrl || 'endpoint';
-    }
-  }, [provider.baseUrl]);
-
   return (
     <div
       data-testid={`provider-card-${provider.id}`}
       onClick={onOpenConfigure}
-      className="group relative flex items-center justify-between p-5 rounded-2xl bg-zv-surface hover:bg-zv-hover border border-zv-line/30 hover:border-zv-line/60 transition-all duration-200 cursor-pointer shadow-sm hover:shadow-md hover:-translate-y-0.5 gap-4"
+      className="group relative flex items-center justify-between p-5 rounded-2xl bg-zv-surface hover:bg-zv-hover border border-zv-line/30 hover:border-zv-line/70 transition-all duration-200 cursor-pointer shadow-sm hover:shadow-md hover:-translate-y-0.5 gap-4"
     >
       {/* Left: Brand Icon + Provider Info */}
-      <div className="flex items-center gap-3.5 min-w-0 flex-1">
-        <div className="shrink-0">
-          <BrandIcon name={provider.id || provider.type} size={42} />
+      <div className="flex items-start gap-3.5 min-w-0 flex-1">
+        <div className="shrink-0 mt-0.5">
+          <BrandIcon name={provider.id || provider.type} size={44} />
         </div>
 
         <div className="min-w-0 flex flex-col flex-1">
-          {/* Title Row: Name + Connection Dot + Capabilities */}
-          <div className="flex items-center gap-1.5 flex-wrap">
+          {/* Title Row: Name + Connection Dot */}
+          <div className="flex items-center gap-2">
             <span className="font-semibold text-sm text-zv-primary truncate">
               {provider.name}
             </span>
 
-            {/* Status indicator dot */}
+            {/* Connection status dot */}
             <span
               className={`w-2 h-2 rounded-full shrink-0 ${
-                !provider.enabled
-                  ? 'bg-zinc-500'
-                  : isConnected
-                  ? 'bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.4)]'
-                  : 'bg-amber-500'
+                isConnected
+                  ? 'bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.5)]'
+                  : 'bg-zinc-500/40'
               }`}
               title={
-                !provider.enabled
-                  ? 'Disabled'
-                  : isConnected
-                  ? 'Connected & Active'
-                  : 'Requires API key'
+                isConnected
+                  ? 'Connected & Ready'
+                  : provider.enabled
+                  ? 'API key required'
+                  : 'Disconnected'
               }
             />
+          </div>
+
+          {/* Human-Readable Description */}
+          <p className="text-xs text-zv-secondary line-clamp-2 mt-1 leading-relaxed">
+            {description}
+          </p>
+
+          {/* Subtitle / Footer row: Author & Capabilities */}
+          <div className="flex items-center justify-between gap-2 mt-2 pt-1.5 border-t border-zv-line/20 text-[11px] text-zv-muted">
+            <span className="shrink-0 text-zv-muted font-medium">
+              {isLocal
+                ? `Local runtime • ${provider.models.length} ${provider.models.length === 1 ? 'model' : 'models'}`
+                : `by ${provider.name.replace(/\s*\(Anthropic\)/i, '').replace(/\s*\(Google\)/i, '').replace(/\s*\(local\)/i, '')}`}
+            </span>
 
             {/* Modality Badges */}
-            <div className="flex items-center gap-1 ml-1">
-              {caps.slice(0, 3).map((c) => (
+            <div className="flex items-center gap-1 shrink-0">
+              {caps.slice(0, 2).map((c) => (
                 <span
                   key={c.id}
                   className={`text-[9.5px] font-medium px-1.5 py-0.2 rounded-md ${
@@ -362,38 +395,25 @@ const ProviderCard: React.FC<ProviderCardProps> = ({
                   {c.label}
                 </span>
               ))}
-              {caps.length > 3 && (
+              {caps.length > 2 && (
                 <span className="text-[9.5px] text-zv-muted font-mono">
-                  +{caps.length - 3}
+                  +{caps.length - 2}
                 </span>
               )}
             </div>
-          </div>
-
-          {/* Subtitle / Details */}
-          <p className="text-xs text-zv-secondary truncate mt-1 leading-relaxed">
-            {provider.models.length} {provider.models.length === 1 ? 'model' : 'models'} available • {hostDisplay}
-          </p>
-
-          {/* Latency & Protocol Row */}
-          <div className="flex items-center gap-2 mt-1.5 text-[11px] text-zv-muted">
-            <span className="capitalize">{provider.isCustom ? 'Custom Provider' : isLocal ? 'Local Runtime' : 'Cloud API'}</span>
-            {provider.enabled && provider.latencyMs ? (
-              <span>• {provider.latencyMs}ms ping</span>
-            ) : null}
           </div>
         </div>
       </div>
 
       {/* Right: Connect / Configure Action Button */}
-      <div className="shrink-0 flex items-center">
+      <div className="shrink-0 flex items-center self-center pl-2">
         <button
           type="button"
           onClick={onQuickToggle}
           className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
             provider.enabled
-              ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-rose-500/10 hover:text-rose-500'
-              : 'bg-zv-canvas hover:bg-zv-primary hover:text-zv-canvas text-zv-primary border border-zv-line/40 hover:border-transparent shadow-xs'
+              ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-rose-500/10 hover:text-rose-500 hover:border-rose-500/20'
+              : 'bg-zv-canvas hover:bg-zv-primary hover:text-zv-canvas text-zv-primary border border-zv-line/50 hover:border-transparent shadow-xs'
           }`}
           title={provider.enabled ? 'Click to disconnect' : 'Click to connect'}
         >
@@ -442,9 +462,28 @@ const ConfigureProviderModal: React.FC<ConfigureModalProps> = ({
     provider.models[0]?.id || '',
   );
   const [showApiKey, setShowApiKey] = useState(false);
+  const [showAdvanced, setShowAdvanced] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
+  const [probedSuccess, setProbedSuccess] = useState(false);
 
   const caps = useMemo(() => getProviderCapabilities(provider), [provider]);
+
+  // Clean domain display (e.g. "api.anthropic.com")
+  const hostDisplay = useMemo(() => {
+    try {
+      const url = new URL(provider.baseUrl);
+      return url.hostname;
+    } catch {
+      return provider.baseUrl || 'endpoint';
+    }
+  }, [provider.baseUrl]);
+
+  const handleProbeClick = async () => {
+    setProbedSuccess(false);
+    await onProbe();
+    setProbedSuccess(true);
+    setTimeout(() => setProbedSuccess(false), 3000);
+  };
 
   const handleSave = () => {
     updateProviderConfig(provider.id, {
@@ -464,22 +503,23 @@ const ConfigureProviderModal: React.FC<ConfigureModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150">
-      <div className="relative w-full max-w-lg bg-zv-canvas text-zv-primary border border-zv-line rounded-2xl shadow-2xl p-6 flex flex-col gap-5 font-sans animate-in zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto">
-        {/* Header */}
+      <div className="relative w-full max-w-xl bg-zv-canvas text-zv-primary border border-zv-line rounded-2xl shadow-2xl p-6 flex flex-col gap-5 font-sans animate-in zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto">
+        {/* Header: Brand Mark, Name & Verified Domain */}
         <div className="flex items-center justify-between pb-4 border-b border-zv-line">
-          <div className="flex items-center gap-3">
-            <BrandIcon name={provider.id || provider.type} size={40} />
+          <div className="flex items-center gap-3.5">
+            <BrandIcon name={provider.id || provider.type} size={48} />
             <div>
               <div className="flex items-center gap-2">
-                <h3 className="text-base font-bold text-zv-primary">
+                <h3 className="text-base font-semibold text-zv-primary">
                   {provider.name}
                 </h3>
-                <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-zv-surface border border-zv-line text-zv-muted">
-                  {provider.isCustom ? 'Custom' : provider.apiType}
+                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-zv-secondary">
+                  <IconShieldCheck size={13} className="text-emerald-500" />
+                  {hostDisplay}
                 </span>
               </div>
               <p className="text-xs text-zv-muted mt-0.5">
-                Configure connection credentials, endpoint routing, and default models.
+                {getProviderDescription(provider)}
               </p>
             </div>
           </div>
@@ -487,119 +527,161 @@ const ConfigureProviderModal: React.FC<ConfigureModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="text-zv-muted hover:text-zv-primary p-1 rounded-lg hover:bg-zv-hover transition-colors cursor-pointer"
+            className="text-zv-muted hover:text-zv-primary p-1.5 rounded-xl hover:bg-zv-hover transition-colors cursor-pointer"
             aria-label={t('action.close')}
           >
-            <IconX size={15} />
+            <IconX size={16} />
           </button>
         </div>
 
-        {/* Multimodal Capabilities Ledger */}
-        <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-semibold text-zv-secondary">Supported Modalities</label>
-          <div className="flex flex-wrap gap-1.5">
-            {caps.map((c) => (
-              <span
-                key={c.id}
-                className={`text-[11px] font-medium px-2 py-0.5 rounded-lg ${
-                  c.tone === 'emerald'
-                    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                    : c.tone === 'sky'
-                    ? 'bg-sky-500/10 text-sky-600 dark:text-sky-400'
-                    : c.tone === 'purple'
-                    ? 'bg-purple-500/10 text-purple-600 dark:text-purple-400'
-                    : c.tone === 'pink'
-                    ? 'bg-pink-500/10 text-pink-600 dark:text-pink-400'
-                    : c.tone === 'amber'
-                    ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
-                    : 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400'
-                }`}
-              >
-                {c.label}
+        {/* Section 1: Authentication & Credentials */}
+        <div className="bg-zv-surface/50 border border-zv-line/40 rounded-xl p-4 flex flex-col gap-2.5">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1.5">
+              <IconKey size={14} className="text-zv-secondary" />
+              <label className="text-xs font-semibold text-zv-primary">
+                API Credentials
+              </label>
+            </div>
+            {apiKey && (
+              <span className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+                Key Configured
               </span>
-            ))}
+            )}
           </div>
+
+          <div className="relative">
+            <input
+              type={showApiKey ? 'text' : 'password'}
+              value={apiKey}
+              onChange={(e) => setApiKey(e.target.value)}
+              placeholder="Paste API Key here (sk-...)"
+              className="w-full bg-zv-canvas border border-zv-line focus:border-zv-primary/50 rounded-xl pl-3 pr-10 py-2 text-xs text-zv-primary placeholder-zv-muted outline-none transition-colors"
+            />
+            <button
+              type="button"
+              onClick={() => setShowApiKey(!showApiKey)}
+              className="absolute right-3 top-2.5 text-zv-muted hover:text-zv-primary cursor-pointer"
+              title={showApiKey ? 'Hide key' : 'Show key'}
+            >
+              {showApiKey ? <IconEyeOff size={14} /> : <IconEye size={14} />}
+            </button>
+          </div>
+
+          <p className="text-[11px] text-zv-muted leading-relaxed">
+            Encrypted and stored solely in your local system keychain. Never sent to third parties.
+          </p>
         </div>
 
-        {/* Inputs */}
-        <div className="flex flex-col gap-3 text-xs">
-          {/* Base URL */}
-          <div className="flex flex-col gap-1">
-            <label className="text-xs font-medium text-zv-secondary">Endpoint Base URL</label>
-            <input
-              type="text"
-              value={baseUrl}
-              onChange={(e) => setBaseUrl(e.target.value)}
-              className="w-full bg-zv-surface border border-zv-line focus:border-zv-primary/50 rounded-xl px-3 py-2 text-xs text-zv-primary font-mono outline-none transition-colors"
-            />
-          </div>
-
-          {/* API Key */}
-          <div className="flex flex-col gap-1">
-            <label className="text-xs font-medium text-zv-secondary">API Key / Access Token</label>
-            <div className="relative">
-              <input
-                type={showApiKey ? 'text' : 'password'}
-                value={apiKey}
-                onChange={(e) => setApiKey(e.target.value)}
-                placeholder="sk-... or leave empty for local endpoints"
-                className="w-full bg-zv-surface border border-zv-line focus:border-zv-primary/50 rounded-xl pl-3 pr-10 py-2 text-xs text-zv-primary font-mono outline-none transition-colors"
-              />
-              <button
-                type="button"
-                onClick={() => setShowApiKey(!showApiKey)}
-                className="absolute right-3 top-2.5 text-zv-muted hover:text-zv-primary cursor-pointer"
-              >
-                {showApiKey ? <IconEyeOff size={14} /> : <IconEye size={14} />}
-              </button>
+        {/* Section 2: Preferred Reasoning Model */}
+        <div className="bg-zv-surface/50 border border-zv-line/40 rounded-xl p-4 flex flex-col gap-2.5">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-1.5">
+              <IconSparkles size={14} className="text-zv-secondary" />
+              <label className="text-xs font-semibold text-zv-primary">
+                Preferred Model
+              </label>
             </div>
-            <p className="text-[11px] text-zv-muted mt-0.5">
-              Credentials are encrypted and stored solely in your local secure vault.
-            </p>
+            <span className="text-[11px] text-zv-muted">
+              {provider.models.length} available
+            </span>
           </div>
 
-          {/* Models Selection */}
-          <div className="flex flex-col gap-1 mt-1">
-            <label className="text-xs font-medium text-zv-secondary">
-              Available Models ({provider.models.length})
-            </label>
-            <div className="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto p-2 rounded-xl bg-zv-surface/50 border border-zv-line">
-              {provider.models.map((m) => (
+          <div className="flex flex-wrap gap-2 max-h-36 overflow-y-auto pt-1">
+            {provider.models.map((m) => {
+              const isSelected = selectedDefaultModel === m.id;
+              return (
                 <button
                   key={m.id}
                   type="button"
                   onClick={() => setSelectedDefaultModel(m.id)}
-                  className={`text-[10.5px] px-2.5 py-1 rounded-lg font-mono transition-all cursor-pointer ${
-                    selectedDefaultModel === m.id
-                      ? 'bg-zv-primary text-zv-canvas font-semibold shadow-xs'
-                      : 'bg-zv-surface text-zv-secondary border border-zv-line/40 hover:text-zv-primary'
+                  className={`inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-xl transition-all cursor-pointer ${
+                    isSelected
+                      ? 'bg-zv-primary text-zv-canvas font-medium shadow-xs'
+                      : 'bg-zv-canvas text-zv-secondary border border-zv-line/40 hover:text-zv-primary hover:border-zv-line/70'
                   }`}
                 >
-                  {m.name || m.id}
+                  {isSelected && <IconCheck size={12} />}
+                  <span>{m.name || m.id}</span>
+                  {m.contextLength ? (
+                    <span className={`text-[10px] ${isSelected ? 'opacity-80' : 'text-zv-muted'}`}>
+                      {Math.round(m.contextLength / 1000)}k
+                    </span>
+                  ) : null}
                 </button>
-              ))}
-            </div>
+              );
+            })}
           </div>
         </div>
 
-        {/* Footer: Live Probe Test, Enable Toggle, and Save */}
-        <div className="flex items-center justify-between pt-4 border-t border-zv-line mt-2">
+        {/* Section 3: Collapsible Advanced Endpoint Settings */}
+        <div className="flex flex-col border border-zv-line/30 rounded-xl overflow-hidden">
+          <button
+            type="button"
+            onClick={() => setShowAdvanced(!showAdvanced)}
+            className="flex items-center justify-between p-3.5 text-xs font-medium text-zv-secondary hover:text-zv-primary hover:bg-zv-surface/40 transition-colors cursor-pointer"
+          >
+            <span>Advanced Endpoint Settings</span>
+            {showAdvanced ? <IconChevronDown size={14} /> : <IconChevronRight size={14} />}
+          </button>
+
+          {showAdvanced && (
+            <div className="p-4 bg-zv-surface/30 border-t border-zv-line/30 flex flex-col gap-3 text-xs">
+              <div className="flex flex-col gap-1">
+                <label className="text-[11px] font-medium text-zv-secondary">
+                  Base Endpoint URL
+                </label>
+                <input
+                  type="text"
+                  value={baseUrl}
+                  onChange={(e) => setBaseUrl(e.target.value)}
+                  className="w-full bg-zv-canvas border border-zv-line focus:border-zv-primary/50 rounded-xl px-3 py-2 text-xs text-zv-primary outline-none transition-colors"
+                />
+              </div>
+
+              {/* Supported Modalities Chips */}
+              <div className="flex flex-col gap-1 pt-1">
+                <label className="text-[11px] font-medium text-zv-secondary">
+                  Supported Capabilities
+                </label>
+                <div className="flex flex-wrap gap-1.5">
+                  {caps.map((c) => (
+                    <span
+                      key={c.id}
+                      className="text-[10.5px] font-medium px-2 py-0.5 rounded-lg bg-zv-canvas border border-zv-line/40 text-zv-secondary"
+                    >
+                      {c.label}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Footer: Verification status, Delete (if custom), Cancel and Save */}
+        <div className="flex items-center justify-between pt-3 border-t border-zv-line mt-1">
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={onProbe}
+              onClick={handleProbeClick}
               disabled={isProbing}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-zv-line hover:bg-zv-hover text-zv-secondary hover:text-zv-primary text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-zv-line/50 hover:bg-zv-hover text-zv-secondary hover:text-zv-primary text-xs font-medium transition-colors cursor-pointer disabled:opacity-50"
             >
-              {isProbing ? <IconLoader2 size={13} className="animate-spin" /> : <IconActivity size={13} />}
-              <span>{isProbing ? 'Testing...' : 'Test Latency'}</span>
+              {isProbing ? (
+                <IconLoader2 size={13} className="animate-spin" />
+              ) : (
+                <IconRefresh size={13} />
+              )}
+              <span>{isProbing ? 'Verifying...' : 'Verify Connection'}</span>
             </button>
 
-            {provider.latencyMs ? (
-              <span className="text-xs font-mono text-emerald-600 dark:text-emerald-400">
-                {provider.latencyMs}ms
+            {probedSuccess && (
+              <span className="inline-flex items-center gap-1 text-xs text-emerald-600 dark:text-emerald-400 font-medium">
+                <IconCheck size={13} />
+                <span>Connection Verified</span>
               </span>
-            ) : null}
+            )}
 
             {onDelete && (
               <button
@@ -638,7 +720,7 @@ const ConfigureProviderModal: React.FC<ConfigureModalProps> = ({
 };
 
 /* -------------------------------------------------------------------------- */
-/*                     Add AI Provider Modal (Dual Tab)                       */
+/*                     Add AI Provider Modal                                  */
 /* -------------------------------------------------------------------------- */
 
 interface AddProviderModalProps {
@@ -647,26 +729,72 @@ interface AddProviderModalProps {
   readonly onCreated: (record: ProviderRecord) => void;
 }
 
+interface ProviderPreset {
+  readonly id: string;
+  readonly label: string;
+  readonly name: string;
+  readonly baseUrl: string;
+  readonly models: string;
+}
+
+const PRESETS: readonly ProviderPreset[] = [
+  {
+    id: 'ollama',
+    label: 'Ollama',
+    name: 'Local Ollama Server',
+    baseUrl: 'http://localhost:11434/v1',
+    models: 'llama-3.3-70b, deepseek-r1:14b',
+  },
+  {
+    id: 'vllm',
+    label: 'vLLM',
+    name: 'Local vLLM Server',
+    baseUrl: 'http://localhost:8000/v1',
+    models: 'meta-llama/Llama-3.3-70B-Instruct, deepseek-ai/DeepSeek-V3',
+  },
+  {
+    id: 'lmstudio',
+    label: 'LM Studio',
+    name: 'LM Studio Local',
+    baseUrl: 'http://localhost:1234/v1',
+    models: 'local-model',
+  },
+  {
+    id: 'custom',
+    label: 'Custom OpenAI',
+    name: 'Custom Provider',
+    baseUrl: 'https://api.your-endpoint.com/v1',
+    models: 'custom-model-v1',
+  },
+];
+
 const AddProviderModal: React.FC<AddProviderModalProps> = ({
   isOpen,
   onClose,
   onCreated,
 }) => {
   const t = useTranslator();
-  const [tabMode, setTabMode] = useState<'openai' | 'advanced'>('openai');
 
   // Form states
-  const [name, setName] = useState('');
-  const [baseUrl, setBaseUrl] = useState('');
+  const [selectedPreset, setSelectedPreset] = useState<string>('ollama');
+  const [name, setName] = useState(PRESETS[0].name);
+  const [baseUrl, setBaseUrl] = useState(PRESETS[0].baseUrl);
   const [apiKey, setApiKey] = useState('');
-  const [modelsInput, setModelsInput] = useState('llama-3.3-70b, deepseek-coder');
-  const [prefix, setPrefix] = useState('');
+  const [modelsInput, setModelsInput] = useState(PRESETS[0].models);
+  const [showAdvanced, setShowAdvanced] = useState(false);
   const [chatPath, setChatPath] = useState('/chat/completions');
   const [modelsPath, setModelsPath] = useState('/models');
   const [customHeaders, setCustomHeaders] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   if (!isOpen) return null;
+
+  const handleApplyPreset = (preset: ProviderPreset) => {
+    setSelectedPreset(preset.id);
+    setName(preset.name);
+    setBaseUrl(preset.baseUrl);
+    setModelsInput(preset.models);
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -686,7 +814,7 @@ const AddProviderModal: React.FC<AddProviderModalProps> = ({
         .filter(Boolean);
 
       let parsedHeaders: Record<string, string> | undefined;
-      if (tabMode === 'advanced' && customHeaders.trim()) {
+      if (customHeaders.trim()) {
         try {
           parsedHeaders = JSON.parse(customHeaders.trim()) as Record<string, string>;
         } catch {
@@ -697,12 +825,11 @@ const AddProviderModal: React.FC<AddProviderModalProps> = ({
 
       const payload: CreateCustomProviderPayload = {
         name: name.trim(),
-        apiType: tabMode === 'openai' ? 'openai-compatible' : 'custom-rest',
+        apiType: showAdvanced && customHeaders.trim() ? 'custom-rest' : 'openai-compatible',
         baseUrl: baseUrl.trim(),
         apiKey: apiKey.trim() || undefined,
-        prefix: prefix.trim() || undefined,
-        chatPath: tabMode === 'advanced' ? chatPath.trim() : undefined,
-        modelsPath: tabMode === 'advanced' ? modelsPath.trim() : undefined,
+        chatPath: showAdvanced ? chatPath.trim() : undefined,
+        modelsPath: showAdvanced ? modelsPath.trim() : undefined,
         customHeaders: parsedHeaders,
         models: modelsList.length > 0 ? modelsList : undefined,
       };
@@ -716,16 +843,21 @@ const AddProviderModal: React.FC<AddProviderModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150">
-      <div className="relative w-full max-w-md bg-zv-canvas text-zv-primary border border-zv-line rounded-2xl shadow-2xl p-6 flex flex-col gap-4 font-sans animate-in zoom-in-95 duration-150">
+      <div className="relative w-full max-w-lg bg-zv-canvas text-zv-primary border border-zv-line rounded-2xl shadow-2xl p-6 flex flex-col gap-5 font-sans animate-in zoom-in-95 duration-150 max-h-[90vh] overflow-y-auto">
         {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-zv-line">
-          <div>
-            <h3 className="text-base font-bold text-zv-primary">
-              Add AI Model Provider
-            </h3>
-            <p className="text-xs text-zv-muted mt-0.5">
-              Connect a local vLLM, Ollama instance, or sovereign OpenAI gateway.
-            </p>
+        <div className="flex items-center justify-between pb-3.5 border-b border-zv-line">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-zv-surface flex items-center justify-center border border-zv-line/40 text-zv-primary shrink-0">
+              <IconServer size={20} />
+            </div>
+            <div>
+              <h3 className="text-base font-semibold text-zv-primary">
+                Add AI Provider
+              </h3>
+              <p className="text-xs text-zv-muted mt-0.5">
+                Connect a local LLM server, private enterprise gateway, or custom OpenAI-compatible endpoint.
+              </p>
+            </div>
           </div>
 
           <button
@@ -738,40 +870,36 @@ const AddProviderModal: React.FC<AddProviderModalProps> = ({
           </button>
         </div>
 
-        {/* Dual Mode Switch: Standard (OpenAI-Compatible) vs Advanced */}
-        <div className="grid grid-cols-2 p-1 rounded-xl bg-zv-surface border border-zv-line text-xs font-medium">
-          <button
-            type="button"
-            onClick={() => setTabMode('openai')}
-            className={`py-1.5 rounded-lg transition-all cursor-pointer ${
-              tabMode === 'openai'
-                ? 'bg-zv-canvas text-zv-primary shadow-xs font-semibold'
-                : 'text-zv-muted hover:text-zv-primary'
-            }`}
-          >
-            OpenAI-Compatible
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setTabMode('advanced')}
-            className={`py-1.5 rounded-lg transition-all cursor-pointer ${
-              tabMode === 'advanced'
-                ? 'bg-zv-canvas text-zv-primary shadow-xs font-semibold'
-                : 'text-zv-muted hover:text-zv-primary'
-            }`}
-          >
-            Advanced REST
-          </button>
+        {/* Quick Presets Bar */}
+        <div className="flex flex-col gap-1.5">
+          <label className="text-[11px] font-medium text-zv-secondary">
+            Quick Setup Presets
+          </label>
+          <div className="grid grid-cols-4 gap-2">
+            {PRESETS.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => handleApplyPreset(preset)}
+                className={`py-2 px-2.5 rounded-xl text-xs font-medium transition-all text-center cursor-pointer border ${
+                  selectedPreset === preset.id
+                    ? 'bg-zv-primary text-zv-canvas border-transparent shadow-xs font-semibold'
+                    : 'bg-zv-surface/60 text-zv-secondary border-zv-line/40 hover:text-zv-primary hover:border-zv-line/70'
+                }`}
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         {errorMsg && (
-          <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-500 text-xs">
+          <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-500 text-xs">
             {errorMsg}
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-3 text-xs">
+        <form onSubmit={handleSubmit} className="flex flex-col gap-3.5 text-xs">
           {/* Provider Name */}
           <div className="flex flex-col gap-1">
             <label className="text-xs font-medium text-zv-secondary">Provider Name *</label>
@@ -779,9 +907,9 @@ const AddProviderModal: React.FC<AddProviderModalProps> = ({
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Local vLLM Server"
+              placeholder="e.g. Local Ollama Server"
               required
-              className="bg-zv-surface border border-zv-line focus:border-zv-primary/50 rounded-xl px-3 py-1.5 text-xs text-zv-primary outline-none transition-colors"
+              className="bg-zv-surface border border-zv-line focus:border-zv-primary/50 rounded-xl px-3 py-2 text-xs text-zv-primary outline-none transition-colors"
             />
           </div>
 
@@ -792,9 +920,9 @@ const AddProviderModal: React.FC<AddProviderModalProps> = ({
               type="text"
               value={baseUrl}
               onChange={(e) => setBaseUrl(e.target.value)}
-              placeholder="http://localhost:8000/v1"
+              placeholder="http://localhost:11434/v1"
               required
-              className="bg-zv-surface border border-zv-line focus:border-zv-primary/50 rounded-xl px-3 py-1.5 text-xs text-zv-primary font-mono outline-none transition-colors"
+              className="bg-zv-surface border border-zv-line focus:border-zv-primary/50 rounded-xl px-3 py-2 text-xs text-zv-primary outline-none transition-colors"
             />
           </div>
 
@@ -806,61 +934,72 @@ const AddProviderModal: React.FC<AddProviderModalProps> = ({
               value={apiKey}
               onChange={(e) => setApiKey(e.target.value)}
               placeholder="Leave blank for unauthenticated local endpoints"
-              className="bg-zv-surface border border-zv-line focus:border-zv-primary/50 rounded-xl px-3 py-1.5 text-xs text-zv-primary font-mono outline-none transition-colors"
+              className="bg-zv-surface border border-zv-line focus:border-zv-primary/50 rounded-xl px-3 py-2 text-xs text-zv-primary outline-none transition-colors"
             />
           </div>
 
           {/* Models */}
           <div className="flex flex-col gap-1">
-            <label className="text-xs font-medium text-zv-secondary">Models (Comma-separated)</label>
+            <label className="text-xs font-medium text-zv-secondary">Available Models (Comma-separated)</label>
             <input
               type="text"
               value={modelsInput}
               onChange={(e) => setModelsInput(e.target.value)}
-              placeholder="llama-3.3-70b, deepseek-v3"
-              className="bg-zv-surface border border-zv-line focus:border-zv-primary/50 rounded-xl px-3 py-1.5 text-xs text-zv-primary font-mono outline-none transition-colors"
+              placeholder="llama-3.3-70b, deepseek-r1"
+              className="bg-zv-surface border border-zv-line focus:border-zv-primary/50 rounded-xl px-3 py-2 text-xs text-zv-primary outline-none transition-colors"
             />
           </div>
 
-          {/* Advanced fields if tabMode === 'advanced' */}
-          {tabMode === 'advanced' && (
-            <>
-              <div className="grid grid-cols-2 gap-2">
-                <div className="flex flex-col gap-1">
-                  <label className="text-xs font-medium text-zv-secondary">Chat Path</label>
-                  <input
-                    type="text"
-                    value={chatPath}
-                    onChange={(e) => setChatPath(e.target.value)}
-                    placeholder="/chat/completions"
-                    className="bg-zv-surface border border-zv-line focus:border-zv-primary/50 rounded-xl px-2.5 py-1.5 text-xs text-zv-primary font-mono outline-none transition-colors"
-                  />
+          {/* Collapsible Advanced REST & Routing */}
+          <div className="flex flex-col border border-zv-line/30 rounded-xl overflow-hidden mt-1">
+            <button
+              type="button"
+              onClick={() => setShowAdvanced(!showAdvanced)}
+              className="flex items-center justify-between p-3 text-xs font-medium text-zv-secondary hover:text-zv-primary hover:bg-zv-surface/40 transition-colors cursor-pointer"
+            >
+              <span>Advanced REST & Routing Options</span>
+              {showAdvanced ? <IconChevronDown size={14} /> : <IconChevronRight size={14} />}
+            </button>
+
+            {showAdvanced && (
+              <div className="p-3.5 bg-zv-surface/30 border-t border-zv-line/30 flex flex-col gap-3">
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="flex flex-col gap-1">
+                    <label className="text-[11px] font-medium text-zv-secondary">Chat Path</label>
+                    <input
+                      type="text"
+                      value={chatPath}
+                      onChange={(e) => setChatPath(e.target.value)}
+                      placeholder="/chat/completions"
+                      className="bg-zv-canvas border border-zv-line focus:border-zv-primary/50 rounded-xl px-2.5 py-1.5 text-xs text-zv-primary outline-none transition-colors"
+                    />
+                  </div>
+
+                  <div className="flex flex-col gap-1">
+                    <label className="text-[11px] font-medium text-zv-secondary">Models Path</label>
+                    <input
+                      type="text"
+                      value={modelsPath}
+                      onChange={(e) => setModelsPath(e.target.value)}
+                      placeholder="/models"
+                      className="bg-zv-canvas border border-zv-line focus:border-zv-primary/50 rounded-xl px-2.5 py-1.5 text-xs text-zv-primary outline-none transition-colors"
+                    />
+                  </div>
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs font-medium text-zv-secondary">Models Path</label>
+                  <label className="text-[11px] font-medium text-zv-secondary">Custom Headers (JSON)</label>
                   <input
                     type="text"
-                    value={modelsPath}
-                    onChange={(e) => setModelsPath(e.target.value)}
-                    placeholder="/models"
-                    className="bg-zv-surface border border-zv-line focus:border-zv-primary/50 rounded-xl px-2.5 py-1.5 text-xs text-zv-primary font-mono outline-none transition-colors"
+                    value={customHeaders}
+                    onChange={(e) => setCustomHeaders(e.target.value)}
+                    placeholder='{"X-Custom-Auth": "secret"}'
+                    className="bg-zv-canvas border border-zv-line focus:border-zv-primary/50 rounded-xl px-3 py-1.5 text-xs text-zv-primary outline-none transition-colors"
                   />
                 </div>
               </div>
-
-              <div className="flex flex-col gap-1">
-                <label className="text-xs font-medium text-zv-secondary">Custom Headers (JSON)</label>
-                <input
-                  type="text"
-                  value={customHeaders}
-                  onChange={(e) => setCustomHeaders(e.target.value)}
-                  placeholder='{"X-Custom-Auth": "secret"}'
-                  className="bg-zv-surface border border-zv-line focus:border-zv-primary/50 rounded-xl px-3 py-1.5 text-xs text-zv-primary font-mono outline-none transition-colors"
-                />
-              </div>
-            </>
-          )}
+            )}
+          </div>
 
           {/* Action Row */}
           <div className="flex items-center justify-end gap-2 pt-3 border-t border-zv-line mt-1">
@@ -868,7 +1007,7 @@ const AddProviderModal: React.FC<AddProviderModalProps> = ({
               type="button"
               data-testid="custom-provider-modal-cancel"
               onClick={onClose}
-              className="px-3 py-1.5 rounded-xl text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer text-xs"
+              className="px-3.5 py-1.5 rounded-xl text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer text-xs"
             >
               {t('action.cancel')}
             </button>

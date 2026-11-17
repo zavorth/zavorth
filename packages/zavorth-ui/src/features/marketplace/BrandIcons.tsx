@@ -490,10 +490,10 @@ const BRAND_MARKS: readonly BrandEntry[] = [
   {
     keywords: ['anthropic', 'claude'],
     mark: {
-      surface: '#D97757',
+      surface: '#CC785C',
       glyph: (size) => (
-        <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path d="M13.827 3.5h3.642L24 20.5h-3.643l-1.572-3.75H11.51l-1.573 3.75H6.294L13.827 3.5zm2.348 10.75-2.52-6.012-2.52 6.012h5.04zM3.483 8.25h3.643L0 20.5h3.483l1.838-3.75h4.152l-1.838-3.75H5.321L3.483 8.25z" />
+        <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
+          <path d="M12 2a1.75 1.75 0 0 1 1.75 1.75v3.63a1.75 1.75 0 0 1-3.5 0V3.75A1.75 1.75 0 0 1 12 2zm0 12.87a1.75 1.75 0 0 1 1.75 1.75v3.63a1.75 1.75 0 0 1-3.5 0v-3.63A1.75 1.75 0 0 1 12 14.87zM2 12a1.75 1.75 0 0 1 1.75-1.75h3.63a1.75 1.75 0 0 1 0 3.5H3.75A1.75 1.75 0 0 1 2 12zm12.87 0a1.75 1.75 0 0 1 1.75-1.75h3.63a1.75 1.75 0 0 1 0 3.5h-3.63A1.75 1.75 0 0 1 14.87 12zm-9.94-7.07a1.75 1.75 0 0 1 2.47 0l2.57 2.57a1.75 1.75 0 1 1-2.47 2.47L5.4 7.4a1.75 1.75 0 0 1 0-2.47zm9.1 9.1a1.75 1.75 0 0 1 2.48 0l2.57 2.57a1.75 1.75 0 0 1-2.48 2.47L14.47 16.5a1.75 1.75 0 0 1 0-2.47zm2.57-11.57a1.75 1.75 0 0 1 0 2.47L14.47 7.4a1.75 1.75 0 0 1-2.48-2.47l2.57-2.57a1.75 1.75 0 0 1 2.48 0zM7.4 14.47a1.75 1.75 0 0 1 0 2.48L4.93 19.52a1.75 1.75 0 0 1-2.47-2.48L5.03 14.47a1.75 1.75 0 0 1 2.37 0z" />
         </svg>
       ),
     },
@@ -512,10 +512,10 @@ const BRAND_MARKS: readonly BrandEntry[] = [
   {
     keywords: ['deepseek'],
     mark: {
-      surface: '#1E6FFF',
+      surface: 'linear-gradient(135deg, #1C64F2 0%, #0040C1 100%)',
       glyph: (size) => (
         <svg width={size * 0.62} height={size * 0.62} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path d="M2.5 12c0-5.247 4.253-9.5 9.5-9.5s9.5 4.253 9.5 9.5c0 4.142-2.657 7.665-6.386 8.948-.288.099-.588-.135-.588-.439v-1.854c0-.287.18-.544.453-.637C17.067 17.3 19 14.86 19 12c0-3.866-3.134-7-7-7s-7 3.134-7 7c0 2.86 1.933 5.3 4.521 6.018.273.093.453.35.453.637v1.854c0 .304-.3.538-.588.439C5.157 19.665 2.5 16.142 2.5 12zm7 0a2.5 2.5 0 1 1 5 0 2.5 2.5 0 0 1-5 0z" />
+          <path d="M2.5 13.8c.8-3.2 3.6-5.8 7.3-6.6 4.2-.9 8.6.6 11.4 3.7.8.9 1.1 1.7 1.1 2.1 0 .5-.4.9-.9 1-1.8.3-4.5-.4-6.8-1.7-2.4-1.3-4.9-1.5-7.1-.5-1.9.9-3.6 2.3-4.5 3.3-.4.4-.8.4-1-.1-.3-.6-.5-1.2-.5-1.2zm6.6-4.2c-.7 0-1.2.6-1.2 1.3s.5 1.3 1.2 1.3 1.2-.6 1.2-1.3-.5-1.3-1.2-1.3zm10.7 7c-.5 1.4-1.6 2.5-3.1 3.1-2.4 1-5.3.6-7.8-.9-1.2-.7-2.3-1.7-3.2-2.8 1.8-.8 3.8-1 5.8-.4 2.8.9 5.8 1.6 8.3 1z" />
         </svg>
       ),
     },
@@ -525,8 +525,9 @@ const BRAND_MARKS: readonly BrandEntry[] = [
     mark: {
       surface: '#F55036',
       glyph: (size) => (
-        <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path d="M12 2a10 10 0 1 0 10 10A10.011 10.011 0 0 0 12 2zm3.8 14.8a5.378 5.378 0 1 1 1.578-3.8h-4.378v-2h6.378A7.378 7.378 0 1 1 12 4.622a7.378 7.378 0 0 1 5.217 2.161l-1.417 1.417A5.378 5.378 0 0 0 12 6.622a5.378 5.378 0 0 0-3.8 9.178A5.378 5.378 0 0 0 12 17.378a5.378 5.378 0 0 0 3.8-1.578z" />
+        <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="8.5" stroke={ON_BRAND_GLYPH} strokeWidth="3" strokeDasharray="38 15" strokeLinecap="round" />
+          <path d="M12 7.5v4.5l3 2" stroke={ON_BRAND_GLYPH} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       ),
     },
@@ -537,17 +538,17 @@ const BRAND_MARKS: readonly BrandEntry[] = [
       surface: '#FF7000',
       glyph: (size) => (
         <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <rect x="2" y="3" width="4" height="4" rx="1" />
-          <rect x="18" y="3" width="4" height="4" rx="1" />
-          <rect x="2" y="8" width="4" height="4" rx="1" />
-          <rect x="6.5" y="8" width="4" height="4" rx="1" />
-          <rect x="13.5" y="8" width="4" height="4" rx="1" />
-          <rect x="18" y="8" width="4" height="4" rx="1" />
-          <rect x="2" y="13" width="4" height="4" rx="1" />
-          <rect x="10" y="13" width="4" height="4" rx="1" />
-          <rect x="18" y="13" width="4" height="4" rx="1" />
-          <rect x="2" y="18" width="4" height="4" rx="1" />
-          <rect x="18" y="18" width="4" height="4" rx="1" />
+          <rect x="2" y="3" width="3.8" height="3.4" rx="0.8" />
+          <rect x="18.2" y="3" width="3.8" height="3.4" rx="0.8" />
+          <rect x="2" y="7.5" width="3.8" height="3.4" rx="0.8" />
+          <rect x="6.8" y="7.5" width="3.8" height="3.4" rx="0.8" />
+          <rect x="13.4" y="7.5" width="3.8" height="3.4" rx="0.8" />
+          <rect x="18.2" y="7.5" width="3.8" height="3.4" rx="0.8" />
+          <rect x="2" y="12" width="3.8" height="3.4" rx="0.8" />
+          <rect x="10.1" y="12" width="3.8" height="3.4" rx="0.8" />
+          <rect x="18.2" y="12" width="3.8" height="3.4" rx="0.8" />
+          <rect x="2" y="16.5" width="3.8" height="3.4" rx="0.8" />
+          <rect x="18.2" y="16.5" width="3.8" height="3.4" rx="0.8" />
         </svg>
       ),
     },
@@ -555,10 +556,11 @@ const BRAND_MARKS: readonly BrandEntry[] = [
   {
     keywords: ['ollama'],
     mark: {
-      surface: '#24292E',
+      surface: '#18181B',
       glyph: (size) => (
         <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path d="M12 2C7.58 2 4 5.58 4 10c0 2.38 1.05 4.52 2.72 6L6 22l6-2 6 2-.72-6C18.95 14.52 20 12.38 20 10c0-4.42-3.58-8-8-8zm-2.5 9a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm-2.5 4c-1.5 0-2.5-.8-2.5-.8s.5 1.5 2.5 1.5 2.5-1.5 2.5-1.5-.9.8-2.5.8z" />
+          <path d="M9.5 3a1.5 1.5 0 0 1 1.5 1.5V6h1a1.5 1.5 0 0 1 1.5-1.5 1.5 1.5 0 0 1 1.5 1.5v1.2c1.2.7 2 2 2 3.5 0 .8-.2 1.5-.7 2.1l1.2 3.7h-3l-.5-1.5H11.5l-.5 1.5H8l1.2-3.7A3.5 3.5 0 0 1 8.5 10.7V4.5A1.5 1.5 0 0 1 9.5 3zm-.5 13.5h6l.5 1.5v2.5a1.5 1.5 0 0 1-1.5 1.5h-4a1.5 1.5 0 0 1-1.5-1.5V18l.5-1.5z" />
+          <circle cx="10.5" cy="9.5" r="0.75" fill="#18181B" />
         </svg>
       ),
     },
@@ -579,8 +581,10 @@ const BRAND_MARKS: readonly BrandEntry[] = [
     mark: {
       surface: '#39594C',
       glyph: (size) => (
-        <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path d="M12 2a10 10 0 0 0-7.07 17.07A10 10 0 1 0 12 2zm0 16a6 6 0 1 1 0-12 6 6 0 0 1 0 12z" />
+        <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="9" cy="9" r="4.5" fill="#D46A6A" />
+          <circle cx="15.5" cy="10" r="4" fill="#E8B4B8" />
+          <circle cx="12" cy="15.5" r="4.5" fill="#ffffff" />
         </svg>
       ),
     },
@@ -588,13 +592,12 @@ const BRAND_MARKS: readonly BrandEntry[] = [
   {
     keywords: ['openrouter'],
     mark: {
-      surface: '#6366F1',
+      surface: 'linear-gradient(135deg, #6366F1 0%, #4F46E5 100%)',
       glyph: (size) => (
-        <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24" fill="none" stroke={ON_BRAND_GLYPH} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="9" />
-          <path d="M12 3v18" />
-          <path d="M3 12h18" />
-          <circle cx="12" cy="12" r="4" fill={ON_BRAND_GLYPH} stroke="none" />
+        <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24" fill="none" stroke={ON_BRAND_GLYPH} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(-30 12 12)" />
+          <ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(30 12 12)" />
+          <circle cx="12" cy="12" r="2.5" fill={ON_BRAND_GLYPH} stroke="none" />
         </svg>
       ),
     },
@@ -602,10 +605,15 @@ const BRAND_MARKS: readonly BrandEntry[] = [
   {
     keywords: ['together'],
     mark: {
-      surface: '#0F6CBD',
+      surface: 'linear-gradient(135deg, #0F6CBD 0%, #004B87 100%)',
       glyph: (size) => (
-        <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path d="M12 2L4 6v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V6l-8-4zm-1 6h2v6h-2V8zm0 8h2v2h-2v-2z" />
+        <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24" fill="none" stroke={ON_BRAND_GLYPH} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <circle cx="6" cy="12" r="2.5" fill={ON_BRAND_GLYPH} />
+          <circle cx="18" cy="7" r="2.5" fill={ON_BRAND_GLYPH} />
+          <circle cx="18" cy="17" r="2.5" fill={ON_BRAND_GLYPH} />
+          <line x1="8.5" y1="12" x2="15.5" y2="7.5" />
+          <line x1="8.5" y1="12" x2="15.5" y2="16.5" />
+          <line x1="18" y1="9.5" x2="18" y2="14.5" />
         </svg>
       ),
     },
@@ -613,11 +621,16 @@ const BRAND_MARKS: readonly BrandEntry[] = [
   {
     keywords: ['cerebras'],
     mark: {
-      surface: '#E2552D',
+      surface: 'linear-gradient(135deg, #DE381E 0%, #B32009 100%)',
       glyph: (size) => (
-        <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24" fill="none" stroke={ON_BRAND_GLYPH} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <rect x="4" y="4" width="16" height="16" rx="2" />
-          <path d="M9 9h6v6H9z" fill={ON_BRAND_GLYPH} stroke="none" />
+        <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24" fill="none" stroke={ON_BRAND_GLYPH} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="3" />
+          <rect x="7" y="7" width="10" height="10" rx="1.5" />
+          <rect x="10.5" y="10.5" width="3" height="3" fill={ON_BRAND_GLYPH} stroke="none" />
+          <line x1="12" y1="3" x2="12" y2="7" />
+          <line x1="12" y1="17" x2="12" y2="21" />
+          <line x1="3" y1="12" x2="7" y2="12" />
+          <line x1="17" y1="12" x2="21" y2="12" />
         </svg>
       ),
     },
@@ -625,10 +638,13 @@ const BRAND_MARKS: readonly BrandEntry[] = [
   {
     keywords: ['sambanova'],
     mark: {
-      surface: '#111827',
+      surface: 'linear-gradient(135deg, #1C1917 0%, #292524 100%)',
       glyph: (size) => (
-        <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path d="M12 2L15 8L21 9L17 14L18 20L12 17L6 20L7 14L3 9L9 8L12 2Z" />
+        <svg width={size * 0.62} height={size * 0.62} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 2L20.5 7V17L12 22L3.5 17V7L12 2Z" stroke="#FF6B00" strokeWidth="2" strokeLinejoin="round" />
+          <path d="M12 2V12L20.5 17" stroke="#FF8533" strokeWidth="1.8" strokeLinejoin="round" />
+          <path d="M12 12L3.5 17" stroke="#FFA366" strokeWidth="1.8" strokeLinejoin="round" />
+          <circle cx="12" cy="12" r="2.5" fill="#ffffff" />
         </svg>
       ),
     },

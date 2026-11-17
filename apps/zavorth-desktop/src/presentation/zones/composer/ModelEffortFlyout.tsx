@@ -1,5 +1,5 @@
 import React from 'react';
-import { IconCheck } from '@tabler/icons-react';
+import { IconCheck, IconBrain, IconStar, IconSparkles } from '@tabler/icons-react';
 import { useTranslator } from '@zavorth/ui';
 import type { ModelOption } from '../../../core/providers/ProvidersBus';
 
@@ -30,7 +30,7 @@ function formatContextLength(tokens?: number): string {
   if (!tokens) return '128k';
   if (tokens >= 1_000_000) {
     const mi = tokens / 1_000_000;
-    return `${Number.isInteger(mi) ? mi : mi.toFixed(1)} mi`;
+    return `${Number.isInteger(mi) ? mi : mi.toFixed(1)}M`;
   }
   if (tokens >= 1_000) {
     return `${Math.round(tokens / 1_000)}k`;
@@ -74,8 +74,14 @@ export const ModelEffortFlyout: React.FC<ModelEffortFlyoutProps> = ({
         top: `${Math.max(16, top)}px`,
         left: `${left}px`,
       }}
-      className="w-[190px] bg-[#18181b] border border-white/[0.08] rounded-xl shadow-2xl p-1 z-[70] flex flex-col text-[11.5px] select-none animate-in fade-in zoom-in-95 duration-100"
+      className="w-[210px] bg-[#141519]/95 border border-white/[0.09] rounded-xl shadow-[0_20px_50px_rgba(0,0,0,0.85)] p-1.5 z-[70] flex flex-col text-[11.5px] select-none backdrop-blur-2xl animate-in fade-in zoom-in-95 duration-150"
     >
+      {/* Header */}
+      <div className="flex items-center gap-1.5 px-2.5 py-1.5 text-[10px] font-semibold text-purple-300 uppercase tracking-wider border-b border-white/[0.05] mb-1">
+        <IconBrain size={12} className="text-purple-400" />
+        <span>{t('dialog.manage.reasoningBadge')}</span>
+      </div>
+
       {/* Effort Options List */}
       <div className="flex flex-col gap-0.5">
         {EFFORT_OPTIONS.map((item) => {
@@ -87,14 +93,14 @@ export const ModelEffortFlyout: React.FC<ModelEffortFlyoutProps> = ({
               role="menuitemradio"
               aria-checked={isSelected}
               onClick={() => onSelectEffort(item.id)}
-              className={`flex items-center justify-between px-2.5 py-1 rounded-md text-left transition-colors cursor-pointer ${
+              className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left transition-colors cursor-pointer ${
                 isSelected
-                  ? 'bg-white/[0.08] text-zv-primary font-medium'
+                  ? 'bg-purple-500/15 text-purple-200 font-medium border border-purple-500/30'
                   : 'text-zv-secondary hover:bg-white/[0.05] hover:text-zv-primary'
               }`}
             >
               <span>{t(item.labelKey)}</span>
-              {isSelected && <IconCheck size={12} className="text-zv-accent shrink-0" />}
+              {isSelected && <IconCheck size={12} className="text-purple-400 shrink-0" />}
             </button>
           );
         })}
@@ -107,9 +113,15 @@ export const ModelEffortFlyout: React.FC<ModelEffortFlyoutProps> = ({
         type="button"
         role="menuitem"
         onClick={onToggleFavorite}
-        className="flex items-center justify-between px-2.5 py-1 rounded-md text-left text-zv-secondary hover:bg-white/[0.05] hover:text-zv-primary transition-colors cursor-pointer"
+        className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:bg-white/[0.05] hover:text-zv-primary transition-colors cursor-pointer"
       >
-        <span>{isFavorite ? t('dialog.model.unfavorite') : t('dialog.model.favorite')}</span>
+        <div className="flex items-center gap-1.5">
+          <IconStar
+            size={12}
+            className={isFavorite ? 'text-amber-400 fill-amber-400' : 'text-zv-muted'}
+          />
+          <span>{isFavorite ? t('dialog.model.unfavorite') : t('dialog.model.favorite')}</span>
+        </div>
         <span className="px-1 py-0.5 rounded text-[9px] font-mono bg-white/[0.06] text-zv-muted border border-white/[0.05]">
           CTRL F
         </span>
@@ -117,12 +129,20 @@ export const ModelEffortFlyout: React.FC<ModelEffortFlyoutProps> = ({
 
       <div className="h-px bg-white/[0.06] my-1" />
 
-      {/* Footer Info: Provider, Context, Modalities */}
-      <div className="px-2.5 py-1.5 flex flex-col gap-0.5 text-[11px] leading-tight text-zv-muted">
+      {/* Footer Info: Specs, Context, Modalities */}
+      <div className="px-2.5 py-1.5 flex flex-col gap-1 text-[10.5px] leading-tight text-zv-muted bg-white/[0.015] rounded-lg">
+        <div className="flex items-center justify-between">
+          <span className="text-[10px] uppercase font-semibold text-zv-muted/70">
+            {t('dialog.effort.specs')}
+          </span>
+          <span className="font-mono text-[9.5px] px-1 rounded bg-white/[0.06] text-zv-secondary">
+            {formatContextLength(model.contextLength)}
+          </span>
+        </div>
         <span className="font-medium text-zv-secondary truncate">
-          {model.provider} · {formatContextLength(model.contextLength)} context
+          {model.provider}
         </span>
-        <span className="text-[10px] text-zv-muted/80 truncate">
+        <span className="text-[9.5px] text-zv-muted/70 truncate">
           {formatModalities(model.modalities)}
         </span>
       </div>

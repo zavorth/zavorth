@@ -16,6 +16,7 @@ const MODEL_VISIBILITY_STORAGE_KEY = 'zavorth:desktop:model-visibility:v1';
 const FAVORITE_MODELS_STORAGE_KEY = 'zavorth:desktop:favorite-models:v1';
 
 /** Model representation exposed to composer selectors. */
+export type { ProviderRecord };
 export interface ModelOption {
   readonly id: string;
   readonly name: string;

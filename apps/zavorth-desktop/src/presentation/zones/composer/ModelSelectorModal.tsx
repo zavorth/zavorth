@@ -1,13 +1,18 @@
-import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import {
   IconSearch,
   IconPlus,
   IconAdjustmentsHorizontal,
   IconCheck,
   IconChevronRight,
+  IconBrain,
+  IconStar,
+  IconClock,
+  IconSparkles,
+  IconX,
 } from '@tabler/icons-react';
 import { useStore } from '@nanostores/react';
-import { useTranslator } from '@zavorth/ui';
+import { useTranslator, BrandIcon } from '@zavorth/ui';
 import {
   $allAvailableModels,
   $recentModelsStore,
@@ -127,6 +132,17 @@ const ALIAS_SUPPRESSION: Record<string, string> = {
   gemini: 'google',
 };
 
+function formatContextBadge(tokens?: number): string {
+  if (!tokens) return '128k';
+  if (tokens >= 1_000_000) {
+    const mi = tokens / 1_000_000;
+    return `${Number.isInteger(mi) ? mi : mi.toFixed(1)}M`;
+  }
+  return `${Math.round(tokens / 1_000)}k`;
+}
+
+type ModelCategoryFilter = 'all' | 'recent' | 'reasoning' | 'favorites';
+
 export const ModelSelectorModal: React.FC<ModelSelectorModalProps> = ({
   currentModelId,
   currentEffort,
@@ -143,6 +159,7 @@ export const ModelSelectorModal: React.FC<ModelSelectorModalProps> = ({
   const activeModelPool = dynamicModels.length > 0 ? dynamicModels : CATALOG_MODELS;
 
   const [searchQuery, setSearchQuery] = useState('');
+  const [activeFilter, setActiveFilter] = useState<ModelCategoryFilter>('all');
   const [activeModal, setActiveModal] = useState<'none' | 'integrations' | 'manage'>('none');
   const [hoveredModel, setHoveredModel] = useState<ModelOption | null>(null);
   const [flyoutPosition, setFlyoutPosition] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
@@ -160,18 +177,38 @@ export const ModelSelectorModal: React.FC<ModelSelectorModalProps> = ({
     });
   }, [activeModelPool, visibilityMap]);
 
+  // Filtered by category
+  const categoryFilteredModels = useMemo(() => {
+    if (activeFilter === 'recent') {
+      return visibleModelPool.filter((m) => recentModelIds.includes(m.id));
+    }
+    if (activeFilter === 'reasoning') {
+      return visibleModelPool.filter((m) => m.reasoning);
+    }
+    if (activeFilter === 'favorites') {
+      return visibleModelPool.filter((m) => {
+        const key = `${m.providerId || m.provider.toLowerCase()}:${m.id}`;
+        return Boolean(favoriteMap[key]);
+      });
+    }
+    return visibleModelPool;
+  }, [visibleModelPool, activeFilter, recentModelIds, favoriteMap]);
+
   // Search filtered models
   const searchedModels = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return visibleModelPool;
-    return visibleModelPool.filter(
-      (m) => m.name.toLowerCase().includes(q) || m.provider.toLowerCase().includes(q)
+    if (!q) return categoryFilteredModels;
+    return categoryFilteredModels.filter(
+      (m) =>
+        m.name.toLowerCase().includes(q) ||
+        m.provider.toLowerCase().includes(q) ||
+        (m.providerId && m.providerId.toLowerCase().includes(q))
     );
-  }, [searchQuery, visibleModelPool]);
+  }, [searchQuery, categoryFilteredModels]);
 
-  // Recent models
+  // Recent models for "All" view
   const recentModels = useMemo(() => {
-    if (searchQuery.trim()) return [];
+    if (searchQuery.trim() || activeFilter !== 'all') return [];
     const models: ModelOption[] = [];
     for (const id of recentModelIds) {
       const match = visibleModelPool.find((m) => m.id === id);
@@ -180,9 +217,9 @@ export const ModelSelectorModal: React.FC<ModelSelectorModalProps> = ({
       }
     }
     return models;
-  }, [recentModelIds, visibleModelPool, searchQuery]);
+  }, [recentModelIds, visibleModelPool, searchQuery, activeFilter]);
 
-  // Providers grouped models
+  // Grouped by Provider for clean hierarchy
   const groupedByProvider = useMemo(() => {
     const map = new Map<string, ModelOption[]>();
     for (const model of searchedModels) {
@@ -195,6 +232,9 @@ export const ModelSelectorModal: React.FC<ModelSelectorModalProps> = ({
 
   // Flat list for keyboard navigation
   const flatSelectableModels = useMemo(() => {
+    if (activeFilter !== 'all' || searchQuery.trim()) {
+      return searchedModels;
+    }
     const list: ModelOption[] = [...recentModels];
     for (const [, models] of groupedByProvider) {
       for (const m of models) {
@@ -204,7 +244,7 @@ export const ModelSelectorModal: React.FC<ModelSelectorModalProps> = ({
       }
     }
     return list;
-  }, [recentModels, groupedByProvider]);
+  }, [recentModels, groupedByProvider, searchedModels, activeFilter, searchQuery]);
 
   const handleRowMouseEnter = (model: ModelOption, event: React.MouseEvent<HTMLElement>) => {
     if (flyoutCloseTimerRef.current) {
@@ -215,7 +255,7 @@ export const ModelSelectorModal: React.FC<ModelSelectorModalProps> = ({
       const rect = event.currentTarget.getBoundingClientRect();
       setFlyoutPosition({
         top: rect.top,
-        left: rect.right + 10,
+        left: rect.right + 12,
       });
       setHoveredModel(model);
     } else {
@@ -290,6 +330,81 @@ export const ModelSelectorModal: React.FC<ModelSelectorModalProps> = ({
     }
   };
 
+  const renderModelItem = (m: ModelOption, isRecentSection = false) => {
+    const isSelected = currentModelId === m.id;
+    const favKey = `${m.providerId || m.provider.toLowerCase()}:${m.id}`;
+    const isFav = Boolean(favoriteMap[favKey]);
+
+    return (
+      <button
+        key={`${isRecentSection ? 'rec-' : ''}${m.id}`}
+        type="button"
+        onMouseEnter={(e) => handleRowMouseEnter(m, e)}
+        onMouseLeave={handleRowMouseLeave}
+        onClick={() => handleSelectModel(m)}
+        className={`group relative flex items-center justify-between px-3 py-2 rounded-xl text-left transition-all duration-150 cursor-pointer ${
+          isSelected
+            ? 'bg-white/[0.08] text-zv-primary border-l-2 border-zv-accent shadow-sm'
+            : 'text-zv-secondary hover:bg-white/[0.04] hover:text-zv-primary'
+        }`}
+      >
+        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+          {/* Brand Icon Avatar */}
+          <div className="size-7 rounded-lg bg-black/40 border border-white/[0.08] flex items-center justify-center shrink-0 shadow-inner group-hover:border-white/[0.16] transition-colors">
+            <BrandIcon name={m.providerId || m.provider.toLowerCase()} size={16} />
+          </div>
+
+          <div className="flex flex-col min-w-0">
+            <div className="flex items-center gap-2">
+              <span className="text-[12.5px] font-medium truncate text-zv-primary group-hover:text-zv-accent transition-colors">
+                {m.name}
+              </span>
+              {isSelected && (
+                <span className="size-1.5 rounded-full bg-zv-accent shrink-0 animate-pulse" />
+              )}
+            </div>
+            <div className="flex items-center gap-1.5 text-[10.5px] text-zv-muted">
+              <span className="truncate">{m.provider}</span>
+              <span className="text-white/[0.1]">•</span>
+              <span className="font-mono text-[9.5px] px-1 rounded bg-white/[0.04]">
+                {formatContextBadge(m.contextLength)}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0 ml-3">
+          {/* Reasoning Effort Pill */}
+          {m.reasoning && (
+            <div className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-purple-500/10 text-purple-300 border border-purple-500/20 group-hover:border-purple-500/40 transition-colors">
+              <IconBrain size={11} className="text-purple-400" />
+              <span className="capitalize">{currentEffort}</span>
+              <IconChevronRight size={10} className="text-purple-400/70" />
+            </div>
+          )}
+
+          {/* Favorite Toggle Star */}
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              toggleFavoriteModel(favKey);
+            }}
+            className={`p-1 rounded-md transition-all cursor-pointer ${
+              isFav
+                ? 'text-amber-400 hover:text-amber-300'
+                : 'text-zv-muted/30 group-hover:text-zv-muted hover:!text-amber-300'
+            }`}
+            title={isFav ? t('dialog.model.unfavorite') : t('dialog.model.favorite')}
+            aria-label={isFav ? t('dialog.model.unfavorite') : t('dialog.model.favorite')}
+          >
+            <IconStar size={13} fill={isFav ? 'currentColor' : 'none'} />
+          </button>
+        </div>
+      </button>
+    );
+  };
+
   return (
     <>
       <div
@@ -297,148 +412,163 @@ export const ModelSelectorModal: React.FC<ModelSelectorModalProps> = ({
         aria-modal="true"
         aria-labelledby="model-selector-title"
         onKeyDown={handleKeyDown}
-        className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md animate-in fade-in duration-150 p-4"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 backdrop-blur-xl animate-in fade-in duration-150 p-4"
         onClick={(e) => {
           if (e.target === e.currentTarget) onClose();
         }}
       >
         <div
           data-slot="dialog-container"
-          className="relative w-[500px] max-w-[calc(100vw-32px)] max-h-[520px] bg-[#141416] border border-white/[0.08] rounded-xl shadow-2xl flex flex-col text-[12px] overflow-hidden animate-in zoom-in-95 duration-150"
+          className="relative w-[540px] max-w-[calc(100vw-32px)] max-h-[580px] bg-[#121316]/95 border border-white/[0.08] rounded-2xl shadow-[0_32px_80px_rgba(0,0,0,0.85)] flex flex-col text-[12px] overflow-hidden backdrop-blur-2xl animate-in zoom-in-95 duration-150"
         >
-          {/* Top Search Bar with Direct Action Buttons */}
-          <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.06] gap-2">
-            <div className="flex items-center gap-2.5 flex-1 min-w-0">
-              <IconSearch size={14} className="text-zv-muted shrink-0" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  setFocusedIndex(0);
-                }}
-                placeholder={t('dialog.model.search.placeholder')}
-                className="w-full bg-transparent border-none text-[12px] text-zv-primary placeholder-zv-muted/70 outline-none"
-                autoFocus
-              />
+          {/* Top Bar with Integrated Search & Action Buttons */}
+          <div className="flex flex-col border-b border-white/[0.06] bg-white/[0.01]">
+            <div className="flex items-center justify-between px-4 py-3 gap-2">
+              <div className="flex items-center gap-2.5 flex-1 min-w-0">
+                <IconSearch size={15} className="text-zv-muted shrink-0" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setFocusedIndex(0);
+                  }}
+                  placeholder={t('dialog.model.search.placeholder')}
+                  className="w-full bg-transparent border-none text-[13px] text-zv-primary placeholder-zv-muted/60 outline-none"
+                  autoFocus
+                />
+                {searchQuery.trim() && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    className="p-1 rounded text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
+                  >
+                    <IconX size={13} />
+                  </button>
+                )}
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0 pl-2 border-l border-white/[0.06]">
+                {/* Connect Provider Button (+) */}
+                <button
+                  type="button"
+                  onClick={() => setActiveModal('integrations')}
+                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-zv-muted hover:text-zv-primary hover:bg-white/[0.06] border border-white/[0.05] hover:border-white/[0.1] transition-all cursor-pointer text-[11px] font-medium"
+                  title={t('dialog.model.connectProvider')}
+                  aria-label={t('dialog.model.connectProvider')}
+                >
+                  <IconPlus size={13} />
+                  <span>{t('dialog.model.connectProvider')}</span>
+                </button>
+
+                {/* Manage Models Button (Sliders) */}
+                <button
+                  type="button"
+                  onClick={() => setActiveModal('manage')}
+                  className="p-1.5 rounded-lg text-zv-muted hover:text-zv-primary hover:bg-white/[0.06] border border-white/[0.05] hover:border-white/[0.1] transition-all cursor-pointer"
+                  title={t('dialog.model.manage')}
+                  aria-label={t('dialog.model.manage')}
+                >
+                  <IconAdjustmentsHorizontal size={15} />
+                </button>
+              </div>
             </div>
 
-            <div className="flex items-center gap-1 shrink-0">
-              {/* Connect Provider Button (+) */}
+            {/* Segmented Filter Pills */}
+            <div className="flex items-center gap-1.5 px-4 pb-2.5 overflow-x-auto text-[11px] custom-scrollbar">
               <button
                 type="button"
-                onClick={() => setActiveModal('integrations')}
-                className="p-1.5 rounded-md text-zv-muted hover:text-zv-primary hover:bg-white/[0.06] transition-colors cursor-pointer"
-                title={t('dialog.model.connectProvider')}
-                aria-label={t('dialog.model.connectProvider')}
+                onClick={() => setActiveFilter('all')}
+                className={`flex items-center gap-1 px-2.5 py-1 rounded-lg transition-all cursor-pointer font-medium shrink-0 ${
+                  activeFilter === 'all'
+                    ? 'bg-zv-accent/15 text-zv-accent border border-zv-accent/30 shadow-sm'
+                    : 'bg-white/[0.025] text-zv-muted hover:text-zv-secondary border border-white/[0.05]'
+                }`}
               >
-                <IconPlus size={15} />
+                <IconSparkles size={12} />
+                <span>{t('dialog.model.filter.all')}</span>
               </button>
 
-              {/* Manage Models Button (Sliders) */}
               <button
                 type="button"
-                onClick={() => setActiveModal('manage')}
-                className="p-1.5 rounded-md text-zv-muted hover:text-zv-primary hover:bg-white/[0.06] transition-colors cursor-pointer"
-                title={t('dialog.model.manage')}
-                aria-label={t('dialog.model.manage')}
+                onClick={() => setActiveFilter('recent')}
+                className={`flex items-center gap-1 px-2.5 py-1 rounded-lg transition-all cursor-pointer font-medium shrink-0 ${
+                  activeFilter === 'recent'
+                    ? 'bg-zv-accent/15 text-zv-accent border border-zv-accent/30 shadow-sm'
+                    : 'bg-white/[0.025] text-zv-muted hover:text-zv-secondary border border-white/[0.05]'
+                }`}
               >
-                <IconAdjustmentsHorizontal size={15} />
+                <IconClock size={12} />
+                <span>{t('dialog.model.filter.recent')}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveFilter('reasoning')}
+                className={`flex items-center gap-1 px-2.5 py-1 rounded-lg transition-all cursor-pointer font-medium shrink-0 ${
+                  activeFilter === 'reasoning'
+                    ? 'bg-purple-500/20 text-purple-300 border border-purple-500/35 shadow-sm'
+                    : 'bg-white/[0.025] text-zv-muted hover:text-zv-secondary border border-white/[0.05]'
+                }`}
+              >
+                <IconBrain size={12} />
+                <span>{t('dialog.model.filter.reasoning')}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setActiveFilter('favorites')}
+                className={`flex items-center gap-1 px-2.5 py-1 rounded-lg transition-all cursor-pointer font-medium shrink-0 ${
+                  activeFilter === 'favorites'
+                    ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30 shadow-sm'
+                    : 'bg-white/[0.025] text-zv-muted hover:text-zv-secondary border border-white/[0.05]'
+                }`}
+              >
+                <IconStar size={12} />
+                <span>{t('dialog.model.filter.favorites')}</span>
               </button>
             </div>
           </div>
 
           {/* Model List View */}
-          <div className="flex-1 overflow-y-auto custom-scrollbar px-2 py-2 flex flex-col gap-2">
-            {/* Recent Section */}
+          <div className="flex-1 overflow-y-auto custom-scrollbar p-3 flex flex-col gap-3">
+            {/* Recent Section (Only shown in 'all' filter and when not searching) */}
             {recentModels.length > 0 && (
-              <div className="flex flex-col gap-0.5">
-                <div className="px-2.5 py-1 text-[10px] font-semibold text-zv-muted/70 uppercase tracking-wider">
-                  {t('dialog.model.recent')}
+              <div className="flex flex-col gap-1">
+                <div className="flex items-center gap-1.5 px-2 text-[10px] font-semibold text-zv-muted/70 uppercase tracking-wider">
+                  <IconClock size={11} />
+                  <span>{t('dialog.model.recent')}</span>
                 </div>
-                {recentModels.map((m) => {
-                  const isSelected = currentModelId === m.id;
-                  const isFav = Boolean(
-                    favoriteMap[`${m.providerId || m.provider.toLowerCase()}:${m.id}`]
-                  );
-                  return (
-                    <button
-                      key={`recent-${m.id}`}
-                      type="button"
-                      onMouseEnter={(e) => handleRowMouseEnter(m, e)}
-                      onMouseLeave={handleRowMouseLeave}
-                      onClick={() => handleSelectModel(m)}
-                      className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left transition-colors cursor-pointer group ${
-                        isSelected
-                          ? 'bg-white/[0.06] text-zv-primary font-medium'
-                          : 'text-zv-secondary hover:bg-white/[0.04] hover:text-zv-primary'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="size-4 flex items-center justify-center shrink-0">
-                          {isSelected && <IconCheck size={13} className="text-zv-accent" />}
-                        </span>
-                        <span className="text-[12px] truncate">{m.name}</span>
-                        <span className="text-[11px] text-zv-muted/70 truncate">{m.provider}</span>
-                      </div>
-
-                      {m.reasoning && (
-                        <div className="flex items-center gap-1 text-[10.5px] text-zv-muted group-hover:text-zv-primary transition-colors shrink-0">
-                          <span className="capitalize">{currentEffort}</span>
-                          <IconChevronRight size={11} className="text-zv-muted" />
-                        </div>
-                      )}
-                    </button>
-                  );
-                })}
+                <div className="flex flex-col gap-1">
+                  {recentModels.map((m) => renderModelItem(m, true))}
+                </div>
               </div>
             )}
 
-            {/* Grouped by Provider */}
+            {/* Providers Grouped Sections or Flat Searched List */}
             {groupedByProvider.length === 0 ? (
-              <div className="text-center py-8 text-[11.5px] text-zv-muted">
-                {t('dialog.model.empty')}
+              <div className="text-center py-12 text-[12px] text-zv-muted flex flex-col items-center gap-2">
+                <IconSearch size={22} className="text-zv-muted/40" />
+                <span>{t('dialog.model.empty')}</span>
               </div>
             ) : (
               groupedByProvider.map(([providerName, models]) => (
-                <div key={providerName} className="flex flex-col gap-0.5">
-                  <div className="px-2.5 py-1 text-[10px] font-semibold text-zv-muted/70 uppercase tracking-wider">
+                <div key={providerName} className="flex flex-col gap-1">
+                  <div className="px-2 text-[10px] font-semibold text-zv-muted/70 uppercase tracking-wider">
                     {providerName}
                   </div>
-                  {models.map((m) => {
-                    const isSelected = currentModelId === m.id;
-                    return (
-                      <button
-                        key={m.id}
-                        type="button"
-                        onMouseEnter={(e) => handleRowMouseEnter(m, e)}
-                        onMouseLeave={handleRowMouseLeave}
-                        onClick={() => handleSelectModel(m)}
-                        className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left transition-colors cursor-pointer group ${
-                          isSelected
-                            ? 'bg-white/[0.06] text-zv-primary font-medium'
-                            : 'text-zv-secondary hover:bg-white/[0.04] hover:text-zv-primary'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <span className="size-4 flex items-center justify-center shrink-0">
-                            {isSelected && <IconCheck size={13} className="text-zv-accent" />}
-                          </span>
-                          <span className="text-[12px] truncate">{m.name}</span>
-                        </div>
-
-                        {m.reasoning && (
-                          <div className="flex items-center gap-1 text-[10.5px] text-zv-muted group-hover:text-zv-primary transition-colors shrink-0">
-                            <span className="capitalize">{currentEffort}</span>
-                            <IconChevronRight size={11} className="text-zv-muted" />
-                          </div>
-                        )}
-                      </button>
-                    );
-                  })}
+                  <div className="flex flex-col gap-1">
+                    {models.map((m) => renderModelItem(m, false))}
+                  </div>
                 </div>
               ))
             )}
+          </div>
+
+          {/* Bottom Keyboard Shortcuts Dock */}
+          <div className="px-4 py-2 border-t border-white/[0.06] bg-black/30 flex items-center justify-between text-[10.5px] text-zv-muted/70">
+            <span>{t('dialog.model.shortcuts')}</span>
+            <span className="font-mono text-[9.5px]">Zavorth AI Mesh</span>
           </div>
         </div>
       </div>
