@@ -4,6 +4,7 @@ import {
   IconX,
   IconChevronDown,
   IconChevronRight,
+  IconPlus,
 } from '@tabler/icons-react';
 import { useStore } from '@nanostores/react';
 import { useTranslator } from '@zavorth/ui';
@@ -13,6 +14,7 @@ import {
   toggleModelVisibility,
   isModelVisible,
 } from '../../../core/providers/ProvidersBus';
+import { ProviderGlyph } from './ProviderGlyph';
 
 export interface ManageModelsModalProps {
   readonly onClose: () => void;
@@ -24,12 +26,15 @@ const ALIAS_SUPPRESSION: Record<string, string> = {
   gemini: 'google',
 };
 
-export const ManageModelsModal: React.FC<ManageModelsModalProps> = ({ onClose }) => {
+export const ManageModelsModal: React.FC<ManageModelsModalProps> = ({
+  onClose,
+  onOpenIntegrations,
+}) => {
   const t = useTranslator();
   const providers = useStore($providersList);
   const visibilityMap = useStore($modelVisibilityStore);
   const [searchQuery, setSearchQuery] = useState('');
-  
+
   // Collapse state: open first 2 providers by default
   const [collapsedProviders, setCollapsedProviders] = useState<Record<string, boolean>>({});
 
@@ -92,8 +97,8 @@ export const ManageModelsModal: React.FC<ManageModelsModalProps> = ({ onClose })
       }}
     >
       <div className="w-[480px] max-w-[calc(100vw-32px)] max-h-[520px] modal-surface border modal-border-subtle rounded-xl shadow-2xl flex flex-col text-[12px] overflow-hidden animate-in zoom-in-95 duration-150">
-        {/* Header */}
-        <div className="flex items-start justify-between px-4 pt-3.5 pb-2.5 border-b modal-border-subtle shrink-0">
+        {/* Header with Title, Description, and + Connect Provider action */}
+        <div className="flex items-start justify-between px-4 pt-3.5 pb-2.5 shrink-0">
           <div className="flex flex-col">
             <h2 id="manage-models-title" className="text-[13.5px] font-medium text-zv-primary tracking-tight">
               {t('dialog.model.manage')}
@@ -102,26 +107,41 @@ export const ManageModelsModal: React.FC<ManageModelsModalProps> = ({ onClose })
               {t('dialog.model.manage.description')}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1 rounded-md modal-text-muted hover:opacity-100 modal-row transition-colors cursor-pointer"
-            aria-label={t('action.close')}
-          >
-            <IconX size={15} />
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {onOpenIntegrations && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenIntegrations();
+                }}
+                className="flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium modal-text-secondary hover:text-zv-primary border modal-border-subtle modal-row transition-colors cursor-pointer"
+              >
+                <IconPlus size={12} />
+                <span>{t('dialog.model.connectProvider')}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-1 rounded-md modal-text-muted hover:opacity-100 modal-row transition-colors cursor-pointer"
+              aria-label={t('action.close')}
+            >
+              <IconX size={15} />
+            </button>
+          </div>
         </div>
 
-        {/* Search & Bulk Actions Bar */}
+        {/* Search Bar & Bulk Actions */}
         <div className="px-4 py-2 border-b modal-border-subtle flex items-center justify-between gap-3 shrink-0">
-          <div className="relative flex-1">
-            <IconSearch size={13} className="absolute left-0 top-1 modal-text-muted" />
+          <div className="relative flex-1 flex items-center gap-2">
+            <IconSearch size={13} className="modal-text-muted shrink-0" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t('dialog.integrations.search')}
-              className="w-full bg-transparent border-none pl-5 text-[12px] modal-input outline-none"
+              className="w-full bg-transparent border-none text-[12px] modal-input outline-none"
               autoFocus
             />
           </div>
@@ -145,8 +165,8 @@ export const ManageModelsModal: React.FC<ManageModelsModalProps> = ({ onClose })
           </div>
         </div>
 
-        {/* Content Accordion List */}
-        <div className="flex-1 overflow-y-auto custom-scrollbar p-2.5 flex flex-col gap-2">
+        {/* Content Provider Accordion List */}
+        <div className="flex-1 overflow-y-auto custom-scrollbar p-2.5 flex flex-col gap-1.5">
           {filteredProviders.length === 0 ? (
             <div className="text-center py-8 text-[11.5px] modal-text-muted">
               {t('dialog.model.empty')}
@@ -159,12 +179,9 @@ export const ManageModelsModal: React.FC<ManageModelsModalProps> = ({ onClose })
               const allVisible = provider.models.every((m) => isModelVisible(provider.id, m.id));
 
               return (
-                <div
-                  key={provider.id}
-                  className="shrink-0 rounded-lg border modal-border-subtle overflow-hidden transition-all duration-150"
-                >
+                <div key={provider.id} className="flex flex-col">
                   {/* Provider Header with Master Toggle */}
-                  <div className="flex items-center justify-between px-3 py-2 modal-row transition-colors">
+                  <div className="flex items-center justify-between px-2.5 py-1.5 rounded-md modal-row transition-colors group">
                     <button
                       type="button"
                       onClick={() => toggleCollapse(provider.id)}
@@ -175,9 +192,14 @@ export const ManageModelsModal: React.FC<ManageModelsModalProps> = ({ onClose })
                       ) : (
                         <IconChevronDown size={13} className="modal-text-muted shrink-0" />
                       )}
-                      <span className="truncate">{provider.name}</span>
-                      <span className="text-[10.5px] modal-text-muted">
-                        ({provider.models.length})
+                      <ProviderGlyph
+                        providerId={provider.id}
+                        providerName={provider.name}
+                        size={15}
+                        className="modal-text-secondary group-hover:text-zv-primary transition-colors"
+                      />
+                      <span className="truncate modal-text-secondary group-hover:text-zv-primary transition-colors">
+                        {provider.name}
                       </span>
                     </button>
 
@@ -186,21 +208,21 @@ export const ManageModelsModal: React.FC<ManageModelsModalProps> = ({ onClose })
                       role="switch"
                       aria-checked={allVisible}
                       onClick={() => toggleAllForProvider(provider.id, allVisible)}
-                      className={`relative inline-flex h-4 w-7 shrink-0 cursor-pointer rounded-full transition-colors duration-200 ease-in-out focus:outline-none ${
+                      className={`relative inline-flex h-4 w-7 shrink-0 cursor-pointer rounded-full transition-colors duration-150 ease-in-out focus:outline-none ${
                         allVisible ? 'bg-zv-accent-solid' : 'modal-toggle-off border modal-border-subtle'
                       }`}
                     >
                       <span
-                        className={`pointer-events-none inline-block size-3 transform rounded-full bg-white shadow-sm transition duration-200 ease-in-out mt-0.5 ml-0.5 ${
+                        className={`pointer-events-none inline-block size-3 transform rounded-full bg-white shadow-sm transition duration-150 ease-in-out mt-0.5 ml-0.5 ${
                           allVisible ? 'translate-x-3' : 'translate-x-0'
                         }`}
                       />
                     </button>
                   </div>
 
-                  {/* Models list */}
+                  {/* Models list underneath */}
                   {!isCollapsed && (
-                    <div className="flex flex-col border-t modal-border-subtle modal-divide px-2 py-0.5">
+                    <div className="flex flex-col pl-7 pr-2.5 py-0.5 gap-0.5">
                       {provider.models.map((model) => {
                         const visible = isModelVisible(provider.id, model.id);
                         const favKey = `${provider.id}:${model.id}`;
@@ -209,7 +231,7 @@ export const ManageModelsModal: React.FC<ManageModelsModalProps> = ({ onClose })
                           <div
                             key={model.id}
                             onClick={() => toggleModelVisibility(favKey, !visible)}
-                            className="flex items-center justify-between px-2 py-1.5 rounded modal-row transition-colors cursor-pointer select-none group"
+                            className="flex items-center justify-between py-1 px-1.5 rounded modal-row transition-colors cursor-pointer select-none group"
                           >
                             <span className="text-[12px] modal-text-secondary group-hover:text-zv-primary truncate transition-colors">
                               {model.name}
@@ -223,12 +245,12 @@ export const ManageModelsModal: React.FC<ManageModelsModalProps> = ({ onClose })
                                 e.stopPropagation();
                                 toggleModelVisibility(favKey, !visible);
                               }}
-                              className={`relative inline-flex h-3.5 w-6 shrink-0 cursor-pointer rounded-full transition-colors duration-200 ease-in-out focus:outline-none ${
+                              className={`relative inline-flex h-3.5 w-6 shrink-0 cursor-pointer rounded-full transition-colors duration-150 ease-in-out focus:outline-none ${
                                 visible ? 'bg-zv-accent-solid' : 'modal-toggle-off border modal-border-subtle'
                               }`}
                             >
                               <span
-                                className={`pointer-events-none inline-block size-2.5 transform rounded-full bg-white shadow-sm transition duration-200 ease-in-out mt-0.5 ml-0.5 ${
+                                className={`pointer-events-none inline-block size-2.5 transform rounded-full bg-white shadow-sm transition duration-150 ease-in-out mt-0.5 ml-0.5 ${
                                   visible ? 'translate-x-2.5' : 'translate-x-0'
                                 }`}
                               />

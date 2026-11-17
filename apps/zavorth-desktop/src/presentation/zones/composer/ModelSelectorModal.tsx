@@ -290,6 +290,10 @@ export const ModelSelectorModal: React.FC<ModelSelectorModalProps> = ({
 
   const renderModelItem = (m: ModelOption, showProvider = false) => {
     const isSelected = currentModelId === m.id;
+    const isFree =
+      m.name.toLowerCase().includes('free') ||
+      m.id.toLowerCase().includes('free') ||
+      m.name.toLowerCase().includes('flash');
 
     return (
       <button
@@ -312,9 +316,14 @@ export const ModelSelectorModal: React.FC<ModelSelectorModalProps> = ({
               <span className="size-1 rounded-full modal-text-muted opacity-40 group-hover:opacity-75" />
             )}
           </span>
-          <span className="text-[12px] truncate">{m.name}</span>
+          <span className="text-[12.5px] truncate">{m.name}</span>
           {showProvider && (
-            <span className="text-[11px] modal-text-muted truncate">{m.provider}</span>
+            <span className="text-[11px] modal-text-muted truncate ml-0.5">{m.provider}</span>
+          )}
+          {isFree && (
+            <span className="px-1.5 py-0.5 rounded text-[9.5px] font-normal modal-toggle-off modal-text-muted border modal-border-subtle shrink-0 ml-1">
+              {t('model.tag.free')}
+            </span>
           )}
         </div>
 

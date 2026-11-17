@@ -318,6 +318,8 @@ export const EN_MESSAGES = {
   'room.header.memberCount.one': '1 member',
   'room.header.memberCount.many': '{count} members',
   'room.header.preview': 'Preview',
+  'room.header.previewHint':
+    'This group exists only on this device. The gateway does not route it yet.',
   'room.transcript.label': 'Room conversation',
   'composer.placeholder': 'Type / for commands, @ files, or describe a task...',
   'composer.attachHint': 'Add file, commands, or tools',
@@ -364,6 +366,9 @@ export const EN_MESSAGES = {
   'dialog.model.manage': 'Manage models',
   'dialog.model.manage.description': 'Customize which models appear in the model selector.',
   'dialog.model.connectProvider': 'Connect provider',
+  'model.tag.free': 'Free',
+  'model.tag.latest': 'Latest',
+  'dialog.model.tools': 'Text, Image & Tools',
   'dialog.model.filter.all': 'All models',
   'dialog.model.filter.recent': 'Recent',
   'dialog.model.filter.reasoning': 'Reasoning',

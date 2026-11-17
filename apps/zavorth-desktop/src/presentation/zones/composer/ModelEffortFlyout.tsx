@@ -26,8 +26,18 @@ const EFFORT_OPTIONS = [
   { id: 'max', labelKey: 'effort.max' as const },
 ];
 
+function formatContextLength(length?: number): string {
+  if (!length) return '128k context';
+  if (length >= 1_000_000) {
+    const mi = (length / 1_000_000).toFixed(0);
+    return `${mi} mi context`;
+  }
+  const k = Math.round(length / 1_000);
+  return `${k}k context`;
+}
+
 export const ModelEffortFlyout: React.FC<ModelEffortFlyoutProps> = ({
-  model: _model,
+  model,
   currentEffort,
   onSelectEffort,
   isFavorite,
@@ -50,7 +60,7 @@ export const ModelEffortFlyout: React.FC<ModelEffortFlyoutProps> = ({
         top: `${Math.max(16, top)}px`,
         left: `${left}px`,
       }}
-      className="w-[180px] modal-surface border modal-border-subtle rounded-xl shadow-xl p-1 z-[70] flex flex-col text-[11.5px] select-none animate-in fade-in zoom-in-95 duration-100"
+      className="w-[190px] modal-surface border modal-border-subtle rounded-xl shadow-xl p-1 z-[70] flex flex-col text-[11.5px] select-none animate-in fade-in zoom-in-95 duration-100"
     >
       {/* Effort Options List */}
       <div className="flex flex-col gap-0.5">
@@ -86,10 +96,22 @@ export const ModelEffortFlyout: React.FC<ModelEffortFlyoutProps> = ({
         className="flex items-center justify-between px-2.5 py-1.5 rounded-md text-left modal-text-secondary modal-row transition-colors cursor-pointer"
       >
         <span>{isFavorite ? t('dialog.model.unfavorite') : t('dialog.model.favorite')}</span>
-        <span className="px-1 py-0.5 rounded text-[9px] font-mono modal-toggle-off modal-text-muted border modal-border-subtle">
+        <span className="px-1.5 py-0.5 rounded text-[9px] font-mono modal-toggle-off modal-text-muted border modal-border-subtle">
           CTRL F
         </span>
       </button>
+
+      <div className="h-px modal-border-subtle border-t my-1" />
+
+      {/* Model Spec & Modalities Footer */}
+      <div className="px-2.5 py-1.5 text-[11px] modal-text-muted leading-tight flex flex-col gap-0.5">
+        <div className="font-normal modal-text-secondary truncate">
+          {model.provider} · {formatContextLength(model.contextLength)}
+        </div>
+        <div className="truncate text-[10.5px] opacity-80">
+          {t('dialog.model.tools')}
+        </div>
+      </div>
     </div>
   );
 };

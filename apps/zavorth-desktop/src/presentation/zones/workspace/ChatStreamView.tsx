@@ -40,8 +40,9 @@ import {
   type BotSummary,
   type BotGroupSummary,
 } from '@zavorth/ui';
-import { activeGroupIdStore } from '@/core/gateway/GatewayStores';
+import { activeGroupIdStore, gatewayGroupsStore } from '@/core/gateway/GatewayStores';
 import { roomPolicyLabel } from '@/core/gateway/roomPolicyLabel';
+import { useRoomMembers } from '@/core/gateway/useRoomMembers';
 import type { ToolCallExecution } from '@/core/session/types';
 import { MultiAgentTeamChatView } from './MultiAgentTeamChatView';
 import { RoomTranscriptView } from './RoomTranscriptView';
@@ -139,10 +140,17 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
 
   const bots = useStore(botsStore);
   const botGroups = useStore(botGroupsStore);
+  const gatewayGroups = useStore(gatewayGroupsStore);
   const openRoomId = useStore(activeGroupIdStore);
   const activeSession = allSessions.find((s) => s.id === targetSessionId);
 
-  const isOpenRoom = Boolean(openRoomId);
+  // The room is a real gateway room: only the main pane renders its
+  // transcript. The split pane keeps whatever it was showing, instead of
+  // mirroring a second copy of a live room that only the main pane routes.
+  const openRoom = openRoomId
+    ? gatewayGroups.find((group) => group.id === openRoomId) ?? null
+    : null;
+  const isOpenRoom = Boolean(openRoomId) && !isSplitPane;
 
   const isGroupSession = Boolean(
     isOpenRoom ||
@@ -151,10 +159,19 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
     botGroups.some((g: BotGroupSummary) => g.sessionId === targetSessionId || g.id === targetSessionId)
   );
 
+  // A group that lives only in the local catalog never reached the gateway.
+  // It keeps the old path, labelled as a preview instead of pretending to be
+  // a room the host routes.
+  const isLegacyGroup = isGroupSession && !openRoomId;
+
   const activeGroup = useMemo(() => {
     if (!isGroupSession) return null;
     if (openRoomId) {
-      return botGroups.find((g: BotGroupSummary) => g.id === openRoomId) ?? null;
+      return (
+        botGroups.find((g: BotGroupSummary) => g.id === openRoomId) ??
+        gatewayGroups.find((g: BotGroupSummary) => g.id === openRoomId) ??
+        null
+      );
     }
     return (
       botGroups.find(
@@ -162,11 +179,27 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
           g.sessionId === targetSessionId ||
           g.id === targetSessionId ||
           g.id === activeSession?.id?.replace(/^bot-group-/, '')
-      ) ?? null
+      ) ??
+      gatewayGroups.find((g: BotGroupSummary) => g.id === targetSessionId) ??
+      null
     );
-  }, [isGroupSession, openRoomId, botGroups, targetSessionId, activeSession]);
+  }, [isGroupSession, openRoomId, botGroups, gatewayGroups, targetSessionId, activeSession]);
+
+  // The routing policy the header shows. Only a room that reached the
+  // gateway carries a real one; a preview group shows its local copy.
+  const roomPolicy = openRoom?.routing ?? (isLegacyGroup ? activeGroup?.routing : undefined);
+
+  // The room resolves who its members are from the gateway (persona name,
+  // then session title). The legacy group keeps the local list.
+  const roomMembers = useRoomMembers(isOpenRoom ? openRoomId : null);
 
   const groupMembers = useMemo(() => {
+    if (isOpenRoom) {
+      return roomMembers.members.map((member) => ({
+        id: member.sessionId,
+        name: member.displayName ?? member.sessionId,
+      }));
+    }
     const memberIds = activeGroup?.memberIds ?? [];
     return memberIds.map((id) => {
       const b = bots.find((bot: BotSummary) => bot.id === id);
@@ -177,7 +210,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
         color: b?.color,
       };
     });
-  }, [activeGroup, bots]);
+  }, [isOpenRoom, roomMembers.members, activeGroup, bots]);
 
   const activeBot = useMemo(() => {
     if (activeSession?.botId) {
@@ -250,23 +283,37 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
         {/* Title / Tabs Group */}
         {isGroupSession ? (
           <div className="flex items-center gap-3 min-w-0" data-testid="group-chat-header">
-            <ChannelClusterAvatar
-              members={groupMembers}
-              size={28}
-            />
+            <ChannelClusterAvatar members={groupMembers} size={28} />
             <div className="flex items-center gap-2 min-w-0">
               <h2 className="text-[13.5px] font-semibold text-zv-primary tracking-tight truncate">
-                {activeGroup?.title ?? activeSession?.title ?? 'Team Channel'}
+                {activeGroup?.title ?? activeSession?.title ?? t('room.header.fallbackTitle')}
               </h2>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-zv-raised border border-zv-line text-zv-muted shrink-0">
-                {groupMembers.length} agents
+              <span
+                className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-zv-raised border border-zv-line text-zv-muted shrink-0"
+                data-testid="room-member-count"
+              >
+                {t(
+                  groupMembers.length === 1
+                    ? 'room.header.memberCount.one'
+                    : 'room.header.memberCount.many',
+                  { count: groupMembers.length }
+                )}
               </span>
-              {activeGroup?.routing && (
+              {roomPolicy && (
                 <span
                   className="text-[10px] px-2 py-0.5 rounded-full bg-zv-raised border border-zv-line text-zv-secondary shrink-0"
                   data-testid="room-routing-policy"
                 >
-                  {t(roomPolicyLabel(activeGroup.routing))}
+                  {t(roomPolicyLabel(roomPolicy))}
+                </span>
+              )}
+              {isLegacyGroup && (
+                <span
+                  className="text-[10px] px-2 py-0.5 rounded-full bg-zv-raised border border-zv-line text-zv-warning shrink-0"
+                  data-testid="room-preview-badge"
+                  title={t('room.header.previewHint')}
+                >
+                  {t('room.header.preview')}
                 </span>
               )}
             </div>
@@ -316,7 +363,8 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                     ? 'text-zv-accent bg-zv-overlay border border-zv-line'
                     : 'hover:text-zv-primary hover:bg-zv-hover'
                 }`}
-                title="Session Overview & Telemetry"
+                title={t('workspace.sessionDetails')}
+                aria-label={t('workspace.sessionDetails')}
                 data-testid="group-header-overview"
               >
                 <IconLayoutSidebar size={13} />

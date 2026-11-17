@@ -9,6 +9,7 @@ import { resolveRoomMembers, type RoomMember } from './roomMembers';
 
 export interface UseRoomMembersResult {
   readonly members: readonly RoomMember[];
+  readonly bySessionId: ReadonlyMap<string, RoomMember>;
 }
 
 export function useRoomMembers(roomId: string | null | undefined): UseRoomMembersResult {
@@ -35,5 +36,13 @@ export function useRoomMembers(roomId: string | null | undefined): UseRoomMember
     });
   }, [roomId, groups, sessions, bots]);
 
-  return { members };
+  const bySessionId = useMemo(() => {
+    const map = new Map<string, RoomMember>();
+    for (const m of members) {
+      map.set(m.sessionId, m);
+    }
+    return map;
+  }, [members]);
+
+  return { members, bySessionId };
 }

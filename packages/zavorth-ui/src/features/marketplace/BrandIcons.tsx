@@ -492,8 +492,8 @@ const BRAND_MARKS: readonly BrandEntry[] = [
     mark: {
       surface: '#CC785C',
       glyph: (size) => (
-        <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path d="M12 2a1.75 1.75 0 0 1 1.75 1.75v3.63a1.75 1.75 0 0 1-3.5 0V3.75A1.75 1.75 0 0 1 12 2zm0 12.87a1.75 1.75 0 0 1 1.75 1.75v3.63a1.75 1.75 0 0 1-3.5 0v-3.63A1.75 1.75 0 0 1 12 14.87zM2 12a1.75 1.75 0 0 1 1.75-1.75h3.63a1.75 1.75 0 0 1 0 3.5H3.75A1.75 1.75 0 0 1 2 12zm12.87 0a1.75 1.75 0 0 1 1.75-1.75h3.63a1.75 1.75 0 0 1 0 3.5h-3.63A1.75 1.75 0 0 1 14.87 12zm-9.94-7.07a1.75 1.75 0 0 1 2.47 0l2.57 2.57a1.75 1.75 0 1 1-2.47 2.47L5.4 7.4a1.75 1.75 0 0 1 0-2.47zm9.1 9.1a1.75 1.75 0 0 1 2.48 0l2.57 2.57a1.75 1.75 0 0 1-2.48 2.47L14.47 16.5a1.75 1.75 0 0 1 0-2.47zm2.57-11.57a1.75 1.75 0 0 1 0 2.47L14.47 7.4a1.75 1.75 0 0 1-2.48-2.47l2.57-2.57a1.75 1.75 0 0 1 2.48 0zM7.4 14.47a1.75 1.75 0 0 1 0 2.48L4.93 19.52a1.75 1.75 0 0 1-2.47-2.48L5.03 14.47a1.75 1.75 0 0 1 2.37 0z" />
+        <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
+          <path d="M13.83 3.5h3.92L24 20.5h-4.32l-1.57-3.92H9.89L8.32 20.5H4l6.25-17h3.58zm2.66 9.87l-2.48-6.22-2.48 6.22h4.96z" />
         </svg>
       ),
     },
@@ -512,10 +512,13 @@ const BRAND_MARKS: readonly BrandEntry[] = [
   {
     keywords: ['deepseek'],
     mark: {
-      surface: 'linear-gradient(135deg, #1C64F2 0%, #0040C1 100%)',
+      surface: 'linear-gradient(135deg, #1C64F2 0%, #4D6BFE 100%)',
       glyph: (size) => (
-        <svg width={size * 0.62} height={size * 0.62} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path d="M2.5 13.8c.8-3.2 3.6-5.8 7.3-6.6 4.2-.9 8.6.6 11.4 3.7.8.9 1.1 1.7 1.1 2.1 0 .5-.4.9-.9 1-1.8.3-4.5-.4-6.8-1.7-2.4-1.3-4.9-1.5-7.1-.5-1.9.9-3.6 2.3-4.5 3.3-.4.4-.8.4-1-.1-.3-.6-.5-1.2-.5-1.2zm6.6-4.2c-.7 0-1.2.6-1.2 1.3s.5 1.3 1.2 1.3 1.2-.6 1.2-1.3-.5-1.3-1.2-1.3zm10.7 7c-.5 1.4-1.6 2.5-3.1 3.1-2.4 1-5.3.6-7.8-.9-1.2-.7-2.3-1.7-3.2-2.8 1.8-.8 3.8-1 5.8-.4 2.8.9 5.8 1.6 8.3 1z" />
+        <svg width={size * 0.65} height={size * 0.65} viewBox="0 0 50 50" fill="none" aria-hidden="true">
+          <path
+            d="M48.8354 10.0479C48.3232 9.79199 48.1025 10.2798 47.8032 10.5278C47.7007 10.6079 47.6143 10.7119 47.5273 10.8076C46.7793 11.624 45.9048 12.1597 44.7622 12.0957C43.0923 12 41.666 12.5356 40.4058 13.8398C40.1377 12.2319 39.2476 11.272 37.8926 10.6558C37.1836 10.3359 36.4668 10.0156 35.9702 9.31982C35.6235 8.82373 35.5293 8.27197 35.356 7.72754C35.2456 7.3999 35.1353 7.06396 34.7651 7.00781C34.3633 6.94385 34.2056 7.2876 34.0479 7.57568C33.418 8.75195 33.1733 10.0479 33.1973 11.3599C33.2524 14.312 34.4736 16.6641 36.8999 18.3359C37.1758 18.5278 37.2466 18.7197 37.1597 19C36.9946 19.5757 36.7974 20.1357 36.624 20.7119C36.5137 21.0801 36.3486 21.1597 35.9624 21C34.6309 20.4321 33.481 19.5918 32.4644 18.5757C30.7393 16.8721 29.1792 14.9917 27.2334 13.52C26.7764 13.1758 26.3193 12.856 25.8467 12.5518C23.8618 10.584 26.1069 8.96777 26.627 8.77588C27.1704 8.57568 26.8159 7.8877 25.0591 7.896C23.3022 7.90381 21.6953 8.50391 19.647 9.30371C19.3477 9.42383 19.0322 9.51172 18.7095 9.58398C16.8501 9.22363 14.9199 9.14355 12.9033 9.37598C9.10596 9.80762 6.07275 11.6396 3.84326 14.7681C1.16455 18.5278 0.53418 22.7998 1.30664 27.2559C2.11768 31.9521 4.46582 35.8398 8.07373 38.8799C11.8159 42.0322 16.1255 43.5762 21.041 43.2803C24.0269 43.104 27.3516 42.6963 31.1016 39.4561C32.0469 39.936 33.0396 40.1279 34.686 40.272C35.9546 40.3921 37.1758 40.208 38.1211 40.0078C39.6021 39.688 39.4995 38.2881 38.9639 38.0322C34.623 35.9678 35.5762 36.8081 34.71 36.1279C36.9155 33.4639 40.2402 30.6958 41.54 21.728C41.6426 21.0161 41.5557 20.5679 41.54 19.9917C41.5322 19.6396 41.6108 19.5039 42.0049 19.4639C43.0923 19.3359 44.1479 19.0317 45.1167 18.4878C47.9292 16.9199 49.064 14.3438 49.3315 11.2559C49.3711 10.7837 49.3237 10.2959 48.8354 10.0479ZM24.3262 37.8398C20.1196 34.4639 18.0791 33.3521 17.2358 33.3999C16.4482 33.4482 16.5898 34.3682 16.7632 34.9678C16.9443 35.5601 17.1812 35.9683 17.5117 36.4878C17.7402 36.832 17.8979 37.3442 17.2832 37.728C15.9282 38.584 13.5728 37.4399 13.4624 37.3838C10.7207 35.7358 8.42822 33.5601 6.81348 30.584C5.25342 27.7197 4.34766 24.6479 4.19775 21.3677C4.1582 20.5757 4.38672 20.2959 5.15869 20.1519C6.17529 19.96 7.22314 19.9199 8.23926 20.0718C12.5327 20.7119 16.1885 22.6719 19.2529 25.7759C21.002 27.5439 22.3252 29.6558 23.6885 31.7202C25.1377 33.9121 26.6978 36 28.6831 37.7119C29.3843 38.312 29.9434 38.7681 30.479 39.104C28.8643 39.2881 26.1699 39.3281 24.3262 37.8398ZM26.3433 24.6001C26.3433 24.248 26.6191 23.9678 26.9658 23.9678C27.0444 23.9678 27.1152 23.9839 27.1782 24.0078C27.2651 24.04 27.3438 24.0879 27.4067 24.1602C27.5171 24.272 27.5801 24.4321 27.5801 24.6001C27.5801 24.9521 27.3042 25.2319 26.9575 25.2319C26.6108 25.2319 26.3433 24.9521 26.3433 24.6001ZM32.6064 27.8799C32.2046 28.0479 31.8027 28.1919 31.4165 28.208C30.8179 28.2397 30.1641 27.9922 29.8096 27.688C29.2583 27.2158 28.8643 26.9521 28.6987 26.1279C28.6279 25.7759 28.6675 25.2319 28.7305 24.9199C28.8721 24.248 28.7144 23.8159 28.2495 23.4238C27.8716 23.104 27.3911 23.0161 26.8633 23.0161C26.666 23.0161 26.4849 22.9277 26.3511 22.856C26.1304 22.7441 25.9492 22.4639 26.1226 22.1201C26.1777 22.0078 26.4458 21.7358 26.5088 21.688C27.2256 21.272 28.0527 21.4077 28.8169 21.7197C29.5259 22.0161 30.0615 22.5601 30.834 23.3281C31.6216 24.2559 31.7632 24.5117 32.2124 25.208C32.5669 25.752 32.8901 26.312 33.1104 26.9521C33.2446 27.3521 33.0713 27.6802 32.6064 27.8799Z"
+            fill={ON_BRAND_GLYPH}
+          />
         </svg>
       ),
     },
@@ -525,9 +528,8 @@ const BRAND_MARKS: readonly BrandEntry[] = [
     mark: {
       surface: '#F55036',
       glyph: (size) => (
-        <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <circle cx="12" cy="12" r="8.5" stroke={ON_BRAND_GLYPH} strokeWidth="3" strokeDasharray="38 15" strokeLinecap="round" />
-          <path d="M12 7.5v4.5l3 2" stroke={ON_BRAND_GLYPH} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+        <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
+          <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10h-3.8c0 3.42-2.78 6.2-6.2 6.2s-6.2-2.78-6.2-6.2S8.58 5.8 12 5.8c2.1 0 3.96 1.05 5.08 2.65L20.2 6.2C18.3 3.65 15.35 2 12 2z" />
         </svg>
       ),
     },
@@ -538,17 +540,17 @@ const BRAND_MARKS: readonly BrandEntry[] = [
       surface: '#FF7000',
       glyph: (size) => (
         <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <rect x="2" y="3" width="3.8" height="3.4" rx="0.8" />
-          <rect x="18.2" y="3" width="3.8" height="3.4" rx="0.8" />
-          <rect x="2" y="7.5" width="3.8" height="3.4" rx="0.8" />
-          <rect x="6.8" y="7.5" width="3.8" height="3.4" rx="0.8" />
-          <rect x="13.4" y="7.5" width="3.8" height="3.4" rx="0.8" />
-          <rect x="18.2" y="7.5" width="3.8" height="3.4" rx="0.8" />
-          <rect x="2" y="12" width="3.8" height="3.4" rx="0.8" />
-          <rect x="10.1" y="12" width="3.8" height="3.4" rx="0.8" />
-          <rect x="18.2" y="12" width="3.8" height="3.4" rx="0.8" />
-          <rect x="2" y="16.5" width="3.8" height="3.4" rx="0.8" />
-          <rect x="18.2" y="16.5" width="3.8" height="3.4" rx="0.8" />
+          <rect x="2" y="2.5" width="3.6" height="3.6" rx="0.6" />
+          <rect x="18.4" y="2.5" width="3.6" height="3.6" rx="0.6" />
+          <rect x="2" y="7.3" width="3.6" height="3.6" rx="0.6" />
+          <rect x="6.1" y="7.3" width="3.6" height="3.6" rx="0.6" />
+          <rect x="14.3" y="7.3" width="3.6" height="3.6" rx="0.6" />
+          <rect x="18.4" y="7.3" width="3.6" height="3.6" rx="0.6" />
+          <rect x="2" y="12.1" width="3.6" height="3.6" rx="0.6" />
+          <rect x="10.2" y="12.1" width="3.6" height="3.6" rx="0.6" />
+          <rect x="18.4" y="12.1" width="3.6" height="3.6" rx="0.6" />
+          <rect x="2" y="16.9" width="3.6" height="3.6" rx="0.6" />
+          <rect x="18.4" y="16.9" width="3.6" height="3.6" rx="0.6" />
         </svg>
       ),
     },
@@ -570,8 +572,8 @@ const BRAND_MARKS: readonly BrandEntry[] = [
     mark: {
       surface: 'linear-gradient(135deg, #1A73E8 0%, #8AB4F8 100%)',
       glyph: (size) => (
-        <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true">
-          <path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5L12 2Z" />
+        <svg width={size * 0.62} height={size * 0.62} viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true">
+          <path d="M12 2C12 7.52 7.52 12 2 12c5.48 0 10 4.48 10 10 0-5.52 4.48-10 10-10-5.52 0-10-4.48-10-10z" />
         </svg>
       ),
     },
@@ -595,9 +597,10 @@ const BRAND_MARKS: readonly BrandEntry[] = [
       surface: 'linear-gradient(135deg, #6366F1 0%, #4F46E5 100%)',
       glyph: (size) => (
         <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24" fill="none" stroke={ON_BRAND_GLYPH} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(-30 12 12)" />
-          <ellipse cx="12" cy="12" rx="9" ry="4" transform="rotate(30 12 12)" />
-          <circle cx="12" cy="12" r="2.5" fill={ON_BRAND_GLYPH} stroke="none" />
+          <path d="M4 12a8 8 0 0 1 16 0M4 12a8 8 0 0 0 16 0" />
+          <circle cx="12" cy="12" r="3" fill={ON_BRAND_GLYPH} stroke="none" />
+          <circle cx="6" cy="12" r="1.5" fill={ON_BRAND_GLYPH} stroke="none" />
+          <circle cx="18" cy="12" r="1.5" fill={ON_BRAND_GLYPH} stroke="none" />
         </svg>
       ),
     },
@@ -607,13 +610,12 @@ const BRAND_MARKS: readonly BrandEntry[] = [
     mark: {
       surface: 'linear-gradient(135deg, #0F6CBD 0%, #004B87 100%)',
       glyph: (size) => (
-        <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24" fill="none" stroke={ON_BRAND_GLYPH} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <circle cx="6" cy="12" r="2.5" fill={ON_BRAND_GLYPH} />
-          <circle cx="18" cy="7" r="2.5" fill={ON_BRAND_GLYPH} />
-          <circle cx="18" cy="17" r="2.5" fill={ON_BRAND_GLYPH} />
-          <line x1="8.5" y1="12" x2="15.5" y2="7.5" />
-          <line x1="8.5" y1="12" x2="15.5" y2="16.5" />
-          <line x1="18" y1="9.5" x2="18" y2="14.5" />
+        <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" stroke={ON_BRAND_GLYPH} strokeWidth="2" />
+          <circle cx="5" cy="12" r="2" fill={ON_BRAND_GLYPH} />
+          <circle cx="19" cy="12" r="2" fill={ON_BRAND_GLYPH} />
+          <line x1="7" y1="12" x2="8" y2="12" stroke={ON_BRAND_GLYPH} strokeWidth="2" strokeLinecap="round" />
+          <line x1="16" y1="12" x2="17" y2="12" stroke={ON_BRAND_GLYPH} strokeWidth="2" strokeLinecap="round" />
         </svg>
       ),
     },
@@ -625,12 +627,8 @@ const BRAND_MARKS: readonly BrandEntry[] = [
       glyph: (size) => (
         <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24" fill="none" stroke={ON_BRAND_GLYPH} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <rect x="3" y="3" width="18" height="18" rx="3" />
-          <rect x="7" y="7" width="10" height="10" rx="1.5" />
-          <rect x="10.5" y="10.5" width="3" height="3" fill={ON_BRAND_GLYPH} stroke="none" />
-          <line x1="12" y1="3" x2="12" y2="7" />
-          <line x1="12" y1="17" x2="12" y2="21" />
-          <line x1="3" y1="12" x2="7" y2="12" />
-          <line x1="17" y1="12" x2="21" y2="12" />
+          <rect x="7" y="7" width="10" height="10" rx="1.5" fill={ON_BRAND_GLYPH} fillOpacity="0.25" />
+          <circle cx="12" cy="12" r="2" fill={ON_BRAND_GLYPH} stroke="none" />
         </svg>
       ),
     },
@@ -641,10 +639,8 @@ const BRAND_MARKS: readonly BrandEntry[] = [
       surface: 'linear-gradient(135deg, #1C1917 0%, #292524 100%)',
       glyph: (size) => (
         <svg width={size * 0.62} height={size * 0.62} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M12 2L20.5 7V17L12 22L3.5 17V7L12 2Z" stroke="#FF6B00" strokeWidth="2" strokeLinejoin="round" />
-          <path d="M12 2V12L20.5 17" stroke="#FF8533" strokeWidth="1.8" strokeLinejoin="round" />
-          <path d="M12 12L3.5 17" stroke="#FFA366" strokeWidth="1.8" strokeLinejoin="round" />
-          <circle cx="12" cy="12" r="2.5" fill="#ffffff" />
+          <path d="M12 2.5L20 7.2v9.6L12 21.5l-8-4.7V7.2L12 2.5z" stroke="#FF6B00" strokeWidth="2" strokeLinejoin="round" />
+          <circle cx="12" cy="12" r="3" fill="#FF8533" />
         </svg>
       ),
     },
@@ -800,68 +796,35 @@ const SKILL_CUBE_MARK: BrandMark = {
   glyph: (size) => <SkillCubeGlyph size={size} />,
 };
 
-const MONOGRAM_PALETTES: readonly string[] = [
-  'linear-gradient(135deg, #4F46E5 0%, #3730A3 100%)', // Indigo
-  'linear-gradient(135deg, #0D9488 0%, #115E59 100%)', // Teal
-  'linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%)', // Blue
-  'linear-gradient(135deg, #7C3AED 0%, #5B21B6 100%)', // Violet
-  'linear-gradient(135deg, #D97706 0%, #B45309 100%)', // Amber
-  'linear-gradient(135deg, #E11D48 0%, #BE123C 100%)', // Rose
-  'linear-gradient(135deg, #059669 0%, #047857 100%)', // Emerald
-  'linear-gradient(135deg, #475569 0%, #334155 100%)', // Slate
-];
-
 /**
- * Generates an adaptive, premium typographic monogram mark for custom or unmapped providers.
+ * Developer Custom Endpoint / Model Gateway Mark.
+ *
+ * Provides a distinctive, sophisticated developer neural/endpoint icon:
+ * A modern microchip frame with terminal command prompt and active beacon,
+ * giving custom and local endpoints a distinct, elite developer identity.
  */
-function getMonogramMark(name: string): BrandMark {
-  let hash = 0;
-  for (let i = 0; i < name.length; i++) {
-    hash = (hash << 5) - hash + name.charCodeAt(i);
-    hash |= 0;
-  }
-  const palette = MONOGRAM_PALETTES[Math.abs(hash) % MONOGRAM_PALETTES.length] ?? 'linear-gradient(135deg, #6366F1 0%, #4F46E5 100%)';
-
-  const cleaned = name.replace(/[^a-zA-Z0-9\s]/g, '').trim();
-  const parts = cleaned.split(/\s+/).filter(Boolean);
-  let initials = 'AI';
-  const first = parts[0];
-  const second = parts[1];
-  if (first && second && first[0] && second[0]) {
-    initials = (first[0] + second[0]).toUpperCase();
-  } else if (first && first.length >= 2) {
-    initials = first.slice(0, 2).toUpperCase();
-  } else if (first && first.length === 1) {
-    initials = first.toUpperCase();
-  }
-
-  return {
-    surface: palette,
-    glyph: (size) => (
-      <span
-        style={{
-          fontSize: `${Math.round(size * 0.38)}px`,
-          fontWeight: 700,
-          color: ON_BRAND_GLYPH,
-          letterSpacing: '-0.02em',
-          lineHeight: 1,
-          fontFamily: 'system-ui, -apple-system, sans-serif',
-          userSelect: 'none',
-        }}
-      >
-        {initials}
-      </span>
-    ),
-  };
+function DevEndpointGlyph({ size }: { readonly size: number }): ReactElement {
+  return (
+    <svg width={size * 0.62} height={size * 0.62} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect x="2.5" y="3" width="19" height="18" rx="4.5" stroke="#38BDF8" strokeWidth="1.8" strokeOpacity="0.85" />
+      <path d="M7 8.5L11 12L7 15.5" stroke="#38BDF8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <line x1="13.5" y1="15.5" x2="17.5" y2="15.5" stroke="#818CF8" strokeWidth="2.2" strokeLinecap="round" />
+      <circle cx="15.5" cy="8.5" r="1.5" fill="#34D399" />
+    </svg>
+  );
 }
+
+const DEV_ENDPOINT_MARK: BrandMark = {
+  surface: 'linear-gradient(135deg, #1C1E26 0%, #0F1116 100%)',
+  glyph: (size) => <DevEndpointGlyph size={size} />,
+};
 
 const SKILL_CUBE_KEYWORDS = ['skill', 'arquiteto', 'clean-code'];
 
 /**
  * Finds the brand mark for a catalog item.
  *
- * If a custom or unmapped provider is given, dynamically renders a
- * high-typography monogram avatar on an adaptive gradient surface.
+ * Custom and unmapped providers receive the elite Developer Gateway mark.
  */
 export function resolveBrandMark(identifier: string): BrandMark {
   const normalized = identifier.toLowerCase();
@@ -876,7 +839,7 @@ export function resolveBrandMark(identifier: string): BrandMark {
     return SKILL_CUBE_MARK;
   }
 
-  return getMonogramMark(identifier);
+  return DEV_ENDPOINT_MARK;
 }
 
 export interface BrandIconProps {

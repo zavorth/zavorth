@@ -3,7 +3,6 @@ import {
   IconSearch,
   IconX,
   IconPlus,
-  IconSettings,
 } from '@tabler/icons-react';
 import { useStore } from '@nanostores/react';
 import { useTranslator } from '@zavorth/ui';
@@ -12,6 +11,7 @@ import {
   toggleProvider,
 } from '../../../core/providers/ProvidersBus';
 import { openSettings } from '@/core/settings/SettingsBus';
+import { ProviderGlyph } from './ProviderGlyph';
 
 export interface IntegrationsModalProps {
   readonly onClose: () => void;
@@ -21,18 +21,20 @@ export interface IntegrationsModalProps {
 interface PopularCatalogProvider {
   readonly id: string;
   readonly name: string;
-  readonly summary: string;
 }
 
 const CATALOG_POPULAR: readonly PopularCatalogProvider[] = [
-  { id: 'anthropic', name: 'Anthropic', summary: 'Claude 3.7 Sonnet, Opus 3.5 & Haiku' },
-  { id: 'deepseek', name: 'DeepSeek', summary: 'DeepSeek-V4.1-Flash & DeepSeek-R1' },
-  { id: 'openai', name: 'OpenAI', summary: 'GPT-4o, o3-mini & GPT-4.1' },
-  { id: 'ollama', name: 'Ollama (Local)', summary: 'Local mesh: Llama 3.3, Qwen 2.5 Coder' },
-  { id: 'google', name: 'Google AI', summary: 'Gemini 2.5 Pro & Flash' },
-  { id: 'groq', name: 'Groq', summary: 'Ultra-low latency inference' },
-  { id: 'openrouter', name: 'OpenRouter', summary: 'Unified routing gateway' },
-  { id: 'mistral', name: 'Mistral AI', summary: 'Mistral Large, Codestral & Pixtral' },
+  { id: 'opencode', name: 'OpenCode Console' },
+  { id: 'openai', name: 'OpenAI' },
+  { id: 'github-copilot', name: 'GitHub Copilot' },
+  { id: 'anthropic', name: 'Anthropic' },
+  { id: 'google', name: 'Google' },
+  { id: 'deepseek', name: 'DeepSeek' },
+  { id: 'ollama', name: 'Ollama (Local)' },
+  { id: 'nvidia', name: 'Nvidia' },
+  { id: 'openrouter', name: 'OpenRouter' },
+  { id: 'groq', name: 'Groq' },
+  { id: 'mistral', name: 'Mistral' },
 ];
 
 const ALIAS_SUPPRESSION: Record<string, string> = {
@@ -69,7 +71,7 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({ onClose })
     const q = searchQuery.trim().toLowerCase();
     if (!q) return availableCatalog;
     return availableCatalog.filter(
-      (item) => item.name.toLowerCase().includes(q) || item.id.toLowerCase().includes(q) || item.summary.toLowerCase().includes(q)
+      (item) => item.name.toLowerCase().includes(q) || item.id.toLowerCase().includes(q)
     );
   }, [searchQuery, availableCatalog]);
 
@@ -92,9 +94,9 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({ onClose })
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-[480px] max-w-[calc(100vw-32px)] max-h-[520px] modal-surface border modal-border-subtle rounded-xl shadow-2xl flex flex-col text-[12px] overflow-hidden animate-in zoom-in-95 duration-150">
+      <div className="w-[460px] max-w-[calc(100vw-32px)] max-h-[520px] modal-surface border modal-border-subtle rounded-xl shadow-2xl flex flex-col text-[12px] overflow-hidden animate-in zoom-in-95 duration-150">
         {/* Header */}
-        <div className="flex items-start justify-between px-4 pt-3.5 pb-2.5 border-b modal-border-subtle shrink-0">
+        <div className="flex items-start justify-between px-4 pt-3.5 pb-2.5 shrink-0">
           <div className="flex flex-col">
             <h2 id="integrations-mesh-title" className="text-[13.5px] font-medium text-zv-primary tracking-tight">
               {t('dialog.integrations.title')}
@@ -126,73 +128,73 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({ onClose })
           />
         </div>
 
-        {/* List of Providers */}
-        <div className="flex-1 overflow-y-auto custom-scrollbar p-2 flex flex-col gap-2.5">
+        {/* Clean borderless list of providers */}
+        <div className="flex-1 overflow-y-auto custom-scrollbar p-2 flex flex-col gap-3">
           {/* Connected Providers */}
           {filteredConnected.length > 0 && (
             <div className="flex flex-col gap-0.5">
-              <div className="px-2 py-0.5 text-[10px] font-medium modal-text-muted uppercase tracking-wider select-none">
+              <div className="px-2 py-1 text-[10px] font-medium modal-text-muted uppercase tracking-wider select-none">
                 {t('dialog.integrations.connected')}
               </div>
-              <div className="flex flex-col modal-divide rounded-lg border modal-border-subtle overflow-hidden">
+              <div className="flex flex-col gap-0.5">
                 {filteredConnected.map((provider) => (
-                  <div
+                  <button
                     key={provider.id}
-                    className="flex items-center justify-between px-3 py-2 modal-row transition-colors"
+                    type="button"
+                    onClick={() => handleOpenSettings(provider.id)}
+                    className="flex items-center justify-between px-2.5 py-1.5 rounded-md modal-row transition-colors cursor-pointer text-left w-full group"
                   >
-                    <div className="flex flex-col min-w-0">
-                      <span className="font-medium text-[12px] truncate">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <ProviderGlyph
+                        providerId={provider.id}
+                        providerName={provider.name}
+                        size={16}
+                        className="modal-text-secondary group-hover:text-zv-primary transition-colors"
+                      />
+                      <span className="text-[12.5px] modal-text-secondary group-hover:text-zv-primary font-normal truncate transition-colors">
                         {provider.name}
-                      </span>
-                      <span className="text-[10px] modal-text-muted truncate">
-                        {provider.type === 'ollama' ? 'Local Daemon' : t('dialog.integrations.status.active')}
                       </span>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => handleOpenSettings(provider.id)}
-                      className="flex items-center gap-1 px-2 py-1 rounded text-[11px] modal-text-secondary hover:text-zv-primary border modal-border-subtle hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer"
-                    >
-                      <IconSettings size={12} />
-                      <span>{t('dialog.integrations.configure')}</span>
-                    </button>
-                  </div>
+                    <span className="px-1.5 py-0.5 rounded text-[10px] font-mono modal-toggle-off modal-text-muted border modal-border-subtle shrink-0">
+                      {t('dialog.integrations.apiKey')}
+                    </span>
+                  </button>
                 ))}
               </div>
             </div>
           )}
 
-          {/* Available Providers */}
+          {/* Popular Providers */}
           {filteredAvailable.length > 0 && (
             <div className="flex flex-col gap-0.5">
-              <div className="px-2 py-0.5 text-[10px] font-medium modal-text-muted uppercase tracking-wider select-none">
+              <div className="px-2 py-1 text-[10px] font-medium modal-text-muted uppercase tracking-wider select-none">
                 {t('dialog.integrations.popular')}
               </div>
-              <div className="flex flex-col modal-divide rounded-lg border modal-border-subtle overflow-hidden">
+              <div className="flex flex-col gap-0.5">
                 {filteredAvailable.map((item) => (
-                  <div
+                  <button
                     key={item.id}
-                    className="flex items-center justify-between px-3 py-2 modal-row transition-colors"
+                    type="button"
+                    onClick={() => handleConnectCatalogProvider(item.id)}
+                    className="flex items-center justify-between px-2.5 py-1.5 rounded-md modal-row transition-colors cursor-pointer text-left w-full group"
                   >
-                    <div className="flex flex-col min-w-0">
-                      <span className="font-medium text-[12px] truncate">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <ProviderGlyph
+                        providerId={item.id}
+                        providerName={item.name}
+                        size={16}
+                        className="modal-text-muted group-hover:modal-text-secondary transition-colors"
+                      />
+                      <span className="text-[12.5px] modal-text-secondary group-hover:text-zv-primary font-normal truncate transition-colors">
                         {item.name}
-                      </span>
-                      <span className="text-[10px] modal-text-muted truncate">
-                        {item.summary}
                       </span>
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => handleConnectCatalogProvider(item.id)}
-                      className="flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium border modal-border-subtle hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer"
-                    >
-                      <IconPlus size={12} />
-                      <span>{t('dialog.integrations.connect')}</span>
-                    </button>
-                  </div>
+                    <span className="text-[11px] modal-text-muted group-hover:opacity-100 transition-opacity">
+                      <IconPlus size={13} />
+                    </span>
+                  </button>
                 ))}
               </div>
             </div>
@@ -204,23 +206,29 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({ onClose })
             </div>
           )}
 
-          {/* Custom Provider Row */}
-          <div
-            onClick={() => handleOpenSettings()}
-            className="p-2.5 rounded-lg border border-dashed modal-border-subtle hover:border-black/20 dark:hover:border-white/20 hover:bg-black/5 dark:hover:bg-white/5 transition-all cursor-pointer flex items-center justify-between gap-3 shrink-0"
-          >
-            <div className="flex flex-col min-w-0">
-              <span className="text-[11.5px] font-medium">
-                {t('dialog.integrations.custom.title')}
-              </span>
-              <span className="text-[10px] modal-text-muted">
-                {t('dialog.integrations.custom.desc')}
-              </span>
-            </div>
-            <div className="flex items-center gap-1 text-[11px] font-medium modal-text-muted hover:opacity-100 transition-opacity shrink-0">
-              <IconPlus size={12} />
-              <span>{t('action.add')}</span>
-            </div>
+          {/* Custom Provider Row at the bottom */}
+          <div className="pt-2 mt-auto border-t modal-border-subtle">
+            <button
+              type="button"
+              onClick={() => handleOpenSettings()}
+              className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md modal-row transition-colors cursor-pointer text-left group"
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <ProviderGlyph
+                  providerId="custom"
+                  providerName="Custom Provider"
+                  size={16}
+                  className="modal-text-muted group-hover:modal-text-secondary transition-colors"
+                />
+                <span className="text-[12px] modal-text-secondary group-hover:text-zv-primary font-normal truncate transition-colors">
+                  {t('dialog.integrations.custom')}
+                </span>
+              </div>
+              <div className="flex items-center gap-1 text-[11px] modal-text-muted group-hover:opacity-100 transition-opacity">
+                <IconPlus size={12} />
+                <span>{t('action.add')}</span>
+              </div>
+            </button>
           </div>
         </div>
       </div>
