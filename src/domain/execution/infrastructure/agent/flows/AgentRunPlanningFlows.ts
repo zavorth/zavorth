@@ -17,7 +17,6 @@ import { asRecordLike, readList, readString } from '../../../../../utils/metadat
 import type { UniversalAgentToolRuntime } from './AgentRunToolRuntimeHandsExecutor.js';
 import {
   type AgentRunFlowHost,
-  type AgentRunFlowTarget,
   hasRequestedTool,
   normalizeStringList,
   normalizeText,
@@ -25,11 +24,119 @@ import {
 } from './AgentRunSpecializedFlowUtils.js';
 import { decorateResultWithWaitingApprovalCard } from '../../../../../shared/runtime/agent/UniversalApprovalPickerPresentation.js';
 
-export function installAgentRunPlanningFlows(AgentRunServiceClass: { prototype: AgentRunFlowTarget }): void {
-  const proto = AgentRunServiceClass.prototype;
+export interface IAgentRunPlanningFlows {
+  resolveTrustSliderDecision(
+    input: UniversalAgentRequest,
+  ): TrustSliderPolicyDecision;
 
-  proto.resolveTrustSliderDecision = function (
-    this: AgentRunFlowHost,
+  serializeTrustSliderDecision(
+    decision: TrustSliderPolicyDecision,
+  ): Record<string, unknown>;
+
+  resolveTrustSliderLevel(
+    value: unknown,
+  ): TrustSliderLevel | null;
+
+  resolveTrustSliderUserRole(
+    input: UniversalAgentRequest,
+    metadata: Record<string, unknown>,
+    trustSlider: Record<string, unknown> | null,
+  ): UniversalIntentUserRole;
+
+  resolveBooleanFlag(
+    ...values: unknown[]
+  ): boolean;
+
+  createUniversalPreviewResultIfRequested(
+    run: UniversalAgentRun,
+    input: UniversalAgentRequest,
+  ): UniversalAgentRunResult | null;
+
+  createCapabilityNegotiationProposalIfNeeded(
+    run: UniversalAgentRun,
+    input: UniversalAgentRequest,
+  ): UniversalAgentRunResult | null;
+
+  createCapabilityNegotiationBlockedResult(
+    run: UniversalAgentRun,
+    input: UniversalAgentRequest,
+    snapshot: CapabilityNegotiationSnapshot,
+  ): UniversalAgentRunResult;
+
+  createToolRehearsalProposalIfNeeded(
+    run: UniversalAgentRun,
+    input: UniversalAgentRequest,
+  ): UniversalAgentRunResult | null;
+
+  createToolRehearsalBlockedResult(
+    run: UniversalAgentRun,
+    input: UniversalAgentRequest,
+    snapshot: ToolRehearsalSnapshot,
+  ): UniversalAgentRunResult;
+
+  canExecute(
+    options?: { executor?: UniversalAgentExecutor | null; toolRuntime?: unknown | null },
+    request?: UniversalAgentRequest,
+  ): boolean;
+
+  shouldBypassCapabilityNegotiationForSpecializedFlow(
+    run: UniversalAgentRun,
+    input: UniversalAgentRequest,
+  ): boolean;
+
+  shouldProposeSwarmEscalation(
+    input: UniversalAgentRequest,
+    run?: UniversalAgentRun | null,
+  ): boolean;
+
+  shouldCreateSelfModificationPreview(
+    input: UniversalAgentRequest,
+    run?: UniversalAgentRun | null,
+  ): boolean;
+
+  shouldUseNaturalCapabilityDiscoveryWithoutNegotiation(
+    run: UniversalAgentRun,
+    input: UniversalAgentRequest,
+  ): boolean;
+
+  hasResolvedTool(
+    input: UniversalAgentRequest,
+    toolId: string,
+    run?: UniversalAgentRun | null,
+  ): boolean;
+
+  collectResolvedToolIds(
+    input: UniversalAgentRequest,
+    run?: UniversalAgentRun | null,
+  ): string[];
+
+  collectNaturalCapabilityToolIds(
+    metadata?: Record<string, unknown>,
+  ): string[];
+
+  buildUniversalPreviewReply(
+    run: UniversalAgentRun,
+  ): string;
+
+  buildCapabilityNegotiationReply(
+    snapshot: CapabilityNegotiationSnapshot,
+    approvalId: string | null,
+  ): string;
+
+  buildToolRehearsalReply(
+    snapshot: ToolRehearsalSnapshot,
+    approvalId: string | null,
+  ): string;
+}
+
+export class AgentRunPlanningFlows implements IAgentRunPlanningFlows {
+  private readonly host: AgentRunFlowHost;
+
+  public constructor(host: AgentRunFlowHost) {
+    this.host = host;
+  }
+
+  public resolveTrustSliderDecision(
     input: UniversalAgentRequest,
   ): TrustSliderPolicyDecision {
     const metadata = input.metadata || {};
@@ -48,7 +155,7 @@ export function installAgentRunPlanningFlows(AgentRunServiceClass: { prototype: 
       ]),
     );
 
-    return this.trustSliderPolicy.evaluate({
+    return this.host.trustSliderPolicy.evaluate({
       level: this.resolveTrustSliderLevel(
         trustSlider?.level ||
           metadata.trustMode ||
@@ -86,10 +193,9 @@ export function installAgentRunPlanningFlows(AgentRunServiceClass: { prototype: 
       requestedTools,
       reason: normalizeText(trustSlider?.reason, 'agent-run-review'),
     });
-  };
+  }
 
-  proto.serializeTrustSliderDecision = function (
-    this: AgentRunFlowHost,
+  public serializeTrustSliderDecision(
     decision: TrustSliderPolicyDecision,
   ): Record<string, unknown> {
     return {
@@ -115,18 +221,17 @@ export function installAgentRunPlanningFlows(AgentRunServiceClass: { prototype: 
       receipt: decision.receipt,
       enforcement: decision.enforcement,
     };
-  };
+  }
 
-  proto.resolveTrustSliderLevel = function (this: AgentRunFlowHost, value: unknown): TrustSliderLevel | null {
+  public resolveTrustSliderLevel(value: unknown): TrustSliderLevel | null {
     const normalized = normalizeText(value).toLowerCase();
     if (normalized === 'protected' || normalized === 'collaborator' || normalized === 'overlord') {
       return normalized;
     }
     return null;
-  };
+  }
 
-  proto.resolveTrustSliderUserRole = function (
-    this: AgentRunFlowHost,
+  public resolveTrustSliderUserRole(
     input: UniversalAgentRequest,
     metadata: Record<string, unknown>,
     trustSlider: Record<string, unknown> | null,
@@ -136,14 +241,13 @@ export function installAgentRunPlanningFlows(AgentRunServiceClass: { prototype: 
       return explicit;
     }
     return normalizeText(input.userId).toLowerCase() === 'operator' ? 'operator' : 'common';
-  };
+  }
 
-  proto.resolveBooleanFlag = function (this: AgentRunFlowHost, ...values: unknown[]): boolean {
+  public resolveBooleanFlag(...values: unknown[]): boolean {
     return values.some((value) => value === true || value === 'true' || value === 1 || value === '1');
-  };
+  }
 
-  proto.createUniversalPreviewResultIfRequested = function (
-    this: AgentRunFlowHost,
+  public createUniversalPreviewResultIfRequested(
     run: UniversalAgentRun,
     input: UniversalAgentRequest,
   ): UniversalAgentRunResult | null {
@@ -152,7 +256,7 @@ export function installAgentRunPlanningFlows(AgentRunServiceClass: { prototype: 
       return null;
     }
 
-    const now = this.now().toISOString();
+    const now = this.host.now().toISOString();
     const planSteps = Array.isArray(preview.planSteps) ? preview.planSteps : [];
     const risk = recordOrNull(preview.risk) || {};
     const summary = `Universal Preview Mode prepared with ${planSteps.length} stage(s); no tool was executed.`;
@@ -170,7 +274,7 @@ export function installAgentRunPlanningFlows(AgentRunServiceClass: { prototype: 
       },
     };
     run.events.push({
-      id: this.idFactory('agent-event'),
+      id: this.host.idFactory('agent-event'),
       runId: run.id,
       kind: 'planning',
       title: 'Universal Preview Mode',
@@ -188,16 +292,15 @@ export function installAgentRunPlanningFlows(AgentRunServiceClass: { prototype: 
       },
     });
 
-    this.applyCapabilityLoopGovernance(run, input);
-    const narrative = this.applySafetyNarrative(run, now);
-    return this.replyPipeline.buildResult({
+    this.host.applyCapabilityLoopGovernance(run, input);
+    const narrative = this.host.applySafetyNarrative(run, now);
+    return this.host.replyPipeline.buildResult({
       run,
       text: [this.buildUniversalPreviewReply(run), '', narrative.userMessage].join('\n'),
     });
-  };
+  }
 
-  proto.createCapabilityNegotiationProposalIfNeeded = function (
-    this: AgentRunFlowHost,
+  public createCapabilityNegotiationProposalIfNeeded(
     run: UniversalAgentRun,
     input: UniversalAgentRequest,
   ): UniversalAgentRunResult | null {
@@ -208,7 +311,7 @@ export function installAgentRunPlanningFlows(AgentRunServiceClass: { prototype: 
     const existing = recordOrNull(run.metadata.capabilityNegotiation);
     const snapshot = existing
       ? (existing as unknown as CapabilityNegotiationSnapshot)
-      : this.applyCapabilityNegotiation(run, input, run.updatedAt);
+      : this.host.applyCapabilityNegotiation(run, input, run.updatedAt);
     if (!snapshot || snapshot.status !== 'proposal') {
       if (snapshot?.status === 'blocked') {
         return this.createCapabilityNegotiationBlockedResult(run, input, snapshot);
@@ -216,9 +319,9 @@ export function installAgentRunPlanningFlows(AgentRunServiceClass: { prototype: 
       return null;
     }
 
-    const now = this.now().toISOString();
+    const now = this.host.now().toISOString();
     const approval: UniversalApprovalRequest = {
-      id: this.idFactory('approval'),
+      id: this.host.idFactory('approval'),
       runId: run.id,
       title: 'Approve capability scope',
       reason: snapshot.proposal?.summary || snapshot.nextSafeAction,
@@ -260,7 +363,7 @@ export function installAgentRunPlanningFlows(AgentRunServiceClass: { prototype: 
       },
     };
     run.events.push({
-      id: this.idFactory('agent-event'),
+      id: this.host.idFactory('agent-event'),
       runId: run.id,
       kind: 'planning',
       title: 'Capability Negotiation',
@@ -278,7 +381,7 @@ export function installAgentRunPlanningFlows(AgentRunServiceClass: { prototype: 
     });
     run.approvals.push(approval);
     run.events.push({
-      id: this.idFactory('agent-event'),
+      id: this.host.idFactory('agent-event'),
       runId: run.id,
       kind: 'approval',
       title: approval.title,
@@ -294,10 +397,10 @@ export function installAgentRunPlanningFlows(AgentRunServiceClass: { prototype: 
       },
     });
 
-    this.applyCapabilityLoopGovernance(run, input);
-    const narrative = this.applySafetyNarrative(run, now);
+    this.host.applyCapabilityLoopGovernance(run, input);
+    const narrative = this.host.applySafetyNarrative(run, now);
     return decorateResultWithWaitingApprovalCard(
-      this.replyPipeline.buildResult({
+      this.host.replyPipeline.buildResult({
         run,
         text: [this.buildCapabilityNegotiationReply(updatedSnapshot, approval.id), '', narrative.userMessage].join(
           '\n',
@@ -306,15 +409,14 @@ export function installAgentRunPlanningFlows(AgentRunServiceClass: { prototype: 
       approval,
       run.channel,
     );
-  };
+  }
 
-  proto.createCapabilityNegotiationBlockedResult = function (
-    this: AgentRunFlowHost,
+  public createCapabilityNegotiationBlockedResult(
     run: UniversalAgentRun,
     input: UniversalAgentRequest,
     snapshot: CapabilityNegotiationSnapshot,
   ): UniversalAgentRunResult {
-    const now = this.now().toISOString();
+    const now = this.host.now().toISOString();
     run.status = 'failed';
     run.summary = 'Capability Negotiation blocked execution until scope review.';
     run.updatedAt = now;
@@ -323,7 +425,7 @@ export function installAgentRunPlanningFlows(AgentRunServiceClass: { prototype: 
       capabilityNegotiation: snapshot,
     };
     run.events.push({
-      id: this.idFactory('agent-event'),
+      id: this.host.idFactory('agent-event'),
       runId: run.id,
       kind: 'planning',
       title: 'Capability Negotiation blocked',
@@ -336,16 +438,15 @@ export function installAgentRunPlanningFlows(AgentRunServiceClass: { prototype: 
         noExecutionPerformed: true,
       },
     });
-    this.applyCapabilityLoopGovernance(run, input);
-    const narrative = this.applySafetyNarrative(run, now);
-    return this.replyPipeline.buildResult({
+    this.host.applyCapabilityLoopGovernance(run, input);
+    const narrative = this.host.applySafetyNarrative(run, now);
+    return this.host.replyPipeline.buildResult({
       run,
       text: [this.buildCapabilityNegotiationReply(snapshot, null), '', narrative.userMessage].join('\n'),
     });
-  };
+  }
 
-  proto.createToolRehearsalProposalIfNeeded = function (
-    this: AgentRunFlowHost,
+  public createToolRehearsalProposalIfNeeded(
     run: UniversalAgentRun,
     input: UniversalAgentRequest,
   ): UniversalAgentRunResult | null {
@@ -363,7 +464,7 @@ export function installAgentRunPlanningFlows(AgentRunServiceClass: { prototype: 
     const existing = recordOrNull(run.metadata.toolRehearsal);
     const snapshot = existing
       ? (existing as unknown as ToolRehearsalSnapshot)
-      : this.applyToolRehearsal(run, input, run.updatedAt);
+      : this.host.applyToolRehearsal(run, input, run.updatedAt);
     if (!snapshot || snapshot.status !== 'proposal') {
       if (snapshot?.status === 'blocked') {
         return this.createToolRehearsalBlockedResult(run, input, snapshot);
@@ -371,9 +472,9 @@ export function installAgentRunPlanningFlows(AgentRunServiceClass: { prototype: 
       return null;
     }
 
-    const now = this.now().toISOString();
+    const now = this.host.now().toISOString();
     const approval: UniversalApprovalRequest = {
-      id: this.idFactory('approval'),
+      id: this.host.idFactory('approval'),
       runId: run.id,
       title: 'Approve tool rehearsal',
       reason: `Rehearsal of ${snapshot.summary.callCount} tool(s) prepared without executing real effects.`,
@@ -409,7 +510,7 @@ export function installAgentRunPlanningFlows(AgentRunServiceClass: { prototype: 
       },
     };
     run.events.push({
-      id: this.idFactory('agent-event'),
+      id: this.host.idFactory('agent-event'),
       runId: run.id,
       kind: 'planning',
       title: 'Tool Rehearsal',
@@ -425,7 +526,7 @@ export function installAgentRunPlanningFlows(AgentRunServiceClass: { prototype: 
     });
     run.approvals.push(approval);
     run.events.push({
-      id: this.idFactory('agent-event'),
+      id: this.host.idFactory('agent-event'),
       runId: run.id,
       kind: 'approval',
       title: approval.title,
@@ -440,21 +541,20 @@ export function installAgentRunPlanningFlows(AgentRunServiceClass: { prototype: 
       },
     });
 
-    this.applyCapabilityLoopGovernance(run, input);
-    const narrative = this.applySafetyNarrative(run, now);
-    return this.replyPipeline.buildResult({
+    this.host.applyCapabilityLoopGovernance(run, input);
+    const narrative = this.host.applySafetyNarrative(run, now);
+    return this.host.replyPipeline.buildResult({
       run,
       text: [this.buildToolRehearsalReply(updatedSnapshot, approval.id), '', narrative.userMessage].join('\n'),
     });
-  };
+  }
 
-  proto.createToolRehearsalBlockedResult = function (
-    this: AgentRunFlowHost,
+  public createToolRehearsalBlockedResult(
     run: UniversalAgentRun,
     input: UniversalAgentRequest,
     snapshot: ToolRehearsalSnapshot,
   ): UniversalAgentRunResult {
-    const now = this.now().toISOString();
+    const now = this.host.now().toISOString();
     run.status = 'failed';
     run.summary = 'Tool Rehearsal blocked execution until rehearsal adjustment.';
     run.updatedAt = now;
@@ -463,7 +563,7 @@ export function installAgentRunPlanningFlows(AgentRunServiceClass: { prototype: 
       toolRehearsal: snapshot,
     };
     run.events.push({
-      id: this.idFactory('agent-event'),
+      id: this.host.idFactory('agent-event'),
       runId: run.id,
       kind: 'planning',
       title: 'Tool Rehearsal blocked',
@@ -476,63 +576,60 @@ export function installAgentRunPlanningFlows(AgentRunServiceClass: { prototype: 
         blockedCallCount: snapshot.summary.blockedCallCount,
       },
     });
-    this.applyCapabilityLoopGovernance(run, input);
-    const narrative = this.applySafetyNarrative(run, now);
-    return this.replyPipeline.buildResult({
+    this.host.applyCapabilityLoopGovernance(run, input);
+    const narrative = this.host.applySafetyNarrative(run, now);
+    return this.host.replyPipeline.buildResult({
       run,
       text: [this.buildToolRehearsalReply(snapshot, null), '', narrative.userMessage].join('\n'),
     });
-  };
+  }
 
-  proto.canExecute = function (
-    this: AgentRunFlowHost,
+  public canExecute(
     options: { executor?: UniversalAgentExecutor | null; toolRuntime?: unknown | null } = {},
     request?: UniversalAgentRequest,
   ): boolean {
     if ('executor' in options) {
       return Boolean(options.executor);
     }
-    if (this.executor) {
+    if (this.host.executor) {
       return true;
     }
     if (request && this.shouldProposeSwarmEscalation(request)) {
       return true;
     }
     if (request && this.shouldCreateSelfModificationPreview(request)) {
-      return Boolean(this.selfModificationService);
+      return Boolean(this.host.selfModificationService);
     }
-    if (request && this.resolveSelfModificationActionRequest(request)) {
+    if (request && this.host.resolveSelfModificationActionRequest(request)) {
       return true;
     }
-    if (request && this.resolveWatchModeVisualRequest(request)) {
+    if (request && this.host.resolveWatchModeVisualRequest(request)) {
       return true;
     }
-    if (this.llmRuntimeExecutor.isAvailable()) {
+    if (this.host.llmRuntimeExecutor.isAvailable()) {
       return true;
     }
     return request
-      ? this.toolRuntimeHandsExecutor.canExecute(request, (options.toolRuntime ?? this.toolRuntime) as UniversalAgentToolRuntime | null)
+      ? this.host.toolRuntimeHandsExecutor.canExecute(request, (options.toolRuntime ?? this.host.toolRuntime) as UniversalAgentToolRuntime | null)
       : false;
-  };
+  }
 
-  proto.shouldBypassCapabilityNegotiationForSpecializedFlow = function (
-    this: AgentRunFlowHost,
+  public shouldBypassCapabilityNegotiationForSpecializedFlow(
     run: UniversalAgentRun,
     input: UniversalAgentRequest,
   ): boolean {
     return (
-      (this.selfModificationService && this.shouldCreateSelfModificationPreview(input, run)) ||
-      Boolean(this.resolveSelfModificationActionRequest(input)) ||
+      (this.host.selfModificationService && this.shouldCreateSelfModificationPreview(input, run)) ||
+      Boolean(this.host.resolveSelfModificationActionRequest(input)) ||
       this.shouldProposeSwarmEscalation(input, run) ||
-      Boolean(this.resolveWatchModeVisualRequest(input, run)) ||
+      Boolean(this.host.resolveWatchModeVisualRequest(input, run)) ||
       this.hasResolvedTool(input, 'echo_hands', run) ||
       this.hasResolvedTool(input, 'review_council', run) ||
       this.shouldUseNaturalCapabilityDiscoveryWithoutNegotiation(run, input)
     );
-  };
+  }
 
-  proto.shouldProposeSwarmEscalation = function (
-    this: AgentRunFlowHost,
+  public shouldProposeSwarmEscalation(
     input: UniversalAgentRequest,
     run?: UniversalAgentRun | null,
   ): boolean {
@@ -548,21 +645,19 @@ export function installAgentRunPlanningFlows(AgentRunServiceClass: { prototype: 
       this.hasResolvedTool(input, 'swarm.scale.live', run) ||
       assessment.shouldUseSwarm
     );
-  };
+  }
 
-  proto.shouldCreateSelfModificationPreview = function (
-    this: AgentRunFlowHost,
+  public shouldCreateSelfModificationPreview(
     input: UniversalAgentRequest,
     run?: UniversalAgentRun | null,
   ): boolean {
-    if (this.resolveSelfModificationActionRequest(input)) {
+    if (this.host.resolveSelfModificationActionRequest(input)) {
       return false;
     }
     return this.hasResolvedTool(input, 'selfmod.preview', run);
-  };
+  }
 
-  proto.shouldUseNaturalCapabilityDiscoveryWithoutNegotiation = function (
-    this: AgentRunFlowHost,
+  public shouldUseNaturalCapabilityDiscoveryWithoutNegotiation(
     run: UniversalAgentRun,
     input: UniversalAgentRequest,
   ): boolean {
@@ -590,10 +685,9 @@ export function installAgentRunPlanningFlows(AgentRunServiceClass: { prototype: 
           tool.risk === 'safe' && !tool.requiresApproval,
       )
     );
-  };
+  }
 
-  proto.hasResolvedTool = function (
-    this: AgentRunFlowHost,
+  public hasResolvedTool(
     input: UniversalAgentRequest,
     toolId: string,
     run?: UniversalAgentRun | null,
@@ -605,10 +699,9 @@ export function installAgentRunPlanningFlows(AgentRunServiceClass: { prototype: 
     return this.collectResolvedToolIds(input, run).some(
       (tool: string) => tool === normalized,
     );
-  };
+  }
 
-  proto.collectResolvedToolIds = function (
-    this: AgentRunFlowHost,
+  public collectResolvedToolIds(
     input: UniversalAgentRequest,
     run?: UniversalAgentRun | null,
   ): string[] {
@@ -630,10 +723,9 @@ export function installAgentRunPlanningFlows(AgentRunServiceClass: { prototype: 
           .filter(Boolean),
       ),
     );
-  };
+  }
 
-  proto.collectNaturalCapabilityToolIds = function (
-    this: AgentRunFlowHost,
+  public collectNaturalCapabilityToolIds(
     metadata?: Record<string, unknown>,
   ): string[] {
     const discovery = recordOrNull(metadata?.naturalCapabilityDiscovery);
@@ -645,9 +737,9 @@ export function installAgentRunPlanningFlows(AgentRunServiceClass: { prototype: 
         })
       : [];
     return Array.from(new Set([...normalizeStringList(discovery?.recommendedToolNames), ...recommendationTools]));
-  };
+  }
 
-  proto.buildUniversalPreviewReply = function (this: AgentRunFlowHost, run: UniversalAgentRun): string {
+  public buildUniversalPreviewReply(run: UniversalAgentRun): string {
     const preview = recordOrNull(run.metadata?.universalPreviewMode) || {};
     const risk = recordOrNull(preview.risk) || {};
     const safety = recordOrNull(preview.safety) || {};
@@ -674,10 +766,9 @@ export function installAgentRunPlanningFlows(AgentRunServiceClass: { prototype: 
 
     lines.push('', `Next step: ${nextSafeAction}`);
     return lines.join('\n');
-  };
+  }
 
-  proto.buildCapabilityNegotiationReply = function (
-    this: AgentRunFlowHost,
+  public buildCapabilityNegotiationReply(
     snapshot: CapabilityNegotiationSnapshot,
     approvalId: string | null,
   ): string {
@@ -708,10 +799,9 @@ export function installAgentRunPlanningFlows(AgentRunServiceClass: { prototype: 
 
     lines.push('', `Next step: ${snapshot.nextSafeAction}`);
     return lines.join('\n');
-  };
+  }
 
-  proto.buildToolRehearsalReply = function (
-    this: AgentRunFlowHost,
+  public buildToolRehearsalReply(
     snapshot: ToolRehearsalSnapshot,
     approvalId: string | null,
   ): string {
@@ -742,5 +832,5 @@ export function installAgentRunPlanningFlows(AgentRunServiceClass: { prototype: 
 
     lines.push('', `Next step: ${snapshot.nextSafeAction}`);
     return lines.join('\n');
-  };
+  }
 }

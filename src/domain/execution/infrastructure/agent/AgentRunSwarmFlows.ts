@@ -132,21 +132,14 @@ export class AgentRunSwarmFlows implements IAgentRunSwarmFlows {
     const now = this.host.now().toISOString();
     const approval: UniversalApprovalRequest = {
       id: this.host.idFactory('approval'),
-      source: 'agent',
-      target: 'swarm',
-      decision: 'pending',
-      status: 'pending',
-      description: scalePlan.enabled
+      runId: run.id,
+      title: 'Swarm escalation approval requested',
+      reason: scalePlan.enabled
         ? `Approval to scale execution via Swarm Scale Plane (${scalePlan.desiredAgents} desired agents, mode ${scalePlan.executionMode}).`
         : `Approval to delegate execution to a ${decision.subagentReceipts.length}-agent dynamic hierarchy.`,
-      scope: 'single_turn',
+      risk: 'attention',
+      status: 'pending',
       createdAt: now,
-      metadata: {
-        decision: decision.decision,
-        taskGoal: decision.taskGoal,
-        subagents: decision.subagentReceipts.map((subagent) => subagent.role),
-        scalePlan: scalePlan.enabled ? scalePlan : null,
-      },
     };
 
     run.status = 'waiting_approval';
@@ -161,11 +154,11 @@ export class AgentRunSwarmFlows implements IAgentRunSwarmFlows {
       kind: 'approval',
       title: 'Swarm escalation approval requested',
       detail: run.summary,
-      status: 'waiting',
+      status: 'pending',
       createdAt: now,
       metadata: {
         approvalId: approval.id,
-        decision: decision.decision,
+        target: decision.target,
         subagentCount: decision.subagentReceipts.length,
         scalePlanEnabled: scalePlan.enabled,
       },
@@ -192,7 +185,7 @@ export class AgentRunSwarmFlows implements IAgentRunSwarmFlows {
       detail: scalePlan.enabled
         ? `Proposal prepared: scale plane planned with ${scalePlan.desiredAgents} agents (${scalePlan.rationale}).`
         : `Proposal prepared: hierarchy planned with ${decision.subagentReceipts.length} subagents.`,
-      status: 'blocked',
+      status: 'failed',
       createdAt: now,
       metadata: {
         source: scalePlan.enabled ? 'SwarmScalePlaneService' : 'DynamicHierarchySwarmService',
@@ -221,7 +214,7 @@ export class AgentRunSwarmFlows implements IAgentRunSwarmFlows {
         run,
       };
 
-    return decorateResultWithWaitingApprovalCard(result, run, approval);
+    return decorateResultWithWaitingApprovalCard(result, approval, run.channel);
   }
 
   public resolveSwarmScalePlan(
@@ -262,7 +255,7 @@ export class AgentRunSwarmFlows implements IAgentRunSwarmFlows {
       },
     });
     const explicitScale = this.shouldUseSwarmScalePlane(input, run, assessment);
-    const enabled = explicitScale || assessment.shouldScale;
+    const enabled = explicitScale || assessment.shouldUseScalePlane;
     const desiredAgents = explicitDesired
       || (enabled ? assessment.recommendedAgents : 1);
     const maxAgents = explicitMax
@@ -318,7 +311,7 @@ export class AgentRunSwarmFlows implements IAgentRunSwarmFlows {
     if (combinedText.includes('scale-plane') || combinedText.includes('scale plane')) {
       return true;
     }
-    return Boolean(assessment?.shouldScale);
+    return Boolean(assessment?.shouldUseScalePlane);
   }
 
   public buildSwarmScaleProposalReply(

@@ -2,6 +2,7 @@ import type {
   UniversalAgentRequest,
   UniversalAgentRun,
   UniversalAgentRunResult,
+  UniversalApprovalRequest,
 } from '../UniversalAgentRuntimeTypes.js';
 import {
   type AgentRunFlowHost,
@@ -193,22 +194,14 @@ export class AgentRunSelfModificationFlows implements IAgentRunSelfModificationF
       });
     }
 
-    const approval = {
+    const approval: UniversalApprovalRequest = {
       id: this.host.idFactory('approval'),
-      source: 'agent',
-      target: 'selfmod',
-      decision: 'pending' as const,
-      status: 'pending' as const,
-      description: `Approval to execute ${action.operation} on ${action.targetLabel} ${action.targetId}.`,
-      scope: 'single_turn' as const,
+      runId: run.id,
+      title: `Execute ${action.operation} on ${action.targetLabel} ${action.targetId}`,
+      reason: `Approval to execute ${action.operation} on ${action.targetLabel} ${action.targetId}.`,
+      risk: 'attention',
+      status: 'pending',
       createdAt: now,
-      metadata: {
-        operation: action.operation,
-        toolId: action.toolId,
-        targetId: action.targetId,
-        targetField: action.targetField,
-        targetLabel: action.targetLabel,
-      },
     };
 
     run.status = 'waiting_approval';
@@ -221,7 +214,7 @@ export class AgentRunSelfModificationFlows implements IAgentRunSelfModificationF
       kind: 'approval',
       title: 'Selfmod action approval requested',
       detail: run.summary,
-      status: 'waiting',
+      status: 'pending',
       createdAt: now,
       metadata: {
         approvalId: approval.id,
@@ -238,7 +231,7 @@ export class AgentRunSelfModificationFlows implements IAgentRunSelfModificationF
         kind: 'tool',
         title: 'AgentRunToolExposureGatekeeper',
         detail: `Proposal for ${action.toolId} intercepted before execution.`,
-        status: 'blocked',
+        status: 'failed',
         createdAt: now,
         metadata: {
           source: 'AgentRunToolExposureGatekeeper',

@@ -77,7 +77,6 @@ import {
   type CoreDietBaselineDraft,
 } from './flows/AgentRunMetadataEvidenceHelpers.js';
 
-import { installAgentRunSpecializedFlows } from './flows/AgentRunSpecializedFlows.js';
 import { CapabilityLoopGovernanceService } from './CapabilityLoopGovernanceService.js';
 import { TrustSliderPolicyService } from '../../../../shared/runtime/uni/TrustSliderPolicyService.js';
 import type { TrustSliderLevel, UniversalIntentUserRole } from '../../../../shared/runtime/uni/UniversalIntentContracts.js';
@@ -169,6 +168,7 @@ import { AgentRunEvidenceFlows } from './flows/AgentRunEvidenceFlows.js';
 import { AgentRunWatchModeFlows } from './flows/AgentRunWatchModeFlows.js';
 import { AgentRunSelfModificationFlows } from './flows/AgentRunSelfModificationFlows.js';
 import { AgentRunSwarmFlows } from './AgentRunSwarmFlows.js';
+import { AgentRunPlanningFlows } from './flows/AgentRunPlanningFlows.js';
 import type { AgentRunFlows } from './flows/AgentRunFlows.js';
 import { executeAgentRunTurn } from './flows/AgentRunTurnOrchestrator.js';
 import { createDefaultEvidencePipeline } from './flows/AgentRunEvidencePipelineAssembly.js';
@@ -199,27 +199,6 @@ export class AgentRunService {
   public readonly runtimeEventSupport: AgentRunRuntimeEventSupport;
   public readonly executionSupport: AgentRunExecutionSupport;
   public readonly flows: AgentRunFlows;
-  declare public resolveTrustSliderDecision: (input: UniversalAgentRequest) => TrustSliderPolicyDecision;
-  declare public serializeTrustSliderDecision: (decision: TrustSliderPolicyDecision) => Record<string, unknown>;
-  declare public resolveTrustSliderLevel: (value: unknown) => TrustSliderLevel | null;
-  declare public resolveTrustSliderUserRole: (input: UniversalAgentRequest, metadata: Record<string, unknown>, trustSlider: Record<string, unknown> | null) => UniversalIntentUserRole;
-  declare public resolveBooleanFlag: (...values: unknown[]) => boolean;
-  declare public createUniversalPreviewResultIfRequested: (run: UniversalAgentRun, input: UniversalAgentRequest) => UniversalAgentRunResult | null;
-  declare public createCapabilityNegotiationProposalIfNeeded: (run: UniversalAgentRun, input: UniversalAgentRequest) => UniversalAgentRunResult | null;
-  declare public createCapabilityNegotiationBlockedResult: (run: UniversalAgentRun, input: UniversalAgentRequest, snapshot: CapabilityNegotiationSnapshot) => UniversalAgentRunResult;
-  declare public createToolRehearsalProposalIfNeeded: (run: UniversalAgentRun, input: UniversalAgentRequest) => UniversalAgentRunResult | null;
-  declare public createToolRehearsalBlockedResult: (run: UniversalAgentRun, input: UniversalAgentRequest, snapshot: ToolRehearsalSnapshot) => UniversalAgentRunResult;
-  declare public canExecute: (options: { executor?: UniversalAgentExecutor | null; toolRuntime?: unknown | null }, request?: UniversalAgentRequest) => boolean;
-  declare public shouldBypassCapabilityNegotiationForSpecializedFlow: (run: UniversalAgentRun, input: UniversalAgentRequest) => boolean;
-  declare public shouldProposeSwarmEscalation: (input: UniversalAgentRequest, run?: UniversalAgentRun | null) => boolean;
-  declare public shouldCreateSelfModificationPreview: (input: UniversalAgentRequest, run?: UniversalAgentRun | null) => boolean;
-  declare public shouldUseNaturalCapabilityDiscoveryWithoutNegotiation: (run: UniversalAgentRun, input: UniversalAgentRequest) => boolean;
-  declare public hasResolvedTool: (input: UniversalAgentRequest, toolId: string, run?: UniversalAgentRun | null) => boolean;
-  declare public collectResolvedToolIds: (input: UniversalAgentRequest, run?: UniversalAgentRun | null) => string[];
-  declare public collectNaturalCapabilityToolIds: (metadata?: Record<string, unknown>) => string[];
-  declare public buildUniversalPreviewReply: (run: UniversalAgentRun) => string;
-  declare public buildCapabilityNegotiationReply: (snapshot: CapabilityNegotiationSnapshot, approvalId: string | null) => string;
-  declare public buildToolRehearsalReply: (snapshot: ToolRehearsalSnapshot, approvalId: string | null) => string;
 
   readonly now: () => Date;
   readonly idFactory: (prefix: string) => string;
@@ -501,6 +480,7 @@ export class AgentRunService {
       watchMode: runtime.flows?.watchMode ?? new AgentRunWatchModeFlows(this),
       selfModification: runtime.flows?.selfModification ?? new AgentRunSelfModificationFlows(this),
       swarm: runtime.flows?.swarm ?? new AgentRunSwarmFlows(this),
+      planning: runtime.flows?.planning ?? new AgentRunPlanningFlows(this),
     };
   }
 
@@ -1287,6 +1267,139 @@ export class AgentRunService {
     return this.flows.swarm.buildSwarmExecutionReply(launchResult, summary);
   }
 
-}
+  public resolveTrustSliderDecision(input: UniversalAgentRequest): TrustSliderPolicyDecision {
+    return this.flows.planning.resolveTrustSliderDecision(input);
+  }
 
-installAgentRunSpecializedFlows(AgentRunService);
+  public serializeTrustSliderDecision(decision: TrustSliderPolicyDecision): Record<string, unknown> {
+    return this.flows.planning.serializeTrustSliderDecision(decision);
+  }
+
+  public resolveTrustSliderLevel(value: unknown): TrustSliderLevel | null {
+    return this.flows.planning.resolveTrustSliderLevel(value);
+  }
+
+  public resolveTrustSliderUserRole(
+    input: UniversalAgentRequest,
+    metadata: Record<string, unknown>,
+    trustSlider: Record<string, unknown> | null,
+  ): UniversalIntentUserRole {
+    return this.flows.planning.resolveTrustSliderUserRole(input, metadata, trustSlider);
+  }
+
+  public resolveBooleanFlag(...values: unknown[]): boolean {
+    return this.flows.planning.resolveBooleanFlag(...values);
+  }
+
+  public createUniversalPreviewResultIfRequested(
+    run: UniversalAgentRun,
+    input: UniversalAgentRequest,
+  ): UniversalAgentRunResult | null {
+    return this.flows.planning.createUniversalPreviewResultIfRequested(run, input);
+  }
+
+  public createCapabilityNegotiationProposalIfNeeded(
+    run: UniversalAgentRun,
+    input: UniversalAgentRequest,
+  ): UniversalAgentRunResult | null {
+    return this.flows.planning.createCapabilityNegotiationProposalIfNeeded(run, input);
+  }
+
+  public createCapabilityNegotiationBlockedResult(
+    run: UniversalAgentRun,
+    input: UniversalAgentRequest,
+    snapshot: CapabilityNegotiationSnapshot,
+  ): UniversalAgentRunResult {
+    return this.flows.planning.createCapabilityNegotiationBlockedResult(run, input, snapshot);
+  }
+
+  public createToolRehearsalProposalIfNeeded(
+    run: UniversalAgentRun,
+    input: UniversalAgentRequest,
+  ): UniversalAgentRunResult | null {
+    return this.flows.planning.createToolRehearsalProposalIfNeeded(run, input);
+  }
+
+  public createToolRehearsalBlockedResult(
+    run: UniversalAgentRun,
+    input: UniversalAgentRequest,
+    snapshot: ToolRehearsalSnapshot,
+  ): UniversalAgentRunResult {
+    return this.flows.planning.createToolRehearsalBlockedResult(run, input, snapshot);
+  }
+
+  public canExecute(
+    options?: { executor?: UniversalAgentExecutor | null; toolRuntime?: unknown | null },
+    request?: UniversalAgentRequest,
+  ): boolean {
+    return this.flows.planning.canExecute(options, request);
+  }
+
+  public shouldBypassCapabilityNegotiationForSpecializedFlow(
+    run: UniversalAgentRun,
+    input: UniversalAgentRequest,
+  ): boolean {
+    return this.flows.planning.shouldBypassCapabilityNegotiationForSpecializedFlow(run, input);
+  }
+
+  public shouldProposeSwarmEscalation(
+    input: UniversalAgentRequest,
+    run?: UniversalAgentRun | null,
+  ): boolean {
+    return this.flows.planning.shouldProposeSwarmEscalation(input, run);
+  }
+
+  public shouldCreateSelfModificationPreview(
+    input: UniversalAgentRequest,
+    run?: UniversalAgentRun | null,
+  ): boolean {
+    return this.flows.planning.shouldCreateSelfModificationPreview(input, run);
+  }
+
+  public shouldUseNaturalCapabilityDiscoveryWithoutNegotiation(
+    run: UniversalAgentRun,
+    input: UniversalAgentRequest,
+  ): boolean {
+    return this.flows.planning.shouldUseNaturalCapabilityDiscoveryWithoutNegotiation(run, input);
+  }
+
+  public hasResolvedTool(
+    input: UniversalAgentRequest,
+    toolId: string,
+    run?: UniversalAgentRun | null,
+  ): boolean {
+    return this.flows.planning.hasResolvedTool(input, toolId, run);
+  }
+
+  public collectResolvedToolIds(
+    input: UniversalAgentRequest,
+    run?: UniversalAgentRun | null,
+  ): string[] {
+    return this.flows.planning.collectResolvedToolIds(input, run);
+  }
+
+  public collectNaturalCapabilityToolIds(
+    metadata?: Record<string, unknown>,
+  ): string[] {
+    return this.flows.planning.collectNaturalCapabilityToolIds(metadata);
+  }
+
+  public buildUniversalPreviewReply(run: UniversalAgentRun): string {
+    return this.flows.planning.buildUniversalPreviewReply(run);
+  }
+
+  public buildCapabilityNegotiationReply(
+    snapshot: CapabilityNegotiationSnapshot,
+    approvalId: string | null,
+  ): string {
+    return this.flows.planning.buildCapabilityNegotiationReply(snapshot, approvalId);
+  }
+
+  public buildToolRehearsalReply(
+    snapshot: ToolRehearsalSnapshot,
+    approvalId: string | null,
+  ): string {
+    return this.flows.planning.buildToolRehearsalReply(snapshot, approvalId);
+  }
+
+}

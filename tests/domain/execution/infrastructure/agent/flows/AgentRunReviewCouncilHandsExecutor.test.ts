@@ -3,6 +3,7 @@ import { AgentRunEvidenceFlows } from '../../../../../../src/domain/execution/in
 import { AgentRunWatchModeFlows } from '../../../../../../src/domain/execution/infrastructure/agent/flows/AgentRunWatchModeFlows.js';
 import { AgentRunSelfModificationFlows } from '../../../../../../src/domain/execution/infrastructure/agent/flows/AgentRunSelfModificationFlows.js';
 import { AgentRunSwarmFlows } from '../../../../../../src/domain/execution/infrastructure/agent/AgentRunSwarmFlows.js';
+import { AgentRunPlanningFlows } from '../../../../../../src/domain/execution/infrastructure/agent/flows/AgentRunPlanningFlows.js';
 import { AgentRunService } from '../../../../../../src/domain/execution/infrastructure/agent/AgentRunService.js';
 import type {
   UniversalAgentRequest,
@@ -135,6 +136,17 @@ describe('AgentRunToolRuntimeHandsExecutor review council', () => {
 
       const subagents = service.resolveSuggestedSubagents();
       expect(Array.isArray(subagents)).toBe(true);
+    });
+  });
+
+  describe('AgentRunPlanningFlows typed composition (ADR-001)', () => {
+    it('instantiates AgentRunPlanningFlows and delegates planning methods through typed composition', () => {
+      const service = new AgentRunService();
+      expect(service.flows).toBeDefined();
+      expect((service.flows as any).planning).toBeInstanceOf(AgentRunPlanningFlows);
+
+      const canExec = service.canExecute({});
+      expect(typeof canExec).toBe('boolean');
     });
   });
 });
