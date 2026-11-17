@@ -358,6 +358,7 @@ export const hu = defineLocale({
   'settings.subtitle': 'Az alkalmazás beállításai',
   'settings.tab.general': 'Általános',
   'settings.tab.appearance': 'Megjelenés',
+  'settings.tab.providers': 'AI-szolgáltatók',
   'settings.tab.about': 'Névjegy',
   'settings.general.languageTitle': 'Nyelv',
   'settings.general.languageDescription': 'Az a nyelv, amin az alkalmazás ebben az ablakban beszél. A rendszer választása követi az operációs rendszeredet.',

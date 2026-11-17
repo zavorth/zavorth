@@ -355,6 +355,7 @@ export const uk = defineLocale({
   'settings.subtitle': 'Налаштування програми',
   'settings.tab.general': 'Загальні',
   'settings.tab.appearance': 'Зовнішній вигляд',
+  'settings.tab.providers': 'Постачальники ШІ',
   'settings.tab.about': 'Про програму',
   'settings.general.languageTitle': 'Мова',
   'settings.general.languageDescription': 'Мова, якою програма спілкується у цьому вікні. Системний вибір слідує за вашою операційною системою.',

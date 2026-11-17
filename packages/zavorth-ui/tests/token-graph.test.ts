@@ -110,7 +110,10 @@ describe('the token graph', () => {
       .filter((name) => !name.startsWith('--zv-specific-menu-'))
       .filter((name) => !name.startsWith('--zv-specific-input-'))
       .filter((name) => !name.startsWith('--zv-specific-tooltip-'))
-      .filter((name) => !name.startsWith('--zv-specific-toast-'));
+      .filter((name) => !name.startsWith('--zv-specific-toast-'))
+      .filter((name) => !name.startsWith('--zv-specific-dialog-'))
+      .filter((name) => !name.startsWith('--zv-specific-sheet-'))
+      .filter((name) => !name.startsWith('--zv-specific-popover-'));
 
     const missing = expected.filter((name) => !bridged.has(name));
 

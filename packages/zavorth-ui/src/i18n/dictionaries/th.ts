@@ -355,6 +355,7 @@ export const th = defineLocale({
   'settings.subtitle': 'การตั้งค่าสำหรับแอปพลิเคชัน',
   'settings.tab.general': 'ทั่วไป',
   'settings.tab.appearance': 'รูปลักษณ์',
+  'settings.tab.providers': 'ผู้ให้บริการ AI',
   'settings.tab.about': 'เกี่ยวกับ',
   'settings.general.languageTitle': 'ภาษา',
   'settings.general.languageDescription': 'ภาษาที่แอปพลิเคชันใช้ในหน้าต่างนี้ ตัวเลือกระบบจะปฏิบัติตามระบบปฏิบัติการของคุณ',

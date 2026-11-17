@@ -358,6 +358,7 @@ export const he = defineLocale({
   'settings.subtitle': 'העדפות ליישום',
   'settings.tab.general': 'כללי',
   'settings.tab.appearance': 'מראה',
+  'settings.tab.providers': 'ספקי בינה מלאכותית',
   'settings.tab.about': 'אודות',
   'settings.general.languageTitle': 'שפה',
   'settings.general.languageDescription': 'השפה שבה היישום מדבר בחלון זה. הבחירה במערכת עוקבת אחר מערכת ההפעלה שלך.',

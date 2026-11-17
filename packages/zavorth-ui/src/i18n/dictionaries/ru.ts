@@ -358,6 +358,7 @@ export const ru = defineLocale({
   'settings.subtitle': 'Настройки приложения',
   'settings.tab.general': 'Общие',
   'settings.tab.appearance': 'Внешний вид',
+  'settings.tab.providers': 'Поставщики ИИ',
   'settings.tab.about': 'О программе',
   'settings.general.languageTitle': 'Язык',
   'settings.general.languageDescription': 'Язык, на котором приложение общается в этом окне. Системный выбор следует за вашей операционной системой.',

@@ -355,6 +355,7 @@ export const ms = defineLocale({
   'settings.subtitle': 'Keutamaan untuk aplikasi',
   'settings.tab.general': 'Am',
   'settings.tab.appearance': 'Penampilan',
+  'settings.tab.providers': 'Penyedia AI',
   'settings.tab.about': 'Tentang',
   'settings.general.languageTitle': 'Bahasa',
   'settings.general.languageDescription': 'Bahasa yang digunakan aplikasi di tetingkap ini. Pilihan sistem mengikuti sistem operasi anda.',

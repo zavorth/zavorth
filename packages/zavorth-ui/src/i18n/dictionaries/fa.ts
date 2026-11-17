@@ -358,6 +358,7 @@ export const fa = defineLocale({
   'settings.subtitle': 'تنظیمات برنامه',
   'settings.tab.general': 'عمومی',
   'settings.tab.appearance': 'ظاهر',
+  'settings.tab.providers': 'ارائه‌دهندگان هوش مصنوعی',
   'settings.tab.about': 'درباره',
   'settings.general.languageTitle': 'زبان',
   'settings.general.languageDescription': 'زبان برنامه در این پنجره. انتخاب سیستم، تنظیمات سیستم‌عامل را دنبال می‌کند.',

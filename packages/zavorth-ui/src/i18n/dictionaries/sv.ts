@@ -355,6 +355,7 @@ export const sv = defineLocale({
   'settings.subtitle': 'Inställningar för programmet',
   'settings.tab.general': 'Allmänt',
   'settings.tab.appearance': 'Utseende',
+  'settings.tab.providers': 'AI-leverantörer',
   'settings.tab.about': 'Om',
   'settings.general.languageTitle': 'Språk',
   'settings.general.languageDescription': 'Språket programmet använder i det här fönstret. Systemvalet följer ditt operativsystem.',

@@ -358,6 +358,7 @@ export const ar = defineLocale({
   'settings.subtitle': 'تفضيلات التطبيق',
   'settings.tab.general': 'عام',
   'settings.tab.appearance': 'المظهر',
+  'settings.tab.providers': 'موفرو الذكاء الاصطناعي',
   'settings.tab.about': 'حول',
   'settings.general.behaviorTitle': 'سلوك التطبيق',
   'settings.general.behaviorDescription': 'تفضيلات بدء التشغيل، استعادة الجلسة، وسلوك المحرر.',

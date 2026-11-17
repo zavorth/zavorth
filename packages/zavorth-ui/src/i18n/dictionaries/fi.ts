@@ -358,6 +358,7 @@ export const fi = defineLocale({
   'settings.subtitle': 'Sovelluksen asetukset',
   'settings.tab.general': 'Yleiset',
   'settings.tab.appearance': 'Ulkoasu',
+  'settings.tab.providers': 'Tekoälytarjoajat',
   'settings.tab.about': 'Tietoja',
   'settings.general.languageTitle': 'Kieli',
   'settings.general.languageDescription': 'Kieli, jota sovellus käyttää tässä ikkunassa. Järjestelmävalinta seuraa käyttöjärjestelmääsi.',

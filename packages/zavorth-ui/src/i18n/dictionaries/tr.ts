@@ -355,6 +355,7 @@ export const tr = defineLocale({
   'settings.subtitle': 'Uygulama için tercihler',
   'settings.tab.general': 'Genel',
   'settings.tab.appearance': 'Görünüm',
+  'settings.tab.providers': 'Yapay Zeka Sağlayıcıları',
   'settings.tab.about': 'Hakkında',
   'settings.general.languageTitle': 'Dil',
   'settings.general.languageDescription': 'Bu pencerede uygulamanın kullandığı dil. Sistem seçimi işletim sisteminizi takip eder.',

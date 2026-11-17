@@ -355,6 +355,7 @@ export const no = defineLocale({
   'settings.subtitle': 'Innstillinger for programmet',
   'settings.tab.general': 'Generelt',
   'settings.tab.appearance': 'Utseende',
+  'settings.tab.providers': 'AI-leverandører',
   'settings.tab.about': 'Om',
   'settings.general.languageTitle': 'Språk',
   'settings.general.languageDescription': 'Språket programmet bruker i dette vinduet. Systemvalget følger operativsystemet ditt.',

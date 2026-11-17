@@ -358,6 +358,7 @@ export const fil = defineLocale({
   'settings.subtitle': 'Mga preperensya para sa aplikasyon',
   'settings.tab.general': 'Pangkalahatan',
   'settings.tab.appearance': 'Itsura',
+  'settings.tab.providers': 'Mga Provider ng AI',
   'settings.tab.about': 'Tungkol',
   'settings.general.languageTitle': 'Wika',
   'settings.general.languageDescription': 'Ang wika na ginagamit ng aplikasyon sa window na ito. Ang pagpipilian ng sistema ay sumusunod sa operating system.',

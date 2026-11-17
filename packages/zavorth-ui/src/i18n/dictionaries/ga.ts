@@ -358,6 +358,7 @@ export const ga = defineLocale({
   'settings.subtitle': 'Sainroghanna don fheidhmchlár',
   'settings.tab.general': 'Ginearálta',
   'settings.tab.appearance': 'Cuma',
+  'settings.tab.providers': 'Soláthraithe AI',
   'settings.tab.about': 'Faoi',
   'settings.general.languageTitle': 'Teanga',
   'settings.general.languageDescription': 'An teanga a labhraíonn an feidhmchlár sa fhuinneog seo. Leanann an rogha córais do chóras oibriúcháin.',

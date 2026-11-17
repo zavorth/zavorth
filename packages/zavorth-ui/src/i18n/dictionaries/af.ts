@@ -358,6 +358,7 @@ export const af = defineLocale({
   'settings.subtitle': 'Voorkeure vir die toepassing',
   'settings.tab.general': 'Algemeen',
   'settings.tab.appearance': 'Verskyning',
+  'settings.tab.providers': 'AI-verskaffers',
   'settings.tab.about': 'Oor',
   'settings.general.behaviorTitle': 'Toepassingsgedrag',
   'settings.general.behaviorDescription': 'Opstartvoorkeure, sessieherstel en redigeerdergedrag.',

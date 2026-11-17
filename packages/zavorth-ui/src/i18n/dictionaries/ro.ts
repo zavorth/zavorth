@@ -355,6 +355,7 @@ export const ro = defineLocale({
   'settings.subtitle': 'Preferințe pentru aplicație',
   'settings.tab.general': 'General',
   'settings.tab.appearance': 'Aspect',
+  'settings.tab.providers': 'Furnizori de AI',
   'settings.tab.about': 'Despre',
   'settings.general.languageTitle': 'Limbă',
   'settings.general.languageDescription': 'Limba pe care o folosește aplicația în această fereastră. Alegerea sistemului urmează sistemul de operare.',

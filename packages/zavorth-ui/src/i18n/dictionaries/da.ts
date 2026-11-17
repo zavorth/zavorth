@@ -358,6 +358,7 @@ export const da = defineLocale({
   'settings.subtitle': 'Præferencer for programmet',
   'settings.tab.general': 'Generelt',
   'settings.tab.appearance': 'Udseende',
+  'settings.tab.providers': 'AI-udbydere',
   'settings.tab.about': 'Om',
   'settings.general.behaviorTitle': 'Programadfærd',
   'settings.general.behaviorDescription': 'Startindstillinger, sessionsgendannelse og editoradfærd.',

@@ -358,6 +358,7 @@ export const id = defineLocale({
   'settings.subtitle': 'Preferensi untuk aplikasi',
   'settings.tab.general': 'Umum',
   'settings.tab.appearance': 'Tampilan',
+  'settings.tab.providers': 'Penyedia AI',
   'settings.tab.about': 'Tentang',
   'settings.general.languageTitle': 'Bahasa',
   'settings.general.languageDescription': 'Bahasa yang digunakan aplikasi di jendela ini. Pilihan sistem mengikuti sistem operasi Anda.',

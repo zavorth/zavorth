@@ -358,6 +358,7 @@ export const hi = defineLocale({
   'settings.subtitle': 'एप्लिकेशन के लिए प्राथमिकताएं',
   'settings.tab.general': 'सामान्य',
   'settings.tab.appearance': 'रूप',
+  'settings.tab.providers': 'एआई प्रदाता',
   'settings.tab.about': 'के बारे में',
   'settings.general.languageTitle': 'भाषा',
   'settings.general.languageDescription': 'इस विंडो में एप्लिकेशन जिस भाषा का उपयोग करता है। सिस्टम विकल्प आपके ऑपरेटिंग सिस्टम का अनुसरण करता है।',

@@ -162,6 +162,13 @@ export {
   useToast,
   PortalProvider,
   usePortalContainer,
+  controlVariants,
+  Textarea,
+  Select,
+  Checkbox,
+  Switch,
+  SegmentedControl,
+  SearchField,
 } from './primitives';
 export type {
   ApprovalCardProps,
@@ -210,6 +217,17 @@ export type {
   PromiseToastOptions,
   ToastApi,
   PortalProviderProps,
+  ControlSize,
+  ControlState,
+  ControlVariantOptions,
+  TextareaProps,
+  SelectOption,
+  SelectProps,
+  CheckboxProps,
+  SwitchProps,
+  SegmentedControlOption,
+  SegmentedControlProps,
+  SearchFieldProps,
 } from './primitives';
 
 export { HostProvider, createHost, useHost, useHostCapabilities } from './host';

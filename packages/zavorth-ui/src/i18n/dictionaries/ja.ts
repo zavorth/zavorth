@@ -358,6 +358,7 @@ export const ja = defineLocale({
   'settings.subtitle': 'アプリケーションの設定',
   'settings.tab.general': '一般',
   'settings.tab.appearance': '外観',
+  'settings.tab.providers': 'AIプロバイダー',
   'settings.tab.about': 'バージョン情報',
   'settings.general.languageTitle': '言語',
   'settings.general.languageDescription': 'このウィンドウでアプリケーションが使用する言語。システムの選択はオペレーティングシステムに従います。',

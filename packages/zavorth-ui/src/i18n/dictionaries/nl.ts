@@ -355,6 +355,7 @@ export const nl = defineLocale({
   'settings.subtitle': 'Voorkeuren voor de applicatie',
   'settings.tab.general': 'Algemeen',
   'settings.tab.appearance': 'Uiterlijk',
+  'settings.tab.providers': 'AI-providers',
   'settings.tab.about': 'Over',
   'settings.general.languageTitle': 'Taal',
   'settings.general.languageDescription': 'De taal die de applicatie spreekt in dit venster. De systeemkeuze volgt je besturingssysteem.',

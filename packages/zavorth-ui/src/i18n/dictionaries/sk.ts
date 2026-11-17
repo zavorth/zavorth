@@ -355,6 +355,7 @@ export const sk = defineLocale({
   'settings.subtitle': 'Nastavenia pre aplikáciu',
   'settings.tab.general': 'Všeobecné',
   'settings.tab.appearance': 'Vzhľad',
+  'settings.tab.providers': 'Poskytovatelia AI',
   'settings.tab.about': 'O aplikácii',
   'settings.general.languageTitle': 'Jazyk',
   'settings.general.languageDescription': 'Jazyk, ktorým aplikácia hovorí v tomto okne. Systémová voľba nasleduje váš operačný systém.',

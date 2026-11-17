@@ -358,6 +358,7 @@ export const zh = defineLocale({
   'settings.subtitle': '应用程序偏好设置',
   'settings.tab.general': '通用',
   'settings.tab.appearance': '外观',
+  'settings.tab.providers': 'AI 提供商',
   'settings.tab.about': '关于',
   'settings.general.languageTitle': '语言',
   'settings.general.languageDescription': '此窗口中应用程序使用的语言。系统选择遵循您的操作系统设置。',

@@ -358,6 +358,7 @@ export const cs = defineLocale({
   'settings.subtitle': 'Předvolby aplikace',
   'settings.tab.general': 'Obecné',
   'settings.tab.appearance': 'Vzhled',
+  'settings.tab.providers': 'Poskytovatelé AI',
   'settings.tab.about': 'O aplikaci',
   'settings.general.behaviorTitle': 'Chování aplikace',
   'settings.general.behaviorDescription': 'Předvolby spouštění, obnovení relace a chování editoru.',

@@ -358,6 +358,7 @@ export const de = defineLocale({
   'settings.subtitle': 'Einstellungen für die Anwendung',
   'settings.tab.general': 'Allgemein',
   'settings.tab.appearance': 'Aussehen',
+  'settings.tab.providers': 'KI-Anbieter',
   'settings.tab.about': 'Über',
   'settings.general.behaviorTitle': 'Anwendungsverhalten',
   'settings.general.behaviorDescription': 'Starteinstellungen, Sitzungswiederherstellung und Editorverhalten.',

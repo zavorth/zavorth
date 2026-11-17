@@ -358,6 +358,7 @@ export const bn = defineLocale({
   'settings.subtitle': 'অ্যাপ্লিকেশনটির জন্য পছন্দসমূহ',
   'settings.tab.general': 'সাধারণ',
   'settings.tab.appearance': 'প্রদর্শন',
+  'settings.tab.providers': 'এআই সরবরাহকারী',
   'settings.tab.about': 'সম্পর্কে',
   'settings.general.behaviorTitle': 'অ্যাপ্লিকেশনের আচরণ',
   'settings.general.behaviorDescription': 'স্টার্টআপ পছন্দ, সেশন পুনরুদ্ধার এবং এডিটর আচরণ।',

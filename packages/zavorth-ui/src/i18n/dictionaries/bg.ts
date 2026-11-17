@@ -358,6 +358,7 @@ export const bg = defineLocale({
   'settings.subtitle': 'Предпочитания за приложението',
   'settings.tab.general': 'Общи',
   'settings.tab.appearance': 'Външен вид',
+  'settings.tab.providers': 'Доставчици на AI',
   'settings.tab.about': 'За',
   'settings.general.behaviorTitle': 'Поведение на приложението',
   'settings.general.behaviorDescription': 'Предпочитания за стартиране, възстановяване на сесия и поведение на редактора.',

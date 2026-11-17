@@ -358,6 +358,7 @@ export const it = defineLocale({
   'settings.subtitle': 'Preferenze per l\'applicazione',
   'settings.tab.general': 'Generale',
   'settings.tab.appearance': 'Aspetto',
+  'settings.tab.providers': 'Provider di IA',
   'settings.tab.about': 'Informazioni',
   'settings.general.languageTitle': 'Lingua',
   'settings.general.languageDescription': 'La lingua usata dall\'applicazione in questa finestra. La scelta di sistema segue il sistema operativo.',

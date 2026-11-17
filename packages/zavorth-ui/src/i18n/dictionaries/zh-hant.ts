@@ -355,6 +355,7 @@ export const zhHant = defineLocale({
   'settings.subtitle': '應用程式偏好設定',
   'settings.tab.general': '一般',
   'settings.tab.appearance': '外觀',
+  'settings.tab.providers': 'AI 提供商',
   'settings.tab.about': '關於',
   'settings.general.languageTitle': '語言',
   'settings.general.languageDescription': '此視窗中應用程式使用的語言。系統選項會跟隨您的作業系統。',

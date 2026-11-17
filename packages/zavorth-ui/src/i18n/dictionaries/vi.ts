@@ -355,6 +355,7 @@ export const vi = defineLocale({
   'settings.subtitle': 'Tùy chọn cho ứng dụng',
   'settings.tab.general': 'Chung',
   'settings.tab.appearance': 'Giao diện',
+  'settings.tab.providers': 'Nhà cung cấp AI',
   'settings.tab.about': 'Giới thiệu',
   'settings.general.languageTitle': 'Ngôn ngữ',
   'settings.general.languageDescription': 'Ngôn ngữ ứng dụng sử dụng trong cửa sổ này. Lựa chọn hệ thống tuỳ theo hệ điều hành của bạn.',

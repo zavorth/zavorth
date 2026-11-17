@@ -358,6 +358,7 @@ export const es = defineLocale({
   'settings.subtitle': 'Preferencias de la aplicación',
   'settings.tab.general': 'General',
   'settings.tab.appearance': 'Apariencia',
+  'settings.tab.providers': 'Proveedores de IA',
   'settings.tab.about': 'Acerca de',
   'settings.general.behaviorTitle': 'Comportamiento de la aplicación',
   'settings.general.behaviorDescription': 'Preferencias de inicio, recuperación de sesión y comportamiento del editor.',

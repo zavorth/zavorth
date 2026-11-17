@@ -358,6 +358,7 @@ export const ko = defineLocale({
   'settings.subtitle': '애플리케이션 환경 설정',
   'settings.tab.general': '일반',
   'settings.tab.appearance': '외관',
+  'settings.tab.providers': 'AI 제공자',
   'settings.tab.about': '정보',
   'settings.general.languageTitle': '언어',
   'settings.general.languageDescription': '이 창에서 애플리케이션이 사용하는 언어입니다. 시스템 선택은 운영 체제를 따릅니다.',

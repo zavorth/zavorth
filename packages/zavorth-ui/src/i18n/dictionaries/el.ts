@@ -358,6 +358,7 @@ export const el = defineLocale({
   'settings.subtitle': 'Προτιμήσεις για την εφαρμογή',
   'settings.tab.general': 'Γενικά',
   'settings.tab.appearance': 'Εμφάνιση',
+  'settings.tab.providers': 'Πάροχοι AI',
   'settings.tab.about': 'Σχετικά',
   'settings.general.languageTitle': 'Γλώσσα',
   'settings.general.languageDescription': 'Η γλώσσα που χρησιμοποιεί η εφαρμογή σε αυτό το παράθυρο. Η επιλογή συστήματος ακολουθεί το λειτουργικό σας σύστημα.',
