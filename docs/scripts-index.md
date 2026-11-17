@@ -1,6 +1,6 @@
 # Zavorth NPM Scripts Index
 
-This index provides a categorized overview of all 172 npm scripts defined in `package.json`.
+This index provides a categorized overview of all 173 npm scripts defined in `package.json`.
 Generated automatically by `scripts/generate-scripts-index.ts`.
 
 ## Runtime & Execution (3)
@@ -76,7 +76,7 @@ Generated automatically by `scripts/generate-scripts-index.ts`.
 | `npm run build:installer` | `pwsh scripts/build-installer.ps1` |
 | `npm run build:standalone` | `node scripts/build-standalone.mjs` |
 
-## Miscellaneous & Utility (124)
+## Miscellaneous & Utility (125)
 
 | Script Name | Command |
 | --- | --- |
@@ -117,6 +117,7 @@ Generated automatically by `scripts/generate-scripts-index.ts`.
 | `npm run final-absorption-certify` | `npx tsx scripts/final-absorption-certify.ts` |
 | `npm run final-absorption-certify:json` | `npx tsx scripts/final-absorption-certify.ts --json` |
 | `npm run gate` | `npm run verify:fast && npm run verify:arch` |
+| `npm run gate:full` | `npm run verify:fast && npm run verify:arch && npm run verify:full` |
 | `npm run guard:ui-design-system` | `node scripts/guard-ui-design-system.mjs` |
 | `npm run i18n:all` | `npm run i18n:dup-keys && npm run i18n:icu && npm run i18n:placeholders && npm run i18n:safety && npm run i18n:ratchet && npm run i18n:glossary && npm run i18n:tm && npm run i18n:check && npm run i18n:bin-table` |
 | `npm run i18n:bin-table` | `npx tsx scripts/generate-bin-i18n-table.ts --check` |

@@ -109,6 +109,36 @@ function validateManifest() {
     }
   }
 
+  // Verify release requirements and CI workflow wiring (ADR-002)
+  if (!data.releaseRequirements || typeof data.releaseRequirements !== 'object') {
+    console.error(`[FAIL] Missing required 'releaseRequirements' object in manifest`);
+    errors++;
+  } else {
+    const { mandatorySuites, enforceInCi } = data.releaseRequirements;
+    if (!Array.isArray(mandatorySuites) || mandatorySuites.length === 0) {
+      console.error(`[FAIL] 'releaseRequirements.mandatorySuites' must be a non-empty array`);
+      errors++;
+    } else if (enforceInCi) {
+      const workflowsDir = path.join(rootDir, '.github/workflows');
+      let allWorkflowContent = '';
+      if (fs.existsSync(workflowsDir)) {
+        const files = fs.readdirSync(workflowsDir).filter(f => f.endsWith('.yml') || f.endsWith('.yaml'));
+        for (const file of files) {
+          allWorkflowContent += fs.readFileSync(path.join(workflowsDir, file), 'utf8') + '\n';
+        }
+      }
+
+      for (const suite of mandatorySuites) {
+        if (!allWorkflowContent.includes(suite)) {
+          console.error(`[FAIL] CI verification missing: mandatory release suite '${suite}' is not referenced in any .github/workflows/ file.`);
+          errors++;
+        } else {
+          console.log(`[PASS] CI verification: mandatory suite '${suite}' is wired in .github/workflows/`);
+        }
+      }
+    }
+  }
+
   if (errors > 0) {
     console.error(`\n❌ [check-gate-manifest] FAILED with ${errors} validation error(s).`);
     process.exit(1);

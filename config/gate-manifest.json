@@ -3,6 +3,13 @@
   "schemaVersion": 1,
   "description": "Zavorth Gate Manifest (ADR-002) - 3-tier gate architecture: product, architecture, and oneoff.",
   "updatedAt": "2026-11-16T23:15:00.000Z",
+  "releaseRequirements": {
+    "mandatorySuites": [
+      "verify:full"
+    ],
+    "enforceInCi": true,
+    "description": "verify:full must be referenced in .github/workflows/ and executed before release"
+  },
   "layers": {
     "product": [
       {

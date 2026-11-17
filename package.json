@@ -227,6 +227,7 @@
         "final-absorption-certify": "npx tsx scripts/final-absorption-certify.ts",
         "final-absorption-certify:json": "npx tsx scripts/final-absorption-certify.ts --json",
         "gate": "npm run verify:fast && npm run verify:arch",
+        "gate:full": "npm run verify:fast && npm run verify:arch && npm run verify:full",
         "verify:fast": "npm run cli-commands:check --silent && npm run memory:schema:receipt --silent && npm run zavorth:setup-playbooks:check --silent && npm run zavorth:channel-connection-playbook:check --silent && npm run zavorth:provenance:check --silent && npm run test:parity",
         "verify:arch": "node scripts/check-gate-manifest.mjs && node scripts/check-composition.mjs && node scripts/check-complexity-baseline.mjs && npm run memory:legacy-purge:check --silent && npm run zavorth:tokens:check --silent",
         "verify:full": "npm run verify:arch && npm run typecheck && npm run typecheck:tests:ratchet && npm run dist:freshness && npm run check:ai-gateway && npm run i18n:all",
