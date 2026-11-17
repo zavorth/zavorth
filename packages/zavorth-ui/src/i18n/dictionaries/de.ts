@@ -277,6 +277,7 @@ export const de = defineLocale({
   'room.error.rejected': 'Der Raum hat diese Nachricht abgelehnt.',
   'room.error.timeout': 'Das Gateway hat nicht rechtzeitig geantwortet. Der Raum arbeitet möglicherweise noch.',
   'room.error.failed': 'Die Nachricht konnte nicht an den Raum gesendet werden.',
+  'room.error.unavailable': 'Dieser Raum konnte nicht vom Gateway geladen werden.',
   'room.header.fallbackTitle': 'Raum',
   'room.header.memberCount.one': '1 Mitglied',
   'room.header.memberCount.many': '{count} Mitglieder',

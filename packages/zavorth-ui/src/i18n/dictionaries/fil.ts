@@ -277,6 +277,7 @@ export const fil = defineLocale({
   'room.error.rejected': 'Tinanggihan ng silid ang mensaheng ito.',
   'room.error.timeout': 'Hindi sumagot ang gateway sa oras. Maaaring gumagana pa rin ang kwarto.',
   'room.error.failed': 'Hindi naipadala ang mensaheng ito sa silid.',
+  'room.error.unavailable': 'Hindi ma-load ang kwartong ito mula sa gateway.',
   'room.header.fallbackTitle': 'Silid',
   'room.header.memberCount.one': '1 kasapi',
   'room.header.memberCount.many': '{count} kasapi',

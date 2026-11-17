@@ -314,6 +314,7 @@ export const EN_MESSAGES = {
   'room.error.rejected': 'The room refused this message.',
   'room.error.timeout': 'The gateway did not answer in time. The room may still be working.',
   'room.error.failed': 'The message could not be sent to the room.',
+  'room.error.unavailable': 'This room could not be loaded from the gateway.',
   'room.header.fallbackTitle': 'Room',
   'room.header.memberCount.one': '1 member',
   'room.header.memberCount.many': '{count} members',

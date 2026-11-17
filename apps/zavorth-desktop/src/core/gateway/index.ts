@@ -40,6 +40,9 @@ export {
   sendRoomMessageToGateway,
   // Groups (rooms)
   gatewayGroupsStore,
+  groupsLoadingStore,
+  groupsLoadedStore,
+  groupsErrorStore,
   loadGroupsFromGateway,
   createGatewayGroup,
   updateGatewayGroupRouting,

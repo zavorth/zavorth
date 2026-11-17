@@ -277,6 +277,7 @@ export const af = defineLocale({
   'room.error.rejected': 'Die kamer het hierdie boodskap geweier.',
   'room.error.timeout': 'Die gateway het nie betyds geantwoord nie. Die kamer werk dalk steeds.',
   'room.error.failed': 'Die boodskap kon nie na die kamer gestuur word nie.',
+  'room.error.unavailable': 'Hierdie kamer kon nie van die gateway gelaai word nie.',
   'room.header.fallbackTitle': 'Kamer',
   'room.header.memberCount.one': '1 lid',
   'room.header.memberCount.many': '{count} lede',

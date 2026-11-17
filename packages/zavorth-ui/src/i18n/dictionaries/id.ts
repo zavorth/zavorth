@@ -277,6 +277,7 @@ export const id = defineLocale({
   'room.error.rejected': 'Ruang menolak pesan ini.',
   'room.error.timeout': 'gateway tidak menjawab tepat waktu. Ruangan mungkin masih bekerja.',
   'room.error.failed': 'Pesan tidak dapat dikirim ke ruang.',
+  'room.error.unavailable': 'Ruangan ini tidak dapat dimuat dari gateway.',
   'room.header.fallbackTitle': 'Ruang',
   'room.header.memberCount.one': '1 anggota',
   'room.header.memberCount.many': '{count} anggota',

@@ -277,6 +277,7 @@ export const ru = defineLocale({
   'room.error.rejected': 'Комната отклонила это сообщение.',
   'room.error.timeout': 'gateway не ответил вовремя. Комната, возможно, ещё работает.',
   'room.error.failed': 'Не удалось отправить сообщение в комнату.',
+  'room.error.unavailable': 'Не удалось загрузить эту комнату из gateway.',
   'room.header.fallbackTitle': 'Комната',
   'room.header.memberCount.one': '1 участник',
   'room.header.memberCount.many': '{count} участников',

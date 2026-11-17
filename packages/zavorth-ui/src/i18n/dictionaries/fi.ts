@@ -277,6 +277,7 @@ export const fi = defineLocale({
   'room.error.rejected': 'Huone hylkäsi tämän viestin.',
   'room.error.timeout': 'gateway ei vastannut ajoissa. Huone saattaa yhä tehdä työtä.',
   'room.error.failed': 'Viestiä ei voitu lähettää huoneeseen.',
+  'room.error.unavailable': 'Tätä huonetta ei voitu ladata gatewaysta.',
   'room.header.fallbackTitle': 'Huone',
   'room.header.memberCount.one': '1 jäsen',
   'room.header.memberCount.many': '{count} jäseniä',

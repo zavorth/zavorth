@@ -277,6 +277,7 @@ export const ar = defineLocale({
   'room.error.rejected': 'رفضت الغرفة هذه الرسالة.',
   'room.error.timeout': 'لم يستجب gateway في الوقت المحدد. قد تكون الغرفة لا تزال تعمل.',
   'room.error.failed': 'تعذر إرسال الرسالة إلى الغرفة.',
+  'room.error.unavailable': 'تعذّر تحميل هذه الغرفة من gateway.',
   'room.header.fallbackTitle': 'غرفة',
   'room.header.memberCount.one': 'عضو واحد',
   'room.header.memberCount.many': '{count} من الأعضاء',

@@ -277,6 +277,7 @@ export const el = defineLocale({
   'room.error.rejected': 'Το δωμάτιο απέρριψε αυτό το μήνυμα.',
   'room.error.timeout': 'Το gateway δεν απάντησε εγκαίρως. Το δωμάτιο μπορεί να εξακολουθεί να εργάζεται.',
   'room.error.failed': 'Το μήνυμα δεν ήταν δυνατό να αποσταλεί στο δωμάτιο.',
+  'room.error.unavailable': 'Δεν ήταν δυνατή η φόρτωση αυτού του δωματίου από το gateway.',
   'room.header.fallbackTitle': 'Δωμάτιο',
   'room.header.memberCount.one': '1 μέλος',
   'room.header.memberCount.many': '{count} μέλη',

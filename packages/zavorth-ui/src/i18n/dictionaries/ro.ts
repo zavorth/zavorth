@@ -277,6 +277,7 @@ export const ro = defineLocale({
   'room.error.rejected': 'Camera a refuzat acest mesaj.',
   'room.error.timeout': 'gateway nu a răspuns la timp. Camera ar putea încă să lucreze.',
   'room.error.failed': 'Mesajul nu a putut fi trimis în cameră.',
+  'room.error.unavailable': 'Această cameră nu a putut fi încărcată de pe gateway.',
   'room.header.fallbackTitle': 'Cameră',
   'room.header.memberCount.one': '1 membru',
   'room.header.memberCount.many': '{count} membri',

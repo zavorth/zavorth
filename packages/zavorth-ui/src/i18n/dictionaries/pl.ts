@@ -277,6 +277,7 @@ export const pl = defineLocale({
   'room.error.rejected': 'Miestność odrzuciła tę wiadomość.',
   'room.error.timeout': 'gateway nie odpowiedział na czas. Pokój może nadal pracować.',
   'room.error.failed': 'Nie udało się wysłać wiadomości do miestności.',
+  'room.error.unavailable': 'Nie udało się wczytać tego pokoju z gateway.',
   'room.header.fallbackTitle': 'Miestność',
   'room.header.memberCount.one': '1 członek',
   'room.header.memberCount.many': '{count} członków',

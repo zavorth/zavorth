@@ -277,6 +277,7 @@ export const uk = defineLocale({
   'room.error.rejected': 'Кімната відхилила це повідомлення.',
   'room.error.timeout': 'gateway не відповів вчасно. Кімната, можливо, ще працює.',
   'room.error.failed': 'Повідомлення не вдалося надіслати до кімнати.',
+  'room.error.unavailable': 'Не вдалося завантажити цю кімнату з gateway.',
   'room.header.fallbackTitle': 'Кімната',
   'room.header.memberCount.one': '1 учасник',
   'room.header.memberCount.many': '{count} учасників',

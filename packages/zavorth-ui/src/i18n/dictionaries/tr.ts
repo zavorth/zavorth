@@ -277,6 +277,7 @@ export const tr = defineLocale({
   'room.error.rejected': 'Oda bu mesajı reddetti.',
   'room.error.timeout': 'gateway zamanında yanıt vermedi. Oda hâlâ çalışıyor olabilir.',
   'room.error.failed': 'Mesaj odaya gönderilemedi.',
+  'room.error.unavailable': 'Bu oda gateway üzerinden yüklenemedi.',
   'room.header.fallbackTitle': 'Oda',
   'room.header.memberCount.one': '1 üye',
   'room.header.memberCount.many': '{count} üye',

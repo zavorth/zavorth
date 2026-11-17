@@ -277,6 +277,7 @@ export const fa = defineLocale({
   'room.error.rejected': 'اتاق این پیام را رد کرد.',
   'room.error.timeout': 'gateway به‌موقع پاسخ نداد. ممکن است اتاق هنوز کار کند.',
   'room.error.failed': 'پیام نتوانست به اتاق ارسال شود.',
+  'room.error.unavailable': 'این اتاق از gateway بارگذاری نشد.',
   'room.header.fallbackTitle': 'اتاق',
   'room.header.memberCount.one': '1 عضو',
   'room.header.memberCount.many': '{count} عضو',

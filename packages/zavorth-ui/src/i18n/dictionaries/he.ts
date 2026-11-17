@@ -277,6 +277,7 @@ export const he = defineLocale({
   'room.error.rejected': 'החדר דחה את ההודעה הזו.',
   'room.error.timeout': 'ה-gateway לא ענה בזמן. ייתכן שהחדר עדיין עובד.',
   'room.error.failed': 'לא ניתן לשלוח את ההודעה לחדר.',
+  'room.error.unavailable': 'לא ניתן היה לטעון את החדר הזה מ-gateway.',
   'room.header.fallbackTitle': 'חדר',
   'room.header.memberCount.one': 'חבר אחד',
   'room.header.memberCount.many': '{count} חברים',

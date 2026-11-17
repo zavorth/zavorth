@@ -277,6 +277,7 @@ export const th = defineLocale({
   'room.error.rejected': 'ห้องปฏิเสธข้อความนี้',
   'room.error.timeout': 'gateway ไม่ตอบภายในเวลา ห้องอาจยังทำงานอยู่',
   'room.error.failed': 'ไม่สามารถส่งข้อความไปยังห้องได้',
+  'room.error.unavailable': 'ไม่สามารถโหลดห้องนี้จาก gateway ได้',
   'room.header.fallbackTitle': 'ห้อง',
   'room.header.memberCount.one': 'สมาชิก 1 คน',
   'room.header.memberCount.many': '{count} สมาชิก',

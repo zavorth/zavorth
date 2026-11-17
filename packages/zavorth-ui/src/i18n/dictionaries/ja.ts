@@ -277,6 +277,7 @@ export const ja = defineLocale({
   'room.error.rejected': 'ルームはこのメッセージを拒否しました。',
   'room.error.timeout': 'gateway が時間内に応答しませんでした。ルームは依然として動作している可能性があります。',
   'room.error.failed': 'メッセージをルームに送信できませんでした。',
+  'room.error.unavailable': 'gateway からこのルームを読み込めませんでした。',
   'room.header.fallbackTitle': 'ルーム',
   'room.header.memberCount.one': 'メンバー1人',
   'room.header.memberCount.many': '{count}人のメンバー',

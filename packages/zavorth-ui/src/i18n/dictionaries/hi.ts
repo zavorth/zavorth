@@ -277,6 +277,7 @@ export const hi = defineLocale({
   'room.error.rejected': 'रूम ने इस संदेश को अस्वीकार कर दिया।',
   'room.error.timeout': 'gateway ने समय पर जवाब नहीं दिया। हो सकता है कमरा अभी भी काम कर रहा हो।',
   'room.error.failed': 'संदेश रूम में नहीं भेजा जा सका।',
+  'room.error.unavailable': 'यह कमरा gateway से लोड नहीं हो सका।',
   'room.header.fallbackTitle': 'रूम',
   'room.header.memberCount.one': '1 सदस्य',
   'room.header.memberCount.many': '{count} सदस्य',

@@ -277,6 +277,7 @@ export const zhHant = defineLocale({
   'room.error.rejected': '房間拒絕了此訊息。',
   'room.error.timeout': 'gateway 沒有及時回應。房間可能仍在運作。',
   'room.error.failed': '無法將訊息傳送到房間。',
+  'room.error.unavailable': '無法從 gateway 載入此房間。',
   'room.header.fallbackTitle': '房間',
   'room.header.memberCount.one': '1 位成員',
   'room.header.memberCount.many': '{count} 位成員',

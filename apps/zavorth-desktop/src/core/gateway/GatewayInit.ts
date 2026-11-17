@@ -8,6 +8,7 @@ import {
   loadGroupsFromGateway,
   setupChatEventHandlers,
   setupConnectionStatusHandlers,
+  gatewayConnectionStateStore,
 } from './GatewayStores.js';
 
 // ============================================================================
@@ -57,6 +58,10 @@ export async function initializeGateway(options: GatewayInitOptions = {}): Promi
     const client = await initializeRendererGatewayClient({
       onStateChange: (state) => {
         options.onConnectionChange?.(state);
+        // The connection state is what tells a surface whether "there is
+        // nothing here" or "the gateway is not answering". It has to mirror
+        // the client, not latch once on the first 'ready'.
+        gatewayConnectionStateStore.set(state);
         if (state === 'connected' && dataLoaded === false) {
           void loadHarnessData();
         }

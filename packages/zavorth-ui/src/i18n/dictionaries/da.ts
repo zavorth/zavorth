@@ -277,6 +277,7 @@ export const da = defineLocale({
   'room.error.rejected': 'Rummet afviste denne besked.',
   'room.error.timeout': 'gateway svarede ikke i tide. Rummet arbejder måske stadig.',
   'room.error.failed': 'Beskeden kunne ikke sendes til rummet.',
+  'room.error.unavailable': 'Dette rum kunne ikke indlæses fra gateway.',
   'room.header.fallbackTitle': 'Rum',
   'room.header.memberCount.one': '1 medlem',
   'room.header.memberCount.many': '{count} medlemmer',

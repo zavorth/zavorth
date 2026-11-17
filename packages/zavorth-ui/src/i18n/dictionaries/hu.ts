@@ -277,6 +277,7 @@ export const hu = defineLocale({
   'room.error.rejected': 'A szoba elutasította ezt az üzenetet.',
   'room.error.timeout': 'A gateway nem válaszolt időben. A szoba talán még dolgozik.',
   'room.error.failed': 'Az üzenetet nem sikerült elküldeni a szobába.',
+  'room.error.unavailable': 'Ezt a szobát nem sikerült betölteni a gatewayről.',
   'room.header.fallbackTitle': 'Szoba',
   'room.header.memberCount.one': '1 tag',
   'room.header.memberCount.many': '{count} tag',

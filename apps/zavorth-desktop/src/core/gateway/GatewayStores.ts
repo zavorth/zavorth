@@ -18,6 +18,7 @@ import type {
   RoomRoutedEventPayload,
   RoomAssignmentEventPayload,
   RoomMessageEventPayload,
+  ConnectionState,
 } from '@zavorth/gateway-client-core';
 
 import { getRendererGatewayClient } from './RendererGatewayClient.js';
@@ -496,6 +497,8 @@ export function closeChatSession(): void {
 
 export const gatewayGroupsStore = atom<readonly BotGroupSummary[]>([]);
 export const groupsLoadingStore = atom<boolean>(false);
+/** True once the gateway's room list has been read at least once. */
+export const groupsLoadedStore = atom<boolean>(false);
 export const groupsErrorStore = atom<string | null>(null);
 
 function mapGroupToBotGroup(group: GroupSummary): BotGroupSummary {
@@ -522,6 +525,7 @@ export async function loadGroupsFromGateway(): Promise<void> {
   try {
     const result = await client.listGroups({});
     gatewayGroupsStore.set(result.groups.map(mapGroupToBotGroup));
+    groupsLoadedStore.set(true);
   } catch (error) {
     groupsErrorStore.set(error instanceof Error ? error.message : 'Failed to load groups');
     console.error('[GatewayStores] Failed to load groups:', error);
@@ -653,17 +657,20 @@ export async function resolveGatewayApproval(
 // Connection Status Store
 // ============================================================================
 
-export const gatewayConnectionStateStore = atom<'disconnected' | 'connecting' | 'connected' | 'reconnecting' | 'failed'>('disconnected');
+/** The transport state of the gateway connection, as the client reports it. */
+export const gatewayConnectionStateStore = atom<ConnectionState>('disconnected');
 
 export function setupConnectionStatusHandlers(): () => void {
   const client = getRendererGatewayClient();
   if (!client) return () => {};
 
   const unsub = client.on('gateway.ready', () => {
-    gatewayConnectionStateStore.set('connected');
+    // The client's own state is the truth here: a "ready" event that arrives
+    // while the transport is already dropping must not paint the surface
+    // green. The connection state mirrors the client, it never latches.
+    gatewayConnectionStateStore.set(client.state);
   });
 
-  // Note: The transport state is not directly exposed, but we can infer from events
   return () => {
     unsub();
   };

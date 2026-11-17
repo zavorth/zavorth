@@ -277,6 +277,7 @@ export const nl = defineLocale({
   'room.error.rejected': 'Deze ruimte heeft dit bericht geweigerd.',
   'room.error.timeout': 'De gateway antwoordde niet op tijd. De kamer werkt misschien nog.',
   'room.error.failed': 'Het bericht kon niet naar de ruimte worden verzonden.',
+  'room.error.unavailable': 'Deze kamer kon niet vanuit de gateway worden geladen.',
   'room.header.fallbackTitle': 'Ruimte',
   'room.header.memberCount.one': '1 lid',
   'room.header.memberCount.many': '{count} leden',

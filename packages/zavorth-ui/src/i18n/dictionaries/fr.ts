@@ -277,6 +277,7 @@ export const fr = defineLocale({
   'room.error.rejected': 'La salle a refusé ce message.',
   'room.error.timeout': 'Le gateway n’a pas répondu à temps. La salle travaille peut-être encore.',
   'room.error.failed': 'Le message n\'a pas pu être envoyé à la salle.',
+  'room.error.unavailable': 'Cette salle n’a pas pu être chargée depuis le gateway.',
   'room.header.fallbackTitle': 'Salle',
   'room.header.memberCount.one': '1 membre',
   'room.header.memberCount.many': '{count} membres',

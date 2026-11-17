@@ -277,6 +277,7 @@ export const vi = defineLocale({
   'room.error.rejected': 'Phòng đã từ chối tin nhắn này.',
   'room.error.timeout': 'gateway không phản hồi kịp thời. Phòng có thể vẫn đang xử lý.',
   'room.error.failed': 'Không thể gửi tin nhắn đến phòng.',
+  'room.error.unavailable': 'Không thể tải phòng này từ gateway.',
   'room.header.fallbackTitle': 'Phòng',
   'room.header.memberCount.one': '1 thành viên',
   'room.header.memberCount.many': '{count} thành viên',

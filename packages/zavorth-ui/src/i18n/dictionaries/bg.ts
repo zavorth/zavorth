@@ -277,6 +277,7 @@ export const bg = defineLocale({
   'room.error.rejected': 'Каналът отказа това съобщение.',
   'room.error.timeout': 'gateway не отговори навреме. Стаята може все още да работи.',
   'room.error.failed': 'Съобщението не можа да бъде изпратено в канала.',
+  'room.error.unavailable': 'Тази стая не можа да бъде заредена от gateway.',
   'room.header.fallbackTitle': 'Канал',
   'room.header.memberCount.one': '1 член',
   'room.header.memberCount.many': '{count} члена',

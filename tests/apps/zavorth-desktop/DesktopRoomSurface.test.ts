@@ -9,12 +9,19 @@
 //   - a identidade do membro tem uma fonte só;
 //   - a menção de sala é só de membro real, e o handle é o session id;
 //   - a política aparece como palavra de produto, nunca como valor do fio;
-//   - o erro de envio vira chave de catálogo, nunca texto cru do host.
+//   - o erro de envio vira chave de catálogo, nunca texto cru do host;
+//   - a sala só se diz "vazia" quando o gateway respondeu e ela existe.
 import { buildRoomTurns, type RoomTurnMessage, type RoomTurnRouting } from '../../../apps/zavorth-desktop/src/core/gateway/roomTurns';
 import { resolveRoomMembers } from '../../../apps/zavorth-desktop/src/core/gateway/roomMembers';
 import { buildRoomMentionCandidates } from '../../../apps/zavorth-desktop/src/core/gateway/roomMentions';
 import { roomPolicyLabel } from '../../../apps/zavorth-desktop/src/core/gateway/roomPolicyLabel';
 import { roomSendFailureKey } from '../../../apps/zavorth-desktop/src/core/gateway/roomSendFailure';
+import {
+  roomSurfaceHintKey,
+  roomSurfaceState,
+  roomSurfaceTitleKey,
+  type RoomSurfaceInput,
+} from '../../../apps/zavorth-desktop/src/core/gateway/roomSurfaceState';
 import { GatewayCallError } from '../../../packages/gateway-client-core/src/errors';
 
 function operatorMessage(turnId: string): RoomTurnMessage {
@@ -194,5 +201,59 @@ describe('a falha de envio da sala', () => {
 
     expect(key).toBe('room.error.failed');
     expect(key).not.toContain('C:');
+  });
+});
+
+describe('o estado honesto da sala', () => {
+  const answered: RoomSurfaceInput = {
+    connection: 'connected',
+    groupsLoading: false,
+    groupsLoaded: true,
+    groupsFailed: false,
+    roomKnown: true,
+    hasTurns: false,
+  };
+
+  it('so se diz vazia quando o gateway respondeu e a sala existe', () => {
+    expect(roomSurfaceState(answered)).toBe('empty');
+  });
+
+  it('nao se diz vazia enquanto o gateway nao respondeu', () => {
+    expect(roomSurfaceState({ ...answered, connection: 'connecting' })).toBe('loading');
+    expect(roomSurfaceState({ ...answered, connection: 'reconnecting' })).toBe('loading');
+    expect(roomSurfaceState({ ...answered, groupsLoading: true })).toBe('loading');
+    expect(roomSurfaceState({ ...answered, groupsLoaded: false })).toBe('loading');
+  });
+
+  it('diz que o gateway nao esta conectado', () => {
+    expect(roomSurfaceState({ ...answered, connection: 'disconnected' })).toBe('offline');
+    expect(roomSurfaceState({ ...answered, connection: 'failed' })).toBe('offline');
+  });
+
+  it('diz que a sala nao existe quando o gateway respondeu sem ela', () => {
+    expect(roomSurfaceState({ ...answered, roomKnown: false })).toBe('notFound');
+  });
+
+  it('nao afirma que a sala sumiu quando a lista de salas falhou', () => {
+    expect(
+      roomSurfaceState({ ...answered, groupsFailed: true, groupsLoaded: false, roomKnown: false }),
+    ).toBe('unavailable');
+  });
+
+  it('mostra a conversa quando ela existe, mesmo com o gateway fora', () => {
+    expect(roomSurfaceState({ ...answered, hasTurns: true, connection: 'disconnected' })).toBe(
+      'conversation',
+    );
+  });
+
+  it('traduz o estado em chave de catalogo', () => {
+    expect(roomSurfaceTitleKey('empty')).toBe('room.empty.title');
+    expect(roomSurfaceTitleKey('loading')).toBe('common.loading');
+    expect(roomSurfaceTitleKey('offline')).toBe('room.error.offline');
+    expect(roomSurfaceTitleKey('unavailable')).toBe('room.error.unavailable');
+    expect(roomSurfaceTitleKey('notFound')).toBe('room.error.notFound');
+    expect(roomSurfaceTitleKey('conversation')).toBeNull();
+    expect(roomSurfaceHintKey('empty')).toBe('room.empty.hint');
+    expect(roomSurfaceHintKey('notFound')).toBeNull();
   });
 });

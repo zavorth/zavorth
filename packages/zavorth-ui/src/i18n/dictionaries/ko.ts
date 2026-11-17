@@ -277,6 +277,7 @@ export const ko = defineLocale({
   'room.error.rejected': '방이 이 메시지를 거부했습니다.',
   'room.error.timeout': 'gateway 가 제한 시간 안에 응답하지 않았습니다. 방은 아직 작동 중일 수 있습니다.',
   'room.error.failed': '메시지를 방에 보낼 수 없습니다.',
+  'room.error.unavailable': 'gateway 에서 이 방을 불러오지 못했습니다.',
   'room.header.fallbackTitle': '방',
   'room.header.memberCount.one': '멤버 1명',
   'room.header.memberCount.many': '{count}명의 멤버',

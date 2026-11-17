@@ -277,6 +277,7 @@ export const ms = defineLocale({
   'room.error.rejected': 'Bilik menolak mesej ini.',
   'room.error.timeout': 'gateway tidak menjawab dalam masa. Bilik mungkin masih berfungsi.',
   'room.error.failed': 'Mesej tidak dapat dihantar ke bilik.',
+  'room.error.unavailable': 'Bilik ini tidak dapat dimuatkan daripada gateway.',
   'room.header.fallbackTitle': 'Bilik',
   'room.header.memberCount.one': '1 ahli',
   'room.header.memberCount.many': '{count} ahli',

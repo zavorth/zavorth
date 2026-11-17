@@ -277,6 +277,7 @@ export const zh = defineLocale({
   'room.error.rejected': '房间拒绝了此消息。',
   'room.error.timeout': 'gateway 没有及时响应。房间可能仍在工作。',
   'room.error.failed': '消息无法发送到房间。',
+  'room.error.unavailable': '无法从 gateway 加载此房间。',
   'room.header.fallbackTitle': '房间',
   'room.header.memberCount.one': '1 位成员',
   'room.header.memberCount.many': '{count} 位成员',

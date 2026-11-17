@@ -277,6 +277,7 @@ export const bn = defineLocale({
   'room.error.rejected': 'ঘরটি এই বার্তাটি প্রত্যাখ্যান করেছে।',
   'room.error.timeout': 'gateway সময়মতো উত্তর দেয়নি। রুমটি এখনও কাজ করছে বলে ধারণা করা যেতে পারে।',
   'room.error.failed': 'বার্তাটি ঘরে পাঠানো যায়নি।',
+  'room.error.unavailable': 'এই রুমটি gateway থেকে লোড করা যায়নি।',
   'room.header.fallbackTitle': 'ঘর',
   'room.header.memberCount.one': '১ জন সদস্য',
   'room.header.memberCount.many': '{count} জন সদস্য',

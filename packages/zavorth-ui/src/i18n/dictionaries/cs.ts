@@ -277,6 +277,7 @@ export const cs = defineLocale({
   'room.error.rejected': 'Místnost tuto zprávu odmítla.',
   'room.error.timeout': 'gateway neodpověděl včas. Místnost stále může pracovat.',
   'room.error.failed': 'Zprávu se nepodařilo odeslat do místnosti.',
+  'room.error.unavailable': 'Tuto místnost se nepodařilo načíst z gateway.',
   'room.header.fallbackTitle': 'Místnost',
   'room.header.memberCount.one': '1 člen',
   'room.header.memberCount.many': '{count} členů',

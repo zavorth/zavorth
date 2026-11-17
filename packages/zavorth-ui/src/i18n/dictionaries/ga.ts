@@ -277,6 +277,7 @@ export const ga = defineLocale({
   'room.error.rejected': 'Chuir an seomra an teachtairet seo ar ceal.',
   'room.error.timeout': 'Níor fhreagair an gateway go luath. B’fhéidir go bhfuil an seomra ag obair fós.',
   'room.error.failed': 'Níorbh fhéidir an teachtairet a sheoladh chuig an seomra.',
+  'room.error.unavailable': 'Níorbh fhéidir an seomra seo a luchtú ón gateway.',
   'room.header.fallbackTitle': 'Seomra',
   'room.header.memberCount.one': '1 bhall',
   'room.header.memberCount.many': '{count} bhall',

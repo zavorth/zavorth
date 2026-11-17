@@ -185,6 +185,11 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
     );
   }, [isGroupSession, openRoomId, botGroups, gatewayGroups, targetSessionId, activeSession]);
 
+  // The member count is only shown when it is known. A room the gateway has
+  // not listed yet has no count, and "0 members" would be a claim the
+  // surface cannot back.
+  const membersKnown = isOpenRoom ? Boolean(openRoom) : Boolean(activeGroup?.memberIds);
+
   // The routing policy the header shows. Only a room that reached the
   // gateway carries a real one; a preview group shows its local copy.
   const roomPolicy = openRoom?.routing ?? (isLegacyGroup ? activeGroup?.routing : undefined);
@@ -288,17 +293,19 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
               <h2 className="text-[13.5px] font-semibold text-zv-primary tracking-tight truncate">
                 {activeGroup?.title ?? activeSession?.title ?? t('room.header.fallbackTitle')}
               </h2>
-              <span
-                className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-zv-raised border border-zv-line text-zv-muted shrink-0"
-                data-testid="room-member-count"
-              >
-                {t(
-                  groupMembers.length === 1
-                    ? 'room.header.memberCount.one'
-                    : 'room.header.memberCount.many',
-                  { count: groupMembers.length }
-                )}
-              </span>
+              {membersKnown && (
+                <span
+                  className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-zv-raised border border-zv-line text-zv-muted shrink-0"
+                  data-testid="room-member-count"
+                >
+                  {t(
+                    groupMembers.length === 1
+                      ? 'room.header.memberCount.one'
+                      : 'room.header.memberCount.many',
+                    { count: groupMembers.length }
+                  )}
+                </span>
+              )}
               {roomPolicy && (
                 <span
                   className="text-[10px] px-2 py-0.5 rounded-full bg-zv-raised border border-zv-line text-zv-secondary shrink-0"
@@ -384,6 +391,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
               onClick={onToggleSplit}
               className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
               title={t('workspace.splitEditorHint')}
+              aria-label={t('workspace.splitEditorHint')}
             >
               <IconLayoutColumns size={13} />
             </button>
@@ -391,6 +399,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
               type="button"
               className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
               title={t('workspace.selection.more')}
+              aria-label={t('workspace.selection.more')}
             >
               <IconDots size={13} />
             </button>
@@ -514,7 +523,17 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
         {isOpenRoom && openRoomId ? (
           <RoomTranscriptView roomId={openRoomId} />
         ) : isGroupSession ? (
-          <MultiAgentTeamChatView channelId={activeGroup?.id ?? 'launch'} onReply={onReplyText} />
+          <div className="flex flex-col gap-4">
+            {isLegacyGroup && (
+              <p
+                className="max-w-[768px] mx-auto text-[12px] text-zv-warning leading-relaxed"
+                data-testid="room-preview-hint"
+              >
+                {t('room.header.previewHint')}
+              </p>
+            )}
+            <MultiAgentTeamChatView channelId={activeGroup?.id ?? 'launch'} onReply={onReplyText} />
+          </div>
         ) : messages.length === 0 ? (
           isBotSession && activeBot ? (
             <div className="h-full flex flex-col items-center justify-center text-center max-w-[480px] mx-auto py-12 select-none" data-testid="bot-persona-hero">
