@@ -271,6 +271,8 @@ export interface RoomSendParams {
 
 export interface RoomSendResult {
   readonly groupId: GroupId;
+  /** The turn every event of this delivery carries. */
+  readonly turnId: string;
   readonly policy: GroupRoutingPolicy;
   readonly reason: string;
   readonly recipients: readonly SessionId[];
@@ -280,6 +282,8 @@ export interface RoomSendResult {
 /** The routing decision the host made for a room message. */
 export interface RoomRoutedEventPayload {
   readonly groupId: GroupId;
+  /** The turn this decision belongs to. */
+  readonly turnId: string;
   readonly policy: GroupRoutingPolicy;
   readonly reason: string;
   readonly recipients: readonly SessionId[];
@@ -290,6 +294,8 @@ export interface RoomRoutedEventPayload {
 /** The delivery of a room message to one member session. */
 export interface RoomAssignmentEventPayload {
   readonly groupId: GroupId;
+  /** The turn this outcome belongs to. */
+  readonly turnId: string;
   readonly sessionId: SessionId;
   readonly policy: GroupRoutingPolicy;
   readonly reason: string;
@@ -301,6 +307,8 @@ export interface RoomAssignmentEventPayload {
 /** One line of the room's own conversation. */
 export interface RoomMessageEventPayload {
   readonly groupId: GroupId;
+  /** The turn this line belongs to. */
+  readonly turnId: string;
   readonly messageId: string;
   /** The member that answered; null for the operator's own message. */
   readonly sessionId: SessionId | null;

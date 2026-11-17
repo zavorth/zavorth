@@ -101,3 +101,5 @@ export type {
   RoomAssignmentEventPayload,
   RoomMessageEventPayload,
 } from './protocol.js';
+
+export { GatewayCallError, gatewayErrorCode } from './errors.js';

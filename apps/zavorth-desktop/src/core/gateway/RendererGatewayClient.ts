@@ -31,6 +31,7 @@ import type {
   ServerRequestMethod,
   RequestId,
 } from '@zavorth/gateway-client-core';
+import { GatewayCallError } from '@zavorth/gateway-client-core';
 
 import type {
   SessionCreateParams,
@@ -81,7 +82,14 @@ class RendererIpcTransport implements Transport {
   #state: ConnectionState = 'disconnected';
   #eventHandlers = new Map<GatewayEventName, Set<(payload: unknown) => void>>();
   #serverRequestHandlers = new Map<string, (params: unknown) => Promise<unknown>>();
-  #pendingCalls = new Map<RequestId, { resolve: (value: unknown) => void; reject: (error: Error) => void }>();
+  #pendingCalls = new Map<
+    RequestId,
+    {
+      resolve: (value: unknown) => void;
+      reject: (error: Error) => void;
+      timer: ReturnType<typeof setTimeout>;
+    }
+  >();
   #messageListener: ((...args: unknown[]) => void) | null = null;
   #responseListener: ((...args: unknown[]) => void) | null = null;
   #eventListener: ((...args: unknown[]) => void) | null = null;
@@ -164,7 +172,8 @@ class RendererIpcTransport implements Transport {
       }
     }
 
-    for (const [, { reject }] of this.#pendingCalls) {
+    for (const [, { reject, timer }] of this.#pendingCalls) {
+      clearTimeout(timer);
       reject(new Error('Transport disconnected'));
     }
     this.#pendingCalls.clear();
@@ -197,16 +206,23 @@ class RendererIpcTransport implements Transport {
     };
 
     return new Promise((resolve, reject) => {
-      this.#pendingCalls.set(requestId, { resolve: resolve as (value: unknown) => void, reject });
-
-      api.ipcSend('gateway:call', request).catch(reject);
-
-      setTimeout(() => {
+      // The timeout only guards a call the gateway never answers; it is
+      // cleared as soon as the answer arrives, so an answered call leaves no
+      // timer behind.
+      const timer = setTimeout(() => {
         if (this.#pendingCalls.has(requestId)) {
           this.#pendingCalls.delete(requestId);
           reject(new Error(`Request timeout: ${method}`));
         }
       }, 60_000);
+
+      this.#pendingCalls.set(requestId, {
+        resolve: resolve as (value: unknown) => void,
+        reject,
+        timer,
+      });
+
+      api.ipcSend('gateway:call', request).catch(reject);
     });
   }
 
@@ -261,7 +277,11 @@ class RendererIpcTransport implements Transport {
   }
 
   #handleResponse(message: unknown): void {
-    const response = message as { id: RequestId; result?: unknown; error?: { code: number; message: string; data?: unknown } };
+    const response = message as {
+      id: RequestId;
+      result?: unknown;
+      error?: { code: number | string; message: string; data?: unknown };
+    };
     const pending = this.#pendingCalls.get(response.id);
 
     if (!pending) {
@@ -270,9 +290,13 @@ class RendererIpcTransport implements Transport {
     }
 
     this.#pendingCalls.delete(response.id);
+    clearTimeout(pending.timer);
 
     if (response.error) {
-      pending.reject(new Error(`RPC Error ${response.error.code}: ${response.error.message}`));
+      // The code travels with the error: the host's message may name rooms and
+      // internal paths, and the surface needs the code to explain the failure
+      // in the operator's language.
+      pending.reject(new GatewayCallError(String(response.error.code), response.error.message));
     } else {
       pending.resolve(response.result);
     }

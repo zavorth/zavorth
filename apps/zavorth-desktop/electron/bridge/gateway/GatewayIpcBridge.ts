@@ -2,6 +2,7 @@ import { ipcMain, IpcMainInvokeEvent, BrowserWindow } from 'electron';
 import { resolveGatewayConnectionProfile } from './ConnectionProfile.js';
 import {
   createGatewayClient,
+  gatewayErrorCode,
   WsTransport,
   type GatewayClient,
   type GatewayReadyPayload,
@@ -222,10 +223,13 @@ export function initializeGatewayIpcBridge(mainWindow: BrowserWindow): () => voi
         const result = await gatewayTransport.call(method, request?.params ?? {});
         sendToRenderer('gateway:response', { id: requestId, result });
       } catch (error: unknown) {
+        // The code travels to the renderer: the surface classifies the failure
+        // by code and shows a localized explanation, while the host's message
+        // stays in the log.
         sendToRenderer('gateway:response', {
           id: requestId,
           error: {
-            code: -32603,
+            code: gatewayErrorCode(error) ?? -32603,
             message: error instanceof Error ? error.message : String(error),
           },
         });

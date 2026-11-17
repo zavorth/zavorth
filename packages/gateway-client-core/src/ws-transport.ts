@@ -11,6 +11,7 @@ import type {
   RequestId,
   ReconnectPolicy,
 } from './transport.js';
+import { GatewayCallError } from './errors.js';
 
 // Import WebSocket - in Node.js from 'ws', in browser it's global
 // We use dynamic import to handle both environments
@@ -415,7 +416,7 @@ export class WsTransport implements Transport {
     }
   }
 
-  #handleResponse(msg: { id: RequestId; result?: unknown; error?: { code: number; message: string } }): void {
+  #handleResponse(msg: { id: RequestId; result?: unknown; error?: { code: number | string; message: string } }): void {
     const pending = this.#pendingCalls.get(msg.id);
 
     if (!pending) {
@@ -427,7 +428,10 @@ export class WsTransport implements Transport {
     clearTimeout(pending.timer);
 
     if (msg.error) {
-      pending.reject(new Error(`RPC Error ${msg.error.code}: ${msg.error.message}`));
+      // The code travels with the error: the host's message may name rooms and
+      // internal paths, and the surface needs the code to explain the failure
+      // in the operator's language.
+      pending.reject(new GatewayCallError(String(msg.error.code), msg.error.message));
     } else {
       pending.resolve(msg.result);
     }

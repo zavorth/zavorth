@@ -180,6 +180,8 @@ export const activeGroupIdStore = atom<string | null>(null);
 /** One line of the room's own conversation, as the host reported it. */
 export interface RoomMessage {
   readonly id: string;
+  /** The turn this line belongs to; every event of a delivery shares it. */
+  readonly turnId: string;
   readonly role: 'user' | 'assistant';
   readonly content: string;
   readonly timestamp: number;
@@ -187,9 +189,11 @@ export interface RoomMessage {
   readonly author: string | null;
 }
 
-/** The routing decision the host made for the last room message. */
+/** The routing decision the host made for one room turn. */
 export interface RoomRoutingState {
   readonly groupId: string;
+  /** The turn this decision belongs to. */
+  readonly turnId: string;
   readonly policy: GroupRoutingPolicy;
   readonly reason: string;
   readonly recipients: readonly string[];
@@ -204,14 +208,15 @@ export interface RoomAssignmentState {
 }
 
 export const roomMessagesStore = atom<readonly RoomMessage[]>([]);
-export const roomRoutingStore = atom<RoomRoutingState | null>(null);
+/** One entry per turn: the host's decision for each message it routed. */
+export const roomRoutingStore = atom<readonly RoomRoutingState[]>([]);
 
 /** Leaves the open room: the next message goes to a plain session again. */
 export function closeRoomChatSession(): void {
   activeGroupIdStore.set(null);
   activeGroupMembersStore.set(null);
   roomMessagesStore.set([]);
-  roomRoutingStore.set(null);
+  roomRoutingStore.set([]);
 }
 
 /** Opens a group room: the host routes the messages to the members it picks. */
@@ -222,7 +227,7 @@ export function openGroupChatSession(groupId: string, memberIds: readonly string
   chatMessagesStore.set([]);
   chatStreamingStore.set(false);
   roomMessagesStore.set([]);
-  roomRoutingStore.set(null);
+  roomRoutingStore.set([]);
 }
 
 function appendMessage(message: ChatMessage): void {
@@ -256,19 +261,27 @@ export function setupChatEventHandlers(): () => void {
     return members !== null && members.includes(sessionId);
   };
 
-  // The room's own routing decision, as the host made it.
+  // The room's own routing decision, as the host made it. Every decision
+  // belongs to a turn, so several deliveries in flight never overwrite one
+  // another.
   unsubscribers.push(
     client.on('room.routed', (payload) => {
       const event = payload as RoomRoutedEventPayload;
       if (event.groupId !== activeGroupIdStore.get()) return;
-      roomRoutingStore.set({
-        groupId: event.groupId,
-        policy: event.policy,
-        reason: event.reason,
-        recipients: [...event.recipients],
-        at: event.at,
-        assignments: [],
-      });
+      const current = roomRoutingStore.get();
+      if (current.some((item) => item.turnId === event.turnId)) return;
+      roomRoutingStore.set([
+        ...current,
+        {
+          groupId: event.groupId,
+          turnId: event.turnId,
+          policy: event.policy,
+          reason: event.reason,
+          recipients: [...event.recipients],
+          at: event.at,
+          assignments: [],
+        },
+      ]);
     })
   );
 
@@ -277,19 +290,25 @@ export function setupChatEventHandlers(): () => void {
     client.on('room.assignment', (payload) => {
       const event = payload as RoomAssignmentEventPayload;
       const current = roomRoutingStore.get();
-      if (!current || current.groupId !== event.groupId) return;
+      const index = current.findIndex((item) => item.turnId === event.turnId);
+      if (index === -1 || current[index]?.groupId !== event.groupId) return;
       const assignment: RoomAssignmentState = {
         sessionId: event.sessionId,
         ok: event.ok,
         ...(event.error === undefined ? {} : { error: event.error }),
       };
-      roomRoutingStore.set({
-        ...current,
-        assignments: [
-          ...current.assignments.filter((item) => item.sessionId !== event.sessionId),
-          assignment,
-        ],
-      });
+      const turn = current[index];
+      roomRoutingStore.set([
+        ...current.slice(0, index),
+        {
+          ...turn,
+          assignments: [
+            ...turn.assignments.filter((item) => item.sessionId !== event.sessionId),
+            assignment,
+          ],
+        },
+        ...current.slice(index + 1),
+      ]);
     })
   );
 
@@ -304,6 +323,7 @@ export function setupChatEventHandlers(): () => void {
         ...current,
         {
           id: event.messageId,
+          turnId: event.turnId,
           role: event.role,
           content: event.content,
           timestamp: Date.parse(event.at) || Date.now(),
@@ -448,7 +468,7 @@ export function openChatSession(sessionId: string): void {
   chatMessagesStore.set([]);
   chatStreamingStore.set(false);
   roomMessagesStore.set([]);
-  roomRoutingStore.set(null);
+  roomRoutingStore.set([]);
 
   // Activating the session on the socket replays its ready/runtime/hydrate
   // frames, which hydrate the transcript through the snapshot event.
@@ -467,7 +487,7 @@ export function closeChatSession(): void {
   chatMessagesStore.set([]);
   chatStreamingStore.set(false);
   roomMessagesStore.set([]);
-  roomRoutingStore.set(null);
+  roomRoutingStore.set([]);
 }
 
 // ============================================================================

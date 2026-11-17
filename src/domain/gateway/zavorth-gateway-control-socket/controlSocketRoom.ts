@@ -12,6 +12,10 @@
  *   so it carries the outcome (`ok`/`error`) of that member.
  * - `room.message` — the room's own conversation: the operator's message and
  *   the reply each member produced for it.
+ *
+ * Every event of a delivery carries the same `turnId`. The turn is what lets a
+ * client hold several deliveries in flight at once without mixing one turn's
+ * outcome into another turn's status.
  */
 import { randomUUID } from 'node:crypto';
 
@@ -59,6 +63,8 @@ export type GatewayRoomMessage = {
 
 export type GatewayRoomSendOutcome = {
   readonly groupId: string;
+  /** The turn every event of this delivery carries. */
+  readonly turnId: string;
   readonly policy: GatewayRoomRoutingPolicy;
   readonly reason: string;
   readonly recipients: readonly string[];
@@ -91,9 +97,11 @@ export async function handleRoomSend(input: {
   const decision = resolveRouting(group, message);
   const originSessionId = String(input.params.sessionId ?? '').trim() || null;
   const platform = String(input.params.platform ?? '').trim() || 'web';
+  const turnId = randomUUID();
 
   input.sendEvent?.('room.routed', {
     groupId,
+    turnId,
     policy: decision.policy,
     reason: decision.reason,
     recipients: decision.recipientSessionIds,
@@ -103,6 +111,7 @@ export async function handleRoomSend(input: {
 
   input.sendEvent?.('room.message', {
     groupId,
+    turnId,
     messageId: randomUUID(),
     sessionId: null,
     role: 'user',
@@ -118,6 +127,7 @@ export async function handleRoomSend(input: {
     if (delivery.reply) {
       input.sendEvent?.('room.message', {
         groupId,
+        turnId,
         messageId: delivery.reply.messageId,
         sessionId,
         role: 'assistant',
@@ -128,6 +138,7 @@ export async function handleRoomSend(input: {
 
     input.sendEvent?.('room.assignment', {
       groupId,
+      turnId,
       sessionId,
       policy: decision.policy,
       reason: decision.reason,
@@ -139,6 +150,7 @@ export async function handleRoomSend(input: {
 
   return {
     groupId,
+    turnId,
     policy: decision.policy,
     reason: decision.reason,
     recipients: decision.recipientSessionIds,

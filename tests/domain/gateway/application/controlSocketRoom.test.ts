@@ -220,6 +220,53 @@ describe('handleRoomSend', () => {
     );
   });
 
+  it('carries the same turn on every event of one delivery', async () => {
+    const room = createRoom({});
+    const { events, sendEvent } = recorder();
+
+    const outcome = await handleRoomSend({
+      params: { groupId: room.id, message: 'status?' },
+      catalog,
+      processChatSend: async (body) => ({
+        sessionId: body.sessionId,
+        snapshot: {
+          messages: [
+            { id: `user-${body.sessionId}`, role: 'user', content: 'status?' },
+            { id: `reply-${body.sessionId}`, role: 'assistant', content: `${body.sessionId} answered` },
+          ],
+        },
+      }),
+      sendEvent,
+    });
+
+    const turnIds = new Set(events.map((event) => event.payload.turnId));
+    expect(turnIds.size).toBe(1);
+    expect(outcome.turnId).toBe([...turnIds][0]);
+  });
+
+  it('gives each delivery its own turn', async () => {
+    const room = createRoom({});
+    const { events, sendEvent } = recorder();
+
+    const first = await handleRoomSend({
+      params: { groupId: room.id, message: 'first?' },
+      catalog,
+      processChatSend: async () => ({}),
+      sendEvent,
+    });
+    const second = await handleRoomSend({
+      params: { groupId: room.id, message: 'second?' },
+      catalog,
+      processChatSend: async () => ({}),
+      sendEvent,
+    });
+
+    expect(first.turnId).not.toBe(second.turnId);
+    const turnIds = events.map((event) => event.payload.turnId);
+    expect(turnIds.filter((turnId) => turnId === first.turnId)).toHaveLength(4);
+    expect(turnIds.filter((turnId) => turnId === second.turnId)).toHaveLength(4);
+  });
+
   it('fails with invalid_params when a stored lead room has no leader', async () => {
     // The catalog refuses to write such a room; a hand-edited file can still
     // carry one, and the routing rule must fail honestly instead of guessing.
