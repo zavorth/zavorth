@@ -159,6 +159,17 @@ html:not(.dark) .modal-border-subtle {
   border-color: rgba(0, 0, 0, 0.08);
 }
 
+.modal-divide > * + * {
+  border-top-width: 1px;
+  border-top-style: solid;
+  border-top-color: rgba(255, 255, 255, 0.06);
+}
+:root[data-zv-mode='light'] .modal-divide > * + *,
+:root[data-theme='light'] .modal-divide > * + *,
+html:not(.dark) .modal-divide > * + * {
+  border-top-color: rgba(0, 0, 0, 0.06);
+}
+
 .modal-row:hover {
   background-color: rgba(255, 255, 255, 0.04);
 }

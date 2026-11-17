@@ -200,7 +200,7 @@ export const ManageModelsModal: React.FC<ManageModelsModalProps> = ({ onClose })
 
                   {/* Models list */}
                   {!isCollapsed && (
-                    <div className="flex flex-col border-t modal-border-subtle divide-y modal-border-subtle px-2 py-0.5">
+                    <div className="flex flex-col border-t modal-border-subtle modal-divide px-2 py-0.5">
                       {provider.models.map((model) => {
                         const visible = isModelVisible(provider.id, model.id);
                         const favKey = `${provider.id}:${model.id}`;

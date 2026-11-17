@@ -134,7 +134,7 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({ onClose })
               <div className="px-2 py-0.5 text-[10px] font-medium modal-text-muted uppercase tracking-wider select-none">
                 {t('dialog.integrations.connected')}
               </div>
-              <div className="flex flex-col divide-y modal-border-subtle rounded-lg border modal-border-subtle overflow-hidden">
+              <div className="flex flex-col modal-divide rounded-lg border modal-border-subtle overflow-hidden">
                 {filteredConnected.map((provider) => (
                   <div
                     key={provider.id}
@@ -169,7 +169,7 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({ onClose })
               <div className="px-2 py-0.5 text-[10px] font-medium modal-text-muted uppercase tracking-wider select-none">
                 {t('dialog.integrations.popular')}
               </div>
-              <div className="flex flex-col divide-y modal-border-subtle rounded-lg border modal-border-subtle overflow-hidden">
+              <div className="flex flex-col modal-divide rounded-lg border modal-border-subtle overflow-hidden">
                 {filteredAvailable.map((item) => (
                   <div
                     key={item.id}
