@@ -136,18 +136,6 @@ export function SettingsView({
             </li>
           ))}
         </ul>
-
-        <div className="zv-settings__nav-footer">
-          <a
-            href="https://github.com/zavorth/zavorth"
-            target="_blank"
-            rel="noreferrer"
-            className="zv-settings__nav-footer-link"
-          >
-            <span>GitHub repository</span>
-            <Icon name="chrome.arrow-up-right" size={11} />
-          </a>
-        </div>
       </nav>
 
       {/* Main Settings Panel */}

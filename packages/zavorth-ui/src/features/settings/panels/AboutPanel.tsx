@@ -150,7 +150,7 @@ export function AboutPanel({ host }: AboutPanelProps): ReactElement {
         </div>
       </div>
 
-      {/* 2. SPECIFICATIONS */}
+      {/* 2. SPECIFICATIONS & COMMUNITY */}
       <div className="zv-settings__section-group">
         <h3 className="zv-settings__section-title">System specifications</h3>
 
@@ -163,31 +163,36 @@ export function AboutPanel({ host }: AboutPanelProps): ReactElement {
           </div>
           <span className="zv-settings__row-badge">{info.appVersion ?? '2.0.0'}</span>
         </div>
-      </div>
 
-      {/* 3. SOCIAL ICONS */}
-      <div className="zv-settings__social-footer">
-        <div className="zv-settings__social-icons">
-          <a
-            href="https://github.com/zavorth/zavorth"
-            target="_blank"
-            rel="noreferrer"
-            className="zv-settings__social-btn"
-            aria-label={t('theme.skin.github')}
-            title={t('theme.skin.github')}
-          >
-            <GithubSocialIcon size={18} />
-          </a>
-          <a
-            href="https://x.com/zavorth"
-            target="_blank"
-            rel="noreferrer"
-            className="zv-settings__social-btn"
-            aria-label="X"
-            title="X"
-          >
-            <XSocialIcon size={16} />
-          </a>
+        <div className="zv-settings__row">
+          <div className="zv-settings__row-info">
+            <span className="zv-settings__row-title">Community</span>
+            <span className="zv-settings__row-desc">
+              Follow development updates, release announcements, and discussions.
+            </span>
+          </div>
+          <div className="zv-settings__social-icons">
+            <a
+              href="https://github.com/zavorth/zavorth"
+              target="_blank"
+              rel="noreferrer"
+              className="zv-settings__social-icon-btn"
+              aria-label={t('theme.skin.github')}
+              title={t('theme.skin.github')}
+            >
+              <GithubSocialIcon size={20} />
+            </a>
+            <a
+              href="https://x.com/zavorth"
+              target="_blank"
+              rel="noreferrer"
+              className="zv-settings__social-icon-btn"
+              aria-label="X"
+              title="X"
+            >
+              <XSocialIcon size={18} />
+            </a>
+          </div>
         </div>
       </div>
     </div>

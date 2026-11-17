@@ -29,7 +29,11 @@
   padding: 20px 14px 16px 14px;
   overflow-y: auto;
   background: var(--zv-alias-surface-canvas, #141416);
-  border-right: 1px solid var(--zv-alias-border-subtle, rgba(255, 255, 255, 0.07));
+  border-right: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+[data-zv-mode='light'] .zv-settings__nav {
+  border-right: 1px solid rgba(0, 0, 0, 0.06);
 }
 
 .zv-settings__nav-header {
@@ -279,8 +283,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  padding: 13px 0;
-  border-bottom: 1px solid var(--zv-alias-border-subtle, rgba(255, 255, 255, 0.06));
+  padding: 10px 0;
+  border-bottom: 0;
 }
 
 .zv-settings__row:last-child {
@@ -613,52 +617,37 @@
 }
 
 /* ==========================================================
-   SOCIAL LINKS FOOTER (ABOUT TAB)
+   SOCIAL ICONS (ABOUT TAB)
    ========================================================== */
-
-.zv-settings__social-footer {
-  margin-top: 28px;
-  padding-top: 20px;
-  border-top: 1px solid var(--zv-alias-border-subtle, rgba(255, 255, 255, 0.06));
-}
 
 .zv-settings__social-icons {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
 }
 
-.zv-settings__social-btn {
-  display: flex;
+.zv-settings__social-icon-btn {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  color: var(--zv-alias-text-secondary, #a1a1aa);
+  padding: 6px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--zv-alias-text-muted, #71717a);
   text-decoration: none;
   cursor: pointer;
   transition: all var(--zv-motion-duration-fast, 120ms);
 }
 
-[data-zv-mode='light'] .zv-settings__social-btn {
-  background: rgba(0, 0, 0, 0.04);
-  border-color: rgba(0, 0, 0, 0.08);
-  color: #52525b;
-}
-
-.zv-settings__social-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
-  border-color: rgba(255, 255, 255, 0.2);
+.zv-settings__social-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
   color: var(--zv-alias-text-primary, #f4f4f5);
   transform: translateY(-1px);
 }
 
-[data-zv-mode='light'] .zv-settings__social-btn:hover {
-  background: rgba(0, 0, 0, 0.08);
-  border-color: rgba(0, 0, 0, 0.16);
+[data-zv-mode='light'] .zv-settings__social-icon-btn:hover {
+  background: rgba(0, 0, 0, 0.06);
   color: #18181b;
   transform: translateY(-1px);
 }

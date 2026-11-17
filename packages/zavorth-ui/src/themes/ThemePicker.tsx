@@ -258,7 +258,6 @@ export function ThemePicker({
             );
           })}
         </div>
-        <p className="zv-theme-picker__description">{t(theme.skin.descriptionKey)}</p>
       </div>
 
       {/* 3. Custom Palette Controls */}
