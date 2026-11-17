@@ -1,8 +1,20 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '../src/tokens/tokens.css';
 import '../src/primitives/primitives.css';
+import '../src/motion/motion.css';
 import { I18nProvider } from '../src/i18n';
+import {
+  SpringSimulation,
+  isAudioMuted,
+  isHapticsMuted,
+  playCompletionSound,
+  playWakeSound,
+  registerHapticChannel,
+  toggleAudioMuted,
+  toggleHapticsMuted,
+  triggerHaptic,
+} from '../src/motion';
 import {
   Button,
   ConfirmDialog,
@@ -59,6 +71,153 @@ function ConfirmDialogPreviewError(): React.ReactElement {
       title="Sync cluster state"
       description="Attempting to reconcile distributed agent state with the central mesh."
     />
+  );
+}
+
+function SpringTraceCanvas(): React.ReactElement {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    const startY = 160;
+    const targetY = 50;
+
+    // Draw dashed target baseline
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.setLineDash([4, 4]);
+    ctx.moveTo(0, targetY);
+    ctx.lineTo(canvas.width, targetY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // RK4 Simulation trace
+    const sim = new SpringSimulation(startY, 0.5, 0.72);
+    sim.target = targetY;
+
+    ctx.strokeStyle = '#3b82f6';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(0, startY);
+
+    const dt = 1 / 60;
+    const totalFrames = 120;
+    const xStep = canvas.width / totalFrames;
+
+    for (let frame = 1; frame <= totalFrames; frame++) {
+      sim.step(dt);
+      const x = frame * xStep;
+      const y = sim.value;
+      ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }, []);
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+      <canvas
+        ref={canvasRef}
+        width={720}
+        height={200}
+        style={{
+          width: '100%',
+          maxWidth: '720px',
+          height: '200px',
+          backgroundColor: 'var(--zv-alias-surface-sunken)',
+          border: '1px solid var(--zv-alias-border-default)',
+          borderRadius: 'var(--zv-radius-md)',
+        }}
+      />
+      <div style={{ fontSize: '0.75rem', color: 'var(--zv-alias-text-muted)' }}>
+        RK4 Simulation: response = 0.5s, damping = 0.72, start = 160px, target = 50px (deterministic convergence).
+      </div>
+    </div>
+  );
+}
+
+function AnimationGallery(): React.ReactElement {
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '1.5rem' }}>
+      <div style={{ padding: '1rem', border: '1px solid var(--zv-alias-border-default)', borderRadius: 'var(--zv-radius-md)', textAlign: 'center' }}>
+        <span style={{ display: 'block', fontSize: '0.75rem', color: 'var(--zv-alias-text-muted)', marginBottom: '0.5rem' }}>zv-anim-arc-border</span>
+        <div className="zv-anim-arc-border" style={{ width: '36px', height: '36px', margin: '0 auto', background: 'var(--zv-alias-accent-solid)', borderRadius: '50%' }} />
+      </div>
+      <div style={{ padding: '1rem', border: '1px solid var(--zv-alias-border-default)', borderRadius: 'var(--zv-radius-md)', textAlign: 'center' }}>
+        <span style={{ display: 'block', fontSize: '0.75rem', color: 'var(--zv-alias-text-muted)', marginBottom: '0.5rem' }}>zv-anim-intro-float-a</span>
+        <div className="zv-anim-intro-float-a" style={{ width: '36px', height: '36px', margin: '0 auto', background: 'var(--zv-alias-accent-solid)', borderRadius: 'var(--zv-radius-sm)' }} />
+      </div>
+      <div style={{ padding: '1rem', border: '1px solid var(--zv-alias-border-default)', borderRadius: 'var(--zv-radius-md)', textAlign: 'center' }}>
+        <span style={{ display: 'block', fontSize: '0.75rem', color: 'var(--zv-alias-text-muted)', marginBottom: '0.5rem' }}>zv-anim-pet-egg-wobble</span>
+        <div className="zv-anim-pet-egg-wobble" style={{ width: '30px', height: '40px', margin: '0 auto', background: 'var(--zv-alias-text-warning)', borderRadius: '50%' }} />
+      </div>
+      <div style={{ padding: '1rem', border: '1px solid var(--zv-alias-border-default)', borderRadius: 'var(--zv-radius-md)', textAlign: 'center' }}>
+        <span style={{ display: 'block', fontSize: '0.75rem', color: 'var(--zv-alias-text-muted)', marginBottom: '0.5rem' }}>zv-anim-dock-pulse</span>
+        <div className="zv-anim-dock-pulse" style={{ width: '36px', height: '36px', margin: '0 auto', background: 'var(--zv-alias-text-success)', borderRadius: 'var(--zv-radius-md)' }} />
+      </div>
+    </div>
+  );
+}
+
+function ChannelInspector(): React.ReactElement {
+  const [logs, setLogs] = useState<string[]>([]);
+  const [audioMuteState, setAudioMuteState] = useState(isAudioMuted());
+  const [hapticsMuteState, setHapticsMuteState] = useState(isHapticsMuted());
+
+  useEffect(() => {
+    registerHapticChannel((pattern) => {
+      const entry = `[Haptic] Dispatched pattern (${pattern.length} pulses)`;
+      setLogs((prev) => [entry, ...prev.slice(0, 5)]);
+    });
+    return () => registerHapticChannel(null);
+  }, []);
+
+  const handleAudioToggle = () => {
+    const next = toggleAudioMuted();
+    setAudioMuteState(next);
+    setLogs((prev) => [`[Audio] Mute state: ${next ? 'MUTED' : 'UNMUTED'}`, ...prev.slice(0, 5)]);
+  };
+
+  const handleHapticsToggle = () => {
+    const next = toggleHapticsMuted();
+    setHapticsMuteState(next);
+    setLogs((prev) => [`[Haptics] Mute state: ${next ? 'MUTED' : 'UNMUTED'}`, ...prev.slice(0, 5)]);
+  };
+
+  const handleWake = () => {
+    playWakeSound();
+    triggerHaptic('open');
+    setLogs((prev) => ['[Sensory] Triggered Wake Sound + Open Haptic', ...prev.slice(0, 5)]);
+  };
+
+  const handleComplete = () => {
+    playCompletionSound();
+    triggerHaptic('success');
+    setLogs((prev) => ['[Sensory] Triggered Completion Sound + Success Haptic', ...prev.slice(0, 5)]);
+  };
+
+  return (
+    <div style={{ border: '1px solid var(--zv-alias-border-default)', borderRadius: 'var(--zv-radius-md)', padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+      <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
+        <Button onClick={handleWake}>Trigger Wake</Button>
+        <Button onClick={handleComplete} variant="primary">Trigger Complete</Button>
+        <Button onClick={handleAudioToggle} variant="secondary">
+          {audioMuteState ? 'Audio: MUTED (default)' : 'Audio: ACTIVE'}
+        </Button>
+        <Button onClick={handleHapticsToggle} variant="secondary">
+          {hapticsMuteState ? 'Haptics: MUTED' : 'Haptics: ACTIVE (default)'}
+        </Button>
+      </div>
+      <div style={{ background: 'var(--zv-alias-surface-sunken)', padding: '0.75rem', borderRadius: 'var(--zv-radius-sm)', fontFamily: 'monospace', fontSize: '0.75rem', minHeight: '60px' }}>
+        {logs.length === 0 ? <span style={{ color: 'var(--zv-alias-text-muted)' }}>Click sensory triggers above to observe dispatch logs.</span> : logs.map((l, i) => <div key={i}>{l}</div>)}
+      </div>
+    </div>
   );
 }
 
@@ -305,6 +464,30 @@ export function PlaygroundApp(): React.ReactElement {
             <Button onClick={() => window.open('?dialog=pending', '_blank')}>Open Pending Variant</Button>
             <Button onClick={() => window.open('?dialog=error', '_blank')}>Open Error Variant</Button>
           </div>
+        </section>
+
+        {/* 9. Motion Spring Simulation (RK4) */}
+        <section id="section-motion-spring" data-testid="section-motion-spring" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          <h2 style={{ fontSize: '1.125rem', borderBottom: '1px solid var(--zv-alias-border-default)', paddingBottom: '0.5rem' }}>
+            Motion v2 — RK4 Spring Convergence Trajectory
+          </h2>
+          <SpringTraceCanvas />
+        </section>
+
+        {/* 10. Motion Animation Gallery */}
+        <section id="section-motion-animations" data-testid="section-motion-animations" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          <h2 style={{ fontSize: '1.125rem', borderBottom: '1px solid var(--zv-alias-border-default)', paddingBottom: '0.5rem' }}>
+            Motion v2 — Keyframe Utility Animation Gallery
+          </h2>
+          <AnimationGallery />
+        </section>
+
+        {/* 11. Audio & Haptics Channel Inspector */}
+        <section id="section-motion-channels" data-testid="section-motion-channels" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          <h2 style={{ fontSize: '1.125rem', borderBottom: '1px solid var(--zv-alias-border-default)', paddingBottom: '0.5rem' }}>
+            Motion v2 — WebAudio &amp; Sensory Haptic Dispatcher
+          </h2>
+          <ChannelInspector />
         </section>
       </div>
     </I18nProvider>

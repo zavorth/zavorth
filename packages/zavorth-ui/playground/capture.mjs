@@ -50,6 +50,9 @@ async function runCapture() {
       { id: 'section-error-state', file: 'error-state.png' },
       { id: 'section-kbd', file: 'kbd.png' },
       { id: 'section-popover', file: 'popover.png' },
+      { id: 'section-motion-spring', file: 'motion-spring.png' },
+      { id: 'section-motion-animations', file: 'motion-animations.png' },
+      { id: 'section-motion-channels', file: 'motion-channels.png' },
     ];
 
     for (const { id, file } of sections) {
@@ -109,6 +112,25 @@ async function runCapture() {
         console.log(`[capture] Captured: ${dest}`);
       }
     }
+
+    // 3. Capture reduced-motion proof
+    console.log('[capture] Capturing reduced-motion proof...');
+    const reducedContext = await browser.newContext({
+      viewport: { width: 1280, height: 960 },
+      deviceScaleFactor: 2,
+      reducedMotion: 'reduce',
+    });
+    const reducedPage = await reducedContext.newPage();
+    await reducedPage.goto(`${baseUrl}/index.html`, { waitUntil: 'networkidle' });
+    await reducedPage.waitForTimeout(400);
+
+    const animElement = await reducedPage.$('#section-motion-animations');
+    if (animElement) {
+      const dest = path.join(outputDir, 'motion-reduced.png');
+      await animElement.screenshot({ path: dest });
+      console.log(`[capture] Captured: ${dest}`);
+    }
+    await reducedContext.close();
 
     console.log('[capture] All requested screenshots captured successfully.');
   } finally {
