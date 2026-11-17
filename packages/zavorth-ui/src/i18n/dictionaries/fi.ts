@@ -264,7 +264,7 @@ export const fi = defineLocale({
   'composer.mention.listLabel': 'Agentit, joita voit mainita',
   'composer.mention.deliveryFailed': 'Viestiä ei voitu toimittaa agentille',
   'room.empty.title': 'Ei vielä viestejä tässä huoneessa',
-  'room.empty.hint': 'Aiempi historia ei ole vielä saatavilla tässä. Tästä lähtien lähetetyt viestit näkyvät tässä keskustelussa.',
+  'room.empty.hint': 'Huone on olemassa, eikä siinä ole vielä viestejä.',
   'room.routing.recipients': 'Lähetetty',
   'room.routing.answered': 'Vastasivat',
   'room.routing.failed': 'Toimitus epäonnistui',

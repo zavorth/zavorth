@@ -264,7 +264,7 @@ export const ja = defineLocale({
   'composer.mention.listLabel': 'メンション可能なエージェント',
   'composer.mention.deliveryFailed': 'エージェントにメッセージを配信できませんでした',
   'room.empty.title': 'このルームにはまだメッセージがありません',
-  'room.empty.hint': 'これまでの履歴はまだここには表示されません。今から送信されるメッセージはこの会話に表示されます。',
+  'room.empty.hint': 'このルームは存在しますが、まだメッセージはありません。',
   'room.routing.recipients': '宛先',
   'room.routing.answered': '回答済み',
   'room.routing.failed': '配信失敗',

@@ -264,7 +264,7 @@ export const ko = defineLocale({
   'composer.mention.listLabel': '멘션 가능한 에이전트',
   'composer.mention.deliveryFailed': '에이전트에게 메시지를 전달할 수 없습니다',
   'room.empty.title': '이 방에는 아직 메시지가 없습니다',
-  'room.empty.hint': '이전 기록은 아직 여기에서 볼 수 없습니다. 지금부터 보낸 메시지는 이 대화에 표시됩니다.',
+  'room.empty.hint': '이 방은 존재하지만 아직 메시지가 없습니다.',
   'room.routing.recipients': '전송 대상',
   'room.routing.answered': '답변함',
   'room.routing.failed': '전송 실패',

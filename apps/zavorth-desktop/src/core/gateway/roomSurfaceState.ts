@@ -37,14 +37,19 @@ export interface RoomSurfaceInput {
   readonly roomKnown: boolean;
   /** The room already has a turn in the transcript. */
   readonly hasTurns: boolean;
+  /** The room's own transcript is being read right now. */
+  readonly historyLoading: boolean;
+  /** The room's own transcript could not be read. */
+  readonly historyFailed: boolean;
 }
 
 /**
  * Decides what the room's surface shows.
  *
  * The order matters and it is the whole point: real content wins, then the
- * transport, then the room list, and only at the very end - when the gateway
- * answered and the room is really there - is the room empty.
+ * transport, then the room list, then the room's own transcript, and only at
+ * the very end - when the gateway answered, the room is really there and its
+ * transcript was read - is the room empty.
  */
 export function roomSurfaceState(input: RoomSurfaceInput): RoomSurfaceState {
   if (input.hasTurns) return 'conversation';
@@ -54,6 +59,8 @@ export function roomSurfaceState(input: RoomSurfaceInput): RoomSurfaceState {
   if (input.groupsFailed) return 'unavailable';
   if (!input.groupsLoaded) return 'loading';
   if (!input.roomKnown) return 'notFound';
+  if (input.historyLoading) return 'loading';
+  if (input.historyFailed) return 'unavailable';
   return 'empty';
 }
 

@@ -264,7 +264,7 @@ export const af = defineLocale({
   'composer.mention.listLabel': 'Agente om te noem',
   'composer.mention.deliveryFailed': 'Kon die boodskap nie aan die agent lewer nie.',
   'room.empty.title': 'Nog geen boodskappe in hierdie kamer nie',
-  'room.empty.hint': 'Vorige geskiedenis is nog nie hier beskikbaar nie. Boodskappe wat vanaf nou gestuur word, verskyn in hierdie gesprek.',
+  'room.empty.hint': 'Die kamer bestaan en het het nog nie boodskappe nie.',
   'room.routing.recipients': 'Gestuur aan',
   'room.routing.answered': 'Geantwoord',
   'room.routing.failed': 'Aflewering het misluk',

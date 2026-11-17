@@ -264,7 +264,7 @@ export const cs = defineLocale({
   'composer.mention.listLabel': 'Agenti, které můžete zmínit',
   'composer.mention.deliveryFailed': 'Nepodařilo se doručit zprávu agentovi',
   'room.empty.title': 'V této místnosti zatím žádné zprávy nejsou',
-  'room.empty.hint': 'Dříveější historie zde zatím není dostupná. Zprávy odeslané od tohoto okamžiku se zobrazí v této konverzaci.',
+  'room.empty.hint': 'Místnost existuje a zatím v ní nejsou žádné zprávy.',
   'room.routing.recipients': 'Odesláno',
   'room.routing.answered': 'Odpověděli',
   'room.routing.failed': 'Doručení se nezdařilo',

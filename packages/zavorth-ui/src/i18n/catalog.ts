@@ -297,8 +297,7 @@ export const EN_MESSAGES = {
   'marketplace.error.addCustom': 'Could not add the custom item.',
   'marketplace.error.saveItem': 'Could not save the item.',
   'room.empty.title': 'No messages in this room session yet',
-  'room.empty.hint':
-    'Earlier history is not available here yet. Messages sent from now on appear in this conversation.',
+  'room.empty.hint': 'The room exists and has no messages yet.',
   'room.routing.recipients': 'Sent to',
   'room.routing.answered': 'Answered',
   'room.routing.failed': 'Delivery failed',

@@ -264,7 +264,7 @@ export const bg = defineLocale({
   'composer.mention.listLabel': 'Агенти, които можете да споменете',
   'composer.mention.deliveryFailed': 'Неуспешно доставяне на съобщението до агента',
   'room.empty.title': 'В този канал още няма съобщения',
-  'room.empty.hint': 'По-ранната история още не е достъпна тук. Съобщенията, изпратени от този момент нататък, ще се появят в този разговор.',
+  'room.empty.hint': 'Стаята съществува и все още няма съобщения в нея.',
   'room.routing.recipients': 'Изпратени до',
   'room.routing.answered': 'Отговорили',
   'room.routing.failed': 'Неуспешно доставяне',

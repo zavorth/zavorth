@@ -264,7 +264,7 @@ export const fil = defineLocale({
   'composer.mention.listLabel': 'Mga agent na maaaring banggitin',
   'composer.mention.deliveryFailed': 'Hindi naipadala ang mensahe sa agent',
   'room.empty.title': 'Wala pang mensahe sa silid na ito',
-  'room.empty.hint': 'Hindi pa makikita dito ang dating kasaysayan. Ang mga mensaheng ipinapadala mula ngayon ay lalabas sa usapang ito.',
+  'room.empty.hint': 'Mayroom ang kamerang ito at wala pang mensahe.',
   'room.routing.recipients': 'Ipinadala sa',
   'room.routing.answered': 'Sumagot',
   'room.routing.failed': 'Nabigo ang pagpapadala',

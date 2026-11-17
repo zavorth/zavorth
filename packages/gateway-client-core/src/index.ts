@@ -69,6 +69,9 @@ export type {
   GroupRoutingPolicy,
   RoomSendParams,
   RoomSendResult,
+  RoomHistoryParams,
+  RoomHistoryResult,
+  RoomHistoryEntry,
   McpCatalogParams,
   McpCatalogResult,
   McpServerSummary,
@@ -100,6 +103,7 @@ export type {
   RoomRoutedEventPayload,
   RoomAssignmentEventPayload,
   RoomMessageEventPayload,
+  RoomMessageDeltaEventPayload,
 } from './protocol.js';
 
 export { GatewayCallError, gatewayErrorCode } from './errors.js';

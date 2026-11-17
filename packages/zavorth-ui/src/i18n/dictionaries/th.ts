@@ -264,7 +264,7 @@ export const th = defineLocale({
   'composer.mention.listLabel': 'เอเจนต์ที่สามารถกล่าวถึงได้',
   'composer.mention.deliveryFailed': 'ไม่สามารถส่งข้อความไปยังเอเจนต์ได้',
   'room.empty.title': 'ยังไม่มีข้อความในห้องนี้',
-  'room.empty.hint': 'ประวัติข้อความก่อนหน้ายังไม่มีในห้องนี้ ข้อความที่ส่งจากนี้เป็นต้นจะปรากฏในการสนทนานี้',
+  'room.empty.hint': 'ห้องนี้มีอยู่และยังไม่มีข้อความ',
   'room.routing.recipients': 'ส่งถึง',
   'room.routing.answered': 'ตอบแล้ว',
   'room.routing.failed': 'ส่งไม่สำเร็จ',

@@ -264,7 +264,7 @@ export const zhHant = defineLocale({
   'composer.mention.listLabel': '可提及的代理',
   'composer.mention.deliveryFailed': '無法將訊息傳遞給代理',
   'room.empty.title': '此房間尚無訊息',
-  'room.empty.hint': '先前的對話記錄暫時無法使用。從現在起傳送的訊息將顯示在此對話中。',
+  'room.empty.hint': '該房間已存在，但還沒有訊息。',
   'room.routing.recipients': '傳送至',
   'room.routing.answered': '已回覆',
   'room.routing.failed': '傳送失敗',

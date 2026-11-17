@@ -264,7 +264,7 @@ export const he = defineLocale({
   'composer.mention.listLabel': 'סוכנים שניתן להזכיר',
   'composer.mention.deliveryFailed': 'לא ניתן למסור את ההודעה לסוכן',
   'room.empty.title': 'אין עדיין הודעות בחדר הזה',
-  'room.empty.hint': 'היסטוריה קודמת אינה זמינה כאן עדיין. הודעות שנשלחות מעכשיו יופיעו בשיחה זו.',
+  'room.empty.hint': 'החדר קיים ואין בו עדיין הודעות.',
   'room.routing.recipients': 'נשלח אל',
   'room.routing.answered': 'ענו',
   'room.routing.failed': 'המסירה נכשלה',

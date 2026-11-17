@@ -264,7 +264,7 @@ export const ru = defineLocale({
   'composer.mention.listLabel': 'Агенты, которых можно упомянуть',
   'composer.mention.deliveryFailed': 'Не удалось доставить сообщение агенту',
   'room.empty.title': 'В этой комнате пока нет сообщений',
-  'room.empty.hint': 'История предыдущих сообщений пока недоступна. Сообщения, отправленные с этого момента, будут появляться в этой комнате.',
+  'room.empty.hint': 'Комната существует, но сообщений в ней пока нет.',
   'room.routing.recipients': 'Кому отправлено',
   'room.routing.answered': 'Ответили',
   'room.routing.failed': 'Не доставлено',

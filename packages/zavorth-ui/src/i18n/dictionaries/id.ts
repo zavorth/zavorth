@@ -264,7 +264,7 @@ export const id = defineLocale({
   'composer.mention.listLabel': 'Agen yang bisa disebut',
   'composer.mention.deliveryFailed': 'Gagal mengirim pesan ke agen',
   'room.empty.title': 'Belum ada pesan di ruang ini',
-  'room.empty.hint': 'Riwayat sebelumnya belum tersedia di sini. Pesan yang dikirim mulai sekarang akan muncul dalam percakapan ini.',
+  'room.empty.hint': 'Ruang ini ada dan belum memiliki pesan.',
   'room.routing.recipients': 'Dikirim ke',
   'room.routing.answered': 'Dijawab',
   'room.routing.failed': 'Pengiriman gagal',

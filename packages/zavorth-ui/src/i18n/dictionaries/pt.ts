@@ -294,7 +294,7 @@ export const pt = defineLocale({
   'composer.mention.listLabel': 'Agentes que você pode mencionar',
   'composer.mention.deliveryFailed': 'Não foi possível entregar a mensagem ao agente',
   'room.empty.title': 'Ainda não há mensagens nesta sala',
-  'room.empty.hint': 'O histórico anterior ainda não está disponível aqui. As mensagens enviadas a partir de agora aparecem nesta conversa.',
+  'room.empty.hint': 'A sala existe e ainda não tem mensagens.',
   'room.routing.recipients': 'Enviado para',
   'room.routing.answered': 'Respondeu',
   'room.routing.failed': 'Falha na entrega',

@@ -264,7 +264,7 @@ export const ga = defineLocale({
   'composer.mention.listLabel': 'Gníomhaithe is féidir leat a lua',
   'composer.mention.deliveryFailed': 'Níorbh fhéidir an teachtaireacht a sheoladh chuig an gníomhaire',
   'room.empty.title': 'Níl aon teachtairet sa seomra seo fós',
-  'room.empty.hint': 'Níl an stair níos sine ar fáil sa seomra seo fós. Taispeánfar teachtairet a sheoltear amach anseo sa chomhrá seo.',
+  'room.empty.hint': 'Tá an seomra ann agus níl aon teachtairet ann fós.',
   'room.routing.recipients': 'Seoladh chuig',
   'room.routing.answered': 'D\'fhreagair',
   'room.routing.failed': 'Níor éirigh an seoladh',

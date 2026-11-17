@@ -264,7 +264,7 @@ export const vi = defineLocale({
   'composer.mention.listLabel': 'Các tác nhân bạn có thể đề cập',
   'composer.mention.deliveryFailed': 'Không thể gửi tin nhắn đến tác nhân',
   'room.empty.title': 'Chưa có tin nhắn nào trong phòng này',
-  'room.empty.hint': 'Lịch sử trước đó chưa khả dụng tại đây. Các tin nhắn được gửi từ bây giờ sẽ xuất hiện trong cuộc trò chuyện này.',
+  'room.empty.hint': 'Phòng đã tồn tại và hiện chưa có tin nhắn nào.',
   'room.routing.recipients': 'Đã gửi đến',
   'room.routing.answered': 'Đã trả lời',
   'room.routing.failed': 'Gửi không thành công',

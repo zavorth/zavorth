@@ -264,7 +264,7 @@ export const hi = defineLocale({
   'composer.mention.listLabel': 'एजेंट जिन्हें आप मेंशन कर सकते हैं',
   'composer.mention.deliveryFailed': 'एजेंट को संदेश डिलीवर नहीं कर सके',
   'room.empty.title': 'इस रूम में अभी तक कोई संदेश नहीं है',
-  'room.empty.hint': 'पुराना इतिहास यहाँ अभी उपलब्ध नहीं है। अब से भेजे गए संदेश इस बातचीत में दिखाई देंगे।',
+  'room.empty.hint': 'यह कमरा मौजूद है और अभी तक इसमें कोई संदेश नहीं है।',
   'room.routing.recipients': 'भेजा गया',
   'room.routing.answered': 'उत्तर दिया',
   'room.routing.failed': 'प्रेषण विफल',

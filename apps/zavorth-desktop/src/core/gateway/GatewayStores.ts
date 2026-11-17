@@ -18,6 +18,7 @@ import type {
   RoomRoutedEventPayload,
   RoomAssignmentEventPayload,
   RoomMessageEventPayload,
+  RoomMessageDeltaEventPayload,
   ConnectionState,
 } from '@zavorth/gateway-client-core';
 
@@ -208,9 +209,26 @@ export interface RoomAssignmentState {
   readonly error?: string;
 }
 
+/** What a member is writing right now, before the room has the full line. */
+export interface RoomPartial {
+  /** The turn this answer belongs to. */
+  readonly turnId: string;
+  /** The member that is writing. */
+  readonly sessionId: string;
+  /** Everything the member has written so far. */
+  readonly text: string;
+}
+
+/** How the room's own transcript was read. */
+export type RoomHistoryState = 'idle' | 'loading' | 'loaded' | 'error';
+
 export const roomMessagesStore = atom<readonly RoomMessage[]>([]);
 /** One entry per turn: the host's decision for each message it routed. */
 export const roomRoutingStore = atom<readonly RoomRoutingState[]>([]);
+/** The answers that are still being written. */
+export const roomPartialsStore = atom<readonly RoomPartial[]>([]);
+/** The state of the room's own transcript read. */
+export const roomHistoryStateStore = atom<RoomHistoryState>('idle');
 
 /** Leaves the open room: the next message goes to a plain session again. */
 export function closeRoomChatSession(): void {
@@ -218,6 +236,8 @@ export function closeRoomChatSession(): void {
   activeGroupMembersStore.set(null);
   roomMessagesStore.set([]);
   roomRoutingStore.set([]);
+  roomPartialsStore.set([]);
+  roomHistoryStateStore.set('idle');
 }
 
 /** Opens a group room: the host routes the messages to the members it picks. */
@@ -229,6 +249,49 @@ export function openGroupChatSession(groupId: string, memberIds: readonly string
   chatStreamingStore.set(false);
   roomMessagesStore.set([]);
   roomRoutingStore.set([]);
+  roomPartialsStore.set([]);
+  roomHistoryStateStore.set('loading');
+  // The room keeps its own conversation on the host: opening the room reads
+  // what the room already said instead of showing an empty screen.
+  void loadRoomHistory(groupId);
+}
+
+/**
+ * Reads the room's own transcript from the host.
+ *
+ * The lines the host already recorded are merged into the transcript the
+ * surface keeps. A line that arrived live is never duplicated by the history.
+ */
+export async function loadRoomHistory(groupId: string): Promise<void> {
+  const client = getRendererGatewayClient();
+  if (!client) {
+    roomHistoryStateStore.set('error');
+    return;
+  }
+
+  roomHistoryStateStore.set('loading');
+  try {
+    const page = await client.getRoomHistory({ groupId: groupId as GroupId, limit: 200 });
+    const current = roomMessagesStore.get();
+    const known = new Set(current.map((item) => item.id));
+    const fromHistory = page.entries
+      .filter((entry) => !known.has(entry.id))
+      .map((entry) => ({
+        id: entry.id,
+        turnId: entry.turnId,
+        role: entry.role,
+        content: entry.content,
+        timestamp: Date.parse(entry.at) || Date.now(),
+        author: entry.sessionId,
+      }));
+    roomMessagesStore.set(
+      [...current, ...fromHistory].sort((left, right) => left.timestamp - right.timestamp),
+    );
+    roomHistoryStateStore.set('loaded');
+  } catch (error) {
+    roomHistoryStateStore.set('error');
+    console.error('[GatewayStores] Failed to load the room history:', error);
+  }
 }
 
 function appendMessage(message: ChatMessage): void {
@@ -319,18 +382,54 @@ export function setupChatEventHandlers(): () => void {
       const event = payload as RoomMessageEventPayload;
       if (event.groupId !== activeGroupIdStore.get()) return;
       const current = roomMessagesStore.get();
-      if (current.some((item) => item.id === event.messageId)) return;
-      roomMessagesStore.set([
-        ...current,
-        {
-          id: event.messageId,
-          turnId: event.turnId,
-          role: event.role,
-          content: event.content,
-          timestamp: Date.parse(event.at) || Date.now(),
-          author: event.sessionId,
-        },
-      ]);
+      if (!current.some((item) => item.id === event.messageId)) {
+        roomMessagesStore.set([
+          ...current,
+          {
+            id: event.messageId,
+            turnId: event.turnId,
+            role: event.role,
+            content: event.content,
+            timestamp: Date.parse(event.at) || Date.now(),
+            author: event.sessionId,
+          },
+        ]);
+      }
+      // The full line arrived: the answer in progress is no longer a partial.
+      if (event.sessionId) {
+        roomPartialsStore.set(
+          roomPartialsStore.get().filter(
+            (partial) =>
+              !(partial.turnId === event.turnId && partial.sessionId === event.sessionId),
+          ),
+        );
+      }
+    })
+  );
+
+  // What a member is writing while it answers. The finished line still
+  // arrives as `room.message` and replaces it.
+  unsubscribers.push(
+    client.on('room.message.delta', (payload) => {
+      const event = payload as RoomMessageDeltaEventPayload;
+      if (event.groupId !== activeGroupIdStore.get()) return;
+      const delta = String(event.delta ?? '');
+      if (!delta) return;
+      const current = roomPartialsStore.get();
+      const index = current.findIndex(
+        (partial) => partial.turnId === event.turnId && partial.sessionId === event.sessionId,
+      );
+      const previous = index >= 0 ? (current[index]?.text ?? '') : '';
+      const partial: RoomPartial = {
+        turnId: event.turnId,
+        sessionId: event.sessionId,
+        text: event.accumulated || previous + delta,
+      };
+      roomPartialsStore.set(
+        index >= 0
+          ? [...current.slice(0, index), partial, ...current.slice(index + 1)]
+          : [...current, partial],
+      );
     })
   );
 

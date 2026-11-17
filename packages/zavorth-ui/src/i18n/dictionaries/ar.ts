@@ -264,7 +264,7 @@ export const ar = defineLocale({
   'composer.mention.listLabel': 'الوكلاء الذين يمكنك الإشارة إليهم',
   'composer.mention.deliveryFailed': 'تعذر تسليم الرسالة إلى الوكيل',
   'room.empty.title': 'لا توجد رسائل في هذه الغرفة بعد',
-  'room.empty.hint': 'السجل السابق غير متاح هنا حتى الآن. تظهر الرسائل المرسلة من الآن فصاعدًا في هذه المحادثة.',
+  'room.empty.hint': 'الغرفة موجودة ولا توجد رسائل فيها بعد.',
   'room.routing.recipients': 'تم الإرسال إلى',
   'room.routing.answered': 'تم الرد',
   'room.routing.failed': 'فشل التسليم',

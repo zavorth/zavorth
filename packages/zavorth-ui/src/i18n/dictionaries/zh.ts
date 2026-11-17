@@ -264,7 +264,7 @@ export const zh = defineLocale({
   'composer.mention.listLabel': '可提及的智能体',
   'composer.mention.deliveryFailed': '无法将消息传递给智能体',
   'room.empty.title': '此房间暂无消息',
-  'room.empty.hint': '较早的聊天记录暂不可用。从现在起发送的消息将显示在此对话中。',
+  'room.empty.hint': '该房间已存在，但还没有消息。',
   'room.routing.recipients': '发送至',
   'room.routing.answered': '已回复',
   'room.routing.failed': '投递失败',

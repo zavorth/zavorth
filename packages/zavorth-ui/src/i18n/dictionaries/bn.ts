@@ -264,7 +264,7 @@ export const bn = defineLocale({
   'composer.mention.listLabel': 'এজেন্ট যাদের আপনি উল্লেখ করতে পারেন',
   'composer.mention.deliveryFailed': 'এজেন্টের কাছে বার্তাটি সরবরাহ করা যায়নি',
   'room.empty.title': 'এই ঘরে এখনও কোনো বার্তা নেই',
-  'room.empty.hint': 'আগের ইতিহাস এখানে এখনও পাওয়া যাচ্ছে না। এখন থেকে পাঠানো বার্তাগুলো এই কথোপকথনে দেখা যাবে।',
+  'room.empty.hint': 'ঘরটি আছে এবং এতে এখনও কোনো বার্তা নেই।',
   'room.routing.recipients': 'পাঠানো হয়েছে',
   'room.routing.answered': 'উত্তর দিয়েছেন',
   'room.routing.failed': 'পৌঁছানো ব্যর্থ',

@@ -264,7 +264,7 @@ export const fa = defineLocale({
   'composer.mention.listLabel': 'عامل‌هایی که می‌توانید اشاره کنید',
   'composer.mention.deliveryFailed': 'امکان ارسال پیام به عامل وجود ندارد',
   'room.empty.title': 'هنوز پیامی در این اتاق وجود ندارد',
-  'room.empty.hint': 'سابقهٔ پیشین هنوز اینجا در دسترس نیست. پیام‌هایی که از این پس ارسال می‌شوند در این گفتگو نمایش داده می‌شوند.',
+  'room.empty.hint': 'اتاق وجود دارد و هنوز پیامی ندارد.',
   'room.routing.recipients': 'ارسال‌شده به',
   'room.routing.answered': 'پاسخ دادند',
   'room.routing.failed': 'تحویل ناموفق بود',

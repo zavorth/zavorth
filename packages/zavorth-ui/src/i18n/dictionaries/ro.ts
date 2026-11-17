@@ -264,7 +264,7 @@ export const ro = defineLocale({
   'composer.mention.listLabel': 'Agenti pe care îi poți menționa',
   'composer.mention.deliveryFailed': 'Nu s-a putut livra mesajul agentului',
   'room.empty.title': 'În această cameră nu există încă mesaje',
-  'room.empty.hint': 'Istoricul anterior nu este încă disponibil aici. Mesajele trimise de acum înainte vor apărea în această conversație.',
+  'room.empty.hint': 'Camera există și încă nu are mesaje.',
   'room.routing.recipients': 'Trimis către',
   'room.routing.answered': 'Au răspuns',
   'room.routing.failed': 'Livrarea a eșuat',

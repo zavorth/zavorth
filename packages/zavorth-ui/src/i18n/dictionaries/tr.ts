@@ -264,7 +264,7 @@ export const tr = defineLocale({
   'composer.mention.listLabel': 'Bahsedebileceğiniz ajanlar',
   'composer.mention.deliveryFailed': 'Mesaj ajana iletilemedi',
   'room.empty.title': 'Bu odada henüz mesaj yok',
-  'room.empty.hint': 'Önceki geçmişe burada henüz erişilemiyor. Bundan sonra gönderilen mesajlar bu sohbette görünecek.',
+  'room.empty.hint': 'Oda var ve henüz mesaj yok.',
   'room.routing.recipients': 'Alıcılar',
   'room.routing.answered': 'Yanıtlayanlar',
   'room.routing.failed': 'Teslim edilemedi',

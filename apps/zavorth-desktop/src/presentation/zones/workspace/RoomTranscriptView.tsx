@@ -8,7 +8,9 @@ import {
   groupsErrorStore,
   groupsLoadedStore,
   groupsLoadingStore,
+  roomHistoryStateStore,
   roomMessagesStore,
+  roomPartialsStore,
   roomRoutingStore,
 } from '@/core/gateway/GatewayStores';
 import { roomPolicyLabel } from '@/core/gateway/roomPolicyLabel';
@@ -37,6 +39,8 @@ import { useRoomMembers } from '@/core/gateway/useRoomMembers';
 export const RoomTranscriptView: React.FC<{ readonly roomId: string }> = ({ roomId }) => {
   const t = useTranslator();
   const messages = useStore(roomMessagesStore);
+  const partials = useStore(roomPartialsStore);
+  const historyState = useStore(roomHistoryStateStore);
   const routing = useStore(roomRoutingStore);
   const connection = useStore(gatewayConnectionStateStore);
   const groups = useStore(gatewayGroupsStore);
@@ -45,7 +49,10 @@ export const RoomTranscriptView: React.FC<{ readonly roomId: string }> = ({ room
   const groupsError = useStore(groupsErrorStore);
   const { bySessionId } = useRoomMembers(roomId);
 
-  const turns = useMemo(() => buildRoomTurns(messages, routing), [messages, routing]);
+  const turns = useMemo(
+    () => buildRoomTurns(messages, routing, partials),
+    [messages, routing, partials],
+  );
 
   const memberName = (sessionId: string): string =>
     bySessionId.get(sessionId)?.displayName ?? t('room.member.unnamed');
@@ -62,6 +69,8 @@ export const RoomTranscriptView: React.FC<{ readonly roomId: string }> = ({ room
     groupsFailed: groupsError !== null,
     roomKnown: groups.some((group) => group.id === roomId),
     hasTurns: turns.length > 0,
+    historyLoading: historyState === 'loading',
+    historyFailed: historyState === 'error',
   });
 
   const titleKey = roomSurfaceTitleKey(state);
@@ -115,6 +124,30 @@ export const RoomTranscriptView: React.FC<{ readonly roomId: string }> = ({ room
               </div>
             ),
           )}
+
+          {turn.partials.map((partial) => (
+            <div
+              key={`partial-${partial.sessionId}`}
+              className="flex items-start gap-3 mr-auto w-full"
+              data-testid="room-partial"
+              // The answer in progress is not announced: a screen reader that
+              // reads every piece would repeat the sentence many times. The
+              // finished line is the one that gets announced.
+              aria-live="off"
+            >
+              <div className="shrink-0 mt-0.5">
+                <ProceduralAvatar size={34} name={memberName(partial.sessionId)} />
+              </div>
+              <div className="flex-1 min-w-0 flex flex-col gap-1">
+                <span className="text-[12.5px] font-semibold text-zv-primary">
+                  {memberName(partial.sessionId)}
+                </span>
+                <div className="bg-zv-raised/60 border border-zv-line rounded-2xl px-3.5 py-2.5 text-[13px] leading-relaxed text-zv-primary select-text whitespace-pre-wrap">
+                  {partial.text}
+                </div>
+              </div>
+            </div>
+          ))}
 
           <RoomTurnStatus turn={turn} memberName={memberName} currentPolicy={currentPolicy} />
         </section>

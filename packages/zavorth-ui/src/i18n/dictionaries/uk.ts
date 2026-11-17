@@ -264,7 +264,7 @@ export const uk = defineLocale({
   'composer.mention.listLabel': 'Агенти, яких можна згадати',
   'composer.mention.deliveryFailed': 'Не вдалося доставити повідомлення агенту',
   'room.empty.title': 'У цій кімнаті ще немає повідомлень',
-  'room.empty.hint': 'Ранішня історія поки недоступна в цій кімнаті. Повідомлення, надіслані відтепер, з\'являтимуться в цій розмові.',
+  'room.empty.hint': 'Кімната існує, але повідомлень у ній ще немає.',
   'room.routing.recipients': 'Надіслано',
   'room.routing.answered': 'Відповіли',
   'room.routing.failed': 'Не вдалося доставити',

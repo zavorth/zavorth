@@ -264,7 +264,7 @@ export const hu = defineLocale({
   'composer.mention.listLabel': 'Emlegethető ügynökök',
   'composer.mention.deliveryFailed': 'Nem sikerült kézbesíteni az üzenetet az ügynöknek',
   'room.empty.title': 'Ebben a szobában még nincsenek üzenetek',
-  'room.empty.hint': 'A korábbi előzmények még nem érhetők el itt. A mostantól küldött üzenetek megjelennek ebben a beszélgetésben.',
+  'room.empty.hint': 'A szoba létezik, és még nincs benne üzenet.',
   'room.routing.recipients': 'Elküldve',
   'room.routing.answered': 'Válaszolt',
   'room.routing.failed': 'A kézbesítés nem sikerült',

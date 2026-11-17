@@ -212,6 +212,8 @@ describe('o estado honesto da sala', () => {
     groupsFailed: false,
     roomKnown: true,
     hasTurns: false,
+    historyLoading: false,
+    historyFailed: false,
   };
 
   it('so se diz vazia quando o gateway respondeu e a sala existe', () => {
@@ -255,5 +257,60 @@ describe('o estado honesto da sala', () => {
     expect(roomSurfaceTitleKey('conversation')).toBeNull();
     expect(roomSurfaceHintKey('empty')).toBe('room.empty.hint');
     expect(roomSurfaceHintKey('notFound')).toBeNull();
+  });
+
+  it('nao se diz vazia enquanto o historico da sala nao chegou', () => {
+    expect(roomSurfaceState({ ...answered, historyLoading: true })).toBe('loading');
+  });
+
+  it('nao se diz vazia quando o historico da sala nao pode ser lido', () => {
+    expect(roomSurfaceState({ ...answered, historyFailed: true })).toBe('unavailable');
+  });
+});
+
+describe('a resposta que ainda esta sendo escrita', () => {
+  it('pertence ao turno que a produziu', () => {
+    const turns = buildRoomTurns(
+      [operatorMessage('t1')],
+      [decision('t1', ['sessao-a'], [])],
+      [{ turnId: 't1', sessionId: 'sessao-a', text: 'resposta parcial' }],
+    );
+
+    expect(turns).toHaveLength(1);
+    expect(turns[0]?.partials).toEqual([
+      { turnId: 't1', sessionId: 'sessao-a', text: 'resposta parcial' },
+    ]);
+  });
+
+  it('desaparece quando a linha completa chega', () => {
+    const turns = buildRoomTurns(
+      [operatorMessage('t1'), memberMessage('t1', 'sessao-a')],
+      [],
+      [{ turnId: 't1', sessionId: 'sessao-a', text: 'resposta parcial' }],
+    );
+
+    expect(turns[0]?.partials).toEqual([]);
+    expect(turns[0]?.messages.map((message) => message.content)).toContain('resposta de sessao-a');
+  });
+
+  it('nao aparece em outro turno', () => {
+    const turns = buildRoomTurns(
+      [operatorMessage('t1'), operatorMessage('t2')],
+      [],
+      [{ turnId: 't2', sessionId: 'sessao-a', text: 'resposta parcial' }],
+    );
+
+    expect(turns[0]?.partials).toEqual([]);
+    expect(turns[1]?.partials).toHaveLength(1);
+  });
+
+  it('ignora o parcial vazio', () => {
+    const turns = buildRoomTurns(
+      [operatorMessage('t1')],
+      [],
+      [{ turnId: 't1', sessionId: 'sessao-a', text: '   ' }],
+    );
+
+    expect(turns[0]?.partials).toEqual([]);
   });
 });

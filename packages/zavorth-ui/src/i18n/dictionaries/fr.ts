@@ -264,7 +264,7 @@ export const fr = defineLocale({
   'composer.mention.listLabel': 'Agents que vous pouvez mentionner',
   'composer.mention.deliveryFailed': 'Impossible de livrer le message à l\'agent',
   'room.empty.title': 'Aucun message dans cette salle pour le moment',
-  'room.empty.hint': 'L\'historique antérieur n\'est pas encore disponible ici. Les messages envoyés à partir de maintenant apparaîtront dans cette conversation.',
+  'room.empty.hint': 'La salle existe et n\'a pas encore de messages.',
   'room.routing.recipients': 'Envoyé à',
   'room.routing.answered': 'Répondu',
   'room.routing.failed': 'Échec de l\'envoi',

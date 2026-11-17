@@ -49,6 +49,15 @@ export interface RoomTurn {
   readonly answeredBy: readonly string[];
   /** The members whose delivery failed in this turn. */
   readonly failedBy: readonly string[];
+  /** The answers that are still being written in this turn. */
+  readonly partials: readonly RoomTurnPartial[];
+}
+
+/** An answer the host is still writing. */
+export interface RoomTurnPartial {
+  readonly turnId: string;
+  readonly sessionId: string;
+  readonly text: string;
 }
 
 /**
@@ -56,10 +65,15 @@ export interface RoomTurn {
  *
  * A turn without a routing decision (the decision event never arrived) still
  * shows its messages: the conversation is the truth, the status is a detail.
+ *
+ * The answers in progress belong to the turn that is producing them, and they
+ * disappear as soon as the full line arrives: a partial is not a second copy
+ * of the answer.
  */
 export function buildRoomTurns(
   messages: readonly RoomTurnMessage[],
   routing: readonly RoomTurnRouting[],
+  partials: readonly RoomTurnPartial[] = [],
 ): readonly RoomTurn[] {
   const order: string[] = [];
   const messagesByTurn = new Map<string, RoomTurnMessage[]>();
@@ -83,6 +97,13 @@ export function buildRoomTurns(
     }
   }
 
+  for (const partial of partials) {
+    if (!messagesByTurn.has(partial.turnId)) {
+      messagesByTurn.set(partial.turnId, []);
+      order.push(partial.turnId);
+    }
+  }
+
   return order.map((turnId) => {
     const turnMessages = messagesByTurn.get(turnId) ?? [];
     const decision = routingByTurn.get(turnId) ?? null;
@@ -95,7 +116,20 @@ export function buildRoomTurns(
     const failedBy = (decision?.assignments ?? [])
       .filter((assignment) => !assignment.ok)
       .map((assignment) => assignment.sessionId);
+    const turnPartials = partials.filter(
+      (partial) =>
+        partial.turnId === turnId &&
+        partial.text.trim().length > 0 &&
+        !answeredBy.includes(partial.sessionId),
+    );
 
-    return { turnId, messages: turnMessages, routing: decision, answeredBy, failedBy };
+    return {
+      turnId,
+      messages: turnMessages,
+      routing: decision,
+      answeredBy,
+      failedBy,
+      partials: turnPartials,
+    };
   });
 }

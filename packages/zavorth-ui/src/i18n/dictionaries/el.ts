@@ -264,7 +264,7 @@ export const el = defineLocale({
   'composer.mention.listLabel': 'Αγéntες για αναφορά',
   'composer.mention.deliveryFailed': 'Αποτυχία παράδοσης μηνύματος στον άγεντ',
   'room.empty.title': 'Δεν υπάρχουν ακόμη μηνύματα σε αυτό το δωμάτιο',
-  'room.empty.hint': 'Το προηγούμενο ιστορικό δεν είναι διαθέσιμο εδώ ακόμη. Τα μηνύματα που αποστέλλονται από εδώ και πέρα εμφανίζονται σε αυτήν τη συνομιλία.',
+  'room.empty.hint': 'Το δωμάτιο υπάρχει και δεν έχει ακόμη μηνύματα.',
   'room.routing.recipients': 'Στάλθηκε σε',
   'room.routing.answered': 'Απάντησαν',
   'room.routing.failed': 'Η παράδοση απέτυχε',

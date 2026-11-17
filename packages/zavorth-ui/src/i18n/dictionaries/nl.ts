@@ -264,7 +264,7 @@ export const nl = defineLocale({
   'composer.mention.listLabel': 'Benoembare agents',
   'composer.mention.deliveryFailed': 'Bericht kon niet worden bezorgd aan de agent',
   'room.empty.title': 'Nog geen berichten in deze ruimte',
-  'room.empty.hint': 'De eerdere geschiedenis is hier nog niet beschikbaar. Berichten die vanaf nu worden verstuurd, verschijnen in dit gesprek.',
+  'room.empty.hint': 'De kamer bestaat en heeft nog geen berichten.',
   'room.routing.recipients': 'Verzonden naar',
   'room.routing.answered': 'Beantwoord',
   'room.routing.failed': 'Bezorging mislukt',

@@ -264,7 +264,7 @@ export const no = defineLocale({
   'composer.mention.listLabel': 'Agenter du kan nevne',
   'composer.mention.deliveryFailed': 'Kunne ikke levere meldingen til agenten',
   'room.empty.title': 'Ingen meldinger i dette rommet ennå',
-  'room.empty.hint': 'Tidligere historikk er ikke tilgjengelig her ennå. Meldinger som sendes fra nå av, vises i denne samtalen.',
+  'room.empty.hint': 'Rommet finnes og har ingen meldinger ennå.',
   'room.routing.recipients': 'Sendt til',
   'room.routing.answered': 'Svart',
   'room.routing.failed': 'Levering mislyktes',
