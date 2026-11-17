@@ -165,6 +165,8 @@ import { AgentRunGovernanceSupport } from './flows/AgentRunGovernanceSupport.js'
 import { AgentRunApprovalGovernanceSupport } from './flows/AgentRunApprovalGovernanceSupport.js';
 import { AgentRunRuntimeEventSupport } from './flows/AgentRunRuntimeEventSupport.js';
 import { AgentRunExecutionSupport } from './flows/AgentRunExecutionSupport.js';
+import { AgentRunEvidenceFlows } from './flows/AgentRunEvidenceFlows.js';
+import type { AgentRunFlows } from './flows/AgentRunFlows.js';
 import { executeAgentRunTurn } from './flows/AgentRunTurnOrchestrator.js';
 import { createDefaultEvidencePipeline } from './flows/AgentRunEvidencePipelineAssembly.js';
 
@@ -193,25 +195,7 @@ export class AgentRunService {
   public readonly approvalGovernanceSupport: AgentRunApprovalGovernanceSupport;
   public readonly runtimeEventSupport: AgentRunRuntimeEventSupport;
   public readonly executionSupport: AgentRunExecutionSupport;
-  declare public applyProviderArena: (...args: unknown[]) => unknown;
-  declare public applyProviderMeshConsolidation: (...args: unknown[]) => unknown;
-  declare public applyArtifactMemory: (...args: unknown[]) => unknown;
-  declare public applycapabilityAutopilot: (...args: unknown[]) => unknown;
-  declare public applyAgentTeamCompiler: (...args: unknown[]) => unknown;
-  declare public applyAskBeforeAssumptionPolicy: (...args: unknown[]) => unknown;
-  declare public applyCrossChannelContinuity: (...args: unknown[]) => unknown;
-  declare public applySelfingZavorthControl: (...args: unknown[]) => unknown;
-  declare public applyRunArtifactReceiptReplay: (...args: unknown[]) => unknown;
-  declare public applyProductizationEvidence: (...args: unknown[]) => unknown;
-  declare public applyProductEntryRuntime: (...args: unknown[]) => unknown;
-  declare public applyReleaseInstallerRollbackPath: (...args: unknown[]) => unknown;
-  declare public applyPublicSiteDocsDemoSync: (...args: unknown[]) => unknown;
-  declare public applyFeedbackTelemetryProductLoop: (...args: unknown[]) => unknown;
-  declare public applyPublicAdoptionPilotLoop: (...args: unknown[]) => unknown;
-  declare public applyIntegrationShowcasePartnerSurface: (...args: unknown[]) => unknown;
-  declare public applyReleaseAdoptionReadiness: (...args: unknown[]) => unknown;
-  declare public applyReleaseCandidatePreCanaryGate: (...args: unknown[]) => unknown;
-  declare public applyBlueprintCompletionGate: (...args: unknown[]) => unknown;
+  public readonly flows: AgentRunFlows;
   declare public resolveTrustSliderDecision: (input: UniversalAgentRequest) => TrustSliderPolicyDecision;
   declare public serializeTrustSliderDecision: (decision: TrustSliderPolicyDecision) => Record<string, unknown>;
   declare public resolveTrustSliderLevel: (value: unknown) => TrustSliderLevel | null;
@@ -537,6 +521,9 @@ export class AgentRunService {
     this.approvalGovernanceSupport = new AgentRunApprovalGovernanceSupport(this);
     this.runtimeEventSupport = new AgentRunRuntimeEventSupport(this);
     this.executionSupport = new AgentRunExecutionSupport(this);
+    this.flows = {
+      evidence: runtime.flows?.evidence ?? new AgentRunEvidenceFlows(this),
+    };
   }
 
   private toSwarmScaleLlmRuntimePort(
@@ -993,6 +980,139 @@ export class AgentRunService {
     source: string,
   ): UniversalAgentRunResult {
     return this.executionSupport.buildFailureResult(run, error, source);
+  }
+
+  public applyProviderArena(
+    run: UniversalAgentRun,
+    generatedAt?: string,
+  ): Record<string, unknown> | null {
+    return this.flows.evidence.applyProviderArena(run, generatedAt);
+  }
+
+  public applyProviderMeshConsolidation(
+    run: UniversalAgentRun,
+    generatedAt?: string,
+  ): Record<string, unknown> | null {
+    return this.flows.evidence.applyProviderMeshConsolidation(run, generatedAt);
+  }
+
+  public applyArtifactMemory(
+    run: UniversalAgentRun,
+    generatedAt?: string,
+  ): Record<string, unknown> | null {
+    return this.flows.evidence.applyArtifactMemory(run, generatedAt);
+  }
+
+  public applycapabilityAutopilot(
+    run: UniversalAgentRun,
+    generatedAt?: string,
+  ): Record<string, unknown> | null {
+    return this.flows.evidence.applycapabilityAutopilot(run, generatedAt);
+  }
+
+  public applyAgentTeamCompiler(
+    run: UniversalAgentRun,
+    generatedAt?: string,
+  ): Record<string, unknown> | null {
+    return this.flows.evidence.applyAgentTeamCompiler(run, generatedAt);
+  }
+
+  public applyAskBeforeAssumptionPolicy(
+    run: UniversalAgentRun,
+    generatedAt?: string,
+  ): Record<string, unknown> | null {
+    return this.flows.evidence.applyAskBeforeAssumptionPolicy(run, generatedAt);
+  }
+
+  public applyCrossChannelContinuity(
+    run: UniversalAgentRun,
+    generatedAt?: string,
+  ): Record<string, unknown> | null {
+    return this.flows.evidence.applyCrossChannelContinuity(run, generatedAt);
+  }
+
+  public applySelfingZavorthControl(
+    run: UniversalAgentRun,
+    generatedAt?: string,
+  ): Record<string, unknown> | null {
+    return this.flows.evidence.applySelfingZavorthControl(run, generatedAt);
+  }
+
+  public applyRunArtifactReceiptReplay(
+    run: UniversalAgentRun,
+    generatedAt?: string,
+  ): Record<string, unknown> | null {
+    return this.flows.evidence.applyRunArtifactReceiptReplay(run, generatedAt);
+  }
+
+  public applyProductizationEvidence(
+    run: UniversalAgentRun,
+    generatedAt?: string,
+  ): Record<string, unknown> | null {
+    return this.flows.evidence.applyProductizationEvidence(run, generatedAt);
+  }
+
+  public applyProductEntryRuntime(
+    run: UniversalAgentRun,
+    generatedAt?: string,
+  ): Record<string, unknown> | null {
+    return this.flows.evidence.applyProductEntryRuntime(run, generatedAt);
+  }
+
+  public applyReleaseInstallerRollbackPath(
+    run: UniversalAgentRun,
+    generatedAt?: string,
+  ): Record<string, unknown> | null {
+    return this.flows.evidence.applyReleaseInstallerRollbackPath(run, generatedAt);
+  }
+
+  public applyPublicSiteDocsDemoSync(
+    run: UniversalAgentRun,
+    generatedAt?: string,
+  ): Record<string, unknown> | null {
+    return this.flows.evidence.applyPublicSiteDocsDemoSync(run, generatedAt);
+  }
+
+  public applyFeedbackTelemetryProductLoop(
+    run: UniversalAgentRun,
+    generatedAt?: string,
+  ): Record<string, unknown> | null {
+    return this.flows.evidence.applyFeedbackTelemetryProductLoop(run, generatedAt);
+  }
+
+  public applyPublicAdoptionPilotLoop(
+    run: UniversalAgentRun,
+    generatedAt?: string,
+  ): Record<string, unknown> | null {
+    return this.flows.evidence.applyPublicAdoptionPilotLoop(run, generatedAt);
+  }
+
+  public applyIntegrationShowcasePartnerSurface(
+    run: UniversalAgentRun,
+    generatedAt?: string,
+  ): Record<string, unknown> | null {
+    return this.flows.evidence.applyIntegrationShowcasePartnerSurface(run, generatedAt);
+  }
+
+  public applyReleaseAdoptionReadiness(
+    run: UniversalAgentRun,
+    generatedAt?: string,
+  ): Record<string, unknown> | null {
+    return this.flows.evidence.applyReleaseAdoptionReadiness(run, generatedAt);
+  }
+
+  public applyReleaseCandidatePreCanaryGate(
+    run: UniversalAgentRun,
+    generatedAt?: string,
+  ): Record<string, unknown> | null {
+    return this.flows.evidence.applyReleaseCandidatePreCanaryGate(run, generatedAt);
+  }
+
+  public applyBlueprintCompletionGate(
+    run: UniversalAgentRun,
+    generatedAt?: string,
+  ): Record<string, unknown> | null {
+    return this.flows.evidence.applyBlueprintCompletionGate(run, generatedAt);
   }
 
 }

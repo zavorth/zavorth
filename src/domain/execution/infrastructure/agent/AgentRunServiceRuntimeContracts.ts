@@ -10,6 +10,7 @@
 import type {
   AgentRunSteeringStream,
 } from './flows/AgentRunSteeringStream.js';
+import type { AgentRunFlows } from './flows/AgentRunFlows.js';
 import type {
   AgentRunEvidenceCollectorId,
   AgentRunEvidenceWorker,
@@ -169,6 +170,7 @@ export type AgentRunServiceRuntime = {
   } | null;
   onRunCreated?: (run: UniversalAgentRun, request: UniversalAgentRequest) => void;
   onRunCompleted?: (run: UniversalAgentRun, request: UniversalAgentRequest, replyText: string) => void;
+  flows?: AgentRunFlows;
 };
 
 export type AgentRunRuntimeEventType =

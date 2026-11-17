@@ -1,4 +1,6 @@
 import { AgentRunToolRuntimeHandsExecutor } from '../../../../../../src/domain/execution/infrastructure/agent/flows/AgentRunToolRuntimeHandsExecutor.js';
+import { AgentRunEvidenceFlows } from '../../../../../../src/domain/execution/infrastructure/agent/flows/AgentRunEvidenceFlows.js';
+import { AgentRunService } from '../../../../../../src/domain/execution/infrastructure/agent/AgentRunService.js';
 import type {
   UniversalAgentRequest,
   UniversalAgentRun,
@@ -76,5 +78,17 @@ describe('AgentRunToolRuntimeHandsExecutor review council', () => {
 
     expect(executeTool).not.toHaveBeenCalled();
     expect(result).toBeNull();
+  });
+
+  describe('AgentRunEvidenceFlows typed composition (ADR-001)', () => {
+    it('instantiates AgentRunEvidenceFlows and delegates applyProviderArena through typed composition', () => {
+      const service = new AgentRunService();
+      expect(service.flows).toBeDefined();
+      expect(service.flows.evidence).toBeInstanceOf(AgentRunEvidenceFlows);
+
+      const testRun = run();
+      const result = service.applyProviderArena(testRun);
+      expect(result).toBeNull();
+    });
   });
 });

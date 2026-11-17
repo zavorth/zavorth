@@ -1,17 +1,38 @@
 import type { UniversalAgentRun } from '../UniversalAgentRuntimeTypes.js';
-import { type AgentRunFlowHost,
-  type AgentRunFlowTarget, recordOrNull } from './AgentRunSpecializedFlowUtils.js';
+import { type AgentRunFlowHost, recordOrNull } from './AgentRunSpecializedFlowUtils.js';
 
-export function installAgentRunEvidenceFlows(AgentRunServiceClass: { prototype: AgentRunFlowTarget }): void {
-  const proto = AgentRunServiceClass.prototype;
+export interface IAgentRunEvidenceFlows {
+  applyProviderArena(run: UniversalAgentRun, generatedAt?: string): Record<string, unknown> | null;
+  applyProviderMeshConsolidation(run: UniversalAgentRun, generatedAt?: string): Record<string, unknown> | null;
+  applyArtifactMemory(run: UniversalAgentRun, generatedAt?: string): Record<string, unknown> | null;
+  applycapabilityAutopilot(run: UniversalAgentRun, generatedAt?: string): Record<string, unknown> | null;
+  applyAgentTeamCompiler(run: UniversalAgentRun, generatedAt?: string): Record<string, unknown> | null;
+  applyAskBeforeAssumptionPolicy(run: UniversalAgentRun, generatedAt?: string): Record<string, unknown> | null;
+  applyCrossChannelContinuity(run: UniversalAgentRun, generatedAt?: string): Record<string, unknown> | null;
+  applySelfingZavorthControl(run: UniversalAgentRun, generatedAt?: string): Record<string, unknown> | null;
+  applyRunArtifactReceiptReplay(run: UniversalAgentRun, generatedAt?: string): Record<string, unknown> | null;
+  applyProductizationEvidence(run: UniversalAgentRun, generatedAt?: string): Record<string, unknown> | null;
+  applyProductEntryRuntime(run: UniversalAgentRun, generatedAt?: string): Record<string, unknown> | null;
+  applyReleaseInstallerRollbackPath(run: UniversalAgentRun, generatedAt?: string): Record<string, unknown> | null;
+  applyPublicSiteDocsDemoSync(run: UniversalAgentRun, generatedAt?: string): Record<string, unknown> | null;
+  applyFeedbackTelemetryProductLoop(run: UniversalAgentRun, generatedAt?: string): Record<string, unknown> | null;
+  applyPublicAdoptionPilotLoop(run: UniversalAgentRun, generatedAt?: string): Record<string, unknown> | null;
+  applyIntegrationShowcasePartnerSurface(run: UniversalAgentRun, generatedAt?: string): Record<string, unknown> | null;
+  applyReleaseAdoptionReadiness(run: UniversalAgentRun, generatedAt?: string): Record<string, unknown> | null;
+  applyReleaseCandidatePreCanaryGate(run: UniversalAgentRun, generatedAt?: string): Record<string, unknown> | null;
+  applyBlueprintCompletionGate(run: UniversalAgentRun, generatedAt?: string): Record<string, unknown> | null;
+}
 
-  proto.applyProviderArena = function (this: AgentRunFlowHost,
+export class AgentRunEvidenceFlows implements IAgentRunEvidenceFlows {
+  public constructor(private readonly host: AgentRunFlowHost) {}
+
+  public applyProviderArena(
     run: UniversalAgentRun,
-    generatedAt: string = run.updatedAt || this.now().toISOString(),
-  ) {
-    const snapshot = this.providerArena.buildSnapshot({
+    generatedAt: string = run.updatedAt || this.host.now().toISOString(),
+  ): Record<string, unknown> | null {
+    const snapshot = this.host.providerArena.buildSnapshot({
       run,
-      modelPickerContract: this.readModelPickerContractForProviderArena(),
+      modelPickerContract: this.host.readModelPickerContractForProviderArena(),
       generatedAt,
     });
     if (!snapshot.summary.hasProviderEvidence && !recordOrNull(run.metadata.providerArena)) {
@@ -22,16 +43,16 @@ export function installAgentRunEvidenceFlows(AgentRunServiceClass: { prototype: 
       providerArena: snapshot,
     };
     return snapshot;
-  };
+  }
 
-  proto.applyProviderMeshConsolidation = function (this: AgentRunFlowHost,
+  public applyProviderMeshConsolidation(
     run: UniversalAgentRun,
-    generatedAt: string = run.updatedAt || this.now().toISOString(),
-  ) {
-    return this.applyCachedEvidenceSnapshot(run, 'providerMeshConsolidation', () => (
-      this.providerMeshConsolidation.buildSnapshot({
+    generatedAt: string = run.updatedAt || this.host.now().toISOString(),
+  ): Record<string, unknown> | null {
+    return this.host.applyCachedEvidenceSnapshot(run, 'providerMeshConsolidation', () => (
+      this.host.providerMeshConsolidation.buildSnapshot({
         run,
-        modelPickerContract: this.readModelPickerContractForProviderArena(),
+        modelPickerContract: this.host.readModelPickerContractForProviderArena(),
         generatedAt,
       })
     ), (snapshot: Record<string, unknown>) => {
@@ -40,14 +61,14 @@ export function installAgentRunEvidenceFlows(AgentRunServiceClass: { prototype: 
         providerMeshConsolidation: snapshot,
       };
     });
-  };
+  }
 
-  proto.applyArtifactMemory = function (this: AgentRunFlowHost,
+  public applyArtifactMemory(
     run: UniversalAgentRun,
-    generatedAt: string = run.updatedAt || this.now().toISOString(),
-  ) {
-    return this.applyCachedEvidenceSnapshot(run, 'artifactMemory', () => (
-      this.artifactMemory.buildSnapshot({
+    generatedAt: string = run.updatedAt || this.host.now().toISOString(),
+  ): Record<string, unknown> | null {
+    return this.host.applyCachedEvidenceSnapshot(run, 'artifactMemory', () => (
+      this.host.artifactMemory.buildSnapshot({
         run,
         generatedAt,
       })
@@ -57,14 +78,14 @@ export function installAgentRunEvidenceFlows(AgentRunServiceClass: { prototype: 
         artifactMemory: snapshot,
       };
     });
-  };
+  }
 
-  proto.applycapabilityAutopilot = function (this: AgentRunFlowHost,
+  public applycapabilityAutopilot(
     run: UniversalAgentRun,
-    generatedAt: string = run.updatedAt || this.now().toISOString(),
-  ) {
-    return this.applyCachedEvidenceSnapshot(run, 'capabilityAutopilot', () => (
-      this.capabilityAutopilot.buildSnapshot({
+    generatedAt: string = run.updatedAt || this.host.now().toISOString(),
+  ): Record<string, unknown> | null {
+    return this.host.applyCachedEvidenceSnapshot(run, 'capabilityAutopilot', () => (
+      this.host.capabilityAutopilot.buildSnapshot({
         run,
         generatedAt,
       })
@@ -74,14 +95,14 @@ export function installAgentRunEvidenceFlows(AgentRunServiceClass: { prototype: 
         capabilityAutopilot: snapshot,
       };
     });
-  };
+  }
 
-  proto.applyAgentTeamCompiler = function (this: AgentRunFlowHost,
+  public applyAgentTeamCompiler(
     run: UniversalAgentRun,
-    generatedAt: string = run.updatedAt || this.now().toISOString(),
-  ) {
-    return this.applyCachedEvidenceSnapshot(run, 'agentTeamCompiler', () => (
-      this.agentTeamCompiler.buildSnapshot({
+    generatedAt: string = run.updatedAt || this.host.now().toISOString(),
+  ): Record<string, unknown> | null {
+    return this.host.applyCachedEvidenceSnapshot(run, 'agentTeamCompiler', () => (
+      this.host.agentTeamCompiler.buildSnapshot({
         run,
         generatedAt,
       })
@@ -91,14 +112,14 @@ export function installAgentRunEvidenceFlows(AgentRunServiceClass: { prototype: 
         agentTeamCompiler: snapshot,
       };
     });
-  };
+  }
 
-  proto.applyAskBeforeAssumptionPolicy = function (this: AgentRunFlowHost,
+  public applyAskBeforeAssumptionPolicy(
     run: UniversalAgentRun,
-    generatedAt: string = run.updatedAt || this.now().toISOString(),
-  ) {
-    return this.applyCachedEvidenceSnapshot(run, 'askBeforeAssumptionPolicy', () => (
-      this.askBeforeAssumptionPolicy.buildSnapshot({
+    generatedAt: string = run.updatedAt || this.host.now().toISOString(),
+  ): Record<string, unknown> | null {
+    return this.host.applyCachedEvidenceSnapshot(run, 'askBeforeAssumptionPolicy', () => (
+      this.host.askBeforeAssumptionPolicy.buildSnapshot({
         run,
         generatedAt,
       })
@@ -108,14 +129,14 @@ export function installAgentRunEvidenceFlows(AgentRunServiceClass: { prototype: 
         askBeforeAssumptionPolicy: snapshot,
       };
     });
-  };
+  }
 
-  proto.applyCrossChannelContinuity = function (this: AgentRunFlowHost,
+  public applyCrossChannelContinuity(
     run: UniversalAgentRun,
-    generatedAt: string = run.updatedAt || this.now().toISOString(),
-  ) {
-    return this.applyCachedEvidenceSnapshot(run, 'crossChannelContinuity', () => (
-      this.crossChannelContinuity.buildSnapshot({
+    generatedAt: string = run.updatedAt || this.host.now().toISOString(),
+  ): Record<string, unknown> | null {
+    return this.host.applyCachedEvidenceSnapshot(run, 'crossChannelContinuity', () => (
+      this.host.crossChannelContinuity.buildSnapshot({
         run,
         generatedAt,
       })
@@ -125,14 +146,14 @@ export function installAgentRunEvidenceFlows(AgentRunServiceClass: { prototype: 
         crossChannelContinuity: snapshot,
       };
     });
-  };
+  }
 
-  proto.applySelfingZavorthControl = function (this: AgentRunFlowHost,
+  public applySelfingZavorthControl(
     run: UniversalAgentRun,
-    generatedAt: string = run.updatedAt || this.now().toISOString(),
-  ) {
-    return this.applyCachedEvidenceSnapshot(run, 'agentSelfConfig', () => (
-      this.selfingZavorthControl.buildSnapshot({
+    generatedAt: string = run.updatedAt || this.host.now().toISOString(),
+  ): Record<string, unknown> | null {
+    return this.host.applyCachedEvidenceSnapshot(run, 'agentSelfConfig', () => (
+      this.host.selfingZavorthControl.buildSnapshot({
         run,
         generatedAt,
       })
@@ -142,14 +163,14 @@ export function installAgentRunEvidenceFlows(AgentRunServiceClass: { prototype: 
         agentSelfConfig: snapshot,
       };
     });
-  };
+  }
 
-  proto.applyRunArtifactReceiptReplay = function (this: AgentRunFlowHost,
+  public applyRunArtifactReceiptReplay(
     run: UniversalAgentRun,
-    generatedAt: string = run.updatedAt || this.now().toISOString(),
-  ) {
-    return this.applyCachedEvidenceSnapshot(run, 'runArtifactReceiptReplay', () => (
-      this.runArtifactReceiptReplay.buildSnapshot({
+    generatedAt: string = run.updatedAt || this.host.now().toISOString(),
+  ): Record<string, unknown> | null {
+    return this.host.applyCachedEvidenceSnapshot(run, 'runArtifactReceiptReplay', () => (
+      this.host.runArtifactReceiptReplay.buildSnapshot({
         run,
         generatedAt,
       })
@@ -159,14 +180,14 @@ export function installAgentRunEvidenceFlows(AgentRunServiceClass: { prototype: 
         runArtifactReceiptReplay: snapshot,
       };
     });
-  };
+  }
 
-  proto.applyProductizationEvidence = function (this: AgentRunFlowHost,
+  public applyProductizationEvidence(
     run: UniversalAgentRun,
-    generatedAt: string = run.updatedAt || this.now().toISOString(),
-  ) {
-    return this.applyCachedEvidenceSnapshot(run, 'productizationEvidence', () => (
-      this.productizationEvidence.buildSnapshot({
+    generatedAt: string = run.updatedAt || this.host.now().toISOString(),
+  ): Record<string, unknown> | null {
+    return this.host.applyCachedEvidenceSnapshot(run, 'productizationEvidence', () => (
+      this.host.productizationEvidence.buildSnapshot({
         run,
         generatedAt,
       })
@@ -176,14 +197,14 @@ export function installAgentRunEvidenceFlows(AgentRunServiceClass: { prototype: 
         productizationEvidence: snapshot,
       };
     });
-  };
+  }
 
-  proto.applyProductEntryRuntime = function (this: AgentRunFlowHost,
+  public applyProductEntryRuntime(
     run: UniversalAgentRun,
-    generatedAt: string = run.updatedAt || this.now().toISOString(),
-  ) {
-    return this.applyCachedEvidenceSnapshot(run, 'productEntryRuntime', () => (
-      this.productEntryRuntime.buildSnapshot({
+    generatedAt: string = run.updatedAt || this.host.now().toISOString(),
+  ): Record<string, unknown> | null {
+    return this.host.applyCachedEvidenceSnapshot(run, 'productEntryRuntime', () => (
+      this.host.productEntryRuntime.buildSnapshot({
         run,
         generatedAt,
       })
@@ -193,14 +214,14 @@ export function installAgentRunEvidenceFlows(AgentRunServiceClass: { prototype: 
         productEntryRuntime: snapshot,
       };
     });
-  };
+  }
 
-  proto.applyReleaseInstallerRollbackPath = function (this: AgentRunFlowHost,
+  public applyReleaseInstallerRollbackPath(
     run: UniversalAgentRun,
-    generatedAt: string = run.updatedAt || this.now().toISOString(),
-  ) {
-    return this.applyCachedEvidenceSnapshot(run, 'releaseInstallerRollbackPath', () => (
-      this.releaseInstallerRollbackPath.buildSnapshot({
+    generatedAt: string = run.updatedAt || this.host.now().toISOString(),
+  ): Record<string, unknown> | null {
+    return this.host.applyCachedEvidenceSnapshot(run, 'releaseInstallerRollbackPath', () => (
+      this.host.releaseInstallerRollbackPath.buildSnapshot({
         run,
         generatedAt,
       })
@@ -210,14 +231,14 @@ export function installAgentRunEvidenceFlows(AgentRunServiceClass: { prototype: 
         releaseInstallerRollbackPath: snapshot,
       };
     });
-  };
+  }
 
-  proto.applyPublicSiteDocsDemoSync = function (this: AgentRunFlowHost,
+  public applyPublicSiteDocsDemoSync(
     run: UniversalAgentRun,
-    generatedAt: string = run.updatedAt || this.now().toISOString(),
-  ) {
-    return this.applyCachedEvidenceSnapshot(run, 'publicSiteDocsDemoSync', () => (
-      this.publicSiteDocsDemoSync.buildSnapshot({
+    generatedAt: string = run.updatedAt || this.host.now().toISOString(),
+  ): Record<string, unknown> | null {
+    return this.host.applyCachedEvidenceSnapshot(run, 'publicSiteDocsDemoSync', () => (
+      this.host.publicSiteDocsDemoSync.buildSnapshot({
         run,
         generatedAt,
       })
@@ -227,14 +248,14 @@ export function installAgentRunEvidenceFlows(AgentRunServiceClass: { prototype: 
         publicSiteDocsDemoSync: snapshot,
       };
     });
-  };
+  }
 
-  proto.applyFeedbackTelemetryProductLoop = function (this: AgentRunFlowHost,
+  public applyFeedbackTelemetryProductLoop(
     run: UniversalAgentRun,
-    generatedAt: string = run.updatedAt || this.now().toISOString(),
-  ) {
-    return this.applyCachedEvidenceSnapshot(run, 'feedbackTelemetryProductLoop', () => (
-      this.feedbackTelemetryProductLoop.buildSnapshot({
+    generatedAt: string = run.updatedAt || this.host.now().toISOString(),
+  ): Record<string, unknown> | null {
+    return this.host.applyCachedEvidenceSnapshot(run, 'feedbackTelemetryProductLoop', () => (
+      this.host.feedbackTelemetryProductLoop.buildSnapshot({
         run,
         generatedAt,
       })
@@ -244,14 +265,14 @@ export function installAgentRunEvidenceFlows(AgentRunServiceClass: { prototype: 
         feedbackTelemetryProductLoop: snapshot,
       };
     });
-  };
+  }
 
-  proto.applyPublicAdoptionPilotLoop = function (this: AgentRunFlowHost,
+  public applyPublicAdoptionPilotLoop(
     run: UniversalAgentRun,
-    generatedAt: string = run.updatedAt || this.now().toISOString(),
-  ) {
-    return this.applyCachedEvidenceSnapshot(run, 'publicAdoptionPilotLoop', () => (
-      this.publicAdoptionPilotLoop.buildSnapshot({
+    generatedAt: string = run.updatedAt || this.host.now().toISOString(),
+  ): Record<string, unknown> | null {
+    return this.host.applyCachedEvidenceSnapshot(run, 'publicAdoptionPilotLoop', () => (
+      this.host.publicAdoptionPilotLoop.buildSnapshot({
         run,
         generatedAt,
       })
@@ -261,14 +282,14 @@ export function installAgentRunEvidenceFlows(AgentRunServiceClass: { prototype: 
         publicAdoptionPilotLoop: snapshot,
       };
     });
-  };
+  }
 
-  proto.applyIntegrationShowcasePartnerSurface = function (this: AgentRunFlowHost,
+  public applyIntegrationShowcasePartnerSurface(
     run: UniversalAgentRun,
-    generatedAt: string = run.updatedAt || this.now().toISOString(),
-  ) {
-    return this.applyCachedEvidenceSnapshot(run, 'integrationShowcasePartnerSurface', () => (
-      this.integrationShowcasePartnerSurface.buildSnapshot({
+    generatedAt: string = run.updatedAt || this.host.now().toISOString(),
+  ): Record<string, unknown> | null {
+    return this.host.applyCachedEvidenceSnapshot(run, 'integrationShowcasePartnerSurface', () => (
+      this.host.integrationShowcasePartnerSurface.buildSnapshot({
         run,
         generatedAt,
       })
@@ -278,14 +299,14 @@ export function installAgentRunEvidenceFlows(AgentRunServiceClass: { prototype: 
         integrationShowcasePartnerSurface: snapshot,
       };
     });
-  };
+  }
 
-  proto.applyReleaseAdoptionReadiness = function (this: AgentRunFlowHost,
+  public applyReleaseAdoptionReadiness(
     run: UniversalAgentRun,
-    generatedAt: string = run.updatedAt || this.now().toISOString(),
-  ) {
-    return this.applyCachedEvidenceSnapshot(run, 'releaseAdoptionReadiness', () => (
-      this.releaseAdoptionReadiness.buildSnapshot({
+    generatedAt: string = run.updatedAt || this.host.now().toISOString(),
+  ): Record<string, unknown> | null {
+    return this.host.applyCachedEvidenceSnapshot(run, 'releaseAdoptionReadiness', () => (
+      this.host.releaseAdoptionReadiness.buildSnapshot({
         run,
         generatedAt,
       })
@@ -295,14 +316,14 @@ export function installAgentRunEvidenceFlows(AgentRunServiceClass: { prototype: 
         releaseAdoptionReadiness: snapshot,
       };
     });
-  };
+  }
 
-  proto.applyReleaseCandidatePreCanaryGate = function (this: AgentRunFlowHost,
+  public applyReleaseCandidatePreCanaryGate(
     run: UniversalAgentRun,
-    generatedAt: string = run.updatedAt || this.now().toISOString(),
-  ) {
-    return this.applyCachedEvidenceSnapshot(run, 'releaseCandidatePreCanaryGate', () => (
-      this.releaseCandidatePreCanaryGate.buildSnapshot({
+    generatedAt: string = run.updatedAt || this.host.now().toISOString(),
+  ): Record<string, unknown> | null {
+    return this.host.applyCachedEvidenceSnapshot(run, 'releaseCandidatePreCanaryGate', () => (
+      this.host.releaseCandidatePreCanaryGate.buildSnapshot({
         run,
         generatedAt,
       })
@@ -312,14 +333,14 @@ export function installAgentRunEvidenceFlows(AgentRunServiceClass: { prototype: 
         releaseCandidatePreCanaryGate: snapshot,
       };
     });
-  };
+  }
 
-  proto.applyBlueprintCompletionGate = function (this: AgentRunFlowHost,
+  public applyBlueprintCompletionGate(
     run: UniversalAgentRun,
-    generatedAt: string = run.updatedAt || this.now().toISOString(),
-  ) {
-    return this.applyCachedEvidenceSnapshot(run, 'blueprintCompletionGate', () => (
-      this.blueprintCompletionGate.buildSnapshot({
+    generatedAt: string = run.updatedAt || this.host.now().toISOString(),
+  ): Record<string, unknown> | null {
+    return this.host.applyCachedEvidenceSnapshot(run, 'blueprintCompletionGate', () => (
+      this.host.blueprintCompletionGate.buildSnapshot({
         run,
         generatedAt,
       })
@@ -329,5 +350,5 @@ export function installAgentRunEvidenceFlows(AgentRunServiceClass: { prototype: 
         blueprintCompletionGate: snapshot,
       };
     });
-  };
+  }
 }

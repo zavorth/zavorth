@@ -4,7 +4,7 @@
   "description": "Zavorth Complexity Baseline (ADR-003) - Monotonic ratchet: values can only decrease. Increases fail the gate.",
   "updatedAt": "2026-11-16T23:17:00.000Z",
   "metrics": {
-    "declaredWithoutBody": 68,
+    "declaredWithoutBody": 49,
     "anyDisables": 70,
     "compositionAnyDisables": 1,
     "activeGates": 16,
