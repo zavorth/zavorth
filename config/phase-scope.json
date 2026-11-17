@@ -34,6 +34,7 @@
         "packages/zavorth-core/src/**/action*",
         "scripts/phase-scope-ratchet.mjs",
         "config/phase-scope.json",
+        "config/ui-design-system-ratchet.json",
         "package.json",
         "packages/zavorth-ui/tests/**",
         "apps/zavorth-desktop/tests/**"

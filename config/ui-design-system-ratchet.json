@@ -130,9 +130,9 @@
   "ceilings": {
     "emoji": 0,
     "svg": 0,
-    "style": 6,
-    "tailwind": 441
+    "style": 3,
+    "tailwind": 30
   },
   "metric": "occurrences",
-  "updatedAt": "2026-11-13T17:12:52.474Z"
+  "updatedAt": "2026-11-17T03:54:47.005Z"
 }
