@@ -146,4 +146,19 @@
 
   /* ConfirmDialog */
   --zv-specific-confirm-dialog-done-beat: 600ms;
+
+  /* Animation & Motion specifics */
+  --zv-specific-anim-particle-rise: 100%;
+  --zv-specific-anim-particle-sway: 12px;
+  --zv-specific-anim-particle-bank: 8deg;
+  --zv-specific-anim-particle-duration: 2.4s;
+  --zv-specific-anim-particle-sway-duration: 1.2s;
+  --zv-specific-anim-tooltip-exit-x: 0px;
+  --zv-specific-anim-tooltip-exit-y: 0px;
+  --zv-specific-anim-tour-pop-travel: 10px;
+  --zv-specific-anim-tour-pop-x: 0px;
+  --zv-specific-anim-tour-pop-y: 0px;
+  --zv-specific-anim-glyph-spinner-frames: 10;
+  --zv-specific-anim-glyph-spinner-frame-height: 1em;
+  --zv-specific-anim-marquee-distance: 0px;
 }
