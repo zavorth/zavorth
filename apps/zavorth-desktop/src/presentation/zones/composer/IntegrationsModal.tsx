@@ -3,6 +3,7 @@ import {
   IconSearch,
   IconX,
   IconPlus,
+  IconChevronRight,
 } from '@tabler/icons-react';
 import { useStore } from '@nanostores/react';
 import { useTranslator } from '@zavorth/ui';
@@ -11,7 +12,7 @@ import {
   toggleProvider,
 } from '../../../core/providers/ProvidersBus';
 import { openSettings } from '@/core/settings/SettingsBus';
-import { ProviderGlyph } from './ProviderGlyph';
+import { ProviderIcon } from './ProviderIcons';
 
 export interface IntegrationsModalProps {
   readonly onClose: () => void;
@@ -94,7 +95,7 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({ onClose })
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="w-[460px] max-w-[calc(100vw-32px)] max-h-[520px] modal-surface border modal-border-subtle rounded-xl shadow-2xl flex flex-col text-[12px] overflow-hidden animate-in zoom-in-95 duration-150">
+      <div className="w-[450px] max-w-[calc(100vw-32px)] max-h-[520px] modal-surface border modal-border-subtle rounded-xl shadow-2xl flex flex-col text-[12px] overflow-hidden animate-in zoom-in-95 duration-150">
         {/* Header */}
         <div className="flex items-start justify-between px-4 pt-3.5 pb-2.5 shrink-0">
           <div className="flex flex-col">
@@ -126,6 +127,15 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({ onClose })
             className="w-full bg-transparent border-none text-[12px] modal-input outline-none"
             autoFocus
           />
+          {searchQuery.trim() && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery('')}
+              className="p-1 rounded modal-text-muted hover:opacity-100 transition-opacity cursor-pointer"
+            >
+              <IconX size={13} />
+            </button>
+          )}
         </div>
 
         {/* Clean borderless list of providers */}
@@ -145,7 +155,7 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({ onClose })
                     className="flex items-center justify-between px-2.5 py-1.5 rounded-md modal-row transition-colors cursor-pointer text-left w-full group"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <ProviderGlyph
+                      <ProviderIcon
                         providerId={provider.id}
                         providerName={provider.name}
                         size={16}
@@ -156,9 +166,10 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({ onClose })
                       </span>
                     </div>
 
-                    <span className="px-1.5 py-0.5 rounded text-[10px] font-mono modal-toggle-off modal-text-muted border modal-border-subtle shrink-0">
-                      {t('dialog.integrations.apiKey')}
-                    </span>
+                    <IconChevronRight
+                      size={13}
+                      className="modal-text-muted opacity-40 group-hover:opacity-100 transition-opacity shrink-0"
+                    />
                   </button>
                 ))}
               </div>
@@ -180,7 +191,7 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({ onClose })
                     className="flex items-center justify-between px-2.5 py-1.5 rounded-md modal-row transition-colors cursor-pointer text-left w-full group"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <ProviderGlyph
+                      <ProviderIcon
                         providerId={item.id}
                         providerName={item.name}
                         size={16}
@@ -214,7 +225,7 @@ export const IntegrationsModal: React.FC<IntegrationsModalProps> = ({ onClose })
               className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-md modal-row transition-colors cursor-pointer text-left group"
             >
               <div className="flex items-center gap-2.5 min-w-0">
-                <ProviderGlyph
+                <ProviderIcon
                   providerId="custom"
                   providerName="Custom Provider"
                   size={16}

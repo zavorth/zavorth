@@ -14,7 +14,7 @@ import {
   toggleModelVisibility,
   isModelVisible,
 } from '../../../core/providers/ProvidersBus';
-import { ProviderGlyph } from './ProviderGlyph';
+import { ProviderIcon } from './ProviderIcons';
 
 export interface ManageModelsModalProps {
   readonly onClose: () => void;
@@ -35,7 +35,7 @@ export const ManageModelsModal: React.FC<ManageModelsModalProps> = ({
   const visibilityMap = useStore($modelVisibilityStore);
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Collapse state: open first 2 providers by default
+  // Collapse state: open first 3 providers by default
   const [collapsedProviders, setCollapsedProviders] = useState<Record<string, boolean>>({});
 
   const toggleCollapse = (providerId: string) => {
@@ -68,14 +68,6 @@ export const ManageModelsModal: React.FC<ManageModelsModalProps> = ({
       })
       .filter((p) => p.models.length > 0);
   }, [searchQuery, canonicalProviders]);
-
-  const handleSetAllVisibility = (visible: boolean) => {
-    for (const p of canonicalProviders) {
-      for (const m of p.models) {
-        toggleModelVisibility(`${p.id}:${m.id}`, visible);
-      }
-    }
-  };
 
   const toggleAllForProvider = (providerId: string, currentAllVisible: boolean) => {
     const targetProvider = providers.find((p) => p.id === providerId);
@@ -132,74 +124,72 @@ export const ManageModelsModal: React.FC<ManageModelsModalProps> = ({
           </div>
         </div>
 
-        {/* Search Bar & Bulk Actions */}
-        <div className="px-4 py-2 border-b modal-border-subtle flex items-center justify-between gap-3 shrink-0">
-          <div className="relative flex-1 flex items-center gap-2">
-            <IconSearch size={13} className="modal-text-muted shrink-0" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={t('dialog.integrations.search')}
-              className="w-full bg-transparent border-none text-[12px] modal-input outline-none"
-              autoFocus
-            />
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0 text-[11px]">
+        {/* Search Bar (Clean: without clutter or bulk text actions) */}
+        <div className="px-4 py-2 border-b modal-border-subtle flex items-center gap-2 shrink-0">
+          <IconSearch size={13} className="modal-text-muted shrink-0" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={t('dialog.integrations.search')}
+            className="w-full bg-transparent border-none text-[12px] modal-input outline-none"
+            autoFocus
+          />
+          {searchQuery.trim() && (
             <button
               type="button"
-              onClick={() => handleSetAllVisibility(true)}
-              className="modal-text-muted hover:opacity-100 transition-opacity cursor-pointer"
+              onClick={() => setSearchQuery('')}
+              className="p-1 rounded modal-text-muted hover:opacity-100 transition-opacity cursor-pointer"
             >
-              {t('dialog.manage.enableAll')}
+              <IconX size={13} />
             </button>
-            <span className="modal-text-muted opacity-30">•</span>
-            <button
-              type="button"
-              onClick={() => handleSetAllVisibility(false)}
-              className="modal-text-muted hover:opacity-100 transition-opacity cursor-pointer"
-            >
-              {t('dialog.manage.disableAll')}
-            </button>
-          </div>
+          )}
         </div>
 
-        {/* Content Provider Accordion List */}
-        <div className="flex-1 overflow-y-auto custom-scrollbar p-2.5 flex flex-col gap-1.5">
+        {/* Content Provider Accordion List with Clear Separation */}
+        <div className="flex-1 overflow-y-auto custom-scrollbar p-3 flex flex-col gap-3">
           {filteredProviders.length === 0 ? (
             <div className="text-center py-8 text-[11.5px] modal-text-muted">
               {t('dialog.model.empty')}
             </div>
           ) : (
             filteredProviders.map((provider, index) => {
-              const isDefaultCollapsed = index >= 2;
+              const isDefaultCollapsed = index >= 3;
               const isCollapsed =
                 (collapsedProviders[provider.id] ?? isDefaultCollapsed) && !searchQuery.trim();
-              const allVisible = provider.models.every((m) => isModelVisible(provider.id, m.id));
+              const visibleCount = provider.models.filter((m) =>
+                isModelVisible(provider.id, m.id)
+              ).length;
+              const allVisible = visibleCount === provider.models.length && provider.models.length > 0;
 
               return (
-                <div key={provider.id} className="flex flex-col">
+                <div
+                  key={provider.id}
+                  className="flex flex-col pb-3 border-b modal-border-subtle last:border-b-0 last:pb-0"
+                >
                   {/* Provider Header with Master Toggle */}
-                  <div className="flex items-center justify-between px-2.5 py-1.5 rounded-md modal-row transition-colors group">
+                  <div className="flex items-center justify-between px-2 py-1.5 rounded-lg modal-row transition-colors group">
                     <button
                       type="button"
                       onClick={() => toggleCollapse(provider.id)}
-                      className="flex items-center gap-2 text-left font-medium text-[12px] cursor-pointer flex-1 min-w-0"
+                      className="flex items-center gap-2 text-left font-medium text-[12.5px] cursor-pointer flex-1 min-w-0"
                     >
                       {isCollapsed ? (
                         <IconChevronRight size={13} className="modal-text-muted shrink-0" />
                       ) : (
                         <IconChevronDown size={13} className="modal-text-muted shrink-0" />
                       )}
-                      <ProviderGlyph
+                      <ProviderIcon
                         providerId={provider.id}
                         providerName={provider.name}
                         size={15}
                         className="modal-text-secondary group-hover:text-zv-primary transition-colors"
                       />
-                      <span className="truncate modal-text-secondary group-hover:text-zv-primary transition-colors">
+                      <span className="truncate text-zv-primary font-medium">
                         {provider.name}
+                      </span>
+                      <span className="text-[11px] modal-text-muted font-normal ml-0.5">
+                        ({visibleCount}/{provider.models.length})
                       </span>
                     </button>
 
@@ -220,9 +210,9 @@ export const ManageModelsModal: React.FC<ManageModelsModalProps> = ({
                     </button>
                   </div>
 
-                  {/* Models list underneath */}
+                  {/* Models list underneath with generous breathing room and hierarchy */}
                   {!isCollapsed && (
-                    <div className="flex flex-col pl-7 pr-2.5 py-0.5 gap-0.5">
+                    <div className="flex flex-col pl-8 pr-2 pt-1 gap-1">
                       {provider.models.map((model) => {
                         const visible = isModelVisible(provider.id, model.id);
                         const favKey = `${provider.id}:${model.id}`;
@@ -231,9 +221,9 @@ export const ManageModelsModal: React.FC<ManageModelsModalProps> = ({
                           <div
                             key={model.id}
                             onClick={() => toggleModelVisibility(favKey, !visible)}
-                            className="flex items-center justify-between py-1 px-1.5 rounded modal-row transition-colors cursor-pointer select-none group"
+                            className="flex items-center justify-between py-1.5 px-2 rounded-md modal-row transition-colors cursor-pointer select-none group"
                           >
-                            <span className="text-[12px] modal-text-secondary group-hover:text-zv-primary truncate transition-colors">
+                            <span className="text-[12px] modal-text-secondary group-hover:text-zv-primary truncate transition-colors font-normal">
                               {model.name}
                             </span>
 
@@ -252,7 +242,7 @@ export const ManageModelsModal: React.FC<ManageModelsModalProps> = ({
                               <span
                                 className={`pointer-events-none inline-block size-2.5 transform rounded-full bg-white shadow-sm transition duration-150 ease-in-out mt-0.5 ml-0.5 ${
                                   visible ? 'translate-x-2.5' : 'translate-x-0'
-                                }`}
+                               }`}
                               />
                             </button>
                           </div>

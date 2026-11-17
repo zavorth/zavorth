@@ -22,6 +22,7 @@ import {
 import { ModelEffortFlyout } from './ModelEffortFlyout';
 import { IntegrationsModal } from './IntegrationsModal';
 import { ManageModelsModal } from './ManageModelsModal';
+import { ProviderIcon } from './ProviderIcons';
 
 export type { ModelOption };
 
@@ -290,10 +291,6 @@ export const ModelSelectorModal: React.FC<ModelSelectorModalProps> = ({
 
   const renderModelItem = (m: ModelOption, showProvider = false) => {
     const isSelected = currentModelId === m.id;
-    const isFree =
-      m.name.toLowerCase().includes('free') ||
-      m.id.toLowerCase().includes('free') ||
-      m.name.toLowerCase().includes('flash');
 
     return (
       <button
@@ -311,26 +308,21 @@ export const ModelSelectorModal: React.FC<ModelSelectorModalProps> = ({
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="size-4 flex items-center justify-center shrink-0">
             {isSelected ? (
-              <IconCheck size={13} className="shrink-0" />
+              <IconCheck size={13} className="text-zv-accent-solid shrink-0" />
             ) : (
-              <span className="size-1 rounded-full modal-text-muted opacity-40 group-hover:opacity-75" />
+              <span className="size-1 rounded-full modal-text-muted opacity-30 group-hover:opacity-75 transition-opacity" />
             )}
           </span>
           <span className="text-[12.5px] truncate">{m.name}</span>
           {showProvider && (
-            <span className="text-[11px] modal-text-muted truncate ml-0.5">{m.provider}</span>
-          )}
-          {isFree && (
-            <span className="px-1.5 py-0.5 rounded text-[9.5px] font-normal modal-toggle-off modal-text-muted border modal-border-subtle shrink-0 ml-1">
-              {t('model.tag.free')}
-            </span>
+            <span className="text-[11px] modal-text-muted truncate ml-1">{m.provider}</span>
           )}
         </div>
 
         {m.reasoning && (
           <div className="flex items-center gap-1 text-[11px] modal-text-muted group-hover:modal-text-secondary transition-colors shrink-0">
             <span className="capitalize">{currentEffort}</span>
-            <IconChevronRight size={11} className="opacity-60" />
+            <IconChevronRight size={11} className="opacity-50 group-hover:opacity-100 transition-opacity" />
           </div>
         )}
       </button>
@@ -351,9 +343,9 @@ export const ModelSelectorModal: React.FC<ModelSelectorModalProps> = ({
       >
         <div
           data-slot="dialog-container"
-          className="relative w-[460px] max-w-[calc(100vw-32px)] max-h-[500px] modal-surface border modal-border-subtle rounded-xl shadow-2xl flex flex-col text-[12px] overflow-hidden animate-in zoom-in-95 duration-150"
+          className="relative w-[450px] max-w-[calc(100vw-32px)] max-h-[500px] modal-surface border modal-border-subtle rounded-xl shadow-2xl flex flex-col text-[12px] overflow-hidden animate-in zoom-in-95 duration-150"
         >
-          {/* Top Search Bar with Minimalist Actions */}
+          {/* Top Search Bar with Clean Action Buttons */}
           <div className="flex items-center justify-between px-3.5 py-2.5 border-b modal-border-subtle gap-2">
             <div className="flex items-center gap-2 flex-1 min-w-0">
               <IconSearch size={14} className="modal-text-muted shrink-0" />
@@ -424,8 +416,14 @@ export const ModelSelectorModal: React.FC<ModelSelectorModalProps> = ({
             ) : (
               groupedByProvider.map(([providerName, models]) => (
                 <div key={providerName} className="flex flex-col gap-0.5">
-                  <div className="px-2.5 py-1 text-[10px] font-medium modal-text-muted uppercase tracking-wider select-none">
-                    {providerName}
+                  <div className="flex items-center gap-1.5 px-2.5 py-1 text-[10px] font-medium modal-text-muted uppercase tracking-wider select-none">
+                    <ProviderIcon
+                      providerId={models[0]?.providerId || providerName}
+                      providerName={providerName}
+                      size={12}
+                      className="opacity-70"
+                    />
+                    <span>{providerName}</span>
                   </div>
                   {models.map((m) => renderModelItem(m, false))}
                 </div>
