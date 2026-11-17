@@ -166,6 +166,7 @@ import { AgentRunApprovalGovernanceSupport } from './flows/AgentRunApprovalGover
 import { AgentRunRuntimeEventSupport } from './flows/AgentRunRuntimeEventSupport.js';
 import { AgentRunExecutionSupport } from './flows/AgentRunExecutionSupport.js';
 import { AgentRunEvidenceFlows } from './flows/AgentRunEvidenceFlows.js';
+import { AgentRunWatchModeFlows } from './flows/AgentRunWatchModeFlows.js';
 import type { AgentRunFlows } from './flows/AgentRunFlows.js';
 import { executeAgentRunTurn } from './flows/AgentRunTurnOrchestrator.js';
 import { createDefaultEvidencePipeline } from './flows/AgentRunEvidencePipelineAssembly.js';
@@ -223,13 +224,6 @@ export class AgentRunService {
   declare public buildCapabilityNegotiationReply: (snapshot: CapabilityNegotiationSnapshot, approvalId: string | null) => string;
   declare public buildToolRehearsalReply: (snapshot: ToolRehearsalSnapshot, approvalId: string | null) => string;
   declare public acknowledgeApprovedSelfModificationActionProposalIfNeeded: (run: UniversalAgentRun, request: UniversalAgentRequest) => Promise<UniversalAgentRunResult | null>;
-  declare public createWatchModeVisualProposalIfNeeded: (run: UniversalAgentRun, input: UniversalAgentRequest) => UniversalAgentRunResult | null;
-  declare public acknowledgeApprovedWatchModeVisualProposalIfNeeded: (...args: unknown[]) => unknown;
-  declare public serializeWatchModeRun: (run: WatchModeRunSnapshot) => Record<string, unknown>;
-  declare public buildWatchModeVisualProposalReply: (request: WatchModeVisualRequest, approvalId: string) => string;
-  declare public resolveWatchModeVisualRequest: (input: UniversalAgentRequest, run?: UniversalAgentRun | null) => WatchModeVisualRequest | null;
-  declare public resolveWatchModeTargetWindow: (input: UniversalAgentRequest, watchMode: Record<string, unknown> | null, responseDecision: Record<string, unknown> | null) => string;
-  declare public isWatchModePolicyAllowlisted: (metadata: Record<string, unknown> | undefined, watchMode: Record<string, unknown> | null, policy: Record<string, unknown> | null, responseDecision: Record<string, unknown> | null) => boolean;
   declare public buildSelfModificationActionProposalReply: (action: SelfModificationActionRequest, approvalId: string) => string;
   declare public resolveSelfModificationActionRequest: (input: UniversalAgentRequest) => SelfModificationActionRequest | null;
   declare public resolveSelfModificationActionTargetId: (input: UniversalAgentRequest, operation: SelfModificationActionOperation) => string;
@@ -523,6 +517,7 @@ export class AgentRunService {
     this.executionSupport = new AgentRunExecutionSupport(this);
     this.flows = {
       evidence: runtime.flows?.evidence ?? new AgentRunEvidenceFlows(this),
+      watchMode: runtime.flows?.watchMode ?? new AgentRunWatchModeFlows(this),
     };
   }
 
@@ -1113,6 +1108,55 @@ export class AgentRunService {
     generatedAt?: string,
   ): Record<string, unknown> | null {
     return this.flows.evidence.applyBlueprintCompletionGate(run, generatedAt);
+  }
+
+  public createWatchModeVisualProposalIfNeeded(
+    run: UniversalAgentRun,
+    input: UniversalAgentRequest,
+  ): UniversalAgentRunResult | null {
+    return this.flows.watchMode.createWatchModeVisualProposalIfNeeded(run, input);
+  }
+
+  public acknowledgeApprovedWatchModeVisualProposalIfNeeded(
+    run: UniversalAgentRun,
+    request: UniversalAgentRequest,
+  ): Promise<UniversalAgentRunResult | null> {
+    return this.flows.watchMode.acknowledgeApprovedWatchModeVisualProposalIfNeeded(run, request);
+  }
+
+  public serializeWatchModeRun(run: WatchModeRunSnapshot): Record<string, unknown> {
+    return this.flows.watchMode.serializeWatchModeRun(run);
+  }
+
+  public buildWatchModeVisualProposalReply(
+    request: WatchModeVisualRequest,
+    approvalId: string,
+  ): string {
+    return this.flows.watchMode.buildWatchModeVisualProposalReply(request, approvalId);
+  }
+
+  public resolveWatchModeVisualRequest(
+    input: UniversalAgentRequest,
+    run?: UniversalAgentRun | null,
+  ): WatchModeVisualRequest | null {
+    return this.flows.watchMode.resolveWatchModeVisualRequest(input, run);
+  }
+
+  public resolveWatchModeTargetWindow(
+    input: UniversalAgentRequest,
+    watchMode: Record<string, unknown> | null,
+    responseDecision: Record<string, unknown> | null,
+  ): string {
+    return this.flows.watchMode.resolveWatchModeTargetWindow(input, watchMode, responseDecision);
+  }
+
+  public isWatchModePolicyAllowlisted(
+    metadata: Record<string, unknown> | undefined,
+    watchMode: Record<string, unknown> | null,
+    policy: Record<string, unknown> | null,
+    responseDecision: Record<string, unknown> | null,
+  ): boolean {
+    return this.flows.watchMode.isWatchModePolicyAllowlisted(metadata, watchMode, policy, responseDecision);
   }
 
 }

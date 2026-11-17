@@ -1,21 +1,67 @@
 import type { WatchModeRunSnapshot } from '../../../../../application/services/ComputerUseWatchModeService.js';
-import type { UniversalAgentRequest, UniversalAgentRun, UniversalAgentRunResult, UniversalApprovalRequest } from '../UniversalAgentRuntimeTypes.js';
-import { type AgentRunFlowHost,
-  type AgentRunFlowTarget, normalizeText, recordOrNull, type WatchModeVisualRequest } from './AgentRunSpecializedFlowUtils.js';
+import type {
+  UniversalAgentRequest,
+  UniversalAgentRun,
+  UniversalAgentRunResult,
+  UniversalApprovalRequest,
+} from '../UniversalAgentRuntimeTypes.js';
+import {
+  type AgentRunFlowHost,
+  normalizeText,
+  recordOrNull,
+  type WatchModeVisualRequest,
+} from './AgentRunSpecializedFlowUtils.js';
 
-export function installAgentRunWatchModeFlows(AgentRunServiceClass: { prototype: AgentRunFlowTarget }): void {
-  const proto = AgentRunServiceClass.prototype;
+export interface IAgentRunWatchModeFlows {
+  createWatchModeVisualProposalIfNeeded(
+    run: UniversalAgentRun,
+    input: UniversalAgentRequest,
+  ): UniversalAgentRunResult | null;
 
-  proto.createWatchModeVisualProposalIfNeeded = function (this: AgentRunFlowHost,
+  acknowledgeApprovedWatchModeVisualProposalIfNeeded(
+    run: UniversalAgentRun,
+    request: UniversalAgentRequest,
+  ): Promise<UniversalAgentRunResult | null>;
+
+  serializeWatchModeRun(run: WatchModeRunSnapshot): Record<string, unknown>;
+
+  buildWatchModeVisualProposalReply(
+    request: WatchModeVisualRequest,
+    approvalId: string,
+  ): string;
+
+  resolveWatchModeVisualRequest(
+    input: UniversalAgentRequest,
+    run?: UniversalAgentRun | null,
+  ): WatchModeVisualRequest | null;
+
+  resolveWatchModeTargetWindow(
+    input: UniversalAgentRequest,
+    watchMode: Record<string, unknown> | null,
+    responseDecision: Record<string, unknown> | null,
+  ): string;
+
+  isWatchModePolicyAllowlisted(
+    metadata: Record<string, unknown> | undefined,
+    watchMode: Record<string, unknown> | null,
+    policy: Record<string, unknown> | null,
+    responseDecision: Record<string, unknown> | null,
+  ): boolean;
+}
+
+export class AgentRunWatchModeFlows implements IAgentRunWatchModeFlows {
+  public constructor(private readonly host: AgentRunFlowHost) {}
+
+  public createWatchModeVisualProposalIfNeeded(
     run: UniversalAgentRun,
     input: UniversalAgentRequest,
   ): UniversalAgentRunResult | null {
-    const request = this.resolveWatchModeVisualRequest(input, run);
+    const request = this.host.resolveWatchModeVisualRequest(input, run);
     if (!request) {
       return null;
     }
 
-    const now = this.now().toISOString();
+    const now = this.host.now().toISOString();
     const baseProposal = {
       source: 'AgentRunService',
       target: 'watch-mode',
@@ -50,7 +96,7 @@ export function installAgentRunWatchModeFlows(AgentRunServiceClass: { prototype:
         },
       };
       run.events.push({
-        id: this.idFactory('agent-event'),
+        id: this.host.idFactory('agent-event'),
         runId: run.id,
         kind: 'planning',
         title: 'Visual Watch Mode Blocked',
@@ -65,9 +111,9 @@ export function installAgentRunWatchModeFlows(AgentRunServiceClass: { prototype:
         },
       });
 
-      this.applyCapabilityLoopGovernance(run, input);
-      const narrative = this.applySafetyNarrative(run, now);
-      return this.replyPipeline.buildResult({
+      this.host.applyCapabilityLoopGovernance(run, input);
+      const narrative = this.host.applySafetyNarrative(run, now);
+      return this.host.replyPipeline.buildResult({
         run,
         text: [
           'No visual action was executed.',
@@ -78,7 +124,7 @@ export function installAgentRunWatchModeFlows(AgentRunServiceClass: { prototype:
     }
 
     const approval: UniversalApprovalRequest = {
-      id: this.idFactory('approval'),
+      id: this.host.idFactory('approval'),
       runId: run.id,
       title: 'Approve supervised visual Watch Mode',
       reason: `Visual request for ${request.targetWindow} requires approval before starting Watch Mode/Computer Use.`,
@@ -100,7 +146,7 @@ export function installAgentRunWatchModeFlows(AgentRunServiceClass: { prototype:
       },
     };
     run.events.push({
-      id: this.idFactory('agent-event'),
+      id: this.host.idFactory('agent-event'),
       runId: run.id,
       kind: 'planning',
       title: 'Proposta de Watch Mode visual',
@@ -114,7 +160,7 @@ export function installAgentRunWatchModeFlows(AgentRunServiceClass: { prototype:
     });
     run.approvals.push(approval);
     run.events.push({
-      id: this.idFactory('agent-event'),
+      id: this.host.idFactory('agent-event'),
       runId: run.id,
       kind: 'approval',
       title: approval.title,
@@ -132,19 +178,19 @@ export function installAgentRunWatchModeFlows(AgentRunServiceClass: { prototype:
       },
     });
 
-    this.applyCapabilityLoopGovernance(run, input);
-    const narrative = this.applySafetyNarrative(run, now);
-    return this.replyPipeline.buildResult({
+    this.host.applyCapabilityLoopGovernance(run, input);
+    const narrative = this.host.applySafetyNarrative(run, now);
+    return this.host.replyPipeline.buildResult({
       run,
       text: [
-        this.buildWatchModeVisualProposalReply(request, approval.id),
+        this.host.buildWatchModeVisualProposalReply(request, approval.id),
         '',
         narrative.userMessage,
       ].join('\n'),
     });
-  };
+  }
 
-  proto.acknowledgeApprovedWatchModeVisualProposalIfNeeded = async function (this: AgentRunFlowHost,
+  public async acknowledgeApprovedWatchModeVisualProposalIfNeeded(
     run: UniversalAgentRun,
     request: UniversalAgentRequest,
   ): Promise<UniversalAgentRunResult | null> {
@@ -153,12 +199,12 @@ export function installAgentRunWatchModeFlows(AgentRunServiceClass: { prototype:
       return null;
     }
 
-    const now = this.now().toISOString();
+    const now = this.host.now().toISOString();
     const targetWindow = normalizeText(proposal?.targetWindow, 'visual target not provided');
     const objective = normalizeText(proposal?.objective, run.input);
     const siteUrl = normalizeText(proposal?.siteUrl) || null;
 
-    if (!this.watchModeService) {
+    if (!this.host.watchModeService) {
       const summary = `Watch Mode approval registered for ${targetWindow}; startRun was not called by the natural agent loop.`;
       run.status = 'completed';
       run.summary = summary;
@@ -175,7 +221,7 @@ export function installAgentRunWatchModeFlows(AgentRunServiceClass: { prototype:
         },
       };
       run.events.push({
-        id: this.idFactory('agent-event'),
+        id: this.host.idFactory('agent-event'),
         runId: run.id,
         kind: 'approval',
         title: 'Watch Mode Approved Without Direct Execution',
@@ -193,8 +239,8 @@ export function installAgentRunWatchModeFlows(AgentRunServiceClass: { prototype:
         },
       });
 
-      this.applyCapabilityLoopGovernance(run, request);
-      return this.replyPipeline.buildResult({
+      this.host.applyCapabilityLoopGovernance(run, request);
+      return this.host.replyPipeline.buildResult({
         run,
         text: [
           summary,
@@ -203,7 +249,7 @@ export function installAgentRunWatchModeFlows(AgentRunServiceClass: { prototype:
       });
     }
 
-    const watchModeRun = await this.watchModeService.startRun({
+    const watchModeRun = await this.host.watchModeService.startRun({
       targetWindow,
       objective,
       siteUrl,
@@ -225,14 +271,14 @@ export function installAgentRunWatchModeFlows(AgentRunServiceClass: { prototype:
         startRunCalled: true,
         computerUseAgentCalled: true,
         watchModeServiceCalled: true,
-        watchModeRun: this.serializeWatchModeRun(watchModeRun),
+        watchModeRun: this.host.serializeWatchModeRun(watchModeRun),
       },
     };
     run.events.push({
-      id: this.idFactory('agent-event'),
+      id: this.host.idFactory('agent-event'),
       runId: run.id,
-      kind: 'tool',
-      title: 'ComputerUseWatchModeService.startRun',
+      kind: 'approval',
+      title: 'Watch Mode Started',
       detail: summary,
       status: 'done',
       createdAt: now,
@@ -249,8 +295,8 @@ export function installAgentRunWatchModeFlows(AgentRunServiceClass: { prototype:
       },
     });
 
-    this.applyCapabilityLoopGovernance(run, request);
-    return this.replyPipeline.buildResult({
+    this.host.applyCapabilityLoopGovernance(run, request);
+    return this.host.replyPipeline.buildResult({
       run,
       text: [
         summary,
@@ -259,9 +305,9 @@ export function installAgentRunWatchModeFlows(AgentRunServiceClass: { prototype:
         watchModeRun.nextOperatorStep || 'Control the run through the existing owner/trusted Watch Mode flow.',
       ].join('\n'),
     });
-  };
+  }
 
-  proto.serializeWatchModeRun = function (this: AgentRunFlowHost, run: WatchModeRunSnapshot): Record<string, unknown> {
+  public serializeWatchModeRun(run: WatchModeRunSnapshot): Record<string, unknown> {
     return {
       source: 'ComputerUseWatchModeService',
       runId: run.runId,
@@ -276,9 +322,9 @@ export function installAgentRunWatchModeFlows(AgentRunServiceClass: { prototype:
       strictApproval: run.strictApproval === true,
       allowlist: run.allowlist || null,
     };
-  };
+  }
 
-  proto.buildWatchModeVisualProposalReply = function (this: AgentRunFlowHost,
+  public buildWatchModeVisualProposalReply(
     request: WatchModeVisualRequest,
     approvalId: string,
   ): string {
@@ -290,14 +336,14 @@ export function installAgentRunWatchModeFlows(AgentRunServiceClass: { prototype:
       'Waiting for approval. Computer Use was not started by the natural agent loop.',
       `Approval: ${approvalId}`,
     ].join('\n');
-  };
+  }
 
-  proto.resolveWatchModeVisualRequest = function (this: AgentRunFlowHost,
+  public resolveWatchModeVisualRequest(
     input: UniversalAgentRequest,
     run?: UniversalAgentRun | null,
   ): WatchModeVisualRequest | null {
     const responseDecision = recordOrNull(input.metadata?.responseDecision);
-    const requestedTools = this.collectResolvedToolIds(input, run);
+    const requestedTools = this.host.collectResolvedToolIds(input, run);
     if (!requestedTools.some((tool: string) => tool === 'watchmode.control')) {
       return null;
     }
@@ -314,14 +360,14 @@ export function installAgentRunWatchModeFlows(AgentRunServiceClass: { prototype:
     return {
       toolId: 'watchmode.control',
       objective: normalizeText(watchMode?.objective, normalizeText(responseDecision?.objective, input.text)),
-      targetWindow: this.resolveWatchModeTargetWindow(input, watchMode, responseDecision),
+      targetWindow: this.host.resolveWatchModeTargetWindow(input, watchMode, responseDecision),
       siteUrl: normalizeText(watchMode?.siteUrl, normalizeText(responseDecision?.siteUrl)) || null,
-      policyAllowlisted: this.isWatchModePolicyAllowlisted(input.metadata, watchMode, policy, responseDecision),
+      policyAllowlisted: this.host.isWatchModePolicyAllowlisted(input.metadata, watchMode, policy, responseDecision),
       policySource: normalizeText(policy?.source, 'metadata'),
     };
-  };
+  }
 
-  proto.resolveWatchModeTargetWindow = function (this: AgentRunFlowHost,
+  public resolveWatchModeTargetWindow(
     input: UniversalAgentRequest,
     watchMode: Record<string, unknown> | null,
     responseDecision: Record<string, unknown> | null,
@@ -342,9 +388,9 @@ export function installAgentRunWatchModeFlows(AgentRunServiceClass: { prototype:
       return 'desktop';
     }
     return '';
-  };
+  }
 
-  proto.isWatchModePolicyAllowlisted = function (this: AgentRunFlowHost,
+  public isWatchModePolicyAllowlisted(
     metadata: Record<string, unknown> | undefined,
     watchMode: Record<string, unknown> | null,
     policy: Record<string, unknown> | null,
@@ -363,5 +409,5 @@ export function installAgentRunWatchModeFlows(AgentRunServiceClass: { prototype:
       responseDecision?.watchModePolicyAllowlisted,
     ];
     return candidates.some((value) => value === true);
-  };
+  }
 }

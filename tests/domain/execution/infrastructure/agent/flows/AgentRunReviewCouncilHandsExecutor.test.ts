@@ -1,5 +1,6 @@
 import { AgentRunToolRuntimeHandsExecutor } from '../../../../../../src/domain/execution/infrastructure/agent/flows/AgentRunToolRuntimeHandsExecutor.js';
 import { AgentRunEvidenceFlows } from '../../../../../../src/domain/execution/infrastructure/agent/flows/AgentRunEvidenceFlows.js';
+import { AgentRunWatchModeFlows } from '../../../../../../src/domain/execution/infrastructure/agent/flows/AgentRunWatchModeFlows.js';
 import { AgentRunService } from '../../../../../../src/domain/execution/infrastructure/agent/AgentRunService.js';
 import type {
   UniversalAgentRequest,
@@ -89,6 +90,22 @@ describe('AgentRunToolRuntimeHandsExecutor review council', () => {
       const testRun = run();
       const result = service.applyProviderArena(testRun);
       expect(result).toBeNull();
+    });
+  });
+
+  describe('AgentRunWatchModeFlows typed composition (ADR-001)', () => {
+    it('instantiates AgentRunWatchModeFlows and delegates watchMode methods through typed composition', () => {
+      const service = new AgentRunService();
+      expect(service.flows).toBeDefined();
+      expect((service.flows as any).watchMode).toBeInstanceOf(AgentRunWatchModeFlows);
+
+      const request = service.resolveWatchModeVisualRequest({
+        userId: 'operator',
+        channel: 'cli',
+        text: 'open website',
+        requestedTools: [],
+      });
+      expect(request).toBeNull();
     });
   });
 });

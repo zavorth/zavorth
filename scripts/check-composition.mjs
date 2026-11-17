@@ -24,7 +24,6 @@ const SERVICE_PATH = path.join(rootDir, 'src/domain/execution/infrastructure/age
 const FLOW_FILES = [
   path.join(rootDir, 'src/domain/execution/infrastructure/agent/flows/AgentRunPlanningFlows.ts'),
   path.join(rootDir, 'src/domain/execution/infrastructure/agent/flows/AgentRunSelfModificationFlows.ts'),
-  path.join(rootDir, 'src/domain/execution/infrastructure/agent/flows/AgentRunWatchModeFlows.ts'),
   path.join(rootDir, 'src/domain/execution/infrastructure/agent/AgentRunSwarmFlows.ts'),
 ];
 
@@ -32,6 +31,7 @@ const COMPOSITION_FILES = [
   SERVICE_PATH,
   ...FLOW_FILES,
   path.join(rootDir, 'src/domain/execution/infrastructure/agent/flows/AgentRunEvidenceFlows.ts'),
+  path.join(rootDir, 'src/domain/execution/infrastructure/agent/flows/AgentRunWatchModeFlows.ts'),
   path.join(rootDir, 'src/domain/execution/infrastructure/agent/flows/AgentRunFlows.ts'),
   path.join(rootDir, 'src/domain/execution/infrastructure/agent/flows/AgentRunSpecializedFlows.ts'),
   path.join(rootDir, 'src/domain/execution/infrastructure/agent/flows/AgentRunSpecializedFlowUtils.ts'),

@@ -5,7 +5,9 @@
  */
 
 import type { IAgentRunEvidenceFlows } from './AgentRunEvidenceFlows.js';
+import type { IAgentRunWatchModeFlows } from './AgentRunWatchModeFlows.js';
 
 export interface AgentRunFlows {
   evidence: IAgentRunEvidenceFlows;
+  watchMode: IAgentRunWatchModeFlows;
 }
