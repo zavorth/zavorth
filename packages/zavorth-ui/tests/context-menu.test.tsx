@@ -4,6 +4,7 @@ import {
   ContextMenu,
   MenuItem,
   MenuSeparator,
+  resolveMotionDurationFastMs,
 } from '../src/primitives';
 import { click, dispatch, press, render, settle } from './harness';
 
@@ -162,6 +163,35 @@ describe('ContextMenu', () => {
 
     expect(onSelectAction).toHaveBeenCalledTimes(1);
 
+    view.unmount();
+  });
+
+  it('dynamically resolves motion duration and accepts custom exitDurationMs', async () => {
+    // Dynamic token resolution
+    document.documentElement.style.setProperty('--zv-motion-duration-fast', '220ms');
+    expect(resolveMotionDurationFastMs()).toBe(220);
+    document.documentElement.style.removeProperty('--zv-motion-duration-fast');
+
+    const view = await render(
+      <ContextMenu
+        exitDurationMs={0}
+        items={<MenuItem>Action</MenuItem>}
+      >
+        <div data-testid="surface">Surface</div>
+      </ContextMenu>
+    );
+
+    const surface = view.container.querySelector('[data-testid="surface"]') as HTMLElement;
+    await dispatch(surface, new MouseEvent('contextmenu', { bubbles: true, clientX: 50, clientY: 50 }));
+    await settle();
+
+    const menu = document.body.querySelector('.zv-context-menu') as HTMLElement;
+    expect(menu).not.toBeNull();
+
+    await press(menu, 'Escape');
+    await settle();
+
+    expect(document.body.querySelector('.zv-context-menu')).toBeNull();
     view.unmount();
   });
 });

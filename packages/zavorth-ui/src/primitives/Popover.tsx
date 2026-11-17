@@ -15,6 +15,7 @@ import {
 import { createPortal } from 'react-dom';
 import { prefersReducedMotion } from '../motion';
 import { cx } from '../utils/cx';
+import { resolveMotionDurationFastMs } from './Dialog';
 import { usePortalContainer } from './portal-context';
 import type { AnchoredAlign, AnchoredSide } from './useAnchoredPosition';
 import { useAnchoredPosition } from './useAnchoredPosition';
@@ -44,13 +45,16 @@ export interface PopoverProps<T extends HTMLElement = HTMLButtonElement>
   readonly align?: AnchoredAlign;
   /** Distance in pixels between anchor trigger and popover. Defaults to 8. */
   readonly offset?: number;
+  /**
+   * Optional custom duration of the exit transition in milliseconds.
+   * If omitted, dynamically resolved from `--zv-motion-duration-fast` (110ms default).
+   */
+  readonly exitDurationMs?: number;
   /** Custom portal container node. Defaults to PortalProvider or document.body. */
   readonly portalContainer?: HTMLElement | null;
   readonly className?: string;
   readonly children?: ReactNode;
 }
-
-const EXIT_DURATION_MS = 110;
 
 /**
  * A non-modal floating popover primitive anchored to a trigger element.
@@ -69,6 +73,7 @@ export function Popover<T extends HTMLElement = HTMLButtonElement>({
   side = 'bottom',
   align = 'start',
   offset = 8,
+  exitDurationMs,
   portalContainer,
   className,
   children,
@@ -119,7 +124,9 @@ export function Popover<T extends HTMLElement = HTMLButtonElement>({
     }
 
     if (isRendered && !isExiting) {
-      if (prefersReducedMotion()) {
+      const resolvedExitDuration = exitDurationMs ?? resolveMotionDurationFastMs();
+      const duration = prefersReducedMotion() ? 0 : resolvedExitDuration;
+      if (duration === 0) {
         setIsExiting(false);
         setIsRendered(false);
         return undefined;
@@ -130,7 +137,7 @@ export function Popover<T extends HTMLElement = HTMLButtonElement>({
         setIsExiting(false);
         setIsRendered(false);
         exitTimerRef.current = null;
-      }, EXIT_DURATION_MS);
+      }, duration);
     }
 
     return () => {
@@ -139,7 +146,7 @@ export function Popover<T extends HTMLElement = HTMLButtonElement>({
         exitTimerRef.current = null;
       }
     };
-  }, [isOpen, isRendered, isExiting]);
+  }, [isOpen, isRendered, isExiting, exitDurationMs]);
 
   // Position calculation
   const { x, y, placement } = useAnchoredPosition({

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
-import { Popover } from '../src/primitives';
+import { Popover, resolveMotionDurationFastMs } from '../src/primitives';
 import { click, dispatch, press, render, settle } from './harness';
 
 describe('Popover', () => {
@@ -127,5 +127,31 @@ describe('Popover', () => {
 
     view.unmount();
     siblingApp.remove();
+  });
+
+  it('dynamically resolves motion duration and accepts custom exitDurationMs', async () => {
+    // Dynamic token resolution
+    document.documentElement.style.setProperty('--zv-motion-duration-fast', '180ms');
+    expect(resolveMotionDurationFastMs()).toBe(180);
+    document.documentElement.style.removeProperty('--zv-motion-duration-fast');
+
+    // Custom exitDurationMs={0} provides immediate unmount on close
+    const view = await render(
+      <Popover
+        defaultOpen={true}
+        exitDurationMs={0}
+        trigger={(props) => <button {...props}>Trigger</button>}
+      >
+        <div>Content</div>
+      </Popover>
+    );
+
+    expect(document.body.querySelector('.zv-popover')).not.toBeNull();
+    const trigger = view.container.querySelector('button') as HTMLElement;
+    await click(trigger);
+    await settle();
+
+    expect(document.body.querySelector('.zv-popover')).toBeNull();
+    view.unmount();
   });
 });

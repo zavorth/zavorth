@@ -14,6 +14,7 @@ import {
 import { createPortal } from 'react-dom';
 import { prefersReducedMotion } from '../motion';
 import { cx } from '../utils/cx';
+import { resolveMotionDurationFastMs } from './Dialog';
 import { usePortalContainer } from './portal-context';
 import type { VirtualPoint } from './useAnchoredPosition';
 import { useAnchoredPosition } from './useAnchoredPosition';
@@ -27,11 +28,12 @@ export interface ContextMenuProps {
   readonly onOpenChange?: (open: boolean) => void;
   /** Accessible label for the menu. */
   readonly label?: string;
-  /** Custom class name applied to the floating menu surface. */
-  readonly className?: string;
+  /**
+   * Optional custom duration of the exit transition in milliseconds.
+   * If omitted, dynamically resolved from `--zv-motion-duration-fast` (110ms default).
+   */
+  readonly exitDurationMs?: number;
 }
-
-const EXIT_DURATION_MS = 110;
 
 /**
  * A floating context menu primitive triggered on right-click or Shift+F10.
@@ -48,7 +50,7 @@ export function ContextMenu({
   items,
   onOpenChange,
   label,
-  className,
+  exitDurationMs,
 }: ContextMenuProps): ReactElement {
   const [isOpen, setIsOpen] = useState<boolean>(false);
   const [isRendered, setIsRendered] = useState<boolean>(false);
@@ -92,7 +94,9 @@ export function ContextMenu({
     }
 
     if (isRendered && !isExiting) {
-      if (prefersReducedMotion()) {
+      const resolvedExitDuration = exitDurationMs ?? resolveMotionDurationFastMs();
+      const duration = prefersReducedMotion() ? 0 : resolvedExitDuration;
+      if (duration === 0) {
         setIsExiting(false);
         setIsRendered(false);
         return undefined;
@@ -103,7 +107,7 @@ export function ContextMenu({
         setIsExiting(false);
         setIsRendered(false);
         exitTimerRef.current = null;
-      }, EXIT_DURATION_MS);
+      }, duration);
     }
 
     return () => {
@@ -112,7 +116,7 @@ export function ContextMenu({
         exitTimerRef.current = null;
       }
     };
-  }, [isOpen, isRendered, isExiting]);
+  }, [isOpen, isRendered, isExiting, exitDurationMs]);
 
   // Position calculation
   const { x, y } = useAnchoredPosition({
@@ -242,8 +246,7 @@ export function ContextMenu({
         className={cx(
           'zv-menu__content',
           'zv-context-menu',
-          isExiting && 'zv-menu__content--exiting',
-          className
+          isExiting && 'zv-menu__content--exiting'
         )}
         style={{
           left: `${x}px`,
