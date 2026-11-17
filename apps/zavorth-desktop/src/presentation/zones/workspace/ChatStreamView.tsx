@@ -303,6 +303,13 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                 <span
                   className="text-[10px] px-2 py-0.5 rounded-full bg-zv-raised border border-zv-line text-zv-secondary shrink-0"
                   data-testid="room-routing-policy"
+                  role="note"
+                  title={roomPolicy === 'auto' ? t('room.policy.auto.hint') : undefined}
+                  aria-label={
+                    roomPolicy === 'auto'
+                      ? `${t(roomPolicyLabel(roomPolicy))}: ${t('room.policy.auto.hint')}`
+                      : t(roomPolicyLabel(roomPolicy))
+                  }
                 >
                   {t(roomPolicyLabel(roomPolicy))}
                 </span>
@@ -311,7 +318,9 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                 <span
                   className="text-[10px] px-2 py-0.5 rounded-full bg-zv-raised border border-zv-line text-zv-warning shrink-0"
                   data-testid="room-preview-badge"
+                  role="note"
                   title={t('room.header.previewHint')}
+                  aria-label={`${t('room.header.preview')}: ${t('room.header.previewHint')}`}
                 >
                   {t('room.header.preview')}
                 </span>

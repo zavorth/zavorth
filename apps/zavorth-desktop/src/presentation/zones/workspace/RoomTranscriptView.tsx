@@ -135,9 +135,6 @@ const RoomTurnStatus: React.FC<{
         </span>
       )}
       {pending > 0 && <span>{t('room.routing.pending')}</span>}
-      {routing.policy === 'auto' && (
-        <span className="basis-full text-zv-muted/80">{t('room.policy.auto.hint')}</span>
-      )}
     </div>
   );
 };
