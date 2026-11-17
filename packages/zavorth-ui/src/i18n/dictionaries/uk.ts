@@ -4,6 +4,7 @@ export const uk = defineLocale({
   'action.approve': 'Підтвердити',
   'action.cancel': 'Скасувати',
   'action.close': 'Закрити',
+  'status.loading': 'Завантаження...',
   'action.copy': 'Копіювати',
   'action.deny': 'Відхилити',
   'action.dismiss': 'Закрити',

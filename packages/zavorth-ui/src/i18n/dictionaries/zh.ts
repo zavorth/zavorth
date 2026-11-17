@@ -4,6 +4,7 @@ export const zh = defineLocale({
   'action.approve': '批准',
   'action.cancel': '取消',
   'action.close': '关闭',
+  'status.loading': '加载中...',
   'action.copy': '复制',
   'action.deny': '拒绝',
   'action.dismiss': '忽略',

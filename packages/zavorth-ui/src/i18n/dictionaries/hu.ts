@@ -4,6 +4,7 @@ export const hu = defineLocale({
   'action.approve': 'Jóváhagyás',
   'action.cancel': 'Mégse',
   'action.close': 'Bezárás',
+  'status.loading': 'Betöltés...',
   'action.copy': 'Másolás',
   'action.deny': 'Elutasítás',
   'action.dismiss': 'Elvetés',

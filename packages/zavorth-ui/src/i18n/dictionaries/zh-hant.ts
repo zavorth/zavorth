@@ -4,6 +4,7 @@ export const zhHant = defineLocale({
   'action.approve': '核准',
   'action.cancel': '取消',
   'action.close': '關閉',
+  'status.loading': '載入中...',
   'action.copy': '複製',
   'action.deny': '拒絕',
   'action.dismiss': '忽略',

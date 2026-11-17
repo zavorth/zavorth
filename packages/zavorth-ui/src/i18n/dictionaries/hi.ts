@@ -4,6 +4,7 @@ export const hi = defineLocale({
   'action.approve': 'अनुमोदित करें',
   'action.cancel': 'रद्द करें',
   'action.close': 'बंद करें',
+  'status.loading': 'लोड हो रहा है...',
   'action.copy': 'कॉपी करें',
   'action.deny': 'अस्वीकार करें',
   'action.dismiss': 'खारिज करें',

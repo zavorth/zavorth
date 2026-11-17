@@ -4,6 +4,7 @@ export const id = defineLocale({
   'action.approve': 'Setujui',
   'action.cancel': 'Batal',
   'action.close': 'Tutup',
+  'status.loading': 'Memuat...',
   'action.copy': 'Salin',
   'action.deny': 'Tolak',
   'action.dismiss': 'Abaikan',

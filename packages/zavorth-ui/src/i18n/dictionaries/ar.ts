@@ -4,6 +4,7 @@ export const ar = defineLocale({
   'action.approve': 'موافقة',
   'action.cancel': 'إلغاء',
   'action.close': 'إغلاق',
+  'status.loading': 'جارٍ التحميل...',
   'action.copy': 'نسخ',
   'action.deny': 'رفض',
   'action.dismiss': 'تجاهل',

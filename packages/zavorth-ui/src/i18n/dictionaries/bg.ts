@@ -4,6 +4,7 @@ export const bg = defineLocale({
   'action.approve': 'Одобри',
   'action.cancel': 'Отказ',
   'action.close': 'Затвори',
+  'status.loading': 'Зареждане...',
   'action.copy': 'Копирай',
   'action.deny': 'Отхвърли',
   'action.dismiss': 'Закрий',

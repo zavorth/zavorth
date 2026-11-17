@@ -43,6 +43,7 @@ export const EN_MESSAGES = {
   'action.minimize': 'Minimize',
   'action.openFile': 'Open file',
   'action.clearSearch': 'Clear search',
+  'status.loading': 'Loading...',
   'approval.command': 'Command',
   'approval.expires': 'Expires',
   'approval.reason': 'Reason',

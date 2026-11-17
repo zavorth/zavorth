@@ -4,6 +4,7 @@ export const pt = defineLocale({
   'action.approve': 'Aprovar',
   'action.cancel': 'Cancelar',
   'action.close': 'Fechar',
+  'status.loading': 'Carregando...',
   'action.copy': 'Copiar',
   'action.deny': 'Negar',
   'action.dismiss': 'Dispensar',

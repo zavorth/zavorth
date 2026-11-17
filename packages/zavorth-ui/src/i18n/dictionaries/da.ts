@@ -4,6 +4,7 @@ export const da = defineLocale({
   'action.approve': 'Godkend',
   'action.cancel': 'Annuller',
   'action.close': 'Luk',
+  'status.loading': 'Indlæser...',
   'action.copy': 'Kopiér',
   'action.deny': 'Afvis',
   'action.dismiss': 'Luk',

@@ -4,6 +4,7 @@ export const ga = defineLocale({
   'action.approve': 'Ceadaigh',
   'action.cancel': 'Cealaigh',
   'action.close': 'Dún',
+  'status.loading': 'Ag lódáil...',
   'action.copy': 'Copyaigh',
   'action.deny': 'Diúltaigh',
   'action.dismiss': 'Cuir i leataobh',

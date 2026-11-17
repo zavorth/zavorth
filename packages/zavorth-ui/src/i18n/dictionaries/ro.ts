@@ -4,6 +4,7 @@ export const ro = defineLocale({
   'action.approve': 'Aprobă',
   'action.cancel': 'Anulează',
   'action.close': 'Închide',
+  'status.loading': 'Se încarcă...',
   'action.copy': 'Copiază',
   'action.deny': 'Respinge',
   'action.dismiss': 'Respinge',

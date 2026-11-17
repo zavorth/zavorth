@@ -4,6 +4,7 @@ export const fi = defineLocale({
   'action.approve': 'Hyväksy',
   'action.cancel': 'Peruuta',
   'action.close': 'Sulje',
+  'status.loading': 'Ladataan...',
   'action.copy': 'Kopioi',
   'action.deny': 'Hylkää',
   'action.dismiss': 'Ohita',

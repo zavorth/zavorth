@@ -4,6 +4,7 @@ export const ms = defineLocale({
   'action.approve': 'Setujui',
   'action.cancel': 'Batal',
   'action.close': 'Tutup',
+  'status.loading': 'Memuatkan...',
   'action.copy': 'Salin',
   'action.deny': 'Tolak',
   'action.dismiss': 'Abaikan',

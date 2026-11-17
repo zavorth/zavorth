@@ -4,6 +4,7 @@ export const vi = defineLocale({
   'action.approve': 'Phê duyệt',
   'action.cancel': 'Hủy',
   'action.close': 'Đóng',
+  'status.loading': 'Đang tải...',
   'action.copy': 'Sao chép',
   'action.deny': 'Từ chối',
   'action.dismiss': 'Bỏ qua',

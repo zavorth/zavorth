@@ -127,4 +127,20 @@
   --zv-specific-file-success: var(--zv-alias-text-success);
   --zv-specific-file-warning: var(--zv-alias-text-warning);
   --zv-specific-file-danger: var(--zv-alias-text-danger);
+
+  /* Loader */
+  --zv-specific-loader-size-sm: 1rem;
+  --zv-specific-loader-size-md: 2.5rem;
+  --zv-specific-loader-size-lg: 4rem;
+  --zv-specific-loader-spin-duration: 3s;
+
+  /* Skeleton */
+  --zv-specific-skeleton-shimmer-duration: 1.5s;
+
+  /* EmptyState */
+  --zv-specific-empty-state-min-height: 12rem;
+  --zv-specific-empty-state-max-width: 28rem;
+
+  /* Kbd */
+  --zv-specific-kbd-min-width: 1.25rem;
 }

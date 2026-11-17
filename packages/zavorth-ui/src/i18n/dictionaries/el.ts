@@ -4,6 +4,7 @@ export const el = defineLocale({
   'action.approve': 'Έγκριση',
   'action.cancel': 'Ακύρωση',
   'action.close': 'Κλείσιμο',
+  'status.loading': 'Φόρτωση...',
   'action.copy': 'Αντιγραφή',
   'action.deny': 'Άρνηση',
   'action.dismiss': 'Απόρριψη',

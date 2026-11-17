@@ -37,6 +37,7 @@
         "config/ui-design-system-ratchet.json",
         "package.json",
         "packages/zavorth-ui/tests/**",
+        "packages/zavorth-ui/playground/**",
         "apps/zavorth-desktop/tests/**"
       ]
     },

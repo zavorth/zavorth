@@ -4,6 +4,7 @@ export const fa = defineLocale({
   'action.approve': 'تأیید',
   'action.cancel': 'لغو',
   'action.close': 'بستن',
+  'status.loading': 'در حال بارگذاری...',
   'action.copy': 'کپی',
   'action.deny': 'رد کردن',
   'action.dismiss': 'نادیده گرفتن',

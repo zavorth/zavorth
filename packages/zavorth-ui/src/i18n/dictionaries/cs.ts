@@ -4,6 +4,7 @@ export const cs = defineLocale({
   'action.approve': 'Schválit',
   'action.cancel': 'Zrušit',
   'action.close': 'Zavřít',
+  'status.loading': 'Načítání...',
   'action.copy': 'Kopírovat',
   'action.deny': 'Odmítnout',
   'action.dismiss': 'Odmítnout',

@@ -4,6 +4,7 @@ export const sv = defineLocale({
   'action.approve': 'Godkänn',
   'action.cancel': 'Avbryt',
   'action.close': 'Stäng',
+  'status.loading': 'Läser in...',
   'action.copy': 'Kopiera',
   'action.deny': 'Neka',
   'action.dismiss': 'Avvisa',

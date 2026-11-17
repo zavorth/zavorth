@@ -4,6 +4,7 @@ export const he = defineLocale({
   'action.approve': 'אישור',
   'action.cancel': 'ביטול',
   'action.close': 'סגירה',
+  'status.loading': 'טוען...',
   'action.copy': 'העתקה',
   'action.deny': 'דחייה',
   'action.dismiss': 'התעלמות',

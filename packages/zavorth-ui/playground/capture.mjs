@@ -1,0 +1,105 @@
+#!/usr/bin/env node
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+import { createServer } from 'vite';
+
+const playgroundDir = path.dirname(fileURLToPath(import.meta.url));
+const repoRoot = path.resolve(playgroundDir, '../../..');
+const outputDir = path.join(repoRoot, 'playwright-report', 'f0-shots');
+
+if (!fs.existsSync(outputDir)) {
+  fs.mkdirSync(outputDir, { recursive: true });
+}
+
+async function runCapture() {
+  console.log('[capture] Starting Vite server for UI playground...');
+  const server = await createServer({
+    root: playgroundDir,
+    server: {
+      port: 5174,
+      host: '127.0.0.1',
+    },
+    configFile: false,
+  });
+
+  await server.listen();
+  const address = server.httpServer?.address();
+  const port = typeof address === 'object' && address ? address.port : 5174;
+  const baseUrl = `http://127.0.0.1:${port}`;
+  console.log(`[capture] Vite server listening at ${baseUrl}`);
+
+  console.log('[capture] Launching Playwright Chromium headless...');
+  const browser = await chromium.launch({ headless: true });
+  const context = await browser.newContext({
+    viewport: { width: 1280, height: 960 },
+    deviceScaleFactor: 2,
+  });
+  const page = await context.newPage();
+
+  try {
+    await page.goto(`${baseUrl}/index.html`, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(500);
+
+    const sections = [
+      { id: 'section-loader', file: 'loader.png' },
+      { id: 'section-skeleton', file: 'skeleton.png' },
+      { id: 'section-empty-state', file: 'empty-state.png' },
+      { id: 'section-error-state', file: 'error-state.png' },
+      { id: 'section-kbd', file: 'kbd.png' },
+      { id: 'section-popover', file: 'popover.png' },
+    ];
+
+    for (const { id, file } of sections) {
+      const element = await page.$(`#${id}`);
+      if (element) {
+        const dest = path.join(outputDir, file);
+        await element.screenshot({ path: dest });
+        console.log(`[capture] Captured: ${dest}`);
+      }
+    }
+
+    // ContextMenu screenshot: right-click the target surface
+    const contextSurface = await page.$('#context-menu-surface');
+    if (contextSurface) {
+      await contextSurface.click({ button: 'right' });
+      await page.waitForSelector('.zv-context-menu', { timeout: 3000 });
+      await page.waitForTimeout(200);
+
+      const sectionContextMenu = await page.$('#section-context-menu');
+      if (sectionContextMenu) {
+        const dest = path.join(outputDir, 'context-menu.png');
+        await sectionContextMenu.screenshot({ path: dest });
+        console.log(`[capture] Captured: ${dest}`);
+      }
+    }
+
+    // ConfirmDialog states if available
+    const confirmSections = [
+      { id: 'section-confirm-dialog-idle', file: 'confirm-dialog-idle.png' },
+      { id: 'section-confirm-dialog-pending', file: 'confirm-dialog-pending.png' },
+      { id: 'section-confirm-dialog-error', file: 'confirm-dialog-error.png' },
+      { id: 'section-confirm-dialog-destructive', file: 'confirm-dialog-destructive.png' },
+    ];
+
+    for (const { id, file } of confirmSections) {
+      const element = await page.$(`#${id}`);
+      if (element) {
+        const dest = path.join(outputDir, file);
+        await element.screenshot({ path: dest });
+        console.log(`[capture] Captured: ${dest}`);
+      }
+    }
+
+    console.log('[capture] All requested screenshots captured successfully.');
+  } finally {
+    await browser.close();
+    await server.close();
+  }
+}
+
+runCapture().catch((err) => {
+  console.error('[capture] Error during capture:', err);
+  process.exit(1);
+});

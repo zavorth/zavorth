@@ -4,6 +4,7 @@ export const fil = defineLocale({
   'action.approve': 'Aprubahan',
   'action.cancel': 'Kanselahin',
   'action.close': 'Isara',
+  'status.loading': 'Naglo-load...',
   'action.copy': 'Kopyahin',
   'action.deny': 'Tanggihan',
   'action.dismiss': 'Alisin',

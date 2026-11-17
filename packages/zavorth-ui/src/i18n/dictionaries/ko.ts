@@ -4,6 +4,7 @@ export const ko = defineLocale({
   'action.approve': '승인',
   'action.cancel': '취소',
   'action.close': '닫기',
+  'status.loading': '로드 중...',
   'action.copy': '복사',
   'action.deny': '거부',
   'action.dismiss': '무시',

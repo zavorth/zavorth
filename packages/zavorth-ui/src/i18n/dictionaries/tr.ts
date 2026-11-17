@@ -4,6 +4,7 @@ export const tr = defineLocale({
   'action.approve': 'Onayla',
   'action.cancel': 'İptal',
   'action.close': 'Kapat',
+  'status.loading': 'Yükleniyor...',
   'action.copy': 'Kopyala',
   'action.deny': 'Reddet',
   'action.dismiss': 'Kapat',

@@ -4,6 +4,7 @@ export const nl = defineLocale({
   'action.approve': 'Goedkeuren',
   'action.cancel': 'Annuleren',
   'action.close': 'Sluiten',
+  'status.loading': 'Laden...',
   'action.copy': 'Kopiëren',
   'action.deny': 'Afwijzen',
   'action.dismiss': 'Negeren',

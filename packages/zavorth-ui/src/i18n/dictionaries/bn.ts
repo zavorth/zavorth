@@ -4,6 +4,7 @@ export const bn = defineLocale({
   'action.approve': 'অনুমোদন করুন',
   'action.cancel': 'বাতিল করুন',
   'action.close': 'বন্ধ করুন',
+  'status.loading': 'লোড হচ্ছে...',
   'action.copy': 'অনুলিপি করুন',
   'action.deny': 'প্রত্যাখ্যান করুন',
   'action.dismiss': 'উপেক্ষা করুন',

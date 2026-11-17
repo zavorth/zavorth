@@ -4,6 +4,7 @@ export const ja = defineLocale({
   'action.approve': '承認',
   'action.cancel': 'キャンセル',
   'action.close': '閉じる',
+  'status.loading': '読み込み中...',
   'action.copy': 'コピー',
   'action.deny': '拒否',
   'action.dismiss': '閉じる',

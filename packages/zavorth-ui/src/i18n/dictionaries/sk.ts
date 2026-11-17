@@ -4,6 +4,7 @@ export const sk = defineLocale({
   'action.approve': 'Schváliť',
   'action.cancel': 'Zrušiť',
   'action.close': 'Zavrieť',
+  'status.loading': 'Načítava sa...',
   'action.copy': 'Kopírovať',
   'action.deny': 'Zamietnuť',
   'action.dismiss': 'Odstrániť',

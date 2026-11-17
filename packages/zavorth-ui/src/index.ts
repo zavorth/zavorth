@@ -169,6 +169,14 @@ export {
   Switch,
   SegmentedControl,
   SearchField,
+  Loader,
+  LOADER_TYPES,
+  Skeleton,
+  EmptyState,
+  ErrorState,
+  Kbd,
+  KbdGroup,
+  KbdCombo,
 } from './primitives';
 export type {
   ApprovalCardProps,
@@ -228,6 +236,16 @@ export type {
   SegmentedControlOption,
   SegmentedControlProps,
   SearchFieldProps,
+  LoaderProps,
+  LoaderSize,
+  LoaderType,
+  SkeletonProps,
+  SkeletonVariant,
+  EmptyStateProps,
+  ErrorStateProps,
+  KbdProps,
+  KbdGroupProps,
+  KbdComboProps,
 } from './primitives';
 
 export { HostProvider, createHost, useHost, useHostCapabilities } from './host';

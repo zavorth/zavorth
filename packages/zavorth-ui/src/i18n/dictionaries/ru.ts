@@ -4,6 +4,7 @@ export const ru = defineLocale({
   'action.approve': 'Одобрить',
   'action.cancel': 'Отмена',
   'action.close': 'Закрыть',
+  'status.loading': 'Загрузка...',
   'action.copy': 'Копировать',
   'action.deny': 'Отклонить',
   'action.dismiss': 'Скрыть',

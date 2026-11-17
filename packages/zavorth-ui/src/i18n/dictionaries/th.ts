@@ -4,6 +4,7 @@ export const th = defineLocale({
   'action.approve': 'อนุมัติ',
   'action.cancel': 'ยกเลิก',
   'action.close': 'ปิด',
+  'status.loading': 'กำลังโหลด...',
   'action.copy': 'คัดลอก',
   'action.deny': 'ปฏิเสธ',
   'action.dismiss': 'ปิดทิ้ง',
