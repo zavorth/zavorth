@@ -167,6 +167,7 @@ import { AgentRunRuntimeEventSupport } from './flows/AgentRunRuntimeEventSupport
 import { AgentRunExecutionSupport } from './flows/AgentRunExecutionSupport.js';
 import { AgentRunEvidenceFlows } from './flows/AgentRunEvidenceFlows.js';
 import { AgentRunWatchModeFlows } from './flows/AgentRunWatchModeFlows.js';
+import { AgentRunSelfModificationFlows } from './flows/AgentRunSelfModificationFlows.js';
 import type { AgentRunFlows } from './flows/AgentRunFlows.js';
 import { executeAgentRunTurn } from './flows/AgentRunTurnOrchestrator.js';
 import { createDefaultEvidencePipeline } from './flows/AgentRunEvidencePipelineAssembly.js';
@@ -208,8 +209,6 @@ export class AgentRunService {
   declare public createToolRehearsalProposalIfNeeded: (run: UniversalAgentRun, input: UniversalAgentRequest) => UniversalAgentRunResult | null;
   declare public createToolRehearsalBlockedResult: (run: UniversalAgentRun, input: UniversalAgentRequest, snapshot: ToolRehearsalSnapshot) => UniversalAgentRunResult;
   declare public createSwarmEscalationProposalIfNeeded: (run: UniversalAgentRun, input: UniversalAgentRequest) => UniversalAgentRunResult | null;
-  declare public createSelfModificationPreviewIfNeeded: (...args: unknown[]) => unknown;
-  declare public createSelfModificationActionProposalIfNeeded: (run: UniversalAgentRun, input: UniversalAgentRequest) => UniversalAgentRunResult | null;
   declare public canExecute: (options: { executor?: UniversalAgentExecutor | null; toolRuntime?: unknown | null }, request?: UniversalAgentRequest) => boolean;
   declare public shouldBypassCapabilityNegotiationForSpecializedFlow: (run: UniversalAgentRun, input: UniversalAgentRequest) => boolean;
   declare public shouldProposeSwarmEscalation: (input: UniversalAgentRequest, run?: UniversalAgentRun | null) => boolean;
@@ -218,16 +217,9 @@ export class AgentRunService {
   declare public hasResolvedTool: (input: UniversalAgentRequest, toolId: string, run?: UniversalAgentRun | null) => boolean;
   declare public collectResolvedToolIds: (input: UniversalAgentRequest, run?: UniversalAgentRun | null) => string[];
   declare public collectNaturalCapabilityToolIds: (metadata?: Record<string, unknown>) => string[];
-  declare public serializeSelfModificationPreview: (preview: SelfModificationPreviewResult) => Record<string, unknown>;
-  declare public buildSelfModificationPreviewReply: (preview: SelfModificationPreviewResult, summary: string) => string;
   declare public buildUniversalPreviewReply: (run: UniversalAgentRun) => string;
   declare public buildCapabilityNegotiationReply: (snapshot: CapabilityNegotiationSnapshot, approvalId: string | null) => string;
   declare public buildToolRehearsalReply: (snapshot: ToolRehearsalSnapshot, approvalId: string | null) => string;
-  declare public acknowledgeApprovedSelfModificationActionProposalIfNeeded: (run: UniversalAgentRun, request: UniversalAgentRequest) => Promise<UniversalAgentRunResult | null>;
-  declare public buildSelfModificationActionProposalReply: (action: SelfModificationActionRequest, approvalId: string) => string;
-  declare public resolveSelfModificationActionRequest: (input: UniversalAgentRequest) => SelfModificationActionRequest | null;
-  declare public resolveSelfModificationActionTargetId: (input: UniversalAgentRequest, operation: SelfModificationActionOperation) => string;
-  declare public extractSelfModificationTargetIdFromText: (text: string, operation: SelfModificationActionOperation) => string;
   declare public resolveSuggestedSubagents: (metadata?: Record<string, unknown>) => string[];
   declare public buildSwarmEscalationReply: (decision: ExecutionEscalationDecision, _approvalId: string) => string;
   declare public executeApprovedSwarmProposalIfNeeded: (...args: unknown[]) => unknown;
@@ -518,6 +510,7 @@ export class AgentRunService {
     this.flows = {
       evidence: runtime.flows?.evidence ?? new AgentRunEvidenceFlows(this),
       watchMode: runtime.flows?.watchMode ?? new AgentRunWatchModeFlows(this),
+      selfModification: runtime.flows?.selfModification ?? new AgentRunSelfModificationFlows(this),
     };
   }
 
@@ -1157,6 +1150,67 @@ export class AgentRunService {
     responseDecision: Record<string, unknown> | null,
   ): boolean {
     return this.flows.watchMode.isWatchModePolicyAllowlisted(metadata, watchMode, policy, responseDecision);
+  }
+
+  public async createSelfModificationPreviewIfNeeded(
+    run: UniversalAgentRun,
+    input: UniversalAgentRequest,
+  ): Promise<UniversalAgentRunResult | null> {
+    return this.flows.selfModification.createSelfModificationPreviewIfNeeded(run, input);
+  }
+
+  public createSelfModificationActionProposalIfNeeded(
+    run: UniversalAgentRun,
+    input: UniversalAgentRequest,
+  ): UniversalAgentRunResult | null {
+    return this.flows.selfModification.createSelfModificationActionProposalIfNeeded(run, input);
+  }
+
+  public serializeSelfModificationPreview(
+    preview: SelfModificationPreviewResult,
+  ): Record<string, unknown> {
+    return this.flows.selfModification.serializeSelfModificationPreview(preview);
+  }
+
+  public buildSelfModificationPreviewReply(
+    preview: SelfModificationPreviewResult,
+    summary: string,
+  ): string {
+    return this.flows.selfModification.buildSelfModificationPreviewReply(preview, summary);
+  }
+
+  public async acknowledgeApprovedSelfModificationActionProposalIfNeeded(
+    run: UniversalAgentRun,
+    request: UniversalAgentRequest,
+  ): Promise<UniversalAgentRunResult | null> {
+    return this.flows.selfModification.acknowledgeApprovedSelfModificationActionProposalIfNeeded(run, request);
+  }
+
+  public buildSelfModificationActionProposalReply(
+    action: SelfModificationActionRequest,
+    approvalId: string,
+  ): string {
+    return this.flows.selfModification.buildSelfModificationActionProposalReply(action, approvalId);
+  }
+
+  public resolveSelfModificationActionRequest(
+    input: UniversalAgentRequest,
+  ): SelfModificationActionRequest | null {
+    return this.flows.selfModification.resolveSelfModificationActionRequest(input);
+  }
+
+  public resolveSelfModificationActionTargetId(
+    input: UniversalAgentRequest,
+    operation: SelfModificationActionOperation,
+  ): string {
+    return this.flows.selfModification.resolveSelfModificationActionTargetId(input, operation);
+  }
+
+  public extractSelfModificationTargetIdFromText(
+    text: string,
+    operation: SelfModificationActionOperation,
+  ): string {
+    return this.flows.selfModification.extractSelfModificationTargetIdFromText(text, operation);
   }
 
 }

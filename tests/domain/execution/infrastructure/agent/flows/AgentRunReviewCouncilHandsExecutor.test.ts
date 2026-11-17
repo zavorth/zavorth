@@ -1,6 +1,7 @@
 import { AgentRunToolRuntimeHandsExecutor } from '../../../../../../src/domain/execution/infrastructure/agent/flows/AgentRunToolRuntimeHandsExecutor.js';
 import { AgentRunEvidenceFlows } from '../../../../../../src/domain/execution/infrastructure/agent/flows/AgentRunEvidenceFlows.js';
 import { AgentRunWatchModeFlows } from '../../../../../../src/domain/execution/infrastructure/agent/flows/AgentRunWatchModeFlows.js';
+import { AgentRunSelfModificationFlows } from '../../../../../../src/domain/execution/infrastructure/agent/flows/AgentRunSelfModificationFlows.js';
 import { AgentRunService } from '../../../../../../src/domain/execution/infrastructure/agent/AgentRunService.js';
 import type {
   UniversalAgentRequest,
@@ -103,6 +104,22 @@ describe('AgentRunToolRuntimeHandsExecutor review council', () => {
         userId: 'operator',
         channel: 'cli',
         text: 'open website',
+        requestedTools: [],
+      });
+      expect(request).toBeNull();
+    });
+  });
+
+  describe('AgentRunSelfModificationFlows typed composition (ADR-001)', () => {
+    it('instantiates AgentRunSelfModificationFlows and delegates selfModification methods through typed composition', () => {
+      const service = new AgentRunService();
+      expect(service.flows).toBeDefined();
+      expect((service.flows as any).selfModification).toBeInstanceOf(AgentRunSelfModificationFlows);
+
+      const request = service.resolveSelfModificationActionRequest({
+        userId: 'operator',
+        channel: 'cli',
+        text: 'hello world',
         requestedTools: [],
       });
       expect(request).toBeNull();

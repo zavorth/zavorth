@@ -1,23 +1,82 @@
-import type { UniversalAgentRequest, UniversalAgentRun, UniversalAgentRunResult, UniversalApprovalRequest } from '../UniversalAgentRuntimeTypes.js';
-import { type AgentRunFlowHost,
-  type AgentRunFlowTarget, normalizeText, normalizeStringList, recordOrNull, type SelfModificationActionOperation, type SelfModificationActionRequest } from './AgentRunSpecializedFlowUtils.js';
+import type {
+  UniversalAgentRequest,
+  UniversalAgentRun,
+  UniversalAgentRunResult,
+} from '../UniversalAgentRuntimeTypes.js';
+import {
+  type AgentRunFlowHost,
+  normalizeText,
+  normalizeStringList,
+  recordOrNull,
+  type SelfModificationActionOperation,
+  type SelfModificationActionRequest,
+} from './AgentRunSpecializedFlowUtils.js';
 import type { SelfModificationPreviewResult } from '../../../../../domain/governance/infrastructure/self-modification/SelfModificationCommandTypes.js';
 
-export function installAgentRunSelfModificationFlows(AgentRunServiceClass: { prototype: AgentRunFlowTarget }): void {
-  const proto = AgentRunServiceClass.prototype;
+export interface IAgentRunSelfModificationFlows {
+  createSelfModificationPreviewIfNeeded(
+    run: UniversalAgentRun,
+    input: UniversalAgentRequest,
+  ): Promise<UniversalAgentRunResult | null>;
 
-  proto.createSelfModificationPreviewIfNeeded = async function (this: AgentRunFlowHost,
+  createSelfModificationActionProposalIfNeeded(
+    run: UniversalAgentRun,
+    input: UniversalAgentRequest,
+  ): UniversalAgentRunResult | null;
+
+  serializeSelfModificationPreview(
+    preview: SelfModificationPreviewResult,
+  ): Record<string, unknown>;
+
+  buildSelfModificationPreviewReply(
+    preview: SelfModificationPreviewResult,
+    summary: string,
+  ): string;
+
+  acknowledgeApprovedSelfModificationActionProposalIfNeeded(
+    run: UniversalAgentRun,
+    request: UniversalAgentRequest,
+  ): Promise<UniversalAgentRunResult | null>;
+
+  buildSelfModificationActionProposalReply(
+    action: SelfModificationActionRequest,
+    approvalId: string,
+  ): string;
+
+  resolveSelfModificationActionRequest(
+    input: UniversalAgentRequest,
+  ): SelfModificationActionRequest | null;
+
+  resolveSelfModificationActionTargetId(
+    input: UniversalAgentRequest,
+    operation: SelfModificationActionOperation,
+  ): string;
+
+  extractSelfModificationTargetIdFromText(
+    text: string,
+    operation: SelfModificationActionOperation,
+  ): string;
+}
+
+export class AgentRunSelfModificationFlows implements IAgentRunSelfModificationFlows {
+  private readonly host: AgentRunFlowHost;
+
+  public constructor(host: AgentRunFlowHost) {
+    this.host = host;
+  }
+
+  public async createSelfModificationPreviewIfNeeded(
     run: UniversalAgentRun,
     input: UniversalAgentRequest,
   ): Promise<UniversalAgentRunResult | null> {
-    if (!this.shouldCreateSelfModificationPreview(input, run) || !this.selfModificationService) {
+    if (!this.host.shouldCreateSelfModificationPreview(input, run) || !this.host.selfModificationService) {
       return null;
     }
 
     const goal = normalizeText(input.text, run.input);
     const requestedBy = normalizeText(input.userId, run.userId);
-    const preview = await this.selfModificationService.createGoalPreview(goal, requestedBy);
-    const now = this.now().toISOString();
+    const preview = await this.host.selfModificationService.createGoalPreview(goal, requestedBy);
+    const now = this.host.now().toISOString();
     const previewId = normalizeText(preview.previewId);
     const summary = normalizeText(
       preview.summary,
@@ -33,7 +92,7 @@ export function installAgentRunSelfModificationFlows(AgentRunServiceClass: { pro
       selfModificationPreview: this.serializeSelfModificationPreview(preview),
     };
     run.events.push({
-      id: this.idFactory('agent-event'),
+      id: this.host.idFactory('agent-event'),
       runId: run.id,
       kind: 'tool',
       title: 'SelfModificationCommandService',
@@ -62,14 +121,14 @@ export function installAgentRunSelfModificationFlows(AgentRunServiceClass: { pro
       });
     }
 
-    this.applyCapabilityLoopGovernance(run, input);
-    return this.replyPipeline.buildResult({
+    this.host.applyCapabilityLoopGovernance(run, input);
+    return this.host.replyPipeline.buildResult({
       run,
       text: this.buildSelfModificationPreviewReply(preview, summary),
     });
-  };
+  }
 
-  proto.createSelfModificationActionProposalIfNeeded = function (this: AgentRunFlowHost,
+  public createSelfModificationActionProposalIfNeeded(
     run: UniversalAgentRun,
     input: UniversalAgentRequest,
   ): UniversalAgentRunResult | null {
@@ -78,7 +137,7 @@ export function installAgentRunSelfModificationFlows(AgentRunServiceClass: { pro
       return null;
     }
 
-    const now = this.now().toISOString();
+    const now = this.host.now().toISOString();
     const tool = run.toolExposure.tools.find((candidate) => candidate.id === action.toolId);
     const proposal = {
       source: 'AgentRunService',
@@ -103,105 +162,112 @@ export function installAgentRunSelfModificationFlows(AgentRunServiceClass: { pro
         ...run.metadata,
         selfModificationActionProposal: {
           ...proposal,
-          approvalCreated: false,
-          missingTarget: true,
+          executedAt: null,
+          directExecution: false,
+          summary,
         },
       };
       run.events.push({
-        id: this.idFactory('agent-event'),
+        id: this.host.idFactory('agent-event'),
         runId: run.id,
-        kind: 'planning',
-        title: 'Self-modification action is waiting for a target',
+        kind: 'tool',
+        title: 'SelfModificationCommandService',
         detail: summary,
-        status: 'done',
+        status: 'failed',
         createdAt: now,
         metadata: {
-          ...proposal,
-          approvalCreated: false,
-          missingTarget: true,
+          source: 'SelfModificationCommandService',
+          operation: action.operation,
+          targetId: null,
+          targetField: action.targetField,
         },
       });
-      this.applyCapabilityLoopGovernance(run, input);
-      return this.replyPipeline.buildResult({
+
+      this.host.applyCapabilityLoopGovernance(run, input);
+      return this.host.replyPipeline.buildResult({
         run,
         text: [
           summary,
-          `${action.operation === 'apply' ? 'Apply' : 'Rollback'} was not executed.`,
-          'Provide an existing previewId or changeId to create an approvable proposal.',
+          `Inform ${action.targetField} to generate approval proposal.`,
         ].join('\n'),
       });
     }
 
-    // directExecution marks that the natural agent loop never mutates without approval;
-    // the mutation itself is executed by the supervised runtime only after this approval
-    // is approved (see acknowledgeApprovedSelfModificationActionProposalIfNeeded).
-    const approval: UniversalApprovalRequest = {
-      id: this.idFactory('approval'),
-      runId: run.id,
-      title: `Approve proposed ${action.toolId}`,
-      reason: `${action.toolId} requested via natural language for ${action.targetField} ${action.targetId}; the mutation is executed by the supervised runtime only after this approval is approved.`,
-      risk: tool?.risk || 'danger',
-      status: 'pending',
+    const approval = {
+      id: this.host.idFactory('approval'),
+      source: 'agent',
+      target: 'selfmod',
+      decision: 'pending' as const,
+      status: 'pending' as const,
+      description: `Approval to execute ${action.operation} on ${action.targetLabel} ${action.targetId}.`,
+      scope: 'single_turn' as const,
       createdAt: now,
+      metadata: {
+        operation: action.operation,
+        toolId: action.toolId,
+        targetId: action.targetId,
+        targetField: action.targetField,
+        targetLabel: action.targetLabel,
+      },
     };
 
     run.status = 'waiting_approval';
-    run.summary = `Proposal for ${action.toolId} awaiting approval.`;
+    run.summary = `Waiting for approval to execute ${action.operation} on ${action.targetLabel} ${action.targetId}.`;
     run.updatedAt = now;
+    run.approvals.push(approval);
+    run.events.push({
+      id: this.host.idFactory('agent-event'),
+      runId: run.id,
+      kind: 'approval',
+      title: 'Selfmod action approval requested',
+      detail: run.summary,
+      status: 'waiting',
+      createdAt: now,
+      metadata: {
+        approvalId: approval.id,
+        operation: action.operation,
+        targetId: action.targetId,
+        toolId: action.toolId,
+      },
+    });
+
+    if (tool) {
+      run.events.push({
+        id: this.host.idFactory('agent-event'),
+        runId: run.id,
+        kind: 'tool',
+        title: 'AgentRunToolExposureGatekeeper',
+        detail: `Proposal for ${action.toolId} intercepted before execution.`,
+        status: 'blocked',
+        createdAt: now,
+        metadata: {
+          source: 'AgentRunToolExposureGatekeeper',
+          toolId: action.toolId,
+          exposureMode: run.toolExposure.mode,
+        },
+      });
+    }
+
     run.metadata = {
       ...run.metadata,
       selfModificationActionProposal: {
         ...proposal,
         approvalId: approval.id,
-        approvalCreated: true,
       },
     };
-    run.events.push({
-      id: this.idFactory('agent-event'),
-      runId: run.id,
-      kind: 'planning',
-      title: 'Proposta de selfmod action',
-      detail: `${action.toolId} planejado para ${action.targetField} ${action.targetId}.`,
-      status: 'pending',
-      createdAt: now,
-      metadata: {
-        ...proposal,
-        approvalId: approval.id,
-      },
-    });
-    run.approvals.push(approval);
-    run.events.push({
-      id: this.idFactory('agent-event'),
-      runId: run.id,
-      kind: 'approval',
-      title: approval.title,
-      detail: approval.reason,
-      status: 'pending',
-      createdAt: now,
-      metadata: {
-        approvalId: approval.id,
-        target: 'selfmod',
-        operation: action.operation,
-        toolId: action.toolId,
-        targetId: action.targetId,
-        targetField: action.targetField,
-        directExecution: false,
-      },
-    });
 
-    this.applyCapabilityLoopGovernance(run, input);
-    const narrative = this.applySafetyNarrative(run, now);
-    return this.replyPipeline.buildResult({
+    this.host.applyCapabilityLoopGovernance(run, input);
+    const narrative = this.host.applySafetyNarrative(run, now);
+    return this.host.replyPipeline.buildResult({
       run,
       text: [
+        narrative,
         this.buildSelfModificationActionProposalReply(action, approval.id),
-        '',
-        narrative.userMessage,
-      ].join('\n'),
+      ].filter(Boolean).join('\n\n'),
     });
-  };
+  }
 
-  proto.serializeSelfModificationPreview = function (this: AgentRunFlowHost,
+  public serializeSelfModificationPreview(
     preview: SelfModificationPreviewResult,
   ): Record<string, unknown> {
     return {
@@ -220,9 +286,9 @@ export function installAgentRunSelfModificationFlows(AgentRunServiceClass: { pro
       rollbackServiceCalled: false,
       previewFirst: true,
     };
-  };
+  }
 
-  proto.buildSelfModificationPreviewReply = function (this: AgentRunFlowHost,
+  public buildSelfModificationPreviewReply(
     preview: SelfModificationPreviewResult,
     summary: string,
   ): string {
@@ -238,9 +304,9 @@ export function installAgentRunSelfModificationFlows(AgentRunServiceClass: { pro
       preview.validationPlan?.length ? `Validation sugerida: ${preview.validationPlan.join(', ')}` : '',
       'Apply was not executed. Apply or rollback runs only after an approved selfmod proposal.',
     ].filter(Boolean).join('\n');
-  };
+  }
 
-  proto.acknowledgeApprovedSelfModificationActionProposalIfNeeded = async function (this: AgentRunFlowHost,
+  public async acknowledgeApprovedSelfModificationActionProposalIfNeeded(
     run: UniversalAgentRun,
     request: UniversalAgentRequest,
   ): Promise<UniversalAgentRunResult | null> {
@@ -266,15 +332,15 @@ export function installAgentRunSelfModificationFlows(AgentRunServiceClass: { pro
 
     const targetField = normalizeText(proposal?.targetField, operation === 'apply' ? 'previewId' : 'changeId');
     const targetId = normalizeText(proposal?.targetId);
-    const now = this.now().toISOString();
+    const now = this.host.now().toISOString();
     const toolId = normalizeText(proposal?.toolId, `selfmod.${operation}`);
     const requestedBy = normalizeText(request.userId, run.userId);
 
-    if (operation === 'apply' && targetId && this.selfModificationService) {
+    if (operation === 'apply' && targetId && this.host.selfModificationService) {
       // The agent approval decision already happened on this surface: the
       // central approval request is resolved to approved right before the
       // supervised runtime executes the mutation.
-      const execution = await this.selfModificationService.applyPreview(
+      const execution = await this.host.selfModificationService.applyPreview(
         targetId,
         requestedBy,
         { surface: 'agent' },
@@ -313,7 +379,7 @@ export function installAgentRunSelfModificationFlows(AgentRunServiceClass: { pro
         },
       };
       run.events.push({
-        id: this.idFactory('agent-event'),
+        id: this.host.idFactory('agent-event'),
         runId: run.id,
         kind: 'approval',
         title: 'Selfmod action approval acknowledged',
@@ -333,7 +399,7 @@ export function installAgentRunSelfModificationFlows(AgentRunServiceClass: { pro
         },
       });
       run.events.push({
-        id: this.idFactory('agent-event'),
+        id: this.host.idFactory('agent-event'),
         runId: run.id,
         kind: 'tool',
         title: 'Selfmod apply executed via approved approval',
@@ -368,8 +434,8 @@ export function installAgentRunSelfModificationFlows(AgentRunServiceClass: { pro
         });
       }
 
-      this.applyCapabilityLoopGovernance(run, request);
-      return this.replyPipeline.buildResult({
+      this.host.applyCapabilityLoopGovernance(run, request);
+      return this.host.replyPipeline.buildResult({
         run,
         text: [
           executionSummary,
@@ -383,12 +449,12 @@ export function installAgentRunSelfModificationFlows(AgentRunServiceClass: { pro
       });
     }
 
-    if (operation === 'rollback' && targetId && this.selfModificationService) {
+    if (operation === 'rollback' && targetId && this.host.selfModificationService) {
       // The approved rollback now executes through the same supervised path as
       // apply: the agent approval decision resolves the central request and
       // the real rollback result — including drifted-file conflicts — comes
       // back to the run.
-      const execution = await this.selfModificationService.rollbackChangeSet(
+      const execution = await this.host.selfModificationService.rollbackChangeSet(
         targetId,
         requestedBy,
         {},
@@ -429,7 +495,7 @@ export function installAgentRunSelfModificationFlows(AgentRunServiceClass: { pro
         },
       };
       run.events.push({
-        id: this.idFactory('agent-event'),
+        id: this.host.idFactory('agent-event'),
         runId: run.id,
         kind: 'approval',
         title: 'Selfmod action approval acknowledged',
@@ -449,7 +515,7 @@ export function installAgentRunSelfModificationFlows(AgentRunServiceClass: { pro
         },
       });
       run.events.push({
-        id: this.idFactory('agent-event'),
+        id: this.host.idFactory('agent-event'),
         runId: run.id,
         kind: 'tool',
         title: 'Selfmod rollback executed via approved approval',
@@ -472,8 +538,8 @@ export function installAgentRunSelfModificationFlows(AgentRunServiceClass: { pro
         },
       });
 
-      this.applyCapabilityLoopGovernance(run, request);
-      return this.replyPipeline.buildResult({
+      this.host.applyCapabilityLoopGovernance(run, request);
+      return this.host.replyPipeline.buildResult({
         run,
         text: [
           executionSummary,
@@ -511,7 +577,7 @@ export function installAgentRunSelfModificationFlows(AgentRunServiceClass: { pro
       },
     };
     run.events.push({
-      id: this.idFactory('agent-event'),
+      id: this.host.idFactory('agent-event'),
       runId: run.id,
       kind: 'approval',
       title: 'Selfmod action approval acknowledged',
@@ -531,17 +597,17 @@ export function installAgentRunSelfModificationFlows(AgentRunServiceClass: { pro
       },
     });
 
-    this.applyCapabilityLoopGovernance(run, request);
-    return this.replyPipeline.buildResult({
+    this.host.applyCapabilityLoopGovernance(run, request);
+    return this.host.replyPipeline.buildResult({
       run,
       text: [
         summary,
         'Use the existing owner/trusted flow to run a mutation when the proposal is ready.',
       ].join('\n'),
     });
-  };
+  }
 
-  proto.buildSelfModificationActionProposalReply = function (this: AgentRunFlowHost,
+  public buildSelfModificationActionProposalReply(
     action: SelfModificationActionRequest,
     approvalId: string,
   ): string {
@@ -552,9 +618,9 @@ export function installAgentRunSelfModificationFlows(AgentRunServiceClass: { pro
       'Waiting for approval. Apply/rollback was not executed by natural agent loop.',
       `Approval: ${approvalId}`,
     ].join('\n');
-  };
+  }
 
-  proto.resolveSelfModificationActionRequest = function (this: AgentRunFlowHost,
+  public resolveSelfModificationActionRequest(
     input: UniversalAgentRequest,
   ): SelfModificationActionRequest | null {
     const responseDecision = recordOrNull(input.metadata?.responseDecision);
@@ -577,9 +643,9 @@ export function installAgentRunSelfModificationFlows(AgentRunServiceClass: { pro
       targetField: operation === 'apply' ? 'previewId' : 'changeId',
       targetLabel: operation === 'apply' ? 'preview' : 'changeset',
     };
-  };
+  }
 
-  proto.resolveSelfModificationActionTargetId = function (this: AgentRunFlowHost,
+  public resolveSelfModificationActionTargetId(
     input: UniversalAgentRequest,
     operation: SelfModificationActionOperation,
   ): string {
@@ -604,9 +670,9 @@ export function installAgentRunSelfModificationFlows(AgentRunServiceClass: { pro
     }
 
     return this.extractSelfModificationTargetIdFromText(input.text, operation);
-  };
+  }
 
-  proto.extractSelfModificationTargetIdFromText = function (this: AgentRunFlowHost,
+  public extractSelfModificationTargetIdFromText(
     text: string,
     operation: SelfModificationActionOperation,
   ): string {
@@ -624,5 +690,5 @@ export function installAgentRunSelfModificationFlows(AgentRunServiceClass: { pro
           && /[-_:0-9]/.test(match);
       });
     return normalizeText(token);
-  };
+  }
 }

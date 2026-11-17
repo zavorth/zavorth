@@ -6,8 +6,10 @@
 
 import type { IAgentRunEvidenceFlows } from './AgentRunEvidenceFlows.js';
 import type { IAgentRunWatchModeFlows } from './AgentRunWatchModeFlows.js';
+import type { IAgentRunSelfModificationFlows } from './AgentRunSelfModificationFlows.js';
 
 export interface AgentRunFlows {
   evidence: IAgentRunEvidenceFlows;
   watchMode: IAgentRunWatchModeFlows;
+  selfModification: IAgentRunSelfModificationFlows;
 }

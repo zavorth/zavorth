@@ -1,9 +1,7 @@
 import { installAgentRunPlanningFlows } from './AgentRunPlanningFlows.js';
-import { installAgentRunSelfModificationFlows } from './AgentRunSelfModificationFlows.js';
 import { installAgentRunSwarmFlows } from '../AgentRunSwarmFlows.js';
 
 export function installAgentRunSpecializedFlows(AgentRunServiceClass: { prototype: Record<string, any> }): void { // eslint-disable-line @typescript-eslint/no-explicit-any
   installAgentRunPlanningFlows(AgentRunServiceClass);
-  installAgentRunSelfModificationFlows(AgentRunServiceClass);
   installAgentRunSwarmFlows(AgentRunServiceClass);
 }
