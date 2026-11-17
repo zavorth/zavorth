@@ -86,21 +86,21 @@ const CANONICAL_PROVIDER_MODELS: Record<string, ProviderModelItem[]> = {
   ],
   openai: [
     {
-      id: 'openai-gpt4o',
+      id: 'gpt-4o',
       name: 'GPT-4o',
       contextLength: 128_000,
       reasoning: false,
       modalities: ['text', 'image', 'audio', 'tools'],
     },
     {
-      id: 'openai-o3-mini',
+      id: 'o3-mini',
       name: 'o3-mini',
       contextLength: 200_000,
       reasoning: true,
       modalities: ['text', 'tools'],
     },
     {
-      id: 'openai-gpt41',
+      id: 'gpt-4.1',
       name: 'GPT-4.1',
       contextLength: 128_000,
       reasoning: false,
