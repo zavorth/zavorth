@@ -20,7 +20,8 @@ import { roomPolicyLabel } from '@/core/gateway/roomPolicyLabel';
 export const RoomTranscriptView: React.FC<{ readonly roomId: string }> = ({ roomId }) => {
   const t = useTranslator();
   const messages = useStore(roomMessagesStore);
-  const routing = useStore(roomRoutingStore);
+  const routingList = useStore(roomRoutingStore);
+  const routing = routingList.length > 0 ? routingList[routingList.length - 1] : null;
   const groups = useStore(gatewayGroupsStore);
   const sessions = useStore(gatewaySessionsStore);
 
@@ -90,13 +91,13 @@ export const RoomTranscriptView: React.FC<{ readonly roomId: string }> = ({ room
             {t('room.routing.recipients')}:{' '}
             {routing.assignments.length > 0
               ? routing.assignments
-                  .map((assignment) => memberNames.get(assignment.sessionId) ?? assignment.sessionId)
+                  .map((assignment: { readonly sessionId: string }) => memberNames.get(assignment.sessionId) ?? assignment.sessionId)
                   .join(', ')
               : routing.recipients
-                  .map((sessionId) => memberNames.get(sessionId) ?? sessionId)
+                  .map((sessionId: string) => memberNames.get(sessionId) ?? sessionId)
                   .join(', ')}
           </span>
-          {routing.assignments.map((assignment) => (
+          {routing.assignments.map((assignment: { readonly sessionId: string; readonly ok: boolean }) => (
             <span
               key={assignment.sessionId}
               className={assignment.ok ? 'text-zv-muted' : 'text-zv-danger'}

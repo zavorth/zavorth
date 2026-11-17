@@ -44,7 +44,7 @@ import {
   openSurface,
 } from '@/core/shell/SurfaceBus';
 import { openSettings } from '@/core/settings/SettingsBus';
-import { createGatewayGroup, openGroupChatSession } from '@/core/gateway/GatewayStores';
+import { createGatewayGroup, gatewayGroupsStore, openGroupChatSession } from '@/core/gateway/GatewayStores';
 import { ProjectContextMenu } from './ProjectContextMenu';
 import { DisplayOptionsPopover } from './DisplayOptionsPopover';
 import { BotForgeModal } from '@/presentation/zones/bots/BotForgeModal';
@@ -64,6 +64,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
   const activeSurface = useStore(activeSurfaceStore);
   const selectedBotId = useStore(selectedBotIdStore);
   const botGroups = useStore(botGroupsStore);
+  const gatewayGroups = useStore(gatewayGroupsStore);
   const selectedGroupId = useStore(selectedGroupIdStore);
   const pinnedBotIds = useStore(pinnedBotIdsStore);
 
@@ -208,23 +209,25 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
           selectedGroupIdStore.set(groupId);
           selectedBotIdStore.set(null);
           openSurface('workspace');
-          const group = (botGroups ?? []).find((g) => g.id === groupId);
-          if (group) {
-            // Gateway room: the host owns the routing and the transcript.
-            openGroupChatSession(group.id, group.memberIds);
+          // A room the gateway knows routes on the gateway. A local group is
+          // a different thing: the host has never heard of it, so opening it
+          // as a room would make every message fail.
+          const room = gatewayGroups.find((group) => group.id === groupId);
+          if (room) {
+            openGroupChatSession(room.id, room.memberIds);
             return;
           }
           void spawnBotGroupSession(groupId);
         }}
         onSpawnBotSession={(id) => {
-          const group = botGroups.find((g) => g.id === id);
-          if (group) {
+          const room = gatewayGroups.find((group) => group.id === id);
+          if (room) {
             // The bots rail calls both handlers for a group; the room is the
             // same target, so it opens the real room and nothing else.
-            selectedGroupIdStore.set(group.id);
+            selectedGroupIdStore.set(room.id);
             selectedBotIdStore.set(null);
             openSurface('workspace');
-            openGroupChatSession(group.id, group.memberIds);
+            openGroupChatSession(room.id, room.memberIds);
           } else if (id.startsWith('bot-group-')) {
             const grpId = id.replace(/^bot-group-/, '');
             selectedGroupIdStore.set(grpId);

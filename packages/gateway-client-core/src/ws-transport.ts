@@ -36,6 +36,7 @@ async function getWebSocket(): Promise<any> {
   }
 
   // In Node.js, import from 'ws'
+  // @ts-ignore ws is dynamically imported in Node environment
   const ws = await import('ws');
   WebSocketImpl = ws.default || ws;
   return WebSocketImpl;

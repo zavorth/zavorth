@@ -26,11 +26,15 @@ export type ProviderApiType = 'openai-compatible' | 'custom-rest';
 
 export type ProviderStatus = 'ready' | 'connecting' | 'degraded' | 'offline';
 
+export type ModelModality = 'text' | 'image' | 'audio' | 'video' | 'tools';
+
 export interface ProviderModelItem {
   readonly id: string;
   readonly name: string;
   readonly target?: string;
   readonly contextLength?: number;
+  readonly reasoning?: boolean;
+  readonly modalities?: readonly ModelModality[];
 }
 
 export interface ProviderLatencyMetric {

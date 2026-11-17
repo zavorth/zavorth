@@ -248,82 +248,66 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
     [plugins, skills]
   );
 
-  /* ---------------- FLAT ROW COMPONENT (Harness Studio Parity) ---------------- */
+  /* ---------------- CARD COMPONENT (2-Column Grid) ---------------- */
   const renderCard = (item: MarketplaceItem) => {
     const isBusy = busyItems.has(item.id);
     const authorDisplay =
-      item.author && item.author !== 'Zavorth Core Team' ? `by ${item.author}` : '';
+      item.author && item.author !== 'Zavorth Core Team' ? `by ${item.author}` : 'by Zavorth';
 
     return (
       <div
         key={item.id}
         data-testid="customize-card"
         onClick={() => setSelectedItem(item)}
-        className="flex items-center justify-between py-3 transition-colors cursor-pointer group hover:bg-black/[0.02] dark:hover:bg-white/[0.02] px-2 rounded-lg"
+        className="group relative flex items-center justify-between p-5 rounded-2xl bg-zv-surface hover:bg-zv-hover border border-zv-line/30 hover:border-zv-line/60 transition-all duration-200 cursor-pointer shadow-sm hover:shadow-md hover:-translate-y-0.5 gap-4"
       >
-        <div className="flex items-center gap-3 min-w-0 flex-1">
-          {/* Status Dot: Green if installed, Gray if not */}
-          <span
-            className={`w-2 h-2 rounded-full shrink-0 transition-colors ${
-              item.installed
-                ? 'bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.4)]'
-                : 'bg-zinc-600'
-            }`}
-          />
+        <div className="flex items-center gap-3.5 min-w-0 flex-1">
+          <div className="shrink-0">
+            <BrandIcon name={item.brandIcon || item.id} size={42} />
+          </div>
           <div className="min-w-0 flex flex-col flex-1">
-            <div className="flex items-center gap-2">
-              <span className="font-medium text-[13px] text-zv-primary truncate">
+            <div className="flex items-center gap-1.5">
+              <span className="font-semibold text-sm text-zv-primary truncate">
                 {item.name}
               </span>
-              {item.version && (
-                <span className="text-[11px] text-zv-muted font-mono">
-                  {t('common.version')}{item.version}
-                </span>
-              )}
-              {authorDisplay && (
-                <span className="text-[11px] text-zv-muted">
-                  {authorDisplay}
-                </span>
+              {item.installed && (
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
               )}
             </div>
-            <p className="text-xs text-zv-muted truncate mt-0.5">
+            <p className="text-xs text-zv-secondary line-clamp-2 mt-0.5 leading-relaxed">
               {item.description}
             </p>
+            <div className="flex items-center gap-2 mt-1.5 text-[11px] text-zv-muted">
+              <span>{authorDisplay}</span>
+              {item.version && <span>• v{item.version}</span>}
+            </div>
           </div>
         </div>
 
-        <div className="shrink-0 flex items-center gap-3">
-          {/* Clean iOS Switch */}
-          <button
-            type="button"
-            role="switch"
-            aria-checked={item.installed}
-            disabled={isBusy}
-            onClick={(e) => handleToggleInstall(item, e)}
-            className={`relative inline-flex h-4.5 w-8 shrink-0 cursor-pointer rounded-full transition-colors duration-200 ease-in-out focus:outline-none ${
-              item.installed ? 'bg-emerald-500' : 'bg-zinc-700/60'
-            }`}
-          >
-            <span
-              className={`inline-block h-3.5 w-3.5 mt-0.5 ml-0.5 rounded-full bg-white shadow-sm transition duration-200 ease-in-out ${
-                item.installed ? 'translate-x-3.5' : 'translate-x-0'
-              }`}
-            />
-          </button>
-
+        <div className="shrink-0 flex items-center">
           <button
             type="button"
             disabled={isBusy}
             onClick={(e) => handleToggleInstall(item, e)}
             aria-label={item.installed ? t('marketplace.uninstall') : t('marketplace.install')}
-            className="text-xs text-zv-muted hover:text-zv-primary transition-colors cursor-pointer px-1.5 py-0.5 rounded"
+            className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
+              item.installed
+                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-rose-500/10 hover:text-rose-500'
+                : 'bg-zv-canvas hover:bg-zv-primary hover:text-zv-canvas text-zv-primary border border-zv-line/40 hover:border-transparent shadow-xs'
+            } disabled:opacity-50`}
           >
             {isBusy ? (
               <span className="animate-spin inline-block w-3 h-3 border-2 border-current border-t-transparent rounded-full" />
             ) : item.installed ? (
-              t('marketplace.uninstall')
+              <>
+                <Icon name="chrome.check" size={13} />
+                <span>{t('marketplace.uninstall')}</span>
+              </>
             ) : (
-              t('marketplace.install')
+              <>
+                <Icon name="chrome.plus" size={13} />
+                <span>{t('marketplace.install')}</span>
+              </>
             )}
           </button>
         </div>
@@ -496,53 +480,61 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
     );
   }
 
-  /* ---------------- MAIN CUSTOMIZE SURFACE (Harness Studio Parity) ---------------- */
+  /* ---------------- MAIN CUSTOMIZE SURFACE ---------------- */
   return (
-    <div className={`zv-settings__panel font-sans ${className || ''}`}>
-      {/* 1. Clean Header: Title, Description, and Add Connector Button */}
-      <div className="zv-settings__panel-header flex items-center justify-between pb-3">
-        <div>
-          <h2 className="zv-settings__panel-title">
-            {t('marketplace.title')}
-          </h2>
-          <p className="zv-settings__panel-desc mt-0.5">
-            {t('marketplace.customizeBody')}
-          </p>
+    <div className={`flex flex-col h-full w-full bg-zv-canvas text-zv-primary overflow-hidden select-none font-sans ${className || ''}`}>
+      {/* 1. Clean Top Header */}
+      <header className="px-8 pt-8 pb-4 flex flex-col gap-4 bg-zv-canvas shrink-0">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            {onNavigateBack && (
+              <button
+                type="button"
+                onClick={onNavigateBack}
+                className="p-1.5 rounded-lg hover:bg-zv-hover text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer"
+                title={t('marketplace.backToWorkspace')}
+              >
+                <Icon name="chrome.arrow-left" size={16} />
+              </button>
+            )}
+
+            <h1 className="text-2xl font-bold tracking-tight text-zv-primary">
+              {t('marketplace.title')}
+            </h1>
+          </div>
+
+          {/* Search Bar on Right */}
+          <div className="relative w-72">
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={t('marketplace.searchPlaceholder')}
+              className="w-full h-8 pl-8 pr-7 rounded-xl bg-zv-surface text-xs text-zv-primary placeholder-zv-muted focus:outline-none focus:ring-1 focus:ring-zv-line transition-all border border-zv-line/30"
+            />
+            <Icon name="chrome.search" size={13} className="absolute left-2.5 top-2.5 text-zv-muted" />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="absolute right-2 top-2 text-zv-muted hover:text-zv-primary cursor-pointer"
+                aria-label={t('action.clearSearch')}
+              >
+                <Icon name="chrome.x" size={12} />
+              </button>
+            )}
+          </div>
         </div>
 
+        {/* Category Navigation Tabs (Unboxed, Sleek Pills) */}
         <div className="flex items-center gap-2">
-          {onNavigateBack && (
-            <button
-              type="button"
-              onClick={onNavigateBack}
-              className="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
-              title={t('marketplace.backToWorkspace')}
-            >
-              <Icon name="chrome.arrow-left" size={15} />
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={() => setShowAddModal(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-black/10 dark:border-white/10 hover:bg-black/5 dark:hover:bg-white/5 text-xs font-medium text-zv-primary transition-colors cursor-pointer"
-          >
-            <Icon name="chrome.plus" size={13} />
-            <span>{t('marketplace.addCustomTitle')}</span>
-          </button>
-        </div>
-      </div>
-
-      {/* 2. Compact Search & Flat Navigation Tabs */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2 pb-3">
-        <div className="flex items-center gap-1 text-xs">
           <button
             type="button"
             onClick={() => setActiveTab('connectors')}
-            className={`px-2.5 py-1 rounded-md text-xs transition-colors cursor-pointer ${
+            className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
               activeTab === 'connectors'
-                ? 'bg-black/10 dark:bg-white/10 text-zv-primary font-medium'
-                : 'text-zv-muted hover:text-zv-primary'
+                ? 'bg-zv-primary text-zv-canvas font-semibold shadow-xs'
+                : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover'
             }`}
             data-testid="tab-connectors"
           >
@@ -552,10 +544,10 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('plugins')}
-            className={`px-2.5 py-1 rounded-md text-xs transition-colors cursor-pointer ${
+            className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
               activeTab === 'plugins'
-                ? 'bg-black/10 dark:bg-white/10 text-zv-primary font-medium'
-                : 'text-zv-muted hover:text-zv-primary'
+                ? 'bg-zv-primary text-zv-canvas font-semibold shadow-xs'
+                : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover'
             }`}
             data-testid="tab-plugins"
           >
@@ -565,10 +557,10 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
           <button
             type="button"
             onClick={() => setActiveTab('skills')}
-            className={`px-2.5 py-1 rounded-md text-xs transition-colors cursor-pointer ${
+            className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
               activeTab === 'skills'
-                ? 'bg-black/10 dark:bg-white/10 text-zv-primary font-medium'
-                : 'text-zv-muted hover:text-zv-primary'
+                ? 'bg-zv-primary text-zv-canvas font-semibold shadow-xs'
+                : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover'
             }`}
             data-testid="tab-skills"
           >
@@ -579,94 +571,182 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
             <button
               type="button"
               onClick={() => setActiveTab('providers')}
-              className={`px-2.5 py-1 rounded-md text-xs transition-colors cursor-pointer flex items-center gap-1.5 ${
+              className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
                 activeTab === 'providers'
-                  ? 'bg-black/10 dark:bg-white/10 text-zv-primary font-medium'
-                  : 'text-zv-muted hover:text-zv-primary'
+                  ? 'bg-zv-primary text-zv-canvas font-semibold shadow-xs'
+                  : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover'
               }`}
               data-testid="tab-providers"
             >
               <span>{t('settings.tab.providers')}</span>
               {activeProvidersCount !== undefined && (
-                <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-black/10 dark:bg-white/10 text-zv-muted">
+                <span
+                  className={`text-[10.5px] px-1.5 py-0.2 rounded-full ${
+                    activeTab === 'providers'
+                      ? 'bg-zv-canvas/20 text-zv-canvas'
+                      : 'bg-zv-surface text-zv-muted'
+                  }`}
+                >
                   {activeProvidersCount}
                 </span>
               )}
             </button>
           )}
         </div>
+      </header>
 
-        {/* Compact Search on Right */}
-        <div className="relative w-full sm:w-64">
-          <Icon name="chrome.search" size={13} className="absolute left-2.5 top-2 text-zv-muted" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={t('marketplace.searchPlaceholder')}
-            className="w-full bg-black/[0.03] dark:bg-white/[0.03] border border-black/10 dark:border-white/[0.06] focus:border-black/20 dark:focus:border-white/20 rounded-lg pl-8 pr-7 py-1.5 text-xs text-zv-primary placeholder-zv-muted outline-none transition-colors"
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery('')}
-              className="absolute right-2 top-2 text-zv-muted hover:text-zv-primary cursor-pointer"
-              aria-label={t('action.clearSearch')}
-            >
-              <Icon name="chrome.x" size={12} />
-            </button>
+      {/* 2. Scrollable Surface Body */}
+      <main className="flex-1 overflow-y-auto px-8 py-6 scrollbar-thin">
+        <div className="max-w-5xl mx-auto flex flex-col gap-6">
+          {activeTab === 'providers' && renderProviders ? (
+            <div className="w-full">
+              {renderProviders()}
+            </div>
+          ) : (
+            <div className="flex flex-col gap-6">
+              {/* Featured Hero Showcase Card (Plump, Modern, Constellation of Extensions) */}
+              <div className="relative rounded-3xl overflow-hidden py-14 px-8 text-center border border-zv-line/30 bg-gradient-to-b from-zv-surface/90 via-zv-surface/60 to-zv-canvas shadow-sm min-h-[220px] flex items-center justify-center">
+                {/* Ambient radial glow */}
+                <div
+                  className="absolute inset-0 pointer-events-none opacity-40"
+                  style={{
+                    background: 'radial-gradient(ellipse 65% 50% at 50% 35%, rgba(16, 185, 129, 0.12), transparent 70%)',
+                  }}
+                />
+
+                {/* Scattered floating modern app marks across the hero canvas */}
+                {/* Left constellation */}
+                <div className="hidden md:flex absolute left-8 top-7 items-center justify-center -rotate-6 transition-transform hover:rotate-0 hover:scale-105 pointer-events-none p-2 rounded-2xl bg-zv-raised/90 shadow-md border border-zv-line/20 backdrop-blur-sm">
+                  <BrandIcon name="figma" size={38} />
+                </div>
+                <div className="hidden md:flex absolute left-28 top-20 items-center justify-center rotate-6 transition-transform hover:rotate-0 hover:scale-105 pointer-events-none p-2 rounded-2xl bg-zv-raised/90 shadow-md border border-zv-line/20 backdrop-blur-sm">
+                  <BrandIcon name="slack" size={34} />
+                </div>
+                <div className="hidden md:flex absolute left-12 bottom-8 items-center justify-center -rotate-3 transition-transform hover:rotate-0 hover:scale-105 pointer-events-none p-2 rounded-2xl bg-zv-raised/90 shadow-md border border-zv-line/20 backdrop-blur-sm">
+                  <BrandIcon name="notion" size={36} />
+                </div>
+                <div className="hidden lg:flex absolute left-36 bottom-6 items-center justify-center rotate-8 transition-transform hover:rotate-0 hover:scale-105 pointer-events-none p-2 rounded-2xl bg-zv-raised/90 shadow-md border border-zv-line/20 backdrop-blur-sm">
+                  <BrandIcon name="discord" size={32} />
+                </div>
+
+                {/* Right constellation */}
+                <div className="hidden md:flex absolute right-8 top-7 items-center justify-center rotate-6 transition-transform hover:rotate-0 hover:scale-105 pointer-events-none p-2 rounded-2xl bg-zv-raised/90 shadow-md border border-zv-line/20 backdrop-blur-sm">
+                  <BrandIcon name="canva" size={38} />
+                </div>
+                <div className="hidden md:flex absolute right-28 top-20 items-center justify-center -rotate-6 transition-transform hover:rotate-0 hover:scale-105 pointer-events-none p-2 rounded-2xl bg-zv-raised/90 shadow-md border border-zv-line/20 backdrop-blur-sm">
+                  <BrandIcon name="linear" size={34} />
+                </div>
+                <div className="hidden md:flex absolute right-12 bottom-8 items-center justify-center rotate-3 transition-transform hover:rotate-0 hover:scale-105 pointer-events-none p-2 rounded-2xl bg-zv-raised/90 shadow-md border border-zv-line/20 backdrop-blur-sm">
+                  <BrandIcon name="gdrive" size={36} />
+                </div>
+                <div className="hidden lg:flex absolute right-36 bottom-6 items-center justify-center -rotate-8 transition-transform hover:rotate-0 hover:scale-105 pointer-events-none p-2 rounded-2xl bg-zv-raised/90 shadow-md border border-zv-line/20 backdrop-blur-sm">
+                  <BrandIcon name="telegram" size={32} />
+                </div>
+
+                {/* Center Content */}
+                <div className="relative z-10 flex flex-col items-center max-w-md mx-auto">
+                  <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-zv-primary">
+                    {t('marketplace.hero.designTitle')}
+                  </h2>
+
+                  {/* Mobile horizontal brand row */}
+                  <div className="flex md:hidden items-center justify-center gap-2 mt-4">
+                    <BrandIcon name="figma" size={30} />
+                    <BrandIcon name="canva" size={30} />
+                    <BrandIcon name="slack" size={30} />
+                    <BrandIcon name="notion" size={30} />
+                    <BrandIcon name="linear" size={30} />
+                    <BrandIcon name="gdrive" size={30} />
+                  </div>
+
+                  {/* Action CTA with generous breathing room */}
+                  <div className="mt-7 flex items-center justify-center">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const firstUninstalled = visibleItems.find((i) => !i.installed);
+                        if (firstUninstalled) setSelectedItem(firstUninstalled);
+                      }}
+                      className="px-7 py-2.5 rounded-full bg-zv-primary text-zv-canvas hover:opacity-90 font-medium text-xs shadow-md transition-all cursor-pointer"
+                    >
+                      {t('marketplace.hero.explore')}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Sub-filter for Skills */}
+              {activeTab === 'skills' && (
+                <div className="flex items-center gap-1 bg-zv-surface p-0.5 rounded-lg border border-zv-line self-start">
+                  {(['all', 'personal', 'system'] as const).map((filter) => (
+                    <button
+                      key={filter}
+                      type="button"
+                      onClick={() => setSkillFilter(filter)}
+                      className={`h-6 px-3 rounded-md text-[11px] font-medium transition-colors cursor-pointer capitalize ${
+                        skillFilter === filter
+                          ? 'bg-zv-canvas text-zv-primary shadow-xs font-semibold'
+                          : 'text-zv-muted hover:text-zv-primary'
+                      }`}
+                    >
+                      {filter === 'all'
+                        ? t('marketplace.filterAll')
+                        : filter === 'personal'
+                        ? t('marketplace.filterPersonal')
+                        : t('marketplace.filterSystem')}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {/* Section Header & 2-Column Responsive Card Grid */}
+              <section className="flex flex-col gap-3">
+                <div className="flex items-center justify-between mt-2 mb-1">
+                  <div className="flex items-baseline gap-2">
+                    <h2 className="text-lg font-bold tracking-tight text-zv-primary">
+                      {activeTab === 'connectors'
+                        ? t('marketplace.topConnectors')
+                        : activeTab === 'skills'
+                        ? t('marketplace.skillsTab')
+                        : t('marketplace.pluginsTab')}
+                    </h2>
+                    <span className="text-sm text-zv-muted font-normal">
+                      ({visibleItems.length})
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery('');
+                      setSkillFilter('all');
+                    }}
+                    className="text-xs text-zv-secondary hover:text-zv-primary font-medium flex items-center gap-1 transition-colors cursor-pointer"
+                  >
+                    <span>{t('marketplace.showAll')}</span>
+                    <Icon name="chrome.arrow-right" size={12} />
+                  </button>
+                </div>
+
+                {isLoading ? (
+                  <div className="flex items-center justify-center p-12 text-zv-muted text-xs gap-2">
+                    <span className="animate-spin inline-block w-4 h-4 border-2 border-current border-t-transparent rounded-full" />
+                    <span>{t('common.loading')}</span>
+                  </div>
+                ) : visibleItems.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center p-12 border border-dashed border-zv-line rounded-2xl text-center">
+                    <span className="text-xs font-medium text-zv-primary">{t('marketplace.emptyTitle')}</span>
+                    <span className="text-[11px] text-zv-muted mt-1">{t('marketplace.emptyBody')}</span>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {visibleItems.map(renderCard)}
+                  </div>
+                )}
+              </section>
+            </div>
           )}
         </div>
-      </div>
-
-      {/* 3. Pure Flat List (Harness Studio Parity) */}
-      <div className="flex-1 overflow-y-auto">
-        {activeTab === 'providers' && renderProviders ? (
-          <div className="w-full">{renderProviders()}</div>
-        ) : (
-          <div className="flex flex-col">
-            {/* Sub-filter for Skills if on skills tab */}
-            {activeTab === 'skills' && (
-              <div className="flex items-center gap-1 mb-2 pt-1">
-                {(['all', 'personal', 'system'] as const).map((filter) => (
-                  <button
-                    key={filter}
-                    type="button"
-                    onClick={() => setSkillFilter(filter)}
-                    className={`px-2 py-0.5 rounded text-[11px] transition-colors cursor-pointer ${
-                      skillFilter === filter
-                        ? 'bg-black/10 dark:bg-white/10 text-zv-primary font-medium'
-                        : 'text-zv-muted hover:text-zv-primary'
-                    }`}
-                  >
-                    {filter === 'all'
-                      ? t('marketplace.filterAll')
-                      : filter === 'personal'
-                      ? t('marketplace.filterPersonal')
-                      : t('marketplace.filterSystem')}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {isLoading ? (
-              <div className="flex items-center justify-center py-12 text-zv-muted text-xs gap-2">
-                <span className="animate-spin inline-block w-4 h-4 border-2 border-current border-t-transparent rounded-full" />
-                <span>{t('common.loading')}</span>
-              </div>
-            ) : visibleItems.length === 0 ? (
-              <div className="py-12 text-center text-xs text-zv-muted">
-                <span className="font-medium text-zv-primary block">{t('marketplace.emptyTitle')}</span>
-                <span className="text-[11px] mt-1 block">{t('marketplace.emptyBody')}</span>
-              </div>
-            ) : (
-              <div className="flex flex-col divide-y divide-black/5 dark:divide-white/[0.04]">
-                {visibleItems.map(renderCard)}
-              </div>
-            )}
-          </div>
-        )}
-      </div>
+      </main>
 
       {/* 3. Add Custom Item Modal */}
       {showAddModal && (

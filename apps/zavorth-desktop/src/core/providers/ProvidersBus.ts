@@ -5,18 +5,189 @@ import type {
   ProviderLatencyMetric,
   ProviderTelemetryStats,
   ProviderModelItem,
+  ModelModality,
 } from './ProviderContracts';
 import { REGISTRY } from '../../../../../src/ai-gateway/open-sse/config/providerRegistry';
 import { PROVIDER_MODELS } from '../../../../../src/ai-gateway/open-sse/config/providerModels';
 
 const PROVIDERS_STORAGE_KEY = 'zavorth:desktop:providers:v1';
+const RECENT_MODELS_STORAGE_KEY = 'zavorth:desktop:recent-models:v1';
+const MODEL_VISIBILITY_STORAGE_KEY = 'zavorth:desktop:model-visibility:v1';
+const FAVORITE_MODELS_STORAGE_KEY = 'zavorth:desktop:favorite-models:v1';
 
 /** Model representation exposed to composer selectors. */
 export interface ModelOption {
   readonly id: string;
   readonly name: string;
   readonly provider: string;
+  readonly providerId: string;
+  readonly contextLength?: number;
+  readonly reasoning?: boolean;
+  readonly modalities?: readonly ModelModality[];
+  readonly isFavorite?: boolean;
 }
+
+/** Canonical provider models enriched with real context tokens, reasoning support, and modalities. */
+const CANONICAL_PROVIDER_MODELS: Record<string, ProviderModelItem[]> = {
+  deepseek: [
+    {
+      id: 'deepseek-v4',
+      name: 'DeepSeek-V4.1-Flash',
+      contextLength: 128_000,
+      reasoning: false,
+      modalities: ['text', 'tools'],
+    },
+    {
+      id: 'deepseek-r1',
+      name: 'DeepSeek-R1',
+      contextLength: 128_000,
+      reasoning: true,
+      modalities: ['text', 'tools'],
+    },
+  ],
+  anthropic: [
+    {
+      id: 'claude-37-sonnet',
+      name: 'Claude 3.7 Sonnet',
+      contextLength: 200_000,
+      reasoning: true,
+      modalities: ['text', 'image', 'tools'],
+    },
+    {
+      id: 'claude-opus-35',
+      name: 'Opus 3.5',
+      contextLength: 200_000,
+      reasoning: true,
+      modalities: ['text', 'image', 'tools'],
+    },
+    {
+      id: 'claude-35-haiku',
+      name: 'Claude 3.5 Haiku',
+      contextLength: 200_000,
+      reasoning: false,
+      modalities: ['text', 'image', 'tools'],
+    },
+  ],
+  claude: [
+    {
+      id: 'claude-37-sonnet',
+      name: 'Claude 3.7 Sonnet',
+      contextLength: 200_000,
+      reasoning: true,
+      modalities: ['text', 'image', 'tools'],
+    },
+    {
+      id: 'claude-opus-35',
+      name: 'Opus 3.5',
+      contextLength: 200_000,
+      reasoning: true,
+      modalities: ['text', 'image', 'tools'],
+    },
+  ],
+  openai: [
+    {
+      id: 'openai-gpt4o',
+      name: 'GPT-4o',
+      contextLength: 128_000,
+      reasoning: false,
+      modalities: ['text', 'image', 'audio', 'tools'],
+    },
+    {
+      id: 'openai-o3-mini',
+      name: 'o3-mini',
+      contextLength: 200_000,
+      reasoning: true,
+      modalities: ['text', 'tools'],
+    },
+    {
+      id: 'openai-gpt41',
+      name: 'GPT-4.1',
+      contextLength: 128_000,
+      reasoning: false,
+      modalities: ['text', 'image', 'tools'],
+    },
+  ],
+  google: [
+    {
+      id: 'gemini-25-pro',
+      name: 'Gemini 2.5 Pro',
+      contextLength: 1_000_000,
+      reasoning: true,
+      modalities: ['text', 'image', 'audio', 'video', 'tools'],
+    },
+    {
+      id: 'gemini-25-flash',
+      name: 'Gemini 2.5 Flash',
+      contextLength: 1_000_000,
+      reasoning: false,
+      modalities: ['text', 'image', 'audio', 'video', 'tools'],
+    },
+  ],
+  gemini: [
+    {
+      id: 'gemini-25-pro',
+      name: 'Gemini 2.5 Pro',
+      contextLength: 1_000_000,
+      reasoning: true,
+      modalities: ['text', 'image', 'audio', 'video', 'tools'],
+    },
+    {
+      id: 'gemini-25-flash',
+      name: 'Gemini 2.5 Flash',
+      contextLength: 1_000_000,
+      reasoning: false,
+      modalities: ['text', 'image', 'audio', 'video', 'tools'],
+    },
+  ],
+  ollama: [
+    {
+      id: 'ollama-qwen32b',
+      name: 'Qwen 2.5 Coder 32B',
+      contextLength: 32_000,
+      reasoning: false,
+      modalities: ['text', 'tools'],
+    },
+    {
+      id: 'ollama-llama33',
+      name: 'Llama 3.3 70B',
+      contextLength: 128_000,
+      reasoning: false,
+      modalities: ['text', 'tools'],
+    },
+    {
+      id: 'ollama-deepseek-r1',
+      name: 'DeepSeek R1 14B',
+      contextLength: 64_000,
+      reasoning: true,
+      modalities: ['text', 'tools'],
+    },
+  ],
+  groq: [
+    {
+      id: 'groq-llama33',
+      name: 'Llama 3.3 70B Versatile',
+      contextLength: 128_000,
+      reasoning: false,
+      modalities: ['text', 'tools'],
+    },
+    {
+      id: 'groq-deepseek-r1',
+      name: 'DeepSeek R1 Distill 70B',
+      contextLength: 128_000,
+      reasoning: true,
+      modalities: ['text', 'tools'],
+    },
+  ],
+  openrouter: [
+    {
+      id: 'openrouter-auto',
+      name: 'OpenRouter Auto',
+      contextLength: 128_000,
+      reasoning: false,
+      modalities: ['text', 'image', 'tools'],
+    },
+  ],
+};
 
 /** Initial built-in providers derived canonically from central REGISTRY. */
 function buildInitialCanonicalProviders(): Record<string, ProviderRecord> {
@@ -24,12 +195,19 @@ function buildInitialCanonicalProviders(): Record<string, ProviderRecord> {
   const now = new Date().toISOString();
 
   for (const [key, entry] of Object.entries(REGISTRY)) {
-    const rawModels = PROVIDER_MODELS[key] || [];
+    const canonicalModels = CANONICAL_PROVIDER_MODELS[key] || CANONICAL_PROVIDER_MODELS[entry.id];
+    const rawModels = canonicalModels || PROVIDER_MODELS[key] || [];
     const models: ProviderModelItem[] = rawModels.map((m) => ({
       id: m.id,
       name: m.name,
-      target: m.target,
-      contextLength: m.contextLength,
+      target: (m as { target?: string }).target,
+      contextLength: m.contextLength ?? 128_000,
+      reasoning:
+        m.reasoning ??
+        (m.name.toLowerCase().includes('r1') ||
+          m.name.toLowerCase().includes('o3') ||
+          m.name.toLowerCase().includes('reasoning')),
+      modalities: m.modalities ?? ['text', 'tools'],
     }));
 
     result[entry.id] = {
@@ -44,7 +222,7 @@ function buildInitialCanonicalProviders(): Record<string, ProviderRecord> {
       chatPath: entry.urlSuffix || '/chat/completions',
       modelsPath: entry.modelsUrl || '/models',
       headers: entry.headers,
-      models: models.length > 0 ? models : [{ id: `${entry.id}-default`, name: `${entry.name} Default` }],
+      models: models.length > 0 ? models : [{ id: `${entry.id}-default`, name: `${entry.name} Default`, contextLength: 128_000, reasoning: false, modalities: ['text', 'tools'] }],
       status: 'ready',
       latencyMs: entry.type === 'ollama' ? 24 : 140,
       ttftMs: entry.type === 'ollama' ? 35 : 220,
@@ -66,6 +244,15 @@ export const $providersList = computed($providers, (providersMap) => {
     return a.name.localeCompare(b.name);
   });
 });
+
+/** Recent models store (last selected models by the user). */
+export const $recentModelsStore = atom<string[]>(['deepseek-v4', 'claude-37-sonnet', 'openai-o3-mini']);
+
+/** Model visibility store (record of providerId:modelId -> boolean). */
+export const $modelVisibilityStore = atom<Record<string, boolean>>({});
+
+/** Favorite models store (record of providerId:modelId -> boolean). */
+export const $favoriteModelsStore = atom<Record<string, boolean>>({});
 
 /** Telemetry statistics for providers radar banner. */
 export const $providerStats = computed($providersList, (list): ProviderTelemetryStats => {
@@ -89,6 +276,7 @@ export const $providerStats = computed($providersList, (list): ProviderTelemetry
 /** All dynamic models ready for the composer ModelSelectorPopover. */
 export const $allAvailableModels = computed($providersList, (providers): readonly ModelOption[] => {
   const result: ModelOption[] = [];
+  const favorites = $favoriteModelsStore.get();
   for (const provider of providers) {
     if (!provider.enabled) continue;
     for (const model of provider.models) {
@@ -96,37 +284,114 @@ export const $allAvailableModels = computed($providersList, (providers): readonl
         id: model.id,
         name: model.name || model.id,
         provider: provider.name,
+        providerId: provider.id,
+        contextLength: model.contextLength ?? 128_000,
+        reasoning: model.reasoning,
+        modalities: model.modalities ?? ['text', 'tools'],
+        isFavorite: Boolean(favorites[`${provider.id}:${model.id}`]),
       });
     }
   }
   return result;
 });
 
-/** Initialize and hydrate providers from localStorage or defaults. */
+/** Initialize and hydrate providers and model configurations from localStorage or defaults. */
 export function initProviders(): void {
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
+      // Hydrate providers
       const raw = window.localStorage.getItem(PROVIDERS_STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as Record<string, ProviderRecord>;
-        // Merge with initial canonical providers in case new canonical providers were added
         const initial = buildInitialCanonicalProviders();
         const merged: Record<string, ProviderRecord> = { ...initial };
         for (const [id, record] of Object.entries(parsed)) {
           merged[id] = {
             ...(initial[id] ?? {}),
             ...record,
+            models: initial[id]?.models?.length ? initial[id].models : (record.models ?? []),
           };
         }
         $providers.set(merged);
-        return;
+      } else {
+        $providers.set(buildInitialCanonicalProviders());
       }
+
+      // Hydrate recent models
+      const rawRecent = window.localStorage.getItem(RECENT_MODELS_STORAGE_KEY);
+      if (rawRecent) {
+        $recentModelsStore.set(JSON.parse(rawRecent));
+      }
+
+      // Hydrate model visibility
+      const rawVisibility = window.localStorage.getItem(MODEL_VISIBILITY_STORAGE_KEY);
+      if (rawVisibility) {
+        $modelVisibilityStore.set(JSON.parse(rawVisibility));
+      }
+
+      // Hydrate favorite models
+      const rawFavorites = window.localStorage.getItem(FAVORITE_MODELS_STORAGE_KEY);
+      if (rawFavorites) {
+        $favoriteModelsStore.set(JSON.parse(rawFavorites));
+      }
+
+      return;
     }
   } catch (err) {
     console.warn('[ProvidersBus] Could not read providers from localStorage:', err);
   }
 
   $providers.set(buildInitialCanonicalProviders());
+}
+
+/** Record a model in the recent models list. */
+export function recordRecentModel(modelId: string): void {
+  const current = $recentModelsStore.get();
+  const next = [modelId, ...current.filter((id) => id !== modelId)].slice(0, 5);
+  $recentModelsStore.set(next);
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(RECENT_MODELS_STORAGE_KEY, JSON.stringify(next));
+    }
+  } catch {
+    // Ignore storage issues in headless test mode
+  }
+}
+
+/** Toggle model visibility in the selector. */
+export function toggleModelVisibility(modelKey: string, visible: boolean): void {
+  const current = $modelVisibilityStore.get();
+  const next = { ...current, [modelKey]: visible };
+  $modelVisibilityStore.set(next);
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(MODEL_VISIBILITY_STORAGE_KEY, JSON.stringify(next));
+    }
+  } catch {
+    // Ignore storage issues in headless test mode
+  }
+}
+
+/** Check if a model is visible (defaults to true if not explicitly hidden). */
+export function isModelVisible(providerId: string, modelId: string): boolean {
+  const key = `${providerId}:${modelId}`;
+  const visibility = $modelVisibilityStore.get();
+  return visibility[key] !== false;
+}
+
+/** Toggle favorite status of a model. */
+export function toggleFavoriteModel(modelKey: string): void {
+  const current = $favoriteModelsStore.get();
+  const isFav = Boolean(current[modelKey]);
+  const next = { ...current, [modelKey]: !isFav };
+  $favoriteModelsStore.set(next);
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(FAVORITE_MODELS_STORAGE_KEY, JSON.stringify(next));
+    }
+  } catch {
+    // Ignore storage issues in headless test mode
+  }
 }
 
 /** Persist current providers map to localStorage. */

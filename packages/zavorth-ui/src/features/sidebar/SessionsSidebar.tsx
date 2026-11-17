@@ -484,7 +484,7 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
                           </button>
                           <IconFolder
                             size={13}
-                            className={isCurrentActive ? 'text-zv-violet' : 'text-zv-muted'}
+                            className="text-zv-muted"
                           />
                           <span className="truncate text-[12px] uppercase tracking-wide">
                             {group.name}

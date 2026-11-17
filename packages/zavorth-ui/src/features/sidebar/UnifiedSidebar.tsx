@@ -180,14 +180,7 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
       {/* Top Header: Traffic Lights + Window Navigation */}
       <div className="p-3 pb-1 flex flex-col gap-2.5">
         <div className="flex items-center justify-between pt-0.5 px-0.5">
-          {/* Traffic Lights */}
-          <div className="flex items-center gap-2">
-            <span className="w-3 h-3 rounded-full bg-zv-danger-solid border border-zv-line-danger inline-block shadow-zv-sm" />
-            <span className="w-3 h-3 rounded-full bg-zv-warning-solid border border-zv-line-warning inline-block shadow-zv-sm" />
-            <span className="w-3 h-3 rounded-full bg-zv-success-solid border border-zv-line-success inline-block shadow-zv-sm" />
-          </div>
-
-          {/* Navigation: sidebar toggle, previous and next, search */}
+          {/* Navigation & Controls */}
           <div className="flex items-center gap-1 text-zv-secondary">
             {onToggleCollapse && (
               <button
@@ -217,6 +210,9 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
             >
               <IconChevronRight size={13} aria-hidden="true" />
             </button>
+          </div>
+
+          <div className="flex items-center gap-1 text-zv-secondary">
             <button
               type="button"
               onClick={() => setIsSearchOpen((prev) => !prev)}
@@ -328,9 +324,6 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
                   <IconRobot size={14} className="text-zv-muted" aria-hidden="true" />
                   <span>{t('sidebar.tabs.bots')}</span>
                 </div>
-                <span className="text-[9.5px] px-1.5 py-0.2 rounded bg-zv-raised text-zv-secondary border border-zv-line font-mono">
-                  {t('common.botsCount', { count: bots?.length ?? 0 })}
-                </span>
               </button>
             )}
 

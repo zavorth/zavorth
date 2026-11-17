@@ -45,6 +45,9 @@ import {
 } from '@/core/session/mentions';
 import { activeGroupIdStore, sendRoomMessageToGateway } from '@/core/gateway/GatewayStores';
 import { planComposerSend } from '@/core/gateway/roomSendPlan';
+import { roomSendFailureKey } from '@/core/gateway/roomSendFailure';
+import { buildRoomMentionCandidates } from '@/core/gateway/roomMentions';
+import { useRoomMembers } from '@/core/gateway/useRoomMembers';
 import { CommandMenuPopover } from './CommandMenuPopover';
 import { ModelSelectorPopover, AVAILABLE_MODELS, ModelOption } from './ModelSelectorPopover';
 import { PermissionPopover } from './PermissionPopover';
@@ -77,6 +80,12 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const projects = useStore(projectsStore);
   const isStreaming = useStore(isStreamingStore);
   const bots = useStore(botsStore);
+  const openRoomId = useStore(activeGroupIdStore);
+  const roomMembers = useRoomMembers(openRoomId);
+
+  // A room is still sending: the composer refuses a second message until the
+  // host answers, so one press never becomes two deliveries.
+  const [isRoomSending, setIsRoomSending] = useState(false);
 
   // Popover toggle states
   const [isCommandMenuOpen, setIsCommandMenuOpen] = useState(false);
@@ -98,7 +107,16 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   // Mention autocomplete
   const [mentionQuery, setMentionQuery] = useState<MentionQuery | null>(null);
   const [mentionIndex, setMentionIndex] = useState(0);
-  const mentionCandidates = useMemo(() => buildMentionCandidates(bots ?? []), [bots]);
+  const mentionCandidates = useMemo(
+    () =>
+      openRoomId
+        ? // In a room only its own members can be addressed: the host routes
+          // by member session id, and an agent that is not in the room would
+          // be a mention the room cannot honour.
+          buildRoomMentionCandidates(roomMembers.members)
+        : buildMentionCandidates(bots ?? []),
+    [openRoomId, roomMembers.members, bots],
+  );
   const mentionMatches = useMemo(
     () => (mentionQuery ? filterMentionCandidates(mentionCandidates, mentionQuery.text) : []),
     [mentionCandidates, mentionQuery],
@@ -151,6 +169,39 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     setIsEffortPanelOpen(false);
   };
 
+  /**
+   * Hands the message to a room.
+   *
+   * The draft survives a failed delivery: the operator's words are still in
+   * the composer, and the toast offers the retry. Only an accepted message
+   * leaves the composer.
+   */
+  const sendToRoom = (groupId: string, message: string): void => {
+    if (isRoomSending) return;
+    setIsRoomSending(true);
+    setMentionQuery(null);
+    closeAllPopovers();
+
+    void sendRoomMessageToGateway(groupId, message)
+      .then(() => {
+        setPrompt('');
+        attachPickedElement(null);
+        setIsRoomSending(false);
+      })
+      .catch((error: unknown) => {
+        setIsRoomSending(false);
+        toast.error(t('composer.room.sendFailed'), {
+          description: t(roomSendFailureKey(error)),
+          duration: 0,
+          action: {
+            label: t('action.retry'),
+            onClick: () => sendToRoom(groupId, message),
+          },
+        });
+        console.error('Failed to send the room message:', error);
+      });
+  };
+
   const handleSend = () => {
     if (isStreaming || isRunning) {
       cancelActiveStream();
@@ -162,10 +213,6 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     if (!trimmed && !pickedElement) return;
 
     const element = pickedElement;
-    setPrompt('');
-    setMentionQuery(null);
-    attachPickedElement(null);
-    closeAllPopovers();
 
     const plan = planComposerSend({
       groupId: activeGroupIdStore.get(),
@@ -175,15 +222,14 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     if (plan.target.kind === 'room') {
       // The room owns the routing: the host decides who answers and the
       // client never fans the message out on its own.
-      void sendRoomMessageToGateway(plan.target.groupId, trimmed).catch((error: unknown) => {
-        toast.error(t('composer.room.sendFailed'), {
-          description: error instanceof Error ? error.message : String(error),
-          duration: 8000,
-        });
-        console.error('Failed to send the room message:', error);
-      });
+      sendToRoom(plan.target.groupId, trimmed);
       return;
     }
+
+    setPrompt('');
+    setMentionQuery(null);
+    attachPickedElement(null);
+    closeAllPopovers();
 
     void dispatchPromptToAgent(
       trimmed || 'Inspect and refactor attached element',
@@ -546,14 +592,15 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
             ) : (
               <button
                 type="button"
-                disabled={!prompt.trim() && !pickedElement}
+                disabled={(!prompt.trim() && !pickedElement) || isRoomSending}
                 onClick={handleSend}
                 className={`w-7 h-7 rounded-full flex items-center justify-center transition-all ${
-                  prompt.trim() || pickedElement
+                  (prompt.trim() || pickedElement) && !isRoomSending
                     ? 'bg-zv-accent-solid text-zv-accent-contrast hover:bg-zv-accent-hover shadow-zv-md cursor-pointer'
                     : 'bg-zv-raised text-zv-disabled cursor-not-allowed'
                 }`}
-                title={t('composer.sendMessage')}
+                title={isRoomSending ? t('room.routing.pending') : t('composer.sendMessage')}
+                aria-busy={isRoomSending}
               >
                 <IconArrowUp size={14} className="stroke-[2.5]" />
               </button>
@@ -593,7 +640,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
             {/* Subtle Turn Counter */}
             <span className="text-zv-muted text-[10.5px]">2 turns</span>
 
-            {/* Model Selector Button */}
+            {/* Model Selector Button with Animated Chevron */}
             <button
               type="button"
               onClick={() => {
@@ -601,11 +648,16 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                 closeAllPopovers();
                 setIsModelOpen(nextState);
               }}
-              className="flex items-center gap-1.5 text-[11px] font-sans font-medium text-zv-secondary hover:text-zv-primary px-1 py-0.5 rounded transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 text-[11px] font-sans font-medium text-zv-secondary hover:text-zv-primary px-1.5 py-0.5 rounded transition-colors cursor-pointer"
               title={t('composer.modelHint')}
             >
               <span>{selectedModel.name}</span>
-              <IconChevronDown size={10} className="text-zv-disabled" />
+              <IconChevronDown
+                size={11}
+                className={`text-zv-muted transition-transform duration-200 ease-out ${
+                  isModelOpen ? 'rotate-180' : 'rotate-0'
+                }`}
+              />
             </button>
 
             {/* Dedicated Cognitive Effort Button with EffortPanel */}

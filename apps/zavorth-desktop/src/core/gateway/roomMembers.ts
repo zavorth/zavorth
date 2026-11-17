@@ -26,6 +26,7 @@ export interface RoomMemberSession {
 export interface RoomMemberAgent {
   readonly id: string;
   readonly name?: string | undefined;
+  readonly role?: string | undefined;
 }
 
 /** One member of a room, with the identity the operator reads. */
@@ -35,6 +36,8 @@ export interface RoomMember {
   readonly displayName: string | null;
   /** The agent behind the session, when the gateway knows one. */
   readonly agentId: string | null;
+  /** What the persona does, when the gateway knows one. */
+  readonly role: string | null;
 }
 
 export interface RoomMemberSources {
@@ -61,7 +64,12 @@ export function resolveRoomMembers(sources: RoomMemberSources): readonly RoomMem
     const agent = agentId ? agents.find((item) => item.id === agentId) : undefined;
 
     const displayName = firstName(agent?.name, session?.title);
-    return { sessionId, displayName, agentId };
+    return {
+      sessionId,
+      displayName,
+      agentId,
+      role: firstName(agent?.role),
+    };
   });
 }
 
