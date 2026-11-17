@@ -599,7 +599,8 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                     ? 'bg-zv-accent-solid text-zv-accent-contrast hover:bg-zv-accent-hover shadow-zv-md cursor-pointer'
                     : 'bg-zv-raised text-zv-disabled cursor-not-allowed'
                 }`}
-                title={isRoomSending ? t('room.routing.pending') : t('composer.sendMessage')}
+                title={isRoomSending ? t('composer.room.sending') : t('composer.sendMessage')}
+                aria-label={isRoomSending ? t('composer.room.sending') : t('composer.sendMessage')}
                 aria-busy={isRoomSending}
               >
                 <IconArrowUp size={14} className="stroke-[2.5]" />
