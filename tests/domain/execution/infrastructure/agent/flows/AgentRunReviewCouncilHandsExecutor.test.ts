@@ -2,6 +2,7 @@ import { AgentRunToolRuntimeHandsExecutor } from '../../../../../../src/domain/e
 import { AgentRunEvidenceFlows } from '../../../../../../src/domain/execution/infrastructure/agent/flows/AgentRunEvidenceFlows.js';
 import { AgentRunWatchModeFlows } from '../../../../../../src/domain/execution/infrastructure/agent/flows/AgentRunWatchModeFlows.js';
 import { AgentRunSelfModificationFlows } from '../../../../../../src/domain/execution/infrastructure/agent/flows/AgentRunSelfModificationFlows.js';
+import { AgentRunSwarmFlows } from '../../../../../../src/domain/execution/infrastructure/agent/AgentRunSwarmFlows.js';
 import { AgentRunService } from '../../../../../../src/domain/execution/infrastructure/agent/AgentRunService.js';
 import type {
   UniversalAgentRequest,
@@ -123,6 +124,17 @@ describe('AgentRunToolRuntimeHandsExecutor review council', () => {
         requestedTools: [],
       });
       expect(request).toBeNull();
+    });
+  });
+
+  describe('AgentRunSwarmFlows typed composition (ADR-001)', () => {
+    it('instantiates AgentRunSwarmFlows and delegates swarm methods through typed composition', () => {
+      const service = new AgentRunService();
+      expect(service.flows).toBeDefined();
+      expect((service.flows as any).swarm).toBeInstanceOf(AgentRunSwarmFlows);
+
+      const subagents = service.resolveSuggestedSubagents();
+      expect(Array.isArray(subagents)).toBe(true);
     });
   });
 });

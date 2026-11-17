@@ -7,9 +7,11 @@
 import type { IAgentRunEvidenceFlows } from './AgentRunEvidenceFlows.js';
 import type { IAgentRunWatchModeFlows } from './AgentRunWatchModeFlows.js';
 import type { IAgentRunSelfModificationFlows } from './AgentRunSelfModificationFlows.js';
+import type { IAgentRunSwarmFlows } from '../AgentRunSwarmFlows.js';
 
 export interface AgentRunFlows {
   evidence: IAgentRunEvidenceFlows;
   watchMode: IAgentRunWatchModeFlows;
   selfModification: IAgentRunSelfModificationFlows;
+  swarm: IAgentRunSwarmFlows;
 }
