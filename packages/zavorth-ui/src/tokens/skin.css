@@ -101,7 +101,9 @@
   --zv-skin-selection-background: rgb(90 120 226 / 0.35);
 }
 
-:root[data-zv-mode='dark'] {
+:root[data-zv-mode='dark'],
+:root.dark,
+:root[data-theme='dark'] {
   color-scheme: dark;
   --zv-skin-surface-canvas: var(--zv-static-neutral-950);
   --zv-skin-surface-raised: var(--zv-static-neutral-900);

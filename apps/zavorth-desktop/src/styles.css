@@ -1,9 +1,23 @@
 @import "tailwindcss";
+@source "../../../packages/zavorth-ui/src";
 @import "@zavorth/ui/styles.css";
 @import "@zavorth/ui/tailwind.css";
 
 @layer base {
-  body {
+  *,
+  ::before,
+  ::after {
+    font-family: inherit;
+  }
+
+  html,
+  body,
+  button,
+  input,
+  optgroup,
+  select,
+  textarea {
+    font-family: var(--zv-font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }

@@ -90,9 +90,33 @@ const BRAND_MARKS: readonly BrandEntry[] = [
     mark: {
       surface: '#464EB8',
       glyph: (size) => (
-        <span style={{ fontSize: `${size * 0.42}px`, fontWeight: 800, color: ON_BRAND_GLYPH, fontFamily: 'system-ui, sans-serif' }}>
-          T
-        </span>
+        <svg width={size * 0.62} height={size * 0.62} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
+          <path d="M19.5 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zm-9 1a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zm9.5 2h-2c-.4 0-.8.1-1.1.3 1.3 1 2.1 2.5 2.1 4.2v3.5h3c.6 0 1-.4 1-1V13c0-1.1-.9-2-2-2zm-8.5 1h-4c-1.7 0-3 1.3-3 3v4h10v-4c0-1.7-1.3-3-3-3z" />
+        </svg>
+      ),
+    },
+  },
+  {
+    keywords: ['instagram'],
+    mark: {
+      surface: 'linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%)',
+      glyph: (size) => (
+        <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24" fill="none" stroke={ON_BRAND_GLYPH} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+          <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+          <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+        </svg>
+      ),
+    },
+  },
+  {
+    keywords: ['imessage'],
+    mark: {
+      surface: 'linear-gradient(135deg, #34C759 0%, #30D158 100%)',
+      glyph: (size) => (
+        <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
+          <path d="M20 12c0-4.418-4.03-8-9-8S2 7.582 2 12c0 2.553 1.34 4.832 3.456 6.312L4.5 21.5l3.586-1.196C9.07 20.72 10.015 20.9 11 20.9c4.97 0 9-3.582 9-8z" />
+        </svg>
       ),
     },
   },
@@ -108,11 +132,22 @@ const BRAND_MARKS: readonly BrandEntry[] = [
     },
   },
   {
+    keywords: ['feishu', 'lark'],
+    mark: {
+      surface: 'linear-gradient(135deg, #00D6B9 0%, #3370FF 100%)',
+      glyph: (size) => (
+        <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24" fill="none" stroke={ON_BRAND_GLYPH} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" />
+        </svg>
+      ),
+    },
+  },
+  {
     keywords: ['matrix'],
     mark: {
-      surface: '#040404',
+      surface: '#0dbd8b',
       glyph: (size) => (
-        <span style={{ fontSize: `${size * 0.36}px`, fontWeight: 700, color: '#00b4a0', fontFamily: 'monospace' }}>
+        <span style={{ fontSize: `${size * 0.44}px`, fontWeight: 800, color: ON_BRAND_GLYPH, fontFamily: 'monospace' }}>
           [m]
         </span>
       ),
@@ -131,12 +166,68 @@ const BRAND_MARKS: readonly BrandEntry[] = [
     },
   },
   {
-    keywords: ['googlechat'],
+    keywords: ['googlechat', 'google-chat'],
     mark: {
-      surface: '#00AC47',
+      surface: '#00832d',
       glyph: (size) => (
         <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
-          <path d="M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 9h12v2H6V9zm8 5H6v-2h8v2zm4-6H6V6h12v2z" />
+          <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-3 11H7v-2h10v2zm0-3H7V8h10v2z" />
+        </svg>
+      ),
+    },
+  },
+  {
+    keywords: ['twitch'],
+    mark: {
+      surface: '#9146FF',
+      glyph: (size) => (
+        <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
+          <path d="M11.571 4.714h1.715v5.143H11.57zm4.715 0h1.714v5.143h-1.714zM2.143 0L0 5.143v14.571h5.143V24l4.286-4.286h3.428L24 8.571V0H2.143zm19.714 8.143l-3.428 3.428h-3.429l-3 3v-3H6.857V2.143h15v6z" />
+        </svg>
+      ),
+    },
+  },
+  {
+    keywords: ['line'],
+    mark: {
+      surface: '#00B900',
+      glyph: (size) => (
+        <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
+          <path d="M12 2C6.48 2 2 5.92 2 10.76c0 4.34 3.59 7.97 8.44 8.66.33.07.78.23.89.53.1.27.07.69.03.97l-.14.92c-.04.27-.2 1.07.94.58 1.16-.49 6.22-3.67 8.49-6.28C22.66 14.43 23.4 12.68 23.4 10.76 23.4 5.92 18.28 2 12 2z" />
+        </svg>
+      ),
+    },
+  },
+  {
+    keywords: ['home-assistant', 'homeassistant'],
+    mark: {
+      surface: '#038FC7',
+      glyph: (size) => (
+        <svg width={size * 0.6} height={size * 0.6} viewBox="0 0 24 24" fill="none" stroke={ON_BRAND_GLYPH} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+          <polyline points="9 22 9 12 15 12 15 22" />
+        </svg>
+      ),
+    },
+  },
+  {
+    keywords: ['sms', 'twilio'],
+    mark: {
+      surface: '#F22F46',
+      glyph: (size) => (
+        <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
+          <path d="M12 2C6.48 2 2 6.48 2 12c0 1.82.49 3.53 1.34 5L2 22l5.25-1.28c1.4.78 3.01 1.28 4.75 1.28 5.52 0 10-4.48 10-10S17.52 2 12 2zm-3 11a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z" />
+        </svg>
+      ),
+    },
+  },
+  {
+    keywords: ['x', 'twitter'],
+    mark: {
+      surface: '#000000',
+      glyph: (size) => (
+        <svg width={size * 0.58} height={size * 0.58} viewBox="0 0 24 24" fill={ON_BRAND_GLYPH} aria-hidden="true">
+          <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
         </svg>
       ),
     },
@@ -563,17 +654,18 @@ export interface BrandIconProps {
  * The surface is the brand colour; the radius, the border and the elevation
  * come from the shared design tokens.
  */
-export const BrandIcon: React.FC<BrandIconProps> = ({ name, size = 32, className }) => {
+export const BrandIcon: React.FC<BrandIconProps> = ({ name, size = 36, className }) => {
   const mark = resolveBrandMark(name);
 
   return (
     <div
-      className={`flex items-center justify-center rounded-lg border border-zv-line shrink-0 ${className ?? ''}`}
+      className={`flex items-center justify-center rounded-xl shrink-0 transition-transform ${className ?? ''}`}
       style={{
         width: `${size}px`,
         height: `${size}px`,
         background: mark.surface,
-        boxShadow: 'var(--zv-alias-shadow-sm)',
+        boxShadow: '0 2px 8px -1px rgba(0, 0, 0, 0.16), 0 1px 3px -1px rgba(0, 0, 0, 0.1)',
+        border: '1px solid rgba(255, 255, 255, 0.15)',
       }}
     >
       {mark.glyph(size)}

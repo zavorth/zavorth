@@ -121,7 +121,7 @@ function buildInitialChannels(): Record<ChannelIdValue, ChannelRecord> {
       installed: channelId === 'telegram' || channelId === 'discord', // Pre-activated defaults
       status: channelId === 'telegram' || channelId === 'discord' ? 'active' : 'inactive',
       version: '2.4.0',
-      author: 'Zavorth Core Team',
+      author: 'Zavorth',
       capabilities: ['bi-directional', 'streaming', 'markdown', 'media'],
       config: {},
       updatedAt: now,

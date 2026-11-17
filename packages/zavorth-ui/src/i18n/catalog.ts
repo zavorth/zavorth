@@ -244,7 +244,7 @@ export const EN_MESSAGES = {
   'marketplace.mode.yours': 'Yours',
   'marketplace.mode.discover': 'Discover',
   'marketplace.curatedBy': 'CURATED BY ZAVORTH',
-  'marketplace.hero.designTitle': 'Zavorth for Design & Workflows',
+  'marketplace.hero.designTitle': 'Extensions & Connectors',
   'marketplace.hero.designDesc': 'Sketch, diagram, and iterate with your creative tools.',
   'marketplace.hero.explore': 'Explore',
   'marketplace.hero.add': 'Add',

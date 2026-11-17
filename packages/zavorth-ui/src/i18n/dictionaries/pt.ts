@@ -229,7 +229,7 @@ export const pt = defineLocale({
   'marketplace.mode.yours': 'Seus',
   'marketplace.mode.discover': 'Descobrir',
   'marketplace.curatedBy': 'CURADO POR ZAVORTH',
-  'marketplace.hero.designTitle': 'Zavorth para Design e Fluxos de Trabalho',
+  'marketplace.hero.designTitle': 'Extensões & Conectores',
   'marketplace.hero.designDesc': 'Esboce, diagrame e itere com suas ferramentas criativas.',
   'marketplace.hero.explore': 'Explorar',
   'marketplace.hero.add': 'Adicionar',

@@ -286,7 +286,7 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
           <button
             type="button"
             onClick={() => handleTabSwitch('sessions')}
-            className="w-full h-8 px-2.5 rounded-lg bg-zv-raised hover:bg-zv-hover border border-zv-line text-zv-primary font-medium flex items-center justify-between shadow-zv-sm transition-all cursor-pointer group"
+            className="w-full h-8 px-2.5 rounded-lg hover:bg-zv-hover text-zv-primary font-medium flex items-center justify-between transition-colors cursor-pointer group"
             data-testid="nav-sessions"
             title={t('sidebar.returnToSessions')}
           >
@@ -294,7 +294,7 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
               <IconArrowLeft size={14} className="text-zv-secondary group-hover:text-zv-primary transition-transform group-hover:-translate-x-0.5" aria-hidden="true" />
               <span className="text-[12.5px] font-medium">{t('sidebar.sessions')}</span>
             </div>
-            <span className="text-[10px] px-1.5 py-0.5 rounded bg-zv-overlay text-zv-muted border border-zv-line font-mono">
+            <span className="text-[10px] px-1.5 py-0.5 rounded text-zv-muted font-mono">
               {t('action.back')}
             </span>
           </button>
@@ -302,7 +302,7 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
           <button
             type="button"
             onClick={handleNewAction}
-            className="w-full h-8 px-2.5 rounded-lg bg-zv-raised hover:bg-zv-hover border border-zv-line text-zv-primary font-medium flex items-center justify-between shadow-zv-sm transition-all cursor-pointer group"
+            className="w-full h-8 px-2.5 rounded-lg hover:bg-zv-hover text-zv-primary font-medium flex items-center justify-between transition-colors cursor-pointer group"
             data-testid="sidebar-new-action-button"
           >
             <div className="flex items-center gap-2">
