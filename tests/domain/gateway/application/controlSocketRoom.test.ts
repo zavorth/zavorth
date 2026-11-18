@@ -3,12 +3,21 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { GatewaySessionGroupCatalogService } from '../../../../src/domain/gateway/application/GatewaySessionGroupCatalogService.js';
-import type { WebRealtimeEvent } from '../../../../src/domain/surface/infrastructure/session/WebRealtimeService.js';
+import {
+  WebRealtimeService,
+  type WebRealtimeEvent,
+} from '../../../../src/domain/surface/infrastructure/session/WebRealtimeService.js';
 import {
   GatewayRoomSendError,
   handleRoomSend,
   type GatewayRoomEventSender,
 } from '../../../../src/domain/gateway/zavorth-gateway-control-socket/controlSocketRoom.js';
+
+type AnyAsPartial = {
+  /** Wraps a structural mock that satisfies a subset of a service contract. */
+  <T>(input: unknown): T;
+};
+const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 describe('handleRoomSend', () => {
   let tempDir: string;
@@ -403,5 +412,90 @@ describe('handleRoomSend', () => {
     });
 
     expect(events.filter((event) => event.type === 'room.message.delta')).toHaveLength(0);
+  });
+
+  it('forwards the member answer the host publishes on the real realtime', async () => {
+    // The wiring that matters is the real one: the host publishes the
+    // assistant stream on the member's realtime, the room subscribes to that
+    // realtime and turns what the member writes into `room.message.delta`.
+    // A fake subscriber would prove only the room's own arithmetic.
+    const realtime = new WebRealtimeService(
+      asPartial({
+        getRecentTasksByChat: jest.fn(() => []),
+      }),
+      asPartial({
+        listRequests: jest.fn(async () => []),
+      }),
+      () => 'Permission pending',
+      'web-user-room',
+      {
+        sessionReadModelService: asPartial({
+          buildSnapshotFast: jest.fn(() => ({
+            tasks: [],
+            permissions: [],
+            continuity: null,
+            replay: null,
+            handoff: null,
+            workflowRuns: [],
+            toolRuns: [],
+          })),
+          buildSnapshot: jest.fn(async () => ({
+            tasks: [],
+            permissions: [],
+            continuity: null,
+            replay: null,
+            handoff: null,
+            workflowRuns: [],
+            toolRuns: [],
+          })),
+        }),
+      },
+    );
+
+    const room = createRoom({ routing: 'lead', leaderSessionId: 'session-a' });
+    const { events, sendEvent } = recorder();
+
+    const outcome = await handleRoomSend({
+      params: { groupId: room.id, message: 'status?' },
+      catalog,
+      processChatSend: async (body) => {
+        const sessionId = String(body.sessionId);
+        realtime.recordAgentRuntimeEvent(sessionId, 'agent.stream.assistant', {
+          phase: 'delta',
+          delta: 'work',
+          accumulated: 'work',
+        });
+        realtime.recordAgentRuntimeEvent(sessionId, 'agent.stream.assistant', {
+          phase: 'delta',
+          delta: 'ing',
+          accumulated: 'working',
+        });
+        realtime.recordAgentRuntimeEvent(sessionId, 'agent.stream.assistant', {
+          phase: 'done',
+          delta: '',
+          accumulated: 'working',
+        });
+        return { sessionId };
+      },
+      subscribeRealtime: (sessionId, listener) => realtime.subscribe(sessionId, listener),
+      sendEvent,
+    });
+
+    const deltas = events.filter((event) => event.type === 'room.message.delta');
+    expect(deltas.map((event) => event.payload)).toEqual([
+      expect.objectContaining({
+        groupId: room.id,
+        turnId: outcome.turnId,
+        sessionId: 'session-a',
+        delta: 'work',
+        accumulated: 'work',
+      }),
+      expect.objectContaining({
+        turnId: outcome.turnId,
+        sessionId: 'session-a',
+        delta: 'ing',
+        accumulated: 'working',
+      }),
+    ]);
   });
 });
