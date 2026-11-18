@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../contracts/registry.js';
 import { logger } from '../../ai-gateway/shared/utils/logger.js';
 import crypto from 'crypto';
 import fs from 'fs';
@@ -13,7 +14,7 @@ ZavorthSelfHealingAction,
   ZavorthSelfHealingProjection,
 } from '../../contracts/ui/ZavorthSelfHealingUxContract.js';
 
-export const ZAVORTH_SELF_HEALING_RECEIPT_CONTRACT_VERSION = 'ZavorthSelfHealingReceipt/v1' as const;
+export const ZAVORTH_SELF_HEALING_RECEIPT_CONTRACT_VERSION = CONTRACTS.ZAVORTH_SELF_HEALING_RECEIPT;
 
 export type ZavorthSelfHealingReceiptStatus =
   | 'proposed'

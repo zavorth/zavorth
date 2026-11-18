@@ -1,8 +1,9 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import { existsSync, readFileSync } from 'fs';
 import * as path from 'path';
 import { ZavorthNativeIntegrationService } from '../../../ecosystem/application/ZavorthNativeIntegrationService.js';
 
-export const ZAVORTH_OPERATIONAL_READINESS_CONTRACT_VERSION = 'zavorth-operational-consistency/1' as const;
+export const ZAVORTH_OPERATIONAL_READINESS_CONTRACT_VERSION = CONTRACTS.ZAVORTH_OPERATIONAL_READINESS;
 
 export type ZavorthOperationalReadinessDomainId =
   | 'channels'

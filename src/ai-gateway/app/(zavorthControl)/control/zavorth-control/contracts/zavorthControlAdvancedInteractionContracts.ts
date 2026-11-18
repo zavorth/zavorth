@@ -1,4 +1,5 @@
-export const ADVANCED_INTERACTION_CONTRACT_VERSION = 'zavorth-control-advanced-interaction/v1';
+import { CONTRACTS } from '../../../../../../contracts/registry.js';
+export const ADVANCED_INTERACTION_CONTRACT_VERSION = CONTRACTS.ADVANCED_INTERACTION;
 
 export interface ZavorthControlAdvancedInteractionToolCallCard {
   toolName: string;

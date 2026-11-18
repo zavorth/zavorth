@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../contracts/registry.js';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -6,7 +7,7 @@ import { KeepaliveStatusService, type KeepaliveStatusSnapshot } from './Keepaliv
 import { ZavorthReadyToGoService, type ZavorthReadyToGoSnapshot } from './ZavorthReadyToGoService.js';
 import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
-export const ZAVORTH_STAY_ONLINE_CONTRACT_VERSION = 'zavorth-stay-online/1' as const;
+export const ZAVORTH_STAY_ONLINE_CONTRACT_VERSION = CONTRACTS.ZAVORTH_STAY_ONLINE;
 
 export type ZavorthStayOnlineStatus = 'ready' | 'attention' | 'blocked';
 export type ZavorthStayOnlineCheckId =

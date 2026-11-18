@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import { config } from '../../../../shared/config/index.js';
 import {
   ZavorthPersistentApprovalPolicyService,
@@ -10,8 +11,7 @@ import {
 } from './ZavorthTrustOverviewService.js';
 import { tService } from '../../../../i18n/services.js';
 
-export const ZAVORTH_TRUST_APPROVAL_UX_FINAL_CONTRACT_VERSION =
-  'zavorth-trust-approval-ux-final/1' as const;
+export const ZAVORTH_TRUST_APPROVAL_UX_FINAL_CONTRACT_VERSION = CONTRACTS.ZAVORTH_TRUST_APPROVAL_UX_FINAL;
 
 export type ZavorthTrustApprovalUxStatus = 'ready' | 'attention' | 'danger';
 

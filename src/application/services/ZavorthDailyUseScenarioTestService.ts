@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../contracts/registry.js';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -10,8 +11,7 @@ import type { UniversalAgentRun } from '../../domain/execution/infrastructure/ag
 import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
-export const ZAVORTH_DAILY_USE_SCENARIO_TEST_CONTRACT_VERSION =
-  'zavorth-daily-use-scenario-test/1' as const;
+export const ZAVORTH_DAILY_USE_SCENARIO_TEST_CONTRACT_VERSION = CONTRACTS.ZAVORTH_DAILY_USE_SCENARIO_TEST;
 
 export type DailyAssistantServiceLike = {
   handleTask(input: {

@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../contracts/registry.js';
 import type { NodeMeshCapabilityId } from '../../contracts/core/NodeMeshContract.js';
 import type {
   ZavorthPairedDeviceActionResult,
@@ -12,8 +13,7 @@ import type {
 } from '../../contracts/native/ZavorthNativeCompanionDeviceContract.js';
 import { NODE_HOST_SUPPORTED_CAPABILITY_IDS } from '../../domain/nodes/infrastructure/node-host-capability/NodeHostCapabilityCatalog.js';
 
-export const ZAVORTH_PAIRED_DEVICE_FOUNDATION_CONTRACT_VERSION =
-  '2026-07-02.paired-device-foundation' as const;
+export const ZAVORTH_PAIRED_DEVICE_FOUNDATION_CONTRACT_VERSION = CONTRACTS.ZAVORTH_PAIRED_DEVICE_FOUNDATION;
 
 export type ZavorthPairedDeviceFoundationSnapshot = {
   contractVersion: typeof ZAVORTH_PAIRED_DEVICE_FOUNDATION_CONTRACT_VERSION;

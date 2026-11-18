@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -17,7 +18,7 @@ import { SkillSourceRegistryService, type SkillSourceRegistryDocument } from '..
 import { logger } from '../../../../logger.js';
 import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
-export const ZAVORTH_RUNTIME_READINESS_CONTRACT_VERSION = 'zavorth-runtime-readiness/1' as const;
+export const ZAVORTH_RUNTIME_READINESS_CONTRACT_VERSION = CONTRACTS.ZAVORTH_RUNTIME_READINESS;
 
 export type ZavorthRuntimeReadinessStatus = 'ready' | 'attention' | 'blocked';
 

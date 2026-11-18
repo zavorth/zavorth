@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import { createHash } from 'node:crypto';
 import type {
   HybridMemoryRecallSource,
@@ -9,7 +10,7 @@ import type { GraphNode } from '../../infrastructure/graph/types.js';
 import { MemoryRecallScorer } from '../scoring/MemoryRecallScorer.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 
-export const MEMORY_RECALL_PIPELINE_CONTRACT_VERSION = 'memory-recall-pipeline/1' as const;
+export const MEMORY_RECALL_PIPELINE_CONTRACT_VERSION = CONTRACTS.MEMORY_RECALL_PIPELINE;
 
 export interface MemoryRecallPipelineInput {
   readonly query: string;

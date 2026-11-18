@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../contracts/registry.js';
 import {
   ProviderConfig,
   ProviderConfigService,
@@ -11,7 +12,7 @@ import {
   ResilientRoutePolicyService,
 } from '../../governance/infrastructure/policy/ResilientRoutePolicyService.js';
 
-export const GATEWAY_RESILIENCE_CONTROL_CONTRACT_VERSION = '2026-06-16.gateway-resilience-control.v1';
+export const GATEWAY_RESILIENCE_CONTROL_CONTRACT_VERSION = CONTRACTS.GATEWAY_RESILIENCE_CONTROL;
 
 type ProviderConfigLike = Pick<ProviderConfigService, 'getProviders'>;
 type FallbackPolicyLike = Pick<ProviderFallbackPolicyService, 'invokeWithFallback'>;

@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../contracts/registry.js';
 import { ZavorthProviderReadinessMatrixService } from '../../providers/application/services/ZavorthProviderReadinessMatrixService.js';
 import type {
   ZavorthRuntimeReadinessCheck,
@@ -11,7 +12,7 @@ import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import { tService } from '../../../i18n/services.js';
 import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
-export const ZAVORTH_RUNTIME_GUIDED_FIXES_CONTRACT_VERSION = 'zavorth-runtime-guided-fixes/1' as const;
+export const ZAVORTH_RUNTIME_GUIDED_FIXES_CONTRACT_VERSION = CONTRACTS.ZAVORTH_RUNTIME_GUIDED_FIXES;
 
 export type ZavorthRuntimeGuidedFixKind =
   | 'open-route'

@@ -3,13 +3,14 @@
  * In-memory ring buffer for live snapshot; disk for history (no secrets).
  */
 
+import { CONTRACTS } from '../../../contracts/registry.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { config } from '../../../shared/config/index.js';
 import { loadVoiceYaml } from '../../../shared/config/voiceGate.js';
 import { yamlFirst } from '../../../shared/config/yamlPrecedence.js';
 
-export const VOICE_METRICS_CONTRACT_VERSION = 'voice-metrics/v1' as const;
+export const VOICE_METRICS_CONTRACT_VERSION = CONTRACTS.VOICE_METRICS;
 
 export type VoiceMetricKind = 'stt' | 'tts' | 'dictation' | 'duplex';
 

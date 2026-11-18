@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../contracts/registry.js';
 import type {
   ZavorthTerminalBackendDescriptor,
   ZavorthTerminalBackendId,
@@ -5,8 +6,7 @@ import type {
 } from '../../../contracts/runtime/ZavorthTerminalBackendsContract.js';
 import { ZavorthTerminalBackendsService } from '../../surface/infrastructure/terminal/ZavorthTerminalBackendsService.js';
 
-export const ZAVORTH_CLOUD_SANDBOX_POOL_CONTRACT_VERSION =
-  '2026-07-02.cloud-sandbox-pool' as const;
+export const ZAVORTH_CLOUD_SANDBOX_POOL_CONTRACT_VERSION = CONTRACTS.ZAVORTH_CLOUD_SANDBOX_POOL;
 
 export type ZavorthCloudSandboxPoolStatus = 'ready' | 'partial' | 'missing-config';
 

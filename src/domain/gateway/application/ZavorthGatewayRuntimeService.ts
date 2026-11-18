@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../contracts/registry.js';
 import { ModelPickerContractService } from '../../providers/ProvidersFacade.js';
 import {
   AIGatewayNativeConvergenceService,
@@ -105,7 +106,7 @@ export type ZavorthGatewayRuntimeSnapshot = {
   productization: ZavorthProductizationContractSnapshot | null;
 };
 
-export const GATEWAY_CONTROL_API_CONTRACT_VERSION = '2026-04-27.gateway-control-api' as const;
+export const GATEWAY_CONTROL_API_CONTRACT_VERSION = CONTRACTS.GATEWAY_CONTROL_API;
 
 export type GatewayControlApiOperationRisk = 'read' | 'write' | 'sensitive';
 export type GatewayControlApiOperationStatus = 'available' | 'delegated' | 'planned';

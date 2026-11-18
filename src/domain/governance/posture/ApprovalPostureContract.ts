@@ -1,4 +1,5 @@
-export const APPROVAL_POSTURE_CONTRACT_VERSION = '2026-09-12.approval-posture-v1' as const;
+import { CONTRACTS } from '../../../contracts/registry.js';
+export const APPROVAL_POSTURE_CONTRACT_VERSION = CONTRACTS.APPROVAL_POSTURE;
 
 export type ApprovalPostureDecision = 'allow' | 'requires_approval' | 'blocked';
 

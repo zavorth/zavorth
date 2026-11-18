@@ -12,12 +12,12 @@
  * of crashing.
  */
 
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type {
   ChannelCapabilityProfile,
 } from '../../../../contracts/channel/ChannelCapabilityContract.js';
 
-export const CHANNEL_CAPABILITIES_CONTRACT_VERSION =
-  '2026-10-15.zero-builtins.capability-first' as const;
+export const CHANNEL_CAPABILITIES_CONTRACT_VERSION = CONTRACTS.CHANNEL_CAPABILITIES;
 
 export interface ChannelCapabilities {
   /** Inline button rows (e.g. interactive action buttons attached to a message). */
