@@ -17,7 +17,8 @@ import {
   syncThemeWithUi,
 } from '../../../apps/zavorth-desktop/src/core/theme/CustomThemeBus';
 import { activeSurfaceStore } from '../../../apps/zavorth-desktop/src/core/shell/SurfaceBus';
-import type { ThemePaintState, ThemeSkin } from '@zavorth/ui';
+import { resolveThemeSkin } from '@zavorth/ui';
+import type { ThemePaintState } from '@zavorth/ui';
 
 describe('SettingsBus', () => {
   beforeEach(() => {
@@ -79,28 +80,7 @@ describe('SettingsBus', () => {
 
 describe('CustomThemeBus reactive synchronization', () => {
   it('syncs theme state changes from ThemeProvider into customThemeStore', () => {
-    const mockSkin: ThemeSkin = {
-      id: 'nord-frost',
-      name: 'Nord Frost',
-      labelKey: 'theme.nord' as any,
-      descriptionKey: 'theme.nord.description' as any,
-      light: {
-        canvas: '#eceff4',
-        raised: '#e5e9f0',
-        border: '#d8dee9',
-        foreground: '#2e3440',
-        mutedForeground: '#4c566a',
-        stroke: '#88c0d0',
-      },
-      dark: {
-        canvas: '#2e3440',
-        raised: '#3b4252',
-        border: '#434c5e',
-        foreground: '#eceff4',
-        mutedForeground: '#d8dee9',
-        stroke: '#88c0d0',
-      },
-    };
+    const mockSkin = resolveThemeSkin('nord');
 
     const mockPaintState: ThemePaintState = {
       mode: 'dark',
@@ -112,7 +92,7 @@ describe('CustomThemeBus reactive synchronization', () => {
     syncThemeWithUi(mockPaintState);
 
     const config = customThemeStore.get();
-    expect(config.preset).toBe('nord-frost');
+    expect(config.preset).toBe('nord');
     expect(config.mode).toBe('dark');
     expect(config.background).toBe('#2e3440');
     expect(config.foreground).toBe('#eceff4');
