@@ -15,7 +15,7 @@ import type {
   SessionId,
   SessionSendResult,
   RoomSendResult,
-} from '@zavorth/gateway-client-core';
+} from './canonical/DesktopGatewayTypes.js';
 
 import { getRendererGatewayClient } from './RendererGatewayClient.js';
 

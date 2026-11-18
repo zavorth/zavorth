@@ -1,402 +1,293 @@
 // Gateway Client — Renderer (Electron) Implementation
-// Communicates with the gateway via the main process IPC bridge.
+//
+// The renderer is a client of the Gateway through the main process: this module
+// owns no wire of its own. Every call becomes a canonical v4 request resolved
+// by `DesktopGatewayMethodTable` and sent over IPC to the bridge, which speaks
+// `@zavorth/gateway-client` (ADR-041). Canonical events arrive already mapped
+// to the desktop vocabulary by `GatewayEventMapper`; a canonical event with no
+// desktop equivalent is reported, never guessed into one.
 
-import type {
-  Transport,
-  TransportConfig,
-  ConnectionState,
-  GatewayClient,
-  GatewayReadyPayload,
-  GatewayCapabilitiesResult,
-  SessionId,
-  SessionCreateResult,
-  SessionHistoryResult,
-  SessionSendResult,
-  SessionRewindResult,
-  AgentSummary,
-  GroupCreateResult,
-  GroupSummary,
-  GroupListResult,
-  McpCatalogResult,
-  McpServerSummary,
-  ApprovalListResult,
-  ApprovalResolveResult,
-  McpCostEstimate,
-  McpCostCapLimits,
-  SpendApprovalRequest,
-  SpendApprovalResponse,
-  GatewayEventName,
-  GatewayEventMap,
-  ServerRequestMap,
-  ServerRequestMethod,
-  RequestId,
-} from '@zavorth/gateway-client-core';
+import {
+  mapCanonicalEvent,
+  type DesktopEvent,
+  type DesktopEventName,
+} from "./canonical/GatewayEventMapper.js";
+import { resolveDesktopGatewayMethod } from "./canonical/DesktopGatewayMethodTable.js";
+import type { DesktopStoreEventName } from "./canonical/DesktopGatewayTypes.js";
 
-import type {
-  SessionCreateParams,
-  SessionListParams,
-  SessionHistoryParams,
-  SessionSendParams,
-  SessionCloseParams,
-  SessionDeleteParams,
-  SessionRewindParams,
-  AgentListParams,
-  GroupCreateParams,
-  GroupListParams,
-  GroupSetLeaderParams,
-  GroupUpdateParams,
-  GroupDeleteParams,
-  McpCatalogParams,
-  McpServersAddParams,
-  McpServersTestParams,
-  ApprovalListParams,
-  ApprovalResolveParams,
-} from '@zavorth/gateway-client-core';
+/** Desktop event names this client actually delivers. */
+export const SUPPORTED_DESKTOP_EVENTS: readonly DesktopEventName[] = [
+  "message.delta",
+  "message.complete",
+  "room.routed",
+  "room.assignment",
+];
 
-// ============================================================================
-// Type for window.zavorthDesktop (defined in preload.ts)
-// ============================================================================
+export type GatewayConnectionState = "disconnected" | "connecting" | "connected" | "ready";
 
-interface ZavorthDesktopApi {
-  readonly platform: string;
-  readonly version: string;
+type DesktopBridgeApi = {
   ipcInvoke(channel: string, ...args: unknown[]): Promise<unknown>;
   ipcSend(channel: string, ...args: unknown[]): Promise<void>;
   ipcOn(channel: string, listener: (...args: unknown[]) => void): () => void;
   ipcOff(channel: string, listener: (...args: unknown[]) => void): void;
-}
-
-// Access via type assertion since preload.ts defines it on window
-const getDesktopApi = (): ZavorthDesktopApi | null => {
-  if (typeof window === 'undefined') return null;
-  return (window as unknown as { zavorthDesktop?: ZavorthDesktopApi }).zavorthDesktop ?? null;
 };
 
-// ============================================================================
-// IPC Transport for Renderer
-// ============================================================================
-
-class RendererIpcTransport implements Transport {
-  readonly #config: TransportConfig;
-  #state: ConnectionState = 'disconnected';
-  #eventHandlers = new Map<GatewayEventName, Set<(payload: unknown) => void>>();
-  #serverRequestHandlers = new Map<string, (params: unknown) => Promise<unknown>>();
-  #pendingCalls = new Map<RequestId, { resolve: (value: unknown) => void; reject: (error: Error) => void }>();
-  #messageListener: ((...args: unknown[]) => void) | null = null;
-  #responseListener: ((...args: unknown[]) => void) | null = null;
-  #eventListener: ((...args: unknown[]) => void) | null = null;
-  #serverRequestListener: ((...args: unknown[]) => void) | null = null;
-
-  constructor(config: TransportConfig) {
-    this.#config = config;
+const getBridgeApi = (): DesktopBridgeApi | null => {
+  if (typeof window === "undefined") {
+    return null;
   }
+  const holder = window as unknown as { zavorthDesktop?: DesktopBridgeApi };
+  return holder.zavorthDesktop ?? null;
+};
 
-  get state(): ConnectionState {
+type PendingCall = {
+  readonly resolve: (value: unknown) => void;
+  readonly reject: (error: Error) => void;
+};
+
+type Unsubscribe = () => void;
+
+/** One correlation id per in-flight call; the bridge answers on the same id. */
+const CALL_CHANNEL = "gateway:call";
+const RESPONSE_CHANNEL = "gateway:response";
+const EVENT_CHANNEL = "gateway:event";
+const STATE_CHANNEL = "gateway:state-change";
+const CONNECT_CHANNEL = "gateway:connect";
+const DISCONNECT_CHANNEL = "gateway:disconnect";
+const UNMAPPED_EVENT_CHANNEL = "gateway:unmapped";
+
+export class RendererGatewayClient {
+  #api: DesktopBridgeApi | null = null;
+  #state: GatewayConnectionState = "disconnected";
+  #eventHandlers = new Map<DesktopEventName, Set<(payload: unknown) => void>>();
+  #stateHandlers = new Set<(state: GatewayConnectionState) => void>();
+  #pending = new Map<string, PendingCall>();
+  #listeners: Unsubscribe[] = [];
+  #sequence = 0;
+
+  get state(): GatewayConnectionState {
     return this.#state;
   }
 
-  #setState(state: ConnectionState): void {
-    if (this.#state !== state) {
-      this.#state = state;
-      this.#config.onStateChange?.(state);
+  /** Attaches the IPC listeners; safe to call once before the first request. */
+  attach(): void {
+    if (this.#api || this.#listeners.length > 0) {
+      return;
     }
+    const api = getBridgeApi();
+    if (!api) {
+      throw new Error("RendererGatewayClient requires the Electron preload bridge");
+    }
+    this.#api = api;
+    this.#listeners.push(
+      api.ipcOn(RESPONSE_CHANNEL, (...args: unknown[]) => {
+        this.#handleResponse(args[0]);
+      }),
+      api.ipcOn(EVENT_CHANNEL, (...args: unknown[]) => {
+        this.#handleEvent(args[0]);
+      }),
+      api.ipcOn(UNMAPPED_EVENT_CHANNEL, (...args: unknown[]) => {
+        // A canonical event with no desktop equivalent; kept visible for support.
+        this.#handleUnmapped(args[0]);
+      }),
+      api.ipcOn(STATE_CHANNEL, (...args: unknown[]) => {
+        this.#handleState(args[0]);
+      }),
+    );
+  }
+
+  detach(): void {
+    for (const unsubscribe of this.#listeners) {
+      unsubscribe();
+    }
+    this.#listeners = [];
+    this.#api = null;
+    for (const pending of this.#pending.values()) {
+      pending.reject(new Error("The gateway client was detached"));
+    }
+    this.#pending.clear();
+    this.#eventHandlers.clear();
+    this.#stateHandlers.clear();
   }
 
   async connect(): Promise<void> {
-    if (this.#state === 'connected' || this.#state === 'connecting') {
-      return;
-    }
-
-    this.#setState('connecting');
-
-    // Verify we're in an Electron renderer with the preload bridge
-    const api = getDesktopApi();
-    if (typeof window === 'undefined' || !api) {
-      throw new Error('RendererIpcTransport requires Electron renderer with zavorthDesktop bridge');
-    }
-
-    // Set up message listener for responses and events
-    this.#messageListener = (...args: unknown[]) => {
-      // args[0] is the message payload, we need to know which channel it came from
-      // Since we register separate listeners per channel, we'll handle this differently
-      // For now, we'll use a wrapper that captures the channel
-    };
-
-    // We need separate listeners for each channel to know which channel the message came from
-    this.#responseListener = (...args: unknown[]) => this.#handleIpcMessage('gateway:response', args);
-    this.#eventListener = (...args: unknown[]) => this.#handleIpcMessage('gateway:event', args);
-    this.#serverRequestListener = (...args: unknown[]) => this.#handleIpcMessage('gateway:server-request', args);
-
-    api.ipcOn('gateway:response', this.#responseListener);
-    api.ipcOn('gateway:event', this.#eventListener);
-    api.ipcOn('gateway:server-request', this.#serverRequestListener);
-
-    try {
-      await api.ipcInvoke('gateway:connect', {
-        clientId: this.#config.clientId,
-      });
-
-      this.#setState('connected');
-    } catch (error) {
-      this.#setState('failed');
-      throw error;
-    }
+    const api = this.#api ?? this.#attachOrThrow();
+    await api.ipcInvoke(CONNECT_CHANNEL);
+    this.#state = "connected";
   }
 
   async disconnect(): Promise<void> {
-    if (this.#state === 'disconnected') {
-      return;
-    }
-
-    const api = getDesktopApi();
-    if (api) {
-      if (this.#responseListener) {
-        api.ipcOff('gateway:response', this.#responseListener);
-        this.#responseListener = null;
-      }
-      if (this.#eventListener) {
-        api.ipcOff('gateway:event', this.#eventListener);
-        this.#eventListener = null;
-      }
-      if (this.#serverRequestListener) {
-        api.ipcOff('gateway:server-request', this.#serverRequestListener);
-        this.#serverRequestListener = null;
-      }
-    }
-
-    for (const [, { reject }] of this.#pendingCalls) {
-      reject(new Error('Transport disconnected'));
-    }
-    this.#pendingCalls.clear();
-
-    if (api) {
-      try {
-        await api.ipcInvoke('gateway:disconnect');
-      } catch {
-        // Ignore errors on disconnect
-      }
-    }
-
-    this.#setState('disconnected');
+    const api = this.#api ?? this.#attachOrThrow();
+    await api.ipcInvoke(DISCONNECT_CHANNEL);
+    this.#state = "disconnected";
   }
 
-  async call<M extends string, P, R>(method: M, params: P): Promise<R> {
-    if (this.#state !== 'connected') {
-      throw new Error(`Transport not connected (state: ${this.#state})`);
+  /** One canonical request over IPC; rejects with the Gateway's own error text. */
+  async request(method: string, args: Record<string, unknown> = {}): Promise<unknown> {
+    const api = this.#api ?? this.#attachOrThrow();
+    const resolved = resolveDesktopGatewayMethod(method, args);
+    if (!resolved.ok) {
+      throw new Error(
+        resolved.reason === "unknown"
+          ? `The Gateway does not serve "${method}" on the canonical wire yet.`
+          : `The gateway call "${method}" carried no usable params.`,
+      );
     }
-
-    const api = getDesktopApi();
-    if (!api) throw new Error('Desktop API not available');
-
-    const requestId = this.#generateRequestId();
-    const request = {
-      jsonrpc: '2.0' as const,
-      id: requestId,
-      method,
-      params,
-    };
-
-    return new Promise((resolve, reject) => {
-      this.#pendingCalls.set(requestId, { resolve: resolve as (value: unknown) => void, reject });
-
-      api.ipcSend('gateway:call', request).catch(reject);
-
-      setTimeout(() => {
-        if (this.#pendingCalls.has(requestId)) {
-          this.#pendingCalls.delete(requestId);
-          reject(new Error(`Request timeout: ${method}`));
-        }
-      }, 60_000);
+    const id = `desktop-${(this.#sequence += 1)}`;
+    const response = await new Promise<unknown>((resolve, reject) => {
+      this.#pending.set(id, { resolve, reject });
+      void api.ipcSend(CALL_CHANNEL, {
+        id,
+        method: resolved.request.method,
+        params: resolved.request.params,
+      });
     });
+    return response;
   }
 
-  async notify(method: string, params: unknown): Promise<void> {
-    if (this.#state !== 'connected') {
-      throw new Error(`Transport not connected (state: ${this.#state})`);
-    }
-
-    const api = getDesktopApi();
-    if (!api) throw new Error('Desktop API not available');
-
-    const request = {
-      jsonrpc: '2.0' as const,
-      method,
-      params,
-    };
-
-    await api.ipcSend('gateway:notify', request);
+  /** The desktop surface's own operations, each resolved to one canonical call. */
+  listAgents(args: Record<string, unknown> = {}): Promise<unknown> {
+    return this.request("listAgents", args);
   }
 
-  on(name: GatewayEventName, handler: (payload: unknown) => void): () => void {
-    if (!this.#eventHandlers.has(name)) {
-      this.#eventHandlers.set(name, new Set());
-    }
-    this.#eventHandlers.get(name)!.add(handler);
+  listSessions(args: Record<string, unknown> = {}): Promise<unknown> {
+    return this.request("listSessions", args);
+  }
 
+  createSession(args: Record<string, unknown>): Promise<unknown> {
+    return this.request("createSession", args);
+  }
+
+  sendMessage(args: Record<string, unknown>): Promise<unknown> {
+    return this.request("sendMessage", args);
+  }
+
+  getSessionHistory(args: Record<string, unknown>): Promise<unknown> {
+    return this.request("getSessionHistory", args);
+  }
+
+  subscribeSession(args: Record<string, unknown>): Promise<unknown> {
+    return this.request("subscribeSession", args);
+  }
+
+  listGroups(args: Record<string, unknown> = {}): Promise<unknown> {
+    return this.request("listGroups", args);
+  }
+
+  createGroup(args: Record<string, unknown>): Promise<unknown> {
+    return this.request("createGroup", args);
+  }
+
+  updateGroup(args: Record<string, unknown>): Promise<unknown> {
+    return this.request("updateGroup", args);
+  }
+
+  sendRoomMessage(args: Record<string, unknown>): Promise<unknown> {
+    return this.request("sendRoomMessage", args);
+  }
+
+  listApprovals(args: Record<string, unknown> = {}): Promise<unknown> {
+    return this.request("listApprovals", args);
+  }
+
+  resolveApproval(args: Record<string, unknown>): Promise<unknown> {
+    return this.request("resolveApproval", args);
+  }
+
+  /** Subscribes to a desktop event; returns its unsubscribe. */
+  on(event: DesktopStoreEventName, handler: (payload: unknown) => void): Unsubscribe {
+    if (!SUPPORTED_DESKTOP_EVENTS.includes(event)) {
+      // Never pretend a subscription exists for an event this client cannot
+      // deliver; the caller must not build a feature on it.
+      return () => undefined;
+    }
+    let handlers = this.#eventHandlers.get(event);
+    if (!handlers) {
+      handlers = new Set();
+      this.#eventHandlers.set(event, handlers);
+    }
+    handlers.add(handler);
     return () => {
-      this.#eventHandlers.get(name)?.delete(handler);
+      handlers?.delete(handler);
     };
   }
 
-  onServerRequest(
-    method: ServerRequestMethod,
-    handler: (params: unknown) => Promise<unknown>
-  ): () => void {
-    this.#serverRequestHandlers.set(method, handler);
+  onStateChange(handler: (state: GatewayConnectionState) => void): Unsubscribe {
+    this.#stateHandlers.add(handler);
     return () => {
-      this.#serverRequestHandlers.delete(method);
+      this.#stateHandlers.delete(handler);
     };
   }
 
-  #handleIpcMessage(channel: string, args: unknown[]): void {
-    const [message] = args;
-
-    if (channel === 'gateway:response') {
-      this.#handleResponse(message);
-    } else if (channel === 'gateway:event') {
-      this.#handleEvent(message);
-    } else if (channel === 'gateway:server-request') {
-      this.#handleServerRequest(message);
+  #attachOrThrow(): DesktopBridgeApi {
+    this.attach();
+    if (!this.#api) {
+      throw new Error("RendererGatewayClient requires the Electron preload bridge");
     }
+    return this.#api;
   }
 
-  #handleResponse(message: unknown): void {
-    const response = message as { id: RequestId; result?: unknown; error?: { code: number; message: string; data?: unknown } };
-    const pending = this.#pendingCalls.get(response.id);
-
+  #handleResponse(payload: unknown): void {
+    const frame = typeof payload === "object" && payload !== null ? (payload as Record<string, unknown>) : null;
+    const id = typeof frame?.id === "string" ? frame.id : null;
+    const pending = id === null ? undefined : this.#pending.get(id);
     if (!pending) {
-      console.warn(`[RendererIpcTransport] Received response for unknown request: ${response.id}`);
       return;
     }
+    this.#pending.delete(id as string);
+    if (frame?.ok === true) {
+      pending.resolve(frame.result);
+      return;
+    }
+    pending.reject(new Error(typeof frame?.error === "string" ? frame.error : "The Gateway call failed"));
+  }
 
-    this.#pendingCalls.delete(response.id);
-
-    if (response.error) {
-      pending.reject(new Error(`RPC Error ${response.error.code}: ${response.error.message}`));
-    } else {
-      pending.resolve(response.result);
+  #handleEvent(payload: unknown): void {
+    const mapped: DesktopEvent | null = mapCanonicalEvent(payload);
+    if (!mapped) {
+      this.#handleUnmapped(payload);
+      return;
+    }
+    const handlers = this.#eventHandlers.get(mapped.name);
+    for (const handler of handlers ?? []) {
+      handler(mapped.payload);
     }
   }
 
-  #handleEvent(message: unknown): void {
-    const event = message as { name: GatewayEventName; payload: unknown };
-    const handlers = this.#eventHandlers.get(event.name);
+  #handleUnmapped(payload: unknown): void {
+    // A canonical event with no desktop equivalent is dropped by contract; the
+    // mapper decides that, so there is nothing to invent here.
+    void payload;
+  }
 
-    if (handlers) {
-      for (const handler of handlers) {
-        try {
-          handler(event.payload);
-        } catch (error) {
-          console.error(`[RendererIpcTransport] Event handler error for ${event.name}:`, error);
-        }
+  #handleState(payload: unknown): void {
+    const frame = typeof payload === "object" && payload !== null ? (payload as Record<string, unknown>) : null;
+    const state = frame?.state;
+    if (state === "ready" || state === "connected" || state === "connecting" || state === "disconnected") {
+      this.#state = state;
+      for (const handler of this.#stateHandlers) {
+        handler(state);
       }
     }
-
-    this.#config.onEvent?.(event.name, event.payload as never);
-  }
-
-  async #handleServerRequest(message: unknown): Promise<void> {
-    const request = message as {
-      requestId: RequestId;
-      method: string;
-      params: unknown;
-    };
-
-    const handler = this.#serverRequestHandlers.get(request.method);
-
-    if (!handler) {
-      console.warn(`[RendererIpcTransport] No handler for server request: ${request.method}`);
-      return;
-    }
-
-    const api = getDesktopApi();
-    if (!api) return;
-
-    try {
-      const result = await handler(request.params);
-      await api.ipcSend('gateway:server-response', {
-        requestId: request.requestId,
-        result,
-      });
-    } catch (error) {
-      await api.ipcSend('gateway:server-response', {
-        requestId: request.requestId,
-        error: {
-          code: -32603,
-          message: error instanceof Error ? error.message : 'Internal error',
-        },
-      });
-    }
-  }
-
-  #generateRequestId(): RequestId {
-    return `req_${Date.now()}_${Math.random().toString(36).slice(2, 11)}` as RequestId;
   }
 }
 
-// ============================================================================
-// Gateway Client Factory for Renderer
-// ============================================================================
+let client: RendererGatewayClient | null = null;
 
-let rendererGatewayClient: GatewayClient | null = null;
-
-export function getRendererGatewayClient(): GatewayClient | null {
-  return rendererGatewayClient;
+/** Process-wide renderer client; the same facade the desktop stores consume. */
+export function getRendererGatewayClient(): RendererGatewayClient | null {
+  client ??= new RendererGatewayClient();
+  return client;
 }
 
-export async function initializeRendererGatewayClient(config?: Partial<TransportConfig>): Promise<GatewayClient> {
-  if (rendererGatewayClient) {
-    return rendererGatewayClient;
-  }
-
-  const { createGatewayClient, WsTransport } = await import('@zavorth/gateway-client-core');
-
-  // Electron talks to the gateway through the main process; the same renderer
-  // in a browser speaks to the control socket directly — web IS the desktop.
-  const desktopApi = getDesktopApi();
-  const transport: Transport = desktopApi
-    ? new RendererIpcTransport({
-        clientId: `zavorth-renderer-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-        onStateChange: config?.onStateChange,
-        onEvent: config?.onEvent,
-        onServerRequest: config?.onServerRequest,
-      })
-    : new WsTransport({
-        clientId: `zavorth-browser-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-        url: resolveBrowserGatewayUrl(),
-        token: resolveBrowserGatewayToken(),
-        httpBaseUrl: new URL(resolveBrowserGatewayUrl().replace(/^ws/, 'http')).origin,
-        onStateChange: config?.onStateChange,
-        onEvent: config?.onEvent,
-        onServerRequest: config?.onServerRequest,
-      });
-
-  rendererGatewayClient = createGatewayClient(transport);
-
-  await rendererGatewayClient.connect();
-
-  return rendererGatewayClient;
-}
-
-function readViteEnv(name: string): string {
-  const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
-  return String(env?.[name] ?? '').trim();
-}
-
-function resolveBrowserGatewayUrl(): string {
-  return (
-    readViteEnv('VITE_ZAVORTH_GATEWAY_URL') ||
-    'ws://127.0.0.1:3000/api/domain/surface/web/gateway/ws'
-  );
-}
-
-function resolveBrowserGatewayToken(): string {
-  return readViteEnv('VITE_ZAVORTH_GATEWAY_TOKEN');
+export function initializeRendererGatewayClient(): RendererGatewayClient {
+  const instance = client ?? new RendererGatewayClient();
+  client = instance;
+  instance.attach();
+  return instance;
 }
 
 export async function disconnectRendererGatewayClient(): Promise<void> {
-  if (rendererGatewayClient) {
-    await rendererGatewayClient.disconnect();
-    rendererGatewayClient = null;
-  }
+  client?.detach();
+  client = null;
 }
