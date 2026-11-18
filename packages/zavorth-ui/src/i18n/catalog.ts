@@ -27,6 +27,7 @@ export const EN_MESSAGES = {
   'action.forward': 'Forward',
   'action.reload': 'Reload',
   'action.save': 'Save',
+  'action.testNow': 'Test Now',
   'action.done': 'Done',
   'action.expand': 'Expand',
   'action.hide': 'Hide',
