@@ -406,4 +406,53 @@ describe('Failure Domain & Error Surface (F0 / Lote D)', () => {
       view.unmount();
     });
   });
+
+  describe('Exhaustive 8x31x10 Recovery Plan Parity Matrix (Legacy Exact)', () => {
+    const SWITCH_LAYERS = new Set<ErrorSurfaceLayer>(['auth', 'billing', 'endpoint', 'provider']);
+    const LEGACY_CODE_OVERRIDES: Partial<Record<ErrorCodeKey, Partial<ErrorRecoveryPlan>>> = {
+      SESSION_NOT_OWNED: { retry: false, startNewSession: true },
+      content_policy_blocked: { editMessage: true, retry: false },
+      context_overflow: { compress: true, retry: false, startNewSession: true },
+      disk_full: { openZavorthFolder: true, retry: true },
+      loop_error: { startNewSession: true },
+      model_not_found: { chooseModel: true, retry: false },
+      payload_too_large: { compress: true, retry: false, startNewSession: true },
+    };
+
+    it('matches legacy 10 recovery flags for all 8 layers x 31 codes x retryable states', () => {
+      for (const layer of ERROR_SURFACE_LAYERS) {
+        for (const code of ERROR_CODE_KEYS) {
+          for (const retryable of [true, false]) {
+            const surface: ErrorSurface = { layer, code, retryable };
+            const plan = errorRecoveryPlan(surface);
+            const expectedBase: ErrorRecoveryPlan = {
+              retry: retryable,
+              chooseModel: false,
+              compress: false,
+              startNewSession: false,
+              editMessage: false,
+              openZavorthFolder: false,
+              updateApiKey: false,
+              signInAgain: false,
+              signInFreeTier: code.startsWith('free_tier_'),
+              switchProvider: SWITCH_LAYERS.has(layer),
+            };
+            const expected = { ...expectedBase, ...LEGACY_CODE_OVERRIDES[code] };
+            expect(plan, `Mismatch for ${layer}/${code}/retryable=${retryable}`).toEqual(expected);
+          }
+        }
+      }
+    });
+
+    it('preserves retry=true for loop_error and free_tier_* when classifier marks retryable=true', () => {
+      const loopPlan = errorRecoveryPlan({ layer: 'runtime', code: 'loop_error', retryable: true });
+      expect(loopPlan.retry).toBe(true);
+      expect(loopPlan.startNewSession).toBe(true);
+
+      const freePlan = errorRecoveryPlan({ layer: 'billing', code: 'free_tier_rate_limited', retryable: true });
+      expect(freePlan.retry).toBe(true);
+      expect(freePlan.signInFreeTier).toBe(true);
+      expect(freePlan.switchProvider).toBe(true);
+    });
+  });
 });

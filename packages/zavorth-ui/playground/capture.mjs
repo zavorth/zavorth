@@ -73,7 +73,8 @@ async function runCapture() {
       { id: 'section-motion-animations', file: 'motion-animations.png' },
       { id: 'section-motion-channels', file: 'motion-channels.png' },
       { id: 'section-failure-card', file: 'failure-card.png' },
-      { id: 'section-command-palette', file: 'command-palette.png' },
+      { id: 'failure-card-toast', file: 'failure-card-toast.png' },
+      { id: 'failure-card-modal', file: 'failure-card-modal.png' },
       { id: 'section-fine-feedback', file: 'fine-feedback.png' },
     ];
 
@@ -102,6 +103,10 @@ async function runCapture() {
         await page.waitForTimeout(150);
       }
 
+      if (id === 'section-fine-feedback') {
+        await page.waitForTimeout(700);
+      }
+
       const element = await page.$(`#${id}`);
       if (element) {
         const dest = path.join(outputDir, file);
@@ -109,6 +114,24 @@ async function runCapture() {
         console.log(`[capture] Captured: ${dest}`);
       }
     }
+
+    // CommandPalette screenshot: open with real Ctrl+K press and type search query
+    await page.keyboard.press('Escape');
+    await page.mouse.click(10, 10);
+    await page.waitForTimeout(100);
+    await page.keyboard.press('Control+k');
+    await page.waitForSelector('.zv-command-palette', { timeout: 5000 });
+    await page.waitForTimeout(150);
+    await page.fill('.zv-command-palette__input', 'session');
+    await page.waitForTimeout(200);
+    const paletteElement = await page.$('.zv-command-palette');
+    if (paletteElement) {
+      const dest = path.join(outputDir, 'command-palette.png');
+      await paletteElement.screenshot({ path: dest });
+      console.log(`[capture] Captured: ${dest}`);
+    }
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(100);
 
     // ContextMenu screenshot: right-click the target surface
     const contextSurface = await page.$('#context-menu-surface');

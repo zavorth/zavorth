@@ -35,3 +35,9 @@ export interface RegisterActionOptions {
   readonly allowConflict?: boolean | undefined;
   readonly overrideExisting?: boolean | undefined;
 }
+
+export interface KeybindReadonly {
+  readonly id: string;
+  readonly category: ActionCategory;
+  readonly keys: readonly string[];
+}

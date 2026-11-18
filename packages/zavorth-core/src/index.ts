@@ -191,6 +191,9 @@ export {
   ActionRegistry,
   defaultActionRegistry,
   BUILTIN_ACTION_DEFINITIONS,
+  KEYBIND_READONLY,
+  PROFILE_SLOT_COUNT,
+  SESSION_SLOT_COUNT,
   initializeDefaultActions,
 } from './domain/actions';
 
@@ -198,6 +201,7 @@ export type {
   ActionCategory,
   ActionDefinition,
   ActionHandler,
+  KeybindReadonly,
   RegisteredAction,
   RegisterActionOptions,
 } from './domain/actions';

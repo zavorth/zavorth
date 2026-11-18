@@ -10,6 +10,7 @@ import {
   type ActionCategory,
   type ActionDefinition,
   type ActionHandler,
+  type KeybindReadonly,
   type RegisterActionOptions,
   type RegisteredAction,
 } from './types';
@@ -172,7 +173,7 @@ function defineAction(
   id: string,
   category: ActionCategory,
   defaults: readonly string[] = [],
-  flags?: { global?: boolean; allowConflict?: boolean }
+  flags?: { global?: boolean; allowConflict?: boolean; allowInInput?: boolean }
 ): ActionDefinition {
   return {
     id,
@@ -180,8 +181,30 @@ function defineAction(
     defaults,
     ...(flags?.global ? { global: true } : {}),
     ...(flags?.allowConflict ? { allowConflict: true } : {}),
+    ...(flags?.allowInInput ? { allowInInput: true } : {}),
   };
 }
+
+export const PROFILE_SLOT_COUNT = 18;
+export const SESSION_SLOT_COUNT = 9;
+
+function buildProfileSlotCombo(slot: number): string {
+  return slot <= 9 ? `mod+${slot}` : `mod+alt+${slot - 9}`;
+}
+
+const PROFILE_SWITCH_ACTIONS: readonly ActionDefinition[] = Array.from(
+  { length: PROFILE_SLOT_COUNT },
+  (_, index) =>
+    defineAction(`profile.switch.${index + 1}`, 'profiles', [buildProfileSlotCombo(index + 1)])
+);
+
+const SESSION_SLOT_ACTIONS: readonly ActionDefinition[] = Array.from(
+  { length: SESSION_SLOT_COUNT },
+  (_, index) =>
+    defineAction(`session.slot.${index + 1}`, 'session', [`ctrl+${index + 1}`], {
+      allowConflict: true,
+    })
+);
 
 /**
  * Standard catalogue of built-in interface actions (§2.4).
@@ -194,6 +217,7 @@ export const BUILTIN_ACTION_DEFINITIONS: readonly ActionDefinition[] = [
 
   // ── Profiles ──
   defineAction('profile.default', 'profiles', ['mod+d']),
+  ...PROFILE_SWITCH_ACTIONS,
   defineAction('profile.next', 'profiles', ['mod+shift+]']),
   defineAction('profile.prev', 'profiles', ['mod+shift+[']),
   defineAction('profile.toggleAll', 'profiles', ['mod+shift+0']),
@@ -203,8 +227,9 @@ export const BUILTIN_ACTION_DEFINITIONS: readonly ActionDefinition[] = [
   defineAction('session.new', 'session', ['mod+n']),
   defineAction('session.newTab', 'session', ['mod+t']),
   defineAction('session.newWindow', 'session', ['mod+shift+n']),
-  defineAction('session.next', 'session', ['ctrl+tab']),
-  defineAction('session.prev', 'session', ['ctrl+shift+tab']),
+  defineAction('session.next', 'session', ['ctrl+tab', 'ctrl+pagedown']),
+  defineAction('session.prev', 'session', ['ctrl+shift+tab', 'ctrl+pageup']),
+  ...SESSION_SLOT_ACTIONS,
   defineAction('session.focusSearch', 'session', ['mod+shift+f']),
   defineAction('session.togglePin', 'session', []),
   defineAction('session.archive', 'session', []),
@@ -212,7 +237,7 @@ export const BUILTIN_ACTION_DEFINITIONS: readonly ActionDefinition[] = [
   defineAction('workspace.openFolder', 'session', ['mod+o']),
 
   // ── Navigation ──
-  defineAction('nav.commandPalette', 'navigation', ['mod+k'], { global: true }),
+  defineAction('nav.commandPalette', 'navigation', ['mod+k', 'mod+p'], { global: true }),
   defineAction('nav.commandCenter', 'navigation', ['mod+.']),
   defineAction('nav.settings', 'navigation', ['mod+,']),
   defineAction('nav.profiles', 'navigation', []),
@@ -239,6 +264,51 @@ export const BUILTIN_ACTION_DEFINITIONS: readonly ActionDefinition[] = [
   defineAction('view.prevTerminal', 'view', ['ctrl+shift+up']),
   defineAction('view.closeTerminal', 'view', ['ctrl+shift+w'], { allowConflict: true }),
   defineAction('view.flipPanes', 'view', ['mod+\\']),
+  defineAction('view.closeTab', 'view', ['mod+w']),
+  defineAction('view.reopenTab', 'view', ['mod+shift+t']),
+  defineAction('view.findInPage', 'view', ['mod+f'], { allowInInput: true }),
+  defineAction('view.findNext', 'view', []),
+  defineAction('view.findPrevious', 'view', []),
+  defineAction('appearance.toggleMode', 'view', ['shift+x']),
+  defineAction('keybinds.openPanel', 'view', ['mod+/']),
+];
+
+function defineReadonlyKeybind(
+  id: string,
+  category: ActionCategory,
+  keys: readonly string[]
+): KeybindReadonly {
+  return { id, category, keys };
+}
+
+/**
+ * Fixed, non-rebindable shortcuts surfaced read-only in the shortcuts panel.
+ * Excluded from BUILTIN_ACTION_DEFINITIONS so they never appear as rebindable.
+ */
+export const KEYBIND_READONLY: readonly KeybindReadonly[] = [
+  defineReadonlyKeybind('composer.send', 'composer', ['enter']),
+  defineReadonlyKeybind('composer.newline', 'composer', ['shift+enter']),
+  defineReadonlyKeybind('composer.steer', 'composer', ['enter']),
+  defineReadonlyKeybind('composer.queue', 'composer', ['mod+enter']),
+  defineReadonlyKeybind('composer.sendQueued', 'composer', ['mod+shift+k']),
+  defineReadonlyKeybind('composer.mention', 'composer', ['@']),
+  defineReadonlyKeybind('composer.slash', 'composer', ['/']),
+  defineReadonlyKeybind('composer.help', 'composer', ['?']),
+  defineReadonlyKeybind('composer.history', 'composer', ['up', 'down']),
+  defineReadonlyKeybind('composer.cancel', 'composer', ['escape']),
+  defineReadonlyKeybind('composer.focus', 'composer', ['mod+l']),
+  defineReadonlyKeybind('view.selectionToComposer', 'view', ['mod+l']),
+  defineReadonlyKeybind(
+    'view.terminalCopy',
+    'view',
+    isMacPlatform() ? ['mod+c'] : ['mod+shift+c']
+  ),
+  defineReadonlyKeybind(
+    'view.terminalPaste',
+    'view',
+    isMacPlatform() ? ['mod+v'] : ['mod+shift+v']
+  ),
+  defineReadonlyKeybind('hud.snapToPointer', 'view', ['mod+shift+g']),
 ];
 
 /**

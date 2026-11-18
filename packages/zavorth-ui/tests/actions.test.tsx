@@ -1,8 +1,12 @@
 // @vitest-environment jsdom
+import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import React from 'react';
+import React, { useState } from 'react';
 import {
   ActionRegistry,
+  KEYBIND_READONLY,
+  PROFILE_SLOT_COUNT,
+  SESSION_SLOT_COUNT,
   canonicalizeCombo,
   comboFromEvent,
   comboTokens,
@@ -14,7 +18,7 @@ import {
   actionAllowedInInput,
   type ActionDefinition,
 } from '@zavorth/core';
-import { CommandPalette, TipKeybindLabel } from '../src/primitives';
+import { Button, CommandPalette, TipKeybindLabel, useKeybinding } from '../src/primitives';
 import { click, changeInput, render } from './harness';
 
 describe('Actions & Keybinds Domain (F0 / Lote D)', () => {
@@ -219,6 +223,128 @@ describe('Actions & Keybinds Domain (F0 / Lote D)', () => {
 
       expect(mockActionHandler).toHaveBeenCalled();
       expect(handleClose).toHaveBeenCalledWith(false);
+      view.unmount();
+    });
+
+    it('opens uncontrolled CommandPalette on real Ctrl+K keydown event', async () => {
+      const view = await render(<CommandPalette />);
+      expect(view.container.querySelector('[role="dialog"]')).toBeNull();
+
+      await act(async () => {
+        window.dispatchEvent(
+          new KeyboardEvent('keydown', {
+            key: 'k',
+            code: 'KeyK',
+            ctrlKey: true,
+            bubbles: true,
+            cancelable: true,
+          })
+        );
+      });
+
+      expect(view.container.querySelector('[role="dialog"]')).not.toBeNull();
+      view.unmount();
+    });
+  });
+
+  describe('Legacy Metadata Parity & Multi-Surface Dispatch', () => {
+    it('restores legacy combos, missing rebindable actions, slot families, and readonly rows', () => {
+      expect(defaultActionRegistry.resolve('nav.commandPalette')?.defaults).toEqual(['mod+k', 'mod+p']);
+      expect(defaultActionRegistry.resolve('session.next')?.defaults).toEqual(['ctrl+tab', 'ctrl+pagedown']);
+      expect(defaultActionRegistry.resolve('session.prev')?.defaults).toEqual(['ctrl+shift+tab', 'ctrl+pageup']);
+
+      const missingIds = [
+        'view.closeTab',
+        'view.reopenTab',
+        'view.findInPage',
+        'view.findNext',
+        'view.findPrevious',
+        'appearance.toggleMode',
+        'keybinds.openPanel',
+      ];
+      for (const id of missingIds) {
+        expect(defaultActionRegistry.resolve(id), `Missing action ${id}`).toBeDefined();
+      }
+
+      expect(PROFILE_SLOT_COUNT).toBe(18);
+      for (let i = 1; i <= PROFILE_SLOT_COUNT; i += 1) {
+        expect(defaultActionRegistry.resolve(`profile.switch.${i}`)).toBeDefined();
+      }
+
+      expect(SESSION_SLOT_COUNT).toBe(9);
+      for (let i = 1; i <= SESSION_SLOT_COUNT; i += 1) {
+        expect(defaultActionRegistry.resolve(`session.slot.${i}`)).toBeDefined();
+      }
+
+      expect(KEYBIND_READONLY).toHaveLength(15);
+      // Readonly rows must NOT appear as rebindable actions in defaultActionRegistry
+      expect(defaultActionRegistry.resolve('composer.send')).toBeUndefined();
+      expect(defaultActionRegistry.resolve('view.terminalCopy')).toBeUndefined();
+      expect(defaultActionRegistry.resolve('hud.snapToPointer')).toBeUndefined();
+    });
+
+    it('guarantees keyboard shortcut, CommandPalette, and button invoke the exact same handler and state', async () => {
+      function ParityHarness(): React.ReactElement {
+        const [count, setCount] = useState(0);
+        const [paletteOpen, setPaletteOpen] = useState(true);
+
+        useKeybinding({
+          'session.new': () => {
+            setCount((c) => c + 1);
+          },
+        });
+
+        return (
+          <div>
+            <span data-testid="parity-count">{count}</span>
+            <Button
+              data-testid="parity-button"
+              onClick={() => {
+                void defaultActionRegistry.execute('session.new');
+              }}
+            >
+              Trigger
+            </Button>
+            <CommandPalette isOpen={paletteOpen} onOpenChange={setPaletteOpen} />
+          </div>
+        );
+      }
+
+      const view = await render(<ParityHarness />);
+      const getCount = () => view.container.querySelector('[data-testid="parity-count"]')?.textContent;
+      expect(getCount()).toBe('0');
+
+      // 1. Trigger via keyboard shortcut (Ctrl+N -> mod+n -> session.new)
+      await act(async () => {
+        window.dispatchEvent(
+          new KeyboardEvent('keydown', {
+            key: 'n',
+            code: 'KeyN',
+            ctrlKey: true,
+            bubbles: true,
+            cancelable: true,
+          })
+        );
+      });
+      expect(getCount()).toBe('1');
+
+      // 2. Trigger via CommandPalette item click
+      const items = Array.from(view.container.querySelectorAll('[role="option"]'));
+      const sessionNewItem = items.find((el) => el.textContent?.includes('session.new'));
+      expect(sessionNewItem).toBeDefined();
+      if (sessionNewItem) {
+        await click(sessionNewItem);
+      }
+      expect(getCount()).toBe('2');
+
+      // 3. Trigger via UI Button calling defaultActionRegistry.execute
+      const btn = view.container.querySelector('[data-testid="parity-button"]');
+      expect(btn).not.toBeNull();
+      if (btn) {
+        await click(btn);
+      }
+      expect(getCount()).toBe('3');
+
       view.unmount();
     });
   });

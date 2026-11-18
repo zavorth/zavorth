@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { initializeDefaultActions } from '@zavorth/core';
 import '../src/styles.css';
 import { I18nProvider } from '../src/i18n';
 import {
@@ -434,6 +435,7 @@ function FailureCardSection(): React.ReactElement {
           surface={{
             layer: 'billing',
             code: 'free_tier_at_capacity',
+            retryable: false,
             message: 'Free tier inference capacity is exhausted across all available model routes.',
           }}
           onAction={(action) => console.log('Action triggered:', action)}
@@ -442,8 +444,10 @@ function FailureCardSection(): React.ReactElement {
           surface={{
             layer: 'gateway',
             code: 'timeout',
+            retryable: true,
             message: 'Gateway timed out waiting for upstream inference cluster after 30000ms.',
-            diagnostics: { host: 'api.zavorth.internal', latencyMs: 30004 },
+            provider: 'zavorth-gateway',
+            model: 'claude-3-7',
           }}
           onAction={(action) => console.log('Action triggered:', action)}
         />
@@ -451,11 +455,41 @@ function FailureCardSection(): React.ReactElement {
           surface={{
             layer: 'auth',
             code: 'SESSION_NOT_OWNED',
+            retryable: false,
             message: 'Current workspace credentials do not have permission to attach to this session container.',
-            diagnostics: { sessionId: 'sess-8f192b0c', principal: 'guest@zavorth' },
           }}
           onAction={(action) => console.log('Action triggered:', action)}
         />
+      </div>
+
+      {/* Explicit toast and modal variants for visual proof */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '1rem', marginTop: '0.5rem' }}>
+        <div id="failure-card-toast" data-testid="failure-card-toast" style={{ padding: '0.75rem', backgroundColor: 'var(--zv-alias-surface-sunken)', borderRadius: 'var(--zv-radius-md)' }}>
+          <FailureCard
+            variant="toast"
+            surface={{
+              layer: 'streaming',
+              code: 'stream_drop',
+              retryable: true,
+              message: 'SSE stream interrupted unexpectedly mid-response.',
+            }}
+            onDismiss={() => {}}
+            onAction={(action) => console.log('Action triggered:', action)}
+          />
+        </div>
+        <div id="failure-card-modal" data-testid="failure-card-modal" style={{ padding: '0.75rem', backgroundColor: 'var(--zv-alias-surface-sunken)', borderRadius: 'var(--zv-radius-md)' }}>
+          <FailureCard
+            variant="modal"
+            surface={{
+              layer: 'provider',
+              code: 'context_overflow',
+              retryable: false,
+              message: 'Conversation exceeded the 200k token context window.',
+            }}
+            onDismiss={() => {}}
+            onAction={(action) => console.log('Action triggered:', action)}
+          />
+        </div>
       </div>
     </section>
   );
@@ -463,6 +497,10 @@ function FailureCardSection(): React.ReactElement {
 
 function CommandPaletteSection(): React.ReactElement {
   const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    initializeDefaultActions();
+  }, []);
 
   return (
     <section id="section-command-palette" data-testid="section-command-palette" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
@@ -500,7 +538,7 @@ function FineFeedbackSection(): React.ReactElement {
         <div style={{ padding: '1rem', border: '1px solid var(--zv-alias-border-default)', borderRadius: 'var(--zv-radius-md)' }}>
           <h4 style={{ margin: '0 0 0.5rem', fontSize: '0.875rem', color: 'var(--zv-alias-text-muted)' }}>DecodeText</h4>
           <div style={{ fontFamily: 'var(--zv-font-mono)', fontSize: '1.125rem', fontWeight: 600 }}>
-            <DecodeText text="ZAVORTH_SOVEREIGN_SYSTEM" trigger={textKey} />
+            <DecodeText key={textKey} text="ZAVORTH_SOVEREIGN_SYSTEM" />
           </div>
           <Button size="sm" variant="secondary" onClick={() => setTextKey((k) => k + 1)} style={{ marginTop: '0.75rem' }}>
             Retrigger Scramble
@@ -511,7 +549,7 @@ function FineFeedbackSection(): React.ReactElement {
         <div style={{ padding: '1rem', border: '1px solid var(--zv-alias-border-default)', borderRadius: 'var(--zv-radius-md)' }}>
           <h4 style={{ margin: '0 0 0.5rem', fontSize: '0.875rem', color: 'var(--zv-alias-text-muted)' }}>FadeText</h4>
           <div style={{ fontSize: '1rem', fontWeight: 500, minHeight: '1.5rem' }}>
-            <FadeText text={texts[textKey % texts.length]} />
+            <FadeText>{texts[textKey % texts.length] ?? 'Autonomous Engine Active'}</FadeText>
           </div>
           <Button size="sm" variant="secondary" onClick={() => setTextKey((k) => k + 1)} style={{ marginTop: '0.75rem' }}>
             Next Status Text
@@ -535,15 +573,11 @@ function FineFeedbackSection(): React.ReactElement {
           <h4 style={{ margin: '0 0 0.5rem', fontSize: '0.875rem', color: 'var(--zv-alias-text-muted)' }}>GlyphSpinner &amp; AnimatedIcon</h4>
           <div style={{ display: 'flex', gap: '1.5rem', alignItems: 'center', marginTop: '0.5rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <GlyphSpinner glyph="✦" spinning={true} />
+              <GlyphSpinner label="Spinning" />
               <span style={{ fontSize: '0.875rem' }}>Glyph Spinner</span>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <AnimatedIcon animation="pulse">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
-                </svg>
-              </AnimatedIcon>
+              <AnimatedIcon name="chrome.loader" size={20} animate="spin" />
               <span style={{ fontSize: '0.875rem' }}>Animated Icon</span>
             </div>
           </div>
@@ -552,13 +586,15 @@ function FineFeedbackSection(): React.ReactElement {
         {/* FadeScroll */}
         <div style={{ gridColumn: '1 / -1', padding: '1rem', border: '1px solid var(--zv-alias-border-default)', borderRadius: 'var(--zv-radius-md)' }}>
           <h4 style={{ margin: '0 0 0.5rem', fontSize: '0.875rem', color: 'var(--zv-alias-text-muted)' }}>FadeScroll (Masked Fade Indicator)</h4>
-          <FadeScroll maxHeight={120} style={{ border: '1px solid var(--zv-alias-border-subtle)', borderRadius: 'var(--zv-radius-sm)', padding: '0.5rem 1rem' }}>
-            {Array.from({ length: 15 }, (_, i) => (
-              <p key={i} style={{ margin: '0.25rem 0', fontSize: '0.875rem', color: 'var(--zv-alias-text-muted)' }}>
-                System Event Stream #{i + 1} — Verification passed with zero policy deviations.
-              </p>
-            ))}
-          </FadeScroll>
+          <div style={{ border: '1px solid var(--zv-alias-border-subtle)', borderRadius: 'var(--zv-radius-sm)', padding: '0.5rem 1rem' }}>
+            <FadeScroll maxHeight={120}>
+              {Array.from({ length: 15 }, (_, i) => (
+                <p key={i} style={{ margin: '0.25rem 0', fontSize: '0.875rem', color: 'var(--zv-alias-text-muted)' }}>
+                  System Event Stream #{i + 1} — Verification passed with zero policy deviations.
+                </p>
+              ))}
+            </FadeScroll>
+          </div>
         </div>
       </div>
     </section>
