@@ -11,8 +11,12 @@
 import path from 'node:path';
 import os from 'node:os';
 
-import { PersonaRegistryService, type Persona } from '../../execution/infrastructure/agent/roster/PersonaRegistryService.js';
-import { sanitizePersonaId } from '../../execution/infrastructure/agent/roster/PersonaContract.js';
+import { PersonaRegistryService } from '../../execution/infrastructure/agent/roster/PersonaRegistryService.js';
+import {
+  sanitizePersonaId,
+  type Persona,
+  type PersonaIsolationMode,
+} from '../../execution/infrastructure/agent/roster/PersonaContract.js';
 import { logger } from '../../../logger.js';
 
 /** A persona as the control socket presents it. */
@@ -21,7 +25,7 @@ export type GatewayAgentSummary = {
   readonly name: string;
   readonly role: string;
   readonly modelProfile: string | null;
-  readonly isolationMode: string;
+  readonly isolationMode: PersonaIsolationMode;
   readonly createdAt: string;
   readonly updatedAt: string;
 };
@@ -43,6 +47,27 @@ export type GatewayAgentUpdateInput = {
 function normalizeOptional(value: string | null | undefined): string | null {
   const trimmed = String(value ?? '').trim();
   return trimmed.length > 0 ? trimmed : null;
+}
+
+function isPersonaIsolationMode(value: string): value is PersonaIsolationMode {
+  return (
+    value === 'direct'
+    || value === 'temp-worktree'
+    || value === 'docker'
+    || value === 'wsl'
+    || value === 'external-sandbox'
+  );
+}
+
+function normalizeIsolationMode(value: string | null | undefined): PersonaIsolationMode {
+  const trimmed = String(value ?? '').trim();
+  if (!trimmed) {
+    return 'direct';
+  }
+  if (!isPersonaIsolationMode(trimmed)) {
+    throw new Error(`agents.create received an unsupported isolation mode: ${trimmed}`);
+  }
+  return trimmed;
 }
 
 function mapPersona(persona: Persona): GatewayAgentSummary {
@@ -89,7 +114,7 @@ export class GatewayAgentDirectoryService {
       role: normalizeOptional(input.role) ?? name,
       systemPrompt: `You are ${name}. ${normalizeOptional(input.role) ?? ''}`.trim(),
       modelPreference: normalizeOptional(input.modelProfile),
-      isolationMode: normalizeOptional(input.isolationMode) ?? 'direct',
+      isolationMode: normalizeIsolationMode(input.isolationMode),
     });
     return mapPersona(persona);
   }
