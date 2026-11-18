@@ -44,7 +44,7 @@ import { activeGroupIdStore, gatewayGroupsStore } from '@/core/gateway/GatewaySt
 import { roomPolicyLabel } from '@/core/gateway/roomPolicyLabel';
 import { useRoomMembers } from '@/core/gateway/useRoomMembers';
 import type { ToolCallExecution } from '@/core/session/types';
-import { MultiAgentTeamChatView } from './MultiAgentTeamChatView';
+import { RoomRuleControls } from './RoomRuleControls';
 import { RoomTranscriptView } from './RoomTranscriptView';
 import { EmptySessionView } from './EmptySessionView';
 import { CollapsibleToolChip } from './CollapsibleToolChip';
@@ -306,7 +306,13 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                   )}
                 </span>
               )}
-              {roomPolicy && (
+              {isOpenRoom && openRoom ? (
+                <RoomRuleControls
+                  roomId={openRoom.id}
+                  routing={openRoom.routing ?? 'everyone'}
+                  leaderSessionId={openRoom.leaderId ?? null}
+                />
+              ) : roomPolicy ? (
                 <span
                   className="text-[10px] px-2 py-0.5 rounded-full bg-zv-raised border border-zv-line text-zv-secondary shrink-0"
                   data-testid="room-routing-policy"
@@ -320,7 +326,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                 >
                   {t(roomPolicyLabel(roomPolicy))}
                 </span>
-              )}
+              ) : null}
               {isLegacyGroup && (
                 <span
                   className="text-[10px] px-2 py-0.5 rounded-full bg-zv-raised border border-zv-line text-zv-warning shrink-0"
@@ -354,7 +360,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                 @{activeBot.id}
               </span>
               <span className="text-[11px] text-zv-muted truncate hidden sm:inline-block max-w-[280px]">
-                · {activeBot.role ?? 'Active Autonomous Agent'}
+                · {activeBot.role ?? t('bots.chat.defaultRole')}
               </span>
             </div>
           </div>
@@ -522,17 +528,17 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
 
         {isOpenRoom && openRoomId ? (
           <RoomTranscriptView roomId={openRoomId} />
-        ) : isGroupSession ? (
-          <div className="flex flex-col gap-4">
-            {isLegacyGroup && (
-              <p
-                className="max-w-[768px] mx-auto text-[12px] text-zv-warning leading-relaxed"
-                data-testid="room-preview-hint"
-              >
-                {t('room.header.previewHint')}
-              </p>
-            )}
-            <MultiAgentTeamChatView channelId={activeGroup?.id ?? 'launch'} onReply={onReplyText} />
+        ) : isLegacyGroup ? (
+          // This group never reached the gateway: there is no room to route,
+          // so there is no conversation to show. The surface says that
+          // instead of playing a fake team chat.
+          <div
+            className="flex-1 flex items-center justify-center px-6 py-12"
+            data-testid="room-not-routed"
+          >
+            <p className="max-w-[480px] text-center text-[12.5px] leading-relaxed text-zv-warning">
+              {t('room.legacy.notRouted')}
+            </p>
           </div>
         ) : messages.length === 0 ? (
           isBotSession && activeBot ? (
@@ -554,9 +560,9 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
               </p>
               <div className="flex flex-wrap items-center justify-center gap-2 max-w-[440px]">
                 {[
-                  `Summarize latest activity for ${activeBot.name}`,
-                  `Generate task breakdown`,
-                  `Analyze dependencies`,
+                  t('bots.chat.suggestion.summary', { name: activeBot.name }),
+                  t('bots.chat.suggestion.breakdown'),
+                  t('bots.chat.suggestion.dependencies'),
                 ].map((hint, idx) => (
                   <button
                     key={idx}

@@ -321,22 +321,15 @@ export const EN_MESSAGES = {
   'room.header.previewHint':
     'This group exists only on this device. The gateway does not route it yet.',
   'room.transcript.label': 'Room conversation',
-
   'room.policy.label': 'Routing',
-
   'room.policy.lead.needsLeader': 'This room needs a lead before only the lead can answer.',
-
   'room.leader.label': 'Lead',
-
   'room.leader.none': 'No lead',
-
   'room.members.open': 'Members',
-
   'room.members.empty': 'This room has no members.',
-
   'room.members.leader': 'Lead',
-
-  'room.legacy.notRouted': 'This group only exists on this device, so the gateway does not route it.',
+  'room.legacy.notRouted':
+    'This group only exists on this device, so the gateway does not route it.',
   'composer.placeholder': 'Type / for commands, @ files, or describe a task...',
   'composer.attachHint': 'Add file, commands, or tools',
   'composer.removeAttachment': 'Remove attached element',
@@ -717,13 +710,9 @@ export const EN_MESSAGES = {
   'bots.chat.groupPlaceholder': 'Message {title}...',
   'bots.chat.greeting': 'Hello! I am **{name}**.',
   'bots.chat.howCanIHelp': 'How can I help you today?',
-
   'bots.chat.defaultRole': 'Active autonomous agent',
-
   'bots.chat.suggestion.summary': 'Summarize the latest activity for {name}',
-
   'bots.chat.suggestion.breakdown': 'Break down the task',
-
   'bots.chat.suggestion.dependencies': 'Analyze dependencies',
   'team.needsYou': 'Needs you',
   'team.unread': 'Unread',

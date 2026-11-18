@@ -23,6 +23,7 @@ import type {
 } from '@zavorth/gateway-client-core';
 
 import { getRendererGatewayClient } from './RendererGatewayClient.js';
+import type { RoomRulePatch } from './roomRules.js';
 
 // ============================================================================
 // Type Mappings (Gateway Protocol -> UI)
@@ -653,17 +654,29 @@ export async function createGatewayGroup(
   return mapped;
 }
 
-/** Changes the routing policy of a room; the host owns who answers. */
-export async function updateGatewayGroupRouting(
+/**
+ * Changes the rules of a room: who answers and who leads.
+ *
+ * The host owns both. The patch carries only what the operator changed, and
+ * the room list is refreshed with the host's own answer — the surface never
+ * guesses the new state.
+ */
+export async function updateGatewayGroupRules(
   groupId: string,
-  routing: GroupRoutingPolicy,
+  patch: RoomRulePatch,
 ): Promise<BotGroupSummary> {
   const client = getRendererGatewayClient();
   if (!client) {
     throw new Error('Gateway client not initialized');
   }
 
-  const group = await client.updateGroup({ groupId: groupId as GroupId, routing });
+  const group = await client.updateGroup({
+    groupId: groupId as GroupId,
+    ...(patch.routing !== undefined ? { routing: patch.routing } : {}),
+    ...(patch.leaderSessionId !== undefined
+      ? { leaderSessionId: (patch.leaderSessionId ?? null) as SessionId | null }
+      : {}),
+  });
   const mapped = mapGroupToBotGroup(group);
   gatewayGroupsStore.set(
     gatewayGroupsStore.get().map((item) => (item.id === mapped.id ? mapped : item)),

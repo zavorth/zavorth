@@ -45,7 +45,7 @@ export {
   groupsErrorStore,
   loadGroupsFromGateway,
   createGatewayGroup,
-  updateGatewayGroupRouting,
+  updateGatewayGroupRules,
   // Connection
   gatewayConnectionStateStore,
   setupConnectionStatusHandlers,

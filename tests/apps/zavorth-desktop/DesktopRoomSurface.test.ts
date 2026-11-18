@@ -22,6 +22,11 @@ import {
   roomSurfaceTitleKey,
   type RoomSurfaceInput,
 } from '../../../apps/zavorth-desktop/src/core/gateway/roomSurfaceState';
+import {
+  ROOM_ROUTING_POLICIES,
+  roomRuleChange,
+  roomRulesAreCoherent,
+} from '../../../apps/zavorth-desktop/src/core/gateway/roomRules';
 import { GatewayCallError } from '../../../packages/gateway-client-core/src/errors';
 
 function operatorMessage(turnId: string): RoomTurnMessage {
@@ -312,5 +317,54 @@ describe('a resposta que ainda esta sendo escrita', () => {
     );
 
     expect(turns[0]?.partials).toEqual([]);
+  });
+});
+
+describe('as regras da sala', () => {
+  it('oferece as tres politicas que o host entende', () => {
+    expect(ROOM_ROUTING_POLICIES).toEqual(['everyone', 'lead', 'auto']);
+  });
+
+  it('muda a politica sem mexer no lider', () => {
+    const change = roomRuleChange(
+      { routing: 'everyone', leaderSessionId: 'sessao-a' },
+      { type: 'policy', policy: 'auto' },
+    );
+
+    expect(change).toEqual({ kind: 'update', patch: { routing: 'auto' } });
+  });
+
+  it('recusa "so o lider responde" quando a sala nao tem lider', () => {
+    const change = roomRuleChange(
+      { routing: 'everyone', leaderSessionId: null },
+      { type: 'policy', policy: 'lead' },
+    );
+
+    expect(change).toEqual({ kind: 'needsLeader' });
+  });
+
+  it('recusa tirar o lider de uma sala que so o lider responde', () => {
+    const change = roomRuleChange(
+      { routing: 'lead', leaderSessionId: 'sessao-a' },
+      { type: 'leader', leaderSessionId: null },
+    );
+
+    expect(change).toEqual({ kind: 'needsLeader' });
+  });
+
+  it('muda o lider sem mexer na politica', () => {
+    const change = roomRuleChange(
+      { routing: 'lead', leaderSessionId: 'sessao-a' },
+      { type: 'leader', leaderSessionId: 'sessao-b' },
+    );
+
+    expect(change).toEqual({ kind: 'update', patch: { leaderSessionId: 'sessao-b' } });
+  });
+
+  it('sabe quando a sala pode ser roteada', () => {
+    expect(roomRulesAreCoherent({ routing: 'everyone', leaderSessionId: null })).toBe(true);
+    expect(roomRulesAreCoherent({ routing: 'auto', leaderSessionId: null })).toBe(true);
+    expect(roomRulesAreCoherent({ routing: 'lead', leaderSessionId: 'sessao-a' })).toBe(true);
+    expect(roomRulesAreCoherent({ routing: 'lead', leaderSessionId: null })).toBe(false);
   });
 });
