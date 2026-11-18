@@ -26,7 +26,7 @@ export interface SettingsViewProps {
   /** The tab on screen. */
   readonly activeTab?: SettingsTabId | string;
   /** Called when the operator picks another tab. */
-  readonly onTabChange?: (tab: any) => void;
+  readonly onTabChange?: (tab: string) => void;
   /** Called when the operator asks to go back to the workspace. */
   readonly onNavigateBack?: () => void;
   /** Something the operator has to know before reading the surface. */
