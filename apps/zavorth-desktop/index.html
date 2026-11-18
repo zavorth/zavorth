@@ -3,10 +3,48 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
     <title>Zavorth Workspace</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <script>
+      (function () {
+        try {
+          var root = document.documentElement;
+          var storedConfig = localStorage.getItem('zavorth.theme.custom');
+          var customConfig = storedConfig ? JSON.parse(storedConfig) : null;
+          var storedMode = customConfig && customConfig.mode
+            ? customConfig.mode
+            : localStorage.getItem('zavorth.theme.mode') || localStorage.getItem('zavorth.theme.boot_color_scheme') || localStorage.getItem('zavorth-boot-color-scheme');
+          var isDark = storedMode === 'dark' || (storedMode !== 'light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          var resolvedMode = isDark ? 'dark' : 'light';
+
+          root.setAttribute('data-zv-mode', resolvedMode);
+          root.classList.toggle('dark', isDark);
+          if (customConfig && customConfig.preset) {
+            root.setAttribute('data-zv-theme-preset', customConfig.preset);
+          }
+
+          var bg = customConfig && customConfig.background
+            ? customConfig.background
+            : (localStorage.getItem('zavorth.theme.boot_background') || localStorage.getItem('zavorth-boot-background') || (isDark ? '#0a0a0c' : '#ffffff'));
+          var fg = customConfig && customConfig.foreground
+            ? customConfig.foreground
+            : (isDark ? '#f3f4f6' : '#1f2328');
+
+          root.style.backgroundColor = bg;
+          root.style.colorScheme = resolvedMode;
+          root.style.setProperty('--zv-canvas', bg);
+          root.style.setProperty('--zv-canvas-bg', bg);
+          root.style.setProperty('--zv-foreground', fg);
+          root.style.setProperty('--zv-alias-surface-canvas', bg);
+          root.style.setProperty('--zv-skin-surface-canvas', bg);
+        } catch {
+          // Keep defaults if localStorage is restricted.
+        }
+      })();
+    </script>
   </head>
   <body class="bg-zv-canvas text-zv-primary antialiased select-none overflow-hidden h-screen w-screen">
     <div id="root" class="h-full w-full"></div>

@@ -11,10 +11,26 @@ import {
   IconFolder,
 } from '@tabler/icons-react';
 import { useStore } from '@nanostores/react';
-import { ZAVORTH_PALETTE, resolveTokenColor } from '@zavorth/ui';
+import { ZAVORTH_PALETTE, resolveTokenColor, type MessageKey } from '@zavorth/ui';
 import { activeWorkspaceStore } from '@/core/session/SessionBus';
 import { desktopBridge } from '@/core/bridge/DesktopBridge';
 import { useTranslator } from '@zavorth/ui';
+
+type SafeKey = MessageKey | (string & Record<never, never>);
+
+function tSafe(
+  t: (key: MessageKey, values?: Record<string, string | number>) => string,
+  key: SafeKey,
+  values?: Record<string, string | number>,
+  fallback?: string,
+): string {
+  try {
+    const res = (t as unknown as (k: string, v?: Record<string, string | number>) => string)(key, values);
+    return res || fallback || (key as string);
+  } catch {
+    return fallback || (key as string);
+  }
+}
 
 /**
  * The terminal's ANSI palette.
@@ -53,7 +69,11 @@ function buildTerminalTheme() {
   };
 }
 
-export const TerminalPane: React.FC = () => {
+export interface TerminalPaneProps {
+  readonly isVisible?: boolean;
+}
+
+export const TerminalPane: React.FC<TerminalPaneProps> = ({ isVisible = true }) => {
   const t = useTranslator();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const termRef = useRef<Terminal | null>(null);
@@ -67,6 +87,10 @@ export const TerminalPane: React.FC = () => {
   const [isReady, setIsReady] = useState(false);
 
   useEffect(() => {
+    if (!desktopBridge.isElectron) {
+      return;
+    }
+
     if (!containerRef.current) return;
 
     // Initialize xterm instance
@@ -82,7 +106,9 @@ export const TerminalPane: React.FC = () => {
     const fitAddon = new FitAddon();
     term.loadAddon(fitAddon);
     term.open(containerRef.current);
-    fitAddon.fit();
+    try {
+      fitAddon.fit();
+    } catch {}
 
     termRef.current = term;
     fitAddonRef.current = fitAddon;
@@ -94,8 +120,8 @@ export const TerminalPane: React.FC = () => {
       try {
         const result = await desktopBridge.terminalStart({
           cwd: activeWorkspace.path || undefined,
-          cols: term.cols,
-          rows: term.rows,
+          cols: term.cols || 80,
+          rows: term.rows || 24,
         });
 
         if (result?.sessionId) {
@@ -113,7 +139,6 @@ export const TerminalPane: React.FC = () => {
             setIsReady(false);
           });
 
-          // Send terminal input
           term.onData((data) => {
             if (activeSessionIdRef.current) {
               void desktopBridge.terminalWrite({
@@ -122,12 +147,6 @@ export const TerminalPane: React.FC = () => {
               });
             }
           });
-        } else {
-          // Browser preview mode fallback
-          term.writeln('\x1b[38;2;56;139;253mZavorth Sovereign Terminal (Preview Mode)\x1b[0m');
-          term.writeln(`\x1b[90mWorkspace: ${currentCwd}\x1b[0m\r\n`);
-          term.write('PS > ');
-          setIsReady(true);
         }
       } catch (err) {
         term.writeln(`\r\n\x1b[31mFailed to start terminal PTY: ${String(err)}\x1b[0m\r\n`);
@@ -139,6 +158,9 @@ export const TerminalPane: React.FC = () => {
     // Resize observer
     const resizeObserver = new ResizeObserver(() => {
       try {
+        if (!containerRef.current || containerRef.current.clientWidth === 0 || containerRef.current.clientHeight === 0) {
+          return;
+        }
         fitAddon.fit();
         if (activeSessionIdRef.current) {
           void desktopBridge.terminalResize({
@@ -166,11 +188,22 @@ export const TerminalPane: React.FC = () => {
     };
   }, [activeWorkspace.path]);
 
+  useEffect(() => {
+    if (isVisible && fitAddonRef.current && containerRef.current) {
+      if (containerRef.current.clientWidth > 0 && containerRef.current.clientHeight > 0) {
+        try {
+          fitAddonRef.current.fit();
+        } catch {}
+      }
+    }
+  }, [isVisible]);
+
   const handleClear = () => {
     termRef.current?.clear();
   };
 
   const handleRestart = async () => {
+    if (!desktopBridge.isElectron) return;
     if (activeSessionIdRef.current) {
       await desktopBridge.terminalClose({ sessionId: activeSessionIdRef.current });
       activeSessionIdRef.current = null;
@@ -211,11 +244,25 @@ export const TerminalPane: React.FC = () => {
     }
   };
 
+  if (!desktopBridge.isElectron) {
+    return (
+      <div
+        data-testid="terminal-unavailable-notice"
+        className="flex-1 flex flex-col items-center justify-center p-8 text-center text-zv-muted bg-zv-canvas select-none"
+      >
+        <IconTerminal2 size={36} className="text-zv-disabled mb-3" />
+        <p className="text-[13px] font-medium text-zv-secondary">
+          {tSafe(t, 'terminal.unavailableNotice', undefined, 'Interactive PTY requires Electron desktop host')}
+        </p>
+      </div>
+    );
+  }
+
   const shortCwd = currentCwd.split(/[\\/]/).filter(Boolean).slice(-2).join('/');
 
   return (
-    <div className="flex-1 flex flex-col bg-zv-canvas overflow-hidden select-none">
-      {/* Subheader Toolbar matching Harness Studio */}
+    <div className="flex-1 flex flex-col bg-zv-canvas overflow-hidden select-none h-full">
+      {/* Subheader Toolbar */}
       <div className="h-7 px-2.5 bg-zv-canvas border-b border-zv-line flex items-center justify-between text-[11px] shrink-0 text-zv-muted">
         {/* Left: Shell Info & CWD */}
         <div className="flex items-center gap-2 truncate">

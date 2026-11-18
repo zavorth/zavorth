@@ -23,9 +23,11 @@ export const UnifiedWorkspace: React.FC = () => {
   const [isRightPaneOpen, setIsRightPaneOpen] = useState(true);
   const isRightPaneVisible = isRightPaneOpen;
   const [rightPanelTab, setRightPanelTab] = useState<RightRailTab>('files');
+  const [stackedPanelTab, setStackedPanelTab] = useState<RightRailTab | null>(null);
   const [composerPrompt, setComposerPrompt] = useState('');
   const [rightPaneWidth, setRightPaneWidth] = useState(660);
   const [isMaximized, setIsMaximized] = useState(false);
+  const [isDraggingResize, setIsDraggingResize] = useState(false);
 
   useEffect(() => {
     return onOpenWidgetInRail(() => {
@@ -40,11 +42,27 @@ export const UnifiedWorkspace: React.FC = () => {
 
   const handleTriggerPick = () => {
     setIsRightPaneOpen(true);
-    setRightPanelTab('feed');
+    setRightPanelTab('browser');
+  };
+
+  const handleOpenTerminal = () => {
+    setIsRightPaneOpen(true);
+    setRightPanelTab('terminal');
+  };
+
+  const handleOpenFiles = () => {
+    setIsRightPaneOpen(true);
+    setRightPanelTab('files');
+  };
+
+  const handleInspectToolCall = (_tool?: unknown) => {
+    setIsRightPaneOpen(true);
+    setRightPanelTab('changes');
   };
 
   const handleResizeStart = (e: React.MouseEvent) => {
     e.preventDefault();
+    setIsDraggingResize(true);
     const startX = e.clientX;
     const startW = rightPaneWidth;
 
@@ -55,6 +73,7 @@ export const UnifiedWorkspace: React.FC = () => {
     };
 
     const onMouseUp = () => {
+      setIsDraggingResize(false);
       window.removeEventListener('mousemove', onMouseMove);
       window.removeEventListener('mouseup', onMouseUp);
     };
@@ -71,7 +90,6 @@ export const UnifiedWorkspace: React.FC = () => {
     if (splitSessionId) {
       setSplitSession(null);
     } else {
-      // Pick another session to split with
       const other = sessions.find((s) => s.id !== activeSessionId);
       if (other) {
         setSplitSession(other.id);
@@ -80,7 +98,15 @@ export const UnifiedWorkspace: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 h-full flex overflow-hidden bg-zv-canvas">
+    <div className="flex-1 h-full flex overflow-hidden bg-zv-canvas relative">
+      {/* Pointer-drag shield overlay when dragging splitter */}
+      {isDraggingResize && (
+        <div
+          data-testid="workspace-horizontal-drag-shield"
+          className="fixed inset-0 z-50 cursor-col-resize select-none pointer-events-auto"
+        />
+      )}
+
       {/* Central Area: Single Pane or Side-by-Side Dual Split Screen */}
       <div className="flex-1 h-full flex flex-col overflow-hidden min-w-[460px] relative">
         <div className="flex-1 flex overflow-hidden">
@@ -92,15 +118,18 @@ export const UnifiedWorkspace: React.FC = () => {
               onToggleSplit={handleToggleSplit}
               onToggleBrowser={() => {
                 setIsRightPaneOpen(true);
-                setRightPanelTab('feed');
+                setRightPanelTab('browser');
               }}
-              isBrowserOpen={isRightPaneOpen && rightPanelTab === 'feed'}
+              isBrowserOpen={isRightPaneOpen && (rightPanelTab === 'browser' || rightPanelTab === 'feed')}
               onToggleSession={() => {
                 setIsRightPaneOpen(true);
                 setRightPanelTab('session');
               }}
               isSessionOpen={isRightPaneOpen && rightPanelTab === 'session'}
               onReplyText={handleReplyQuote}
+              onOpenTerminal={handleOpenTerminal}
+              onOpenFiles={handleOpenFiles}
+              onInspectToolCall={handleInspectToolCall}
             />
           </div>
 
@@ -114,15 +143,18 @@ export const UnifiedWorkspace: React.FC = () => {
                 onToggleSplit={handleToggleSplit}
                 onToggleBrowser={() => {
                   setIsRightPaneOpen(true);
-                  setRightPanelTab('feed');
+                  setRightPanelTab('browser');
                 }}
-                isBrowserOpen={isRightPaneOpen && rightPanelTab === 'feed'}
+                isBrowserOpen={isRightPaneOpen && (rightPanelTab === 'browser' || rightPanelTab === 'feed')}
                 onToggleSession={() => {
                   setIsRightPaneOpen(true);
                   setRightPanelTab('session');
                 }}
                 isSessionOpen={isRightPaneOpen && rightPanelTab === 'session'}
                 onReplyText={handleReplyQuote}
+                onOpenTerminal={handleOpenTerminal}
+                onOpenFiles={handleOpenFiles}
+                onInspectToolCall={handleInspectToolCall}
               />
             </div>
           )}
@@ -135,27 +167,35 @@ export const UnifiedWorkspace: React.FC = () => {
         />
       </div>
 
-      {/* Right Side Panel: Multi-Tab Container with Drag Resize */}
+      {/* Right Side Panel: Multi-Tab / 2-Pane Stack Container with Drag Resize */}
       {isRightPaneVisible && (
         <div className="flex h-full shrink-0 select-none">
-          {/* Resize Separator Handle */}
+          {/* Resize Separator Handle with Zero Transition on Divider Geometry */}
           <div
+            data-testid="right-panel-resize-handle"
             onMouseDown={handleResizeStart}
-            className="w-1 cursor-col-resize hover:bg-zv-accent-solid/60 active:bg-zv-accent-solid transition-colors bg-zv-raised shrink-0"
+            style={{ transition: 'none' }}
+            className="w-1 cursor-col-resize hover:bg-zv-accent-solid/60 active:bg-zv-accent-solid transition-none bg-zv-raised shrink-0 z-30"
             title="Drag to resize right panel"
           />
 
           <div
-            style={{ width: isMaximized ? '820px' : `${rightPaneWidth}px` }}
+            style={{
+              width: isMaximized ? '820px' : `${rightPaneWidth}px`,
+              transition: 'none',
+            }}
             className="h-full flex flex-col shrink-0 overflow-hidden"
           >
             <DevPreviewPane
               activeTab={rightPanelTab}
+              stackedTab={stackedPanelTab}
               onTabChange={setRightPanelTab}
+              onStackedTabChange={setStackedPanelTab}
               onClose={() => setIsRightPaneOpen(false)}
               onToggleSplit={handleToggleSplit}
               onToggleExpand={handleToggleExpand}
               isMaximized={isMaximized}
+              isDraggingParent={isDraggingResize}
             />
           </div>
         </div>

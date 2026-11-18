@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { useStore } from '@nanostores/react';
 import {
   IconCopy,
@@ -13,9 +13,7 @@ import {
   IconLayoutColumns,
   IconLayoutSidebar,
   IconX,
-  IconArrowLeft,
-  IconArrowRight,
-  IconPlus,
+  IconArrowDown,
 } from '@tabler/icons-react';
 import {
   sessionsStore,
@@ -23,7 +21,6 @@ import {
   botsStore,
   botGroupsStore,
   activeSessionIdStore,
-  setActiveSession,
   createNewSession,
   isStreamingStore,
   approvePendingRequest,
@@ -31,7 +28,7 @@ import {
   deferPendingRequest,
   feedbackPendingRequest,
   openBotEditor,
-} from '@/core/session/SessionBus';
+} from '../../../core/session/SessionBus';
 import {
   ActionApprovalCard,
   TurnTokenomicsBadge,
@@ -39,23 +36,27 @@ import {
   ProceduralAvatar,
   type BotSummary,
   type BotGroupSummary,
+  useTranslator,
 } from '@zavorth/ui';
-import { activeGroupIdStore, gatewayGroupsStore } from '@/core/gateway/GatewayStores';
-import { roomPolicyLabel } from '@/core/gateway/roomPolicyLabel';
-import { useRoomMembers } from '@/core/gateway/useRoomMembers';
-import type { ToolCallExecution } from '@/core/session/types';
+import {
+  activeGroupIdStore,
+  gatewayGroupsStore,
+  approvalsStore,
+  resolveGatewayApproval,
+} from '../../../core/gateway/GatewayStores';
+import { roomPolicyLabel } from '../../../core/gateway/roomPolicyLabel';
+import { useRoomMembers } from '../../../core/gateway/useRoomMembers';
+import { useUnifiedChat, type UnifiedChatMessage } from '../../../core/gateway/useUnifiedChat';
+import { $sessionSlices } from '../../../core/session/sessionSliceStore';
+import { $activeReasoningTelemetry } from '../../../core/tokens/tokenomicsStore';
+import type { ToolCallExecution, WorkspaceMessage } from '../../../core/session/types';
 import { RoomRuleControls } from './RoomRuleControls';
 import { RoomTranscriptView } from './RoomTranscriptView';
 import { EmptySessionView } from './EmptySessionView';
-import { CollapsibleToolChip } from './CollapsibleToolChip';
-import { McpToolWidget } from './McpToolWidget';
-import { PrismWidgetCard } from './prism/PrismWidgetCard';
-import { TaskExecutionTracker, TaskItem } from './TaskExecutionTracker';
-import { ToolLoadingIndicator } from './ToolLoadingIndicator';
 import { SelectionToolbar } from './SelectionToolbar';
 import { ThinkingTimeline } from './thinking/ThinkingTimeline';
 import { ThinkingStep } from './thinking/ThinkingStepNode';
-import { useTranslator } from '@zavorth/ui';
+import { MarkdownRenderer } from './MarkdownRenderer';
 
 export interface ChatStreamViewProps {
   readonly sessionId?: string;
@@ -67,34 +68,51 @@ export interface ChatStreamViewProps {
   readonly onToggleSession?: () => void;
   readonly isSessionOpen?: boolean;
   readonly onReplyText?: (text: string) => void;
+  readonly onOpenTerminal?: () => void;
+  readonly onOpenFiles?: () => void;
+  readonly onInspectToolCall?: (tool: unknown) => void;
 }
 
-const animationSimulatorWidgetSpec = {
-  id: 'widget_duck_animation_params',
-  title: 'Animation Frame & Latency Simulator',
-  template: 'simulator',
-  report: {
-    label: 'Frame Rate & Quality Tuning',
-    formulaDescription: 'Dynamic live formula: Bitrate = FPS x 420 kbps, Render Latency = 12ms + FPS x 1.8ms',
-    min: 12,
-    max: 60,
-    step: 6,
-    initialValue: 30,
-    unit: 'fps',
-  },
-};
+export const DEFAULT_WINDOW_SIZE = 120;
+export const WINDOW_INCREMENT_PAGE = 100;
 
-const mapToolCallsToSteps = (toolCalls?: readonly ToolCallExecution[]): readonly ThinkingStep[] => {
+/**
+ * Pure windowing helper to slice large message transcripts (10,000+ items)
+ * guaranteeing O(window) DOM nodes without UI freeze.
+ */
+export function computeTranscriptWindow<T>(
+  messages: readonly T[],
+  visibleCount: number
+): {
+  readonly visibleMessages: readonly T[];
+  readonly hiddenCount: number;
+  readonly startIndex: number;
+} {
+  const total = messages.length;
+  const count = Math.max(1, visibleCount);
+  const startIndex = Math.max(0, total - count);
+  return {
+    visibleMessages: messages.slice(startIndex),
+    hiddenCount: startIndex,
+    startIndex,
+  };
+}
+
+const mapToolCallsToSteps = (
+  toolCalls?: readonly (ToolCallExecution | unknown)[]
+): readonly ThinkingStep[] => {
   if (!toolCalls || toolCalls.length === 0) return [];
-  return toolCalls.map((tc) => {
+  return toolCalls.map((raw, idx) => {
+    const tc = raw as ToolCallExecution;
+    const toolName = tc.toolName ?? `tool_${idx + 1}`;
     let type: ThinkingStep['type'] = 'execute';
-    if (tc.toolName.includes('search') || tc.toolName.includes('find')) {
+    if (toolName.includes('search') || toolName.includes('find')) {
       type = 'search';
-    } else if (tc.toolName.includes('read') || tc.toolName.includes('inspect')) {
+    } else if (toolName.includes('read') || toolName.includes('inspect')) {
       type = 'read';
-    } else if (tc.toolName.includes('edit') || tc.toolName.includes('modify')) {
+    } else if (toolName.includes('edit') || toolName.includes('modify')) {
       type = 'edit';
-    } else if (tc.toolName.includes('create') || tc.toolName.includes('write')) {
+    } else if (toolName.includes('create') || toolName.includes('write')) {
       type = 'create';
     }
     const pathVal =
@@ -103,12 +121,12 @@ const mapToolCallsToSteps = (toolCalls?: readonly ToolCallExecution[]): readonly
         : typeof tc.args?.file === 'string'
         ? tc.args.file
         : undefined;
-    const shortName = pathVal ? pathVal.split(/[/\\]/).pop() : tc.toolName;
+    const shortName = pathVal ? pathVal.split(/[/\\]/).pop() : toolName;
 
     return {
-      id: tc.id,
+      id: tc.id ?? `tc-${idx}-${toolName}`,
       type,
-      label: `Used ${tc.toolName}`,
+      label: `Used ${toolName}`,
       shortName,
       path: pathVal,
       command: typeof tc.args?.command === 'string' ? tc.args.command : undefined,
@@ -116,6 +134,83 @@ const mapToolCallsToSteps = (toolCalls?: readonly ToolCallExecution[]): readonly
       status: tc.status === 'running' || tc.status === 'pending' ? 'running' : 'completed',
     };
   });
+};
+
+interface UserMessageBubbleProps {
+  readonly message: WorkspaceMessage | UnifiedChatMessage;
+  readonly isBotSession: boolean;
+  readonly formatTime: (ts: number) => string;
+  readonly onCopy: (id: string, text: string) => void;
+  readonly isCopied: boolean;
+  readonly copyLabel: string;
+}
+
+const UserMessageBubble: React.FC<UserMessageBubbleProps> = ({
+  message,
+  isBotSession,
+  formatTime,
+  onCopy,
+  isCopied,
+  copyLabel,
+}) => {
+  const t = useTranslator();
+  const [isExpanded, setIsExpanded] = useState(false);
+  const lineCount = useMemo(() => message.content.split('\n').length, [message.content]);
+  const isFoldable = lineCount > 10 || message.content.length > 700;
+
+  return (
+    <div
+      className={`flex flex-col ${isBotSession ? 'items-end ml-auto max-w-[80%]' : 'w-full'}`}
+      data-testid="user-message-row"
+    >
+      <div
+        className={`rounded-2xl bg-zv-raised border border-zv-line text-zv-primary transition-all group shadow-zv-sm select-text text-[13px] leading-relaxed relative ${
+          isBotSession ? 'rounded-tr-sm px-4 py-2.5' : 'p-3'
+        }`}
+      >
+        <div
+          className={`${
+            isFoldable && !isExpanded ? 'max-h-[220px] overflow-hidden relative' : ''
+          } whitespace-pre-wrap break-words`}
+        >
+          {message.content}
+          {isFoldable && !isExpanded && (
+            <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-zv-raised to-transparent pointer-events-none" />
+          )}
+        </div>
+
+        {isFoldable && (
+          <div className="pt-1.5 flex justify-end">
+            <button
+              type="button"
+              onClick={() => setIsExpanded(!isExpanded)}
+              className="text-[11px] text-zv-accent hover:underline font-medium cursor-pointer"
+              data-testid="user-prompt-fold-toggle"
+            >
+              {isExpanded ? t('chat.prompt.showLess') : t('chat.prompt.showMore')}
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div className="flex items-center gap-2 text-[10.5px] text-zv-muted pt-1 pr-1 select-none font-mono justify-end">
+        <span>{formatTime(message.timestamp)}</span>
+        <button
+          type="button"
+          onClick={() => onCopy(message.id, message.content)}
+          className="p-0.5 hover:text-zv-primary transition-colors cursor-pointer"
+          title={copyLabel}
+          aria-label={copyLabel}
+        >
+          {isCopied ? (
+            <IconCheck size={10} className="text-zv-success" />
+          ) : (
+            <IconCopy size={10} />
+          )}
+        </button>
+      </div>
+    </div>
+  );
 };
 
 export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
@@ -128,15 +223,28 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   onToggleSession,
   isSessionOpen = true,
   onReplyText,
+  onOpenTerminal,
+  onOpenFiles,
+  onInspectToolCall,
 }) => {
   const t = useTranslator();
   const sessions = useStore(sessionsStore);
   const botSessions = useStore(botSessionsStore);
-  const allSessions = [...sessions, ...botSessions];
+  const allSessions = useMemo(() => [...sessions, ...botSessions], [sessions, botSessions]);
   const globalActiveSessionId = useStore(activeSessionIdStore);
   const targetSessionId = sessionId || globalActiveSessionId;
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const isStreaming = useStore(isStreamingStore);
+  const localIsStreaming = useStore(isStreamingStore);
+
+  // Unified Chat Hook (routes through gateway when live)
+  const unifiedChat = useUnifiedChat(targetSessionId);
+  const isStreaming = unifiedChat.isStreaming || localIsStreaming;
+
+  // Session Slice & Tokenomics
+  const sessionSlices = useStore($sessionSlices);
+  const currentSlice = targetSessionId ? sessionSlices[targetSessionId] : undefined;
+  const activeTelemetry = useStore($activeReasoningTelemetry);
+  const approvals = useStore(approvalsStore);
 
   const bots = useStore(botsStore);
   const botGroups = useStore(botGroupsStore);
@@ -144,9 +252,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   const openRoomId = useStore(activeGroupIdStore);
   const activeSession = allSessions.find((s) => s.id === targetSessionId);
 
-  // The room is a real gateway room: only the main pane renders its
-  // transcript. The split pane keeps whatever it was showing, instead of
-  // mirroring a second copy of a live room that only the main pane routes.
+  // The room is a real gateway room: only the main pane renders its transcript
   const openRoom = openRoomId
     ? gatewayGroups.find((group) => group.id === openRoomId) ?? null
     : null;
@@ -159,9 +265,6 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
     botGroups.some((g: BotGroupSummary) => g.sessionId === targetSessionId || g.id === targetSessionId)
   );
 
-  // A group that lives only in the local catalog never reached the gateway.
-  // It keeps the old path, labelled as a preview instead of pretending to be
-  // a room the host routes.
   const isLegacyGroup = isGroupSession && !openRoomId;
 
   const activeGroup = useMemo(() => {
@@ -185,17 +288,8 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
     );
   }, [isGroupSession, openRoomId, botGroups, gatewayGroups, targetSessionId, activeSession]);
 
-  // The member count is only shown when it is known. A room the gateway has
-  // not listed yet has no count, and "0 members" would be a claim the
-  // surface cannot back.
   const membersKnown = isOpenRoom ? Boolean(openRoom) : Boolean(activeGroup?.memberIds);
-
-  // The routing policy the header shows. Only a room that reached the
-  // gateway carries a real one; a preview group shows its local copy.
   const roomPolicy = openRoom?.routing ?? (isLegacyGroup ? activeGroup?.routing : undefined);
-
-  // The room resolves who its members are from the gateway (persona name,
-  // then session title). The legacy group keeps the local list.
   const roomMembers = useRoomMembers(isOpenRoom ? openRoomId : null);
 
   const groupMembers = useMemo(() => {
@@ -225,7 +319,76 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   }, [bots, activeSession, targetSessionId]);
 
   const isBotSession = Boolean(activeBot || activeSession?.workspaceId === 'bots');
-  const messages = activeSession?.messages ?? [];
+
+  // Messages resolution: prioritize unified chat messages, fallback to local activeSession
+  const rawMessages = useMemo(() => {
+    if (unifiedChat.messages.length > 0) {
+      return unifiedChat.messages;
+    }
+    return activeSession?.messages ?? [];
+  }, [unifiedChat.messages, activeSession?.messages]);
+
+  // Windowing state: start with DEFAULT_WINDOW_SIZE (120)
+  const [visibleCount, setVisibleCount] = useState<number>(DEFAULT_WINDOW_SIZE);
+
+  // Reset window size on session change
+  useEffect(() => {
+    setVisibleCount(DEFAULT_WINDOW_SIZE);
+  }, [targetSessionId]);
+
+  const { visibleMessages, hiddenCount } = useMemo(
+    () => computeTranscriptWindow(rawMessages, visibleCount),
+    [rawMessages, visibleCount]
+  );
+
+  // Scroll management: auto-stick to bottom and smooth scrollTop preservation
+  const containerRef = useRef<HTMLDivElement>(null);
+  const isNearBottomRef = useRef(true);
+  const [showJumpToBottom, setShowJumpToBottom] = useState(false);
+
+  const handleScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
+    const el = e.currentTarget;
+    const distanceToBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    const nearBottom = distanceToBottom < 120;
+    isNearBottomRef.current = nearBottom;
+    setShowJumpToBottom(!nearBottom && rawMessages.length > 20);
+  }, [rawMessages.length]);
+
+  const scrollToBottom = useCallback(() => {
+    if (containerRef.current) {
+      containerRef.current.scrollTop = containerRef.current.scrollHeight;
+      isNearBottomRef.current = true;
+      setShowJumpToBottom(false);
+    }
+  }, []);
+
+  // Stick to bottom on new messages if already near bottom
+  useEffect(() => {
+    if (isNearBottomRef.current && containerRef.current) {
+      containerRef.current.scrollTop = containerRef.current.scrollHeight;
+    }
+  }, [rawMessages.length, rawMessages[rawMessages.length - 1]?.content]);
+
+  // Backward loading handler preserving scrollTop position
+  const handleLoadOlder = useCallback(() => {
+    const container = containerRef.current;
+    if (!container) {
+      setVisibleCount((prev) => prev + WINDOW_INCREMENT_PAGE);
+      return;
+    }
+
+    const previousScrollHeight = container.scrollHeight;
+    const previousScrollTop = container.scrollTop;
+
+    setVisibleCount((prev) => prev + WINDOW_INCREMENT_PAGE);
+
+    requestAnimationFrame(() => {
+      if (containerRef.current) {
+        const heightDelta = containerRef.current.scrollHeight - previousScrollHeight;
+        containerRef.current.scrollTop = previousScrollTop + heightDelta;
+      }
+    });
+  }, []);
 
   const handleCopy = (id: string, text: string) => {
     void navigator.clipboard.writeText(text);
@@ -233,53 +396,26 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
     setTimeout(() => setCopiedId(null), 1500);
   };
 
-  const duckTasks: TaskItem[] = [
-    { id: 'task-1', label: 'Generate duck GIF on Higgsfield', status: 'completed' },
-    { id: 'task-2', label: 'Wait for result and share it', status: 'in_progress' },
-  ];
-
   const formatTime = (ts: number): string => {
     return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   };
 
-  const sampleThinkingSteps: readonly ThinkingStep[] = [
-    {
-      id: 'step-1',
-      type: 'search',
-      label: 'Searched',
-      query: 'higgsfield mcp models',
-      status: 'completed',
-      matches: [
-        { file: 'apps/zavorth-desktop/connectors/higgsfield.json', line: 12, snippet: 'models: ["GPT Image 2.6", "FLUX 3"]' },
-        { file: 'apps/zavorth-desktop/core/mcp/McpRegistry.ts', line: 45, snippet: 'registerProvider("higgsfield")' },
-      ],
+  const handleApproval = useCallback(
+    async (approvalId: string, decision: 'approve' | 'reject', reason?: string) => {
+      if (!targetSessionId) return;
+      try {
+        await resolveGatewayApproval(approvalId, decision, targetSessionId);
+      } catch {
+        // Fallback to local session bus
+      }
+      if (decision === 'approve') {
+        approvePendingRequest(targetSessionId, approvalId);
+      } else {
+        rejectPendingRequest(targetSessionId, approvalId, reason);
+      }
     },
-    {
-      id: 'step-2',
-      type: 'read',
-      label: 'Read',
-      shortName: 'StudioGateway.ts',
-      path: 'apps/zavorth-desktop/src/core/studio/StudioGateway.ts',
-      status: 'completed',
-      codeSnippet: 'export const studioStateStore = atom<StudioState>(initialStudioState);\nexport const openInStudio = (req: StudioNavigationRequest): void => {...};',
-    },
-    {
-      id: 'step-3',
-      type: 'edit',
-      label: 'Edited',
-      shortName: 'IpcContracts.ts',
-      path: 'apps/zavorth-desktop/electron/bridge/IpcContracts.ts',
-      addedLines: 8,
-      removedLines: 2,
-      status: 'completed',
-      diffLines: [
-        { num: 14, type: 'same', code: 'export interface SystemBridgeApi {' },
-        { num: 15, type: 'del', code: '-   readonly legacyChannel: any;' },
-        { num: 16, type: 'add', code: '+   readonly openStudioFile: (req: StudioNavigationRequest) => Promise<boolean>;' },
-        { num: 17, type: 'same', code: '}' },
-      ],
-    },
-  ];
+    [targetSessionId]
+  );
 
   return (
     <div className="flex-1 h-full flex flex-col bg-zv-canvas overflow-hidden select-none">
@@ -458,8 +594,9 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
               <button
                 type="button"
                 onClick={onCloseSplit}
-                className="p-1.5 rounded text-zv-danger hover:bg-zv-danger-solid/15 transition-colors"
+                className="p-1.5 rounded text-zv-danger hover:bg-zv-danger-solid/15 transition-colors cursor-pointer"
                 title={t('workspace.closeSplitPane')}
+                aria-label={t('workspace.closeSplitPane')}
               >
                 <IconX size={13} />
               </button>
@@ -467,8 +604,9 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
               <button
                 type="button"
                 onClick={onToggleSplit}
-                className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors"
+                className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
                 title={t('workspace.splitEditorHint')}
+                aria-label={t('workspace.splitEditorHint')}
               >
                 <IconLayoutColumns size={13} />
               </button>
@@ -476,41 +614,50 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
             <button
               type="button"
               onClick={onToggleSession}
-              className={`p-1.5 rounded transition-colors ${
+              className={`p-1.5 rounded transition-colors cursor-pointer ${
                 isSessionOpen ? 'text-zv-accent bg-zv-raised' : 'hover:text-zv-primary hover:bg-zv-hover'
               }`}
               title={t('workspace.sessionDetails')}
+              aria-label={t('workspace.sessionDetails')}
             >
               <IconLayoutSidebar size={13} />
             </button>
             <button
               type="button"
-              className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors"
+              onClick={onOpenTerminal}
+              className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
               title={t('common.terminal')}
+              aria-label={t('common.terminal')}
+              data-testid="header-terminal-button"
             >
               <IconTerminal2 size={13} />
             </button>
             <button
               type="button"
               onClick={onToggleBrowser}
-              className={`p-1.5 rounded transition-colors ${
+              className={`p-1.5 rounded transition-colors cursor-pointer ${
                 isBrowserOpen ? 'text-zv-accent bg-zv-raised' : 'hover:text-zv-primary hover:bg-zv-hover'
               }`}
               title={t('workspace.selection.devPreview')}
+              aria-label={t('workspace.selection.devPreview')}
             >
               <IconWorld size={13} />
             </button>
             <button
               type="button"
-              className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors"
+              onClick={onOpenFiles}
+              className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
               title={t('workspace.selection.artifacts')}
+              aria-label={t('workspace.selection.artifacts')}
+              data-testid="header-files-button"
             >
               <IconFolder size={13} />
             </button>
             <button
               type="button"
-              className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors"
+              className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
               title={t('workspace.selection.more')}
+              aria-label={t('workspace.selection.more')}
             >
               <IconDots size={13} />
             </button>
@@ -519,8 +666,13 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
       </header>
 
       {/* Message stream canvas */}
-      <div id="chat-messages-container" className="flex-1 overflow-y-auto px-6 py-5 scrollbar-none relative">
-        {/* Floating Contextual Selection Toolbar (Image 4 Parity) */}
+      <div
+        id="chat-messages-container"
+        ref={containerRef}
+        onScroll={handleScroll}
+        className="flex-1 overflow-y-auto px-6 py-5 scrollbar-none relative"
+      >
+        {/* Floating Contextual Selection Toolbar */}
         <SelectionToolbar
           onReply={onReplyText}
           onStartSideChat={(text) => createNewSession(`Side chat: ${text.slice(0, 18)}...`)}
@@ -529,9 +681,6 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
         {isOpenRoom && openRoomId ? (
           <RoomTranscriptView roomId={openRoomId} />
         ) : isLegacyGroup ? (
-          // This group never reached the gateway: there is no room to route,
-          // so there is no conversation to show. The surface says that
-          // instead of playing a fake team chat.
           <div
             className="flex-1 flex items-center justify-center px-6 py-12"
             data-testid="room-not-routed"
@@ -540,9 +689,12 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
               {t('room.legacy.notRouted')}
             </p>
           </div>
-        ) : messages.length === 0 ? (
+        ) : rawMessages.length === 0 ? (
           isBotSession && activeBot ? (
-            <div className="h-full flex flex-col items-center justify-center text-center max-w-[480px] mx-auto py-12 select-none" data-testid="bot-persona-hero">
+            <div
+              className="h-full flex flex-col items-center justify-center text-center max-w-[480px] mx-auto py-12 select-none"
+              data-testid="bot-persona-hero"
+            >
               <div className="relative mb-3">
                 <ProceduralAvatar
                   size={68}
@@ -576,251 +728,62 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
               </div>
             </div>
           ) : (
-            <EmptySessionView
-              onSelectSuggestion={onReplyText}
-            />
+            <EmptySessionView onSelectSuggestion={onReplyText} />
           )
-        ) : targetSessionId === 'eng-400' ? (
-          <div className="max-w-[768px] mx-auto flex flex-col gap-7">
-            {/* ============================================================== */}
-            {/* TURN 1: Models Catalog Query (Screenshot 3 Parity) */}
-            {/* ============================================================== */}
-            <div className="flex flex-col gap-3.5">
-              {/* User Message 1 */}
-              <div className="flex flex-col items-end gap-1 ml-auto max-w-[85%]">
-                <div className="bg-zv-raised border border-zv-line rounded-2xl px-3.5 py-2 text-[13px] leading-relaxed text-zv-primary select-text shadow-zv-sm">
-                  Which image models do I have available in higgsfield?
-                </div>
-                <div className="flex items-center gap-1.5 text-[10.5px] text-zv-disabled pr-1">
-                  <span>13:57</span>
-                  <button
-                    onClick={() => handleCopy('user-turn1', 'Which image models do I have available in higgsfield?')}
-                    className="p-0.5 hover:text-zv-primary transition-colors"
-                    title={t('action.copy')}
-                  >
-                    {copiedId === 'user-turn1' ? (
-                      <IconCheck size={10} className="text-zv-success" />
-                    ) : (
-                      <IconCopy size={10} />
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              {/* Assistant Response 1 (Directly on Canvas) */}
-              <div className="flex flex-col gap-2 mr-auto w-full select-text group relative">
-                {/* Stepped Dharma Wheel Thinking Timeline */}
-                <ThinkingTimeline
-                  elapsedSeconds={3.4}
-                  isCompleted={true}
-                  thinkingText="Evaluating Higgsfield MCP registry tools, resolving local connector permissions, and formatting models catalog by workload categories..."
-                  steps={sampleThinkingSteps}
-                />
-
-                {/* Response Body Typography */}
-                <div className="text-[13px] leading-[22px] text-zv-primary flex flex-col gap-2.5 font-normal">
-                  <p>
-                    Your Higgsfield account has these image models, grouped by use:
-                  </p>
-
-                  <ul className="flex flex-col gap-1.5 pl-1">
-                    <li>
-                      <strong className="text-zv-primary font-medium">GPT Image 2.6 (OpenAI):</strong> the platform default. It reads text in the image well and generates up to 4K. It also exports GIF and SVG. There is also the 2.6 Flare variant.
-                    </li>
-                    <li>
-                      <strong className="text-zv-primary font-medium">OpenAI Hazel:</strong> the strongest from OpenAI for editing and writing text in images (logos, infographics).
-                    </li>
-                    <li>
-                      <strong className="text-zv-primary font-medium">Nano Banana 2.1, 2, 2 Lite, Pro and Nano Banana (Google):</strong> the Pro one has the best quality, good for diagrams and text. The 2.1 accepts video as a reference.
-                    </li>
-                    <li>
-                      <strong className="text-zv-primary font-medium">Seedream 5.0 Pro, 5.0 Flash, 5.0 Lite and 4.5 (ByteDance):</strong> editing from instructions. The 4.5 reaches about 8K in &apos;high&apos; mode.
-                    </li>
-                    <li>
-                      <strong className="text-zv-primary font-medium">FLUX 3 Image</strong> (up to 10 reference images), <strong className="text-zv-primary font-medium">FLUX.2</strong> and <strong className="text-zv-primary font-medium">Flux Kontext</strong>.
-                    </li>
-                    <li>
-                      <strong className="text-zv-primary font-medium">Grok Image 2.0 and Grok Image (xAI):</strong> expressive style, high contrast.
-                    </li>
-                    <li>
-                      <strong className="text-zv-primary font-medium">Ideogram 4.5:</strong> strong in typography.
-                    </li>
-                  </ul>
-
-                  {/* Sub-sections */}
-                  <div className="pt-1.5 flex flex-col gap-1">
-                    <h4 className="text-[12.5px] font-medium text-zv-primary">Vector, logos and brand</h4>
-                    <ul className="flex flex-col gap-1 pl-1 text-[12.5px]">
-                      <li>• <strong className="text-zv-primary">Ideogram Vector:</strong> generates SVG or vectorises an existing image.</li>
-                      <li>• <strong className="text-zv-primary">Recraft V4.1:</strong> standard, vector, utility and utility_vector.</li>
-                    </ul>
-                  </div>
-                </div>
-
-                {/* Turn 1 Footer (Discreet, Plain Typography, No Chunky Cards) */}
-                <div className="flex items-center gap-2.5 text-[10.5px] text-zv-disabled pt-1.5 select-none font-mono">
-                  <button
-                    onClick={() => handleCopy('assistant-turn1', 'Models list response')}
-                    className="p-0.5 hover:text-zv-primary transition-colors"
-                    title={t('chat.bubble.copyResponse')}
-                  >
-                    <IconCopy size={11} />
-                  </button>
-                  <button className="p-0.5 hover:text-zv-primary transition-colors" title={t('chat.bubble.share')}>
-                    <IconShare size={11} />
-                  </button>
-                  <span>Usage 454K tok</span>
-                  <span>·</span>
-                  <span>13:57</span>
-                </div>
-              </div>
-            </div>
-
-            {/* ============================================================== */}
-            {/* TURN 2: Generative Duck GIF MCP Workflow (Screenshots 5 & 7) */}
-            {/* ============================================================== */}
-            <div className="flex flex-col gap-3.5 border-t border-zv-line pt-5">
-              {/* User Message 2 */}
-              <div className="flex flex-col items-end gap-1 ml-auto max-w-[85%]">
-                <div className="bg-zv-raised border border-zv-line rounded-2xl px-3.5 py-2 text-[13px] leading-relaxed text-zv-primary select-text shadow-zv-sm">
-                  Please make a gif of a duck trying fly
-                </div>
-                <div className="flex items-center gap-1.5 text-[10.5px] text-zv-disabled pr-1">
-                  <span>13:58</span>
-                  <button
-                    onClick={() => handleCopy('user-turn2', 'Please make a gif of a duck trying fly')}
-                    className="p-0.5 hover:text-zv-primary transition-colors"
-                    title={t('action.copy')}
-                  >
-                    {copiedId === 'user-turn2' ? (
-                      <IconCheck size={10} className="text-zv-success" />
-                    ) : (
-                      <IconCopy size={10} />
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              {/* Assistant Response 2 with Integrated Clean MCP Widget & Tasks */}
-              <div className="flex flex-col gap-2 mr-auto w-full select-text">
-                {/* Primary Tool Invocation Chip */}
-                <CollapsibleToolChip
-                  label="Loaded tools 2 times, used Higgsfield"
-                  toolName="higgsfield_generate_image"
-                  params={{
-                    prompt: 'Animated loop of a chubby cartoon mallard duck standing on a grassy pond bank...',
-                    model: 'GPT Image 2.0',
-                    aspect_ratio: '1:1',
-                    frames: 60,
-                  }}
-                  latencyMs={512}
-                />
-
-                {/* Seamless Integrated MCP Widget */}
-                <McpToolWidget
-                  serverName="Higgsfield"
-                  toolName="Generate image"
-                  promptDescription="Animated loop of a chubby cartoon mallard duck standing on a grassy pond bank, flapping its wings frantically and hopping, trying hard to take off but only lifting a few inches before plopping."
-                  modelName="GPT Image 2.0"
-                  initialStatus="in_progress"
-                />
-
-                {/* Living Surface: PrismUI Interactive Simulator Widget */}
-                <PrismWidgetCard
-                  spec={animationSimulatorWidgetSpec}
-                  onIntent={onReplyText}
-                />
-
-                {/* Secondary Follow-up Tool Chip */}
-                <CollapsibleToolChip
-                  label="Used Higgsfield: Wait For Generation Jobs"
-                  toolName="higgsfield_poll_job"
-                  params={{ job_id: 'hg-90681604-3617-47a7-af8c', timeout_seconds: 60 }}
-                  latencyMs={120}
-                />
-
-                {/* Discreet Modern Task Execution Tracker */}
-                <TaskExecutionTracker tasks={duckTasks} />
-
-                {/* Minimal Tool Loading Indicator */}
-                <ToolLoadingIndicator
-                  toolId="90681604-3617-47a7-af8c-4cca4ab27c02"
-                  toolAction="generate image, 90681604-3617-47a7..."
-                />
-
-                {/* Turn 2 Footer (Discreet, Plain Typography) */}
-                <div className="flex items-center gap-2.5 text-[10.5px] text-zv-disabled pt-1.5 select-none font-mono">
-                  <button
-                    onClick={() => handleCopy('assistant-turn2', 'Duck GIF MCP generation workflow')}
-                    className="p-0.5 hover:text-zv-primary transition-colors"
-                    title={t('chat.bubble.copyResponse')}
-                  >
-                    <IconCopy size={11} />
-                  </button>
-                  <button className="p-0.5 hover:text-zv-primary transition-colors" title={t('chat.bubble.share')}>
-                    <IconShare size={11} />
-                  </button>
-                  <span>Usage 454K tok</span>
-                  <span>·</span>
-                  <span>13:58</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Dynamic Appended Messages to eng-400 */}
-            {messages.slice(3).map((msg) => (
-              <div
-                key={msg.id}
-                className={`flex flex-col ${
-                  msg.role === 'user' ? 'items-end ml-auto max-w-[85%]' : 'mr-auto w-full'
-                }`}
-              >
-                <div
-                  className={`text-[13px] leading-relaxed select-text ${
-                    msg.role === 'user'
-                      ? 'bg-zv-raised border border-zv-line rounded-2xl px-3.5 py-2 text-zv-primary shadow-zv-sm'
-                      : 'text-zv-primary'
-                  }`}
-                >
-                  {msg.content}
-                </div>
-              </div>
-            ))}
-          </div>
         ) : (
-          /* Dynamic Active Session Message Stream (For all other sessions in Pinned, Workspaces, Direct) */
-          <div className="max-w-[768px] mx-auto flex flex-col gap-6">
-            {messages.map((msg, idx) => {
-              const isLastAssistantMsg = msg.role === 'assistant' && idx === messages.length - 1;
+          /* Centered chat prose column in calm Google/Anthropic reading proportions (max-w-[740px]) */
+          <div className="max-w-[740px] mx-auto w-full flex flex-col gap-6">
+            {/* Backward load button when hidden messages exist in huge transcripts */}
+            {hiddenCount > 0 && (
+              <div className="flex justify-center py-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleLoadOlder}
+                  className="px-3 py-1.5 rounded-full bg-zv-raised hover:bg-zv-hover border border-zv-line text-[11.5px] text-zv-secondary hover:text-zv-primary transition-all cursor-pointer shadow-zv-sm flex items-center gap-1.5"
+                  data-testid="load-older-messages"
+                >
+                  <span>
+                    {t('chat.streaming.loadOlder', {
+                      count: Math.min(WINDOW_INCREMENT_PAGE, hiddenCount),
+                    })}
+                  </span>
+                </button>
+              </div>
+            )}
+
+            {visibleMessages.map((msg, idx) => {
+              const isLastAssistantMsg =
+                msg.role === 'assistant' && idx === visibleMessages.length - 1;
               const isActivelyStreaming = isStreaming && isLastAssistantMsg;
+              const msgToolCalls = (msg as WorkspaceMessage).toolCalls ?? msg.toolCalls;
+              const msgThoughts =
+                (msg as WorkspaceMessage).thoughts ??
+                msg.thoughts ??
+                (isActivelyStreaming ? currentSlice?.thinking || activeTelemetry?.thinkingContent : undefined);
+              const thinkingDuration =
+                (msg as WorkspaceMessage).thinkingDurationMs !== undefined
+                  ? (msg as WorkspaceMessage).thinkingDurationMs! / 1000
+                  : isActivelyStreaming && activeTelemetry
+                  ? activeTelemetry.elapsedMs / 1000
+                  : undefined;
 
               return (
                 <div key={msg.id} className="flex flex-col gap-2">
                   {msg.role === 'user' ? (
-                    <div className={`flex flex-col ${isBotSession ? 'items-end ml-auto max-w-[80%]' : 'w-full'}`}>
-                      <div className={`rounded-2xl bg-zv-raised border border-zv-line text-zv-primary transition-all group shadow-zv-sm select-text text-[13px] leading-relaxed ${
-                        isBotSession ? 'rounded-tr-sm px-4 py-2.5' : 'p-3'
-                      }`}>
-                        {msg.content}
-                      </div>
-                      <div className="flex items-center gap-2 text-[10.5px] text-zv-muted pt-1 pr-1 select-none font-mono justify-end">
-                        <span>{formatTime(msg.timestamp)}</span>
-                        <button
-                          type="button"
-                          onClick={() => handleCopy(msg.id, msg.content)}
-                          className="p-0.5 hover:text-zv-primary transition-colors cursor-pointer"
-                          title={t('action.copy')}
-                        >
-                          {copiedId === msg.id ? (
-                            <IconCheck size={10} className="text-zv-primary" />
-                          ) : (
-                            <IconCopy size={10} />
-                          )}
-                        </button>
-                      </div>
-                    </div>
+                    <UserMessageBubble
+                      message={msg}
+                      isBotSession={isBotSession}
+                      formatTime={formatTime}
+                      onCopy={handleCopy}
+                      isCopied={copiedId === msg.id}
+                      copyLabel={t('action.copy')}
+                    />
                   ) : (
-                    <div className={`flex items-start gap-3 mr-auto w-full select-text ${isBotSession ? 'max-w-[88%]' : ''}`}>
+                    <div
+                      className={`flex items-start gap-3 mr-auto w-full select-text ${
+                        isBotSession ? 'max-w-[88%]' : ''
+                      }`}
+                    >
                       {isBotSession && activeBot && (
                         <div className="shrink-0 mt-1">
                           <ProceduralAvatar
@@ -833,73 +796,79 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                         </div>
                       )}
                       <div className="flex flex-col gap-2 flex-1 min-w-0">
-                        {(msg.thoughts || (msg.toolCalls && msg.toolCalls.length > 0)) && (
+                        {/* Thinking Process Timeline */}
+                        {(msgThoughts || (msgToolCalls && msgToolCalls.length > 0)) && (
                           <ThinkingTimeline
-                            elapsedSeconds={
-                              isActivelyStreaming
-                                ? 1.2
-                                : msg.thinkingDurationMs
-                                ? msg.thinkingDurationMs / 1000
-                                : 1.8
-                            }
+                            elapsedSeconds={thinkingDuration}
                             isCompleted={!isActivelyStreaming}
                             activeStatusText="Thinking..."
-                            thinkingText={msg.thoughts}
-                            steps={mapToolCallsToSteps(msg.toolCalls)}
+                            thinkingText={msgThoughts}
+                            steps={mapToolCallsToSteps(msgToolCalls)}
+                            onInspectToolCall={onInspectToolCall}
                           />
                         )}
+
+                        {/* Structured Markdown Prose Body */}
                         {msg.content ? (
-                          <div className={`text-[13px] leading-[22px] text-zv-primary flex flex-col gap-2 font-normal whitespace-pre-wrap ${
-                            isBotSession
-                              ? 'rounded-2xl rounded-tl-sm bg-zv-raised/70 border border-zv-line px-4 py-3 shadow-zv-sm'
-                              : ''
-                          }`}>
-                            <span>
-                              {msg.content}
-                              {isActivelyStreaming && (
-                                <span className="inline-block w-1.5 h-3.5 bg-zv-accent-solid animate-pulse ml-1 align-middle" />
-                              )}
-                            </span>
+                          <div
+                            className={`text-[13px] leading-[22px] text-zv-primary flex flex-col gap-2 font-normal ${
+                              isBotSession
+                                ? 'rounded-2xl rounded-tl-sm bg-zv-raised/70 border border-zv-line px-4 py-3 shadow-zv-sm'
+                                : ''
+                            }`}
+                          >
+                            <MarkdownRenderer content={msg.content} />
+                            {isActivelyStreaming && (
+                              <span className="inline-block w-1.5 h-3.5 bg-zv-accent-solid animate-pulse align-middle" />
+                            )}
                           </div>
                         ) : null}
 
-                      {/* Calm Action Approval Card */}
-                      {msg.approvalRequest && targetSessionId && (
-                        <ActionApprovalCard
-                          request={msg.approvalRequest}
-                          onApprove={(id) => approvePendingRequest(targetSessionId, id)}
-                          onReject={(id, reason) => rejectPendingRequest(targetSessionId, id, reason)}
-                          onDefer={(id) => deferPendingRequest(targetSessionId, id)}
-                          onFeedback={(id, fb) => feedbackPendingRequest(targetSessionId, id, fb)}
-                        />
-                      )}
+                        {/* Action Approval Card */}
+                        {(msg as WorkspaceMessage).approvalRequest && targetSessionId && (
+                          <ActionApprovalCard
+                            request={(msg as WorkspaceMessage).approvalRequest!}
+                            onApprove={(id) => handleApproval(id, 'approve')}
+                            onReject={(id, reason) => handleApproval(id, 'reject', reason)}
+                            onDefer={(id) => deferPendingRequest(targetSessionId, id)}
+                            onFeedback={(id, fb) => feedbackPendingRequest(targetSessionId, id, fb)}
+                          />
+                        )}
 
-                      {/* Turn Tokenomics & Telemetry Footer */}
-                      {msg.tokenomics ? (
-                        <div className="mt-1 pt-1 border-t border-zv-line flex items-center justify-between">
-                          <TurnTokenomicsBadge tokenomics={msg.tokenomics} />
-                        </div>
-                      ) : !isActivelyStreaming && msg.content ? (
-                        <div className="flex items-center gap-2.5 text-[10.5px] text-zv-disabled pt-1 select-none font-mono">
-                          <button
-                            onClick={() => handleCopy(msg.id, msg.content)}
-                            className="p-0.5 hover:text-zv-primary transition-colors"
-                            title={t('chat.bubble.copyResponse')}
-                          >
-                            {copiedId === msg.id ? (
-                              <IconCheck size={11} className="text-zv-primary" />
-                            ) : (
-                              <IconCopy size={11} />
-                            )}
-                          </button>
-                          <button className="p-0.5 hover:text-zv-primary transition-colors" title={t('chat.bubble.share')}>
-                            <IconShare size={11} />
-                          </button>
-                          <span>Usage 185K tok</span>
-                          <span>·</span>
-                          <span>{formatTime(msg.timestamp)}</span>
-                        </div>
-                      ) : null}
+                        {/* Turn Tokenomics & Telemetry Footer: STRICTLY REAL METRICS ONLY */}
+                        {(msg as WorkspaceMessage).tokenomics ? (
+                          <div className="mt-1 pt-1 border-t border-zv-line flex items-center justify-between">
+                            <TurnTokenomicsBadge
+                              tokenomics={(msg as WorkspaceMessage).tokenomics!}
+                            />
+                          </div>
+                        ) : !isActivelyStreaming && msg.content ? (
+                          <div className="flex items-center gap-2.5 text-[10.5px] text-zv-disabled pt-1 select-none font-mono">
+                            <button
+                              type="button"
+                              onClick={() => handleCopy(msg.id, msg.content)}
+                              className="p-0.5 hover:text-zv-primary transition-colors cursor-pointer"
+                              title={t('chat.bubble.copyResponse')}
+                              aria-label={t('chat.bubble.copyResponse')}
+                            >
+                              {copiedId === msg.id ? (
+                                <IconCheck size={11} className="text-zv-success" />
+                              ) : (
+                                <IconCopy size={11} />
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void navigator.clipboard.writeText(msg.content)}
+                              className="p-0.5 hover:text-zv-primary transition-colors cursor-pointer"
+                              title={t('chat.bubble.share')}
+                              aria-label={t('chat.bubble.share')}
+                            >
+                              <IconShare size={11} />
+                            </button>
+                            <span>{formatTime(msg.timestamp)}</span>
+                          </div>
+                        ) : null}
                       </div>
                     </div>
                   )}
@@ -907,6 +876,19 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
               );
             })}
           </div>
+        )}
+
+        {/* Floating Jump to Latest Button */}
+        {showJumpToBottom && (
+          <button
+            type="button"
+            onClick={scrollToBottom}
+            className="absolute bottom-5 right-6 px-3 py-1.5 rounded-full bg-zv-overlay/90 backdrop-blur-md hover:bg-zv-hover border border-zv-line text-[11.5px] text-zv-primary shadow-zv-md flex items-center gap-1.5 transition-all cursor-pointer z-20"
+            data-testid="jump-to-bottom"
+          >
+            <IconArrowDown size={12} />
+            <span>{t('chat.streaming.jumpingToBottom')}</span>
+          </button>
         )}
       </div>
     </div>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useStore } from '@nanostores/react';
 import {
   IconSearch,
@@ -13,6 +13,9 @@ import {
   IconTextWrapDisabled,
   IconLayoutSidebar,
   IconLayoutSidebarLeftCollapse,
+  IconDeviceFloppy,
+  IconPin,
+  IconAlertTriangle,
 } from '@tabler/icons-react';
 import {
   fileTreeStore,
@@ -24,13 +27,31 @@ import {
   openFileInEditor,
   closeFileTab,
   selectActiveTab,
+  saveFile,
+  type WorkspaceFileDocument,
 } from '@/core/workspace/WorkspaceFilesBus';
 import { activeWorkspaceStore } from '@/core/session/SessionBus';
 import { FileTypeIcon } from './FileTypeIcon';
 import { CodeSyntaxView } from './CodeSyntaxView';
-import { useTranslator } from '@zavorth/ui';
+import { useToast, useTranslator, type MessageKey } from '@zavorth/ui';
 import type { FileTreeNode } from '../../../../electron/bridge/IpcContracts';
 import { openFileInStudio } from '@/core/studio/StudioStore';
+
+type SafeKey = MessageKey | (string & Record<never, never>);
+
+function tSafe(
+  t: (key: MessageKey, values?: Record<string, string | number>) => string,
+  key: SafeKey,
+  values?: Record<string, string | number>,
+  fallback?: string,
+): string {
+  try {
+    const res = (t as unknown as (k: string, v?: Record<string, string | number>) => string)(key, values);
+    return res || fallback || (key as string);
+  } catch {
+    return fallback || (key as string);
+  }
+}
 
 export interface FilesPaneProps {
   readonly onOpenFileInStudio?: (filePath: string) => void;
@@ -40,7 +61,7 @@ interface TreeNodeProps {
   readonly node: FileTreeNode;
   readonly depth: number;
   readonly activePath: string | null;
-  readonly onSelect: (node: FileTreeNode) => void;
+  readonly onSelect: (node: FileTreeNode, isDouble: boolean) => void;
 }
 
 const TreeNodeRow: React.FC<TreeNodeProps> = ({ node, depth, activePath, onSelect }) => {
@@ -53,7 +74,14 @@ const TreeNodeRow: React.FC<TreeNodeProps> = ({ node, depth, activePath, onSelec
     if (node.isDirectory) {
       setIsOpen(!isOpen);
     } else {
-      onSelect(node);
+      onSelect(node, false);
+    }
+  };
+
+  const handleDoubleClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!node.isDirectory) {
+      onSelect(node, true);
     }
   };
 
@@ -62,6 +90,7 @@ const TreeNodeRow: React.FC<TreeNodeProps> = ({ node, depth, activePath, onSelec
       <div
         data-filepath={node.path}
         onClick={handleClick}
+        onDoubleClick={handleDoubleClick}
         style={{ paddingLeft: `${depth * 12 + 8}px` }}
         className={`flex items-center gap-1.5 py-1 pr-2 rounded text-[12px] cursor-pointer transition-colors group select-none ${
           isSelected
@@ -107,6 +136,7 @@ const TreeNodeRow: React.FC<TreeNodeProps> = ({ node, depth, activePath, onSelec
 
 export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio }) => {
   const t = useTranslator();
+  const toast = useToast();
   const fileTree = useStore(fileTreeStore);
   const openFiles = useStore(openFilesStore);
   const activeFile = useStore(activeFileStore);
@@ -117,6 +147,8 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio }) => {
   const [copied, setCopied] = useState(false);
   const [isWrapped, setIsWrapped] = useState(true);
   const [isTreeVisible, setIsTreeVisible] = useState(true);
+  const [pinnedTabs, setPinnedTabs] = useState<ReadonlySet<string>>(new Set<string>());
+  const [previewTabPath, setPreviewTabPath] = useState<string | null>(null);
 
   useEffect(() => {
     loadWorkspaceFileTree(activeWorkspace.path || undefined);
@@ -124,16 +156,105 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio }) => {
 
   const handleCopyPath = () => {
     if (!activeFile) return;
-    navigator.clipboard.writeText(activeFile.relativePath || activeFile.path);
+    void navigator.clipboard.writeText(activeFile.relativePath || activeFile.path);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
-  // Filter tree nodes
+  const handleSaveActiveFile = useCallback(async () => {
+    if (!activeFile) return;
+    try {
+      const result = await saveFile(activeFile.path, activeFile.content, activeWorkspace.path);
+      if (result.ok) {
+        setPinnedTabs((prev) => new Set([...prev, activeFile.path]));
+        if (previewTabPath === activeFile.path) {
+          setPreviewTabPath(null);
+        }
+        toast.success(tSafe(t, 'files.saveSuccess', undefined, 'File saved'));
+      } else {
+        toast.error(tSafe(t, 'files.saveError', undefined, 'Could not save file'));
+      }
+    } catch {
+      toast.error(tSafe(t, 'files.saveError', undefined, 'Could not save file'));
+    }
+  }, [activeFile, activeWorkspace.path, previewTabPath, t, toast]);
+
+  // Global Ctrl+S / Cmd+S handler
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        if (activeFile) {
+          e.preventDefault();
+          void handleSaveActiveFile();
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [activeFile, handleSaveActiveFile]);
+
+  const handleNodeSelect = async (node: FileTreeNode, isDouble: boolean) => {
+    if (isDouble) {
+      setPinnedTabs((prev) => new Set([...prev, node.path]));
+      if (previewTabPath === node.path) {
+        setPreviewTabPath(null);
+      }
+      await openFileInEditor(node);
+      return;
+    }
+
+    // Single click preview mode
+    if (pinnedTabs.has(node.path)) {
+      await openFileInEditor(node);
+      return;
+    }
+
+    // If there is an existing unpinned preview tab that is different, close it first
+    if (previewTabPath && previewTabPath !== node.path && !pinnedTabs.has(previewTabPath)) {
+      closeFileTab(previewTabPath);
+    }
+
+    setPreviewTabPath(node.path);
+    await openFileInEditor(node);
+  };
+
+  const pinTab = (filePath: string) => {
+    setPinnedTabs((prev) => new Set([...prev, filePath]));
+    if (previewTabPath === filePath) {
+      setPreviewTabPath(null);
+    }
+  };
+
+  // Filter tree nodes with ?grep content support
+  const isGrepQuery = filter.trim().startsWith('?grep ') || filter.trim().startsWith('?');
+  const grepTerm = isGrepQuery
+    ? filter.trim().replace(/^\?grep\s*/, '').replace(/^\?/, '').trim().toLowerCase()
+    : '';
+
   const filterNodes = (nodes: readonly FileTreeNode[], query: string): readonly FileTreeNode[] => {
     if (!query.trim()) return nodes;
-    const lower = query.toLowerCase();
 
+    if (isGrepQuery) {
+      if (!grepTerm) return nodes;
+      const matches: FileTreeNode[] = [];
+      for (const node of nodes) {
+        const nameMatches = node.name.toLowerCase().includes(grepTerm);
+        const openDoc = openFiles.find((f) => f.path === node.path);
+        const contentMatches = openDoc ? openDoc.content.toLowerCase().includes(grepTerm) : false;
+
+        if (nameMatches || contentMatches) {
+          matches.push(node);
+        } else if (node.isDirectory && node.children) {
+          const matchingChildren = filterNodes(node.children, query);
+          if (matchingChildren.length > 0) {
+            matches.push({ ...node, children: matchingChildren });
+          }
+        }
+      }
+      return matches;
+    }
+
+    const lower = query.toLowerCase();
     const matches: FileTreeNode[] = [];
     for (const node of nodes) {
       if (node.name.toLowerCase().includes(lower)) {
@@ -150,9 +271,11 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio }) => {
 
   const displayedTree = filterNodes(fileTree, filter);
 
-  const lineCount = activeFile ? activeFile.content.split('\n').length : 0;
+  const isLargeFile = activeFile?.isLargeFile || (activeFile ? activeFile.size > 1024 * 1024 : false);
   const sizeFormatted = activeFile
-    ? activeFile.size > 1024
+    ? activeFile.size > 1024 * 1024
+      ? `${(activeFile.size / (1024 * 1024)).toFixed(2)} MB`
+      : activeFile.size > 1024
       ? `${(activeFile.size / 1024).toFixed(1)} KB`
       : `${activeFile.size} B`
     : '';
@@ -172,7 +295,7 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio }) => {
                 type="text"
                 value={filter}
                 onChange={(e) => fileFilterStore.set(e.target.value)}
-                placeholder={t('workspace.files.filter')}
+                placeholder={tSafe(t, 'files.searchContentPlaceholder', undefined, 'Filter filenames or ?grep content...')}
                 className="w-full bg-transparent text-zv-primary placeholder-zv-muted outline-none text-[11px]"
               />
               {filter && (
@@ -203,7 +326,7 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio }) => {
                   node={node}
                   depth={0}
                   activePath={activeFile ? activeFile.path : null}
-                  onSelect={(selected) => openFileInEditor(selected)}
+                  onSelect={handleNodeSelect}
                 />
               ))
             )}
@@ -221,25 +344,44 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio }) => {
             const isActive = activeFile?.path === file.path;
             const ext = (file.path.split('.').pop() || '').toLowerCase();
             const fileName = file.relativePath.split('/').pop() || file.relativePath;
+            const isPreview = previewTabPath === file.path && !pinnedTabs.has(file.path);
 
             return (
               <div
                 key={file.path}
                 data-tabpath={file.path}
                 onClick={() => selectActiveTab(file.path)}
+                onDoubleClick={() => pinTab(file.path)}
                 className={`group flex items-center gap-1.5 px-2.5 py-1 rounded-t-md text-[11.5px] font-medium cursor-pointer transition-colors border-t border-x ${
                   isActive
                     ? 'bg-zv-canvas text-zv-primary border-zv-line border-b-transparent'
                     : 'bg-zv-canvas text-zv-muted border-transparent hover:bg-zv-hover hover:text-zv-primary'
-                }`}
+                } ${isPreview ? 'italic opacity-90' : ''}`}
+                title={isPreview ? `${fileName} (Preview tab - double click to pin)` : fileName}
               >
                 <FileTypeIcon extension={ext} size={12} />
                 <span className="truncate max-w-[140px]">{fileName}</span>
+                {isPreview && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      pinTab(file.path);
+                    }}
+                    className="p-0.5 rounded text-zv-muted hover:text-zv-primary opacity-60 group-hover:opacity-100"
+                    title="Pin tab"
+                  >
+                    <IconPin size={10} />
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
                     closeFileTab(file.path);
+                    if (previewTabPath === file.path) {
+                      setPreviewTabPath(null);
+                    }
                   }}
                   className="p-0.5 rounded hover:bg-zv-hover text-zv-muted group-hover:text-zv-primary hover:text-zv-primary"
                   title={t('workspace.files.closeTab')}
@@ -268,17 +410,30 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio }) => {
                   {isTreeVisible ? <IconLayoutSidebarLeftCollapse size={13} /> : <IconLayoutSidebar size={13} />}
                 </button>
                 <span className="font-mono text-zv-secondary truncate">{activeFile.relativePath}</span>
+                {sizeFormatted && (
+                  <span className="text-[10px] text-zv-muted font-mono shrink-0">({sizeFormatted})</span>
+                )}
               </div>
 
-              {/* Actions: Soft Wrap Toggle & Copy Path */}
+              {/* Actions: Soft Wrap Toggle, Save & Copy Path */}
               <div className="flex items-center gap-1 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleSaveActiveFile}
+                  className="flex items-center gap-1 px-1.5 py-0.5 rounded text-[10.5px] bg-zv-sunken hover:bg-zv-hover border border-zv-line text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer"
+                  title={`${tSafe(t, 'files.saveFile', undefined, 'Save file')} (Ctrl+S)`}
+                >
+                  <IconDeviceFloppy size={12} />
+                  <span>{tSafe(t, 'files.saveFile', undefined, 'Save')}</span>
+                </button>
+
                 <button
                   type="button"
                   onClick={() => setIsWrapped(!isWrapped)}
                   className={`p-1 rounded hover:bg-zv-hover transition-colors cursor-pointer ${
                     isWrapped ? 'text-zv-accent' : 'text-zv-muted hover:text-zv-primary'
                   }`}
-                  title={isWrapped ? 'Word wrap active (click for horizontal scroll)' : 'Word wrap disabled (click to wrap)'}
+                  title={isWrapped ? 'Word wrap active' : 'Word wrap disabled'}
                 >
                   {isWrapped ? <IconTextWrap size={13} /> : <IconTextWrapDisabled size={13} />}
                 </button>
@@ -293,7 +448,6 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio }) => {
                   className="flex items-center gap-1 px-1.5 py-0.5 rounded text-[10.5px] bg-zv-sunken/60 hover:bg-zv-hover border border-zv-line text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer mr-1"
                   title="Open file in Zavorth Studio"
                 >
-                  
                   <span>Open in Studio</span>
                 </button>
                 <button
@@ -311,8 +465,31 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio }) => {
               </div>
             </div>
 
+            {/* > 1 MB Protective Guard Banner */}
+            {isLargeFile && (
+              <div
+                data-testid="large-file-guard-banner"
+                className="px-3 py-1.5 bg-zv-warning-soft border-b border-zv-line-warning/30 text-zv-warning flex items-center gap-2 text-[11px] shrink-0 font-medium"
+              >
+                <IconAlertTriangle size={13} className="shrink-0" />
+                <span>
+                  {tSafe(
+                    t,
+                    'files.largeFileBanner',
+                    { size: sizeFormatted },
+                    `Large file (${sizeFormatted}) — syntax highlighting paused to keep UI fast`
+                  )}
+                </span>
+              </div>
+            )}
+
             {/* Code Content */}
-            <CodeSyntaxView content={activeFile.content} language={activeFile.language} isWrapped={isWrapped} />
+            <CodeSyntaxView
+              content={activeFile.content}
+              language={activeFile.language}
+              isWrapped={isWrapped}
+              isGuarded={isLargeFile}
+            />
           </>
         ) : (
           <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-zv-muted">

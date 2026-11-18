@@ -2,7 +2,7 @@ import React from 'react';
 import { useStore } from '@nanostores/react';
 import { useTranslator } from '@zavorth/ui';
 import { ZavorthMascot } from '../../components/ZavorthMascot';
-import { activeWorkspaceStore } from '@/core/session/SessionBus';
+import { activeWorkspaceStore } from '../../../core/session/SessionBus';
 
 export interface EmptySessionViewProps {
   readonly onSelectSuggestion?: (prompt: string) => void;
@@ -13,6 +13,11 @@ export const EmptySessionView: React.FC<EmptySessionViewProps> = ({
 }) => {
   const t = useTranslator();
   const activeWorkspace = useStore(activeWorkspaceStore);
+
+  const trimmedName = activeWorkspace.name?.trim() ?? '';
+  const headline = trimmedName
+    ? t('chat.empty.headline', { workspace: trimmedName })
+    : t('chat.empty.headlineNeutral');
 
   const subtlePrompts = [
     t('chat.empty.suggestion.audit'),
@@ -29,7 +34,7 @@ export const EmptySessionView: React.FC<EmptySessionViewProps> = ({
 
         <div className="flex flex-col gap-1.5">
           <h1 className="text-[20px] font-medium text-zv-primary tracking-tight">
-            {t('chat.empty.headline', { workspace: activeWorkspace.name })}
+            {headline}
           </h1>
           <p className="text-[13px] text-zv-muted leading-normal font-normal">
             {t('chat.empty.subtitle')}

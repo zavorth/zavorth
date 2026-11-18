@@ -3,6 +3,7 @@ import { IconChevronDown, IconChevronRight } from '@tabler/icons-react';
 import { ReasoningWheelIcon } from './ReasoningWheelIcon';
 import { useTranslator } from '@zavorth/ui';
 import { ThinkingStepNode, ThinkingStep } from './ThinkingStepNode';
+import { extractStableReasoningSummary, summarizeActivitySteps } from './thinkingSummary';
 
 export interface ThinkingTimelineProps {
   readonly thinkingText?: string;
@@ -11,23 +12,33 @@ export interface ThinkingTimelineProps {
   readonly activeStatusText?: string;
   readonly steps?: readonly ThinkingStep[];
   readonly isDharmaPulse?: boolean;
+  readonly onInspectToolCall?: (step: ThinkingStep) => void;
 }
 
 export const ThinkingTimeline: React.FC<ThinkingTimelineProps> = ({
-  thinkingText = 'Evaluating AST imports and verifying zero-regression invariants for sovereign clean-room desktop architecture...',
-  elapsedSeconds = 3.4,
+  thinkingText = '',
+  elapsedSeconds,
   isCompleted = true,
   activeStatusText = 'Thinking...',
   steps = [],
   isDharmaPulse = false,
+  onInspectToolCall,
 }) => {
   const t = useTranslator();
   const [isThoughtOpen, setIsThoughtOpen] = useState(false);
 
+  // During streaming, only show the first line of the latest completed paragraph
+  const stableReasoningSummary = !isCompleted && thinkingText
+    ? extractStableReasoningSummary(thinkingText)
+    : '';
+
+  const activitySummary = steps.length > 0 ? summarizeActivitySteps(steps) : '';
+
   return (
-    <div className="flex flex-col gap-1 select-none text-[12.5px] py-0.5">
+    <div className="flex flex-col gap-1 select-none text-[12.5px] py-0.5" data-testid="thinking-timeline">
       {/* Trigger Row: Stepped Mechanical Gear + Shimmer Label + Timer */}
       <button
+        type="button"
         onClick={() => setIsThoughtOpen(!isThoughtOpen)}
         className="flex items-center gap-2 py-0.5 text-zv-muted hover:text-zv-primary transition-colors cursor-pointer w-fit group"
       >
@@ -37,7 +48,7 @@ export const ThinkingTimeline: React.FC<ThinkingTimelineProps> = ({
           size={14}
         />
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 flex-wrap">
           <span
             className={`font-normal transition-colors ${
               isCompleted
@@ -45,10 +56,18 @@ export const ThinkingTimeline: React.FC<ThinkingTimelineProps> = ({
                 : 'thinking-shimmer font-medium text-zv-primary'
             }`}
           >
-            {isCompleted ? 'Thought for' : activeStatusText}
+            {isCompleted ? 'Thought for' : stableReasoningSummary || activeStatusText}
           </span>
-          <span className="font-mono text-[11px] text-zv-disabled group-hover:text-zv-primary transition-colors">
-            {elapsedSeconds}{t('common.seconds')}</span>
+          {typeof elapsedSeconds === 'number' && (
+            <span className="font-mono text-[11px] text-zv-disabled group-hover:text-zv-primary transition-colors">
+              {elapsedSeconds}{t('common.seconds')}
+            </span>
+          )}
+          {activitySummary && (
+            <span className="text-[11px] text-zv-muted font-normal">
+              · {activitySummary}
+            </span>
+          )}
         </div>
 
         {isThoughtOpen ? (
@@ -60,7 +79,10 @@ export const ThinkingTimeline: React.FC<ThinkingTimelineProps> = ({
 
       {/* Thought Content Drawer */}
       {isThoughtOpen && thinkingText && (
-        <div className="ml-2 pl-3.5 border-l border-zv-line py-1 text-[11.5px] leading-relaxed text-zv-muted select-text max-w-xl">
+        <div
+          className="ml-2 pl-3.5 border-l border-zv-line py-1 text-[11.5px] leading-relaxed text-zv-muted select-text max-w-xl whitespace-pre-wrap"
+          data-testid="thinking-content-drawer"
+        >
           {thinkingText}
         </div>
       )}
@@ -69,7 +91,11 @@ export const ThinkingTimeline: React.FC<ThinkingTimelineProps> = ({
       {steps.length > 0 && (!isCompleted || isThoughtOpen) && (
         <div className="ml-2 pl-3.5 border-l border-zv-line mt-0.5 flex flex-col gap-0.5">
           {steps.map((step) => (
-            <ThinkingStepNode key={step.id} step={step} />
+            <ThinkingStepNode
+              key={step.id}
+              step={step}
+              onInspectToolCall={onInspectToolCall}
+            />
           ))}
         </div>
       )}

@@ -7,6 +7,8 @@ import { BotCreatorView } from '@/presentation/zones/bots/BotCreatorView';
 import { ScheduleView } from '@/presentation/zones/schedule/ScheduleView';
 import { SettingsModal } from '@/presentation/zones/settings/SettingsModal';
 import { ProvidersSettingsPanel } from '@/presentation/zones/settings/panels/ProvidersSettingsPanel';
+import { CommandPaletteModal } from './CommandPaletteModal';
+import { OfflineStatusBanner } from './OfflineStatusBanner';
 import { $providersList } from '@/core/providers/ProvidersBus';
 import { initRuntimeSync, saveBot, spawnBotSession, setSelectedBotId, editingBotStore } from '@/core/session/SessionBus';
 import { activeSurfaceStore, closeSurface } from '@/core/shell/SurfaceBus';
@@ -15,6 +17,9 @@ import { desktopMarketplaceOperations } from '@/core/marketplace/MarketplaceBus'
 
 export const WorkspaceShell: React.FC = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isHoverPeeking, setIsHoverPeeking] = useState(false);
+  const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+
   const activeSurface = useStore(activeSurfaceStore);
   const editingBot = useStore(editingBotStore);
   const providersList = useStore($providersList);
@@ -32,65 +37,130 @@ export const WorkspaceShell: React.FC = () => {
     openSettingsFromLink();
   }, []);
 
-  // Global shortcut: Ctrl+, or Cmd+, opens settings modal
+  // Global shortcuts:
+  // - Ctrl+, or Cmd+, opens settings modal
+  // - Ctrl+K or Cmd+K opens global command palette
   useEffect(() => {
     const handleGlobalKeys = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key === ',') {
         e.preventDefault();
         openSettings();
+      } else if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
+        e.preventDefault();
+        setIsCommandPaletteOpen((prev) => !prev);
       }
     };
     window.addEventListener('keydown', handleGlobalKeys);
     return () => window.removeEventListener('keydown', handleGlobalKeys);
   }, []);
 
-  return (
-    <div className="flex h-screen w-screen bg-zv-canvas text-zv-primary overflow-hidden select-none">
-      {/* Zone 1: Sidebar (Reaches all the way to top of window) */}
-      {isSidebarOpen && (
-        <SidebarRail onToggleCollapse={() => setIsSidebarOpen(false)} />
-      )}
+  // Edge hover-peek detection: when sidebar is closed, moving pointer <= 14px reveals sidebar overlay
+  useEffect(() => {
+    if (isSidebarOpen) {
+      setIsHoverPeeking(false);
+      return;
+    }
 
-      {/* Main Surface: Unified Workspace, Marketplace View, Bot Creator */}
-      <main className="flex-1 flex overflow-hidden">
-        {activeSurface === 'marketplace' ? (
-          <MarketplaceView
-            operations={desktopMarketplaceOperations}
-            onNavigateBack={closeSurface}
-            renderProviders={(query) => <ProvidersSettingsPanel externalSearchQuery={query ?? ''} />}
-            activeProvidersCount={activeProvidersCount}
-            className="flex-1"
+    const handlePointerMove = (e: MouseEvent) => {
+      if (e.clientX <= 14) {
+        setIsHoverPeeking(true);
+      } else if (isHoverPeeking && e.clientX > 274) {
+        setIsHoverPeeking(false);
+      }
+    };
+
+    window.addEventListener('mousemove', handlePointerMove);
+    return () => window.removeEventListener('mousemove', handlePointerMove);
+  }, [isSidebarOpen, isHoverPeeking]);
+
+  return (
+    <div className="flex flex-col h-screen w-screen bg-zv-canvas text-zv-primary overflow-hidden select-none">
+      {/* Honest Gateway Offline Banner */}
+      <OfflineStatusBanner />
+
+      <div className="flex-1 flex overflow-hidden relative">
+        {/* Edge Hover-Peek Detector Strip (Trigger on <= 14px) */}
+        {!isSidebarOpen && (
+          <div
+            className="fixed left-0 top-0 bottom-0 w-[14px] z-30 pointer-events-auto cursor-e-resize"
+            onMouseEnter={() => setIsHoverPeeking(true)}
+            data-testid="edge-hover-trigger"
           />
-        ) : activeSurface === 'bots' ? (
-          <BotCreatorView
-            editingBot={editingBot}
-            onNavigateBack={() => {
-              editingBotStore.set(null);
-              closeSurface();
-            }}
-            onBotCreated={(bot) => {
-              saveBot(bot);
-              setSelectedBotId(bot.id);
-              void spawnBotSession(bot.id);
-              editingBotStore.set(null);
-              closeSurface();
-            }}
-            onBotUpdated={(bot) => {
-              saveBot(bot);
-              editingBotStore.set(null);
-              closeSurface();
-            }}
-            className="flex-1"
-          />
-        ) : activeSurface === 'scheduled' ? (
-          <ScheduleView
-            onNavigateBack={closeSurface}
-            className="flex-1"
-          />
-        ) : (
-          <UnifiedWorkspace />
         )}
-      </main>
+
+        {/* Floating Hover-Peek Overlay (Revealed smoothly without shifting centered workspace) */}
+        {!isSidebarOpen && isHoverPeeking && (
+          <div
+            className="fixed left-0 top-0 bottom-0 z-40 shadow-2xl transition-transform duration-200 ease-out bg-zv-canvas"
+            onMouseLeave={() => setIsHoverPeeking(false)}
+            data-testid="hover-peek-sidebar"
+          >
+            <SidebarRail
+              onToggleCollapse={() => {
+                setIsHoverPeeking(false);
+                setIsSidebarOpen(false);
+              }}
+              onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
+            />
+          </div>
+        )}
+
+        {/* Zone 1: Sidebar (Standard Pinned Rail) */}
+        {isSidebarOpen && (
+          <SidebarRail
+            onToggleCollapse={() => setIsSidebarOpen(false)}
+            onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
+          />
+        )}
+
+        {/* Main Surface: Unified Workspace, Marketplace View, Bot Creator, Scheduled */}
+        <main className="flex-1 flex overflow-hidden">
+          {activeSurface === 'marketplace' ? (
+            <MarketplaceView
+              operations={desktopMarketplaceOperations}
+              onNavigateBack={closeSurface}
+              renderProviders={(query) => <ProvidersSettingsPanel externalSearchQuery={query ?? ''} />}
+              activeProvidersCount={activeProvidersCount}
+              className="flex-1"
+            />
+          ) : activeSurface === 'bots' ? (
+            <BotCreatorView
+              editingBot={editingBot}
+              onNavigateBack={() => {
+                editingBotStore.set(null);
+                closeSurface();
+              }}
+              onBotCreated={(bot) => {
+                saveBot(bot);
+                setSelectedBotId(bot.id);
+                void spawnBotSession(bot.id);
+                editingBotStore.set(null);
+                closeSurface();
+              }}
+              onBotUpdated={(bot) => {
+                saveBot(bot);
+                editingBotStore.set(null);
+                closeSurface();
+              }}
+              className="flex-1"
+            />
+          ) : activeSurface === 'scheduled' ? (
+            <ScheduleView
+              onNavigateBack={closeSurface}
+              className="flex-1"
+            />
+          ) : (
+            <UnifiedWorkspace />
+          )}
+        </main>
+      </div>
+
+      {/* Global Command Palette Modal (Ctrl+K / Cmd+K) */}
+      <CommandPaletteModal
+        isOpen={isCommandPaletteOpen}
+        onClose={() => setIsCommandPaletteOpen(false)}
+        onToggleSidebar={() => setIsSidebarOpen((prev) => !prev)}
+      />
 
       {/* Settings Modal (Modern Pop-up Overlay) */}
       <SettingsModal

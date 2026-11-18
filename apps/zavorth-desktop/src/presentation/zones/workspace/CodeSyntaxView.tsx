@@ -4,7 +4,10 @@ export interface CodeSyntaxViewProps {
   readonly content: string;
   readonly language: string;
   readonly isWrapped?: boolean;
+  readonly isGuarded?: boolean;
 }
+
+const MAX_GUARDED_LINES = 5000;
 
 /**
  * Tokenizes and renders a single line of code with syntax highlighting
@@ -114,8 +117,13 @@ export const CodeSyntaxView: React.FC<CodeSyntaxViewProps> = ({
   content,
   language,
   isWrapped = true,
+  isGuarded = false,
 }) => {
-  const lines = content.split('\n');
+  const allLines = content.split('\n');
+  const shouldGuard = isGuarded || content.length > 1024 * 1024;
+  const lines = shouldGuard && allLines.length > MAX_GUARDED_LINES
+    ? allLines.slice(0, MAX_GUARDED_LINES)
+    : allLines;
 
   return (
     <div className="flex-1 min-h-0 overflow-auto font-mono text-[12px] select-text bg-zv-code">
@@ -134,10 +142,24 @@ export const CodeSyntaxView: React.FC<CodeSyntaxViewProps> = ({
                   isWrapped ? 'whitespace-pre-wrap break-all' : 'whitespace-pre'
                 }`}
               >
-                {renderHighlightedLine(line, language)}
+                {shouldGuard ? (
+                  <span className="text-zv-code-plain">{line || '\u00A0'}</span>
+                ) : (
+                  renderHighlightedLine(line, language)
+                )}
               </td>
             </tr>
           ))}
+          {shouldGuard && allLines.length > MAX_GUARDED_LINES && (
+            <tr>
+              <td className="w-10 select-none py-1 pr-2 pl-2 text-right bg-zv-code-gutter-surface border-r border-zv-line-subtle text-zv-code-gutter font-mono text-[11px] align-top">
+                ...
+              </td>
+              <td className="py-2 pl-3 pr-3 font-mono text-[11px] text-zv-muted italic">
+                [Truncated {allLines.length - MAX_GUARDED_LINES} lines for protective UI performance]
+              </td>
+            </tr>
+          )}
         </tbody>
       </table>
     </div>

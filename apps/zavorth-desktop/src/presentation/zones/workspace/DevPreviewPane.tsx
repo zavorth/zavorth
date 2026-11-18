@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useStore } from '@nanostores/react';
 import {
   IconWorld,
@@ -11,263 +11,640 @@ import {
   IconExternalLink,
   IconArrowsMaximize,
   IconX,
-  IconPlus,
   IconLayoutColumns,
-  IconCrosshair,
-  IconDots,
-  IconRotate2,
   IconFileDiff,
-  IconDeviceDesktop,
   IconFolder,
   IconGitBranch,
   IconPuzzle,
-  IconUsers,
+  IconChevronDown,
+  IconColumns,
+  IconServer,
+  IconTerminal,
 } from '@tabler/icons-react';
 import {
-  attachPickedElement,
-  pickedElementStore,
-  type PickedElement,
-  executeTerminalCommand,
   activeWorkspaceStore,
 } from '@/core/session/SessionBus';
-import {
-  studioStateStore,
-  rollbackFileChange,
-} from '@/core/studio/StudioGateway';
 import { FilesPane } from './FilesPane';
 import { ChangesPane } from './ChangesPane';
-import { useToast, useTranslator, ProceduralAvatar } from '@zavorth/ui';
+import { useToast, useTranslator, type MessageKey } from '@zavorth/ui';
 import { TerminalPane } from './TerminalPane';
 import { $activeRailWidgetId, onOpenWidgetInRail } from '@/core/prism/widgetsStore';
 import { DesktopPrismWidgetHost } from './prism/DesktopPrismWidgetHost';
 import { ZavorthStudioPane } from '../studio/ZavorthStudioPane';
 import { openFileInStudio } from '@/core/studio/StudioStore';
+import { SessionDetailsCard } from './SessionDetailsCard';
+import { desktopBridge } from '@/core/bridge/DesktopBridge';
+import type { DevServerCandidate } from '../../../../electron/bridge/IpcContracts';
 
-export type RightRailTab = 'feed' | 'files' | 'changes' | 'terminal' | 'studio' | 'session' | 'widget';
+export type RightRailTab =
+  | 'feed'
+  | 'browser'
+  | 'files'
+  | 'changes'
+  | 'terminal'
+  | 'studio'
+  | 'session'
+  | 'widget';
 
 export interface DevPreviewPaneProps {
   readonly activeTab?: RightRailTab;
+  readonly stackedTab?: RightRailTab | null;
   readonly onTabChange?: (tab: RightRailTab) => void;
+  readonly onStackedTabChange?: (tab: RightRailTab | null) => void;
   readonly onClose?: () => void;
   readonly onToggleSplit?: () => void;
   readonly onToggleExpand?: () => void;
   readonly isMaximized?: boolean;
+  readonly isDraggingParent?: boolean;
 }
 
-interface FeedRow {
-  readonly id: string;
-  readonly symbol: string;
-  readonly price: string;
-  readonly change: string;
-  readonly isPositive: boolean;
-  readonly volume: string;
+type SafeKey = MessageKey | (string & Record<never, never>);
+
+function tSafe(
+  t: (key: MessageKey, values?: Record<string, string | number>) => string,
+  key: SafeKey,
+  values?: Record<string, string | number>,
+  fallback?: string,
+): string {
+  try {
+    const res = (t as unknown as (k: string, v?: Record<string, string | number>) => string)(key, values);
+    return res || fallback || (key as string);
+  } catch {
+    return fallback || (key as string);
+  }
 }
 
-const INITIAL_FEED_DATA: readonly FeedRow[] = [
-  { id: 'winfut', symbol: 'WINFUT', price: '170.720', change: '+0.84%', isPositive: true, volume: '1.2B' },
-  { id: 'wdofut', symbol: 'WDOFUT', price: '5.529', change: '-0.32%', isPositive: false, volume: '850M' },
-  { id: 'petr4', symbol: 'PETR4', price: '45,36', change: '+1.15%', isPositive: true, volume: '620M' },
-  { id: 'vale3', symbol: 'VALE3', price: '64,04', change: '-0.45%', isPositive: false, volume: '410M' },
-  { id: 'itub4', symbol: 'ITUB4', price: '36,80', change: '+0.22%', isPositive: true, volume: '330M' },
-  { id: 'bbas3', symbol: 'BBAS3', price: '28,45', change: '+0.60%', isPositive: true, volume: '290M' },
-];
+function normalizeTab(tab: RightRailTab): 'browser' | 'files' | 'changes' | 'terminal' | 'studio' | 'session' | 'widget' {
+  if (tab === 'feed') return 'browser';
+  return tab;
+}
+
+function isLocalAddress(targetUrl: string): boolean {
+  try {
+    const parsed = new URL(targetUrl);
+    return (
+      parsed.hostname === 'localhost' ||
+      parsed.hostname === '127.0.0.1' ||
+      parsed.hostname === '0.0.0.0' ||
+      parsed.hostname === '::1'
+    );
+  } catch {
+    return (
+      targetUrl.includes('localhost') ||
+      targetUrl.includes('127.0.0.1') ||
+      targetUrl.includes('0.0.0.0')
+    );
+  }
+}
+
+interface BrowserViewProps {
+  readonly isActive: boolean;
+  readonly isDraggingShield: boolean;
+}
+
+const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShield }) => {
+  const t = useTranslator();
+  const [url, setUrl] = useState('http://localhost:5173');
+  const [activeUrl, setActiveUrl] = useState('http://localhost:5173');
+  const [detectedServers, setDetectedServers] = useState<readonly DevServerCandidate[]>([]);
+  const [isScanningServers, setIsScanningServers] = useState(false);
+  const [consoleLogs, setConsoleLogs] = useState<readonly string[]>([]);
+  const [isConsoleOpen, setIsConsoleOpen] = useState(false);
+  const webviewRef = useRef<HTMLDivElement | null>(null);
+
+  const scanDevServers = useCallback(async () => {
+    setIsScanningServers(true);
+    try {
+      const servers = await desktopBridge.devServerList({
+        ports: [3000, 4321, 5173, 5174, 8000, 8080],
+      });
+      setDetectedServers(servers);
+      if (servers.length > 0) {
+        const firstActive = servers.find((s) => s.status === 'active') ?? servers[0];
+        if (firstActive) {
+          setUrl(firstActive.url);
+          setActiveUrl(firstActive.url);
+        }
+      }
+    } catch {
+      setDetectedServers([]);
+    } finally {
+      setIsScanningServers(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isActive) {
+      void scanDevServers();
+    }
+  }, [isActive, scanDevServers]);
+
+  const isLocal = isLocalAddress(activeUrl);
+
+  const handleNavigate = (e: React.FormEvent) => {
+    e.preventDefault();
+    let target = url.trim();
+    if (!target) return;
+    if (!/^https?:\/\//i.test(target)) {
+      target = `http://${target}`;
+    }
+    setUrl(target);
+    setActiveUrl(target);
+    setConsoleLogs((prev) => [...prev, `[Navigated] ${target}`]);
+  };
+
+  const handleReload = () => {
+    setActiveUrl((prev) => `${prev.split('#')[0]}`);
+    setConsoleLogs((prev) => [...prev, `[Reload] ${activeUrl}`]);
+  };
+
+  if (!isActive) return null;
+
+  return (
+    <div className="flex-1 flex flex-col h-full bg-zv-canvas overflow-hidden relative">
+      {/* Navigation URL Bar */}
+      <div className="h-8 px-2.5 bg-zv-canvas border-b border-zv-line flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-0.5 text-zv-muted">
+          <button
+            type="button"
+            onClick={() => handleReload()}
+            className="p-1 hover:text-zv-primary rounded transition-colors cursor-pointer"
+            title={t('action.reload')}
+          >
+            <IconRefresh size={12} />
+          </button>
+        </div>
+
+        {/* URL Input Form */}
+        <form onSubmit={handleNavigate} className="flex-1 h-6 bg-zv-canvas border border-zv-line rounded-md px-2 flex items-center justify-between text-zv-primary">
+          <input
+            type="text"
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            placeholder={tSafe(t, 'preview.emptyUrlHint', undefined, 'Enter a URL or start a dev server to preview')}
+            className="w-full bg-transparent border-0 outline-none font-mono text-[11px] text-zv-secondary placeholder-zv-muted"
+          />
+          <a
+            href={activeUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="text-zv-muted hover:text-zv-primary p-0.5 ml-1 shrink-0"
+            title={t('workspace.openInExternalBrowser')}
+          >
+            <IconExternalLink size={11} />
+          </a>
+        </form>
+
+        {/* Dev Server Status / Scan Indicator */}
+        <button
+          type="button"
+          onClick={scanDevServers}
+          className="flex items-center gap-1 px-1.5 py-0.5 rounded text-[10.5px] bg-zv-sunken hover:bg-zv-hover border border-zv-line text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer shrink-0"
+          title="Scan local dev server ports"
+        >
+          <IconServer size={11} className={isScanningServers ? 'animate-spin' : ''} />
+          <span>
+            {detectedServers.length > 0
+              ? `${detectedServers.length} local`
+              : tSafe(t, 'preview.noDevServer', undefined, 'No server')}
+          </span>
+        </button>
+
+        {/* Console drawer toggle */}
+        <button
+          type="button"
+          onClick={() => setIsConsoleOpen(!isConsoleOpen)}
+          className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-[10.5px] border transition-colors cursor-pointer shrink-0 ${
+            isConsoleOpen
+              ? 'bg-zv-raised text-zv-primary border-zv-line'
+              : 'bg-transparent text-zv-muted border-transparent hover:bg-zv-hover hover:text-zv-primary'
+          }`}
+          title="Toggle browser console drawer"
+        >
+          <IconTerminal size={11} />
+          <span>Console</span>
+        </button>
+      </div>
+
+      {/* Dev Server Picker Strip if active servers detected */}
+      {detectedServers.length > 0 && (
+        <div className="h-6 px-2.5 bg-zv-sunken/60 border-b border-zv-line flex items-center gap-2 overflow-x-auto scrollbar-none text-[10.5px] font-mono shrink-0">
+          <span className="text-zv-muted shrink-0">Local servers:</span>
+          {detectedServers.map((s) => (
+            <button
+              key={s.port}
+              type="button"
+              onClick={() => {
+                setUrl(s.url);
+                setActiveUrl(s.url);
+              }}
+              className={`px-1.5 py-0.2 rounded border transition-colors cursor-pointer shrink-0 ${
+                activeUrl === s.url
+                  ? 'bg-zv-raised text-zv-accent border-zv-line font-medium'
+                  : 'bg-transparent text-zv-secondary border-zv-line/40 hover:bg-zv-hover'
+              }`}
+            >
+              :{s.port}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Viewport Frame with Pointer Drag Shield */}
+      <div className="flex-1 bg-zv-canvas relative overflow-hidden flex flex-col">
+        {isDraggingShield && (
+          <div
+            data-testid="browser-pointer-drag-shield"
+            className="absolute inset-0 z-50 bg-transparent select-none cursor-col-resize pointer-events-auto"
+          />
+        )}
+
+        {desktopBridge.isElectron ? (
+          React.createElement('webview', {
+            ref: webviewRef,
+            src: activeUrl,
+            style: { width: '100%', height: '100%', border: 'none' },
+            allowpopups: 'true',
+          })
+        ) : (
+          <iframe
+            src={activeUrl}
+            title="Dev Preview"
+            sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+            className="w-full h-full border-none bg-zv-canvas"
+          />
+        )}
+      </div>
+
+      {/* Console drawer */}
+      {isConsoleOpen && (
+        <div className="h-32 border-t border-zv-line bg-zv-code flex flex-col overflow-hidden text-[11px] font-mono shrink-0">
+          <div className="h-6 px-2.5 bg-zv-canvas border-b border-zv-line flex items-center justify-between text-zv-muted shrink-0">
+            <span className="font-semibold text-zv-primary">Local Console Log</span>
+            <span className="text-[10px] text-zv-muted">
+              {isLocal
+                ? 'Attached to localhost'
+                : tSafe(t, 'preview.localOnlyConsole', undefined, 'Console capture attaches only to localhost previews')}
+            </span>
+          </div>
+          <div className="flex-1 p-2 overflow-y-auto space-y-1 text-zv-secondary scrollbar-thin">
+            {!isLocal ? (
+              <div className="text-zv-muted italic p-2 text-center">
+                {tSafe(t, 'preview.localOnlyConsole', undefined, 'Console capture attaches only to localhost previews')}
+              </div>
+            ) : consoleLogs.length === 0 ? (
+              <div className="text-zv-muted italic p-2">Ready. Listening on {activeUrl}...</div>
+            ) : (
+              consoleLogs.map((log, idx) => <div key={idx}>{log}</div>)
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
 
 export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
   activeTab = 'files',
+  stackedTab = null,
   onTabChange,
+  onStackedTabChange,
   onClose,
   onToggleSplit,
   onToggleExpand,
   isMaximized = false,
+  isDraggingParent = false,
 }) => {
   const t = useTranslator();
-  const toast = useToast();
-  const [currentTab, setCurrentTab] = useState<RightRailTab>(activeTab);
-  const activeRailWidgetId = useStore($activeRailWidgetId);
+  const [currentPrimaryTab, setCurrentPrimaryTab] = useState<RightRailTab>(activeTab);
+  const [currentSecondaryTab, setCurrentSecondaryTab] = useState<RightRailTab | null>(stackedTab);
+  const [isPanesDropdownOpen, setIsPanesDropdownOpen] = useState(false);
+  const [verticalSplitRatio, setVerticalSplitRatio] = useState<number>(50);
+  const [isDraggingVerticalSplit, setIsDraggingVerticalSplit] = useState(false);
 
-  React.useEffect(() => {
-    setCurrentTab(activeTab);
+  const activeRailWidgetId = useStore($activeRailWidgetId);
+  const dropdownRef = useRef<HTMLDivElement | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setCurrentPrimaryTab(activeTab);
   }, [activeTab]);
 
-  React.useEffect(() => {
+  useEffect(() => {
+    setCurrentSecondaryTab(stackedTab);
+  }, [stackedTab]);
+
+  useEffect(() => {
     return onOpenWidgetInRail(() => {
-      setTab('widget');
+      setPrimary('widget');
     });
   }, []);
-  const [url, setUrl] = useState('http://localhost:5174/feed');
-  const [isPicking, setIsPicking] = useState(false);
-  const [hoveredElement, setHoveredElement] = useState<string | null>(null);
 
-  // Studio state
-  const studioState = useStore(studioStateStore);
-  const [isRollingBack, setIsRollingBack] = useState(false);
+  // Close dropdown on outside click
+  useEffect(() => {
+    const handleOutsideClick = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setIsPanesDropdownOpen(false);
+      }
+    };
+    if (isPanesDropdownOpen) {
+      document.addEventListener('mousedown', handleOutsideClick);
+    }
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, [isPanesDropdownOpen]);
 
-  const setTab = (tab: RightRailTab) => {
-    setCurrentTab(tab);
+  const setPrimary = (tab: RightRailTab) => {
+    setCurrentPrimaryTab(tab);
     onTabChange?.(tab);
   };
 
-  const handlePick = (row: FeedRow) => {
-    if (!isPicking) return;
-    const element: PickedElement = {
-      id: row.id,
-      selector: `tr#${row.id}.feed-row`,
-      tag: 'tr',
-      text: `${row.symbol} · ${row.price} (${row.change})`,
-      summary: `Feed Quantitativo > ${row.symbol}`,
-    };
-    attachPickedElement(element);
-    setIsPicking(false);
-    setHoveredElement(null);
-    toast.success(t('toast.success.elementPicked'), { description: element.selector });
+  const setSecondary = (tab: RightRailTab | null) => {
+    setCurrentSecondaryTab(tab);
+    onStackedTabChange?.(tab);
   };
 
-  const handleRollback = async () => {
-    if (!studioState.activeFile) return;
-    setIsRollingBack(true);
-    await rollbackFileChange(studioState.activeFile);
-    setIsRollingBack(false);
-    toast.success(t('toast.success.fileRolledBack'), {
-      description: studioState.activeFile,
-      action: { label: t('toast.success.fileRolledBackAction'), onClick: () => { /* TODO: implement undo */ } },
-    });
+  const normalizedPrimary = normalizeTab(currentPrimaryTab);
+  const normalizedSecondary = currentSecondaryTab ? normalizeTab(currentSecondaryTab) : null;
+  const isStacked = normalizedSecondary !== null;
+
+  // Handle vertical splitter dragging between 2 stacked panes
+  const handleVerticalSplitterMouseDown = (e: React.MouseEvent) => {
+    e.preventDefault();
+    setIsDraggingVerticalSplit(true);
+    const startY = e.clientY;
+    const startRatio = verticalSplitRatio;
+    const containerHeight = containerRef.current?.clientHeight || 600;
+
+    const onMouseMove = (moveEvt: MouseEvent) => {
+      const deltaY = moveEvt.clientY - startY;
+      const deltaRatio = (deltaY / containerHeight) * 100;
+      const nextRatio = Math.min(Math.max(startRatio + deltaRatio, 20), 80);
+      setVerticalSplitRatio(nextRatio);
+    };
+
+    const onMouseUp = () => {
+      setIsDraggingVerticalSplit(false);
+      window.removeEventListener('mousemove', onMouseMove);
+      window.removeEventListener('mouseup', onMouseUp);
+    };
+
+    window.addEventListener('mousemove', onMouseMove);
+    window.addEventListener('mouseup', onMouseUp);
   };
+
+  const isDraggingAnyShield = isDraggingParent || isDraggingVerticalSplit;
+
+  const renderPaneContent = (tab: 'browser' | 'files' | 'changes' | 'terminal' | 'studio' | 'session' | 'widget') => {
+    switch (tab) {
+      case 'files':
+        return (
+          <FilesPane
+            onOpenFileInStudio={(filePath) => {
+              openFileInStudio(filePath);
+              setPrimary('studio');
+            }}
+          />
+        );
+      case 'changes':
+        return <ChangesPane />;
+      case 'browser':
+        return <RealBrowserView isActive={true} isDraggingShield={isDraggingAnyShield} />;
+      case 'terminal':
+        return <TerminalPane isVisible={true} />;
+      case 'studio':
+        return <ZavorthStudioPane />;
+      case 'session':
+        return <SessionDetailsCard onOpenStudio={() => setPrimary('studio')} />;
+      case 'widget':
+        return (
+          <div className="flex-1 h-full overflow-hidden p-3 bg-zv-canvas">
+            {activeRailWidgetId ? (
+              <DesktopPrismWidgetHost widgetId={activeRailWidgetId} fullView={true} />
+            ) : (
+              <div className="h-full flex items-center justify-center text-zv-muted text-[12px]">
+                No living surface selected
+              </div>
+            )}
+          </div>
+        );
+    }
+  };
+
+  // Determine if terminal should be rendered in persistent slot
+  const isTerminalPrimary = normalizedPrimary === 'terminal';
+  const isTerminalSecondary = normalizedSecondary === 'terminal';
+  const isTerminalMounted = isTerminalPrimary || isTerminalSecondary;
 
   return (
-    <div className="h-full flex flex-col bg-zv-canvas select-none text-[12px] overflow-hidden relative">
-
-      {/* Top tab bar */}
+    <div
+      ref={containerRef}
+      className="h-full flex flex-col bg-zv-canvas select-none text-[12px] overflow-hidden relative"
+    >
+      {/* Top Header Toolbar */}
       <div className="h-8 px-2 bg-zv-canvas border-b border-zv-line flex items-center justify-between shrink-0">
-        {/* Tab Group */}
-        <div className="flex items-center gap-1 overflow-x-auto scrollbar-none">
-          {/* Tab 1: Files */}
+        {/* Left: 3 Clean Icon Buttons + Panes Dropdown */}
+        <div className="flex items-center gap-1">
+          {/* 1. Terminal Icon Button */}
           <button
             type="button"
-            onClick={() => setTab('files')}
-            className={`flex items-center gap-1.5 px-2 py-1 rounded-t-md text-[11px] font-medium transition-colors cursor-pointer shrink-0 ${
-              currentTab === 'files'
-                ? 'bg-zv-raised text-zv-primary border-t border-x border-zv-line'
-                : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
+            data-testid="right-rail-tab-terminal"
+            onClick={() => setPrimary('terminal')}
+            className={`flex items-center gap-1.5 px-2 py-1 rounded text-[11px] font-medium transition-colors cursor-pointer ${
+              normalizedPrimary === 'terminal'
+                ? 'bg-zv-raised text-zv-primary border border-zv-line shadow-xs'
+                : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary border border-transparent'
             }`}
+            title={t('common.terminal')}
           >
-            <IconFolder size={12} className={currentTab === 'files' ? 'text-zv-accent' : 'text-zv-muted'} />
-            <span>{t('common.files')}</span>
+            <IconTerminal2 size={13} className={normalizedPrimary === 'terminal' ? 'text-zv-accent' : 'text-zv-muted'} />
+            <span className="hidden sm:inline">{t('common.terminal')}</span>
           </button>
 
-          {/* Tab 2: Changes */}
+          {/* 2. Browser Icon Button */}
           <button
             type="button"
-            onClick={() => setTab('changes')}
-            className={`flex items-center gap-1.5 px-2 py-1 rounded-t-md text-[11px] font-medium transition-colors cursor-pointer shrink-0 ${
-              currentTab === 'changes'
-                ? 'bg-zv-raised text-zv-primary border-t border-x border-zv-line'
-                : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
+            data-testid="right-rail-tab-browser"
+            onClick={() => setPrimary('browser')}
+            className={`flex items-center gap-1.5 px-2 py-1 rounded text-[11px] font-medium transition-colors cursor-pointer ${
+              normalizedPrimary === 'browser'
+                ? 'bg-zv-raised text-zv-primary border border-zv-line shadow-xs'
+                : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary border border-transparent'
             }`}
+            title="Browser"
           >
-            <IconGitBranch size={12} className={currentTab === 'changes' ? 'text-zv-accent' : 'text-zv-muted'} />
-            <span>Changes</span>
+            <IconWorld size={13} className={normalizedPrimary === 'browser' ? 'text-zv-accent' : 'text-zv-muted'} />
+            <span className="hidden sm:inline">Browser</span>
           </button>
 
-          {/* Tab 3: Browser */}
+          {/* 3. Files Icon Button */}
           <button
             type="button"
-            onClick={() => setTab('feed')}
-            className={`flex items-center gap-1.5 px-2 py-1 rounded-t-md text-[11px] font-medium transition-colors cursor-pointer shrink-0 ${
-              currentTab === 'feed'
-                ? 'bg-zv-raised text-zv-primary border-t border-x border-zv-line'
-                : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
+            data-testid="right-rail-tab-files"
+            onClick={() => setPrimary('files')}
+            className={`flex items-center gap-1.5 px-2 py-1 rounded text-[11px] font-medium transition-colors cursor-pointer ${
+              normalizedPrimary === 'files'
+                ? 'bg-zv-raised text-zv-primary border border-zv-line shadow-xs'
+                : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary border border-transparent'
             }`}
+            title={t('common.files')}
           >
-            <IconWorld size={12} className={currentTab === 'feed' ? 'text-zv-accent' : 'text-zv-muted'} />
-            <span>Browser</span>
+            <IconFolder size={13} className={normalizedPrimary === 'files' ? 'text-zv-accent' : 'text-zv-muted'} />
+            <span className="hidden sm:inline">{t('common.files')}</span>
           </button>
 
-          {/* Tab 4: Terminal */}
-          <button
-            type="button"
-            onClick={() => setTab('terminal')}
-            className={`flex items-center gap-1.5 px-2 py-1 rounded-t-md text-[11px] font-medium transition-colors cursor-pointer shrink-0 ${
-              currentTab === 'terminal'
-                ? 'bg-zv-raised text-zv-primary border-t border-x border-zv-line'
-                : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
-            }`}
-          >
-            <IconTerminal2 size={12} className={currentTab === 'terminal' ? 'text-zv-accent' : 'text-zv-muted'} />
-            <span>{t('common.terminal')}</span>
-          </button>
-
-          {/* Tab 5: Zavorth Studio */}
-          <button
-            type="button"
-            onClick={() => setTab('studio')}
-            className={`flex items-center gap-1.5 px-2 py-1 rounded-t-md text-[11px] font-medium transition-colors cursor-pointer shrink-0 ${
-              currentTab === 'studio'
-                ? 'bg-zv-raised text-zv-primary border-t border-x border-zv-line'
-                : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
-            }`}
-          >
-            <IconCode size={12} className={currentTab === 'studio' ? 'text-zv-accent' : 'text-zv-muted'} />
-            <span>{t('common.studio')}</span>
-          </button>
-
-          {/* Tab 6: Session */}
-          <button
-            type="button"
-            onClick={() => setTab('session')}
-            className={`flex items-center gap-1.5 px-2 py-1 rounded-t-md text-[11px] font-medium transition-colors cursor-pointer shrink-0 ${
-              currentTab === 'session'
-                ? 'bg-zv-raised text-zv-primary border-t border-x border-zv-line'
-                : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
-            }`}
-          >
-            <IconLayoutSidebar size={12} className={currentTab === 'session' ? 'text-zv-accent' : 'text-zv-muted'} />
-            <span>{t('common.session')}</span>
-          </button>
-
-          {/* Tab 7: Living Surface / Widget */}
-          {(activeRailWidgetId || currentTab === 'widget') && (
+          {/* 4. Panes Dropdown */}
+          <div className="relative" ref={dropdownRef}>
             <button
               type="button"
-              onClick={() => setTab('widget')}
-              className={`flex items-center gap-1.5 px-2 py-1 rounded-t-md text-[11px] font-medium transition-colors cursor-pointer shrink-0 ${
-                currentTab === 'widget'
-                  ? 'bg-zv-raised text-zv-primary border-t border-x border-zv-line'
-                  : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
+              data-testid="right-rail-panes-dropdown"
+              onClick={() => setIsPanesDropdownOpen(!isPanesDropdownOpen)}
+              className={`flex items-center gap-1 px-2 py-1 rounded text-[11px] font-medium border transition-colors cursor-pointer ${
+                normalizedPrimary === 'changes' ||
+                normalizedPrimary === 'session' ||
+                normalizedPrimary === 'studio' ||
+                normalizedPrimary === 'widget'
+                  ? 'bg-zv-raised text-zv-primary border-zv-line'
+                  : 'bg-transparent text-zv-secondary border-transparent hover:bg-zv-hover hover:text-zv-primary'
               }`}
             >
-              <IconPuzzle size={12} className={currentTab === 'widget' ? 'text-zv-accent' : 'text-zv-muted'} />
-              <span>Living Surface</span>
+              <span>{tSafe(t, 'rightRail.panes', undefined, 'Panes')}</span>
+              <IconChevronDown size={11} className="text-zv-muted" />
             </button>
-          )}
+
+            {isPanesDropdownOpen && (
+              <div className="absolute left-0 top-8 z-50 flex w-44 flex-col rounded-xl border border-zv-line bg-zv-raised p-1 text-[11.5px] shadow-zv-lg backdrop-blur-xl animate-in fade-in zoom-in-95 duration-100">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPrimary('changes');
+                    setIsPanesDropdownOpen(false);
+                  }}
+                  className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left transition-colors cursor-pointer ${
+                    normalizedPrimary === 'changes' ? 'bg-zv-hover text-zv-primary font-medium' : 'text-zv-secondary hover:bg-zv-hover'
+                  }`}
+                >
+                  <IconGitBranch size={13} className="text-zv-accent" />
+                  <span>Changes</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPrimary('session');
+                    setIsPanesDropdownOpen(false);
+                  }}
+                  className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left transition-colors cursor-pointer ${
+                    normalizedPrimary === 'session' ? 'bg-zv-hover text-zv-primary font-medium' : 'text-zv-secondary hover:bg-zv-hover'
+                  }`}
+                >
+                  <IconLayoutSidebar size={13} className="text-zv-accent" />
+                  <span>{t('common.session')}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPrimary('studio');
+                    setIsPanesDropdownOpen(false);
+                  }}
+                  className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left transition-colors cursor-pointer ${
+                    normalizedPrimary === 'studio' ? 'bg-zv-hover text-zv-primary font-medium' : 'text-zv-secondary hover:bg-zv-hover'
+                  }`}
+                >
+                  <IconCode size={13} className="text-zv-accent" />
+                  <span>{t('common.studio')}</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPrimary('widget');
+                    setIsPanesDropdownOpen(false);
+                  }}
+                  className={`flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left transition-colors cursor-pointer ${
+                    normalizedPrimary === 'widget' ? 'bg-zv-hover text-zv-primary font-medium' : 'text-zv-secondary hover:bg-zv-hover'
+                  }`}
+                >
+                  <IconPuzzle size={13} className="text-zv-accent" />
+                  <span>Watches / Surface</span>
+                </button>
+
+                <div className="h-px bg-zv-line my-1" />
+
+                {/* 2-Pane Stack Toggle */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (isStacked) {
+                      setSecondary(null);
+                    } else {
+                      // Stack terminal if not primary, else changes
+                      setSecondary(normalizedPrimary === 'terminal' ? 'files' : 'terminal');
+                    }
+                    setIsPanesDropdownOpen(false);
+                  }}
+                  className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-secondary hover:bg-zv-hover transition-colors cursor-pointer"
+                >
+                  <IconColumns size={13} className="text-zv-muted" />
+                  <span>
+                    {isStacked
+                      ? tSafe(t, 'rightRail.closeSecondPane', undefined, 'Close stacked pane')
+                      : tSafe(t, 'rightRail.stackSecondPane', undefined, 'Stack second pane')}
+                  </span>
+                </button>
+              </div>
+            )}
+          </div>
         </div>
 
-        {/* Tab Controls */}
+        {/* Right Tab Controls */}
         <div className="flex items-center gap-0.5 text-zv-muted">
+          {/* Stack 2nd pane button */}
           <button
             type="button"
-            onClick={onToggleSplit}
-            className="p-1 hover:text-zv-primary hover:bg-zv-hover rounded cursor-pointer"
-            title={t('workspace.splitPane')}
-          >
-            <IconLayoutColumns size={12} />
-          </button>
-          <button
-            type="button"
-            className="p-1 hover:text-zv-primary hover:bg-zv-hover rounded cursor-pointer"
-            title={t('workspace.moreOptions')}
-          >
-            <IconDots size={12} />
-          </button>
-          <button
-            type="button"
-            onClick={onToggleExpand}
-            className={`p-1 hover:text-zv-primary hover:bg-zv-hover rounded cursor-pointer ${
-              isMaximized ? 'text-zv-accent' : ''
+            onClick={() => {
+              if (isStacked) {
+                setSecondary(null);
+              } else {
+                setSecondary(normalizedPrimary === 'terminal' ? 'files' : 'terminal');
+              }
+            }}
+            className={`p-1 rounded cursor-pointer transition-colors ${
+              isStacked ? 'text-zv-accent bg-zv-raised' : 'hover:text-zv-primary hover:bg-zv-hover'
             }`}
-            title={isMaximized ? 'Restore width' : 'Maximize width'}
+            title={
+              isStacked
+                ? tSafe(t, 'rightRail.closeSecondPane', undefined, 'Close stacked pane')
+                : tSafe(t, 'rightRail.stackSecondPane', undefined, 'Stack second pane')
+            }
           >
-            <IconArrowsMaximize size={12} />
+            <IconColumns size={12} />
           </button>
+
+          {onToggleSplit && (
+            <button
+              type="button"
+              onClick={onToggleSplit}
+              className="p-1 hover:text-zv-primary hover:bg-zv-hover rounded cursor-pointer"
+              title={t('workspace.splitPane')}
+            >
+              <IconLayoutColumns size={12} />
+            </button>
+          )}
+
+          {onToggleExpand && (
+            <button
+              type="button"
+              onClick={onToggleExpand}
+              className={`p-1 hover:text-zv-primary hover:bg-zv-hover rounded cursor-pointer ${
+                isMaximized ? 'text-zv-accent' : ''
+              }`}
+              title={isMaximized ? 'Restore width' : 'Maximize width'}
+            >
+              <IconArrowsMaximize size={12} />
+            </button>
+          )}
+
           {onClose && (
             <button
               type="button"
@@ -281,297 +658,83 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
         </div>
       </div>
 
-      {/* ===================================================================== */}
-      {/* TAB: FILES & STUDIO (Zavorth Studio Workspace & Claude Design)       */}
-      {/* ===================================================================== */}
-            {/* TAB: FILES (Workspace File Explorer & Code Preview) */}
-      {currentTab === 'files' && (
-        <FilesPane
-          onOpenFileInStudio={(filePath) => {
-            openFileInStudio(filePath);
-            setTab('studio');
-          }}
-        />
-      )}
+      {/* Main Panes Container: Single Pane OR 2 Vertically Stacked Panes */}
+      <div className="flex-1 flex flex-col min-h-0 overflow-hidden relative">
+        {/* Pointer drag shield over whole pane when dragging parent panel width or vertical splitter */}
+        {isDraggingAnyShield && (
+          <div
+            data-testid="right-rail-drag-shield"
+            className="absolute inset-0 z-50 bg-transparent select-none pointer-events-auto"
+          />
+        )}
 
-      {/* TAB: STUDIO (Zavorth Studio Workbench & Claude Design) */}
-      {currentTab === 'studio' && <ZavorthStudioPane />}
-
-      {/* ===================================================================== */}
-      {/* TAB: CHANGES (Git Changes & Unified Diff Viewer)                      */}
-      {/* ===================================================================== */}
-      {currentTab === 'changes' && <ChangesPane />}
-
-      {/* ===================================================================== */}
-      {/* TAB: FEED QUANTITATIVO (DevPreview Browser + Element Picker)          */}
-      {/* ===================================================================== */}
-      {currentTab === 'feed' && (
-        <div className="flex-1 flex flex-col overflow-hidden">
-          {/* Navigation URL Bar */}
-          <div className="h-8 px-2.5 bg-zv-canvas border-b border-zv-line flex items-center gap-2 shrink-0">
-            <div className="flex items-center gap-0.5 text-zv-muted">
-              <button type="button" className="p-1 hover:text-zv-primary rounded transition-colors" title={t('action.back')}>
-                <IconArrowLeft size={12} />
-              </button>
-              <button type="button" className="p-1 hover:text-zv-primary rounded transition-colors" title={t('action.forward')}>
-                <IconArrowRight size={12} />
-              </button>
-              <button type="button" className="p-1 hover:text-zv-primary rounded transition-colors" title={t('action.reload')}>
-                <IconRefresh size={12} />
-              </button>
-            </div>
-
-            {/* URL Input */}
-            <div className="flex-1 h-6 bg-zv-canvas border border-zv-line rounded-md px-2 flex items-center justify-between text-zv-primary">
-              <input
-                type="text"
-                value={url}
-                onChange={(e) => setUrl(e.target.value)}
-                className="w-full bg-transparent border-0 outline-none font-mono text-[11px] text-zv-secondary placeholder-zv-muted"
-              />
-              <a
-                href={url}
-                target="_blank"
-                rel="noreferrer"
-                className="text-zv-muted hover:text-zv-primary p-0.5 ml-1 shrink-0"
-                title={t('workspace.openInExternalBrowser')}
-              >
-                <IconExternalLink size={11} />
-              </a>
-            </div>
-
-            {/* Element picker */}
-            <button
-              type="button"
-              onClick={() => setIsPicking(!isPicking)}
-              className={`flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium border transition-colors cursor-pointer ${
-                isPicking
-                  ? 'bg-zv-accent-solid text-zv-accent-contrast border-transparent shadow-zv-md ring-2 ring-zv-focus'
-                  : 'bg-zv-raised text-zv-secondary border-zv-line hover:text-zv-primary'
-              }`}
-              title={isPicking ? 'Click an element to pick' : 'Pick an element on page for agent'}
+        {!isStacked ? (
+          /* Single Pane Mode */
+          <div className="flex-1 h-full flex flex-col min-h-0 overflow-hidden">
+            {renderPaneContent(normalizedPrimary)}
+          </div>
+        ) : (
+          /* 2 Vertically Stacked Panes Mode */
+          <div className="flex-1 flex flex-col h-full min-h-0 overflow-hidden">
+            {/* Top Stacked Pane */}
+            <div
+              style={{
+                height: `${verticalSplitRatio}%`,
+                transition: 'none',
+              }}
+              className="flex flex-col min-h-0 overflow-hidden border-b border-zv-line"
             >
-              <IconCrosshair size={11} />
-              <span>{isPicking ? 'Picking...' : 'Pick'}</span>
-            </button>
-          </div>
+              {renderPaneContent(normalizedPrimary)}
+            </div>
 
-          {/* Browser Viewport Canvas with Authentic Interactive Feed Table */}
-          <div className="flex-1 bg-zv-code relative overflow-hidden flex flex-col p-3">
-            <div className="w-full h-full rounded-lg border border-zv-line bg-zv-canvas overflow-hidden flex flex-col shadow-inner">
-              {/* Browser Internal Tab Header */}
-              <div className="h-6 px-3 bg-zv-canvas border-b border-zv-line flex items-center justify-between text-[10.5px] text-zv-muted">
-                <span className="font-mono text-zv-secondary">localhost:5174/feed</span>
-                <span className="text-zv-secondary font-mono">● Connected · 200 OK</span>
+            {/* Vertical Splitter Handle */}
+            <div
+              data-testid="right-rail-vertical-splitter"
+              onMouseDown={handleVerticalSplitterMouseDown}
+              style={{ transition: 'none' }}
+              className="h-1.5 bg-zv-raised hover:bg-zv-accent-solid/60 active:bg-zv-accent-solid cursor-row-resize shrink-0 transition-none z-30"
+              title="Drag to resize vertically stacked panes"
+            />
+
+            {/* Bottom Stacked Pane */}
+            <div
+              style={{
+                height: `${100 - verticalSplitRatio}%`,
+                transition: 'none',
+              }}
+              className="flex-1 flex flex-col min-h-0 overflow-hidden"
+            >
+              {/* Secondary Pane Header Bar */}
+              <div className="h-6 px-2.5 bg-zv-raised/70 border-b border-zv-line flex items-center justify-between text-[10.5px] text-zv-muted shrink-0">
+                <span className="font-semibold text-zv-primary capitalize">
+                  {normalizedSecondary}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSecondary(null)}
+                  className="p-0.5 rounded hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
+                  title={tSafe(t, 'rightRail.closeSecondPane', undefined, 'Close stacked pane')}
+                >
+                  <IconX size={11} />
+                </button>
               </div>
 
-              {/* Feed Content */}
-              <div className="flex-1 p-3 overflow-y-auto">
-                <div className="flex items-center justify-between pb-2 mb-2 border-b border-zv-line">
-                  <h3 className="text-[12px] font-semibold text-zv-primary">Quantitative Market Feed</h3>
-                  <span className="text-[10px] text-zv-muted font-mono">Realtime</span>
-                </div>
-
-                <div className="flex flex-col gap-1">
-                  {INITIAL_FEED_DATA.map((row) => {
-                    const isHovered = hoveredElement === row.id && isPicking;
-                    return (
-                      <div
-                        key={row.id}
-                        onMouseEnter={() => isPicking && setHoveredElement(row.id)}
-                        onMouseLeave={() => isPicking && setHoveredElement(null)}
-                        onClick={() => handlePick(row)}
-                        className={`px-2.5 py-1.5 rounded flex items-center justify-between transition-all ${
-                          isPicking ? 'cursor-crosshair' : 'cursor-default'
-                        } ${
-                          isHovered
-                            ? 'ring-1 ring-zv-focus bg-zv-raised shadow-zv-sm'
-                            : 'hover:bg-zv-hover'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono font-medium text-zv-primary text-[12px]">{row.symbol}</span>
-                          <span className="text-[10px] text-zv-muted font-mono">Vol {row.volume}</span>
-                        </div>
-                        <div className="flex items-center gap-3">
-                          <span className="font-mono text-zv-primary text-[12px]">{row.price}</span>
-                          <span
-                            className={`font-mono text-[11px] px-1.5 py-0.5 rounded ${
-                              row.isPositive
-                                ? 'text-zv-success bg-zv-success-soft'
-                                : 'text-zv-danger bg-zv-danger-soft'
-                            }`}
-                          >
-                            {row.change}
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Floating Picker Tip */}
-                {isPicking && (
-                  <div className="mt-4 p-2 rounded-lg bg-zv-canvas border border-zv-line text-[11px] text-zv-secondary flex items-center gap-2 animate-in fade-in duration-150">
-                    <IconCrosshair size={13} className="text-zv-primary shrink-0" />
-                    <span>{t('workspace.inspectHint')}</span>
-                  </div>
-                )}
-              </div>
+              {renderPaneContent(normalizedSecondary)}
             </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* ===================================================================== */}
-      {/* TAB 2: TERMINAL (Real Interactive XTerm & PTY Shell Console)         */}
-      {/* ===================================================================== */}
-      {currentTab === 'terminal' && <TerminalPane />}
-
-      {/* ===================================================================== */}
-      {/* TAB 3: ZAVORTH STUDIO (Code Viewer, Diffs & Rollbacks) */}
-      {/* ===================================================================== */}
-      
-
-      {/* ===================================================================== */}
-      {/* TAB 4: SESSION TELEMETRY */}
-      {/* ===================================================================== */}
-      {currentTab === 'session' && (
-        <div className="flex-1 p-3 flex flex-col gap-2.5 overflow-y-auto scrollbar-none">
-          {/* Environment */}
-          <div className="border border-zv-line rounded-xl p-3 flex flex-col gap-2 bg-zv-canvas">
-            <div className="font-medium text-zv-primary text-[12px]">{t('common.environment')}</div>
-            <div className="flex items-center gap-2 text-zv-secondary text-[11.5px]">
-              <IconDeviceDesktop size={13} className="text-zv-muted shrink-0" />
-              <span>{t('common.thisComputer')}</span>
-            </div>
-            <div className="flex items-center gap-2 text-zv-secondary text-[11.5px] truncate">
-              <IconFolder size={13} className="text-zv-muted shrink-0" />
-              <span className="truncate">zavorth-workspace <span className="text-zv-muted">· ~/DEV WORKSPACE/Projetos/Zavorth</span></span>
-            </div>
-            <div className="flex items-center gap-2 text-zv-secondary text-[11.5px]">
-              <IconGitBranch size={13} className="text-zv-muted shrink-0" />
-              <span className="font-mono text-[11px] text-zv-secondary">feat/zavorth-desktop-sovereign-cleanroom</span>
-            </div>
+        {/* Hidden persistent Terminal Slot when terminal is mounted but not currently active */}
+        {!isTerminalMounted && (
+          <div
+            data-testid="persistent-terminal-slot"
+            style={{ display: 'none' }}
+            aria-hidden="true"
+          >
+            <TerminalPane isVisible={false} />
           </div>
-
-          {/* Changes */}
-          <div className="border border-zv-line rounded-xl p-3 flex flex-col gap-2 bg-zv-canvas">
-            <div className="font-medium text-zv-primary text-[12px]">Changes</div>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-[11.5px]">
-                <IconFileDiff size={14} className="text-zv-muted" />
-                <span className="text-zv-success font-mono font-medium">+4</span>
-                <span className="text-zv-danger font-mono font-medium">−2</span>
-                <span className="text-zv-secondary">3 files</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setTab('studio')}
-                className="px-2.5 py-0.5 rounded-md border border-zv-line bg-zv-raised hover:bg-zv-hover text-zv-primary text-[11px] font-medium transition-colors cursor-pointer"
-              >
-                {t('common.review')}</button>
-            </div>
-          </div>
-
-          {/* Usage Telemetry */}
-          <div className="border border-zv-line rounded-xl p-3 flex flex-col gap-2 bg-zv-canvas">
-            <div className="font-medium text-zv-primary text-[12px]">{t('common.usage')}</div>
-            <div className="grid grid-cols-2 gap-y-1.5 gap-x-4 text-[11px]">
-              <div className="flex justify-between items-baseline">
-                <span className="text-zv-muted">{t('common.turnsLabel')}</span>
-                <span className="font-mono text-zv-primary tabular-nums">2</span>
-              </div>
-              <div className="flex justify-between items-baseline">
-                <span className="text-zv-muted">{t('common.steps')}</span>
-                <span className="font-mono text-zv-primary tabular-nums">21</span>
-              </div>
-              <div className="flex justify-between items-baseline">
-                <span className="text-zv-muted">{t('common.speed')}</span>
-                <span className="font-mono text-zv-primary tabular-nums">219 tok/s</span>
-              </div>
-              <div className="flex justify-between items-baseline">
-                <span className="text-zv-muted">{t('common.tokenCount')}</span>
-                <span className="font-mono text-zv-primary tabular-nums">915K</span>
-              </div>
-              <div className="flex justify-between items-baseline">
-                <span className="text-zv-muted">{t('common.cacheHit')}</span>
-                <span className="font-mono text-zv-primary tabular-nums">94%</span>
-              </div>
-              <div className="flex justify-between items-baseline">
-                <span className="text-zv-muted">{t('common.contextUsed')}</span>
-                <span className="font-mono text-zv-primary tabular-nums">12%</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Autonomous Multi-Agent Coordination & Subagents Telemetry */}
-          <div className="border border-zv-line rounded-xl p-3 flex flex-col gap-2.5 bg-zv-canvas">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5 font-medium text-zv-primary text-[12px]">
-                <IconUsers size={13} className="text-zv-accent" />
-                <span>Multi-Agent Coordination</span>
-              </div>
-              <span className="text-[10px] font-mono px-1.5 py-0.2 rounded-full bg-zv-success-soft text-zv-success border border-zv-line-success/20">
-                2 subagents completed
-              </span>
-            </div>
-
-            <div className="grid grid-cols-2 gap-y-1.5 gap-x-4 text-[11px] border-b border-zv-line pb-2">
-              <div className="flex justify-between items-baseline">
-                <span className="text-zv-muted">Execution Duration</span>
-                <span className="font-mono text-zv-primary tabular-nums">2.4s</span>
-              </div>
-              <div className="flex justify-between items-baseline">
-                <span className="text-zv-muted">Total Agent Turns</span>
-                <span className="font-mono text-zv-primary tabular-nums">4 msgs</span>
-              </div>
-              <div className="flex justify-between items-baseline">
-                <span className="text-zv-muted">Active Pod Size</span>
-                <span className="font-mono text-zv-primary tabular-nums">3 agents</span>
-              </div>
-              <div className="flex justify-between items-baseline">
-                <span className="text-zv-muted">Subagent Success</span>
-                <span className="font-mono text-zv-success font-semibold tabular-nums">100%</span>
-              </div>
-            </div>
-
-            {/* Active Teammates Roster */}
-            <div className="flex flex-col gap-1.5">
-              <span className="text-[10px] font-mono uppercase tracking-wider text-zv-muted">Pod Roster</span>
-              {[
-                { name: 'Atlas', role: 'Team Lead', color: '#f36c21', status: 'Coordinator (Active)' },
-                { name: 'Pulse', role: 'Signals & Market', color: '#7b61ff', status: 'Subagent (Done)' },
-                { name: 'Scout', role: 'Competitive Scout', color: '#007aff', status: 'Subagent (Done)' },
-              ].map((member) => (
-                <div key={member.name} className="flex items-center justify-between py-1 px-2 rounded-lg bg-zv-raised/60 border border-zv-line text-[11px]">
-                  <div className="flex items-center gap-2">
-                    <ProceduralAvatar name={member.name} color={member.color} size={18} />
-                    <span className="font-medium text-zv-primary">{member.name}</span>
-                    <span className="text-[10px] text-zv-muted">({member.role})</span>
-                  </div>
-                  <span className="text-[10px] font-mono text-zv-secondary">{member.status}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ===================================================================== */}
-      {/* TAB: PRISM LIVING SURFACE / WIDGET                                    */}
-      {/* ===================================================================== */}
-      {currentTab === 'widget' && (
-        <div className="flex-1 h-full overflow-hidden p-3 bg-zv-canvas">
-          {activeRailWidgetId ? (
-            <DesktopPrismWidgetHost widgetId={activeRailWidgetId} fullView={true} />
-          ) : (
-            <div className="h-full flex items-center justify-center text-zv-muted text-[12px]">
-              No living surface selected
-            </div>
-          )}
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 };

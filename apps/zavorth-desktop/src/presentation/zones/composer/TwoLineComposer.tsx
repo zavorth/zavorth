@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { useStore } from '@nanostores/react';
 import {
   IconPlus,
@@ -11,9 +11,11 @@ import {
   IconFolder,
   IconFolderPlus,
   IconCheck,
+  IconArrowBackUp,
+  IconBolt,
+  IconFileText,
 } from '@tabler/icons-react';
 import {
-  addMessageToActiveSession,
   getActiveSession,
   selectedModelStore,
   effortLevelStore,
@@ -34,7 +36,7 @@ import {
   cancelActiveStream,
   botsStore,
   activeSessionIdStore,
-} from '@/core/session/SessionBus';
+} from '../../../core/session/SessionBus';
 import {
   buildMentionCandidates,
   filterMentionCandidates,
@@ -42,17 +44,43 @@ import {
   resolveMentions,
   type MentionCandidate,
   type MentionQuery,
-} from '@/core/session/mentions';
-import { activeGroupIdStore, sendRoomMessageToGateway } from '@/core/gateway/GatewayStores';
-import { planComposerSend } from '@/core/gateway/roomSendPlan';
-import { roomSendFailureKey } from '@/core/gateway/roomSendFailure';
-import { buildRoomMentionCandidates } from '@/core/gateway/roomMentions';
-import { useRoomMembers } from '@/core/gateway/useRoomMembers';
+} from '../../../core/session/mentions';
+import {
+  activeGroupIdStore,
+  approvalsStore,
+  resolveGatewayApproval,
+  sendRoomMessageToGateway,
+} from '../../../core/gateway/GatewayStores';
+import {
+  activeServerRequestStore,
+  resolveApprovalServerRequest,
+  resolveClarifyServerRequest,
+  resolveValueServerRequest,
+  rejectServerRequest,
+} from '../../../core/gateway/serverRequestsStore';
+import {
+  $activeReasoningTelemetry,
+  $currentContextProjections,
+  $sessionCumulativeSummary,
+} from '../../../core/tokens/tokenomicsStore';
+import {
+  useComposerQueueUndo,
+  isUndoShortcut,
+  isRedoShortcut,
+} from '../../../core/composer/useComposerQueueUndo';
+import { planComposerSend } from '../../../core/gateway/roomSendPlan';
+import { roomSendFailureKey } from '../../../core/gateway/roomSendFailure';
+import { buildRoomMentionCandidates } from '../../../core/gateway/roomMentions';
+import { useRoomMembers } from '../../../core/gateway/useRoomMembers';
 import { CommandMenuPopover } from './CommandMenuPopover';
-import { ModelSelectorPopover, AVAILABLE_MODELS, ModelOption } from './ModelSelectorPopover';
+import { ModelSelectorPopover } from './ModelSelectorPopover';
 import { PermissionPopover } from './PermissionPopover';
 import { ConnectorsPopover } from './ConnectorsPopover';
 import { MentionPopover } from './MentionPopover';
+import { ComposerQueueTray } from './ComposerQueueTray';
+import { ComposerStatusStack } from './ComposerStatusStack';
+import { ApprovalDock, ValueRequestDock } from './ApprovalDock';
+import { ClarifyDock } from './ClarifyDock';
 import { EffortPanel, normalizeEffortAlias } from '@zavorth/ui';
 import { useToast, useTranslator } from '@zavorth/ui';
 
@@ -63,6 +91,15 @@ export interface ComposerProps {
   readonly onTriggerPick?: () => void;
 }
 
+interface LargePasteAttachment {
+  readonly id: string;
+  readonly name: string;
+  readonly size: number;
+  readonly content: string;
+}
+
+const MAX_DIRECT_PASTE_BYTES = 65_536;
+
 export const TwoLineComposer: React.FC<ComposerProps> = ({
   isRunning = false,
   onStop,
@@ -72,6 +109,9 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const t = useTranslator();
   const toast = useToast();
   const [prompt, setPrompt] = useState(initialPrompt);
+  const [pasteAttachments, setPasteAttachments] = useState<readonly LargePasteAttachment[]>([]);
+  const [recentSteer, setRecentSteer] = useState<string | null>(null);
+
   const selectedModel = useStore(selectedModelStore);
   const effort = useStore(effortLevelStore);
   const mode = useStore(permissionModeStore);
@@ -81,13 +121,16 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const isStreaming = useStore(isStreamingStore);
   const bots = useStore(botsStore);
   const openRoomId = useStore(activeGroupIdStore);
+  const activeSessionId = useStore(activeSessionIdStore);
   const roomMembers = useRoomMembers(openRoomId);
 
-  // A room is still sending: the composer refuses a second message until the
-  // host answers, so one press never becomes two deliveries.
-  const [isRoomSending, setIsRoomSending] = useState(false);
+  const activeServerRequest = useStore(activeServerRequestStore);
+  const pendingApprovals = useStore(approvalsStore);
+  const activeTelemetry = useStore($activeReasoningTelemetry);
+  const contextProjections = useStore($currentContextProjections);
+  const cumulativeTokenomics = useStore($sessionCumulativeSummary);
 
-  // Popover toggle states
+  const [isRoomSending, setIsRoomSending] = useState(false);
   const [isCommandMenuOpen, setIsCommandMenuOpen] = useState(false);
   const [isModelOpen, setIsModelOpen] = useState(false);
   const [isPermissionOpen, setIsPermissionOpen] = useState(false);
@@ -102,7 +145,43 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const workspaceMenuRef = useRef<HTMLDivElement>(null);
   const effortPanelRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  const isBusy = isStreaming || isRunning;
+
+  // Composer queue and draft undo integration
+  const composerUndo = useComposerQueueUndo({
+    sessionKey: activeSessionId,
+    isBusy,
+    isOnline: true,
+    onDispatchQueuedEntry: async (entry) => {
+      await dispatchPromptToAgent(entry.text);
+      return true;
+    },
+    getDraftSnapshot: () => ({
+      text: prompt,
+      caret: textareaRef.current?.selectionStart ?? prompt.length,
+    }),
+    applyDraftSnapshot: (snapshot) => {
+      setPrompt(snapshot.text);
+      requestAnimationFrame(() => {
+        if (textareaRef.current) {
+          textareaRef.current.selectionStart = snapshot.caret;
+          textareaRef.current.selectionEnd = snapshot.caret;
+        }
+      });
+    },
+    editorRef: textareaRef,
+  });
+
+  // When edit begins on a queued entry, populate composer draft
+  const editingEntry = composerUndo.queueState.editingEntry;
+  useEffect(() => {
+    if (editingEntry) {
+      setPrompt(editingEntry.originalText);
+      textareaRef.current?.focus();
+    }
+  }, [editingEntry]);
 
   // Mention autocomplete
   const [mentionQuery, setMentionQuery] = useState<MentionQuery | null>(null);
@@ -110,10 +189,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const mentionCandidates = useMemo(
     () =>
       openRoomId
-        ? // In a room only its own members can be addressed: the host routes
-          // by member session id, and an agent that is not in the room would
-          // be a mention the room cannot honour.
-          buildRoomMentionCandidates(roomMembers.members)
+        ? buildRoomMentionCandidates(roomMembers.members)
         : buildMentionCandidates(bots ?? []),
     [openRoomId, roomMembers.members, bots],
   );
@@ -133,27 +209,24 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     }
   }, [initialPrompt]);
 
+  // Auto-grow textarea height up to 180px
+  useEffect(() => {
+    if (textareaRef.current) {
+      textareaRef.current.style.height = 'auto';
+      const computedHeight = Math.min(Math.max(textareaRef.current.scrollHeight, 24), 180);
+      textareaRef.current.style.height = `${computedHeight}px`;
+    }
+  }, [prompt]);
+
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       const target = e.target as Node;
-      if (commandRef.current && !commandRef.current.contains(target)) {
-        setIsCommandMenuOpen(false);
-      }
-      if (modelRef.current && !modelRef.current.contains(target)) {
-        setIsModelOpen(false);
-      }
-      if (permissionRef.current && !permissionRef.current.contains(target)) {
-        setIsPermissionOpen(false);
-      }
-      if (connectorsRef.current && !connectorsRef.current.contains(target)) {
-        setIsConnectorsOpen(false);
-      }
-      if (workspaceMenuRef.current && !workspaceMenuRef.current.contains(target)) {
-        setIsWorkspaceMenuOpen(false);
-      }
-      if (effortPanelRef.current && !effortPanelRef.current.contains(target)) {
-        setIsEffortPanelOpen(false);
-      }
+      if (commandRef.current && !commandRef.current.contains(target)) setIsCommandMenuOpen(false);
+      if (modelRef.current && !modelRef.current.contains(target)) setIsModelOpen(false);
+      if (permissionRef.current && !permissionRef.current.contains(target)) setIsPermissionOpen(false);
+      if (connectorsRef.current && !connectorsRef.current.contains(target)) setIsConnectorsOpen(false);
+      if (workspaceMenuRef.current && !workspaceMenuRef.current.contains(target)) setIsWorkspaceMenuOpen(false);
+      if (effortPanelRef.current && !effortPanelRef.current.contains(target)) setIsEffortPanelOpen(false);
     };
 
     document.addEventListener('mousedown', handleClickOutside);
@@ -169,13 +242,22 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     setIsEffortPanelOpen(false);
   };
 
-  /**
-   * Hands the message to a room.
-   *
-   * The draft survives a failed delivery: the operator's words are still in
-   * the composer, and the toast offers the retry. Only an accepted message
-   * leaves the composer.
-   */
+  const deliverToMentionedAgents = (message: string) => {
+    if (!message) return;
+    const activeBotId = getActiveSession()?.botId;
+    for (const mention of resolveMentions(message, mentionCandidates)) {
+      if (mention.botId === activeBotId) continue;
+      const agent = mentionCandidates.find((candidate) => candidate.id === mention.botId);
+      void deliverPromptToBot(mention.botId, message).catch((error: unknown) => {
+        toast.error(t('composer.mention.deliveryFailed'), {
+          description: agent?.name ?? mention.handle,
+          duration: 8000,
+        });
+        console.error('Failed to deliver mention:', error);
+      });
+    }
+  };
+
   const sendToRoom = (groupId: string, message: string): void => {
     if (isRoomSending) return;
     setIsRoomSending(true);
@@ -186,6 +268,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
       .then(() => {
         setPrompt('');
         attachPickedElement(null);
+        setPasteAttachments([]);
         setIsRoomSending(false);
       })
       .catch((error: unknown) => {
@@ -198,82 +281,89 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
             onClick: () => sendToRoom(groupId, message),
           },
         });
-        console.error('Failed to send the room message:', error);
+        console.error('Failed to send room message:', error);
       });
   };
 
+  const handleSteerSend = (steerText: string) => {
+    setRecentSteer(steerText);
+    setPrompt('');
+    void dispatchPromptToAgent(steerText);
+    const timer = setTimeout(() => setRecentSteer(null), 3000);
+    return () => clearTimeout(timer);
+  };
+
   const handleSend = () => {
-    if (isStreaming || isRunning) {
+    if (isBusy) {
+      const trimmed = prompt.trim();
+      if (trimmed) {
+        handleSteerSend(trimmed);
+        return;
+      }
       cancelActiveStream();
       onStop?.();
       return;
     }
 
     const trimmed = prompt.trim();
-    if (!trimmed && !pickedElement) return;
+    if (!trimmed && !pickedElement && pasteAttachments.length === 0) return;
 
     const element = pickedElement;
-
     const plan = planComposerSend({
       groupId: activeGroupIdStore.get(),
       sessionId: activeSessionIdStore.get(),
     });
 
     if (plan.target.kind === 'room') {
-      // The room owns the routing: the host decides who answers and the
-      // client never fans the message out on its own.
       sendToRoom(plan.target.groupId, trimmed);
       return;
     }
 
+    const fullMessage = pasteAttachments.length > 0
+      ? `${trimmed}\n\n[Attachments: ${pasteAttachments.map((a) => a.name).join(', ')}]`
+      : trimmed;
+
     setPrompt('');
     setMentionQuery(null);
     attachPickedElement(null);
+    setPasteAttachments([]);
     closeAllPopovers();
 
     void dispatchPromptToAgent(
-      trimmed || 'Inspect and refactor attached element',
+      fullMessage || 'Inspect and refactor attached element',
       element
         ? {
             selector: element.selector,
             text: element.text,
             outerHtml: element.summary,
           }
-        : undefined
+        : undefined,
     );
 
     if (plan.deliverMentionsLocally) {
-      deliverToMentionedAgents(trimmed);
+      deliverToMentionedAgents(fullMessage);
     }
   };
 
-  /**
-   * Hands the message to every agent the text addresses.
-   *
-   * The agent the user is already talking to is left alone; every other
-   * mentioned agent receives the message in its own session and answers
-   * there, without taking the foreground away.
-   */
-  const deliverToMentionedAgents = (message: string) => {
-    if (!message) return;
+  const handleEnqueue = useCallback(() => {
+    const trimmed = prompt.trim();
+    if (!trimmed && !pickedElement && pasteAttachments.length === 0) return;
 
-    const activeBotId = getActiveSession()?.botId;
-    for (const mention of resolveMentions(message, mentionCandidates)) {
-      if (mention.botId === activeBotId) continue;
+    composerUndo.enqueuePrompt({
+      text: trimmed,
+      attachments: pickedElement
+        ? [{ id: pickedElement.selector, kind: 'element', label: pickedElement.selector, refText: pickedElement.text }]
+        : [],
+    });
 
-      const agent = mentionCandidates.find((candidate) => candidate.id === mention.botId);
-      void deliverPromptToBot(mention.botId, message).catch((error: unknown) => {
-        toast.error(t('composer.mention.deliveryFailed'), {
-          description: agent?.name ?? mention.handle,
-          duration: 8000,
-        });
-        console.error('Failed to deliver a mention:', error);
-      });
-    }
-  };
+    setPrompt('');
+    attachPickedElement(null);
+    setPasteAttachments([]);
+  }, [composerUndo, pickedElement, pasteAttachments, prompt]);
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const value = e.target.value;
+    composerUndo.recordDraftUndoPoint({ coalesce: true });
     setPrompt(value);
 
     const caret = e.target.selectionStart ?? value.length;
@@ -281,9 +371,24 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     setMentionIndex(0);
   };
 
+  const handlePaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    const pasted = e.clipboardData.getData('text/plain');
+    if (pasted && pasted.length > MAX_DIRECT_PASTE_BYTES) {
+      e.preventDefault();
+      const kbSize = Math.round(pasted.length / 1024);
+      const newAttachment: LargePasteAttachment = {
+        id: `paste-${Date.now()}`,
+        name: `pasted-text-${Date.now()}.txt`,
+        size: pasted.length,
+        content: pasted,
+      };
+      setPasteAttachments((prev) => [...prev, newAttachment]);
+      toast.info(t('composer.paste.largeConverted', { size: `${kbSize} KB` }));
+    }
+  };
+
   const acceptMention = (candidate: MentionCandidate) => {
     if (!mentionQuery) return;
-
     const before = prompt.slice(0, mentionQuery.start);
     const after = prompt.slice(mentionQuery.end);
     const insertion = `@${candidate.handle} `;
@@ -293,12 +398,23 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     setMentionQuery(null);
 
     requestAnimationFrame(() => {
-      inputRef.current?.focus();
-      inputRef.current?.setSelectionRange(caret, caret);
+      textareaRef.current?.focus();
+      textareaRef.current?.setSelectionRange(caret, caret);
     });
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (isUndoShortcut(e)) {
+      e.preventDefault();
+      composerUndo.undoDraft();
+      return;
+    }
+    if (isRedoShortcut(e)) {
+      e.preventDefault();
+      composerUndo.redoDraft();
+      return;
+    }
+
     if (isMentionOpen) {
       if (e.key === 'ArrowDown') {
         e.preventDefault();
@@ -324,10 +440,20 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
       }
     }
 
+    // Ctrl+Enter or Cmd+Enter: enqueue cleanly into ComposerQueueTray
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      handleEnqueue();
+      return;
+    }
+
+    // Enter without Shift: Send (or Steer if busy)
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       handleSend();
+      return;
     }
+
     if (e.key === '/' && prompt === '') {
       setIsCommandMenuOpen(true);
     }
@@ -343,56 +469,64 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     e.target.value = '';
   };
 
-  const handleExportSession = () => {
-    const session = getActiveSession();
-    if (!session) return;
-    const exportData = {
-      app: 'Zavorth Desktop',
-      version: '2.0.0',
-      exportedAt: new Date().toISOString(),
-      session,
-    };
-    const jsonStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(exportData, null, 2));
-    const anchor = document.createElement('a');
-    anchor.setAttribute('href', jsonStr);
-    anchor.setAttribute('download', `zavorth-session-${session.id}.json`);
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
+  const handleSaveEdit = () => {
+    if (!editingEntry) return;
+    composerUndo.commitEdit(editingEntry.entryId, { text: prompt });
+    setPrompt('');
   };
 
-  const handleSelectCommand = (cmd: string) => {
-    setIsCommandMenuOpen(false);
+  const handleCancelEdit = () => {
+    composerUndo.cancelEdit();
+    setPrompt('');
+  };
 
-    if (cmd === 'file') {
-      fileInputRef.current?.click();
-    } else if (cmd === '/permission') {
-      setIsPermissionOpen(true);
-    } else if (cmd === '/model') {
-      setIsModelOpen(true);
-    } else if (cmd === '/export') {
-      handleExportSession();
-    } else if (cmd === '/preview-select') {
-      onTriggerPick?.();
-    } else if (cmd === '/connectors') {
-      setIsConnectorsOpen(true);
-    } else if (cmd.startsWith('/')) {
-      setPrompt(`${cmd} `);
+  // Turn count & context projection metrics
+  const activeSession = getActiveSession();
+  const workspaceLabel =
+    activeWorkspace?.name?.trim() ||
+    activeWorkspace?.path?.split(/[\\/]/).filter(Boolean).pop() ||
+    t('composer.defaultWorkspace');
+  const turnsCount =
+    cumulativeTokenomics?.turnsCount ??
+    (activeSession?.messages ? Math.max(1, Math.ceil(activeSession.messages.length / 2)) : 0);
+  const contextUsedPercent = Math.min(
+    100,
+    Math.max(0, Math.round(contextProjections?.usagePercentage ?? (activeTelemetry?.usage ? (activeTelemetry.usage.totalTokens / 200_000) * 100 : 0))),
+  );
+
+  const isBotSession = activeSession?.workspaceId === 'bots';
+  const composerPlaceholder = isBotSession
+    ? `Message for ${activeSession.workspaceName || 'Agent'}...`
+    : isBusy
+      ? t('composer.steer.hint')
+      : t('composer.placeholder');
+
+  // Morph in place: Server Requests or RPC Approvals
+  const pendingServerApproval = activeServerRequest?.kind === 'approval' ? activeServerRequest : null;
+  const pendingRpcApproval = pendingApprovals[0];
+
+  const handleResolvePendingApproval = (decision: 'allow' | 'deny', correction?: string) => {
+    if (pendingServerApproval) {
+      resolveApprovalServerRequest(pendingServerApproval.id, {
+        choice: decision,
+        customResponse: correction,
+      });
+      if (correction) {
+        void dispatchPromptToAgent(correction);
+      }
+      return;
+    }
+    if (pendingRpcApproval) {
+      const approvalId = String(pendingRpcApproval.id ?? pendingRpcApproval.requestId ?? '');
+      void resolveGatewayApproval(approvalId, decision === 'allow' ? 'approve' : 'reject');
+      if (correction) {
+        void dispatchPromptToAgent(correction);
+      }
     }
   };
 
-  // Radial context gauge
-  const contextUsedPercent = 12;
-
-  const activeSession = getActiveSession();
-  const isBotSession = activeSession?.workspaceId === 'bots';
-  const composerPlaceholder = isBotSession
-    ? `Mensagem para ${activeSession.workspaceName || 'Agente'}...`
-    : t('composer.placeholder');
-
   return (
     <div className="relative px-6 pb-4 pt-1 shrink-0 bg-zv-canvas select-none">
-      {/* Hidden File Picker Input */}
       <input
         type="file"
         ref={fileInputRef}
@@ -402,17 +536,64 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
       />
 
       <div className="max-w-[700px] mx-auto flex flex-col gap-2 relative">
-        {/* Command Menu Popover (+ Button) */}
+        {/* Status Stack above Queue Tray */}
+        <ComposerStatusStack sessionId={activeSessionId} />
+
+        {/* Composer Queue Tray (rendered above composer bar) */}
+        <ComposerQueueTray
+          scope={activeSessionId}
+          isBusy={isBusy}
+          onSteerEntry={(entry) => handleSteerSend(entry.text)}
+          onSendEntryNow={(entry) => {
+            composerUndo.cancelEntry(entry.id);
+            void dispatchPromptToAgent(entry.text);
+          }}
+          onBeginEdit={(entry) => composerUndo.beginEdit(entry.id)}
+        />
+
+        {/* Editing Queued Prompt Feedback Banner */}
+        {editingEntry && (
+          <div className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-zv-raised border border-zv-line text-[11.5px] text-zv-primary animate-in fade-in duration-100">
+            <span className="font-medium text-zv-accent">
+              {t('composer.queue.editing')}
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={handleSaveEdit}
+                className="px-2 py-0.5 rounded text-[11px] font-medium bg-zv-accent-solid text-zv-accent-contrast hover:bg-zv-accent-hover transition-colors cursor-pointer"
+              >
+                {t('action.save')}
+              </button>
+              <button
+                type="button"
+                onClick={handleCancelEdit}
+                className="px-2 py-0.5 rounded text-[11px] text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer"
+              >
+                {t('action.cancel')}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Popovers */}
         {isCommandMenuOpen && (
           <div ref={commandRef}>
             <CommandMenuPopover
-              onSelectCommand={handleSelectCommand}
+              onSelectCommand={(cmd) => {
+                setIsCommandMenuOpen(false);
+                if (cmd === 'file') fileInputRef.current?.click();
+                else if (cmd === '/permission') setIsPermissionOpen(true);
+                else if (cmd === '/model') setIsModelOpen(true);
+                else if (cmd === '/preview-select') onTriggerPick?.();
+                else if (cmd === '/connectors') setIsConnectorsOpen(true);
+                else if (cmd.startsWith('/')) setPrompt(`${cmd} `);
+              }}
               onClose={() => setIsCommandMenuOpen(false)}
             />
           </div>
         )}
 
-        {/* Model & effort selector popover (grouped by provider, search, effort slider) */}
         {isModelOpen && (
           <div ref={modelRef}>
             <ModelSelectorPopover
@@ -429,7 +610,6 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
           </div>
         )}
 
-        {/* Permission Presets Popover */}
         {isPermissionOpen && (
           <div ref={permissionRef}>
             <PermissionPopover
@@ -442,14 +622,35 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
           </div>
         )}
 
-        {/* Connectors Management Popover */}
         {isConnectorsOpen && (
           <div ref={connectorsRef}>
             <ConnectorsPopover onClose={() => setIsConnectorsOpen(false)} />
           </div>
         )}
 
-        {/* Attached Picked Element Context Pill (Discreet Dark Charcoal) */}
+        {/* Recent Steer / Unsend Feedback Strip */}
+        {recentSteer && (
+          <div className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-zv-overlay border border-zv-line text-[11px] text-zv-secondary animate-in fade-in duration-150">
+            <div className="flex items-center gap-1.5 truncate">
+              <IconBolt size={12} className="text-zv-accent shrink-0" />
+              <span className="truncate">{recentSteer}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setPrompt(recentSteer);
+                setRecentSteer(null);
+              }}
+              aria-label={t('composer.steer.unsend')}
+              className="flex items-center gap-1 text-[10.5px] font-medium text-zv-primary hover:text-zv-accent transition-colors cursor-pointer shrink-0 ml-2"
+            >
+              <IconArrowBackUp size={12} />
+              <span>{t('composer.steer.unsend')}</span>
+            </button>
+          </div>
+        )}
+
+        {/* Picked Element Context Pill */}
         {pickedElement && (
           <div className="flex items-center gap-2 px-2.5 py-1 rounded-lg bg-zv-canvas border border-zv-line text-[11px] text-zv-primary w-fit shadow-zv-md transition-all animate-in fade-in duration-150">
             <IconCrosshair size={12} className="text-zv-secondary shrink-0" />
@@ -466,7 +667,30 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
           </div>
         )}
 
-        {/* Docked workspace tab emerging from composer top (Only in Workspace Sessions) */}
+        {/* Converted Large Paste Chips */}
+        {pasteAttachments.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {pasteAttachments.map((att) => (
+              <div
+                key={att.id}
+                className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-zv-raised border border-zv-line text-[11px] text-zv-secondary"
+              >
+                <IconFileText size={12} />
+                <span className="truncate max-w-[140px]">{att.name}</span>
+                <span className="text-[10px] text-zv-muted font-mono">{Math.round(att.size / 1024)}KB</span>
+                <button
+                  type="button"
+                  onClick={() => setPasteAttachments((prev) => prev.filter((a) => a.id !== att.id))}
+                  className="hover:text-zv-primary transition-colors cursor-pointer"
+                >
+                  <IconX size={11} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Workspace Project Pill Tab */}
         {!isBotSession && activeWorkspace && (
           <div className="relative z-10 -mb-[1px] ml-3 self-start">
             <button
@@ -476,18 +700,18 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
               title={t('composer.projectHint')}
             >
               <IconFolder size={15} className="text-zv-secondary shrink-0" />
-              <span className="font-medium text-zv-primary">{activeWorkspace.name}</span>
+              <span className="font-medium text-zv-primary">{workspaceLabel}</span>
               <IconChevronDown size={11} className="text-zv-muted ml-0.5" />
             </button>
 
-            {/* Project Switcher Dropdown (Refined Charcoal Card) */}
             {isWorkspaceMenuOpen && (
               <div
                 ref={workspaceMenuRef}
                 className="absolute bottom-full left-0 mb-1.5 w-[260px] bg-zv-canvas border border-zv-line rounded-xl shadow-zv-xl p-1.5 z-50 flex flex-col gap-0.5 text-[12px] select-none animate-in fade-in zoom-in-95 duration-100"
               >
                 <div className="px-2.5 py-1 text-[10px] font-semibold text-zv-muted uppercase tracking-wider">
-                  {t('composer.activeProject')}</div>
+                  {t('composer.activeProject')}
+                </div>
                 {projects.map((p) => {
                   const isActive = p.id === activeWorkspace.id;
                   return (
@@ -536,92 +760,139 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
           </div>
         )}
 
-        {/* Compact single-line uniform composer bar */}
-        <div className="relative bg-zv-canvas border border-zv-line focus-within:border-zv-line-accent rounded-2xl px-2.5 py-1.5 shadow-zv-xl transition-all flex items-center gap-2">
-          {/* Left: Plus Button */}
-          <button
-            type="button"
-            onClick={() => {
-              const nextState = !isCommandMenuOpen;
-              closeAllPopovers();
-              setIsCommandMenuOpen(nextState);
-            }}
-            className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
-              isCommandMenuOpen
-                ? 'bg-zv-raised text-zv-primary'
-                : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover'
-            }`}
-            title={t('composer.attachHint')}
-          >
-            <IconPlus size={14} />
-          </button>
-
-          {/* Center: Single-Line Uniform Input */}
-          <input
-            ref={inputRef}
-            type="text"
-            value={prompt}
-            onChange={handleInputChange}
-            onKeyDown={handleKeyDown}
-            placeholder={composerPlaceholder}
-            className="flex-1 bg-transparent border-0 outline-none text-[13px] leading-normal text-zv-primary placeholder-zv-muted font-normal"
-            aria-autocomplete="list"
-            aria-expanded={isMentionOpen}
-            data-testid="composer-input"
+        {/* Morph in place: Active Server Request / Approval / Clarify / Sudo / Secret */}
+        {pendingServerApproval || pendingRpcApproval ? (
+          <ApprovalDock
+            id={pendingServerApproval?.id ?? String(pendingRpcApproval?.id ?? '')}
+            title={pendingServerApproval?.title ?? String(pendingRpcApproval?.title ?? '')}
+            description={pendingServerApproval?.description ?? String(pendingRpcApproval?.description ?? '')}
+            command={pendingServerApproval?.command ?? (typeof pendingRpcApproval?.command === 'string' ? pendingRpcApproval.command : undefined)}
+            toolName={pendingServerApproval?.toolName ?? (typeof pendingRpcApproval?.toolName === 'string' ? pendingRpcApproval.toolName : undefined)}
+            riskLevel={pendingServerApproval?.riskLevel ?? 'medium'}
+            onAllow={() => handleResolvePendingApproval('allow')}
+            onDeny={() => handleResolvePendingApproval('deny')}
+            onDenyAndSteer={(correction) => handleResolvePendingApproval('deny', correction)}
           />
-
-          {/* Right: Voice Dictation + Send Button */}
-          <div className="flex items-center gap-1.5 shrink-0">
+        ) : activeServerRequest?.kind === 'clarify' ? (
+          <ClarifyDock
+            id={activeServerRequest.id}
+            question={activeServerRequest.question}
+            options={activeServerRequest.options}
+            multiSelect={activeServerRequest.multiSelect}
+            onSubmit={(answer) => resolveClarifyServerRequest(activeServerRequest.id, answer)}
+            onSkip={() => rejectServerRequest(activeServerRequest.id, 'User skipped clarify')}
+          />
+        ) : activeServerRequest?.kind === 'sudo' || activeServerRequest?.kind === 'secret' ? (
+          <ValueRequestDock
+            id={activeServerRequest.id}
+            kind={activeServerRequest.kind}
+            promptText={activeServerRequest.kind === 'secret' ? activeServerRequest.prompt : undefined}
+            keyName={activeServerRequest.kind === 'secret' ? activeServerRequest.key : undefined}
+            onSubmit={(val) => resolveValueServerRequest(activeServerRequest.id, val)}
+            onCancel={() => rejectServerRequest(activeServerRequest.id, 'Cancelled by user')}
+          />
+        ) : (
+          /* Uniform auto-growing composer input bar */
+          <div className="relative bg-zv-canvas border border-zv-line focus-within:border-zv-line-accent rounded-2xl px-2.5 py-1.5 shadow-zv-xl transition-all flex items-end gap-2">
             <button
               type="button"
-              className="w-7 h-7 rounded-full flex items-center justify-center text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
-              title={t('composer.voice')}
+              onClick={() => {
+                const nextState = !isCommandMenuOpen;
+                closeAllPopovers();
+                setIsCommandMenuOpen(nextState);
+              }}
+              className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors cursor-pointer shrink-0 mb-0.5 ${
+                isCommandMenuOpen
+                  ? 'bg-zv-raised text-zv-primary'
+                  : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover'
+              }`}
+              title={t('composer.attachHint')}
             >
-              <IconMicrophone size={14} />
+              <IconPlus size={14} />
             </button>
 
-            {isStreaming || isRunning ? (
+            <textarea
+              ref={textareaRef}
+              rows={1}
+              value={prompt}
+              onChange={handleInputChange}
+              onKeyDown={handleKeyDown}
+              onPaste={handlePaste}
+              placeholder={composerPlaceholder}
+              className="flex-1 bg-transparent border-0 outline-none text-[13px] leading-relaxed text-zv-primary placeholder-zv-muted font-normal resize-none py-1 custom-scrollbar"
+              aria-autocomplete="list"
+              aria-expanded={isMentionOpen}
+              data-testid="composer-input"
+            />
+
+            <div className="flex items-center gap-1.5 shrink-0 mb-0.5">
               <button
                 type="button"
-                onClick={handleSend}
-                className="w-7 h-7 rounded-full bg-zv-danger-solid text-zv-danger-contrast hover:bg-zv-danger-hover flex items-center justify-center shadow-zv-md transition-all cursor-pointer animate-pulse"
-                title={t('composer.stopStreaming')}
+                className="w-7 h-7 rounded-full flex items-center justify-center text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                title={t('composer.voice')}
               >
-                <IconPlayerStop size={12} className="fill-white" />
+                <IconMicrophone size={14} />
               </button>
-            ) : (
-              <button
-                type="button"
-                disabled={(!prompt.trim() && !pickedElement) || isRoomSending}
-                onClick={handleSend}
-                className={`w-7 h-7 rounded-full flex items-center justify-center transition-all ${
-                  (prompt.trim() || pickedElement) && !isRoomSending
-                    ? 'bg-zv-accent-solid text-zv-accent-contrast hover:bg-zv-accent-hover shadow-zv-md cursor-pointer'
-                    : 'bg-zv-raised text-zv-disabled cursor-not-allowed'
-                }`}
-                title={isRoomSending ? t('composer.room.sending') : t('composer.sendMessage')}
-                aria-label={isRoomSending ? t('composer.room.sending') : t('composer.sendMessage')}
-                aria-busy={isRoomSending}
-              >
-                <IconArrowUp size={14} className="stroke-[2.5]" />
-              </button>
+
+              {isBusy && !prompt.trim() ? (
+                <button
+                  type="button"
+                  onClick={handleSend}
+                  className="w-7 h-7 rounded-full bg-zv-danger-solid text-zv-danger-contrast hover:bg-zv-danger-hover flex items-center justify-center shadow-zv-md transition-all cursor-pointer animate-pulse"
+                  title={t('composer.stopStreaming')}
+                >
+                  <IconPlayerStop size={12} className="fill-white" />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={(!prompt.trim() && !pickedElement && pasteAttachments.length === 0) || isRoomSending}
+                  onClick={handleSend}
+                  className={`w-7 h-7 rounded-full flex items-center justify-center transition-all ${
+                    (prompt.trim() || pickedElement || pasteAttachments.length > 0) && !isRoomSending
+                      ? isBusy
+                        ? 'bg-zv-warning-solid text-zv-warning-contrast hover:opacity-90 shadow-zv-md cursor-pointer'
+                        : 'bg-zv-accent-solid text-zv-accent-contrast hover:bg-zv-accent-hover shadow-zv-md cursor-pointer'
+                      : 'bg-zv-raised text-zv-disabled cursor-not-allowed'
+                  }`}
+                  title={
+                    isRoomSending
+                      ? t('composer.room.sending')
+                      : isBusy
+                        ? t('composer.queue.steer')
+                        : t('composer.sendMessage')
+                  }
+                  aria-label={
+                    isRoomSending
+                      ? t('composer.room.sending')
+                      : isBusy
+                        ? t('composer.queue.steer')
+                        : t('composer.sendMessage')
+                  }
+                  aria-busy={isRoomSending}
+                >
+                  {isBusy && prompt.trim() ? (
+                    <IconBolt size={14} className="stroke-[2.5]" />
+                  ) : (
+                    <IconArrowUp size={14} className="stroke-[2.5]" />
+                  )}
+                </button>
+              )}
+            </div>
+
+            {isMentionOpen && (
+              <MentionPopover
+                candidates={mentionMatches}
+                activeIndex={mentionIndex}
+                onSelect={acceptMention}
+                onHover={setMentionIndex}
+              />
             )}
           </div>
+        )}
 
-          {/* Mention autocomplete */}
-          {isMentionOpen && (
-            <MentionPopover
-              candidates={mentionMatches}
-              activeIndex={mentionIndex}
-              onSelect={acceptMention}
-              onHover={setMentionIndex}
-            />
-          )}
-        </div>
-
-        {/* Clean Sub-bar Below Composer (Directly on Background, No Clunky Card Border) */}
+        {/* Sub-bar Below Composer */}
         <div className="flex items-center justify-between text-[11px] text-zv-muted select-none px-1">
-          {/* Left: Execution Permission Mode */}
           <button
             type="button"
             onClick={() => {
@@ -636,12 +907,11 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
             <IconChevronDown size={10} className="text-zv-disabled" />
           </button>
 
-          {/* Right: Unified Model + Effort Button, Context Ring, and Turn Info */}
           <div className="flex items-center gap-3 font-mono text-[11px]">
-            {/* Subtle Turn Counter */}
-            <span className="text-zv-muted text-[10.5px]">2 turns</span>
+            <span className="text-zv-muted text-[10.5px]">
+              {turnsCount === 1 ? t('common.turnsSingle', { count: turnsCount }) : t('common.turnsCount', { count: turnsCount })}
+            </span>
 
-            {/* Model Selector Button with Animated Chevron */}
             <button
               type="button"
               onClick={() => {
@@ -661,7 +931,6 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
               />
             </button>
 
-            {/* Dedicated Cognitive Effort Button with EffortPanel */}
             <div className="relative" ref={effortPanelRef}>
               <button
                 type="button"
@@ -695,10 +964,9 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
               )}
             </div>
 
-            {/* Radial Context Token Gauge with Percent */}
             <div
               className="flex items-center gap-1 text-zv-muted text-[10.5px]"
-              title="Session context token consumption"
+              title={t('common.contextUsed')}
             >
               <span
                 className="size-3 rounded-full shrink-0"

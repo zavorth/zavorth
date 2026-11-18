@@ -112,7 +112,7 @@ export const RoomRuleControls: React.FC<RoomRuleControlsProps> = ({
         <option value="">{t('room.leader.none')}</option>
         {members.map((member) => (
           <option key={member.sessionId} value={member.sessionId}>
-            {member.displayName ?? member.sessionId}
+            {member.displayName ?? t('room.member.unnamed')}
           </option>
         ))}
       </select>
@@ -122,6 +122,7 @@ export const RoomRuleControls: React.FC<RoomRuleControlsProps> = ({
         data-testid="room-members-toggle"
         aria-expanded={membersOpen}
         aria-controls={`room-members-${roomId}`}
+        aria-label={t('room.members.open')}
         onClick={() => setMembersOpen((open) => !open)}
         className="h-6 px-1.5 rounded-md border border-zv-line bg-zv-raised text-[11px] text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors flex items-center gap-1 cursor-pointer"
         title={t('room.members.open')}

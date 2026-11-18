@@ -54,15 +54,6 @@ import {
 import { FileTypeIcon } from '../workspace/FileTypeIcon';
 import { StudioLivingCanvasBackground } from './StudioLivingCanvasBackground';
 
-const WORKSPACE_FILES = [
-  { name: 'index.html', path: 'index.html', extension: 'html', language: 'html' },
-  { name: 'styles.css', path: 'styles.css', extension: 'css', language: 'css' },
-  { name: 'app.js', path: 'app.js', extension: 'js', language: 'javascript' },
-  { name: 'README.md', path: 'README.md', extension: 'md', language: 'markdown' },
-  { name: 'serve.py', path: 'serve.py', extension: 'py', language: 'python' },
-  { name: 'devpreview-companion.js', path: 'devpreview-companion.js', extension: 'js', language: 'javascript' },
-];
-
 function buildWysiwygScript(): string {
   return `<script>
 (() => {
@@ -162,7 +153,6 @@ export const ZavorthStudioPane: React.FC = () => {
   const [isExportMenuOpen, setIsExportMenuOpen] = useState(false);
   const [isWrapped, setIsWrapped] = useState(true);
   const [isAuditing, setIsAuditing] = useState(false);
-  const [fileFilter, setFileFilter] = useState('');
 
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const exportRef = useRef<HTMLDivElement | null>(null);
@@ -218,20 +208,15 @@ export const ZavorthStudioPane: React.FC = () => {
 
   const handleAutoFix = () => {
     setIsAuditing(true);
-    setTimeout(() => {
+    try {
       autoFixA11yAudit();
+    } finally {
       setIsAuditing(false);
-    }, 600);
+    }
   };
 
   const isVisualFile = activeTab.language === 'html' || activeTab.language === 'svg';
   const isDocFile = activeTab.language === 'markdown';
-
-  const filteredFiles = useMemo(() => {
-    if (!fileFilter.trim()) return WORKSPACE_FILES;
-    const lower = fileFilter.toLowerCase();
-    return WORKSPACE_FILES.filter((f) => f.name.toLowerCase().includes(lower));
-  }, [fileFilter]);
 
   return (
     <div className="flex-1 flex flex-col h-full bg-zv-canvas overflow-hidden select-none text-[12px]">
