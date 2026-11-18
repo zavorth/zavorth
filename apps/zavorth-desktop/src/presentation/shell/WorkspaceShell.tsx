@@ -4,6 +4,7 @@ import { MarketplaceView } from '@zavorth/ui';
 import { SidebarRail } from '@/presentation/zones/sidebar/SidebarRail';
 import { UnifiedWorkspace } from '@/presentation/zones/workspace/UnifiedWorkspace';
 import { BotCreatorView } from '@/presentation/zones/bots/BotCreatorView';
+import { ScheduleView } from '@/presentation/zones/schedule/ScheduleView';
 import { SettingsModal } from '@/presentation/zones/settings/SettingsModal';
 import { ProvidersSettingsPanel } from '@/presentation/zones/settings/panels/ProvidersSettingsPanel';
 import { $providersList } from '@/core/providers/ProvidersBus';
@@ -79,6 +80,11 @@ export const WorkspaceShell: React.FC = () => {
               editingBotStore.set(null);
               closeSurface();
             }}
+            className="flex-1"
+          />
+        ) : activeSurface === 'scheduled' ? (
+          <ScheduleView
+            onNavigateBack={closeSurface}
             className="flex-1"
           />
         ) : (

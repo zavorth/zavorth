@@ -24,6 +24,7 @@ import { TelemetryLedgerService } from '../../domain/governance/infrastructure/t
 import { GrantVaultSqliteStore } from '../../domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
 import { attachSystemLifecycleStream } from '../../domain/governance/infrastructure/lifecycle/SystemLifecycleStreamService.js';
 import { ZavorthPluginMarketplaceService } from '../../domain/ecosystem/plugins/ZavorthPluginMarketplaceService.js';
+import { PluginCatalogService } from '../../domain/ecosystem/plugins/PluginCatalogService.js';
 import { SkillCatalogService } from '../../domain/ecosystem/skills/SkillCatalogService.js';
 import { ZavorthOnDemandTranslationService } from '../../i18n/localization/ZavorthOnDemandTranslationService.js';
 import { ZavorthLlmTranslationBridge } from '../../i18n/localization/ZavorthLlmTranslationBridge.js';
@@ -142,6 +143,7 @@ export function configureCanonicalPublicApi(
   });
   const commandBridge = new DesktopCommandBridgeService();
   const pluginMarketplace = new ZavorthPluginMarketplaceService();
+  const pluginCatalog = new PluginCatalogService({ projectRoot: envString('ZAVORTH_PROJECT_ROOT') || process.cwd() });
   const skillCatalog = new SkillCatalogService();
   const localizationService = new ZavorthOnDemandTranslationService({
     providerBridge: new ZavorthLlmTranslationBridge(),
@@ -839,9 +841,36 @@ export function configureCanonicalPublicApi(
       mcpBridge.listServers().catch(() => []),
       mcpBridge.getCatalog().catch(() => []),
     ]);
+    const marketplaceList = pluginMarketplace.listPlugins();
+    const seenIds = new Set(marketplaceList.map((p) => p.id));
+    let curatedPlugins: typeof marketplaceList = [];
+    try {
+      const curated = pluginCatalog.read().entries;
+      curatedPlugins = curated
+        .filter((entry) => !seenIds.has(entry.id))
+        .map((entry) => ({
+          id: entry.id,
+          name: entry.name,
+          description: entry.summary,
+          version: entry.version,
+          author: 'Zavorth',
+          category: entry.category || 'plugins',
+          tags: entry.tags,
+          downloads: 0,
+          rating: 0,
+          reviews: 0,
+          created_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
+          installed: true,
+          enabled: true,
+          config: { source: entry.source },
+        }));
+    } catch {
+      curatedPlugins = [];
+    }
     PublicApiRouter.sendJson(res, 200, {
       ok: true,
-      plugins: pluginMarketplace.listPlugins(),
+      plugins: [...marketplaceList, ...curatedPlugins],
       mcpServers,
       mcpCatalog,
     });
@@ -850,7 +879,7 @@ export function configureCanonicalPublicApi(
   router.register('POST', /^\/api\/marketplace\/plugins\/toggle$/, async (req, res) => {
     const body = await readJsonBody(req as unknown as JsonBodyRequest);
     const id = String(body.id || '').trim();
-    const installed = Boolean(body.installed);
+    const installed = body.installed !== undefined ? Boolean(body.installed) : Boolean(body.enable);
     if (!id) {
       PublicApiRouter.sendJson(res, 400, { ok: false, error: 'Plugin id is required.' });
       return;
@@ -873,6 +902,22 @@ export function configureCanonicalPublicApi(
       PublicApiRouter.sendJson(res, 200, { ok: true, id, installed, message });
       return;
     }
+    const curatedEntry = pluginCatalog.getById(id);
+    if (curatedEntry) {
+      const record = pluginMarketplace.registerCustomPlugin({
+        id: curatedEntry.id,
+        name: curatedEntry.name,
+        description: curatedEntry.summary,
+        category: curatedEntry.category || 'plugins',
+        tags: curatedEntry.tags,
+        config: { source: curatedEntry.source },
+      });
+      if (!installed) {
+        pluginMarketplace.disablePlugin(record.id);
+      }
+      PublicApiRouter.sendJson(res, 200, { ok: true, id, installed, item: record });
+      return;
+    }
     const catalogResult = installed ? await mcpBridge.installFromCatalog(id).catch(() => null) : null;
     PublicApiRouter.sendJson(res, 200, { ok: true, id, installed, catalogResult });
   }, { access: 'public' });
@@ -891,7 +936,7 @@ export function configureCanonicalPublicApi(
   router.register('POST', /^\/api\/marketplace\/skills\/toggle$/, async (req, res) => {
     const body = await readJsonBody(req as unknown as JsonBodyRequest);
     const id = String(body.id || '').trim();
-    const installed = Boolean(body.installed);
+    const installed = body.installed !== undefined ? Boolean(body.installed) : Boolean(body.enable);
     if (!id) {
       PublicApiRouter.sendJson(res, 400, { ok: false, error: 'Skill id is required.' });
       return;

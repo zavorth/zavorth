@@ -281,6 +281,8 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
         onOpenProjectContextMenu={handleOpenContextMenu}
         onOpenMarketplace={() => openSurface('marketplace')}
         isMarketplaceActive={activeSurface === 'marketplace'}
+        onOpenScheduled={() => openSurface('scheduled')}
+        isScheduledActive={activeSurface === 'scheduled'}
         onOpenSettings={() => openSettings()}
         onOpenDisplayOptions={(trigger) =>
           setDisplayOptionsTrigger((current) => (current === trigger ? null : trigger))

@@ -13,6 +13,7 @@ import {
   IconRobot,
   IconFolders,
   IconArrowLeft,
+  IconClock,
 } from '@tabler/icons-react';
 import type {
   SidebarTab,
@@ -82,6 +83,7 @@ export interface UnifiedSidebarProps {
   readonly onOpenMarketplace?: (() => void) | undefined;
   readonly isMarketplaceActive?: boolean | undefined;
   readonly onOpenScheduled?: (() => void) | undefined;
+  readonly isScheduledActive?: boolean | undefined;
   readonly onOpenSearch?: (() => void) | undefined;
   readonly onOpenSettings?: (() => void) | undefined;
   /**
@@ -147,6 +149,7 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
   onOpenMarketplace,
   isMarketplaceActive = false,
   onOpenScheduled,
+  isScheduledActive = false,
   onOpenSearch,
   onOpenSettings,
   onOpenDisplayOptions,
@@ -323,6 +326,30 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
                 <div className="flex items-center gap-2">
                   <IconRobot size={14} className="text-zv-muted" aria-hidden="true" />
                   <span>{t('sidebar.tabs.bots')}</span>
+                </div>
+              </button>
+            )}
+
+            {/* Schedule / Cron Automations Link */}
+            {onOpenScheduled && (
+              <button
+                type="button"
+                onClick={onOpenScheduled}
+                className={`h-7 px-2 rounded-md flex items-center justify-between transition-colors text-[12.5px] cursor-pointer ${
+                  isScheduledActive
+                    ? 'bg-zv-overlay text-zv-primary font-medium'
+                    : 'hover:bg-zv-hover hover:text-zv-primary text-zv-secondary'
+                }`}
+                title={t('sidebar.scheduledHint')}
+                data-testid="nav-scheduled"
+              >
+                <div className="flex items-center gap-2">
+                  <IconClock
+                    size={14}
+                    className={isScheduledActive ? 'text-zv-violet' : 'text-zv-muted'}
+                    aria-hidden="true"
+                  />
+                  <span>{t('sidebar.scheduled')}</span>
                 </div>
               </button>
             )}

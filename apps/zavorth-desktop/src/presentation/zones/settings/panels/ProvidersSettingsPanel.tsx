@@ -368,28 +368,11 @@ const ProviderCard: React.FC<ProviderCardProps> = ({
   const renderCapBadge = (c: ProviderCapabilityBadge) => (
     <span
       key={c.id}
-      className={`text-[9.5px] font-medium px-1.5 py-0.5 rounded-md ${
-        c.tone === 'emerald'
-          ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-          : c.tone === 'sky'
-          ? 'bg-sky-500/10 text-sky-600 dark:text-sky-400'
-          : c.tone === 'purple'
-          ? 'bg-purple-500/10 text-purple-600 dark:text-purple-400'
-          : c.tone === 'pink'
-          ? 'bg-pink-500/10 text-pink-600 dark:text-pink-400'
-          : c.tone === 'amber'
-          ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
-          : 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400'
-      }`}
+      className="text-[10px] font-medium px-2 py-0.5 rounded-md bg-zv-canvas/80 text-zv-secondary border border-zv-line/35"
     >
       {translateCapLabel(c)}
     </span>
   );
-
-  const authorClean = provider.name
-    .replace(/\s*\(Anthropic\)/i, '')
-    .replace(/\s*\(Google\)/i, '')
-    .replace(/\s*\(local\)/i, '');
 
   return (
     <div
@@ -412,11 +395,9 @@ const ProviderCard: React.FC<ProviderCardProps> = ({
             </span>
 
             <span
-              className={`w-2 h-2 rounded-full shrink-0 ${
+              className={`w-1.5 h-1.5 rounded-full shrink-0 ${
                 isConnected
                   ? 'bg-emerald-500 zv-animate-pulse-soft'
-                  : needsKey
-                  ? 'bg-amber-500'
                   : 'bg-zv-muted/40'
               }`}
               title={
@@ -434,12 +415,12 @@ const ProviderCard: React.FC<ProviderCardProps> = ({
             {description}
           </p>
 
-          {/* Footer row: Author / Runtime & Capabilities (no hairline border) */}
+          {/* Footer row: Zavorth Integration Attribution & Capabilities */}
           <div className="flex items-center justify-between gap-2 mt-2 text-[11px] text-zv-muted">
             <span className="shrink-0 text-zv-muted font-medium truncate">
               {isLocal
-                ? t('providers.localRuntime')
-                : t('providers.byAuthor', { author: authorClean })}
+                ? `${t('providers.byAuthor', { author: 'Zavorth' })} • ${t('providers.localRuntime')}`
+                : t('providers.byAuthor', { author: 'Zavorth' })}
             </span>
 
             {/* Modality Badges + Interactive Hover Popover for +N */}
@@ -448,14 +429,14 @@ const ProviderCard: React.FC<ProviderCardProps> = ({
               {caps.length > 2 && (
                 <div className="relative group/caps">
                   <span
-                    className="text-[9.5px] text-zv-muted font-mono px-1 py-0.5 rounded bg-zv-canvas/60 border border-zv-line/30"
+                    className="text-[10px] text-zv-muted font-mono px-1.5 py-0.5 rounded-md bg-zv-canvas/80 border border-zv-line/35"
                     title={caps.slice(2).map(translateCapLabel).join(', ')}
                   >
                     +{caps.length - 2}
                   </span>
                   <div
                     role="tooltip"
-                    className="hidden group-hover/caps:flex items-center gap-1 absolute bottom-full right-0 mb-1.5 px-2 py-1.5 rounded-lg bg-zv-canvas border border-zv-line shadow-xl z-20 whitespace-nowrap zv-animate-menu"
+                    className="hidden group-hover/caps:flex items-center gap-1 absolute bottom-full right-0 mb-1.5 px-2 py-1.5 rounded-xl bg-zv-canvas border border-zv-line shadow-xl z-20 whitespace-nowrap zv-animate-menu"
                   >
                     {caps.slice(2).map(renderCapBadge)}
                   </div>
@@ -474,9 +455,7 @@ const ProviderCard: React.FC<ProviderCardProps> = ({
           className={`group/btn px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
             isConnected
               ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-rose-500/10 hover:text-rose-500'
-              : needsKey
-              ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20'
-              : 'bg-zv-canvas hover:bg-zv-primary hover:text-zv-canvas text-zv-primary border border-zv-line/50 hover:border-transparent shadow-xs'
+              : 'bg-zv-canvas hover:bg-zv-primary hover:text-zv-canvas text-zv-primary border border-zv-line/45 hover:border-transparent shadow-xs'
           }`}
         >
           {isConnected ? (
