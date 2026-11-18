@@ -23,6 +23,10 @@ import {
 import { TelemetryLedgerService } from '../../domain/governance/infrastructure/telemetry/TelemetryLedgerService.js';
 import { GrantVaultSqliteStore } from '../../domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
 import { attachSystemLifecycleStream } from '../../domain/governance/infrastructure/lifecycle/SystemLifecycleStreamService.js';
+import { ZavorthPluginMarketplaceService } from '../../domain/ecosystem/plugins/ZavorthPluginMarketplaceService.js';
+import { SkillCatalogService } from '../../domain/ecosystem/skills/SkillCatalogService.js';
+import { ZavorthOnDemandTranslationService } from '../../i18n/localization/ZavorthOnDemandTranslationService.js';
+import { ZavorthLlmTranslationBridge } from '../../i18n/localization/ZavorthLlmTranslationBridge.js';
 import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 import { envString } from '@zavorth/config/runtimeEnv';
 
@@ -137,6 +141,11 @@ export function configureCanonicalPublicApi(
     ),
   });
   const commandBridge = new DesktopCommandBridgeService();
+  const pluginMarketplace = new ZavorthPluginMarketplaceService();
+  const skillCatalog = new SkillCatalogService();
+  const localizationService = new ZavorthOnDemandTranslationService({
+    providerBridge: new ZavorthLlmTranslationBridge(),
+  });
 
   router.register('GET', /^\/api\/profiles$/, async (_req, res) => {
     PublicApiRouter.sendJson(res, 200, { ok: true, data: [], traceId: createTraceId() });
@@ -822,6 +831,162 @@ export function configureCanonicalPublicApi(
   // 9. Slash Commands Palette
   router.register('GET', /^\/api\/commands$/, async (_req, res) => {
     PublicApiRouter.sendJson(res, 200, commandBridge.listCommands());
+  }, { access: 'public' });
+
+  // 10. Marketplace (Plugins, Skills, Tool Permissions & On-Demand Localization)
+  router.register('GET', /^\/api\/marketplace\/plugins$/, async (_req, res) => {
+    const [mcpServers, mcpCatalog] = await Promise.all([
+      mcpBridge.listServers().catch(() => []),
+      mcpBridge.getCatalog().catch(() => []),
+    ]);
+    PublicApiRouter.sendJson(res, 200, {
+      ok: true,
+      plugins: pluginMarketplace.listPlugins(),
+      mcpServers,
+      mcpCatalog,
+    });
+  }, { access: 'public' });
+
+  router.register('POST', /^\/api\/marketplace\/plugins\/toggle$/, async (req, res) => {
+    const body = await readJsonBody(req as unknown as JsonBodyRequest);
+    const id = String(body.id || '').trim();
+    const installed = Boolean(body.installed);
+    if (!id) {
+      PublicApiRouter.sendJson(res, 400, { ok: false, error: 'Plugin id is required.' });
+      return;
+    }
+    const mcpServers = await mcpBridge.listServers().catch(() => []);
+    const isMcp = mcpServers.some((srv) => srv.name === id || `mcp-${srv.name}` === id);
+    if (isMcp) {
+      const targetName = id.startsWith('mcp-') ? id.slice(4) : id;
+      const result = await mcpBridge.setServerEnabled(targetName, installed);
+      PublicApiRouter.sendJson(res, 200, { ok: true, id, installed, result });
+      return;
+    }
+    const existingPlugin = pluginMarketplace.listPlugins().find((p) => p.id === id);
+    if (existingPlugin) {
+      const message = installed
+        ? existingPlugin.installed
+          ? pluginMarketplace.enablePlugin(id)
+          : pluginMarketplace.installPlugin(id)
+        : pluginMarketplace.disablePlugin(id);
+      PublicApiRouter.sendJson(res, 200, { ok: true, id, installed, message });
+      return;
+    }
+    const catalogResult = installed ? await mcpBridge.installFromCatalog(id).catch(() => null) : null;
+    PublicApiRouter.sendJson(res, 200, { ok: true, id, installed, catalogResult });
+  }, { access: 'public' });
+
+  router.register('GET', /^\/api\/marketplace\/skills$/, async (_req, res) => {
+    const snapshot = skillCatalog.buildSnapshot();
+    const cfg = configBridge.getConfig();
+    const disabledList = Array.isArray(cfg.disabledSkills) ? cfg.disabledSkills.map(String) : [];
+    PublicApiRouter.sendJson(res, 200, {
+      ok: true,
+      ...snapshot,
+      disabledSkills: disabledList,
+    });
+  }, { access: 'public' });
+
+  router.register('POST', /^\/api\/marketplace\/skills\/toggle$/, async (req, res) => {
+    const body = await readJsonBody(req as unknown as JsonBodyRequest);
+    const id = String(body.id || '').trim();
+    const installed = Boolean(body.installed);
+    if (!id) {
+      PublicApiRouter.sendJson(res, 400, { ok: false, error: 'Skill id is required.' });
+      return;
+    }
+    const cfg = configBridge.getConfig();
+    const current = new Set<string>(Array.isArray(cfg.disabledSkills) ? cfg.disabledSkills.map(String) : []);
+    if (installed) {
+      current.delete(id);
+    } else {
+      current.add(id);
+    }
+    configBridge.saveConfig({ ...cfg, disabledSkills: Array.from(current) }, { preserveLanguage: true });
+    PublicApiRouter.sendJson(res, 200, { ok: true, id, installed, disabledSkills: Array.from(current) });
+  }, { access: 'public' });
+
+  router.register('POST', /^\/api\/marketplace\/custom$/, async (req, res) => {
+    const body = await readJsonBody(req as unknown as JsonBodyRequest);
+    const name = String(body.name || '').trim();
+    const description = String(body.description || '').trim();
+    const kind = body.kind === 'skill' ? 'skill' : 'plugin';
+    const commandOrSource = String(body.commandOrSource || '').trim();
+    if (!name) {
+      PublicApiRouter.sendJson(res, 400, { ok: false, error: 'Custom item name is required.' });
+      return;
+    }
+    const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || `custom-${Date.now()}`;
+    if (kind === 'plugin') {
+      const record = pluginMarketplace.registerCustomPlugin({
+        id: `custom-plugin-${slug}`,
+        name,
+        description: description || 'Custom extension',
+        category: 'custom',
+        tags: ['custom', 'extension'],
+        config: commandOrSource ? { source: commandOrSource } : {},
+      });
+      PublicApiRouter.sendJson(res, 200, { ok: true, kind, item: record });
+      return;
+    }
+    const cfg = configBridge.getConfig();
+    const existingCustomSkills = Array.isArray(cfg.customSkills) ? cfg.customSkills : [];
+    const customEntry = {
+      id: `custom-skill-${slug}`,
+      name,
+      description: description || 'Custom agent skill',
+      source: commandOrSource,
+      installed: true,
+      createdAt: new Date().toISOString(),
+    };
+    configBridge.saveConfig({ ...cfg, customSkills: [...existingCustomSkills, customEntry] }, { preserveLanguage: true });
+    PublicApiRouter.sendJson(res, 200, { ok: true, kind, item: customEntry });
+  }, { access: 'public' });
+
+  router.register('GET', /^\/api\/marketplace\/tool-permissions$/, async (_req, res) => {
+    const cfg = configBridge.getConfig();
+    const permissions = (cfg.toolPermissions && typeof cfg.toolPermissions === 'object')
+      ? cfg.toolPermissions
+      : {};
+    PublicApiRouter.sendJson(res, 200, { ok: true, permissions });
+  }, { access: 'public' });
+
+  router.register('POST', /^\/api\/marketplace\/tool-permissions$/, async (req, res) => {
+    const body = await readJsonBody(req as unknown as JsonBodyRequest);
+    const itemId = String(body.itemId || '').trim();
+    const toolId = String(body.toolId || '').trim();
+    const state = String(body.state || 'allow').trim();
+    if (!itemId || !toolId) {
+      PublicApiRouter.sendJson(res, 400, { ok: false, error: 'itemId and toolId are required.' });
+      return;
+    }
+    const cfg = configBridge.getConfig();
+    const existing = (cfg.toolPermissions && typeof cfg.toolPermissions === 'object')
+      ? { ...(cfg.toolPermissions as Record<string, Record<string, string>>) }
+      : {};
+    existing[itemId] = { ...(existing[itemId] || {}), [toolId]: state };
+    configBridge.saveConfig({ ...cfg, toolPermissions: existing }, { preserveLanguage: true });
+    toolSchemaBridge.setToolsetEnabled(toolId, state !== 'deny');
+    PublicApiRouter.sendJson(res, 200, { ok: true, itemId, toolId, state, permissions: existing });
+  }, { access: 'public' });
+
+  router.register('POST', /^\/api\/v2\/localization\/strings$/, async (req, res) => {
+    const body = await readJsonBody(req as unknown as JsonBodyRequest);
+    const locale = String(body.locale || 'en').trim().toLowerCase();
+    const rawEntries = body.entries;
+    if (!rawEntries || typeof rawEntries !== 'object' || Array.isArray(rawEntries)) {
+      PublicApiRouter.sendJson(res, 400, { ok: false, error: 'entries must be a string dictionary.' });
+      return;
+    }
+    const entries: Record<string, string> = {};
+    for (const [k, v] of Object.entries(rawEntries)) {
+      if (typeof v === 'string' && v.trim().length > 0) {
+        entries[k] = v;
+      }
+    }
+    const strings = await localizationService.getOrTranslateStrings(locale, entries);
+    PublicApiRouter.sendJson(res, 200, { ok: true, data: { locale, strings } });
   }, { access: 'public' });
 
   return router;

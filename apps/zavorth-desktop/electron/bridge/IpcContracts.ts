@@ -307,6 +307,45 @@ export interface MarketplaceOperationResult {
   readonly error?: string;
 }
 
+export interface MarketplaceToolPermissionPayload {
+  readonly itemId: string;
+  readonly toolId: string;
+  readonly state: 'allow' | 'approval' | 'deny';
+}
+
+export type MarketplaceToolPermissionsMap = Readonly<
+  Record<string, Readonly<Record<string, 'allow' | 'approval' | 'deny'>>>
+>;
+
+export interface HarnessProviderSummary {
+  readonly id: string;
+  readonly name?: string;
+  readonly type?: string;
+  readonly enabled: boolean;
+  readonly hasCredential: boolean;
+  readonly baseUrl?: string;
+  readonly defaultModel?: string;
+  readonly models?: readonly string[];
+}
+
+export interface HarnessProviderSavePayload {
+  readonly id: string;
+  readonly name?: string;
+  readonly type?: string;
+  readonly enabled: boolean;
+  readonly baseUrl?: string;
+  readonly apiKey?: string;
+  readonly defaultModel?: string;
+  readonly models?: readonly string[];
+  readonly isCustom?: boolean;
+}
+
+export interface HarnessProviderTestResult {
+  readonly ok: boolean;
+  readonly latencyMs?: number;
+  readonly error?: string;
+}
+
 export const IPC_CHANNELS = {
   SYSTEM_GET_INFO: 'zavorth:system:get-info',
   WINDOW_SET_TITLE_BAR_OVERLAY: 'zavorth:window:set-title-bar-overlay',
@@ -344,6 +383,12 @@ export const IPC_CHANNELS = {
   MARKETPLACE_LIST_SKILLS: 'zavorth:marketplace:list-skills',
   MARKETPLACE_TOGGLE_SKILL: 'zavorth:marketplace:toggle-skill',
   MARKETPLACE_ADD_CUSTOM: 'zavorth:marketplace:add-custom',
+  MARKETPLACE_SET_TOOL_PERMISSION: 'zavorth:marketplace:set-tool-permission',
+  MARKETPLACE_LIST_TOOL_PERMISSIONS: 'zavorth:marketplace:list-tool-permissions',
+  PROVIDERS_SYNC: 'zavorth:providers:sync',
+  PROVIDERS_SAVE: 'zavorth:providers:save',
+  PROVIDERS_DELETE: 'zavorth:providers:delete',
+  PROVIDERS_TEST: 'zavorth:providers:test',
   LOCALE_GET: 'zavorth:locale:get',
   LOCALE_SET: 'zavorth:locale:set',
   LOCALE_TRANSLATE: 'zavorth:locale:translate',

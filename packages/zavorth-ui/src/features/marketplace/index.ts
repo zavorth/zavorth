@@ -9,4 +9,5 @@ export type {
   PluginSection,
   CustomItemPayload,
   MarketplaceOperations,
+  ToolPermissionState,
 } from './types';

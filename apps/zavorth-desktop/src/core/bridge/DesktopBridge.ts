@@ -16,6 +16,11 @@ import {
   type MarketplaceTogglePayload,
   type MarketplaceAddCustomPayload,
   type MarketplaceOperationResult,
+  type MarketplaceToolPermissionPayload,
+  type MarketplaceToolPermissionsMap,
+  type HarnessProviderSummary,
+  type HarnessProviderSavePayload,
+  type HarnessProviderTestResult,
   type CronJob,
   type CronJobCreatePayload,
   type CronJobUpdates,
@@ -60,6 +65,14 @@ export interface DesktopBridge {
   readonly marketplaceListSkills: () => Promise<readonly MarketplaceItemPayload[]>;
   readonly marketplaceToggleSkill: (payload: MarketplaceTogglePayload) => Promise<MarketplaceOperationResult>;
   readonly marketplaceAddCustom: (payload: MarketplaceAddCustomPayload) => Promise<MarketplaceOperationResult>;
+  readonly marketplaceListToolPermissions: () => Promise<MarketplaceToolPermissionsMap>;
+  readonly marketplaceSetToolPermission: (payload: MarketplaceToolPermissionPayload) => Promise<MarketplaceOperationResult>;
+
+  // Providers Harness API
+  readonly providersSync: () => Promise<readonly HarnessProviderSummary[]>;
+  readonly providersSave: (payload: HarnessProviderSavePayload) => Promise<MarketplaceOperationResult>;
+  readonly providersDelete: (id: string) => Promise<MarketplaceOperationResult>;
+  readonly providersTest: (payload: { id: string; baseUrl?: string; apiKey?: string; defaultModel?: string }) => Promise<HarnessProviderTestResult>;
 
   // Cron API
   readonly cronListJobs: () => Promise<readonly CronJob[]>;
@@ -222,6 +235,57 @@ class SovereignDesktopBridge implements DesktopBridge {
       payload
     );
     return result || { success: false, error: 'IPC call failed' };
+  }
+
+  async marketplaceListToolPermissions(): Promise<MarketplaceToolPermissionsMap> {
+    const result = await this.sendIpc<MarketplaceToolPermissionsMap>(
+      IPC_CHANNELS.MARKETPLACE_LIST_TOOL_PERMISSIONS
+    );
+    return result || {};
+  }
+
+  async marketplaceSetToolPermission(
+    payload: MarketplaceToolPermissionPayload
+  ): Promise<MarketplaceOperationResult> {
+    const result = await this.sendIpc<MarketplaceOperationResult, MarketplaceToolPermissionPayload>(
+      IPC_CHANNELS.MARKETPLACE_SET_TOOL_PERMISSION,
+      payload
+    );
+    return result || { success: false, error: 'IPC call failed' };
+  }
+
+  async providersSync(): Promise<readonly HarnessProviderSummary[]> {
+    const result = await this.sendIpc<readonly HarnessProviderSummary[]>(IPC_CHANNELS.PROVIDERS_SYNC);
+    return Array.isArray(result) ? result : [];
+  }
+
+  async providersSave(payload: HarnessProviderSavePayload): Promise<MarketplaceOperationResult> {
+    const result = await this.sendIpc<MarketplaceOperationResult, HarnessProviderSavePayload>(
+      IPC_CHANNELS.PROVIDERS_SAVE,
+      payload
+    );
+    return result || { success: false, error: 'IPC call failed' };
+  }
+
+  async providersDelete(id: string): Promise<MarketplaceOperationResult> {
+    const result = await this.sendIpc<MarketplaceOperationResult, { id: string }>(
+      IPC_CHANNELS.PROVIDERS_DELETE,
+      { id }
+    );
+    return result || { success: false, error: 'IPC call failed' };
+  }
+
+  async providersTest(payload: {
+    id: string;
+    baseUrl?: string;
+    apiKey?: string;
+    defaultModel?: string;
+  }): Promise<HarnessProviderTestResult> {
+    const result = await this.sendIpc<HarnessProviderTestResult, typeof payload>(
+      IPC_CHANNELS.PROVIDERS_TEST,
+      payload
+    );
+    return result || { ok: false, error: 'IPC call failed' };
   }
 
   // Cron API Implementation

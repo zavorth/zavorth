@@ -46,5 +46,6 @@ export interface MarketplaceOperations {
   readonly togglePluginInstall: (item: MarketplaceItem, nextState: boolean) => Promise<boolean>;
   readonly toggleSkillInstall: (item: MarketplaceItem, nextState: boolean) => Promise<boolean>;
   readonly addCustomItem?: (payload: CustomItemPayload) => Promise<boolean>;
+  readonly listToolPermissions?: () => Promise<Readonly<Record<string, Readonly<Record<string, ToolPermissionState>>>>>;
   readonly updateToolPermission?: (itemId: string, toolId: string, permission: ToolPermissionState) => Promise<boolean>;
 }

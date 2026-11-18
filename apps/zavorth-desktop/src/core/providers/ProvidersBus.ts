@@ -9,6 +9,7 @@ import type {
 } from './ProviderContracts';
 import { REGISTRY } from '../../../../../src/ai-gateway/open-sse/config/providerRegistry';
 import { PROVIDER_MODELS } from '../../../../../src/ai-gateway/open-sse/config/providerModels';
+import { desktopBridge } from '../bridge/DesktopBridge';
 
 const PROVIDERS_STORAGE_KEY = 'zavorth:desktop:providers:v1';
 const RECENT_MODELS_STORAGE_KEY = 'zavorth:desktop:recent-models:v1';
@@ -399,6 +400,9 @@ export function initProviders(): void {
         $favoriteModelsStore.set(JSON.parse(rawFavorites));
       }
 
+      if (desktopBridge.isElectron) {
+        void syncProvidersFromHarness();
+      }
       return;
     }
   } catch (err) {
@@ -406,6 +410,83 @@ export function initProviders(): void {
   }
 
   $providers.set(buildInitialCanonicalProviders());
+  if (desktopBridge.isElectron) {
+    void syncProvidersFromHarness();
+  }
+}
+
+/** Pulls live provider enabled/credential state from the Zavorth harness gateway. */
+export async function syncProvidersFromHarness(): Promise<void> {
+  if (!desktopBridge.isElectron) return;
+  try {
+    const live = await desktopBridge.providersSync();
+    if (!Array.isArray(live) || live.length === 0) return;
+
+    const current = { ...$providers.get() };
+    let dirty = false;
+
+    for (const remote of live) {
+      const existing = current[remote.id];
+      if (existing) {
+        const isLocalRuntime =
+          existing.baseUrl.includes('localhost') ||
+          existing.baseUrl.includes('127.0.0.1') ||
+          existing.type === 'ollama';
+        current[remote.id] = {
+          ...existing,
+          enabled: remote.enabled,
+          baseUrl: remote.baseUrl || existing.baseUrl,
+          apiKey: existing.apiKey || (remote.hasCredential ? '••••••••' : undefined),
+          status: remote.hasCredential || isLocalRuntime ? 'ready' : existing.status,
+        };
+        dirty = true;
+      } else {
+        current[remote.id] = {
+          id: remote.id,
+          name: remote.name || remote.id,
+          type: 'custom',
+          apiType: 'openai-compatible',
+          enabled: remote.enabled,
+          isCustom: true,
+          baseUrl: remote.baseUrl || '',
+          apiKey: remote.hasCredential ? '••••••••' : undefined,
+          priority: 90,
+          models: (remote.models || []).map((id: string) => ({ id, name: id })),
+          status: remote.hasCredential ? 'ready' : 'offline',
+          updatedAt: new Date().toISOString(),
+        };
+        dirty = true;
+      }
+    }
+
+    if (dirty) {
+      $providers.set(current);
+      persistProviders(current);
+    }
+  } catch (err) {
+    console.warn('[ProvidersBus] Harness provider sync failed:', err);
+  }
+}
+
+function syncProviderUpdateToHarness(record: ProviderRecord, explicitApiKey?: string): void {
+  if (!desktopBridge.isElectron) return;
+  const sanitizedKey =
+    explicitApiKey && explicitApiKey !== '••••••••'
+      ? explicitApiKey
+      : record.apiKey && record.apiKey !== '••••••••'
+        ? record.apiKey
+        : undefined;
+  void desktopBridge.providersSave({
+    id: record.id,
+    name: record.name,
+    type: record.type,
+    enabled: record.enabled,
+    baseUrl: record.baseUrl,
+    apiKey: sanitizedKey,
+    defaultModel: record.models[0]?.id,
+    models: record.models.map((m) => m.id),
+    isCustom: record.isCustom,
+  });
 }
 
 /** Record a model in the recent models list. */
@@ -484,6 +565,7 @@ export function toggleProvider(providerId: string, enabled: boolean): void {
   const next = { ...current, [providerId]: updated };
   $providers.set(next);
   persistProviders(next);
+  syncProviderUpdateToHarness(updated);
 }
 
 /** Update settings (e.g. baseUrl, apiKey, priority) of an existing provider. */
@@ -504,6 +586,7 @@ export function updateProviderConfig(
   const next = { ...current, [providerId]: updated };
   $providers.set(next);
   persistProviders(next);
+  syncProviderUpdateToHarness(updated, updates.apiKey);
 }
 
 /** Create a custom provider (supporting both OpenAI-compatible and Custom REST). */
@@ -543,6 +626,7 @@ export function addCustomProvider(payload: CreateCustomProviderPayload): Provide
   const next = { ...current, [id]: newRecord };
   $providers.set(next);
   persistProviders(next);
+  syncProviderUpdateToHarness(newRecord, payload.apiKey);
   return newRecord;
 }
 
@@ -556,6 +640,9 @@ export function removeCustomProvider(providerId: string): boolean {
   delete next[providerId];
   $providers.set(next);
   persistProviders(next);
+  if (desktopBridge.isElectron) {
+    void desktopBridge.providersDelete(providerId);
+  }
   return true;
 }
 
@@ -583,11 +670,23 @@ export async function probeProviderLatency(providerId: string): Promise<Provider
   });
 
   try {
-    // Attempt realistic probe ping
+    // Attempt harness connection test first when running in Electron
     let pingMs = 45;
     let ttftMs = 70;
 
-    if (target.baseUrl.startsWith('http')) {
+    if (desktopBridge.isElectron) {
+      const probeResult = await desktopBridge.providersTest({
+        id: providerId,
+        baseUrl: target.baseUrl,
+        apiKey: target.apiKey && target.apiKey !== '••••••••' ? target.apiKey : undefined,
+        defaultModel: target.models[0]?.id,
+      });
+      if (!probeResult.ok) {
+        throw new Error(probeResult.error || 'Harness provider test failed');
+      }
+      pingMs = probeResult.latencyMs ?? 45;
+      ttftMs = Math.round(pingMs * 1.35);
+    } else if (target.baseUrl.startsWith('http')) {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 3500);
 

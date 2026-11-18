@@ -201,6 +201,7 @@ export type {
   PluginSection,
   CustomItemPayload,
   MarketplaceOperations,
+  ToolPermissionState,
 } from './features/marketplace';
 
 export {

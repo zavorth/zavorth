@@ -2,6 +2,7 @@ import type {
   MarketplaceItem,
   MarketplaceOperations,
   CustomItemPayload,
+  ToolPermissionState,
 } from '@zavorth/ui';
 import { desktopBridge } from '../bridge/DesktopBridge';
 import {
@@ -99,6 +100,32 @@ export const desktopMarketplaceOperations: MarketplaceOperations = {
       return result.success;
     } catch (err) {
       console.error('[MarketplaceBus] Error adding custom item:', err);
+      return false;
+    }
+  },
+
+  listToolPermissions: async () => {
+    try {
+      return await desktopBridge.marketplaceListToolPermissions();
+    } catch {
+      return {};
+    }
+  },
+
+  updateToolPermission: async (
+    itemId: string,
+    toolId: string,
+    permission: ToolPermissionState,
+  ): Promise<boolean> => {
+    try {
+      const result = await desktopBridge.marketplaceSetToolPermission({
+        itemId,
+        toolId,
+        state: permission,
+      });
+      return result.success;
+    } catch (err) {
+      console.error(`[MarketplaceBus] Error updating tool permission ${itemId}:${toolId}:`, err);
       return false;
     }
   },

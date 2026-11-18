@@ -37,6 +37,15 @@ import {
   type CronJobUpdates,
   type CronDeliveryTarget,
   type CronBudgetOverview,
+  type MarketplaceItemPayload,
+  type MarketplaceTogglePayload,
+  type MarketplaceAddCustomPayload,
+  type MarketplaceOperationResult,
+  type MarketplaceToolPermissionPayload,
+  type MarketplaceToolPermissionsMap,
+  type HarnessProviderSummary,
+  type HarnessProviderSavePayload,
+  type HarnessProviderTestResult,
 } from './IpcContracts.js';
 import { initializeGatewayIpcBridge, getGatewayClient } from './gateway/GatewayIpcBridge.js';
 import { resolveGatewayConnectionProfile, gatewayHttpBaseUrl } from './gateway/ConnectionProfile.js';
@@ -763,21 +772,319 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
     return gatewayHttpBaseUrl(resolveGatewayConnectionProfile());
   }
 
-  async function cronFetch<T>(
-    path: string,
+  async function gatewayFetch<T>(
+    endpointPath: string,
     init?: RequestInit
   ): Promise<T> {
-    const base = await cronBaseUrl();
-    const res = await fetch(`${base}${path}`, {
-      headers: { 'Content-Type': 'application/json' },
+    const profile = resolveGatewayConnectionProfile();
+    const base = gatewayHttpBaseUrl(profile);
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (profile.token) {
+      headers['Authorization'] = `Bearer ${profile.token}`;
+    }
+    const res = await fetch(`${base}${endpointPath}`, {
       ...init,
+      headers: {
+        ...headers,
+        ...(init?.headers as Record<string, string> | undefined),
+      },
     });
     if (!res.ok) {
       const body = await res.text().catch(() => '');
-      throw new Error(`Cron API ${path} failed (${res.status}): ${body}`);
+      throw new Error(`Gateway API ${endpointPath} failed (${res.status}): ${body}`);
     }
     return (await res.json()) as T;
   }
+
+  async function cronFetch<T>(
+    endpointPath: string,
+    init?: RequestInit
+  ): Promise<T> {
+    return gatewayFetch<T>(endpointPath, init);
+  }
+
+  // ── Marketplace & AI Providers Harness IPC handlers ─────────────────────
+
+  const handleMarketplaceListPlugins = async (): Promise<readonly MarketplaceItemPayload[]> => {
+    try {
+      const data = await gatewayFetch<{
+        plugins?: Array<{ id: string; name: string; description: string; installed?: boolean; enabled?: boolean; author?: string; tags?: string[] }>;
+        mcpServers?: Array<{ name: string; command?: string; enabled?: boolean; connected?: boolean; description?: string }>;
+        mcpCatalog?: Array<{ id?: string; name: string; description?: string; category?: string }>;
+      }>('/api/marketplace/plugins');
+      const items: MarketplaceItemPayload[] = [];
+      for (const p of data.plugins || []) {
+        items.push({
+          id: p.id,
+          name: p.name,
+          description: p.description,
+          installed: Boolean(p.installed && p.enabled !== false),
+          author: p.author || 'Zavorth',
+          section: 'infrastructure',
+          brandIcon: p.id,
+          capabilities: Array.isArray(p.tags) ? p.tags : ['Plugin'],
+          category: 'plugins',
+        });
+      }
+      for (const m of data.mcpServers || []) {
+        items.push({
+          id: m.name,
+          name: m.name,
+          description: m.description || `MCP Server (${m.command || 'stdio'})`,
+          installed: Boolean(m.enabled ?? m.connected ?? true),
+          author: 'MCP',
+          section: 'infrastructure',
+          brandIcon: m.name,
+          capabilities: ['MCP', 'Bridge'],
+          category: 'plugins',
+        });
+      }
+      return items;
+    } catch {
+      return [];
+    }
+  };
+
+  const handleMarketplaceTogglePlugin = async (
+    _event: Electron.IpcMainInvokeEvent,
+    payload: MarketplaceTogglePayload
+  ): Promise<MarketplaceOperationResult> => {
+    try {
+      await gatewayFetch('/api/marketplace/plugins/toggle', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      return { success: true };
+    } catch (err: unknown) {
+      return { success: false, error: err instanceof Error ? err.message : String(err) };
+    }
+  };
+
+  const handleMarketplaceListSkills = async (): Promise<readonly MarketplaceItemPayload[]> => {
+    try {
+      const data = await gatewayFetch<{
+        entries?: Array<{ id: string; name: string; displayName?: string | null; description?: string; sourceLabel?: string | null; bundleTags?: string[] }>;
+        disabledSkills?: string[];
+      }>('/api/marketplace/skills');
+      const disabled = new Set(data.disabledSkills || []);
+      return (data.entries || []).map((entry): MarketplaceItemPayload => ({
+        id: entry.id,
+        name: entry.displayName || entry.name,
+        description: entry.description || '',
+        installed: !disabled.has(entry.id) && !disabled.has(entry.name),
+        author: entry.sourceLabel || 'Zavorth',
+        section: 'core',
+        brandIcon: entry.name,
+        capabilities: Array.isArray(entry.bundleTags) && entry.bundleTags.length > 0 ? entry.bundleTags : ['Skill'],
+        category: 'skills',
+      }));
+    } catch {
+      return [];
+    }
+  };
+
+  const handleMarketplaceToggleSkill = async (
+    _event: Electron.IpcMainInvokeEvent,
+    payload: MarketplaceTogglePayload
+  ): Promise<MarketplaceOperationResult> => {
+    try {
+      await gatewayFetch('/api/marketplace/skills/toggle', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      return { success: true };
+    } catch (err: unknown) {
+      return { success: false, error: err instanceof Error ? err.message : String(err) };
+    }
+  };
+
+  const handleMarketplaceAddCustom = async (
+    _event: Electron.IpcMainInvokeEvent,
+    payload: MarketplaceAddCustomPayload
+  ): Promise<MarketplaceOperationResult> => {
+    try {
+      await gatewayFetch('/api/marketplace/custom', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: payload.name,
+          description: payload.description,
+          kind: payload.type === 'skill' ? 'skill' : 'plugin',
+          commandOrSource: payload.command,
+        }),
+      });
+      return { success: true };
+    } catch (err: unknown) {
+      return { success: false, error: err instanceof Error ? err.message : String(err) };
+    }
+  };
+
+  const handleMarketplaceListToolPermissions = async (): Promise<MarketplaceToolPermissionsMap> => {
+    try {
+      const data = await gatewayFetch<{ permissions?: MarketplaceToolPermissionsMap }>(
+        '/api/marketplace/tool-permissions'
+      );
+      return data.permissions || {};
+    } catch {
+      return {};
+    }
+  };
+
+  const handleMarketplaceSetToolPermission = async (
+    _event: Electron.IpcMainInvokeEvent,
+    payload: MarketplaceToolPermissionPayload
+  ): Promise<MarketplaceOperationResult> => {
+    try {
+      await gatewayFetch('/api/marketplace/tool-permissions', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      return { success: true };
+    } catch (err: unknown) {
+      return { success: false, error: err instanceof Error ? err.message : String(err) };
+    }
+  };
+
+  const handleProvidersSync = async (): Promise<readonly HarnessProviderSummary[]> => {
+    try {
+      const envelope = await gatewayFetch<{
+        data?: { providers?: HarnessProviderSummary[] };
+        providers?: HarnessProviderSummary[];
+      }>('/api/v1/providers');
+      const list = envelope?.data?.providers || envelope?.providers || [];
+      if (Array.isArray(list) && list.length > 0) {
+        return list;
+      }
+    } catch {
+      // Fallback to /api/config below if v1 providers route is offline
+    }
+    try {
+      const cfg = await gatewayFetch<{
+        providers?: Record<string, { enabled?: boolean; baseUrl?: string; model?: string; models?: string[]; apiKey?: string }>;
+      }>('/api/config');
+      if (!cfg?.providers || typeof cfg.providers !== 'object') return [];
+      return Object.entries(cfg.providers).map(([id, entry]) => ({
+        id,
+        enabled: entry?.enabled !== false,
+        hasCredential: Boolean(entry?.apiKey && String(entry.apiKey).trim().length > 0),
+        baseUrl: entry?.baseUrl,
+        defaultModel: entry?.model,
+        models: Array.isArray(entry?.models) ? entry.models : undefined,
+      }));
+    } catch {
+      return [];
+    }
+  };
+
+  const handleProvidersSave = async (
+    _event: Electron.IpcMainInvokeEvent,
+    payload: HarnessProviderSavePayload
+  ): Promise<MarketplaceOperationResult> => {
+    try {
+      const cfg: Record<string, unknown> = await gatewayFetch<Record<string, unknown>>('/api/config').catch(
+        (): Record<string, unknown> => ({}),
+      );
+      const rawProviders = cfg['providers'];
+      const currentProviders: Record<string, Record<string, unknown>> =
+        rawProviders && typeof rawProviders === 'object' && !Array.isArray(rawProviders)
+          ? { ...(rawProviders as Record<string, Record<string, unknown>>) }
+          : {};
+      const prevEntry = currentProviders[payload.id] || {};
+      currentProviders[payload.id] = {
+        ...prevEntry,
+        name: payload.name ?? prevEntry.name,
+        type: payload.type ?? prevEntry.type,
+        enabled: payload.enabled,
+        baseUrl: payload.baseUrl ?? prevEntry.baseUrl,
+        model: payload.defaultModel ?? prevEntry.model,
+        models: payload.models ?? prevEntry.models,
+        isCustom: payload.isCustom ?? prevEntry.isCustom,
+        ...(payload.apiKey && payload.apiKey.trim().length > 0 ? { apiKey: payload.apiKey.trim() } : {}),
+      };
+      await gatewayFetch('/api/config', {
+        method: 'PUT',
+        body: JSON.stringify({ config: { ...cfg, providers: currentProviders } }),
+      });
+
+      if (payload.apiKey && payload.apiKey.trim().length > 0) {
+        const controlBase = (process.env.ZAVORTH_CONTROL_URL || (await cronBaseUrl())).replace(/\/+$/, '');
+        const profile = resolveGatewayConnectionProfile();
+        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+        if (profile.token) headers['Authorization'] = `Bearer ${profile.token}`;
+        await fetch(`${controlBase}/api/v2/providers/${encodeURIComponent(payload.id)}/credentials`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ apiKey: payload.apiKey.trim(), baseUrl: payload.baseUrl }),
+        }).catch(() => undefined);
+      }
+
+      if (payload.enabled && payload.defaultModel) {
+        await gatewayFetch('/api/model/set', {
+          method: 'POST',
+          body: JSON.stringify({ provider: payload.id, model: payload.defaultModel }),
+        }).catch(() => undefined);
+      }
+      return { success: true };
+    } catch (err: unknown) {
+      return { success: false, error: err instanceof Error ? err.message : String(err) };
+    }
+  };
+
+  const handleProvidersDelete = async (
+    _event: Electron.IpcMainInvokeEvent,
+    payload: { id: string }
+  ): Promise<MarketplaceOperationResult> => {
+    try {
+      const cfg: Record<string, unknown> = await gatewayFetch<Record<string, unknown>>('/api/config').catch(
+        (): Record<string, unknown> => ({}),
+      );
+      const rawProviders = cfg['providers'];
+      const currentProviders: Record<string, unknown> =
+        rawProviders && typeof rawProviders === 'object' && !Array.isArray(rawProviders)
+          ? { ...(rawProviders as Record<string, unknown>) }
+          : {};
+      delete currentProviders[payload.id];
+      await gatewayFetch('/api/config', {
+        method: 'PUT',
+        body: JSON.stringify({ config: { ...cfg, providers: currentProviders } }),
+      });
+      return { success: true };
+    } catch (err: unknown) {
+      return { success: false, error: err instanceof Error ? err.message : String(err) };
+    }
+  };
+
+  const handleProvidersTest = async (
+    _event: Electron.IpcMainInvokeEvent,
+    payload: { id: string; baseUrl?: string; apiKey?: string; defaultModel?: string }
+  ): Promise<HarnessProviderTestResult> => {
+    const start = Date.now();
+    try {
+      const res = await gatewayFetch<{ data?: { ok?: boolean; latencyMs?: number; error?: string }; ok?: boolean; latencyMs?: number; error?: string }>(
+        `/api/v1/providers/${encodeURIComponent(payload.id)}/test`,
+        { method: 'POST', body: JSON.stringify(payload) }
+      );
+      const inner = res?.data ?? res;
+      return {
+        ok: inner?.ok !== false,
+        latencyMs: typeof inner?.latencyMs === 'number' ? inner.latencyMs : Date.now() - start,
+        error: inner?.error,
+      };
+    } catch {
+      if (payload.baseUrl && /^https?:\/\//i.test(payload.baseUrl)) {
+        try {
+          const probe = await fetch(payload.baseUrl, { method: 'HEAD', signal: AbortSignal.timeout(3000) });
+          return { ok: probe.status < 500, latencyMs: Date.now() - start };
+        } catch (probeErr: unknown) {
+          return {
+            ok: false,
+            latencyMs: Date.now() - start,
+            error: probeErr instanceof Error ? probeErr.message : String(probeErr),
+          };
+        }
+      }
+      return { ok: false, latencyMs: Date.now() - start, error: 'Harness test endpoint unreachable' };
+    }
+  };
 
   const handleCronListJobs = async (): Promise<readonly CronJob[]> => {
     return cronFetch<CronJob[]>('/api/cron/jobs');
@@ -865,6 +1172,17 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
   ipcMain.handle(CRON_IPC_CHANNELS.DELETE, handleCronDeleteJob);
   ipcMain.handle(CRON_IPC_CHANNELS.DELIVERY_TARGETS, handleCronDeliveryTargets);
   ipcMain.handle(CRON_IPC_CHANNELS.BUDGET, handleCronBudget);
+  ipcMain.handle(IPC_CHANNELS.MARKETPLACE_LIST_PLUGINS, handleMarketplaceListPlugins);
+  ipcMain.handle(IPC_CHANNELS.MARKETPLACE_TOGGLE_PLUGIN, handleMarketplaceTogglePlugin);
+  ipcMain.handle(IPC_CHANNELS.MARKETPLACE_LIST_SKILLS, handleMarketplaceListSkills);
+  ipcMain.handle(IPC_CHANNELS.MARKETPLACE_TOGGLE_SKILL, handleMarketplaceToggleSkill);
+  ipcMain.handle(IPC_CHANNELS.MARKETPLACE_ADD_CUSTOM, handleMarketplaceAddCustom);
+  ipcMain.handle(IPC_CHANNELS.MARKETPLACE_LIST_TOOL_PERMISSIONS, handleMarketplaceListToolPermissions);
+  ipcMain.handle(IPC_CHANNELS.MARKETPLACE_SET_TOOL_PERMISSION, handleMarketplaceSetToolPermission);
+  ipcMain.handle(IPC_CHANNELS.PROVIDERS_SYNC, handleProvidersSync);
+  ipcMain.handle(IPC_CHANNELS.PROVIDERS_SAVE, handleProvidersSave);
+  ipcMain.handle(IPC_CHANNELS.PROVIDERS_DELETE, handleProvidersDelete);
+  ipcMain.handle(IPC_CHANNELS.PROVIDERS_TEST, handleProvidersTest);
 
   const cleanupGatewayIpc = initializeGatewayIpcBridge(mainWindow);
 
@@ -898,5 +1216,16 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
     ipcMain.removeHandler(CRON_IPC_CHANNELS.DELETE);
     ipcMain.removeHandler(CRON_IPC_CHANNELS.DELIVERY_TARGETS);
     ipcMain.removeHandler(CRON_IPC_CHANNELS.BUDGET);
+    ipcMain.removeHandler(IPC_CHANNELS.MARKETPLACE_LIST_PLUGINS);
+    ipcMain.removeHandler(IPC_CHANNELS.MARKETPLACE_TOGGLE_PLUGIN);
+    ipcMain.removeHandler(IPC_CHANNELS.MARKETPLACE_LIST_SKILLS);
+    ipcMain.removeHandler(IPC_CHANNELS.MARKETPLACE_TOGGLE_SKILL);
+    ipcMain.removeHandler(IPC_CHANNELS.MARKETPLACE_ADD_CUSTOM);
+    ipcMain.removeHandler(IPC_CHANNELS.MARKETPLACE_LIST_TOOL_PERMISSIONS);
+    ipcMain.removeHandler(IPC_CHANNELS.MARKETPLACE_SET_TOOL_PERMISSION);
+    ipcMain.removeHandler(IPC_CHANNELS.PROVIDERS_SYNC);
+    ipcMain.removeHandler(IPC_CHANNELS.PROVIDERS_SAVE);
+    ipcMain.removeHandler(IPC_CHANNELS.PROVIDERS_DELETE);
+    ipcMain.removeHandler(IPC_CHANNELS.PROVIDERS_TEST);
   };
 }

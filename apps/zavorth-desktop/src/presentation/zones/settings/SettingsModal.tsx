@@ -121,7 +121,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       },
       {
         id: 'providers',
-        label: t('settings.tab.providers') || 'Provedores de IA',
+        label: t('settings.tab.providers'),
         icon: 'chrome.plug',
         render: () => <ProvidersSettingsPanel />,
       },

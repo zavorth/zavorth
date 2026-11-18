@@ -56,7 +56,7 @@ export const WorkspaceShell: React.FC = () => {
           <MarketplaceView
             operations={desktopMarketplaceOperations}
             onNavigateBack={closeSurface}
-            renderProviders={() => <ProvidersSettingsPanel />}
+            renderProviders={(query) => <ProvidersSettingsPanel externalSearchQuery={query ?? ''} />}
             activeProvidersCount={activeProvidersCount}
             className="flex-1"
           />
