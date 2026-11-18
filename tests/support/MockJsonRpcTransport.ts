@@ -1,4 +1,4 @@
-import type { JsonRpcTransportPort } from '../../../../contracts/capability/external/ExternalAgentIntrospectionContract.js';
+import type { JsonRpcTransportPort } from '../../src/contracts/capability/external/ExternalAgentIntrospectionContract.js';
 
 export type MockMethodHandler = (params?: Record<string, unknown>) => Promise<unknown> | unknown;
 

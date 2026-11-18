@@ -5,6 +5,7 @@ import type {
   CliExecutionResult,
 } from '../../../../src/domain/ecosystem/external-agents/ports/ExternalToolInvokerPort.js';
 import type { SecurityPolicyBrokerReceipt } from '../../../../src/domain/security/SecurityPolicyBroker.js';
+import type { SandboxExecutionService } from '../../../../src/domain/execution/application/SandboxExecutionService.js';
 
 describe('VirtualExternalCapabilityTool (Governed Tool Execution Bridge)', () => {
   const mockInvoker: ExternalToolInvokerPort = {
@@ -135,13 +136,17 @@ describe('VirtualExternalCapabilityTool (Governed Tool Execution Bridge)', () =>
       metadata: { command: 'npm', args: ['audit'] },
     };
 
-    const mockSandbox = {
-      executeCommandInMicrovm: jest.fn().mockResolvedValue({
-        stdout: 'Audit complete: 0 vulnerabilities found.',
-        stderr: '',
-        exitCode: 0,
-      }),
-    } as any;
+    const executeCommandInMicrovm = jest.fn(async () => ({
+      stdout: 'Audit complete: 0 vulnerabilities found.',
+      stderr: '',
+      exitCode: 0,
+      executionTimeMs: 1,
+      securityLevel: 'microvm' as const,
+      runtime: 'firecracker',
+    }));
+    const mockSandbox: Pick<SandboxExecutionService, 'executeCommandInMicrovm'> = {
+      executeCommandInMicrovm,
+    };
 
     const tool = new VirtualExternalCapabilityTool(cliDescriptor, mockInvoker, {
       sandboxService: mockSandbox,

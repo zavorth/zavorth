@@ -13,7 +13,7 @@ import {
 import type { SandboxExecutionService } from '../../../execution/application/SandboxExecutionService.js';
 
 export type VirtualToolRuntimeOptions = {
-  readonly sandboxService?: SandboxExecutionService;
+  readonly sandboxService?: Pick<SandboxExecutionService, 'executeCommandInMicrovm'>;
   readonly policyDecider?: (request: Parameters<typeof decideSecurityPolicy>[0]) => SecurityPolicyBrokerDecision;
   readonly onReceipt?: (receipt: SecurityPolicyBrokerReceipt) => void;
 };
@@ -26,7 +26,7 @@ export class VirtualExternalCapabilityTool extends BaseTool {
 
   private readonly descriptor: VirtualExternalCapabilityDescriptor;
   private readonly invoker: ExternalToolInvokerPort;
-  private readonly sandboxService?: SandboxExecutionService;
+  private readonly sandboxService?: Pick<SandboxExecutionService, 'executeCommandInMicrovm'>;
   private readonly policyDecider: (request: Parameters<typeof decideSecurityPolicy>[0]) => SecurityPolicyBrokerDecision;
   private readonly onReceipt?: (receipt: SecurityPolicyBrokerReceipt) => void;
 

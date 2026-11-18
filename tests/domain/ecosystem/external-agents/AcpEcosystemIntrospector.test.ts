@@ -1,5 +1,5 @@
 import { AcpEcosystemIntrospector } from '../../../../src/domain/ecosystem/external-agents/introspectors/AcpEcosystemIntrospector.js';
-import { MockJsonRpcTransport } from '../../../../src/domain/ecosystem/external-agents/transports/MockJsonRpcTransport.js';
+import { MockJsonRpcTransport } from '../../../support/MockJsonRpcTransport.js';
 
 describe('AcpEcosystemIntrospector (ACP Handshake Harvester)', () => {
   it('performs ACP initialize and session capability harvesting', async () => {
