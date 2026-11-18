@@ -32,11 +32,16 @@ function iconSizeStyle(size: number): IconStyle {
  * never choose the technique: they choose the icon, and the family decides how
  * it is drawn.
  */
-export function Icon({ name, size = 16, stroke = 1.75, className, label }: IconProps): ReactElement {
+export function Icon({ name, size = 16, stroke = 1.75, className, label }: IconProps): ReactElement | null {
   const accessibility = label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true };
+
+  if (!name || typeof name !== 'string') {
+    return null;
+  }
 
   if (isChromeIconName(name)) {
     const Glyph = CHROME_ICONS[name];
+    if (!Glyph) return null;
     return (
       <Glyph
         size={size}
@@ -48,6 +53,7 @@ export function Icon({ name, size = 16, stroke = 1.75, className, label }: IconP
   }
 
   const codicon = EDITOR_ICONS[name];
+  if (!codicon) return null;
   const editorClassName = `codicon codicon-${codicon} zv-codicon ${className ?? ''}`.trim();
   return (
     <span

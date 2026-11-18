@@ -162,3 +162,57 @@ export type {
   GatewayTransport,
 } from './infrastructure/gateway';
 export { GatewayRequestError, isGatewayRequestError } from './infrastructure/gateway';
+
+// Failure domain
+export {
+  ERROR_SURFACE_LAYERS,
+  ERROR_CODE_KEYS,
+  isFreeTierSurface,
+  isOAuthReauthSurface,
+  isApiKeyRejectedSurface,
+  parseErrorSurface,
+  errorCardKey,
+  errorRecoveryPlan,
+  formatErrorDiagnostics,
+} from './domain/failure';
+
+export type {
+  ErrorSurfaceLayer,
+  ErrorCodeKey,
+  ErrorSurface,
+  ErrorCardKey,
+  ErrorRecoveryPlan,
+  ErrorDiagnosticsInput,
+} from './domain/failure';
+
+// Actions domain
+export {
+  ACTION_CATEGORIES,
+  ActionRegistry,
+  defaultActionRegistry,
+  BUILTIN_ACTION_DEFINITIONS,
+  initializeDefaultActions,
+} from './domain/actions';
+
+export type {
+  ActionCategory,
+  ActionDefinition,
+  ActionHandler,
+  RegisteredAction,
+  RegisterActionOptions,
+} from './domain/actions';
+
+// Keybinds domain
+export {
+  IS_MAC,
+  comboFromEvent,
+  canonicalizeCombo,
+  formatModifierToken,
+  comboTokens,
+  formatCombo,
+  isEditableTarget,
+  actionAllowedInInput,
+} from './domain/keybinds';
+
+export type { KeyInputEvent } from './domain/keybinds';
+

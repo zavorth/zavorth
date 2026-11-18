@@ -7,7 +7,7 @@
  * and an algorithmic convolution reverb impulse response.
  */
 
-import { getAudioContext, isAudioMuted, notifyAudioDispatch } from './context';
+import { getAudioContext, isAudioMuted, dispatchAudioEvent } from './context';
 
 export type OscillatorWaveform = OscillatorType;
 
@@ -532,7 +532,7 @@ export function playCompletionSound(presetId = 1): void {
 
     preset.play(context, masterGain, t0);
 
-    notifyAudioDispatch('completion', {
+    dispatchAudioEvent('completion', {
       presetId: preset.id,
       name: preset.name,
       voices: preset.voiceCount,

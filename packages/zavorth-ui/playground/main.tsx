@@ -1,8 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import '../src/tokens/tokens.css';
-import '../src/primitives/primitives.css';
-import '../src/motion/motion.css';
+import '../src/styles.css';
 import { I18nProvider } from '../src/i18n';
 import {
   SpringSimulation,
@@ -19,11 +17,19 @@ import {
 } from '../src/motion';
 import type { HapticPulse } from '../src/motion';
 import {
+  AnimatedIcon,
+  AnimatedInt,
   Button,
+  CommandPalette,
   ConfirmDialog,
   ContextMenu,
+  DecodeText,
   EmptyState,
   ErrorState,
+  FadeScroll,
+  FadeText,
+  FailureCard,
+  GlyphSpinner,
   Kbd,
   KbdCombo,
   KbdGroup,
@@ -32,6 +38,7 @@ import {
   MenuSeparator,
   Popover,
   Skeleton,
+  TipKeybindLabel,
 } from '../src/primitives';
 
 function ConfirmDialogPreviewPending(): React.ReactElement {
@@ -93,8 +100,13 @@ function SpringTraceCanvas(): React.ReactElement {
 
     // Resolve design tokens dynamically so canvas never uses literal hex
     const rootStyle = typeof window !== 'undefined' ? getComputedStyle(document.documentElement) : null;
-    const accentColor = rootStyle?.getPropertyValue('--zv-alias-accent-solid').trim() || '#3b82f6';
-    const targetLineColor = rootStyle?.getPropertyValue('--zv-alias-border-default').trim() || 'rgba(255, 255, 255, 0.25)';
+    const accentColor = rootStyle?.getPropertyValue('--zv-alias-accent-solid').trim() || '';
+    const targetLineColor = rootStyle?.getPropertyValue('--zv-alias-border-default').trim() || '';
+
+    if (!accentColor || !targetLineColor) {
+      // Honest no-op: if token does not resolve from the CSS environment, skip the trace
+      return;
+    }
 
     // Draw dashed target baseline
     ctx.strokeStyle = targetLineColor;
@@ -411,6 +423,148 @@ function ChannelInspector(): React.ReactElement {
   );
 }
 
+function FailureCardSection(): React.ReactElement {
+  return (
+    <section id="section-failure-card" data-testid="section-failure-card" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+      <h2 style={{ fontSize: '1.125rem', borderBottom: '1px solid var(--zv-alias-border-default)', paddingBottom: '0.5rem' }}>
+        FailureCard (Structured Error Taxonomy &amp; Recovery)
+      </h2>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '1rem' }}>
+        <FailureCard
+          surface={{
+            layer: 'billing',
+            code: 'free_tier_at_capacity',
+            message: 'Free tier inference capacity is exhausted across all available model routes.',
+          }}
+          onAction={(action) => console.log('Action triggered:', action)}
+        />
+        <FailureCard
+          surface={{
+            layer: 'gateway',
+            code: 'timeout',
+            message: 'Gateway timed out waiting for upstream inference cluster after 30000ms.',
+            diagnostics: { host: 'api.zavorth.internal', latencyMs: 30004 },
+          }}
+          onAction={(action) => console.log('Action triggered:', action)}
+        />
+        <FailureCard
+          surface={{
+            layer: 'auth',
+            code: 'SESSION_NOT_OWNED',
+            message: 'Current workspace credentials do not have permission to attach to this session container.',
+            diagnostics: { sessionId: 'sess-8f192b0c', principal: 'guest@zavorth' },
+          }}
+          onAction={(action) => console.log('Action triggered:', action)}
+        />
+      </div>
+    </section>
+  );
+}
+
+function CommandPaletteSection(): React.ReactElement {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <section id="section-command-palette" data-testid="section-command-palette" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+      <h2 style={{ fontSize: '1.125rem', borderBottom: '1px solid var(--zv-alias-border-default)', paddingBottom: '0.5rem' }}>
+        CommandPalette &amp; TipKeybindLabel
+      </h2>
+      <div style={{ display: 'flex', gap: '1.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+        <Button onClick={() => setOpen(true)} variant="primary">
+          Open Command Palette (Ctrl+K)
+        </Button>
+        <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
+          <span style={{ fontSize: '0.875rem', color: 'var(--zv-alias-text-muted)' }}>Action Hotkeys:</span>
+          <TipKeybindLabel combo="mod+k" />
+          <TipKeybindLabel combo="ctrl+shift+p" />
+          <TipKeybindLabel combo="mod+shift+m" />
+        </div>
+      </div>
+      <CommandPalette isOpen={open} onOpenChange={setOpen} />
+    </section>
+  );
+}
+
+function FineFeedbackSection(): React.ReactElement {
+  const [counter, setCounter] = useState(1337);
+  const [textKey, setTextKey] = useState(0);
+  const texts = ['Autonomous Engine Active', 'Compiling Distributed State', 'Converging Safety Policies'];
+
+  return (
+    <section id="section-fine-feedback" data-testid="section-fine-feedback" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+      <h2 style={{ fontSize: '1.125rem', borderBottom: '1px solid var(--zv-alias-border-default)', paddingBottom: '0.5rem' }}>
+        Fine Feedback Primitives (§2.1 / Ficha D.3)
+      </h2>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.5rem' }}>
+        {/* DecodeText */}
+        <div style={{ padding: '1rem', border: '1px solid var(--zv-alias-border-default)', borderRadius: 'var(--zv-radius-md)' }}>
+          <h4 style={{ margin: '0 0 0.5rem', fontSize: '0.875rem', color: 'var(--zv-alias-text-muted)' }}>DecodeText</h4>
+          <div style={{ fontFamily: 'var(--zv-font-mono)', fontSize: '1.125rem', fontWeight: 600 }}>
+            <DecodeText text="ZAVORTH_SOVEREIGN_SYSTEM" trigger={textKey} />
+          </div>
+          <Button size="sm" variant="secondary" onClick={() => setTextKey((k) => k + 1)} style={{ marginTop: '0.75rem' }}>
+            Retrigger Scramble
+          </Button>
+        </div>
+
+        {/* FadeText */}
+        <div style={{ padding: '1rem', border: '1px solid var(--zv-alias-border-default)', borderRadius: 'var(--zv-radius-md)' }}>
+          <h4 style={{ margin: '0 0 0.5rem', fontSize: '0.875rem', color: 'var(--zv-alias-text-muted)' }}>FadeText</h4>
+          <div style={{ fontSize: '1rem', fontWeight: 500, minHeight: '1.5rem' }}>
+            <FadeText text={texts[textKey % texts.length]} />
+          </div>
+          <Button size="sm" variant="secondary" onClick={() => setTextKey((k) => k + 1)} style={{ marginTop: '0.75rem' }}>
+            Next Status Text
+          </Button>
+        </div>
+
+        {/* AnimatedInt (RK4 Spring Counter) */}
+        <div style={{ padding: '1rem', border: '1px solid var(--zv-alias-border-default)', borderRadius: 'var(--zv-radius-md)' }}>
+          <h4 style={{ margin: '0 0 0.5rem', fontSize: '0.875rem', color: 'var(--zv-alias-text-muted)' }}>AnimatedInt (RK4 Spring)</h4>
+          <div style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--zv-alias-accent-solid)' }}>
+            <AnimatedInt value={counter} />
+          </div>
+          <div style={{ display: 'flex', gap: '0.5rem', marginTop: '0.75rem' }}>
+            <Button size="sm" variant="secondary" onClick={() => setCounter((c) => c + 250)}>+250</Button>
+            <Button size="sm" variant="secondary" onClick={() => setCounter((c) => Math.max(0, c - 200))}>-200</Button>
+          </div>
+        </div>
+
+        {/* GlyphSpinner & AnimatedIcon */}
+        <div style={{ padding: '1rem', border: '1px solid var(--zv-alias-border-default)', borderRadius: 'var(--zv-radius-md)' }}>
+          <h4 style={{ margin: '0 0 0.5rem', fontSize: '0.875rem', color: 'var(--zv-alias-text-muted)' }}>GlyphSpinner &amp; AnimatedIcon</h4>
+          <div style={{ display: 'flex', gap: '1.5rem', alignItems: 'center', marginTop: '0.5rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <GlyphSpinner glyph="✦" spinning={true} />
+              <span style={{ fontSize: '0.875rem' }}>Glyph Spinner</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <AnimatedIcon animation="pulse">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                </svg>
+              </AnimatedIcon>
+              <span style={{ fontSize: '0.875rem' }}>Animated Icon</span>
+            </div>
+          </div>
+        </div>
+
+        {/* FadeScroll */}
+        <div style={{ gridColumn: '1 / -1', padding: '1rem', border: '1px solid var(--zv-alias-border-default)', borderRadius: 'var(--zv-radius-md)' }}>
+          <h4 style={{ margin: '0 0 0.5rem', fontSize: '0.875rem', color: 'var(--zv-alias-text-muted)' }}>FadeScroll (Masked Fade Indicator)</h4>
+          <FadeScroll maxHeight={120} style={{ border: '1px solid var(--zv-alias-border-subtle)', borderRadius: 'var(--zv-radius-sm)', padding: '0.5rem 1rem' }}>
+            {Array.from({ length: 15 }, (_, i) => (
+              <p key={i} style={{ margin: '0.25rem 0', fontSize: '0.875rem', color: 'var(--zv-alias-text-muted)' }}>
+                System Event Stream #{i + 1} — Verification passed with zero policy deviations.
+              </p>
+            ))}
+          </FadeScroll>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function PlaygroundApp(): React.ReactElement {
   const [popoverOpen, setPopoverOpen] = useState(true);
   const [dialogQuery, setDialogQuery] = useState<string | null>(null);
@@ -679,6 +833,15 @@ export function PlaygroundApp(): React.ReactElement {
           </h2>
           <ChannelInspector />
         </section>
+
+        {/* 12. FailureCard */}
+        <FailureCardSection />
+
+        {/* 13. CommandPalette & Keybinds */}
+        <CommandPaletteSection />
+
+        {/* 14. Fine Feedback Primitives */}
+        <FineFeedbackSection />
       </div>
     </I18nProvider>
   );

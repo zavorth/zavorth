@@ -1,5 +1,5 @@
 export { EN_MESSAGES } from './catalog';
-export type { MessageKey, MessageValues } from './catalog';
+export type { MessageKey, MessageValues, TranslationKey } from './catalog';
 export {
   ENGLISH_DICTIONARY,
   defineLocale,

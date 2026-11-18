@@ -102,4 +102,38 @@ export type { KbdProps, KbdGroupProps, KbdComboProps } from './Kbd';
 export { ConfirmDialog, resolveConfirmDialogDoneBeatMs } from './ConfirmDialog';
 export type { ConfirmDialogProps, ConfirmDialogStatus, ConfirmSecondaryAction } from './ConfirmDialog';
 
+// Failure Surface (F0 / Lote D)
+export { FailureCard } from './FailureCard';
+export type { FailureCardProps, FailureCardVariant, FailureCardActionType } from './FailureCard';
+export {
+  ErrorBoundary,
+  RootErrorBoundary,
+  OverlayErrorBoundary,
+  ExtensionErrorBoundary,
+} from './ErrorBoundary';
+export type { ErrorBoundaryProps, ErrorBoundaryFallbackProps, ExtensionErrorBoundaryProps } from './ErrorBoundary';
+
+// Action Registry & Keybinds (F0 / Lote D)
+export { useKeybinding, useAction } from './useKeybinding';
+export type { UseKeybindingOptions } from './useKeybinding';
+export { TipKeybindLabel } from './TipKeybindLabel';
+export type { TipKeybindLabelProps } from './TipKeybindLabel';
+export { CommandPalette } from '../features/command-palette';
+export type { CommandPaletteProps } from '../features/command-palette';
+
+// Fine Feedback Primitives (F0 / Lote E)
+export { DecodeText } from './DecodeText';
+export type { DecodeTextProps } from './DecodeText';
+export { FadeText } from './FadeText';
+export type { FadeTextProps } from './FadeText';
+export { FadeScroll } from './FadeScroll';
+export type { FadeScrollProps } from './FadeScroll';
+export { AnimatedInt } from './AnimatedInt';
+export type { AnimatedIntProps } from './AnimatedInt';
+export { GlyphSpinner } from './GlyphSpinner';
+export type { GlyphSpinnerProps } from './GlyphSpinner';
+export { AnimatedIcon } from './AnimatedIcon';
+export type { AnimatedIconProps, IconAnimationVariant } from './AnimatedIcon';
+
+
 

@@ -21,6 +21,7 @@ import {
 } from '@/core/settings/SettingsBus';
 import { activeWorkspaceStore } from '@/core/session/SessionBus';
 import { ProvidersSettingsPanel } from './panels/ProvidersSettingsPanel';
+import { ShortcutsSettingsPanel } from './panels/ShortcutsSettingsPanel';
 
 export interface SettingsModalProps {
   readonly isOpen: boolean;
@@ -110,6 +111,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         icon: 'chrome.plug',
         render: () => <ProvidersSettingsPanel />,
       },
+      {
+        id: 'shortcuts',
+        label: t('settings.tab.shortcuts') || 'Shortcuts',
+        icon: 'chrome.keyboard',
+        render: () => <ShortcutsSettingsPanel />,
+      },
     ],
     [t],
   );
@@ -143,8 +150,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           type="button"
           onClick={onClose}
           className="absolute top-4 right-4 z-20 flex items-center justify-center w-8 h-8 rounded-lg bg-[var(--zv-alias-surface-raised)] hover:bg-[var(--zv-alias-surface-hover)] text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)] border border-[var(--zv-alias-border-subtle)] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--zv-alias-focus-ring)]"
-          aria-label={t('action.close') || 'Close'}
-          title="Close (Esc)"
+          aria-label={t('action.close')}
+          title={t('action.close')}
           data-testid="settings-modal-close"
         >
           <Icon name="chrome.x" size={16} />

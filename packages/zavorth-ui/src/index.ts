@@ -96,7 +96,7 @@ export {
   COMPLETION_SOUND_PRESETS,
   resolveCompletionSoundPreset,
   registerAudioObserver,
-  notifyAudioDispatch,
+  dispatchAudioEvent,
   HAPTIC_INTENT_REGISTRY,
   isHapticsMuted,
   setHapticsMuted,
@@ -227,6 +227,20 @@ export {
   KbdCombo,
   ConfirmDialog,
   resolveConfirmDialogDoneBeatMs,
+  FailureCard,
+  ErrorBoundary,
+  RootErrorBoundary,
+  OverlayErrorBoundary,
+  ExtensionErrorBoundary,
+  useKeybinding,
+  useAction,
+  TipKeybindLabel,
+  DecodeText,
+  FadeText,
+  FadeScroll,
+  AnimatedInt,
+  GlyphSpinner,
+  AnimatedIcon,
 } from './primitives';
 export type {
   ApprovalCardProps,
@@ -299,7 +313,25 @@ export type {
   ConfirmDialogProps,
   ConfirmDialogStatus,
   ConfirmSecondaryAction,
+  FailureCardProps,
+  FailureCardVariant,
+  FailureCardActionType,
+  ErrorBoundaryProps,
+  ErrorBoundaryFallbackProps,
+  ExtensionErrorBoundaryProps,
+  UseKeybindingOptions,
+  TipKeybindLabelProps,
+  DecodeTextProps,
+  FadeTextProps,
+  FadeScrollProps,
+  AnimatedIntProps,
+  GlyphSpinnerProps,
+  AnimatedIconProps,
+  IconAnimationVariant,
 } from './primitives';
+
+export { CommandPalette } from './features/command-palette';
+export type { CommandPaletteProps } from './features/command-palette';
 
 export { HostProvider, createHost, useHost, useHostCapabilities } from './host';
 export type {

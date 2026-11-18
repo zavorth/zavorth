@@ -117,7 +117,7 @@ export function registerAudioObserver(observer: AudioDispatchObserver): () => vo
 /**
  * Dispatches an audio notification event to all registered observers.
  */
-export function notifyAudioDispatch(cue: string, params: Record<string, unknown>): void {
+export function dispatchAudioEvent(cue: string, params: Record<string, unknown>): void {
   const event: AudioDispatchEvent = { cue, params, timestamp: Date.now() };
   for (const observer of audioObservers) {
     try {

@@ -17,9 +17,22 @@ async function runCapture() {
   console.log('[capture] Starting Vite server for UI playground...');
   const server = await createServer({
     root: playgroundDir,
+    resolve: {
+      alias: {
+        '@zavorth/core': path.resolve(repoRoot, 'packages/zavorth-core/src/index.ts'),
+        '@tabler/icons-react': path.resolve(repoRoot, 'node_modules/@tabler/icons-react'),
+        '@vscode/codicons': path.resolve(repoRoot, 'node_modules/@vscode/codicons'),
+      },
+    },
+    optimizeDeps: {
+      include: ['react', 'react-dom', 'react-dom/client', 'sonner'],
+    },
     server: {
       port: 5174,
       host: '127.0.0.1',
+      fs: {
+        allow: [repoRoot],
+      },
     },
     configFile: false,
   });
@@ -31,16 +44,22 @@ async function runCapture() {
   console.log(`[capture] Vite server listening at ${baseUrl}`);
 
   console.log('[capture] Launching Playwright Chromium headless...');
-  const browser = await chromium.launch({ headless: true });
+  const browser = await chromium.launch({
+    headless: true,
+    args: ['--autoplay-policy=no-user-gesture-required'],
+  });
   const context = await browser.newContext({
     viewport: { width: 1280, height: 960 },
     deviceScaleFactor: 2,
   });
   const page = await context.newPage();
+  page.on('console', (msg) => console.log(`[browser console] ${msg.type()}: ${msg.text()}`));
+  page.on('pageerror', (err) => console.error('[browser error]', err));
 
   try {
     // 1. Capture primary static and inline interactive sections
-    await page.goto(`${baseUrl}/index.html`, { waitUntil: 'networkidle' });
+    await page.goto(`${baseUrl}/index.html`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    await page.waitForSelector('#section-loader', { timeout: 30000 });
     await page.waitForTimeout(500);
 
     const sections = [
@@ -53,6 +72,9 @@ async function runCapture() {
       { id: 'section-motion-spring', file: 'motion-spring.png' },
       { id: 'section-motion-animations', file: 'motion-animations.png' },
       { id: 'section-motion-channels', file: 'motion-channels.png' },
+      { id: 'section-failure-card', file: 'failure-card.png' },
+      { id: 'section-command-palette', file: 'command-palette.png' },
+      { id: 'section-fine-feedback', file: 'fine-feedback.png' },
     ];
 
     for (const { id, file } of sections) {
@@ -63,6 +85,10 @@ async function runCapture() {
 
       // For channel inspector, click triggers to populate the log with actual parameters before capturing
       if (id === 'section-motion-channels') {
+        const audioBtn = await page.$('button:has-text("Audio: MUTED")');
+        if (audioBtn) await audioBtn.click();
+        await page.waitForTimeout(100);
+
         const wakeBtn = await page.$('button:has-text("Trigger Wake")');
         if (wakeBtn) await wakeBtn.click();
         await page.waitForTimeout(100);
@@ -116,8 +142,8 @@ async function runCapture() {
     ];
 
     for (const { query, file } of confirmVariants) {
-      await page.goto(`${baseUrl}/index.html?dialog=${query}`, { waitUntil: 'networkidle' });
-      await page.waitForSelector('.zv-dialog', { timeout: 3000 });
+      await page.goto(`${baseUrl}/index.html?dialog=${query}`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+      await page.waitForSelector('.zv-dialog', { timeout: 10000 });
       await page.waitForTimeout(400);
 
       const dialogElement = await page.$('.zv-dialog');
@@ -136,7 +162,8 @@ async function runCapture() {
       reducedMotion: 'reduce',
     });
     const reducedPage = await reducedContext.newPage();
-    await reducedPage.goto(`${baseUrl}/index.html`, { waitUntil: 'networkidle' });
+    await reducedPage.goto(`${baseUrl}/index.html`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+    await reducedPage.waitForSelector('#section-motion-animations', { timeout: 10000 });
     await reducedPage.waitForTimeout(400);
 
     const animElement = await reducedPage.$('#section-motion-animations');

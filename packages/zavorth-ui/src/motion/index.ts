@@ -77,7 +77,7 @@ export {
   COMPLETION_SOUND_PRESETS,
   resolveCompletionSoundPreset,
   registerAudioObserver,
-  notifyAudioDispatch,
+  dispatchAudioEvent,
 } from './audio';
 export type { IntroPad, CompletionSoundPreset, AudioDispatchEvent, AudioDispatchObserver } from './audio';
 

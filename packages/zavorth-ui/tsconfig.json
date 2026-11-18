@@ -19,7 +19,12 @@
     "forceConsistentCasingInFileNames": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "types": ["node"]
+    "types": ["node"],
+    "baseUrl": ".",
+    "paths": {
+      "@zavorth/core": ["../zavorth-core/src/index.ts"],
+      "@zavorth/core/*": ["../zavorth-core/src/*"]
+    }
   },
   "include": ["src", "tests"],
   "exclude": ["node_modules", "dist"]

@@ -6,7 +6,7 @@ export {
   toggleAudioMuted,
   resetAudioContextForTesting,
   registerAudioObserver,
-  notifyAudioDispatch,
+  dispatchAudioEvent,
 } from './context';
 
 export type { AudioDispatchEvent, AudioDispatchObserver } from './context';

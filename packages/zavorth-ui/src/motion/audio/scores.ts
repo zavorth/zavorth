@@ -5,7 +5,7 @@
  * and turn completion without shipping binary audio asset files.
  */
 
-import { getAudioContext, getMasterAudioGain, isAudioMuted, notifyAudioDispatch } from './context';
+import { getAudioContext, getMasterAudioGain, isAudioMuted, dispatchAudioEvent } from './context';
 import { playCompletionSound } from './completion';
 
 export { playCompletionSound };
@@ -126,7 +126,7 @@ export function playTick(pitchMultiplier = 1): void {
     osc.start(t0);
     osc.stop(t0 + 0.3);
 
-    notifyAudioDispatch('tick', { freq: '587Hz→440Hz', dur: 0.09, pitch: pitchMultiplier });
+    dispatchAudioEvent('tick', { freq: '587Hz→440Hz', dur: 0.09, pitch: pitchMultiplier });
   } catch {
     // WebAudio safety boundary
   }
@@ -159,7 +159,7 @@ export function playSwell(): void {
     osc.start(t0);
     osc.stop(t0 + 3.4);
 
-    notifyAudioDispatch('swell', { freq: '110Hz→220Hz', dur: 2.4 });
+    dispatchAudioEvent('swell', { freq: '110Hz→220Hz', dur: 2.4 });
   } catch {
     // WebAudio safety boundary
   }
@@ -194,7 +194,7 @@ export function playLatch(): void {
       osc.stop(t0 + v.delay + 0.8);
     }
 
-    notifyAudioDispatch('latch', { freq: '293Hz+440Hz', dur: 0.7 });
+    dispatchAudioEvent('latch', { freq: '293Hz+440Hz', dur: 0.7 });
   } catch {
     // WebAudio safety boundary
   }
@@ -231,7 +231,7 @@ export function playResolve(): void {
       osc.stop(t0 + partial.delay + 1.2);
     }
 
-    notifyAudioDispatch('resolve', { freq: '587Hz→1175Hz', dur: 1.1 });
+    dispatchAudioEvent('resolve', { freq: '587Hz→1175Hz', dur: 1.1 });
   } catch {
     // WebAudio safety boundary
   }
@@ -266,7 +266,7 @@ export function playWakeSound(): void {
       osc.stop(t0 + tone.delay + tone.dur + 0.02);
     }
 
-    notifyAudioDispatch('wake', { notes: 'G5→C6', dur: 0.38 });
+    dispatchAudioEvent('wake', { notes: 'G5→C6', dur: 0.38 });
   } catch {
     // WebAudio safety boundary
   }
@@ -331,6 +331,6 @@ export function stopThinkingSound(): void {
   if (thinkingTimer !== null) {
     clearTimeout(thinkingTimer);
     thinkingTimer = null;
-    notifyAudioDispatch('thinking', { status: 'stopped' });
+    dispatchAudioEvent('thinking', { status: 'stopped' });
   }
 }
