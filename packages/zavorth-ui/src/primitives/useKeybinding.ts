@@ -24,10 +24,8 @@ export function useKeybinding(
   useEffect(() => {
     if (!handlers) return;
     for (const [id, handler] of Object.entries(handlers)) {
-      try {
+      if (defaultActionRegistry.resolve(id)) {
         defaultActionRegistry.bindHandler(id, handler);
-      } catch {
-        // Unknown action binding warning
       }
     }
   }, [handlers]);
@@ -37,11 +35,12 @@ export function useKeybinding(
 
     const handleKeyDown = (event: Event): void => {
       const e = event as KeyboardEvent;
+      if (e.defaultPrevented) return;
       const combo = comboFromEvent(e);
       if (!combo) return;
 
       const action = defaultActionRegistry.findByCombo(combo);
-      if (!action) return;
+      if (!action || !action.handler) return;
 
       // Check text-entry focus restriction
       if (isEditableTarget(e.target) && !actionAllowedInInput(action.id, combo)) {

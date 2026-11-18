@@ -216,7 +216,9 @@ export {
   formatCombo,
   isEditableTarget,
   actionAllowedInInput,
+  findBarKeyAction,
+  formatFindMatchLabel,
 } from './domain/keybinds';
 
-export type { KeyInputEvent } from './domain/keybinds';
+export type { KeyInputEvent, FindBarAction } from './domain/keybinds';
 

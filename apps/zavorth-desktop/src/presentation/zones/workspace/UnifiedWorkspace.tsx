@@ -10,6 +10,14 @@ import {
   sessionsStore,
   botSessionsStore,
 } from '@/core/session/SessionBus';
+import {
+  rightRailMaximizedStore,
+  rightRailOpenStore,
+  rightRailTabStore,
+  rightRailWidthStore,
+  setRightRailOpen,
+  setRightRailWidth,
+} from '@/core/shell/LayoutBus';
 import { onOpenWidgetInRail } from '@/core/prism/widgetsStore';
 
 export const UnifiedWorkspace: React.FC = () => {
@@ -20,12 +28,15 @@ export const UnifiedWorkspace: React.FC = () => {
   const allSessions = [...sessions, ...botSessions];
   const activeSession = allSessions.find((s) => s.id === activeSessionId);
 
-  const [isRightPaneOpen, setIsRightPaneOpen] = useState(true);
+  const isRightPaneOpen = useStore(rightRailOpenStore);
   const isRightPaneVisible = isRightPaneOpen;
-  const [rightPanelTab, setRightPanelTab] = useState<RightRailTab>('files');
+  const rightPanelTab = useStore(rightRailTabStore);
   const [composerPrompt, setComposerPrompt] = useState('');
-  const [rightPaneWidth, setRightPaneWidth] = useState(660);
-  const [isMaximized, setIsMaximized] = useState(false);
+  const rightPaneWidth = useStore(rightRailWidthStore);
+  const isMaximized = useStore(rightRailMaximizedStore);
+
+  const setIsRightPaneOpen = (open: boolean): void => setRightRailOpen(open);
+  const setRightPanelTab = (tab: RightRailTab): void => rightRailTabStore.set(tab);
 
   useEffect(() => {
     return onOpenWidgetInRail(() => {
@@ -50,8 +61,7 @@ export const UnifiedWorkspace: React.FC = () => {
 
     const onMouseMove = (moveEvt: MouseEvent) => {
       const delta = startX - moveEvt.clientX;
-      const nextW = Math.min(Math.max(startW + delta, 400), 920);
-      setRightPaneWidth(nextW);
+      setRightRailWidth(startW + delta);
     };
 
     const onMouseUp = () => {
@@ -64,7 +74,7 @@ export const UnifiedWorkspace: React.FC = () => {
   };
 
   const handleToggleExpand = () => {
-    setIsMaximized((prev) => !prev);
+    rightRailMaximizedStore.set(!isMaximized);
   };
 
   const handleToggleSplit = () => {
@@ -145,7 +155,9 @@ export const UnifiedWorkspace: React.FC = () => {
             title="Drag to resize right panel"
           />
 
-          <div
+          <aside
+            aria-label="Right sidebar"
+            data-testid="desktop-right-rail"
             style={{ width: isMaximized ? '820px' : `${rightPaneWidth}px` }}
             className="h-full flex flex-col shrink-0 overflow-hidden"
           >
@@ -157,7 +169,7 @@ export const UnifiedWorkspace: React.FC = () => {
               onToggleExpand={handleToggleExpand}
               isMaximized={isMaximized}
             />
-          </div>
+          </aside>
         </div>
       )}
     </div>

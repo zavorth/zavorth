@@ -20,6 +20,10 @@ import {
   loadSystemInfo,
 } from '@/core/settings/SettingsBus';
 import { activeWorkspaceStore } from '@/core/session/SessionBus';
+import {
+  hapticsMutedStore,
+  setDesktopHapticsMuted,
+} from '@/core/motion/HapticsBus';
 import { ProvidersSettingsPanel } from './panels/ProvidersSettingsPanel';
 import { ShortcutsSettingsPanel } from './panels/ShortcutsSettingsPanel';
 
@@ -48,6 +52,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const sysInfo = useStore(systemInfoStore);
   const sysInfoStatus = useStore(systemInfoStatusStore);
   const activeWorkspace = useStore(activeWorkspaceStore);
+  const hapticsMuted = useStore(hapticsMutedStore);
 
   // Set initial tab if provided when modal opens
   useEffect(() => {
@@ -167,6 +172,31 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             extraTabs={extraTabs}
             className="h-full"
           />
+        </div>
+
+        {/* Sensory Haptics Persistence Control (zavorth.presentation.haptics_muted) */}
+        <div className="shrink-0 flex items-center justify-between px-5 py-2.5 border-t border-[var(--zv-alias-border-subtle)] bg-[var(--zv-alias-surface-raised)] text-xs">
+          <div className="flex items-center gap-2 text-[var(--zv-alias-text-muted)]">
+            <Icon name="chrome.volume" size={14} />
+            <span>Tactile &amp; Audio Haptics</span>
+            <span className="font-mono text-[10px] opacity-75">
+              (zavorth.presentation.haptics_muted={String(hapticsMuted)})
+            </span>
+          </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={!hapticsMuted}
+            data-testid="settings-haptics-toggle"
+            onClick={() => setDesktopHapticsMuted(!hapticsMuted)}
+            className={`px-3 py-1 rounded-md font-medium border transition-colors ${
+              hapticsMuted
+                ? 'bg-[var(--zv-alias-surface-sunken)] text-[var(--zv-alias-text-muted)] border-[var(--zv-alias-border-default)]'
+                : 'bg-[var(--zv-alias-accent-soft)] text-[var(--zv-alias-accent-solid)] border-[var(--zv-alias-accent-solid)]'
+            }`}
+          >
+            {hapticsMuted ? 'Muted (ADR-004)' : 'Enabled'}
+          </button>
         </div>
       </div>
     </div>

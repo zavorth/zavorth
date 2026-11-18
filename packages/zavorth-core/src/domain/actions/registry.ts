@@ -18,6 +18,20 @@ import {
 export class ActionRegistry {
   private readonly actions = new Map<string, RegisteredAction>();
   private readonly comboToAction = new Map<string, string>();
+  private readonly listeners = new Set<() => void>();
+
+  public subscribe(listener: () => void): () => void {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  private notify(): void {
+    for (const listener of this.listeners) {
+      listener();
+    }
+  }
 
   /**
    * Registers a new action definition.
@@ -153,11 +167,108 @@ export class ActionRegistry {
   }
 
   /**
+   * Registers a contributed action (built-in ids cannot be shadowed).
+   */
+  public registerContributed(
+    definition: Omit<ActionDefinition, 'contributed'>,
+    handler: ActionHandler
+  ): RegisteredAction {
+    const existing = this.actions.get(definition.id);
+    if (existing && !existing.contributed) {
+      throw new Error(`[ActionRegistry] Contributed action cannot shadow built-in '${definition.id}'.`);
+    }
+    return this.register(
+      { ...definition, contributed: true },
+      handler,
+      { overrideExisting: true, allowConflict: definition.allowConflict }
+    );
+  }
+
+  public listContributed(): readonly RegisteredAction[] {
+    return Array.from(this.actions.values()).filter((a) => a.contributed === true);
+  }
+
+  /**
+   * Rebinds an action to new hotkey combos, updating combo lookup indices.
+   * Returns conflicting action IDs if any non-conflict-exempt action owns the combo.
+   */
+  public rebind(id: string, combos: readonly string[]): readonly string[] {
+    const existing = this.actions.get(id);
+    if (!existing) {
+      throw new Error(`[ActionRegistry] Cannot rebind unknown action '${id}'.`);
+    }
+
+    const canonical = combos.map(canonicalizeCombo).filter(Boolean);
+    const conflicts = this.findConflicts(id, canonical);
+
+    for (const oldCombo of existing.activeCombos) {
+      if (this.comboToAction.get(oldCombo) === id) {
+        this.comboToAction.delete(oldCombo);
+      }
+    }
+
+    const updated: RegisteredAction = {
+      ...existing,
+      activeCombos: canonical,
+    };
+    this.actions.set(id, updated);
+
+    for (const combo of canonical) {
+      this.comboToAction.set(combo, id);
+    }
+
+    this.notify();
+    return conflicts;
+  }
+
+  public resetBinding(id: string): void {
+    const existing = this.actions.get(id);
+    if (!existing) return;
+    this.rebind(id, existing.defaults);
+  }
+
+  public findConflicts(targetId: string, combos: readonly string[]): readonly string[] {
+    const conflicts: string[] = [];
+    for (const raw of combos) {
+      const canonical = canonicalizeCombo(raw);
+      for (const action of this.actions.values()) {
+        if (action.id !== targetId && action.activeCombos.includes(canonical)) {
+          conflicts.push(action.id);
+        }
+      }
+    }
+    return conflicts;
+  }
+
+  public exportOverrides(): Record<string, readonly string[]> {
+    const overrides: Record<string, readonly string[]> = {};
+    for (const action of this.actions.values()) {
+      const canonicalDefaults = action.defaults.map(canonicalizeCombo);
+      const changed =
+        action.activeCombos.length !== canonicalDefaults.length ||
+        action.activeCombos.some((c, i) => c !== canonicalDefaults[i]);
+      if (changed) {
+        overrides[action.id] = [...action.activeCombos];
+      }
+    }
+    return overrides;
+  }
+
+  public applyOverrides(overrides: Readonly<Record<string, readonly string[]>>): void {
+    for (const [id, combos] of Object.entries(overrides)) {
+      if (this.actions.has(id) && Array.isArray(combos)) {
+        this.rebind(id, combos);
+      }
+    }
+  }
+
+  /**
    * Clears all registered actions (primarily for test isolation).
    */
   public clear(): void {
     this.actions.clear();
     this.comboToAction.clear();
+    this.notify();
   }
 }
 
@@ -173,7 +284,7 @@ function defineAction(
   id: string,
   category: ActionCategory,
   defaults: readonly string[] = [],
-  flags?: { global?: boolean; allowConflict?: boolean; allowInInput?: boolean }
+  flags?: { global?: boolean; allowConflict?: boolean }
 ): ActionDefinition {
   return {
     id,
@@ -181,7 +292,6 @@ function defineAction(
     defaults,
     ...(flags?.global ? { global: true } : {}),
     ...(flags?.allowConflict ? { allowConflict: true } : {}),
-    ...(flags?.allowInInput ? { allowInInput: true } : {}),
   };
 }
 
@@ -266,7 +376,7 @@ export const BUILTIN_ACTION_DEFINITIONS: readonly ActionDefinition[] = [
   defineAction('view.flipPanes', 'view', ['mod+\\']),
   defineAction('view.closeTab', 'view', ['mod+w']),
   defineAction('view.reopenTab', 'view', ['mod+shift+t']),
-  defineAction('view.findInPage', 'view', ['mod+f'], { allowInInput: true }),
+  defineAction('view.findInPage', 'view', ['mod+f']),
   defineAction('view.findNext', 'view', []),
   defineAction('view.findPrevious', 'view', []),
   defineAction('appearance.toggleMode', 'view', ['shift+x']),

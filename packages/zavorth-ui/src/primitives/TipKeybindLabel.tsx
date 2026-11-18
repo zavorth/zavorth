@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import { useEffect, useState, type ReactElement } from 'react';
 import { comboTokens, defaultActionRegistry } from '@zavorth/core';
 import { KbdGroup } from './Kbd';
 
@@ -14,6 +14,14 @@ export function TipKeybindLabel({
   actionId,
   comboIndex = 0,
 }: TipKeybindLabelProps): ReactElement | null {
+  const [, setVersion] = useState(0);
+
+  useEffect(() => {
+    return defaultActionRegistry.subscribe(() => {
+      setVersion((v) => v + 1);
+    });
+  }, []);
+
   const action = defaultActionRegistry.resolve(actionId);
   const combo = action?.activeCombos[comboIndex];
   if (!combo) {

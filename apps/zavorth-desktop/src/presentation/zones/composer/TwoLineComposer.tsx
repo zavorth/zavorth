@@ -47,8 +47,16 @@ import { ModelSelectorPopover, AVAILABLE_MODELS, ModelOption } from './ModelSele
 import { PermissionPopover } from './PermissionPopover';
 import { ConnectorsPopover } from './ConnectorsPopover';
 import { MentionPopover } from './MentionPopover';
-import { EffortPanel, normalizeEffortAlias } from '@zavorth/ui';
-import { useToast, useTranslator } from '@zavorth/ui';
+import {
+  EffortPanel,
+  GlyphSpinner,
+  normalizeEffortAlias,
+  triggerHaptic,
+  useKeybinding,
+  useToast,
+  useTranslator,
+} from '@zavorth/ui';
+import { calculateUsageRatio, tokenBreakdownStore } from '@/core/tokens/TokenMeter';
 
 export interface ComposerProps {
   readonly isRunning?: boolean;
@@ -150,6 +158,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
 
   const handleSend = () => {
     if (isStreaming || isRunning) {
+      triggerHaptic('cancel');
       cancelActiveStream();
       onStop?.();
       return;
@@ -158,6 +167,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     const trimmed = prompt.trim();
     if (!trimmed && !pickedElement) return;
 
+    triggerHaptic('submit');
     const element = pickedElement;
     setPrompt('');
     setMentionQuery(null);
@@ -312,17 +322,33 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     }
   };
 
-  // Radial context gauge
-  const contextUsedPercent = 12;
+  useKeybinding({
+    'composer.focus': () => {
+      inputRef.current?.focus();
+    },
+    'composer.modelPicker': () => {
+      closeAllPopovers();
+      setIsModelOpen((prev) => !prev);
+    },
+  });
+
+  const tokenBreakdown = useStore(tokenBreakdownStore);
+  const contextUsedPercent = calculateUsageRatio(tokenBreakdown).percentUsed;
 
   const activeSession = getActiveSession();
+  const turnCount = activeSession ? Math.ceil(activeSession.messages.length / 2) : 0;
+  const activeStreaming = isStreaming || isRunning;
   const isBotSession = activeSession?.workspaceId === 'bots';
   const composerPlaceholder = isBotSession
     ? `Mensagem para ${activeSession.workspaceName || 'Agente'}...`
     : t('composer.placeholder');
 
   return (
-    <div className="relative px-6 pb-4 pt-1 shrink-0 bg-zv-canvas select-none">
+    <div
+      data-testid="composer-root"
+      data-streaming={activeStreaming ? 'true' : 'false'}
+      className="relative px-6 pb-4 pt-1 shrink-0 bg-zv-canvas select-none"
+    >
       {/* Hidden File Picker Input */}
       <input
         type="file"
@@ -567,8 +593,17 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
 
           {/* Right: Unified Model + Effort Button, Context Ring, and Turn Info */}
           <div className="flex items-center gap-3 font-mono text-[11px]">
+            {activeStreaming && (
+              <span
+                data-testid="composer-streaming-badge"
+                className="inline-flex items-center gap-1 text-[var(--zv-alias-accent-solid)] text-[10.5px]"
+              >
+                <GlyphSpinner label="Streaming" />
+                <span>streaming</span>
+              </span>
+            )}
             {/* Subtle Turn Counter */}
-            <span className="text-zv-muted text-[10.5px]">2 turns</span>
+            <span className="text-zv-muted text-[10.5px]">{turnCount} turns</span>
 
             {/* Model Selector Button */}
             <button

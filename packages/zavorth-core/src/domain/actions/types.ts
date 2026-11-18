@@ -19,7 +19,8 @@ export interface ActionDefinition {
   readonly defaults: readonly string[];
   readonly titleKey?: string | undefined;
   readonly descriptionKey?: string | undefined;
-  readonly allowInInput?: boolean | undefined;
+  readonly label?: string | undefined;
+  readonly contributed?: boolean | undefined;
   readonly global?: boolean | undefined;
   readonly allowConflict?: boolean | undefined;
 }
