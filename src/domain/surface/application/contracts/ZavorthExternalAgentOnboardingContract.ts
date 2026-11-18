@@ -1,5 +1,5 @@
-export const ZAVORTH_EXTERNAL_AGENT_ONBOARDING_CONTRACT_VERSION =
-  'zavorth-external-agent-onboarding/1' as const;
+import { CONTRACTS } from '../../../../contracts/registry.js';
+export const ZAVORTH_EXTERNAL_AGENT_ONBOARDING_CONTRACT_VERSION = CONTRACTS.ZAVORTH_EXTERNAL_AGENT_ONBOARDING;
 
 export type ZavorthExternalAgentOnboardingStatus =
   | 'needs-user-hint'

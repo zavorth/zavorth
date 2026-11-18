@@ -1,5 +1,5 @@
-export const ZAVORTH_NATIVE_BROWSER_COMPUTER_USE_CONTRACT_VERSION =
-  '2026-05-24.native-browser-computer-use-phase-5' as const;
+import { CONTRACTS } from '../../../../contracts/registry.js';
+export const ZAVORTH_NATIVE_BROWSER_COMPUTER_USE_CONTRACT_VERSION = CONTRACTS.ZAVORTH_NATIVE_BROWSER_COMPUTER_USE;
 
 export type ZavorthNativeBrowserComputerUseAction =
   | 'native.status'

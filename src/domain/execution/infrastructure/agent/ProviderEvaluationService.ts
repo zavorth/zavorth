@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type {
   AccessRouteCatalogEntry,
   ModelPickerContract,
@@ -10,8 +11,8 @@ import {
 
 import type { UniversalAgentRun } from './UniversalAgentRuntimeTypes.js';
 
-export const PROVIDER_EVALUATION_CONTRACT_VERSION = '2026-05-03.provider-evaluation' as const;
-export const PROVIDER_ARENA_CONTRACT_VERSION = '2026-05-03.provider-arena' as const;
+export const PROVIDER_EVALUATION_CONTRACT_VERSION = CONTRACTS.PROVIDER_EVALUATION;
+export const PROVIDER_ARENA_CONTRACT_VERSION = CONTRACTS.PROVIDER_ARENA;
 
 export type ProviderEvaluationDecisionSource =
   | 'configured'

@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../contracts/registry.js';
 import { createHash, randomUUID } from 'crypto';
 import fs from 'fs';
 import path from 'path';
@@ -21,7 +22,7 @@ export type {
   SwarmScalePlannerMode,
 } from '../../../contracts/execution/SwarmScalePlaneContract.js';
 
-export const SWARM_SCALE_PLANE_CONTRACT_VERSION = '2026-06-01.swarm-scale-plane' as const;
+export const SWARM_SCALE_PLANE_CONTRACT_VERSION = CONTRACTS.SWARM_SCALE_PLANE;
 
 export type SwarmScaleRunStatus = 'planned' | 'running' | 'paused' | 'completed' | 'failed' | 'cancelled';
 export type SwarmScaleAgentStatus = 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';

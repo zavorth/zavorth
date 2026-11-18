@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 import { ToolChainBudgetGuard } from './ToolChainBudgetGuard.js';
 import { ToolExecutionSemantics } from './ToolExecutionSemantics.js';
@@ -7,7 +8,7 @@ import type {
   UniversalToolRiskLevel,
 } from './UniversalAgentRuntimeTypes.js';
 
-export const TOOL_REHEARSAL_CONTRACT_VERSION = '2026-05-03.tool-rehearsal' as const;
+export const TOOL_REHEARSAL_CONTRACT_VERSION = CONTRACTS.TOOL_REHEARSAL;
 
 export type ToolRehearsalStatus =
   | 'not-needed'

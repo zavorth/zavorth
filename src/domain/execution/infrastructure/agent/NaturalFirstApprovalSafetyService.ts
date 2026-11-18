@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type {
   UniversalAgentRequest,
   UniversalAgentRun,
@@ -7,7 +8,7 @@ import type {
 } from './UniversalAgentRuntimeTypes.js';
 import { buildWaitingApprovalCard } from '../../../../shared/runtime/agent/UniversalApprovalPickerPresentation.js';
 
-export const NATURAL_FIRST_APPROVAL_SAFETY_CONTRACT_VERSION = 'natural-first-approval-safety/7' as const;
+export const NATURAL_FIRST_APPROVAL_SAFETY_CONTRACT_VERSION = CONTRACTS.NATURAL_FIRST_APPROVAL_SAFETY;
 
 export type NaturalFirstApprovalSafetyStatus =
   | 'execution-allowed'

@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../contracts/registry.js';
 import type {
   UniversalAgentChannel,
   UniversalAgentRunStatus,
@@ -6,17 +7,17 @@ import type {
 import type { ZavorthLlmBrainSnapshot } from '../../../contracts/runtime/ZavorthLlmBrainContract.js';
 import type { ZavorthAgentMaturitySnapshot } from '../../execution/application/ZavorthAgentMaturityService.js';
 
-export const EXPERIENCE_SNAPSHOT_CONTRACT_VERSION = 'ExperienceSnapshot/v1' as const;
-export const EXPERIENCE_COMMAND_CONTRACT_VERSION = 'ExperienceCommand/v1' as const;
-export const EXPERIENCE_PLAN_CONTRACT_VERSION = 'ExperiencePlan/v1' as const;
-export const LEARNING_CANDIDATE_CONTRACT_VERSION = 'LearningCandidate/v1' as const;
-export const EXPERIENCE_ACTION_CARD_CONTRACT_VERSION = 'ExperienceActionCard/v1' as const;
-export const EXPERIENCE_DIFF_REVIEW_CONTRACT_VERSION = 'ExperienceDiffReview/v1' as const;
-export const EXPERIENCE_EXECUTION_GRAPH_CONTRACT_VERSION = 'ExperienceExecutionGraph/v1' as const;
-export const EXPERIENCE_CONTEXT_RECOVERY_CONTRACT_VERSION = 'ExperienceContextRecovery/v1' as const;
-export const EXPERIENCE_AUTO_HEALING_CONTRACT_VERSION = 'ExperienceAutoHealing/v1' as const;
-export const EXPERIENCE_PULSE_BRIEF_CONTRACT_VERSION = 'ExperiencePulseBrief/v1' as const;
-export const EXPERIENCE_RESPONSE_PROFILE_CONTRACT_VERSION = 'ExperienceResponseProfile/v1' as const;
+export const EXPERIENCE_SNAPSHOT_CONTRACT_VERSION = CONTRACTS.EXPERIENCE_SNAPSHOT;
+export const EXPERIENCE_COMMAND_CONTRACT_VERSION = CONTRACTS.EXPERIENCE_COMMAND;
+export const EXPERIENCE_PLAN_CONTRACT_VERSION = CONTRACTS.EXPERIENCE_PLAN;
+export const LEARNING_CANDIDATE_CONTRACT_VERSION = CONTRACTS.LEARNING_CANDIDATE;
+export const EXPERIENCE_ACTION_CARD_CONTRACT_VERSION = CONTRACTS.EXPERIENCE_ACTION_CARD;
+export const EXPERIENCE_DIFF_REVIEW_CONTRACT_VERSION = CONTRACTS.EXPERIENCE_DIFF_REVIEW;
+export const EXPERIENCE_EXECUTION_GRAPH_CONTRACT_VERSION = CONTRACTS.EXPERIENCE_EXECUTION_GRAPH;
+export const EXPERIENCE_CONTEXT_RECOVERY_CONTRACT_VERSION = CONTRACTS.EXPERIENCE_CONTEXT_RECOVERY;
+export const EXPERIENCE_AUTO_HEALING_CONTRACT_VERSION = CONTRACTS.EXPERIENCE_AUTO_HEALING;
+export const EXPERIENCE_PULSE_BRIEF_CONTRACT_VERSION = CONTRACTS.EXPERIENCE_PULSE_BRIEF;
+export const EXPERIENCE_RESPONSE_PROFILE_CONTRACT_VERSION = CONTRACTS.EXPERIENCE_RESPONSE_PROFILE;
 
 export type ExperienceSurface = UniversalAgentChannel;
 
@@ -542,7 +543,7 @@ export type ExperienceCommandResult = {
   error: string | null;
 };
 
-export const EXPERIENCE_PROFILE_SELECTION_CONTRACT_VERSION = 'ExperienceProfileSelection/v1' as const;
+export const EXPERIENCE_PROFILE_SELECTION_CONTRACT_VERSION = CONTRACTS.EXPERIENCE_PROFILE_SELECTION;
 
 export type ExperienceProfileOption = {
   id: string;
@@ -571,7 +572,7 @@ export type ExperienceProfileSelection = {
   actions: ExperienceAction[];
 };
 
-export const EXPERIENCE_SURFACE_RENDERING_CONTRACT_VERSION = 'ExperienceSurfaceRendering/v1' as const;
+export const EXPERIENCE_SURFACE_RENDERING_CONTRACT_VERSION = CONTRACTS.EXPERIENCE_SURFACE_RENDERING;
 
 export type ExperienceSurfaceRendering = {
   contractVersion: typeof EXPERIENCE_SURFACE_RENDERING_CONTRACT_VERSION;

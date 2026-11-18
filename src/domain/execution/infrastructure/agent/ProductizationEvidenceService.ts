@@ -1,6 +1,7 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type { UniversalAgentRun } from './UniversalAgentRuntimeTypes.js';
 
-export const PRODUCTIZATION_EVIDENCE_CONTRACT_VERSION = '2026-05-04.product-evidence' as const;
+export const PRODUCTIZATION_EVIDENCE_CONTRACT_VERSION = CONTRACTS.PRODUCTIZATION_EVIDENCE;
 
 export type ProductizationEvidenceStatus = 'ready' | 'partial' | 'blocked';
 export type ProductizationEvidenceGateStatus = 'ready' | 'partial' | 'missing' | 'blocked';

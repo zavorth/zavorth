@@ -1,9 +1,10 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type {
   ZavorthProviderProbeStatus,
   ZavorthProviderReadinessStatus,
 } from './ZavorthProviderReadinessMatrixContract.js';
 
-export const ZAVORTH_PROVIDER_SELECTION_UX_CONTRACT_VERSION = '2026-05-13.gate-11' as const;
+export const ZAVORTH_PROVIDER_SELECTION_UX_CONTRACT_VERSION = CONTRACTS.ZAVORTH_PROVIDER_SELECTION_UX;
 
 export type ZavorthProviderSelectionIntent =
   | 'explicit'

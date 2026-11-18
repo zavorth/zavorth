@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 import {
   queryUniversalAgentRuns,
@@ -9,7 +10,7 @@ import type {
   UniversalArtifactSummary,
 } from './UniversalAgentRuntimeTypes.js';
 
-export const RUN_ARTIFACT_RECEIPT_REPLAY_CONTRACT_VERSION = '2026-05-04.receipt-replay' as const;
+export const RUN_ARTIFACT_RECEIPT_REPLAY_CONTRACT_VERSION = CONTRACTS.RUN_ARTIFACT_RECEIPT_REPLAY;
 
 export type RunArtifactReceiptReplayStatus = 'ready' | 'partial' | 'empty' | 'blocked';
 

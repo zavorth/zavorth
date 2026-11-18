@@ -1,4 +1,5 @@
-export const ZAVORTH_SOURCE_PROVIDER_MESH_EXPANSION_CONTRACT_VERSION = '2026-05-05.gate-3' as const;
+import { CONTRACTS } from '../../../../contracts/registry.js';
+export const ZAVORTH_SOURCE_PROVIDER_MESH_EXPANSION_CONTRACT_VERSION = CONTRACTS.ZAVORTH_SOURCE_PROVIDER_MESH_EXPANSION;
 
 export const SOURCE_PROVIDER_MESH_PACKAGES = [
   '@anthropic-ai/sdk',

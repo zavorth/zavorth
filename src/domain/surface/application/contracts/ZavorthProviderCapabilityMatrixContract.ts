@@ -1,7 +1,7 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 type ZavorthProviderCapabilityModality = import('../../../../domain/providers/catalog/zavorthProviderCapabilityInventory.js').ZavorthProviderCapabilityModality;
 
-export const ZAVORTH_PROVIDER_CAPABILITY_MATRIX_CONTRACT_VERSION =
-  '2026-06-03.provider-capability-matrix.v1' as const;
+export const ZAVORTH_PROVIDER_CAPABILITY_MATRIX_CONTRACT_VERSION = CONTRACTS.ZAVORTH_PROVIDER_CAPABILITY_MATRIX;
 
 export type ZavorthProviderCapabilityMatrixStatus = 'ready' | 'attention' | 'blocked';
 

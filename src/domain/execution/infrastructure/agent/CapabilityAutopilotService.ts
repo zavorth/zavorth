@@ -1,8 +1,9 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 import { queryUniversalAgentRuns } from './flows/RunObservatory.js';
 import type { UniversalAgentRun } from './UniversalAgentRuntimeTypes.js';
 
-export const CAPABILITY_AUTOPILOT_CONTRACT_VERSION = '2026-05-03.capability' as const;
+export const CAPABILITY_AUTOPILOT_CONTRACT_VERSION = CONTRACTS.CAPABILITY_AUTOPILOT;
 
 export type CapabilityAutopilotStatus = 'idle' | 'suggesting' | 'waiting-approval' | 'blocked';
 

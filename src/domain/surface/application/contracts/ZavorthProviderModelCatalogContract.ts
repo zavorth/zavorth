@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type {
   ModelCapabilityKind,
   ModelModality,
@@ -11,7 +12,7 @@ import type {
   ZavorthProviderReadinessStatus,
 } from './ZavorthProviderReadinessMatrixContract.js';
 
-export const ZAVORTH_PROVIDER_MODEL_CATALOG_CONTRACT_VERSION = '2026-05-17.provider-model-catalog.v1' as const;
+export const ZAVORTH_PROVIDER_MODEL_CATALOG_CONTRACT_VERSION = CONTRACTS.ZAVORTH_PROVIDER_MODEL_CATALOG;
 
 export type ZavorthProviderModelCatalogStatus = 'ready' | 'attention' | 'blocked';
 

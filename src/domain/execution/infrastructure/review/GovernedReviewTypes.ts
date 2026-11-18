@@ -1,7 +1,8 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type { AgentTeamCompilerSnapshot } from '../agent/AgentTeamCompilerService.js';
 import type { SubagentResultReceipt } from '../agent/subagents/SubagentResultReceipt.js';
 
-export const GOVERNED_REVIEW_CONTRACT_VERSION = '2026-05-15.gate-4' as const;
+export const GOVERNED_REVIEW_CONTRACT_VERSION = CONTRACTS.GOVERNED_REVIEW;
 
 export type GovernedReviewMode =
   | 'code-review'

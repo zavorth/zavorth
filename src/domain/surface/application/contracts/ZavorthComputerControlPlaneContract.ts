@@ -1,10 +1,10 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type {
   ZavorthVisionControlPlaneSnapshot,
   ZavorthVisionPolicyDecision,
 } from './ZavorthVisionControlPlaneContract.js';
 
-export const ZAVORTH_COMPUTER_CONTROL_PLANE_CONTRACT_VERSION =
-  '2026-05-11.computer-control-gate-3' as const;
+export const ZAVORTH_COMPUTER_CONTROL_PLANE_CONTRACT_VERSION = CONTRACTS.ZAVORTH_COMPUTER_CONTROL_PLANE;
 
 export type ZavorthComputerControlAction =
   | 'computer.status'

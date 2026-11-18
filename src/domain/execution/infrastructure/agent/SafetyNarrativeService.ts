@@ -1,9 +1,10 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type {
   UniversalAgentRun,
   UniversalToolRiskLevel,
 } from './UniversalAgentRuntimeTypes.js';
 
-export const SAFETY_NARRATIVE_CONTRACT_VERSION = '2026-05-03.safety-narrative' as const;
+export const SAFETY_NARRATIVE_CONTRACT_VERSION = CONTRACTS.SAFETY_NARRATIVE;
 
 export type SafetyNarrativeStatus =
   | 'clear'

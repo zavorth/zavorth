@@ -1,7 +1,7 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
-export const ZAVORTH_EXTERNAL_RUNTIME_BRIDGE_CONTRACT_VERSION =
-  'natural-first-universal-external-runtime-bridge/11' as const;
+export const ZAVORTH_EXTERNAL_RUNTIME_BRIDGE_CONTRACT_VERSION = CONTRACTS.ZAVORTH_EXTERNAL_RUNTIME_BRIDGE;
 
 export type ZavorthExternalRuntimeSourceRuntimeId =
   | 'reference-runtime'

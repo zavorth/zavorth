@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import {
   queryUniversalAgentRuns,
   type UniversalAgentRunObservatoryReceipt,
@@ -7,7 +8,7 @@ import type {
   UniversalMemorySignal,
 } from './UniversalAgentRuntimeTypes.js';
 
-export const MEMORY_WITH_RECEIPTS_CONTRACT_VERSION = '2026-05-03.memory-receipts' as const;
+export const MEMORY_WITH_RECEIPTS_CONTRACT_VERSION = CONTRACTS.MEMORY_WITH_RECEIPTS;
 
 export type MemoryWithReceiptSourceType =
   | 'memory-signal'

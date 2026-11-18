@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../../../contracts/registry.js';
 import type { AgentRunExecutionOptions } from '../AgentRunService.js';
 import type { ZavorthAgentGatewaySnapshot as ZavorthAgentGatewaySnapshotSource } from '../ZavorthAgentGateway.js';
 import type { ToolExposurePolicyInput } from '../ToolExposurePolicy.js';
@@ -88,7 +89,7 @@ export type PublicEcosystemContractDescriptor = {
   notes: string[];
 };
 
-export const PUBLIC_ECOSYSTEM_CONTRACT_VERSION = '2026-05-02.z0-z1';
+export const PUBLIC_ECOSYSTEM_CONTRACT_VERSION = CONTRACTS.PUBLIC_ECOSYSTEM;
 
 export const PUBLIC_ECOSYSTEM_CONTRACTS = [
   {

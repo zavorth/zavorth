@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 
 import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 import type {
@@ -9,7 +10,7 @@ import type {
   UniversalAgentRunResult,
 } from './UniversalAgentRuntimeTypes.js';
 
-export const NATURAL_FIRST_MEMORY_CONTINUITY_CONTRACT_VERSION = 'natural-first-memory-continuity/6' as const;
+export const NATURAL_FIRST_MEMORY_CONTINUITY_CONTRACT_VERSION = CONTRACTS.NATURAL_FIRST_MEMORY_CONTINUITY;
 
 export type NaturalFirstMemoryContinuityStatus =
   | 'memory-cited'

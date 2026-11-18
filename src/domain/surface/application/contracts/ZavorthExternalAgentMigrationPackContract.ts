@@ -1,8 +1,8 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type { ZavorthExternalAgentOnboardingSnapshot } from './ZavorthExternalAgentOnboardingContract.js';
 import type { ZavorthExternalAgentGatewayReceipt } from '../../../../contracts/external/ZavorthExternalAgentGatewayContract.js';
 
-export const ZAVORTH_EXTERNAL_AGENT_MIGRATION_PACK_CONTRACT_VERSION =
-  'zavorth-external-agent-migration-pack/1' as const;
+export const ZAVORTH_EXTERNAL_AGENT_MIGRATION_PACK_CONTRACT_VERSION = CONTRACTS.ZAVORTH_EXTERNAL_AGENT_MIGRATION_PACK;
 
 export type ZavorthExternalAgentMigrationPreset =
   | 'preview'

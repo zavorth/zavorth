@@ -1,10 +1,11 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type { PublicDemoContractSnapshot } from '../../../../contracts/core/PublicDemoContract.js';
 import type { PublicDocsRecipesSnapshot } from '../../../../contracts/core/PublicDocsRecipesContract.js';
 import type { PublicReleaseBundleContractSnapshot } from '../../../../contracts/release/PublicReleaseBundleContract.js';
 import type { WebsitePublicContractSnapshot } from '../../../../contracts/core/WebsitePublicContract.js';
 import type { ReleaseInstallerRollbackPathSnapshot } from './ReleaseInstallerRollbackPathService.js';
 import type { UniversalAgentRun } from './UniversalAgentRuntimeTypes.js';
-export const PUBLIC_SITE_DOCS_DEMO_SYNC_CONTRACT_VERSION = '2026-05-04.docs-demo' as const;
+export const PUBLIC_SITE_DOCS_DEMO_SYNC_CONTRACT_VERSION = CONTRACTS.PUBLIC_SITE_DOCS_DEMO_SYNC;
 export const PUBLIC_SITE_DOCS_DEMO_SYNC_METADATA_KEY = 'publicSiteDocsDemoSync' as const;
 
 export type PublicSiteDocsDemoSyncStatus =

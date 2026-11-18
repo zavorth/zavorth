@@ -4,6 +4,7 @@
  * Default OFF on all presets; enable per surface when ready.
  */
 
+import { CONTRACTS } from '../../../../../contracts/registry.js';
 import type { SurfaceProfile } from '../../surface-affordance/index.js';
 import { isSurfaceAffordanceEnabled } from '../../surface-affordance/index.js';
 import { SEMANTIC_INTERACTION_CONTRACT_VERSION, type SemanticInteractionEvent } from './SemanticInteractionContract.js';
@@ -13,7 +14,7 @@ import {
   resolveVoiceSttPreference,
 } from '../../../infrastructure/ZavorthSpeechToTextBridge.js';
 
-export const VOICE_REPLY_CONTRACT_VERSION = 'surface-voice-reply/v1' as const;
+export const VOICE_REPLY_CONTRACT_VERSION = CONTRACTS.VOICE_REPLY;
 
 export type SpeechToTextResult = {
   text: string;

@@ -1,7 +1,8 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type { LiveReadinessStatus } from '../../../../contracts/core/LiveReadinessContract.js';
 import { PROVIDER_IDS } from '../../../providers/catalog/ProviderIdentifiers.js';
 
-export const ZAVORTH_PROVIDER_RUNTIME_ACTIVATION_CONTRACT_VERSION = '2026-05-04.live-gate-4' as const;
+export const ZAVORTH_PROVIDER_RUNTIME_ACTIVATION_CONTRACT_VERSION = CONTRACTS.ZAVORTH_PROVIDER_RUNTIME_ACTIVATION;
 
 export type ProviderRuntimeActivationP0Id =
   | typeof PROVIDER_IDS.openai

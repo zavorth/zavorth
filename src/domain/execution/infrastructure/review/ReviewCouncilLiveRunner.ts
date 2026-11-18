@@ -20,6 +20,7 @@
  * parsed, an empty context, a missing mandate.
  */
 
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { logger } from '../../../../logger.js';
 import { GovernedReviewService } from './GovernedReviewService.js';
@@ -43,7 +44,7 @@ import type {
 } from './ReviewCouncilTypes.js';
 import type { ReviewCouncilReviewerDefinition } from './ReviewCouncilRegistry.js';
 
-export const COUNCIL_LIVE_REVIEW_CONTRACT_VERSION = 'council-live-review/1' as const;
+export const COUNCIL_LIVE_REVIEW_CONTRACT_VERSION = CONTRACTS.COUNCIL_LIVE_REVIEW;
 
 export type ReviewWorkspaceContext = {
   files: Array<Record<string, unknown>>;

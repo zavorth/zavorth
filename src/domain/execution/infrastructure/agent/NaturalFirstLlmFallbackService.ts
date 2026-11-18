@@ -1,10 +1,11 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type {
   UniversalAgentExecutorResult,
   UniversalAgentRequest,
   UniversalAgentRun,
 } from './UniversalAgentRuntimeTypes.js';
 
-export const NATURAL_FIRST_LLM_RUNTIME_CONTRACT_VERSION = 'natural-first-llm-runtime/5' as const;
+export const NATURAL_FIRST_LLM_RUNTIME_CONTRACT_VERSION = CONTRACTS.NATURAL_FIRST_LLM_RUNTIME;
 
 export type NaturalFirstLlmRuntimeSnapshot = {
   contractVersion: typeof NATURAL_FIRST_LLM_RUNTIME_CONTRACT_VERSION;

@@ -3,9 +3,10 @@
  * Button clicks, slash commands, CLI args, API choices → one semantic event.
  */
 
+import { CONTRACTS } from '../../../../../contracts/registry.js';
 import type { AgentPermissionChoice } from '../../../../../contracts/permission/AgentPermissionContract.js';
 
-export const SEMANTIC_INTERACTION_CONTRACT_VERSION = 'semantic-interaction/v1' as const;
+export const SEMANTIC_INTERACTION_CONTRACT_VERSION = CONTRACTS.SEMANTIC_INTERACTION;
 
 export type SemanticInteractionKind =
   | 'callback'

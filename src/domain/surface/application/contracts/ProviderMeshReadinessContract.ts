@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type {
   ModelCapabilityKind,
   ModelModality,
@@ -11,7 +12,7 @@ type ProviderRuntimeAdapterKind = import('../../../../domain/providers/catalog/P
 type ProviderIntegrationManifest = import('../../../../domain/providers/catalog/ProviderIntegrationManifest.js').ProviderIntegrationManifest;
 type ProviderIntegrationRouteManifest = import('../../../../domain/providers/catalog/ProviderIntegrationManifest.js').ProviderIntegrationRouteManifest;
 
-export const ZAVORTH_PROVIDER_MESH_READINESS_CONTRACT_VERSION = '2026-05-04.gate-4';
+export const ZAVORTH_PROVIDER_MESH_READINESS_CONTRACT_VERSION = CONTRACTS.ZAVORTH_PROVIDER_MESH_READINESS;
 
 export type ProviderMeshReadinessStatus =
   | 'first-class'

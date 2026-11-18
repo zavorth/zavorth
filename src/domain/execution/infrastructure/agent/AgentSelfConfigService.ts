@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type {
   UniversalAgentRun,
   UniversalMemorySignal,
@@ -19,8 +20,8 @@ import {
   type LooseRecord,
 } from './AgentSelfConfigHelpers.js';
 
-export const AGENT_SELF_CONFIG_CONTRACT_VERSION = '2026-05-03.agent-self-config' as const;
-export const SELFING_ZAVORTH_CONTROL_CONTRACT_VERSION = AGENT_SELF_CONFIG_CONTRACT_VERSION;
+export const AGENT_SELF_CONFIG_CONTRACT_VERSION = CONTRACTS.AGENT_SELF_CONFIG;
+export const SELFING_ZAVORTH_CONTROL_CONTRACT_VERSION = CONTRACTS.AGENT_SELF_CONFIG;
 
 export type AgentSelfConfigStatus = 'ready' | 'needs-review' | 'empty' | 'blocked';
 export type SelfingZavorthControlStatus = AgentSelfConfigStatus;

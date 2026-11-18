@@ -1,10 +1,11 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type { PublicAdoptionReadinessSnapshot } from '../../../../contracts/release/PublicAdoptionReadinessContract.js';
 import type { ReleaseTrainSnapshot } from '../../../../contracts/release/ReleaseTrainContract.js';
 import type { IntegrationShowcasePartnerSurfaceSnapshot } from './IntegrationShowcasePartnerSurfaceService.js';
 import type { PublicAdoptionPilotLoopSnapshot } from './PublicAdoptionPilotLoopService.js';
 import type { FeedbackTelemetryProductLoopSnapshot } from './FeedbackTelemetryProductLoopService.js';
 import type { UniversalAgentRun } from './UniversalAgentRuntimeTypes.js';
-export const RELEASE_ADOPTION_READINESS_CONTRACT_VERSION = '2026-05-04.release-readiness' as const;
+export const RELEASE_ADOPTION_READINESS_CONTRACT_VERSION = CONTRACTS.RELEASE_ADOPTION_READINESS;
 export const RELEASE_ADOPTION_READINESS_METADATA_KEY = 'releaseAdoptionReadiness' as const;
 
 export type ReleaseAdoptionReadinessStatus =

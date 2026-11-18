@@ -1,7 +1,8 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type { ProviderMeshReadinessSnapshot } from './ProviderMeshReadinessContract.js';
 import type { ReleaseCertificationSnapshot } from '../../../../contracts/release/ReleaseCertificationContract.js';
 
-export const ZAVORTH_PROVIDER_P0_CLOSURE_CONTRACT_VERSION = '2026-05-04.gate-10';
+export const ZAVORTH_PROVIDER_P0_CLOSURE_CONTRACT_VERSION = CONTRACTS.ZAVORTH_PROVIDER_P0_CLOSURE;
 
 export type ProviderP0ClosureStatus = 'closed' | 'blocked';
 
