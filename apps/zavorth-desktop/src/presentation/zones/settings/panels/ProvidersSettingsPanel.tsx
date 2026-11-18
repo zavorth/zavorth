@@ -910,7 +910,7 @@ const AddProviderModal: React.FC<AddProviderModalProps> = ({
                     className="w-full bg-transparent text-xs text-zv-primary placeholder-zv-muted outline-none"
                   />
                 </div>
-                <div className="max-h-52 overflow-y-auto p-1">
+                <div className="max-h-40 overflow-y-auto p-1">
                   {filteredTemplates.map((p) => (
                     <button
                       key={p.id}

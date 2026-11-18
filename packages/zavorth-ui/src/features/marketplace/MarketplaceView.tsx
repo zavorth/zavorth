@@ -251,7 +251,9 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
   const activeCollection = useMemo(() => {
     if (activeTab === 'connectors') return allConnectors;
     if (activeTab === 'skills') return skills;
-    if (activeTab === 'plugins') return plugins;
+    if (activeTab === 'plugins') {
+      return plugins.filter((p) => p.section !== 'channels' && p.category !== 'connectors');
+    }
     return plugins;
   }, [activeTab, allConnectors, skills, plugins]);
 
