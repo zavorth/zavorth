@@ -34,6 +34,11 @@ export type GatewayRoomRoutingDecision = {
   readonly recipientSessionIds: readonly string[];
   readonly mentionedSessionIds: readonly string[];
   readonly leaderSessionId: string | null;
+  /** Why this decision was made, in words an operator can read. */
+  readonly explain: string;
+  /** How the decision was produced: a deterministic rule, or content-based LLM routing. */
+  readonly source: 'rule' | 'content';
+  /** Machine-readable reason, stable across versions. */
   readonly reason: string;
 };
 
@@ -92,6 +97,8 @@ export class GatewayRoomRoutingService {
       recipientSessionIds: members,
       mentionedSessionIds: [],
       leaderSessionId: group.leaderSessionId,
+      explain: 'Todos os membros da sala respondem.',
+      source: 'rule',
       reason: 'policy=everyone',
     };
   }
@@ -109,6 +116,8 @@ export class GatewayRoomRoutingService {
       recipientSessionIds: [leader],
       mentionedSessionIds: [],
       leaderSessionId: leader,
+      explain: 'Só o líder da sala responde.',
+      source: 'rule',
       reason: 'policy=lead',
     };
   }
@@ -126,6 +135,8 @@ export class GatewayRoomRoutingService {
         recipientSessionIds: mentioned,
         mentionedSessionIds: mentioned,
         leaderSessionId: leader,
+        explain: `Um membro foi mencionado: @${mentioned.join(', @')}.`,
+        source: 'rule',
         reason: `policy=auto; mention=${mentioned.join(',')}`,
       };
     }
@@ -135,6 +146,8 @@ export class GatewayRoomRoutingService {
         recipientSessionIds: [leader],
         mentionedSessionIds: [],
         leaderSessionId: leader,
+        explain: 'Ninguém foi mencionado. O líder responde.',
+        source: 'rule',
         reason: 'policy=auto; fallback=leader',
       };
     }
@@ -146,6 +159,8 @@ export class GatewayRoomRoutingService {
       recipientSessionIds: members,
       mentionedSessionIds: [],
       leaderSessionId: null,
+      explain: 'Ninguém foi mencionado e não há líder. Todos respondem.',
+      source: 'rule',
       reason: 'policy=auto; fallback=everyone',
     };
   }

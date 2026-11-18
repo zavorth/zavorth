@@ -1,0 +1,103 @@
+/**
+ * GatewayRoomContentRoutingService — decides which room member should answer
+ * when the `auto` policy has no explicit mention, by asking the model to read
+ * the message and pick the best recipient from the room's members.
+ *
+ * The service is not pure: it calls the LLM. When the model is unavailable or
+ * cannot pick a member, it returns `null` and the caller falls back to the
+ * deterministic `auto` rule (leader → everyone). It never silently falls back
+ * to "everyone".
+ *
+ * The result carries an `explain` in the operator's language and a `source` of
+ * `'content'`, so the `room.routed` event and the `room.send` answer can show
+ * the operator why this member was chosen.
+ */
+import { ZavorthLlmRuntimeService } from '../../providers/application/services/ZavorthLlmRuntimeService.js';
+
+export type ContentRoutingDecision = {
+  /** The session id the model picked, or null when it could not decide. */
+  readonly sessionId: string | null;
+  /** Human-readable explanation of why this member was chosen. */
+  readonly explain: string;
+  /** Always 'content' for this service. */
+  readonly source: 'content';
+};
+
+/** Minimal subset of ZavorthLlmRuntimeService needed by the content router. */
+export type ContentRouterLlm = {
+  readonly getPreferredProviderName: () => string;
+  synthesize(
+    systemPrompt: string,
+    userContent: string,
+    options?: { readonly providerName?: string; readonly modelName?: string; readonly timeoutMs?: number },
+  ): Promise<{ readonly content: string }>;
+};
+
+export class GatewayRoomContentRoutingService {
+  private readonly llm: ContentRouterLlm;
+
+  constructor(llm?: ContentRouterLlm) {
+    this.llm = llm ?? new ZavorthLlmRuntimeService();
+  }
+
+  /**
+   * Asks the model which member of the room should answer the message.
+   *
+   * Returns `null` when the model is not available, when it refuses to pick,
+   * or when the picked session id is not a member of the room. The caller is
+   * responsible for the honest fallback.
+   */
+  async route(
+    message: string,
+    members: readonly { readonly sessionId: string; readonly name?: string }[],
+  ): Promise<ContentRoutingDecision | null> {
+    if (members.length === 0) {
+      return null;
+    }
+
+    const modelName = this.llm.getPreferredProviderName();
+    if (!modelName) {
+      return null;
+    }
+
+    const memberList = members
+      .map((m) => `- ${m.sessionId}${m.name ? ` (${m.name})` : ''}`)
+      .join('\n');
+
+    const systemPrompt = `You are a routing assistant for a multi-agent room.
+
+The room has these members:
+${memberList}
+
+The operator sent this message:
+"${message}"
+
+Pick exactly ONE member who is best suited to answer this message.
+Reply with ONLY the member's session id (exactly as listed above), nothing else.
+If no member is clearly suited, reply with exactly: NONE`;
+
+    try {
+      const result = await this.llm.synthesize(systemPrompt, 'Pick one member session id.');
+      const picked = String(result.content || '').trim();
+
+      if (!picked || picked.toUpperCase() === 'NONE') {
+        return null;
+      }
+
+      const member = members.find((m) => m.sessionId === picked);
+      if (!member) {
+        return null;
+      }
+
+      return {
+        sessionId: picked,
+        explain: `O roteamento automático escolheu ${member.sessionId}${member.name ? ` (${member.name})` : ''} para responder a esta mensagem.`,
+        source: 'content',
+      };
+    } catch {
+      // The model is not available or failed: the caller falls back to the
+      // deterministic auto rule. Never silently fall back to "everyone".
+      return null;
+    }
+  }
+}

@@ -28,6 +28,7 @@ import {
   type GatewayRoomRoutingDecision,
   type GatewayRoomRoutingPolicy,
 } from '../application/GatewayRoomRoutingService.js';
+import type { GatewayRoomGroup } from '../application/GatewayRoomRoutingService.js';
 
 export type GatewayRoomSendErrorCode = 'invalid_params' | 'not_found' | 'request_failed';
 
@@ -69,6 +70,10 @@ export type GatewayRoomSendOutcome = {
   readonly turnId: string;
   readonly policy: GatewayRoomRoutingPolicy;
   readonly reason: string;
+  /** Human-readable explanation of why this routing decision was made. */
+  readonly explain: string;
+  /** How the decision was produced: a deterministic rule, or content-based LLM routing. */
+  readonly source: 'rule' | 'content';
   readonly recipients: readonly string[];
   readonly assignments: readonly GatewayRoomAssignment[];
 };
@@ -80,6 +85,23 @@ export type GatewayRoomRealtimeSubscriber = (
   sessionId: string,
   listener: (event: WebRealtimeEvent) => void,
 ) => () => void;
+
+/** A member of the room, as known to the content router. */
+export type GatewayRoomMember = {
+  readonly sessionId: string;
+  readonly name?: string;
+};
+
+/** Optional content-based router: decides which member should answer when `auto`
+ * has no explicit mention. Returns null when it cannot decide, so the caller
+ * falls back to the deterministic rule. */
+export type GatewayRoomContentRouter = {
+  route(message: string, members: readonly GatewayRoomMember[]): Promise<{
+    readonly sessionId: string | null;
+    readonly explain: string;
+    readonly source: 'content';
+  } | null>;
+};
 
 /** The line of the room's conversation, as it travels on the wire. */
 export type GatewayRoomMessagePayload = {
@@ -100,6 +122,8 @@ export async function handleRoomSend(input: {
   processChatSend: (body: Record<string, unknown>) => Promise<Record<string, unknown>>;
   /** Where the member's realtime comes from; absent means "no streaming". */
   subscribeRealtime?: GatewayRoomRealtimeSubscriber;
+  /** Optional content-based router for the `auto` policy without mentions. */
+  contentRouter?: GatewayRoomContentRouter;
   sendEvent?: GatewayRoomEventSender;
 }): Promise<GatewayRoomSendOutcome> {
   const groupId = String(input.params.groupId ?? input.params.id ?? '').trim();
@@ -118,6 +142,33 @@ export async function handleRoomSend(input: {
   }
 
   const decision = resolveRouting(group, message);
+
+  // When the `auto` policy did not match an explicit mention, the deterministic
+  // rule falls back to leader → everyone. Before using that fallback, ask the
+  // content router (LLM) which member is best suited. If it cannot decide, the
+  // caller falls back to the deterministic rule — never silently to "everyone".
+  let finalDecision = decision;
+  if (
+    input.contentRouter &&
+    decision.policy === 'auto' &&
+    decision.source === 'rule' &&
+    decision.mentionedSessionIds.length === 0
+  ) {
+    const members: GatewayRoomMember[] = group.sessionIds.map((sessionId) => ({
+      sessionId,
+    }));
+    const content = await input.contentRouter.route(message, members);
+    if (content?.sessionId) {
+      finalDecision = {
+        ...decision,
+        recipientSessionIds: [content.sessionId],
+        mentionedSessionIds: [],
+        explain: content.explain,
+        source: 'content',
+      };
+    }
+  }
+
   const originSessionId = String(input.params.sessionId ?? '').trim() || null;
   const platform = String(input.params.platform ?? '').trim() || 'web';
   const turnId = randomUUID();
@@ -125,9 +176,11 @@ export async function handleRoomSend(input: {
   input.sendEvent?.('room.routed', {
     groupId,
     turnId,
-    policy: decision.policy,
-    reason: decision.reason,
-    recipients: decision.recipientSessionIds,
+    policy: finalDecision.policy,
+    reason: finalDecision.reason,
+    explain: finalDecision.explain,
+    source: finalDecision.source,
+    recipients: finalDecision.recipientSessionIds,
     originSessionId,
     at: new Date().toISOString(),
   });
@@ -145,7 +198,7 @@ export async function handleRoomSend(input: {
   recordRoomMessage(input, operatorMessage);
 
   const assignments: GatewayRoomAssignment[] = [];
-  for (const sessionId of decision.recipientSessionIds) {
+  for (const sessionId of finalDecision.recipientSessionIds) {
     const delivery = await deliverToMember(input, groupId, turnId, sessionId, message, platform);
     assignments.push(delivery.assignment);
 
@@ -167,8 +220,8 @@ export async function handleRoomSend(input: {
       groupId,
       turnId,
       sessionId,
-      policy: decision.policy,
-      reason: decision.reason,
+      policy: finalDecision.policy,
+      reason: finalDecision.reason,
       ok: delivery.assignment.ok,
       ...(delivery.assignment.error === undefined ? {} : { error: delivery.assignment.error }),
       at: new Date().toISOString(),
@@ -178,9 +231,11 @@ export async function handleRoomSend(input: {
   return {
     groupId,
     turnId,
-    policy: decision.policy,
-    reason: decision.reason,
-    recipients: decision.recipientSessionIds,
+    policy: finalDecision.policy,
+    reason: finalDecision.reason,
+    explain: finalDecision.explain,
+    source: finalDecision.source,
+    recipients: finalDecision.recipientSessionIds,
     assignments,
   };
 }

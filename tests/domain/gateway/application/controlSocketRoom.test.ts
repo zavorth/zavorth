@@ -69,6 +69,8 @@ describe('handleRoomSend', () => {
     expect(delivered).toEqual(['session-a', 'session-b']);
     expect(outcome.policy).toBe('everyone');
     expect(outcome.recipients).toEqual(['session-a', 'session-b']);
+    expect(outcome.source).toBe('rule');
+    expect(outcome.explain).toBe('Todos os membros da sala respondem.');
     expect(outcome.assignments).toEqual([
       { sessionId: 'session-a', ok: true },
       { sessionId: 'session-b', ok: true },
@@ -90,6 +92,8 @@ describe('handleRoomSend', () => {
 
     expect(delivered).toEqual(['session-b']);
     expect(outcome.policy).toBe('lead');
+    expect(outcome.source).toBe('rule');
+    expect(outcome.explain).toBe('Só o líder da sala responde.');
   });
 
   it('delivers only to the mentioned member under the auto policy', async () => {
@@ -106,6 +110,89 @@ describe('handleRoomSend', () => {
     });
 
     expect(delivered).toEqual(['session-b']);
+  });
+
+  it('falls back to the deterministic rule when auto has no mention and no content router', async () => {
+    const room = createRoom({ routing: 'auto', leaderSessionId: 'session-a' });
+    const delivered: string[] = [];
+
+    const outcome = await handleRoomSend({
+      params: { groupId: room.id, message: 'general question' },
+      catalog,
+      processChatSend: async (body) => {
+        delivered.push(String(body.sessionId));
+        return { sessionId: body.sessionId };
+      },
+    });
+
+    expect(delivered).toEqual(['session-a']);
+    expect(outcome.policy).toBe('auto');
+    expect(outcome.source).toBe('rule');
+    expect(outcome.explain).toBe('Ninguém foi mencionado. O líder responde.');
+  });
+
+  it('uses the content router when auto has no mention and the router picks a member', async () => {
+    const room = createRoom({ routing: 'auto', leaderSessionId: 'session-a' });
+    const delivered: string[] = [];
+    const { events, sendEvent } = recorder();
+
+    const contentRouter = {
+      route: jest.fn().mockResolvedValue({
+        sessionId: 'session-b',
+        explain: 'O modelo escolheu session-b porque a mensagem é sobre revisão.',
+        source: 'content',
+      }),
+    };
+
+    const outcome = await handleRoomSend({
+      params: { groupId: room.id, message: 'please review this draft' },
+      catalog,
+      processChatSend: async (body) => {
+        delivered.push(String(body.sessionId));
+        return { sessionId: body.sessionId };
+      },
+      contentRouter,
+      sendEvent,
+    });
+
+    expect(contentRouter.route).toHaveBeenCalledTimes(1);
+    expect(delivered).toEqual(['session-b']);
+    expect(outcome.policy).toBe('auto');
+    expect(outcome.source).toBe('content');
+    expect(outcome.explain).toBe('O modelo escolheu session-b porque a mensagem é sobre revisão.');
+    expect(outcome.recipients).toEqual(['session-b']);
+
+    const routedEvent = events.find((event) => event.type === 'room.routed');
+    expect(routedEvent?.payload).toEqual(
+      expect.objectContaining({
+        source: 'content',
+        explain: 'O modelo escolheu session-b porque a mensagem é sobre revisão.',
+        recipients: ['session-b'],
+      }),
+    );
+  });
+
+  it('falls back to the rule when the content router returns null', async () => {
+    const room = createRoom({ routing: 'auto', leaderSessionId: 'session-a' });
+    const delivered: string[] = [];
+
+    const contentRouter = {
+      route: jest.fn().mockResolvedValue(null),
+    };
+
+    const outcome = await handleRoomSend({
+      params: { groupId: room.id, message: 'general question' },
+      catalog,
+      processChatSend: async (body) => {
+        delivered.push(String(body.sessionId));
+        return { sessionId: body.sessionId };
+      },
+      contentRouter,
+    });
+
+    expect(delivered).toEqual(['session-a']);
+    expect(outcome.source).toBe('rule');
+    expect(outcome.explain).toBe('Ninguém foi mencionado. O líder responde.');
   });
 
   it('emits room.routed once and one room.assignment per member', async () => {
@@ -129,6 +216,9 @@ describe('handleRoomSend', () => {
       expect.objectContaining({
         groupId: room.id,
         policy: 'everyone',
+        reason: 'policy=everyone',
+        explain: 'Todos os membros da sala respondem.',
+        source: 'rule',
         recipients: ['session-a', 'session-b'],
         originSessionId: 'session-operator',
       }),

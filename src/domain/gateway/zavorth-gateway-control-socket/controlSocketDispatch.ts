@@ -23,6 +23,7 @@ import { DesktopConfigBridgeService } from '../../surface/infrastructure/adapter
 import { resolveGatewayAgentDirectory } from '../application/GatewayAgentDirectoryService.js';
 import { resolveGatewaySessionGroupCatalog } from '../application/GatewaySessionGroupCatalogService.js';
 import { resolveGatewayRoomTranscriptService } from '../application/GatewayRoomTranscriptService.js';
+import { GatewayRoomContentRoutingService } from '../application/GatewayRoomContentRoutingService.js';
 import type { GatewayRoomRoutingPolicy } from '../application/GatewayRoomRoutingService.js';
 import { handleCronManage } from './controlSocketCronManage.js';
 import { GatewayRoomSendError, handleRoomSend } from './controlSocketRoom.js';
@@ -88,6 +89,10 @@ const ACTIVE_STEER_STATUSES = new Set([
   'active',
   'in_progress',
 ]);
+
+/** Content-based router for the `auto` policy without mentions. Created once
+ * per module load; the LLM service reads the provider control plane on demand. */
+const roomContentRouter = new GatewayRoomContentRoutingService();
 
 interface GatewaySteerTarget {
   steer(input: {
@@ -1046,6 +1051,7 @@ export async function handleGatewayControlSocketMessage(input: {
           transcript: resolveGatewayRoomTranscriptService(),
           processChatSend: input.deps.processChatSend,
           subscribeRealtime: input.deps.subscribeRealtime,
+          contentRouter: roomContentRouter,
           sendEvent: input.sendEvent,
         });
         input.sendResponse(requestId, outcome);
