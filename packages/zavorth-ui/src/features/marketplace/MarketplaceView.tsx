@@ -487,72 +487,67 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
           </div>
 
           {isSkill ? (
-            /* ---- SKILLS DETAIL: Modernized Playbook View ---- */
+            /* ---- SKILLS DETAIL: Modernized UI (Refined & Clean) ---- */
             <div className="flex flex-col gap-6" data-testid="skill-detail-view">
-              {/* Header with Title and Toggle */}
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex flex-col gap-1">
-                  <h3 className="text-sm font-semibold text-zv-primary">
-                    {selectedItem.name}
-                  </h3>
-                  <p className="text-xs text-zv-secondary">
-                    {selectedItem.description}
-                  </p>
+              {/* Header: Clean Title + Status */}
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <BrandIcon name={selectedItem.brandIcon || selectedItem.id} size={42} />
+                  <div className="flex flex-col">
+                    <h2 className="text-lg font-semibold text-zv-primary">
+                      {selectedItem.name}
+                    </h2>
+                    <span className="text-xs text-emerald-600 dark:text-emerald-400">
+                      {t('marketplace.connected')}
+                    </span>
+                  </div>
                 </div>
-                {/* Enabled/Disabled Toggle */}
-                <div className="flex items-center gap-2">
-                  <button
+                {/* Unified Toggle Switch */}
+                <button
                     type="button"
                     onClick={(e) => handleToggleInstall(selectedItem, e)}
-                    className={`w-10 h-5 rounded-full transition-colors ${
-                      selectedItem.installed ? 'bg-zv-primary' : 'bg-zv-line/50'
+                    className={`w-12 h-6 rounded-full transition-colors flex items-center px-1 ${
+                      selectedItem.installed ? 'bg-emerald-500' : 'bg-zv-line/50'
                     }`}
                   >
-                    <div className={`w-3 h-3 rounded-full bg-zv-canvas transition-transform ${
-                      selectedItem.installed ? 'translate-x-6' : 'translate-x-1'
+                    <div className={`w-4 h-4 rounded-full bg-zv-canvas transition-transform ${
+                      selectedItem.installed ? 'translate-x-6' : 'translate-x-0'
                     }`} />
                   </button>
-                </div>
               </div>
+
+              {/* Description Block */}
+              <p className="text-sm text-zv-secondary">
+                {selectedItem.description}
+              </p>
 
               {/* Separator */}
               <div className="border-t border-zv-line/30" />
 
               {/* Content Block */}
               <div className="flex flex-col gap-4">
-                <div className="flex flex-wrap gap-2">
-                  {(selectedItem.capabilities || ['Skill']).map((cap) => (
-                    <span
-                      key={cap}
-                      className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-zv-surface text-zv-secondary border border-zv-line/20"
-                    >
-                      {cap}
-                    </span>
-                  ))}
-                </div>
-
                 <div className="flex flex-col gap-2">
                   <h4 className="text-xs font-semibold text-zv-primary">
                     {t('marketplace.skill.playbook')}
                   </h4>
-                  <div className="rounded-xl bg-zv-surface p-4 text-xs text-zv-secondary leading-relaxed whitespace-pre-wrap font-sans max-h-[50vh] overflow-y-auto">
+                  <div className="rounded-xl bg-zv-surface p-4 text-xs text-zv-secondary leading-relaxed whitespace-pre-wrap font-sans max-h-[40vh] overflow-y-auto">
                     {selectedItem.instructions || t('marketplace.skill.noInstructions')}
                   </div>
                 </div>
               </div>
 
-              {/* Bottom Actions */}
-              <div className="flex justify-between items-center mt-4">
+              {/* Bottom Actions: Clean & Organized */}
+              <div className="flex justify-between items-center mt-4 pt-4 border-t border-zv-line/30">
                 <button
                   type="button"
                   onClick={(e) => handleToggleInstall(selectedItem, e)}
                   className="px-4 py-2 rounded-lg text-xs font-medium text-rose-500 hover:bg-rose-500/10 transition-colors"
                 >
-                  {t('marketplace.disconnect')}
+                  {t('marketplace.uninstall')}
                 </button>
                 <button
                   type="button"
-                  className="px-4 py-2 rounded-lg text-xs font-medium bg-zv-surface hover:bg-zv-hover text-zv-primary border border-zv-line transition-colors"
+                  className="px-4 py-2 rounded-lg text-xs font-medium bg-zv-primary text-zv-canvas hover:opacity-90 transition-colors"
                 >
                   {t('action.testNow')}
                 </button>
