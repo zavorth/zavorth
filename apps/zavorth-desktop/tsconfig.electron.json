@@ -12,10 +12,16 @@
     "allowImportingTsExtensions": true,
     "noEmit": true,
     "paths": {
-      "@zavorth/gateway-client-core": ["../../packages/gateway-client-core/src/index.ts"],
-      "@zavorth/gateway-client-core/*": ["../../packages/gateway-client-core/src/*.ts"],
+      "@zavorth/gateway-client": ["../../packages/gateway-client/src/index.ts"],
+      "@zavorth/gateway-client/*": ["../../packages/gateway-client/src/*.ts"],
       "@zavorth/gateway-protocol": ["../../packages/gateway-protocol/src/index.ts"],
       "@zavorth/gateway-protocol/*": ["../../packages/gateway-protocol/src/*.ts"],
+      "@zavorth/normalization-core": ["../../apps/zavorth-cockpit/packages/normalization-core/src/index.ts"],
+      "@zavorth/normalization-core/*": ["../../apps/zavorth-cockpit/packages/normalization-core/src/*.ts"],
+      "@zavorth/net-policy": ["../../apps/zavorth-cockpit/packages/net-policy/src/index.ts"],
+      "@zavorth/net-policy/*": ["../../apps/zavorth-cockpit/packages/net-policy/src/*.ts"],
+      "@zavorth/retry": ["../../apps/zavorth-cockpit/packages/retry/src/index.ts"],
+      "@zavorth/retry/*": ["../../apps/zavorth-cockpit/packages/retry/src/*.ts"],
       "@zavorth/core": ["../../packages/zavorth-core/src/index.ts"],
       "@zavorth/core/*": ["../../packages/zavorth-core/src/*.ts"],
       "@zavorth/ui": ["../../packages/zavorth-ui/src/index.ts"],
@@ -23,7 +29,7 @@
     }
   },
   "include": [
-    "electron/bridge/gateway/GatewayIpcBridge.ts",
+    "electron/bridge/**/*.ts",
     "electron/main.ts",
     "electron/preload.ts"
   ],
@@ -31,13 +37,6 @@
     "node_modules",
     "dist",
     "dist-electron",
-    "electron/bridge/gateway/GatewayTransport.ts",
-    "electron/bridge/gateway/GatewayStreamBridge.ts",
-    "electron/bridge/gateway/GatewayTransport.ts",
-    "electron/bridge/gateway/GatewayStreamBridge.ts",
-    "electron/bridge/MarketplaceBridge.ts",
-    "electron/bridge/TerminalBridge.ts",
-    "electron/bridge/SessionDatabase.ts",
     "**/GatewayTransport.ts",
     "**/GatewayStreamBridge.ts"
   ]
