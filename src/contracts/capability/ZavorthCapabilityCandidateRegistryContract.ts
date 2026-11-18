@@ -1,9 +1,10 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   ZavorthInnovationRadarCategory,
   ZavorthInnovationRadarSnapshot,
 } from '../native/ZavorthInnovationRadarContract.js';
 
-export const ZAVORTH_CAPABILITY_CANDIDATE_REGISTRY_CONTRACT_VERSION = '2026-06-02.capability-candidate-registry.v1' as const;
+export const ZAVORTH_CAPABILITY_CANDIDATE_REGISTRY_CONTRACT_VERSION = CONTRACTS.ZAVORTH_CAPABILITY_CANDIDATE_REGISTRY;
 
 export type ZavorthCapabilityCandidateStatus =
   | 'observed'

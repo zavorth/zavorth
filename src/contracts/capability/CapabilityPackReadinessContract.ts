@@ -1,6 +1,7 @@
+import { CONTRACTS } from '../registry.js';
 import type { CapabilityHubItemKind } from './CapabilityHubContract.js';
 
-export const CAPABILITY_PACK_READINESS_CONTRACT_VERSION = 'zavorth-capability-pack-readiness/v1';
+export const CAPABILITY_PACK_READINESS_CONTRACT_VERSION = CONTRACTS.CAPABILITY_PACK_READINESS;
 
 export type CapabilityPackReadinessStatus =
   | 'ready_for_activation_request'

@@ -6,9 +6,10 @@
  * the last backup in one command. Fail-closed: no backup, no update.
  */
 
+import { CONTRACTS } from '../registry.js';
 import { z } from 'zod';
 
-export const CAPABILITY_UPDATE_CONTRACT_VERSION = '2026-09-27.update-1' as const;
+export const CAPABILITY_UPDATE_CONTRACT_VERSION = CONTRACTS.CAPABILITY_UPDATE;
 
 export const CapabilityUpdateRequestZod = z.object({
   capabilityId: z.string().min(1),

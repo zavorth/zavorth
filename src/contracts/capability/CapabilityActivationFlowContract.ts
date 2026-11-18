@@ -1,9 +1,10 @@
+import { CONTRACTS } from '../registry.js';
 import type { CapabilityImportManifest, CapabilityImportSnapshot } from './CapabilityImportContract.js';
 import type { CapabilityHubItem } from './CapabilityHubContract.js';
 import type { CapabilityPackReadinessSnapshot } from './CapabilityPackReadinessContract.js';
 import type { NaturalSetupAssistantSnapshot } from '../runtime/NaturalSetupAssistantContract.js';
 
-export const CAPABILITY_ACTIVATION_FLOW_CONTRACT_VERSION = 'zavorth-capability-activation-flow/v1';
+export const CAPABILITY_ACTIVATION_FLOW_CONTRACT_VERSION = CONTRACTS.CAPABILITY_ACTIVATION_FLOW;
 
 export type CapabilityActivationFlowStatus =
   | 'blocked'

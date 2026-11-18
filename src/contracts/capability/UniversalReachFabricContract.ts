@@ -5,8 +5,8 @@
  * Catalog support is never live readiness. Brand-agnostic.
  */
 
-export const UNIVERSAL_REACH_FABRIC_CONTRACT_VERSION =
-  'zavorth-universal-reach-fabric/v1' as const;
+import { CONTRACTS } from '../registry.js';
+export const UNIVERSAL_REACH_FABRIC_CONTRACT_VERSION = CONTRACTS.UNIVERSAL_REACH_FABRIC;
 
 /** Tier A = native deep, B = protocol pack, C = synthesized draft */
 export type ReachChannelTier = 'A' | 'B' | 'C';

@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   SurfaceRenderedResponse,
   SurfaceRenderTarget,
@@ -5,8 +6,7 @@ import type {
 } from '../surface/SurfaceResponseContract.js';
 import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
-export const CHANNEL_CAPABILITY_CONTRACT_VERSION =
-  '2026-05-12.channel-capability-awareness-gate-7' as const;
+export const CHANNEL_CAPABILITY_CONTRACT_VERSION = CONTRACTS.CHANNEL_CAPABILITY;
 
 // Open channel registry: known ids stay for autocomplete/documentation, any
 // descriptor-registered channel id is accepted (runtime validates against the

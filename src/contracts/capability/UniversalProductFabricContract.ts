@@ -6,8 +6,8 @@
  * Brand-agnostic. Catalog ≠ live.
  */
 
-export const UNIVERSAL_PRODUCT_FABRIC_CONTRACT_VERSION =
-  'zavorth-universal-product-fabric/v1' as const;
+import { CONTRACTS } from '../registry.js';
+export const UNIVERSAL_PRODUCT_FABRIC_CONTRACT_VERSION = CONTRACTS.UNIVERSAL_PRODUCT_FABRIC;
 
 export type ProductReadinessLevel =
   | 'ready'

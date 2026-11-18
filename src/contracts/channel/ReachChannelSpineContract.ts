@@ -1,6 +1,7 @@
+import { CONTRACTS } from '../registry.js';
 import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
-export const REACH_CHANNEL_SPINE_CONTRACT_VERSION = 'zavorth-reach-channel-spine/v1' as const;
+export const REACH_CHANNEL_SPINE_CONTRACT_VERSION = CONTRACTS.REACH_CHANNEL_SPINE;
 
 /** Stable ring channels — first-class selective spine members. Long-tail stays outside this set. */
 export type ReachChannelSpineMemberId =

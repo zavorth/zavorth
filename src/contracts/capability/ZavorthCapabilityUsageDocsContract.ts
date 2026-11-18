@@ -1,6 +1,7 @@
+import { CONTRACTS } from '../registry.js';
 import type { ZavorthCapabilityActionSurfaceItem } from './ZavorthCapabilityActionSurfaceContract.js';
 
-export const ZAVORTH_CAPABILITY_USAGE_DOCS_CONTRACT_VERSION = '2026-06-02.capability-usage-docs.v1' as const;
+export const ZAVORTH_CAPABILITY_USAGE_DOCS_CONTRACT_VERSION = CONTRACTS.ZAVORTH_CAPABILITY_USAGE_DOCS;
 
 export type ZavorthCapabilityUsageDocsSnapshot = {
   contractVersion: typeof ZAVORTH_CAPABILITY_USAGE_DOCS_CONTRACT_VERSION;

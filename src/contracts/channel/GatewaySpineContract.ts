@@ -1,7 +1,8 @@
+import { CONTRACTS } from '../registry.js';
 import type { PlatformReadiness } from '../core/PlatformContract.js';
 import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
-export const GATEWAY_SPINE_CONTRACT_VERSION = '2026-05-13.gate-1' as const;
+export const GATEWAY_SPINE_CONTRACT_VERSION = CONTRACTS.GATEWAY_SPINE;
 
 export type GatewaySpineSurface =
   | 'web'

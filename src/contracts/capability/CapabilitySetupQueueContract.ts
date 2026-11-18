@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   CapabilitySetupAudience,
   CapabilitySetupConversationInput,
@@ -6,7 +7,7 @@ import type {
   CapabilitySetupTask,
 } from './CapabilitySetupConversationContract.js';
 
-export const CAPABILITY_SETUP_QUEUE_CONTRACT_VERSION = 'zavorth-capability-setup-queue/v1';
+export const CAPABILITY_SETUP_QUEUE_CONTRACT_VERSION = CONTRACTS.CAPABILITY_SETUP_QUEUE;
 
 export type CapabilitySetupQueueTicketStatus =
   | CapabilitySetupConversationStatus

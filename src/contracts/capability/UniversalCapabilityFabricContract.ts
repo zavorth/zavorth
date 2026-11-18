@@ -9,8 +9,8 @@
  * third-party product name as a required profile.
  */
 
-export const UNIVERSAL_CAPABILITY_FABRIC_CONTRACT_VERSION =
-  'zavorth-universal-capability-fabric/v1' as const;
+import { CONTRACTS } from '../registry.js';
+export const UNIVERSAL_CAPABILITY_FABRIC_CONTRACT_VERSION = CONTRACTS.UNIVERSAL_CAPABILITY_FABRIC;
 
 export type CapabilityFabricKind = 'skill' | 'plugin' | 'mcp' | 'acp' | 'unknown';
 

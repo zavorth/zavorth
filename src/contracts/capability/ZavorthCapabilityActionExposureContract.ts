@@ -1,6 +1,7 @@
+import { CONTRACTS } from '../registry.js';
 import type { ZavorthCapabilityAdapterVerificationRecord } from './ZavorthCapabilityAdapterVerificationContract.js';
 
-export const ZAVORTH_CAPABILITY_ACTION_EXPOSURE_CONTRACT_VERSION = '2026-06-02.capability-action-exposure.v1' as const;
+export const ZAVORTH_CAPABILITY_ACTION_EXPOSURE_CONTRACT_VERSION = CONTRACTS.ZAVORTH_CAPABILITY_ACTION_EXPOSURE;
 
 export type ZavorthCapabilityActionExposureStatus = 'exposed' | 'blocked';
 

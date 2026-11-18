@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   MessageChannel,
   PlatformImplementationState,
@@ -8,7 +9,7 @@ import type {
   NaturalFirstRuntimeEntrypoint,
 } from '../runtime/NaturalFirstAgentRuntimeContract.js';
 
-export const GATEWAY_SURFACE_CONTRACT_VERSION = 'gate-37.1';
+export const GATEWAY_SURFACE_CONTRACT_VERSION = CONTRACTS.GATEWAY_SURFACE;
 
 export type GatewaySurfaceTrustMode =
   | 'owner-trusted'

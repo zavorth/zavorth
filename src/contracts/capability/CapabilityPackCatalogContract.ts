@@ -1,6 +1,7 @@
+import { CONTRACTS } from '../registry.js';
 import type { CapabilityImportManifest } from './CapabilityImportContract.js';
 
-export const CAPABILITY_PACK_CATALOG_CONTRACT_VERSION = 'zavorth-capability-pack-catalog/v1';
+export const CAPABILITY_PACK_CATALOG_CONTRACT_VERSION = CONTRACTS.CAPABILITY_PACK_CATALOG;
 
 export type CapabilityPackCategory =
   | 'channels'

@@ -6,8 +6,8 @@
  * Brand-agnostic. Receipts remain mandatory for mutations.
  */
 
-export const UNIVERSAL_POWER_FABRIC_CONTRACT_VERSION =
-  'zavorth-universal-power-fabric/v1' as const;
+import { CONTRACTS } from '../registry.js';
+export const UNIVERSAL_POWER_FABRIC_CONTRACT_VERSION = CONTRACTS.UNIVERSAL_POWER_FABRIC;
 
 export type PowerBackendId =
   | 'local'

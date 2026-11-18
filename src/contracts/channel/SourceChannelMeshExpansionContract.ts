@@ -1,6 +1,7 @@
+import { CONTRACTS } from '../registry.js';
 import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
-export const ZAVORTH_SOURCE_CHANNEL_MESH_EXPANSION_CONTRACT_VERSION = '2026-05-05.gate-4' as const;
+export const ZAVORTH_SOURCE_CHANNEL_MESH_EXPANSION_CONTRACT_VERSION = CONTRACTS.ZAVORTH_SOURCE_CHANNEL_MESH_EXPANSION;
 
 export const SOURCE_CHANNEL_MESH_PACKAGES = [
   '@slack/web-api',

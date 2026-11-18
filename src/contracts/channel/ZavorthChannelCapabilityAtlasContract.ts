@@ -1,5 +1,5 @@
-export const ZAVORTH_CHANNEL_CAPABILITY_ATLAS_CONTRACT_VERSION =
-  '2026-06-03.channel-capability-atlas.v1' as const;
+import { CONTRACTS } from '../registry.js';
+export const ZAVORTH_CHANNEL_CAPABILITY_ATLAS_CONTRACT_VERSION = CONTRACTS.ZAVORTH_CHANNEL_CAPABILITY_ATLAS;
 
 export type ZavorthChannelCapabilityAtlasStatus = 'ready' | 'attention' | 'blocked';
 

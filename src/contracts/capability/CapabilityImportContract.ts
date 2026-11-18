@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   CapabilityHubItem,
   CapabilityHubItemKind,
@@ -5,7 +6,7 @@ import type {
   CapabilityHubRiskLevel,
 } from './CapabilityHubContract.js';
 
-export const CAPABILITY_IMPORT_CONTRACT_VERSION = 'zavorth-capability-import/v1';
+export const CAPABILITY_IMPORT_CONTRACT_VERSION = CONTRACTS.CAPABILITY_IMPORT;
 
 export type CapabilityImportManifestRequirement = {
   secretRefs?: string[];
