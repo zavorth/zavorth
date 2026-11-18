@@ -11,7 +11,7 @@
     "contractVersions": 407,
     "staticGetInstances": 391,
     "testFiles": 3828,
-    "buildScripts": 9
+    "buildScripts": 7
   },
   "rules": {
     "monotonic": true,

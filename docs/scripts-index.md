@@ -139,7 +139,7 @@ Generated automatically by `scripts/generate-scripts-index.ts`.
 | `npm run maturity:production-readiness` | `node scripts/maturity-production-readiness.mjs` |
 | `npm run maturity:production-readiness:json` | `node scripts/maturity-production-readiness.mjs --json` |
 | `npm run maturity:production-readiness:strict` | `node scripts/maturity-production-readiness.mjs --strict` |
-| `npm run memory:legacy-purge:check` | `npx tsx scripts/check-memory-legacy-purge.ts` |
+| `npm run memory:legacy-purge:check` | `node --import tsx scripts/check-memory-legacy-purge.ts` |
 | `npm run memory:schema:receipt` | `npx tsx scripts/memory-schema-receipt.ts` |
 | `npm run module-sdk-export:check` | `node scripts/module-sdk-export-check.mjs` |
 | `npm run postinstall` | `node scripts/ensure-code-runtime.mjs \|\| true && node scripts/ensure-native-deps.mjs \|\| true` |
@@ -175,7 +175,7 @@ Generated automatically by `scripts/generate-scripts-index.ts`.
 | `npm run typecheck:skip` | `node --max-old-space-size=8192 node_modules/typescript/bin/tsc --noEmit --skipLibCheck` |
 | `npm run typecheck:tests` | `node --max-old-space-size=6144 node_modules/typescript/bin/tsc -p tsconfig.typecheck.json` |
 | `npm run typecheck:tests:ratchet` | `node --import tsx scripts/typecheck-tests-ratchet.ts` |
-| `npm run verify:arch` | `node scripts/check-gate-manifest.mjs && node scripts/check-composition.mjs && node scripts/check-complexity-baseline.mjs && npm run memory:legacy-purge:check --silent && npm run zavorth:tokens:check --silent` |
+| `npm run verify:arch` | `node scripts/check-gate-manifest.mjs && node scripts/check-composition.mjs && node scripts/check-complexity-baseline.mjs && node --import tsx scripts/check-memory-legacy-purge.ts && node scripts/zavorth-tokens-check.mjs` |
 | `npm run verify:fast` | `npm run cli-commands:check --silent && npm run memory:schema:receipt --silent && npm run zavorth:setup-playbooks:check --silent && npm run zavorth:channel-connection-playbook:check --silent && npm run zavorth:provenance:check --silent && npm run test:parity` |
 | `npm run verify:formats` | `npx tsx scripts/verify-format-versions.ts` |
 | `npm run verify:full` | `npm run verify:arch && npm run typecheck && npm run typecheck:tests:ratchet && npm run dist:freshness && npm run check:ai-gateway && npm run i18n:all` |
