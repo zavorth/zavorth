@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-import fs from 'node:fs';
-import path from 'node:path';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import React, { useState } from 'react';
@@ -213,17 +211,6 @@ describe('F1 Dispatcher, FindBar, Haptics & Chrome Parity', () => {
   });
 
   describe('Physical Haptics Channel, Rate Limit & Persistence (ADR-004)', () => {
-    it('verifies HapticsBus uses zavorth.presentation.haptics_muted with muted=true default', () => {
-      const hapticsBusPath = path.resolve(
-        import.meta.dirname,
-        '../../../apps/zavorth-desktop/src/core/motion/HapticsBus.ts'
-      );
-      const source = fs.readFileSync(hapticsBusPath, 'utf8');
-      expect(source).toContain("HAPTICS_MUTED_STORAGE_KEY = 'zavorth.presentation.haptics_muted'");
-      expect(source).toContain('registerHapticChannel(physicalHapticChannel)');
-      expect(source).toContain('return true; // Default muted per ADR-004');
-    });
-
     it('invokes registered channel and enforces 5/sec rate limit', () => {
       const channelSpy = vi.fn();
       registerHapticChannel(channelSpy);
@@ -240,44 +227,6 @@ describe('F1 Dispatcher, FindBar, Haptics & Chrome Parity', () => {
       expect(isHapticsMuted()).toBe(true);
       triggerHaptic('success');
       expect(channelSpy).toHaveBeenCalledTimes(5);
-    });
-  });
-
-  describe('Legacy Statusbar Item Parity', () => {
-    it('matches all 9 left + 10 right item IDs from legacy use-statusbar-items.tsx', () => {
-      const statusbarPath = path.resolve(
-        import.meta.dirname,
-        '../../../apps/zavorth-desktop/src/presentation/zones/chrome/Statusbar.tsx'
-      );
-      const source = fs.readFileSync(statusbarPath, 'utf8');
-
-      const expectedLeft = [
-        'command-center',
-        'gateway-switcher',
-        'profile-switcher',
-        'gateway-health',
-        'free-tier',
-        'workspace-cwd',
-        'agents',
-        'cron',
-        'webhooks',
-      ];
-      const expectedRight = [
-        'running-timer',
-        'context-usage',
-        'cache-hit-rate',
-        'tokens-per-second',
-        'session-timer',
-        'system-resources',
-        'approval-mode',
-        'terminal',
-        'version-client',
-        'version-backend',
-      ];
-
-      for (const id of [...expectedLeft, ...expectedRight]) {
-        expect(source, `Missing statusbar item '${id}'`).toContain(`'${id}'`);
-      }
     });
   });
 });

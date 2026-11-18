@@ -218,7 +218,49 @@ export {
   actionAllowedInInput,
   findBarKeyAction,
   formatFindMatchLabel,
+  createFindInPageController,
 } from './domain/keybinds';
 
-export type { KeyInputEvent, FindBarAction } from './domain/keybinds';
+export type {
+  KeyInputEvent,
+  FindBarAction,
+  FindInPagePort,
+  FindInPageController,
+} from './domain/keybinds';
+
+export {
+  STATUS_STACK_NESTING_STEP_REM,
+  defaultCollapsedForKind,
+  orderStatusStackGroups,
+  computeNestingIndentRem,
+  normalizeLifecycleSnapshot,
+  createTurnUndoHistory,
+  parseReferenceToken,
+  resolveReferences,
+} from './domain/chat';
+
+export type {
+  StatusGroupKind,
+  StatusStackItem,
+  StatusStackGroup,
+  CheckpointRecord,
+  CompactionNoticeState,
+  GatewayLifecycleSnapshot,
+  TurnSnapshot,
+  TurnUndoHistory,
+  ReferenceTrigger,
+  ReferenceKind,
+  ReferenceCandidate,
+  ParsedReferenceToken,
+  ReferenceResolverPort,
+  ReferenceResolutionResult,
+} from './domain/chat';
+
+export { createMarginaliaEngine } from './domain/marginalia';
+export type {
+  MarginaliaTargetKind,
+  MarginaliaAnnotation,
+  MarginaliaSummary,
+  MarginaliaEngine,
+} from './domain/marginalia';
 

@@ -146,11 +146,21 @@ const ARCHITECTURE_NAMES: Readonly<Record<string, SystemArchitecture>> = {
 
 export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: string): () => void {
   const handleGetInfo = (): SystemInfo => {
+    const totalMemBytes = os.totalmem();
+    const freeMemBytes = os.freemem();
+    const usedMemMb = Math.round((totalMemBytes - freeMemBytes) / (1024 * 1024));
+    const totalMemMb = Math.round(totalMemBytes / (1024 * 1024));
+    const cpuUsage = process.getCPUUsage();
+    const cpuPercent = Math.max(0, Math.min(100, Math.round(cpuUsage.percentCPUUsage * 10) / 10));
+
     return {
       platform: PLATFORM_NAMES[process.platform] ?? 'Other',
       architecture: ARCHITECTURE_NAMES[process.arch] ?? 'Other',
       electronVersion: process.versions.electron,
       appVersion: app.getVersion(),
+      cpuPercent,
+      memoryUsedMb: usedMemMb,
+      memoryTotalMb: totalMemMb,
     };
   };
 
@@ -680,21 +690,43 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
     }
   };
 
-  const handleGetGatewayStatus = (): GatewayStatusPayload => {
+  const handleGetGatewayStatus = async (): Promise<GatewayStatusPayload> => {
     // Status is a local fact about this desktop's connection, not a Gateway
     // query: the transport already knows whether it is connected and where.
     const client = getGatewayClient();
-    if (!client) {
-      return { connected: false, url: '', activePort: 0, mode: 'disconnected' };
-    }
     const profile = resolveGatewayConnectionProfile();
+    if (!client) {
+      return {
+        connected: false,
+        url: '',
+        activePort: 0,
+        mode: 'disconnected',
+        profileName: profile.id,
+      };
+    }
     const connected = client.state === 'connected';
     const portMatch = profile.url.match(/:(\d+)/);
+    let serverVersion: string | undefined;
+    if (connected) {
+      try {
+        const ready = await Promise.race([
+          client.waitUntilReady(),
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), 150)),
+        ]);
+        if (ready && typeof ready.serverVersion === 'string' && ready.serverVersion.length > 0) {
+          serverVersion = ready.serverVersion;
+        }
+      } catch {
+        serverVersion = undefined;
+      }
+    }
     return {
       connected,
       url: connected ? profile.url : '',
       activePort: portMatch ? Number(portMatch[1]) : 0,
       mode: connected ? 'live-gateway' : 'disconnected',
+      profileName: profile.id,
+      ...(serverVersion ? { serverVersion } : {}),
     };
   };
 

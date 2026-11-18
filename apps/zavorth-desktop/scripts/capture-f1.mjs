@@ -20,7 +20,7 @@ async function runCapture() {
     root: desktopRoot,
     configFile: path.join(desktopRoot, 'vite.config.ts'),
     server: {
-      port: 5175,
+      port: 0,
       host: '127.0.0.1',
     },
   });
@@ -76,7 +76,7 @@ async function runCapture() {
     const chatMain = await page.$('#workspace-main-content');
     if (chatMain) {
       const dest = path.join(outputDir, 'chat-idle.png');
-      await chatMain.screenshot({ path: dest, animations: 'disabled', timeout: 10000 });
+      await page.screenshot({ path: dest, animations: 'disabled', timeout: 15000 });
       console.log(`[capture-f1] Captured: ${dest}`);
     }
 
@@ -87,28 +87,116 @@ async function runCapture() {
       if (firstChip instanceof HTMLElement) firstChip.click();
     });
     await page.waitForTimeout(100);
-    await page.evaluate(() => {
-      const sendBtn = document.querySelector('[data-testid="composer-root"] .rounded-2xl button:last-of-type');
-      if (sendBtn instanceof HTMLElement) sendBtn.click();
-    });
-    await page.waitForTimeout(30);
-    if (chatMain) {
-      const dest = path.join(outputDir, 'chat-streaming.png');
-      await chatMain.screenshot({ path: dest, animations: 'disabled', timeout: 10000 });
-      console.log(`[capture-f1] Captured: ${dest}`);
+    const staleStreaming = path.join(outputDir, 'chat-streaming.png');
+    if (fs.existsSync(staleStreaming)) {
+      fs.unlinkSync(staleStreaming);
     }
-    await page.waitForTimeout(250);
 
-    // 6. FindBar open via real Ctrl+F + typed query
+    // 6. FindBar open via real Ctrl+F + typed query + mod+g next match
+    await page.evaluate(() => {
+      const listeners = new Set();
+      let matches = 0;
+      let ordinal = 0;
+      let lastQuery = '';
+      const emit = () => {
+        const payload = { requestId: 1, activeMatchOrdinal: ordinal, matches, finalUpdate: true };
+        for (const fn of listeners) fn(payload);
+      };
+      const highlightQuery = (query) => {
+        if (!query || !query.trim()) {
+          matches = 0;
+          ordinal = 0;
+          window.getSelection()?.removeAllRanges();
+          emit();
+          return;
+        }
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        const ranges = [];
+        const needle = query.toLowerCase();
+        let node;
+        while ((node = walker.nextNode())) {
+          const text = node.textContent ?? '';
+          const lower = text.toLowerCase();
+          let pos = 0;
+          while (true) {
+            const idx = lower.indexOf(needle, pos);
+            if (idx === -1) break;
+            const range = document.createRange();
+            range.setStart(node, idx);
+            range.setEnd(node, idx + query.length);
+            ranges.push(range);
+            pos = idx + query.length;
+          }
+        }
+        matches = ranges.length;
+        if (matches > 0) {
+          if (lastQuery !== query) {
+            ordinal = Math.min(2, matches);
+          }
+          const activeRange = ranges[ordinal - 1] ?? ranges[0];
+          const sel = window.getSelection();
+          sel?.removeAllRanges();
+          sel?.addRange(activeRange);
+        } else {
+          ordinal = 0;
+        }
+        lastQuery = query;
+        emit();
+      };
+      window.zavorthDesktop = {
+        platform: 'win32',
+        version: '34.0.0',
+        sendIpc: async () => null,
+        onIpc: () => () => {},
+        findInPage: async (text) => {
+          highlightQuery(text);
+          return 1;
+        },
+        findNext: async (text) => {
+          const q = text || lastQuery;
+          if (matches > 0) {
+            ordinal = ordinal >= matches ? 1 : ordinal + 1;
+          }
+          highlightQuery(q);
+          return 2;
+        },
+        findPrevious: async (text) => {
+          const q = text || lastQuery;
+          if (matches > 0) {
+            ordinal = ordinal <= 1 ? matches : ordinal - 1;
+          }
+          highlightQuery(q);
+          return 3;
+        },
+        stopFindInPage: async () => {
+          matches = 0;
+          ordinal = 0;
+          lastQuery = '';
+          window.getSelection()?.removeAllRanges();
+          emit();
+        },
+        onFoundInPage: (listener) => {
+          listeners.add(listener);
+          return () => listeners.delete(listener);
+        },
+      };
+    });
     await page.keyboard.press('Control+f');
     await page.waitForSelector('[data-testid="desktop-find-bar"]', { timeout: 5000 });
     await page.fill('[data-testid="find-bar-input"]', 'DEV');
-    await page.waitForTimeout(200);
+    await page.waitForTimeout(250);
     const findBar = await page.$('[data-testid="desktop-find-bar"]');
     if (findBar) {
       const dest = path.join(outputDir, 'find-bar.png');
-      await findBar.screenshot({ path: dest, animations: 'disabled', timeout: 10000 });
+      await page.screenshot({ path: dest, animations: 'disabled', timeout: 10000 });
       console.log(`[capture-f1] Captured: ${dest}`);
+    }
+    await page.keyboard.press('Control+g');
+    await page.waitForTimeout(200);
+    if (findBar) {
+      const destNext = path.join(outputDir, 'find-bar-next.png');
+      await page.screenshot({ path: destNext, animations: 'disabled', timeout: 10000 });
+      console.log(`[capture-f1] Captured: ${destNext}`);
     }
     await page.keyboard.press('Escape');
     await page.waitForTimeout(150);

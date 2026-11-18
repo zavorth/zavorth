@@ -42,20 +42,41 @@ import {
   type MentionCandidate,
   type MentionQuery,
 } from '@/core/session/mentions';
-import { CommandMenuPopover } from './CommandMenuPopover';
-import { ModelSelectorPopover, AVAILABLE_MODELS, ModelOption } from './ModelSelectorPopover';
-import { PermissionPopover } from './PermissionPopover';
-import { ConnectorsPopover } from './ConnectorsPopover';
-import { MentionPopover } from './MentionPopover';
 import {
+  defaultActionRegistry,
+  parseReferenceToken,
+  resolveReferences,
+  type ParsedReferenceToken,
+  type ReferenceCandidate,
+  type ReferenceResolverPort,
+} from '@zavorth/core';
+import {
+  CheckpointBadge,
+  ContextCompactionNotice,
   EffortPanel,
   GlyphSpinner,
+  StatusStack,
   normalizeEffortAlias,
   triggerHaptic,
   useKeybinding,
   useToast,
   useTranslator,
 } from '@zavorth/ui';
+import {
+  canUndoTurnStore,
+  checkpointsStore,
+  compactionNoticeStore,
+  recordTurnSnapshot,
+  statusStackGroupsStore,
+  undoLastTurn,
+} from '@/core/shell/LayoutBus';
+import { desktopBridge } from '@/core/bridge/DesktopBridge';
+import { IPC_CHANNELS, type FileTreeNode, type DevServerCandidate } from '../../../../electron/bridge/IpcContracts.js';
+import { CommandMenuPopover } from './CommandMenuPopover';
+import { ModelSelectorPopover, AVAILABLE_MODELS, ModelOption } from './ModelSelectorPopover';
+import { PermissionPopover } from './PermissionPopover';
+import { ConnectorsPopover } from './ConnectorsPopover';
+import { MentionPopover } from './MentionPopover';
 import { calculateUsageRatio, tokenBreakdownStore } from '@/core/tokens/TokenMeter';
 
 export interface ComposerProps {
@@ -168,6 +189,12 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     if (!trimmed && !pickedElement) return;
 
     triggerHaptic('submit');
+    recordTurnSnapshot({
+      turnId: `turn-${Date.now()}`,
+      prompt: trimmed,
+      messageIds: getActiveSession()?.messages.map((m) => m.id) ?? [],
+      timestamp: Date.now(),
+    });
     const element = pickedElement;
     setPrompt('');
     setMentionQuery(null);
@@ -220,6 +247,9 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     const caret = e.target.selectionStart ?? value.length;
     setMentionQuery(findMentionQuery(value, caret));
     setMentionIndex(0);
+
+    const refToken = parseReferenceToken(value, caret);
+    setActiveRefToken(refToken);
   };
 
   const acceptMention = (candidate: MentionCandidate) => {
@@ -334,6 +364,124 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
 
   const tokenBreakdown = useStore(tokenBreakdownStore);
   const contextUsedPercent = calculateUsageRatio(tokenBreakdown).percentUsed;
+  const statusStackGroups = useStore(statusStackGroupsStore);
+  const compactionNotice = useStore(compactionNoticeStore);
+  const checkpoints = useStore(checkpointsStore);
+  const canUndoTurn = useStore(canUndoTurnStore);
+
+  const [activeRefToken, setActiveRefToken] = useState<ParsedReferenceToken | null>(null);
+  const [refCandidates, setRefCandidates] = useState<readonly ReferenceCandidate[]>([]);
+  const [refNotFound, setRefNotFound] = useState(false);
+
+  const refResolverPort = useMemo<ReferenceResolverPort>(() => {
+    const flattenFiles = (nodes: readonly FileTreeNode[], acc: ReferenceCandidate[] = []): ReferenceCandidate[] => {
+      for (const n of nodes) {
+        if (!n.isDirectory) {
+          acc.push({
+            kind: 'file',
+            id: n.relativePath,
+            label: n.name,
+            insertText: `@${n.relativePath} `,
+            detail: n.relativePath,
+          });
+        } else if (n.children) {
+          flattenFiles(n.children, acc);
+        }
+      }
+      return acc;
+    };
+
+    return {
+      async searchFiles(q: string) {
+        try {
+          const nodes = await desktopBridge.sendIpc<readonly FileTreeNode[]>(IPC_CHANNELS.WORKSPACE_READ_TREE, {
+            workspacePath: activeWorkspace.path,
+            maxDepth: 2,
+          });
+          const all = Array.isArray(nodes) ? flattenFiles(nodes) : [];
+          return all.filter((item) => item.label.toLowerCase().includes(q.toLowerCase())).slice(0, 8);
+        } catch {
+          return [];
+        }
+      },
+      async searchPaths(q: string) {
+        try {
+          const nodes = await desktopBridge.sendIpc<readonly FileTreeNode[]>(IPC_CHANNELS.WORKSPACE_READ_TREE, {
+            workspacePath: activeWorkspace.path,
+            maxDepth: 2,
+          });
+          const dirs = Array.isArray(nodes)
+            ? nodes
+                .filter((n) => n.isDirectory && n.relativePath.toLowerCase().includes(q.toLowerCase()))
+                .map((n): ReferenceCandidate => ({
+                  kind: 'path',
+                  id: n.relativePath,
+                  label: n.relativePath,
+                  insertText: `#${n.relativePath} `,
+                }))
+            : [];
+          return dirs.slice(0, 8);
+        } catch {
+          return [];
+        }
+      },
+      async listCommands(q: string) {
+        const lower = q.toLowerCase();
+        return defaultActionRegistry
+          .list()
+          .filter((a) => a.id.toLowerCase().includes(lower) || (a.label?.toLowerCase().includes(lower) ?? false))
+          .slice(0, 8)
+          .map((a): ReferenceCandidate => ({
+            kind: 'command',
+            id: a.id,
+            label: `/${a.id}`,
+            insertText: `/${a.id} `,
+            detail: a.label,
+          }));
+      },
+      async searchUrls(q: string) {
+        try {
+          const servers = await desktopBridge.sendIpc<readonly DevServerCandidate[]>(IPC_CHANNELS.DEVSERVER_LIST);
+          const lower = q.toLowerCase();
+          return (Array.isArray(servers) ? servers : [])
+            .filter((s) => s.url.toLowerCase().includes(lower))
+            .map((s): ReferenceCandidate => ({
+              kind: 'url',
+              id: s.url,
+              label: s.url,
+              insertText: `${s.url} `,
+            }));
+        } catch {
+          return [];
+        }
+      },
+    };
+  }, [activeWorkspace.path]);
+
+  useEffect(() => {
+    if (!activeRefToken) {
+      setRefCandidates([]);
+      setRefNotFound(false);
+      return;
+    }
+    let cancelled = false;
+    void resolveReferences(refResolverPort, activeRefToken.trigger, activeRefToken.query).then((res) => {
+      if (cancelled) return;
+      setRefCandidates(res.items);
+      setRefNotFound(res.notFound);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeRefToken, refResolverPort]);
+
+  const applyReferenceCandidate = (candidate: ReferenceCandidate) => {
+    if (!activeRefToken) return;
+    const before = prompt.slice(0, activeRefToken.startIndex);
+    const after = prompt.slice(activeRefToken.endIndex);
+    setPrompt(before + candidate.insertText + after);
+    setActiveRefToken(null);
+  };
 
   const activeSession = getActiveSession();
   const turnCount = activeSession ? Math.ceil(activeSession.messages.length / 2) : 0;
@@ -359,6 +507,63 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
       />
 
       <div className="max-w-[700px] mx-auto flex flex-col gap-2 relative">
+        {/* Status Stack (§7.1), Compaction Notice & Checkpoints */}
+        <StatusStack groups={statusStackGroups} />
+        <ContextCompactionNotice state={compactionNotice} />
+        {checkpoints.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {checkpoints.slice(-2).map((cp) => (
+              <CheckpointBadge key={cp.id} checkpoint={cp} />
+            ))}
+          </div>
+        )}
+        {canUndoTurn && (
+          <div className="flex justify-end">
+            <button
+              type="button"
+              data-testid="composer-undo-turn"
+              onClick={() => {
+                const restored = undoLastTurn();
+                if (restored) {
+                  setPrompt(restored.prompt);
+                }
+              }}
+              className="text-[11px] text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)] underline"
+            >
+              {t('chat.undo.label')}
+            </button>
+          </div>
+        )}
+
+        {/* Inline Reference Autocomplete (@file, #path, /cmd, :url) */}
+        {activeRefToken && (
+          <div
+            data-testid="composer-reference-popover"
+            className="rounded-lg border border-[var(--zv-alias-border-default)] bg-[var(--zv-alias-surface-overlay)] p-1.5 shadow-[var(--zv-alias-shadow-md)] text-xs"
+          >
+            {refNotFound ? (
+              <div data-testid="composer-reference-not-found" className="px-2 py-1 text-[var(--zv-alias-text-muted)]">
+                {t('chat.refs.notFound')}
+              </div>
+            ) : (
+              <ul className="flex flex-col gap-0.5 max-h-36 overflow-y-auto">
+                {refCandidates.map((c) => (
+                  <li key={`${c.kind}-${c.id}`}>
+                    <button
+                      type="button"
+                      onClick={() => applyReferenceCandidate(c)}
+                      className="w-full text-left px-2 py-1 rounded hover:bg-[var(--zv-alias-surface-hover)] flex items-center justify-between gap-2"
+                    >
+                      <span className="font-mono truncate">{c.label}</span>
+                      {c.detail && <span className="text-[10px] text-[var(--zv-alias-text-muted)] truncate">{c.detail}</span>}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+
         {/* Command Menu Popover (+ Button) */}
         {isCommandMenuOpen && (
           <div ref={commandRef}>

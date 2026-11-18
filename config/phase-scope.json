@@ -71,6 +71,7 @@
         "apps/zavorth-desktop/electron/**",
         "apps/zavorth-desktop/scripts/**",
         "apps/zavorth-desktop/vite.config.ts",
+        "apps/zavorth-desktop/src/vite-env.d.ts",
         "apps/zavorth-desktop/tsconfig.json",
         "apps/zavorth-desktop/tests/**",
         "packages/zavorth-core/src/domain/actions/**",

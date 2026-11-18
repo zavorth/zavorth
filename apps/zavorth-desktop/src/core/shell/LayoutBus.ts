@@ -1,5 +1,14 @@
 import { atom } from 'nanostores';
+import {
+  createTurnUndoHistory,
+  type CheckpointRecord,
+  type CompactionNoticeState,
+  type StatusStackGroup,
+  type TurnSnapshot,
+} from '@zavorth/core';
 import type { RightRailTab } from '@/presentation/zones/workspace/DevPreviewPane';
+import { desktopBridge } from '../bridge/DesktopBridge';
+import { IPC_CHANNELS, type GatewayStatusPayload } from '../../../electron/bridge/IpcContracts.js';
 
 const SIDEBAR_OPEN_KEY = 'zavorth.presentation.sidebar_open';
 const SIDEBAR_WIDTH_KEY = 'zavorth.presentation.sidebar_width';
@@ -35,13 +44,40 @@ function writeNum(key: string, value: number): void {
   }
 }
 
-function readStringList(key: string): readonly string[] {
-  if (typeof localStorage === 'undefined') return [];
+export const STATUSBAR_HIDDEN_BY_DEFAULT: readonly string[] = [
+  'agents',
+  'cache-hit-rate',
+  'context-usage',
+  'cron',
+  'running-timer',
+  'session-timer',
+  'system-resources',
+  'terminal',
+  'tokens-per-second',
+  'webhooks',
+];
+
+export function sanitizeHiddenIds(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const entry of value) {
+    if (typeof entry === 'string' && entry.length > 0 && !seen.has(entry)) {
+      seen.add(entry);
+      result.push(entry);
+    }
+  }
+  return result;
+}
+
+function readHiddenIds(key: string): string[] {
+  if (typeof localStorage === 'undefined') return [...STATUSBAR_HIDDEN_BY_DEFAULT];
+  const raw = localStorage.getItem(key);
+  if (raw === null) return [...STATUSBAR_HIDDEN_BY_DEFAULT];
   try {
-    const parsed: unknown = JSON.parse(localStorage.getItem(key) ?? '[]');
-    return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : [];
+    return sanitizeHiddenIds(JSON.parse(raw));
   } catch {
-    return [];
+    return [...STATUSBAR_HIDDEN_BY_DEFAULT];
   }
 }
 
@@ -60,17 +96,65 @@ export const rightRailWidthStore = atom<number>(readNum(RIGHT_RAIL_WIDTH_KEY, 48
 export const rightRailMaximizedStore = atom<boolean>(false);
 
 export const statusbarVisibleStore = atom<boolean>(readBool(STATUSBAR_VISIBLE_KEY, true));
-export const statusbarHiddenIdsStore = atom<readonly string[]>(readStringList(STATUSBAR_HIDDEN_IDS_KEY));
+export const statusbarHiddenIdsStore = atom<readonly string[]>(readHiddenIds(STATUSBAR_HIDDEN_IDS_KEY));
 
 export const hudModeStore = atom<boolean>(false);
 export const commandPaletteOpenStore = atom<boolean>(false);
 
 export const findBarOpenStore = atom<boolean>(false);
 export const findBarQueryStore = atom<string>('');
-export const findBarMatchStore = atom<{ readonly ordinal: number; readonly count: number }>({
-  ordinal: 0,
-  count: 0,
+
+export const gatewayStatusStore = atom<GatewayStatusPayload>({
+  connected: false,
+  url: '',
+  activePort: 0,
+  mode: 'disconnected',
 });
+
+export const statusStackGroupsStore = atom<readonly StatusStackGroup[]>([]);
+export const compactionNoticeStore = atom<CompactionNoticeState>({
+  active: false,
+  tokensSummarized: 0,
+});
+export const checkpointsStore = atom<readonly CheckpointRecord[]>([]);
+
+export const turnUndoHistory = createTurnUndoHistory();
+export const canUndoTurnStore = atom<boolean>(false);
+
+export function recordTurnSnapshot(snapshot: TurnSnapshot): void {
+  turnUndoHistory.push(snapshot);
+  canUndoTurnStore.set(turnUndoHistory.canUndo());
+}
+
+export function undoLastTurn(): TurnSnapshot | null {
+  const restored = turnUndoHistory.undo();
+  canUndoTurnStore.set(turnUndoHistory.canUndo());
+  return restored;
+}
+
+export function redoLastTurn(): TurnSnapshot | null {
+  const reapplied = turnUndoHistory.redo();
+  canUndoTurnStore.set(turnUndoHistory.canUndo());
+  return reapplied;
+}
+
+export async function refreshGatewayStatus(): Promise<void> {
+  try {
+    const status = await desktopBridge.sendIpc<GatewayStatusPayload>(
+      IPC_CHANNELS.GATEWAY_GET_STATUS,
+    );
+    if (status && typeof status === 'object') {
+      gatewayStatusStore.set(status);
+    }
+  } catch {
+    gatewayStatusStore.set({
+      connected: false,
+      url: '',
+      activePort: 0,
+      mode: 'disconnected',
+    });
+  }
+}
 
 export const closedTabsHistoryStore = atom<readonly string[]>([]);
 
@@ -128,6 +212,20 @@ export function toggleStatusbarItemVisibility(id: string): void {
   writeStringList(STATUSBAR_HIDDEN_IDS_KEY, next);
 }
 
+export function isStatusbarLayoutDefault(hidden: readonly string[]): boolean {
+  const unique = new Set(hidden);
+  return (
+    unique.size === STATUSBAR_HIDDEN_BY_DEFAULT.length &&
+    STATUSBAR_HIDDEN_BY_DEFAULT.every((id) => unique.has(id))
+  );
+}
+
+export function resetStatusbarLayout(): void {
+  const next = [...STATUSBAR_HIDDEN_BY_DEFAULT];
+  statusbarHiddenIdsStore.set(next);
+  writeStringList(STATUSBAR_HIDDEN_IDS_KEY, next);
+}
+
 export function toggleHudMode(): void {
   hudModeStore.set(!hudModeStore.get());
 }
@@ -139,23 +237,8 @@ export function openFindBar(): void {
 export function closeFindBar(): void {
   findBarOpenStore.set(false);
   findBarQueryStore.set('');
-  findBarMatchStore.set({ ordinal: 0, count: 0 });
 }
 
 export function setFindBarQuery(query: string): void {
   findBarQueryStore.set(query);
-}
-
-export function stepFindMatch(direction: 'next' | 'previous'): void {
-  const { ordinal, count } = findBarMatchStore.get();
-  if (count <= 0) return;
-  const nextOrdinal =
-    direction === 'next'
-      ? ordinal >= count
-        ? 1
-        : ordinal + 1
-      : ordinal <= 1
-        ? count
-        : ordinal - 1;
-  findBarMatchStore.set({ ordinal: nextOrdinal, count });
 }

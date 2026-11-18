@@ -38,12 +38,13 @@ import { FilesPane } from './FilesPane';
 import { ChangesPane } from './ChangesPane';
 import { useToast, useTranslator, ProceduralAvatar } from '@zavorth/ui';
 import { TerminalPane } from './TerminalPane';
+import { MarginaliaPane } from './MarginaliaPane';
 import { $activeRailWidgetId, onOpenWidgetInRail } from '@/core/prism/widgetsStore';
 import { DesktopPrismWidgetHost } from './prism/DesktopPrismWidgetHost';
 import { ZavorthStudioPane } from '../studio/ZavorthStudioPane';
 import { openFileInStudio } from '@/core/studio/StudioStore';
 
-export type RightRailTab = 'feed' | 'files' | 'changes' | 'terminal' | 'studio' | 'session' | 'widget';
+export type RightRailTab = 'feed' | 'files' | 'changes' | 'terminal' | 'marginalia' | 'studio' | 'session' | 'widget';
 
 export interface DevPreviewPaneProps {
   readonly activeTab?: RightRailTab;
@@ -194,6 +195,21 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
           >
             <IconTerminal2 size={12} className={currentTab === 'terminal' ? 'text-zv-accent' : 'text-zv-muted'} />
             <span>{t('common.terminal')}</span>
+          </button>
+
+          {/* Tab: Marginalia */}
+          <button
+            type="button"
+            data-testid="right-rail-tab-marginalia"
+            onClick={() => setTab('marginalia')}
+            className={`flex items-center gap-1.5 px-2 py-1 rounded-t-md text-[11px] font-medium transition-colors cursor-pointer shrink-0 ${
+              currentTab === 'marginalia'
+                ? 'bg-zv-raised text-zv-primary border-t border-x border-zv-line'
+                : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
+            }`}
+          >
+            <IconFileDiff size={12} className={currentTab === 'marginalia' ? 'text-zv-accent' : 'text-zv-muted'} />
+            <span>Marginalia</span>
           </button>
 
           {/* Tab 5: Zavorth Studio */}
@@ -427,6 +443,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
       {/* TAB 2: TERMINAL (Real Interactive XTerm & PTY Shell Console)         */}
       {/* ===================================================================== */}
       {currentTab === 'terminal' && <TerminalPane />}
+      {currentTab === 'marginalia' && <MarginaliaPane />}
 
       {/* ===================================================================== */}
       {/* TAB 3: ZAVORTH STUDIO (Code Viewer, Diffs & Rollbacks) */}

@@ -4,6 +4,7 @@ import { fileURLToPath } from 'url';
 import { registerSystemBridge } from './bridge/SystemBridge.js';
 import { registerLocalizationBridge } from './bridge/LocalizationBridge.js';
 import { initializeGatewayIpcBridge } from './bridge/gateway/GatewayIpcBridge.js';
+import { registerFindInPageHandlers, registerFindInPageWindow } from './find-in-page.js';
 import {
   TRANSPARENT_OVERLAY_COLOR,
   WINDOW_CONTROLS_OVERLAY_HEIGHT,
@@ -17,6 +18,7 @@ let mainWindow: BrowserWindow | null = null;
 let cleanupBridge: (() => void) | null = null;
 let cleanupLocalizationBridge: (() => void) | null = null;
 let cleanupGatewayIpc: (() => void) | null = null;
+let cleanupFindInPage: (() => void) | null = null;
 
 const isDev = process.env.NODE_ENV === 'development' || !app.isPackaged;
 const devServerUrl = process.env.VITE_DEV_SERVER_URL || 'http://127.0.0.1:5174';
@@ -48,6 +50,7 @@ async function createMainWindow(): Promise<BrowserWindow> {
   cleanupBridge = registerSystemBridge(window, process.cwd());
   cleanupLocalizationBridge = registerLocalizationBridge();
   cleanupGatewayIpc = initializeGatewayIpcBridge(window);
+  registerFindInPageWindow(window);
 
   window.once('ready-to-show', () => {
     window.show();
@@ -76,6 +79,7 @@ async function createMainWindow(): Promise<BrowserWindow> {
 }
 
 app.whenReady().then(async () => {
+  cleanupFindInPage = registerFindInPageHandlers();
   mainWindow = await createMainWindow();
 
   app.on('activate', async () => {
@@ -97,6 +101,10 @@ app.on('window-all-closed', () => {
   if (cleanupGatewayIpc) {
     cleanupGatewayIpc();
     cleanupGatewayIpc = null;
+  }
+  if (cleanupFindInPage) {
+    cleanupFindInPage();
+    cleanupFindInPage = null;
   }
   if (process.platform !== 'darwin') {
     app.quit();

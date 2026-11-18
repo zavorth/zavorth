@@ -61,7 +61,7 @@ export const Titlebar: React.FC = () => {
           data-testid="titlebar-toggle-sidebar"
           onClick={() => handleAction('view.toggleSidebar')}
           className="inline-flex items-center gap-1.5 px-2 py-1 rounded text-xs text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)] hover:bg-[var(--zv-alias-surface-hover)] transition-colors"
-          title="Toggle Sidebar"
+          title={t('titlebar.toggleSidebar')}
           aria-pressed={isSidebarOpen}
         >
           <Icon
@@ -111,7 +111,7 @@ export const Titlebar: React.FC = () => {
           data-testid="titlebar-find-in-page"
           onClick={() => handleAction('view.findInPage')}
           className="p-1.5 rounded text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)] hover:bg-[var(--zv-alias-surface-hover)] transition-colors"
-          title="Find in page"
+          title={t('titlebar.findInPage')}
         >
           <Icon name="chrome.search" size={14} />
         </button>
@@ -125,7 +125,7 @@ export const Titlebar: React.FC = () => {
               ? 'text-[var(--zv-alias-text-primary)] bg-[var(--zv-alias-surface-selected)]'
               : 'text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)] hover:bg-[var(--zv-alias-surface-hover)]'
           }`}
-          title="Toggle Right Rail"
+          title={t('titlebar.toggleRightRail')}
           aria-pressed={isRightRailOpen}
         >
           <Icon
@@ -143,7 +143,7 @@ export const Titlebar: React.FC = () => {
               ? 'text-[var(--zv-alias-accent-solid)] bg-[var(--zv-alias-accent-soft)]'
               : 'text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)] hover:bg-[var(--zv-alias-surface-hover)]'
           }`}
-          title="Toggle HUD Mode"
+          title={t('titlebar.toggleHud')}
           aria-pressed={isHudMode}
         >
           <Icon name="chrome.layout-dashboard" size={14} />

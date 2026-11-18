@@ -9,6 +9,9 @@ export interface SystemInfo {
   readonly architecture: SystemArchitecture;
   readonly electronVersion: string;
   readonly appVersion: string;
+  readonly cpuPercent?: number;
+  readonly memoryUsedMb?: number;
+  readonly memoryTotalMb?: number;
 }
 
 export interface DevServerCandidate {
@@ -150,6 +153,23 @@ export interface GatewayStatusPayload {
   readonly url: string;
   readonly activePort: number;
   readonly mode: 'live-gateway' | 'sovereign-local' | 'disconnected';
+  readonly serverVersion?: string;
+  readonly profileName?: string;
+}
+
+export interface FindInPageOptions {
+  readonly forward?: boolean;
+  readonly findNext?: boolean;
+  readonly matchCase?: boolean;
+}
+
+export type FindInPageStopAction = 'clearSelection' | 'keepSelection' | 'activateSelection';
+
+export interface FindInPageResult {
+  readonly requestId: number;
+  readonly activeMatchOrdinal: number;
+  readonly matches: number;
+  readonly finalUpdate: boolean;
 }
 
 export interface FileTreeNode {
@@ -347,6 +367,11 @@ export const IPC_CHANNELS = {
   LOCALE_GET: 'zavorth:locale:get',
   LOCALE_SET: 'zavorth:locale:set',
   LOCALE_TRANSLATE: 'zavorth:locale:translate',
+  FIND_IN_PAGE_START: 'zavorth:find:start',
+  FIND_IN_PAGE_NEXT: 'zavorth:find:next',
+  FIND_IN_PAGE_PREVIOUS: 'zavorth:find:previous',
+  FIND_IN_PAGE_STOP: 'zavorth:find:stop',
+  FIND_IN_PAGE_RESULT: 'zavorth:find:result',
 } as const;
 
 /** The locale the operator chose, or `null` when the system decides. */

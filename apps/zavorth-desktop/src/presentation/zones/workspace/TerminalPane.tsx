@@ -53,6 +53,30 @@ function buildTerminalTheme() {
   };
 }
 
+const TERMINAL_BUFFER_KEY = 'zavorth.presentation.terminal_buffer';
+const MAX_TERMINAL_BUFFER_CHARS = 65536;
+
+function readTerminalBuffer(): string {
+  if (typeof localStorage === 'undefined') return '';
+  return localStorage.getItem(TERMINAL_BUFFER_KEY) ?? '';
+}
+
+function appendTerminalBuffer(chunk: string): void {
+  if (typeof localStorage === 'undefined' || !chunk) return;
+  const combined = readTerminalBuffer() + chunk;
+  const trimmed =
+    combined.length > MAX_TERMINAL_BUFFER_CHARS
+      ? combined.slice(combined.length - MAX_TERMINAL_BUFFER_CHARS)
+      : combined;
+  localStorage.setItem(TERMINAL_BUFFER_KEY, trimmed);
+}
+
+function clearPersistedTerminalBuffer(): void {
+  if (typeof localStorage !== 'undefined') {
+    localStorage.removeItem(TERMINAL_BUFFER_KEY);
+  }
+}
+
 export const TerminalPane: React.FC = () => {
   const t = useTranslator();
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -86,6 +110,10 @@ export const TerminalPane: React.FC = () => {
 
     termRef.current = term;
     fitAddonRef.current = fitAddon;
+    const savedBuffer = readTerminalBuffer();
+    if (savedBuffer) {
+      term.write(savedBuffer);
+    }
 
     let cleanupData: (() => void) | null = null;
     let cleanupExit: (() => void) | null = null;
@@ -105,6 +133,7 @@ export const TerminalPane: React.FC = () => {
           setIsReady(true);
 
           cleanupData = desktopBridge.onTerminalData(result.sessionId, (data) => {
+            appendTerminalBuffer(data);
             term.write(data);
           });
 
@@ -167,6 +196,7 @@ export const TerminalPane: React.FC = () => {
   }, [activeWorkspace.path]);
 
   const handleClear = () => {
+    clearPersistedTerminalBuffer();
     termRef.current?.clear();
   };
 
@@ -175,6 +205,7 @@ export const TerminalPane: React.FC = () => {
       await desktopBridge.terminalClose({ sessionId: activeSessionIdRef.current });
       activeSessionIdRef.current = null;
     }
+    clearPersistedTerminalBuffer();
     termRef.current?.clear();
     setIsReady(false);
 
@@ -192,6 +223,7 @@ export const TerminalPane: React.FC = () => {
         setIsReady(true);
 
         desktopBridge.onTerminalData(result.sessionId, (data) => {
+          appendTerminalBuffer(data);
           termRef.current?.write(data);
         });
       }

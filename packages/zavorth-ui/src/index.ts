@@ -471,4 +471,15 @@ export type {
   SettingsExtraTab,
 } from './features/settings';
 
+export {
+  StatusStack,
+  CheckpointBadge,
+  ContextCompactionNotice,
+} from './features/chat';
+export type {
+  StatusStackProps,
+  CheckpointBadgeProps,
+  ContextCompactionNoticeProps,
+} from './features/chat';
+
 

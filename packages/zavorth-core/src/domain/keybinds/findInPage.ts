@@ -53,3 +53,55 @@ export function formatFindMatchLabel(ordinal: number, count: number): string {
   const safeOrdinal = Math.min(Math.max(ordinal, 1), count);
   return `${safeOrdinal}/${count}`;
 }
+
+export interface FindInPagePort {
+  start(query: string): Promise<number> | number;
+  next(query: string): Promise<number> | number;
+  previous(query: string): Promise<number> | number;
+  stop(action?: 'clearSelection' | 'keepSelection' | 'activateSelection'): Promise<void> | void;
+}
+
+export interface FindInPageController {
+  setQuery(query: string): Promise<void>;
+  next(): Promise<void>;
+  previous(): Promise<void>;
+  close(): Promise<void>;
+  getQuery(): string;
+}
+
+/**
+ * Creates a pure Find-in-Page controller backed by an injected execution port.
+ */
+export function createFindInPageController(port: FindInPagePort): FindInPageController {
+  let currentQuery = '';
+
+  return {
+    async setQuery(query: string): Promise<void> {
+      currentQuery = query;
+      if (!query.trim()) {
+        await port.stop('clearSelection');
+        return;
+      }
+      await port.start(query);
+    },
+
+    async next(): Promise<void> {
+      if (!currentQuery.trim()) return;
+      await port.next(currentQuery);
+    },
+
+    async previous(): Promise<void> {
+      if (!currentQuery.trim()) return;
+      await port.previous(currentQuery);
+    },
+
+    async close(): Promise<void> {
+      currentQuery = '';
+      await port.stop('clearSelection');
+    },
+
+    getQuery(): string {
+      return currentQuery;
+    },
+  };
+}

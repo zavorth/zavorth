@@ -172,6 +172,12 @@ export const ChangesPane: React.FC = () => {
           <div className="flex items-center gap-1 ml-1 font-mono font-medium">
             <span className="text-zv-success">+{diffState?.totalAdditions ?? 0}</span>
             <span className="text-zv-danger">-{diffState?.totalDeletions ?? 0}</span>
+            <span
+              data-testid="changes-ship-churn"
+              className="ml-1 font-mono text-[10.5px] text-zv-muted"
+            >
+              {`ship:${(diffState?.totalAdditions ?? 0) - (diffState?.totalDeletions ?? 0)} churn:${(diffState?.totalAdditions ?? 0) + (diffState?.totalDeletions ?? 0)}`}
+            </span>
           </div>
         </div>
 

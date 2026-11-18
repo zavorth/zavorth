@@ -178,9 +178,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         <div className="shrink-0 flex items-center justify-between px-5 py-2.5 border-t border-[var(--zv-alias-border-subtle)] bg-[var(--zv-alias-surface-raised)] text-xs">
           <div className="flex items-center gap-2 text-[var(--zv-alias-text-muted)]">
             <Icon name="chrome.volume" size={14} />
-            <span>Tactile &amp; Audio Haptics</span>
+            <span>{t('settings.haptics.title')}</span>
             <span className="font-mono text-[10px] opacity-75">
-              (zavorth.presentation.haptics_muted={String(hapticsMuted)})
+              {`(zavorth.presentation.haptics_muted=${String(hapticsMuted)})`}
             </span>
           </div>
           <button
@@ -195,7 +195,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 : 'bg-[var(--zv-alias-accent-soft)] text-[var(--zv-alias-accent-solid)] border-[var(--zv-alias-accent-solid)]'
             }`}
           >
-            {hapticsMuted ? 'Muted (ADR-004)' : 'Enabled'}
+            {hapticsMuted ? t('settings.haptics.muted') : t('settings.haptics.enabled')}
           </button>
         </div>
       </div>

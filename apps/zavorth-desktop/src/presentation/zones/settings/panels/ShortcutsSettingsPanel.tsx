@@ -111,7 +111,7 @@ export const ShortcutsSettingsPanel: React.FC = () => {
           }}
           className="px-2.5 py-1 text-xs rounded border border-[var(--zv-alias-border-default)] text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)] hover:bg-[var(--zv-alias-surface-hover)]"
         >
-          Reset all
+          {t('settings.shortcuts.resetAll')}
         </button>
       </div>
 
@@ -121,7 +121,7 @@ export const ShortcutsSettingsPanel: React.FC = () => {
         data-testid="shortcuts-search-input"
         value={searchQuery}
         onChange={(e) => setSearchQuery(e.target.value)}
-        placeholder="Filter shortcuts by action or combo (e.g. ctrl+k)..."
+        placeholder={t('settings.shortcuts.filterPlaceholder')}
         className="w-full px-3 py-1.5 text-xs rounded-md bg-[var(--zv-alias-surface-sunken)] border border-[var(--zv-alias-border-default)] text-[var(--zv-alias-text-primary)] placeholder:text-[var(--zv-alias-text-muted)] focus:outline-none focus:border-[var(--zv-alias-focus-ring)]"
       />
 
@@ -161,7 +161,7 @@ export const ShortcutsSettingsPanel: React.FC = () => {
                         </span>
                         {action.contributed && (
                           <span className="px-1.5 py-0.5 text-[10px] rounded bg-[var(--zv-alias-accent-soft)] text-[var(--zv-alias-accent-solid)]">
-                            contributed
+                            {t('settings.shortcuts.contributed')}
                           </span>
                         )}
                       </div>
@@ -178,15 +178,15 @@ export const ShortcutsSettingsPanel: React.FC = () => {
                               ? 'border-[var(--zv-alias-accent-solid)] bg-[var(--zv-alias-accent-soft)] text-[var(--zv-alias-accent-solid)]'
                               : 'border-transparent hover:border-[var(--zv-alias-border-default)] hover:bg-[var(--zv-alias-surface-hover)]'
                           }`}
-                          title="Click to record new shortcut (Esc to cancel)"
+                          title={t('settings.shortcuts.clickToRecord')}
                         >
                           {isRecording ? (
-                            <span className="font-mono text-[11px]">Press keys...</span>
+                            <span className="font-mono text-[11px]">{t('settings.shortcuts.pressKeys')}</span>
                           ) : action.activeCombos.length > 0 ? (
                             <TipKeybindLabel actionId={action.id} />
                           ) : (
                             <span className="text-[11px] text-[var(--zv-alias-text-muted)]">
-                              Unbound
+                              {t('settings.shortcuts.unbound')}
                             </span>
                           )}
                         </button>
@@ -197,7 +197,7 @@ export const ShortcutsSettingsPanel: React.FC = () => {
                             data-testid={`shortcut-reset-${action.id}`}
                             onClick={() => resetDesktopAction(action.id)}
                             className="text-[11px] text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)]"
-                            title="Reset to default"
+                            title={t('settings.shortcuts.resetTooltip')}
                           >
                             {t('action.reset')}
                           </button>

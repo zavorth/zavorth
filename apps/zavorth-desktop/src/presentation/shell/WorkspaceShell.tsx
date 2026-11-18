@@ -35,7 +35,7 @@ import {
   setSidebarWidth,
   sidebarOpenStore,
   sidebarWidthStore,
-  stepFindMatch,
+  findBarQueryStore,
   toggleHudMode,
   toggleRightRail,
   toggleSidebar,
@@ -75,8 +75,8 @@ export const WorkspaceShell: React.FC = () => {
       'view.toggleReview': () => toggleRightRail('changes'),
       'view.toggleHud': () => toggleHudMode(),
       'view.findInPage': () => openFindBar(),
-      'view.findNext': () => stepFindMatch('next'),
-      'view.findPrevious': () => stepFindMatch('previous'),
+      'view.findNext': () => void window.zavorthDesktop?.findNext?.(findBarQueryStore.get()),
+      'view.findPrevious': () => void window.zavorthDesktop?.findPrevious?.(findBarQueryStore.get()),
       'view.closeTab': () => {
         if (splitSessionIdStore.get()) {
           setSplitSession(null);

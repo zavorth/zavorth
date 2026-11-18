@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useStore } from '@nanostores/react';
+import { useTranslator } from '@zavorth/ui';
 import { ChatStreamView } from './ChatStreamView';
 import { TwoLineComposer } from '@/presentation/zones/composer/TwoLineComposer';
 import { DevPreviewPane, type RightRailTab } from './DevPreviewPane';
@@ -21,6 +22,7 @@ import {
 import { onOpenWidgetInRail } from '@/core/prism/widgetsStore';
 
 export const UnifiedWorkspace: React.FC = () => {
+  const t = useTranslator();
   const activeSessionId = useStore(activeSessionIdStore);
   const splitSessionId = useStore(splitSessionIdStore);
   const sessions = useStore(sessionsStore);
@@ -152,11 +154,11 @@ export const UnifiedWorkspace: React.FC = () => {
           <div
             onMouseDown={handleResizeStart}
             className="w-1 cursor-col-resize hover:bg-zv-accent-solid/60 active:bg-zv-accent-solid transition-colors bg-zv-raised shrink-0"
-            title="Drag to resize right panel"
+            title={t('workspace.rightRail.resizeTooltip')}
           />
 
           <aside
-            aria-label="Right sidebar"
+            aria-label={t('workspace.rightRail.ariaLabel')}
             data-testid="desktop-right-rail"
             style={{ width: isMaximized ? '820px' : `${rightPaneWidth}px` }}
             className="h-full flex flex-col shrink-0 overflow-hidden"

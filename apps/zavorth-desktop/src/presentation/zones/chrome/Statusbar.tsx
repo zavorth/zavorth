@@ -1,23 +1,34 @@
 import React, { useEffect, useState } from 'react';
 import { useStore } from '@nanostores/react';
 import { defaultActionRegistry } from '@zavorth/core';
-import { ContextMenu, Icon, MenuItem, MenuSeparator, TipKeybindLabel, useTranslator } from '@zavorth/ui';
+import {
+  ContextMenu,
+  Icon,
+  MenuItem,
+  MenuSeparator,
+  TipKeybindLabel,
+  useTranslator,
+  type MessageKey,
+} from '@zavorth/ui';
 import {
   activeSessionIdStore,
   activeWorkspaceStore,
   botSessionsStore,
   botsStore,
-  currentTurnTokensStore,
   isStreamingStore,
+  listCronJobs,
   permissionModeStore,
-  selectedModelStore,
   sessionsStore,
+  updatePermissionMode,
 } from '@/core/session/SessionBus';
-import { systemInfoStore } from '@/core/settings/SettingsBus';
-import { openSettings } from '@/core/settings/SettingsBus';
+import { openSettings, systemInfoStore } from '@/core/settings/SettingsBus';
 import { openSurface } from '@/core/shell/SurfaceBus';
 import {
   commandPaletteOpenStore,
+  gatewayStatusStore,
+  isStatusbarLayoutDefault,
+  refreshGatewayStatus,
+  resetStatusbarLayout,
   rightRailOpenStore,
   rightRailTabStore,
   statusbarHiddenIdsStore,
@@ -58,31 +69,33 @@ export type StatusbarItemId =
 
 interface StatusbarItemConfig {
   readonly id: StatusbarItemId;
-  readonly label: string;
+  readonly labelKey: MessageKey;
   readonly lockedVisible?: boolean;
 }
 
 const ALL_STATUSBAR_ITEMS: readonly StatusbarItemConfig[] = [
-  { id: 'command-center', label: 'Command Center', lockedVisible: true },
-  { id: 'gateway-switcher', label: 'Gateway Switcher', lockedVisible: true },
-  { id: 'profile-switcher', label: 'Profile Switcher', lockedVisible: true },
-  { id: 'gateway-health', label: 'Gateway Health' },
-  { id: 'free-tier', label: 'Free Tier' },
-  { id: 'workspace-cwd', label: 'Workspace Folder' },
-  { id: 'agents', label: 'Agents' },
-  { id: 'cron', label: 'Cron Jobs' },
-  { id: 'webhooks', label: 'Webhooks' },
-  { id: 'running-timer', label: 'Turn Timer' },
-  { id: 'context-usage', label: 'Context Usage' },
-  { id: 'cache-hit-rate', label: 'Cache Hit Rate' },
-  { id: 'tokens-per-second', label: 'Tokens / Second' },
-  { id: 'session-timer', label: 'Session Timer' },
-  { id: 'system-resources', label: 'System Resources' },
-  { id: 'approval-mode', label: 'Approval Mode' },
-  { id: 'terminal', label: 'Terminal' },
-  { id: 'version-client', label: 'Client Version', lockedVisible: true },
-  { id: 'version-backend', label: 'Backend Version', lockedVisible: true },
+  { id: 'command-center', labelKey: 'statusbar.item.commandCenter', lockedVisible: true },
+  { id: 'gateway-switcher', labelKey: 'statusbar.item.gatewaySwitcher', lockedVisible: true },
+  { id: 'profile-switcher', labelKey: 'statusbar.item.profileSwitcher', lockedVisible: true },
+  { id: 'gateway-health', labelKey: 'statusbar.item.gatewayHealth' },
+  { id: 'free-tier', labelKey: 'statusbar.item.freeTier' },
+  { id: 'workspace-cwd', labelKey: 'statusbar.item.workspaceCwd' },
+  { id: 'agents', labelKey: 'statusbar.item.agents' },
+  { id: 'cron', labelKey: 'statusbar.item.cron' },
+  { id: 'webhooks', labelKey: 'statusbar.item.webhooks' },
+  { id: 'running-timer', labelKey: 'statusbar.item.runningTimer' },
+  { id: 'context-usage', labelKey: 'statusbar.item.contextUsage' },
+  { id: 'cache-hit-rate', labelKey: 'statusbar.item.cacheHitRate' },
+  { id: 'tokens-per-second', labelKey: 'statusbar.item.tokensPerSecond' },
+  { id: 'session-timer', labelKey: 'statusbar.item.sessionTimer' },
+  { id: 'system-resources', labelKey: 'statusbar.item.systemResources' },
+  { id: 'approval-mode', labelKey: 'statusbar.item.approvalMode' },
+  { id: 'terminal', labelKey: 'statusbar.item.terminal' },
+  { id: 'version-client', labelKey: 'statusbar.item.versionClient', lockedVisible: true },
+  { id: 'version-backend', labelKey: 'statusbar.item.versionBackend', lockedVisible: true },
 ];
+
+const APPROVAL_MODES = ['Workspace Auto', 'Ask Before Running', 'Plan Only'] as const;
 
 function formatDuration(seconds: number): string {
   const mins = Math.floor(seconds / 60);
@@ -94,57 +107,91 @@ export const Statusbar: React.FC = () => {
   const t = useTranslator();
   const visible = useStore(statusbarVisibleStore);
   const hiddenIds = useStore(statusbarHiddenIdsStore);
-  const isStreaming = useStore(isStreamingStore);
-  const turnTokens = useStore(currentTurnTokensStore);
   const activeWorkspace = useStore(activeWorkspaceStore);
-  const selectedModel = useStore(selectedModelStore);
-  const permissionMode = useStore(permissionModeStore);
-  const bots = useStore(botsStore);
-  const sysInfo = useStore(systemInfoStore);
-  const breakdown = useStore(tokenBreakdownStore);
-  const isRightRailOpen = useStore(rightRailOpenStore);
-  const rightRailTab = useStore(rightRailTabStore);
-  const isPaletteOpen = useStore(commandPaletteOpenStore);
   const activeSessionId = useStore(activeSessionIdStore);
   const sessions = useStore(sessionsStore);
   const botSessions = useStore(botSessionsStore);
+  const bots = useStore(botsStore);
+  const isStreaming = useStore(isStreamingStore);
+  const permissionMode = useStore(permissionModeStore);
+  const sysInfo = useStore(systemInfoStore);
+  const breakdown = useStore(tokenBreakdownStore);
+  const gatewayStatus = useStore(gatewayStatusStore);
+  const isPaletteOpen = useStore(commandPaletteOpenStore);
+  const isRightRailOpen = useStore(rightRailOpenStore);
+  const rightRailTab = useStore(rightRailTabStore);
 
   const [turnElapsedSec, setTurnElapsedSec] = useState(0);
   const [sessionElapsedSec, setSessionElapsedSec] = useState(0);
+  const [cronCount, setCronCount] = useState<number | null>(null);
+
+  const activeSession = [...sessions, ...botSessions].find((s) => s.id === activeSessionId);
+
+  useEffect(() => {
+    if (!visible) return;
+    void refreshGatewayStatus();
+    const timer = setInterval(() => {
+      void refreshGatewayStatus();
+    }, 15000);
+    return () => clearInterval(timer);
+  }, [visible]);
+
+  useEffect(() => {
+    if (!visible || hiddenIds.includes('cron')) return;
+    let active = true;
+    void listCronJobs().then((jobs) => {
+      if (active) setCronCount(jobs.length);
+    });
+    return () => {
+      active = false;
+    };
+  }, [visible, hiddenIds]);
 
   useEffect(() => {
     if (!isStreaming) {
       setTurnElapsedSec(0);
       return;
     }
+    const startedAt = Date.now();
     const timer = setInterval(() => {
-      setTurnElapsedSec((prev) => prev + 1);
+      setTurnElapsedSec(Math.floor((Date.now() - startedAt) / 1000));
     }, 1000);
     return () => clearInterval(timer);
   }, [isStreaming]);
 
   useEffect(() => {
-    setSessionElapsedSec(0);
-    if (!activeSessionId) return;
-    const timer = setInterval(() => {
-      setSessionElapsedSec((prev) => prev + 1);
-    }, 1000);
+    if (!activeSession) {
+      setSessionElapsedSec(0);
+      return;
+    }
+    const startedAt = activeSession.createdAt ?? Date.now();
+    const update = (): void => {
+      setSessionElapsedSec(Math.max(0, Math.floor((Date.now() - startedAt) / 1000)));
+    };
+    update();
+    const timer = setInterval(update, 1000);
     return () => clearInterval(timer);
-  }, [activeSessionId]);
+  }, [activeSession]);
 
   if (!visible) {
     return null;
   }
 
   const isHidden = (id: StatusbarItemId): boolean => hiddenIds.includes(id);
-  const usageRatio = calculateUsageRatio(breakdown);
+  const contextPct = calculateUsageRatio(breakdown).percentUsed;
   const terminalActive = isRightRailOpen && rightRailTab === 'terminal';
-  const activeSession = [...sessions, ...botSessions].find((s) => s.id === activeSessionId);
+  const layoutIsDefault = isStatusbarLayoutDefault(hiddenIds);
+
+  const cycleApprovalMode = (): void => {
+    const idx = APPROVAL_MODES.indexOf(permissionMode as (typeof APPROVAL_MODES)[number]);
+    const nextMode = APPROVAL_MODES[(idx + 1) % APPROVAL_MODES.length];
+    void updatePermissionMode(nextMode);
+  };
 
   const contextMenuItems = (
     <>
       {ALL_STATUSBAR_ITEMS.filter((item) => !item.lockedVisible).map((item) => {
-        const checked = !isHidden(item.id);
+        const shown = !isHidden(item.id);
         return (
           <MenuItem
             key={item.id}
@@ -152,14 +199,20 @@ export const Statusbar: React.FC = () => {
           >
             <span className="inline-flex items-center gap-2">
               <span className="w-3 inline-flex justify-center">
-                {checked ? <Icon name="chrome.check" size={12} /> : null}
+                {shown ? <Icon name="chrome.check" size={12} /> : null}
               </span>
-              <span>{item.label}</span>
+              <span>{t(item.labelKey)}</span>
             </span>
           </MenuItem>
         );
       })}
       <MenuSeparator />
+      <MenuItem
+        disabled={layoutIsDefault}
+        onClick={resetStatusbarLayout}
+      >
+        {t('statusbar.restoreDefault')}
+      </MenuItem>
       <MenuItem onClick={() => openSettings('general')}>{t('settings.title')}</MenuItem>
     </>
   );
@@ -170,7 +223,7 @@ export const Statusbar: React.FC = () => {
         data-testid="desktop-statusbar"
         className="h-6 shrink-0 flex items-center justify-between px-2 border-t border-[var(--zv-alias-border-subtle)] bg-[var(--zv-alias-surface-raised)] text-[11px] text-[var(--zv-alias-text-muted)] select-none overflow-x-auto"
       >
-        {/* Left Statusbar Items */}
+        {/* Left Statusbar Items (9 ordered IDs) */}
         <div className="flex items-center gap-1.5 min-w-0">
           <button
             type="button"
@@ -179,7 +232,7 @@ export const Statusbar: React.FC = () => {
             className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-[var(--zv-alias-surface-hover)] hover:text-[var(--zv-alias-text-primary)] ${
               isPaletteOpen ? 'bg-[var(--zv-alias-surface-selected)] text-[var(--zv-alias-text-primary)]' : ''
             }`}
-            title="Command Center"
+            title={t('statusbar.item.commandCenter')}
           >
             <Icon name="chrome.terminal" size={12} />
           </button>
@@ -189,45 +242,58 @@ export const Statusbar: React.FC = () => {
             data-testid="statusbar-item-gateway-switcher"
             onClick={() => openSettings('providers')}
             className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-[var(--zv-alias-surface-hover)] hover:text-[var(--zv-alias-text-primary)]"
-            title="Gateway Switcher"
+            title={t('statusbar.item.gatewaySwitcher')}
           >
-            <span className="w-1.5 h-1.5 rounded-full bg-[var(--zv-alias-success-solid)]" />
-            <span>local</span>
+            <span
+              className={`w-1.5 h-1.5 rounded-full ${
+                gatewayStatus.connected
+                  ? 'bg-[var(--zv-alias-success-solid)]'
+                  : 'bg-[var(--zv-alias-warning-solid)]'
+              }`}
+            />
+            <span>
+              {gatewayStatus.connected
+                ? t('statusbar.state.connected')
+                : t('statusbar.state.disconnected')}
+            </span>
           </button>
 
-          <button
-            type="button"
-            data-testid="statusbar-item-profile-switcher"
-            onClick={() => openSettings('general')}
-            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-[var(--zv-alias-surface-hover)] hover:text-[var(--zv-alias-text-primary)]"
-            title="Active Profile"
-          >
-            <span>default</span>
-          </button>
+          {gatewayStatus.profileName && (
+            <button
+              type="button"
+              data-testid="statusbar-item-profile-switcher"
+              onClick={() => openSettings('general')}
+              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-[var(--zv-alias-surface-hover)] hover:text-[var(--zv-alias-text-primary)]"
+              title={t('statusbar.item.profileSwitcher')}
+            >
+              <span>{gatewayStatus.profileName}</span>
+            </button>
+          )}
 
           {!isHidden('gateway-health') && (
             <button
               type="button"
               data-testid="statusbar-item-gateway-health"
               onClick={() => openSettings('providers')}
-              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-[var(--zv-alias-surface-hover)] text-[var(--zv-alias-text-primary)]"
-              title="Gateway Ready"
+              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-[var(--zv-alias-surface-hover)]"
+              title={t('statusbar.item.gatewayHealth')}
             >
-              <Icon name="chrome.activity" size={11} />
-              <span>{selectedModel.name}</span>
+              <span>
+                {gatewayStatus.connected
+                  ? t('statusbar.state.connected')
+                  : t('statusbar.state.disconnected')}
+              </span>
             </button>
           )}
 
-          {!isHidden('free-tier') && (
-            <button
-              type="button"
+          {!isHidden('free-tier') && gatewayStatus.mode === 'live-gateway' && (
+            <span
               data-testid="statusbar-item-free-tier"
-              onClick={() => openSettings('providers')}
-              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-[var(--zv-alias-surface-hover)]"
-              title="Provider Tier"
+              className="px-1.5 py-0.5 rounded text-[10px] bg-[var(--zv-alias-surface-sunken)] border border-[var(--zv-alias-border-subtle)]"
+              title={t('statusbar.item.freeTier')}
             >
-              <span>{selectedModel.provider}</span>
-            </button>
+              {gatewayStatus.mode}
+            </span>
           )}
 
           {!isHidden('workspace-cwd') && activeWorkspace && (
@@ -235,7 +301,7 @@ export const Statusbar: React.FC = () => {
               type="button"
               data-testid="statusbar-item-workspace-cwd"
               onClick={() => toggleRightRail('files')}
-              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-[var(--zv-alias-surface-hover)] hover:text-[var(--zv-alias-text-primary)] truncate max-w-[160px]"
+              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-[var(--zv-alias-surface-hover)] truncate max-w-[160px]"
               title={activeWorkspace.path}
             >
               <Icon name="chrome.folder" size={11} />
@@ -248,24 +314,22 @@ export const Statusbar: React.FC = () => {
               type="button"
               data-testid="statusbar-item-agents"
               onClick={() => openSurface('bots')}
-              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-[var(--zv-alias-surface-hover)] hover:text-[var(--zv-alias-text-primary)]"
-              title="Agents Roster"
+              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-[var(--zv-alias-surface-hover)]"
+              title={t('statusbar.item.agents')}
             >
-              <Icon name="chrome.cpu" size={11} />
-              <span>{bots.length}</span>
+              <span>{t('statusbar.label.agentsCount', { count: bots.length })}</span>
             </button>
           )}
 
-          {!isHidden('cron') && (
+          {!isHidden('cron') && cronCount !== null && (
             <button
               type="button"
               data-testid="statusbar-item-cron"
               onClick={() => openSettings('general')}
               className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-[var(--zv-alias-surface-hover)]"
-              title="Cron Jobs"
+              title={t('statusbar.item.cron')}
             >
-              <Icon name="chrome.clock" size={11} />
-              <span>Cron</span>
+              <span>{t('statusbar.label.cronCount', { count: cronCount })}</span>
             </button>
           )}
 
@@ -275,55 +339,32 @@ export const Statusbar: React.FC = () => {
               data-testid="statusbar-item-webhooks"
               onClick={() => openSettings('general')}
               className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-[var(--zv-alias-surface-hover)]"
-              title="Webhooks"
+              title={t('statusbar.item.webhooks')}
             >
-              <Icon name="chrome.link" size={11} />
-              <span>Webhooks</span>
+              <span>{t('statusbar.state.unavailable')}</span>
             </button>
           )}
         </div>
 
-        {/* Right Statusbar Items */}
+        {/* Right Statusbar Items (10 ordered IDs) */}
         <div className="flex items-center gap-1.5 shrink-0">
           {!isHidden('running-timer') && isStreaming && (
             <span
               data-testid="statusbar-item-running-timer"
-              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[var(--zv-alias-accent-soft)] text-[var(--zv-alias-accent-solid)] font-mono"
+              className="px-1.5 py-0.5 font-mono text-[var(--zv-alias-accent-solid)]"
+              title={t('statusbar.item.runningTimer')}
             >
-              <Icon name="chrome.loader" size={11} />
-              <span>{formatDuration(turnElapsedSec)}</span>
+              {formatDuration(turnElapsedSec)}
             </span>
           )}
 
           {!isHidden('context-usage') && (
-            <button
-              type="button"
+            <span
               data-testid="statusbar-item-context-usage"
-              onClick={() => toggleRightRail('session')}
-              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-[var(--zv-alias-surface-hover)] font-mono"
-              title="Context Window Usage"
-            >
-              <span>{usageRatio.percentUsed}% ctx</span>
-            </button>
-          )}
-
-          {!isHidden('cache-hit-rate') && (
-            <span
-              data-testid="statusbar-item-cache-hit-rate"
               className="px-1.5 py-0.5 font-mono"
-              title="Prompt Cache Hit Rate"
+              title={t('statusbar.item.contextUsage')}
             >
-              {breakdown.totalTokens > 0 ? 'cache —' : '—'}
-            </span>
-          )}
-
-          {!isHidden('tokens-per-second') && (
-            <span
-              data-testid="statusbar-item-tokens-per-second"
-              className="px-1.5 py-0.5 font-mono"
-              title="Turn Tokens"
-            >
-              {turnTokens > 0 ? `${turnTokens} tok` : '—'}
+              {t('statusbar.label.contextPct', { pct: contextPct })}
             </span>
           )}
 
@@ -331,19 +372,22 @@ export const Statusbar: React.FC = () => {
             <span
               data-testid="statusbar-item-session-timer"
               className="px-1.5 py-0.5 font-mono"
-              title="Active Session Elapsed"
+              title={t('statusbar.item.sessionTimer')}
             >
               {formatDuration(sessionElapsedSec)}
             </span>
           )}
 
-          {!isHidden('system-resources') && (
+          {!isHidden('system-resources') && sysInfo?.cpuPercent !== undefined && sysInfo?.memoryUsedMb !== undefined && (
             <span
               data-testid="statusbar-item-system-resources"
               className="px-1.5 py-0.5 font-mono"
-              title="Host Architecture"
+              title={t('statusbar.item.systemResources')}
             >
-              {sysInfo?.architecture || 'x64'}
+              {t('statusbar.label.sysResources', {
+                cpu: sysInfo.cpuPercent,
+                memUsed: sysInfo.memoryUsedMb,
+              })}
             </span>
           )}
 
@@ -351,9 +395,9 @@ export const Statusbar: React.FC = () => {
             <button
               type="button"
               data-testid="statusbar-item-approval-mode"
-              onClick={() => openSettings('general')}
+              onClick={cycleApprovalMode}
               className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-[var(--zv-alias-surface-hover)] hover:text-[var(--zv-alias-text-primary)]"
-              title="Approval Mode"
+              title={t('statusbar.item.approvalMode')}
             >
               <Icon name="chrome.shield" size={11} />
               <span>{permissionMode}</span>
@@ -370,32 +414,36 @@ export const Statusbar: React.FC = () => {
                   ? 'bg-[var(--zv-alias-surface-selected)] text-[var(--zv-alias-text-primary)]'
                   : 'hover:bg-[var(--zv-alias-surface-hover)] hover:text-[var(--zv-alias-text-primary)]'
               }`}
-              title="Toggle Terminal"
+              title={t('statusbar.item.terminal')}
             >
               <Icon name="chrome.terminal" size={12} />
               <TipKeybindLabel actionId="view.showTerminal" />
             </button>
           )}
 
-          <button
-            type="button"
-            data-testid="statusbar-item-version-client"
-            onClick={() => openSettings('about')}
-            className="px-1.5 py-0.5 rounded hover:bg-[var(--zv-alias-surface-hover)] font-mono"
-            title="Desktop Client Version"
-          >
-            {`v${sysInfo?.appVersion || '2.0.0'}`}
-          </button>
+          {sysInfo?.appVersion && (
+            <button
+              type="button"
+              data-testid="statusbar-item-version-client"
+              onClick={() => openSettings('about')}
+              className="px-1.5 py-0.5 rounded hover:bg-[var(--zv-alias-surface-hover)] font-mono"
+              title={t('statusbar.item.versionClient')}
+            >
+              {t('statusbar.label.clientVersion', { version: sysInfo.appVersion })}
+            </button>
+          )}
 
-          <button
-            type="button"
-            data-testid="statusbar-item-version-backend"
-            onClick={() => openSettings('about')}
-            className="px-1.5 py-0.5 rounded hover:bg-[var(--zv-alias-surface-hover)] font-mono"
-            title="Gateway Runtime"
-          >
-            gw:ready
-          </button>
+          {gatewayStatus.serverVersion && (
+            <button
+              type="button"
+              data-testid="statusbar-item-version-backend"
+              onClick={() => openSettings('about')}
+              className="px-1.5 py-0.5 rounded hover:bg-[var(--zv-alias-surface-hover)] font-mono"
+              title={t('statusbar.item.versionBackend')}
+            >
+              {t('statusbar.label.gatewayVersion', { version: gatewayStatus.serverVersion })}
+            </button>
+          )}
         </div>
       </footer>
     </ContextMenu>

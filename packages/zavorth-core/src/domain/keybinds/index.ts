@@ -15,6 +15,7 @@ export type { KeyInputEvent } from './combo';
 export {
   findBarKeyAction,
   formatFindMatchLabel,
+  createFindInPageController,
 } from './findInPage';
 
-export type { FindBarAction } from './findInPage';
+export type { FindBarAction, FindInPagePort, FindInPageController } from './findInPage';
