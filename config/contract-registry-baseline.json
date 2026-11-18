@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "schemaVersion": 1,
+  "description": "Zavorth Contract Registry Baseline (ADR-003 / ADR-006) - Monotonic ratchet: inlineLiteralDeclarations can only decrease.",
+  "metrics": {
+    "inlineLiteralDeclarations": 353,
+    "duplicateValues": 1
+  },
+  "allowlistedDuplicateValues": {
+    "2026-05-24.apps-satellite-nodes-phase-7": 2
+  },
+  "rules": {
+    "monotonic": true,
+    "failOnIncrease": true,
+    "requiresAdrToBump": true
+  }
+}

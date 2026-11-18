@@ -1,4 +1,5 @@
-export const ZAVORTH_SEMANTIC_CLOSURE_CONSOLIDATION_CONTRACT_VERSION = '2026-05-05.semantic-consolidation' as const;
+import { CONTRACTS } from '../registry.js';
+export const ZAVORTH_SEMANTIC_CLOSURE_CONSOLIDATION_CONTRACT_VERSION = CONTRACTS.ZAVORTH_SEMANTIC_CLOSURE_CONSOLIDATION;
 
 export type ZavorthSemanticClosureConsolidationStatus = 'passed' | 'failed';
 

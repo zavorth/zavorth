@@ -1,6 +1,7 @@
+import { CONTRACTS } from '../registry.js';
 import type { CapabilityNormalizationFamily } from '../capability/CapabilityNormalizationContract.js';
 
-export const ZAVORTH_LIVE_READINESS_CONTRACT_VERSION = '2026-05-04.live-gate-1' as const;
+export const ZAVORTH_LIVE_READINESS_CONTRACT_VERSION = CONTRACTS.ZAVORTH_LIVE_READINESS;
 
 export type LiveReadinessProfile =
   | 'dry-audit'

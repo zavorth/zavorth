@@ -1,7 +1,8 @@
+import { CONTRACTS } from '../registry.js';
 import type { LiveReadinessStatus } from './LiveReadinessContract.js';
 import type { MediaGenerationModality } from './MediaGenerationContract.js';
 
-export const ZAVORTH_MEDIA_GENERATION_LIVE_PLANE_CONTRACT_VERSION = '2026-05-04.live-gate-6' as const;
+export const ZAVORTH_MEDIA_GENERATION_LIVE_PLANE_CONTRACT_VERSION = CONTRACTS.ZAVORTH_MEDIA_GENERATION_LIVE_PLANE;
 
 export type MediaGenerationLiveTargetId =
   | 'image-generation-core'

@@ -1,9 +1,10 @@
+import { CONTRACTS } from '../registry.js';
 import type { ChannelMeshConsistencySnapshot } from '../channel/ChannelMeshConsistencyContract.js';
 import type { MemoryArtifactConsistencySnapshot } from '../memory/MemoryArtifactConsistencyContract.js';
 import type { ReleaseCertificationSnapshot } from '../release/ReleaseCertificationContract.js';
 import type { SatelliteAppConsistencySnapshot } from '../SatelliteAppConsistencyContract.js';
 
-export const ZAVORTH_REMAINING_RUNTIME_DECISIONS_CONTRACT_VERSION = '2026-05-04.gate-13';
+export const ZAVORTH_REMAINING_RUNTIME_DECISIONS_CONTRACT_VERSION = CONTRACTS.ZAVORTH_REMAINING_RUNTIME_DECISIONS;
 
 export type RemainingRuntimeDecisionStatus = 'closed' | 'attention';
 

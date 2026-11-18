@@ -1,9 +1,10 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   SourceInternalPluginPackageName,
   SourcePluginPackageExportFamily,
 } from './SourcePluginPackageContract.js';
 
-export const ZAVORTH_SEMANTIC_PLUGIN_PACKAGE_CERTIFICATION_CONTRACT_VERSION = '2026-05-05.semantic-s1' as const;
+export const ZAVORTH_SEMANTIC_PLUGIN_PACKAGE_CERTIFICATION_CONTRACT_VERSION = CONTRACTS.ZAVORTH_SEMANTIC_PLUGIN_PACKAGE_CERTIFICATION;
 
 export type ZavorthSemanticPluginPackageCertificationStatus = 'passed' | 'failed';
 

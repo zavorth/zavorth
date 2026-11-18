@@ -1,8 +1,8 @@
+import { CONTRACTS } from '../registry.js';
 import type { ZavorthNativeCompanionDeviceSnapshot } from '../native/ZavorthNativeCompanionDeviceContract.js';
 import type { ZavorthPerceptionCrossSurfaceCertificationSnapshot } from './ZavorthPerceptionCrossSurfaceCertificationContract.js';
 
-export const ZAVORTH_PERCEPTION_DEVICE_CONTROL_COMPLETION_CONTRACT_VERSION =
-  '2026-05-14.gate-10-perception-device-control-completion' as const;
+export const ZAVORTH_PERCEPTION_DEVICE_CONTROL_COMPLETION_CONTRACT_VERSION = CONTRACTS.ZAVORTH_PERCEPTION_DEVICE_CONTROL_COMPLETION;
 
 export type ZavorthPerceptionDeviceControlCompletionStatus = 'passed' | 'attention' | 'blocked';
 

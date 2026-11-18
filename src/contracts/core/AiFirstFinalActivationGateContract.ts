@@ -1,4 +1,5 @@
-export const AI_FIRST_FINAL_ACTIVATION_GATE_CONTRACT_VERSION = '2026-05-06.gate-10' as const;
+import { CONTRACTS } from '../registry.js';
+export const AI_FIRST_FINAL_ACTIVATION_GATE_CONTRACT_VERSION = CONTRACTS.AI_FIRST_FINAL_ACTIVATION_GATE;
 
 export type AiFirstFinalActivationReadiness =
   | 'ready-for-owner-controlled-default'

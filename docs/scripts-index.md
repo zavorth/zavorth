@@ -175,7 +175,7 @@ Generated automatically by `scripts/generate-scripts-index.ts`.
 | `npm run typecheck:skip` | `node --max-old-space-size=8192 node_modules/typescript/bin/tsc --noEmit --skipLibCheck` |
 | `npm run typecheck:tests` | `node --max-old-space-size=6144 node_modules/typescript/bin/tsc -p tsconfig.typecheck.json` |
 | `npm run typecheck:tests:ratchet` | `node --import tsx scripts/typecheck-tests-ratchet.ts` |
-| `npm run verify:arch` | `node scripts/check-gate-manifest.mjs && node scripts/check-composition.mjs && node scripts/check-complexity-baseline.mjs && node --import tsx scripts/check-memory-legacy-purge.ts && node scripts/zavorth-tokens-check.mjs && npm run docs:scripts:check --silent` |
+| `npm run verify:arch` | `node scripts/check-gate-manifest.mjs && node scripts/check-composition.mjs && node scripts/check-complexity-baseline.mjs && node scripts/check-contract-registry.mjs && node --import tsx scripts/check-memory-legacy-purge.ts && node scripts/zavorth-tokens-check.mjs && npm run docs:scripts:check --silent` |
 | `npm run verify:fast` | `npm run cli-commands:check --silent && npm run memory:schema:receipt --silent && npm run zavorth:setup-playbooks:check --silent && npm run zavorth:channel-connection-playbook:check --silent && npm run zavorth:provenance:check --silent && npm run test:parity` |
 | `npm run verify:formats` | `npx tsx scripts/verify-format-versions.ts` |
 | `npm run verify:full` | `npm run verify:arch && npm run typecheck && npm run typecheck:tests:ratchet && npm run dist:freshness && npm run check:ai-gateway && npm run i18n:all` |

@@ -1,4 +1,5 @@
-export const ZAVORTH_SOURCE_SURFACE_LEDGER_CONTRACT_VERSION = '2026-05-05.gate-0' as const;
+import { CONTRACTS } from '../registry.js';
+export const ZAVORTH_SOURCE_SURFACE_LEDGER_CONTRACT_VERSION = CONTRACTS.ZAVORTH_SOURCE_SURFACE_LEDGER;
 
 export const SOURCE_SURFACE_CATEGORIES = [
   'root_directory',

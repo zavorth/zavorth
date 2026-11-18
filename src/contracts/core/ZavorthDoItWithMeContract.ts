@@ -1,7 +1,8 @@
+import { CONTRACTS } from '../registry.js';
 import type { ZavorthCapabilityStoreCard } from '../capability/ZavorthCapabilityStoreContract.js';
 import type { ZavorthGuidedMissionCard } from '../ui/ZavorthGuidedMissionsContract.js';
 
-export const ZAVORTH_DO_IT_WITH_ME_CONTRACT_VERSION = '2026-05-15.experience-layer.gate-5' as const;
+export const ZAVORTH_DO_IT_WITH_ME_CONTRACT_VERSION = CONTRACTS.ZAVORTH_DO_IT_WITH_ME;
 
 export type ZavorthDoItWithMeMode =
   | 'setup_capability'

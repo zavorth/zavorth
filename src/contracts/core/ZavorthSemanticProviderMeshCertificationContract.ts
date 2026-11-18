@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   SourceProviderMeshExpansionSnapshot,
   SourceProviderMeshPackageName,
@@ -6,7 +7,7 @@ import type {
   SourceProviderRuntimeStatus,
 } from '../provider/SourceProviderMeshExpansionContract.js';
 
-export const ZAVORTH_SEMANTIC_PROVIDER_MESH_CERTIFICATION_CONTRACT_VERSION = '2026-05-05.semantic-s3' as const;
+export const ZAVORTH_SEMANTIC_PROVIDER_MESH_CERTIFICATION_CONTRACT_VERSION = CONTRACTS.ZAVORTH_SEMANTIC_PROVIDER_MESH_CERTIFICATION;
 
 export type ZavorthSemanticProviderMeshCertificationStatus =
   | 'passed'

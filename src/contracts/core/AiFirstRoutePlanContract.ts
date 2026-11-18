@@ -1,4 +1,5 @@
-export const AI_FIRST_ROUTE_PLAN_CONTRACT_VERSION = '2026-05-06.gate-1' as const;
+import { CONTRACTS } from '../registry.js';
+export const AI_FIRST_ROUTE_PLAN_CONTRACT_VERSION = CONTRACTS.AI_FIRST_ROUTE_PLAN;
 
 export const AI_FIRST_ROUTE_PLAN_INTENTS = [
   'conversation',

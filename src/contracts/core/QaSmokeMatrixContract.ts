@@ -1,4 +1,5 @@
-export const QA_SMOKE_MATRIX_CONTRACT_VERSION = 'qa-smoke-matrix-v1' as const;
+import { CONTRACTS } from '../registry.js';
+export const QA_SMOKE_MATRIX_CONTRACT_VERSION = CONTRACTS.QA_SMOKE_MATRIX;
 export const QA_SCENARIO_CAPABILITY_ID = 'qa.scenario' as const;
 
 export type QaSmokeMatrixScope = 'channel' | 'provider' | 'runtime' | 'synthetic' | 'test-support';

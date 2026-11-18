@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   AiFirstRouteNextSafeAction,
   AiFirstRoutePlanIntent,
@@ -10,7 +11,7 @@ import type {
   UniversalIntentSideEffect,
 } from '../../shared/runtime/uni/UniversalIntentContracts.js';
 
-export const AI_FIRST_POLICY_GUARDRAIL_CONTRACT_VERSION = '2026-05-06.gate-3' as const;
+export const AI_FIRST_POLICY_GUARDRAIL_CONTRACT_VERSION = CONTRACTS.AI_FIRST_POLICY_GUARDRAIL;
 
 export type AiFirstPolicyGuardrailStatus = 'pass' | 'hold' | 'block';
 

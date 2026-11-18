@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   AiFirstRoutePlanIntent,
   AiFirstRoutePlanRisk,
@@ -7,7 +8,7 @@ import type {
   AiFirstPromotionRegistryReadiness,
 } from './AiFirstPromotionCandidateRegistryContract.js';
 
-export const AI_FIRST_LIMITED_CANARY_SWITCHBOARD_CONTRACT_VERSION = '2026-05-06.gate-6' as const;
+export const AI_FIRST_LIMITED_CANARY_SWITCHBOARD_CONTRACT_VERSION = CONTRACTS.AI_FIRST_LIMITED_CANARY_SWITCHBOARD;
 
 export type AiFirstLimitedCanaryRouteStatus =
   | 'canary-enabled'

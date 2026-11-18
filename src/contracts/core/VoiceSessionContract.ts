@@ -1,6 +1,7 @@
+import { CONTRACTS } from '../registry.js';
 import type { SpeechArtifactRef, SpeechProviderEvidence } from './SpeechContract.js';
 
-export const VOICE_SESSION_CONTRACT_VERSION = 'voice-session-v1' as const;
+export const VOICE_SESSION_CONTRACT_VERSION = CONTRACTS.VOICE_SESSION;
 export const VOICE_SESSION_CAPABILITY_ID = 'voice.session' as const;
 
 export type VoiceSessionMode = 'push_to_talk' | 'live_call' | 'meeting_bridge';

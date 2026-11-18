@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   ZavorthNativeCapabilityId,
   ZavorthNativeCapabilityStatus,
@@ -6,7 +7,7 @@ import type {
   ZavorthNativeRuntimeTarget,
 } from '../native/ZavorthNativeCompanionDeviceContract.js';
 
-export const ZAVORTH_SEMANTIC_NATIVE_COMPANION_DEVICE_CAPABILITY_CERTIFICATION_CONTRACT_VERSION = '2026-05-05.semantic-s6' as const;
+export const ZAVORTH_SEMANTIC_NATIVE_COMPANION_DEVICE_CAPABILITY_CERTIFICATION_CONTRACT_VERSION = CONTRACTS.ZAVORTH_SEMANTIC_NATIVE_COMPANION_DEVICE_CAPABILITY_CERTIFICATION;
 
 export type ZavorthSemanticNativeCompanionDeviceCapabilityCertificationStatus =
   | 'passed'

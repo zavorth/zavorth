@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   SecurityPolicyBrokerAction,
   SecurityPolicyBrokerReceipt,
@@ -5,7 +6,7 @@ import type {
 import type { ZavorthMissionRiskLevel } from '../runtime/ZavorthMissionContract.js';
 import type { ZavorthVisualReceiptContract } from '../ui/ZavorthVisualReceiptContract.js';
 
-export const ZAVORTH_SENSITIVE_ACTION_FLOW_CONTRACT_VERSION = '2026-05-13.gate-3' as const;
+export const ZAVORTH_SENSITIVE_ACTION_FLOW_CONTRACT_VERSION = CONTRACTS.ZAVORTH_SENSITIVE_ACTION_FLOW;
 
 export type ZavorthSensitiveActionFlowStatus =
   | 'read_only_ready'
