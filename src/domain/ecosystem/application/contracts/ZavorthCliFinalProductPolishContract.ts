@@ -1,5 +1,5 @@
-export const ZAVORTH_CLI_FINAL_PRODUCT_POLISH_CONTRACT_VERSION =
-  '2026-05-14.gate-12-cli-final-product-polish' as const;
+import { CONTRACTS } from '../../../../contracts/registry.js';
+export const ZAVORTH_CLI_FINAL_PRODUCT_POLISH_CONTRACT_VERSION = CONTRACTS.ZAVORTH_CLI_FINAL_PRODUCT_POLISH;
 
 export type ZavorthCliFinalProductPolishStatus = 'passed' | 'attention' | 'blocked';
 

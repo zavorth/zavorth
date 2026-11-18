@@ -1,4 +1,5 @@
-export const ZAVORTH_SKILL_ECOSYSTEM_PACK_CONTRACT_VERSION = '2026-05-05.gate-8' as const;
+import { CONTRACTS } from '../../../../contracts/registry.js';
+export const ZAVORTH_SKILL_ECOSYSTEM_PACK_CONTRACT_VERSION = CONTRACTS.ZAVORTH_SKILL_ECOSYSTEM_PACK;
 
 export type ZavorthSkillEcosystemStatus = 'passed' | 'failed';
 

@@ -1,7 +1,8 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type { CanvasAttemptUsage } from '../../../../contracts/runtime/ExecutionEngineContract.js';
 import type { DesignAnchorKind } from './DesignSelectionContract.js';
 
-export const ZAVORTH_DIRECT_EDIT_CONTRACT_VERSION = '2026-05-12.z-direct-edit-1' as const;
+export const ZAVORTH_DIRECT_EDIT_CONTRACT_VERSION = CONTRACTS.ZAVORTH_DIRECT_EDIT;
 
 export interface DesignTextEdit {
   readonly id: string;

@@ -1,4 +1,5 @@
-export const ZAVORTH_CONTROL_EXPERIENCE_HOME_CONTRACT_VERSION = '2026-05-16.product-home.phase-a' as const;
+import { CONTRACTS } from '../../../../contracts/registry.js';
+export const ZAVORTH_CONTROL_EXPERIENCE_HOME_CONTRACT_VERSION = CONTRACTS.ZAVORTH_CONTROL_EXPERIENCE_HOME;
 
 export type ZavorthControlExperienceHomeAreaId =
   | 'inbox'

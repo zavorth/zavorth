@@ -1,10 +1,11 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 type SkillCatalogEntry = import('../../skills/SkillCatalogContract.js').SkillCatalogEntry;
 import type {
   ZavorthUniversalSkillBridgeMode,
   ZavorthUniversalSkillBridgeSnapshot,
 } from './ZavorthUniversalSkillBridgeRuntimeContract.js';
 
-export const ZAVORTH_UNIVERSAL_SKILL_BRIDGE_REGISTRY_CONTRACT_VERSION = '2026-05-10.gate-4' as const;
+export const ZAVORTH_UNIVERSAL_SKILL_BRIDGE_REGISTRY_CONTRACT_VERSION = CONTRACTS.ZAVORTH_UNIVERSAL_SKILL_BRIDGE_REGISTRY;
 
 export type ZavorthUniversalSkillBridgeRegistryEntryStatus =
   | 'ready'

@@ -1,7 +1,7 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type { ZavorthCrossSurfaceProjectionSurface } from '../../../../contracts/runtime/ZavorthCrossSurfaceRuntimeProjectionContract.js';
 
-export const ZAVORTH_SCHEDULED_TASK_OPERATIONAL_GUARD_CONTRACT_VERSION =
-  '2026-05-12.scheduled-task-operational-guard-gate-5' as const;
+export const ZAVORTH_SCHEDULED_TASK_OPERATIONAL_GUARD_CONTRACT_VERSION = CONTRACTS.ZAVORTH_SCHEDULED_TASK_OPERATIONAL_GUARD;
 
 export type ZavorthScheduledTaskOperationalGuardStatus =
   | 'healthy'

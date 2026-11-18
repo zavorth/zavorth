@@ -1,9 +1,9 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type { ZavorthScheduledTaskRuntimeSnapshot } from './ZavorthScheduledTaskRuntimeContract.js';
 import type { ZavorthScheduledTaskInput } from './ZavorthScheduledTaskContract.js';
 import { CHANNEL_IDS } from '../../../channels/catalog/ChannelIdentifiers.js';
 
-export const ZAVORTH_SCHEDULED_TASK_PERSISTENCE_CONTRACT_VERSION =
-  '2026-05-12.persisted-scheduled-task-registration-checkpoint-3' as const;
+export const ZAVORTH_SCHEDULED_TASK_PERSISTENCE_CONTRACT_VERSION = CONTRACTS.ZAVORTH_SCHEDULED_TASK_PERSISTENCE;
 
 export type ZavorthScheduledTaskPersistenceAction =
   | 'preview'

@@ -1,9 +1,9 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type { ZavorthNativeCompanionDeviceSnapshot } from '../../../../contracts/native/ZavorthNativeCompanionDeviceContract.js';
 import type { ZavorthPerceptionCrossSurfaceCertificationSnapshot } from '../../../../contracts/core/ZavorthPerceptionCrossSurfaceCertificationContract.js';
 import type { ZavorthScheduledTaskDailyOpsReadinessSnapshot } from './ZavorthScheduledTaskDailyOpsReadinessContract.js';
 
-export const ZAVORTH_SCHEDULER_PERCEPTION_DEVICE_LIVE_COMPLETION_CONTRACT_VERSION =
-  '2026-05-14.gate-7-scheduler-perception-device-live-completion' as const;
+export const ZAVORTH_SCHEDULER_PERCEPTION_DEVICE_LIVE_COMPLETION_CONTRACT_VERSION = CONTRACTS.ZAVORTH_SCHEDULER_PERCEPTION_DEVICE_LIVE_COMPLETION;
 
 export type ZavorthSchedulerPerceptionDeviceCompletionStatus = 'passed' | 'attention' | 'blocked';
 

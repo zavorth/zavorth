@@ -1,11 +1,11 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type { ChannelCapabilitySnapshot } from '../../../../contracts/channel/ChannelCapabilityContract.js';
 import type { ZavorthContextRecoverySnapshot } from '../../../../contracts/runtime/ZavorthContextRecoveryAssimilationContract.js';
 import type { ZavorthScheduledTaskSnapshot } from './ZavorthScheduledTaskContract.js';
 import type { ZavorthScheduledTaskDailyOpsReadinessSnapshot } from './ZavorthScheduledTaskDailyOpsReadinessContract.js';
 import type { ZavorthScheduledTaskLiveTickCertificationSnapshot } from './ZavorthScheduledTaskLiveTickCertificationContract.js';
 
-export const ZAVORTH_TEMPORAL_AUTONOMY_DAILY_USE_CERTIFICATION_CONTRACT_VERSION =
-  '2026-05-12.temporal-autonomy-daily-use-certification-checkpoint-8' as const;
+export const ZAVORTH_TEMPORAL_AUTONOMY_DAILY_USE_CERTIFICATION_CONTRACT_VERSION = CONTRACTS.ZAVORTH_TEMPORAL_AUTONOMY_DAILY_USE_CERTIFICATION;
 
 export type ZavorthTemporalAutonomyDailyUseCertificationStatus =
   | 'certified'

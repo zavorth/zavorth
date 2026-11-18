@@ -1,9 +1,10 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type { CanvasAttemptUsage } from '../../../../contracts/runtime/ExecutionEngineContract.js';
 import type { DesignCritique, DesignTokenSet } from './DesignArtifactContract.js';
 import type { ZavorthVisionArtifactRef, ZavorthVisionPolicyDecision } from '../../../../contracts/external/ZavorthVisionControlPlaneContract.js';
 import type { DesignGeometryDelta } from './DesignDirectEditContract.js';
 
-export const ZAVORTH_DESIGN_CRITIQUE_CONTRACT_VERSION = '2026-05-12.z-critique-2' as const;
+export const ZAVORTH_DESIGN_CRITIQUE_CONTRACT_VERSION = CONTRACTS.ZAVORTH_DESIGN_CRITIQUE;
 
 export interface ContrastAuditItem {
   readonly elementSelector: string;

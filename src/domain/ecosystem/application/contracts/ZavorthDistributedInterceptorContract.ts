@@ -14,6 +14,7 @@
  * tests; any non-loopback endpoint MUST use TLS (https).
  */
 
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type {
   MiddlewareContext,
   MiddlewareEvent,
@@ -21,8 +22,7 @@ import type {
   MiddlewareStage,
 } from './ZavorthMiddlewareChainContract.js';
 
-export const ZAVORTH_DISTRIBUTED_INTERCEPTOR_CONTRACT_VERSION =
-  'zavorth-distributed-interceptor/1' as const;
+export const ZAVORTH_DISTRIBUTED_INTERCEPTOR_CONTRACT_VERSION = CONTRACTS.ZAVORTH_DISTRIBUTED_INTERCEPTOR;
 
 export type RemoteRelayFailureCause =
   | 'budget-exhausted'

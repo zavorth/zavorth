@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type { Plan } from '../../../../contracts/core/PlanContract.js';
 import type { Task } from '../../../../contracts/core/TaskContract.js';
 import type {
@@ -5,8 +6,7 @@ import type {
   ZavorthScheduledTaskSnapshot,
 } from './ZavorthScheduledTaskContract.js';
 
-export const ZAVORTH_SCHEDULED_TASK_RUNTIME_CONTRACT_VERSION =
-  '2026-05-12.scheduled-task-execution-gateway-checkpoint-2' as const;
+export const ZAVORTH_SCHEDULED_TASK_RUNTIME_CONTRACT_VERSION = CONTRACTS.ZAVORTH_SCHEDULED_TASK_RUNTIME;
 
 export type ZavorthScheduledTaskRuntimeStatus =
   | 'ready'

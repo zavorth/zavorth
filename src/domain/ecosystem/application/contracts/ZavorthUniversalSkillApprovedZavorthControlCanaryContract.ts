@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type { ZavorthUniversalSkillExpansionQaStatus } from './ZavorthUniversalSkillExpansionQaContract.js';
 import type {
   ZavorthUniversalSkillZavorthControlReviewItem,
@@ -5,8 +6,7 @@ import type {
   ZavorthUniversalSkillScaleHardeningSnapshot,
 } from './ZavorthUniversalSkillScaleHardeningContract.js';
 
-export const ZAVORTH_UNIVERSAL_SKILL_APPROVED_ZAVORTH_CONTROL_CANARY_CONTRACT_VERSION =
-  '2026-05-10.gate-10' as const;
+export const ZAVORTH_UNIVERSAL_SKILL_APPROVED_ZAVORTH_CONTROL_CANARY_CONTRACT_VERSION = CONTRACTS.ZAVORTH_UNIVERSAL_SKILL_APPROVED_ZAVORTH_CONTROL_CANARY;
 
 export type ZavorthUniversalSkillApprovedZavorthControlCanaryStatus =
   ZavorthUniversalSkillExpansionQaStatus;

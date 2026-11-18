@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type { ZavorthUniversalSkillExpansionPresetId } from './ZavorthUniversalSkillExpansionContract.js';
 import type {
   ZavorthUniversalSkillExpansionQaSeverity,
@@ -5,8 +6,7 @@ import type {
   ZavorthUniversalSkillExpansionQaStatus,
 } from './ZavorthUniversalSkillExpansionQaContract.js';
 
-export const ZAVORTH_UNIVERSAL_SKILL_REAL_SOURCE_ONBOARDING_CONTRACT_VERSION =
-  '2026-05-10.gate-8' as const;
+export const ZAVORTH_UNIVERSAL_SKILL_REAL_SOURCE_ONBOARDING_CONTRACT_VERSION = CONTRACTS.ZAVORTH_UNIVERSAL_SKILL_REAL_SOURCE_ONBOARDING;
 
 export type ZavorthUniversalSkillRealSourceOnboardingStatus =
   ZavorthUniversalSkillExpansionQaStatus;

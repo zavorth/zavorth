@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../contracts/registry.js';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -6,7 +7,7 @@ import { config } from '../../../shared/config/index.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import { collapseWhitespace } from '../../../i18n/caseInsensitiveReplace.js';
 
-export const ZAVORTH_SKILL_EXPANSION_PACK_CONTRACT_VERSION = 'zavorth-skill-expansion-pack/1' as const;
+export const ZAVORTH_SKILL_EXPANSION_PACK_CONTRACT_VERSION = CONTRACTS.ZAVORTH_SKILL_EXPANSION_PACK;
 
 export type ZavorthSkillExpansionStatus = 'ready' | 'attention' | 'blocked' | 'applied';
 export type ZavorthSkillExpansionRisk = 'low' | 'medium' | 'high';

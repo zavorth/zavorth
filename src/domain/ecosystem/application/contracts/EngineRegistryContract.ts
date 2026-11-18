@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type {
   PreviewRuntimeAdapter,
   PreviewRuntimeKind,
@@ -10,7 +11,7 @@ export type { PreviewRuntimeAdapter, PreviewRuntimeKind };
  * Any engine — built-in or registered at runtime by the user or the agent —
  * must provide a manifest so the policy can resolve it without hardcoding.
  */
-export const ZAVORTH_ENGINE_REGISTRY_CONTRACT_VERSION = '2026-10-17.z-engine-1' as const;
+export const ZAVORTH_ENGINE_REGISTRY_CONTRACT_VERSION = CONTRACTS.ZAVORTH_ENGINE_REGISTRY;
 
 export type EngineCostClass = 'free' | 'low' | 'medium' | 'high';
 

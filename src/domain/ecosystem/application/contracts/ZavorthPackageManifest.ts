@@ -8,6 +8,7 @@
  * translation from legacy shapes.
  */
 
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type {
   CapabilityImportManifestGovernance,
   CapabilityImportManifestActivation,
@@ -15,7 +16,7 @@ import type {
   CapabilityImportManifestRequirement,
 } from '../../../../contracts/capability/CapabilityImportContract.js';
 
-export const ZAVORTH_PACKAGE_CONTRACT_VERSION = 'zavorth.package/v1';
+export const ZAVORTH_PACKAGE_CONTRACT_VERSION = CONTRACTS.ZAVORTH_PACKAGE;
 
 export const ZAVORTH_PACKAGE_KINDS = [
   'skill',

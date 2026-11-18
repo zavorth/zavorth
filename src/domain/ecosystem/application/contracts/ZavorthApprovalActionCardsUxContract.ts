@@ -1,6 +1,7 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import type { ZavorthMissionRiskLevel } from '../../../../contracts/runtime/ZavorthMissionContract.js';
 
-export const ZAVORTH_APPROVAL_ACTION_CARDS_UX_CONTRACT_VERSION = '2026-05-13.gate-17' as const;
+export const ZAVORTH_APPROVAL_ACTION_CARDS_UX_CONTRACT_VERSION = CONTRACTS.ZAVORTH_APPROVAL_ACTION_CARDS_UX;
 
 export type ZavorthApprovalActionCardTone = 'ok' | 'info' | 'warn' | 'danger';
 

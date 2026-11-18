@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../../../../contracts/registry.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { asErrorLike } from '../../../../utils/errorLike.js';
@@ -8,7 +9,7 @@ import { SkillSourceRegistryService, type SkillSourceRegistryEntry } from './Ski
 import { ZavorthPersistentApprovalPolicyService } from '../../../../domain/governance/infrastructure/policy/ZavorthPersistentApprovalPolicyService.js';
 import { TrustLedgerService } from '../../../../../src/domain/governance/infrastructure/trust/TrustLedgerService.js';
 
-export const ZAVORTH_SKILL_CURATOR_LIVE_LOOP_CONTRACT_VERSION = 'zavorth-skill-curator-live-loop/1' as const;
+export const ZAVORTH_SKILL_CURATOR_LIVE_LOOP_CONTRACT_VERSION = CONTRACTS.ZAVORTH_SKILL_CURATOR_LIVE_LOOP;
 const MAX_SKILL_FILE_BYTES = 256 * 1024;
 const MAX_USAGE_FILE_BYTES = 256 * 1024;
 const MAX_USAGE_FILES = 500;
