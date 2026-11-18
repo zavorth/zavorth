@@ -201,6 +201,12 @@ export function getChannelPlugins(): readonly MarketplaceItem[] {
     author: ch.author,
     capabilities: ch.capabilities,
     status: ch.status,
+    tools: [
+      { id: 'send_message', name: 'Send Message', description: 'Send messages or replies to active threads', permission: 'allow' },
+      { id: 'read_history', name: 'Read History', description: 'Read channel messages and conversation context', permission: 'allow' },
+      { id: 'react_thread', name: 'React & Thread', description: 'Add reactions and manage thread replies', permission: 'approval' },
+      { id: 'upload_media', name: 'Send Media', description: 'Share attachments, files, and images', permission: 'approval' },
+    ],
   }));
 }
 

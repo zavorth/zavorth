@@ -6,8 +6,10 @@ import type {
 } from '@zavorth/ui';
 import { desktopBridge } from '../bridge/DesktopBridge';
 import {
+  $channelsStore,
   getChannelPlugins,
   toggleChannelInstall,
+  updateChannelConfig,
 } from '../channels/ChannelsBus';
 import {
   ZAVORTH_BUILTIN_PLUGINS,
@@ -103,14 +105,28 @@ function mergeById(
   secondary: readonly MarketplaceItem[],
   stateOverrides: Readonly<Record<string, boolean>>,
 ): readonly MarketplaceItem[] {
+  const secondaryById = new Map<string, MarketplaceItem>();
+  for (const item of secondary) secondaryById.set(item.id, item);
+
   const seen = new Set<string>();
   const merged: MarketplaceItem[] = [];
 
   for (const item of primary) {
     if (seen.has(item.id)) continue;
     seen.add(item.id);
-    const override = stateOverrides[item.id];
-    merged.push(override !== undefined ? { ...item, installed: override } : item);
+    const meta = secondaryById.get(item.id);
+    const enriched: MarketplaceItem = meta
+      ? {
+          ...meta,
+          ...item,
+          instructions: item.instructions || meta.instructions,
+          command: item.command || meta.command,
+          endpointUrl: item.endpointUrl || meta.endpointUrl,
+          version: item.version || meta.version,
+        }
+      : item;
+    const override = stateOverrides[enriched.id];
+    merged.push(override !== undefined ? { ...enriched, installed: override } : enriched);
   }
 
   for (const item of secondary) {
@@ -426,6 +442,34 @@ export const desktopMarketplaceOperations: MarketplaceOperations = {
       return true;
     } catch (err) {
       console.error(`[MarketplaceBus] Error updating tool permission ${itemId}:${toolId}:`, err);
+      return false;
+    }
+  },
+
+  getConnectorConfig: async (item: MarketplaceItem): Promise<Readonly<Record<string, string>>> => {
+    const channelId = item.id.replace(/^channel-/, '') as keyof ReturnType<typeof $channelsStore.get>;
+    const record = $channelsStore.get()[channelId];
+    if (!record?.config) return {};
+    const out: Record<string, string> = {};
+    if (record.config.botToken) out.botToken = record.config.botToken;
+    if (record.config.webhookUrl) out.webhookUrl = record.config.webhookUrl;
+    if (record.config.apiKey) out.apiKey = record.config.apiKey;
+    return out;
+  },
+
+  saveConnectorConfig: async (
+    item: MarketplaceItem,
+    config: Readonly<Record<string, string>>,
+  ): Promise<boolean> => {
+    try {
+      const channelId = item.id.replace(/^channel-/, '') as keyof ReturnType<typeof $channelsStore.get>;
+      updateChannelConfig(channelId, {
+        botToken: config.botToken,
+        webhookUrl: config.webhookUrl,
+        apiKey: config.apiKey,
+      });
+      return true;
+    } catch {
       return false;
     }
   },

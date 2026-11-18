@@ -69,6 +69,28 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
   const [addDesc, setAddDesc] = useState('');
   const [addCommand, setAddCommand] = useState('');
 
+  // Connector Credential State when inspecting a Channel Connector
+  const [connectorToken, setConnectorToken] = useState('');
+  const [connectorWebhook, setConnectorWebhook] = useState('');
+  const [isSavingConfig, setIsSavingConfig] = useState(false);
+
+  useEffect(() => {
+    if (!selectedItem || selectedItem.section !== 'channels' || !operations?.getConnectorConfig) {
+      setConnectorToken('');
+      setConnectorWebhook('');
+      return;
+    }
+    let cancelled = false;
+    void operations.getConnectorConfig(selectedItem).then((cfg) => {
+      if (cancelled) return;
+      setConnectorToken(cfg.botToken || cfg.apiKey || '');
+      setConnectorWebhook(cfg.webhookUrl || '');
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedItem?.id, operations]);
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
@@ -353,14 +375,29 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
     );
   };
 
-  /* ---------------- DETAIL VIEW ---------------- */
+  /* ---------------- CONTEXT-AWARE DETAIL VIEW ---------------- */
   if (selectedItem) {
     const isBusy = busyItems.has(selectedItem.id);
+    const isSkill = selectedItem.category === 'skills';
+    const isConnector = selectedItem.section === 'channels';
     const tools = selectedItem.tools ?? DEFAULT_SAMPLE_TOOLS;
-    const endpointDisplay =
-      selectedItem.endpointUrl ||
-      `mcp://${selectedItem.id.replace(/^channel-/, '')}.zavorth.internal/mcp`;
     const authorDisplay = t('providers.byAuthor', { author: 'Zavorth' });
+    const runtimeCommand = selectedItem.command || selectedItem.endpointUrl;
+
+    const handleSaveConnector = async (e: React.FormEvent) => {
+      e.preventDefault();
+      if (!operations?.saveConnectorConfig) return;
+      setIsSavingConfig(true);
+      try {
+        const ok = await operations.saveConnectorConfig(selectedItem, {
+          botToken: connectorToken.trim(),
+          webhookUrl: connectorWebhook.trim(),
+        });
+        showToast(ok ? t('providers.modal.saved') : t('marketplace.error.saveItem'));
+      } finally {
+        setIsSavingConfig(false);
+      }
+    };
 
     const setAllPermissions = (perm: ToolPermissionState) => {
       for (const tool of tools) {
@@ -372,218 +409,288 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
 
     return (
       <div className={`flex flex-col h-full w-full bg-zv-canvas text-zv-primary overflow-y-auto font-sans zv-animate-fade ${className || ''}`}>
-        <div className="w-full max-w-4xl mx-auto px-8 py-8 flex flex-col gap-7">
-          {/* Minimal Floating Back Breadcrumb */}
+        <div className="w-full max-w-2xl mx-auto px-6 py-7 flex flex-col gap-6">
+          {/* Lightweight Floating Breadcrumb */}
           <div className="flex items-center justify-between">
             <button
               type="button"
               onClick={() => setSelectedItem(null)}
               data-testid="marketplace-detail-back"
-              className="group inline-flex items-center gap-2 px-3 py-1.5 -ml-3 rounded-full text-xs font-medium text-zv-muted hover:text-zv-primary hover:bg-zv-surface/80 transition-all cursor-pointer"
+              className="group inline-flex items-center gap-1.5 px-2.5 py-1 -ml-2.5 rounded-full text-xs font-medium text-zv-muted hover:text-zv-primary hover:bg-zv-surface/75 transition-all cursor-pointer"
             >
               <Icon
                 name="chrome.arrow-left"
-                size={14}
+                size={13}
                 className="transition-transform duration-150 group-hover:-translate-x-0.5"
               />
               <span>{t('action.back')}</span>
             </button>
 
-            <span className="text-[11px] font-medium text-zv-muted px-2.5 py-1 rounded-full bg-zv-surface/70 border border-zv-line/35">
-              {selectedItem.category === 'skills'
+            <span className="text-[11px] font-medium text-zv-muted">
+              {isSkill
                 ? t('marketplace.skillsTab')
-                : selectedItem.section === 'channels'
+                : isConnector
                 ? t('marketplace.tab.connectors')
                 : t('marketplace.pluginsTab')}
             </span>
           </div>
 
-          {/* Spacious Minimalist Studio Header Surface */}
-          <div className="relative rounded-3xl bg-zv-surface/55 border border-zv-line/30 p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-6 zv-card-elevated">
-            <div className="flex items-start sm:items-center gap-4 min-w-0">
-              <div className="shrink-0">
-                <BrandIcon name={selectedItem.brandIcon || selectedItem.id} size={52} />
-              </div>
+          {/* Open, Borderless Studio Header */}
+          <div className="flex items-start justify-between gap-4 pb-5 border-b border-zv-line/20">
+            <div className="flex items-start gap-3.5 min-w-0">
+              <BrandIcon name={selectedItem.brandIcon || selectedItem.id} size={42} />
 
-              <div className="min-w-0 flex flex-col gap-1.5">
-                <div className="flex items-center gap-2.5 flex-wrap">
-                  <h2 className="text-xl font-bold tracking-tight text-zv-primary truncate">
+              <div className="min-w-0 flex flex-col gap-1">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h2 className="text-lg font-semibold tracking-tight text-zv-primary truncate">
                     {selectedItem.name}
                   </h2>
                   {selectedItem.installed && (
-                    <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[10.5px] font-medium">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 zv-animate-pulse-soft" />
+                    <span className="text-[10.5px] font-medium text-emerald-600 dark:text-emerald-400">
                       {t('marketplace.connected')}
                     </span>
                   )}
                 </div>
 
-                <p className="text-xs text-zv-secondary leading-relaxed max-w-xl">
+                <p className="text-xs text-zv-secondary leading-relaxed">
                   {selectedItem.description}
                 </p>
 
-                <div className="flex items-center gap-2.5 flex-wrap pt-0.5 text-[11px] text-zv-muted">
+                <div className="flex items-center gap-2 flex-wrap pt-0.5 text-[11px] text-zv-muted">
                   <span>{authorDisplay}</span>
                   {selectedItem.version && <span>• v{selectedItem.version}</span>}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (typeof navigator !== 'undefined' && navigator.clipboard) {
-                        void navigator.clipboard.writeText(endpointDisplay);
-                        showToast(t('action.copied'));
-                      }
-                    }}
-                    className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-zv-canvas/80 border border-zv-line/35 text-[10.5px] font-mono text-zv-muted hover:text-zv-primary hover:border-zv-line/70 transition-colors cursor-pointer truncate max-w-[260px]"
-                    title={t('action.copy')}
-                  >
-                    <span className="truncate">{endpointDisplay}</span>
-                    <Icon name="chrome.copy" size={10} />
-                  </button>
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0 self-start sm:self-center">
-              <button
-                type="button"
-                disabled={isBusy}
-                onClick={(e) => handleToggleInstall(selectedItem, e)}
-                className={`group/btn px-4.5 py-2 rounded-full text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
-                  selectedItem.installed
-                    ? 'bg-zv-canvas text-zv-primary border border-zv-line/50 hover:bg-rose-500/10 hover:text-rose-500 hover:border-rose-500/30'
-                    : 'bg-zv-primary text-zv-canvas hover:opacity-90 shadow-sm'
-                } disabled:opacity-50`}
-              >
-                {isBusy ? (
-                  <span className="animate-spin inline-block w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full" />
-                ) : selectedItem.installed ? (
-                  <>
-                    <Icon name="chrome.x" size={13} />
-                    <span>{t('marketplace.disconnect')}</span>
-                  </>
-                ) : (
-                  <>
-                    <Icon name="chrome.plus" size={13} />
-                    <span>{t('marketplace.connect')}</span>
-                  </>
-                )}
-              </button>
-            </div>
+            <button
+              type="button"
+              disabled={isBusy}
+              onClick={(e) => handleToggleInstall(selectedItem, e)}
+              className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
+                selectedItem.installed
+                  ? 'bg-zv-surface text-zv-secondary hover:bg-rose-500/10 hover:text-rose-500'
+                  : 'bg-zv-primary text-zv-canvas hover:opacity-90 shadow-xs'
+              } disabled:opacity-50`}
+            >
+              {isBusy ? (
+                <span className="animate-spin inline-block w-3 h-3 border-2 border-current border-t-transparent rounded-full" />
+              ) : selectedItem.installed ? (
+                <span>{t('marketplace.disconnect')}</span>
+              ) : (
+                <>
+                  <Icon name="chrome.plus" size={12} />
+                  <span>{t('marketplace.connect')}</span>
+                </>
+              )}
+            </button>
           </div>
 
-          {/* Spacious, Borderless Tool Governance Matrix */}
-          <div className="flex flex-col gap-4">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 px-1">
-              <div className="flex flex-col gap-1">
-                <div className="flex items-center gap-2">
-                  <h3 className="text-sm font-semibold text-zv-primary">
-                    {t('marketplace.toolPermissions')}
-                  </h3>
-                  <span className="text-[11px] text-zv-muted font-normal">
-                    ({tools.length})
+          {isSkill ? (
+            /* ---- SKILLS DETAIL: Real Playbook Instructions & Source ---- */
+            <div className="flex flex-col gap-5" data-testid="skill-detail-view">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {(selectedItem.capabilities || ['Skill']).map((cap) => (
+                    <span
+                      key={cap}
+                      className="text-[10.5px] font-medium px-2.5 py-0.5 rounded-full bg-zv-surface/80 text-zv-secondary"
+                    >
+                      {cap}
+                    </span>
+                  ))}
+                </div>
+
+                {selectedItem.endpointUrl && (
+                  <span className="text-[10.5px] font-mono text-zv-muted truncate max-w-xs">
+                    {selectedItem.endpointUrl}
                   </span>
-                </div>
-                <p className="text-xs text-zv-secondary leading-relaxed max-w-2xl">
-                  {t('marketplace.toolPermissionsDesc')}
-                </p>
+                )}
               </div>
 
-              {/* Quick Bulk Preset Control */}
-              <div className="flex items-center gap-1 rounded-full bg-zv-surface/80 p-0.5 border border-zv-line/35 self-start sm:self-end shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setAllPermissions('allow')}
-                  className="px-2.5 py-1 rounded-full text-[11px] font-medium text-zv-muted hover:text-zv-primary hover:bg-zv-canvas transition-all cursor-pointer"
-                >
-                  {t('marketplace.permAllow')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAllPermissions('approval')}
-                  className="px-2.5 py-1 rounded-full text-[11px] font-medium text-zv-muted hover:text-zv-primary hover:bg-zv-canvas transition-all cursor-pointer"
-                >
-                  {t('marketplace.permApproval')}
-                </button>
+              <div className="flex flex-col gap-2">
+                <h3 className="text-xs font-semibold text-zv-primary">
+                  {t('marketplace.skill.playbook')}
+                </h3>
+                <div className="rounded-2xl bg-zv-surface/45 p-4 text-xs text-zv-secondary leading-relaxed whitespace-pre-wrap font-sans max-h-96 overflow-y-auto scrollbar-thin">
+                  {selectedItem.instructions || t('marketplace.skill.noInstructions')}
+                </div>
               </div>
             </div>
-
-            {/* Clean Hover-Elevated Rows */}
-            <div className="flex flex-col gap-2">
-              {tools.map((tool, idx) => (
-                <div
-                  key={tool.id}
-                  style={{ '--zv-stagger-index': Math.min(idx, 12) } as React.CSSProperties}
-                  className="group flex flex-col sm:flex-row sm:items-center justify-between px-5 py-3.5 rounded-2xl bg-zv-surface/40 hover:bg-zv-surface/85 border border-zv-line/25 hover:border-zv-line/55 transition-all duration-150 gap-3 zv-animate-card-stagger"
+          ) : (
+            /* ---- CONNECTORS & PLUGINS/MCP DETAIL ---- */
+            <div className="flex flex-col gap-6" data-testid="connector-plugin-detail-view">
+              {/* Connector Credentials (for messaging channels) */}
+              {isConnector && operations?.saveConnectorConfig && (
+                <form
+                  onSubmit={(e) => void handleSaveConnector(e)}
+                  className="flex flex-col gap-3 rounded-2xl bg-zv-surface/40 p-4"
                 >
-                  <div className="flex flex-col min-w-0 gap-0.5">
-                    <div className="flex items-center gap-2">
-                      <span className="text-[13px] font-medium text-zv-primary truncate">
-                        {tool.name}
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-xs font-semibold text-zv-primary">
+                      {t('marketplace.connector.credentials')}
+                    </h3>
+                    <button
+                      type="submit"
+                      disabled={isSavingConfig}
+                      className="px-3 py-1 rounded-full bg-zv-primary text-zv-canvas hover:opacity-90 text-[11px] font-medium transition-opacity cursor-pointer disabled:opacity-50"
+                    >
+                      {t('action.save')}
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <input
+                      type="password"
+                      value={connectorToken}
+                      onChange={(e) => setConnectorToken(e.target.value)}
+                      placeholder={t('marketplace.connector.tokenPlaceholder')}
+                      aria-label={t('marketplace.connector.token')}
+                      className="bg-zv-canvas/75 focus:bg-zv-canvas rounded-xl px-3 py-2 text-xs text-zv-primary placeholder-zv-muted outline-none transition-colors"
+                    />
+                    <input
+                      type="text"
+                      value={connectorWebhook}
+                      onChange={(e) => setConnectorWebhook(e.target.value)}
+                      placeholder={t('marketplace.connector.webhook')}
+                      aria-label={t('marketplace.connector.webhook')}
+                      className="bg-zv-canvas/75 focus:bg-zv-canvas rounded-xl px-3 py-2 text-xs text-zv-primary placeholder-zv-muted outline-none transition-colors"
+                    />
+                  </div>
+                </form>
+              )}
+
+              {/* MCP Runtime Command / Capabilities Strip (for Plugins & MCP Bridges) */}
+              {!isConnector && (runtimeCommand || (selectedItem.capabilities?.length ?? 0) > 0) && (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  {runtimeCommand && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (typeof navigator !== 'undefined' && navigator.clipboard) {
+                          void navigator.clipboard.writeText(runtimeCommand);
+                          showToast(t('action.copied'));
+                        }
+                      }}
+                      className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-zv-surface/75 hover:bg-zv-surface text-[11px] font-mono text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer truncate max-w-full"
+                      title={t('action.copy')}
+                    >
+                      <span className="truncate">{runtimeCommand}</span>
+                      <Icon name="chrome.copy" size={11} className="shrink-0 text-zv-muted" />
+                    </button>
+                  )}
+
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    {(selectedItem.capabilities || []).slice(0, 4).map((cap) => (
+                      <span
+                        key={cap}
+                        className="text-[10.5px] font-medium px-2.5 py-0.5 rounded-full bg-zv-surface/75 text-zv-secondary"
+                      >
+                        {cap}
                       </span>
-                      <span className="text-[10px] font-mono text-zv-muted/80 hidden sm:inline">
-                        {tool.id}
-                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Compact, Feather-Light Tool Governance List */}
+              <div className="flex flex-col gap-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-xs font-semibold text-zv-primary">
+                      {t('marketplace.toolPermissions')}
+                    </h3>
+                    <p className="text-[11px] text-zv-muted mt-0.5 leading-relaxed max-w-lg">
+                      {t('marketplace.toolPermissionsDesc')}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setAllPermissions('allow')}
+                      className="px-2 py-1 rounded-full text-[10.5px] font-medium text-zv-muted hover:text-zv-primary hover:bg-zv-surface transition-colors cursor-pointer"
+                    >
+                      {t('marketplace.permAllow')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAllPermissions('approval')}
+                      className="px-2 py-1 rounded-full text-[10.5px] font-medium text-zv-muted hover:text-zv-primary hover:bg-zv-surface transition-colors cursor-pointer"
+                    >
+                      {t('marketplace.permApproval')}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="rounded-2xl bg-zv-surface/40 divide-y divide-zv-line/15 overflow-hidden">
+                  {tools.map((tool) => (
+                    <div
+                      key={tool.id}
+                      className="flex items-center justify-between px-4 py-2.5 hover:bg-zv-hover/40 transition-colors gap-4"
+                    >
+                      <div className="flex flex-col min-w-0">
+                        <span className="text-xs font-medium text-zv-primary truncate">
+                          {tool.name}
+                        </span>
+                        {tool.description && (
+                          <span className="text-[11px] text-zv-muted truncate">
+                            {tool.description}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-0.5 bg-zv-canvas/70 p-0.5 rounded-full shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleToolPermissionChange(selectedItem, tool.id, 'allow')}
+                          title={t('marketplace.permAllow')}
+                          className={`px-2.5 py-1 rounded-full text-[10.5px] font-medium transition-all cursor-pointer ${
+                            tool.permission === 'allow'
+                              ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-semibold'
+                              : 'text-zv-muted hover:text-zv-primary'
+                          }`}
+                        >
+                          {t('marketplace.permAllow')}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleToolPermissionChange(selectedItem, tool.id, 'approval')}
+                          title={t('marketplace.permApproval')}
+                          className={`px-2.5 py-1 rounded-full text-[10.5px] font-medium transition-all cursor-pointer ${
+                            tool.permission === 'approval'
+                              ? 'bg-zv-surface text-zv-primary font-semibold shadow-xs'
+                              : 'text-zv-muted hover:text-zv-primary'
+                          }`}
+                        >
+                          {t('marketplace.permApproval')}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleToolPermissionChange(selectedItem, tool.id, 'deny')}
+                          title={t('marketplace.permDeny')}
+                          className={`px-2.5 py-1 rounded-full text-[10.5px] font-medium transition-all cursor-pointer ${
+                            tool.permission === 'deny'
+                              ? 'bg-rose-500/15 text-rose-500 font-semibold'
+                              : 'text-zv-muted hover:text-zv-primary'
+                          }`}
+                        >
+                          {t('marketplace.permDeny')}
+                        </button>
+                      </div>
                     </div>
-                    {tool.description && (
-                      <span className="text-xs text-zv-secondary truncate">
-                        {tool.description}
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Minimal Segmented Toggle Pill */}
-                  <div className="flex items-center gap-1 bg-zv-canvas/80 p-1 rounded-full border border-zv-line/35 shrink-0 self-start sm:self-center">
-                    <button
-                      type="button"
-                      onClick={() => handleToolPermissionChange(selectedItem, tool.id, 'allow')}
-                      title={t('marketplace.permAllow')}
-                      className={`px-3 py-1 rounded-full text-[11px] font-medium flex items-center gap-1.5 transition-all cursor-pointer ${
-                        tool.permission === 'allow'
-                          ? 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400 font-semibold shadow-xs'
-                          : 'text-zv-muted hover:text-zv-primary'
-                      }`}
-                    >
-                      <Icon name="chrome.check" size={11} />
-                      <span>{t('marketplace.permAllow')}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleToolPermissionChange(selectedItem, tool.id, 'approval')}
-                      title={t('marketplace.permApproval')}
-                      className={`px-3 py-1 rounded-full text-[11px] font-medium flex items-center gap-1.5 transition-all cursor-pointer ${
-                        tool.permission === 'approval'
-                          ? 'bg-zv-surface text-zv-primary font-semibold shadow-xs border border-zv-line/40'
-                          : 'text-zv-muted hover:text-zv-primary'
-                      }`}
-                    >
-                      <Icon name="chrome.shield" size={11} />
-                      <span>{t('marketplace.permApproval')}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => handleToolPermissionChange(selectedItem, tool.id, 'deny')}
-                      title={t('marketplace.permDeny')}
-                      className={`px-3 py-1 rounded-full text-[11px] font-medium flex items-center gap-1.5 transition-all cursor-pointer ${
-                        tool.permission === 'deny'
-                          ? 'bg-rose-500/12 text-rose-500 font-semibold shadow-xs'
-                          : 'text-zv-muted hover:text-zv-primary'
-                      }`}
-                    >
-                      <Icon name="chrome.x" size={11} />
-                      <span>{t('marketplace.permDeny')}</span>
-                    </button>
-                  </div>
+                  ))}
                 </div>
-              ))}
+              </div>
             </div>
-          </div>
+          )}
         </div>
 
         {/* Ephemeral Toast */}
         {toastMessage && (
-          <div className="fixed bottom-4 right-4 z-50 px-4 py-2.5 rounded-full bg-zv-primary text-zv-canvas text-xs shadow-xl flex items-center gap-2 zv-animate-menu">
+          <div className="fixed bottom-4 right-4 z-50 px-4 py-2 rounded-full bg-zv-primary text-zv-canvas text-xs shadow-xl flex items-center gap-2 zv-animate-menu">
             <span>{toastMessage}</span>
           </div>
         )}

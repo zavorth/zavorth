@@ -3,10 +3,9 @@ import { useTranslator } from '@zavorth/ui';
 import {
   IconArrowLeft,
   IconClock,
-  IconPlayerPause,
   IconPlayerPlay,
-  IconBolt,
   IconPlus,
+  IconSearch,
   IconTrash,
   IconX,
 } from '@tabler/icons-react';
@@ -26,6 +25,7 @@ export interface ScheduleViewProps {
 }
 
 type ScheduleFilter = 'all' | 'active' | 'paused';
+type CadencePresetMode = 'weekdays' | 'daily' | 'weekly' | 'hourly' | 'custom';
 
 const LOCAL_CRON_FALLBACK_KEY = 'zavorth:desktop:cron:fallback:v1';
 
@@ -50,6 +50,52 @@ function writeFallbackJobs(jobs: readonly CronJob[]): void {
   }
 }
 
+function buildCronFromMode(mode: CadencePresetMode, timeValue: string, customExpr: string): string {
+  const [rawH, rawM] = timeValue.split(':');
+  const h = Number.isFinite(Number(rawH)) ? Number(rawH) : 9;
+  const m = Number.isFinite(Number(rawM)) ? Number(rawM) : 0;
+
+  switch (mode) {
+    case 'hourly':
+      return `${m} * * * *`;
+    case 'daily':
+      return `${m} ${h} * * *`;
+    case 'weekdays':
+      return `${m} ${h} * * 1-5`;
+    case 'weekly':
+      return `${m} ${h} * * 1`;
+    case 'custom':
+      return customExpr.trim() || '0 9 * * 1-5';
+  }
+}
+
+function formatCadenceLabel(
+  expr: string | null | undefined,
+  t: ReturnType<typeof useTranslator>,
+): string {
+  const clean = (expr || '').trim();
+  if (!clean) return t('schedule.preset.daily');
+
+  const parts = clean.split(/\s+/);
+  if (parts.length !== 5) return clean;
+  const [minPart, hourPart, domPart, monPart, dowPart] = parts;
+
+  if (hourPart === '*' && domPart === '*' && monPart === '*' && dowPart === '*') {
+    return t('schedule.cadence.hourly');
+  }
+
+  const hNum = Number(hourPart);
+  const mNum = Number(minPart);
+  if (Number.isInteger(hNum) && Number.isInteger(mNum) && domPart === '*' && monPart === '*') {
+    const timeStr = `${String(hNum).padStart(2, '0')}:${String(mNum).padStart(2, '0')}`;
+    if (dowPart === '1-5') return t('schedule.cadence.weekdays', { time: timeStr });
+    if (dowPart === '*') return t('schedule.cadence.daily', { time: timeStr });
+    if (dowPart === '1') return t('schedule.cadence.weekly', { time: timeStr });
+  }
+
+  return clean;
+}
+
 export const ScheduleView: React.FC<ScheduleViewProps> = ({
   onNavigateBack,
   className,
@@ -57,18 +103,21 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
   const t = useTranslator();
   const [jobs, setJobs] = useState<readonly CronJob[]>([]);
   const [filter, setFilter] = useState<ScheduleFilter>('all');
+  const [searchQuery, setSearchQuery] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [busyIds, setBusyIds] = useState<ReadonlySet<string>>(new Set());
   const [toast, setToast] = useState<string | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
 
   const [newName, setNewName] = useState('');
-  const [newCadence, setNewCadence] = useState('0 9 * * 1-5');
+  const [cadenceMode, setCadenceMode] = useState<CadencePresetMode>('weekdays');
+  const [cadenceTime, setCadenceTime] = useState('09:00');
+  const [customCron, setCustomCron] = useState('0 9 * * 1-5');
   const [newPrompt, setNewPrompt] = useState('');
 
   const showToast = (msg: string) => {
     setToast(msg);
-    setTimeout(() => setToast(null), 3000);
+    setTimeout(() => setToast(null), 2800);
   };
 
   const refresh = async () => {
@@ -102,12 +151,18 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
   }, [isCreateOpen]);
 
   const filteredJobs = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
     return jobs.filter((job) => {
-      if (filter === 'active') return job.enabled;
-      if (filter === 'paused') return !job.enabled;
-      return true;
+      if (filter === 'active' && !job.enabled) return false;
+      if (filter === 'paused' && job.enabled) return false;
+      if (!q) return true;
+      return (
+        (job.name || '').toLowerCase().includes(q) ||
+        (job.prompt || '').toLowerCase().includes(q) ||
+        (job.schedule || '').toLowerCase().includes(q)
+      );
     });
-  }, [jobs, filter]);
+  }, [jobs, filter, searchQuery]);
 
   const markBusy = (id: string, busy: boolean) => {
     setBusyIds((prev) => {
@@ -176,7 +231,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     const prompt = newPrompt.trim();
-    const schedule = newCadence.trim();
+    const schedule = buildCronFromMode(cadenceMode, cadenceTime, customCron);
     if (!prompt || !schedule) return;
 
     let created: CronJob;
@@ -209,137 +264,154 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
     showToast(t('schedule.toast.created'));
   };
 
+  const modePills: ReadonlyArray<{ id: CadencePresetMode; label: string }> = [
+    { id: 'weekdays', label: t('schedule.mode.weekdays') },
+    { id: 'daily', label: t('schedule.mode.daily') },
+    { id: 'weekly', label: t('schedule.mode.weekly') },
+    { id: 'hourly', label: t('schedule.mode.hourly') },
+    { id: 'custom', label: t('schedule.mode.custom') },
+  ];
+
   return (
     <div className={`flex flex-col h-full w-full bg-zv-canvas text-zv-primary overflow-hidden select-none font-sans zv-animate-fade ${className || ''}`}>
-      {/* Header */}
-      <header className="px-8 pt-8 pb-4 flex flex-col gap-4 bg-zv-canvas shrink-0">
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            {onNavigateBack && (
-              <button
-                type="button"
-                onClick={onNavigateBack}
-                className="p-1.5 rounded-lg hover:bg-zv-hover text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer"
-                title={t('marketplace.backToWorkspace')}
-              >
-                <IconArrowLeft size={16} />
-              </button>
-            )}
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight text-zv-primary">
-                {t('schedule.title')}
-              </h1>
-              <p className="text-xs text-zv-secondary mt-0.5">
-                {t('schedule.subtitle')}
-              </p>
+      <div className="flex-1 overflow-y-auto px-6 sm:px-10 py-8 scrollbar-thin">
+        <div className="max-w-3xl mx-auto flex flex-col gap-6">
+          {/* Header Row */}
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex items-start gap-3">
+              {onNavigateBack && (
+                <button
+                  type="button"
+                  onClick={onNavigateBack}
+                  className="mt-1 p-1.5 rounded-lg hover:bg-zv-hover text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
+                  title={t('marketplace.backToWorkspace')}
+                >
+                  <IconArrowLeft size={16} />
+                </button>
+              )}
+              <div>
+                <h1 className="text-xl font-bold tracking-tight text-zv-primary">
+                  {t('schedule.title')}
+                </h1>
+                <p className="text-xs text-zv-secondary mt-0.5 leading-relaxed">
+                  {t('schedule.subtitle')}
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setIsCreateOpen(true)}
+              data-testid="schedule-new-btn"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-zv-primary text-zv-canvas hover:opacity-90 text-xs font-medium transition-opacity cursor-pointer shrink-0"
+            >
+              <IconPlus size={13} />
+              <span>{t('schedule.newTask')}</span>
+            </button>
+          </div>
+
+          {/* Search & Minimal Segmented Filter */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="relative flex-1 max-w-xs">
+              <IconSearch size={13} className="absolute left-3 top-2.5 text-zv-muted pointer-events-none" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={t('schedule.searchPlaceholder')}
+                className="w-full h-8 pl-8 pr-3 rounded-xl bg-zv-surface/75 text-xs text-zv-primary placeholder-zv-muted outline-none focus:bg-zv-surface transition-colors"
+              />
+            </div>
+
+            <div className="inline-flex items-center gap-0.5 p-0.5 rounded-full bg-zv-surface/75 self-start sm:self-auto">
+              {(['all', 'active', 'paused'] as const).map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => setFilter(tab)}
+                  className={`px-3 py-1 rounded-full text-[11.5px] font-medium transition-all cursor-pointer ${
+                    filter === tab
+                      ? 'bg-zv-canvas text-zv-primary shadow-xs'
+                      : 'text-zv-muted hover:text-zv-primary'
+                  }`}
+                >
+                  {tab === 'all'
+                    ? t('schedule.filter.all')
+                    : tab === 'active'
+                    ? t('schedule.filter.active')
+                    : t('schedule.filter.paused')}
+                </button>
+              ))}
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setIsCreateOpen(true)}
-            data-testid="schedule-new-btn"
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-zv-primary text-zv-canvas hover:opacity-90 text-xs font-medium transition-opacity cursor-pointer shadow-xs shrink-0"
-          >
-            <IconPlus size={14} />
-            <span>{t('schedule.newTask')}</span>
-          </button>
-        </div>
-
-        {/* Filter Pills */}
-        <div className="flex items-center gap-2">
-          {(['all', 'active', 'paused'] as const).map((tab) => (
-            <button
-              key={tab}
-              type="button"
-              onClick={() => setFilter(tab)}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer ${
-                filter === tab
-                  ? 'bg-zv-primary text-zv-canvas font-semibold shadow-xs'
-                  : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover'
-              }`}
-            >
-              {tab === 'all'
-                ? t('schedule.filter.all')
-                : tab === 'active'
-                ? t('schedule.filter.active')
-                : t('schedule.filter.paused')}
-            </button>
-          ))}
-        </div>
-      </header>
-
-      {/* Body */}
-      <main className="flex-1 overflow-y-auto px-8 py-4 scrollbar-thin">
-        <div className="max-w-4xl mx-auto flex flex-col gap-3">
+          {/* Structured Clean List (Scales to any count without clutter) */}
           {isLoading ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {[0, 1].map((idx) => (
+            <div className="flex flex-col gap-2">
+              {[0, 1, 2].map((idx) => (
                 <div
                   key={idx}
-                  className="h-28 rounded-2xl border border-zv-line/25 zv-animate-skeleton"
+                  className="h-14 rounded-2xl bg-zv-surface/40 zv-animate-skeleton"
                 />
               ))}
             </div>
           ) : filteredJobs.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 px-6 rounded-3xl border border-dashed border-zv-line/60 bg-zv-surface/30 text-center gap-3">
-              <div className="w-11 h-11 rounded-2xl bg-zv-surface border border-zv-line/40 flex items-center justify-center text-zv-muted">
-                <IconClock size={20} />
+            <div className="flex flex-col items-center justify-center py-16 px-6 rounded-3xl bg-zv-surface/35 text-center gap-2.5">
+              <div className="w-10 h-10 rounded-2xl bg-zv-surface flex items-center justify-center text-zv-muted">
+                <IconClock size={18} />
               </div>
-              <div className="flex flex-col gap-1 max-w-sm">
-                <span className="text-sm font-semibold text-zv-primary">
-                  {t('schedule.emptyTitle')}
-                </span>
-                <span className="text-xs text-zv-secondary leading-relaxed">
-                  {t('schedule.emptyBody')}
-                </span>
-              </div>
+              <span className="text-sm font-medium text-zv-primary mt-1">
+                {t('schedule.emptyTitle')}
+              </span>
+              <span className="text-xs text-zv-secondary max-w-sm leading-relaxed">
+                {t('schedule.emptyBody')}
+              </span>
               <button
                 type="button"
                 onClick={() => setIsCreateOpen(true)}
-                className="mt-2 inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-zv-primary text-zv-canvas hover:opacity-90 text-xs font-medium transition-opacity cursor-pointer"
+                className="mt-2 inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-zv-primary text-zv-canvas hover:opacity-90 text-xs font-medium transition-opacity cursor-pointer"
               >
                 <IconPlus size={13} />
                 <span>{t('schedule.newTask')}</span>
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="rounded-2xl bg-zv-surface/40 divide-y divide-zv-line/15 overflow-hidden">
               {filteredJobs.map((job, idx) => {
                 const busy = busyIds.has(job.id);
+                const cadenceText = formatCadenceLabel(job.schedule, t);
                 return (
                   <div
                     key={job.id}
+                    data-testid={`schedule-row-${job.id}`}
                     style={{ '--zv-stagger-index': Math.min(idx, 12) } as React.CSSProperties}
-                    className="group flex flex-col justify-between p-5 rounded-2xl bg-zv-surface hover:bg-zv-hover border border-zv-line/35 hover:border-zv-line/65 transition-all duration-200 zv-card-elevated zv-animate-card-stagger gap-4"
+                    className="group flex items-center justify-between gap-4 px-4 py-3.5 hover:bg-zv-hover/55 transition-colors zv-animate-card-stagger"
                   >
-                    <div className="flex flex-col gap-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span
-                            className={`w-2 h-2 rounded-full shrink-0 ${
-                              job.enabled ? 'bg-emerald-500 zv-animate-pulse-soft' : 'bg-zv-muted/40'
-                            }`}
-                          />
-                          <span className="font-semibold text-sm text-zv-primary truncate">
-                            {job.name || job.prompt || job.id}
-                          </span>
-                        </div>
-                        <span className="text-[10.5px] font-mono px-2 py-0.5 rounded-md bg-zv-canvas/80 text-zv-secondary border border-zv-line/35 shrink-0">
-                          {job.schedule || '* * * * *'}
+                    {/* Left: Title + Task instruction */}
+                    <div className="min-w-0 flex-1 flex flex-col gap-0.5">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span
+                          className={`text-[13px] font-medium truncate ${
+                            job.enabled ? 'text-zv-primary' : 'text-zv-muted'
+                          }`}
+                        >
+                          {job.name || job.prompt || job.id}
                         </span>
                       </div>
-
                       {job.prompt && (
-                        <p className="text-xs text-zv-secondary line-clamp-2 leading-relaxed">
+                        <p className="text-xs text-zv-secondary truncate">
                           {job.prompt}
                         </p>
                       )}
                     </div>
 
-                    <div className="flex items-center justify-between pt-2 border-t border-zv-line/20 gap-2">
-                      <span className="text-[11px] text-zv-muted">
-                        {job.enabled ? t('schedule.status.active') : t('schedule.status.paused')}
+                    {/* Right: Readable Cadence + Hover Run + Switch + Delete */}
+                    <div className="flex items-center gap-3 shrink-0">
+                      <span
+                        className="text-[11px] font-medium text-zv-muted hidden sm:inline"
+                        title={job.schedule || undefined}
+                      >
+                        {cadenceText}
                       </span>
 
                       <div className="flex items-center gap-1">
@@ -348,29 +420,40 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                           disabled={busy}
                           onClick={() => void handleTrigger(job)}
                           title={t('schedule.runNow')}
-                          className="p-1.5 rounded-lg text-zv-muted hover:text-zv-primary hover:bg-zv-canvas transition-colors cursor-pointer disabled:opacity-40"
+                          className="opacity-70 group-hover:opacity-100 p-1.5 rounded-lg text-zv-muted hover:text-zv-primary hover:bg-zv-canvas/80 transition-all cursor-pointer disabled:opacity-30"
                         >
-                          <IconBolt size={14} />
+                          <IconPlayerPlay size={13} />
                         </button>
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => void handleTogglePause(job)}
-                          title={job.enabled ? t('schedule.pause') : t('schedule.resume')}
-                          className="p-1.5 rounded-lg text-zv-muted hover:text-zv-primary hover:bg-zv-canvas transition-colors cursor-pointer disabled:opacity-40"
-                        >
-                          {job.enabled ? <IconPlayerPause size={14} /> : <IconPlayerPlay size={14} />}
-                        </button>
+
                         <button
                           type="button"
                           disabled={busy}
                           onClick={() => void handleDelete(job)}
                           title={t('schedule.delete')}
-                          className="p-1.5 rounded-lg text-zv-muted hover:text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer disabled:opacity-40"
+                          className="opacity-0 group-hover:opacity-100 p-1.5 rounded-lg text-zv-muted hover:text-rose-500 hover:bg-rose-500/10 transition-all cursor-pointer disabled:opacity-30"
                         >
-                          <IconTrash size={14} />
+                          <IconTrash size={13} />
                         </button>
                       </div>
+
+                      {/* Clean Linear-style Enable Switch */}
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={job.enabled}
+                        aria-label={job.enabled ? t('schedule.pause') : t('schedule.resume')}
+                        disabled={busy}
+                        onClick={() => void handleTogglePause(job)}
+                        className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors cursor-pointer disabled:opacity-50 ${
+                          job.enabled ? 'bg-zv-primary' : 'bg-zv-muted/30'
+                        }`}
+                      >
+                        <span
+                          className={`inline-block h-3.5 w-3.5 rounded-full bg-zv-canvas shadow-xs transition-transform ${
+                            job.enabled ? 'translate-x-4.5' : 'translate-x-1'
+                          }`}
+                        />
+                      </button>
                     </div>
                   </div>
                 );
@@ -378,9 +461,9 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
             </div>
           )}
         </div>
-      </main>
+      </div>
 
-      {/* New Schedule Modal */}
+      {/* Redesigned Minimalist New Schedule Modal */}
       {isCreateOpen && (
         <div
           onClick={() => setIsCreateOpen(false)}
@@ -388,9 +471,9 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-2xl bg-zv-canvas border border-zv-line shadow-2xl p-6 flex flex-col gap-4 zv-animate-modal-surface"
+            className="w-full max-w-md rounded-2xl bg-zv-canvas border border-zv-line/60 shadow-2xl p-6 flex flex-col gap-5 zv-animate-modal-surface"
           >
-            <div className="flex items-center justify-between pb-2 border-b border-zv-line/30">
+            <div className="flex items-center justify-between">
               <h3 className="text-base font-semibold text-zv-primary">
                 {t('schedule.modal.title')}
               </h3>
@@ -404,7 +487,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
               </button>
             </div>
 
-            <form onSubmit={(e) => void handleCreate(e)} className="flex flex-col gap-3.5 text-xs">
+            <form onSubmit={(e) => void handleCreate(e)} className="flex flex-col gap-4 text-xs">
               <div className="flex flex-col gap-1.5">
                 <label className="text-[11px] font-medium text-zv-secondary">
                   {t('schedule.modal.name')}
@@ -414,43 +497,57 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
                   placeholder={t('schedule.modal.namePlaceholder')}
-                  className="bg-zv-surface border border-zv-line focus:border-zv-primary/45 rounded-xl px-3 py-2 text-xs text-zv-primary placeholder-zv-muted outline-none transition-colors"
+                  className="bg-zv-surface/75 focus:bg-zv-surface rounded-xl px-3.5 py-2.5 text-xs text-zv-primary placeholder-zv-muted outline-none transition-colors"
                 />
               </div>
 
-              <div className="flex flex-col gap-1.5">
+              <div className="flex flex-col gap-2">
                 <label className="text-[11px] font-medium text-zv-secondary">
-                  {t('schedule.modal.cadence')} *
+                  {t('schedule.modal.cadence')}
                 </label>
-                <input
-                  type="text"
-                  value={newCadence}
-                  onChange={(e) => setNewCadence(e.target.value)}
-                  placeholder={t('schedule.modal.cadencePlaceholder')}
-                  required
-                  className="bg-zv-surface border border-zv-line focus:border-zv-primary/45 rounded-xl px-3 py-2 text-xs font-mono text-zv-primary placeholder-zv-muted outline-none transition-colors"
-                />
-                <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
-                  {[
-                    { expr: '0 9 * * 1-5', label: t('schedule.preset.daily') },
-                    { expr: '0 * * * *', label: t('schedule.preset.hourly') },
-                    { expr: '0 9 * * 1', label: t('schedule.preset.weekly') },
-                  ].map((preset) => (
+
+                <div className="flex flex-wrap gap-1.5">
+                  {modePills.map((pill) => (
                     <button
-                      key={preset.expr}
+                      key={pill.id}
                       type="button"
-                      onClick={() => setNewCadence(preset.expr)}
-                      className="px-2 py-0.5 rounded-md bg-zv-surface hover:bg-zv-hover border border-zv-line/35 text-[10.5px] text-zv-secondary cursor-pointer transition-colors"
+                      onClick={() => setCadenceMode(pill.id)}
+                      className={`px-3 py-1.5 rounded-full text-[11px] font-medium transition-all cursor-pointer ${
+                        cadenceMode === pill.id
+                          ? 'bg-zv-primary text-zv-canvas shadow-xs'
+                          : 'bg-zv-surface/75 text-zv-secondary hover:text-zv-primary hover:bg-zv-surface'
+                      }`}
                     >
-                      {preset.label}
+                      {pill.label}
                     </button>
                   ))}
                 </div>
+
+                {cadenceMode === 'custom' ? (
+                  <input
+                    type="text"
+                    value={customCron}
+                    onChange={(e) => setCustomCron(e.target.value)}
+                    placeholder={t('schedule.modal.cadencePlaceholder')}
+                    required
+                    className="mt-0.5 bg-zv-surface/75 focus:bg-zv-surface rounded-xl px-3.5 py-2 text-xs font-mono text-zv-primary placeholder-zv-muted outline-none transition-colors"
+                  />
+                ) : cadenceMode !== 'hourly' ? (
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <span className="text-[11px] text-zv-muted">{t('schedule.modal.time')}</span>
+                    <input
+                      type="time"
+                      value={cadenceTime}
+                      onChange={(e) => setCadenceTime(e.target.value)}
+                      className="bg-zv-surface/75 focus:bg-zv-surface rounded-lg px-2.5 py-1 text-xs text-zv-primary outline-none transition-colors"
+                    />
+                  </div>
+                ) : null}
               </div>
 
               <div className="flex flex-col gap-1.5">
                 <label className="text-[11px] font-medium text-zv-secondary">
-                  {t('schedule.modal.prompt')} *
+                  {t('schedule.modal.prompt')}
                 </label>
                 <textarea
                   rows={3}
@@ -458,21 +555,21 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                   onChange={(e) => setNewPrompt(e.target.value)}
                   placeholder={t('schedule.modal.promptPlaceholder')}
                   required
-                  className="bg-zv-surface border border-zv-line focus:border-zv-primary/45 rounded-xl px-3 py-2 text-xs text-zv-primary placeholder-zv-muted outline-none resize-none transition-colors"
+                  className="bg-zv-surface/75 focus:bg-zv-surface rounded-xl px-3.5 py-2.5 text-xs text-zv-primary placeholder-zv-muted outline-none resize-none transition-colors"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-zv-line/30">
+              <div className="flex items-center justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setIsCreateOpen(false)}
-                  className="px-3.5 py-1.5 rounded-xl text-xs text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                  className="px-3.5 py-2 rounded-full text-xs text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
                 >
                   {t('action.cancel')}
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 rounded-xl bg-zv-primary text-zv-canvas hover:opacity-90 text-xs font-medium transition-opacity cursor-pointer shadow-xs"
+                  className="px-4 py-2 rounded-full bg-zv-primary text-zv-canvas hover:opacity-90 text-xs font-medium transition-opacity cursor-pointer shadow-xs"
                 >
                   {t('schedule.modal.create')}
                 </button>

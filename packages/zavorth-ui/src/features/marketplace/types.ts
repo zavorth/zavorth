@@ -29,6 +29,8 @@ export interface MarketplaceItem {
   readonly capabilities?: readonly string[];
   readonly status?: 'active' | 'inactive' | 'error' | 'installing';
   readonly endpointUrl?: string;
+  readonly command?: string;
+  readonly instructions?: string;
   readonly typeLabel?: 'Desktop' | 'Web' | 'Custom' | 'Cloud';
   readonly tools?: readonly ConnectorTool[];
 }
@@ -48,4 +50,6 @@ export interface MarketplaceOperations {
   readonly addCustomItem?: (payload: CustomItemPayload) => Promise<boolean>;
   readonly listToolPermissions?: () => Promise<Readonly<Record<string, Readonly<Record<string, ToolPermissionState>>>>>;
   readonly updateToolPermission?: (itemId: string, toolId: string, permission: ToolPermissionState) => Promise<boolean>;
+  readonly getConnectorConfig?: (item: MarketplaceItem) => Promise<Readonly<Record<string, string>>>;
+  readonly saveConnectorConfig?: (item: MarketplaceItem, config: Readonly<Record<string, string>>) => Promise<boolean>;
 }

@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useStore } from '@nanostores/react';
 import { useTranslator, BrandIcon } from '@zavorth/ui';
 import {
@@ -10,7 +10,6 @@ import {
   IconCheck,
   IconLoader2,
   IconX,
-  IconChevronDown,
   IconBolt,
 } from '@tabler/icons-react';
 import {
@@ -716,52 +715,46 @@ const AddProviderModal: React.FC<AddProviderModalProps> = ({
   const t = useTranslator();
 
   const [mode, setMode] = useState<'openai-compatible' | 'harness'>('openai-compatible');
-  const [selectedTemplate, setSelectedTemplate] = useState<string>('custom-openai');
-  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [selectedTemplate, setSelectedTemplate] = useState<string>('xai');
   const [providerFilter, setProviderFilter] = useState('');
   const [name, setName] = useState('');
   const [baseUrl, setBaseUrl] = useState('');
   const [apiKey, setApiKey] = useState('');
-  const [modelsInput, setModelsInput] = useState('');
-  const [chatPath, setChatPath] = useState('/chat/completions');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        if (dropdownOpen) setDropdownOpen(false);
-        else onClose();
-      }
-    };
-    const onClickOutside = (event: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setDropdownOpen(false);
-      }
+      if (event.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKeyDown);
-    window.addEventListener('mousedown', onClickOutside);
-    return () => {
-      window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('mousedown', onClickOutside);
-    };
-  }, [isOpen, dropdownOpen, onClose]);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
-
-  const activeTemplate =
-    ZAVORTH_SUPPORTED_PROVIDERS.find((p) => p.id === selectedTemplate) ?? ZAVORTH_SUPPORTED_PROVIDERS[0];
 
   const filteredTemplates = ZAVORTH_SUPPORTED_PROVIDERS.filter((p) => {
     const q = providerFilter.trim().toLowerCase();
     return !q || p.name.toLowerCase().includes(q) || p.id.toLowerCase().includes(q);
   });
 
-  const handleTemplateChange = (templateId: string) => {
+  const handleModeSwitch = (nextMode: 'openai-compatible' | 'harness') => {
+    setMode(nextMode);
+    setErrorMsg(null);
+    if (nextMode === 'harness') {
+      const preset = ZAVORTH_SUPPORTED_PROVIDERS.find((p) => p.id === selectedTemplate);
+      if (preset && preset.id !== 'custom-openai') {
+        setName(preset.name);
+        setBaseUrl(preset.baseUrl);
+      }
+    } else {
+      setName('');
+      setBaseUrl('');
+    }
+  };
+
+  const handleTemplateSelect = (templateId: string) => {
     setSelectedTemplate(templateId);
-    setDropdownOpen(false);
-    setProviderFilter('');
     const found = ZAVORTH_SUPPORTED_PROVIDERS.find((p) => p.id === templateId);
     if (found && templateId !== 'custom-openai') {
       setName(found.name);
@@ -779,19 +772,12 @@ const AddProviderModal: React.FC<AddProviderModalProps> = ({
       return;
     }
 
-    const parsedModels = modelsInput
-      .split(',')
-      .map((m) => m.trim())
-      .filter(Boolean);
-
     try {
       const payload: CreateCustomProviderPayload = {
         name: name.trim(),
         apiType: mode === 'harness' ? 'custom-rest' : 'openai-compatible',
         baseUrl: baseUrl.trim(),
         apiKey: apiKey.trim() || undefined,
-        models: parsedModels.length > 0 ? parsedModels : undefined,
-        chatPath: mode === 'harness' ? chatPath.trim() || '/generate' : undefined,
       };
 
       const created = addCustomProvider(payload);
@@ -804,14 +790,14 @@ const AddProviderModal: React.FC<AddProviderModalProps> = ({
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm zv-animate-modal-backdrop"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-sm zv-animate-modal-backdrop"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-md bg-zv-canvas text-zv-primary border border-zv-line rounded-2xl shadow-2xl p-6 flex flex-col gap-5 font-sans zv-animate-modal-surface"
+        className="relative w-full max-w-md bg-zv-canvas text-zv-primary border border-zv-line/60 rounded-2xl shadow-2xl p-6 flex flex-col gap-5 font-sans zv-animate-modal-surface"
       >
-        {/* Header */}
-        <div className="flex items-center justify-between pb-3 border-b border-zv-line/30">
+        {/* Clean Header */}
+        <div className="flex items-center justify-between">
           <h3 className="text-base font-semibold text-zv-primary">
             {t('providers.addModal.title')}
           </h3>
@@ -826,12 +812,12 @@ const AddProviderModal: React.FC<AddProviderModalProps> = ({
           </button>
         </div>
 
-        {/* OpenAI-Compatible vs Harness Advanced Mode Selector */}
-        <div className="grid grid-cols-2 p-0.5 rounded-xl bg-zv-surface border border-zv-line text-xs">
+        {/* Light Pill Mode Switcher */}
+        <div className="grid grid-cols-2 p-1 rounded-full bg-zv-surface/80 text-xs">
           <button
             type="button"
-            onClick={() => setMode('openai-compatible')}
-            className={`py-1.5 rounded-lg font-medium transition-colors cursor-pointer ${
+            onClick={() => handleModeSwitch('openai-compatible')}
+            className={`py-1.5 rounded-full font-medium transition-all cursor-pointer ${
               mode === 'openai-compatible'
                 ? 'bg-zv-canvas text-zv-primary shadow-xs'
                 : 'text-zv-muted hover:text-zv-primary'
@@ -841,8 +827,8 @@ const AddProviderModal: React.FC<AddProviderModalProps> = ({
           </button>
           <button
             type="button"
-            onClick={() => setMode('harness')}
-            className={`py-1.5 rounded-lg font-medium transition-colors cursor-pointer ${
+            onClick={() => handleModeSwitch('harness')}
+            className={`py-1.5 rounded-full font-medium transition-all cursor-pointer ${
               mode === 'harness'
                 ? 'bg-zv-canvas text-zv-primary shadow-xs'
                 : 'text-zv-muted hover:text-zv-primary'
@@ -853,140 +839,107 @@ const AddProviderModal: React.FC<AddProviderModalProps> = ({
         </div>
 
         {errorMsg && (
-          <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-500 text-xs">
+          <div className="px-3 py-2 rounded-xl bg-rose-500/10 text-rose-500 text-xs">
             {errorMsg}
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-3.5 text-xs">
-          {/* Custom Branded Combobox */}
-          <div className="flex flex-col gap-1.5 relative" ref={dropdownRef}>
-            <label className="text-xs font-medium text-zv-secondary">
-              {t('providers.addModal.harnessProvider')}
-            </label>
-            <button
-              type="button"
-              onClick={() => setDropdownOpen((open) => !open)}
-              className="w-full flex items-center justify-between gap-2.5 bg-zv-surface border border-zv-line hover:border-zv-primary/40 rounded-xl px-3 py-2 text-xs text-zv-primary transition-colors cursor-pointer"
-            >
-              <span className="flex items-center gap-2.5 min-w-0">
-                <BrandIcon name={activeTemplate.id === 'custom-openai' ? 'custom' : activeTemplate.id} size={20} />
-                <span className="truncate font-medium">{activeTemplate.name}</span>
-              </span>
-              <IconChevronDown size={14} className={`text-zv-muted transition-transform ${dropdownOpen ? 'rotate-180' : ''}`} />
-            </button>
-
-            {dropdownOpen && (
-              <div className="absolute left-0 right-0 top-full mt-1.5 z-30 rounded-xl bg-zv-canvas border border-zv-line shadow-2xl overflow-hidden zv-animate-menu">
-                <div className="p-2 border-b border-zv-line/40 flex items-center gap-2">
-                  <IconSearch size={12} className="text-zv-muted shrink-0" />
+          {mode === 'harness' && (
+            <div className="flex flex-col gap-2" data-testid="harness-preset-picker">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-[11px] font-medium text-zv-secondary">
+                  {t('providers.addModal.harnessProvider')}
+                </label>
+                <div className="relative w-44">
+                  <IconSearch size={11} className="absolute left-2.5 top-2 text-zv-muted pointer-events-none" />
                   <input
                     type="text"
                     value={providerFilter}
                     onChange={(e) => setProviderFilter(e.target.value)}
                     placeholder={t('providers.addModal.searchProvider')}
-                    autoFocus
-                    className="w-full bg-transparent text-xs text-zv-primary placeholder-zv-muted outline-none"
+                    className="w-full h-7 bg-zv-surface/75 rounded-lg pl-7 pr-2.5 text-[11px] text-zv-primary placeholder-zv-muted outline-none focus:bg-zv-surface transition-colors"
                   />
                 </div>
-                <div className="max-h-40 overflow-y-auto p-1">
-                  {filteredTemplates.map((p) => (
+              </div>
+
+              <div className="grid grid-cols-2 gap-1.5 max-h-40 overflow-y-auto pr-0.5">
+                {filteredTemplates.map((p) => {
+                  const isSelected = selectedTemplate === p.id;
+                  return (
                     <button
                       key={p.id}
                       type="button"
-                      onClick={() => handleTemplateChange(p.id)}
-                      className={`w-full flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-lg text-left text-xs transition-colors cursor-pointer ${
-                        selectedTemplate === p.id
-                          ? 'bg-zv-hover text-zv-primary font-medium'
-                          : 'text-zv-secondary hover:bg-zv-surface hover:text-zv-primary'
+                      onClick={() => handleTemplateSelect(p.id)}
+                      className={`flex items-center gap-2 px-2.5 py-2 rounded-xl text-left text-xs transition-all cursor-pointer ${
+                        isSelected
+                          ? 'bg-zv-primary/10 text-zv-primary font-medium ring-1 ring-zv-primary/30'
+                          : 'bg-zv-surface/55 text-zv-secondary hover:bg-zv-surface hover:text-zv-primary'
                       }`}
                     >
-                      <span className="flex items-center gap-2.5 min-w-0">
-                        <BrandIcon name={p.id === 'custom-openai' ? 'custom' : p.id} size={20} />
-                        <span className="truncate">{p.name}</span>
-                      </span>
-                      {selectedTemplate === p.id && <IconCheck size={13} className="text-emerald-500 shrink-0" />}
+                      <BrandIcon name={p.id === 'custom-openai' ? 'custom' : p.id} size={20} />
+                      <span className="truncate flex-1">{p.name}</span>
                     </button>
-                  ))}
-                </div>
+                  );
+                })}
               </div>
-            )}
-          </div>
+            </div>
+          )}
 
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium text-zv-secondary">{t('providers.addModal.name')} *</label>
+            <label className="text-[11px] font-medium text-zv-secondary">
+              {t('providers.addModal.name')} *
+            </label>
             <input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="FastInference Engine"
               required
-              className="bg-zv-surface border border-zv-line focus:border-zv-primary/50 rounded-xl px-3 py-2 text-xs text-zv-primary outline-none transition-colors"
+              className="bg-zv-surface/75 focus:bg-zv-surface rounded-xl px-3.5 py-2.5 text-xs text-zv-primary placeholder-zv-muted outline-none transition-colors"
             />
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium text-zv-secondary">{t('providers.addModal.endpointUrl')} *</label>
+            <label className="text-[11px] font-medium text-zv-secondary">
+              {t('providers.addModal.endpointUrl')} *
+            </label>
             <input
               type="text"
               value={baseUrl}
               onChange={(e) => setBaseUrl(e.target.value)}
               placeholder="https://api.your-endpoint.com/v1"
               required
-              className="bg-zv-surface border border-zv-line focus:border-zv-primary/50 rounded-xl px-3 py-2 text-xs text-zv-primary outline-none transition-colors"
+              className="bg-zv-surface/75 focus:bg-zv-surface rounded-xl px-3.5 py-2.5 text-xs text-zv-primary placeholder-zv-muted outline-none transition-colors"
             />
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium text-zv-secondary">{t('providers.addModal.apiKey')}</label>
+            <label className="text-[11px] font-medium text-zv-secondary">
+              {t('providers.addModal.apiKey')}
+            </label>
             <input
               type="password"
               value={apiKey}
               onChange={(e) => setApiKey(e.target.value)}
               placeholder={t('providers.modal.apiKeyPlaceholder')}
-              className="bg-zv-surface border border-zv-line focus:border-zv-primary/50 rounded-xl px-3 py-2 text-xs text-zv-primary outline-none transition-colors"
+              className="bg-zv-surface/75 focus:bg-zv-surface rounded-xl px-3.5 py-2.5 text-xs text-zv-primary placeholder-zv-muted outline-none transition-colors"
             />
           </div>
 
-          {mode === 'harness' && (
-            <>
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-medium text-zv-secondary">{t('providers.addModal.models')}</label>
-                <input
-                  type="text"
-                  value={modelsInput}
-                  onChange={(e) => setModelsInput(e.target.value)}
-                  placeholder={t('dialog.integrations.modelsPlaceholder')}
-                  className="bg-zv-surface border border-zv-line focus:border-zv-primary/50 rounded-xl px-3 py-2 text-xs text-zv-primary outline-none transition-colors"
-                />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-medium text-zv-secondary">{t('providers.addModal.chatPath')}</label>
-                <input
-                  type="text"
-                  value={chatPath}
-                  onChange={(e) => setChatPath(e.target.value)}
-                  placeholder="/chat/completions"
-                  className="bg-zv-surface border border-zv-line focus:border-zv-primary/50 rounded-xl px-3 py-2 text-xs text-zv-primary font-mono outline-none transition-colors"
-                />
-              </div>
-            </>
-          )}
-
-          {/* Action Row */}
-          <div className="flex items-center justify-end gap-2 pt-3 border-t border-zv-line/30 mt-1">
+          <div className="flex items-center justify-end gap-2 pt-2">
             <button
               type="button"
               data-testid="custom-provider-modal-cancel"
               onClick={onClose}
-              className="px-3.5 py-1.5 rounded-xl text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer text-xs"
+              className="px-3.5 py-2 rounded-full text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer text-xs"
             >
               {t('action.cancel')}
             </button>
 
             <button
               type="submit"
-              className="px-4 py-1.5 rounded-xl bg-zv-primary text-zv-canvas hover:opacity-90 font-medium transition-opacity cursor-pointer shadow-sm text-xs"
+              className="px-4 py-2 rounded-full bg-zv-primary text-zv-canvas hover:opacity-90 font-medium transition-opacity cursor-pointer shadow-xs text-xs"
             >
               {t('providers.addModal.submit')}
             </button>
