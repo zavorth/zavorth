@@ -37,6 +37,7 @@ type WikiPage = {
 
 const RRF_K = 60;
 import { redactSecrets as sanitizeSecretText } from '../../security/domain/services/SecretSanitizer.js';
+import { wrapUntrustedContent } from '../../security/UntrustedContent.js';
 
 function redact(value: string): string {
   return sanitizeSecretText(value);
@@ -227,14 +228,16 @@ export class ZavorthMnemosQueryService {
     const blocks: string[] = [];
     let estimatedTokens = 0;
     for (const hit of hits) {
-      const block = [
-        `<untrusted_mnemos_wiki page="${hit.pageId}" path="${hit.path}" score="${hit.score}">`,
-        `Title: ${hit.title}`,
-        `Tags: ${hit.tags.join(', ')}`,
-        `Rank sources: ${hit.rankSources.join(', ')}`,
-        `Excerpt: ${hit.excerpt.replace(/<\/untrusted_mnemos_wiki>/g, '&lt;/untrusted_mnemos_wiki&gt;')}`,
-        '</untrusted_mnemos_wiki>',
-      ].join('\n');
+      const block = wrapUntrustedContent(
+        'untrusted_mnemos_wiki',
+        [
+          `Title: ${hit.title}`,
+          `Tags: ${hit.tags.join(', ')}`,
+          `Rank sources: ${hit.rankSources.join(', ')}`,
+          `Excerpt: ${hit.excerpt}`,
+        ].join('\n'),
+        { page: hit.pageId, path: hit.path, score: hit.score },
+      );
       const blockTokens = Math.ceil(block.length / 4);
       if (estimatedTokens + blockTokens > contextTokenBudget && blocks.length > 0) {
         break;

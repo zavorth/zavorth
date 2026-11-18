@@ -25,6 +25,12 @@ export const UNTRUSTED_CONTENT_TAGS = [
   'untrusted_browser_content',
   'untrusted_terminal_output',
   'untrusted_telegram_content',
+  'untrusted_visual_evidence',
+  'untrusted_mnemos_wiki',
+  'untrusted-learned-knowledge',
+  'untrusted_tool_source',
+  'untrusted_tool_input',
+  'untrusted_tool_error',
   'learned_preferences',
 ] as const;
 
@@ -116,6 +122,24 @@ export function wrapUntrustedContent(
 
 export function containsUntrustedContentMarker(value: unknown): boolean {
   return containsUntrustedContentMarkerInternal(value, new WeakSet<object>());
+}
+
+/**
+ * Wraps a payload that must stay byte-faithful, such as source code the
+ * model is expected to reproduce. XML escaping is intentionally avoided so
+ * generic syntax keeps its meaning. Only the opening bracket of a tag that
+ * matches this wrapper is dropped, so the payload can never open or close
+ * its own block.
+ */
+export function wrapUntrustedVerbatim(tagName: UntrustedContentTag, content: string): string {
+  const rawContent = String(content || '');
+  const tagPattern = new RegExp(`<(/?)\\s*${escapeForRegExp(tagName)}\\b`, 'gi');
+  const neutralized = rawContent.replace(tagPattern, (_match, closing: string) => `${closing}${tagName}`);
+  return `<${tagName}>\n${neutralized}\n</${tagName}>`;
+}
+
+function escapeForRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 export function buildUntrustedContentFirewallInstruction(): string {

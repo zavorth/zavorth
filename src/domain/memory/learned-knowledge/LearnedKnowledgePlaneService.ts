@@ -421,23 +421,22 @@ export class LearnedKnowledgePlaneService {
       }
     }
 
-    let injectBlock = redactConversationText(sections.join('\n').trim());
-    let estimatedTokens = approxTokens(injectBlock);
-    while (estimatedTokens > tokenBudget && injectBlock.length > 200) {
-      injectBlock = injectBlock.slice(0, Math.floor(injectBlock.length * 0.85)).trimEnd();
-      injectBlock = `${injectBlock}\n…`;
-      estimatedTokens = approxTokens(injectBlock);
+    let body = redactConversationText(sections.join('\n').trim());
+    let estimatedTokens = approxTokens(body);
+    while (estimatedTokens > tokenBudget && body.length > 200) {
+      body = body.slice(0, Math.floor(body.length * 0.85)).trimEnd();
+      body = `${body}\n…`;
+      estimatedTokens = approxTokens(body);
       truncated = true;
     }
-    if (injectBlock) {
-      injectBlock = wrapUntrustedLearnedKnowledge(injectBlock);
+    let injectBlock = '';
+    if (body) {
+      injectBlock = wrapUntrustedLearnedKnowledge(body);
       estimatedTokens = approxTokens(injectBlock);
-      while (estimatedTokens > tokenBudget && injectBlock.length > 280) {
-        const inner = injectBlock
-          .replace(/^[\s\S]*?---\n/, '')
-          .replace(/\n---\n<\/untrusted-learned-knowledge>\s*$/, '')
-          .slice(0, Math.floor(injectBlock.length * 0.7));
-        injectBlock = wrapUntrustedLearnedKnowledge(`${inner.trimEnd()}\n…`);
+      while (estimatedTokens > tokenBudget && body.length > 40) {
+        body = body.slice(0, Math.floor(body.length * 0.7)).trimEnd();
+        body = `${body}\n…`;
+        injectBlock = wrapUntrustedLearnedKnowledge(body);
         estimatedTokens = approxTokens(injectBlock);
         truncated = true;
       }
