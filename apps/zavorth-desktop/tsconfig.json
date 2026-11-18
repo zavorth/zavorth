@@ -20,6 +20,12 @@
     "paths": {
       "@zavorth/gateway-client": ["../../packages/gateway-client/src/index.ts"],
       "@zavorth/gateway-client/*": ["../../packages/gateway-client/src/*"],
+      "@zavorth/normalization-core": ["../../apps/zavorth-cockpit/packages/normalization-core/src/index.ts"],
+      "@zavorth/normalization-core/*": ["../../apps/zavorth-cockpit/packages/normalization-core/src/*"],
+      "@zavorth/net-policy": ["../../apps/zavorth-cockpit/packages/net-policy/src/index.ts"],
+      "@zavorth/net-policy/*": ["../../apps/zavorth-cockpit/packages/net-policy/src/*"],
+      "@zavorth/retry": ["../../apps/zavorth-cockpit/packages/retry/src/index.ts"],
+      "@zavorth/retry/*": ["../../apps/zavorth-cockpit/packages/retry/src/*"],
       "@zavorth/gateway-protocol": ["../../packages/gateway-protocol/src/index.ts"],
       "@zavorth/gateway-protocol/*": ["../../packages/gateway-protocol/src/*"],
       "@zavorth/ui": ["../../packages/zavorth-ui/src/index.ts"],

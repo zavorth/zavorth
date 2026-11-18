@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   resolveGatewayIpcMethod,
+  resolveRendererGatewayMethod,
   UNSERVED_GATEWAY_IPC_CHANNELS,
+  UNSERVED_RENDERER_GATEWAY_METHODS,
 } from "./GatewayIpcMethodTable.js";
 
 describe("resolveGatewayIpcMethod", () => {
@@ -85,6 +87,73 @@ describe("resolveGatewayIpcMethod", () => {
       ok: false,
       reason: "unserved",
       channel: "gateway:not-a-channel",
+    });
+  });
+});
+
+describe("resolveRendererGatewayMethod", () => {
+  it("resolves renderer method names onto the canonical wire", () => {
+    expect(resolveRendererGatewayMethod("session.create", { label: "x" })).toEqual({
+      ok: true,
+      request: { method: "sessions.create", params: { label: "x" } },
+    });
+    expect(resolveRendererGatewayMethod("session.list", { agentId: "main" })).toEqual({
+      ok: true,
+      request: { method: "sessions.list", params: { agentId: "main" } },
+    });
+    expect(resolveRendererGatewayMethod("chat.send", { sessionKey: "session-a", message: "hi" })).toEqual({
+      ok: true,
+      request: { method: "chat.send", params: { sessionKey: "session-a", message: "hi" } },
+    });
+    expect(resolveRendererGatewayMethod("room.send", { roomId: "room-1", message: "hi" })).toEqual({
+      ok: true,
+      request: { method: "room.send", params: { roomId: "room-1", message: "hi" } },
+    });
+    expect(resolveRendererGatewayMethod("agents.list", {})).toEqual({
+      ok: true,
+      request: { method: "agents.list", params: {} },
+    });
+    expect(resolveRendererGatewayMethod("approval.resolve", { id: "a", decision: "allow-once" })).toEqual({
+      ok: true,
+      request: { method: "approval.resolve", params: { id: "a", decision: "allow-once" } },
+    });
+  });
+
+  it("keeps the lifecycle handshake off the wire", () => {
+    expect(resolveRendererGatewayMethod("gateway.ready", undefined)).toEqual({
+      ok: true,
+      request: { method: "connect" },
+    });
+    expect(resolveRendererGatewayMethod("gateway.capabilities", undefined)).toEqual({
+      ok: true,
+      request: { method: "capabilities" },
+    });
+  });
+
+  it("fails closed for renderer methods the canonical Gateway does not serve", () => {
+    expect(UNSERVED_RENDERER_GATEWAY_METHODS).toContain("mcp.catalog");
+    expect(UNSERVED_RENDERER_GATEWAY_METHODS).not.toContain("config.set");
+    expect(resolveRendererGatewayMethod("config.set", { values: {} })).toEqual({
+      ok: true,
+      request: { method: "config.set", params: { values: {} } },
+    });
+    expect(resolveRendererGatewayMethod("mcp.catalog", {})).toEqual({
+      ok: false,
+      reason: "unserved",
+      channel: "mcp.catalog",
+    });
+    expect(resolveRendererGatewayMethod("spend.approve", {})).toEqual({
+      ok: false,
+      reason: "unserved",
+      channel: "spend.approve",
+    });
+  });
+
+  it("refuses a renderer call whose params are not an object", () => {
+    expect(resolveRendererGatewayMethod("session.list", "main")).toEqual({
+      ok: false,
+      reason: "bad-params",
+      channel: "session.list",
     });
   });
 });

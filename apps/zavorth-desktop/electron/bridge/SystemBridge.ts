@@ -38,7 +38,11 @@ import {
   type CronDeliveryTarget,
   type CronBudgetOverview,
 } from './IpcContracts.js';
-import { initializeGatewayIpcBridge, getGatewayClient } from './gateway/GatewayIpcBridge.js';
+import {
+  initializeGatewayIpcBridge,
+  requestCanonicalGatewayMethod,
+  getCanonicalTransportState,
+} from './gateway/GatewayIpcBridge.js';
 import { resolveGatewayConnectionProfile, gatewayHttpBaseUrl } from './gateway/ConnectionProfile.js';
 import { usesWindowControlsOverlay } from './WindowChrome.js';
 
@@ -571,12 +575,11 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
     _event: Electron.IpcMainInvokeEvent,
     payload: SetModelPayload,
   ): Promise<boolean> => {
-    const client = getGatewayClient();
     if (!client) return false;
     try {
       // Canonical per-session model write (`session.patch`). The Gateway
       // records the profile as `<model> --provider <provider>`.
-      await client.patchSession({
+      await requestCanonicalGatewayMethod('sessions.patch', {
         sessionId: payload.sessionKey,
         modelProfile: `${payload.modelId} --provider ${payload.providerId}`,
       });
@@ -591,12 +594,11 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
     _event: Electron.IpcMainInvokeEvent,
     payload: SetEffortPayload,
   ): Promise<boolean> => {
-    const client = getGatewayClient();
     if (!client) return false;
     try {
       // The Gateway has no per-session effort field; `reasoning` is the global
       // config key the control socket serves (`config.set` patches zavorth.yml).
-      await client.setRuntimeConfig({
+      await requestCanonicalGatewayMethod('config.set', {
         key: 'reasoning',
         value: payload.level,
       });
@@ -611,7 +613,6 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
     _event: Electron.IpcMainInvokeEvent,
     payload: SetWorkspacePayload,
   ): Promise<boolean> => {
-    const client = getGatewayClient();
     if (!client) return false;
     // The renderer names a project; the Gateway needs the directory. Resolve
     // it from the stored projects when the path was not sent along.
@@ -620,7 +621,7 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
     if (!workspacePath) return false;
     try {
       // Canonical per-session workspace write (`session.patch`, workspaceHint).
-      await client.patchSession({
+      await requestCanonicalGatewayMethod('sessions.patch', {
         sessionId: payload.sessionKey,
         workspaceHint: workspacePath,
       });
@@ -648,9 +649,10 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
     payload: GatewayPromptDispatchPayload
   ): Promise<{ ok: boolean }> => {
     try {
-      const client = getGatewayClient();
-      if (!client) throw new Error('Gateway client not initialized');
-      await client.submitPrompt({ sessionId: payload.sessionId, message: payload.prompt });
+      await requestCanonicalGatewayMethod('chat.send', {
+      sessionKey: payload.sessionId,
+      message: payload.prompt,
+    });
       return { ok: true };
     } catch (err) {
       console.error('Failed to dispatch prompt to gateway:', err);
@@ -669,10 +671,9 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
     _event: Electron.IpcMainInvokeEvent,
     payload: { sessionId: string },
   ): Promise<boolean> => {
-    const client = getGatewayClient();
     if (!client) return false;
     try {
-      await client.interruptSession({ sessionId: payload.sessionId });
+      await requestCanonicalGatewayMethod('chat.abort', { sessionKey: payload.sessionId });
       return true;
     } catch (err) {
       console.error('Failed to interrupt the session on the gateway:', err);
@@ -683,12 +684,8 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
   const handleGetGatewayStatus = (): GatewayStatusPayload => {
     // Status is a local fact about this desktop's connection, not a Gateway
     // query: the transport already knows whether it is connected and where.
-    const client = getGatewayClient();
-    if (!client) {
-      return { connected: false, url: '', activePort: 0, mode: 'disconnected' };
-    }
     const profile = resolveGatewayConnectionProfile();
-    const connected = client.state === 'connected';
+    const connected = getCanonicalTransportState() === 'ready';
     const portMatch = profile.url.match(/:(\d+)/);
     return {
       connected,
@@ -700,9 +697,7 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
 
   const handleListGatewaySessions = async (): Promise<readonly GatewaySessionSummary[]> => {
     try {
-      const client = getGatewayClient();
-      if (!client) return [];
-      const result = await client.listSessions({});
+      const result = await requestCanonicalGatewayMethod('sessions.list', {});
       // The Gateway owns the facts; the desktop maps what exists and leaves
       // the rest undefined instead of inventing values.
       return result.sessions.map((s): GatewaySessionSummary => ({
@@ -725,9 +720,9 @@ export function registerSystemBridge(mainWindow: BrowserWindow, workspaceRoot: s
     _event: Electron.IpcMainInvokeEvent,
     payload: GatewaySessionCreatePayload,
   ): Promise<{ key: string }> => {
-    const client = getGatewayClient();
-    if (!client) throw new Error('Gateway client not initialized');
-    const result = await client.createSession({ title: payload.title, kind: 'chat' });
+    const result = await requestCanonicalGatewayMethod('sessions.create', {
+      label: payload.title,
+    });
     return { key: result.sessionId };
   };
 

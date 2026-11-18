@@ -1,330 +1,185 @@
-import { ipcMain, IpcMainInvokeEvent, BrowserWindow } from 'electron';
+import { app, ipcMain, IpcMainInvokeEvent, BrowserWindow } from 'electron';
 import { resolveGatewayConnectionProfile } from './ConnectionProfile.js';
 import {
-  createGatewayClient,
-  WsTransport,
-  type GatewayClient,
-  type GatewayReadyPayload,
-  type GatewayCapabilitiesResult,
-  type SessionCreateParams,
-  type SessionListParams,
-  type SessionHistoryParams,
-  type SessionSendParams,
-  type SessionCloseParams,
-  type SessionDeleteParams,
-  type SessionRewindParams,
-  type SessionCreateResult,
-  type SessionListResult,
-  type SessionHistoryResult,
-  type SessionSendResult,
-  type SessionRewindResult,
-  type AgentListParams,
-  type AgentListResult,
-  type AgentSummary,
-  type GroupCreateParams,
-  type GroupListParams,
-  type GroupSetLeaderParams,
-  type GroupUpdateParams,
-  type GroupDeleteParams,
-  type GroupCreateResult,
-  type GroupSummary,
-  type GroupListResult,
-  type McpCatalogParams,
-  type McpCatalogResult,
-  type McpServerSummary,
-  type McpServersAddParams,
-  type McpServersTestParams,
-  type ApprovalListParams,
-  type ApprovalListResult,
-  type ApprovalResolveParams,
-  type ApprovalResolveResult,
-  type PendingApproval,
-  type ApprovalScope,
-  type SpendApprovalRequest,
-  type SpendApprovalResponse,
-  type McpCostEstimate,
-  type McpCostCapLimits,
-  type TranscriptRow,
-  type TranscriptRowKind,
-  type TranscriptAuthor,
-  type GatewayEventName,
-  type GatewayEventMap,
-  type ConnectionState,
-  type SessionId,
-} from '@zavorth/gateway-client-core';
+  CanonicalGatewayTransport,
+  type CanonicalTransportState,
+} from './CanonicalGatewayTransport.js';
+import { resolveRendererGatewayMethod } from './GatewayIpcMethodTable.js';
 
-// ============================================================================
-// Gateway IPC Channel Names
-// ============================================================================
+/**
+ * Gateway IPC bridge — the renderer's window onto the canonical v4 Gateway.
+ *
+ * The main process owns the single connection, and that connection is
+ * `@zavorth/gateway-client` (ADR-041). This bridge only translates the
+ * renderer's generic call channel into canonical requests and forwards the
+ * desktop event vocabulary back; it implements no Gateway protocol of its own.
+ */
 
-const GATEWAY_IPC_CHANNELS = {
-  // Connection
+const RENDERER_CHANNELS = {
   CONNECT: 'gateway:connect',
   DISCONNECT: 'gateway:disconnect',
-  GET_STATE: 'gateway:get-state',
-  WAIT_UNTIL_READY: 'gateway:wait-until-ready',
-  GET_CAPABILITIES: 'gateway:get-capabilities',
-
-  // Sessions
-  SESSION_CREATE: 'gateway:session-create',
-  SESSION_LIST: 'gateway:session-list',
-  SESSION_HISTORY: 'gateway:session-history',
-  SESSION_SEND: 'gateway:session-send',
-  SESSION_CLOSE: 'gateway:session-close',
-  SESSION_DELETE: 'gateway:session-delete',
-  SESSION_REWIND: 'gateway:session-rewind',
-
-  // Agents
-  AGENTS_LIST: 'gateway:agents-list',
-
-  // Groups/Rooms
-  GROUP_CREATE: 'gateway:group-create',
-  GROUP_LIST: 'gateway:group-list',
-  GROUP_UPDATE: 'gateway:group-update',
-  GROUP_SET_LEADER: 'gateway:group-set-leader',
-  GROUP_DELETE: 'gateway:group-delete',
-
-  // MCP
-  MCP_CATALOG: 'gateway:mcp-catalog',
-  MCP_ADD_SERVER: 'gateway:mcp-add-server',
-  MCP_TEST_SERVER: 'gateway:mcp-test-server',
-
-  // Approvals
-  APPROVAL_PENDING: 'gateway:approval-pending',
-  APPROVAL_RESPOND: 'gateway:approval-respond',
-
-  // Spend/Cost Approval
-  SPEND_APPROVE: 'gateway:spend-approve',
-  SPEND_STATUS: 'gateway:spend-status',
-  COST_CAP_GET: 'gateway:cost-cap-get',
-  COST_CAP_SET: 'gateway:cost-cap-set',
-  COST_ESTIMATE: 'gateway:cost-estimate',
-
-  // Events (main -> renderer)
+  CALL: 'gateway:call',
+  NOTIFY: 'gateway:notify',
+  RESPONSE: 'gateway:response',
   EVENT: 'gateway:event',
-  SERVER_REQUEST: 'gateway:server-request',
   STATE_CHANGE: 'gateway:state-change',
 } as const;
 
-// ============================================================================
-// Gateway IPC Bridge
-// ============================================================================
+type RendererCallRequest = {
+  readonly id: string;
+  readonly method: string;
+  readonly params?: unknown;
+};
 
-let gatewayClient: GatewayClient | null = null;
+type RendererCallResponse = {
+  readonly id: string;
+  readonly ok: boolean;
+  readonly result?: unknown;
+  readonly error?: string;
+};
+
+let transport: CanonicalGatewayTransport | null = null;
 let isInitialized = false;
-let gatewayTransport: WsTransport | null = null;
+let attachedWindow: BrowserWindow | null = null;
+
+function sendToRenderer(channel: string, payload: unknown): void {
+  if (attachedWindow && !attachedWindow.isDestroyed()) {
+    attachedWindow.webContents.send(channel, payload);
+  }
+}
+
+function describeUnserved(method: string): string {
+  return `The Gateway does not serve "${method}" on the canonical wire yet.`;
+}
 
 export function initializeGatewayIpcBridge(mainWindow: BrowserWindow): () => void {
   if (isInitialized) {
     return () => {};
   }
-
   isInitialized = true;
+  attachedWindow = mainWindow;
 
-  // Create WebSocket transport to gateway.
-  // The control WebSocket lives on the Gateway host (default port 18789), not
-  // on the AI gateway web app — the environment, then the stored connection
-  // file, then the default decide which one this desktop talks to.
+  // The control WebSocket lives on the Gateway host (default port 18789): the
+  // environment, then the stored connection file, then the default decide which
+  // one this desktop talks to.
   const connectionProfile = resolveGatewayConnectionProfile();
-  gatewayTransport = new WsTransport({
-    clientId: `zavorth-main-${Date.now()}`,
+  transport = new CanonicalGatewayTransport({
     url: connectionProfile.url,
     ...(connectionProfile.token ? { token: connectionProfile.token } : {}),
-    onStateChange: (state: ConnectionState) => {
-      // Forward state changes to renderer if needed
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send('gateway:state-change', { state });
-      }
+    desktopVersion: app.getVersion(),
+    platform: process.platform,
+    onStateChange: (state: CanonicalTransportState) => {
+      sendToRenderer(RENDERER_CHANNELS.STATE_CHANGE, { state });
     },
-    onEvent: (name: string, payload: unknown) => {
-      // Forward events to renderer
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send('gateway:event', { name, payload });
-      }
+    onDesktopEvent: (event) => {
+      sendToRenderer(RENDERER_CHANNELS.EVENT, { name: event.name, payload: event.payload });
     },
-    onServerRequest: async (method: string, params: unknown): Promise<unknown> => {
-      // Handle server requests (approvals, etc.) by forwarding to renderer
-      // For now, return a default response
-      console.warn(`[GatewayIpcBridge] Server request ${method} not handled`);
-      return {};
+    onUnmappedEvent: (frame) => {
+      // A canonical event with no desktop equivalent is dropped by contract;
+      // record it at debug level instead of silently vanishing.
+      sendToRenderer(RENDERER_CHANNELS.EVENT, { name: 'gateway.unmapped', payload: frame });
+    },
+    onConnectError: (error: Error) => {
+      sendToRenderer(RENDERER_CHANNELS.STATE_CHANGE, { state: 'disconnected', error: error.message });
     },
   });
 
-  // Create gateway client using WebSocket transport
-  gatewayClient = createGatewayClient(gatewayTransport);
-
-  // Connect to gateway
-  gatewayTransport.connect().catch((error: unknown) => {
-    console.error('[GatewayIpcBridge] Failed to connect to gateway:', error);
-  });
-
-  // Register IPC handlers
   const ipcHandlers: Array<() => void> = [];
 
-  // Connection handlers
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.CONNECT, async () => {
-    if (!gatewayClient) throw new Error('Gateway client not initialized');
-    await gatewayClient.connect();
+  ipcHandlers.push(ipcMain.handle(RENDERER_CHANNELS.CONNECT, async () => {
+    await transport?.start();
   }) as unknown as () => void);
 
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.DISCONNECT, async () => {
-    if (!gatewayClient) throw new Error('Gateway client not initialized');
-    await gatewayClient.disconnect();
+  ipcHandlers.push(ipcMain.handle(RENDERER_CHANNELS.DISCONNECT, async () => {
+    await transport?.stop();
   }) as unknown as () => void);
 
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.GET_STATE, async () => {
-    if (!gatewayClient) throw new Error('Gateway client not initialized');
-    return gatewayClient.state;
-  }) as unknown as () => void);
+  ipcHandlers.push(
+    ipcMain.handle(RENDERER_CHANNELS.CALL, async (_: IpcMainInvokeEvent, request: RendererCallRequest) => {
+      const response = await handleRendererCall(request);
+      // The renderer correlates by id on its own response channel, so a lost
+      // invoke never leaves a request without an outcome.
+      sendToRenderer(RENDERER_CHANNELS.RESPONSE, response);
+      return response;
+    }) as unknown as () => void,
+  );
 
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.WAIT_UNTIL_READY, async () => {
-    if (!gatewayClient) throw new Error('Gateway client not initialized');
-    return gatewayClient.waitUntilReady();
-  }) as unknown as () => void);
+  ipcHandlers.push(
+    ipcMain.handle(RENDERER_CHANNELS.NOTIFY, async (_: IpcMainInvokeEvent, request: RendererCallRequest) => {
+      await handleRendererCall(request);
+    }) as unknown as () => void,
+  );
 
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.GET_CAPABILITIES, async () => {
-    if (!gatewayClient) throw new Error('Gateway client not initialized');
-    return gatewayClient.getCapabilities();
-  }) as unknown as () => void);
+  void transport.start().catch((error: unknown) => {
+    sendToRenderer(RENDERER_CHANNELS.STATE_CHANGE, {
+      state: 'disconnected',
+      error: error instanceof Error ? error.message : String(error),
+    });
+  });
 
-  // Session handlers
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.SESSION_CREATE, async (_: IpcMainInvokeEvent, params: SessionCreateParams) => {
-    if (!gatewayClient) throw new Error('Gateway client not initialized');
-    return gatewayClient.createSession(params);
-  }) as unknown as () => void);
-
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.SESSION_LIST, async (_: IpcMainInvokeEvent, params?: SessionListParams) => {
-    if (!gatewayClient) throw new Error('Gateway client not initialized');
-    return gatewayClient.listSessions(params);
-  }) as unknown as () => void);
-
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.SESSION_HISTORY, async (_: IpcMainInvokeEvent, params: SessionHistoryParams) => {
-    if (!gatewayClient) throw new Error('Gateway client not initialized');
-    return gatewayClient.getSessionHistory(params);
-  }) as unknown as () => void);
-
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.SESSION_SEND, async (_: IpcMainInvokeEvent, params: SessionSendParams) => {
-    if (!gatewayClient) throw new Error('Gateway client not initialized');
-    return gatewayClient.sendMessage(params);
-  }) as unknown as () => void);
-
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.SESSION_CLOSE, async (_: IpcMainInvokeEvent, sessionId: string) => {
-    if (!gatewayClient) throw new Error('Gateway client not initialized');
-    await gatewayClient.closeSession(sessionId as SessionId);
-  }) as unknown as () => void);
-
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.SESSION_DELETE, async (_: IpcMainInvokeEvent, sessionId: string) => {
-    if (!gatewayClient) throw new Error('Gateway client not initialized');
-    await gatewayClient.deleteSession(sessionId as SessionId);
-  }) as unknown as () => void);
-
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.SESSION_REWIND, async (_: IpcMainInvokeEvent, params: SessionRewindParams) => {
-    if (!gatewayClient) throw new Error('Gateway client not initialized');
-    return gatewayClient.rewindSession(params);
-  }) as unknown as () => void);
-
-  // Agent handlers
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.AGENTS_LIST, async (_: IpcMainInvokeEvent, params?: AgentListParams) => {
-    if (!gatewayClient) throw new Error('Gateway client not initialized');
-    return gatewayClient.listAgents(params);
-  }) as unknown as () => void);
-
-  // Group handlers
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.GROUP_CREATE, async (_: IpcMainInvokeEvent, params: GroupCreateParams) => {
-    if (!gatewayClient) throw new Error('Gateway client not initialized');
-    return gatewayClient.createGroup(params);
-  }) as unknown as () => void);
-
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.GROUP_LIST, async (_: IpcMainInvokeEvent, params?: GroupListParams) => {
-    if (!gatewayClient) throw new Error('Gateway client not initialized');
-    return gatewayClient.listGroups(params);
-  }) as unknown as () => void);
-
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.GROUP_UPDATE, async (_: IpcMainInvokeEvent, params: GroupUpdateParams) => {
-    if (!gatewayClient) throw new Error('Gateway client not initialized');
-    return gatewayClient.updateGroup(params);
-  }) as unknown as () => void);
-
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.GROUP_SET_LEADER, async (_: IpcMainInvokeEvent, params: GroupSetLeaderParams) => {
-    if (!gatewayClient) throw new Error('Gateway client not initialized');
-    return gatewayClient.setGroupLeader(params);
-  }) as unknown as () => void);
-
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.GROUP_DELETE, async (_: IpcMainInvokeEvent, params: GroupDeleteParams) => {
-    if (!gatewayClient) throw new Error('Gateway client not initialized');
-    await gatewayClient.deleteGroup(params);
-  }) as unknown as () => void);
-
-  // MCP handlers
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.MCP_CATALOG, async (_: IpcMainInvokeEvent, params?: McpCatalogParams) => {
-    if (!gatewayClient) throw new Error('Gateway client not initialized');
-    return gatewayClient.getMcpCatalog(params);
-  }) as unknown as () => void);
-
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.MCP_ADD_SERVER, async (_: IpcMainInvokeEvent, params: McpServersAddParams) => {
-    if (!gatewayClient) throw new Error('Gateway client not initialized');
-    return gatewayClient.addMcpServer(params);
-  }) as unknown as () => void);
-
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.MCP_TEST_SERVER, async (_: IpcMainInvokeEvent, params: McpServersTestParams) => {
-    if (!gatewayClient) throw new Error('Gateway client not initialized');
-    return gatewayClient.testMcpServer(params);
-  }) as unknown as () => void);
-
-  // Approval handlers
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.APPROVAL_PENDING, async (_: IpcMainInvokeEvent, params?: ApprovalListParams) => {
-    if (!gatewayClient) throw new Error('Gateway client not initialized');
-    return gatewayClient.listApprovals(params);
-  }) as unknown as () => void);
-
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.APPROVAL_RESPOND, async (_: IpcMainInvokeEvent, params: ApprovalResolveParams) => {
-    if (!gatewayClient) throw new Error('Gateway client not initialized');
-    return gatewayClient.resolveApproval(params);
-  }) as unknown as () => void);
-
-  // Spend/Cost Approval handlers
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.SPEND_APPROVE, async (_: IpcMainInvokeEvent, request: SpendApprovalRequest) => {
-    if (!gatewayClient) throw new Error('Gateway client not initialized');
-    return gatewayClient.requestSpendApproval(request);
-  }) as unknown as () => void);
-
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.SPEND_STATUS, async (_: IpcMainInvokeEvent, requestId: string) => {
-    if (!gatewayClient) throw new Error('Gateway client not initialized');
-    return gatewayClient.getSpendApprovalStatus(requestId);
-  }) as unknown as () => void);
-
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.COST_CAP_GET, async () => {
-    if (!gatewayClient) throw new Error('Gateway client not initialized');
-    return gatewayClient.getCostCapLimits();
-  }) as unknown as () => void);
-
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.COST_CAP_SET, async (_: IpcMainInvokeEvent, limits: Partial<McpCostCapLimits>) => {
-    if (!gatewayClient) throw new Error('Gateway client not initialized');
-    return gatewayClient.setCostCapLimits(limits);
-  }) as unknown as () => void);
-
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.COST_ESTIMATE, async (_: IpcMainInvokeEvent, serverId: string, toolName: string, args: Record<string, unknown>) => {
-    if (!gatewayClient) throw new Error('Gateway client not initialized');
-    return gatewayClient.estimateToolCost(serverId, toolName, args);
-  }) as unknown as () => void);
-
-  // Cleanup function
   return () => {
     for (const handler of ipcHandlers) {
       handler();
     }
-    if (gatewayClient) {
-      gatewayClient.disconnect();
-      gatewayClient = null;
-    }
-    if (gatewayTransport) {
-      gatewayTransport.disconnect();
-      gatewayTransport = null;
-    }
+    attachedWindow = null;
+    const stopping = transport?.stop();
+    transport = null;
+    void stopping?.catch(() => undefined);
     isInitialized = false;
   };
 }
 
-export function getGatewayClient(): GatewayClient | null {
-  return gatewayClient;
+async function handleRendererCall(request: RendererCallRequest): Promise<RendererCallResponse> {
+  const id = typeof request?.id === 'string' ? request.id : '';
+  const method = typeof request?.method === 'string' ? request.method : '';
+  if (!method) {
+    return { id, ok: false, error: 'A gateway call must name its method.' };
+  }
+  const resolved = resolveRendererGatewayMethod(method, request.params);
+  if (!resolved.ok) {
+    return {
+      id,
+      ok: false,
+      error:
+        resolved.reason === 'unserved'
+          ? describeUnserved(method)
+          : `The gateway call "${method}" carried no usable params.`,
+    };
+  }
+  try {
+    const result = await transport?.request(resolved.request.method, resolved.request.params);
+    return { id, ok: true, result };
+  } catch (error: unknown) {
+    return {
+      id,
+      ok: false,
+      error: error instanceof Error ? error.message : String(error),
+    };
+  }
+}
+
+/** Current transport lifecycle state, for status surfaces and diagnostics. */
+export function getCanonicalTransportState(): CanonicalTransportState | null {
+  return transport?.state ?? null;
+}
+
+/**
+ * One canonical request from the main process itself (SystemBridge status and
+ * session operations). It uses the same explicit resolution as the renderer's
+ * call channel, so there is exactly one place a method name becomes a wire
+ * request, and an unserved method fails closed here too.
+ */
+export async function requestCanonicalGatewayMethod(
+  method: string,
+  params?: Record<string, unknown>,
+): Promise<unknown> {
+  const resolved = resolveRendererGatewayMethod(method, params);
+  if (!resolved.ok) {
+    throw new Error(
+      resolved.reason === "unserved"
+        ? describeUnserved(method)
+        : `The gateway call "${method}" carried no usable params.`,
+    );
+  }
+  return transport?.request(resolved.request.method, resolved.request.params);
 }

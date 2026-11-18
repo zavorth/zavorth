@@ -53,6 +53,40 @@ const UNSERVED_CHANNELS: readonly string[] = [
 /** Canonical methods whose params schema is an empty object. */
 const PARAMLESS_METHODS: ReadonlySet<string> = new Set(["rooms.list"]);
 
+/**
+ * Renderer method name → canonical v4 method.
+ *
+ * The renderer keeps one generic call channel and names the operation itself;
+ * this is the single place that says which canonical method each name invokes.
+ */
+const RENDERER_METHODS: Readonly<Record<string, string>> = {
+  "gateway.ready": "connect",
+  "gateway.capabilities": "capabilities",
+  "session.create": "sessions.create",
+  "session.list": "sessions.list",
+  "session.close": "sessions.close",
+  "session.delete": "sessions.delete",
+  "session.rewind": "sessions.rewind",
+  "session.patch": "sessions.patch",
+  "chat.send": "chat.send",
+  "config.set": "config.set",
+  "chat.history": "chat.history",
+  "chat.abort": "chat.abort",
+  "agents.list": "agents.list",
+  "agents.create": "agents.create",
+  "agents.update": "agents.update",
+  "approval.list": "approval.list",
+  "approval.resolve": "approval.resolve",
+  "room.send": "room.send",
+  "rooms.list": "rooms.list",
+  "rooms.create": "rooms.create",
+  "rooms.update": "rooms.update",
+  "rooms.delete": "rooms.delete",
+};
+
+/** Renderer methods with no canonical v4 method: they must fail closed. */
+const UNSERVED_RENDERER_METHODS: readonly string[] = ["mcp.catalog", "mcp.servers.add", "mcp.servers.test"];
+
 /** Normalizes a renderer payload into the canonical request shape. */
 function normalizeParams(channel: string, args: readonly unknown[]): Record<string, unknown> | undefined {
   const [first] = args;
@@ -113,3 +147,34 @@ export function resolveGatewayIpcMethod(channel: string, args: readonly unknown[
 }
 
 export const UNSERVED_GATEWAY_IPC_CHANNELS: readonly string[] = UNSERVED_CHANNELS;
+
+/** Renderer methods that must fail closed on the canonical wire. */
+export const UNSERVED_RENDERER_GATEWAY_METHODS: readonly string[] = UNSERVED_RENDERER_METHODS;
+
+/**
+ * Resolves a renderer method call into the canonical request it must make.
+ * Lifecycle names (`gateway.ready`) resolve without params.
+ */
+export function resolveRendererGatewayMethod(
+  method: string,
+  params: unknown,
+): GatewayIpcMethodResolution {
+  if (UNSERVED_RENDERER_METHODS.includes(method)) {
+    return { ok: false, reason: "unserved", channel: method };
+  }
+  const canonical = RENDERER_METHODS[method];
+  if (!canonical) {
+    return { ok: false, reason: "unserved", channel: method };
+  }
+  if (canonical === "connect" || canonical === "capabilities") {
+    return { ok: true, request: { method: canonical } };
+  }
+  const record = asRecord(params);
+  if (!record) {
+    if (PARAMLESS_METHODS.has(canonical)) {
+      return { ok: true, request: { method: canonical, params: {} } };
+    }
+    return { ok: false, reason: "bad-params", channel: method };
+  }
+  return { ok: true, request: { method: canonical, params: record } };
+}

@@ -50,6 +50,9 @@ export default defineConfig({
       '@zavorth/ui': path.resolve(import.meta.dirname, '../../packages/zavorth-ui/src'),
       '@zavorth/gateway-client': path.resolve(import.meta.dirname, '../../packages/gateway-client/src'),
       '@zavorth/gateway-protocol': path.resolve(import.meta.dirname, '../../packages/gateway-protocol/src'),
+      '@zavorth/normalization-core': path.resolve(import.meta.dirname, '../../apps/zavorth-cockpit/packages/normalization-core/src'),
+      '@zavorth/net-policy': path.resolve(import.meta.dirname, '../../apps/zavorth-cockpit/packages/net-policy/src'),
+      '@zavorth/retry': path.resolve(import.meta.dirname, '../../apps/zavorth-cockpit/packages/retry/src'),
       '@': path.resolve(import.meta.dirname, './src'),
     },
     // The design system carries its own React as a development dependency.
