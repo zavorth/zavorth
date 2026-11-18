@@ -1,4 +1,5 @@
-export const ZAVORTH_INNOVATION_RADAR_CONTRACT_VERSION = '2026-06-02.innovation-radar.v1' as const;
+import { CONTRACTS } from '../registry.js';
+export const ZAVORTH_INNOVATION_RADAR_CONTRACT_VERSION = CONTRACTS.ZAVORTH_INNOVATION_RADAR;
 
 export type ZavorthInnovationRadarCategory =
   | 'agent-runtime'

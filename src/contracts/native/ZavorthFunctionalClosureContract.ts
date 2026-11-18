@@ -1,4 +1,5 @@
-export const ZAVORTH_FUNCTIONAL_CLOSURE_CONTRACT_VERSION = '2026-05-05.gate-9' as const;
+import { CONTRACTS } from '../registry.js';
+export const ZAVORTH_FUNCTIONAL_CLOSURE_CONTRACT_VERSION = CONTRACTS.ZAVORTH_FUNCTIONAL_CLOSURE;
 
 export type ZavorthFunctionalClosureStatus = 'passed' | 'failed';
 

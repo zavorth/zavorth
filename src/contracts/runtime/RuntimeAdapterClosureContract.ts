@@ -1,8 +1,9 @@
+import { CONTRACTS } from '../registry.js';
 import type { ChannelMeshConsistencySnapshot } from '../channel/ChannelMeshConsistencyContract.js';
 import type { ReleaseCertificationSnapshot } from '../release/ReleaseCertificationContract.js';
 import type { ProviderMeshReadinessSnapshot } from '../provider/ProviderMeshReadinessContract.js';
 
-export const ZAVORTH_RUNTIME_ADAPTER_CLOSURE_CONTRACT_VERSION = '2026-05-04.gate-11';
+export const ZAVORTH_RUNTIME_ADAPTER_CLOSURE_CONTRACT_VERSION = CONTRACTS.ZAVORTH_RUNTIME_ADAPTER_CLOSURE;
 
 export type RuntimeAdapterClosureStatus = 'closed' | 'attention';
 

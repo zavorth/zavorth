@@ -5,10 +5,10 @@
  * the agent loop produce. Provider adapters translate it into their wire
  * payloads; no surface or loop may know any provider-specific payload shape.
  */
+import { CONTRACTS } from '../../registry.js';
 import type { ChatMessage, ToolDefinition } from '../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 
-export const NORMALIZED_MODEL_REQUEST_CONTRACT_VERSION =
-  'normalized-model-request/v1' as const;
+export const NORMALIZED_MODEL_REQUEST_CONTRACT_VERSION = CONTRACTS.NORMALIZED_MODEL_REQUEST;
 
 /** Structured output instruction, provider-agnostic. */
 export type ResponseFormat = {

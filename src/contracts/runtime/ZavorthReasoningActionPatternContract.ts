@@ -1,10 +1,10 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   ZavorthAgentCapabilityAssimilationCategory,
   ZavorthAgentCapabilityAssimilationPolicyRequirement,
 } from './ZavorthAgentCapabilityAssimilationContract.js';
 
-export const ZAVORTH_REASONING_ACTION_PATTERN_CONTRACT_VERSION =
-  '2026-05-11.reasoning-action-pattern-checkpoint-2' as const;
+export const ZAVORTH_REASONING_ACTION_PATTERN_CONTRACT_VERSION = CONTRACTS.ZAVORTH_REASONING_ACTION_PATTERN;
 
 export type ZavorthReasoningActionPatternStatus =
   | 'ready'

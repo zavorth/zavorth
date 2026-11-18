@@ -1,4 +1,5 @@
-export const ZAVORTH_AGENT_MESH_CONSENT_CONTRACT_VERSION = '2026-05-09.agent-mesh-maestro-dynamic' as const;
+import { CONTRACTS } from '../registry.js';
+export const ZAVORTH_AGENT_MESH_CONSENT_CONTRACT_VERSION = CONTRACTS.ZAVORTH_AGENT_MESH_CONSENT;
 
 export type AgentMeshProtocol =
   | 'mcp'

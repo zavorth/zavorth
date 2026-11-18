@@ -1,8 +1,9 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   CapabilityFabricSnapshot,
 } from '../capability/UniversalCapabilityFabricContract.js';
 
-export const ZAVORTH_LEARN_SKILL_CONTRACT_VERSION = 'zavorth-learn-skill/1' as const;
+export const ZAVORTH_LEARN_SKILL_CONTRACT_VERSION = CONTRACTS.ZAVORTH_LEARN_SKILL;
 
 export type ZavorthLearnSkillSourceKind =
   | 'path'

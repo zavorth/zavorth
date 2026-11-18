@@ -1,7 +1,8 @@
+import { CONTRACTS } from '../registry.js';
 import type { ZavorthExperienceProfileId } from '../ui/ZavorthExperienceProfileContract.js';
 import type { ZavorthTrustPanelContract } from '../ui/ZavorthTrustPanelContract.js';
 
-export const ZAVORTH_AUTONOMY_SLIDER_CONTRACT_VERSION = '2026-05-15.experience-layer.gate-7' as const;
+export const ZAVORTH_AUTONOMY_SLIDER_CONTRACT_VERSION = CONTRACTS.ZAVORTH_AUTONOMY_SLIDER;
 
 export type ZavorthAutonomySliderLevel =
   | 'conservative'

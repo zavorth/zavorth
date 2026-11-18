@@ -1,9 +1,9 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   ZavorthDelegatedWorkerBridgeStatus,
 } from '../external/ZavorthDelegatedWorkerBridgeContract.js';
 
-export const ZAVORTH_NATIVE_REPLACEMENT_DECOMMISSION_CONTRACT_VERSION =
-  'zavorth-native-replacement-decommission/8' as const;
+export const ZAVORTH_NATIVE_REPLACEMENT_DECOMMISSION_CONTRACT_VERSION = CONTRACTS.ZAVORTH_NATIVE_REPLACEMENT_DECOMMISSION;
 
 export type ZavorthNativeReplacementDecommissionStatus =
   | 'native-replacement-decommission-ready'

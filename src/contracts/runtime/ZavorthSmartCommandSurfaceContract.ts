@@ -1,7 +1,7 @@
+import { CONTRACTS } from '../registry.js';
 import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
-export const ZAVORTH_SMART_COMMAND_SURFACE_CONTRACT_VERSION =
-  'zavorth-smart-command-surface/1' as const;
+export const ZAVORTH_SMART_COMMAND_SURFACE_CONTRACT_VERSION = CONTRACTS.ZAVORTH_SMART_COMMAND_SURFACE;
 
 export type ZavorthSmartCommandId =
   | 'new'

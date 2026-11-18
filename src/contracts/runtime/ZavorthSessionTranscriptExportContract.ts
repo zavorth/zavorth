@@ -1,5 +1,5 @@
-export const ZAVORTH_SESSION_TRANSCRIPT_EXPORT_CONTRACT_VERSION =
-  'zavorth-session-transcript-export/1' as const;
+import { CONTRACTS } from '../registry.js';
+export const ZAVORTH_SESSION_TRANSCRIPT_EXPORT_CONTRACT_VERSION = CONTRACTS.ZAVORTH_SESSION_TRANSCRIPT_EXPORT;
 
 export type ZavorthSessionTranscriptExportFormat = 'markdown' | 'html' | 'prompt';
 

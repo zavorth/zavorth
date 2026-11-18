@@ -1,4 +1,5 @@
-export const ZAVORTH_NATIVE_INTEGRATION_CONTRACT_VERSION = 'zavorth-native-integration/1' as const;
+import { CONTRACTS } from '../registry.js';
+export const ZAVORTH_NATIVE_INTEGRATION_CONTRACT_VERSION = CONTRACTS.ZAVORTH_NATIVE_INTEGRATION;
 
 export type ZavorthNativeIntegrationKind = 'provider' | 'channel' | 'capability';
 

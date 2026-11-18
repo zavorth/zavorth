@@ -1,4 +1,5 @@
-export const ZAVORTH_CODEX_RUNTIME_CONTRACT_VERSION = '2026-05-04.worker-2' as const;
+import { CONTRACTS } from '../registry.js';
+export const ZAVORTH_CODEX_RUNTIME_CONTRACT_VERSION = CONTRACTS.ZAVORTH_CODEX_RUNTIME;
 
 export type CodexRuntimeStatus =
   | 'closed'

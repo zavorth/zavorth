@@ -1,5 +1,5 @@
-export const ZAVORTH_LLM_BRAIN_CONTRACT_VERSION =
-  '2026-05-25.llm-brain-maturity' as const;
+import { CONTRACTS } from '../registry.js';
+export const ZAVORTH_LLM_BRAIN_CONTRACT_VERSION = CONTRACTS.ZAVORTH_LLM_BRAIN;
 
 export type ZavorthLlmBrainStatus = 'passed' | 'attention' | 'blocked';
 

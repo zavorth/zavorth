@@ -1,7 +1,7 @@
+import { CONTRACTS } from '../registry.js';
 import type { SecurityPolicyBrokerReceipt } from '../../domain/security/SecurityPolicyBroker.js';
 
-export const ZAVORTH_INVOCATION_RECEIPT_CONTRACT_VERSION =
-  '2026-05-10.invocation-receipt-phases-4-9' as const;
+export const ZAVORTH_INVOCATION_RECEIPT_CONTRACT_VERSION = CONTRACTS.ZAVORTH_INVOCATION_RECEIPT;
 
 export type ZavorthInvocationReceiptKind =
   | 'subagent-spawn'

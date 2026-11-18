@@ -1,7 +1,7 @@
+import { CONTRACTS } from '../registry.js';
 import type { ZavorthReasoningActionPatternSnapshot } from './ZavorthReasoningActionPatternContract.js';
 
-export const ZAVORTH_CONTEXT_RECOVERY_ASSIMILATION_CONTRACT_VERSION =
-  '2026-05-11.context-memory-error-recovery-checkpoint-3' as const;
+export const ZAVORTH_CONTEXT_RECOVERY_ASSIMILATION_CONTRACT_VERSION = CONTRACTS.ZAVORTH_CONTEXT_RECOVERY_ASSIMILATION;
 
 export type ZavorthContextRecoveryStatus =
   | 'ready'

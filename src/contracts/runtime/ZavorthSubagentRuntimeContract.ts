@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../registry.js';
 import type { SecurityPolicyBrokerReceipt } from '../../domain/security/SecurityPolicyBroker.js';
 import type { SubagentResultReceipt } from '../../domain/execution/infrastructure/agent/subagents/index.js';
 import type {
@@ -9,8 +10,7 @@ import type {
 } from './ZavorthGovernedSubagentContract.js';
 import type { ZavorthInvocationReceipt } from './ZavorthInvocationReceiptContract.js';
 
-export const ZAVORTH_SUBAGENT_RUNTIME_CONTRACT_VERSION =
-  '2026-07-02.subagent-capability-acquisition' as const;
+export const ZAVORTH_SUBAGENT_RUNTIME_CONTRACT_VERSION = CONTRACTS.ZAVORTH_SUBAGENT_RUNTIME;
 
 export type ZavorthSubagentRuntimeAction =
   | 'subagents.spawn'

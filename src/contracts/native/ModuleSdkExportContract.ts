@@ -1,4 +1,5 @@
-export const ZAVORTH_MODULE_SDK_EXPORT_CONTRACT_VERSION = '2026-05-04.worker-4' as const;
+import { CONTRACTS } from '../registry.js';
+export const ZAVORTH_MODULE_SDK_EXPORT_CONTRACT_VERSION = CONTRACTS.ZAVORTH_MODULE_SDK_EXPORT;
 
 export type ModuleSdkExportStatus =
   | 'closed'

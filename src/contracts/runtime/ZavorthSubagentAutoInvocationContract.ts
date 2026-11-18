@@ -1,7 +1,7 @@
+import { CONTRACTS } from '../registry.js';
 import type { ZavorthSubagentRuntimeMode } from './ZavorthSubagentRuntimeContract.js';
 
-export const ZAVORTH_SUBAGENT_AUTO_INVOCATION_CONTRACT_VERSION =
-  '2026-05-10.subagent-auto-invocation' as const;
+export const ZAVORTH_SUBAGENT_AUTO_INVOCATION_CONTRACT_VERSION = CONTRACTS.ZAVORTH_SUBAGENT_AUTO_INVOCATION;
 
 export type ZavorthSubagentAutoInvocationAction =
   | 'skip'

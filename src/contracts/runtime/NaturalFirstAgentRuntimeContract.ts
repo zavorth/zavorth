@@ -1,4 +1,5 @@
-export const NATURAL_FIRST_AGENT_RUNTIME_CONTRACT_VERSION = 'natural-first-agent-runtime/1' as const;
+import { CONTRACTS } from '../registry.js';
+export const NATURAL_FIRST_AGENT_RUNTIME_CONTRACT_VERSION = CONTRACTS.NATURAL_FIRST_AGENT_RUNTIME;
 
 export type NaturalFirstRuntimeInputKind =
   | 'slash-command'

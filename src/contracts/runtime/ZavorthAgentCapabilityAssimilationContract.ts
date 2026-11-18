@@ -1,5 +1,5 @@
-export const ZAVORTH_AGENT_CAPABILITY_ASSIMILATION_CONTRACT_VERSION =
-  '2026-05-11.agent-capability-assimilation-checkpoint-1' as const;
+import { CONTRACTS } from '../registry.js';
+export const ZAVORTH_AGENT_CAPABILITY_ASSIMILATION_CONTRACT_VERSION = CONTRACTS.ZAVORTH_AGENT_CAPABILITY_ASSIMILATION;
 
 export type ZavorthAgentCapabilityAssimilationCategory =
   | 'planning'

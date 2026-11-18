@@ -1,4 +1,5 @@
-export const ZAVORTH_EFFORT_CONTROL_CONTRACT_VERSION = 'zavorth-effort-control/1' as const;
+import { CONTRACTS } from '../registry.js';
+export const ZAVORTH_EFFORT_CONTROL_CONTRACT_VERSION = CONTRACTS.ZAVORTH_EFFORT_CONTROL;
 
 export type ZavorthEffortLevel = 'low' | 'standard' | 'high' | 'ultra-code';
 

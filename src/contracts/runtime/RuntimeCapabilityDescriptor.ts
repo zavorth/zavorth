@@ -1,4 +1,5 @@
-export const RUNTIME_CAPABILITY_DESCRIPTOR_CONTRACT_VERSION = '2026-09-27.runtime-capability-descriptor.v1';
+import { CONTRACTS } from '../registry.js';
+export const RUNTIME_CAPABILITY_DESCRIPTOR_CONTRACT_VERSION = CONTRACTS.RUNTIME_CAPABILITY_DESCRIPTOR;
 
 export type RuntimeCapabilityCategory =
   | 'agent-core'

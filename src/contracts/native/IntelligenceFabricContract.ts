@@ -1,4 +1,5 @@
-export const INTELLIGENCE_FABRIC_CONTRACT_VERSION = 'zavorth-intelligence-fabric/v1' as const;
+import { CONTRACTS } from '../registry.js';
+export const INTELLIGENCE_FABRIC_CONTRACT_VERSION = CONTRACTS.INTELLIGENCE_FABRIC;
 
 export type IntelligenceTaskKind =
   | 'casual_chat'

@@ -1,11 +1,11 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   ZavorthContextRecoveryInput,
   ZavorthContextRecoverySnapshot,
 } from './ZavorthContextRecoveryAssimilationContract.js';
 import type { ZavorthReasoningActionPatternActionKind } from './ZavorthReasoningActionPatternContract.js';
 
-export const ZAVORTH_TOOL_ORCHESTRATION_VERIFICATION_CONTRACT_VERSION =
-  '2026-05-11.tool-orchestration-verification-checkpoint-4' as const;
+export const ZAVORTH_TOOL_ORCHESTRATION_VERIFICATION_CONTRACT_VERSION = CONTRACTS.ZAVORTH_TOOL_ORCHESTRATION_VERIFICATION;
 
 export type ZavorthToolOrchestrationVerificationStatus =
   | 'ready'

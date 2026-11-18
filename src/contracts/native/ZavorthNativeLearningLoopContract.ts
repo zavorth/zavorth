@@ -1,7 +1,7 @@
+import { CONTRACTS } from '../registry.js';
 import type { ZavorthAdaptiveLearningSnapshot } from './ZavorthAdaptiveLearningOsContract.js';
 
-export const ZAVORTH_NATIVE_LEARNING_LOOP_CONTRACT_VERSION =
-  '2026-05-24.phase-3-native-learning-loop' as const;
+export const ZAVORTH_NATIVE_LEARNING_LOOP_CONTRACT_VERSION = CONTRACTS.ZAVORTH_NATIVE_LEARNING_LOOP;
 
 export type ZavorthNativeLearningLoopCandidateKind =
   | 'auto-skill-candidate'

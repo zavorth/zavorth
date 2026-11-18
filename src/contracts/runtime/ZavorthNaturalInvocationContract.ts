@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../registry.js';
 import type { ZavorthUniversalSkillBridgeSnapshot } from '../skill/ZavorthUniversalSkillBridgeRuntimeContract.js';
 import type { ZavorthInvocationReceipt } from './ZavorthInvocationReceiptContract.js';
 import type {
@@ -8,8 +9,7 @@ import type { ZavorthSubagentAutoInvocationTelemetry } from './ZavorthSubagentAu
 import type { ZavorthSandboxLifecyclePlan } from '../sandbox/ZavorthSandboxLifecycleContract.js';
 import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
-export const ZAVORTH_NATURAL_INVOCATION_CONTRACT_VERSION =
-  '2026-05-10.natural-invocation-gate-5' as const;
+export const ZAVORTH_NATURAL_INVOCATION_CONTRACT_VERSION = CONTRACTS.ZAVORTH_NATURAL_INVOCATION;
 
 export type ZavorthNaturalInvocationAction =
   | 'answer_directly'

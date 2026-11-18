@@ -6,11 +6,11 @@
  * this format before reaching the agent loop, so downstream consumers never
  * care how the tool call was produced.
  */
+import { CONTRACTS } from '../../registry.js';
 import type { ToolCall } from '../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import type { ResolvedModelRoute } from './ResolvedModelRoute.js';
 
-export const NORMALIZED_MODEL_RESPONSE_CONTRACT_VERSION =
-  'normalized-model-response/v1' as const;
+export const NORMALIZED_MODEL_RESPONSE_CONTRACT_VERSION = CONTRACTS.NORMALIZED_MODEL_RESPONSE;
 
 export type FinishReason =
   | 'stop'

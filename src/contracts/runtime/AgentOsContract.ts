@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   IntelligenceExecutionProposal,
   IntelligenceFabricSnapshot,
@@ -6,7 +7,7 @@ import type {
   IntelligenceTaskKind,
 } from '../native/IntelligenceFabricContract.js';
 
-export const AGENT_OS_CONTRACT_VERSION = 'zavorth-agent-os/v1' as const;
+export const AGENT_OS_CONTRACT_VERSION = CONTRACTS.AGENT_OS;
 
 export type AgentOsStatus = 'passed' | 'warning' | 'blocked';
 
