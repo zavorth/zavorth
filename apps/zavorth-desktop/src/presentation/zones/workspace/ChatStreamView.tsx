@@ -296,7 +296,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
     if (isOpenRoom) {
       return roomMembers.members.map((member) => ({
         id: member.sessionId,
-        name: member.displayName ?? member.sessionId,
+        name: member.displayName ?? t('room.member.unnamed'),
       }));
     }
     const memberIds = activeGroup?.memberIds ?? [];
@@ -448,7 +448,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                   routing={openRoom.routing ?? 'everyone'}
                   leaderSessionId={openRoom.leaderId ?? null}
                 />
-              ) : roomPolicy ? (
+              ) : roomPolicy && !isLegacyGroup ? (
                 <span
                   className="text-[10px] px-2 py-0.5 rounded-full bg-zv-raised border border-zv-line text-zv-secondary shrink-0"
                   data-testid="room-routing-policy"
@@ -801,7 +801,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                           <ThinkingTimeline
                             elapsedSeconds={thinkingDuration}
                             isCompleted={!isActivelyStreaming}
-                            activeStatusText="Thinking..."
+                            activeStatusText={t('chat.thinking.active')}
                             thinkingText={msgThoughts}
                             steps={mapToolCallsToSteps(msgToolCalls)}
                             onInspectToolCall={onInspectToolCall}

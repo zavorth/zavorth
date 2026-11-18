@@ -196,7 +196,7 @@ describe('a falha de envio da sala', () => {
   });
 
   it('diz que o gateway nao esta conectado quando o transporte cai', () => {
-    expect(roomSendFailureKey(new Error('transport is not connected'))).toBe('room.error.offline');
+    expect(roomSendFailureKey(new Error('transport is not connected'))).toBe('room.rules.error.offline');
   });
 
   it('nunca devolve o texto cru do host', () => {

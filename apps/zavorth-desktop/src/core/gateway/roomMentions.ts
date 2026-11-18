@@ -14,11 +14,15 @@ import type { RoomMember } from './roomMembers';
  * session id. The name next to it in the autocomplete is the name a person
  * reads; the handle is what the host routes by.
  */
-export function buildRoomMentionCandidates(members: readonly RoomMember[]): MentionCandidate[] {
+export function buildRoomMentionCandidates(
+  members: readonly RoomMember[],
+  memberName?: (sessionId: string) => string,
+): MentionCandidate[] {
+  const resolveName = memberName ?? ((sessionId: string) => sessionId);
   return members.map((member) => ({
     id: member.sessionId,
     handle: member.sessionId,
-    name: member.displayName ?? member.sessionId,
+    name: member.displayName ?? resolveName(member.sessionId),
     role: member.role ?? '',
   }));
 }

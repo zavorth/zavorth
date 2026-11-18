@@ -8,6 +8,7 @@ import {
   groupsErrorStore,
   groupsLoadedStore,
   groupsLoadingStore,
+  roomHistoryHasMoreStore,
   roomHistoryStateStore,
   roomMessagesStore,
   roomPartialsStore,
@@ -41,6 +42,7 @@ export const RoomTranscriptView: React.FC<{ readonly roomId: string }> = ({ room
   const messages = useStore(roomMessagesStore);
   const partials = useStore(roomPartialsStore);
   const historyState = useStore(roomHistoryStateStore);
+  const historyHasMore = useStore(roomHistoryHasMoreStore);
   const routing = useStore(roomRoutingStore);
   const connection = useStore(gatewayConnectionStateStore);
   const groups = useStore(gatewayGroupsStore);
@@ -82,12 +84,18 @@ export const RoomTranscriptView: React.FC<{ readonly roomId: string }> = ({ room
       data-testid="room-transcript"
       data-room-state={state}
       role="log"
-      aria-live="polite"
+      aria-busy={historyState === 'loading'}
+      aria-atomic="false"
       aria-label={t('room.transcript.label')}
     >
       {showAutoHint && (
         <p className="text-[12px] text-zv-muted leading-relaxed" data-testid="room-auto-hint">
           {t('room.policy.auto.hint')}
+        </p>
+      )}
+      {historyHasMore && turns.length > 0 && (
+        <p className="text-[12px] text-zv-muted leading-relaxed" data-testid="room-history-truncated">
+          {t('room.history.truncated')}
         </p>
       )}
       {turns.map((turn) => (
@@ -142,6 +150,9 @@ export const RoomTranscriptView: React.FC<{ readonly roomId: string }> = ({ room
                 <span className="text-[12.5px] font-semibold text-zv-primary">
                   {memberName(partial.sessionId)}
                 </span>
+                <span className="text-[10px] text-zv-muted font-mono mb-1">
+                  {t('room.partial.writing')}
+                </span>
                 <div className="bg-zv-raised/60 border border-zv-line rounded-2xl px-3.5 py-2.5 text-[13px] leading-relaxed text-zv-primary select-text whitespace-pre-wrap">
                   {partial.text}
                 </div>
@@ -193,7 +204,7 @@ const RoomTurnStatus: React.FC<{
   const recipients = routing.recipients.map(memberName);
   const answered = turn.answeredBy.map(memberName);
   const failed = turn.failedBy.map(memberName);
-  const pending = routing.recipients.length - routing.assignments.length;
+  const pending = Math.max(0, routing.recipients.length - routing.assignments.length);
   const policyChanged = currentPolicy !== null && routing.policy !== currentPolicy;
 
   return (
@@ -201,6 +212,7 @@ const RoomTurnStatus: React.FC<{
       className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-zv-muted border-t border-zv-line pt-3"
       data-testid="room-routing"
       role="status"
+      aria-atomic="false"
     >
       {policyChanged && (
         <span className="px-2 py-0.5 rounded-full bg-zv-raised border border-zv-line text-zv-secondary">
@@ -210,9 +222,14 @@ const RoomTurnStatus: React.FC<{
       {recipients.length > 0 && <span>{t('room.routing.recipients')}: {recipients.join(', ')}</span>}
       {answered.length > 0 && <span>{t('room.routing.answered')}: {answered.join(', ')}</span>}
       {failed.length > 0 && (
-        <span className="text-zv-danger">
-          {t('room.routing.failed')}: {failed.join(', ')}
-        </span>
+        <>
+          <span className="text-zv-danger">
+            {t('room.routing.failed')}: {failed.join(', ')}
+          </span>
+          <span className="text-[10px] text-zv-muted">
+            {t('room.routing.failed.hint')}
+          </span>
+        </>
       )}
       {pending > 0 && <span>{t('room.routing.pending')}</span>}
     </div>

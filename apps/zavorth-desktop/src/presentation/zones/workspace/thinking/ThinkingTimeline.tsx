@@ -19,7 +19,7 @@ export const ThinkingTimeline: React.FC<ThinkingTimelineProps> = ({
   thinkingText = '',
   elapsedSeconds,
   isCompleted = true,
-  activeStatusText = 'Thinking...',
+  activeStatusText,
   steps = [],
   isDharmaPulse = false,
   onInspectToolCall,
@@ -33,6 +33,8 @@ export const ThinkingTimeline: React.FC<ThinkingTimelineProps> = ({
     : '';
 
   const activitySummary = steps.length > 0 ? summarizeActivitySteps(steps) : '';
+
+  const activeLabel = activeStatusText ?? t('chat.thinking.active');
 
   return (
     <div className="flex flex-col gap-1 select-none text-[12.5px] py-0.5" data-testid="thinking-timeline">
@@ -56,7 +58,7 @@ export const ThinkingTimeline: React.FC<ThinkingTimelineProps> = ({
                 : 'thinking-shimmer font-medium text-zv-primary'
             }`}
           >
-            {isCompleted ? 'Thought for' : stableReasoningSummary || activeStatusText}
+            {isCompleted ? t('chat.thinking.elapsed', { value: elapsedSeconds ?? 0 }) : stableReasoningSummary || activeLabel}
           </span>
           {typeof elapsedSeconds === 'number' && (
             <span className="font-mono text-[11px] text-zv-disabled group-hover:text-zv-primary transition-colors">

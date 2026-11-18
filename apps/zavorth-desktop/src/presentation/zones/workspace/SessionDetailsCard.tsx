@@ -175,7 +175,7 @@ export const SessionDetailsCard: React.FC<SessionDetailsCardProps> = ({ onClose,
             {telemetry?.isThinkingActive && (
               <span className="flex items-center gap-1 text-[10px] font-mono text-zv-accent">
                 <IconActivity size={11} className="animate-spin" />
-                Thinking...
+                {t('chat.thinking.active')}
               </span>
             )}
           </div>

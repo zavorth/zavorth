@@ -20,13 +20,19 @@ export function roomSendFailureKey(error: unknown): MessageKey {
     return 'room.error.timeout';
   }
   if (/not connected|disconnected|transport/i.test(text)) {
-    return 'room.error.offline';
+    return 'room.rules.error.offline';
   }
 
   switch (code) {
     case 'not_found':
       return 'room.error.notFound';
     case 'invalid_params':
+      // The host refused the request. When the room uses the "lead" policy
+      // without a leader, the host reports invalid_params and the surface
+      // must say so explicitly instead of a generic refusal.
+      if (/lead|leader/i.test(text)) {
+        return 'room.error.needsLeader';
+      }
       return 'room.error.rejected';
     default:
       return 'room.error.failed';

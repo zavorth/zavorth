@@ -189,9 +189,14 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const mentionCandidates = useMemo(
     () =>
       openRoomId
-        ? buildRoomMentionCandidates(roomMembers.members)
+        ? buildRoomMentionCandidates(roomMembers.members, (sessionId) => {
+            const member = roomMembers.members.find(
+              (item) => item.sessionId === sessionId,
+            );
+            return member?.displayName ?? t('room.member.unnamed');
+          })
         : buildMentionCandidates(bots ?? []),
-    [openRoomId, roomMembers.members, bots],
+    [openRoomId, roomMembers.members, bots, t],
   );
   const mentionMatches = useMemo(
     () => (mentionQuery ? filterMentionCandidates(mentionCandidates, mentionQuery.text) : []),
@@ -495,11 +500,16 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   );
 
   const isBotSession = activeSession?.workspaceId === 'bots';
-  const composerPlaceholder = isBotSession
-    ? `Message for ${activeSession.workspaceName || 'Agent'}...`
-    : isBusy
-      ? t('composer.steer.hint')
-      : t('composer.placeholder');
+  const isLegacyGroup = activeSession?.workspaceId === 'group' && !openRoomId;
+  const composerPlaceholder = isLegacyGroup
+    ? t('room.legacy.notRouted')
+    : isBotSession
+      ? `Message for ${activeSession.workspaceName || 'Agent'}...`
+      : isBusy
+        ? t('composer.steer.hint')
+        : activeSession?.workspaceId === 'group'
+          ? t('bots.chat.groupPlaceholder', { title: activeSession.workspaceName ?? t('room.header.fallbackTitle') })
+          : t('composer.placeholder');
 
   // Morph in place: Server Requests or RPC Approvals
   const pendingServerApproval = activeServerRequest?.kind === 'approval' ? activeServerRequest : null;
@@ -846,7 +856,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
               ) : (
                 <button
                   type="button"
-                  disabled={(!prompt.trim() && !pickedElement && pasteAttachments.length === 0) || isRoomSending}
+                  disabled={(!prompt.trim() && !pickedElement && pasteAttachments.length === 0) || isRoomSending || isLegacyGroup}
                   onClick={handleSend}
                   className={`w-7 h-7 rounded-full flex items-center justify-center transition-all ${
                     (prompt.trim() || pickedElement || pasteAttachments.length > 0) && !isRoomSending

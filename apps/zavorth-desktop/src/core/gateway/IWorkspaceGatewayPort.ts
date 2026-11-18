@@ -317,7 +317,7 @@ export function createWorkspaceGatewayAdapter(
     async loadRoomHistory(groupId: string): Promise<RoomHistoryResult> {
       return requireClient().getRoomHistory({
         groupId: groupId as never,
-        limit: 200,
+        limit: 500,
       });
     },
 

@@ -24,6 +24,10 @@ import { useRoomMembers } from '@/core/gateway/useRoomMembers';
  * A room that answers only its lead cannot exist without a lead. When the
  * operator asks for that combination, the surface says so and opens the
  * member list instead of sending a request the host would refuse.
+ *
+ * Errors and the needsLeader state are shown outside the member panel so the
+ * operator never misses them, and the panel opens automatically when the
+ * operator needs to pick a lead.
  */
 export interface RoomRuleControlsProps {
   readonly roomId: string;
@@ -44,6 +48,8 @@ export const RoomRuleControls: React.FC<RoomRuleControlsProps> = ({
 
   const state: RoomRuleState = { routing, leaderSessionId };
 
+  const coherent = roomRulesAreCoherent(state);
+
   const apply = async (intent: RoomRuleIntent): Promise<void> => {
     const change = roomRuleChange(state, intent);
     if (change.kind === 'needsLeader') {
@@ -58,7 +64,9 @@ export const RoomRuleControls: React.FC<RoomRuleControlsProps> = ({
       await updateGatewayGroupRules(roomId, change.patch);
     } catch (error: unknown) {
       console.error('[RoomRuleControls] Failed to change the room rules:', error);
-      setNotice('room.error.failed');
+      // Surface a localized explanation; the technical text stays in the log.
+      setNotice('room.rules.error.failed');
+      setMembersOpen(true);
     } finally {
       setSaving(false);
     }
@@ -73,49 +81,75 @@ export const RoomRuleControls: React.FC<RoomRuleControlsProps> = ({
     'h-6 max-w-[150px] rounded-md border border-zv-line bg-zv-raised px-1.5 text-[11px] text-zv-secondary ' +
     'focus:outline-none focus:border-zv-accent disabled:opacity-60';
 
+  // The coherent state of the room is shown as a persistent hint in the
+  // header when the current rules cannot be routed (lead without a leader).
+  const incoherentHint = !coherent && notice === null ? (
+    <p
+      role="status"
+      aria-live="polite"
+      data-testid="room-rule-notice"
+      className="mb-2 rounded-md border border-zv-warning/40 bg-zv-warning/10 px-2 py-1.5 text-[11px] leading-relaxed text-zv-warning"
+    >
+      {t('room.policy.lead.needsLeader')}
+    </p>
+  ) : null;
+
   return (
     <div className="relative flex items-center gap-1.5 shrink-0" data-testid="room-rule-controls">
-      <label className="sr-only" htmlFor={`room-policy-${roomId}`}>
-        {t('room.policy.label')}
-      </label>
-      <select
-        id={`room-policy-${roomId}`}
-        data-testid="room-policy-select"
-        className={selectClass}
-        value={routing}
-        disabled={saving}
-        title={routing === 'auto' ? t('room.policy.auto.hint') : undefined}
-        onChange={(event) =>
-          void apply({ type: 'policy', policy: event.target.value as GroupRoutingPolicy })
-        }
-      >
-        {ROOM_ROUTING_POLICIES.map((policy) => (
-          <option key={policy} value={policy}>
-            {t(roomPolicyLabel(policy))}
-          </option>
-        ))}
-      </select>
+      {/* Visible labels for both selects (ZV-R1-08: not sr-only only). */}
+      <div className="flex flex-col gap-0.5">
+        <label className="text-[10px] font-medium text-zv-secondary">{t('room.policy.label')}</label>
+        <select
+          id={`room-policy-${roomId}`}
+          data-testid="room-policy-select"
+          className={selectClass}
+          value={routing}
+          disabled={saving}
+          title={routing === 'auto' ? t('room.policy.auto.hint') : undefined}
+          onChange={(event) =>
+            void apply({
+              type: 'policy',
+              policy: event.target.value as GroupRoutingPolicy,
+            })
+          }
+        >
+          {ROOM_ROUTING_POLICIES.map((policy) => (
+            <option key={policy} value={policy}>
+              {t(roomPolicyLabel(policy))}
+            </option>
+          ))}
+        </select>
+      </div>
 
-      <label className="sr-only" htmlFor={`room-leader-${roomId}`}>
-        {t('room.leader.label')}
-      </label>
-      <select
-        id={`room-leader-${roomId}`}
-        data-testid="room-leader-select"
-        className={selectClass}
-        value={leaderSessionId ?? ''}
-        disabled={saving}
-        onChange={(event) =>
-          void apply({ type: 'leader', leaderSessionId: event.target.value || null })
-        }
-      >
-        <option value="">{t('room.leader.none')}</option>
-        {members.map((member) => (
-          <option key={member.sessionId} value={member.sessionId}>
-            {member.displayName ?? t('room.member.unnamed')}
-          </option>
-        ))}
-      </select>
+      <div className="flex flex-col gap-0.5">
+        <label className="text-[10px] font-medium text-zv-secondary">{t('room.leader.label')}</label>
+        <select
+          id={`room-leader-${roomId}`}
+          data-testid="room-leader-select"
+          className={selectClass}
+          value={leaderSessionId ?? ''}
+          disabled={saving}
+          onChange={(event) =>
+            void apply({
+              type: 'leader',
+              leaderSessionId: event.target.value || null,
+            })
+          }
+        >
+          <option value="">{t('room.leader.none')}</option>
+          {members.map((member) => (
+            <option key={member.sessionId} value={member.sessionId}>
+              {member.displayName ?? t('room.member.unnamed')}
+            </option>
+          ))}
+          {leaderSessionId && !members.some((m) => m.sessionId === leaderSessionId) && (
+            // ZV-R1-24: the current lead stays listed even if no longer a member.
+            <option key={leaderSessionId} value={leaderSessionId}>
+              {t('room.member.unnamed')}
+            </option>
+          )}
+        </select>
+      </div>
 
       <button
         type="button"
@@ -135,32 +169,25 @@ export const RoomRuleControls: React.FC<RoomRuleControlsProps> = ({
         />
       </button>
 
+      {/* ZV-R1-01: notice rendered outside the panel so it is always visible. */}
+      {notice && (
+        <p
+          role="status"
+          aria-live="polite"
+          data-testid="room-rule-notice"
+          className="rounded-md border border-zv-warning/40 bg-zv-warning/10 px-2 py-1.5 text-[11px] leading-relaxed text-zv-warning shrink-0"
+        >
+          {t(notice)}
+        </p>
+      )}
+      {incoherentHint}
+
       {membersOpen && (
         <div
           id={`room-members-${roomId}`}
           data-testid="room-members-panel"
           className="absolute top-full right-0 mt-1 z-50 w-72 rounded-lg border border-zv-line bg-zv-raised shadow-zv-md p-2"
         >
-          {notice && (
-            <p
-              role="status"
-              aria-live="polite"
-              data-testid="room-rule-notice"
-              className="mb-2 rounded-md border border-zv-warning/40 bg-zv-warning/10 px-2 py-1.5 text-[11px] leading-relaxed text-zv-warning"
-            >
-              {t(notice)}
-            </p>
-          )}
-          {!roomRulesAreCoherent(state) && !notice && (
-            <p
-              role="status"
-              aria-live="polite"
-              data-testid="room-rule-notice"
-              className="mb-2 rounded-md border border-zv-warning/40 bg-zv-warning/10 px-2 py-1.5 text-[11px] leading-relaxed text-zv-warning"
-            >
-              {t('room.policy.lead.needsLeader')}
-            </p>
-          )}
           {members.length === 0 ? (
             <p className="px-1 py-2 text-[11.5px] text-zv-muted">{t('room.members.empty')}</p>
           ) : (

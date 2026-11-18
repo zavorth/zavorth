@@ -39,6 +39,7 @@ import {
   sendMessageToGateway,
 } from '../gateway/GatewayStores.js';
 import { getWorkspaceGatewayPort } from '../gateway/IWorkspaceGatewayPort.js';
+import { roomSendFailureKey } from '../gateway/roomSendFailure.js';
 import {
   rejectServerRequest,
   resolveApprovalServerRequest,
@@ -503,14 +504,7 @@ export function ensureBotGroupSession(group: BotGroupSummary): string {
     statusIndicator: 'green',
     createdAt: now,
     updatedAt: now,
-    messages: [
-      {
-        id: `group-intro-${now}`,
-        role: 'assistant',
-        content: `**${group.title}** channel is active.\n\nCoordinating **${group.memberIds.length} agents**.`,
-        timestamp: now,
-      },
-    ],
+    messages: [],
     subagents: [],
     activeTasks: [],
   };
@@ -1232,10 +1226,19 @@ export async function dispatchPromptToSession(
     } catch (err) {
       console.error('[SessionBus] Gateway sendSessionMessage failed:', err);
       setSessionStreaming(sessionId, false);
+      const failureKey = roomSendFailureKey(err);
+      const userMessage =
+        failureKey === 'room.error.needsLeader'
+          ? 'This room is set to route only to the lead, but no lead is defined.'
+          : failureKey === 'room.rules.error.offline'
+            ? 'The gateway is not connected. The message could not be sent.'
+            : failureKey === 'room.error.timeout'
+              ? 'The gateway did not answer in time. The room may still be working.'
+              : 'The message could not be sent to the room.';
       appendMessageToSession(sessionId, {
         id: `msg-err-${Date.now()}`,
         role: 'assistant',
-        content: `[Error: ${err instanceof Error ? err.message : String(err)}]`,
+        content: userMessage,
         timestamp: Date.now(),
       });
     }

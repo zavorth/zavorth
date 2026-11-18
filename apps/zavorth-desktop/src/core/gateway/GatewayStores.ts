@@ -199,6 +199,7 @@ export const roomMessagesStore = atom<readonly RoomMessage[]>([]);
 export const roomRoutingStore = atom<readonly RoomRoutingState[]>([]);
 export const roomPartialsStore = atom<readonly RoomPartial[]>([]);
 export const roomHistoryStateStore = atom<RoomHistoryState>('idle');
+export const roomHistoryHasMoreStore = atom<boolean>(false);
 
 export const sessionStatusUpdatesStore = atom<Readonly<Record<string, StatusUpdatePayload>>>({});
 export const sessionSubagentsStore = atom<Readonly<Record<string, readonly SubagentSession[]>>>({});
@@ -211,6 +212,7 @@ export function closeRoomChatSession(): void {
   roomRoutingStore.set([]);
   roomPartialsStore.set([]);
   roomHistoryStateStore.set('idle');
+  roomHistoryHasMoreStore.set(false);
 }
 
 export function openGroupChatSession(groupId: string, memberIds: readonly string[]): void {
@@ -224,6 +226,7 @@ export function openGroupChatSession(groupId: string, memberIds: readonly string
   roomRoutingStore.set([]);
   roomPartialsStore.set([]);
   roomHistoryStateStore.set('loading');
+  roomHistoryHasMoreStore.set(false);
   void loadRoomHistory(groupId);
 }
 
@@ -255,6 +258,7 @@ export async function loadRoomHistory(groupId: string): Promise<void> {
       [...current, ...fromHistory].sort((left, right) => left.timestamp - right.timestamp),
     );
     roomHistoryStateStore.set('loaded');
+    roomHistoryHasMoreStore.set(Boolean(page.hasMore));
   } catch (error) {
     roomHistoryStateStore.set('error');
     console.error('[GatewayStores] Failed to load the room history:', error);
