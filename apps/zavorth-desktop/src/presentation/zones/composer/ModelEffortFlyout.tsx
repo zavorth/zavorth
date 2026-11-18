@@ -1,7 +1,8 @@
 import React from 'react';
-import { IconCheck, IconStar, IconBrain } from '@tabler/icons-react';
+import { IconStar } from '@tabler/icons-react';
 import { useTranslator } from '@zavorth/ui';
 import type { ModelOption } from '../../../core/providers/ProvidersBus';
+import type { ModelModality } from '../../../core/providers/ProviderContracts';
 
 export interface ModelEffortFlyoutProps {
   readonly model: ModelOption;
@@ -15,25 +16,58 @@ export interface ModelEffortFlyoutProps {
   readonly onMouseLeave?: () => void;
 }
 
-const EFFORT_OPTIONS = [
-  { id: 'default', labelKey: 'effort.default' as const, level: 0 },
-  { id: 'none', labelKey: 'effort.none' as const, level: 0 },
-  { id: 'minimal', labelKey: 'effort.minimal' as const, level: 1 },
-  { id: 'low', labelKey: 'effort.low' as const, level: 2 },
-  { id: 'medium', labelKey: 'effort.medium' as const, level: 3 },
-  { id: 'high', labelKey: 'effort.high' as const, level: 4 },
-  { id: 'xhigh', labelKey: 'effort.xhigh' as const, level: 5 },
-  { id: 'max', labelKey: 'effort.max' as const, level: 5 },
+type CanonicalSegment = 'default' | 'low' | 'medium' | 'high' | 'max';
+
+const SEGMENT_TIERS: readonly {
+  readonly id: CanonicalSegment;
+  readonly labelKey:
+    | 'dialog.effort.auto'
+    | 'effort.low'
+    | 'effort.medium'
+    | 'effort.high'
+    | 'effort.max';
+  readonly descKey:
+    | 'dialog.effort.desc.default'
+    | 'dialog.effort.desc.low'
+    | 'dialog.effort.desc.medium'
+    | 'dialog.effort.desc.high'
+    | 'dialog.effort.desc.max';
+}[] = [
+  { id: 'default', labelKey: 'dialog.effort.auto', descKey: 'dialog.effort.desc.default' },
+  { id: 'low', labelKey: 'effort.low', descKey: 'dialog.effort.desc.low' },
+  { id: 'medium', labelKey: 'effort.medium', descKey: 'dialog.effort.desc.medium' },
+  { id: 'high', labelKey: 'effort.high', descKey: 'dialog.effort.desc.high' },
+  { id: 'max', labelKey: 'effort.max', descKey: 'dialog.effort.desc.max' },
 ];
 
+const MODALITY_KEYS: Record<
+  ModelModality,
+  'modality.text' | 'modality.image' | 'modality.audio' | 'modality.video' | 'modality.tools'
+> = {
+  text: 'modality.text',
+  image: 'modality.image',
+  audio: 'modality.audio',
+  video: 'modality.video',
+  tools: 'modality.tools',
+};
+
+function normalizeSegment(effort: string): CanonicalSegment {
+  const norm = effort.trim().toLowerCase();
+  if (norm === 'low' || norm === 'minimal' || norm === 'none') return 'low';
+  if (norm === 'medium' || norm === 'standard') return 'medium';
+  if (norm === 'high') return 'high';
+  if (norm === 'max' || norm === 'xhigh' || norm === 'ultra-code') return 'max';
+  return 'default';
+}
+
 function formatContextLength(length?: number): string {
-  if (!length) return '128k context';
+  if (!length) return '128k tokens';
   if (length >= 1_000_000) {
-    const mi = (length / 1_000_000).toFixed(0);
-    return `${mi}M context`;
+    const millions = Number((length / 1_000_000).toFixed(1));
+    return `${millions}M tokens`;
   }
   const k = Math.round(length / 1_000);
-  return `${k}k context`;
+  return `${k}k tokens`;
 }
 
 export const ModelEffortFlyout: React.FC<ModelEffortFlyoutProps> = ({
@@ -48,10 +82,19 @@ export const ModelEffortFlyout: React.FC<ModelEffortFlyoutProps> = ({
   onMouseLeave,
 }) => {
   const t = useTranslator();
+  const activeSegment = normalizeSegment(currentEffort);
+  const activeTier = SEGMENT_TIERS.find((s) => s.id === activeSegment) ?? SEGMENT_TIERS[3];
+  const modalities: readonly ModelModality[] =
+    model.modalities && model.modalities.length > 0 ? model.modalities : ['text', 'tools'];
+
+  const capabilitiesText = modalities
+    .map((mod) => t(MODALITY_KEYS[mod] ?? 'modality.text'))
+    .join(', ');
 
   return (
     <div
-      role="menu"
+      role="dialog"
+      aria-label={model.name}
       tabIndex={-1}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
@@ -60,79 +103,91 @@ export const ModelEffortFlyout: React.FC<ModelEffortFlyoutProps> = ({
         top: `${Math.max(16, top)}px`,
         left: `${left}px`,
       }}
-      className="w-[210px] modal-surface border modal-border-subtle rounded-2xl shadow-2xl p-2 z-[70] flex flex-col text-[11.5px] select-none animate-in fade-in zoom-in-95 duration-100"
+      className="w-[260px] modal-surface border modal-border-subtle rounded-xl shadow-xl p-3 z-[70] flex flex-col gap-2.5 text-[12px] select-none animate-in fade-in duration-100"
     >
-      {/* Studio Header */}
-      <div className="flex items-center gap-1.5 px-2 py-1 mb-1 text-[11px] font-medium text-zv-primary border-b modal-border-subtle pb-1.5">
-        <IconBrain size={13} className="text-zv-accent-solid shrink-0" />
-        <span className="truncate">{t('dialog.manage.reasoningBadge')}</span>
-      </div>
+      {/* Segmented Effort Control (shown for reasoning-capable models) */}
+      {model.reasoning && (
+        <>
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-medium modal-text-muted">
+                {t('dialog.effort.title')}
+              </span>
+              <span className="text-[11px] font-medium modal-text-primary">
+                {t(activeTier.labelKey)}
+              </span>
+            </div>
 
-      {/* Effort Options List */}
-      <div className="flex flex-col gap-0.5">
-        {EFFORT_OPTIONS.map((item) => {
-          const isSelected = currentEffort.toLowerCase() === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              role="menuitemradio"
-              aria-checked={isSelected}
-              onClick={() => onSelectEffort(item.id)}
-              className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left transition-colors cursor-pointer ${
-                isSelected
-                  ? 'modal-row-active font-medium text-zv-primary'
-                  : 'modal-text-secondary modal-row hover:text-zv-primary'
-              }`}
+            <div
+              role="radiogroup"
+              aria-label={t('dialog.effort.title')}
+              className="grid grid-cols-5 gap-0.5 p-0.5 rounded-lg modal-segmented-track"
             >
-              <span>{t(item.labelKey)}</span>
-              <div className="flex items-center gap-1.5 shrink-0">
-                {item.level > 0 && (
-                  <span className="flex items-center gap-0.5 opacity-40">
-                    {Array.from({ length: item.level }).map((_, i) => (
-                      <span key={i} className="size-1 rounded-full bg-current" />
-                    ))}
-                  </span>
-                )}
-                {isSelected && <IconCheck size={12} className="text-zv-accent-solid shrink-0" />}
-              </div>
-            </button>
-          );
-        })}
+              {SEGMENT_TIERS.map((tier) => {
+                const isSelected = activeSegment === tier.id;
+                return (
+                  <button
+                    key={tier.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={isSelected}
+                    onClick={() => onSelectEffort(tier.id)}
+                    className={`py-1 px-1 rounded-md text-[10.5px] transition-all cursor-pointer truncate text-center ${
+                      isSelected
+                        ? 'modal-segmented-thumb font-medium'
+                        : 'modal-text-muted hover:modal-text-secondary font-normal'
+                    }`}
+                  >
+                    {t(tier.labelKey)}
+                  </button>
+                );
+              })}
+            </div>
+
+            <p className="text-[11px] modal-text-muted leading-snug">
+              {t(activeTier.descKey)}
+            </p>
+          </div>
+
+          <div className="h-px modal-border-subtle border-t" />
+        </>
+      )}
+
+      {/* Real Model Specifications (Context Window + Modalities from ProvidersBus) */}
+      <div className="flex flex-col gap-1.5 text-[11.5px]">
+        <div className="flex items-center justify-between gap-2">
+          <span className="modal-text-muted">{t('dialog.model.context')}</span>
+          <span className="modal-text-primary font-normal">
+            {formatContextLength(model.contextLength)}
+          </span>
+        </div>
+        <div className="flex items-start justify-between gap-3">
+          <span className="modal-text-muted shrink-0">{t('dialog.model.supports')}</span>
+          <span className="modal-text-primary font-normal text-right leading-snug">
+            {capabilitiesText}
+          </span>
+        </div>
       </div>
 
-      <div className="h-px modal-border-subtle border-t my-1.5" />
+      <div className="h-px modal-border-subtle border-t" />
 
-      {/* Favorite Action */}
+      {/* Minimal Favorite Action */}
       <button
         type="button"
-        role="menuitem"
         onClick={onToggleFavorite}
-        className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left modal-text-secondary modal-row hover:text-zv-primary transition-colors cursor-pointer"
+        className="flex items-center justify-between w-full px-2 py-1.5 -mx-0.5 rounded-lg text-left modal-text-secondary modal-row hover:modal-text-primary transition-colors cursor-pointer"
       >
-        <div className="flex items-center gap-1.5">
+        <span className="flex items-center gap-2 text-[11.5px]">
           <IconStar
             size={13}
-            className={isFavorite ? 'text-amber-400 fill-amber-400' : 'opacity-70'}
+            className={isFavorite ? 'fill-current modal-text-primary' : 'opacity-70'}
           />
           <span>{isFavorite ? t('dialog.model.unfavorite') : t('dialog.model.favorite')}</span>
-        </div>
-        <span className="px-1.5 py-0.5 rounded text-[9px] font-mono modal-toggle-off modal-text-muted border modal-border-subtle">
-          CTRL F
+        </span>
+        <span className="text-[10px] font-mono modal-text-muted">
+          Ctrl F
         </span>
       </button>
-
-      <div className="h-px modal-border-subtle border-t my-1.5" />
-
-      {/* Model Spec & Modalities Footer */}
-      <div className="px-2.5 py-1 text-[11px] modal-text-muted leading-tight flex flex-col gap-0.5">
-        <div className="font-normal text-zv-primary truncate">
-          {model.provider} · {formatContextLength(model.contextLength)}
-        </div>
-        <div className="truncate text-[10.5px] opacity-75">
-          {t('dialog.model.tools')}
-        </div>
-      </div>
     </div>
   );
 };

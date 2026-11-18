@@ -223,11 +223,109 @@ html:not(.dark) .modal-text-secondary {
   color: #52525b;
 }
 
+.modal-text-primary {
+  color: #f4f4f5;
+}
+:root[data-zv-mode='light'] .modal-text-primary,
+:root[data-theme='light'] .modal-text-primary,
+html:not(.dark) .modal-text-primary {
+  color: #18181b;
+}
+
 .modal-toggle-off {
-  background-color: rgba(255, 255, 255, 0.12);
+  background-color: rgba(255, 255, 255, 0.14);
 }
 :root[data-zv-mode='light'] .modal-toggle-off,
 :root[data-theme='light'] .modal-toggle-off,
 html:not(.dark) .modal-toggle-off {
-  background-color: rgba(0, 0, 0, 0.12);
+  background-color: rgba(0, 0, 0, 0.14);
+}
+
+.modal-toggle-on {
+  background-color: #e4e4e7;
+}
+:root[data-zv-mode='light'] .modal-toggle-on,
+:root[data-theme='light'] .modal-toggle-on,
+html:not(.dark) .modal-toggle-on {
+  background-color: #18181b;
+}
+
+.modal-toggle-thumb-on {
+  background-color: #141416;
+}
+:root[data-zv-mode='light'] .modal-toggle-thumb-on,
+:root[data-theme='light'] .modal-toggle-thumb-on,
+html:not(.dark) .modal-toggle-thumb-on {
+  background-color: #ffffff;
+}
+
+.modal-toggle-thumb-off {
+  background-color: #d4d4d8;
+}
+:root[data-zv-mode='light'] .modal-toggle-thumb-off,
+:root[data-theme='light'] .modal-toggle-thumb-off,
+html:not(.dark) .modal-toggle-thumb-off {
+  background-color: #ffffff;
+}
+
+.modal-segmented-track {
+  background-color: rgba(255, 255, 255, 0.05);
+}
+:root[data-zv-mode='light'] .modal-segmented-track,
+:root[data-theme='light'] .modal-segmented-track,
+html:not(.dark) .modal-segmented-track {
+  background-color: rgba(0, 0, 0, 0.045);
+}
+
+.modal-segmented-thumb {
+  background-color: rgba(255, 255, 255, 0.13);
+  color: #f4f4f5;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+:root[data-zv-mode='light'] .modal-segmented-thumb,
+:root[data-theme='light'] .modal-segmented-thumb,
+html:not(.dark) .modal-segmented-thumb {
+  background-color: #ffffff;
+  color: #18181b;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.modal-btn-primary {
+  background-color: #f4f4f5;
+  color: #141416;
+}
+:root[data-zv-mode='light'] .modal-btn-primary,
+:root[data-theme='light'] .modal-btn-primary,
+html:not(.dark) .modal-btn-primary {
+  background-color: #18181b;
+  color: #ffffff;
+}
+
+.modal-tab-indicator {
+  background-color: #f4f4f5;
+}
+:root[data-zv-mode='light'] .modal-tab-indicator,
+:root[data-theme='light'] .modal-tab-indicator,
+html:not(.dark) .modal-tab-indicator {
+  background-color: #18181b;
+}
+
+.modal-status-dot {
+  background-color: #34d399;
+}
+:root[data-zv-mode='light'] .modal-status-dot,
+:root[data-theme='light'] .modal-status-dot,
+html:not(.dark) .modal-status-dot {
+  background-color: #10b981;
+}
+
+.modal-input-box {
+  background-color: rgba(255, 255, 255, 0.03);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+:root[data-zv-mode='light'] .modal-input-box,
+:root[data-theme='light'] .modal-input-box,
+html:not(.dark) .modal-input-box {
+  background-color: rgba(0, 0, 0, 0.02);
+  border-color: rgba(0, 0, 0, 0.1);
 }

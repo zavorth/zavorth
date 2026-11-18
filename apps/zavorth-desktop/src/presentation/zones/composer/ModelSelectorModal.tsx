@@ -6,15 +6,13 @@ import {
   IconCheck,
   IconChevronRight,
   IconX,
-  IconBrain,
   IconStar,
-  IconClock,
-  IconLayersSubtract,
 } from '@tabler/icons-react';
 import { useStore } from '@nanostores/react';
 import { useTranslator } from '@zavorth/ui';
 import {
   $allAvailableModels,
+  $providersList,
   $recentModelsStore,
   $modelVisibilityStore,
   $favoriteModelsStore,
@@ -39,7 +37,6 @@ export interface ModelSelectorModalProps {
 }
 
 export const CATALOG_MODELS: readonly ModelOption[] = [
-  // Anthropic
   {
     id: 'claude-37-sonnet',
     name: 'Claude 3.7 Sonnet',
@@ -47,6 +44,7 @@ export const CATALOG_MODELS: readonly ModelOption[] = [
     providerId: 'anthropic',
     contextLength: 200_000,
     reasoning: true,
+    modalities: ['text', 'image', 'tools'],
   },
   {
     id: 'claude-opus-35',
@@ -55,6 +53,7 @@ export const CATALOG_MODELS: readonly ModelOption[] = [
     providerId: 'anthropic',
     contextLength: 200_000,
     reasoning: true,
+    modalities: ['text', 'image', 'tools'],
   },
   {
     id: 'claude-35-haiku',
@@ -63,8 +62,8 @@ export const CATALOG_MODELS: readonly ModelOption[] = [
     providerId: 'anthropic',
     contextLength: 200_000,
     reasoning: false,
+    modalities: ['text', 'image', 'tools'],
   },
-  // DeepSeek
   {
     id: 'deepseek-v4',
     name: 'DeepSeek-V4.1-Flash',
@@ -72,6 +71,7 @@ export const CATALOG_MODELS: readonly ModelOption[] = [
     providerId: 'deepseek',
     contextLength: 128_000,
     reasoning: false,
+    modalities: ['text', 'tools'],
   },
   {
     id: 'deepseek-r1',
@@ -80,8 +80,8 @@ export const CATALOG_MODELS: readonly ModelOption[] = [
     providerId: 'deepseek',
     contextLength: 128_000,
     reasoning: true,
+    modalities: ['text', 'tools'],
   },
-  // OpenAI
   {
     id: 'openai-gpt4o',
     name: 'GPT-4o',
@@ -89,6 +89,7 @@ export const CATALOG_MODELS: readonly ModelOption[] = [
     providerId: 'openai',
     contextLength: 128_000,
     reasoning: false,
+    modalities: ['text', 'image', 'audio', 'tools'],
   },
   {
     id: 'openai-o3-mini',
@@ -97,8 +98,8 @@ export const CATALOG_MODELS: readonly ModelOption[] = [
     providerId: 'openai',
     contextLength: 200_000,
     reasoning: true,
+    modalities: ['text', 'tools'],
   },
-  // Local / Ollama
   {
     id: 'ollama-qwen32b',
     name: 'Qwen 2.5 Coder 32B',
@@ -106,6 +107,7 @@ export const CATALOG_MODELS: readonly ModelOption[] = [
     providerId: 'ollama',
     contextLength: 32_000,
     reasoning: false,
+    modalities: ['text', 'tools'],
   },
   {
     id: 'ollama-llama33',
@@ -114,6 +116,7 @@ export const CATALOG_MODELS: readonly ModelOption[] = [
     providerId: 'ollama',
     contextLength: 128_000,
     reasoning: false,
+    modalities: ['text', 'tools'],
   },
 ];
 
@@ -124,12 +127,17 @@ const ALIAS_SUPPRESSION: Record<string, string> = {
   gemini: 'google',
 };
 
-type QuickFilter = 'all' | 'reasoning' | 'favorites' | 'recent';
+type ModelTab = 'all' | 'favorites' | 'recent';
 
-function formatContext(len?: number): string {
-  if (!len) return '';
-  if (len >= 1_000_000) return `${(len / 1_000_000).toFixed(0)}M`;
-  return `${Math.round(len / 1_000)}k`;
+function resolveEffortLabelKey(
+  effort: string
+): 'dialog.effort.auto' | 'effort.low' | 'effort.medium' | 'effort.high' | 'effort.max' {
+  const norm = effort.trim().toLowerCase();
+  if (norm === 'low' || norm === 'minimal' || norm === 'none') return 'effort.low';
+  if (norm === 'medium' || norm === 'standard') return 'effort.medium';
+  if (norm === 'high') return 'effort.high';
+  if (norm === 'max' || norm === 'xhigh' || norm === 'ultra-code') return 'effort.max';
+  return 'dialog.effort.auto';
 }
 
 export const ModelSelectorModal: React.FC<ModelSelectorModalProps> = ({
@@ -141,63 +149,77 @@ export const ModelSelectorModal: React.FC<ModelSelectorModalProps> = ({
 }) => {
   const t = useTranslator();
   const dynamicModels = useStore($allAvailableModels);
+  const providersList = useStore($providersList);
   const recentModelIds = useStore($recentModelsStore);
   const visibilityMap = useStore($modelVisibilityStore);
   const favoriteMap = useStore($favoriteModelsStore);
 
   const activeModelPool = dynamicModels.length > 0 ? dynamicModels : CATALOG_MODELS;
 
+  const configuredProviderIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const p of providersList) {
+      if ((p.apiKey && p.apiKey.trim()) || p.isCustom) {
+        ids.add(p.id.toLowerCase());
+      }
+    }
+    return ids;
+  }, [providersList]);
+
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeFilter, setActiveFilter] = useState<QuickFilter>('all');
+  const [activeTab, setActiveTab] = useState<ModelTab>('all');
   const [activeModal, setActiveModal] = useState<'none' | 'integrations' | 'manage'>('none');
   const [hoveredModel, setHoveredModel] = useState<ModelOption | null>(null);
-  const [flyoutPosition, setFlyoutPosition] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
+  const [flyoutPosition, setFlyoutPosition] = useState<{ top: number; left: number }>({
+    top: 0,
+    left: 0,
+  });
   const [isMouseOverFlyout, setIsMouseOverFlyout] = useState(false);
   const [focusedIndex, setFocusedIndex] = useState(0);
 
   const flyoutCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Visible models (filtered by visibility map & deduplicating provider aliases)
   const visibleModelPool = useMemo(() => {
     return activeModelPool.filter((m) => {
       const pid = (m.providerId || m.provider).toLowerCase();
       if (ALIAS_SUPPRESSION[pid]) return false;
+      if (m.id.endsWith('-default') && !configuredProviderIds.has(pid)) return false;
       return isModelVisible(pid, m.id);
     });
-  }, [activeModelPool, visibilityMap]);
+  }, [activeModelPool, visibilityMap, configuredProviderIds]);
 
-  // Filtered by quick filter
-  const filterAppliedPool = useMemo(() => {
-    switch (activeFilter) {
-      case 'reasoning':
-        return visibleModelPool.filter((m) => Boolean(m.reasoning));
-      case 'favorites':
-        return visibleModelPool.filter((m) =>
-          Boolean(favoriteMap[`${m.providerId || m.provider.toLowerCase()}:${m.id}`])
-        );
-      case 'recent':
-        return visibleModelPool.filter((m) => recentModelIds.includes(m.id));
-      case 'all':
-      default:
-        return visibleModelPool;
+  const tabFilteredPool = useMemo(() => {
+    if (activeTab === 'favorites') {
+      return visibleModelPool.filter((m) =>
+        Boolean(favoriteMap[`${m.providerId || m.provider.toLowerCase()}:${m.id}`])
+      );
     }
-  }, [visibleModelPool, activeFilter, favoriteMap, recentModelIds]);
+    if (activeTab === 'recent') {
+      const ordered: ModelOption[] = [];
+      for (const id of recentModelIds) {
+        const match = visibleModelPool.find((m) => m.id === id);
+        if (match && !ordered.some((existing) => existing.id === match.id)) {
+          ordered.push(match);
+        }
+      }
+      return ordered;
+    }
+    return visibleModelPool;
+  }, [activeTab, visibleModelPool, favoriteMap, recentModelIds]);
 
-  // Search filtered models
   const searchedModels = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return filterAppliedPool;
-    return filterAppliedPool.filter(
+    if (!q) return tabFilteredPool;
+    return tabFilteredPool.filter(
       (m) =>
         m.name.toLowerCase().includes(q) ||
         m.provider.toLowerCase().includes(q) ||
         (m.providerId && m.providerId.toLowerCase().includes(q))
     );
-  }, [searchQuery, filterAppliedPool]);
+  }, [searchQuery, tabFilteredPool]);
 
-  // Recent models for top section (only shown when in 'all' filter and not searching)
-  const recentModels = useMemo(() => {
-    if (searchQuery.trim() || activeFilter !== 'all') return [];
+  const recentInlineModels = useMemo(() => {
+    if (searchQuery.trim() || activeTab !== 'all') return [];
     const models: ModelOption[] = [];
     for (const id of recentModelIds) {
       const match = visibleModelPool.find((m) => m.id === id);
@@ -206,9 +228,8 @@ export const ModelSelectorModal: React.FC<ModelSelectorModalProps> = ({
       }
     }
     return models;
-  }, [recentModelIds, visibleModelPool, searchQuery, activeFilter]);
+  }, [recentModelIds, visibleModelPool, searchQuery, activeTab]);
 
-  // Grouped by Provider for clean hierarchy
   const groupedByProvider = useMemo(() => {
     const map = new Map<string, ModelOption[]>();
     for (const model of searchedModels) {
@@ -219,12 +240,11 @@ export const ModelSelectorModal: React.FC<ModelSelectorModalProps> = ({
     return Array.from(map.entries());
   }, [searchedModels]);
 
-  // Flat list for keyboard navigation
   const flatSelectableModels = useMemo(() => {
-    if (searchQuery.trim() || activeFilter !== 'all') {
+    if (searchQuery.trim() || activeTab !== 'all') {
       return searchedModels;
     }
-    const list: ModelOption[] = [...recentModels];
+    const list: ModelOption[] = [...recentInlineModels];
     for (const [, models] of groupedByProvider) {
       for (const m of models) {
         if (!list.some((existing) => existing.id === m.id)) {
@@ -233,23 +253,19 @@ export const ModelSelectorModal: React.FC<ModelSelectorModalProps> = ({
       }
     }
     return list;
-  }, [recentModels, groupedByProvider, searchedModels, searchQuery, activeFilter]);
+  }, [recentInlineModels, groupedByProvider, searchedModels, searchQuery, activeTab]);
 
   const handleRowMouseEnter = (model: ModelOption, event: React.MouseEvent<HTMLElement>) => {
     if (flyoutCloseTimerRef.current) {
       clearTimeout(flyoutCloseTimerRef.current);
       flyoutCloseTimerRef.current = null;
     }
-    if (model.reasoning) {
-      const rect = event.currentTarget.getBoundingClientRect();
-      setFlyoutPosition({
-        top: rect.top,
-        left: rect.right + 10,
-      });
-      setHoveredModel(model);
-    } else {
-      setHoveredModel(null);
-    }
+    const rect = event.currentTarget.getBoundingClientRect();
+    setFlyoutPosition({
+      top: rect.top,
+      left: rect.right + 10,
+    });
+    setHoveredModel(model);
   };
 
   const handleRowMouseLeave = () => {
@@ -281,7 +297,6 @@ export const ModelSelectorModal: React.FC<ModelSelectorModalProps> = ({
     onClose();
   };
 
-  // Keyboard navigation
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Escape') {
       e.preventDefault();
@@ -297,7 +312,9 @@ export const ModelSelectorModal: React.FC<ModelSelectorModalProps> = ({
 
     if (e.key === 'ArrowUp') {
       e.preventDefault();
-      setFocusedIndex((prev) => (prev - 1 + flatSelectableModels.length) % Math.max(1, flatSelectableModels.length));
+      setFocusedIndex(
+        (prev) => (prev - 1 + flatSelectableModels.length) % Math.max(1, flatSelectableModels.length)
+      );
       return;
     }
 
@@ -312,19 +329,20 @@ export const ModelSelectorModal: React.FC<ModelSelectorModalProps> = ({
 
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
       e.preventDefault();
-      const target = flatSelectableModels[focusedIndex];
+      const target = hoveredModel ?? flatSelectableModels[focusedIndex];
       if (target) {
         toggleFavoriteModel(`${target.providerId || target.provider.toLowerCase()}:${target.id}`);
       }
     }
   };
 
+  const effortLabel = t(resolveEffortLabelKey(currentEffort));
+
   const renderModelItem = (m: ModelOption, showProvider = false) => {
     const isSelected = currentModelId === m.id;
     const isFavorite = Boolean(
       favoriteMap[`${m.providerId || m.provider.toLowerCase()}:${m.id}`]
     );
-    const ctx = formatContext(m.contextLength);
 
     return (
       <button
@@ -333,67 +351,55 @@ export const ModelSelectorModal: React.FC<ModelSelectorModalProps> = ({
         onMouseEnter={(e) => handleRowMouseEnter(m, e)}
         onMouseLeave={handleRowMouseLeave}
         onClick={() => handleSelectModel(m)}
-        className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-left transition-all duration-150 cursor-pointer group ${
-          isSelected
-            ? 'modal-row-active font-medium border-l-2 border-zv-accent-solid pl-2.5'
-            : 'modal-text-secondary modal-row'
+        className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-left transition-colors cursor-pointer group ${
+          isSelected ? 'modal-row-active' : 'modal-row'
         }`}
       >
-        <div className="flex items-center gap-3 min-w-0">
-          {/* Provider brand squircle */}
-          <div className="size-7 rounded-lg bg-black/[0.03] dark:bg-white/[0.05] border modal-border-subtle flex items-center justify-center shrink-0">
-            <ProviderIcon
-              providerId={m.providerId || m.provider}
-              providerName={m.provider}
-              size={14}
-              className={isSelected ? 'text-zv-primary' : 'modal-text-secondary group-hover:text-zv-primary'}
-            />
-          </div>
-
-          {/* Model info */}
-          <div className="flex flex-col min-w-0">
-            <div className="flex items-center gap-2">
-              <span className={`text-[12.5px] truncate ${isSelected ? 'text-zv-primary font-medium' : 'text-zv-primary group-hover:text-zv-primary'}`}>
-                {m.name}
-              </span>
-              {isFavorite && (
-                <IconStar size={11} className="text-amber-400 fill-amber-400 shrink-0" />
-              )}
-            </div>
-            <div className="flex items-center gap-1.5 text-[10.5px] modal-text-muted">
-              {showProvider && <span>{m.provider}</span>}
-              {showProvider && ctx && <span>·</span>}
-              {ctx && <span>{ctx}</span>}
-            </div>
-          </div>
-        </div>
-
-        {/* Right side affordances */}
-        <div className="flex items-center gap-2 shrink-0 ml-2">
-          {m.reasoning && (
-            <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-black/[0.03] dark:bg-white/[0.04] border modal-border-subtle text-[11px] font-medium text-zv-primary group-hover:border-zv-primary transition-colors">
-              <IconBrain size={12} className="opacity-70" />
-              <span className="capitalize">{currentEffort}</span>
-              <IconChevronRight size={10} className="opacity-40" />
-            </div>
-          )}
-
-          {isSelected && (
-            <span className="size-4 rounded-full bg-zv-accent-solid text-white flex items-center justify-center shrink-0">
-              <IconCheck size={11} strokeWidth={3} />
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className="size-4 flex items-center justify-center shrink-0">
+            {isSelected && <IconCheck size={14} strokeWidth={2} className="modal-text-primary" />}
+          </span>
+          <span
+            className={`text-[13px] truncate ${
+              isSelected
+                ? 'modal-text-primary font-medium'
+                : 'modal-text-secondary group-hover:modal-text-primary font-normal'
+            }`}
+          >
+            {m.name}
+          </span>
+          {showProvider && (
+            <span className="text-[11.5px] modal-text-muted truncate font-normal">
+              {m.provider}
             </span>
           )}
+          {isFavorite && activeTab !== 'favorites' && (
+            <IconStar size={11} className="modal-text-muted fill-current opacity-60 shrink-0" />
+          )}
         </div>
+
+        {m.reasoning && (
+          <div className="flex items-center gap-1 text-[11.5px] modal-text-muted group-hover:modal-text-secondary transition-colors shrink-0 ml-3">
+            <span>{effortLabel}</span>
+            <IconChevronRight size={13} className="opacity-40 group-hover:opacity-80" />
+          </div>
+        )}
       </button>
     );
   };
+
+  const tabs: readonly { readonly id: ModelTab; readonly label: string }[] = [
+    { id: 'all', label: t('dialog.model.filter.all') },
+    { id: 'favorites', label: t('dialog.model.filter.favorites') },
+    { id: 'recent', label: t('dialog.model.filter.recent') },
+  ];
 
   return (
     <>
       <div
         role="dialog"
         aria-modal="true"
-        aria-labelledby="model-selector-title"
+        aria-label={t('dialog.model.title')}
         onKeyDown={handleKeyDown}
         className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm animate-in fade-in duration-150 p-4"
         onClick={(e) => {
@@ -402,41 +408,39 @@ export const ModelSelectorModal: React.FC<ModelSelectorModalProps> = ({
       >
         <div
           data-slot="dialog-container"
-          className="relative w-[480px] max-w-[calc(100vw-32px)] max-h-[560px] modal-surface border modal-border-subtle rounded-2xl shadow-2xl flex flex-col text-[12px] overflow-hidden animate-in zoom-in-95 duration-150"
+          className="relative w-[440px] max-w-[calc(100vw-32px)] max-h-[500px] modal-surface border modal-border-subtle rounded-2xl shadow-2xl flex flex-col text-[12px] overflow-hidden animate-in zoom-in-95 duration-150"
         >
-          {/* Top Bar with Integrated Search & Studio Action Buttons */}
-          <div className="p-3 border-b modal-border-subtle flex flex-col gap-2.5 shrink-0">
-            <div className="flex items-center gap-2">
-              {/* Rounded Search Container */}
-              <div className="flex items-center gap-2 flex-1 min-w-0 bg-black/[0.03] dark:bg-white/[0.04] border modal-border-subtle rounded-xl px-3 py-1.5 focus-within:border-zv-primary transition-colors">
-                <IconSearch size={14} className="modal-text-muted shrink-0" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => {
-                    setSearchQuery(e.target.value);
-                    setFocusedIndex(0);
-                  }}
-                  placeholder={t('dialog.model.search.placeholder')}
-                  className="w-full bg-transparent border-none text-[12.5px] modal-input outline-none"
-                  autoFocus
-                />
-                {searchQuery.trim() && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchQuery('')}
-                    className="p-1 rounded modal-text-muted hover:opacity-100 transition-opacity cursor-pointer"
-                  >
-                    <IconX size={13} />
-                  </button>
-                )}
-              </div>
+          {/* Open Minimal Search Bar */}
+          <div className="flex items-center justify-between px-4 pt-3 pb-2.5 gap-2 shrink-0">
+            <div className="flex items-center gap-2.5 flex-1 min-w-0">
+              <IconSearch size={15} className="modal-text-muted shrink-0" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setFocusedIndex(0);
+                }}
+                placeholder={t('dialog.model.search.placeholder')}
+                className="w-full bg-transparent border-none text-[13px] modal-input outline-none"
+                autoFocus
+              />
+              {searchQuery.trim() && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="p-1 rounded-md modal-text-muted hover:modal-text-primary transition-colors cursor-pointer"
+                >
+                  <IconX size={13} />
+                </button>
+              )}
+            </div>
 
-              {/* Action Buttons */}
+            <div className="flex items-center gap-1 shrink-0">
               <button
                 type="button"
                 onClick={() => setActiveModal('integrations')}
-                className="p-2 rounded-xl modal-row border modal-border-subtle modal-text-secondary hover:text-zv-primary transition-colors cursor-pointer shrink-0"
+                className="p-1.5 rounded-lg modal-text-muted hover:modal-text-primary modal-row transition-colors cursor-pointer"
                 title={t('dialog.model.connectProvider')}
                 aria-label={t('dialog.model.connectProvider')}
               >
@@ -446,117 +450,97 @@ export const ModelSelectorModal: React.FC<ModelSelectorModalProps> = ({
               <button
                 type="button"
                 onClick={() => setActiveModal('manage')}
-                className="p-2 rounded-xl modal-row border modal-border-subtle modal-text-secondary hover:text-zv-primary transition-colors cursor-pointer shrink-0"
+                className="p-1.5 rounded-lg modal-text-muted hover:modal-text-primary modal-row transition-colors cursor-pointer"
                 title={t('dialog.model.manage')}
                 aria-label={t('dialog.model.manage')}
               >
                 <IconAdjustmentsHorizontal size={15} />
               </button>
             </div>
-
-            {/* Studio Filter Pills Row */}
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-              <button
-                type="button"
-                onClick={() => setActiveFilter('all')}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] transition-all cursor-pointer ${
-                  activeFilter === 'all'
-                    ? 'bg-zv-accent-solid text-white font-medium shadow-sm'
-                    : 'modal-toggle-off modal-text-secondary hover:text-zv-primary border modal-border-subtle'
-                }`}
-              >
-                <IconLayersSubtract size={12} />
-                <span>{t('dialog.model.filter.all')}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveFilter('reasoning')}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] transition-all cursor-pointer ${
-                  activeFilter === 'reasoning'
-                    ? 'bg-zv-accent-solid text-white font-medium shadow-sm'
-                    : 'modal-toggle-off modal-text-secondary hover:text-zv-primary border modal-border-subtle'
-                }`}
-              >
-                <IconBrain size={12} />
-                <span>{t('dialog.model.filter.reasoning')}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveFilter('favorites')}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] transition-all cursor-pointer ${
-                  activeFilter === 'favorites'
-                    ? 'bg-zv-accent-solid text-white font-medium shadow-sm'
-                    : 'modal-toggle-off modal-text-secondary hover:text-zv-primary border modal-border-subtle'
-                }`}
-              >
-                <IconStar size={12} />
-                <span>{t('dialog.model.filter.favorites')}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveFilter('recent')}
-                className={`flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] transition-all cursor-pointer ${
-                  activeFilter === 'recent'
-                    ? 'bg-zv-accent-solid text-white font-medium shadow-sm'
-                    : 'modal-toggle-off modal-text-secondary hover:text-zv-primary border modal-border-subtle'
-                }`}
-              >
-                <IconClock size={12} />
-                <span>{t('dialog.model.filter.recent')}</span>
-              </button>
-            </div>
           </div>
 
-          {/* Model List View */}
-          <div className="flex-1 overflow-y-auto custom-scrollbar p-2.5 flex flex-col gap-2">
-            {/* Recent Section (When in 'all' filter and not searching) */}
-            {recentModels.length > 0 && (
-              <div className="flex flex-col gap-1">
-                <div className="flex items-center gap-2 px-3 pt-1 pb-1 text-[11px] font-medium modal-text-muted select-none">
-                  <IconClock size={13} className="opacity-70" />
-                  <span>{t('dialog.model.recent')}</span>
-                  <span className="flex-1 h-px modal-border-subtle border-t opacity-40 ml-1" />
-                </div>
-                {recentModels.map((m) => renderModelItem(m, true))}
-              </div>
-            )}
+          {/* Google / Anthropic Clean Underline Tab Bar */}
+          <div
+            role="tablist"
+            className="px-4 border-b modal-border-subtle flex items-center gap-5 shrink-0"
+          >
+            {tabs.map((tab) => {
+              const isSelected = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  onClick={() => {
+                    setActiveTab(tab.id);
+                    setFocusedIndex(0);
+                  }}
+                  className={`relative py-2 text-[12px] transition-colors cursor-pointer select-none ${
+                    isSelected
+                      ? 'modal-text-primary font-medium'
+                      : 'modal-text-muted hover:modal-text-secondary font-normal'
+                  }`}
+                >
+                  {tab.label}
+                  {isSelected && (
+                    <span className="absolute inset-x-0 bottom-0 h-[1.5px] modal-tab-indicator rounded-full" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
 
-            {/* Providers Grouped Sections or Searched List */}
-            {groupedByProvider.length === 0 ? (
+          {/* Featherlight Model List */}
+          <div className="flex-1 overflow-y-auto custom-scrollbar p-2 flex flex-col">
+            {activeTab === 'all' ? (
+              <>
+                {recentInlineModels.length > 0 && (
+                  <div className="flex flex-col mb-1">
+                    <div className="px-3 pt-1.5 pb-1 text-[11px] font-medium modal-text-muted select-none">
+                      {t('dialog.model.recent')}
+                    </div>
+                    {recentInlineModels.map((m) => renderModelItem(m, true))}
+                  </div>
+                )}
+
+                {groupedByProvider.length === 0 ? (
+                  <div className="text-center py-12 text-[12px] modal-text-muted">
+                    {t('dialog.model.empty')}
+                  </div>
+                ) : (
+                  groupedByProvider.map(([providerName, models]) => (
+                    <div key={providerName} className="flex flex-col">
+                      <div className="flex items-center gap-1.5 px-3 pt-3 pb-1 text-[11px] font-medium modal-text-muted select-none">
+                        <ProviderIcon
+                          providerId={models[0]?.providerId || providerName}
+                          providerName={providerName}
+                          size={12}
+                          className="opacity-65"
+                        />
+                        <span>{providerName}</span>
+                      </div>
+                      {models.map((m) => renderModelItem(m, false))}
+                    </div>
+                  ))
+                )}
+              </>
+            ) : searchedModels.length === 0 ? (
               <div className="text-center py-12 text-[12px] modal-text-muted">
-                {t('dialog.model.empty')}
+                {activeTab === 'favorites' && !searchQuery.trim()
+                  ? t('dialog.model.emptyFavorites')
+                  : t('dialog.model.empty')}
               </div>
             ) : (
-              groupedByProvider.map(([providerName, models]) => (
-                <div key={providerName} className="flex flex-col gap-1">
-                  <div className="flex items-center gap-2 px-3 pt-2 pb-1 text-[11px] font-medium modal-text-muted select-none">
-                    <ProviderIcon
-                      providerId={models[0]?.providerId || providerName}
-                      providerName={providerName}
-                      size={13}
-                      className="opacity-70"
-                    />
-                    <span>{providerName}</span>
-                    <span className="text-[10px] opacity-60">({models.length})</span>
-                    <span className="flex-1 h-px modal-border-subtle border-t opacity-40 ml-1" />
-                  </div>
-                  {models.map((m) => renderModelItem(m, false))}
-                </div>
-              ))
+              <div className="flex flex-col pt-1">
+                {searchedModels.map((m) => renderModelItem(m, true))}
+              </div>
             )}
-          </div>
-
-          {/* Minimalist Shortcuts Status Footer */}
-          <div className="px-4 py-2 border-t modal-border-subtle flex items-center justify-between text-[10.5px] modal-text-muted shrink-0 select-none">
-            <span>{t('dialog.model.shortcuts')}</span>
           </div>
         </div>
       </div>
 
-      {/* Flyout Side Card for Reasoning Effort */}
+      {/* Hover Side Flyout with Segmented Effort Control + Real Capabilities */}
       {hoveredModel && (
         <ModelEffortFlyout
           model={hoveredModel}
@@ -566,7 +550,9 @@ export const ModelSelectorModal: React.FC<ModelSelectorModalProps> = ({
             setHoveredModel(null);
           }}
           isFavorite={Boolean(
-            favoriteMap[`${hoveredModel.providerId || hoveredModel.provider.toLowerCase()}:${hoveredModel.id}`]
+            favoriteMap[
+              `${hoveredModel.providerId || hoveredModel.provider.toLowerCase()}:${hoveredModel.id}`
+            ]
           )}
           onToggleFavorite={() => {
             toggleFavoriteModel(
@@ -580,7 +566,6 @@ export const ModelSelectorModal: React.FC<ModelSelectorModalProps> = ({
         />
       )}
 
-      {/* Sub-modals */}
       {activeModal === 'integrations' && (
         <IntegrationsModal
           onClose={() => setActiveModal('none')}
