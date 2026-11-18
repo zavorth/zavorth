@@ -348,21 +348,13 @@ export class ReviewCouncilTool extends BaseTool {
     try {
       const { getUnifiedApprovalHarness } = await import('../../governance/infrastructure/approvals/UnifiedApprovalHarnessService.js');
       const unifiedHarness = getUnifiedApprovalHarness();
-      // Adapter to match CouncilApprovalPort interface
       approvalHarness = {
-        evaluateAutoApproval: async (input) => {
-          const result = await unifiedHarness.evaluateAutoApproval({
-            actionName: input.actionName,
-            sessionId: input.sessionId,
-            riskLevel: input.riskLevel,
-            actorContext: undefined,
-          });
-          return {
-            autoApproved: result.autoApproved,
-            reason: result.reason,
-            receipt: result.receipt ? { id: result.receipt.receiptId } : undefined,
-          };
-        },
+        evaluateAutoApproval: async (input) => unifiedHarness.evaluateAutoApproval({
+          actionName: input.actionName,
+          sessionId: input.sessionId,
+          riskLevel: input.riskLevel,
+          actorContext: undefined,
+        }),
       };
     } catch (error: unknown) {
       logger.warn('[ReviewCouncil] approval harness unavailable; live reviewers stay unlaunched', error);
