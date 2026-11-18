@@ -290,8 +290,8 @@ export class LocalExecutor implements IExecutor {
       const resolvedCwd = WorkspaceResolver.validate(request.workspace);
       const sandboxTier = this.sandboxExecution.resolveSandboxTier(request);
       const shouldSandbox = sandboxTier !== null;
-      const dockerAvailable = this.sandboxExecution.isDockerAvailable();
-      const firecrackerAvailable = this.sandboxExecution.isFirecrackerAvailable();
+      const dockerAvailable = await this.sandboxExecution.isDockerAvailable();
+      const firecrackerAvailable = await this.sandboxExecution.isFirecrackerAvailable();
 
       // MicroVM required but neither Firecracker nor Docker available → block
       if (sandboxTier?.tier === 'microvm' && !firecrackerAvailable) {

@@ -169,7 +169,7 @@ export class EngineeringCoreService {
     const intent = this.requireIntent(request);
     const context = await this.contextService.buildContext(request.workspaceHint || intent.workspaceHint || null);
     const runId = this.ledgerService.nextRunId();
-    const requirementGaps = this.requirementGapService.detectForIntent({
+    const requirementGaps = await this.requirementGapService.detectForIntent({
       intent,
       context,
     });

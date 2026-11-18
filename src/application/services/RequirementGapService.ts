@@ -17,15 +17,18 @@ export class RequirementGapService {
     this.sandboxExecutionService = options.sandboxExecutionService || new SandboxExecutionService();
   }
 
-  public detectForIntent(input: {
+  public async detectForIntent(input: {
     intent: EngineeringIntent;
     context: EngineeringContextSnapshot;
     stderr?: string | null;
-  }): RequirementGap[] {
+  }): Promise<RequirementGap[]> {
     const gaps: RequirementGap[] = [];
     const stderr = String(input.stderr || '').trim();
 
-    if (this.requiresDockerBoundary(input.intent) && !this.sandboxExecutionService.isDockerAvailable()) {
+    if (
+      this.requiresDockerBoundary(input.intent)
+      && !(await this.sandboxExecutionService.isDockerAvailable())
+    ) {
       gaps.push({
         id: randomUUID(),
         kind: 'missing_docker',

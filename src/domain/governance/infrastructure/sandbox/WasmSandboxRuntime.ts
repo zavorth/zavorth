@@ -17,6 +17,10 @@ export type WasmSandboxResult = SandboxResult & {
   returnValue: string | null;
 };
 
+function isWasmSandboxRequest(request: SandboxRequest | WasmSandboxRequest): request is WasmSandboxRequest {
+  return 'moduleBase64' in request;
+}
+
 const WORKER_SOURCE = `
 const { parentPort, workerData } = require('worker_threads');
 
@@ -136,7 +140,15 @@ export class WasmSandboxRuntime implements ISandboxRuntime {
       });
     }
 
-    const moduleBase64 = 'moduleBase64' in request ? request.moduleBase64 : request.code;
+    const moduleBase64 = isWasmSandboxRequest(request)
+      ? request.moduleBase64
+      : request.wasmModule ?? request.code;
+    const requestExportName = isWasmSandboxRequest(request)
+      ? request.exportName
+      : request.wasmExport;
+    const requestArgs = isWasmSandboxRequest(request)
+      ? request.args
+      : request.wasmArgs;
     const encoded = String(moduleBase64 || '').trim();
     const normalizedBase64 = collapseWhitespace(encoded.replace(/^data:application\/wasm;base64,/i, ''), '');
     if (!normalizedBase64) {
@@ -160,8 +172,6 @@ export class WasmSandboxRuntime implements ISandboxRuntime {
       });
     }
 
-    const requestExportName = 'exportName' in request ? request.exportName : undefined;
-    const requestArgs = 'args' in request ? request.args : undefined;
 
     return new Promise((resolve) => {
       const worker = new Worker(WORKER_SOURCE, {

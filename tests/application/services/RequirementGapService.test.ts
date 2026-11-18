@@ -40,7 +40,7 @@ describe('RequirementGapService', () => {
     suggestedCommands: ['npm init -y'],
   };
 
-  it('requires docker for mutating guarded runs', () => {
+  it('requires docker for mutating guarded runs', async () => {
     const service = new RequirementGapService({
       sandboxExecutionService: asPartial({
         isDockerAvailable: () => false,
@@ -48,7 +48,7 @@ describe('RequirementGapService', () => {
       }),
     });
 
-    const gaps = service.detectForIntent({
+    const gaps = await service.detectForIntent({
       intent: mutatingIntent,
       context: baseContext,
     });
@@ -61,7 +61,7 @@ describe('RequirementGapService', () => {
     ]));
   });
 
-  it('detects missing dependencies from stderr', () => {
+  it('detects missing dependencies from stderr', async () => {
     const service = new RequirementGapService({
       sandboxExecutionService: asPartial({
         isDockerAvailable: () => true,
@@ -69,7 +69,7 @@ describe('RequirementGapService', () => {
       }),
     });
 
-    const gaps = service.detectForIntent({
+    const gaps = await service.detectForIntent({
       intent: mutatingIntent,
       context: baseContext,
       stderr: "Error: Cannot find module 'express'",
@@ -83,7 +83,7 @@ describe('RequirementGapService', () => {
     ]));
   });
 
-  it('does not require docker for supervised browser control intents', () => {
+  it('does not require docker for supervised browser control intents', async () => {
     const service = new RequirementGapService({
       sandboxExecutionService: asPartial({
         isDockerAvailable: () => false,
@@ -91,7 +91,7 @@ describe('RequirementGapService', () => {
       }),
     });
 
-    const gaps = service.detectForIntent({
+    const gaps = await service.detectForIntent({
       intent: {
         kind: 'system_overlord_operation',
         objective: 'abra o navegador em https://example.com',
