@@ -4,12 +4,13 @@
  * Does not replace SurfaceResponse — profiles describe what a surface can render.
  */
 
+import { CONTRACTS } from '../registry.js';
 import type { IntelligenceTrustMode } from '../native/IntelligenceFabricContract.js';
 import type { SurfaceRenderTarget } from './SurfaceResponseContract.js';
 import type { ChannelCapabilityNativeMode } from '../channel/ChannelCapabilityContract.js';
 import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
-export const SURFACE_AFFORDANCE_CONTRACT_VERSION = 'surface-affordance/v1' as const;
+export const SURFACE_AFFORDANCE_CONTRACT_VERSION = CONTRACTS.SURFACE_AFFORDANCE;
 
 export type SurfaceAffordanceId =
   | 'text'

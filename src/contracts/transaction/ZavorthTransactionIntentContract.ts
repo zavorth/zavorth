@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   ZavorthTransactionActionKind,
   ZavorthTransactionExecutionMode,
@@ -5,7 +6,7 @@ import type {
   ZavorthTransactionRiskLevel,
 } from './ZavorthTransactionPlaneContract.js';
 
-export const ZAVORTH_TRANSACTION_INTENT_CONTRACT_VERSION = 'zavorth-transaction-intent/gate-1' as const;
+export const ZAVORTH_TRANSACTION_INTENT_CONTRACT_VERSION = CONTRACTS.ZAVORTH_TRANSACTION_INTENT;
 
 export type ZavorthTransactionIntentKind =
   | 'monitor-price'

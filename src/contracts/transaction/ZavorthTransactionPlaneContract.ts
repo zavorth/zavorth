@@ -1,4 +1,5 @@
-export const ZAVORTH_TRANSACTION_PLANE_CONTRACT_VERSION = 'zavorth-transaction-plane/gate-0' as const;
+import { CONTRACTS } from '../registry.js';
+export const ZAVORTH_TRANSACTION_PLANE_CONTRACT_VERSION = CONTRACTS.ZAVORTH_TRANSACTION_PLANE;
 
 export type ZavorthTransactionRiskLevel = 'low' | 'medium' | 'high' | 'critical';
 

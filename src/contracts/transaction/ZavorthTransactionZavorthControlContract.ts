@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   ZavorthTransactionSurfaceAction,
   ZavorthTransactionSurfaceKind,
@@ -6,8 +7,7 @@ import type {
 } from './ZavorthTransactionSurfaceContract.js';
 import type { ZavorthTransactionRuntimeStatus } from './ZavorthTransactionRuntimeContract.js';
 
-export const ZAVORTH_TRANSACTION_ZAVORTH_CONTROL_CONTRACT_VERSION =
-  'zavorth-transaction-zavorthControl/gate-8' as const;
+export const ZAVORTH_TRANSACTION_ZAVORTH_CONTROL_CONTRACT_VERSION = CONTRACTS.ZAVORTH_TRANSACTION_ZAVORTH_CONTROL;
 
 export type ZavorthTransactionZavorthControlLaneKind =
   | 'intake'

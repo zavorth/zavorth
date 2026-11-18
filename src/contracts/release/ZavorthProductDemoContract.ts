@@ -1,6 +1,7 @@
+import { CONTRACTS } from '../registry.js';
 import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
-export const ZAVORTH_PRODUCT_DEMO_CONTRACT_VERSION = '2026-05-16.phase-f.connector-demo' as const;
+export const ZAVORTH_PRODUCT_DEMO_CONTRACT_VERSION = CONTRACTS.ZAVORTH_PRODUCT_DEMO;
 
 export type ZavorthProductDemoStatus = 'ready' | 'needs_setup';
 

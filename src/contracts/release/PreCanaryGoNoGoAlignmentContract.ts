@@ -1,7 +1,8 @@
+import { CONTRACTS } from '../registry.js';
 import type { ReleaseCertificationGateStatus } from './ReleaseCertificationContract.js';
 import type { ReleaseCandidateDistributionRehearsalSnapshot } from './ReleaseCandidateDistributionRehearsalContract.js';
 
-export const ZAVORTH_PRE_CANARY_GO_NO_GO_ALIGNMENT_CONTRACT_VERSION = '2026-05-04.gate-18';
+export const ZAVORTH_PRE_CANARY_GO_NO_GO_ALIGNMENT_CONTRACT_VERSION = CONTRACTS.ZAVORTH_PRE_CANARY_GO_NO_GO_ALIGNMENT;
 
 export type PreCanaryGoNoGoAlignmentStatus = 'aligned' | 'attention' | 'blocked';
 

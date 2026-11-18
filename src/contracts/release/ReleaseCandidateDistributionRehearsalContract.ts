@@ -1,7 +1,8 @@
+import { CONTRACTS } from '../registry.js';
 import type { ReleaseCertificationGateStatus } from './ReleaseCertificationContract.js';
 import type { ReleaseCandidatePackageFreezeSnapshot } from './ReleaseCandidatePackageFreezeContract.js';
 
-export const ZAVORTH_RELEASE_CANDIDATE_DISTRIBUTION_REHEARSAL_CONTRACT_VERSION = '2026-05-04.gate-17';
+export const ZAVORTH_RELEASE_CANDIDATE_DISTRIBUTION_REHEARSAL_CONTRACT_VERSION = CONTRACTS.ZAVORTH_RELEASE_CANDIDATE_DISTRIBUTION_REHEARSAL;
 
 export type ReleaseCandidateDistributionRehearsalStatus = 'rehearsed' | 'attention' | 'blocked';
 

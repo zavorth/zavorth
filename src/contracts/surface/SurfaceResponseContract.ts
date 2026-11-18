@@ -1,7 +1,8 @@
+import { CONTRACTS } from '../registry.js';
 import type { FailurePresentation } from './FailurePresentationContract.js';
 import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
-export const SURFACE_RESPONSE_CONTRACT_VERSION = 'surface-response/v1' as const;
+export const SURFACE_RESPONSE_CONTRACT_VERSION = CONTRACTS.SURFACE_RESPONSE;
 
 export type SurfaceResponseVersion = typeof SURFACE_RESPONSE_CONTRACT_VERSION;
 

@@ -10,9 +10,10 @@
  * LEI ZERO: `apiKeyEnv` carries an environment variable NAME only — never a
  * secret value. `rawCapped` is redacted before it can reach any surface.
  */
+import { CONTRACTS } from '../registry.js';
 import type { RuntimeFailureClass } from '../runtime/model/RuntimeFailureTaxonomy.js';
 
-export const FAILURE_PRESENTATION_CONTRACT_VERSION = 'failure-presentation/v1' as const;
+export const FAILURE_PRESENTATION_CONTRACT_VERSION = CONTRACTS.FAILURE_PRESENTATION;
 
 /**
  * What the user can do next. Flags with a fixed CLI command are mapped through

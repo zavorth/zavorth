@@ -1,7 +1,8 @@
+import { CONTRACTS } from '../registry.js';
 import type { ReleaseCertificationGateStatus } from './ReleaseCertificationContract.js';
 import type { CanaryExecutionApprovalLedgerSnapshot } from './CanaryExecutionApprovalLedgerContract.js';
 
-export const ZAVORTH_CANARY_LAUNCH_REHEARSAL_CONTRACT_VERSION = '2026-05-04.gate-21';
+export const ZAVORTH_CANARY_LAUNCH_REHEARSAL_CONTRACT_VERSION = CONTRACTS.ZAVORTH_CANARY_LAUNCH_REHEARSAL;
 
 export type CanaryLaunchRehearsalStatus = 'rehearsal-ready' | 'attention' | 'blocked';
 

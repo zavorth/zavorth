@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../registry.js';
 import type { CapabilityNormalizationSnapshot } from '../capability/CapabilityNormalizationContract.js';
 import type { CodexRuntimeSnapshot } from '../runtime/CodexRuntimeContract.js';
 import type { ModuleSdkExportSnapshot } from '../native/ModuleSdkExportContract.js';
@@ -6,7 +7,7 @@ import type { ReleaseCertificationSnapshot } from './ReleaseCertificationContrac
 import type { ProviderChannelSmokeProofSnapshot } from '../provider/ProviderChannelSmokeProofContract.js';
 import type { RuntimeFamilyClosureSnapshot } from '../runtime/RuntimeFamilyClosureContract.js';
 
-export const ZAVORTH_FINAL_ABSORPTION_CERTIFICATION_CONTRACT_VERSION = '2026-05-04.worker-7' as const;
+export const ZAVORTH_FINAL_ABSORPTION_CERTIFICATION_CONTRACT_VERSION = CONTRACTS.ZAVORTH_FINAL_ABSORPTION_CERTIFICATION;
 
 export type FinalAbsorptionCertificationStatus =
   | 'certified'

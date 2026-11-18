@@ -1,5 +1,5 @@
-export const ZAVORTH_EXTERNAL_AGENT_GATEWAY_CONTRACT_VERSION =
-  'zavorth-external-agent-gateway/1' as const;
+import { CONTRACTS } from '../registry.js';
+export const ZAVORTH_EXTERNAL_AGENT_GATEWAY_CONTRACT_VERSION = CONTRACTS.ZAVORTH_EXTERNAL_AGENT_GATEWAY;
 
 import type { TransportChainEntry } from '../../domain/ecosystem/domain/external-agents/TransportChain.js';
 import type { UnifiedToolObservation } from '../../domain/ecosystem/domain/external-agents/UnifiedExternalReceipt.js';

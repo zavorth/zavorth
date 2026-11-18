@@ -1,7 +1,8 @@
+import { CONTRACTS } from '../registry.js';
 import type { ReleaseCertificationGateStatus } from './ReleaseCertificationContract.js';
 import type { CanaryMonitoringRollbackGateSnapshot } from './CanaryMonitoringRollbackGateContract.js';
 
-export const ZAVORTH_CANARY_PROMOTION_DECISION_LEDGER_CONTRACT_VERSION = '2026-05-04.gate-23';
+export const ZAVORTH_CANARY_PROMOTION_DECISION_LEDGER_CONTRACT_VERSION = CONTRACTS.ZAVORTH_CANARY_PROMOTION_DECISION_LEDGER;
 
 export type CanaryPromotionDecisionLedgerStatus =
   | 'decision-ledger-ready'

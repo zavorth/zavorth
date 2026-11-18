@@ -1,7 +1,8 @@
+import { CONTRACTS } from '../registry.js';
 import type { ReleaseCertificationGateStatus } from './ReleaseCertificationContract.js';
 import type { CanaryLaunchRehearsalSnapshot } from './CanaryLaunchRehearsalContract.js';
 
-export const ZAVORTH_CANARY_MONITORING_ROLLBACK_GATE_CONTRACT_VERSION = '2026-05-04.gate-22';
+export const ZAVORTH_CANARY_MONITORING_ROLLBACK_GATE_CONTRACT_VERSION = CONTRACTS.ZAVORTH_CANARY_MONITORING_ROLLBACK_GATE;
 
 export type CanaryMonitoringRollbackGateStatus =
   | 'monitoring-gate-ready'

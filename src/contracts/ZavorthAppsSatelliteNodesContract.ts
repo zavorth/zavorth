@@ -1,5 +1,5 @@
-export const ZAVORTH_APPS_SATELLITE_NODES_CONTRACT_VERSION =
-  '2026-05-24.apps-satellite-nodes-phase-7' as const;
+import { CONTRACTS } from './registry.js';
+export const ZAVORTH_APPS_SATELLITE_NODES_CONTRACT_VERSION = CONTRACTS.ZAVORTH_APPS_SATELLITE_NODES;
 
 export type ZavorthAppsSatelliteAction =
   | 'apps.status'

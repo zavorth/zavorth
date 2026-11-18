@@ -1,5 +1,5 @@
-export const ZAVORTH_LIVE_CERTIFICATION_MATRIX_CONTRACT_VERSION =
-  '2026-05-14.gate-13-live-certification-matrix' as const;
+import { CONTRACTS } from '../registry.js';
+export const ZAVORTH_LIVE_CERTIFICATION_MATRIX_CONTRACT_VERSION = CONTRACTS.ZAVORTH_LIVE_CERTIFICATION_MATRIX;
 
 export type ZavorthLiveCertificationGateStatus = 'passed' | 'attention' | 'blocked';
 

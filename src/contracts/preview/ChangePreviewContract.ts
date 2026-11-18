@@ -6,8 +6,8 @@
  * Honesty: never claim a full world twin when data is insufficient.
  */
 
-export const CHANGE_PREVIEW_CONTRACT_VERSION =
-  '2026-07-11.trust-loop-change-preview-v1' as const;
+import { CONTRACTS } from '../registry.js';
+export const CHANGE_PREVIEW_CONTRACT_VERSION = CONTRACTS.CHANGE_PREVIEW;
 
 export type ChangePreviewConfidence =
   | 'full'

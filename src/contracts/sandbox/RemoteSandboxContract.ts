@@ -1,4 +1,5 @@
-export const ZAVORTH_REMOTE_SANDBOX_CONTRACT_VERSION = '2026-05-04.worker-3' as const;
+import { CONTRACTS } from '../registry.js';
+export const ZAVORTH_REMOTE_SANDBOX_CONTRACT_VERSION = CONTRACTS.ZAVORTH_REMOTE_SANDBOX;
 
 export type RemoteSandboxStatus =
   | 'closed'

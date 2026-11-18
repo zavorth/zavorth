@@ -1,6 +1,7 @@
+import { CONTRACTS } from './registry.js';
 import type { LiveReadinessStatus } from './core/LiveReadinessContract.js';
 
-export const ZAVORTH_SATELLITE_DEVICE_LIVE_PLANE_CONTRACT_VERSION = '2026-05-05.live-checkpoint-11' as const;
+export const ZAVORTH_SATELLITE_DEVICE_LIVE_PLANE_CONTRACT_VERSION = CONTRACTS.ZAVORTH_SATELLITE_DEVICE_LIVE_PLANE;
 
 export type SatelliteDeviceLiveTargetId =
   | 'device-pair'

@@ -5,8 +5,8 @@
  * Universal structural import always remains available without a profile.
  */
 
-export const WORKSPACE_MIGRATION_PROFILE_CONTRACT_VERSION =
-  '2026-07-11.trust-loop-migration-v2' as const;
+import { CONTRACTS } from '../registry.js';
+export const WORKSPACE_MIGRATION_PROFILE_CONTRACT_VERSION = CONTRACTS.WORKSPACE_MIGRATION_PROFILE;
 
 export type WorkspaceMigrationProfileId =
   | 'auto'

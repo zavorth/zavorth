@@ -1,4 +1,5 @@
-export const PAYMENT_CONNECTOR_CONTRACT_VERSION = '1.0.0' as const;
+import { CONTRACTS } from '../registry.js';
+export const PAYMENT_CONNECTOR_CONTRACT_VERSION = CONTRACTS.PAYMENT_CONNECTOR;
 
 export type PaymentConnectorMode = 'paper' | 'live';
 

@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   ZavorthTransactionActionKind,
 } from './ZavorthTransactionPlaneContract.js';
@@ -5,7 +6,7 @@ import type {
   ZavorthTransactionConnectorKind,
 } from './ZavorthTransactionPreviewContract.js';
 
-export const ZAVORTH_TRANSACTION_CREDENTIAL_CONTRACT_VERSION = 'zavorth-transaction-credential/gate-5' as const;
+export const ZAVORTH_TRANSACTION_CREDENTIAL_CONTRACT_VERSION = CONTRACTS.ZAVORTH_TRANSACTION_CREDENTIAL;
 
 export type ZavorthTransactionCredentialEnvironment =
   | 'dry-run'

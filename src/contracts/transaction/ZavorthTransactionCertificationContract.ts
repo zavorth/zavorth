@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   ZavorthTransactionZavorthControlTone,
 } from './ZavorthTransactionZavorthControlContract.js';
@@ -8,7 +9,7 @@ import type {
   ZavorthTransactionRuntimeStatus,
 } from './ZavorthTransactionRuntimeContract.js';
 
-export const ZAVORTH_TRANSACTION_CERTIFICATION_CONTRACT_VERSION = 'zavorth-transaction-certification/gate-9' as const;
+export const ZAVORTH_TRANSACTION_CERTIFICATION_CONTRACT_VERSION = CONTRACTS.ZAVORTH_TRANSACTION_CERTIFICATION;
 
 export type ZavorthTransactionCertificationStatus = 'passed' | 'failed';
 

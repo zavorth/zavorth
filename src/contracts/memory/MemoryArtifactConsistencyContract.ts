@@ -1,6 +1,7 @@
+import { CONTRACTS } from '../registry.js';
 import type { ZavorthPluginManifest } from '../core/PluginManifestContract.js';
 
-export const ZAVORTH_MEMORY_ARTIFACT_CONSISTENCY_CONTRACT_VERSION = '2026-05-04.gate-7';
+export const ZAVORTH_MEMORY_ARTIFACT_CONSISTENCY_CONTRACT_VERSION = CONTRACTS.ZAVORTH_MEMORY_ARTIFACT_CONSISTENCY;
 
 export type MemoryArtifactConsistencySurface =
   | 'artifact-ledger'

@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../registry.js';
 import type {
   ZavorthLiveCanaryAdapterActionKind,
   ZavorthLiveCanaryAdapterInput,
@@ -6,8 +7,7 @@ import type {
 } from './ZavorthLiveCanaryExecutionAdapterReviewContract.js';
 import type { ZavorthCrossSurfaceProjectionSurface } from '../runtime/ZavorthCrossSurfaceRuntimeProjectionContract.js';
 
-export const ZAVORTH_LIVE_CANARY_APPLY_GATE_ROLLBACK_DRILL_CONTRACT_VERSION =
-  '2026-05-11.live-canary-apply-gate-rollback-drill-checkpoint-9' as const;
+export const ZAVORTH_LIVE_CANARY_APPLY_GATE_ROLLBACK_DRILL_CONTRACT_VERSION = CONTRACTS.ZAVORTH_LIVE_CANARY_APPLY_GATE_ROLLBACK_DRILL;
 
 export const ZAVORTH_LIVE_CANARY_REQUIRED_FINAL_PHRASE = 'APPLY ZAVORTH LIVE CANARY' as const;
 

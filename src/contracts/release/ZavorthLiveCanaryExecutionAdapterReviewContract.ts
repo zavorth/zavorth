@@ -1,11 +1,11 @@
+import { CONTRACTS } from '../registry.js';
 import type { ZavorthCrossSurfaceProjectionSurface } from '../runtime/ZavorthCrossSurfaceRuntimeProjectionContract.js';
 import type {
   ZavorthUxRolloutEvidenceCanaryInput,
   ZavorthUxRolloutEvidenceCanarySnapshot,
 } from './ZavorthUxRolloutEvidenceCanaryContract.js';
 
-export const ZAVORTH_LIVE_CANARY_EXECUTION_ADAPTER_REVIEW_CONTRACT_VERSION =
-  '2026-05-11.live-canary-execution-adapter-review-checkpoint-8' as const;
+export const ZAVORTH_LIVE_CANARY_EXECUTION_ADAPTER_REVIEW_CONTRACT_VERSION = CONTRACTS.ZAVORTH_LIVE_CANARY_EXECUTION_ADAPTER_REVIEW;
 
 export type ZavorthLiveCanaryAdapterReviewStatus =
   | 'adapter-reviewed'

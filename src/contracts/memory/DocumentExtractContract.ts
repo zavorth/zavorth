@@ -1,4 +1,5 @@
-export const DOCUMENT_EXTRACT_CONTRACT_VERSION = 'document-extract-v1' as const;
+import { CONTRACTS } from '../registry.js';
+export const DOCUMENT_EXTRACT_CONTRACT_VERSION = CONTRACTS.DOCUMENT_EXTRACT;
 export const DOCUMENT_EXTRACT_CAPABILITY_ID = 'document.extract' as const;
 
 export type DocumentExtractMode = 'text' | 'tables' | 'metadata' | 'full';

@@ -1,5 +1,5 @@
-export const ZAVORTH_PRODUCT_QA_LIVE_CONTRACT_VERSION =
-  '2026-05-24.product-qa-live-phase-9' as const;
+import { CONTRACTS } from '../registry.js';
+export const ZAVORTH_PRODUCT_QA_LIVE_CONTRACT_VERSION = CONTRACTS.ZAVORTH_PRODUCT_QA_LIVE;
 
 export type ZavorthProductQaLiveAction =
   | 'qa.status'

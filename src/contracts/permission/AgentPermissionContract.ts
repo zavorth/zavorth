@@ -5,8 +5,8 @@
  * No TOTP. Surfaces only render the same four actions.
  */
 
-export const ZAVORTH_AGENT_PERMISSION_CONTRACT_VERSION =
-  '2026-07-13.agent-permission-v1' as const;
+import { CONTRACTS } from '../registry.js';
+export const ZAVORTH_AGENT_PERMISSION_CONTRACT_VERSION = CONTRACTS.ZAVORTH_AGENT_PERMISSION;
 
 export type AgentPermissionChoice = 'once' | 'session' | 'always' | 'deny';
 

@@ -7,10 +7,11 @@
  * Fail-closed by construction: no green harness, no registration.
  */
 
+import { CONTRACTS } from '../registry.js';
 import { z } from 'zod';
 import type { ProbeObservation } from '../../domain/providers/infrastructure/interview/ProbeObservationContract.js';
 
-export const PROVIDER_AUTHORING_CONTRACT_VERSION = '2026-09-27.author-2' as const;
+export const PROVIDER_AUTHORING_CONTRACT_VERSION = CONTRACTS.PROVIDER_AUTHORING;
 
 /** The brief handed to the LLM inside the authoring loop. */
 export const ProviderAuthoringBriefZod = z.object({

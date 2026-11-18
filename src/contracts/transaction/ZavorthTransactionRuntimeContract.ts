@@ -1,3 +1,4 @@
+import { CONTRACTS } from '../registry.js';
 import type { ZavorthTransactionApprovalLedgerEntry } from './ZavorthTransactionApprovalContract.js';
 import type {
   ZavorthTransactionConnectorMode,
@@ -13,7 +14,7 @@ import type {
 import type { ZavorthTransactionActionKind } from './ZavorthTransactionPlaneContract.js';
 import type { ZavorthTransactionPreview } from './ZavorthTransactionPreviewContract.js';
 
-export const ZAVORTH_TRANSACTION_RUNTIME_CONTRACT_VERSION = 'zavorth-transaction-runtime/gate-6' as const;
+export const ZAVORTH_TRANSACTION_RUNTIME_CONTRACT_VERSION = CONTRACTS.ZAVORTH_TRANSACTION_RUNTIME;
 
 export type ZavorthTransactionRuntimeStatus =
   | 'preview-ready'

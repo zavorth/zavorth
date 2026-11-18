@@ -4,12 +4,12 @@
  * Surfaces are adapters; none is product-primary.
  */
 
+import { CONTRACTS } from '../registry.js';
 import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
 
 
 
-export const ZAVORTH_SURFACE_AGENT_CONTRACT_VERSION =
-  '2026-07-13.surface-agent-contracts-v1' as const;
+export const ZAVORTH_SURFACE_AGENT_CONTRACT_VERSION = CONTRACTS.ZAVORTH_SURFACE_AGENT;
 
 export const ZAVORTH_SURFACE_AGENT_GATES = {
   power: 'C1_POWER_ACTION',

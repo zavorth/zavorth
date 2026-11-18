@@ -1,4 +1,5 @@
-export const ZAVORTH_PRODUCT_HARDENING_CONTRACT_VERSION = 'zavorth-product-hardening/1' as const;
+import { CONTRACTS } from '../registry.js';
+export const ZAVORTH_PRODUCT_HARDENING_CONTRACT_VERSION = CONTRACTS.ZAVORTH_PRODUCT_HARDENING;
 
 export type ZavorthProductHardeningStatus = 'ready' | 'attention' | 'blocked';
 
