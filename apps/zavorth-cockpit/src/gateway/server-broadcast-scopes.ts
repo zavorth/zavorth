@@ -101,6 +101,9 @@ const EVENT_SCOPE_GUARDS: Record<string, string[]> = {
   "session.reaction": [SESSION_READ_SCOPE],
   "session.typing": [SESSION_READ_SCOPE],
   "session.tool": [SESSION_READ_SCOPE],
+  // A room routing decision names member sessions; session readers may see it.
+  "room.routed": [SESSION_READ_SCOPE],
+  "room.assignment": [SESSION_READ_SCOPE],
   "socket.drain": [SESSION_READ_SCOPE],
   // Operator terminal byte/exit streams. Admin-gated to match the terminal.*
   // methods; also targeted to the owning connection at broadcast time.

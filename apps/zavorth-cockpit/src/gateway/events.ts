@@ -39,6 +39,8 @@ export const GATEWAY_EVENTS = [
   "session.typing",
   "session.tool",
   "sessions.changed",
+  "room.routed",
+  "room.assignment",
   "worktrees.branches.changed",
   "projects.checkoutOptions.changed",
   "sessions.processes.changed",

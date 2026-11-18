@@ -4,6 +4,8 @@ import { NonEmptyString, SessionLabelString } from "./primitives.js";
 import { stringLiteralUnion } from "./string-literal-union.js";
 
 /** How a room decides which member sessions must answer a message. */
+export type RoomRoutingPolicy = Static<typeof RoomRoutingPolicySchema>;
+
 export const RoomRoutingPolicySchema = stringLiteralUnion(["everyone", "lead", "auto"]);
 
 const RoomIdSchema = Type.String({ minLength: 1, maxLength: 128 });
@@ -20,6 +22,8 @@ const RoomMessageSchema = Type.String({ minLength: 1, maxLength: 16_384 });
 const NonBlankSessionLabelString = Type.String({ ...SessionLabelString, pattern: "\\S" });
 
 /** A durable multi-session room owned by the Gateway. */
+export type RoomSummary = Static<typeof RoomSummarySchema>;
+
 export const RoomSummarySchema = closedObject({
   id: RoomIdSchema,
   name: SessionLabelString,
@@ -97,6 +101,8 @@ export const RoomSendResultSchema = closedObject({
 });
 
 /** The routing decision the host made for one room message. */
+export type RoomRoutedEventPayload = Static<typeof RoomRoutedEventPayloadSchema>;
+
 export const RoomRoutedEventPayloadSchema = closedObject({
   roomId: RoomIdSchema,
   policy: RoomRoutingPolicySchema,
@@ -107,6 +113,8 @@ export const RoomRoutedEventPayloadSchema = closedObject({
 });
 
 /** The delivery outcome of one room message for one member session. */
+export type RoomAssignmentEventPayload = Static<typeof RoomAssignmentEventPayloadSchema>;
+
 export const RoomAssignmentEventPayloadSchema = closedObject({
   roomId: RoomIdSchema,
   sessionId: RoomSessionKeySchema,

@@ -61,6 +61,7 @@ const CORE_GATEWAY_HANDLER_MODULES = {
   worktrees: () => import("./worktrees.js").then((module) => module.worktreesHandlers),
   "exec-approvals": () =>
     import("./exec-approvals.js").then((module) => module.execApprovalsHandlers),
+  rooms: () => import("./rooms.js").then((module) => module.roomHandlers),
   fs: () => import("./fs.js").then((module) => module.fsHandlers),
   health: () => import("./health.js").then((module) => module.healthHandlers),
   logs: () => import("./logs.js").then((module) => module.logsHandlers),

@@ -26,6 +26,7 @@ export * from "./schema/web-search.js";
 export * from "./schema/plugin-skills.js";
 export * from "./schema/ui-command.js";
 export * from "./schema/themes.js";
+export * from "./schema/rooms.js";
 export * from "./theme.js";
 export { TALK_VOICE_CHANGE_TIMEOUT_MS } from "./schema/talk-voice.js";
 export * from "./schema/board.js";
