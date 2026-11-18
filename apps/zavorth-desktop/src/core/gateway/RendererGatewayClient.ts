@@ -73,11 +73,19 @@ const getDesktopApi = (): ZavorthDesktopApi | null => {
   return (window as unknown as { zavorthDesktop?: ZavorthDesktopApi }).zavorthDesktop ?? null;
 };
 
+const VALID_CONNECTION_STATES = new Set<ConnectionState>([
+  'disconnected',
+  'connecting',
+  'connected',
+  'reconnecting',
+  'failed',
+]);
+
 // ============================================================================
 // IPC Transport for Renderer
 // ============================================================================
 
-class RendererIpcTransport implements Transport {
+export class RendererIpcTransport implements Transport {
   readonly #config: TransportConfig;
   #state: ConnectionState = 'disconnected';
   #eventHandlers = new Map<GatewayEventName, Set<(payload: unknown) => void>>();
@@ -90,10 +98,7 @@ class RendererIpcTransport implements Transport {
       timer: ReturnType<typeof setTimeout>;
     }
   >();
-  #messageListener: ((...args: unknown[]) => void) | null = null;
-  #responseListener: ((...args: unknown[]) => void) | null = null;
-  #eventListener: ((...args: unknown[]) => void) | null = null;
-  #serverRequestListener: ((...args: unknown[]) => void) | null = null;
+  #ipcUnsubscribers: Array<() => void> = [];
 
   constructor(config: TransportConfig) {
     this.#config = config;
@@ -110,6 +115,18 @@ class RendererIpcTransport implements Transport {
     }
   }
 
+  #cleanupIpcListeners(): void {
+    const unsubscribers = this.#ipcUnsubscribers;
+    this.#ipcUnsubscribers = [];
+    for (const unsubscribe of unsubscribers) {
+      try {
+        unsubscribe();
+      } catch (error) {
+        console.warn('[RendererIpcTransport] Failed to unsubscribe IPC listener:', error);
+      }
+    }
+  }
+
   async connect(): Promise<void> {
     if (this.#state === 'connected' || this.#state === 'connecting') {
       return;
@@ -117,27 +134,28 @@ class RendererIpcTransport implements Transport {
 
     this.#setState('connecting');
 
-    // Verify we're in an Electron renderer with the preload bridge
     const api = getDesktopApi();
     if (typeof window === 'undefined' || !api) {
+      this.#setState('failed');
       throw new Error('RendererIpcTransport requires Electron renderer with zavorthDesktop bridge');
     }
 
-    // Set up message listener for responses and events
-    this.#messageListener = (...args: unknown[]) => {
-      // args[0] is the message payload, we need to know which channel it came from
-      // Since we register separate listeners per channel, we'll handle this differently
-      // For now, we'll use a wrapper that captures the channel
-    };
+    this.#cleanupIpcListeners();
 
-    // We need separate listeners for each channel to know which channel the message came from
-    this.#responseListener = (...args: unknown[]) => this.#handleIpcMessage('gateway:response', args);
-    this.#eventListener = (...args: unknown[]) => this.#handleIpcMessage('gateway:event', args);
-    this.#serverRequestListener = (...args: unknown[]) => this.#handleIpcMessage('gateway:server-request', args);
-
-    api.ipcOn('gateway:response', this.#responseListener);
-    api.ipcOn('gateway:event', this.#eventListener);
-    api.ipcOn('gateway:server-request', this.#serverRequestListener);
+    this.#ipcUnsubscribers.push(
+      api.ipcOn('gateway:response', (...args: unknown[]) =>
+        this.#handleIpcMessage('gateway:response', args),
+      ),
+      api.ipcOn('gateway:event', (...args: unknown[]) =>
+        this.#handleIpcMessage('gateway:event', args),
+      ),
+      api.ipcOn('gateway:server-request', (...args: unknown[]) =>
+        this.#handleIpcMessage('gateway:server-request', args),
+      ),
+      api.ipcOn('gateway:state-change', (...args: unknown[]) =>
+        this.#handleIpcMessage('gateway:state-change', args),
+      ),
+    );
 
     try {
       await api.ipcInvoke('gateway:connect', {
@@ -146,31 +164,18 @@ class RendererIpcTransport implements Transport {
 
       this.#setState('connected');
     } catch (error) {
+      this.#cleanupIpcListeners();
       this.#setState('failed');
       throw error;
     }
   }
 
   async disconnect(): Promise<void> {
-    if (this.#state === 'disconnected') {
+    if (this.#state === 'disconnected' && this.#ipcUnsubscribers.length === 0) {
       return;
     }
 
-    const api = getDesktopApi();
-    if (api) {
-      if (this.#responseListener) {
-        api.ipcOff('gateway:response', this.#responseListener);
-        this.#responseListener = null;
-      }
-      if (this.#eventListener) {
-        api.ipcOff('gateway:event', this.#eventListener);
-        this.#eventListener = null;
-      }
-      if (this.#serverRequestListener) {
-        api.ipcOff('gateway:server-request', this.#serverRequestListener);
-        this.#serverRequestListener = null;
-      }
-    }
+    this.#cleanupIpcListeners();
 
     for (const [, { reject, timer }] of this.#pendingCalls) {
       clearTimeout(timer);
@@ -178,11 +183,12 @@ class RendererIpcTransport implements Transport {
     }
     this.#pendingCalls.clear();
 
+    const api = getDesktopApi();
     if (api) {
       try {
         await api.ipcInvoke('gateway:disconnect');
-      } catch {
-        // Ignore errors on disconnect
+      } catch (error) {
+        console.warn('[RendererIpcTransport] Error during gateway:disconnect:', error);
       }
     }
 
@@ -272,7 +278,20 @@ class RendererIpcTransport implements Transport {
     } else if (channel === 'gateway:event') {
       this.#handleEvent(message);
     } else if (channel === 'gateway:server-request') {
-      this.#handleServerRequest(message);
+      void this.#handleServerRequest(message);
+    } else if (channel === 'gateway:state-change') {
+      this.#handleStateChange(message);
+    }
+  }
+
+  #handleStateChange(message: unknown): void {
+    const payload = message as { state?: unknown } | undefined;
+    if (
+      typeof payload?.state === 'string' &&
+      VALID_CONNECTION_STATES.has(payload.state as ConnectionState) &&
+      this.#state !== 'connecting'
+    ) {
+      this.#setState(payload.state as ConnectionState);
     }
   }
 
@@ -326,18 +345,24 @@ class RendererIpcTransport implements Transport {
       params: unknown;
     };
 
-    const handler = this.#serverRequestHandlers.get(request.method);
-
-    if (!handler) {
-      console.warn(`[RendererIpcTransport] No handler for server request: ${request.method}`);
-      return;
-    }
-
     const api = getDesktopApi();
     if (!api) return;
 
+    const handler = this.#serverRequestHandlers.get(request.method);
+
+    if (!handler && !this.#config.onServerRequest) {
+      console.warn(`[RendererIpcTransport] No handler for server request: ${request.method}`);
+      await api.ipcSend('gateway:server-response', {
+        requestId: request.requestId,
+        result: { handled: false },
+      });
+      return;
+    }
+
     try {
-      const result = await handler(request.params);
+      const result = handler
+        ? await handler(request.params)
+        : await this.#config.onServerRequest!(request.method as ServerRequestMethod, request.params);
       await api.ipcSend('gateway:server-response', {
         requestId: request.requestId,
         result,
@@ -403,8 +428,16 @@ export async function initializeRendererGatewayClient(config?: Partial<Transport
 }
 
 function readViteEnv(name: string): string {
-  const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
-  return String(env?.[name] ?? '').trim();
+  const globalEnv = (
+    globalThis as unknown as {
+      __ZAVORTH_ENV__?: Record<string, string | undefined>;
+      window?: { __ZAVORTH_ENV__?: Record<string, string | undefined> };
+    }
+  );
+  const fromWindow = typeof window !== 'undefined' ? globalEnv.window?.__ZAVORTH_ENV__?.[name] : undefined;
+  const fromGlobal = globalEnv.__ZAVORTH_ENV__?.[name];
+  const fromProcess = typeof process !== 'undefined' ? process.env?.[name] : undefined;
+  return String(fromWindow ?? fromGlobal ?? fromProcess ?? '').trim();
 }
 
 function resolveBrowserGatewayUrl(): string {

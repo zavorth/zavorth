@@ -9,6 +9,39 @@ export interface DesktopApi {
   readonly ipcOff: (channel: string, listener: (...args: unknown[]) => void) => void;
 }
 
+type IpcListener = (...args: unknown[]) => void;
+type ElectronIpcWrapper = (_event: Electron.IpcRendererEvent, ...args: unknown[]) => void;
+
+const listenerWrappers = new Map<string, Map<IpcListener, Set<ElectronIpcWrapper>>>();
+
+function trackListenerWrapper(channel: string, listener: IpcListener, wrapper: ElectronIpcWrapper): void {
+  let byListener = listenerWrappers.get(channel);
+  if (!byListener) {
+    byListener = new Map();
+    listenerWrappers.set(channel, byListener);
+  }
+  let wrappers = byListener.get(listener);
+  if (!wrappers) {
+    wrappers = new Set();
+    byListener.set(listener, wrappers);
+  }
+  wrappers.add(wrapper);
+}
+
+function untrackListenerWrapper(channel: string, listener: IpcListener, wrapper: ElectronIpcWrapper): void {
+  const byListener = listenerWrappers.get(channel);
+  if (!byListener) return;
+  const wrappers = byListener.get(listener);
+  if (!wrappers) return;
+  wrappers.delete(wrapper);
+  if (wrappers.size === 0) {
+    byListener.delete(listener);
+  }
+  if (byListener.size === 0) {
+    listenerWrappers.delete(channel);
+  }
+}
+
 const desktopApi: DesktopApi = {
   platform: process.platform,
   version: process.versions.electron,
@@ -19,16 +52,23 @@ const desktopApi: DesktopApi = {
     ipcRenderer.send(channel, ...args);
     return Promise.resolve();
   },
-  ipcOn: (channel: string, listener: (...args: unknown[]) => void): (() => void) => {
-    const wrapper = (_event: Electron.IpcRendererEvent, ...args: unknown[]) => listener(...args);
+  ipcOn: (channel: string, listener: IpcListener): (() => void) => {
+    const wrapper: ElectronIpcWrapper = (_event, ...args) => listener(...args);
+    trackListenerWrapper(channel, listener, wrapper);
     ipcRenderer.on(channel, wrapper);
     return () => {
       ipcRenderer.removeListener(channel, wrapper);
+      untrackListenerWrapper(channel, listener, wrapper);
     };
   },
-  ipcOff: (channel: string, listener: (...args: unknown[]) => void): void => {
-    // Note: This won't work perfectly without storing the wrapper, but it's OK for our use case
-    ipcRenderer.removeListener(channel, listener as any);
+  ipcOff: (channel: string, listener: IpcListener): void => {
+    const byListener = listenerWrappers.get(channel);
+    const wrappers = byListener?.get(listener);
+    if (!wrappers) return;
+    for (const wrapper of [...wrappers]) {
+      ipcRenderer.removeListener(channel, wrapper);
+      untrackListenerWrapper(channel, listener, wrapper);
+    }
   },
 };
 

@@ -1,47 +1,74 @@
-// Gateway-Backed Stores
-// Replaces mock stores with real gateway data.
-
 import { atom } from 'nanostores';
-import type { BotSummary, BotIsolationMode, BotGroupSummary } from '@zavorth/ui';
+import type { BotGroupSummary, BotSummary } from '@zavorth/ui';
 import type {
-  GatewayClient,
-  AgentSummary,
-  SessionSummary,
-  SessionHistoryResult,
-  GroupSummary,
-  GroupId,
-  GroupRoutingPolicy,
-  RowId,
-  SessionId,
-  SessionSendResult,
-  RoomSendResult,
-  RoomRoutedEventPayload,
-  RoomAssignmentEventPayload,
-  RoomMessageEventPayload,
-  RoomMessageDeltaEventPayload,
   ConnectionState,
+  GatewayEventMap,
+  GroupRoutingPolicy,
+  RoomAssignmentEventPayload,
+  RoomHistoryResult,
+  RoomMessageDeltaEventPayload,
+  RoomMessageEventPayload,
+  RoomRoutedEventPayload,
+  RoomSendResult,
+  SessionHistoryResult,
+  SessionSendResult,
+  SessionSummary,
 } from '@zavorth/gateway-client-core';
 
+export type MessageCompletePayload = GatewayEventMap['message.complete'];
+export type MessageInterimPayload = GatewayEventMap['message.interim'];
+export type RequestCancelPayload = GatewayEventMap['request.cancel'];
+export type SessionLiveInfo = GatewayEventMap['session.info'];
+export type SessionTitlePayload = GatewayEventMap['session.title'];
+export type SessionUsagePayload = GatewayEventMap['session.usage'];
+export type StatusUpdatePayload = GatewayEventMap['status.update'];
+export type SubagentEventPayload = GatewayEventMap['subagent.start'];
+export type ToolCompletePayload = GatewayEventMap['tool.complete'];
+export type ToolGeneratingPayload = GatewayEventMap['tool.generating'];
+export type ToolStartPayload = GatewayEventMap['tool.start'];
+export type ErrorPayload = GatewayEventMap['error'];
+import type {
+  BackgroundTask,
+  SubagentSession,
+  ToolCallExecution,
+  WorkspaceMessage,
+} from '../session/types.js';
+import {
+  $activeSliceSessionId,
+  createInitialSessionSlice,
+  getSessionSlice,
+  patchSessionSlice,
+  publishSessionSlice,
+} from '../session/sessionSliceStore.js';
+import {
+  appendThinkingDelta,
+  finishReasoningTurn,
+  recordGatewaySessionUsage,
+  startReasoningTurn,
+  updateReasoningPhase,
+} from '../tokens/tokenomicsStore.js';
+import {
+  getWorkspaceGatewayPort,
+  workspaceConnectionStatusStore,
+  mapConnectionState,
+  type WorkspaceConnectionStatus,
+} from './IWorkspaceGatewayPort.js';
 import { getRendererGatewayClient } from './RendererGatewayClient.js';
+import {
+  rejectServerRequest,
+  resolveApprovalServerRequest,
+  serverRequestsStore,
+} from './serverRequestsStore.js';
 import type { RoomRulePatch } from './roomRules.js';
 
-// ============================================================================
-// Type Mappings (Gateway Protocol -> UI)
-// ============================================================================
+function asRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+}
 
-// Personas carry no composition class on the wire — the registry owns the
-// role, the model preference and the isolation mode. The sidebar still needs
-// a display class, so a real persona renders as a specialist.
-function mapIsolationMode(mode: string): BotIsolationMode {
-  switch (mode) {
-    case 'temp-worktree':
-    case 'docker':
-    case 'wsl':
-    case 'external-sandbox':
-      return mode;
-    default:
-      return 'direct';
-  }
+function formatError(error: unknown, fallback: string): string {
+  return error instanceof Error ? error.message : fallback;
 }
 
 // ============================================================================
@@ -52,39 +79,15 @@ export const botsStore = atom<readonly BotSummary[]>([]);
 export const botsLoadingStore = atom<boolean>(false);
 export const botsErrorStore = atom<string | null>(null);
 
-function mapAgentToBot(agent: AgentSummary): BotSummary {
-  return {
-    id: agent.id,
-    name: agent.name,
-    role: agent.role,
-    avatar: 'sparkles',
-    composition: 'specialist',
-    isolationMode: mapIsolationMode(agent.isolationMode),
-    presence: 'idle',
-    modelPreference: agent.modelProfile ?? undefined,
-    allowedTools: undefined,
-    mandate: undefined,
-    look: 'face',
-    shape: 'diamond',
-    group: undefined,
-  };
-}
-
 export async function loadBotsFromGateway(): Promise<void> {
   botsLoadingStore.set(true);
   botsErrorStore.set(null);
 
   try {
-    const client = getRendererGatewayClient();
-    if (!client) {
-      throw new Error('Gateway client not initialized');
-    }
-
-    const result = await client.listAgents({});
-    const bots = result.agents.map(mapAgentToBot);
+    const bots = await getWorkspaceGatewayPort().listAgents();
     botsStore.set(bots);
   } catch (error) {
-    botsErrorStore.set(error instanceof Error ? error.message : 'Failed to load bots');
+    botsErrorStore.set(formatError(error, 'Failed to load bots'));
     console.error('[GatewayStores] Failed to load bots:', error);
   } finally {
     botsLoadingStore.set(false);
@@ -104,15 +107,10 @@ export async function loadSessionsFromGateway(): Promise<void> {
   gatewaySessionsErrorStore.set(null);
 
   try {
-    const client = getRendererGatewayClient();
-    if (!client) {
-      throw new Error('Gateway client not initialized');
-    }
-
-    const result = await client.listSessions({});
-    gatewaySessionsStore.set(result.sessions);
+    const sessions = await getWorkspaceGatewayPort().listSessions();
+    gatewaySessionsStore.set(sessions);
   } catch (error) {
-    gatewaySessionsErrorStore.set(error instanceof Error ? error.message : 'Failed to load sessions');
+    gatewaySessionsErrorStore.set(formatError(error, 'Failed to load sessions'));
     console.error('[GatewayStores] Failed to load sessions:', error);
   } finally {
     gatewaySessionsLoadingStore.set(false);
@@ -120,45 +118,31 @@ export async function loadSessionsFromGateway(): Promise<void> {
 }
 
 export async function createGatewaySession(title: string): Promise<string> {
-  const client = getRendererGatewayClient();
-  if (!client) {
-    throw new Error('Gateway client not initialized');
-  }
-
-  const result = await client.createSession({ title, kind: 'chat' });
-  return result.sessionId;
+  return getWorkspaceGatewayPort().createSession({ title, kind: 'chat' });
 }
 
-export async function sendMessageToGateway(sessionId: string, content: string): Promise<SessionSendResult> {
-  const client = getRendererGatewayClient();
-  if (!client) {
-    throw new Error('Gateway client not initialized');
-  }
-
-  return client.sendMessage({ sessionId: sessionId as SessionId, message: content });
+export async function sendMessageToGateway(
+  sessionId: string,
+  content: string,
+): Promise<SessionSendResult> {
+  return getWorkspaceGatewayPort().sendSessionMessage(sessionId, content);
 }
 
 export async function getSessionHistoryFromGateway(
   sessionId: string,
   limit?: number,
   beforeRowId?: string,
-  afterRowId?: string
+  afterRowId?: string,
 ): Promise<SessionHistoryResult> {
-  const client = getRendererGatewayClient();
-  if (!client) {
-    throw new Error('Gateway client not initialized');
-  }
-
-  return client.getSessionHistory({
-    sessionId: sessionId as SessionId,
+  return getWorkspaceGatewayPort().getSessionHistory(sessionId, {
     limit,
-    beforeRowId: beforeRowId as RowId | undefined,
-    afterRowId: afterRowId as RowId | undefined,
+    beforeRowId,
+    afterRowId,
   });
 }
 
 // ============================================================================
-// Chat Store (Real Gateway Events)
+// Chat & Room Stores (Unified Transcript & Telemetry State)
 // ============================================================================
 
 export interface ChatMessage {
@@ -166,36 +150,29 @@ export interface ChatMessage {
   readonly role: 'user' | 'assistant' | 'system' | 'tool';
   readonly content: string;
   readonly timestamp: number;
-  /** Session that produced the row in a multi-bot room (member id). */
   readonly author?: string;
   readonly toolCalls?: readonly unknown[];
   readonly thoughts?: string;
+  readonly interim?: boolean;
 }
 
 export const chatMessagesStore = atom<readonly ChatMessage[]>([]);
 export const chatSessionIdStore = atom<string | null>(null);
 export const chatStreamingStore = atom<boolean>(false);
-/** Member sessions of the open group room; null outside a group. */
 export const activeGroupMembersStore = atom<readonly string[] | null>(null);
-/** The open group room; null when a plain session is open. */
 export const activeGroupIdStore = atom<string | null>(null);
 
-/** One line of the room's own conversation, as the host reported it. */
 export interface RoomMessage {
   readonly id: string;
-  /** The turn this line belongs to; every event of a delivery shares it. */
   readonly turnId: string;
   readonly role: 'user' | 'assistant';
   readonly content: string;
   readonly timestamp: number;
-  /** The member session that answered; null for the operator's message. */
   readonly author: string | null;
 }
 
-/** The routing decision the host made for one room turn. */
 export interface RoomRoutingState {
   readonly groupId: string;
-  /** The turn this decision belongs to. */
   readonly turnId: string;
   readonly policy: GroupRoutingPolicy;
   readonly reason: string;
@@ -210,28 +187,23 @@ export interface RoomAssignmentState {
   readonly error?: string;
 }
 
-/** What a member is writing right now, before the room has the full line. */
 export interface RoomPartial {
-  /** The turn this answer belongs to. */
   readonly turnId: string;
-  /** The member that is writing. */
   readonly sessionId: string;
-  /** Everything the member has written so far. */
   readonly text: string;
 }
 
-/** How the room's own transcript was read. */
 export type RoomHistoryState = 'idle' | 'loading' | 'loaded' | 'error';
 
 export const roomMessagesStore = atom<readonly RoomMessage[]>([]);
-/** One entry per turn: the host's decision for each message it routed. */
 export const roomRoutingStore = atom<readonly RoomRoutingState[]>([]);
-/** The answers that are still being written. */
 export const roomPartialsStore = atom<readonly RoomPartial[]>([]);
-/** The state of the room's own transcript read. */
 export const roomHistoryStateStore = atom<RoomHistoryState>('idle');
 
-/** Leaves the open room: the next message goes to a plain session again. */
+export const sessionStatusUpdatesStore = atom<Readonly<Record<string, StatusUpdatePayload>>>({});
+export const sessionSubagentsStore = atom<Readonly<Record<string, readonly SubagentSession[]>>>({});
+export const sessionTasksStore = atom<Readonly<Record<string, readonly BackgroundTask[]>>>({});
+
 export function closeRoomChatSession(): void {
   activeGroupIdStore.set(null);
   activeGroupMembersStore.set(null);
@@ -241,9 +213,9 @@ export function closeRoomChatSession(): void {
   roomHistoryStateStore.set('idle');
 }
 
-/** Opens a group room: the host routes the messages to the members it picks. */
 export function openGroupChatSession(groupId: string, memberIds: readonly string[]): void {
   chatSessionIdStore.set(groupId);
+  $activeSliceSessionId.set(groupId);
   activeGroupIdStore.set(groupId);
   activeGroupMembersStore.set([...memberIds]);
   chatMessagesStore.set([]);
@@ -252,27 +224,21 @@ export function openGroupChatSession(groupId: string, memberIds: readonly string
   roomRoutingStore.set([]);
   roomPartialsStore.set([]);
   roomHistoryStateStore.set('loading');
-  // The room keeps its own conversation on the host: opening the room reads
-  // what the room already said instead of showing an empty screen.
   void loadRoomHistory(groupId);
 }
 
-/**
- * Reads the room's own transcript from the host.
- *
- * The lines the host already recorded are merged into the transcript the
- * surface keeps. A line that arrived live is never duplicated by the history.
- */
-export async function loadRoomHistory(groupId: string): Promise<void> {
-  const client = getRendererGatewayClient();
-  if (!client) {
-    roomHistoryStateStore.set('error');
-    return;
-  }
+function isRoomHistoryResult(value: RoomHistoryResult | void): value is RoomHistoryResult {
+  return Boolean(value && typeof value === 'object' && Array.isArray(value.entries));
+}
 
+export async function loadRoomHistory(groupId: string): Promise<void> {
   roomHistoryStateStore.set('loading');
   try {
-    const page = await client.getRoomHistory({ groupId: groupId as GroupId, limit: 200 });
+    const page = await getWorkspaceGatewayPort().loadRoomHistory(groupId);
+    if (!isRoomHistoryResult(page)) {
+      roomHistoryStateStore.set('loaded');
+      return;
+    }
     const current = roomMessagesStore.get();
     const known = new Set(current.map((item) => item.id));
     const fromHistory = page.entries
@@ -299,7 +265,6 @@ function appendMessage(message: ChatMessage): void {
   chatMessagesStore.set([...chatMessagesStore.get(), message]);
 }
 
-/** Inserts or replaces a transcript row by its gateway id. */
 function upsertMessage(message: ChatMessage): void {
   const current = chatMessagesStore.get();
   const index = current.findIndex((item) => item.id === message.id);
@@ -310,26 +275,56 @@ function upsertMessage(message: ChatMessage): void {
   chatMessagesStore.set([...current.slice(0, index), message, ...current.slice(index + 1)]);
 }
 
-export function setupChatEventHandlers(): () => void {
-  const client = getRendererGatewayClient();
-  if (!client) {
-    console.warn('[GatewayStores] No gateway client for chat events');
-    return () => {};
-  }
+function removeMessageById(id: string): void {
+  const current = chatMessagesStore.get();
+  if (!current.some((item) => item.id === id)) return;
+  chatMessagesStore.set(current.filter((item) => item.id !== id));
+}
 
-  const unsubscribers: (() => void)[] = [];
-
-  /** A row belongs to the open conversation or to a member of the open group room. */
-  const isRelevantSession = (sessionId: string): boolean => {
-    if (sessionId === chatSessionIdStore.get()) return true;
-    const members = activeGroupMembersStore.get();
-    return members !== null && members.includes(sessionId);
+function toWorkspaceMessage(message: ChatMessage): WorkspaceMessage {
+  return {
+    id: message.id,
+    role: message.role,
+    content: message.content,
+    timestamp: message.timestamp,
+    ...(message.thoughts ? { thoughts: message.thoughts } : {}),
   };
+}
 
-  // The room's own routing decision, as the host made it. Every decision
-  // belongs to a turn, so several deliveries in flight never overwrite one
-  // another.
-  unsubscribers.push(
+function ensureSessionSlice(sessionId: string) {
+  const existing = getSessionSlice(sessionId);
+  if (existing) return existing;
+  const created = createInitialSessionSlice(sessionId);
+  publishSessionSlice(sessionId, created);
+  return created;
+}
+
+function upsertSliceMessage(sessionId: string, message: WorkspaceMessage): void {
+  const slice = ensureSessionSlice(sessionId);
+  const existingIdx = slice.messages.findIndex((item) => item.id === message.id);
+  const nextMessages =
+    existingIdx === -1
+      ? [...slice.messages, message]
+      : [
+          ...slice.messages.slice(0, existingIdx),
+          message,
+          ...slice.messages.slice(existingIdx + 1),
+        ];
+  patchSessionSlice(sessionId, { messages: nextMessages });
+}
+
+function removeSliceMessageById(sessionId: string, id: string): void {
+  const slice = getSessionSlice(sessionId);
+  if (!slice || !slice.messages.some((item) => item.id === id)) return;
+  patchSessionSlice(sessionId, {
+    messages: slice.messages.filter((item) => item.id !== id),
+  });
+}
+
+function subscribeRoomEvents(
+  client: NonNullable<ReturnType<typeof getRendererGatewayClient>>,
+): (() => void)[] {
+  return [
     client.on('room.routed', (payload) => {
       const event = payload as RoomRoutedEventPayload;
       if (event.groupId !== activeGroupIdStore.get()) return;
@@ -347,38 +342,32 @@ export function setupChatEventHandlers(): () => void {
           assignments: [],
         },
       ]);
-    })
-  );
+    }),
 
-  // The outcome of one delivery inside the open room.
-  unsubscribers.push(
     client.on('room.assignment', (payload) => {
       const event = payload as RoomAssignmentEventPayload;
       const current = roomRoutingStore.get();
       const index = current.findIndex((item) => item.turnId === event.turnId);
-      if (index === -1 || current[index]?.groupId !== event.groupId) return;
+      const existingTurn = current[index];
+      if (!existingTurn || existingTurn.groupId !== event.groupId) return;
       const assignment: RoomAssignmentState = {
         sessionId: event.sessionId,
         ok: event.ok,
         ...(event.error === undefined ? {} : { error: event.error }),
       };
-      const turn = current[index];
       roomRoutingStore.set([
         ...current.slice(0, index),
         {
-          ...turn,
+          ...existingTurn,
           assignments: [
-            ...turn.assignments.filter((item) => item.sessionId !== event.sessionId),
+            ...existingTurn.assignments.filter((item) => item.sessionId !== event.sessionId),
             assignment,
           ],
         },
         ...current.slice(index + 1),
       ]);
-    })
-  );
+    }),
 
-  // The room's conversation: the operator's message and the members' replies.
-  unsubscribers.push(
     client.on('room.message', (payload) => {
       const event = payload as RoomMessageEventPayload;
       if (event.groupId !== activeGroupIdStore.get()) return;
@@ -396,7 +385,6 @@ export function setupChatEventHandlers(): () => void {
           },
         ]);
       }
-      // The full line arrived: the answer in progress is no longer a partial.
       if (event.sessionId) {
         roomPartialsStore.set(
           roomPartialsStore.get().filter(
@@ -405,12 +393,8 @@ export function setupChatEventHandlers(): () => void {
           ),
         );
       }
-    })
-  );
+    }),
 
-  // What a member is writing while it answers. The finished line still
-  // arrives as `room.message` and replaces it.
-  unsubscribers.push(
     client.on('room.message.delta', (payload) => {
       const event = payload as RoomMessageDeltaEventPayload;
       if (event.groupId !== activeGroupIdStore.get()) return;
@@ -431,129 +415,450 @@ export function setupChatEventHandlers(): () => void {
           ? [...current.slice(0, index), partial, ...current.slice(index + 1)]
           : [...current, partial],
       );
-    })
-  );
+    }),
+  ];
+}
 
-  // Handle incoming message deltas
-  unsubscribers.push(
-    client.on('message.delta', (payload) => {
-      const event = payload as { text: string; sessionId: string; rowId?: string };
-      if (!isRelevantSession(event.sessionId)) return;
-
-      const rowId = event.rowId ?? `delta-${event.sessionId}`;
-      const current = chatMessagesStore.get();
-      const existing = current.find((item) => item.id === rowId);
+function subscribeMessageAndReasoningEvents(
+  client: NonNullable<ReturnType<typeof getRendererGatewayClient>>,
+  isRelevantSession: (sessionId: string) => boolean,
+): (() => void)[] {
+  const handleReasoningChunk = (payload: unknown): void => {
+    const event = payload as { readonly sessionId: string; readonly text: string };
+    if (!event?.sessionId) return;
+    const slice = ensureSessionSlice(event.sessionId);
+    const nextThinking = slice.thinking + (event.text ?? '');
+    patchSessionSlice(event.sessionId, {
+      thinking: nextThinking,
+      busy: true,
+    });
+    if (event.sessionId === chatSessionIdStore.get()) {
+      updateReasoningPhase('analyzing');
+      appendThinkingDelta(event.text ?? '');
+      const deltaId = `delta-${event.sessionId}`;
+      const existing = chatMessagesStore.get().find((item) => item.id === deltaId);
       if (existing) {
-        upsertMessage({ ...existing, content: existing.content + event.text });
+        upsertMessage({ ...existing, thoughts: nextThinking });
+      }
+    }
+  };
+
+  return [
+    client.on('message.start', (payload) => {
+      const event = asRecord(payload);
+      const sessionId = typeof event.sessionId === 'string' ? event.sessionId : chatSessionIdStore.get();
+      if (!sessionId) return;
+      ensureSessionSlice(sessionId);
+      patchSessionSlice(sessionId, {
+        busy: true,
+        awaitingResponse: true,
+        thinking: '',
+        turnStartedAt: Date.now(),
+      });
+      if (sessionId === chatSessionIdStore.get()) {
+        chatStreamingStore.set(true);
+        startReasoningTurn(`turn-${Date.now()}`, sessionId);
+      }
+    }),
+
+    client.on('message.interim', (payload) => {
+      const event = payload as MessageInterimPayload;
+      if (!event?.sessionId) return;
+      const interimId = `interim-${event.sessionId}`;
+      const interimMsg: WorkspaceMessage = {
+        id: interimId,
+        role: 'assistant',
+        content: event.text,
+        timestamp: Date.now(),
+      };
+      upsertSliceMessage(event.sessionId, interimMsg);
+      if (isRelevantSession(event.sessionId)) {
+        upsertMessage({
+          id: interimId,
+          role: 'assistant',
+          content: event.text,
+          timestamp: interimMsg.timestamp,
+          author: event.sessionId,
+          interim: true,
+        });
+      }
+    }),
+
+    client.on('message.delta', (payload) => {
+      const event = payload as { readonly text: string; readonly sessionId: string; readonly rowId?: string };
+      if (!event?.sessionId) return;
+      const rowId = event.rowId ?? `delta-${event.sessionId}`;
+      const slice = ensureSessionSlice(event.sessionId);
+      const existingSliceMsg = slice.messages.find((item) => item.id === rowId);
+      const updatedText = (existingSliceMsg?.content ?? '') + (event.text ?? '');
+      upsertSliceMessage(event.sessionId, {
+        id: rowId,
+        role: 'assistant',
+        content: updatedText,
+        timestamp: existingSliceMsg?.timestamp ?? Date.now(),
+      });
+      patchSessionSlice(event.sessionId, { busy: true, awaitingResponse: false });
+
+      if (!isRelevantSession(event.sessionId)) return;
+      updateReasoningPhase('synthesizing');
+      const existingChatMsg = chatMessagesStore.get().find((item) => item.id === rowId);
+      if (existingChatMsg) {
+        upsertMessage({ ...existingChatMsg, content: existingChatMsg.content + event.text });
         return;
       }
-      appendMessage({ id: rowId, role: 'assistant', content: event.text, timestamp: Date.now(), author: event.sessionId });
-    })
-  );
-
-  // Handle message complete (the control socket repeats the full content per id)
-  unsubscribers.push(
-    client.on('message.complete', (payload) => {
-      const event = payload as {
-        sessionId: string;
-        rowId: string;
-        text: string;
-        role?: 'user' | 'assistant' | 'system';
-        usage?: { inputTokens: number; outputTokens: number; totalTokens: number; estimatedCostUsd?: number };
-        outcome: 'success' | 'error' | 'interrupted' | 'stopped';
-      };
-      if (!isRelevantSession(event.sessionId)) return;
-
-      upsertMessage({
-        id: event.rowId,
-        role: event.role ?? 'assistant',
+      appendMessage({
+        id: rowId,
+        role: 'assistant',
         content: event.text,
         timestamp: Date.now(),
         author: event.sessionId,
-        toolCalls: undefined,
-        thoughts: undefined,
       });
-      if ((event.role ?? 'assistant') === 'assistant') {
+    }),
+
+    client.on('message.complete', (payload) => {
+      const event = payload as MessageCompletePayload;
+      if (!event?.sessionId) return;
+      const role = event.role ?? 'assistant';
+      const deltaId = `delta-${event.sessionId}`;
+      const interimId = `interim-${event.sessionId}`;
+
+      if (role === 'assistant') {
+        if (event.rowId !== deltaId) removeSliceMessageById(event.sessionId, deltaId);
+        removeSliceMessageById(event.sessionId, interimId);
+      }
+
+      const slice = ensureSessionSlice(event.sessionId);
+      const finalMsg: WorkspaceMessage = {
+        id: event.rowId,
+        role,
+        content: event.text,
+        timestamp: Date.now(),
+        ...(slice.thinking ? { thoughts: slice.thinking } : {}),
+      };
+      upsertSliceMessage(event.sessionId, finalMsg);
+      patchSessionSlice(event.sessionId, {
+        busy: role === 'assistant' ? false : slice.busy,
+        awaitingResponse: role === 'assistant' ? false : slice.awaitingResponse,
+        ...(event.usage ? { usage: event.usage } : {}),
+      });
+
+      if (event.usage) {
+        recordGatewaySessionUsage({
+          sessionId: event.sessionId,
+          model: slice.model || 'default',
+          inputTokens: event.usage.inputTokens,
+          outputTokens: event.usage.outputTokens,
+          totalTokens: event.usage.totalTokens,
+          estimatedCostUsd: event.usage.estimatedCostUsd,
+        });
+      } else if (role === 'assistant' && event.sessionId === chatSessionIdStore.get()) {
+        finishReasoningTurn();
+      }
+
+      if (!isRelevantSession(event.sessionId)) return;
+      if (role === 'assistant') {
+        if (event.rowId !== deltaId) removeMessageById(deltaId);
+        removeMessageById(interimId);
         chatStreamingStore.set(false);
       }
-    })
-  );
-
-  // Handle message start
-  unsubscribers.push(
-    client.on('message.start', (payload) => {
-      const event = payload as { sessionId: string };
-      if (event.sessionId !== chatSessionIdStore.get()) return;
-      chatStreamingStore.set(true);
-    })
-  );
-
-  // Handle tool events (one row per tool call, updated in place)
-  unsubscribers.push(
-    client.on('tool.start', (payload) => {
-      const event = payload as { sessionId: string; callId: string; name: string; args: Record<string, unknown> };
-      if (event.sessionId !== chatSessionIdStore.get()) return;
-      upsertMessage({ id: event.callId, role: 'tool', content: event.name, timestamp: Date.now() });
-    })
-  );
-
-  unsubscribers.push(
-    client.on('tool.complete', (payload) => {
-      const event = payload as { sessionId: string; callId: string; name: string; result: unknown; summary?: string };
-      if (event.sessionId !== chatSessionIdStore.get()) return;
       upsertMessage({
-        id: event.callId,
-        role: 'tool',
-        content: event.summary ?? JSON.stringify(event.result),
-        timestamp: Date.now(),
+        id: event.rowId,
+        role,
+        content: event.text,
+        timestamp: finalMsg.timestamp,
+        author: event.sessionId,
+        toolCalls: undefined,
+        thoughts: slice.thinking || undefined,
       });
-    })
-  );
+    }),
 
-  // Handle session info updates
-  unsubscribers.push(
-    client.on('session.info', (payload) => {
-      const event = payload as { sessionId: string; title: string; status: string };
+    client.on('reasoning.delta', handleReasoningChunk),
+    client.on('reasoning.available', handleReasoningChunk),
+
+    client.on('session.title', (payload) => {
+      const event = payload as SessionTitlePayload;
+      if (!event?.sessionId) return;
+      ensureSessionSlice(event.sessionId);
+      patchSessionSlice(event.sessionId, { title: event.title });
+      gatewaySessionsStore.set(
+        gatewaySessionsStore.get().map((session) =>
+          session.id === event.sessionId ? { ...session, title: event.title } : session,
+        ),
+      );
+    }),
+  ];
+}
+
+function mapSubagentStatus(
+  eventName: string,
+  data: Record<string, unknown>,
+): SubagentSession['status'] {
+  if (eventName === 'subagent.complete') {
+    return data.failed === true || data.error ? 'failed' : 'completed';
+  }
+  if (eventName === 'subagent.spawn_requested') return 'spawning';
+  return 'running';
+}
+
+function subscribeToolAndTelemetryEvents(
+  client: NonNullable<ReturnType<typeof getRendererGatewayClient>>,
+): (() => void)[] {
+  const handleSubagentEvent = (eventName: string, payload: unknown): void => {
+    const event = payload as SubagentEventPayload;
+    if (!event?.sessionId || !event.subagentId) return;
+    const data = asRecord(event.data);
+    const slice = ensureSessionSlice(event.sessionId);
+    const nextItem: SubagentSession = {
+      id: event.subagentId,
+      parentSessionId: event.sessionId,
+      name: event.name,
+      role: typeof data.role === 'string' ? data.role : 'subagent',
+      branchName: typeof data.branchName === 'string' ? data.branchName : undefined,
+      worktreePath: typeof data.worktreePath === 'string' ? data.worktreePath : undefined,
+      status: mapSubagentStatus(eventName, data),
+      unreadCount: 0,
+    };
+    const nextList = [
+      ...slice.subagents.filter((item) => item.id !== event.subagentId),
+      nextItem,
+    ];
+    patchSessionSlice(event.sessionId, { subagents: nextList });
+    sessionSubagentsStore.set({
+      ...sessionSubagentsStore.get(),
+      [event.sessionId]: nextList,
+    });
+  };
+
+  return [
+    client.on('tool.start', (payload) => {
+      const event = payload as ToolStartPayload;
+      if (!event?.sessionId) return;
+      const slice = ensureSessionSlice(event.sessionId);
+      const nextTool: ToolCallExecution = {
+        id: event.callId,
+        toolName: event.name,
+        args: event.args ?? {},
+        status: 'running',
+      };
+      patchSessionSlice(event.sessionId, {
+        toolCalls: [...slice.toolCalls.filter((t) => t.id !== event.callId), nextTool],
+      });
       if (event.sessionId === chatSessionIdStore.get()) {
-        // Could update session title, status, etc.
+        updateReasoningPhase('executing');
+        upsertMessage({ id: event.callId, role: 'tool', content: event.name, timestamp: Date.now() });
       }
-    })
-  );
+    }),
 
-  // Hydrate the transcript from the canonical session snapshot
-  unsubscribers.push(
+    client.on('tool.generating', (payload) => {
+      const event = payload as ToolGeneratingPayload;
+      if (!event?.sessionId) return;
+      const slice = ensureSessionSlice(event.sessionId);
+      const updated = slice.toolCalls.map((tool) =>
+        tool.id === event.callId
+          ? { ...tool, status: 'running' as const, args: { ...tool.args, ...(event.argsDelta ?? {}) } }
+          : tool,
+      );
+      patchSessionSlice(event.sessionId, { toolCalls: updated });
+      if (event.sessionId === chatSessionIdStore.get()) {
+        updateReasoningPhase('executing');
+      }
+    }),
+
+    client.on('tool.complete', (payload) => {
+      const event = payload as ToolCompletePayload;
+      if (!event?.sessionId) return;
+      const slice = ensureSessionSlice(event.sessionId);
+      const summary = event.summary ?? JSON.stringify(event.result);
+      const hasExisting = slice.toolCalls.some((tool) => tool.id === event.callId);
+      const nextCalls: readonly ToolCallExecution[] = hasExisting
+        ? slice.toolCalls.map((tool) =>
+            tool.id === event.callId
+              ? { ...tool, status: 'success', result: summary }
+              : tool,
+          )
+        : [
+            ...slice.toolCalls,
+            {
+              id: event.callId,
+              toolName: event.name,
+              args: {},
+              status: 'success',
+              result: summary,
+            },
+          ];
+      patchSessionSlice(event.sessionId, { toolCalls: nextCalls });
+      if (event.sessionId === chatSessionIdStore.get()) {
+        upsertMessage({
+          id: event.callId,
+          role: 'tool',
+          content: summary,
+          timestamp: Date.now(),
+        });
+      }
+    }),
+
+    client.on('session.usage', (payload) => {
+      const event = payload as SessionUsagePayload;
+      if (!event?.sessionId) return;
+      const slice = ensureSessionSlice(event.sessionId);
+      patchSessionSlice(event.sessionId, {
+        usage: {
+          inputTokens: event.inputTokens,
+          outputTokens: event.outputTokens,
+          totalTokens: event.totalTokens,
+          estimatedCostUsd: event.estimatedCostUsd,
+        },
+      });
+      recordGatewaySessionUsage({
+        sessionId: event.sessionId,
+        model: slice.model || 'default',
+        inputTokens: event.inputTokens,
+        outputTokens: event.outputTokens,
+        totalTokens: event.totalTokens,
+        estimatedCostUsd: event.estimatedCostUsd,
+      });
+    }),
+
+    client.on('subagent.start', (p) => handleSubagentEvent('subagent.start', p)),
+    client.on('subagent.progress', (p) => handleSubagentEvent('subagent.progress', p)),
+    client.on('subagent.thinking', (p) => handleSubagentEvent('subagent.thinking', p)),
+    client.on('subagent.tool', (p) => handleSubagentEvent('subagent.tool', p)),
+    client.on('subagent.spawn_requested', (p) => handleSubagentEvent('subagent.spawn_requested', p)),
+    client.on('subagent.complete', (p) => handleSubagentEvent('subagent.complete', p)),
+
+    client.on('task.update', (payload) => {
+      const event = payload as { readonly sessionId: string; readonly task: unknown };
+      if (!event?.sessionId) return;
+      const taskRecord = asRecord(event.task);
+      const id = typeof taskRecord.id === 'string' ? taskRecord.id : `task-${Date.now()}`;
+      const rawStatus = taskRecord.status;
+      const status: BackgroundTask['status'] =
+        rawStatus === 'completed' || rawStatus === 'failed' ? rawStatus : 'running';
+      const rawType = taskRecord.type;
+      const type: BackgroundTask['type'] =
+        rawType === 'subagent' || rawType === 'watch' || rawType === 'build' ? rawType : 'command';
+      const task: BackgroundTask = {
+        id,
+        title: typeof taskRecord.title === 'string' ? taskRecord.title : 'Task',
+        type,
+        startedAt: typeof taskRecord.startedAt === 'number' ? taskRecord.startedAt : Date.now(),
+        status,
+        logs: Array.isArray(taskRecord.logs)
+          ? taskRecord.logs.filter((entry): entry is string => typeof entry === 'string')
+          : undefined,
+      };
+      const slice = ensureSessionSlice(event.sessionId);
+      const nextTasks = [...slice.activeTasks.filter((item) => item.id !== task.id), task];
+      patchSessionSlice(event.sessionId, { activeTasks: nextTasks });
+      sessionTasksStore.set({
+        ...sessionTasksStore.get(),
+        [event.sessionId]: nextTasks,
+      });
+    }),
+
+    client.on('status.update', (payload) => {
+      const event = payload as StatusUpdatePayload;
+      if (!event?.sessionId) return;
+      ensureSessionSlice(event.sessionId);
+      patchSessionSlice(event.sessionId, { statusMessage: event.message });
+      sessionStatusUpdatesStore.set({
+        ...sessionStatusUpdatesStore.get(),
+        [event.sessionId]: event,
+      });
+    }),
+
+    client.on('session.info', (payload) => {
+      const event = payload as SessionLiveInfo;
+      if (!event?.sessionId) return;
+      ensureSessionSlice(event.sessionId);
+      patchSessionSlice(event.sessionId, {
+        title: event.title,
+        model: event.model ?? '',
+        busy: event.status === 'streaming' || event.status === 'active',
+      });
+    }),
+
     client.on('session.snapshot', (payload) => {
       const event = payload as {
-        sessionId: string;
-        state?: { snapshot?: { messages?: readonly unknown[] } };
-        snapshot?: { messages?: readonly unknown[] };
+        readonly sessionId: string;
+        readonly state?: { readonly snapshot?: { readonly messages?: readonly unknown[] } };
+        readonly snapshot?: { readonly messages?: readonly unknown[] };
       };
-      if (event.sessionId !== chatSessionIdStore.get()) return;
-
+      if (!event?.sessionId) return;
       const messages = event.snapshot?.messages ?? event.state?.snapshot?.messages;
       if (!Array.isArray(messages)) return;
-      chatMessagesStore.set(
-        messages.map((row) => {
-          const message = row as { id?: string; role?: string; content?: string; createdAt?: string };
-          return {
-            id: String(message.id ?? ''),
-            role: message.role === 'user' || message.role === 'tool' || message.role === 'system' ? message.role : 'assistant',
-            content: String(message.content ?? ''),
-            timestamp: message.createdAt ? Date.parse(message.createdAt) : Date.now(),
-          };
-        }),
-      );
-    })
-  );
 
-  // A permission request enters the approval plane — refresh the queue
-  unsubscribers.push(
-    client.on('permission.request', (payload) => {
-      const event = payload as { sessionId: string };
-      if (event.sessionId && event.sessionId !== chatSessionIdStore.get()) return;
-      void loadApprovalsFromGateway();
+      const hydrated: ChatMessage[] = messages.map((row) => {
+        const message = asRecord(row);
+        const rawRole = message.role;
+        const role =
+          rawRole === 'user' || rawRole === 'tool' || rawRole === 'system' ? rawRole : 'assistant';
+        const createdAt = typeof message.createdAt === 'string' ? message.createdAt : undefined;
+        return {
+          id: String(message.id ?? ''),
+          role,
+          content: String(message.content ?? ''),
+          timestamp: createdAt ? Date.parse(createdAt) || Date.now() : Date.now(),
+        };
+      });
+
+      const slice = ensureSessionSlice(event.sessionId);
+      publishSessionSlice(event.sessionId, {
+        ...slice,
+        messages: hydrated.map(toWorkspaceMessage),
+      });
+
+      if (event.sessionId === chatSessionIdStore.get()) {
+        chatMessagesStore.set(hydrated);
+      }
     }),
-  );
+
+    client.on('permission.request', (payload) => {
+      const event = payload as { readonly sessionId?: string };
+      if (event.sessionId && event.sessionId !== chatSessionIdStore.get()) return;
+      void loadApprovalsFromGateway(event.sessionId);
+    }),
+
+    client.on('request.cancel', (payload) => {
+      const event = payload as RequestCancelPayload;
+      if (!event?.requestId) return;
+      rejectServerRequest(event.requestId, event.reason ?? 'Request cancelled');
+    }),
+
+    client.on('error', (payload) => {
+      const event = payload as ErrorPayload;
+      if (!event?.sessionId) return;
+      ensureSessionSlice(event.sessionId);
+      patchSessionSlice(event.sessionId, {
+        statusMessage: event.message,
+        ...(event.recoverable ? {} : { busy: false, awaitingResponse: false }),
+      });
+      if (!event.recoverable && event.sessionId === chatSessionIdStore.get()) {
+        chatStreamingStore.set(false);
+      }
+    }),
+  ];
+}
+
+/** Subscribes all live gateway chat, room, reasoning, tool, usage, subagent, task, and status events. */
+export function setupChatEventHandlers(): () => void {
+  const client = getRendererGatewayClient();
+  if (!client) {
+    console.warn('[GatewayStores] No gateway client for chat events');
+    return () => {};
+  }
+
+  const isRelevantSession = (sessionId: string): boolean => {
+    if (sessionId === chatSessionIdStore.get()) return true;
+    const members = activeGroupMembersStore.get();
+    return members !== null && members.includes(sessionId);
+  };
+
+  const unsubscribers = [
+    ...subscribeRoomEvents(client),
+    ...subscribeMessageAndReasoningEvents(client, isRelevantSession),
+    ...subscribeToolAndTelemetryEvents(client),
+  ];
 
   return () => {
     for (const unsub of unsubscribers) {
@@ -564,6 +869,7 @@ export function setupChatEventHandlers(): () => void {
 
 export function openChatSession(sessionId: string): void {
   chatSessionIdStore.set(sessionId);
+  $activeSliceSessionId.set(sessionId);
   activeGroupIdStore.set(null);
   activeGroupMembersStore.set(null);
   chatMessagesStore.set([]);
@@ -571,18 +877,29 @@ export function openChatSession(sessionId: string): void {
   roomMessagesStore.set([]);
   roomRoutingStore.set([]);
 
-  // Activating the session on the socket replays its ready/runtime/hydrate
-  // frames, which hydrate the transcript through the snapshot event.
-  const client = getRendererGatewayClient();
-  if (client) {
-    void client.subscribeSession({ sessionId: sessionId as SessionId, replayMode: 'full' }).catch((error: unknown) => {
+  const slice = getSessionSlice(sessionId);
+  if (slice) {
+    chatMessagesStore.set(
+      slice.messages.map((item) => ({
+        id: item.id,
+        role: item.role,
+        content: item.content,
+        timestamp: item.timestamp,
+        thoughts: item.thoughts,
+      })),
+    );
+  }
+
+  void getWorkspaceGatewayPort()
+    .subscribeSession(sessionId)
+    .catch((error: unknown) => {
       console.error('[GatewayStores] Failed to activate session:', error);
     });
-  }
 }
 
 export function closeChatSession(): void {
   chatSessionIdStore.set(null);
+  $activeSliceSessionId.set(null);
   activeGroupIdStore.set(null);
   activeGroupMembersStore.set(null);
   chatMessagesStore.set([]);
@@ -597,37 +914,18 @@ export function closeChatSession(): void {
 
 export const gatewayGroupsStore = atom<readonly BotGroupSummary[]>([]);
 export const groupsLoadingStore = atom<boolean>(false);
-/** True once the gateway's room list has been read at least once. */
 export const groupsLoadedStore = atom<boolean>(false);
 export const groupsErrorStore = atom<string | null>(null);
 
-function mapGroupToBotGroup(group: GroupSummary): BotGroupSummary {
-  return {
-    id: group.id,
-    title: group.name,
-    memberIds: [...group.sessionIds],
-    leaderId: group.leaderSessionId ?? undefined,
-    routing: group.routing,
-    sessionId: group.sessionIds[0],
-    isPinned: false,
-  };
-}
-
 export async function loadGroupsFromGateway(): Promise<void> {
-  const client = getRendererGatewayClient();
-  if (!client) {
-    groupsErrorStore.set('Gateway client not initialized');
-    return;
-  }
-
   groupsLoadingStore.set(true);
   groupsErrorStore.set(null);
   try {
-    const result = await client.listGroups({});
-    gatewayGroupsStore.set(result.groups.map(mapGroupToBotGroup));
+    const groups = await getWorkspaceGatewayPort().listGroups();
+    gatewayGroupsStore.set(groups);
     groupsLoadedStore.set(true);
   } catch (error) {
-    groupsErrorStore.set(error instanceof Error ? error.message : 'Failed to load groups');
+    groupsErrorStore.set(formatError(error, 'Failed to load groups'));
     console.error('[GatewayStores] Failed to load groups:', error);
   } finally {
     groupsLoadingStore.set(false);
@@ -639,62 +937,27 @@ export async function createGatewayGroup(
   memberIds: readonly string[],
   routing: GroupRoutingPolicy = 'everyone',
 ): Promise<BotGroupSummary> {
-  const client = getRendererGatewayClient();
-  if (!client) {
-    throw new Error('Gateway client not initialized');
-  }
-
-  const group = await client.createGroup({
-    name,
-    sessionIds: memberIds as unknown as readonly SessionId[],
-    routing,
-  });
-  const mapped = mapGroupToBotGroup(group);
+  const mapped = await getWorkspaceGatewayPort().createGroup({ name, memberIds, routing });
   gatewayGroupsStore.set([...gatewayGroupsStore.get(), mapped]);
   return mapped;
 }
 
-/**
- * Changes the rules of a room: who answers and who leads.
- *
- * The host owns both. The patch carries only what the operator changed, and
- * the room list is refreshed with the host's own answer — the surface never
- * guesses the new state.
- */
 export async function updateGatewayGroupRules(
   groupId: string,
   patch: RoomRulePatch,
 ): Promise<BotGroupSummary> {
-  const client = getRendererGatewayClient();
-  if (!client) {
-    throw new Error('Gateway client not initialized');
-  }
-
-  const group = await client.updateGroup({
-    groupId: groupId as GroupId,
-    ...(patch.routing !== undefined ? { routing: patch.routing } : {}),
-    ...(patch.leaderSessionId !== undefined
-      ? { leaderSessionId: (patch.leaderSessionId ?? null) as SessionId | null }
-      : {}),
-  });
-  const mapped = mapGroupToBotGroup(group);
+  const mapped = await getWorkspaceGatewayPort().updateGroupRules(groupId, patch);
   gatewayGroupsStore.set(
     gatewayGroupsStore.get().map((item) => (item.id === mapped.id ? mapped : item)),
   );
   return mapped;
 }
 
-/** Hands a message to a room; the host decides which members answer. */
 export async function sendRoomMessageToGateway(
   groupId: string,
   content: string,
 ): Promise<RoomSendResult> {
-  const client = getRendererGatewayClient();
-  if (!client) {
-    throw new Error('Gateway client not initialized');
-  }
-
-  return client.sendRoomMessage({ groupId: groupId as GroupId, message: content });
+  return getWorkspaceGatewayPort().sendRoomMessage(groupId, content);
 }
 
 export function sendChatMessage(
@@ -708,8 +971,6 @@ export function sendChatMessage(
 
   const groupId = activeGroupIdStore.get();
   if (groupId) {
-    // Group room: the host owns the routing and the transcript. The client
-    // does not fan out and does not invent a row the host has not sent.
     return sendRoomMessageToGateway(groupId, content);
   }
 
@@ -717,30 +978,61 @@ export function sendChatMessage(
 }
 
 // ============================================================================
-// Approvals Store (Real Gateway Approval Plane)
+// Approvals Store (Unified RPC Approvals + Server Request Approvals)
 // ============================================================================
 
 export const approvalsStore = atom<readonly Record<string, unknown>[]>([]);
 export const approvalsLoadingStore = atom<boolean>(false);
 export const approvalsErrorStore = atom<string | null>(null);
 
-export async function loadApprovalsFromGateway(sessionId?: string): Promise<void> {
-  const client = getRendererGatewayClient();
-  if (!client) {
-    approvalsErrorStore.set('Gateway client not initialized');
-    return;
-  }
+function serverRequestToApprovalRecord(
+  request: ReturnType<typeof serverRequestsStore.get>[number],
+): Record<string, unknown> | null {
+  if (request.kind !== 'approval') return null;
+  const raw = asRecord(request.rawParams);
+  const nestedApproval = asRecord(raw.approval);
+  return {
+    id: typeof nestedApproval.id === 'string' ? nestedApproval.id : request.id,
+    requestId: request.id,
+    sessionId: request.sessionId,
+    title: request.title,
+    description: request.description,
+    toolName: request.toolName,
+    command: request.command,
+    riskLevel: request.riskLevel,
+    scopeOptions: request.scopeOptions,
+    defaultScope: request.defaultScope,
+    source: 'server-request',
+  };
+}
 
+function mergeApprovalsWithServerRequests(
+  gatewayPending: readonly Record<string, unknown>[],
+): readonly Record<string, unknown>[] {
+  const fromRequests = serverRequestsStore
+    .get()
+    .map(serverRequestToApprovalRecord)
+    .filter((entry): entry is Record<string, unknown> => entry !== null);
+
+  if (fromRequests.length === 0) return gatewayPending;
+  const seenIds = new Set(gatewayPending.map((item) => String(item.id ?? item.requestId ?? '')));
+  const uniqueRequests = fromRequests.filter(
+    (entry) => !seenIds.has(String(entry.id ?? entry.requestId ?? '')),
+  );
+  return [...uniqueRequests, ...gatewayPending];
+}
+
+export async function loadApprovalsFromGateway(sessionId?: string): Promise<void> {
   approvalsLoadingStore.set(true);
   approvalsErrorStore.set(null);
   try {
-    const result = await client.listApprovals({
-      sessionId: (sessionId ?? chatSessionIdStore.get()) as SessionId | undefined,
-      limit: 50,
-    });
-    approvalsStore.set(result.pending ?? []);
+    const pending = await getWorkspaceGatewayPort().listApprovals(
+      sessionId ?? chatSessionIdStore.get() ?? undefined,
+    );
+    approvalsStore.set(mergeApprovalsWithServerRequests(pending));
   } catch (error) {
-    approvalsErrorStore.set(error instanceof Error ? error.message : 'Failed to load approvals');
+    approvalsErrorStore.set(formatError(error, 'Failed to load approvals'));
+    approvalsStore.set(mergeApprovalsWithServerRequests([]));
     console.error('[GatewayStores] Failed to load approvals:', error);
   } finally {
     approvalsLoadingStore.set(false);
@@ -752,15 +1044,30 @@ export async function resolveGatewayApproval(
   decision: 'approve' | 'reject',
   sessionId?: string,
 ): Promise<void> {
-  const client = getRendererGatewayClient();
-  if (!client) {
-    throw new Error('Gateway client not initialized');
+  const matchingServerReq = serverRequestsStore.get().find((item) => {
+    if (item.kind !== 'approval') return false;
+    if (item.id === approvalId) return true;
+    const raw = asRecord(item.rawParams);
+    const nested = asRecord(raw.approval);
+    return nested.id === approvalId;
+  });
+
+  if (matchingServerReq) {
+    resolveApprovalServerRequest(matchingServerReq.id, {
+      choice: decision === 'approve' ? 'allow' : 'deny',
+    });
+    approvalsStore.set(
+      approvalsStore.get().filter(
+        (item) => item.id !== approvalId && item.requestId !== matchingServerReq.id,
+      ),
+    );
+    return;
   }
 
-  await client.resolveApproval({
+  await getWorkspaceGatewayPort().resolveApproval({
     approvalId,
     decision,
-    sessionId: (sessionId ?? chatSessionIdStore.get()) as SessionId | null,
+    sessionId: sessionId ?? chatSessionIdStore.get() ?? undefined,
   });
   await loadApprovalsFromGateway(sessionId);
 }
@@ -769,21 +1076,33 @@ export async function resolveGatewayApproval(
 // Connection Status Store
 // ============================================================================
 
-/** The transport state of the gateway connection, as the client reports it. */
 export const gatewayConnectionStateStore = atom<ConnectionState>('disconnected');
+
+/** Synchronizes raw transport state to both connection stores. */
+export function syncGatewayConnectionState(state: ConnectionState): WorkspaceConnectionStatus {
+  gatewayConnectionStateStore.set(state);
+  const mapped = mapConnectionState(state);
+  workspaceConnectionStatusStore.set(mapped);
+  return mapped;
+}
 
 export function setupConnectionStatusHandlers(): () => void {
   const client = getRendererGatewayClient();
   if (!client) return () => {};
 
-  const unsub = client.on('gateway.ready', () => {
-    // The client's own state is the truth here: a "ready" event that arrives
-    // while the transport is already dropping must not paint the surface
-    // green. The connection state mirrors the client, it never latches.
-    gatewayConnectionStateStore.set(client.state);
+  const unsubReady = client.on('gateway.ready', () => {
+    syncGatewayConnectionState(client.state);
+  });
+
+  const unsubServerRequests = serverRequestsStore.subscribe(() => {
+    const gatewayItems = approvalsStore
+      .get()
+      .filter((item) => item.source !== 'server-request');
+    approvalsStore.set(mergeApprovalsWithServerRequests(gatewayItems));
   });
 
   return () => {
-    unsub();
+    unsubReady();
+    unsubServerRequests();
   };
 }

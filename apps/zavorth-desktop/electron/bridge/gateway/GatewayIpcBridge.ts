@@ -1,5 +1,15 @@
 import { ipcMain, IpcMainInvokeEvent, BrowserWindow } from 'electron';
-import { resolveGatewayConnectionProfile } from './ConnectionProfile.js';
+import {
+  DESKTOP_DEVICE_IDENTITY_FILE,
+  gatewayHttpBaseUrl,
+  resolveGatewayConnectionProfile,
+} from './ConnectionProfile.js';
+import {
+  loadOrCreateDesktopDeviceIdentity,
+  publicKeyRawBase64UrlFromPem,
+  type DesktopDeviceIdentity,
+} from './DeviceIdentity.js';
+import type { GatewayConnectionMetadata } from '../IpcContracts.js';
 import {
   createGatewayClient,
   gatewayErrorCode,
@@ -63,6 +73,7 @@ const GATEWAY_IPC_CHANNELS = {
   CONNECT: 'gateway:connect',
   DISCONNECT: 'gateway:disconnect',
   GET_STATE: 'gateway:get-state',
+  GET_CONNECTION_METADATA: 'gateway:get-connection-metadata',
   WAIT_UNTIL_READY: 'gateway:wait-until-ready',
   GET_CAPABILITIES: 'gateway:get-capabilities',
 
@@ -122,6 +133,46 @@ const SERVER_REQUEST_TIMEOUT_MS = 30_000;
 let gatewayClient: GatewayClient | null = null;
 let isInitialized = false;
 let gatewayTransport: WsTransport | null = null;
+let gatewayConnectionMetadata: GatewayConnectionMetadata | null = null;
+
+function resolveDesktopDeviceIdentitySafely(): DesktopDeviceIdentity | null {
+  const overridePath = process.env.ZAVORTH_DESKTOP_DEVICE_IDENTITY_FILE?.trim();
+  const identityPath = overridePath || DESKTOP_DEVICE_IDENTITY_FILE;
+  try {
+    return loadOrCreateDesktopDeviceIdentity(identityPath);
+  } catch (error: unknown) {
+    console.warn(
+      '[GatewayIpcBridge] Failed to load or create desktop device identity; continuing without device metadata:',
+      error,
+    );
+    return null;
+  }
+}
+
+function buildSafeConnectionMetadata(
+  identity: DesktopDeviceIdentity | null,
+  gatewayUrl: string,
+  hasToken: boolean,
+): GatewayConnectionMetadata {
+  let publicKeyBase64Url: string | null = null;
+  if (identity) {
+    try {
+      publicKeyBase64Url = publicKeyRawBase64UrlFromPem(identity.publicKeyPem);
+    } catch (error: unknown) {
+      console.warn('[GatewayIpcBridge] Invalid device public key PEM; omitting public key metadata:', error);
+    }
+  }
+  const deviceId = identity?.deviceId ?? null;
+  const clientId = deviceId ? `zavorth-desktop-${deviceId.slice(0, 12)}` : `zavorth-main-${Date.now()}`;
+  return {
+    clientId,
+    deviceId,
+    publicKeyBase64Url,
+    platform: process.platform,
+    gatewayUrl,
+    hasToken,
+  };
+}
 
 /** A server request the renderer has not answered yet. */
 type PendingServerRequest = {
@@ -150,9 +201,16 @@ export function initializeGatewayIpcBridge(mainWindow: BrowserWindow): () => voi
   // on the AI gateway web app — the environment, then the stored connection
   // file, then the default decide which one this desktop talks to.
   const connectionProfile = resolveGatewayConnectionProfile();
+  const deviceIdentity = resolveDesktopDeviceIdentitySafely();
+  gatewayConnectionMetadata = buildSafeConnectionMetadata(
+    deviceIdentity,
+    connectionProfile.url,
+    Boolean(connectionProfile.token),
+  );
   gatewayTransport = new WsTransport({
-    clientId: `zavorth-main-${Date.now()}`,
+    clientId: gatewayConnectionMetadata.clientId,
     url: connectionProfile.url,
+    httpBaseUrl: gatewayHttpBaseUrl(connectionProfile),
     ...(connectionProfile.token ? { token: connectionProfile.token } : {}),
     onStateChange: (state: ConnectionState) => {
       // Forward state changes to renderer if needed
@@ -287,6 +345,10 @@ export function initializeGatewayIpcBridge(mainWindow: BrowserWindow): () => voi
   registerHandler(GATEWAY_IPC_CHANNELS.GET_STATE, async () => {
     if (!gatewayClient) throw new Error('Gateway client not initialized');
     return gatewayClient.state;
+  });
+
+  registerHandler(GATEWAY_IPC_CHANNELS.GET_CONNECTION_METADATA, async () => {
+    return gatewayConnectionMetadata;
   });
 
   registerHandler(GATEWAY_IPC_CHANNELS.WAIT_UNTIL_READY, async () => {
@@ -441,10 +503,19 @@ export function initializeGatewayIpcBridge(mainWindow: BrowserWindow): () => voi
       gatewayTransport.disconnect();
       gatewayTransport = null;
     }
+    gatewayConnectionMetadata = null;
     isInitialized = false;
   };
 }
 
 export function getGatewayClient(): GatewayClient | null {
   return gatewayClient;
+}
+
+export function getGatewayConnectionMetadata(): GatewayConnectionMetadata | null {
+  return gatewayConnectionMetadata;
+}
+
+export function isGatewayIpcBridgeInitialized(): boolean {
+  return isInitialized;
 }

@@ -8,6 +8,14 @@ import type {
   GatewayControlSocketSendError,
   GatewayControlSocketSendResponse,
 } from './controlSocketTypes.js';
+import { ServiceRegistry } from '../../../bootstrap/ServiceRegistry.js';
+import { ServiceTokens } from '../../../bootstrap/ServiceTokens.js';
+import { InterjectionQueue } from '../../execution/infrastructure/agent/InterjectionQueue.js';
+import type {
+  SessionSteerAction,
+  SessionSteerInput,
+  SessionSteerResult,
+} from '../../shared/ports/executionPorts.js';
 import type { ZavorthGatewayRuntimeSnapshot } from '../application/ZavorthGatewayRuntimeService.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 import { DesktopSessionResumeCompactionService } from '../../surface/infrastructure/adapters/desktop-bridge/DesktopSessionResumeCompactionService.js';
@@ -68,6 +76,309 @@ function readOptionalSessionId(value: unknown, field: string): string | null | u
     return value;
   }
   throw new Error(`${field} must be a session id string or null.`);
+}
+
+const ACTIVE_STEER_STATUSES = new Set([
+  'running',
+  'streaming',
+  'tool-running',
+  'awaiting-approval',
+  'queued',
+  'pending',
+  'active',
+  'in_progress',
+]);
+
+interface GatewaySteerTarget {
+  steer(input: {
+    action?: SessionSteerAction;
+    runId?: string | null;
+    sessionId?: string | null;
+    text: string;
+    source?: string | null;
+    steeringId?: string | null;
+    queueItemId?: string | null;
+    replaceTargetId?: string | null;
+    metadata?: Record<string, unknown>;
+  }): {
+    ok: boolean;
+    run?: { id?: string } | null;
+    steering?: { id?: string } | null;
+    error?: string | null;
+  };
+}
+
+type SteerCapableControlSocketDeps = GatewayControlSocketDeps & {
+  steerSession?: (input: SessionSteerInput) => Promise<SessionSteerResult> | SessionSteerResult;
+  agentGateway?: GatewaySteerTarget | null;
+  getAgentGateway?: () => GatewaySteerTarget | null | undefined;
+};
+
+interface CanonicalSteerSnapshot {
+  agentRuntime?: {
+    activeRun?: { id?: string; status?: string } | null;
+  } | null;
+  session?: {
+    tasks?: Array<{ id?: string; status?: string }> | null;
+  } | null;
+}
+
+function parseSteerAction(rawAction: unknown): SessionSteerAction | null {
+  if (rawAction === undefined || rawAction === null || String(rawAction).trim() === '') {
+    return 'add';
+  }
+  const normalized = String(rawAction).trim().toLowerCase();
+  if (normalized === 'add' || normalized === 'cancel' || normalized === 'replace') {
+    return normalized;
+  }
+  return null;
+}
+
+function parseSessionSteerInput(
+  params: Record<string, unknown>,
+  targetSessionId: string,
+):
+  | { ok: true; value: SessionSteerInput }
+  | { ok: false; code: string; message: string } {
+  const action = parseSteerAction(params.action);
+  if (!action) {
+    return {
+      ok: false,
+      code: 'invalid_params',
+      message: 'agent.steer action must be add, replace, or cancel.',
+    };
+  }
+
+  const rawText = String(
+    params.text ?? params.prompt ?? params.message ?? params.directive ?? params.instruction ?? '',
+  ).trim();
+  const steeringId = String(params.steeringId ?? params.steering_id ?? '').trim() || null;
+  const queueItemId = String(params.queueItemId ?? params.queue_item_id ?? '').trim() || null;
+  const replaceTargetId =
+    String(params.replaceTargetId ?? params.replace_target_id ?? '').trim() || null;
+
+  if ((action === 'add' || action === 'replace') && !rawText) {
+    return {
+      ok: false,
+      code: 'invalid_params',
+      message: 'agent.steer requires a non-empty text directive.',
+    };
+  }
+  if (action === 'cancel' && !steeringId && !queueItemId) {
+    return {
+      ok: false,
+      code: 'invalid_params',
+      message: 'agent.steer cancel requires steeringId or queueItemId.',
+    };
+  }
+
+  const rawMetadata =
+    params.metadata && typeof params.metadata === 'object' && !Array.isArray(params.metadata)
+      ? (params.metadata as Record<string, unknown>)
+      : undefined;
+
+  return {
+    ok: true,
+    value: {
+      sessionId: targetSessionId,
+      runId: String(params.runId ?? params.run_id ?? '').trim() || null,
+      text: rawText || 'Cancelled by operator.',
+      action,
+      source: String(params.source ?? 'control-socket').trim() || 'control-socket',
+      steeringId,
+      queueItemId,
+      replaceTargetId,
+      metadata: rawMetadata,
+    },
+  };
+}
+
+function resolveGatewaySteerTarget(deps: SteerCapableControlSocketDeps): GatewaySteerTarget | null {
+  if (deps.agentGateway && typeof deps.agentGateway.steer === 'function') {
+    return deps.agentGateway;
+  }
+  const resolvedFromGetter = deps.getAgentGateway?.();
+  if (resolvedFromGetter && typeof resolvedFromGetter.steer === 'function') {
+    return resolvedFromGetter;
+  }
+  if (ServiceRegistry.has(ServiceTokens.FoundationAgentGateway)) {
+    const registered = ServiceRegistry.get(ServiceTokens.FoundationAgentGateway) as unknown as
+      | GatewaySteerTarget
+      | undefined;
+    if (registered && typeof registered.steer === 'function') {
+      return registered;
+    }
+  }
+  return null;
+}
+
+async function detectActiveCanonicalRun(
+  deps: GatewayControlSocketDeps,
+  sessionId: string,
+): Promise<{ active: boolean; runId: string | null }> {
+  if (typeof deps.buildCanonicalState !== 'function') {
+    return { active: false, runId: null };
+  }
+  const canonical = (await deps.buildCanonicalState(sessionId)) as unknown as
+    | CanonicalSteerSnapshot
+    | null
+    | undefined;
+  if (!canonical) {
+    return { active: false, runId: null };
+  }
+  const activeRun = canonical.agentRuntime?.activeRun;
+  if (
+    activeRun &&
+    typeof activeRun.status === 'string' &&
+    ACTIVE_STEER_STATUSES.has(activeRun.status.trim().toLowerCase())
+  ) {
+    return {
+      active: true,
+      runId: activeRun.id ? String(activeRun.id) : null,
+    };
+  }
+  const activeTask = canonical.session?.tasks?.find(
+    (task) =>
+      typeof task.status === 'string' &&
+      ACTIVE_STEER_STATUSES.has(task.status.trim().toLowerCase()),
+  );
+  if (activeTask) {
+    return {
+      active: true,
+      runId: activeTask.id ? String(activeTask.id) : null,
+    };
+  }
+  return { active: false, runId: null };
+}
+
+function emitSteerSuccess(input: {
+  requestId: string | null;
+  result: SessionSteerResult;
+  sendResponse: GatewayControlSocketSendResponse;
+  sendEvent?: (type: string, payload: unknown) => void;
+}): void {
+  input.sendResponse(input.requestId, input.result);
+  input.sendEvent?.('session.steered', {
+    sessionId: input.result.sessionId,
+    runId: input.result.runId ?? null,
+    deliveryMode: input.result.deliveryMode,
+    steeringId: input.result.steeringId ?? null,
+    queueDepth: input.result.queueDepth,
+  });
+}
+
+async function handleSessionSteerRequest(input: {
+  requestId: string | null;
+  params: Record<string, unknown>;
+  targetSessionId: string;
+  deps: GatewayControlSocketDeps;
+  sendResponse: GatewayControlSocketSendResponse;
+  sendError: GatewayControlSocketSendError;
+  sendEvent?: (type: string, payload: unknown) => void;
+}): Promise<void> {
+  const parsed = parseSessionSteerInput(input.params, input.targetSessionId);
+  if (!parsed.ok) {
+    input.sendError(input.requestId, parsed.code, parsed.message);
+    return;
+  }
+
+  const steerInput = parsed.value;
+  const steerDeps = input.deps as SteerCapableControlSocketDeps;
+
+  if (typeof steerDeps.steerSession === 'function') {
+    const delegated = await steerDeps.steerSession(steerInput);
+    if (!delegated.ok || !delegated.steered) {
+      input.sendError(
+        input.requestId,
+        delegated.errorCode ?? 'steer_rejected',
+        delegated.reason ?? 'Failed to steer active session.',
+      );
+      return;
+    }
+    emitSteerSuccess({
+      requestId: input.requestId,
+      result: delegated,
+      sendResponse: input.sendResponse,
+      sendEvent: input.sendEvent,
+    });
+    return;
+  }
+
+  const gateway = resolveGatewaySteerTarget(steerDeps);
+  if (gateway) {
+    const gatewayResult = gateway.steer({
+      action: steerInput.action,
+      runId: steerInput.runId,
+      sessionId: steerInput.sessionId,
+      text: steerInput.text,
+      source: steerInput.source,
+      steeringId: steerInput.steeringId,
+      queueItemId: steerInput.queueItemId,
+      replaceTargetId: steerInput.replaceTargetId,
+      metadata: steerInput.metadata,
+    });
+    if (gatewayResult.ok) {
+      emitSteerSuccess({
+        requestId: input.requestId,
+        result: {
+          ok: true,
+          sessionId: input.targetSessionId,
+          runId: gatewayResult.run?.id ?? steerInput.runId ?? null,
+          steered: true,
+          deliveryMode: 'live-run',
+          steeringId: gatewayResult.steering?.id ?? steerInput.steeringId ?? undefined,
+        },
+        sendResponse: input.sendResponse,
+        sendEvent: input.sendEvent,
+      });
+      return;
+    }
+    if (gatewayResult.error && gatewayResult.error !== 'active_run_not_found') {
+      input.sendError(
+        input.requestId,
+        gatewayResult.error,
+        `Cannot steer session "${input.targetSessionId}": ${gatewayResult.error}.`,
+      );
+      return;
+    }
+  }
+
+  const canonical = await detectActiveCanonicalRun(input.deps, input.targetSessionId);
+  if (canonical.active) {
+    if (steerInput.action === 'cancel') {
+      input.sendError(
+        input.requestId,
+        'steering_not_found',
+        'Cancelling queued interjections requires an active managed agent run.',
+      );
+      return;
+    }
+    const item = InterjectionQueue.enqueue(
+      steerInput.text,
+      steerInput.source ?? 'control-socket',
+    );
+    emitSteerSuccess({
+      requestId: input.requestId,
+      result: {
+        ok: true,
+        sessionId: input.targetSessionId,
+        runId: canonical.runId ?? steerInput.runId ?? null,
+        steered: true,
+        deliveryMode: 'interjection-queue',
+        steeringId: item.id,
+        queueDepth: InterjectionQueue.peekAll().length,
+      },
+      sendResponse: input.sendResponse,
+      sendEvent: input.sendEvent,
+    });
+    return;
+  }
+
+  input.sendError(
+    input.requestId,
+    'active_run_not_found',
+    `No active run or running task found for session "${input.targetSessionId}".`,
+  );
 }
 
 async function buildRuntimeForSession(
@@ -549,7 +860,15 @@ export async function handleGatewayControlSocketMessage(input: {
     }
 
     if (method === 'agent.steer' || method === 'session.steer') {
-      input.sendResponse(requestId, { ok: true, sessionId: targetSessionId, steered: true });
+      await handleSessionSteerRequest({
+        requestId,
+        params,
+        targetSessionId,
+        deps: input.deps,
+        sendResponse: input.sendResponse,
+        sendError: input.sendError,
+        sendEvent: input.sendEvent,
+      });
       return;
     }
 

@@ -18,6 +18,11 @@ export interface DevServerCandidate {
   readonly status: 'active' | 'probing' | 'idle';
 }
 
+export interface DevServerListPayload {
+  readonly ports?: readonly number[];
+  readonly timeoutMs?: number;
+}
+
 export interface TitleBarOverlayPayload {
   readonly color: string;
   readonly symbolColor: string;
@@ -150,6 +155,17 @@ export interface GatewayStatusPayload {
   readonly url: string;
   readonly activePort: number;
   readonly mode: 'live-gateway' | 'sovereign-local' | 'disconnected';
+  readonly deviceId?: string | null;
+}
+
+/** Public desktop identity and connection facts safe to cross the IPC boundary. */
+export interface GatewayConnectionMetadata {
+  readonly clientId: string;
+  readonly deviceId: string | null;
+  readonly publicKeyBase64Url: string | null;
+  readonly platform: string;
+  readonly gatewayUrl: string;
+  readonly hasToken: boolean;
 }
 
 export interface FileTreeNode {
@@ -178,6 +194,79 @@ export interface ReadFileResult {
   readonly content: string;
   readonly language: string;
   readonly size: number;
+}
+
+export interface WorkspaceWriteFilePayload {
+  readonly filePath: string;
+  readonly content: string;
+  readonly rootPath?: string;
+}
+
+export interface WriteFileResult {
+  readonly path: string;
+  readonly relativePath: string;
+  readonly size: number;
+}
+
+export type WorkspaceGitOpPayload =
+  | { readonly op: 'stage'; readonly cwd?: string; readonly filePath?: string }
+  | { readonly op: 'unstage'; readonly cwd?: string; readonly filePath?: string }
+  | { readonly op: 'revert'; readonly cwd?: string; readonly filePath?: string }
+  | { readonly op: 'commit'; readonly cwd?: string; readonly message: string; readonly scope?: 'staged' | 'all' }
+  | { readonly op: 'branches'; readonly cwd?: string; readonly action?: 'list' | 'switch'; readonly branch?: string }
+  | {
+      readonly op: 'worktree';
+      readonly cwd?: string;
+      readonly action: 'list' | 'add' | 'remove';
+      readonly name?: string;
+      readonly branch?: string;
+      readonly base?: string;
+      readonly existingBranch?: string;
+      readonly worktreePath?: string;
+      readonly force?: boolean;
+    };
+
+export interface WorkspaceGitBranchInfo {
+  readonly name: string;
+  readonly checkedOut: boolean;
+  readonly isDefault: boolean;
+  readonly isRemote: boolean;
+  readonly worktreePath: string | null;
+}
+
+export interface WorkspaceGitWorktreeInfo {
+  readonly path: string;
+  readonly branch: string | null;
+  readonly isMain: boolean;
+  readonly detached: boolean;
+  readonly locked: boolean;
+}
+
+export interface WorkspaceGitOpResult {
+  readonly ok: boolean;
+  readonly op: WorkspaceGitOpPayload['op'];
+  readonly branch?: string | null;
+  readonly branches?: readonly WorkspaceGitBranchInfo[];
+  readonly worktrees?: readonly WorkspaceGitWorktreeInfo[];
+  readonly worktree?: {
+    readonly path: string;
+    readonly branch: string;
+    readonly repoRoot: string;
+  };
+  readonly commitSha?: string;
+  readonly error?: string;
+}
+
+export interface StudioRollbackPayload {
+  readonly filePath: string;
+  readonly cwd?: string;
+}
+
+export interface StudioRollbackResult {
+  readonly ok: boolean;
+  readonly filePath: string;
+  readonly restoredFrom: 'git-head' | 'removed-untracked';
+  readonly error?: string;
 }
 
 export interface WorkspaceDiffHunk {
@@ -361,7 +450,10 @@ export const IPC_CHANNELS = {
   WORKSPACE_OPEN_EXPLORER: 'zavorth:workspace:open-explorer',
   WORKSPACE_READ_TREE: 'zavorth:workspace:read-tree',
   WORKSPACE_READ_FILE: 'zavorth:workspace:read-file',
+  WORKSPACE_WRITE_FILE: 'zavorth:workspace:write-file',
   WORKSPACE_GET_DIFF: 'zavorth:workspace:get-diff',
+  WORKSPACE_GIT_OP: 'zavorth:workspace:git-op',
+  STUDIO_ROLLBACK: 'studio:rollback',
   RUNTIME_GET_STATE: 'zavorth:runtime:get-state',
   RUNTIME_SET_MODEL: 'zavorth:runtime:set-model',
   RUNTIME_SET_EFFORT: 'zavorth:runtime:set-effort',

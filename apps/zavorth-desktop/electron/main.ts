@@ -21,7 +21,24 @@ let cleanupGatewayIpc: (() => void) | null = null;
 const isDev = process.env.NODE_ENV === 'development' || !app.isPackaged;
 const devServerUrl = process.env.VITE_DEV_SERVER_URL || 'http://127.0.0.1:5174';
 
+function cleanupRegisteredBridges(): void {
+  if (cleanupBridge) {
+    cleanupBridge();
+    cleanupBridge = null;
+  }
+  if (cleanupLocalizationBridge) {
+    cleanupLocalizationBridge();
+    cleanupLocalizationBridge = null;
+  }
+  if (cleanupGatewayIpc) {
+    cleanupGatewayIpc();
+    cleanupGatewayIpc = null;
+  }
+}
+
 async function createMainWindow(): Promise<BrowserWindow> {
+  cleanupRegisteredBridges();
+
   const window = new BrowserWindow({
     width: 1380,
     height: 890,
@@ -53,8 +70,14 @@ async function createMainWindow(): Promise<BrowserWindow> {
     window.show();
   });
 
+  window.on('closed', () => {
+    if (mainWindow === window) {
+      mainWindow = null;
+    }
+  });
+
   window.webContents.setWindowOpenHandler((details) => {
-    shell.openExternal(details.url);
+    void shell.openExternal(details.url);
     return { action: 'deny' };
   });
 
@@ -64,7 +87,9 @@ async function createMainWindow(): Promise<BrowserWindow> {
     } catch {
       // Dev server might take a second to start
       setTimeout(() => {
-        void window.loadURL(devServerUrl);
+        if (!window.isDestroyed()) {
+          void window.loadURL(devServerUrl);
+        }
       }, 1000);
     }
   } else {
@@ -85,19 +110,12 @@ app.whenReady().then(async () => {
   });
 });
 
+app.on('before-quit', () => {
+  cleanupRegisteredBridges();
+});
+
 app.on('window-all-closed', () => {
-  if (cleanupBridge) {
-    cleanupBridge();
-    cleanupBridge = null;
-  }
-  if (cleanupLocalizationBridge) {
-    cleanupLocalizationBridge();
-    cleanupLocalizationBridge = null;
-  }
-  if (cleanupGatewayIpc) {
-    cleanupGatewayIpc();
-    cleanupGatewayIpc = null;
-  }
+  cleanupRegisteredBridges();
   if (process.platform !== 'darwin') {
     app.quit();
   }

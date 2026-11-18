@@ -1,3 +1,7 @@
+import { createHash } from 'node:crypto';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
 import * as vm from 'node:vm';
 import { z } from 'zod';
 import { ToolRegistry } from '../../../domain/ecosystem/tools/ToolRegistry.js';
@@ -9,6 +13,14 @@ import {
   getUnifiedApprovalHarness,
   matchesNamespacePattern,
 } from '../../../domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
+import {
+  CODE_MODE_REPEAT_THRESHOLDS,
+  type CodeModeRepeatThreshold,
+  type CodeModeRepeatVerdict,
+  type CodeModeSpillResult,
+  type ICodeModeSecurityGuard,
+  type ICodeModeSpillStore,
+} from '../../shared/ports/executionPorts.js';
 
 export interface ToolManifestEntry<TInput = unknown, TOutput = unknown> {
   readonly name: string;
@@ -128,11 +140,299 @@ function adaptBaseToolToManifestEntry(tool: BaseTool): ToolManifestEntry<Record<
   };
 }
 
+const DEFAULT_SPILL_MAX_BYTES = 32 * 1024;
+const DEFAULT_SPILL_MAX_LINES = 400;
+const DEFAULT_SPILL_PREVIEW_LINES = 40;
+const MAX_SANDBOX_LOG_ENTRIES = 500;
+const MAX_SANDBOX_LOG_CHARS = 4096;
+const PROTOTYPE_HAZARD_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+export interface CodeModeSpillMetadata extends CodeModeSpillResult {
+  toolName: string;
+}
+
+export interface CodeModeProxyPipelineOptions {
+  readonly securityGuard?: ICodeModeSecurityGuard;
+  readonly repeatDetector?: CodeModeRepeatLoopDetector;
+  readonly spillStore?: ICodeModeSpillStore;
+  readonly maxOutputBytes?: number;
+  readonly maxOutputLines?: number;
+  readonly deadlineAtMs?: number;
+  readonly onRepeatVerdict?: (verdict: CodeModeRepeatVerdict) => void;
+  readonly onToolExecuted?: (toolName: string) => void;
+  readonly onOutputSpilled?: (spill: CodeModeSpillMetadata) => void;
+  readonly onEscalate?: (
+    verdict: CodeModeRepeatVerdict,
+    toolName: string,
+    args: unknown,
+  ) => Promise<{ allowed: boolean; reason?: string } | void> | { allowed: boolean; reason?: string } | void;
+}
+
+/**
+ * Recursively canonicalizes JSON-compatible values by sorting object keys
+ * lexicographically so equivalent tool arguments hash identically.
+ */
+export function canonicalizeJsonValue(
+  value: unknown,
+  seen: WeakSet<object> = new WeakSet(),
+): unknown {
+  if (value === null || value === undefined) {
+    return null;
+  }
+  if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') {
+    return value;
+  }
+  if (value instanceof Date) {
+    return value.toISOString();
+  }
+  if (Array.isArray(value)) {
+    if (seen.has(value)) return '[circular]';
+    seen.add(value);
+    return value.map((item) => canonicalizeJsonValue(item, seen));
+  }
+  if (typeof value === 'object') {
+    if (seen.has(value)) return '[circular]';
+    seen.add(value);
+    const out: Record<string, unknown> = {};
+    const record = value as Record<string, unknown>;
+    for (const key of Object.keys(record).sort()) {
+      const entry = record[key];
+      if (entry !== undefined && typeof entry !== 'function' && typeof entry !== 'symbol') {
+        out[key] = canonicalizeJsonValue(entry, seen);
+      }
+    }
+    return out;
+  }
+  return String(value);
+}
+
+/**
+ * Computes a deterministic SHA-256 canonical hash over tool name and key-sorted arguments.
+ */
+export function computeCanonicalToolCallHash(toolName: string, args: unknown): string {
+  const canonicalPayload = JSON.stringify({
+    tool: toolName.trim(),
+    args: canonicalizeJsonValue(args),
+  });
+  return createHash('sha256').update(canonicalPayload).digest('hex');
+}
+
+/**
+ * Tracks repeated canonical tool sub-calls across [3, 5, 8] thresholds:
+ * 3 -> warn, 5 -> escalate, 8 -> hard circuit block.
+ */
+export class CodeModeRepeatLoopDetector {
+  private readonly thresholds: readonly [number, number, number];
+  private readonly counts = new Map<string, number>();
+
+  constructor(thresholds: readonly [number, number, number] = CODE_MODE_REPEAT_THRESHOLDS) {
+    this.thresholds = thresholds;
+  }
+
+  public recordInvocation(toolName: string, args: unknown): CodeModeRepeatVerdict {
+    const hash = computeCanonicalToolCallHash(toolName, args);
+    const nextCount = (this.counts.get(hash) ?? 0) + 1;
+    this.counts.set(hash, nextCount);
+
+    const [warnAt, escalateAt, blockAt] = this.thresholds;
+    if (nextCount >= blockAt) {
+      return {
+        hash,
+        count: nextCount,
+        thresholdHit: blockAt as CodeModeRepeatThreshold,
+        action: 'block',
+        reason: `Tool '${toolName}' repeated ${nextCount} times with identical canonical arguments (hard block at ${blockAt}).`,
+      };
+    }
+    if (nextCount >= escalateAt) {
+      return {
+        hash,
+        count: nextCount,
+        thresholdHit: escalateAt as CodeModeRepeatThreshold,
+        action: 'escalate',
+        reason: `Tool '${toolName}' repeated ${nextCount} times with identical canonical arguments (escalation threshold ${escalateAt}).`,
+      };
+    }
+    if (nextCount >= warnAt) {
+      return {
+        hash,
+        count: nextCount,
+        thresholdHit: warnAt as CodeModeRepeatThreshold,
+        action: 'warn',
+        reason: `Tool '${toolName}' repeated ${nextCount} times with identical canonical arguments (warning threshold ${warnAt}).`,
+      };
+    }
+    return {
+      hash,
+      count: nextCount,
+      thresholdHit: null,
+      action: 'allow',
+    };
+  }
+
+  public getCount(toolName: string, args: unknown): number {
+    return this.counts.get(computeCanonicalToolCallHash(toolName, args)) ?? 0;
+  }
+}
+
+const STANDARD_OBJECT_PROTO_KEYS = new Set(Object.getOwnPropertyNames(Object.prototype));
+
+function hasCustomPrototypeProperties(proto: object): boolean {
+  if (proto === Object.prototype) {
+    return false;
+  }
+  const ctorName = (proto as { constructor?: { name?: string } }).constructor?.name;
+  if (ctorName && ctorName !== 'Object') {
+    return true;
+  }
+  return Object.getOwnPropertyNames(proto).some((key) => !STANDARD_OBJECT_PROTO_KEYS.has(key));
+}
+
+function hasPrototypeHazard(value: unknown, seen: WeakSet<object> = new WeakSet()): boolean {
+  if (!value || typeof value !== 'object') {
+    return false;
+  }
+  if (seen.has(value)) {
+    return false;
+  }
+  seen.add(value);
+  if (Array.isArray(value)) {
+    return value.some((item) => hasPrototypeHazard(item, seen));
+  }
+  const proto = Object.getPrototypeOf(value) as object | null;
+  if (proto !== null && !(value instanceof Date) && !(value instanceof RegExp)) {
+    if (hasCustomPrototypeProperties(proto)) {
+      return true;
+    }
+  }
+  for (const key of Object.getOwnPropertyNames(value)) {
+    if (PROTOTYPE_HAZARD_KEYS.has(key)) {
+      return true;
+    }
+    const nested = (value as Record<string, unknown>)[key];
+    if (hasPrototypeHazard(nested, seen)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+class TempFileCodeModeSpillStore implements ICodeModeSpillStore {
+  private readonly directory: string;
+
+  constructor(directory = path.join(os.tmpdir(), 'zavorth-codemode-spill')) {
+    this.directory = directory;
+  }
+
+  public async writeSpill(input: {
+    toolName: string;
+    payloadText: string;
+    totalBytes: number;
+    totalLines: number;
+  }): Promise<string> {
+    await fs.mkdir(this.directory, { recursive: true });
+    const digest = createHash('sha256').update(input.payloadText).digest('hex').slice(0, 12);
+    const safeToolName = input.toolName.replace(/[^a-zA-Z0-9_-]/g, '_');
+    const filePath = path.join(this.directory, `${Date.now()}-${safeToolName}-${digest}.log`);
+    await fs.writeFile(filePath, input.payloadText, 'utf8');
+    return filePath;
+  }
+}
+
+async function applyOutputSpillIfOversized(
+  toolName: string,
+  output: unknown,
+  options: CodeModeProxyPipelineOptions,
+): Promise<unknown> {
+  if (output === null || output === undefined) {
+    return output;
+  }
+  const isStringOutput = typeof output === 'string';
+  const serialized = isStringOutput ? output : JSON.stringify(output, null, 2);
+  if (typeof serialized !== 'string') {
+    return output;
+  }
+
+  const maxBytes = options.maxOutputBytes ?? DEFAULT_SPILL_MAX_BYTES;
+  const maxLines = options.maxOutputLines ?? DEFAULT_SPILL_MAX_LINES;
+  const totalBytes = Buffer.byteLength(serialized, 'utf8');
+  const lines = serialized.split('\n');
+  const totalLines = lines.length;
+
+  if (totalBytes <= maxBytes && totalLines <= maxLines) {
+    return output;
+  }
+
+  const spillStore = options.spillStore ?? new TempFileCodeModeSpillStore();
+  const spillPath = await spillStore.writeSpill({
+    toolName,
+    payloadText: serialized,
+    totalBytes,
+    totalLines,
+  });
+
+  const previewLines = lines.slice(0, DEFAULT_SPILL_PREVIEW_LINES).join('\n');
+  const preview =
+    previewLines.length > 2048 ? `${previewLines.slice(0, 2048)}...` : previewLines;
+
+  options.onOutputSpilled?.({
+    toolName,
+    spilled: true,
+    preview,
+    totalBytes,
+    totalLines,
+    spillPath,
+  });
+
+  if (isStringOutput) {
+    return `${preview}\n\n[Output truncated (${totalBytes} bytes, ${totalLines} lines); full output spilled to: ${spillPath}]`;
+  }
+
+  return {
+    spilled: true,
+    preview,
+    totalBytes,
+    totalLines,
+    spillPath,
+  };
+}
+
+function createMulberry32Prng(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state += 0x6d2b79f5;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function createDeterministicDateConstructor(fixedNowMs: number): DateConstructor {
+  const RealDate = Date;
+  class DeterministicDate extends RealDate {
+    constructor(...args: unknown[]) {
+      if (args.length === 0) {
+        super(fixedNowMs);
+      } else {
+        super(...(args as [string | number | Date]));
+      }
+    }
+    public static override now(): number {
+      return fixedNowMs;
+    }
+  }
+  return DeterministicDate as unknown as DateConstructor;
+}
+
 export function createGovernedToolProxy(
   registry: ToolRegistryPort,
   allowedTools: Set<string>,
   leaseGate: IApprovalLeaseGate = new GovernedApprovalLeaseGate(),
+  pipelineOptions: CodeModeProxyPipelineOptions = {},
 ): Record<string, (args: unknown) => Promise<unknown>> {
+  const repeatDetector = pipelineOptions.repeatDetector ?? new CodeModeRepeatLoopDetector();
+
   return new Proxy({}, {
     get: (_target: object, prop: string | symbol) => {
       if (typeof prop !== 'string') {
@@ -145,19 +445,72 @@ export function createGovernedToolProxy(
         throw new Error(`Tool '${prop}' is not allowed for this persona`);
       }
       return async (args: unknown): Promise<unknown> => {
+        if (pipelineOptions.deadlineAtMs && Date.now() > pipelineOptions.deadlineAtMs) {
+          throw new Error(`Code-mode execution deadline exceeded before invoking '${prop}'`);
+        }
+
         const tool = registry.getTool(prop);
         if (!tool) {
           throw new Error(`Tool '${prop}' not found`);
         }
+
+        if (hasPrototypeHazard(args)) {
+          throw new Error(`Security guard blocked tool '${prop}': prototype hazard key rejected.`);
+        }
         const validatedArgs = tool.schema.parse(args);
+        if (hasPrototypeHazard(validatedArgs)) {
+          throw new Error(`Security guard blocked tool '${prop}': prototype hazard key rejected.`);
+        }
+
+        const repeatVerdict = repeatDetector.recordInvocation(prop, validatedArgs);
+        pipelineOptions.onRepeatVerdict?.(repeatVerdict);
+
+        if (repeatVerdict.action === 'block') {
+          throw new Error(repeatVerdict.reason ?? `Repeat-loop blocked for tool '${prop}'.`);
+        }
+        if (repeatVerdict.action === 'escalate' && pipelineOptions.onEscalate) {
+          const escalation = await pipelineOptions.onEscalate(repeatVerdict, prop, validatedArgs);
+          if (escalation && !escalation.allowed) {
+            throw new Error(
+              escalation.reason ?? `Escalation rejected repeated tool call '${prop}'.`,
+            );
+          }
+        }
+
         await leaseGate.assertLeaseValid(prop, validatedArgs);
-        return await tool.execute(validatedArgs);
+
+        if (pipelineOptions.securityGuard) {
+          const normalizedArgs =
+            validatedArgs && typeof validatedArgs === 'object' && !Array.isArray(validatedArgs)
+              ? (validatedArgs as Record<string, unknown>)
+              : {};
+          const verdict = await pipelineOptions.securityGuard.evaluateToolCall({
+            toolName: prop,
+            args: normalizedArgs,
+            canonicalHash: repeatVerdict.hash,
+            count: repeatVerdict.count,
+          });
+          if (!verdict.allowed) {
+            throw new Error(
+              `Security guard blocked tool '${prop}': ${verdict.reason ?? 'policy denied'}`,
+            );
+          }
+        }
+
+        const rawResult = await tool.execute(validatedArgs);
+        pipelineOptions.onToolExecuted?.(prop);
+        return applyOutputSpillIfOversized(prop, rawResult, pipelineOptions);
       };
     },
     has: (_target: object, prop: string | symbol) => {
       return typeof prop === 'string' && allowedTools.has(prop);
     },
   });
+}
+
+export interface CodeModeDeterministicConfig {
+  readonly seed?: number;
+  readonly fixedNowMs?: number;
 }
 
 export interface CodeModeExecutionInput {
@@ -167,6 +520,14 @@ export interface CodeModeExecutionInput {
   readonly contextVariables?: Record<string, unknown>;
   readonly allowedTools?: Set<string> | readonly string[];
   readonly leaseGate?: IApprovalLeaseGate;
+  readonly securityGuard?: ICodeModeSecurityGuard;
+  readonly spillStore?: ICodeModeSpillStore;
+  readonly maxOutputBytes?: number;
+  readonly maxOutputLines?: number;
+  readonly repeatThresholds?: readonly [number, number, number];
+  readonly deterministic?: CodeModeDeterministicConfig;
+  readonly onRepeatVerdict?: (verdict: CodeModeRepeatVerdict) => void;
+  readonly onEscalate?: CodeModeProxyPipelineOptions['onEscalate'];
 }
 
 export interface CodeModeExecutionResult {
@@ -176,6 +537,8 @@ export interface CodeModeExecutionResult {
   readonly executedToolCallsCount: number;
   readonly executionTimeMs: number;
   readonly error?: string;
+  readonly repeatVerdicts?: readonly CodeModeRepeatVerdict[];
+  readonly spilledOutputs?: readonly CodeModeSpillMetadata[];
 }
 
 function isToolRegistryInstance(target: unknown): target is ToolRegistry {
@@ -215,6 +578,22 @@ export class ToolRuntimeCodeModeEngine {
 
     const timeoutMs = input.timeoutMs || 15000;
     const leaseGate = input.leaseGate ?? new GovernedApprovalLeaseGate();
+    const repeatDetector = new CodeModeRepeatLoopDetector(
+      input.repeatThresholds ?? CODE_MODE_REPEAT_THRESHOLDS,
+    );
+    const repeatVerdicts: CodeModeRepeatVerdict[] = [];
+    const spilledOutputs: CodeModeSpillMetadata[] = [];
+
+    const appendBoundedLog = (line: string): void => {
+      if (logs.length >= MAX_SANDBOX_LOG_ENTRIES) {
+        return;
+      }
+      const bounded =
+        line.length > MAX_SANDBOX_LOG_CHARS
+          ? `${line.slice(0, MAX_SANDBOX_LOG_CHARS)}...[truncated]`
+          : line;
+      logs.push(bounded);
+    };
 
     let allowedToolsSet: Set<string>;
     if (input.allowedTools) {
@@ -236,10 +615,44 @@ export class ToolRuntimeCodeModeEngine {
       });
     }
 
-    const governedProxy = createGovernedToolProxy(registryPort, allowedToolsSet, leaseGate);
+    const governedProxy = createGovernedToolProxy(registryPort, allowedToolsSet, leaseGate, {
+      securityGuard: input.securityGuard,
+      repeatDetector,
+      spillStore: input.spillStore,
+      maxOutputBytes: input.maxOutputBytes,
+      maxOutputLines: input.maxOutputLines,
+      deadlineAtMs: startTime + timeoutMs,
+      onRepeatVerdict: (verdict) => {
+        if (verdict.action !== 'allow') {
+          repeatVerdicts.push(verdict);
+          appendBoundedLog(
+            `[LOOP:${verdict.action.toUpperCase()}:${verdict.thresholdHit}] ${verdict.reason ?? verdict.hash}`,
+          );
+        }
+        input.onRepeatVerdict?.(verdict);
+      },
+      onEscalate: input.onEscalate,
+      onToolExecuted: () => {
+        executedToolCallsCount += 1;
+      },
+      onOutputSpilled: (spill) => {
+        spilledOutputs.push(spill);
+      },
+    });
+
+    const invokeCanonicalTool = async (
+      toolName: string,
+      params: unknown = {},
+    ): Promise<unknown> => {
+      const toolFn = governedProxy[toolName];
+      if (typeof toolFn !== 'function') {
+        throw new Error(`Tool '${toolName}' is not available.`);
+      }
+      return await toolFn(params);
+    };
 
     const toolsBridge = new Proxy(governedProxy, {
-      get: (target: Record<string, (args: unknown) => Promise<unknown>>, prop: string | symbol) => {
+      get: (_target: Record<string, (args: unknown) => Promise<unknown>>, prop: string | symbol) => {
         if (typeof prop !== 'string') {
           return undefined;
         }
@@ -248,43 +661,32 @@ export class ToolRuntimeCodeModeEngine {
         }
         if (prop === 'call') {
           return async (toolName: string, params: Record<string, unknown> = {}): Promise<unknown> => {
-            const tool = registryPort.getTool(toolName);
-            if (!tool) {
-              throw new Error(`Tool '${toolName}' is not registered in ToolRegistry.`);
-            }
-            executedToolCallsCount++;
-            const toolFn = target[toolName];
-            if (typeof toolFn === 'function') {
-              return await toolFn(params);
-            }
-            throw new Error(`Tool '${toolName}' is not registered in ToolRegistry.`);
+            return invokeCanonicalTool(toolName, params);
           };
         }
         if (prop === 'readFile') {
           return async (filePath: string): Promise<unknown> => {
-            return (toolsBridge as { call(name: string, p: unknown): Promise<unknown> }).call('read_file', { path: filePath });
+            return invokeCanonicalTool('read_file', { path: filePath });
           };
         }
         if (prop === 'writeFile') {
           return async (filePath: string, content: string): Promise<unknown> => {
-            return (toolsBridge as { call(name: string, p: unknown): Promise<unknown> }).call('create_file', { path: filePath, content });
+            return invokeCanonicalTool('create_file', { path: filePath, content });
           };
         }
         if (prop === 'listDirectory') {
           return async (dirPath = '.'): Promise<unknown> => {
-            return (toolsBridge as { call(name: string, p: unknown): Promise<unknown> }).call('list_directory', { path: dirPath });
+            return invokeCanonicalTool('list_directory', { path: dirPath });
           };
         }
         if (prop === 'grep') {
           return async (query: string, searchPath = '.'): Promise<unknown> => {
-            return (toolsBridge as { call(name: string, p: unknown): Promise<unknown> }).call('deep_search', { query, path: searchPath });
+            return invokeCanonicalTool('deep_search', { query, path: searchPath });
           };
         }
 
         return async (args: unknown): Promise<unknown> => {
-          executedToolCallsCount++;
-          const toolFn = target[prop];
-          return await toolFn(args);
+          return invokeCanonicalTool(prop, args);
         };
       },
       has: (target: object, prop: string | symbol) => {
@@ -297,22 +699,34 @@ export class ToolRuntimeCodeModeEngine {
       },
     });
 
+    const sandboxMath =
+      input.deterministic?.seed !== undefined
+        ? Object.freeze({
+            ...Math,
+            random: createMulberry32Prng(input.deterministic.seed),
+          })
+        : Math;
+    const sandboxDate =
+      input.deterministic?.fixedNowMs !== undefined
+        ? createDeterministicDateConstructor(input.deterministic.fixedNowMs)
+        : Date;
+
     const sandbox = {
       tools: toolsBridge,
-      console: {
+      console: Object.freeze({
         log: (...args: unknown[]) => {
-          logs.push(args.map((a) => (typeof a === 'object' ? JSON.stringify(a) : String(a))).join(' '));
+          appendBoundedLog(args.map((a) => (typeof a === 'object' ? JSON.stringify(a) : String(a))).join(' '));
         },
         warn: (...args: unknown[]) => {
-          logs.push(`[WARN] ${args.map((a) => String(a)).join(' ')}`);
+          appendBoundedLog(`[WARN] ${args.map((a) => String(a)).join(' ')}`);
         },
         error: (...args: unknown[]) => {
-          logs.push(`[ERROR] ${args.map((a) => String(a)).join(' ')}`);
+          appendBoundedLog(`[ERROR] ${args.map((a) => String(a)).join(' ')}`);
         },
-      },
+      }),
       JSON,
-      Math,
-      Date,
+      Math: sandboxMath,
+      Date: sandboxDate,
       Array,
       Object,
       String,
@@ -328,6 +742,9 @@ export class ToolRuntimeCodeModeEngine {
     const context = vm.createContext(sandbox, {
       codeGeneration: { strings: false, wasm: false },
     });
+    new vm.Script('delete globalThis.WeakRef; delete globalThis.FinalizationRegistry;').runInContext(
+      context,
+    );
 
     const wrappedScript = `(async () => {\n${input.script}\n})()`;
 
@@ -350,6 +767,8 @@ export class ToolRuntimeCodeModeEngine {
         logs,
         executedToolCallsCount,
         executionTimeMs,
+        ...(repeatVerdicts.length > 0 ? { repeatVerdicts } : {}),
+        ...(spilledOutputs.length > 0 ? { spilledOutputs } : {}),
       };
     } catch (err: unknown) {
       const executionTimeMs = Date.now() - startTime;
@@ -361,6 +780,8 @@ export class ToolRuntimeCodeModeEngine {
         executedToolCallsCount,
         executionTimeMs,
         error: message,
+        ...(repeatVerdicts.length > 0 ? { repeatVerdicts } : {}),
+        ...(spilledOutputs.length > 0 ? { spilledOutputs } : {}),
       };
     }
   }
