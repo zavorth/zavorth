@@ -1,3 +1,10 @@
+packages:
+  - packages/zavorth-ui
+  - packages/zavorth-core
+  - packages/gateway-client-core
+  - packages/gateway-protocol
+  - apps/zavorth-cockpit/packages/normalization-core
+  - apps/zavorth-desktop
 allowBuilds:
   '@google/genai': set this to true or false
   '@parcel/watcher': set this to true or false
@@ -5,6 +12,7 @@ allowBuilds:
   '@whiskeysockets/baileys': set this to true or false
   better-sqlite3: set this to true or false
   better-sqlite3-multiple-ciphers: set this to true or false
+  electron: set this to true or false
   esbuild: set this to true or false
   keytar: set this to true or false
   node-pty: set this to true or false
