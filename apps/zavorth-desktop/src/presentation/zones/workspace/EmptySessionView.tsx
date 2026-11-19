@@ -3,6 +3,8 @@ import { useStore } from '@nanostores/react';
 import { useTranslator } from '@zavorth/ui';
 import { ZavorthMascot } from '../../components/ZavorthMascot';
 import { activeWorkspaceStore } from '../../../core/session/SessionBus';
+import { workspaceConnectionStatusStore } from '../../../core/gateway/IWorkspaceGatewayPort';
+import { getRendererGatewayClient, initializeRendererGatewayClient } from '../../../core/gateway/RendererGatewayClient';
 
 export interface EmptySessionViewProps {
   readonly onSelectSuggestion?: (prompt: string) => void;
@@ -13,6 +15,23 @@ export const EmptySessionView: React.FC<EmptySessionViewProps> = ({
 }) => {
   const t = useTranslator();
   const activeWorkspace = useStore(activeWorkspaceStore);
+  const connectionStatus = useStore(workspaceConnectionStatusStore);
+
+  const isReconnecting = connectionStatus === 'connecting' || connectionStatus === 'reconnecting';
+
+  const handleReconnect = () => {
+    const client = getRendererGatewayClient();
+    if (client) {
+      void client.connect().catch((error: unknown) => {
+        console.warn('[EmptySessionView] Reconnect attempt failed:', error);
+      });
+      return;
+    }
+
+    void initializeRendererGatewayClient().catch((error: unknown) => {
+      console.warn('[EmptySessionView] Failed to initialize and connect gateway:', error);
+    });
+  };
 
   const trimmedName = activeWorkspace.name?.trim() ?? '';
   const headline = trimmedName
@@ -52,6 +71,39 @@ export const EmptySessionView: React.FC<EmptySessionViewProps> = ({
               <span>{prompt}</span>
             </button>
           ))}
+        </div>
+
+        {/* Bottom Gateway status indicator (matching legacy desktop placement on initial screen) */}
+        <div
+          data-testid="home-gateway-status"
+          className="flex items-center gap-2 text-[11px] text-zv-muted pt-4"
+        >
+          <span
+            className={`w-1.5 h-1.5 rounded-full ${
+              connectionStatus === 'connected'
+                ? 'bg-emerald-500'
+                : isReconnecting
+                ? 'bg-amber-500 animate-pulse'
+                : 'bg-zv-muted'
+            }`}
+          />
+          <span className="font-medium text-zv-secondary">
+            {connectionStatus === 'connected'
+              ? t('gateway.connected')
+              : isReconnecting
+              ? t('gateway.reconnecting')
+              : t('gateway.disconnected')}
+          </span>
+          {connectionStatus !== 'connected' && (
+            <button
+              type="button"
+              onClick={handleReconnect}
+              disabled={isReconnecting}
+              className="text-zv-primary hover:underline cursor-pointer disabled:opacity-50 ml-1 font-normal"
+            >
+              {t('offline.retry')}
+            </button>
+          )}
         </div>
       </div>
     </div>

@@ -56,6 +56,17 @@ const PROVIDER_DESCRIPTIONS: Record<string, string> = {
   github: 'Explore, prototype, and test frontier models directly with GitHub',
   cohere: 'Enterprise language models tailored for search, RAG, and embeddings',
   huggingface: 'Open-source community models and hosted serverless inference',
+  xai: 'Frontier reasoning and real-time world knowledge by xAI Grok',
+  perplexity: 'Real-time online search, research, and citation reasoning models',
+  qwen: 'Alibaba Tongyi Qianwen frontier multilingual and coding models',
+  moonshot: 'Kimi long-context intelligent agentic models by Moonshot AI',
+  zai: 'Zhipu AI GLM bilingual reasoning and coding foundation models',
+  deepinfra: 'Serverless cloud inference for state-of-the-art open weights',
+  fireworks: 'Production-grade low-latency inference for open foundation models',
+  fal: 'Ultra-fast media generation for image, video, and audio pipelines',
+  runway: 'Industry-leading video synthesis and generative media engines',
+  elevenlabs: 'Lifelike expressive voice generation and multilingual audio synthesis',
+  chutes: 'High-performance decentralized AI computing for open models',
 };
 
 function getProviderDescription(provider: ProviderRecord): string {
@@ -79,7 +90,7 @@ export function getProviderCapabilities(provider: ProviderRecord): readonly Prov
 
   // Vision / Multimodal reasoning
   if (
-    ['openai', 'anthropic', 'claude', 'google', 'gemini', 'groq', 'mistral', 'github', 'xai'].includes(pType) ||
+    ['openai', 'anthropic', 'claude', 'google', 'gemini', 'groq', 'mistral', 'github', 'xai', 'qwen', 'zai'].includes(pType) ||
     pId.includes('vision') ||
     pId.includes('omni')
   ) {
@@ -682,7 +693,7 @@ const ConfigureProviderModal: React.FC<ConfigureModalProps> = ({
 };
 
 /* -------------------------------------------------------------------------- */
-/*                  Minimalist Add Provider Modal                             */
+/*             Minimalist Add Custom Provider Modal (OpenAI-Compatible)       */
 /* -------------------------------------------------------------------------- */
 
 interface AddProviderModalProps {
@@ -691,22 +702,6 @@ interface AddProviderModalProps {
   readonly onCreated: (record: ProviderRecord) => void;
 }
 
-/** Pre-defined supported agent providers from Zavorth's internal capability matrix. */
-const ZAVORTH_SUPPORTED_PROVIDERS = [
-  { id: 'custom-openai', name: 'OpenAI-Compatible (Custom)', baseUrl: 'https://api.example.com/v1' },
-  { id: 'xai', name: 'xAI (Grok)', baseUrl: 'https://api.x.ai/v1' },
-  { id: 'perplexity', name: 'Perplexity AI', baseUrl: 'https://api.perplexity.ai' },
-  { id: 'qwen', name: 'Alibaba Qwen', baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1' },
-  { id: 'moonshot', name: 'Moonshot / Kimi', baseUrl: 'https://api.moonshot.cn/v1' },
-  { id: 'zai', name: 'Z.AI / GLM (Zhipu)', baseUrl: 'https://api.z.ai/api/coding/paas/v4' },
-  { id: 'deepinfra', name: 'DeepInfra', baseUrl: 'https://api.deepinfra.com/v1/openai' },
-  { id: 'fireworks', name: 'Fireworks AI', baseUrl: 'https://api.fireworks.ai/inference/v1' },
-  { id: 'fal', name: 'Fal.ai (Media)', baseUrl: 'https://queue.fal.run' },
-  { id: 'runway', name: 'Runway (Video)', baseUrl: 'https://api.runwayml.com/v1' },
-  { id: 'elevenlabs', name: 'ElevenLabs (Voice)', baseUrl: 'https://api.elevenlabs.io/v1' },
-  { id: 'chutes', name: 'Chutes', baseUrl: 'https://chutes.ai/v1' },
-] as const;
-
 const AddProviderModal: React.FC<AddProviderModalProps> = ({
   isOpen,
   onClose,
@@ -714,12 +709,10 @@ const AddProviderModal: React.FC<AddProviderModalProps> = ({
 }) => {
   const t = useTranslator();
 
-  const [mode, setMode] = useState<'openai-compatible' | 'harness'>('openai-compatible');
-  const [selectedTemplate, setSelectedTemplate] = useState<string>('xai');
-  const [providerFilter, setProviderFilter] = useState('');
   const [name, setName] = useState('');
   const [baseUrl, setBaseUrl] = useState('');
   const [apiKey, setApiKey] = useState('');
+  const [defaultModel, setDefaultModel] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   useEffect(() => {
@@ -733,51 +726,35 @@ const AddProviderModal: React.FC<AddProviderModalProps> = ({
 
   if (!isOpen) return null;
 
-  const filteredTemplates = ZAVORTH_SUPPORTED_PROVIDERS.filter((p) => {
-    const q = providerFilter.trim().toLowerCase();
-    return !q || p.name.toLowerCase().includes(q) || p.id.toLowerCase().includes(q);
-  });
-
-  const handleModeSwitch = (nextMode: 'openai-compatible' | 'harness') => {
-    setMode(nextMode);
-    setErrorMsg(null);
-    if (nextMode === 'harness') {
-      const preset = ZAVORTH_SUPPORTED_PROVIDERS.find((p) => p.id === selectedTemplate);
-      if (preset && preset.id !== 'custom-openai') {
-        setName(preset.name);
-        setBaseUrl(preset.baseUrl);
-      }
-    } else {
-      setName('');
-      setBaseUrl('');
-    }
-  };
-
-  const handleTemplateSelect = (templateId: string) => {
-    setSelectedTemplate(templateId);
-    const found = ZAVORTH_SUPPORTED_PROVIDERS.find((p) => p.id === templateId);
-    if (found && templateId !== 'custom-openai') {
-      setName(found.name);
-      setBaseUrl(found.baseUrl);
-    } else {
-      setName('');
-      setBaseUrl('');
-    }
-  };
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !baseUrl.trim()) {
-      setErrorMsg(t('providers.setupRequired'));
+    const cleanName = name.trim();
+    const cleanUrl = baseUrl.trim();
+
+    if (!cleanName) {
+      setErrorMsg(t('providers.modal.errorNameRequired'));
+      return;
+    }
+
+    if (!cleanUrl) {
+      setErrorMsg(t('providers.modal.errorUrlRequired'));
+      return;
+    }
+
+    try {
+      new URL(cleanUrl);
+    } catch {
+      setErrorMsg(t('providers.modal.errorInvalidUrl'));
       return;
     }
 
     try {
       const payload: CreateCustomProviderPayload = {
-        name: name.trim(),
-        apiType: mode === 'harness' ? 'custom-rest' : 'openai-compatible',
-        baseUrl: baseUrl.trim(),
+        name: cleanName,
+        apiType: 'openai-compatible',
+        baseUrl: cleanUrl,
         apiKey: apiKey.trim() || undefined,
+        models: defaultModel.trim() ? [defaultModel.trim()] : undefined,
       };
 
       const created = addCustomProvider(payload);
@@ -790,17 +767,23 @@ const AddProviderModal: React.FC<AddProviderModalProps> = ({
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-sm zv-animate-modal-backdrop"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm zv-animate-modal-backdrop"
+      data-testid="add-provider-modal-overlay"
     >
       <div
         onClick={(e) => e.stopPropagation()}
         className="relative w-full max-w-md bg-zv-canvas text-zv-primary border border-zv-line/60 rounded-2xl shadow-2xl p-6 flex flex-col gap-5 font-sans zv-animate-modal-surface"
       >
-        {/* Clean Header */}
-        <div className="flex items-center justify-between">
-          <h3 className="text-base font-semibold text-zv-primary">
-            {t('providers.addModal.title')}
-          </h3>
+        {/* Header: Title + Subtitle + Close */}
+        <div className="flex items-start justify-between pb-3 border-b border-zv-line/30">
+          <div>
+            <h3 className="text-base font-semibold text-zv-primary">
+              {t('providers.addCustomTitle')}
+            </h3>
+            <p className="text-xs text-zv-secondary mt-0.5 leading-relaxed">
+              {t('providers.addCustomDesc')}
+            </p>
+          </div>
 
           <button
             type="button"
@@ -812,32 +795,6 @@ const AddProviderModal: React.FC<AddProviderModalProps> = ({
           </button>
         </div>
 
-        {/* Light Pill Mode Switcher */}
-        <div className="grid grid-cols-2 p-1 rounded-full bg-zv-surface/80 text-xs">
-          <button
-            type="button"
-            onClick={() => handleModeSwitch('openai-compatible')}
-            className={`py-1.5 rounded-full font-medium transition-all cursor-pointer ${
-              mode === 'openai-compatible'
-                ? 'bg-zv-canvas text-zv-primary shadow-xs'
-                : 'text-zv-muted hover:text-zv-primary'
-            }`}
-          >
-            {t('providers.addModal.tabOpenAi')}
-          </button>
-          <button
-            type="button"
-            onClick={() => handleModeSwitch('harness')}
-            className={`py-1.5 rounded-full font-medium transition-all cursor-pointer ${
-              mode === 'harness'
-                ? 'bg-zv-canvas text-zv-primary shadow-xs'
-                : 'text-zv-muted hover:text-zv-primary'
-            }`}
-          >
-            {t('providers.addModal.tabHarness')}
-          </button>
-        </div>
-
         {errorMsg && (
           <div className="px-3 py-2 rounded-xl bg-rose-500/10 text-rose-500 text-xs">
             {errorMsg}
@@ -845,47 +802,7 @@ const AddProviderModal: React.FC<AddProviderModalProps> = ({
         )}
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-3.5 text-xs">
-          {mode === 'harness' && (
-            <div className="flex flex-col gap-2" data-testid="harness-preset-picker">
-              <div className="flex items-center justify-between gap-2">
-                <label className="text-[11px] font-medium text-zv-secondary">
-                  {t('providers.addModal.harnessProvider')}
-                </label>
-                <div className="relative w-44">
-                  <IconSearch size={11} className="absolute left-2.5 top-2 text-zv-muted pointer-events-none" />
-                  <input
-                    type="text"
-                    value={providerFilter}
-                    onChange={(e) => setProviderFilter(e.target.value)}
-                    placeholder={t('providers.addModal.searchProvider')}
-                    className="w-full h-7 bg-zv-surface/75 rounded-lg pl-7 pr-2.5 text-[11px] text-zv-primary placeholder-zv-muted outline-none focus:bg-zv-surface transition-colors"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-1.5 max-h-40 overflow-y-auto pr-0.5">
-                {filteredTemplates.map((p) => {
-                  const isSelected = selectedTemplate === p.id;
-                  return (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => handleTemplateSelect(p.id)}
-                      className={`flex items-center gap-2 px-2.5 py-2 rounded-xl text-left text-xs transition-all cursor-pointer ${
-                        isSelected
-                          ? 'bg-zv-primary/10 text-zv-primary font-medium ring-1 ring-zv-primary/30'
-                          : 'bg-zv-surface/55 text-zv-secondary hover:bg-zv-surface hover:text-zv-primary'
-                      }`}
-                    >
-                      <BrandIcon name={p.id === 'custom-openai' ? 'custom' : p.id} size={20} />
-                      <span className="truncate flex-1">{p.name}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
+          {/* Provider Name */}
           <div className="flex flex-col gap-1.5">
             <label className="text-[11px] font-medium text-zv-secondary">
               {t('providers.addModal.name')} *
@@ -893,27 +810,36 @@ const AddProviderModal: React.FC<AddProviderModalProps> = ({
             <input
               type="text"
               value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="FastInference Engine"
+              onChange={(e) => {
+                setName(e.target.value);
+                if (errorMsg) setErrorMsg(null);
+              }}
+              placeholder={t('providers.modal.customNamePlaceholder')}
               required
-              className="bg-zv-surface/75 focus:bg-zv-surface rounded-xl px-3.5 py-2.5 text-xs text-zv-primary placeholder-zv-muted outline-none transition-colors"
+              autoFocus
+              className="bg-zv-surface/75 focus:bg-zv-surface rounded-xl px-3.5 py-2.5 text-xs text-zv-primary placeholder-zv-muted outline-none transition-colors border border-zv-line/40 focus:border-zv-primary/50"
             />
           </div>
 
+          {/* Endpoint URL */}
           <div className="flex flex-col gap-1.5">
             <label className="text-[11px] font-medium text-zv-secondary">
               {t('providers.addModal.endpointUrl')} *
             </label>
             <input
-              type="text"
+              type="url"
               value={baseUrl}
-              onChange={(e) => setBaseUrl(e.target.value)}
-              placeholder="https://api.your-endpoint.com/v1"
+              onChange={(e) => {
+                setBaseUrl(e.target.value);
+                if (errorMsg) setErrorMsg(null);
+              }}
+              placeholder={t('providers.modal.endpointPlaceholder')}
               required
-              className="bg-zv-surface/75 focus:bg-zv-surface rounded-xl px-3.5 py-2.5 text-xs text-zv-primary placeholder-zv-muted outline-none transition-colors"
+              className="bg-zv-surface/75 focus:bg-zv-surface rounded-xl px-3.5 py-2.5 text-xs text-zv-primary placeholder-zv-muted outline-none transition-colors border border-zv-line/40 focus:border-zv-primary/50"
             />
           </div>
 
+          {/* API Key */}
           <div className="flex flex-col gap-1.5">
             <label className="text-[11px] font-medium text-zv-secondary">
               {t('providers.addModal.apiKey')}
@@ -923,11 +849,26 @@ const AddProviderModal: React.FC<AddProviderModalProps> = ({
               value={apiKey}
               onChange={(e) => setApiKey(e.target.value)}
               placeholder={t('providers.modal.apiKeyPlaceholder')}
-              className="bg-zv-surface/75 focus:bg-zv-surface rounded-xl px-3.5 py-2.5 text-xs text-zv-primary placeholder-zv-muted outline-none transition-colors"
+              className="bg-zv-surface/75 focus:bg-zv-surface rounded-xl px-3.5 py-2.5 text-xs text-zv-primary placeholder-zv-muted outline-none transition-colors border border-zv-line/40 focus:border-zv-primary/50"
             />
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-2">
+          {/* Default Model ID */}
+          <div className="flex flex-col gap-1.5">
+            <label className="text-[11px] font-medium text-zv-secondary">
+              {t('providers.modal.defaultModel')}
+            </label>
+            <input
+              type="text"
+              value={defaultModel}
+              onChange={(e) => setDefaultModel(e.target.value)}
+              placeholder={t('providers.modal.defaultModelPlaceholder')}
+              className="bg-zv-surface/75 focus:bg-zv-surface rounded-xl px-3.5 py-2.5 text-xs text-zv-primary placeholder-zv-muted outline-none transition-colors border border-zv-line/40 focus:border-zv-primary/50"
+            />
+          </div>
+
+          {/* Actions */}
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-zv-line/30 mt-1">
             <button
               type="button"
               data-testid="custom-provider-modal-cancel"
@@ -939,6 +880,7 @@ const AddProviderModal: React.FC<AddProviderModalProps> = ({
 
             <button
               type="submit"
+              data-testid="custom-provider-modal-submit"
               className="px-4 py-2 rounded-full bg-zv-primary text-zv-canvas hover:opacity-90 font-medium transition-opacity cursor-pointer shadow-xs text-xs"
             >
               {t('providers.addModal.submit')}

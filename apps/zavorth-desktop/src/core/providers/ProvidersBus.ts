@@ -207,6 +207,126 @@ const CANONICAL_PROVIDER_MODELS: Record<string, ProviderModelItem[]> = {
       modalities: ['text', 'tools'],
     },
   ],
+  xai: [
+    {
+      id: 'grok-2-latest',
+      name: 'Grok 2',
+      contextLength: 128_000,
+      reasoning: true,
+      modalities: ['text', 'tools'],
+    },
+    {
+      id: 'grok-2-vision-latest',
+      name: 'Grok 2 Vision',
+      contextLength: 128_000,
+      reasoning: true,
+      modalities: ['text', 'image', 'tools'],
+    },
+  ],
+  perplexity: [
+    {
+      id: 'sonar-pro',
+      name: 'Sonar Pro Online',
+      contextLength: 128_000,
+      reasoning: true,
+      modalities: ['text', 'tools'],
+    },
+    {
+      id: 'sonar',
+      name: 'Sonar Online',
+      contextLength: 128_000,
+      reasoning: false,
+      modalities: ['text', 'tools'],
+    },
+  ],
+  qwen: [
+    {
+      id: 'qwen-2.5-coder-32b-instruct',
+      name: 'Qwen 2.5 Coder 32B',
+      contextLength: 128_000,
+      reasoning: false,
+      modalities: ['text', 'tools'],
+    },
+    {
+      id: 'qwen-max',
+      name: 'Qwen Max',
+      contextLength: 128_000,
+      reasoning: true,
+      modalities: ['text', 'tools'],
+    },
+  ],
+  moonshot: [
+    {
+      id: 'moonshot-v1-auto',
+      name: 'Moonshot Kimi Auto',
+      contextLength: 128_000,
+      reasoning: true,
+      modalities: ['text', 'tools'],
+    },
+  ],
+  zai: [
+    {
+      id: 'glm-4-plus',
+      name: 'GLM-4 Plus',
+      contextLength: 128_000,
+      reasoning: true,
+      modalities: ['text', 'tools'],
+    },
+  ],
+  deepinfra: [
+    {
+      id: 'meta-llama/Llama-3.3-70B-Instruct',
+      name: 'Llama 3.3 70B Turbo',
+      contextLength: 128_000,
+      reasoning: false,
+      modalities: ['text', 'tools'],
+    },
+  ],
+  fireworks: [
+    {
+      id: 'accounts/fireworks/models/llama-v3p3-70b-instruct',
+      name: 'Llama 3.3 70B (Fireworks)',
+      contextLength: 128_000,
+      reasoning: false,
+      modalities: ['text', 'tools'],
+    },
+  ],
+  fal: [
+    {
+      id: 'fal-ai/flux/dev',
+      name: 'FLUX.1 [dev]',
+      contextLength: 4_000,
+      reasoning: false,
+      modalities: ['image'],
+    },
+  ],
+  runway: [
+    {
+      id: 'gen3a_turbo',
+      name: 'Gen-3 Alpha Turbo',
+      contextLength: 4_000,
+      reasoning: false,
+      modalities: ['video'],
+    },
+  ],
+  elevenlabs: [
+    {
+      id: 'eleven_multilingual_v2',
+      name: 'Eleven Multilingual V2',
+      contextLength: 4_000,
+      reasoning: false,
+      modalities: ['audio'],
+    },
+  ],
+  chutes: [
+    {
+      id: 'deepseek-ai/DeepSeek-R1',
+      name: 'DeepSeek R1 (Chutes)',
+      contextLength: 128_000,
+      reasoning: true,
+      modalities: ['text', 'tools'],
+    },
+  ],
 };
 
 /** Initial built-in providers derived canonically from central REGISTRY. */
@@ -230,6 +350,38 @@ function buildInitialCanonicalProviders(): Record<string, ProviderRecord> {
       modalities: m.modalities ?? ['text', 'tools'],
     }));
 
+    const priorityMap: Record<string, number> = {
+      anthropic: 10,
+      openai: 11,
+      deepseek: 12,
+      google: 14,
+      gemini: 14,
+      groq: 18,
+      mistral: 20,
+      xai: 22,
+      perplexity: 24,
+      qwen: 26,
+      moonshot: 28,
+      zai: 30,
+      ollama: 35,
+      vllm: 36,
+      lmstudio: 37,
+      openrouter: 40,
+      together: 42,
+      cerebras: 44,
+      sambanova: 46,
+      github: 48,
+      cohere: 50,
+      huggingface: 52,
+      deepinfra: 54,
+      fireworks: 56,
+      fal: 60,
+      runway: 62,
+      elevenlabs: 64,
+      chutes: 66,
+    };
+    const priority = priorityMap[entry.id] ?? priorityMap[key] ?? 50;
+
     result[entry.id] = {
       id: entry.id,
       name: entry.name,
@@ -238,7 +390,7 @@ function buildInitialCanonicalProviders(): Record<string, ProviderRecord> {
       enabled: entry.enabled,
       isCustom: false,
       baseUrl: entry.baseUrl || '',
-      priority: entry.type === 'anthropic' || entry.type === 'openai' ? 10 : 50,
+      priority,
       chatPath: entry.urlSuffix || '/chat/completions',
       modelsPath: entry.modelsUrl || '/models',
       headers: entry.headers,

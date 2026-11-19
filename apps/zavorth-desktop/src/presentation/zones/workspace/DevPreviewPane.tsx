@@ -374,7 +374,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
                     className="flex items-center gap-2 rounded px-2 py-1.5 text-left text-zv-danger hover:bg-zv-danger-solid/10 cursor-pointer"
                   >
                     <IconX size={12} />
-                    <span>Close panel</span>
+                    <span>{t('workspace.closePanel')}</span>
                   </button>
                 )}
               </div>
@@ -388,8 +388,8 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
               data-testid="right-panel-close-btn"
               onClick={onClose}
               className="w-6 h-6 flex items-center justify-center rounded text-zv-secondary hover:text-zv-danger hover:bg-zv-danger-solid/10 cursor-pointer transition-colors"
-              title="Close panel (Ctrl+Shift+B)"
-              aria-label="Close panel"
+              title={`${t('workspace.closePanel')} (Ctrl+Shift+B)`}
+              aria-label={t('workspace.closePanel')}
             >
               <IconX size={14} />
             </button>

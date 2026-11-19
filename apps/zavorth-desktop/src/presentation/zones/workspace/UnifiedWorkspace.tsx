@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useStore } from '@nanostores/react';
+import { useTranslator } from '@zavorth/ui';
 import {
   IconTerminal2,
   IconFolder,
@@ -20,11 +21,15 @@ import {
 } from '@/core/session/SessionBus';
 import { onOpenWidgetInRail } from '@/core/prism/widgetsStore';
 import {
-  loadWorkspaceLayout,
-  saveWorkspaceLayout,
+  $workspaceLayout,
+  toggleRightPane,
+  openRightPaneTab,
+  closeRightPane,
+  setRightPaneWidthAction,
 } from '@/core/workspace/workspaceLayoutStorage';
 
 export const UnifiedWorkspace: React.FC = () => {
+  const t = useTranslator();
   const activeSessionId = useStore(activeSessionIdStore);
   const splitSessionId = useStore(splitSessionIdStore);
   const sessions = useStore(sessionsStore);
@@ -32,12 +37,10 @@ export const UnifiedWorkspace: React.FC = () => {
   const allSessions = [...sessions, ...botSessions];
   const activeSession = allSessions.find((s) => s.id === activeSessionId);
 
-  const persistedLayout = loadWorkspaceLayout();
+  const layout = useStore($workspaceLayout);
+  const { isRightPaneOpen, rightPanelTab, rightPaneWidth } = layout;
 
-  const [isRightPaneOpen, setIsRightPaneOpen] = useState(persistedLayout.isRightPaneOpen);
-  const [rightPanelTab, setRightPanelTab] = useState<RightRailTab>(persistedLayout.rightPanelTab);
   const [composerPrompt, setComposerPrompt] = useState('');
-  const [rightPaneWidth, setRightPaneWidth] = useState(persistedLayout.rightPaneWidth);
   const [isMaximized, setIsMaximized] = useState(false);
   const [isDraggingResize, setIsDraggingResize] = useState(false);
 
@@ -45,7 +48,7 @@ export const UnifiedWorkspace: React.FC = () => {
     const handleGlobalKeys = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'B') {
         e.preventDefault();
-        setIsRightPaneOpen((prev) => !prev);
+        toggleRightPane();
       }
     };
     window.addEventListener('keydown', handleGlobalKeys);
@@ -53,22 +56,16 @@ export const UnifiedWorkspace: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    saveWorkspaceLayout({ isRightPaneOpen, rightPanelTab, rightPaneWidth });
-  }, [isRightPaneOpen, rightPanelTab, rightPaneWidth]);
-
-  useEffect(() => {
     return onOpenWidgetInRail(() => {
-      setIsRightPaneOpen(true);
-      setRightPanelTab('widget');
+      openRightPaneTab('widget');
     });
   }, []);
 
   const handleToggleTool = (tab: RightRailTab) => {
     if (isRightPaneOpen && rightPanelTab === tab) {
-      setIsRightPaneOpen(false);
+      closeRightPane();
     } else {
-      setRightPanelTab(tab);
-      setIsRightPaneOpen(true);
+      openRightPaneTab(tab);
     }
   };
 
@@ -89,8 +86,7 @@ export const UnifiedWorkspace: React.FC = () => {
   };
 
   const handleInspectToolCall = (_tool?: unknown) => {
-    setIsRightPaneOpen(true);
-    setRightPanelTab('changes');
+    openRightPaneTab('changes');
   };
 
   const handleResizeStart = (e: React.MouseEvent) => {
@@ -102,7 +98,7 @@ export const UnifiedWorkspace: React.FC = () => {
     const onMouseMove = (moveEvt: MouseEvent) => {
       const delta = startX - moveEvt.clientX;
       const nextW = Math.min(Math.max(startW + delta, 360), 920);
-      setRightPaneWidth(nextW);
+      setRightPaneWidthAction(nextW);
     };
 
     const onMouseUp = () => {
@@ -209,8 +205,8 @@ export const UnifiedWorkspace: React.FC = () => {
           >
             <DevPreviewPane
               activeTab={rightPanelTab}
-              onTabChange={setRightPanelTab}
-              onClose={() => setIsRightPaneOpen(false)}
+              onTabChange={openRightPaneTab}
+              onClose={closeRightPane}
               onToggleExpand={handleToggleExpand}
               isMaximized={isMaximized}
               isDraggingParent={isDraggingResize}
@@ -235,8 +231,8 @@ export const UnifiedWorkspace: React.FC = () => {
                 ? 'bg-zv-raised text-zv-accent border border-zv-line shadow-xs'
                 : 'text-zv-secondary hover:text-zv-primary hover:bg-zv-hover'
             }`}
-            title="Terminal (Ctrl+Shift+B)"
-            aria-label="Terminal"
+            title={`${t('common.terminal')} (Ctrl+Shift+B)`}
+            aria-label={t('common.terminal')}
           >
             <IconTerminal2 size={16} />
           </button>
@@ -251,8 +247,8 @@ export const UnifiedWorkspace: React.FC = () => {
                 ? 'bg-zv-raised text-zv-accent border border-zv-line shadow-xs'
                 : 'text-zv-secondary hover:text-zv-primary hover:bg-zv-hover'
             }`}
-            title="Files"
-            aria-label="Files"
+            title={t('common.files')}
+            aria-label={t('common.files')}
           >
             <IconFolder size={16} />
           </button>
@@ -267,8 +263,8 @@ export const UnifiedWorkspace: React.FC = () => {
                 ? 'bg-zv-raised text-zv-accent border border-zv-line shadow-xs'
                 : 'text-zv-secondary hover:text-zv-primary hover:bg-zv-hover'
             }`}
-            title="Browser"
-            aria-label="Browser"
+            title={t('commandPalette.action.openBrowser')}
+            aria-label={t('commandPalette.action.openBrowser')}
           >
             <IconWorld size={16} />
           </button>
@@ -283,8 +279,8 @@ export const UnifiedWorkspace: React.FC = () => {
                 ? 'bg-zv-raised text-zv-accent border border-zv-line shadow-xs'
                 : 'text-zv-secondary hover:text-zv-primary hover:bg-zv-hover'
             }`}
-            title="Git Changes"
-            aria-label="Git Changes"
+            title={t('commandPalette.action.openChanges')}
+            aria-label={t('commandPalette.action.openChanges')}
           >
             <IconGitBranch size={16} />
           </button>
@@ -299,8 +295,8 @@ export const UnifiedWorkspace: React.FC = () => {
                 ? 'bg-zv-raised text-zv-accent border border-zv-line shadow-xs'
                 : 'text-zv-secondary hover:text-zv-primary hover:bg-zv-hover'
             }`}
-            title="Session Details"
-            aria-label="Session Details"
+            title={t('workspace.sessionDetails')}
+            aria-label={t('workspace.sessionDetails')}
           >
             <IconLayoutSidebar size={16} />
           </button>

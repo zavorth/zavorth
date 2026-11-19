@@ -20,6 +20,19 @@ export type ProviderType =
   | 'sambanova'
   | 'huggingface'
   | 'github'
+  | 'vllm'
+  | 'lmstudio'
+  | 'xai'
+  | 'perplexity'
+  | 'qwen'
+  | 'moonshot'
+  | 'zai'
+  | 'deepinfra'
+  | 'fireworks'
+  | 'fal'
+  | 'runway'
+  | 'elevenlabs'
+  | 'chutes'
   | 'custom';
 
 export type ProviderApiType = 'openai-compatible' | 'custom-rest';
