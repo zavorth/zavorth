@@ -29,6 +29,7 @@ import {
   type GatewayRoomRoutingPolicy,
 } from '../application/GatewayRoomRoutingService.js';
 import type { GatewayRoomGroup } from '../application/GatewayRoomRoutingService.js';
+import type { ContentRoutingDecision } from '../application/GatewayRoomContentRoutingService.js';
 
 export type GatewayRoomSendErrorCode = 'invalid_params' | 'not_found' | 'request_failed';
 
@@ -96,11 +97,7 @@ export type GatewayRoomMember = {
  * has no explicit mention. Returns null when it cannot decide, so the caller
  * falls back to the deterministic rule. */
 export type GatewayRoomContentRouter = {
-  route(message: string, members: readonly GatewayRoomMember[]): Promise<{
-    readonly sessionId: string | null;
-    readonly explain: string;
-    readonly source: 'content';
-  } | null>;
+  route(message: string, members: readonly GatewayRoomMember[]): Promise<ContentRoutingDecision | null>;
 };
 
 /** The line of the room's conversation, as it travels on the wire. */
