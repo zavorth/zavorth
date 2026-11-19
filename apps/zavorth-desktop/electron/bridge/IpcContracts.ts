@@ -157,20 +157,11 @@ export interface GatewayStatusPayload {
   readonly profileName?: string;
 }
 
-export interface FindInPageOptions {
-  readonly forward?: boolean;
-  readonly findNext?: boolean;
-  readonly matchCase?: boolean;
-}
-
-export type FindInPageStopAction = 'clearSelection' | 'keepSelection' | 'activateSelection';
-
-export interface FindInPageResult {
-  readonly requestId: number;
-  readonly activeMatchOrdinal: number;
-  readonly matches: number;
-  readonly finalUpdate: boolean;
-}
+export type {
+  FindInPageOptions,
+  FindInPageStopAction,
+  FindInPageResult,
+} from '@zavorth/core';
 
 export interface FileTreeNode {
   readonly name: string;

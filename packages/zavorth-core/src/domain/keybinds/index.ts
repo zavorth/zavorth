@@ -18,4 +18,11 @@ export {
   createFindInPageController,
 } from './findInPage';
 
-export type { FindBarAction, FindInPagePort, FindInPageController } from './findInPage';
+export type {
+  FindBarAction,
+  FindInPagePort,
+  FindInPageController,
+  FindInPageOptions,
+  FindInPageStopAction,
+  FindInPageResult,
+} from './findInPage';

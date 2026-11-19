@@ -226,6 +226,9 @@ export type {
   FindBarAction,
   FindInPagePort,
   FindInPageController,
+  FindInPageOptions,
+  FindInPageStopAction,
+  FindInPageResult,
 } from './domain/keybinds';
 
 export {

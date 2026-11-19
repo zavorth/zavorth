@@ -6,6 +6,21 @@ import { comboFromEvent, type KeyInputEvent } from './combo';
 
 export type FindBarAction = 'next' | 'previous' | 'close';
 
+export interface FindInPageOptions {
+  readonly forward?: boolean;
+  readonly findNext?: boolean;
+  readonly matchCase?: boolean;
+}
+
+export type FindInPageStopAction = 'clearSelection' | 'keepSelection' | 'activateSelection';
+
+export interface FindInPageResult {
+  readonly requestId: number;
+  readonly activeMatchOrdinal: number;
+  readonly matches: number;
+  readonly finalUpdate: boolean;
+}
+
 /**
  * Resolves a capture-phase keydown event while the FindBar is open.
  * Returns null when the key should pass through to the rest of the page.
@@ -58,7 +73,7 @@ export interface FindInPagePort {
   start(query: string): Promise<number> | number;
   next(query: string): Promise<number> | number;
   previous(query: string): Promise<number> | number;
-  stop(action?: 'clearSelection' | 'keepSelection' | 'activateSelection'): Promise<void> | void;
+  stop(action?: FindInPageStopAction): Promise<void> | void;
 }
 
 export interface FindInPageController {

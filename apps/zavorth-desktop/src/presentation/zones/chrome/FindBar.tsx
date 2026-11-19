@@ -13,7 +13,7 @@ import {
   findBarQueryStore,
   setFindBarQuery,
 } from '@/core/shell/LayoutBus';
-import type { FindInPageResult } from '../../../../electron/bridge/IpcContracts.js';
+import type { FindInPageResult } from '@zavorth/core';
 
 function createDesktopFindPort(): FindInPagePort {
   return {

@@ -4,7 +4,7 @@ import type {
   FindInPageOptions,
   FindInPageResult,
   FindInPageStopAction,
-} from '../electron/bridge/IpcContracts.js';
+} from '@zavorth/core';
 
 declare global {
   interface Window {

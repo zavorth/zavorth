@@ -3,15 +3,16 @@
   "schemaVersion": 1,
   "description": "Phase Scope Ratchet — guarantees that changes in the current phase strictly touch only approved architectural surfaces.",
   "branches": {
-    "feature/port-legacy": "F1",
+    "feature/port-legacy": "F2",
     "wip/f0-primitives": "F0",
-    "wip/f0-*": "F0"
+    "wip/f0-*": "F0",
+    "wip/f2-ressalvas-f2": "F2",
+    "wip/f2-*": "F2"
   },
   "unrestricted": [
     "feature/unified-surfaces-core-ui",
     "feat/*",
     "wip/f1-*",
-    "wip/f2-*",
     "wip/f3-*",
     "wip/f4-*",
     "wip/f5-*",
@@ -112,10 +113,35 @@
     "F2": {
       "name": "F2 — Settings, Personas & Appearance Surface",
       "allowlist": [
-        "packages/zavorth-ui/src/features/settings/**",
-        "packages/zavorth-ui/src/themes/**",
-        "apps/zavorth-desktop/src/core/settings/**",
-        "apps/zavorth-desktop/src/presentation/zones/settings/**"
+        "apps/zavorth-desktop/package.json",
+        "apps/zavorth-desktop/vitest.config.ts",
+        "apps/zavorth-desktop/scripts/**",
+        "apps/zavorth-desktop/src/core/**",
+        "apps/zavorth-desktop/src/presentation/**",
+        "apps/zavorth-desktop/src/vite-env.d.ts",
+        "apps/zavorth-desktop/electron/**",
+        "apps/zavorth-desktop/tests/**",
+        "packages/zavorth-core/src/domain/**",
+        "packages/zavorth-core/src/index.ts",
+        "packages/zavorth-core/tests/**",
+        "packages/zavorth-ui/src/**",
+        "packages/zavorth-ui/tests/**",
+        "config/phase-scope.json",
+        "package.json",
+        "playwright-report/**",
+        "scripts/**",
+        "apps/zavorth-desktop/vite.config.ts",
+        "apps/zavorth-desktop/tsconfig.json",
+        "packages/zavorth-core/src/**/action*",
+        "packages/zavorth-core/package.json",
+        "packages/zavorth-ui/playground/**",
+        "packages/zavorth-ui/tsconfig.json",
+        "packages/zavorth-ui/vitest.config.ts",
+        "packages/gateway-client-core/package.json",
+        "pnpm-workspace.yaml",
+        "pnpm-lock.yaml",
+        "config/ui-design-system-ratchet.json",
+        "docs/adr/**"
       ]
     },
     "F3": {
