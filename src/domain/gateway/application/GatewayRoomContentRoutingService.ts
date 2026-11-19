@@ -91,12 +91,16 @@ If no member is clearly suited, reply with exactly: NONE`;
 
       return {
         sessionId: picked,
-        explain: `O roteamento automático escolheu ${member.sessionId}${member.name ? ` (${member.name})` : ''} para responder a esta mensagem.`,
+        explain: 'Automatic routing chose ' + picked + (member.name ? ' (' + member.name + ')' : '') + ' to answer this message.',
         source: 'content',
       };
-    } catch {
+    } catch (error: unknown) {
       // The model is not available or failed: the caller falls back to the
       // deterministic auto rule. Never silently fall back to "everyone".
+      console.error(
+        '[GatewayRoomContentRoutingService] Content routing failed, falling back to rule:',
+        error instanceof Error ? error.message : String(error),
+      );
       return null;
     }
   }
