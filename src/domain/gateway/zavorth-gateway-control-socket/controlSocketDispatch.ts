@@ -24,6 +24,7 @@ import { resolveGatewayAgentDirectory } from '../application/GatewayAgentDirecto
 import { resolveGatewaySessionGroupCatalog } from '../application/GatewaySessionGroupCatalogService.js';
 import { resolveGatewayRoomTranscriptService } from '../application/GatewayRoomTranscriptService.js';
 import { GatewayRoomContentRoutingService } from '../application/GatewayRoomContentRoutingService.js';
+import { ZavorthLlmRuntimeService } from '../../../providers/application/services/ZavorthLlmRuntimeService.js';
 import type { GatewayRoomRoutingPolicy } from '../application/GatewayRoomRoutingService.js';
 import { handleCronManage } from './controlSocketCronManage.js';
 import { GatewayRoomSendError, handleRoomSend } from './controlSocketRoom.js';
@@ -92,7 +93,7 @@ const ACTIVE_STEER_STATUSES = new Set([
 
 /** Content-based router for the `auto` policy without mentions. Created once
  * per module load; the LLM service reads the provider control plane on demand. */
-const roomContentRouter = new GatewayRoomContentRoutingService();
+const roomContentRouter = new GatewayRoomContentRoutingService(new ZavorthLlmRuntimeService());
 
 interface GatewaySteerTarget {
   steer(input: {

@@ -12,8 +12,6 @@
  * `'content'`, so the `room.routed` event and the `room.send` answer can show
  * the operator why this member was chosen.
  */
-import { ZavorthLlmRuntimeService } from '../../providers/application/services/ZavorthLlmRuntimeService.js';
-
 export type ContentRoutingDecision = {
   /** The session id the model picked, or null when it could not decide. */
   readonly sessionId: string | null;
@@ -36,8 +34,8 @@ export type ContentRouterLlm = {
 export class GatewayRoomContentRoutingService {
   private readonly llm: ContentRouterLlm;
 
-  constructor(llm?: ContentRouterLlm) {
-    this.llm = llm ?? new ZavorthLlmRuntimeService();
+  constructor(llm: ContentRouterLlm) {
+    this.llm = llm;
   }
 
   /**
