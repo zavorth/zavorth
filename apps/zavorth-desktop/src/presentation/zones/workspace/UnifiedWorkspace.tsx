@@ -1,5 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useStore } from '@nanostores/react';
+import {
+  IconTerminal2,
+  IconFolder,
+  IconWorld,
+  IconGitBranch,
+  IconLayoutSidebar,
+  IconLayoutColumns,
+} from '@tabler/icons-react';
 import { ChatStreamView } from './ChatStreamView';
 import { TwoLineComposer } from '@/presentation/zones/composer/TwoLineComposer';
 import { DevPreviewPane, type RightRailTab } from './DevPreviewPane';
@@ -20,12 +28,11 @@ export const UnifiedWorkspace: React.FC = () => {
   const allSessions = [...sessions, ...botSessions];
   const activeSession = allSessions.find((s) => s.id === activeSessionId);
 
-  const [isRightPaneOpen, setIsRightPaneOpen] = useState(true);
-  const isRightPaneVisible = isRightPaneOpen;
-  const [rightPanelTab, setRightPanelTab] = useState<RightRailTab>('files');
-  const [stackedPanelTab, setStackedPanelTab] = useState<RightRailTab | null>(null);
+  // Closed by default so user is not greeted with an empty 660px file viewer!
+  const [isRightPaneOpen, setIsRightPaneOpen] = useState(false);
+  const [rightPanelTab, setRightPanelTab] = useState<RightRailTab>('terminal');
   const [composerPrompt, setComposerPrompt] = useState('');
-  const [rightPaneWidth, setRightPaneWidth] = useState(660);
+  const [rightPaneWidth, setRightPaneWidth] = useState(520);
   const [isMaximized, setIsMaximized] = useState(false);
   const [isDraggingResize, setIsDraggingResize] = useState(false);
 
@@ -40,23 +47,36 @@ export const UnifiedWorkspace: React.FC = () => {
     return () => window.removeEventListener('keydown', handleGlobalKeys);
   }, []);
 
+  useEffect(() => {
+    return onOpenWidgetInRail(() => {
+      setIsRightPaneOpen(true);
+      setRightPanelTab('widget');
+    });
+  }, []);
+
+  const handleToggleTool = (tab: RightRailTab) => {
+    if (isRightPaneOpen && rightPanelTab === tab) {
+      setIsRightPaneOpen(false);
+    } else {
+      setRightPanelTab(tab);
+      setIsRightPaneOpen(true);
+    }
+  };
+
   const handleReplyQuote = (text: string) => {
     setComposerPrompt(`> ${text}\n\n`);
   };
 
   const handleTriggerPick = () => {
-    setIsRightPaneOpen(true);
-    setRightPanelTab('browser');
+    handleToggleTool('browser');
   };
 
   const handleOpenTerminal = () => {
-    setIsRightPaneOpen(true);
-    setRightPanelTab('terminal');
+    handleToggleTool('terminal');
   };
 
   const handleOpenFiles = () => {
-    setIsRightPaneOpen(true);
-    setRightPanelTab('files');
+    handleToggleTool('files');
   };
 
   const handleInspectToolCall = (_tool?: unknown) => {
@@ -72,7 +92,7 @@ export const UnifiedWorkspace: React.FC = () => {
 
     const onMouseMove = (moveEvt: MouseEvent) => {
       const delta = startX - moveEvt.clientX;
-      const nextW = Math.min(Math.max(startW + delta, 400), 920);
+      const nextW = Math.min(Math.max(startW + delta, 360), 920);
       setRightPaneWidth(nextW);
     };
 
@@ -112,7 +132,7 @@ export const UnifiedWorkspace: React.FC = () => {
       )}
 
       {/* Central Area: Single Pane or Side-by-Side Dual Split Screen */}
-      <div className="flex-1 h-full flex flex-col overflow-hidden min-w-[460px] relative">
+      <div className="flex-1 h-full flex flex-col overflow-hidden min-w-[420px] relative">
         <div className="flex-1 flex overflow-hidden">
           {/* Primary Active Session Pane */}
           <div className="flex-1 h-full flex flex-col overflow-hidden">
@@ -120,15 +140,9 @@ export const UnifiedWorkspace: React.FC = () => {
               sessionId={activeSessionId}
               isSplitPane={false}
               onToggleSplit={handleToggleSplit}
-              onToggleBrowser={() => {
-                setIsRightPaneOpen(true);
-                setRightPanelTab('browser');
-              }}
-              isBrowserOpen={isRightPaneOpen && (rightPanelTab === 'browser' || rightPanelTab === 'feed')}
-              onToggleSession={() => {
-                setIsRightPaneOpen(true);
-                setRightPanelTab('session');
-              }}
+              onToggleBrowser={() => handleToggleTool('browser')}
+              isBrowserOpen={isRightPaneOpen && rightPanelTab === 'browser'}
+              onToggleSession={() => handleToggleTool('session')}
               isSessionOpen={isRightPaneOpen && rightPanelTab === 'session'}
               onReplyText={handleReplyQuote}
               onOpenTerminal={handleOpenTerminal}
@@ -137,7 +151,7 @@ export const UnifiedWorkspace: React.FC = () => {
             />
           </div>
 
-          {/* Secondary Split Session Pane (Alt+Click on Sidebar or Split Button) */}
+          {/* Secondary Split Session Pane */}
           {splitSessionId && (
             <div className="flex-1 h-full flex flex-col overflow-hidden border-l border-zv-line animate-in fade-in duration-150">
               <ChatStreamView
@@ -145,15 +159,9 @@ export const UnifiedWorkspace: React.FC = () => {
                 isSplitPane={true}
                 onCloseSplit={() => setSplitSession(null)}
                 onToggleSplit={handleToggleSplit}
-                onToggleBrowser={() => {
-                  setIsRightPaneOpen(true);
-                  setRightPanelTab('browser');
-                }}
-                isBrowserOpen={isRightPaneOpen && (rightPanelTab === 'browser' || rightPanelTab === 'feed')}
-                onToggleSession={() => {
-                  setIsRightPaneOpen(true);
-                  setRightPanelTab('session');
-                }}
+                onToggleBrowser={() => handleToggleTool('browser')}
+                isBrowserOpen={isRightPaneOpen && rightPanelTab === 'browser'}
+                onToggleSession={() => handleToggleTool('session')}
                 isSessionOpen={isRightPaneOpen && rightPanelTab === 'session'}
                 onReplyText={handleReplyQuote}
                 onOpenTerminal={handleOpenTerminal}
@@ -171,10 +179,10 @@ export const UnifiedWorkspace: React.FC = () => {
         />
       </div>
 
-      {/* Right Side Panel: Multi-Tab / 2-Pane Stack Container with Drag Resize */}
-      {isRightPaneVisible && (
+      {/* Right Tool Panel: Expands conditionally when isRightPaneOpen is true */}
+      {isRightPaneOpen && (
         <div className="flex h-full shrink-0 select-none">
-          {/* Resize Separator Handle with Zero Transition on Divider Geometry */}
+          {/* Resize Separator Handle */}
           <div
             data-testid="right-panel-resize-handle"
             onMouseDown={handleResizeStart}
@@ -192,11 +200,8 @@ export const UnifiedWorkspace: React.FC = () => {
           >
             <DevPreviewPane
               activeTab={rightPanelTab}
-              stackedTab={stackedPanelTab}
               onTabChange={setRightPanelTab}
-              onStackedTabChange={setStackedPanelTab}
               onClose={() => setIsRightPaneOpen(false)}
-              onToggleSplit={handleToggleSplit}
               onToggleExpand={handleToggleExpand}
               isMaximized={isMaximized}
               isDraggingParent={isDraggingResize}
@@ -204,6 +209,110 @@ export const UnifiedWorkspace: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Persistent Right Icon Rail: Always accessible to open/close tools */}
+      <aside
+        data-testid="workspace-right-rail"
+        className="w-11 h-full bg-zv-canvas border-l border-zv-line flex flex-col justify-between items-center py-2 shrink-0 select-none z-20"
+      >
+        <div className="flex flex-col items-center gap-1 w-full px-1">
+          {/* Terminal */}
+          <button
+            type="button"
+            data-testid="rail-btn-terminal"
+            onClick={() => handleToggleTool('terminal')}
+            className={`w-8 h-8 rounded-md flex items-center justify-center transition-colors cursor-pointer ${
+              isRightPaneOpen && rightPanelTab === 'terminal'
+                ? 'bg-zv-raised text-zv-accent border border-zv-line shadow-xs'
+                : 'text-zv-secondary hover:text-zv-primary hover:bg-zv-hover'
+            }`}
+            title="Terminal (Ctrl+Shift+B)"
+            aria-label="Terminal"
+          >
+            <IconTerminal2 size={16} />
+          </button>
+
+          {/* Files */}
+          <button
+            type="button"
+            data-testid="rail-btn-files"
+            onClick={() => handleToggleTool('files')}
+            className={`w-8 h-8 rounded-md flex items-center justify-center transition-colors cursor-pointer ${
+              isRightPaneOpen && rightPanelTab === 'files'
+                ? 'bg-zv-raised text-zv-accent border border-zv-line shadow-xs'
+                : 'text-zv-secondary hover:text-zv-primary hover:bg-zv-hover'
+            }`}
+            title="Files"
+            aria-label="Files"
+          >
+            <IconFolder size={16} />
+          </button>
+
+          {/* Browser */}
+          <button
+            type="button"
+            data-testid="rail-btn-browser"
+            onClick={() => handleToggleTool('browser')}
+            className={`w-8 h-8 rounded-md flex items-center justify-center transition-colors cursor-pointer ${
+              isRightPaneOpen && rightPanelTab === 'browser'
+                ? 'bg-zv-raised text-zv-accent border border-zv-line shadow-xs'
+                : 'text-zv-secondary hover:text-zv-primary hover:bg-zv-hover'
+            }`}
+            title="Browser"
+            aria-label="Browser"
+          >
+            <IconWorld size={16} />
+          </button>
+
+          {/* Changes */}
+          <button
+            type="button"
+            data-testid="rail-btn-changes"
+            onClick={() => handleToggleTool('changes')}
+            className={`w-8 h-8 rounded-md flex items-center justify-center transition-colors cursor-pointer ${
+              isRightPaneOpen && rightPanelTab === 'changes'
+                ? 'bg-zv-raised text-zv-accent border border-zv-line shadow-xs'
+                : 'text-zv-secondary hover:text-zv-primary hover:bg-zv-hover'
+            }`}
+            title="Git Changes"
+            aria-label="Git Changes"
+          >
+            <IconGitBranch size={16} />
+          </button>
+
+          {/* Session Overview */}
+          <button
+            type="button"
+            data-testid="rail-btn-session"
+            onClick={() => handleToggleTool('session')}
+            className={`w-8 h-8 rounded-md flex items-center justify-center transition-colors cursor-pointer ${
+              isRightPaneOpen && rightPanelTab === 'session'
+                ? 'bg-zv-raised text-zv-accent border border-zv-line shadow-xs'
+                : 'text-zv-secondary hover:text-zv-primary hover:bg-zv-hover'
+            }`}
+            title="Session Details"
+            aria-label="Session Details"
+          >
+            <IconLayoutSidebar size={16} />
+          </button>
+        </div>
+
+        {/* Bottom Toggle Indicator */}
+        <div className="flex flex-col items-center gap-1 w-full px-1">
+          <button
+            type="button"
+            data-testid="rail-btn-toggle"
+            onClick={() => setIsRightPaneOpen((prev) => !prev)}
+            className={`w-8 h-8 rounded-md flex items-center justify-center transition-colors cursor-pointer ${
+              isRightPaneOpen ? 'text-zv-accent hover:bg-zv-hover' : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover'
+            }`}
+            title={isRightPaneOpen ? 'Hide right panel (Ctrl+Shift+B)' : 'Show right panel (Ctrl+Shift+B)'}
+            aria-label="Toggle right panel"
+          >
+            <IconLayoutColumns size={15} />
+          </button>
+        </div>
+      </aside>
     </div>
   );
 };

@@ -589,7 +589,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
             </button>
           </div>
         ) : (
-          <div className="flex items-center gap-0.5 text-zv-muted">
+          <div className="flex items-center gap-1 text-zv-muted">
             {isSplitPane ? (
               <button
                 type="button"
@@ -611,56 +611,6 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                 <IconLayoutColumns size={13} />
               </button>
             )}
-            <button
-              type="button"
-              onClick={onToggleSession}
-              className={`p-1.5 rounded transition-colors cursor-pointer ${
-                isSessionOpen ? 'text-zv-accent bg-zv-raised' : 'hover:text-zv-primary hover:bg-zv-hover'
-              }`}
-              title={t('workspace.sessionDetails')}
-              aria-label={t('workspace.sessionDetails')}
-            >
-              <IconLayoutSidebar size={13} />
-            </button>
-            <button
-              type="button"
-              onClick={onOpenTerminal}
-              className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
-              title={t('common.terminal')}
-              aria-label={t('common.terminal')}
-              data-testid="header-terminal-button"
-            >
-              <IconTerminal2 size={13} />
-            </button>
-            <button
-              type="button"
-              onClick={onToggleBrowser}
-              className={`p-1.5 rounded transition-colors cursor-pointer ${
-                isBrowserOpen ? 'text-zv-accent bg-zv-raised' : 'hover:text-zv-primary hover:bg-zv-hover'
-              }`}
-              title={t('workspace.selection.devPreview')}
-              aria-label={t('workspace.selection.devPreview')}
-            >
-              <IconWorld size={13} />
-            </button>
-            <button
-              type="button"
-              onClick={onOpenFiles}
-              className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
-              title={t('workspace.selection.artifacts')}
-              aria-label={t('workspace.selection.artifacts')}
-              data-testid="header-files-button"
-            >
-              <IconFolder size={13} />
-            </button>
-            <button
-              type="button"
-              className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
-              title={t('workspace.selection.more')}
-              aria-label={t('workspace.selection.more')}
-            >
-              <IconDots size={13} />
-            </button>
           </div>
         )}
       </header>
