@@ -21,7 +21,7 @@ describe('GatewayRoomRoutingService', () => {
     expect(decision.policy).toBe('everyone');
     expect(decision.recipientSessionIds).toEqual(['session-a', 'session-b']);
     expect(decision.reason).toBe('policy=everyone');
-    expect(decision.explain).toBe('Todos os membros da sala respondem.');
+    expect(decision.explain).toBe('All members of the room answer.');
     expect(decision.source).toBe('rule');
   });
 
@@ -34,7 +34,7 @@ describe('GatewayRoomRoutingService', () => {
     expect(decision.policy).toBe('lead');
     expect(decision.recipientSessionIds).toEqual(['session-b']);
     expect(decision.leaderSessionId).toBe('session-b');
-    expect(decision.explain).toBe('Só o líder da sala responde.');
+    expect(decision.explain).toBe('Only the leader of the room answers.');
     expect(decision.source).toBe('rule');
   });
 
@@ -78,7 +78,7 @@ describe('GatewayRoomRoutingService', () => {
 
     expect(decision.recipientSessionIds).toEqual(['session-a']);
     expect(decision.reason).toBe('policy=auto; fallback=leader');
-    expect(decision.explain).toBe('Ninguém foi mencionado. O líder responde.');
+    expect(decision.explain).toBe('No one was mentioned. The leader answers.');
     expect(decision.source).toBe('rule');
   });
 
@@ -88,7 +88,7 @@ describe('GatewayRoomRoutingService', () => {
     expect(decision.recipientSessionIds).toEqual(['session-a', 'session-b']);
     expect(decision.reason).toBe('policy=auto; fallback=everyone');
     expect(decision.explain).toBe(
-      'Ninguém foi mencionado e não há líder. Todos respondem.',
+      'No one was mentioned and there is no leader. Everyone answers.',
     );
     expect(decision.source).toBe('rule');
   });

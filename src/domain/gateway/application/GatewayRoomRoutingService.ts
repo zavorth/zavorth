@@ -97,7 +97,7 @@ export class GatewayRoomRoutingService {
       recipientSessionIds: members,
       mentionedSessionIds: [],
       leaderSessionId: group.leaderSessionId,
-      explain: 'Todos os membros da sala respondem.',
+      explain: 'All members of the room answer.',
       source: 'rule',
       reason: 'policy=everyone',
     };
@@ -116,7 +116,7 @@ export class GatewayRoomRoutingService {
       recipientSessionIds: [leader],
       mentionedSessionIds: [],
       leaderSessionId: leader,
-      explain: 'Só o líder da sala responde.',
+      explain: 'Only the leader of the room answers.',
       source: 'rule',
       reason: 'policy=lead',
     };
@@ -135,7 +135,7 @@ export class GatewayRoomRoutingService {
         recipientSessionIds: mentioned,
         mentionedSessionIds: mentioned,
         leaderSessionId: leader,
-        explain: `Um membro foi mencionado: @${mentioned.join(', @')}.`,
+        explain: `A member was mentioned: @${mentioned.join(', @')}.`,
         source: 'rule',
         reason: `policy=auto; mention=${mentioned.join(',')}`,
       };
@@ -146,7 +146,7 @@ export class GatewayRoomRoutingService {
         recipientSessionIds: [leader],
         mentionedSessionIds: [],
         leaderSessionId: leader,
-        explain: 'Ninguém foi mencionado. O líder responde.',
+        explain: 'No one was mentioned. The leader answers.',
         source: 'rule',
         reason: 'policy=auto; fallback=leader',
       };
@@ -159,7 +159,7 @@ export class GatewayRoomRoutingService {
       recipientSessionIds: members,
       mentionedSessionIds: [],
       leaderSessionId: null,
-      explain: 'Ninguém foi mencionado e não há líder. Todos respondem.',
+      explain: 'No one was mentioned and there is no leader. Everyone answers.',
       source: 'rule',
       reason: 'policy=auto; fallback=everyone',
     };

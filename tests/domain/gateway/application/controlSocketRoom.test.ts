@@ -70,7 +70,7 @@ describe('handleRoomSend', () => {
     expect(outcome.policy).toBe('everyone');
     expect(outcome.recipients).toEqual(['session-a', 'session-b']);
     expect(outcome.source).toBe('rule');
-    expect(outcome.explain).toBe('Todos os membros da sala respondem.');
+    expect(outcome.explain).toBe('All members of the room answer.');
     expect(outcome.assignments).toEqual([
       { sessionId: 'session-a', ok: true },
       { sessionId: 'session-b', ok: true },
@@ -93,7 +93,7 @@ describe('handleRoomSend', () => {
     expect(delivered).toEqual(['session-b']);
     expect(outcome.policy).toBe('lead');
     expect(outcome.source).toBe('rule');
-    expect(outcome.explain).toBe('Só o líder da sala responde.');
+    expect(outcome.explain).toBe('Only the leader of the room answers.');
   });
 
   it('delivers only to the mentioned member under the auto policy', async () => {
@@ -128,7 +128,7 @@ describe('handleRoomSend', () => {
     expect(delivered).toEqual(['session-a']);
     expect(outcome.policy).toBe('auto');
     expect(outcome.source).toBe('rule');
-    expect(outcome.explain).toBe('Ninguém foi mencionado. O líder responde.');
+    expect(outcome.explain).toBe('No one was mentioned. The leader answers.');
   });
 
   it('uses the content router when auto has no mention and the router picks a member', async () => {
@@ -192,7 +192,7 @@ describe('handleRoomSend', () => {
 
     expect(delivered).toEqual(['session-a']);
     expect(outcome.source).toBe('rule');
-    expect(outcome.explain).toBe('Ninguém foi mencionado. O líder responde.');
+    expect(outcome.explain).toBe('No one was mentioned. The leader answers.');
   });
 
   it('emits room.routed once and one room.assignment per member', async () => {
@@ -217,7 +217,7 @@ describe('handleRoomSend', () => {
         groupId: room.id,
         policy: 'everyone',
         reason: 'policy=everyone',
-        explain: 'Todos os membros da sala respondem.',
+        explain: 'All members of the room answer.',
         source: 'rule',
         recipients: ['session-a', 'session-b'],
         originSessionId: 'session-operator',
