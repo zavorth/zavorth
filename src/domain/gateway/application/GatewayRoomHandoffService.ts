@@ -94,6 +94,121 @@ export class GatewayRoomHandoffService {
     this.maxDepth = Math.max(1, Math.trunc(options.maxDepth ?? DEFAULT_MAX_DEPTH));
     this.maxFanOut = Math.max(1, Math.trunc(options.maxFanOut ?? DEFAULT_MAX_FAN_OUT));
     fs.mkdirSync(this.directory, { recursive: true });
+    // Carrega o histórico de auditoria existente do disco para sobreviver a
+    // reinícios do processo. O JSONL é append-only e imutável por linha, então
+    // a leitura é segura e idempotente.
+    this.loadExistingAudit();
+    this.loadExistingQueue();
+  }
+
+  /** Lê todos os arquivos de auditoria existentes do disco para memória. */
+  private loadExistingAudit(): void {
+    try {
+      const files = fs.readdirSync(this.directory);
+      for (const file of files) {
+        if (!file.endsWith('-audit.jsonl')) continue;
+        const groupId = this.extractGroupIdFromAuditFile(file);
+        if (!groupId) continue;
+        const filePath = path.join(this.directory, file);
+        const records = this.readAuditFile(filePath);
+        if (records.length > 0) {
+          this.auditByGroup.set(groupId, records);
+        }
+      }
+    } catch {
+      // Se o diretório não existe ou está vazio, não há nada para carregar.
+    }
+  }
+
+  /** Lê todas as filas de handoff existentes do disco para memória. */
+  private loadExistingQueue(): void {
+    try {
+      const files = fs.readdirSync(this.directory);
+      for (const file of files) {
+        if (!file.endsWith('-queue.jsonl')) continue;
+        const groupId = this.extractGroupIdFromQueueFile(file);
+        if (!groupId) continue;
+        const filePath = path.join(this.directory, file);
+        const entries = this.readQueueFile(filePath);
+        if (entries.length > 0) {
+          this.queueByGroup.set(groupId, entries);
+        }
+      }
+    } catch {
+      // Se o diretório não existe ou está vazio, não há nada para carregar.
+    }
+  }
+
+  /** Extrai o groupId de um nome de arquivo de auditoria. */
+  private extractGroupIdFromAuditFile(fileName: string): string | null {
+    const match = fileName.match(/^(.+)-audit-[0-9a-f]{12}\.jsonl$/);
+    return match ? match[1] : null;
+  }
+
+  /** Extrai o groupId de um nome de arquivo de fila. */
+  private extractGroupIdFromQueueFile(fileName: string): string | null {
+    const match = fileName.match(/^(.+)-queue-[0-9a-f]{12}\.jsonl$/);
+    return match ? match[1] : null;
+  }
+
+  /** Lê todas as linhas de um arquivo de auditoria JSONL. */
+  private readAuditFile(filePath: string): GatewayRoomHandoffRecord[] {
+    const records: GatewayRoomHandoffRecord[] = [];
+    try {
+      const raw = fs.readFileSync(filePath, 'utf8');
+      for (const line of raw.split('\n')) {
+        const trimmed = line.trim();
+        if (!trimmed) continue;
+        try {
+          const parsed = JSON.parse(trimmed);
+          records.push({
+            id: String(parsed.id),
+            groupId: String(parsed.groupId),
+            turnId: String(parsed.turnId),
+            fromSessionId: String(parsed.fromSessionId),
+            toSessionId: String(parsed.toSessionId),
+            reason: String(parsed.reason),
+            depth: Number(parsed.depth),
+            at: String(parsed.at),
+          });
+        } catch {
+          // Linha corrompida: pula e continua com o restante.
+        }
+      }
+    } catch {
+      // Arquivo não existe ou não é legível.
+    }
+    return records;
+  }
+
+  /** Lê todas as linhas de um arquivo de fila JSONL. */
+  private readQueueFile(filePath: string): GatewayRoomHandoffQueueEntry[] {
+    const entries: GatewayRoomHandoffQueueEntry[] = [];
+    try {
+      const raw = fs.readFileSync(filePath, 'utf8');
+      for (const line of raw.split('\n')) {
+        const trimmed = line.trim();
+        if (!trimmed) continue;
+        try {
+          const parsed = JSON.parse(trimmed);
+          entries.push({
+            id: String(parsed.id),
+            groupId: String(parsed.groupId),
+            turnId: String(parsed.turnId),
+            fromSessionId: String(parsed.fromSessionId),
+            toSessionId: String(parsed.toSessionId),
+            reason: String(parsed.reason),
+            depth: Number(parsed.depth),
+            queuedAt: String(parsed.queuedAt),
+          });
+        } catch {
+          // Linha corrompida: pula e continua.
+        }
+      }
+    } catch {
+      // Arquivo não existe ou não é legível.
+    }
+    return entries;
   }
 
   /**

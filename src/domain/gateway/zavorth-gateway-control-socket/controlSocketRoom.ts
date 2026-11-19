@@ -209,6 +209,7 @@ export async function handleRoomSend(input: {
       assignments,
       handoffs,
       deliveredSessions,
+      group.sessionIds,
     );
   }
 
@@ -294,6 +295,7 @@ async function deliverAndFollowHandoffs(
   assignments: GatewayRoomAssignment[],
   handoffs: GatewayRoomHandoffRecord[],
   deliveredSessions: Set<string>,
+  roomMembers: readonly string[],
 ): Promise<void> {
   // Skip if this session already received the message in this turn
   // (e.g. it is both an initial recipient and a handoff target).
@@ -338,10 +340,10 @@ async function deliverAndFollowHandoffs(
     return;
   }
 
-  // if (!roomMembers.includes(handoffTo)) {
-  //   // The target is not a member of this room.
-  //   return;
-  // }
+  if (!roomMembers.includes(handoffTo)) {
+    // The target is not a member of this room.
+    return;
+  }
 
   if (handedOffTo.has(handoffTo)) {
     // Fan-out cap: this turn already handed off to this target.
@@ -391,6 +393,7 @@ async function deliverAndFollowHandoffs(
     assignments,
     handoffs,
     deliveredSessions,
+    roomMembers,
   );
 }
 
