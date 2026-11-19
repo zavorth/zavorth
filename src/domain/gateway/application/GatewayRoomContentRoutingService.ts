@@ -84,14 +84,37 @@ export class GatewayRoomContentRoutingService {
         return null;
       }
 
-      const member = members.find((m) => m.sessionId === picked);
+      // Tenta correspondência exata primeiro (modelo segue a instrução)
+      let member = members.find((m) => m.sessionId === picked);
+
+      // Se não encontrou, tenta extrair o session ID mencionado no texto
+      // (modelo responde em linguagem natural, ex: "session-architect é o melhor")
+      if (!member) {
+        for (const m of members) {
+          if (picked.includes(m.sessionId)) {
+            member = m;
+            break;
+          }
+        }
+      }
+
+      // Como último recurso, tenta corresponder pelo nome do membro
+      if (!member) {
+        for (const m of members) {
+          if (m.name && picked.toLowerCase().includes(m.name.toLowerCase())) {
+            member = m;
+            break;
+          }
+        }
+      }
+
       if (!member) {
         return null;
       }
 
       return {
-        sessionId: picked,
-        explain: 'Automatic routing chose ' + picked + (member.name ? ' (' + member.name + ')' : '') + ' to answer this message.',
+        sessionId: member.sessionId,
+        explain: 'Automatic routing chose ' + member.sessionId + (member.name ? ' (' + member.name + ')' : '') + ' to answer this message.',
         source: 'content',
       };
     } catch (error: unknown) {
