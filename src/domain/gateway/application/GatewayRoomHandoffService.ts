@@ -25,7 +25,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { envString } from '@zavorth/config/runtimeEnv';
 
 import { logger } from '../../../logger.js';
@@ -108,7 +108,7 @@ export class GatewayRoomHandoffService {
     readonly depth: number;
   }): GatewayRoomHandoffRecord {
     const record: GatewayRoomHandoffRecord = {
-      id: `handoff-${crypto.randomUUID()}`,
+      id: `handoff-${randomUUID()}`,
       groupId: input.groupId,
       turnId: input.turnId,
       fromSessionId: input.fromSessionId,
@@ -154,7 +154,7 @@ export class GatewayRoomHandoffService {
     readonly depth: number;
   }): GatewayRoomHandoffQueueEntry {
     const entry: GatewayRoomHandoffQueueEntry = {
-      id: `handoff-queue-${crypto.randomUUID()}`,
+      id: `handoff-queue-${randomUUID()}`,
       groupId: input.groupId,
       turnId: input.turnId,
       fromSessionId: input.fromSessionId,

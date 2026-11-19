@@ -593,7 +593,7 @@ describe('handleRoomSend', () => {
   it('hands off to a member listed in mayAddress', async () => {
     const room = catalog.create({
       name: 'Handoff Room',
-      sessionIds: ['session-a'],
+      sessionIds: ['session-a', 'session-b'],
       leaderSessionId: null,
       routing: 'everyone',
     });
@@ -688,7 +688,7 @@ describe('handleRoomSend', () => {
   it('enforces depth cap on handoffs', async () => {
     const room = catalog.create({
       name: 'Handoff Room',
-      sessionIds: ['session-1'],
+      sessionIds: ['session-1', 'session-2'],
       leaderSessionId: null,
       routing: 'everyone',
     });
@@ -732,7 +732,7 @@ describe('handleRoomSend', () => {
   it('enforces fan-out cap on distinct handoff targets', async () => {
     const room = catalog.create({
       name: 'Handoff Room',
-      sessionIds: ['session-1'],
+      sessionIds: ['session-1', 'session-2'],
       leaderSessionId: null,
       routing: 'everyone',
     });

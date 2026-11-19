@@ -33,6 +33,8 @@ export type GatewayAgentCreateInput = {
   readonly modelProfile?: string | null;
   readonly role?: string | null;
   readonly isolationMode?: string | null;
+  /** Which other agents this agent may hand off work to. */
+  readonly mayAddress?: readonly string[] | null;
 };
 
 export type GatewayAgentUpdateInput = {
@@ -40,6 +42,8 @@ export type GatewayAgentUpdateInput = {
   readonly name?: string | null;
   readonly modelProfile?: string | null;
   readonly role?: string | null;
+  /** Which other agents this agent may hand off work to. */
+  readonly mayAddress?: readonly string[] | null;
 };
 
 function normalizeOptional(value: string | null | undefined): string | null {
@@ -93,6 +97,7 @@ export class GatewayAgentDirectoryService {
       systemPrompt: `You are ${name}. ${normalizeOptional(input.role) ?? ''}`.trim(),
       modelPreference: normalizeOptional(input.modelProfile),
       isolationMode: normalizeOptional(input.isolationMode) ?? 'direct',
+      mayAddress: input.mayAddress ?? null,
     });
     return mapPersona(persona);
   }
@@ -113,6 +118,7 @@ export class GatewayAgentDirectoryService {
       name: normalizeOptional(input.name) ?? undefined,
       role: normalizeOptional(input.role) ?? undefined,
       modelPreference: input.modelProfile === undefined ? undefined : normalizeOptional(input.modelProfile),
+      mayAddress: input.mayAddress ?? null,
     });
     return mapPersona(persona);
   }

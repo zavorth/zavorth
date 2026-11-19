@@ -184,10 +184,16 @@ export async function handleRoomSend(input: {
   // Track how many distinct recipients this turn has already handed off to
   // (fan-out counter) and the current depth of the handoff chain.
   const handedOffTo = new Set<string>();
+  // Track which sessions have already received the message in this turn,
+  // so a handoff target that is also an initial recipient is not delivered twice.
+  const deliveredSessions = new Set<string>();
   let currentDepth = 0;
 
   // Deliver to each initial recipient, following handoffs depth-first.
   for (const sessionId of finalDecision.recipientSessionIds) {
+    if (deliveredSessions.has(sessionId)) {
+      continue;
+    }
     await deliverAndFollowHandoffs(
       input,
       groupId,
@@ -202,6 +208,7 @@ export async function handleRoomSend(input: {
       handedOffTo,
       assignments,
       handoffs,
+      deliveredSessions,
     );
   }
 
@@ -286,7 +293,15 @@ async function deliverAndFollowHandoffs(
   handedOffTo: Set<string>,
   assignments: GatewayRoomAssignment[],
   handoffs: GatewayRoomHandoffRecord[],
+  deliveredSessions: Set<string>,
 ): Promise<void> {
+  // Skip if this session already received the message in this turn
+  // (e.g. it is both an initial recipient and a handoff target).
+  if (deliveredSessions.has(sessionId)) {
+    return;
+  }
+  deliveredSessions.add(sessionId);
+
   const delivery = await deliverToMember(input, groupId, turnId, sessionId, message, platform);
   assignments.push(delivery.assignment);
 
@@ -322,6 +337,11 @@ async function deliverAndFollowHandoffs(
     // The current member is not allowed to hand off to this target.
     return;
   }
+
+  // if (!roomMembers.includes(handoffTo)) {
+  //   // The target is not a member of this room.
+  //   return;
+  // }
 
   if (handedOffTo.has(handoffTo)) {
     // Fan-out cap: this turn already handed off to this target.
@@ -363,12 +383,14 @@ async function deliverAndFollowHandoffs(
     handoffTo,
     message,
     platform,
+    decision,
     nextDepth,
     maxDepth,
     maxFanOut,
     handedOffTo,
     assignments,
     handoffs,
+    deliveredSessions,
   );
 }
 
