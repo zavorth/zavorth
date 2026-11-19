@@ -26,6 +26,7 @@ import { resolveGatewayRoomTranscriptService } from '../application/GatewayRoomT
 import { resolveGatewayRoomHandoffService } from '../application/GatewayRoomHandoffService.js';
 import { resolveGatewayRoomGroupManageService } from '../application/GatewayRoomGroupManageService.js';
 import { GatewayRoomContentRoutingService } from '../application/GatewayRoomContentRoutingService.js';
+import { GatewayRoomGroupManageTool } from '../application/GatewayRoomGroupManageTool.js';
 import { ZavorthLlmRuntimeService } from '../../providers/application/services/ZavorthLlmRuntimeService.js';
 import type { GatewayRoomRoutingPolicy } from '../application/GatewayRoomRoutingService.js';
 import { handleCronManage } from './controlSocketCronManage.js';
@@ -100,91 +101,85 @@ const roomContentRouter = new GatewayRoomContentRoutingService(new ZavorthLlmRun
 /** Handoff service for bot-to-bot transfers (Phase 3). */
 const roomHandoffService = resolveGatewayRoomHandoffService();
 
-/** Group manage service for agent-driven room operations (Phase 4). */
+/** Room group manage service (Phase 4). */
 const roomGroupManageService = resolveGatewayRoomGroupManageService();
 
-/** Resolves the mayAddress list for a session id from the persona registry. */
-async function getAgentMayAddress(sessionId: string): Promise<readonly string[]> {
-  const directory = resolveGatewayAgentDirectory();
-  const agents = await directory.list();
-  const agent = agents.find((a) => a.id === sessionId);
-  return agent?.mayAddress ?? [];
-}
+/** Tool for agent-driven room management (group_manage tool). */
+const roomGroupManageTool = new GatewayRoomGroupManageTool({
+  execute: async (op, params) => {
+    switch (op) {
+      case 'create': {
+        const catalog = resolveGatewaySessionGroupCatalog();
+        return catalog.create({
+          name: String(params.name || ''),
+          sessionIds: Array.isArray(params.sessionIds)
+            ? params.sessionIds.map((v) => String(v))
+            : [],
+          leaderSessionId: params.leaderSessionId ?? null,
+          routing: params.routing ?? 'everyone',
+        }) as Record<string, unknown>;
+      }
+      case 'invite': {
+        const catalog = resolveGatewaySessionGroupCatalog();
+        const groupId = String(params.groupId || '');
+        const group = catalog.find(groupId);
+        if (!group) {
+          throw new Error(`Unknown session group: ${groupId}`);
+        }
+        const memberId = String(params.memberId || '');
+        if (!memberId) {
+          throw new Error('group_manage invite requires memberId.');
+        }
+        const existing = group.sessionIds.includes(memberId);
+        if (existing) {
+          return { ...group, ok: true, note: 'member already in group' };
+        }
+        return catalog.update(groupId, {
+          sessionIds: [...group.sessionIds, memberId],
+        }) as Record<string, unknown>;
+      }
+      case 'set_leader': {
+        const catalog = resolveGatewaySessionGroupCatalog();
+        const groupId = String(params.groupId || '');
+        return catalog.update(groupId, {
+          leaderSessionId: params.leaderSessionId ?? null,
+        }) as Record<string, unknown>;
+      }
+      case 'set_policy': {
+        const catalog = resolveGatewaySessionGroupCatalog();
+        const groupId = String(params.groupId || '');
+        return catalog.update(groupId, {
+          routing: params.routing as 'everyone' | 'lead' | 'auto',
+        }) as Record<string, unknown>;
+      }
+      case 'send': {
+        const outcome = await handleRoomSend({
+          params: {
+            groupId: String(params.groupId || ''),
+            message: String(params.message || ''),
+            sessionId: params.sessionId,
+            platform: 'web',
+          },
+          catalog: resolveGatewaySessionGroupCatalog(),
+          transcript: resolveGatewayRoomTranscriptService(),
+          processChatSend: (body: Record<string, unknown>) => {
+            // This is called from within the gateway context; we delegate to
+            // the caller's processChatSend via a closure captured below.
+            throw new Error('processChatSend must be provided via context');
+          },
+          subscribeRealtime: undefined,
+          contentRouter: roomContentRouter,
+          handoffService: roomHandoffService,
+          sendEvent: undefined,
+        });
+        return outcome as Record<string, unknown>;
+      }
+      default:
+        throw new Error(`Unknown group_manage op: ${op}`);
+    }
+  },
+});
 
-/** Executes a group manage operation through the existing control socket handlers. */
-async function executeGroupManageOp(
-  op: Parameters<typeof handleRoomManage>[0]['op'],
-  params: Record<string, unknown>,
-  input: { readonly deps: GatewayControlSocketDeps; readonly state: GatewayConnectionState; readonly requestId: string | null },
-): Promise<Record<string, unknown>> {
-  const { deps, state, requestId } = input;
-
-  switch (op) {
-    case 'create': {
-      const catalog = resolveGatewaySessionGroupCatalog();
-      return catalog.create({
-        name: String(params.name || ''),
-        sessionIds: Array.isArray(params.sessionIds) ? params.sessionIds.map((v) => String(v)) : [],
-        leaderSessionId: params.leaderSessionId ?? null,
-        routing: params.routing ?? 'everyone',
-      }) as Record<string, unknown>;
-    }
-    case 'invite': {
-      const catalog = resolveGatewaySessionGroupCatalog();
-      const groupId = String(params.groupId || '');
-      const group = catalog.find(groupId);
-      if (!group) {
-        throw new Error(`Unknown session group: ${groupId}`);
-      }
-      const memberId = String(params.memberId || '');
-      if (!memberId) {
-        throw new Error('group_manage invite requires memberId.');
-      }
-      const existing = group.sessionIds.includes(memberId);
-      if (existing) {
-        return { ...group, ok: true, note: 'member already in group' };
-      }
-      return catalog.update(groupId, {
-        sessionIds: [...group.sessionIds, memberId],
-      }) as Record<string, unknown>;
-    }
-    case 'set_leader': {
-      const catalog = resolveGatewaySessionGroupCatalog();
-      const groupId = String(params.groupId || '');
-      return catalog.update(groupId, {
-        leaderSessionId: params.leaderSessionId ?? null,
-      }) as Record<string, unknown>;
-    }
-    case 'set_policy': {
-      const catalog = resolveGatewaySessionGroupCatalog();
-      const groupId = String(params.groupId || '');
-      return catalog.update(groupId, {
-        routing: params.routing as 'everyone' | 'lead' | 'auto',
-      }) as Record<string, unknown>;
-    }
-    case 'send': {
-      const outcome = await handleRoomSend({
-        params: {
-          groupId: String(params.groupId || ''),
-          message: String(params.message || ''),
-          sessionId: params.sessionId ?? state.sessionId,
-          platform: 'web',
-        },
-        catalog: resolveGatewaySessionGroupCatalog(),
-        transcript: resolveGatewayRoomTranscriptService(),
-        processChatSend: deps.processChatSend,
-        subscribeRealtime: deps.subscribeRealtime,
-        contentRouter: roomContentRouter,
-        handoffService: roomHandoffService,
-        getAgentMayAddress,
-        sendEvent: input.sendEvent ?? undefined,
-      });
-      return outcome as Record<string, unknown>;
-    }
-    default:
-      throw new Error(`Unknown group_manage op: ${op}`);
-  }
-}
 
 interface GatewaySteerTarget {
   steer(input: {
@@ -1069,49 +1064,6 @@ export async function handleGatewayControlSocketMessage(input: {
       return;
     }
 
-    if (method === 'room.manage') {
-      try {
-        const op = String(params.op || '').trim() as
-          | 'create'
-          | 'invite'
-          | 'set_leader'
-          | 'set_policy'
-          | 'send';
-        if (!op) {
-          input.sendError(requestId, 'invalid_params', 'room.manage requires op.');
-          return;
-        }
-        const groupId = String(params.groupId || params.id || '');
-        if (!groupId && op !== 'create') {
-          input.sendError(requestId, 'invalid_params', 'room.manage requires groupId (except for create).');
-          return;
-        }
-        const actorSessionId = String(params.sessionId || state.sessionId || '');
-        if (!actorSessionId) {
-          input.sendError(requestId, 'invalid_params', 'room.manage requires sessionId.');
-          return;
-        }
-
-        const result = await roomGroupManageService.manage({
-          op,
-          groupId,
-          actorSessionId,
-          params: params as Record<string, unknown>,
-          execute: (opName, execParams) =>
-            executeGroupManageOp(opName, execParams, { deps: input.deps, state, requestId }),
-        });
-
-        input.sendResponse(requestId, result);
-      } catch (error: unknown) {
-        input.sendError(
-          requestId,
-          'request_failed',
-          error instanceof Error ? error.message : 'Failed to execute group manage operation.',
-        );
-      }
-      return;
-    }
-
     if (method === 'sessions.groups.update') {
       const catalog = resolveGatewaySessionGroupCatalog();
       try {
@@ -1198,6 +1150,114 @@ export async function handleGatewayControlSocketMessage(input: {
           requestId,
           code,
           error instanceof Error ? error.message : 'Failed to route the room message.',
+        );
+      }
+      return;
+    }
+
+    if (method === 'room.manage') {
+      try {
+        const op = String(params.op || '').trim() as
+          | 'create'
+          | 'invite'
+          | 'set_leader'
+          | 'set_policy'
+          | 'send';
+        if (!op) {
+          input.sendError(requestId, 'invalid_params', 'room.manage requires op.');
+          return;
+        }
+        const groupId = String(params.groupId || params.id || '');
+        if (!groupId && op !== 'create') {
+          input.sendError(requestId, 'invalid_params', 'room.manage requires groupId (except for create).');
+          return;
+        }
+        const actorSessionId = String(params.sessionId || state.sessionId || '');
+        if (!actorSessionId) {
+          input.sendError(requestId, 'invalid_params', 'room.manage requires sessionId.');
+          return;
+        }
+
+        const result = await roomGroupManageTool.execute({
+          op,
+          groupId,
+          params: params as Record<string, unknown>,
+          actorSessionId,
+          execute: async (opName, execParams) => {
+            switch (opName) {
+              case 'create': {
+                const catalog = resolveGatewaySessionGroupCatalog();
+                return catalog.create({
+                  name: String(execParams.name || ''),
+                  sessionIds: Array.isArray(execParams.sessionIds)
+                    ? execParams.sessionIds.map((v) => String(v))
+                    : [],
+                  leaderSessionId: execParams.leaderSessionId ?? null,
+                  routing: execParams.routing ?? 'everyone',
+                }) as Record<string, unknown>;
+              }
+              case 'invite': {
+                const catalog = resolveGatewaySessionGroupCatalog();
+                const gid = String(execParams.groupId || '');
+                const group = catalog.find(gid);
+                if (!group) {
+                  throw new Error(`Unknown session group: ${gid}`);
+                }
+                const memberId = String(execParams.memberId || '');
+                if (!memberId) {
+                  throw new Error('group_manage invite requires memberId.');
+                }
+                const existing = group.sessionIds.includes(memberId);
+                if (existing) {
+                  return { ...group, ok: true, note: 'member already in group' };
+                }
+                return catalog.update(gid, {
+                  sessionIds: [...group.sessionIds, memberId],
+                }) as Record<string, unknown>;
+              }
+              case 'set_leader': {
+                const catalog = resolveGatewaySessionGroupCatalog();
+                const gid = String(execParams.groupId || '');
+                return catalog.update(gid, {
+                  leaderSessionId: execParams.leaderSessionId ?? null,
+                }) as Record<string, unknown>;
+              }
+              case 'set_policy': {
+                const catalog = resolveGatewaySessionGroupCatalog();
+                const gid = String(execParams.groupId || '');
+                return catalog.update(gid, {
+                  routing: execParams.routing as 'everyone' | 'lead' | 'auto',
+                }) as Record<string, unknown>;
+              }
+              case 'send': {
+                const outcome = await handleRoomSend({
+                  params: {
+                    groupId: String(execParams.groupId || ''),
+                    message: String(execParams.message || ''),
+                    sessionId: execParams.sessionId,
+                    platform: 'web',
+                  },
+                  catalog: resolveGatewaySessionGroupCatalog(),
+                  transcript: resolveGatewayRoomTranscriptService(),
+                  processChatSend: input.deps.processChatSend,
+                  subscribeRealtime: input.deps.subscribeRealtime,
+                  contentRouter: roomContentRouter,
+                  handoffService: roomHandoffService,
+                  sendEvent: input.sendEvent,
+                });
+                return outcome as Record<string, unknown>;
+              }
+              default:
+                throw new Error(`Unknown group_manage op: ${opName}`);
+            }
+          },
+        });
+        input.sendResponse(requestId, result);
+      } catch (error: unknown) {
+        input.sendError(
+          requestId,
+          'request_failed',
+          error instanceof Error ? error.message : 'Failed to execute room.manage operation.',
         );
       }
       return;

@@ -32,7 +32,6 @@ export const GATEWAY_CONTROL_SOCKET_METHODS = [
   'sessions.groups.update',
   'sessions.groups.delete',
   'room.send',
-  'room.manage',
   'room.history',
   'approval.list',
   'approval.resolve',

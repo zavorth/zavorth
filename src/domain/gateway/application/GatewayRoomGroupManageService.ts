@@ -190,11 +190,3 @@ export class GatewayRoomGroupManageService {
     return Math.abs(hash).toString(16).padStart(12, '0');
   }
 }
-
-let instance: GatewayRoomGroupManageService | null = null;
-
-/** Process-wide group manage service: one audit log per group. */
-export function resolveGatewayRoomGroupManageService(): GatewayRoomGroupManageService {
-  instance ??= new GatewayRoomGroupManageService();
-  return instance;
-}
