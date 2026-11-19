@@ -24,7 +24,7 @@ import { resolveGatewayAgentDirectory } from '../application/GatewayAgentDirecto
 import { resolveGatewaySessionGroupCatalog } from '../application/GatewaySessionGroupCatalogService.js';
 import { resolveGatewayRoomTranscriptService } from '../application/GatewayRoomTranscriptService.js';
 import { GatewayRoomContentRoutingService } from '../application/GatewayRoomContentRoutingService.js';
-import { ZavorthLlmRuntimeService } from '../../../providers/application/services/ZavorthLlmRuntimeService.js';
+import { ZavorthLlmRuntimeService } from '../../providers/application/services/ZavorthLlmRuntimeService.js';
 import type { GatewayRoomRoutingPolicy } from '../application/GatewayRoomRoutingService.js';
 import { handleCronManage } from './controlSocketCronManage.js';
 import { GatewayRoomSendError, handleRoomSend } from './controlSocketRoom.js';

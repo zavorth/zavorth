@@ -73,7 +73,8 @@ export class GatewayRoomContentRoutingService {
       + 'Reply with ONLY the member\'s session id (exactly as listed above), nothing else.\n'
       + 'If no member is clearly suited, reply with exactly: NONE';
 
-    const userContent = 'Message to route:\n"' + message + '"\n\nPick one member session id.';
+    const userContent =
+      'Message to route:\n"' + message + '"\n\nPick one member session id.';
 
     try {
       const result = await this.llm.synthesize(systemPrompt, userContent);
