@@ -19,6 +19,10 @@ import {
   botSessionsStore,
 } from '@/core/session/SessionBus';
 import { onOpenWidgetInRail } from '@/core/prism/widgetsStore';
+import {
+  loadWorkspaceLayout,
+  saveWorkspaceLayout,
+} from '@/core/workspace/workspaceLayoutStorage';
 
 export const UnifiedWorkspace: React.FC = () => {
   const activeSessionId = useStore(activeSessionIdStore);
@@ -28,11 +32,12 @@ export const UnifiedWorkspace: React.FC = () => {
   const allSessions = [...sessions, ...botSessions];
   const activeSession = allSessions.find((s) => s.id === activeSessionId);
 
-  // Closed by default so user is not greeted with an empty 660px file viewer!
-  const [isRightPaneOpen, setIsRightPaneOpen] = useState(false);
-  const [rightPanelTab, setRightPanelTab] = useState<RightRailTab>('terminal');
+  const persistedLayout = loadWorkspaceLayout();
+
+  const [isRightPaneOpen, setIsRightPaneOpen] = useState(persistedLayout.isRightPaneOpen);
+  const [rightPanelTab, setRightPanelTab] = useState<RightRailTab>(persistedLayout.rightPanelTab);
   const [composerPrompt, setComposerPrompt] = useState('');
-  const [rightPaneWidth, setRightPaneWidth] = useState(520);
+  const [rightPaneWidth, setRightPaneWidth] = useState(persistedLayout.rightPaneWidth);
   const [isMaximized, setIsMaximized] = useState(false);
   const [isDraggingResize, setIsDraggingResize] = useState(false);
 
@@ -46,6 +51,10 @@ export const UnifiedWorkspace: React.FC = () => {
     window.addEventListener('keydown', handleGlobalKeys);
     return () => window.removeEventListener('keydown', handleGlobalKeys);
   }, []);
+
+  useEffect(() => {
+    saveWorkspaceLayout({ isRightPaneOpen, rightPanelTab, rightPaneWidth });
+  }, [isRightPaneOpen, rightPanelTab, rightPaneWidth]);
 
   useEffect(() => {
     return onOpenWidgetInRail(() => {

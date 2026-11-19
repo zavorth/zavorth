@@ -83,6 +83,7 @@ import { ApprovalDock, ValueRequestDock } from './ApprovalDock';
 import { ClarifyDock } from './ClarifyDock';
 import { EffortPanel, normalizeEffortAlias } from '@zavorth/ui';
 import { useToast, useTranslator } from '@zavorth/ui';
+import { usePromptHistory } from './usePromptHistory';
 
 export interface ComposerProps {
   readonly isRunning?: boolean;
@@ -111,6 +112,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const [prompt, setPrompt] = useState(initialPrompt);
   const [pasteAttachments, setPasteAttachments] = useState<readonly LargePasteAttachment[]>([]);
   const [recentSteer, setRecentSteer] = useState<string | null>(null);
+  const [isDragOver, setIsDragOver] = useState(false);
 
   const selectedModel = useStore(selectedModelStore);
   const effort = useStore(effortLevelStore);
@@ -182,6 +184,8 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
       textareaRef.current?.focus();
     }
   }, [editingEntry]);
+
+  const { handleHistoryKeyDown } = usePromptHistory({ prompt, setPrompt, textareaRef });
 
   // Mention autocomplete
   const [mentionQuery, setMentionQuery] = useState<MentionQuery | null>(null);
@@ -445,6 +449,12 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
       }
     }
 
+    // History navigation (ArrowUp/ArrowDown when not in mention mode)
+    if (handleHistoryKeyDown(e)) {
+      e.preventDefault();
+      return;
+    }
+
     // Ctrl+Enter or Cmd+Enter: enqueue cleanly into ComposerQueueTray
     if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
       e.preventDefault();
@@ -472,6 +482,60 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
       .join(', ');
     setPrompt((prev) => `${prev.trim()} @${names} `.trimStart());
     e.target.value = '';
+  };
+
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    if (!e.dataTransfer.types.includes('Files')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragOver(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+    if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+    setIsDragOver(false);
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragOver(false);
+
+    const files = Array.from(e.dataTransfer.files);
+    if (files.length === 0) return;
+
+    const textExtensions = ['.txt', '.md', '.ts', '.tsx', '.js', '.jsx', '.json', '.yaml', '.yml', '.toml', '.env', '.sh', '.py', '.rs', '.go', '.html', '.css', '.scss'];
+    const binaryAttachments: LargePasteAttachment[] = [];
+
+    for (const file of files) {
+      const ext = `.${file.name.split('.').pop()?.toLowerCase() ?? ''}`;
+      const isText = textExtensions.includes(ext);
+
+      if (isText && file.size <= MAX_DIRECT_PASTE_BYTES) {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const content = ev.target?.result;
+          if (typeof content === 'string') {
+            setPasteAttachments((prev) => [
+              ...prev,
+              { id: `file-${Date.now()}-${file.name}`, name: file.name, size: file.size, content },
+            ]);
+          }
+        };
+        reader.readAsText(file);
+      } else {
+        binaryAttachments.push({
+          id: `file-${Date.now()}-${file.name}`,
+          name: file.name,
+          size: file.size,
+          content: '',
+        });
+      }
+    }
+
+    if (binaryAttachments.length > 0) {
+      setPasteAttachments((prev) => [...prev, ...binaryAttachments]);
+    }
   };
 
   const handleSaveEdit = () => {
@@ -536,7 +600,18 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   };
 
   return (
-    <div className="relative px-6 pb-4 pt-1 shrink-0 bg-zv-canvas select-none">
+    <div
+      className="relative px-6 pb-4 pt-1 shrink-0 bg-zv-canvas select-none"
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+    >
+      {isDragOver && (
+        <div className="absolute inset-0 z-50 flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-zv-accent bg-zv-canvas/90 pointer-events-none animate-in fade-in duration-100">
+          <span className="text-[13px] font-medium text-zv-accent">{t('composer.dropzone.title')}</span>
+          <span className="text-[11px] text-zv-secondary mt-1">{t('composer.dropzone.hint')}</span>
+        </div>
+      )}
       <input
         type="file"
         ref={fileInputRef}
