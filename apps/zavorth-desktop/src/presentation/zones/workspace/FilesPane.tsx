@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useStore } from '@nanostores/react';
 import {
   IconSearch,
@@ -16,7 +16,9 @@ import {
   IconDeviceFloppy,
   IconPin,
   IconAlertTriangle,
+  IconTerminal2,
 } from '@tabler/icons-react';
+import type { RightRailTab } from './DevPreviewPane';
 import {
   fileTreeStore,
   openFilesStore,
@@ -55,6 +57,7 @@ function tSafe(
 
 export interface FilesPaneProps {
   readonly onOpenFileInStudio?: (filePath: string) => void;
+  readonly onSwitchTab?: (tab: RightRailTab) => void;
 }
 
 interface TreeNodeProps {
@@ -134,7 +137,7 @@ const TreeNodeRow: React.FC<TreeNodeProps> = ({ node, depth, activePath, onSelec
   );
 };
 
-export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio }) => {
+export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwitchTab }) => {
   const t = useTranslator();
   const toast = useToast();
   const fileTree = useStore(fileTreeStore);
@@ -144,6 +147,7 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio }) => {
   const isLoading = useStore(isLoadingTreeStore);
   const activeWorkspace = useStore(activeWorkspaceStore);
 
+  const filterInputRef = useRef<HTMLInputElement>(null);
   const [copied, setCopied] = useState(false);
   const [isWrapped, setIsWrapped] = useState(true);
   const [isTreeVisible, setIsTreeVisible] = useState(true);
@@ -292,6 +296,7 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio }) => {
             <div className="flex items-center gap-1 px-1.5 py-1 rounded bg-zv-canvas border border-zv-line text-[11px] text-zv-secondary focus-within:border-zv-line-accent">
               <IconSearch size={12} className="shrink-0 text-zv-muted" />
               <input
+                ref={filterInputRef}
                 type="text"
                 value={filter}
                 onChange={(e) => fileFilterStore.set(e.target.value)}
@@ -492,10 +497,50 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio }) => {
             />
           </>
         ) : (
-          <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-zv-muted">
-            <IconFileCode size={36} className="text-zv-disabled mb-2" />
-            <p className="text-[12px] font-medium text-zv-secondary">{t('workspace.files.noFileOpen')}</p>
-            <p className="text-[11px] text-zv-disabled mt-0.5">{t('workspace.files.noFileOpenHint')}</p>
+          <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-zv-muted select-none animate-in fade-in duration-150">
+            <div className="w-12 h-12 rounded-xl bg-zv-sunken border border-zv-line flex items-center justify-center mb-3 text-zv-muted shadow-xs">
+              <IconFileCode size={24} />
+            </div>
+            <p className="text-[13px] font-semibold text-zv-primary tracking-tight">
+              {t('workspace.files.noFileOpen')}
+            </p>
+            <p className="text-[11.5px] text-zv-muted mt-1 max-w-[280px] leading-relaxed">
+              {t('workspace.files.noFileOpenHint')}
+            </p>
+
+            <div className="flex items-center gap-2 mt-5">
+              <button
+                type="button"
+                onClick={() => {
+                  if (!isTreeVisible) setIsTreeVisible(true);
+                  setTimeout(() => filterInputRef.current?.focus(), 50);
+                }}
+                className="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium bg-zv-sunken hover:bg-zv-hover border border-zv-line text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer"
+                title={t('common.search')}
+              >
+                <IconSearch size={12} />
+                <span>{t('common.search')}</span>
+              </button>
+
+              {onSwitchTab && (
+                <button
+                  type="button"
+                  onClick={() => onSwitchTab('terminal')}
+                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium bg-zv-sunken hover:bg-zv-hover border border-zv-line text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer"
+                  title={t('commandPalette.action.openTerminal')}
+                >
+                  <IconTerminal2 size={12} />
+                  <span>{t('common.terminal')}</span>
+                </button>
+              )}
+            </div>
+
+            <div className="mt-8 flex items-center gap-3 text-[10.5px] text-zv-muted/70">
+              <span className="flex items-center gap-1">
+                <kbd className="px-1.5 py-0.5 bg-zv-sunken rounded border border-zv-line font-mono text-[9px]">Ctrl+Shift+B</kbd>
+                <span>{t('commandPalette.action.toggleRightPanel')}</span>
+              </span>
+            </div>
           </div>
         )}
       </div>

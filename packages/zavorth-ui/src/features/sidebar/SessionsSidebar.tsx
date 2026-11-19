@@ -15,6 +15,7 @@ import {
   IconPlus,
   IconLayoutGrid,
   IconClock,
+  IconLayoutColumns,
 } from '@tabler/icons-react';
 import { useTranslator } from '../../i18n';
 import {
@@ -279,6 +280,20 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
           )}
 
           <div className="hidden group-hover:flex items-center gap-0.5">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelectSession(session.id, true);
+              }}
+              className="p-1 text-zv-muted hover:text-zv-primary rounded transition-colors"
+              title={t('workspace.splitEditorHint')}
+              aria-label={t('workspace.splitEditorHint')}
+              data-testid={`session-split-btn-${session.id}`}
+            >
+              <IconLayoutColumns size={11} />
+            </button>
+
             {onRenameSession && (
               <button
                 type="button"
@@ -395,17 +410,32 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
                         <span className="truncate">{session.title}</span>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onTogglePin(session.id);
-                        }}
-                        className="p-1 text-zv-muted hover:text-zv-primary opacity-0 group-hover:opacity-100 transition-opacity"
-                        title={t('sidebar.unpinConversation')}
-                      >
-                        <IconPinFilled size={11} className="text-zv-violet" />
-                      </button>
+                      <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onSelectSession(session.id, true);
+                          }}
+                          className="p-1 text-zv-muted hover:text-zv-primary rounded transition-colors"
+                          title={t('workspace.splitEditorHint')}
+                          aria-label={t('workspace.splitEditorHint')}
+                          data-testid={`pinned-session-split-btn-${session.id}`}
+                        >
+                          <IconLayoutColumns size={11} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onTogglePin(session.id);
+                          }}
+                          className="p-1 text-zv-muted hover:text-zv-primary rounded transition-colors"
+                          title={t('sidebar.unpinConversation')}
+                        >
+                          <IconPinFilled size={11} className="text-zv-violet" />
+                        </button>
+                      </div>
                     </div>
                   );
                 })}

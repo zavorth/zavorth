@@ -60,6 +60,16 @@ Furthermore, engineering workflows require frequent prompt refinement (repeating
      * `action-theme-dark`, `action-theme-light`, `action-theme-system`: Instant appearance theme switching via `setDisplayPreference('mode', ...)`.
    - 100% of user copy declared in `@zavorth/ui` catalog across all 37 locales. Zero hardcoded strings.
 
+5. **FilesPane Empty State Hub (Bloco 3)**:
+   - When no file is currently selected in the Files explorer, replace the dead blank state with an active productivity hub.
+   - Includes quick-action shortcuts: "Search" (auto-expands and focuses filename/grep search input) and "Terminal" (switches to terminal pane).
+   - Displays clear keyboard shortcuts (`Ctrl+Shift+B` to toggle panel) and full localization across 37 locales.
+
+6. **Sidebar Split Screen Discovery (Bloco 4)**:
+   - Make split screen discovery natural and effortless directly from the conversations sidebar.
+   - On hovering any session row (standard or pinned), display an "Open beside" split icon button (`IconLayoutColumns`) with localized tooltip `workspace.splitEditorHint`.
+   - Clicking it or `Alt+Click` triggers `onSelectSession(id, true)` which immediately mounts the dual side-by-side chat view.
+
 ---
 
 ## 4. Consequences and Reversal Cost

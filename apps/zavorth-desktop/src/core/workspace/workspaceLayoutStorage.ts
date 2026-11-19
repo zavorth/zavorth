@@ -1,3 +1,4 @@
+import { atom } from 'nanostores';
 import type { RightRailTab } from '@/presentation/zones/workspace/DevPreviewPane';
 
 export interface WorkspaceLayoutState {
@@ -78,4 +79,44 @@ export function saveWorkspaceLayout(state: Partial<WorkspaceLayoutState>): void 
   } catch {
     // Silently ignore quota or serialization errors — layout persistence is best-effort.
   }
+}
+
+/**
+ * Reactive layout store synchronizing layout state across components and command palette.
+ */
+export const $workspaceLayout = atom<WorkspaceLayoutState>(loadWorkspaceLayout());
+
+export function toggleRightPane(): void {
+  const current = $workspaceLayout.get();
+  const nextOpen = !current.isRightPaneOpen;
+  const updated: WorkspaceLayoutState = { ...current, isRightPaneOpen: nextOpen };
+  $workspaceLayout.set(updated);
+  saveWorkspaceLayout(updated);
+}
+
+export function openRightPaneTab(tab: RightRailTab): void {
+  const current = $workspaceLayout.get();
+  const validatedTab = validateTab(tab);
+  const updated: WorkspaceLayoutState = {
+    ...current,
+    rightPanelTab: validatedTab,
+    isRightPaneOpen: true,
+  };
+  $workspaceLayout.set(updated);
+  saveWorkspaceLayout(updated);
+}
+
+export function closeRightPane(): void {
+  const current = $workspaceLayout.get();
+  const updated: WorkspaceLayoutState = { ...current, isRightPaneOpen: false };
+  $workspaceLayout.set(updated);
+  saveWorkspaceLayout(updated);
+}
+
+export function setRightPaneWidthAction(width: number): void {
+  const current = $workspaceLayout.get();
+  const clamped = clampWidth(width);
+  const updated: WorkspaceLayoutState = { ...current, rightPaneWidth: clamped };
+  $workspaceLayout.set(updated);
+  saveWorkspaceLayout(updated);
 }

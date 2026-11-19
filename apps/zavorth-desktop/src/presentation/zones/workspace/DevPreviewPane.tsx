@@ -299,6 +299,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
               openFileInStudio(filePath);
               onTabChange?.('studio');
             }}
+            onSwitchTab={(tab) => onTabChange?.(tab)}
           />
         );
       case 'changes':
