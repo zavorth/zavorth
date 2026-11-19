@@ -23,6 +23,7 @@ import { DesktopConfigBridgeService } from '../../surface/infrastructure/adapter
 import { resolveGatewayAgentDirectory } from '../application/GatewayAgentDirectoryService.js';
 import { resolveGatewaySessionGroupCatalog } from '../application/GatewaySessionGroupCatalogService.js';
 import { resolveGatewayRoomTranscriptService } from '../application/GatewayRoomTranscriptService.js';
+import { resolveGatewayRoomHandoffService } from '../application/GatewayRoomHandoffService.js';
 import { GatewayRoomContentRoutingService } from '../application/GatewayRoomContentRoutingService.js';
 import { ZavorthLlmRuntimeService } from '../../providers/application/services/ZavorthLlmRuntimeService.js';
 import type { GatewayRoomRoutingPolicy } from '../application/GatewayRoomRoutingService.js';
@@ -94,6 +95,17 @@ const ACTIVE_STEER_STATUSES = new Set([
 /** Content-based router for the `auto` policy without mentions. Created once
  * per module load; the LLM service reads the provider control plane on demand. */
 const roomContentRouter = new GatewayRoomContentRoutingService(new ZavorthLlmRuntimeService());
+
+/** Handoff service for bot-to-bot transfers (Phase 3). */
+const roomHandoffService = resolveGatewayRoomHandoffService();
+
+/** Resolves the mayAddress list for a session id from the persona registry. */
+async function getAgentMayAddress(sessionId: string): Promise<readonly string[]> {
+  const directory = resolveGatewayAgentDirectory();
+  const agents = await directory.list();
+  const agent = agents.find((a) => a.id === sessionId);
+  return agent?.mayAddress ?? [];
+}
 
 interface GatewaySteerTarget {
   steer(input: {
@@ -1053,6 +1065,8 @@ export async function handleGatewayControlSocketMessage(input: {
           processChatSend: input.deps.processChatSend,
           subscribeRealtime: input.deps.subscribeRealtime,
           contentRouter: roomContentRouter,
+          handoffService: roomHandoffService,
+          getAgentMayAddress,
           sendEvent: input.sendEvent,
         });
         input.sendResponse(requestId, outcome);

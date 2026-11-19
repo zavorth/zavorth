@@ -30,6 +30,7 @@ import {
 } from '../application/GatewayRoomRoutingService.js';
 import type { GatewayRoomGroup } from '../application/GatewayRoomRoutingService.js';
 import type { ContentRoutingDecision } from '../application/GatewayRoomContentRoutingService.js';
+import type { GatewayRoomHandoffRecord } from '../application/GatewayRoomHandoffService.js';
 
 export type GatewayRoomSendErrorCode = 'invalid_params' | 'not_found' | 'request_failed';
 
@@ -48,6 +49,8 @@ export type GatewayRoomAssignment = {
   readonly sessionId: string;
   readonly ok: boolean;
   readonly error?: string;
+  /** If the member handed off to another session, the target session id. */
+  readonly handoffTo?: string;
 };
 
 /**
@@ -77,6 +80,8 @@ export type GatewayRoomSendOutcome = {
   readonly source: 'rule' | 'content';
   readonly recipients: readonly string[];
   readonly assignments: readonly GatewayRoomAssignment[];
+  /** Handoffs that occurred during this turn (depth-first chain). */
+  readonly handoffs: readonly GatewayRoomHandoffRecord[];
 };
 
 export type GatewayRoomEventSender = (type: string, payload: unknown) => void;
@@ -121,6 +126,20 @@ export async function handleRoomSend(input: {
   subscribeRealtime?: GatewayRoomRealtimeSubscriber;
   /** Optional content-based router for the `auto` policy without mentions. */
   contentRouter?: GatewayRoomContentRouter;
+  /** Optional handoff service for bot-to-bot transfers. */
+  handoffService?: {
+    readonly record: (input: {
+      readonly groupId: string;
+      readonly turnId: string;
+      readonly fromSessionId: string;
+      readonly toSessionId: string;
+      readonly reason: string;
+      readonly depth: number;
+    }) => GatewayRoomHandoffRecord;
+    readonly configFor: (groupId: string) => { readonly maxDepth: number; readonly maxFanOut: number };
+  };
+  /** Resolves the mayAddress list for a session id (from the persona registry). */
+  getAgentMayAddress?: (sessionId: string) => Promise<readonly string[]>;
   sendEvent?: GatewayRoomEventSender;
 }): Promise<GatewayRoomSendOutcome> {
   const groupId = String(input.params.groupId ?? input.params.id ?? '').trim();
@@ -158,28 +177,35 @@ export async function handleRoomSend(input: {
   await emitOperatorMessage(input, groupId, turnId, message);
 
   const assignments: GatewayRoomAssignment[] = [];
+  const handoffs: GatewayRoomHandoffRecord[] = [];
+  const maxDepth = input.handoffService?.configFor(groupId).maxDepth ?? 0;
+  const maxFanOut = input.handoffService?.configFor(groupId).maxFanOut ?? 0;
+
+  // Track how many distinct recipients this turn has already handed off to
+  // (fan-out counter) and the current depth of the handoff chain.
+  const handedOffTo = new Set<string>();
+  let currentDepth = 0;
+
+  // Deliver to each initial recipient, following handoffs depth-first.
   for (const sessionId of finalDecision.recipientSessionIds) {
-    const delivery = await deliverToMember(input, groupId, turnId, sessionId, message, platform);
-    assignments.push(delivery.assignment);
-
-    if (delivery.reply) {
-      const replyMessage: GatewayRoomMessagePayload = {
-        groupId,
-        turnId,
-        messageId: delivery.reply.messageId,
-        sessionId,
-        role: 'assistant',
-        content: delivery.reply.content,
-        at: new Date().toISOString(),
-      };
-      input.sendEvent?.('room.message', replyMessage);
-      recordRoomMessage(input, replyMessage);
-    }
-
-    emitAssignmentEvent(input, groupId, turnId, sessionId, finalDecision, delivery.assignment);
+    await deliverAndFollowHandoffs(
+      input,
+      groupId,
+      turnId,
+      sessionId,
+      message,
+      platform,
+      finalDecision,
+      currentDepth,
+      maxDepth,
+      maxFanOut,
+      handedOffTo,
+      assignments,
+      handoffs,
+    );
   }
 
-  return buildRoomSendOutcome(groupId, turnId, finalDecision, assignments);
+  return buildRoomSendOutcome(groupId, turnId, finalDecision, assignments, handoffs);
 }
 
 /**
@@ -217,6 +243,135 @@ function resolveRouting(
   }
 }
 
+/**
+ * Delivers a message to one member and follows any handoffs depth-first.
+ *
+ * A handoff happens when a member's reply carries a `handoffTo` session id.
+ * The handoff is only allowed when:
+ *  - the current member lists the target in its `mayAddress`;
+ *  - the depth cap has not been reached;
+ *  - the fan-out cap has not been reached for this target.
+ *
+ * When the target is busy, the handoff is queued durably (handled by the
+ * caller's handoff service) and the chain stops here.
+ */
+async function deliverAndFollowHandoffs(
+  input: {
+    readonly params: Record<string, unknown>;
+    readonly processChatSend: (body: Record<string, unknown>) => Promise<Record<string, unknown>>;
+    readonly subscribeRealtime?: GatewayRoomRealtimeSubscriber;
+    readonly sendEvent?: GatewayRoomEventSender;
+    readonly handoffService?: {
+      readonly record: (input: {
+        readonly groupId: string;
+        readonly turnId: string;
+        readonly fromSessionId: string;
+        readonly toSessionId: string;
+        readonly reason: string;
+        readonly depth: number;
+      }) => GatewayRoomHandoffRecord;
+      readonly configFor: (groupId: string) => { readonly maxDepth: number; readonly maxFanOut: number };
+    };
+    readonly getAgentMayAddress?: (sessionId: string) => Promise<readonly string[]>;
+  },
+  groupId: string,
+  turnId: string,
+  sessionId: string,
+  message: string,
+  platform: string,
+  decision: { readonly policy: string; readonly reason: string },
+  currentDepth: number,
+  maxDepth: number,
+  maxFanOut: number,
+  handedOffTo: Set<string>,
+  assignments: GatewayRoomAssignment[],
+  handoffs: GatewayRoomHandoffRecord[],
+): Promise<void> {
+  const delivery = await deliverToMember(input, groupId, turnId, sessionId, message, platform);
+  assignments.push(delivery.assignment);
+
+  if (delivery.reply) {
+    const replyMessage: GatewayRoomMessagePayload = {
+      groupId,
+      turnId,
+      messageId: delivery.reply.messageId,
+      sessionId,
+      role: 'assistant',
+      content: delivery.reply.content,
+      at: new Date().toISOString(),
+    };
+    input.sendEvent?.('room.message', replyMessage);
+    recordRoomMessage(input, replyMessage);
+  }
+
+  emitAssignmentEvent(input, groupId, turnId, sessionId, decision.policy, decision.reason, delivery.assignment);
+
+  const handoffTo = delivery.assignment.handoffTo;
+  if (!handoffTo || !input.handoffService || !input.getAgentMayAddress) {
+    return;
+  }
+
+  const nextDepth = currentDepth + 1;
+  if (nextDepth > maxDepth) {
+    // Depth cap reached: do not hand off further.
+    return;
+  }
+
+  const mayAddress = await input.getAgentMayAddress(sessionId);
+  if (!mayAddress.includes(handoffTo)) {
+    // The current member is not allowed to hand off to this target.
+    return;
+  }
+
+  if (handedOffTo.has(handoffTo)) {
+    // Fan-out cap: this turn already handed off to this target.
+    return;
+  }
+  if (handedOffTo.size >= maxFanOut) {
+    // Fan-out cap: this turn already handed off to enough distinct targets.
+    return;
+  }
+
+  // Record the handoff in the audit ledger.
+  const handoffRecord = input.handoffService.record({
+    groupId,
+    turnId,
+    fromSessionId: sessionId,
+    toSessionId: handoffTo,
+    reason: 'member handed off the conversation',
+    depth: nextDepth,
+  });
+  handoffs.push(handoffRecord);
+
+  input.sendEvent?.('room.handoff', {
+    groupId,
+    turnId,
+    fromSessionId: sessionId,
+    toSessionId: handoffTo,
+    depth: nextDepth,
+    reason: handoffRecord.reason,
+    at: handoffRecord.at,
+  });
+
+  handedOffTo.add(handoffTo);
+
+  // Follow the handoff: deliver to the target, which may itself hand off.
+  await deliverAndFollowHandoffs(
+    input,
+    groupId,
+    turnId,
+    handoffTo,
+    message,
+    platform,
+    nextDepth,
+    maxDepth,
+    maxFanOut,
+    handedOffTo,
+    assignments,
+    handoffs,
+  );
+}
+
 async function deliverToMember(
   input: {
     params: Record<string, unknown>;
@@ -244,7 +399,13 @@ async function deliverToMember(
       platform,
     });
     return {
-      assignment: { sessionId, ok: true },
+      assignment: {
+        sessionId,
+        ok: true,
+        ...(typeof result.handoffTo === 'string' && result.handoffTo.length > 0
+          ? { handoffTo: result.handoffTo }
+          : {}),
+      },
       reply: extractReply(result, message, startedAt),
     };
   } catch (error: unknown) {
@@ -429,17 +590,19 @@ function emitAssignmentEvent(
   groupId: string,
   turnId: string,
   sessionId: string,
-  decision: GatewayRoomRoutingDecision,
+  policy: string,
+  reason: string,
   assignment: GatewayRoomAssignment,
 ): void {
   input.sendEvent?.('room.assignment', {
     groupId,
     turnId,
     sessionId,
-    policy: decision.policy,
-    reason: decision.reason,
+    policy,
+    reason,
     ok: assignment.ok,
     ...(assignment.error === undefined ? {} : { error: assignment.error }),
+    ...(assignment.handoffTo === undefined ? {} : { handoffTo: assignment.handoffTo }),
     at: new Date().toISOString(),
   });
 }
@@ -452,6 +615,7 @@ function buildRoomSendOutcome(
   turnId: string,
   decision: GatewayRoomRoutingDecision,
   assignments: readonly GatewayRoomAssignment[],
+  handoffs: readonly GatewayRoomHandoffRecord[],
 ): GatewayRoomSendOutcome {
   return {
     groupId,
@@ -462,5 +626,6 @@ function buildRoomSendOutcome(
     source: decision.source,
     recipients: decision.recipientSessionIds,
     assignments,
+    handoffs,
   };
 }

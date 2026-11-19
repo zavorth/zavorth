@@ -487,9 +487,9 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
           </div>
 
           {isSkill ? (
-            /* ---- SKILLS DETAIL: Modernized UI (Refined & Clean) ---- */
+            /* ---- SKILLS DETAIL: Modernized UI (Strictly Single Header) ---- */
             <div className="flex flex-col gap-6" data-testid="skill-detail-view">
-              {/* Header: Clean Title + Status */}
+              {/* Header: Consolidated Title + Status + Toggle */}
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <BrandIcon name={selectedItem.brandIcon || selectedItem.id} size={42} />
@@ -502,6 +502,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                     </span>
                   </div>
                 </div>
+                
                 {/* Unified Toggle Switch */}
                 <button
                     type="button"
@@ -524,15 +525,13 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
               {/* Separator */}
               <div className="border-t border-zv-line/30" />
 
-              {/* Content Block */}
-              <div className="flex flex-col gap-4">
-                <div className="flex flex-col gap-2">
-                  <h4 className="text-xs font-semibold text-zv-primary">
-                    {t('marketplace.skill.playbook')}
-                  </h4>
-                  <div className="rounded-xl bg-zv-surface p-4 text-xs text-zv-secondary leading-relaxed whitespace-pre-wrap font-sans max-h-[40vh] overflow-y-auto">
-                    {selectedItem.instructions || t('marketplace.skill.noInstructions')}
-                  </div>
+              {/* Content Block: Playbook */}
+              <div className="flex flex-col gap-2">
+                <h4 className="text-xs font-semibold text-zv-primary">
+                  {t('marketplace.skill.playbook')}
+                </h4>
+                <div className="rounded-xl bg-zv-surface p-4 text-xs text-zv-secondary leading-relaxed whitespace-pre-wrap font-sans max-h-[40vh] overflow-y-auto">
+                  {selectedItem.instructions || t('marketplace.skill.noInstructions')}
                 </div>
               </div>
 

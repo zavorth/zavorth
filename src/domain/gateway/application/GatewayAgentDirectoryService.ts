@@ -24,6 +24,8 @@ export type GatewayAgentSummary = {
   readonly isolationMode: string;
   readonly createdAt: string;
   readonly updatedAt: string;
+  /** Which other agents this agent may hand off work to. */
+  readonly mayAddress: readonly string[];
 };
 
 export type GatewayAgentCreateInput = {
@@ -54,6 +56,7 @@ function mapPersona(persona: Persona): GatewayAgentSummary {
     isolationMode: persona.isolationMode,
     createdAt: persona.createdAt,
     updatedAt: persona.updatedAt,
+    mayAddress: persona.mayAddress ?? [],
   };
 }
 

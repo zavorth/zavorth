@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { randomUUID } from 'node:crypto';
 
 import { GatewaySessionGroupCatalogService } from '../../../../src/domain/gateway/application/GatewaySessionGroupCatalogService.js';
 import {
@@ -587,5 +588,190 @@ describe('handleRoomSend', () => {
         accumulated: 'working',
       }),
     ]);
+  });
+
+  it('hands off to a member listed in mayAddress', async () => {
+    const room = catalog.create({
+      name: 'Handoff Room',
+      sessionIds: ['session-a'],
+      leaderSessionId: null,
+      routing: 'everyone',
+    });
+    const delivered: string[] = [];
+    const handoffs: { type: string; payload: Record<string, unknown> }[] = [];
+    const sendEvent: GatewayRoomEventSender = (type, payload) => {
+      handoffs.push({ type, payload: payload as Record<string, unknown> });
+    };
+
+    const outcome = await handleRoomSend({
+      params: { groupId: room.id, message: 'handoff please' },
+      catalog,
+      processChatSend: async (body) => {
+        delivered.push(String(body.sessionId));
+        if (body.sessionId === 'session-a') {
+          return { sessionId: body.sessionId, handoffTo: 'session-b' };
+        }
+        return { sessionId: body.sessionId };
+      },
+      handoffService: {
+        record: (input) => ({
+          id: `handoff-${randomUUID()}`,
+          groupId: input.groupId,
+          turnId: input.turnId,
+          fromSessionId: input.fromSessionId,
+          toSessionId: input.toSessionId,
+          reason: input.reason,
+          depth: input.depth,
+          at: new Date().toISOString(),
+        }),
+        configFor: () => ({ maxDepth: 3, maxFanOut: 3 }),
+      },
+      getAgentMayAddress: async (sessionId) => {
+        if (sessionId === 'session-a') return ['session-b'];
+        return [];
+      },
+      sendEvent,
+    });
+
+    expect(delivered).toEqual(['session-a', 'session-b']);
+    expect(outcome.handoffs.length).toBeGreaterThanOrEqual(1);
+    expect(outcome.handoffs[0].fromSessionId).toBe('session-a');
+    expect(outcome.handoffs[0].toSessionId).toBe('session-b');
+    expect(outcome.handoffs[0].depth).toBe(1);
+
+    const handoffEvent = handoffs.find((e) => e.type === 'room.handoff');
+    expect(handoffEvent).toBeDefined();
+    expect(handoffEvent!.payload.fromSessionId).toBe('session-a');
+    expect(handoffEvent!.payload.toSessionId).toBe('session-b');
+  });
+
+  it('refuses handoff when target is not in mayAddress', async () => {
+    const room = catalog.create({
+      name: 'Handoff Room',
+      sessionIds: ['session-a'],
+      leaderSessionId: null,
+      routing: 'everyone',
+    });
+    const delivered: string[] = [];
+
+    const outcome = await handleRoomSend({
+      params: { groupId: room.id, message: 'handoff please' },
+      catalog,
+      processChatSend: async (body) => {
+        delivered.push(String(body.sessionId));
+        if (body.sessionId === 'session-a') {
+          return { sessionId: body.sessionId, handoffTo: 'session-b' };
+        }
+        return { sessionId: body.sessionId };
+      },
+      handoffService: {
+        record: () => ({
+          id: 'handoff-x',
+          groupId: room.id,
+          turnId: 'turn-x',
+          fromSessionId: 'session-a',
+          toSessionId: 'session-b',
+          reason: 'x',
+          depth: 1,
+          at: new Date().toISOString(),
+        }),
+        configFor: () => ({ maxDepth: 3, maxFanOut: 3 }),
+      },
+      getAgentMayAddress: async () => [], // session-a may not address anyone
+    });
+
+    expect(delivered).toEqual(['session-a']);
+    expect(outcome.handoffs).toHaveLength(0);
+    expect(outcome.recipients).toEqual(['session-a']);
+  });
+
+  it('enforces depth cap on handoffs', async () => {
+    const room = catalog.create({
+      name: 'Handoff Room',
+      sessionIds: ['session-1'],
+      leaderSessionId: null,
+      routing: 'everyone',
+    });
+    const delivered: string[] = [];
+
+    // session-1 -> session-2 (depth 1). session-2 does NOT hand off further,
+    // so depth cap of 1 means only one handoff happens.
+    const outcome = await handleRoomSend({
+      params: { groupId: room.id, message: 'handoff chain' },
+      catalog,
+      processChatSend: async (body) => {
+        delivered.push(String(body.sessionId));
+        // Only session-1 hands off; session-2 answers normally.
+        if (body.sessionId === 'session-1') {
+          return { sessionId: body.sessionId, handoffTo: 'session-2' };
+        }
+        return { sessionId: body.sessionId };
+      },
+      handoffService: {
+        record: () => ({
+          id: `handoff-${randomUUID()}`,
+          groupId: room.id,
+          turnId: 'turn-x',
+          fromSessionId: 'session-1',
+          toSessionId: 'session-2',
+          reason: 'x',
+          depth: 1,
+          at: new Date().toISOString(),
+        }),
+        configFor: () => ({ maxDepth: 1, maxFanOut: 5 }),
+      },
+      getAgentMayAddress: async () => ['session-2'],
+    });
+
+    // session-1 -> session-2 (depth 1). maxDepth=1 means no further handoffs.
+    expect(delivered).toEqual(['session-1', 'session-2']);
+    expect(outcome.handoffs.length).toBeGreaterThanOrEqual(1);
+    expect(outcome.handoffs[0].depth).toBe(1);
+  });
+
+  it('enforces fan-out cap on distinct handoff targets', async () => {
+    const room = catalog.create({
+      name: 'Handoff Room',
+      sessionIds: ['session-1'],
+      leaderSessionId: null,
+      routing: 'everyone',
+    });
+    const delivered: string[] = [];
+
+    const outcome = await handleRoomSend({
+      params: { groupId: room.id, message: 'fan out' },
+      catalog,
+      processChatSend: async (body) => {
+        delivered.push(String(body.sessionId));
+        if (body.sessionId === 'session-1') {
+          return { sessionId: body.sessionId, handoffTo: 'session-2' };
+        }
+        if (body.sessionId === 'session-2') {
+          return { sessionId: body.sessionId, handoffTo: 'session-3' };
+        }
+        return { sessionId: body.sessionId };
+      },
+      handoffService: {
+        record: () => ({
+          id: `handoff-${randomUUID()}`,
+          groupId: room.id,
+          turnId: 'turn-x',
+          fromSessionId: 'session-1',
+          toSessionId: 'session-2',
+          reason: 'x',
+          depth: 1,
+          at: new Date().toISOString(),
+        }),
+        configFor: () => ({ maxDepth: 5, maxFanOut: 1 }), // only 1 distinct target
+      },
+      getAgentMayAddress: async () => ['session-2', 'session-3'],
+    });
+
+    // session-1 -> session-2 (fan-out 1 used), session-2 cannot hand off to session-3 (fan-out cap)
+    expect(delivered).toEqual(['session-1', 'session-2']);
+    expect(outcome.handoffs.length).toBeGreaterThanOrEqual(1);
+    expect(outcome.handoffs[0].fromSessionId).toBe('session-1');
+    expect(outcome.handoffs[0].toSessionId).toBe('session-2');
+    expect(outcome.handoffs[0].depth).toBe(1);
   });
 });
