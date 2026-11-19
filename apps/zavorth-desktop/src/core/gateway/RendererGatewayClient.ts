@@ -21,6 +21,7 @@ export const SUPPORTED_DESKTOP_EVENTS: readonly DesktopEventName[] = [
   "message.complete",
   "room.routed",
   "room.assignment",
+  "gateway.ready",
 ];
 
 export type GatewayConnectionState = "disconnected" | "connecting" | "connected" | "ready";

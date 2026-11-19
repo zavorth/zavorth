@@ -15,6 +15,7 @@ import {
 import type { EventFrame, HelloOk } from "@zavorth/gateway-protocol/frame-guards";
 import { GatewayClient, type GatewayClientOptions } from "@zavorth/gateway-client";
 import {
+  buildGatewayReadyEvent,
   mapCanonicalEvent,
   type DesktopEvent,
 } from "../../../src/core/gateway/canonical/GatewayEventMapper.js";
@@ -90,6 +91,12 @@ export class CanonicalGatewayTransport {
       onHelloOk: (hello: HelloOk) => {
         this.helloOk = hello;
         this.#setState("ready");
+        // The handshake answer is the readiness signal: publish it in the
+        // desktop vocabulary instead of leaving stores to infer readiness.
+        const ready = buildGatewayReadyEvent(hello);
+        if (ready) {
+          this.options.onDesktopEvent?.(ready);
+        }
       },
       onConnectError: (error: Error) => {
         this.options.onConnectError?.(error);

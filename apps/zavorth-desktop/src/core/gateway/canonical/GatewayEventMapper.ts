@@ -12,15 +12,13 @@
  * text, prices, readiness or session state.
  */
 
-/** The desktop store event name. */
+/** The desktop store event names this mapper can produce from a canonical frame. */
 export type DesktopEventName =
   | "message.delta"
   | "message.complete"
-  | "tool.start"
-  | "tool.complete"
-  | "session.info"
   | "room.routed"
-  | "room.assignment";
+  | "room.assignment"
+  | "gateway.ready";
 
 export type DesktopEvent = {
   readonly name: DesktopEventName;
@@ -148,4 +146,38 @@ export function mapCanonicalEvent(frame: unknown): DesktopEvent | null {
   const name = readString(envelope.event);
   const mapper = name === null ? undefined : MAPPERS[name];
   return mapper ? mapper(envelope.payload) : null;
+}
+
+/**
+ * The canonical handshake answer (`hello-ok`) is not a frame: it is the
+ * readiness signal, so the transport builds this desktop event from it rather
+ * than the mapper inventing a frame. Only the facts the Gateway actually
+ * reports are carried.
+ */
+export function buildGatewayReadyEvent(hello: unknown): DesktopEvent | null {
+  const record = asRecord(hello);
+  const type = record ? readString(record.type) : null;
+  const protocol = record?.protocol;
+  if (type !== "hello-ok" || typeof protocol !== "number") {
+    return null;
+  }
+  const server = asRecord(record?.server);
+  const features = asRecord(record?.features);
+  const methods = Array.isArray(features?.methods) ? features.methods : [];
+  const events = Array.isArray(features?.events) ? features.events : [];
+  return {
+    name: "gateway.ready",
+    payload: {
+      protocol,
+      server: {
+        version: readString(server?.version) ?? "unknown",
+        ...(readString(server?.commit) ? { commit: readString(server?.commit) } : {}),
+        connId: readString(server?.connId) ?? "unknown",
+      },
+      features: {
+        methods: methods.map(String),
+        events: events.map(String),
+      },
+    },
+  };
 }

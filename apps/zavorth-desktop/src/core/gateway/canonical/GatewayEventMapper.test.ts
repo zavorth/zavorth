@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildGatewayReadyEvent,
   mapCanonicalEvent,
   readCanonicalMessageText,
 } from "./GatewayEventMapper.js";
@@ -138,6 +139,33 @@ describe("mapCanonicalEvent", () => {
   it("drops a chat frame that cannot identify its session", () => {
     expect(mapCanonicalEvent({ event: "chat", payload: { state: "delta", deltaText: "x" } })).toBeNull();
     expect(mapCanonicalEvent({ event: "chat", payload: { sessionKey: "session-a", state: "delta" } })).toBeNull();
+  });
+});
+
+describe("buildGatewayReadyEvent", () => {
+  it("carries only the facts the Gateway reports in its handshake answer", () => {
+    expect(
+      buildGatewayReadyEvent({
+        type: "hello-ok",
+        protocol: 4,
+        server: { version: "2026.11.1", commit: "abc1234", connId: "conn-1" },
+        features: { methods: ["chat.send"], events: ["tick"] },
+        snapshot: { ts: 1 },
+      }),
+    ).toEqual({
+      name: "gateway.ready",
+      payload: {
+        protocol: 4,
+        server: { version: "2026.11.1", commit: "abc1234", connId: "conn-1" },
+        features: { methods: ["chat.send"], events: ["tick"] },
+      },
+    });
+  });
+
+  it("refuses anything that is not the handshake answer", () => {
+    expect(buildGatewayReadyEvent({ type: "challenge", protocol: 4 })).toBeNull();
+    expect(buildGatewayReadyEvent(null)).toBeNull();
+    expect(buildGatewayReadyEvent({ type: "hello-ok" })).toBeNull();
   });
 });
 
