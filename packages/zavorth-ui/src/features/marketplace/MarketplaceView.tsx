@@ -435,95 +435,113 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
             </span>
           </div>
 
-          {/* Open, Borderless Studio Header */}
-          <div className="flex items-start justify-between gap-4 pb-5 border-b border-zv-line/20">
-            <div className="flex items-start gap-3.5 min-w-0">
-              <BrandIcon name={selectedItem.brandIcon || selectedItem.id} size={42} />
+          {/* Open, Borderless Studio Header for Connectors and Plugins Only */}
+          {!isSkill && (
+            <div className="flex items-start justify-between gap-4 pb-5 border-b border-zv-line/20">
+              <div className="flex items-start gap-3.5 min-w-0">
+                <BrandIcon name={selectedItem.brandIcon || selectedItem.id} size={42} />
 
-              <div className="min-w-0 flex flex-col gap-1">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h2 className="text-lg font-semibold tracking-tight text-zv-primary truncate">
-                    {selectedItem.name}
-                  </h2>
-                  {selectedItem.installed && (
-                    <span className="text-[10.5px] font-medium text-emerald-600 dark:text-emerald-400">
-                      {t('marketplace.connected')}
-                    </span>
-                  )}
-                </div>
-
-                <p className="text-xs text-zv-secondary leading-relaxed">
-                  {selectedItem.description}
-                </p>
-
-                <div className="flex items-center gap-2 flex-wrap pt-0.5 text-[11px] text-zv-muted">
-                  <span>{authorDisplay}</span>
-                  {selectedItem.version && <span>• v{selectedItem.version}</span>}
-                </div>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              disabled={isBusy}
-              onClick={(e) => handleToggleInstall(selectedItem, e)}
-              className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
-                selectedItem.installed
-                  ? 'bg-zv-surface text-zv-secondary hover:bg-rose-500/10 hover:text-rose-500'
-                  : 'bg-zv-primary text-zv-canvas hover:opacity-90 shadow-xs'
-              } disabled:opacity-50`}
-            >
-              {isBusy ? (
-                <span className="animate-spin inline-block w-3 h-3 border-2 border-current border-t-transparent rounded-full" />
-              ) : selectedItem.installed ? (
-                <span>{t('marketplace.disconnect')}</span>
-              ) : (
-                <>
-                  <Icon name="chrome.plus" size={12} />
-                  <span>{t('marketplace.connect')}</span>
-                </>
-              )}
-            </button>
-          </div>
-
-          {isSkill ? (
-            /* ---- SKILLS DETAIL: Modernized UI (Strictly Single Header) ---- */
-            <div className="flex flex-col gap-6" data-testid="skill-detail-view">
-              {/* Header: Consolidated Title + Status + Toggle */}
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <BrandIcon name={selectedItem.brandIcon || selectedItem.id} size={42} />
-                  <div className="flex flex-col">
-                    <h2 className="text-lg font-semibold text-zv-primary">
+                <div className="min-w-0 flex flex-col gap-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h2 className="text-lg font-semibold tracking-tight text-zv-primary truncate">
                       {selectedItem.name}
                     </h2>
-                    <span className="text-xs text-emerald-600 dark:text-emerald-400">
-                      {t('marketplace.connected')}
-                    </span>
+                    {selectedItem.installed && (
+                      <span className="text-[10.5px] font-medium text-emerald-600 dark:text-emerald-400">
+                        {t('marketplace.connected')}
+                      </span>
+                    )}
+                  </div>
+
+                  <p className="text-xs text-zv-secondary leading-relaxed">
+                    {selectedItem.description}
+                  </p>
+
+                  <div className="flex items-center gap-2 flex-wrap pt-0.5 text-[11px] text-zv-muted">
+                    <span>{authorDisplay}</span>
+                    {selectedItem.version && <span>• v{selectedItem.version}</span>}
                   </div>
                 </div>
-                
+              </div>
+
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={(e) => handleToggleInstall(selectedItem, e)}
+                className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
+                  selectedItem.installed
+                    ? 'bg-zv-surface text-zv-secondary hover:bg-rose-500/10 hover:text-rose-500'
+                    : 'bg-zv-primary text-zv-canvas hover:opacity-90 shadow-xs'
+                } disabled:opacity-50`}
+              >
+                {isBusy ? (
+                  <span className="animate-spin inline-block w-3 h-3 border-2 border-current border-t-transparent rounded-full" />
+                ) : selectedItem.installed ? (
+                  <span>{t('marketplace.disconnect')}</span>
+                ) : (
+                  <>
+                    <Icon name="chrome.plus" size={12} />
+                    <span>{t('marketplace.connect')}</span>
+                  </>
+                )}
+              </button>
+            </div>
+          )}
+
+          {isSkill ? (
+            /* ---- SKILLS DETAIL: Unified Clean View (Single Header) ---- */
+            <div className="flex flex-col gap-6" data-testid="skill-detail-view">
+              {/* Single Unified Header: Icon, Title, Status & Toggle */}
+              <div className="flex items-center justify-between pb-5 border-b border-zv-line/20">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <BrandIcon name={selectedItem.brandIcon || selectedItem.id} size={42} />
+                  <div className="min-w-0 flex flex-col gap-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h2 className="text-lg font-semibold tracking-tight text-zv-primary truncate">
+                        {selectedItem.name}
+                      </h2>
+                      <span
+                        className={`text-[10.5px] font-medium ${
+                          selectedItem.installed
+                            ? 'text-emerald-600 dark:text-emerald-400'
+                            : 'text-zv-muted'
+                        }`}
+                      >
+                        {selectedItem.installed
+                          ? t('marketplace.connected')
+                          : t('marketplace.available')}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2 flex-wrap text-[11px] text-zv-muted">
+                      <span>{authorDisplay}</span>
+                      {selectedItem.version && <span>• v{selectedItem.version}</span>}
+                    </div>
+                  </div>
+                </div>
+
                 {/* Unified Toggle Switch */}
                 <button
-                    type="button"
-                    onClick={(e) => handleToggleInstall(selectedItem, e)}
-                    className={`w-12 h-6 rounded-full transition-colors flex items-center px-1 ${
-                      selectedItem.installed ? 'bg-emerald-500' : 'bg-zv-line/50'
-                    }`}
-                  >
-                    <div className={`w-4 h-4 rounded-full bg-zv-canvas transition-transform ${
+                  type="button"
+                  disabled={isBusy}
+                  onClick={(e) => handleToggleInstall(selectedItem, e)}
+                  aria-label={selectedItem.installed ? t('marketplace.disconnect') : t('marketplace.connect')}
+                  className={`w-12 h-6 rounded-full transition-colors flex items-center px-1 cursor-pointer disabled:opacity-50 ${
+                    selectedItem.installed ? 'bg-emerald-500' : 'bg-zv-line/50'
+                  }`}
+                >
+                  <div
+                    className={`w-4 h-4 rounded-full bg-zv-canvas transition-transform ${
                       selectedItem.installed ? 'translate-x-6' : 'translate-x-0'
-                    }`} />
-                  </button>
+                    }`}
+                  />
+                </button>
               </div>
 
               {/* Description Block */}
-              <p className="text-sm text-zv-secondary">
+              <p className="text-xs text-zv-secondary leading-relaxed">
                 {selectedItem.description}
               </p>
-
-              {/* Separator */}
-              <div className="border-t border-zv-line/30" />
 
               {/* Content Block: Playbook */}
               <div className="flex flex-col gap-2">
@@ -539,14 +557,15 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
               <div className="flex justify-between items-center mt-4 pt-4 border-t border-zv-line/30">
                 <button
                   type="button"
+                  disabled={isBusy}
                   onClick={(e) => handleToggleInstall(selectedItem, e)}
-                  className="px-4 py-2 rounded-lg text-xs font-medium text-rose-500 hover:bg-rose-500/10 transition-colors"
+                  className="px-4 py-2 rounded-lg text-xs font-medium text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer disabled:opacity-50"
                 >
                   {t('marketplace.uninstall')}
                 </button>
                 <button
                   type="button"
-                  className="px-4 py-2 rounded-lg text-xs font-medium bg-zv-primary text-zv-canvas hover:opacity-90 transition-colors"
+                  className="px-4 py-2 rounded-lg text-xs font-medium bg-zv-primary text-zv-canvas hover:opacity-90 transition-colors cursor-pointer"
                 >
                   {t('action.testNow')}
                 </button>

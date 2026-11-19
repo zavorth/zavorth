@@ -11,7 +11,7 @@ describe('MarketplaceView', () => {
       id: 'platform-telegram',
       name: 'Telegram Platform',
       category: 'plugins',
-      section: 'channels',
+      section: 'integrations',
       brandIcon: 'telegram',
       description: 'Telegram Bot API channel for status and outbound messaging',
       installed: true,
@@ -21,7 +21,7 @@ describe('MarketplaceView', () => {
       id: 'platform-discord',
       name: 'Discord Platform',
       category: 'plugins',
-      section: 'channels',
+      section: 'integrations',
       brandIcon: 'discord',
       description: 'Community server orchestration for Discord',
       installed: false,
@@ -98,7 +98,9 @@ describe('MarketplaceView', () => {
 
     // Click Uninstall on Telegram Platform
     const buttons = Array.from(view.container.querySelectorAll('button'));
-    const uninstallBtn = buttons.find((b) => b.textContent === 'Uninstall');
+    const uninstallBtn = buttons.find(
+      (b) => b.textContent === 'Uninstall' || b.getAttribute('aria-label') === 'Uninstall'
+    );
     expect(uninstallBtn).toBeDefined();
     await click(uninstallBtn!);
 
@@ -106,6 +108,37 @@ describe('MarketplaceView', () => {
       expect.objectContaining({ id: 'platform-telegram' }),
       false
     );
+    view.unmount();
+  });
+
+  it('renders single unified header in skill detail view without duplication', async () => {
+    const view = await render(
+      <MarketplaceView
+        initialSkills={mockSkills}
+        initialTab="skills"
+      />
+    );
+
+    // Click on skill card to enter detail view
+    const skillCard = view.container.querySelector('[data-testid="customize-card"]');
+    expect(skillCard).toBeDefined();
+    await click(skillCard!);
+
+    // Ensure skill detail view rendered
+    const detailView = view.container.querySelector('[data-testid="skill-detail-view"]');
+    expect(detailView).toBeDefined();
+
+    // Verify exactly ONE h2 title with skill name exists in container
+    const titles = Array.from(view.container.querySelectorAll('h2')).filter(
+      (h) => h.textContent?.includes('Arquiteto')
+    );
+    expect(titles).toHaveLength(1);
+
+    // Verify playbook and bottom actions are present
+    expect(view.container.textContent).toContain('Playbook');
+    expect(view.container.textContent).toContain('Uninstall');
+    expect(view.container.textContent).toContain('Test Now');
+
     view.unmount();
   });
 
