@@ -238,7 +238,6 @@ async function deliverToMember(
   });
   try {
     const result = await input.processChatSend({
-      ...input.params,
       message,
       text: message,
       sessionId,
