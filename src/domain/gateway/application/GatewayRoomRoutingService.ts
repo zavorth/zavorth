@@ -9,9 +9,9 @@
  * `room.routed` event.
  *
  * `auto` is a deterministic mention heuristic on member session ids
- * (`@<sessionId>`), then the leader, then every member. It is deliberately
- * simple: content-based routing belongs to the next phase, and until then the
- * rule is explainable in one line.
+ * (`@<sessionId>`), then the leader, then every member. When no member is
+ * mentioned and the content router is available (Phase 2), the host asks the
+ * model which member is best suited; otherwise this rule applies.
  */
 export type GatewayRoomRoutingPolicy = 'everyone' | 'lead' | 'auto';
 
