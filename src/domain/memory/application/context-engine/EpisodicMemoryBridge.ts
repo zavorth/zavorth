@@ -16,6 +16,7 @@ import type {
   MemoryEntryMirror,
 } from '../../../../contracts/runtime/MemoryRuntimePort.js';
 import type { MemoryRelevanceGatePort } from '../scope/MemoryRelevanceGateService.js';
+import { createMemoryCitation } from '../../domain/MemoryCitation.js';
 import { logger } from '../../../../logger.js';
 
 /** Bridge configuration. */
@@ -145,6 +146,14 @@ export class EpisodicMemoryBridge {
     try {
       const episode = this.consolidateEvents(events);
       const episodeKey = `episode_${episode.startedAt.replace(/[^0-9]/g, '').slice(0, 12)}`;
+      // The episode is the consolidation of the events that produced it, so
+      // the events are the citation: an episode that names no event cannot be
+      // traced back to the conversation it came from.
+      const citation = createMemoryCitation({
+        origin: 'owner',
+        eventIds: events.map((event) => event.id),
+        references: [`episode:${episodeKey}`, `scope:${scope}`],
+      });
 
       if (this.backgroundWriter) {
         // Governed v2 write path, serialized and timeout-bounded; the caller is
@@ -155,6 +164,7 @@ export class EpisodicMemoryBridge {
           options: {
             key: episodeKey,
             scopeId: scope,
+            citation,
             metadata: {
               category: 'episode',
               surface: episode.surface,
@@ -178,7 +188,7 @@ export class EpisodicMemoryBridge {
         episodeKey,
         episode.summary,
         'episode',
-        { scopeId: scope },
+        { scopeId: scope, citation },
       );
 
       this.persistedEpisodeCount++;

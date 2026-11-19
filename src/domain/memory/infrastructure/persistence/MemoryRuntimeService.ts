@@ -9,6 +9,7 @@ import {
   type MemoryWriteOptions,
 } from '../../domain/ports/IMemoryBackend.js';
 import { asScopedMemoryBackend, type IScopedMemoryBackend } from '../../domain/services/ScopedMemoryBackendAdapter.js';
+import type { MemoryCitation } from '../../domain/MemoryCitation.js';
 import { LocalMemoryBackend } from './LocalMemoryBackend.js';
 import { Mem0MemoryBackend } from './Mem0MemoryBackend.js';
 import { logger } from '../../../../logger.js';
@@ -255,9 +256,10 @@ export class MemoryRuntimeService {
     key: string,
     value: string,
     scopeId: string,
-    category = 'general',
+    category: string,
+    citation: MemoryCitation,
   ): Promise<void> {
-    await this.localBackend.getMemoryService().remember(userId, key, value, category, { scopeId });
+    await this.localBackend.getMemoryService().remember(userId, key, value, category, { scopeId, citation });
   }
 
   public async recall(userId: string, key: string, scopeIds: string[]): Promise<string | null> {

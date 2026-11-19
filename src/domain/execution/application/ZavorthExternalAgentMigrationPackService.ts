@@ -16,6 +16,7 @@ import type { ZavorthExternalAgentGatewayReceipt } from '../../../contracts/exte
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import { MemoryService } from '../../memory/infrastructure/persistence/MemoryService.js';
 import { memoryScopeProvider } from '../../memory/application/scope/MemoryScopeProvider.js';
+import { createMemoryCitation } from '../../memory/domain/MemoryCitation.js';
 import {
 ZavorthExternalAgentOnboardingService,
   type ZavorthExternalAgentOnboardingInput,
@@ -422,6 +423,14 @@ export class ZavorthExternalAgentMigrationPackService {
             .then((decision) => memoryService.remember('cli-operator', memoryKey, body, 'imported', {
               scopeId: decision.scopeId,
               metadata: { scopeDecision: decision },
+              // The imported file is the evidence. The origin is untrusted:
+              // the content arrives from an external agent, and the memory
+              // plane must never treat it as the operator's own words.
+              citation: createMemoryCitation({
+                origin: 'untrusted',
+                eventIds: [`migration-asset:${unmaskHome(asset.sourcePath || asset.targetPath)}`],
+                references: [`migration:${memoryKey}`, `source:${asset.sourcePath || asset.targetPath}`],
+              }),
             }))
             .then(() => {
               logger.info(`[Migration] Imported memory "${memoryKey}" registered in SQLite.`);

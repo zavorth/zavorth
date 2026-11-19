@@ -7,7 +7,7 @@
 > Regenerate: `npm run memory:schema:receipt -- --write`
 > Verify:    `npm run memory:schema:receipt`
 
-- Schema read back from SQLite at: `2026-11-06T04:47:52.555Z`
+- Schema read back from SQLite at: `2026-11-19T18:26:36.193Z`
 - Tables the plane owns: user_memory, user_memory_history, mcc_nodes, mcc_edges
 - A table outside that list is a second owner of the facts and breaks the `single-owner` invariant.
 
@@ -45,6 +45,7 @@
 | `last_recalled_at` | `TEXT` | — |
 | `embedding` | `TEXT` | — |
 | `metadata_json` | `TEXT` | — |
+| `citation_json` | `TEXT` | NOT NULL |
 | `created_at` | `TEXT` | NOT NULL DEFAULT datetime('now') |
 | `updated_at` | `TEXT` | NOT NULL DEFAULT datetime('now') |
 | `deleted_at` | `TEXT` | — |
@@ -73,6 +74,7 @@
 | `last_recalled_at` | `TEXT` | — |
 | `embedding` | `TEXT` | — |
 | `metadata_json` | `TEXT` | — |
+| `citation_json` | `TEXT` | NOT NULL |
 | `event_type` | `TEXT` | NOT NULL DEFAULT 'superseded' |
 | `created_at` | `TEXT` | NOT NULL |
 | `updated_at` | `TEXT` | NOT NULL |

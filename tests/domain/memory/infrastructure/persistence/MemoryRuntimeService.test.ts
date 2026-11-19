@@ -1,6 +1,13 @@
 import type { IMemoryBackend, MemoryRecord } from '../../../../../src/domain/memory/domain/ports/IMemoryBackend';
 import { LocalMemoryBackend } from '../../../../../src/domain/memory/infrastructure/persistence/LocalMemoryBackend';
 import { MemoryRuntimeService } from '../../../../../src/domain/memory/infrastructure/persistence/MemoryRuntimeService';
+import { createMemoryCitation } from '../../../../../src/domain/memory/domain/MemoryCitation.js';
+
+const CITATION = createMemoryCitation({
+  origin: 'owner',
+  eventIds: ['test-event'],
+  references: ['test:memory'],
+});
 
 function makeLocalMock(overrides: Record<string, unknown> = {}): LocalMemoryBackend {
  return {
@@ -48,7 +55,7 @@ describe('MemoryRuntimeService', () => {
 
  const message = await runtime.addMemory('u1', 'usuario trabalha no Zavorth', {
  backend: 'auto',
- write: { scopeId: SCOPE },
+ write: { scopeId: SCOPE, citation: CITATION },
  });
 
  expect(localBackend.addMemory).toHaveBeenCalledWith(
@@ -102,6 +109,7 @@ describe('MemoryRuntimeService', () => {
  key: 'pref_theme',
  metadata: { category: 'preference', tags: ['ui'] },
  scopeId: SCOPE,
+  citation: CITATION,
  },
  });
 

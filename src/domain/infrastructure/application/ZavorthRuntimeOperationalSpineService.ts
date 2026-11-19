@@ -7,6 +7,7 @@ import { ZavorthScheduledTaskSurfaceService } from '../../execution/infrastructu
 import { McpToolPolicyFileService } from '../../workspace/application/McpToolPolicyFileService.js';
 import { TrustedWorkspacePolicyService } from '../../governance/infrastructure/policy/TrustedWorkspacePolicyService.js';
 import { ZavorthMemoryLearningLoopService } from '../../memory/application/ZavorthMemoryLearningLoopService.js';
+import { createMemoryCitation } from '../../memory/domain/MemoryCitation.js';
 import { ZavorthSessionPlaneService } from '../../sessions/application/ZavorthSessionPlaneService.js';
 
 type ProviderCatalogLike = Pick<ZavorthProviderModelCatalogService, 'buildSnapshot'>;
@@ -298,6 +299,13 @@ export class ZavorthRuntimeOperationalSpineService {
       source: 'runtime-operational-spine',
       confidence: 0.8,
       risk: 'low',
+      // The receipt is the evidence: its id names the exact runtime action the
+      // memory summarizes.
+      citation: createMemoryCitation({
+        origin: 'system',
+        eventIds: [`runtime-receipt:${input.receiptId}`],
+        references: [`runtime-domain:${input.domain}`, `runtime-action:${input.action}`],
+      }),
       metadata: {
         receiptId: input.receiptId,
         runtimeDomain: input.domain,

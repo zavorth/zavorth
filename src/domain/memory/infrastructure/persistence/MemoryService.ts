@@ -1,10 +1,16 @@
 import { Database } from '../../../../shared/infrastructure/storage/Database.js';
+import { createHash } from 'node:crypto';
 import { buildUntrustedContextBlock, sanitizeTrustPlaneText } from '../../../../contracts/security/TrustPlaneTextContract.js';
 import { SecureStorageService } from '../../../../application/services/SecureStorageService.js';
 import { VectorEmbeddingService } from '../../../../domain/memory/infrastructure/embeddings/VectorEmbeddingService.js';
 import { MemoryDraftStoreService } from '../../application/MemoryDraftStoreService.js';
 import { writeGovernedMemoryProvenance } from '../../application/AgentProvenanceMemoryBridge.js';
 import { stripMemoryScaffolding } from '../../application/services/MemoryIngestionHygiene.js';
+import {
+  createMemoryCitation,
+  type MemoryCitation,
+  validateMemoryCitation,
+} from '../../domain/MemoryCitation.js';
 import { logger } from '../../../../logger.js';
 import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 const VECTOR_DIMENSIONS = 768;
@@ -50,6 +56,8 @@ export interface MemoryEntry {
   deleted_at?: string | null;
   /** JSON metadata blob. */
   metadata_json?: string | null;
+  /** JSON citation of the provenance evidence. Never null: an uncited row does not exist. */
+  citation_json?: string | null;
   /** Scope identity this memory belongs to. Never null: an unscoped row does not exist. */
   scope_id: string;
   /** The identity the scope was resolved from (project id, remote signature, path hash). */
@@ -74,6 +82,11 @@ export interface MemoryEntry {
 
 export type MemoryRememberOptions = {
   metadata?: Record<string, unknown> | null;
+  /**
+   * The provenance evidence that justifies the fact. Required: a memory
+   * without a citation is refused before anything is written.
+   */
+  citation: MemoryCitation;
   /** Scope the memory belongs to. Required: writing without a scope is rejected. */
   scopeId: string;
   /** Scope identity the scope was resolved from. */
@@ -168,11 +181,12 @@ export class MemoryService {
   public async init(): Promise<void> {
     if (this.initialized) return;
     this.db = this.injectedDb ?? (await Database.getInstance());
-    // Scope columns are part of the identity contract, so the table is recreated
-    // instead of migrated: a row without a scope must not be able to exist, and
-    // the previous (user_id, key) uniqueness silently collapsed different scopes
-    // onto the same key. See docs/adr/0002-session-context-and-memory-scope.md.
-    this.db.run('DROP TABLE IF EXISTS user_memory');
+    // The tables are migrated, not destroyed: a memory that survived the last
+    // run of the runtime is still a fact. A table that predates the scope
+    // columns is the exception: its rows cannot prove which project they
+    // belong to, so it is recreated empty. See
+    // docs/adr/0002-session-context-and-memory-scope.md.
+    this.migrateMemoryTable('user_memory');
     this.db.run(`
       CREATE TABLE IF NOT EXISTS user_memory (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -189,6 +203,7 @@ export class MemoryService {
         last_recalled_at TEXT,
         embedding TEXT,
         metadata_json TEXT,
+        citation_json TEXT NOT NULL,
         created_at TEXT NOT NULL DEFAULT (datetime('now')),
         updated_at TEXT NOT NULL DEFAULT (datetime('now')),
         deleted_at TEXT,
@@ -200,7 +215,7 @@ export class MemoryService {
     this.db.run('CREATE INDEX IF NOT EXISTS idx_user_memory_layer ON user_memory(user_id, scope_id, layer, updated_at DESC)');
     // History keeps the scope of the row it replaced: a memory that was
     // superseded must not lose its belonging when it is read back.
-    this.db.run('DROP TABLE IF EXISTS user_memory_history');
+    this.migrateMemoryTable('user_memory_history');
     this.db.run(`
       CREATE TABLE IF NOT EXISTS user_memory_history (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -217,6 +232,7 @@ export class MemoryService {
         last_recalled_at TEXT,
         embedding TEXT,
         metadata_json TEXT,
+        citation_json TEXT NOT NULL,
         event_type TEXT NOT NULL DEFAULT 'superseded',
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL,
@@ -259,6 +275,34 @@ export class MemoryService {
     this.initialized = true;
   }
 
+  /**
+   * Prepares one memory table for the shape the code expects.
+   *
+   * A table that predates the scope columns cannot be trusted with the facts
+   * it holds: the old uniqueness collapsed different scopes onto the same
+   * key, so it is recreated empty. A table that already knows the scope only
+   * needs the columns added since it was created, and the facts it holds
+   * survive: the runtime creates a service per surface, and a surface that
+   * wipes the memory of the operator is not a surface.
+   */
+  private migrateMemoryTable(table: 'user_memory' | 'user_memory_history'): void {
+    const columns = this.db
+      .all<{ name: string }>(`PRAGMA table_info(${table})`)
+      .map((row) => row.name);
+    if (columns.length === 0) {
+      return;
+    }
+    if (!columns.includes('scope_id')) {
+      this.db.run(`DROP TABLE IF EXISTS ${table}`);
+      return;
+    }
+    if (!columns.includes('citation_json')) {
+      this.db.run(
+        `ALTER TABLE ${table} ADD COLUMN citation_json TEXT NOT NULL DEFAULT '{}'`,
+      );
+    }
+  }
+
   public async remember(
     userId: string,
     key: string,
@@ -266,6 +310,10 @@ export class MemoryService {
     category = 'general',
     options: MemoryRememberOptions,
   ): Promise<void> {
+    // Fail closed before the database is touched: a fact without evidence is
+    // refused, never stored and repaired later. A caller that forgets the
+    // options object receives the same explicit refusal.
+    const citation = validateMemoryCitation(options?.citation);
     await this.init();
     const normalizedKey = key.trim().toLowerCase();
     const normalizedValue = stripMemoryScaffolding(value);
@@ -287,6 +335,7 @@ export class MemoryService {
       normalizedValue,
     ]);
     const metadataJson = options.metadata ? JSON.stringify(options.metadata) : null;
+    const citationJson = JSON.stringify(citation);
     const now = this.now().toISOString();
     const layer: MemoryLayer = options.layer === 'session' ? 'session' : 'persistent';
     const expiresAt = options.expiresAt || null;
@@ -314,19 +363,21 @@ export class MemoryService {
       }
       // Re-write clears soft-delete (undelete on remember)
       this.db.run(
-        'UPDATE user_memory SET value = ?, category = ?, layer = ?, expires_at = ?, embedding = ?, updated_at = ?, deleted_at = NULL, metadata_json = COALESCE(?, metadata_json), scope_identity = ?, scope_label = ? WHERE user_id = ? AND scope_id = ? AND key = ?',
-        [encryptedValue, normalizedCategory, layer, expiresAt, embedding, now, metadataJson, scopeIdentity, scopeLabel, userId, scopeId, normalizedKey],
+        'UPDATE user_memory SET value = ?, category = ?, layer = ?, expires_at = ?, embedding = ?, updated_at = ?, deleted_at = NULL, metadata_json = COALESCE(?, metadata_json), citation_json = ?, scope_identity = ?, scope_label = ? WHERE user_id = ? AND scope_id = ? AND key = ?',
+        [encryptedValue, normalizedCategory, layer, expiresAt, embedding, now, metadataJson, citationJson, scopeIdentity, scopeLabel, userId, scopeId, normalizedKey],
       );
     } else {
       this.db.run(
-        'INSERT INTO user_memory (user_id, scope_id, scope_identity, scope_label, key, value, category, layer, expires_at, recall_count, embedding, created_at, updated_at, deleted_at, metadata_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, NULL, ?)',
-        [userId, scopeId, scopeIdentity, scopeLabel, normalizedKey, encryptedValue, normalizedCategory, layer, expiresAt, embedding, now, now, metadataJson],
+        'INSERT INTO user_memory (user_id, scope_id, scope_identity, scope_label, key, value, category, layer, expires_at, recall_count, embedding, created_at, updated_at, deleted_at, metadata_json, citation_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, NULL, ?, ?)',
+        [userId, scopeId, scopeIdentity, scopeLabel, normalizedKey, encryptedValue, normalizedCategory, layer, expiresAt, embedding, now, now, metadataJson, citationJson],
       );
     }
 
     // The receipt of the write: the scope it belongs to, the session it came
     // from and how sure the classification was. A write never fails because
-    // of its receipt, but a write without one is visible to the doctor.
+    // of its receipt, but a write without one is visible to the doctor. The
+    // receipt repeats the citation that the row already carries, so the
+    // audit trail names the same event the row names.
     this.writeProvenanceReceipt({
       userId,
       key: normalizedKey,
@@ -334,6 +385,7 @@ export class MemoryService {
       category: normalizedCategory,
       scopeId,
       metadata: options.metadata ?? null,
+      citation,
     });
   }
 
@@ -349,6 +401,7 @@ export class MemoryService {
     category: string;
     scopeId: string;
     metadata: Record<string, unknown> | null;
+    citation: MemoryCitation;
   }): void {
     try {
       const metadata = input.metadata ?? {};
@@ -362,6 +415,7 @@ export class MemoryService {
         scopeId: input.scopeId,
         sessionId: typeof metadata.sessionId === 'string' ? metadata.sessionId : null,
         surface: typeof metadata.surface === 'string' ? metadata.surface : null,
+        eventId: input.citation.eventIds[0],
         confidence,
       });
     } catch (error: unknown) {
@@ -855,6 +909,14 @@ export class MemoryService {
         : `draft_${candidate.category || 'general'}`;
       await this.remember(userId, candidate.key, candidate.value, category, {
         scopeId: normalizedScope,
+        // The candidate was extracted from the operator's own message, so the
+        // message is the evidence. It is addressed by content: a clock reading
+        // would name the moment of the write, not the text that justified it.
+        citation: createMemoryCitation({
+          origin: 'owner',
+          eventIds: [`auto-extract:${contentDigest(userMessage)}`],
+          references: ['surface:memory-auto-extract', `scope:${normalizedScope}`, `key:${candidate.key}`],
+        }),
       });
       try {
         writeGovernedMemoryProvenance({
@@ -864,7 +926,7 @@ export class MemoryService {
           category,
           scopeId: normalizedScope,
           surface: 'memory-auto-extract',
-          eventId: `auto-extract-${Date.now()}`,
+          eventId: `auto-extract:${contentDigest(userMessage)}`,
           confidence: 0.5,
         });
       } catch (error: unknown) {
@@ -890,6 +952,13 @@ export class MemoryService {
     // relocates a memory to a scope it was never observed in.
     await this.remember(item.userId, item.key, item.value, item.category, {
       scopeId: requireScopeId(item.scopeId),
+      // The draft is the evidence: it holds the captured text and the scope
+      // it was observed in, and its id names the exact draft promoted.
+      citation: createMemoryCitation({
+        origin: 'owner',
+        eventIds: [`memory-draft:${id}`],
+        references: ['surface:memory-draft-promote', `scope:${requireScopeId(item.scopeId)}`, `key:${item.key}`],
+      }),
     });
     try {
       writeGovernedMemoryProvenance({
@@ -899,7 +968,7 @@ export class MemoryService {
         category: item.category,
         scopeId: requireScopeId(item.scopeId),
         surface: 'memory-draft-promote',
-        eventId: `promote-${id}`,
+        eventId: `memory-draft:${id}`,
         confidence: 0.75,
       });
     } catch (error: unknown) {
@@ -1012,11 +1081,12 @@ export class MemoryService {
         last_recalled_at,
         embedding,
         metadata_json,
+        citation_json,
         event_type,
         created_at,
         updated_at,
         archived_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         entry.user_id,
         entry.scope_id,
@@ -1031,6 +1101,7 @@ export class MemoryService {
         entry.last_recalled_at || null,
         entry.embedding || null,
         entry.metadata_json || null,
+        entry.citation_json || null,
         eventType,
         entry.created_at,
         entry.updated_at,
@@ -1268,6 +1339,15 @@ export class MemoryService {
       return null;
     }
   }
+}
+
+/**
+ * The content address of a text. A citation that names the exact text that
+ * justified a fact is verifiable; one that names the moment the write
+ * happened proves nothing.
+ */
+function contentDigest(value: string): string {
+  return createHash('sha256').update(String(value || ''), 'utf8').digest('hex').slice(0, 16);
 }
 
 function requireScopeId(scope: string | null | undefined): string {

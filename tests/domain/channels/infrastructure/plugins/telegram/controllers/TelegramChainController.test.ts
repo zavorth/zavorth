@@ -7,6 +7,14 @@ import { MemoryService } from '../../../../../../../src/domain/memory/infrastruc
 import { SnippetService } from '../../../../../../../src/application/services/SnippetService.js';
 import { ChannelCommandParser } from '../../../../../../../src/domain/channels/application/commands/ChannelCommandParser';
 import { TelegramChainController } from '../../../../../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramChainController';
+import { memoryScopeProvider } from '../../../../../../../src/domain/memory/application/scope/MemoryScopeProvider.js';
+import { createMemoryCitation } from '../../../../../../../src/domain/memory/domain/MemoryCitation.js';
+
+const CITATION = createMemoryCitation({
+  origin: 'owner',
+  eventIds: ['test-event'],
+  references: ['test:memory'],
+});
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
@@ -48,7 +56,14 @@ describe('TelegramChainController', () => {
   it('supports aliases, memory and snippet placeholders across chain steps', async () => {
     const memory = new MemoryService();
     const snippets = new SnippetService();
-    await memory.remember('42', 'workspace_preferido', 'C:/workspace/zavorth', 'workspace');
+    // The controller reads the scopes of the runtime profile, so the fixture
+    // is written in one of them: a memory in another scope is invisible by
+    // design, not by accident.
+    const [scopeId] = await memoryScopeProvider().recallScopeIds();
+    await memory.remember('42', 'workspace_preferido', 'C:/workspace/zavorth', 'workspace', {
+      scopeId,
+      citation: CITATION,
+    });
     await snippets.save('42', 'saudacao', 'ola mundo');
 
     const controller = createController();

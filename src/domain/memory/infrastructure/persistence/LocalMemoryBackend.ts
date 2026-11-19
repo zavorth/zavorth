@@ -65,6 +65,7 @@ export class LocalMemoryBackend implements IMemoryBackend {
       scopeId: options.scopeId,
       scopeIdentity: options.scopeIdentity,
       scopeLabel: options.scopeLabel,
+      citation: options.citation,
     });
 
     const entry = await this.memoryService.getByKey(userId, key, options.scopeId, {

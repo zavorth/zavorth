@@ -10,6 +10,7 @@ import {
   type MemoryRecord,
   type MemoryWriteOptions,
 } from '../../domain/ports/IMemoryBackend.js';
+import { validateMemoryCitation } from '../../domain/MemoryCitation.js';
 import { secrets } from '@zavorth/config/credentials';
 
 type Mem0Entity = {
@@ -118,6 +119,9 @@ export class Mem0MemoryBackend implements IMemoryBackend {
     content: string,
     options: MemoryWriteOptions,
   ): Promise<MemoryRecord> {
+    // Fail closed before the remote call: a memory that reaches Mem0 without
+    // evidence cannot be audited from the remote store alone.
+    const citation = validateMemoryCitation(options?.citation);
     if (!(await this.isAvailable()) || !this.client) {
       throw new Error('Mem0 unavailable in this runtime.');
     }
@@ -131,6 +135,9 @@ export class Mem0MemoryBackend implements IMemoryBackend {
       scope_id: options.scopeId,
       ...(options.scopeIdentity ? { scope_identity: options.scopeIdentity } : {}),
       ...(options.scopeLabel ? { scope_label: options.scopeLabel } : {}),
+      citation_origin: citation.origin,
+      citation_event_ids: citation.eventIds,
+      citation_references: citation.references,
     };
 
     const result = await this.client.add(text, {

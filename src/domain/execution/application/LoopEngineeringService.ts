@@ -5,6 +5,7 @@ import { LlmRuntimeService } from '../../providers/infrastructure/llm/LlmRuntime
 import { getRuntimeCompositionRoot } from '../infrastructure/agent/RuntimeCompositionRoot.js';
 import { MemoryService } from '../../memory/infrastructure/persistence/MemoryService.js';
 import { memoryScopeProvider } from '../../memory/application/scope/MemoryScopeProvider.js';
+import { createMemoryCitation } from '../../memory/domain/MemoryCitation.js';
 import type { ChatMessage } from '../../providers/domain/ports/ILanguageModelProvider.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
@@ -427,7 +428,17 @@ Generate a clean, concise Mutation Plan in plan or diff markdown format.`;
         key,
         criteria,
         'loop_engineering',
-        { scopeId: decision.scopeId, metadata: { scopeDecision: decision } },
+        {
+          scopeId: decision.scopeId,
+          metadata: { scopeDecision: decision },
+          // The criteria are the outcome of one engineering loop: the loop
+          // session is the evidence that produced them.
+          citation: createMemoryCitation({
+            origin: 'agent',
+            eventIds: [`loop-session:${state.sessionId}`],
+            references: [`loop-engineering:${key}`, `session:${state.sessionId}`],
+          }),
+        },
       );
     } catch (error: unknown) {// Memory persistence is best effort in test environments.
       logger.warn('[Loop Engineering] operation failed', error);

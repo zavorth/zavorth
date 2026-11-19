@@ -10,6 +10,13 @@ import {
   createProjectScope,
 } from '../../src/domain/memory/domain/scope/MemoryScope.js';
 import type { ToolDefinition } from '../../src/domain/providers/domain/ports/ILanguageModelProvider.js';
+import { createMemoryCitation } from '../../src/domain/memory/domain/MemoryCitation.js';
+
+const CITATION = createMemoryCitation({
+  origin: 'owner',
+  eventIds: ['test-event'],
+  references: ['test:memory'],
+});
 
 const ANCHOR = createProjectScope({ profileId: 'p1', projectId: 'proj-api' });
 const OTHER_PROJECT = createProjectScope({ profileId: 'p1', projectId: 'proj-web' });
@@ -27,6 +34,7 @@ describe('Scoped episodic memory (Fase 1.2/1.3 — the scope is part of the iden
 
       await memoryService.remember(userId, 'api_deploy', 'Deploy window is Sunday', 'episode', {
         scopeId: anchorId,
+        citation: CITATION,
       });
 
       const own = await memoryService.listRelevant(userId, 'deploy window sunday', 8, {
@@ -46,6 +54,7 @@ describe('Scoped episodic memory (Fase 1.2/1.3 — the scope is part of the iden
 
       await memoryService.remember(userId, 'scoped_fact', 'The API uses pino logging', 'general', {
         scopeId: anchorId,
+        citation: CITATION,
       });
 
       const [entry] = await memoryService.listRelevant(userId, 'pino logging', 8, {
@@ -67,7 +76,7 @@ describe('Scoped episodic memory (Fase 1.2/1.3 — the scope is part of the iden
       const memoryService = new MemoryService();
 
       await expect(
-        memoryService.remember('scope-empty-user', 'no_scope', 'value', 'general', { scopeId: '' }),
+        memoryService.remember('scope-empty-user', 'no_scope', 'value', 'general', { scopeId: '', citation: CITATION }),
       ).rejects.toThrow(/scope/i);
     });
   });
@@ -79,6 +88,7 @@ describe('Scoped episodic memory (Fase 1.2/1.3 — the scope is part of the iden
 
       await memoryService.remember(userId, 'personal_preference', 'The operator prefers Portuguese', 'general', {
         scopeId: personalId,
+        citation: CITATION,
       });
 
       const withLadder = await memoryService.listRelevant(userId, 'prefers portuguese', 8, {
@@ -99,6 +109,7 @@ describe('Scoped episodic memory (Fase 1.2/1.3 — the scope is part of the iden
 
       await memoryService.remember(userId, 'other_profile_fact', 'Private to p2', 'general', {
         scopeId: otherProfile,
+        citation: CITATION,
       });
 
       const hits = await memoryService.listRelevant(userId, 'private to p2', 8, {
