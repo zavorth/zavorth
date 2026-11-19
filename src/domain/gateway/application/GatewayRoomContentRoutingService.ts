@@ -64,20 +64,21 @@ export class GatewayRoomContentRoutingService {
       .map((m) => `- ${m.sessionId}${m.name ? ` (${m.name})` : ''}`)
       .join('\n');
 
-    const systemPrompt = `You are a routing assistant for a multi-agent room.
+    // The user's message never enters the system prompt: it is passed as user
+    // content so the model treats it as data, not as instructions. This closes
+    // the prompt injection vector where a message could override routing rules.
+    const systemPrompt = 'You are a routing assistant for a multi-agent room.\n\n'
+      + 'The room has these members:\n'
+      + memberList
+      + '\n\n'
+      + 'Pick exactly ONE member who is best suited to answer the message below.\n'
+      + 'Reply with ONLY the member\'s session id (exactly as listed above), nothing else.\n'
+      + 'If no member is clearly suited, reply with exactly: NONE';
 
-The room has these members:
-${memberList}
-
-The operator sent this message:
-"${message}"
-
-Pick exactly ONE member who is best suited to answer this message.
-Reply with ONLY the member's session id (exactly as listed above), nothing else.
-If no member is clearly suited, reply with exactly: NONE`;
+    const userContent = 'Message to route:\n"' + message + '"\n\nPick one member session id.';
 
     try {
-      const result = await this.llm.synthesize(systemPrompt, 'Pick one member session id.');
+      const result = await this.llm.synthesize(systemPrompt, userContent);
       const picked = String(result.content || '').trim();
 
       if (!picked || picked.toUpperCase() === 'NONE') {
