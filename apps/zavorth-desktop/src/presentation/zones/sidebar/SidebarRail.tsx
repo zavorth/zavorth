@@ -61,6 +61,7 @@ import {
 import { ProjectContextMenu } from './ProjectContextMenu';
 import { DisplayOptionsPopover } from './DisplayOptionsPopover';
 import { BotForgeModal } from '@/presentation/zones/bots/BotForgeModal';
+import { SidebarConnectionStatus } from './SidebarConnectionStatus';
 
 export interface SidebarRailProps {
   readonly onToggleCollapse?: () => void;
@@ -241,53 +242,13 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
         className="w-[260px] h-full bg-zv-canvas border-r border-zv-line flex flex-col select-none text-[13px] shrink-0 overflow-hidden"
         data-testid="sidebar-rail-host"
       >
-        {activeTab === 'sessions' && (
-          <div
-            className="px-2 pt-1.5 pb-1 border-b border-zv-line/40 flex items-center gap-1 flex-wrap text-[10.5px] font-medium bg-zv-canvas z-10 shrink-0"
-            data-testid="sidebar-triage-filter-pills"
-          >
-            {triagePills.map((pill) => {
-              const isActive = triageFilter === pill.id;
-              return (
-                <button
-                  key={pill.id}
-                  type="button"
-                  onClick={() => setTriageFilter(pill.id)}
-                  className={`px-2 py-0.5 rounded-full flex items-center gap-1 transition-colors cursor-pointer shrink-0 text-[10.5px] ${
-                    isActive
-                      ? 'bg-zv-hover text-zv-primary font-semibold shadow-xs'
-                      : 'text-zv-secondary hover:text-zv-primary hover:bg-zv-hover/60'
-                  }`}
-                  data-testid={pill.testId}
-                  data-active={isActive}
-                >
-                  <span>{pill.label}</span>
-                  {pill.count > 0 && (
-                    <span
-                      className={`px-1 py-0.2 rounded-full text-[9px] font-mono leading-none ${
-                        pill.id === 'needs-attention'
-                          ? 'bg-zv-sunken text-zv-accent font-semibold'
-                          : pill.id === 'working'
-                          ? 'bg-zv-accent-soft text-zv-accent font-semibold'
-                          : pill.id === 'unread'
-                          ? 'bg-zv-hover text-zv-primary font-semibold'
-                          : 'bg-zv-sunken text-zv-muted'
-                      }`}
-                    >
-                      {pill.count}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        )}
 
         <div className="flex-1 min-h-0 [&>aside]:w-full [&>aside]:h-full [&>aside]:border-r-0">
           <UnifiedSidebar
             activeTab={activeTab}
             onTabChange={(tab) => {
               setSidebarTab(tab);
+              if (onToggleCollapse) onToggleCollapse();
               if (tab === 'sessions') {
                 openSurface('workspace');
                 const currentActiveId = activeSessionIdStore.get();
@@ -406,6 +367,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
             }
             displayOptionsOpen={displayOptionsTrigger !== null}
           />
+          <SidebarConnectionStatus />
         </div>
       </aside>
 

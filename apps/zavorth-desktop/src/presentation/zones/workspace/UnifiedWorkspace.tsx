@@ -30,10 +30,14 @@ export const UnifiedWorkspace: React.FC = () => {
   const [isDraggingResize, setIsDraggingResize] = useState(false);
 
   useEffect(() => {
-    return onOpenWidgetInRail(() => {
-      setIsRightPaneOpen(true);
-      setRightPanelTab('widget');
-    });
+    const handleGlobalKeys = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'B') {
+        e.preventDefault();
+        setIsRightPaneOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleGlobalKeys);
+    return () => window.removeEventListener('keydown', handleGlobalKeys);
   }, []);
 
   const handleReplyQuote = (text: string) => {

@@ -12,14 +12,14 @@ import { closeSurface, openSurface } from '../shell/SurfaceBus';
 import { IPC_CHANNELS } from '../../../electron/bridge/IpcContracts.js';
 import type { SystemInfo } from '../../../electron/bridge/IpcContracts.js';
 
-export type DesktopSettingsTabId = SettingsTabId | 'providers';
+export type DesktopSettingsTabId = SettingsTabId | 'providers' | 'instructions';
 
 export const DESKTOP_SETTINGS_TABS: readonly DesktopSettingsTabId[] = [
   'general',
   'appearance',
   'providers',
+  'instructions',
   'about',
-  'providers',
 ];
 
 /** The settings tab on screen. */
@@ -35,7 +35,9 @@ export const systemInfoStatusStore = atom<SettingsSystemInfoStatus>('loading');
 export const settingsNoticeStore = atom<MessageKey | null>(null);
 
 export function parseDesktopSettingsTab(value: string | null | undefined): DesktopSettingsTabId | null {
-  if (value === 'providers') return 'providers';
+  const normalized = value?.trim().toLowerCase();
+  if (normalized === 'providers') return 'providers';
+  if (normalized === 'instructions') return 'instructions';
   return parseSettingsTab(value);
 }
 

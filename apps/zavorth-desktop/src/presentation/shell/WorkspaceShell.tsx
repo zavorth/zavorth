@@ -8,7 +8,6 @@ import { ScheduleView } from '@/presentation/zones/schedule/ScheduleView';
 import { SettingsModal } from '@/presentation/zones/settings/SettingsModal';
 import { ProvidersSettingsPanel } from '@/presentation/zones/settings/panels/ProvidersSettingsPanel';
 import { CommandPaletteModal } from './CommandPaletteModal';
-import { OfflineStatusBanner } from './OfflineStatusBanner';
 import { $providersList } from '@/core/providers/ProvidersBus';
 import { initRuntimeSync, saveBot, spawnBotSession, setSelectedBotId, editingBotStore } from '@/core/session/SessionBus';
 import { activeSurfaceStore, closeSurface } from '@/core/shell/SurfaceBus';
@@ -75,9 +74,6 @@ export const WorkspaceShell: React.FC = () => {
 
   return (
     <div className="flex flex-col h-screen w-screen bg-zv-canvas text-zv-primary overflow-hidden select-none">
-      {/* Honest Gateway Offline Banner */}
-      <OfflineStatusBanner />
-
       <div className="flex-1 flex overflow-hidden relative">
         {/* Edge Hover-Peek Detector Strip (Trigger on <= 14px) */}
         {!isSidebarOpen && (

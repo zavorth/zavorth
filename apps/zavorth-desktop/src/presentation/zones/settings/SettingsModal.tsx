@@ -23,6 +23,7 @@ import {
 } from '@/core/settings/SettingsBus';
 import { activeWorkspaceStore } from '@/core/session/SessionBus';
 import { ProvidersSettingsPanel } from './panels/ProvidersSettingsPanel';
+import { InstructionsPanel } from './panels/InstructionsPanel';
 
 export interface SettingsModalProps {
   readonly isOpen: boolean;
@@ -124,6 +125,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         label: t('settings.tab.providers'),
         icon: 'chrome.plug',
         render: () => <ProvidersSettingsPanel />,
+      },
+      {
+        id: 'instructions',
+        label: t('instructions.tabTitle'),
+        icon: 'chrome.file-text',
+        render: () => <InstructionsPanel />,
       },
     ],
     [t],

@@ -55,26 +55,20 @@ export const OfflineStatusBanner: React.FC<OfflineStatusBannerProps> = ({ onReco
 
   return (
     <aside
-      className="w-full px-4 py-1.5 bg-zv-sunken border-b border-zv-line text-zv-primary text-xs flex items-center justify-between shrink-0 select-none z-30 transition-colors duration-200"
+      className="fixed top-14 right-4 z-50 flex items-center gap-2 px-3 py-1.5 bg-zv-overlay/80 backdrop-blur-sm rounded-md border border-zv-line text-zv-primary text-[10.5px] shadow-sm transition-transform duration-300 ease-out"
       role="status"
       aria-live="polite"
       data-testid="offline-status-banner"
     >
       <div className="flex items-center gap-2 min-w-0">
         {isReconnecting ? (
-          <IconLoader2 size={14} className="text-zv-accent animate-spin shrink-0" aria-hidden="true" />
+          <IconLoader2 size={13} className="text-zv-accent animate-spin shrink-0" aria-hidden="true" />
         ) : (
-          <IconWifiOff size={14} className="text-zv-accent shrink-0" aria-hidden="true" />
+          <IconWifiOff size={13} className="text-zv-accent shrink-0" aria-hidden="true" />
         )}
         <div className="flex items-center gap-1.5 truncate">
           <span className="font-semibold text-zv-primary">
-            {title || (isReconnecting ? 'Reconnecting to gateway...' : 'Gateway disconnected')}
-          </span>
-          <span className="text-zv-secondary truncate">
-            {description ||
-              (parkedMessagesCount > 0
-                ? `Live actions are paused. ${parkedMessagesCount} queued messages saved locally.`
-                : 'Live actions are paused. Waiting for gateway connection.')}
+            {title || (isReconnecting ? 'Reconnecting...' : 'Disconnected')}
           </span>
         </div>
       </div>
@@ -83,11 +77,11 @@ export const OfflineStatusBanner: React.FC<OfflineStatusBannerProps> = ({ onReco
         type="button"
         onClick={handleReconnect}
         disabled={isReconnecting}
-        className="ml-3 px-2 py-0.5 rounded bg-zv-hover hover:bg-zv-raised text-zv-primary border border-zv-line flex items-center gap-1 font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0 text-[11px]"
+        className="px-1.5 py-0.5 rounded bg-zv-raised hover:bg-zv-hover text-zv-primary border border-zv-line flex items-center gap-1 font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0 text-[10.5px]"
         data-testid="offline-reconnect-button"
       >
-        <IconRefresh size={12} className={isReconnecting ? 'animate-spin' : ''} aria-hidden="true" />
-        <span>{retryLabel || 'Reconnect'}</span>
+        <IconRefresh size={11} className={isReconnecting ? 'animate-spin' : ''} aria-hidden="true" />
+        <span>{retryLabel || 'Retry'}</span>
       </button>
     </aside>
   );
