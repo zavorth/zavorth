@@ -1039,4 +1039,7 @@ export const fa = defineLocale({
   'learning.rejectMutation': 'رد کردن',
   'learning.emptyPending': 'هیچ به‌روزرسانی حافظه یا مهارتی در انتظار تأیید نیست',
   'learning.sourceSession': 'چکیده‌شده از نشست {id}',
+  'action.testNow': 'اکنون آزمایش کنید',
+  'composer.dropzone.hint': 'فایل‌ها را رها کنید تا به پرامپت پیوست شوند',
+  'composer.dropzone.title': 'پیوست فایل‌ها',
 });

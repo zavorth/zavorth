@@ -1039,4 +1039,7 @@ export const af = defineLocale({
   'learning.rejectMutation': 'Wys af',
   'learning.emptyPending': 'Geen hangende geheue- of vaardigheidsbywerkings wat wag op goedkeuring nie',
   'learning.sourceSession': 'Gedistilleer vanaf sessie {id}',
+  'action.testNow': 'Toets nou',
+  'composer.dropzone.hint': 'Los lêers om aan die opdrag te heg',
+  'composer.dropzone.title': 'Heg lêers aan',
 });

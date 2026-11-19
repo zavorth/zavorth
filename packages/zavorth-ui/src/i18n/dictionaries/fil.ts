@@ -1039,4 +1039,7 @@ export const fil = defineLocale({
   'learning.rejectMutation': 'Tanggihan',
   'learning.emptyPending': 'Walang nakabinbing update sa memorya o kasanayan na naghihintay ng pag-apruba',
   'learning.sourceSession': 'Nakuha mula sa session {id}',
+  'action.testNow': 'Subukan Ngayon',
+  'composer.dropzone.hint': 'I-drop ang mga file upang ilakip sa prompt',
+  'composer.dropzone.title': 'Maglakip ng mga File',
 });

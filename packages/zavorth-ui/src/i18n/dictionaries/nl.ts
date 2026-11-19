@@ -1040,4 +1040,7 @@ export const nl = defineLocale({
   'learning.rejectMutation': 'Afwijzen',
   'learning.emptyPending': 'Geen openstaande geheugen- of vaardigheidsupdates in afwachting van goedkeuring',
   'learning.sourceSession': 'Gedistilleerd uit sessie {id}',
+  'action.testNow': 'Nu testen',
+  'composer.dropzone.hint': 'Sleep bestanden hierheen om ze aan de prompt toe te voegen',
+  'composer.dropzone.title': 'Bestanden bijvoegen',
 });

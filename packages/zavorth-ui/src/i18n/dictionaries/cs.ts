@@ -1039,4 +1039,7 @@ export const cs = defineLocale({
   'learning.rejectMutation': 'Odmítnout',
   'learning.emptyPending': 'Žádné čekající aktualizace paměti nebo dovedností',
   'learning.sourceSession': 'Extrahováno z relace {id}',
+  'action.testNow': 'Otestovat nyní',
+  'composer.dropzone.hint': 'Přetáhněte soubory pro připojení k promptu',
+  'composer.dropzone.title': 'Připojit soubory',
 });

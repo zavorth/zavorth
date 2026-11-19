@@ -1039,4 +1039,7 @@ export const ko = defineLocale({
   'learning.rejectMutation': '거부',
   'learning.emptyPending': '승인 대기 중인 메모리 또는 스킬 업데이트가 없습니다',
   'learning.sourceSession': '세션 {id}에서 추출됨',
+  'action.testNow': '지금 테스트',
+  'composer.dropzone.hint': '파일을 드롭하여 프롬프트에 첨부',
+  'composer.dropzone.title': '파일 첨부',
 });

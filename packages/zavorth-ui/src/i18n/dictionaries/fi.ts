@@ -1039,4 +1039,7 @@ export const fi = defineLocale({
   'learning.rejectMutation': 'Hylkää',
   'learning.emptyPending': 'Ei hyväksyntää odottavia muisti- tai taitopäivityksiä',
   'learning.sourceSession': 'Tiivistetty istunnosta {id}',
+  'action.testNow': 'Testaa nyt',
+  'composer.dropzone.hint': 'Pudota tiedostot liittääksesi ne kehotteeseen',
+  'composer.dropzone.title': 'Liitä tiedostoja',
 });

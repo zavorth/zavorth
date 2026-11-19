@@ -1040,4 +1040,7 @@ export const ro = defineLocale({
   'learning.rejectMutation': 'Respinge',
   'learning.emptyPending': 'Nicio actualizare de memorie sau abilități în așteptare',
   'learning.sourceSession': 'Distilat din sesiunea {id}',
+  'action.testNow': 'Testează acum',
+  'composer.dropzone.hint': 'Trage fișierele pentru a le atașa la prompt',
+  'composer.dropzone.title': 'Atașează fișiere',
 });

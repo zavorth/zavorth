@@ -1039,4 +1039,7 @@ export const it = defineLocale({
   'learning.rejectMutation': 'Rifiuta',
   'learning.emptyPending': 'Nessun aggiornamento di memoria o competenza in attesa di approvazione',
   'learning.sourceSession': 'Distillato dalla sessione {id}',
+  'action.testNow': 'Testa ora',
+  'composer.dropzone.hint': 'Rilascia i file per allegarli al prompt',
+  'composer.dropzone.title': 'Allega file',
 });

@@ -1089,6 +1089,8 @@ export const EN_MESSAGES = {
   'learning.rejectMutation': 'Reject',
   'learning.emptyPending': 'No pending memory or skill updates awaiting approval',
   'learning.sourceSession': 'Distilled from session {id}',
+  'composer.dropzone.hint': 'Drop files to attach to prompt',
+  'composer.dropzone.title': 'Attach Files',
 } as const;
 
 export type MessageKey = keyof typeof EN_MESSAGES;

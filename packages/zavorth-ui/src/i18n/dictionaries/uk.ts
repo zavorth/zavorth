@@ -1040,4 +1040,7 @@ export const uk = defineLocale({
   'learning.rejectMutation': 'Відхилити',
   'learning.emptyPending': 'Немає оновлень пам\'яті чи навичок, що очікують на схвалення',
   'learning.sourceSession': 'Сформовано на основі сеансу {id}',
+  'action.testNow': 'Тестувати зараз',
+  'composer.dropzone.hint': 'Перетягніть файли, щоб прикріпити до запиту',
+  'composer.dropzone.title': 'Прикріпити файли',
 });

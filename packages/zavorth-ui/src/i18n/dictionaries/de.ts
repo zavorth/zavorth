@@ -1039,4 +1039,7 @@ export const de = defineLocale({
   'learning.rejectMutation': 'Ablehnen',
   'learning.emptyPending': 'Keine ausstehenden Speicher- oder Skill-Aktualisierungen zur Genehmigung',
   'learning.sourceSession': 'Destilliert aus Sitzung {id}',
+  'action.testNow': 'Jetzt testen',
+  'composer.dropzone.hint': 'Dateien hier ablegen, um sie an den Prompt anzuhängen',
+  'composer.dropzone.title': 'Dateien anhängen',
 });

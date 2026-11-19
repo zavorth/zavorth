@@ -1052,4 +1052,7 @@ export const pt = defineLocale({
   'learning.rejectMutation': 'Rejeitar',
   'learning.emptyPending': 'Nenhuma atualização de memória ou habilidade aguardando aprovação',
   'learning.sourceSession': 'Destilado da sessão {id}',
+  'action.testNow': 'Testar agora',
+  'composer.dropzone.hint': 'Solte os arquivos para anexar ao prompt',
+  'composer.dropzone.title': 'Anexar arquivos',
 });

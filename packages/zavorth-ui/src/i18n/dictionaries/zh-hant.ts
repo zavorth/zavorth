@@ -1040,4 +1040,7 @@ export const zhHant = defineLocale({
   'learning.rejectMutation': '拒絕',
   'learning.emptyPending': '目前沒有等待核准的記憶或技能更新',
   'learning.sourceSession': '萃取自工作階段 {id}',
+  'action.testNow': '立即測試',
+  'composer.dropzone.hint': '拖放檔案以附加至提示詞',
+  'composer.dropzone.title': '附加檔案',
 });

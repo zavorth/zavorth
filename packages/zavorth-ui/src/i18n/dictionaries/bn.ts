@@ -1039,4 +1039,7 @@ export const bn = defineLocale({
   'learning.rejectMutation': 'প্রত্যাখ্যান করুন',
   'learning.emptyPending': 'অনুমোদনের জন্য কোনো মুলতবি মেমরি বা দক্ষতা আপডেট নেই',
   'learning.sourceSession': 'সেশন {id} থেকে সংগৃহীত',
+  'action.testNow': 'এখনই পরীক্ষা করুন',
+  'composer.dropzone.hint': 'প্রম্পটে সংযুক্ত করতে ফাইল এখানে ফেলে দিন',
+  'composer.dropzone.title': 'ফাইল সংযুক্ত করুন',
 });

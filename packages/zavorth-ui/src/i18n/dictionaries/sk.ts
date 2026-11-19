@@ -1040,4 +1040,7 @@ export const sk = defineLocale({
   'learning.rejectMutation': 'Odmietnuť',
   'learning.emptyPending': 'Žiadne čakajúce aktualizácie pamäte alebo zručností',
   'learning.sourceSession': 'Extrahované z relácie {id}',
+  'action.testNow': 'Otestovať teraz',
+  'composer.dropzone.hint': 'Presuňte súbory a pripojte ich k promptu',
+  'composer.dropzone.title': 'Pripojiť súbory',
 });

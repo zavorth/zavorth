@@ -1040,4 +1040,7 @@ export const ms = defineLocale({
   'learning.rejectMutation': 'Tolak',
   'learning.emptyPending': 'Tiada kemas kini memori atau kemahiran belum selesai menunggu kelulusan',
   'learning.sourceSession': 'Disuling daripada sesi {id}',
+  'action.testNow': 'Uji Sekarang',
+  'composer.dropzone.hint': 'Lepaskan fail untuk dilampirkan pada prom',
+  'composer.dropzone.title': 'Lampirkan Fail',
 });

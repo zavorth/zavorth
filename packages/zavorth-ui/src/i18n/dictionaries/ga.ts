@@ -1039,4 +1039,7 @@ export const ga = defineLocale({
   'learning.rejectMutation': 'Diúltaigh',
   'learning.emptyPending': 'Níl aon nuashonruithe cuimhne nó scile ar feitheamh lena gceadú',
   'learning.sourceSession': 'Driogtha ó sheisiún {id}',
+  'action.testNow': 'Tástáil Anois',
+  'composer.dropzone.hint': 'Scaoil comhaid le ceangal leis an leid',
+  'composer.dropzone.title': 'Ceangail Comhaid',
 });

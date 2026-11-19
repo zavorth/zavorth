@@ -1040,4 +1040,7 @@ export const vi = defineLocale({
   'learning.rejectMutation': 'Từ chối',
   'learning.emptyPending': 'Không có cập nhật bộ nhớ hoặc kỹ năng nào đang chờ phê duyệt',
   'learning.sourceSession': 'Được chắt lọc từ phiên {id}',
+  'action.testNow': 'Kiểm tra ngay',
+  'composer.dropzone.hint': 'Thả tệp để đính kèm vào lời nhắc',
+  'composer.dropzone.title': 'Đính kèm tệp',
 });

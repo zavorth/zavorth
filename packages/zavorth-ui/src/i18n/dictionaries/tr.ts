@@ -1040,4 +1040,7 @@ export const tr = defineLocale({
   'learning.rejectMutation': 'Reddet',
   'learning.emptyPending': 'Onay bekleyen bellek veya beceri güncellemesi yok',
   'learning.sourceSession': '{id} oturumundan damıtıldı',
+  'action.testNow': 'Şimdi Test Et',
+  'composer.dropzone.hint': 'İsteme eklemek için dosyaları buraya bırakın',
+  'composer.dropzone.title': 'Dosyaları Ekle',
 });

@@ -1040,4 +1040,7 @@ export const sv = defineLocale({
   'learning.rejectMutation': 'Avvisa',
   'learning.emptyPending': 'Inga väntande minnes- eller färdighetsuppdateringar',
   'learning.sourceSession': 'Härlett från session {id}',
+  'action.testNow': 'Testa nu',
+  'composer.dropzone.hint': 'Släpp filer för att bifoga till prompten',
+  'composer.dropzone.title': 'Bifoga filer',
 });

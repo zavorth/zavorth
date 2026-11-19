@@ -1039,4 +1039,7 @@ export const bg = defineLocale({
   'learning.rejectMutation': 'Отхвърляне',
   'learning.emptyPending': 'Няма чакащи обновления на паметта или уменията',
   'learning.sourceSession': 'Дестилирано от сесия {id}',
+  'action.testNow': 'Тествайте сега',
+  'composer.dropzone.hint': 'Пуснете файлове, за да ги прикачите към промпта',
+  'composer.dropzone.title': 'Прикачване на файлове',
 });

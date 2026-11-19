@@ -1039,4 +1039,7 @@ export const ru = defineLocale({
   'learning.rejectMutation': 'Отклонить',
   'learning.emptyPending': 'Нет обновлений памяти или навыков, ожидающих одобрения',
   'learning.sourceSession': 'Сформировано на основе сессии {id}',
+  'action.testNow': 'Тестировать сейчас',
+  'composer.dropzone.hint': 'Перетащите файлы, чтобы прикрепить к запросу',
+  'composer.dropzone.title': 'Прикрепить файлы',
 });

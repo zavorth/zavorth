@@ -1039,4 +1039,7 @@ export const el = defineLocale({
   'learning.rejectMutation': 'Απόρριψη',
   'learning.emptyPending': 'Δεν υπάρχουν εκκρεμείς ενημερώσεις μνήμης ή δεξιοτήτων',
   'learning.sourceSession': 'Αποσταγμένο από τη συνεδρία {id}',
+  'action.testNow': 'Δοκιμή τώρα',
+  'composer.dropzone.hint': 'Σύρετε αρχεία για επισύναψη στο prompt',
+  'composer.dropzone.title': 'Επισύναψη αρχείων',
 });

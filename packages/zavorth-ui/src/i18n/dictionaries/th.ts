@@ -1040,4 +1040,7 @@ export const th = defineLocale({
   'learning.rejectMutation': 'ปฏิเสธ',
   'learning.emptyPending': 'ไม่มีการอัปเดตความจำหรือทักษะที่รอการอนุมัติ',
   'learning.sourceSession': 'กลั่นกรองจากเซสชัน {id}',
+  'action.testNow': 'ทดสอบตอนนี้',
+  'composer.dropzone.hint': 'วางไฟล์เพื่อแนบกับพรอมต์',
+  'composer.dropzone.title': 'แนบไฟล์',
 });

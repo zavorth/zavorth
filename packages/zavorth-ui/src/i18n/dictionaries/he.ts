@@ -1039,4 +1039,7 @@ export const he = defineLocale({
   'learning.rejectMutation': 'דחה',
   'learning.emptyPending': 'אין עדכוני זיכרון או מיומנות הממתינים לאישור',
   'learning.sourceSession': 'זוקק מהפעלה {id}',
+  'action.testNow': 'בדוק עכשיו',
+  'composer.dropzone.hint': 'גרור קבצים כדי לצרף להנחיה',
+  'composer.dropzone.title': 'צרף קבצים',
 });

@@ -1040,4 +1040,7 @@ export const pl = defineLocale({
   'learning.rejectMutation': 'Odrzuć',
   'learning.emptyPending': 'Brak oczekujących aktualizacji pamięci lub umiejętności',
   'learning.sourceSession': 'Wyodrębniono z sesji {id}',
+  'action.testNow': 'Przetestuj teraz',
+  'composer.dropzone.hint': 'Upuść pliki, aby dołączyć je do promptu',
+  'composer.dropzone.title': 'Dołącz pliki',
 });

@@ -1040,4 +1040,7 @@ export const no = defineLocale({
   'learning.rejectMutation': 'Avvis',
   'learning.emptyPending': 'Ingen ventende minne- eller ferdighetsoppdateringer',
   'learning.sourceSession': 'Utledet fra økt {id}',
+  'action.testNow': 'Test nå',
+  'composer.dropzone.hint': 'Slipp filer for å legge ved ledeteksten',
+  'composer.dropzone.title': 'Legg ved filer',
 });

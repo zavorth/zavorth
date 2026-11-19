@@ -1039,4 +1039,7 @@ export const hu = defineLocale({
   'learning.rejectMutation': 'Elutasítás',
   'learning.emptyPending': 'Nincsenek jóváhagyásra váró memória- vagy készségfrissítések',
   'learning.sourceSession': 'Kinyerve a(z) {id} munkamenetből',
+  'action.testNow': 'Tesztelés most',
+  'composer.dropzone.hint': 'Húzza ide a fájlokat a prompthoz való csatoláshoz',
+  'composer.dropzone.title': 'Fájlok csatolása',
 });

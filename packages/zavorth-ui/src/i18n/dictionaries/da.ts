@@ -1039,4 +1039,7 @@ export const da = defineLocale({
   'learning.rejectMutation': 'Afvis',
   'learning.emptyPending': 'Ingen afventende hukommelses- eller færdighedsopdateringer',
   'learning.sourceSession': 'Uddraget fra session {id}',
+  'action.testNow': 'Test nu',
+  'composer.dropzone.hint': 'Slip filer for at vedhæfte til prompten',
+  'composer.dropzone.title': 'Vedhæft filer',
 });

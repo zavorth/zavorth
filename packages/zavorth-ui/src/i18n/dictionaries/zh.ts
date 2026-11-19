@@ -1039,4 +1039,7 @@ export const zh = defineLocale({
   'learning.rejectMutation': '拒绝',
   'learning.emptyPending': '当前没有等待审批的记忆或技能更新',
   'learning.sourceSession': '提炼自会话 {id}',
+  'action.testNow': '立即测试',
+  'composer.dropzone.hint': '拖放文件以附加到提示词',
+  'composer.dropzone.title': '附加文件',
 });

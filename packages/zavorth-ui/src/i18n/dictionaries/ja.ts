@@ -1039,4 +1039,7 @@ export const ja = defineLocale({
   'learning.rejectMutation': '拒否',
   'learning.emptyPending': '承認待ちのメモリやスキルの更新はありません',
   'learning.sourceSession': 'セッション {id} から抽出',
+  'action.testNow': '今すぐテスト',
+  'composer.dropzone.hint': 'ファイルをドロップしてプロンプトに添付',
+  'composer.dropzone.title': 'ファイルを添付',
 });

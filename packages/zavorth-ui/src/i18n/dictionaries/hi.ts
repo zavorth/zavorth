@@ -1039,4 +1039,7 @@ export const hi = defineLocale({
   'learning.rejectMutation': 'अस्वीकार करें',
   'learning.emptyPending': 'स्वीकृति की प्रतीक्षा में कोई मेमोरी या कौशल अपडेट नहीं है',
   'learning.sourceSession': 'सत्र {id} से प्राप्त',
+  'action.testNow': 'अभी परीक्षण करें',
+  'composer.dropzone.hint': 'प्रॉम्प्ट में संलग्न करने के लिए फ़ाइलें यहाँ छोड़ें',
+  'composer.dropzone.title': 'फ़ाइलें संलग्न करें',
 });

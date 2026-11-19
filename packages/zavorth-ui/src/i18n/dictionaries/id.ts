@@ -1039,4 +1039,7 @@ export const id = defineLocale({
   'learning.rejectMutation': 'Tolak',
   'learning.emptyPending': 'Tidak ada pembaruan memori atau keterampilan yang menunggu persetujuan',
   'learning.sourceSession': 'Disuling dari sesi {id}',
+  'action.testNow': 'Uji Sekarang',
+  'composer.dropzone.hint': 'Lepaskan berkas untuk dilampirkan ke prompt',
+  'composer.dropzone.title': 'Lampirkan Berkas',
 });
