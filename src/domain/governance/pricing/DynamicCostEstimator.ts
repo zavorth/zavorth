@@ -16,8 +16,7 @@ import {
 } from '../../providers/catalog/DynamicModelCatalogService.js';
 import { normalizeTokenCount } from '../../providers/domain/ports/TokenUsage.js';
 import { resolveTokenPricingPort } from './TokenPricingRuntime.js';
-import { calculateTokenCostUsd } from './calculateTokenCostUsd.js';
-import type { TokenPriceFreshness, TokenPriceRates } from './TokenPricingPort.js';
+import type { TokenPriceFreshness } from './TokenPricingPort.js';
 
 export interface CostCalculationParams {
   modelId: string;
@@ -52,11 +51,6 @@ export interface CostCalculationResult {
   pricingFreshness: TokenPriceFreshness;
 }
 
-const ZERO_RATES: ModelCost = {
-  input: 0,
-  output: 0,
-};
-
 function readCatalogModel(modelId: string, providerId?: string): ModelDefinition | null {
   try {
     return DynamicModelCatalogService.getModel(modelId, providerId);
@@ -66,20 +60,18 @@ function readCatalogModel(modelId: string, providerId?: string): ModelDefinition
   }
 }
 
-function quoteRates(rates: TokenPriceRates): ModelCost {
-  return {
-    input: rates.inputUsdPerMillion,
-    output: rates.outputUsdPerMillion,
-    ...(rates.cacheReadUsdPerMillion !== null
-      ? { cache_read: rates.cacheReadUsdPerMillion }
-      : {}),
-    ...(rates.cacheWriteUsdPerMillion !== null
-      ? { cache_write: rates.cacheWriteUsdPerMillion }
-      : {}),
-    ...(rates.reasoningUsdPerMillion !== null
-      ? { reasoning: rates.reasoningUsdPerMillion }
-      : {}),
-  };
+function overrideRate(value: number | undefined, field: string): number | undefined {
+  if (value === undefined) return undefined;
+  if (!Number.isFinite(value) || value < 0) {
+    throw new Error(`Dynamic cost estimator received an invalid '${field}' pricing override.`);
+  }
+  return value;
+}
+
+function categoryCost(tokens: number, rate: number | undefined): number | null {
+  if (tokens === 0) return 0;
+  if (rate === undefined) return null;
+  return (tokens * rate) / 1_000_000;
 }
 
 export class DynamicCostEstimator {
@@ -89,26 +81,25 @@ export class DynamicCostEstimator {
     const providerName = model?.providerName || params.providerId || 'Unknown Provider';
 
     const quote = resolveTokenPricingPort().quote(params.modelId, params.providerId ?? null);
-    const baseRates = quote.rates ? quoteRates(quote.rates) : ZERO_RATES;
+    const hasPublishedQuote = quote.status === 'priced' && quote.rates !== null;
 
-    const inputRate = params.pricingOverrides?.input ?? baseRates.input;
-    const outputRate = params.pricingOverrides?.output ?? baseRates.output;
-    const cacheReadRate = params.pricingOverrides?.cache_read
+    const inputOverride = overrideRate(params.pricingOverrides?.input, 'input');
+    const outputOverride = overrideRate(params.pricingOverrides?.output, 'output');
+    const cacheReadOverride = overrideRate(params.pricingOverrides?.cache_read, 'cache_read');
+    const cacheWriteOverride = overrideRate(params.pricingOverrides?.cache_write, 'cache_write');
+    const reasoningOverride = overrideRate(params.pricingOverrides?.reasoning, 'reasoning');
+
+    const inputRate = inputOverride ?? quote.rates?.inputUsdPerMillion;
+    const outputRate = outputOverride ?? quote.rates?.outputUsdPerMillion;
+    const cacheReadRate = cacheReadOverride
       ?? quote.rates?.cacheReadUsdPerMillion
       ?? undefined;
-    const cacheWriteRate = params.pricingOverrides?.cache_write
+    const cacheWriteRate = cacheWriteOverride
       ?? quote.rates?.cacheWriteUsdPerMillion
       ?? undefined;
-    const reasoningRate = params.pricingOverrides?.reasoning
+    const reasoningRate = reasoningOverride
       ?? quote.rates?.reasoningUsdPerMillion
-      ?? undefined;
-    const effectiveRates: ModelCost = {
-      input: inputRate,
-      output: outputRate,
-      ...(cacheReadRate !== undefined ? { cache_read: cacheReadRate } : {}),
-      ...(cacheWriteRate !== undefined ? { cache_write: cacheWriteRate } : {}),
-      ...(reasoningRate !== undefined ? { reasoning: reasoningRate } : {}),
-    };
+      ?? outputRate;
 
     const inputTokens = normalizeTokenCount(params.inputTokens);
     const outputTokens = normalizeTokenCount(params.outputTokens);
@@ -116,30 +107,37 @@ export class DynamicCostEstimator {
     const cacheWriteTokens = normalizeTokenCount(params.cacheWriteTokens);
     const reasoningTokens = normalizeTokenCount(params.reasoningTokens);
 
-    const hasPublishedQuote = quote.status === 'priced' && quote.rates !== null;
+    const effectiveRates: ModelCost = {
+      input: inputRate ?? 0,
+      output: outputRate ?? 0,
+      ...(cacheReadRate !== undefined ? { cache_read: cacheReadRate } : {}),
+      ...(cacheWriteRate !== undefined ? { cache_write: cacheWriteRate } : {}),
+      ...(reasoningRate !== undefined ? { reasoning: reasoningRate } : {}),
+    };
+
     const priced = quote.free || hasPublishedQuote || params.pricingOverrides !== undefined;
     let isFree = quote.free;
-
     let totalCostUsd: number | null = null;
+
     if (quote.free) {
       totalCostUsd = 0;
     } else if (priced) {
-      totalCostUsd = calculateTokenCostUsd(
-        {
-          inputUsdPerMillion: effectiveRates.input,
-          outputUsdPerMillion: effectiveRates.output,
-          cacheReadUsdPerMillion: cacheReadRate ?? null,
-          cacheWriteUsdPerMillion: cacheWriteRate ?? null,
-          reasoningUsdPerMillion: reasoningRate ?? null,
-        },
-        {
-          inputTokens,
-          outputTokens,
-          cacheReadTokens,
-          cacheWriteTokens,
-          reasoningTokens,
-        },
-      );
+      const inputCost = categoryCost(inputTokens, inputRate);
+      const outputCost = categoryCost(outputTokens, outputRate);
+      const cacheReadCost = categoryCost(cacheReadTokens, cacheReadRate);
+      const cacheWriteCost = categoryCost(cacheWriteTokens, cacheWriteRate);
+      const reasoningCost = categoryCost(reasoningTokens, reasoningRate);
+      if (
+        inputCost !== null
+        && outputCost !== null
+        && cacheReadCost !== null
+        && cacheWriteCost !== null
+        && reasoningCost !== null
+      ) {
+        totalCostUsd = Number(
+          (inputCost + outputCost + cacheReadCost + cacheWriteCost + reasoningCost).toFixed(6),
+        );
+      }
       isFree = params.pricingOverrides !== undefined
         && inputRate === 0
         && outputRate === 0

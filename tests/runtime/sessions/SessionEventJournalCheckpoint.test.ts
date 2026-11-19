@@ -1,6 +1,7 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import Database from 'better-sqlite3';
 import { SessionEventJournal } from '../../../src/domain/execution/infrastructure/sessions/SessionEventJournal.js';
 
 /**
@@ -52,6 +53,22 @@ describe('SessionEventJournal materialized checkpoint', () => {
     expect(state.timeUpdated).not.toBeNull();
   });
 
+  it('materializes reasoning tokens independently of input and output tokens', () => {
+    journal.append('ses_checkpoint_reasoning', {
+      kind: 'tokens.recorded',
+      inputTokens: 120,
+      outputTokens: 45,
+      reasoningTokens: 30,
+    });
+
+    const state = journal.readState('ses_checkpoint_reasoning');
+    expect(state.tokenTotals.inputTokens).toBe(120);
+    expect(state.tokenTotals.outputTokens).toBe(45);
+    expect(state.tokenTotals.reasoningTokens).toBe(30);
+    expect(journal.readTokenTotalsBySession()[0]?.reasoningTokens).toBe(30);
+    expect(journal.readSpendTotals().reasoningTokens).toBe(30);
+  });
+
   it('keeps the checkpoint in step with the event log', () => {
     appendHistory('ses_checkpoint_verified');
 
@@ -61,7 +78,7 @@ describe('SessionEventJournal materialized checkpoint', () => {
   it('rebuilds a missing checkpoint from the event log', () => {
     appendHistory('ses_checkpoint_rebuilt');
 
-    const Database = require('better-sqlite3');
+
     const db = new Database(dbPath);
     db.prepare('DELETE FROM session_checkpoint WHERE session_id = ?').run('ses_checkpoint_rebuilt');
     db.close();
@@ -76,11 +93,11 @@ describe('SessionEventJournal materialized checkpoint', () => {
   it('detects a checkpoint that no longer describes the log', () => {
     appendHistory('ses_checkpoint_diverged');
 
-    const Database = require('better-sqlite3');
+
     const db = new Database(dbPath);
-    db.prepare('DELETE FROM session_event WHERE session_id = ? AND kind = ?').run(
+    db.prepare('UPDATE session_checkpoint SET message_count = ? WHERE session_id = ?').run(
+      99,
       'ses_checkpoint_diverged',
-      'message.appended',
     );
     db.close();
 
@@ -129,11 +146,164 @@ describe('SessionEventJournal materialized checkpoint', () => {
     expect(first?.unpricedTurns).toBe(1);
   });
 
+  it('detects inconsistent materialized recovery totals', () => {
+    journal.append('ses_recovery_integrity', {
+      kind: 'session.created',
+      title: 'Recovery',
+      directory: '/tmp',
+      model: 'test',
+    });
+
+
+    const db = new Database(dbPath);
+    db.prepare("UPDATE session_event SET hash = 'tampered' WHERE session_id = ? AND seq = 1").run(
+      'ses_recovery_integrity',
+    );
+    db.close();
+
+    const result = journal.writeSpend(
+      'ses_recovery_integrity',
+      {
+        kind: 'tokens.recorded',
+        inputTokens: 12,
+        outputTokens: 4,
+        costUsd: 0.25,
+      },
+      { spendId: 'ses_recovery_integrity:request-1' },
+    );
+    expect(result.status).toBe('pending');
+
+    const recoveryDb = new Database(dbPath);
+    recoveryDb.prepare(
+      'UPDATE session_spend_recovery SET token_input = ? WHERE spend_id = ?',
+    ).run(999, 'ses_recovery_integrity:request-1');
+    recoveryDb.close();
+
+    expect(() => journal.readPendingSpendTotals('ses_recovery_integrity')).toThrow(
+      'inconsistent materialized totals',
+    );
+  });
+
+  it('migrates an existing checkpoint to carry reasoning tokens without recreating it', () => {
+    journal.close();
+    fs.rmSync(dbPath, { force: true });
+
+
+    const db = new Database(dbPath);
+    db.exec(`
+      CREATE TABLE session_checkpoint (
+        session_id TEXT PRIMARY KEY,
+        last_seq INTEGER NOT NULL,
+        last_hash TEXT NOT NULL,
+        last_event_kind TEXT,
+        has_created INTEGER NOT NULL,
+        has_forked INTEGER NOT NULL,
+        fork_parent_session_id TEXT,
+        fork_point_turn_index INTEGER,
+        title TEXT,
+        directory TEXT,
+        model TEXT,
+        message_count INTEGER NOT NULL,
+        highest_turn_index INTEGER NOT NULL,
+        token_turns INTEGER NOT NULL,
+        token_input INTEGER NOT NULL,
+        token_output INTEGER NOT NULL,
+        token_cache_read INTEGER NOT NULL,
+        token_cache_write INTEGER NOT NULL,
+        token_cost_usd REAL NOT NULL,
+        token_unpriced_turns INTEGER NOT NULL,
+        last_turn_at TEXT,
+        time_created TEXT,
+        time_updated TEXT
+      );
+    `);
+    db.prepare(
+      `INSERT INTO session_checkpoint (
+         session_id, last_seq, last_hash, last_event_kind, has_created, has_forked,
+         fork_parent_session_id, fork_point_turn_index, title, directory, model,
+         message_count, highest_turn_index, token_turns, token_input, token_output,
+         token_cache_read, token_cache_write, token_cost_usd, token_unpriced_turns,
+         last_turn_at, time_created, time_updated
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).run(
+      'ses_legacy_reasoning',
+      4,
+      'legacy-hash',
+      'tokens.recorded',
+      1,
+      0,
+      null,
+      null,
+      'Legacy',
+      '/tmp',
+      'test',
+      0,
+      -1,
+      1,
+      80,
+      20,
+      0,
+      0,
+      0,
+      1,
+      '2026-11-14T00:00:00.000Z',
+      '2026-11-14T00:00:00.000Z',
+      '2026-11-14T00:00:00.000Z',
+    );
+    db.close();
+
+    const migrated = new SessionEventJournal({ dbPath });
+    try {
+      const state = migrated.readState('ses_legacy_reasoning');
+      expect(state.tokenTotals.inputTokens).toBe(80);
+      expect(state.tokenTotals.reasoningTokens).toBe(0);
+
+      const migrationDb = new Database(dbPath);
+      const columns = migrationDb.prepare('PRAGMA table_info(session_checkpoint)').all() as Array<{
+        name: string;
+      }>;
+      const rowCount = migrationDb.prepare('SELECT COUNT(*) AS count FROM session_checkpoint').get() as {
+        count: number;
+      };
+      migrationDb.close();
+      expect(columns.some((column) => column.name === 'token_reasoning')).toBe(true);
+      expect(rowCount.count).toBe(1);
+    } finally {
+      migrated.close();
+    }
+  });
+
+  it('aggregates spend from checkpoint rows instead of event payload JSON', () => {
+    appendHistory('ses_checkpoint_aggregate');
+    journal.append('ses_checkpoint_aggregate', {
+      kind: 'tokens.recorded',
+      inputTokens: 7,
+      outputTokens: 3,
+      reasoningTokens: 2,
+      costUsd: 0.25,
+    });
+
+
+    const db = new Database(dbPath);
+    db.prepare("UPDATE session_event SET payload_json = 'not-json' WHERE session_id = ? AND kind = ?").run(
+      'ses_checkpoint_aggregate',
+      'tokens.recorded',
+    );
+    db.close();
+
+    const spend = journal.readSpendTotals();
+    expect(spend.turns).toBe(3);
+    expect(spend.inputTokens).toBe(137);
+    expect(spend.outputTokens).toBe(53);
+    expect(spend.reasoningTokens).toBe(2);
+    expect(spend.costUsd).toBeCloseTo(0.75, 6);
+  });
+
   it('rebuilds the checkpoint of a session that predates it', () => {
     appendHistory('ses_checkpoint_legacy');
 
     // Simulate a journal written before the checkpoint existed.
-    const Database = require('better-sqlite3');
+
     const db = new Database(dbPath);
     db.prepare('DELETE FROM session_checkpoint').run();
     db.close();

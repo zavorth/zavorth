@@ -88,11 +88,22 @@ describe('ShadowCheckpointStoreService - Ledger Key Binding & Safe Restore', () 
     const session: StoredSession = {
       id: sessionId,
       title: 'Original Session',
+      directory: projectRoot,
+      model: 'test-model',
+      variant: 'medium',
+      cost: 0,
+      costStatus: 'complete',
+      unpricedTurns: 0,
+      tokens: { input: 0, output: 0, reasoning: 0, cache_read: 0, cache_write: 0 },
+      todos: [],
+      messagesCount: 2,
+      timeCreated: new Date().toISOString(),
+      timeUpdated: new Date().toISOString(),
       createdAt: Date.now(),
       updatedAt: Date.now(),
       messages: [
-        { id: 'm1', role: 'user', content: 'hello', timestamp: Date.now() },
-        { id: 'm2', role: 'assistant', content: 'world', timestamp: Date.now() },
+        { id: 'm1', role: 'user', content: 'hello', timestamp: new Date().toISOString() },
+        { id: 'm2', role: 'assistant', content: 'world', timestamp: new Date().toISOString() },
       ],
     };
     SessionPersistenceService.saveSession(session);

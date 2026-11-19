@@ -31,6 +31,34 @@ export interface GitMarkdownWikiServiceOptions {
   documentGenerator?: UniversalDocumentGeneratorService;
 }
 
+function parseFrontmatterStringList(rawValue: string): string[] {
+  const normalized = rawValue.trim();
+  if (!normalized) {
+    return [];
+  }
+
+  if (normalized.startsWith('[') && normalized.endsWith(']')) {
+    try {
+      const parsed: unknown = JSON.parse(normalized);
+      if (Array.isArray(parsed)) {
+        return parsed.filter((value): value is string => typeof value === 'string');
+      }
+    } catch (error: unknown) {
+      logger.warn(
+        '[GitMarkdownWikiService] Invalid JSON frontmatter list; using comma-separated list parsing.',
+        error,
+      );
+    }
+  }
+
+  return normalized
+    .replace(/^\[/, '')
+    .replace(/\]$/, '')
+    .split(',')
+    .map((value) => value.trim().replace(/^["']|["']$/g, ''))
+    .filter(Boolean);
+}
+
 export class GitMarkdownWikiService {
   private static instance: GitMarkdownWikiService | null = null;
 
@@ -464,6 +492,7 @@ export class GitMarkdownWikiService {
 
       const meta: Record<string, string> = {};
       const tags: string[] = [];
+      let sourceArtifactIds: string[] = [];
 
       for (const line of frontmatterRaw.split('\n')) {
         const colonIdx = line.indexOf(':');
@@ -472,14 +501,9 @@ export class GitMarkdownWikiService {
         const rawVal = line.slice(colonIdx + 1).trim();
 
         if (key === 'tags') {
-          const match = rawVal.match(/\[(.*)\]/);
-          if (match && match[1]) {
-            const parsedTags = match[1]
-              .split(',')
-              .map((t) => t.trim().replace(/^["']|["']$/g, ''))
-              .filter(Boolean);
-            tags.push(...parsedTags);
-          }
+          tags.push(...parseFrontmatterStringList(rawVal));
+        } else if (key === 'sourceArtifactIds') {
+          sourceArtifactIds = parseFrontmatterStringList(rawVal);
         } else {
           meta[key] = rawVal.replace(/^["']|["']$/g, '');
         }
@@ -497,7 +521,7 @@ export class GitMarkdownWikiService {
         createdAt: meta.createdAt,
         body,
         tags,
-        sourceArtifactIds: [],
+        sourceArtifactIds,
         filePath,
         author: meta.author || this.gitAuthorName,
         version: meta.version ? parseInt(meta.version, 10) : 1,

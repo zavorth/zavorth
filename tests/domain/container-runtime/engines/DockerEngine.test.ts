@@ -1,6 +1,8 @@
 import { describe, it, expect, jest, beforeEach } from '@jest/globals';
-import { EventEmitter } from 'events';
+import { EventEmitter } from 'node:events';
+import { PassThrough } from 'node:stream';
 import { DockerEngine } from '../../../../src/domain/container-runtime/infrastructure/engines/docker/DockerEngine.js';
+import type { ContainerHandle } from '../../../../src/domain/container-runtime/domain/models/ContainerHandle.js';
 import {
   execNativeCommandSync,
   spawnNativeCommand,
@@ -34,27 +36,20 @@ beforeEach(() => {
   jest.clearAllMocks();
 });
 
-function mockSpawnWithClose(code = 0, stdoutData?: string): NodeJS.ProcessStream {
-  const child = {
-    stdout: { on: jest.fn(), once: jest.fn() },
-    stderr: { on: jest.fn(), once: jest.fn() },
-    kill: jest.fn(),
-    on: jest.fn((event: string, cb: (code: number | null) => void) => {
-      if (event === 'close') {
-        setImmediate(() => cb(code));
-      }
-    }),
-  } as unknown as NodeJS.ProcessStream;
-  if (stdoutData) {
-    setImmediate(() => {
-      (child.stdout as { on: (event: string, cb: (chunk: Buffer | string) => void) => void }).on(
-        'data' as never,
-        (cb: (chunk: Buffer | string) => void) => {
-          cb(Buffer.from(stdoutData));
-        },
-      );
-    });
-  }
+class MockSpawnProcess extends EventEmitter {
+  public readonly stdout = new PassThrough();
+  public readonly stderr = new PassThrough();
+  public readonly kill = jest.fn(() => true);
+}
+
+function mockSpawnWithClose(code = 0, stdoutData?: string): MockSpawnProcess {
+  const child = new MockSpawnProcess();
+  setImmediate(() => {
+    if (stdoutData) {
+      child.stdout.write(stdoutData);
+    }
+    child.emit('close', code);
+  });
   return child;
 }
 
@@ -80,7 +75,7 @@ describe('DockerEngine', () => {
   });
 
   it('create returns a running container handle', async () => {
-    (spawnNativeCommand as jest.Mock).mockReturnValue(mockSpawnWithClose(0, 'container-abc123\n'));
+    (spawnNativeCommand as jest.Mock).mockImplementation(() => mockSpawnWithClose(0, 'container-abc123\n'));
     const engine = new DockerEngine();
     const handle = await engine.create({ image: 'nginx:latest' });
     expect(handle.engine).toBe('docker');
@@ -89,9 +84,16 @@ describe('DockerEngine', () => {
   });
 
   it('exec returns ExecResult', async () => {
-    (spawnNativeCommand as jest.Mock).mockReturnValue(mockSpawnWithClose(0, 'hi\n'));
+    (spawnNativeCommand as jest.Mock).mockImplementation(() => mockSpawnWithClose(0, 'hi\n'));
     const engine = new DockerEngine();
-    const handle = { id: 'docker-test', engine: 'docker', status: 'running', ports: [], urls: [], createdAt: new Date() };
+    const handle = {
+      id: 'docker-test',
+      engine: 'docker',
+      status: 'running',
+      ports: [],
+      urls: [],
+      createdAt: new Date(),
+    } satisfies ContainerHandle;
     const result = await engine.exec(handle, { command: 'echo', args: ['hi'] });
     expect(result).toHaveProperty('stdout');
     expect(result).toHaveProperty('stderr');
@@ -102,7 +104,55 @@ describe('DockerEngine', () => {
   it('remove does not throw', async () => {
     (execNativeCommandSync as jest.Mock).mockReturnValue({ status: 0, stdout: '', stderr: '' });
     const engine = new DockerEngine();
-    const handle = { id: 'docker-test', engine: 'docker', status: 'running', ports: [], urls: [], createdAt: new Date() };
+    const handle = {
+      id: 'docker-test',
+      engine: 'docker',
+      status: 'running',
+      ports: [],
+      urls: [],
+      createdAt: new Date(),
+    } satisfies ContainerHandle;
     await expect(engine.remove(handle)).resolves.toBeUndefined();
+  });
+
+  it('remove fails closed when Docker rejects the cleanup', async () => {
+    (execNativeCommandSync as jest.Mock).mockImplementation(() => {
+      throw Object.assign(new Error('docker rm failed'), {
+        status: 1,
+        stdout: '',
+        stderr: 'container is running',
+      });
+    });
+    const engine = new DockerEngine();
+    const handle = {
+      id: 'docker-test',
+      engine: 'docker',
+      status: 'running',
+      ports: [],
+      urls: [],
+      createdAt: new Date(),
+    } satisfies ContainerHandle;
+
+    await expect(engine.remove(handle)).rejects.toThrow('could not remove container');
+  });
+
+  it('removeImage inspects and removes the requested image', async () => {
+    (spawnNativeCommand as jest.Mock).mockImplementation(() => mockSpawnWithClose(0));
+    const engine = new DockerEngine();
+
+    await expect(engine.removeImage('sandbox:latest')).resolves.toBeUndefined();
+
+    expect(spawnNativeCommand).toHaveBeenCalledTimes(2);
+    expect((spawnNativeCommand as jest.Mock).mock.calls[0]?.[1]).toEqual([
+      'image',
+      'inspect',
+      'sandbox:latest',
+    ]);
+    expect((spawnNativeCommand as jest.Mock).mock.calls[1]?.[1]).toEqual([
+      'image',
+      'rm',
+      '-f',
+      'sandbox:latest',
+    ]);
   });
 });

@@ -1,7 +1,7 @@
 import type {
-  IContainerEngine,
   IEngineRegistry,
   IContainerRuntimeManager,
+  ContainerImageOperationResult,
   IEngineSelector,
   IHealthMonitor,
   ContainerSpec,
@@ -12,9 +12,7 @@ import type {
   EngineCapabilities,
   EnginePreferences,
   ManagerHealth,
-  HealthCheckResult,
 } from '../domain/ports/index.js';
-import { EngineSelector } from '../domain/services/EngineSelector.js';
 import { FallbackPolicy } from '../domain/services/FallbackPolicy.js';
 
 /**
@@ -133,6 +131,54 @@ export class ContainerRuntimeManager implements IContainerRuntimeManager {
     await engine.remove(handle);
     this.activeContainers.delete(handle.id);
     this.monitor.unregisterContainer(handle.id);
+  }
+
+  async removeImage(image: string): Promise<ContainerImageOperationResult> {
+    const normalizedImage = String(image || '').trim();
+    if (!normalizedImage) {
+      return {
+        ok: false,
+        detail: 'Cannot remove an image without an explicit image reference.',
+        engines: [],
+      };
+    }
+
+    const availableEngines = await this.registry.listAvailable();
+    const imageOwners = availableEngines.filter(
+      (engine) => engine.capabilities.exec && typeof engine.removeImage === 'function',
+    );
+    if (imageOwners.length === 0) {
+      return {
+        ok: false,
+        detail: 'No available container engine supports local image removal.',
+        engines: [],
+      };
+    }
+
+    const failures: string[] = [];
+    for (const engine of imageOwners) {
+      try {
+        await engine.removeImage?.(normalizedImage);
+      } catch (error: unknown) {
+        failures.push(
+          `${engine.name}: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+    }
+
+    if (failures.length > 0) {
+      return {
+        ok: false,
+        detail: `Image removal failed on ${failures.length} engine(s): ${failures.join('; ')}`,
+        engines: imageOwners.map((engine) => engine.name),
+      };
+    }
+
+    return {
+      ok: true,
+      detail: `Image ${normalizedImage} was removed or was already absent on every available image-owning engine.`,
+      engines: imageOwners.map((engine) => engine.name),
+    };
   }
 
   async listEngines(): Promise<readonly EngineStatus[]> {

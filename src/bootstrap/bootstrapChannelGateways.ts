@@ -28,7 +28,21 @@ export async function startChannelGateways(
     markChannelState: (channelId, state, message) =>
       foundation.capabilityLifecycleService.markCapabilityState(channelId, state, message),
     publishCapabilityState: (publication) => {
-      void lifecycleBus.publish('capability:state', publication);
+      try {
+        void lifecycleBus.publish('capability:state', publication).catch((error: unknown) => {
+          logger.warn('[Bootstrap] Capability lifecycle publication rejected.', {
+            capabilityId: publication.capabilityId,
+            state: publication.state,
+            error: error instanceof Error ? error.message : String(error),
+          });
+        });
+      } catch (error: unknown) {
+        logger.warn('[Bootstrap] Capability lifecycle publication failed synchronously.', {
+          capabilityId: publication.capabilityId,
+          state: publication.state,
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
     },
   });
 

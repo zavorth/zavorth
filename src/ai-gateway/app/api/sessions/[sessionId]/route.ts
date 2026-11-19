@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireStrictManagementAuth } from '@/lib/api/requireManagementAuth';
 import { SessionPersistenceService } from '../../../../../shared/infrastructure/storage/SessionPersistenceService.js';
+import { SessionForkRuntimeUnavailableError } from '../../../../../shared/infrastructure/storage/SessionForkRuntime.js';
 
 type Context = { params: Promise<{ sessionId: string }> };
 
@@ -32,8 +33,26 @@ export async function POST(request: Request, { params }: Context) {
   const session = SessionPersistenceService.getSession(sessionId);
   if (!session) return NextResponse.json({ error: 'Session not found' }, { status: 404 });
   if (action === 'fork') {
-    const forked = SessionPersistenceService.forkSession(sessionId, typeof body.title === 'string' ? body.title : undefined);
-    return NextResponse.json({ ok: Boolean(forked), action, session: forked, receipt: { id: `session-fork-${sessionId}`, status: forked ? 'applied' : 'not_found', action } });
+    try {
+      const forked = SessionPersistenceService.forkSession(sessionId, {
+        ...(typeof body.title === 'string' && body.title.trim()
+          ? { title: body.title.trim() }
+          : {}),
+        surface: 'gateway',
+      });
+      return NextResponse.json({ ok: Boolean(forked), action, session: forked, receipt: { id: `session-fork-${sessionId}`, status: forked ? 'applied' : 'not_found', action } });
+    } catch (error: unknown) {
+      if (error instanceof SessionForkRuntimeUnavailableError) {
+        return NextResponse.json(
+          {
+            error: 'The session fork runtime is unavailable.',
+            code: 'session-fork-runtime-unavailable',
+          },
+          { status: 503 },
+        );
+      }
+      throw error;
+    }
   }
   if (action === 'archive') {
     const archived = SessionPersistenceService.archiveSession(sessionId, 'operator');

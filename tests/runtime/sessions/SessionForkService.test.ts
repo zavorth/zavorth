@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
+import Database from 'better-sqlite3';
 import { SessionEventJournal } from '../../../src/domain/execution/infrastructure/sessions/SessionEventJournal.js';
 import { SessionJournalProjection } from '../../../src/domain/execution/infrastructure/sessions/SessionJournalProjection.js';
 import { SessionForkService } from '../../../src/domain/execution/infrastructure/sessions/SessionForkService.js';
@@ -70,12 +71,14 @@ describe('SessionForkService', () => {
   it('branches at a turn: the journal owns the cut and the lineage', () => {
     const parent = createSession('ses_fork_parent', 'Parent session', ['one', 'two', 'three', 'four']);
 
-    const outcome = service.forkFromTurn(parent.id, 2, { title: 'Branch session' });
+    const outcome = service.forkFromTurn(parent.id, 2, { title: 'Branch session', surface: 'cli' });
 
     expect(outcome.ok).toBe(true);
     expect(outcome.retainedTurns).toBe(2);
     expect(outcome.title).toBe('Branch session');
     expect(outcome.parentSessionId).toBe(parent.id);
+    expect(outcome.surface).toBe('cli');
+    expect(outcome.forkedAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
     createdSessionIds.push(outcome.newSessionId);
 
     const branchReplay = journal.replay(outcome.newSessionId);
@@ -111,6 +114,8 @@ describe('SessionForkService', () => {
     expect(branch?.messages).toHaveLength(2);
     expect(branch?.messages?.[1].content).toBe('two');
     expect(branch?.messagesCount).toBe(2);
+    expect(branch?.timeCreated).toBe(outcome.forkedAt);
+    expect(branch?.timeUpdated).toBe(outcome.forkedAt);
   });
 
   it('journals a session that was never mirrored before branching it', () => {
@@ -179,7 +184,7 @@ describe('SessionForkService', () => {
     const parent = createSession('ses_fork_corrupt', 'Corrupt', ['one', 'two']);
     service.forkFromTurn(parent.id, 1);
 
-    const Database = require('better-sqlite3');
+
     const db = new Database(dbPath);
     db.prepare("UPDATE session_event SET hash = 'tampered' WHERE session_id = ? AND seq = 1").run(parent.id);
     db.close();

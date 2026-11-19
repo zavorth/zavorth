@@ -18,7 +18,7 @@ describe('LiveContextTelemetryService', () => {
 
     expect(snapshot.model).toBe('gpt-4o');
     expect(snapshot.maxContextLimit).toBe(128_000);
-    expect(snapshot.totalTokens).toBe(12_000);
+    expect(snapshot.totalTokens).toBe(17_000);
     expect(snapshot.alertLevel).toBe('nominal');
     expect(snapshot.compactionRecommended).toBe(false);
     expect(snapshot.estimatedCostUsd).toBeGreaterThan(0);
@@ -35,6 +35,37 @@ describe('LiveContextTelemetryService', () => {
     expect(snapshot.alertLevel).toBe('critical');
     expect(snapshot.compactionRecommended).toBe(true);
     expect(snapshot.utilizationPercent).toBeGreaterThan(80);
+  });
+
+  it('keeps unknown prices and cache savings unknown', () => {
+    const snapshot = LiveContextTelemetryService.buildSnapshot({
+      model: 'model-without-governed-price',
+      promptTokens: 1_000,
+      completionTokens: 100,
+      cacheReadTokens: 500,
+    });
+
+    expect(snapshot.estimatedCostUsd).toBeNull();
+    expect(snapshot.cacheSavingsUsd).toBeNull();
+    expect(LiveContextTelemetryService.renderSummaryBar(snapshot)).toContain('Cost: Unknown');
+  });
+
+  it.each([Number.NaN, Number.POSITIVE_INFINITY, -1, 1.5])(
+    'rejects non-finite or fractional token counts (%s)',
+    (invalidTokens) => {
+      expect(() => LiveContextTelemetryService.buildSnapshot({
+        model: 'gpt-4o',
+        promptTokens: invalidTokens,
+      })).toThrow("finite, nonnegative integer for 'promptTokens'");
+    },
+  );
+
+  it('rejects an invalid custom context limit', () => {
+    expect(() => LiveContextTelemetryService.buildSnapshot({
+      model: 'gpt-4o',
+      promptTokens: 1,
+      customContextLimit: 0,
+    })).toThrow('positive integer context limit');
   });
 
   it('should render a formatted 1-line summary bar', () => {

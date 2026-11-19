@@ -1,5 +1,18 @@
 import { InMemoryEncryptedStorage } from '../../../../src/domain/memory/infrastructure/persistence/InMemoryEncryptedStorage.js';
-import type { MemoryKnowledgeRecord } from '../../../../contracts/core/SourceMemoryDocumentTerminalPackContract.js';
+import type { MemoryKnowledgeRecord } from '../../../../src/contracts/core/SourceMemoryDocumentTerminalPackContract.js';
+
+function createRecord(id: string, text: string): MemoryKnowledgeRecord {
+  return {
+    id,
+    namespace: 'test',
+    text,
+    metadata: {},
+    keywords: [],
+    vector: [],
+    vectorHash: '',
+    createdAt: '2026-01-01T00:00:00.000Z',
+  };
+}
 
 describe('InMemoryEncryptedStorage', () => {
   let storage: InMemoryEncryptedStorage;
@@ -18,17 +31,7 @@ describe('InMemoryEncryptedStorage', () => {
   });
 
   it('writes and exports records', async () => {
-    const records: MemoryKnowledgeRecord[] = [
-      {
-        id: 'test-1',
-        namespace: 'test',
-        text: 'Test record',
-        vector_json: '[]',
-        evidenceRefs: ['ev-1'],
-        updatedAt: new Date().toISOString(),
-        confidence: 0.9,
-      },
-    ];
+    const records: MemoryKnowledgeRecord[] = [createRecord('test-1', 'Test record')];
 
     await storage.write(records);
     const exported = await storage.exportAll();
@@ -48,17 +51,7 @@ describe('InMemoryEncryptedStorage', () => {
   });
 
   it('creates and restores backups', async () => {
-    const records: MemoryKnowledgeRecord[] = [
-      {
-        id: 'backup-test',
-        namespace: 'test',
-        text: 'Backup test',
-        vector_json: '[]',
-        evidenceRefs: ['ev-1'],
-        updatedAt: new Date().toISOString(),
-        confidence: 0.9,
-      },
-    ];
+    const records: MemoryKnowledgeRecord[] = [createRecord('backup-test', 'Backup test')];
 
     await storage.write(records);
     await storage.createBackup('/tmp/test-backup.json');
@@ -78,17 +71,7 @@ describe('InMemoryEncryptedStorage', () => {
     const sourceStorage = new InMemoryEncryptedStorage();
     await sourceStorage.initialize();
 
-    const records: MemoryKnowledgeRecord[] = [
-      {
-        id: 'migrate-test',
-        namespace: 'test',
-        text: 'Migration test',
-        vector_json: '[]',
-        evidenceRefs: ['ev-1'],
-        updatedAt: new Date().toISOString(),
-        confidence: 0.9,
-      },
-    ];
+    const records: MemoryKnowledgeRecord[] = [createRecord('migrate-test', 'Migration test')];
 
     await sourceStorage.write(records);
 

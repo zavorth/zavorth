@@ -4,7 +4,6 @@ import { EngineRegistryService } from '../../../src/domain/container-runtime/app
 import { HealthMonitorService } from '../../../src/domain/container-runtime/application/HealthMonitorService.js';
 import { EngineSelector } from '../../../src/domain/container-runtime/domain/services/EngineSelector.js';
 import { type IContainerEngine } from '../../../src/domain/container-runtime/domain/ports/IContainerEngine.js';
-import { type ContainerSpec } from '../../../src/domain/container-runtime/domain/models/ContainerSpec.js';
 
 function makeEngine(name: string, available = true, shouldFailCreate = false): IContainerEngine {
   return {
@@ -74,6 +73,51 @@ describe('ContainerRuntimeManager', () => {
     await crm.remove(handle);
     const containers = await crm.listContainers();
     expect(containers).toHaveLength(0);
+  });
+
+  it('removes an image from every available image-owning engine', async () => {
+    const removed: string[] = [];
+    const docker = {
+      ...makeEngine('docker', true),
+      removeImage: async (image: string) => {
+        removed.push(`docker:${image}`);
+      },
+    };
+    const podman = {
+      ...makeEngine('podman', true),
+      removeImage: async (image: string) => {
+        removed.push(`podman:${image}`);
+      },
+    };
+    const crm = new ContainerRuntimeManager(
+      makeRegistry([docker, podman]),
+      new EngineSelector(),
+      new HealthMonitorService(),
+    );
+
+    const result = await crm.removeImage('sandbox:latest');
+
+    expect(result.ok).toBe(true);
+    expect(removed).toEqual(['docker:sandbox:latest', 'podman:sandbox:latest']);
+  });
+
+  it('fails image removal when any image-owning engine fails', async () => {
+    const docker = {
+      ...makeEngine('docker', true),
+      removeImage: async () => {
+        throw new Error('image is in use');
+      },
+    };
+    const crm = new ContainerRuntimeManager(
+      makeRegistry([docker]),
+      new EngineSelector(),
+      new HealthMonitorService(),
+    );
+
+    const result = await crm.removeImage('sandbox:latest');
+
+    expect(result.ok).toBe(false);
+    expect(result.detail).toContain('image is in use');
   });
 
   it('health reports unhealthy when no engines available', async () => {

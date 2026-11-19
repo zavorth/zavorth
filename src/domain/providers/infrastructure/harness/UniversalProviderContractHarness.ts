@@ -196,9 +196,9 @@ export class UniversalProviderContractHarness {
         return {
           id: 'stream_chat',
           name: 'Token Streaming Event Stream',
-          passed: true,
+          passed: false,
           durationMs: Date.now() - start,
-          details: { skipped: true, reason: 'Provider does not implement streamChat' },
+          error: 'Provider contract requires streamChat.',
         };
       }
 

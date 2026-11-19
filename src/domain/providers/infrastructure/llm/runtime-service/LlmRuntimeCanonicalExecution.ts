@@ -278,11 +278,24 @@ function recordSessionTokenUsage(
   const sessionId = String(request.metadata.sessionId || '').trim();
   if (!sessionId) return;
   const tokens = response.tokens;
-  if (!tokens || (tokens.input <= 0 && tokens.output <= 0)) return;
+  if (
+    !tokens
+    || (
+      tokens.input <= 0
+      && tokens.output <= 0
+      && (tokens.cacheRead ?? 0) <= 0
+      && (tokens.cacheWrite ?? 0) <= 0
+      && (tokens.reasoning ?? 0) <= 0
+    )
+  ) {
+    return;
+  }
   ctx.tokenMeter.record({
     sessionId,
+    requestId: request.metadata.requestId,
     inputTokens: tokens.input || 0,
     outputTokens: tokens.output || 0,
+    ...(tokens.reasoning ? { reasoningTokens: tokens.reasoning } : {}),
     ...(tokens.cacheRead ? { cacheReadTokens: tokens.cacheRead } : {}),
     ...(tokens.cacheWrite ? { cacheWriteTokens: tokens.cacheWrite } : {}),
     providerName: route.providerId,

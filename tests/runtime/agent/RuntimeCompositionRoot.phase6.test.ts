@@ -1,6 +1,7 @@
 import { ProviderFactory } from '../../../src/domain/providers/infrastructure/adapters/ProviderFactory.js';
 import { getRuntimeCompositionRoot, RuntimeCompositionRoot } from '../../../src/domain/execution/infrastructure/agent/RuntimeCompositionRoot.js';
 import type { LlmRuntimeService } from '../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
+import { resolveSessionForkService } from '../../../src/domain/execution/infrastructure/sessions/SessionForkRuntime.js';
 
 type AnyAsPartial = {
   <T>(input: unknown): T;
@@ -28,6 +29,11 @@ describe('RuntimeCompositionRoot (Phase 6)', () => {
     const second = getRuntimeCompositionRoot('web-app');
     expect(second).toBe(first);
     expect(first.describeRuntime().surface).toBe('cli');
+  });
+
+  it('uses the process-wide session fork owner without replacing it', () => {
+    const root = getRuntimeCompositionRoot('test');
+    expect(root.getSessionForkService()).toBe(resolveSessionForkService());
   });
 
   it('exposes one engine behind both the canonical contract and the compatibility facade', () => {
