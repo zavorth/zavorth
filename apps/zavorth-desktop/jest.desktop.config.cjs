@@ -7,6 +7,7 @@ const filteredBaseMapper = Object.fromEntries(
   Object.entries(base.moduleNameMapper || {}).filter(
     ([pattern]) =>
       !pattern.startsWith('^@/') &&
+      !pattern.startsWith('^\\.\\.') &&
       pattern !== '^@zavorth/(.*)\\.js$' &&
       pattern !== '^@zavorth/(.*)$',
   ),
@@ -26,6 +27,7 @@ module.exports = {
     '^@zavorth/ui/(.*)$': '<rootDir>/packages/zavorth-ui/src/$1',
     '^@/(.*)\\.js$': '<rootDir>/apps/zavorth-desktop/src/$1',
     '^@/(.*)$': '<rootDir>/apps/zavorth-desktop/src/$1',
+    '^(\\.{1,2}/.*)\\.js$': '$1',
     ...filteredBaseMapper,
     '^@zavorth/(.*)\\.js$': '<rootDir>/src/$1',
     '^@zavorth/(.*)$': '<rootDir>/src/$1',

@@ -15,12 +15,22 @@ import {
   IconSparkles,
   IconCalendar,
   IconX,
+  IconTerminal2,
+  IconWorld,
+  IconGitBranch,
+  IconLayoutColumns,
+  IconMoon,
+  IconSun,
+  IconDeviceDesktop,
 } from '@tabler/icons-react';
 import { useTranslator, type MessageKey, type BotSummary } from '@zavorth/ui';
 import {
   sessionsStore,
   botsStore,
   projectsStore,
+  activeSessionIdStore,
+  splitSessionIdStore,
+  setSplitSession,
   setActiveSession,
   createNewSession,
   setSelectedBotId,
@@ -33,6 +43,11 @@ import { fileTreeStore, openFileInEditor } from '@/core/workspace/WorkspaceFiles
 import type { FileTreeNode, ProjectRecord } from '../../../electron/bridge/IpcContracts.js';
 import { openSettings, type DesktopSettingsTabId } from '@/core/settings/SettingsBus';
 import { openSurface } from '@/core/shell/SurfaceBus';
+import {
+  toggleRightPane,
+  openRightPaneTab,
+} from '@/core/workspace/workspaceLayoutStorage';
+import { setDisplayPreference } from '@/core/theme/CustomThemeBus';
 
 export interface CommandPaletteModalProps {
   readonly isOpen: boolean;
@@ -164,6 +179,140 @@ export function buildPaletteItems(options: PaletteItemFactoryOptions): readonly 
       openSurface('scheduled');
     },
     keywords: ['scheduled', 'cron', 'automation', 'tasks', 'timers'],
+  });
+
+  // Tool Panel & Workspace Actions
+  items.push({
+    id: 'action-toggle-right-panel',
+    category: 'actions',
+    categoryLabel: actionCategoryLabel,
+    title: t('commandPalette.action.toggleRightPanel'),
+    subtitle: t('commandPalette.action.toggleRightPanelDesc'),
+    icon: <IconLayoutColumns size={16} className="text-zv-secondary" aria-hidden="true" />,
+    onSelect: () => {
+      openSurface('workspace');
+      toggleRightPane();
+    },
+    keywords: ['panel', 'right panel', 'sidebar', 'preview', 'hide', 'show', 'toggle'],
+  });
+
+  items.push({
+    id: 'action-open-terminal',
+    category: 'actions',
+    categoryLabel: actionCategoryLabel,
+    title: t('commandPalette.action.openTerminal'),
+    subtitle: t('commandPalette.action.openTerminalDesc'),
+    icon: <IconTerminal2 size={16} className="text-zv-accent" aria-hidden="true" />,
+    onSelect: () => {
+      openSurface('workspace');
+      openRightPaneTab('terminal');
+    },
+    keywords: ['terminal', 'console', 'cli', 'bash', 'shell', 'sh', 'pty', 'cmd'],
+  });
+
+  items.push({
+    id: 'action-open-files',
+    category: 'actions',
+    categoryLabel: actionCategoryLabel,
+    title: t('commandPalette.action.openFiles'),
+    subtitle: t('commandPalette.action.openFilesDesc'),
+    icon: <IconFolder size={16} className="text-zv-accent" aria-hidden="true" />,
+    onSelect: () => {
+      openSurface('workspace');
+      openRightPaneTab('files');
+    },
+    keywords: ['files', 'explorer', 'file tree', 'workspace files', 'browse', 'code'],
+  });
+
+  items.push({
+    id: 'action-open-browser',
+    category: 'actions',
+    categoryLabel: actionCategoryLabel,
+    title: t('commandPalette.action.openBrowser'),
+    subtitle: t('commandPalette.action.openBrowserDesc'),
+    icon: <IconWorld size={16} className="text-zv-accent" aria-hidden="true" />,
+    onSelect: () => {
+      openSurface('workspace');
+      openRightPaneTab('browser');
+    },
+    keywords: ['browser', 'web', 'preview', 'localhost', 'dev server', 'url', 'http'],
+  });
+
+  items.push({
+    id: 'action-open-changes',
+    category: 'actions',
+    categoryLabel: actionCategoryLabel,
+    title: t('commandPalette.action.openChanges'),
+    subtitle: t('commandPalette.action.openChangesDesc'),
+    icon: <IconGitBranch size={16} className="text-zv-accent" aria-hidden="true" />,
+    onSelect: () => {
+      openSurface('workspace');
+      openRightPaneTab('changes');
+    },
+    keywords: ['changes', 'git', 'diff', 'modified', 'working tree', 'branch', 'vcs'],
+  });
+
+  items.push({
+    id: 'action-toggle-split',
+    category: 'actions',
+    categoryLabel: actionCategoryLabel,
+    title: t('commandPalette.action.toggleSplit'),
+    subtitle: t('commandPalette.action.toggleSplitDesc'),
+    icon: <IconLayoutColumns size={16} className="text-zv-secondary" aria-hidden="true" />,
+    onSelect: () => {
+      openSurface('workspace');
+      const currentSplit = splitSessionIdStore.get();
+      if (currentSplit) {
+        setSplitSession(null);
+      } else {
+        const activeId = activeSessionIdStore.get();
+        const other = (options.sessions ?? []).find((s) => s.id !== activeId);
+        if (other) {
+          setSplitSession(other.id);
+        }
+      }
+    },
+    keywords: ['split', 'dual', 'side by side', 'compare', 'screen', 'columns'],
+  });
+
+  // Theme Switching Actions
+  items.push({
+    id: 'action-theme-dark',
+    category: 'actions',
+    categoryLabel: actionCategoryLabel,
+    title: t('commandPalette.action.themeDark'),
+    subtitle: t('commandPalette.action.themeDarkDesc'),
+    icon: <IconMoon size={16} className="text-zv-secondary" aria-hidden="true" />,
+    onSelect: () => {
+      setDisplayPreference('mode', 'dark');
+    },
+    keywords: ['dark', 'theme', 'night', 'mode', 'black'],
+  });
+
+  items.push({
+    id: 'action-theme-light',
+    category: 'actions',
+    categoryLabel: actionCategoryLabel,
+    title: t('commandPalette.action.themeLight'),
+    subtitle: t('commandPalette.action.themeLightDesc'),
+    icon: <IconSun size={16} className="text-zv-secondary" aria-hidden="true" />,
+    onSelect: () => {
+      setDisplayPreference('mode', 'light');
+    },
+    keywords: ['light', 'theme', 'day', 'mode', 'white'],
+  });
+
+  items.push({
+    id: 'action-theme-system',
+    category: 'actions',
+    categoryLabel: actionCategoryLabel,
+    title: t('commandPalette.action.themeSystem'),
+    subtitle: t('commandPalette.action.themeSystemDesc'),
+    icon: <IconDeviceDesktop size={16} className="text-zv-secondary" aria-hidden="true" />,
+    onSelect: () => {
+      setDisplayPreference('mode', 'system');
+    },
+    keywords: ['system', 'theme', 'os', 'auto', 'mode'],
   });
 
   // 2. Settings Tabs

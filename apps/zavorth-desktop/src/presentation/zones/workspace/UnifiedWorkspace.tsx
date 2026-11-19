@@ -307,12 +307,12 @@ export const UnifiedWorkspace: React.FC = () => {
           <button
             type="button"
             data-testid="rail-btn-toggle"
-            onClick={() => setIsRightPaneOpen((prev) => !prev)}
+            onClick={toggleRightPane}
             className={`w-8 h-8 rounded-md flex items-center justify-center transition-colors cursor-pointer ${
               isRightPaneOpen ? 'text-zv-accent hover:bg-zv-hover' : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover'
             }`}
-            title={isRightPaneOpen ? 'Hide right panel (Ctrl+Shift+B)' : 'Show right panel (Ctrl+Shift+B)'}
-            aria-label="Toggle right panel"
+            title={t('commandPalette.action.toggleRightPanel')}
+            aria-label={t('commandPalette.action.toggleRightPanel')}
           >
             <IconLayoutColumns size={15} />
           </button>

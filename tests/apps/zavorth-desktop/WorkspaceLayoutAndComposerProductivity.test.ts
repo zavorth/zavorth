@@ -142,4 +142,51 @@ describe('WorkspaceLayoutStorage (ADR-037)', () => {
       expect(history).toEqual([]);
     });
   });
+
+  describe('Command Palette Actions Integration (Bloco 2)', () => {
+    it('generates all workspace tool, split view and theme switching actions', async () => {
+      const { buildPaletteItems, filterPaletteItems } = await import(
+        '../../../apps/zavorth-desktop/src/presentation/shell/CommandPaletteModal'
+      );
+      const { $workspaceLayout } = await import(
+        '../../../apps/zavorth-desktop/src/core/workspace/workspaceLayoutStorage'
+      );
+
+      const items = buildPaletteItems({
+        translate: (key) => key,
+      });
+
+      const itemIds = items.map((i) => i.id);
+      expect(itemIds).toContain('action-toggle-right-panel');
+      expect(itemIds).toContain('action-open-terminal');
+      expect(itemIds).toContain('action-open-files');
+      expect(itemIds).toContain('action-open-browser');
+      expect(itemIds).toContain('action-open-changes');
+      expect(itemIds).toContain('action-toggle-split');
+      expect(itemIds).toContain('action-theme-dark');
+      expect(itemIds).toContain('action-theme-light');
+      expect(itemIds).toContain('action-theme-system');
+
+      // Test action-toggle-right-panel toggling layout store
+      const initialOpen = $workspaceLayout.get().isRightPaneOpen;
+      const toggleAction = items.find((i) => i.id === 'action-toggle-right-panel');
+      expect(toggleAction).toBeDefined();
+      toggleAction?.onSelect();
+      expect($workspaceLayout.get().isRightPaneOpen).toBe(!initialOpen);
+
+      // Test action-open-files sets files tab and opens pane
+      const openFilesAction = items.find((i) => i.id === 'action-open-files');
+      expect(openFilesAction).toBeDefined();
+      openFilesAction?.onSelect();
+      expect($workspaceLayout.get().rightPanelTab).toBe('files');
+      expect($workspaceLayout.get().isRightPaneOpen).toBe(true);
+
+      // Test filterPaletteItems matching keywords
+      const terminalMatches = filterPaletteItems(items, 'terminal');
+      expect(terminalMatches.some((m) => m.id === 'action-open-terminal')).toBe(true);
+
+      const themeMatches = filterPaletteItems(items, 'dark');
+      expect(themeMatches.some((m) => m.id === 'action-theme-dark')).toBe(true);
+    });
+  });
 });
