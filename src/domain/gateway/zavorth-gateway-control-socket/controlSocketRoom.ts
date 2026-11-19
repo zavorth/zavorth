@@ -141,34 +141,7 @@ export async function handleRoomSend(input: {
     throw new GatewayRoomSendError('not_found', `Unknown session group: ${groupId}`);
   }
 
-  const decision = resolveRouting(group, message);
-
-  // When the `auto` policy did not match an explicit mention, the deterministic
-  // rule falls back to leader → everyone. Before using that fallback, ask the
-  // content router (LLM) which member is best suited. If it cannot decide, the
-  // caller falls back to the deterministic rule — never silently to "everyone".
-  let finalDecision = decision;
-  if (
-    input.contentRouter &&
-    decision.policy === 'auto' &&
-    decision.source === 'rule' &&
-    decision.mentionedSessionIds.length === 0
-  ) {
-    const members: GatewayRoomMember[] = group.sessionIds.map((sessionId) => ({
-      sessionId,
-    }));
-    const content = await input.contentRouter.route(message, members);
-    if (content?.sessionId) {
-      finalDecision = {
-        ...decision,
-        recipientSessionIds: [content.sessionId],
-        mentionedSessionIds: [],
-        explain: content.explain,
-        source: 'content',
-      };
-    }
-  }
-
+  const finalDecision = await resolveFinalRouting(group, message, input);
   const originSessionId = String(input.params.sessionId ?? '').trim() || null;
   const platform = String(input.params.platform ?? '').trim() || 'web';
   const turnId = randomUUID();
@@ -185,17 +158,7 @@ export async function handleRoomSend(input: {
     at: new Date().toISOString(),
   });
 
-  const operatorMessage: GatewayRoomMessagePayload = {
-    groupId,
-    turnId,
-    messageId: randomUUID(),
-    sessionId: null,
-    role: 'user',
-    content: message,
-    at: new Date().toISOString(),
-  };
-  input.sendEvent?.('room.message', operatorMessage);
-  recordRoomMessage(input, operatorMessage);
+  await emitOperatorMessage(input, groupId, turnId, message);
 
   const assignments: GatewayRoomAssignment[] = [];
   for (const sessionId of finalDecision.recipientSessionIds) {
@@ -216,28 +179,10 @@ export async function handleRoomSend(input: {
       recordRoomMessage(input, replyMessage);
     }
 
-    input.sendEvent?.('room.assignment', {
-      groupId,
-      turnId,
-      sessionId,
-      policy: finalDecision.policy,
-      reason: finalDecision.reason,
-      ok: delivery.assignment.ok,
-      ...(delivery.assignment.error === undefined ? {} : { error: delivery.assignment.error }),
-      at: new Date().toISOString(),
-    });
+    emitAssignmentEvent(input, groupId, turnId, sessionId, finalDecision, delivery.assignment);
   }
 
-  return {
-    groupId,
-    turnId,
-    policy: finalDecision.policy,
-    reason: finalDecision.reason,
-    explain: finalDecision.explain,
-    source: finalDecision.source,
-    recipients: finalDecision.recipientSessionIds,
-    assignments,
-  };
+  return buildRoomSendOutcome(groupId, turnId, finalDecision, assignments);
 }
 
 /**
@@ -418,4 +363,108 @@ function findLastIndex<T>(items: readonly T[], predicate: (item: T) => boolean):
 function readMessage(params: Record<string, unknown>): string {
   const raw = params.message ?? params.text ?? params.content ?? params.prompt;
   return String(raw ?? '').trim();
+}
+
+/**
+ * Resolves the routing decision, consulting the content router when `auto`
+ * has no explicit mention. Falls back to the deterministic rule if the
+ * content router cannot decide — never silently to "everyone".
+ */
+async function resolveFinalRouting(
+  group: GatewayRoomGroup,
+  message: string,
+  input: {
+    readonly contentRouter?: GatewayRoomContentRouter;
+  },
+): Promise<GatewayRoomRoutingDecision> {
+  const decision = resolveRouting(group, message);
+
+  if (
+    input.contentRouter &&
+    decision.policy === 'auto' &&
+    decision.source === 'rule' &&
+    decision.mentionedSessionIds.length === 0
+  ) {
+    const members: GatewayRoomMember[] = group.sessionIds.map((sessionId) => ({
+      sessionId,
+    }));
+    const resolved = await input.contentRouter.route(message, members);
+    if (resolved?.sessionId) {
+      return {
+        ...decision,
+        recipientSessionIds: [resolved.sessionId],
+        mentionedSessionIds: [],
+        explain: resolved.explain,
+        source: 'content',
+      };
+    }
+  }
+
+  return decision;
+}
+
+/**
+ * Emits the operator's own message as room.message and records it.
+ */
+async function emitOperatorMessage(
+  input: { readonly sendEvent?: GatewayRoomEventSender; readonly transcript?: GatewayRoomTranscriptService },
+  groupId: string,
+  turnId: string,
+  message: string,
+): Promise<void> {
+  const operatorMessage: GatewayRoomMessagePayload = {
+    groupId,
+    turnId,
+    messageId: randomUUID(),
+    sessionId: null,
+    role: 'user',
+    content: message,
+    at: new Date().toISOString(),
+  };
+  input.sendEvent?.('room.message', operatorMessage);
+  recordRoomMessage(input, operatorMessage);
+}
+
+/**
+ * Emits the room.assignment event for one member delivery.
+ */
+function emitAssignmentEvent(
+  input: { readonly sendEvent?: GatewayRoomEventSender },
+  groupId: string,
+  turnId: string,
+  sessionId: string,
+  decision: GatewayRoomRoutingDecision,
+  assignment: GatewayRoomAssignment,
+): void {
+  input.sendEvent?.('room.assignment', {
+    groupId,
+    turnId,
+    sessionId,
+    policy: decision.policy,
+    reason: decision.reason,
+    ok: assignment.ok,
+    ...(assignment.error === undefined ? {} : { error: assignment.error }),
+    at: new Date().toISOString(),
+  });
+}
+
+/**
+ * Builds the room.send response object from the final decision and deliveries.
+ */
+function buildRoomSendOutcome(
+  groupId: string,
+  turnId: string,
+  decision: GatewayRoomRoutingDecision,
+  assignments: readonly GatewayRoomAssignment[],
+): GatewayRoomSendOutcome {
+  return {
+    groupId,
+    turnId,
+    policy: decision.policy,
+    reason: decision.reason,
+    explain: decision.explain,
+    source: decision.source,
+    recipients: decision.recipientSessionIds,
+    assignments,
+  };
 }
