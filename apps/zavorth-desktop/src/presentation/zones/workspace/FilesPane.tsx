@@ -335,7 +335,7 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
       {/* LEFT SUBPANEL: File Explorer Tree (160px Compact / Collapsible)       */}
       {/* ===================================================================== */}
       {isTreeVisible && (
-        <div className="w-52 shrink-0 border-r border-zv-line flex flex-col bg-zv-canvas">
+        <div className="w-[42%] min-w-[145px] max-w-[210px] shrink-0 border-r border-zv-line flex flex-col bg-zv-canvas">
           {/* Unified Search + Quick Actions Row */}
           <div className="p-2 flex items-center gap-1 shrink-0">
             <div className="flex-1 min-w-0 flex items-center gap-1.5 px-2 py-1 rounded-lg bg-zv-sunken/60 text-[11px] text-zv-secondary focus-within:bg-zv-sunken transition-colors">

@@ -907,19 +907,19 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         )}
 
         {/* Sub-bar Below Composer */}
-        <div className="flex items-center justify-between text-[11px] text-zv-muted/85 select-none px-1.5">
-          <div className="flex items-center gap-2 min-w-0">
+        <div className="flex items-center justify-between gap-2 text-[11px] text-zv-muted/85 select-none px-1.5 overflow-hidden">
+          <div className="flex items-center gap-1.5 min-w-0 shrink">
             {!isBotSession && activeWorkspace && (
-              <div className="relative">
+              <div className="relative min-w-0">
                 <button
                   type="button"
                   onClick={() => setIsWorkspaceMenuOpen(!isWorkspaceMenuOpen)}
-                  className="flex items-center gap-1.5 text-[11px] text-zv-secondary hover:text-zv-primary py-0.5 px-1.5 rounded-md hover:bg-zv-hover transition-colors cursor-pointer select-none"
+                  className="flex items-center gap-1.5 text-[11px] text-zv-secondary hover:text-zv-primary py-0.5 px-1.5 rounded-md hover:bg-zv-hover transition-colors cursor-pointer select-none whitespace-nowrap"
                   title={t('composer.projectHint')}
                 >
                   <IconFolder size={13} stroke={1.5} className="text-zv-muted shrink-0" />
-                  <span className="font-medium truncate max-w-[140px]">{workspaceLabel}</span>
-                  <IconChevronDown size={10} stroke={1.5} className="text-zv-muted" />
+                  <span className="font-medium truncate max-w-[110px]">{workspaceLabel}</span>
+                  <IconChevronDown size={10} stroke={1.5} className="text-zv-muted shrink-0" />
                 </button>
 
                 {isWorkspaceMenuOpen && (
@@ -985,16 +985,16 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                 closeAllPopovers();
                 setIsPermissionOpen(nextState);
               }}
-              className="flex items-center gap-1 text-[11px] font-medium text-zv-muted hover:text-zv-primary px-1.5 py-0.5 rounded-md hover:bg-zv-hover transition-colors cursor-pointer"
+              className="flex items-center gap-1 text-[11px] font-medium text-zv-muted hover:text-zv-primary px-1.5 py-0.5 rounded-md hover:bg-zv-hover transition-colors cursor-pointer whitespace-nowrap shrink-0"
               title={t('composer.permissionHint')}
             >
               <span>{mode}</span>
-              <IconChevronDown size={10} stroke={1.5} className="text-zv-disabled" />
+              <IconChevronDown size={10} stroke={1.5} className="text-zv-disabled shrink-0" />
             </button>
           </div>
 
-          <div className="flex items-center gap-2.5 font-mono text-[10.5px]">
-            <span className="text-zv-muted/75">
+          <div className="flex items-center gap-2 font-mono text-[10.5px] shrink-0 whitespace-nowrap">
+            <span className="hidden lg:inline text-zv-muted/75">
               {turnsCount === 1 ? t('common.turnsSingle', { count: turnsCount }) : t('common.turnsCount', { count: turnsCount })}
             </span>
 

@@ -127,7 +127,7 @@ export const UnifiedWorkspace: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 h-full flex overflow-hidden bg-zv-canvas relative">
+    <div className="flex-1 min-w-0 h-full flex overflow-hidden bg-zv-canvas relative">
       {/* Pointer-drag shield overlay when dragging splitter */}
       {isDraggingResize && (
         <div
@@ -137,7 +137,7 @@ export const UnifiedWorkspace: React.FC = () => {
       )}
 
       {/* Central Area: Single Pane or Side-by-Side Dual Split Screen */}
-      <div className="flex-1 h-full flex flex-col overflow-hidden min-w-[340px] relative">
+      <div className="flex-1 min-w-[260px] h-full flex flex-col overflow-hidden relative">
         <div className="flex-1 flex overflow-hidden">
           {/* Primary Active Session Pane */}
           <div className="flex-1 h-full flex flex-col overflow-hidden">
@@ -186,7 +186,14 @@ export const UnifiedWorkspace: React.FC = () => {
 
       {/* Right Tool Panel: Expands conditionally when isRightPaneOpen is true */}
       {isRightPaneOpen && (
-        <div className="flex h-full shrink-0 select-none">
+        <div
+          style={{
+            width: isMaximized ? '70%' : `${rightPaneWidth}px`,
+            maxWidth: isMaximized ? '70%' : '46%',
+            transition: 'none',
+          }}
+          className="flex h-full shrink-0 min-w-[260px] select-none overflow-hidden"
+        >
           {/* Resize Separator Handle */}
           <div
             data-testid="right-panel-resize-handle"
@@ -196,14 +203,7 @@ export const UnifiedWorkspace: React.FC = () => {
             title="Drag to resize right panel"
           />
 
-          <div
-            style={{
-              width: isMaximized ? '820px' : `${rightPaneWidth}px`,
-              maxWidth: isMaximized ? '70vw' : '46vw',
-              transition: 'none',
-            }}
-            className="h-full flex flex-col shrink-0 overflow-hidden"
-          >
+          <div className="flex-1 min-w-0 h-full flex flex-col overflow-hidden">
             <DevPreviewPane
               activeTab={rightPanelTab}
               onTabChange={openRightPaneTab}
