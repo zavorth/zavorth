@@ -385,8 +385,8 @@ export class WebAppService {
     }
 
     const isNodeMeshPublicRoute =
-      (pathname === '/api/domain/surface/web/domain/nodes/pairing/claim' && req.method === 'POST')
-      || (pathname === '/api/domain/surface/web/nodes/heartbeat' && req.method === 'POST');
+      (pathname === '/api/web/domain/nodes/pairing/claim' && req.method === 'POST')
+      || (pathname === '/api/web/nodes/heartbeat' && req.method === 'POST');
 
     if (
       (pathname === '/api/domain/surface/web/zavorthControl' || pathname === '/api/web/zavorthControl')

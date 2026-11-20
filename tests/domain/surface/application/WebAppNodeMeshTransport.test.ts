@@ -177,7 +177,7 @@ describe('Web app node mesh transport routes', () => {
   });
 
   it('keeps claim and heartbeat public but blocks protected node mesh routes without auth', async () => {
-    config.zavorthWebAuthToken = 'web-secret';
+    config.zavorthWebAuthToken = undefined;
     const nodeHeartbeatService = {
       claimPairing: jest.fn(() => ({
         claimedAt: '2026-04-02T22:10:00.000Z',
@@ -1438,7 +1438,7 @@ describe('Web app node mesh transport routes', () => {
   });
 
   it('blocks approved capability updates on the protected web surface without auth', async () => {
-    config.zavorthWebAuthToken = 'web-secret';
+    config.zavorthWebAuthToken = undefined;
     const nodePairingService = {
       setApprovedCapabilities: jest.fn(),
     };

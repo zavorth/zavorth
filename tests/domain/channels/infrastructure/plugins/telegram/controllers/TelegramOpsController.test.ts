@@ -1,4 +1,5 @@
 import { TelegramOpsController } from '../../../../../../../src/domain/channels/infrastructure/plugins/telegram/controllers/TelegramOpsController';
+import { config } from '../../../../../../../src/shared/config/index.js';
 
 import {
   InMemoryCentralApprovalPort,
@@ -925,21 +926,27 @@ describe('TelegramOpsController', () => {
   });
 
   it('reports the current primary and ZavorthBridge models', async () => {
-    const ctx = {
-      reply: jest.fn().mockResolvedValue(undefined),
-    } as { reply: jest.Mock };
-    const controller = createController({
-      zavorthBridgePreferenceStore: {
-        getPreferredModel: jest.fn().mockResolvedValue('gemini-2.5-pro'),
-      },
-    });
+    const originalLlmProvider = config.llmProvider;
+    config.llmProvider = 'gemini';
+    try {
+      const ctx = {
+        reply: jest.fn().mockResolvedValue(undefined),
+      } as { reply: jest.Mock };
+      const controller = createController({
+        zavorthBridgePreferenceStore: {
+          getPreferredModel: jest.fn().mockResolvedValue('gemini-2.5-pro'),
+        },
+      });
 
-    await controller.handleModels(ctx as unknown as Parameters<typeof controller.handleModels>[0]);
+      await controller.handleModels(ctx as unknown as Parameters<typeof controller.handleModels>[0]);
 
-    const modelText = ctx.reply.mock.calls[0][0];
-    expect(modelText).toContain('Current conversational model');
-    expect(modelText).toContain('Preferred ZavorthBridge model');
-    expect(modelText).toContain('gemini-2.5-pro');
+      const modelText = ctx.reply.mock.calls[0][0];
+      expect(modelText).toContain('Current conversational model');
+      expect(modelText).toContain('Preferred ZavorthBridge model');
+      expect(modelText).toContain('gemini-2.5-pro');
+    } finally {
+      config.llmProvider = originalLlmProvider;
+    }
   });
 
   it('confirms WSL start with the verified distro status', async () => {
