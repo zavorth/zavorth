@@ -488,44 +488,46 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({ isVisible = true }) 
   return (
     <div className="flex-1 flex flex-col bg-zv-canvas overflow-hidden select-none h-full">
       {/* Multi-Tab Strip */}
-      <div className="h-7 px-1.5 bg-zv-code border-b border-zv-line flex items-center justify-between gap-1 shrink-0 overflow-x-auto scrollbar-none">
-        <div className="flex items-center gap-1 min-w-0 overflow-x-auto scrollbar-none">
-          {tabs.map((tab) => {
-            const isTabActive = tab.tabId === activeTabId;
-            return (
-              <div
-                key={tab.tabId}
-                data-testid={`terminal-tab-${tab.tabId}`}
-                onClick={() => setActiveTabId(tab.tabId)}
-                className={`group flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium cursor-pointer transition-colors shrink-0 border ${
-                  isTabActive
-                    ? 'bg-zv-canvas text-zv-primary border-zv-line shadow-xs'
-                    : 'bg-transparent text-zv-muted border-transparent hover:bg-zv-hover hover:text-zv-primary'
-                }`}
-              >
-                <span
-                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                    tab.isReady
-                      ? 'bg-zv-success-solid shadow-[0_0_5px_var(--zv-alias-glow-success-strong)]'
-                      : 'bg-zv-warning-solid'
+      <div className="h-7 px-1.5 bg-zv-code border-b border-zv-line flex items-center justify-between gap-1 shrink-0 overflow-hidden">
+        <div className="flex items-center gap-1 min-w-0 flex-1">
+          <div className="flex items-center gap-1 min-w-0 overflow-x-auto scrollbar-none">
+            {tabs.map((tab) => {
+              const isTabActive = tab.tabId === activeTabId;
+              return (
+                <div
+                  key={tab.tabId}
+                  data-testid={`terminal-tab-${tab.tabId}`}
+                  onClick={() => setActiveTabId(tab.tabId)}
+                  className={`group flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium cursor-pointer transition-colors shrink-0 border ${
+                    isTabActive
+                      ? 'bg-zv-canvas text-zv-primary border-zv-line shadow-xs'
+                      : 'bg-transparent text-zv-muted border-transparent hover:bg-zv-hover hover:text-zv-primary'
                   }`}
-                />
-                <IconTerminal2 size={11} className={isTabActive ? 'text-zv-accent' : 'text-zv-muted'} />
-                <span className="font-mono text-[10.5px]">
-                  #{tab.index}: {tab.shell}
-                </span>
-                <button
-                  type="button"
-                  onClick={(e) => handleCloseTab(tab.tabId, e)}
-                  className="p-0.5 rounded hover:bg-zv-hover text-zv-muted hover:text-zv-danger opacity-60 group-hover:opacity-100 cursor-pointer"
-                  title={t('terminal.closeTab')}
-                  aria-label={t('terminal.closeTab')}
                 >
-                  <IconX size={10} />
-                </button>
-              </div>
-            );
-          })}
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                      tab.isReady
+                        ? 'bg-zv-success-solid shadow-[0_0_5px_var(--zv-alias-glow-success-strong)]'
+                        : 'bg-zv-warning-solid'
+                    }`}
+                  />
+                  <IconTerminal2 size={11} className={isTabActive ? 'text-zv-accent' : 'text-zv-muted'} />
+                  <span className="font-mono text-[10.5px]">
+                    #{tab.index}: {tab.shell}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={(e) => handleCloseTab(tab.tabId, e)}
+                    className="p-0.5 rounded hover:bg-zv-hover text-zv-muted hover:text-zv-danger opacity-60 group-hover:opacity-100 cursor-pointer"
+                    title={t('terminal.closeTab')}
+                    aria-label={t('terminal.closeTab')}
+                  >
+                    <IconX size={10} />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
 
           <button
             type="button"
@@ -542,16 +544,16 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({ isVisible = true }) 
         {/* Right: Quick Buffer Actions */}
         <div className="flex items-center gap-1 shrink-0">
           {shortCwd && (
-            <div className="hidden sm:flex items-center gap-1 text-zv-muted text-[10px] font-mono mr-1">
+            <div className="hidden lg:flex items-center gap-1 text-zv-muted text-[10px] font-mono mr-1">
               <IconFolder size={10} className="shrink-0" />
-              <span className="truncate max-w-[120px]" title={activeTab?.cwd}>
+              <span className="truncate max-w-[100px]" title={activeTab?.cwd}>
                 {shortCwd}
               </span>
             </div>
           )}
 
           {activeTab?.statusMessage && (
-            <span className="text-[10px] text-zv-muted mr-1 truncate max-w-[160px]" title={activeTab.statusMessage}>
+            <span className="hidden md:inline-block text-[10px] text-zv-muted mr-1 truncate max-w-[110px]" title={activeTab.statusMessage}>
               {activeTab.statusMessage}
             </span>
           )}
