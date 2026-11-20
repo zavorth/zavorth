@@ -7,23 +7,25 @@ import {
   type HapticPattern,
   type HapticPulse,
 } from '@zavorth/ui';
+import {
+  readScopedSetting,
+  writeScopedSetting,
+  KNOWN_SETTINGS,
+} from '../settings/ScopedSettingsStore';
 
 export const HAPTICS_MUTED_STORAGE_KEY = 'zavorth.presentation.haptics_muted';
 
 function readStoredMuted(): boolean {
-  if (typeof localStorage === 'undefined') {
-    return true;
-  }
-  const raw = localStorage.getItem(HAPTICS_MUTED_STORAGE_KEY);
-  if (raw === 'false') return false;
-  if (raw === 'true') return true;
-  return true; // Default muted per ADR-004
+  return readScopedSetting(KNOWN_SETTINGS.HAPTICS_MUTED, true, {
+    legacyKey: HAPTICS_MUTED_STORAGE_KEY,
+  });
 }
 
 function persistMuted(muted: boolean): void {
-  if (typeof localStorage !== 'undefined') {
-    localStorage.setItem(HAPTICS_MUTED_STORAGE_KEY, String(muted));
-  }
+  writeScopedSetting(KNOWN_SETTINGS.HAPTICS_MUTED, muted, {
+    legacyKey: HAPTICS_MUTED_STORAGE_KEY,
+    syncLegacyKey: true,
+  });
 }
 
 export const hapticsMutedStore = atom<boolean>(readStoredMuted());

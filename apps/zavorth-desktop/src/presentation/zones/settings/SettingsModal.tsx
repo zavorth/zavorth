@@ -14,10 +14,13 @@ import { localeStore, localePreferenceStore, setLocale } from '@/core/i18n/Local
 import {
   settingsTabStore,
   settingsNoticeStore,
+  settingsSearchQueryStore,
+  setSettingsSearchQuery,
   systemInfoStore,
   systemInfoStatusStore,
   setSettingsTab,
   loadSystemInfo,
+  type DesktopSettingsTabId,
 } from '@/core/settings/SettingsBus';
 import { activeWorkspaceStore } from '@/core/session/SessionBus';
 import {
@@ -26,11 +29,12 @@ import {
 } from '@/core/motion/HapticsBus';
 import { ProvidersSettingsPanel } from './panels/ProvidersSettingsPanel';
 import { ShortcutsSettingsPanel } from './panels/ShortcutsSettingsPanel';
+import { HapticsSettingsPanel } from './panels/HapticsSettingsPanel';
 
 export interface SettingsModalProps {
   readonly isOpen: boolean;
   readonly onClose: () => void;
-  readonly initialTab?: SettingsTabId;
+  readonly initialTab?: DesktopSettingsTabId;
 }
 
 /**
@@ -47,6 +51,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   const activeTab = useStore(settingsTabStore);
   const noticeKey = useStore(settingsNoticeStore);
+  const searchQuery = useStore(settingsSearchQueryStore);
   const locale = useStore(localeStore);
   const localePreference = useStore(localePreferenceStore);
   const sysInfo = useStore(systemInfoStore);
@@ -112,15 +117,57 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     () => [
       {
         id: 'providers',
-        label: t('settings.tab.providers') || 'Provedores de IA',
+        label: t('settings.tab.providers') || 'AI Providers',
         icon: 'chrome.plug',
+        keywords: [
+          'providers',
+          'ai',
+          'model',
+          'models',
+          'llm',
+          'api',
+          'key',
+          'secret',
+          'endpoint',
+          'openai',
+          'anthropic',
+          'ollama',
+          'deepseek',
+        ],
         render: () => <ProvidersSettingsPanel />,
       },
       {
         id: 'shortcuts',
         label: t('settings.tab.shortcuts') || 'Shortcuts',
         icon: 'chrome.keyboard',
+        keywords: [
+          'shortcuts',
+          'keyboard',
+          'keybinds',
+          'hotkeys',
+          'combos',
+          'actions',
+          'commands',
+          'rebind',
+        ],
         render: () => <ShortcutsSettingsPanel />,
+      },
+      {
+        id: 'haptics',
+        label: t('settings.haptics.title') || 'Haptics & Audio',
+        icon: 'chrome.volume',
+        keywords: [
+          'haptics',
+          'sound',
+          'audio',
+          'vibrate',
+          'vibration',
+          'tick',
+          'volume',
+          'sensory',
+          'mute',
+        ],
+        render: () => <HapticsSettingsPanel />,
       },
     ],
     [t],
@@ -162,7 +209,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           <Icon name="chrome.x" size={16} />
         </button>
 
-        {/* Embedded Authentic SettingsView */}
+        {/* Embedded Authentic SettingsView with panel search */}
         <div className="flex-1 min-h-0 overflow-hidden">
           <SettingsView
             host={settingsHost}
@@ -170,17 +217,23 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             onTabChange={setSettingsTab}
             noticeKey={noticeKey ?? undefined}
             extraTabs={extraTabs}
+            searchQuery={searchQuery}
+            onSearchQueryChange={setSettingsSearchQuery}
             className="h-full"
           />
         </div>
 
-        {/* Sensory Haptics Persistence Control (zavorth.presentation.haptics_muted) */}
+        {/* Sensory Haptics Quick Toggle */}
         <div className="shrink-0 flex items-center justify-between px-5 py-2.5 border-t border-[var(--zv-alias-border-subtle)] bg-[var(--zv-alias-surface-raised)] text-xs">
-          <div className="flex items-center gap-2 text-[var(--zv-alias-text-muted)]">
+          <div
+            className="flex items-center gap-2 text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)] cursor-pointer"
+            onClick={() => setSettingsTab('haptics')}
+            title="Open Haptics Settings Panel"
+          >
             <Icon name="chrome.volume" size={14} />
-            <span>{t('settings.haptics.title')}</span>
+            <span>{t('settings.haptics.title') || 'Sensory Haptics'}</span>
             <span className="font-mono text-[10px] opacity-75">
-              {`(zavorth.presentation.haptics_muted=${String(hapticsMuted)})`}
+              {`(zavorth.settings.haptics.muted=${String(hapticsMuted)})`}
             </span>
           </div>
           <button
@@ -195,7 +248,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 : 'bg-[var(--zv-alias-accent-soft)] text-[var(--zv-alias-accent-solid)] border-[var(--zv-alias-accent-solid)]'
             }`}
           >
-            {hapticsMuted ? t('settings.haptics.muted') : t('settings.haptics.enabled')}
+            {hapticsMuted ? t('settings.haptics.muted') || 'Muted' : t('settings.haptics.enabled') || 'Enabled'}
           </button>
         </div>
       </div>

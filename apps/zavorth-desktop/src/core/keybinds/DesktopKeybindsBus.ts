@@ -6,35 +6,35 @@ import {
   type ActionHandler,
   type RegisteredAction,
 } from '@zavorth/core';
+import {
+  readScopedSetting,
+  writeScopedSetting,
+  KNOWN_SETTINGS,
+} from '../settings/ScopedSettingsStore';
 
 export const KEYBINDS_STORAGE_KEY = 'zavorth.presentation.keybinds';
 
 function readStoredOverrides(): Record<string, readonly string[]> {
-  if (typeof localStorage === 'undefined') {
-    return {};
-  }
-  try {
-    const raw = localStorage.getItem(KEYBINDS_STORAGE_KEY);
-    if (!raw) return {};
-    const parsed: unknown = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') return {};
-    const result: Record<string, readonly string[]> = {};
-    for (const [key, val] of Object.entries(parsed)) {
-      if (Array.isArray(val)) {
-        result[key] = val.filter((item): item is string => typeof item === 'string');
-      }
+  const parsed = readScopedSetting<Record<string, readonly string[]>>(
+    KNOWN_SETTINGS.KEYBINDS,
+    {},
+    { legacyKey: KEYBINDS_STORAGE_KEY },
+  );
+  if (!parsed || typeof parsed !== 'object') return {};
+  const result: Record<string, readonly string[]> = {};
+  for (const [key, val] of Object.entries(parsed)) {
+    if (Array.isArray(val)) {
+      result[key] = val.filter((item): item is string => typeof item === 'string');
     }
-    return result;
-  } catch (err: unknown) {
-    console.warn('[DesktopKeybindsBus] Failed to parse stored keybind overrides:', err);
-    return {};
   }
+  return result;
 }
 
 function persistOverrides(overrides: Record<string, readonly string[]>): void {
-  if (typeof localStorage !== 'undefined') {
-    localStorage.setItem(KEYBINDS_STORAGE_KEY, JSON.stringify(overrides));
-  }
+  writeScopedSetting(KNOWN_SETTINGS.KEYBINDS, overrides, {
+    legacyKey: KEYBINDS_STORAGE_KEY,
+    syncLegacyKey: true,
+  });
 }
 
 export const keybindsVersionStore = atom<number>(0);

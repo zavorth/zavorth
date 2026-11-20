@@ -9,6 +9,30 @@ import type { ThemeMode } from '../themes/types';
  */
 export type ZavorthHostKind = 'desktop' | 'web';
 
+/** Specification for a floating surface window managed by the host. */
+export interface FloatingSurfaceWindowSpec {
+  readonly id: string;
+  readonly surfaceType: 'island' | 'hud' | 'companion' | 'quick-entry' | 'wake-indicator';
+  readonly width: number;
+  readonly height: number;
+  readonly x?: number;
+  readonly y?: number;
+  readonly alwaysOnTop?: boolean;
+  readonly transparent?: boolean;
+  readonly frame?: boolean;
+  readonly focusable?: boolean;
+  readonly title?: string;
+}
+
+/** Host controller for floating surface windows (ADR-007: single window owner). */
+export interface FloatingSurfaceWindowController {
+  readonly openSurface: (spec: FloatingSurfaceWindowSpec) => Promise<{ id: string; ok: boolean }>;
+  readonly closeSurface: (id: string) => Promise<void>;
+  readonly updateGeometry: (id: string, geometry: { width?: number; height?: number; x?: number; y?: number }) => Promise<void>;
+  readonly setAlwaysOnTop: (id: string, alwaysOnTop: boolean) => Promise<void>;
+  readonly listOpenSurfaces?: () => Promise<readonly string[]>;
+}
+
 /** Severity of a host notification. */
 export type ZavorthHostNotificationTone = 'neutral' | 'success' | 'warning' | 'danger';
 
@@ -43,6 +67,8 @@ export interface ZavorthHostCapabilities {
   readonly revealPath?: (path: string) => Promise<void>;
   /** Shows a message outside the UI tree. */
   readonly notify?: (notification: ZavorthHostNotification) => void;
+  /** Manages native or overlay floating surface windows without leaking BrowserWindow into components (ADR-007). */
+  readonly floatingSurfaces?: FloatingSurfaceWindowController;
 }
 
 /**

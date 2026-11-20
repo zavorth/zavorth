@@ -33,29 +33,29 @@ type ProviderFilterCategory = 'all' | 'active' | 'cloud' | 'local' | 'custom';
 function ProviderBrandIcon({ provider }: { readonly provider: ProviderRecord }) {
   const name = provider.name.toLowerCase();
   let monogram = provider.name.slice(0, 2).toUpperCase();
-  let bgClass = 'bg-[var(--zv-alias-surface-raised)] text-[var(--zv-alias-text-secondary)]';
+  let bgClass = 'bg-[var(--zv-alias-surface-raised)] text-[var(--zv-alias-text-secondary)] border border-[var(--zv-alias-border-subtle)]';
 
   if (name.includes('anthropic') || name.includes('claude')) {
     monogram = 'AN';
-    bgClass = 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20';
+    bgClass = 'bg-[var(--zv-alias-warning-soft)] text-[var(--zv-alias-text-warning)] border border-[var(--zv-alias-border-warning)]';
   } else if (name.includes('openai') || name.includes('gpt')) {
     monogram = 'OA';
-    bgClass = 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20';
+    bgClass = 'bg-[var(--zv-alias-success-soft)] text-[var(--zv-alias-text-success)] border border-[var(--zv-alias-border-success)]';
   } else if (name.includes('deepseek')) {
     monogram = 'DS';
-    bgClass = 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20';
+    bgClass = 'bg-[var(--zv-alias-info-soft)] text-[var(--zv-alias-text-info)] border border-[var(--zv-alias-border-info)]';
   } else if (name.includes('groq')) {
     monogram = 'GQ';
-    bgClass = 'bg-orange-500/10 text-orange-600 dark:text-orange-400 border border-orange-500/20';
+    bgClass = 'bg-[var(--zv-alias-warning-soft)] text-[var(--zv-alias-text-warning)] border border-[var(--zv-alias-border-warning)]';
   } else if (name.includes('ollama')) {
     monogram = 'OL';
-    bgClass = 'bg-zinc-500/10 text-zinc-600 dark:text-zinc-300 border border-zinc-500/20';
+    bgClass = 'bg-[var(--zv-alias-surface-sunken)] text-[var(--zv-alias-text-secondary)] border border-[var(--zv-alias-border-subtle)]';
   } else if (name.includes('mistral')) {
     monogram = 'MS';
-    bgClass = 'bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20';
+    bgClass = 'bg-[var(--zv-alias-danger-soft)] text-[var(--zv-alias-text-danger)] border border-[var(--zv-alias-border-danger)]';
   } else if (name.includes('gemini') || name.includes('google')) {
     monogram = 'GO';
-    bgClass = 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20';
+    bgClass = 'bg-[var(--zv-alias-violet-soft)] text-[var(--zv-alias-text-violet)] border border-[var(--zv-alias-border-violet)]';
   }
 
   return (
@@ -274,7 +274,9 @@ const ProviderRow: React.FC<ProviderRowProps> = ({
             <div className="hidden sm:flex items-center gap-1.5 text-[11px] font-mono text-[var(--zv-alias-text-muted)]">
               <span
                 className={`w-1.5 h-1.5 rounded-full ${
-                  provider.status === 'ready' ? 'bg-emerald-500' : 'bg-amber-500'
+                  provider.status === 'ready'
+                    ? 'bg-[var(--zv-alias-success-solid)]'
+                    : 'bg-[var(--zv-alias-warning-solid)]'
                 }`}
               />
               <span>{provider.latencyMs ? `${provider.latencyMs}ms` : 'active'}</span>
@@ -288,7 +290,9 @@ const ProviderRow: React.FC<ProviderRowProps> = ({
             aria-checked={provider.enabled}
             onClick={() => onToggleActive(!provider.enabled)}
             className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-              provider.enabled ? 'bg-emerald-500' : 'bg-[var(--zv-alias-border-default)]'
+              provider.enabled
+                ? 'bg-[var(--zv-alias-success-solid)]'
+                : 'bg-[var(--zv-alias-border-default)]'
             }`}
           >
             <span
@@ -383,7 +387,7 @@ const ProviderRow: React.FC<ProviderRowProps> = ({
                 <button
                   type="button"
                   onClick={onDelete}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-rose-500 hover:bg-rose-500/10 text-xs font-medium transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[var(--zv-alias-text-danger)] hover:bg-[var(--zv-alias-danger-soft)] text-xs font-medium transition-colors cursor-pointer"
                 >
                   <IconTrash size={13} />
                   <span>Delete</span>
@@ -484,7 +488,7 @@ const CreateCustomProviderModal: React.FC<CreateCustomModalProps> = ({
         </div>
 
         {errorMsg && (
-          <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-500 text-xs">
+          <div className="p-2.5 rounded-lg bg-[var(--zv-alias-danger-soft)] border border-[var(--zv-alias-border-danger)] text-[var(--zv-alias-text-danger)] text-xs">
             {errorMsg}
           </div>
         )}

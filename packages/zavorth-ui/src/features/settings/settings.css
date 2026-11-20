@@ -73,6 +73,49 @@
   min-width: 0;
 }
 
+/* Panel search */
+.zv-settings__search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.zv-settings__search-icon {
+  position: absolute;
+  left: 8px;
+  color: var(--zv-alias-text-muted);
+  pointer-events: none;
+}
+
+.zv-settings__search-input {
+  width: 100%;
+  padding: 6px 8px 6px 28px;
+  border: 1px solid var(--zv-alias-border-subtle);
+  border-radius: var(--zv-radius-md, 8px);
+  background: var(--zv-alias-surface-canvas);
+  color: var(--zv-alias-text-primary);
+  font-family: var(--zv-font-sans);
+  font-size: 12px;
+  outline: none;
+  transition: border-color var(--zv-motion-duration-fast, 120ms) var(--zv-motion-ease-standard);
+}
+
+.zv-settings__search-input:focus {
+  border-color: var(--zv-alias-focus-ring);
+}
+
+.zv-settings__search-input::placeholder {
+  color: var(--zv-alias-text-muted);
+}
+
+.zv-settings__empty-search {
+  padding: 16px 8px;
+  color: var(--zv-alias-text-muted);
+  font-size: 12px;
+  text-align: center;
+}
+
 .zv-settings__title {
   margin: 0;
   color: var(--zv-alias-text-primary);

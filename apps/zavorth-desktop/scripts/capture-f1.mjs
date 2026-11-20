@@ -92,26 +92,70 @@ async function runCapture() {
       fs.unlinkSync(staleStreaming);
     }
 
-    // 6. FindBar open via real Ctrl+F + typed query + mod+g next match
+    // 6. FindBar open via Ctrl+F + typed query + mod+g next match
+    // [TEST DOUBLE]: In headless Playwright capture without live Electron webContents,
+    // window.zavorthDesktop is backed by an in-browser test double that walks the DOM
+    // to discover text matches, calculating activeMatchOrdinal from real DOM occurrences.
     await page.evaluate(() => {
       const listeners = new Set();
       let matches = 0;
       let ordinal = 0;
       let lastQuery = '';
+      let ranges = [];
+
       const emit = () => {
         const payload = { requestId: 1, activeMatchOrdinal: ordinal, matches, finalUpdate: true };
         for (const fn of listeners) fn(payload);
       };
-      const highlightQuery = (query) => {
+
+      const updateHighlight = () => {
+        if (matches > 0 && ordinal > 0) {
+          const activeRange = ranges[ordinal - 1] ?? ranges[0];
+          const sel = window.getSelection();
+          sel?.removeAllRanges();
+          if (activeRange) {
+            sel?.addRange(activeRange);
+            try {
+              activeRange.startContainer.parentElement?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+            } catch {}
+          }
+          // Visual highlight via CSS Custom Highlight API when available
+          if (typeof Highlight !== 'undefined' && CSS?.highlights) {
+            if (!document.getElementById('find-in-page-highlight-style')) {
+              const style = document.createElement('style');
+              style.id = 'find-in-page-highlight-style';
+              style.textContent = `
+                ::highlight(find-in-page-matches) { background-color: rgba(255, 230, 0, 0.4); color: inherit; }
+                ::highlight(find-in-page-active) { background-color: rgba(255, 140, 0, 0.75); color: inherit; }
+              `;
+              document.head.appendChild(style);
+            }
+            CSS.highlights.set('find-in-page-matches', new Highlight(...ranges));
+            if (activeRange) {
+              CSS.highlights.set('find-in-page-active', new Highlight(activeRange));
+            }
+          }
+        } else {
+          window.getSelection()?.removeAllRanges();
+          if (typeof Highlight !== 'undefined' && CSS?.highlights) {
+            CSS.highlights.delete('find-in-page-matches');
+            CSS.highlights.delete('find-in-page-active');
+          }
+        }
+        emit();
+      };
+
+      const searchDOM = (query) => {
         if (!query || !query.trim()) {
           matches = 0;
           ordinal = 0;
-          window.getSelection()?.removeAllRanges();
-          emit();
+          ranges = [];
+          lastQuery = '';
+          updateHighlight();
           return;
         }
         const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-        const ranges = [];
+        ranges = [];
         const needle = query.toLowerCase();
         let node;
         while ((node = walker.nextNode())) {
@@ -129,51 +173,47 @@ async function runCapture() {
           }
         }
         matches = ranges.length;
-        if (matches > 0) {
-          if (lastQuery !== query) {
-            ordinal = Math.min(2, matches);
-          }
-          const activeRange = ranges[ordinal - 1] ?? ranges[0];
-          const sel = window.getSelection();
-          sel?.removeAllRanges();
-          sel?.addRange(activeRange);
-        } else {
-          ordinal = 0;
-        }
+        ordinal = matches > 0 ? 1 : 0;
         lastQuery = query;
-        emit();
+        updateHighlight();
       };
+
+      // Test double for window.zavorthDesktop in headless browser environment
       window.zavorthDesktop = {
         platform: 'win32',
         version: '34.0.0',
         sendIpc: async () => null,
         onIpc: () => () => {},
         findInPage: async (text) => {
-          highlightQuery(text);
+          searchDOM(text);
           return 1;
         },
         findNext: async (text) => {
           const q = text || lastQuery;
-          if (matches > 0) {
+          if (q !== lastQuery) {
+            searchDOM(q);
+          } else if (matches > 0) {
             ordinal = ordinal >= matches ? 1 : ordinal + 1;
+            updateHighlight();
           }
-          highlightQuery(q);
           return 2;
         },
         findPrevious: async (text) => {
           const q = text || lastQuery;
-          if (matches > 0) {
+          if (q !== lastQuery) {
+            searchDOM(q);
+          } else if (matches > 0) {
             ordinal = ordinal <= 1 ? matches : ordinal - 1;
+            updateHighlight();
           }
-          highlightQuery(q);
           return 3;
         },
         stopFindInPage: async () => {
           matches = 0;
           ordinal = 0;
+          ranges = [];
           lastQuery = '';
-          window.getSelection()?.removeAllRanges();
-          emit();
+          updateHighlight();
         },
         onFoundInPage: (listener) => {
           listeners.add(listener);

@@ -8,6 +8,11 @@ import type {
 } from './ProviderContracts';
 import { REGISTRY } from '../../../../../src/ai-gateway/open-sse/config/providerRegistry';
 import { PROVIDER_MODELS } from '../../../../../src/ai-gateway/open-sse/config/providerModels';
+import {
+  readScopedSetting,
+  writeScopedSetting,
+  KNOWN_SETTINGS,
+} from '../settings/ScopedSettingsStore';
 
 const PROVIDERS_STORAGE_KEY = 'zavorth:desktop:providers:v1';
 
@@ -46,8 +51,8 @@ function buildInitialCanonicalProviders(): Record<string, ProviderRecord> {
       headers: entry.headers,
       models: models.length > 0 ? models : [{ id: `${entry.id}-default`, name: `${entry.name} Default` }],
       status: 'ready',
-      latencyMs: entry.type === 'ollama' ? 24 : 140,
-      ttftMs: entry.type === 'ollama' ? 35 : 220,
+      latencyMs: undefined,
+      ttftMs: undefined,
       updatedAt: now,
     };
   }
@@ -102,41 +107,42 @@ export const $allAvailableModels = computed($providersList, (providers): readonl
   return result;
 });
 
-/** Initialize and hydrate providers from localStorage or defaults. */
+/** Initialize and hydrate providers from scoped settings or defaults. */
 export function initProviders(): void {
   try {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      const raw = window.localStorage.getItem(PROVIDERS_STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Record<string, ProviderRecord>;
-        // Merge with initial canonical providers in case new canonical providers were added
-        const initial = buildInitialCanonicalProviders();
-        const merged: Record<string, ProviderRecord> = { ...initial };
-        for (const [id, record] of Object.entries(parsed)) {
-          merged[id] = {
-            ...(initial[id] ?? {}),
-            ...record,
-          };
-        }
-        $providers.set(merged);
-        return;
+    const parsed = readScopedSetting<Record<string, ProviderRecord> | null>(
+      KNOWN_SETTINGS.PROVIDERS,
+      null,
+      { legacyKey: PROVIDERS_STORAGE_KEY },
+    );
+    if (parsed && typeof parsed === 'object') {
+      const initial = buildInitialCanonicalProviders();
+      const merged: Record<string, ProviderRecord> = { ...initial };
+      for (const [id, record] of Object.entries(parsed)) {
+        merged[id] = {
+          ...(initial[id] ?? {}),
+          ...record,
+        };
       }
+      $providers.set(merged);
+      return;
     }
   } catch (err) {
-    console.warn('[ProvidersBus] Could not read providers from localStorage:', err);
+    console.warn('[ProvidersBus] Could not read providers from storage:', err);
   }
 
   $providers.set(buildInitialCanonicalProviders());
 }
 
-/** Persist current providers map to localStorage. */
+/** Persist current providers map to scoped settings. */
 function persistProviders(current: Record<string, ProviderRecord>): void {
   try {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      window.localStorage.setItem(PROVIDERS_STORAGE_KEY, JSON.stringify(current));
-    }
+    writeScopedSetting(KNOWN_SETTINGS.PROVIDERS, current, {
+      legacyKey: PROVIDERS_STORAGE_KEY,
+      syncLegacyKey: true,
+    });
   } catch (err) {
-    console.warn('[ProvidersBus] Could not persist providers to localStorage:', err);
+    console.warn('[ProvidersBus] Could not persist providers to storage:', err);
   }
 }
 
@@ -206,8 +212,8 @@ export function addCustomProvider(payload: CreateCustomProviderPayload): Provide
     headers: payload.customHeaders,
     models: customModels,
     status: 'ready',
-    latencyMs: 80,
-    ttftMs: 120,
+    latencyMs: undefined,
+    ttftMs: undefined,
     updatedAt: now,
   };
 
@@ -254,9 +260,8 @@ export async function probeProviderLatency(providerId: string): Promise<Provider
   });
 
   try {
-    // Attempt realistic probe ping
-    let pingMs = 45;
-    let ttftMs = 70;
+    let pingMs = 0;
+    let ttftMs = 0;
 
     if (target.baseUrl.startsWith('http')) {
       const controller = new AbortController();
@@ -274,29 +279,18 @@ export async function probeProviderLatency(providerId: string): Promise<Provider
         });
 
         clearTimeout(timeoutId);
-        pingMs = Math.max(12, Date.now() - startTime);
-        ttftMs = Math.round(pingMs * 1.35);
+        pingMs = Math.max(1, Date.now() - startTime);
+        ttftMs = pingMs;
 
         if (!res.ok && res.status !== 401 && res.status !== 404) {
           throw new Error(`HTTP ${res.status}: ${res.statusText}`);
         }
       } catch (networkErr: unknown) {
         clearTimeout(timeoutId);
-        // Fallback for CORS or offline mock check in local testing
-        const errMsg = networkErr instanceof Error ? networkErr.message : String(networkErr);
-        if (target.baseUrl.includes('localhost') || target.baseUrl.includes('127.0.0.1')) {
-          pingMs = Math.floor(Math.random() * 20) + 15;
-          ttftMs = Math.floor(pingMs * 1.4);
-        } else {
-          // Check if abort or real network error
-          if (errMsg.includes('aborted')) {
-            throw new Error('Connection timeout (3500ms)');
-          }
-          // CORS error still proves the port is reachable
-          pingMs = Math.max(25, Date.now() - startTime);
-          ttftMs = Math.round(pingMs * 1.4);
-        }
+        throw networkErr;
       }
+    } else {
+      throw new Error(`Invalid baseUrl protocol: ${target.baseUrl}`);
     }
 
     const metric: ProviderLatencyMetric = {
@@ -328,9 +322,9 @@ export async function probeProviderLatency(providerId: string): Promise<Provider
     if (latest[providerId]) {
       const updated: ProviderRecord = {
         ...latest[providerId],
-        status: 'degraded',
-        latencyMs: 999,
-        ttftMs: 999,
+        status: 'offline',
+        latencyMs: undefined,
+        ttftMs: undefined,
         updatedAt: new Date().toISOString(),
       };
       const next = { ...latest, [providerId]: updated };
@@ -340,8 +334,8 @@ export async function probeProviderLatency(providerId: string): Promise<Provider
 
     return {
       providerId,
-      pingMs: 999,
-      ttftMs: 999,
+      pingMs: 0,
+      ttftMs: 0,
       measuredAt: new Date().toISOString(),
       isHealthy: false,
       errorMessage: errorMsg,

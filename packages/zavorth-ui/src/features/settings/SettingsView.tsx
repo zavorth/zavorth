@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import type { ReactElement } from 'react';
+import { useMemo, useState } from 'react';
+import type { KeyboardEvent, ReactElement } from 'react';
 
 import { Icon } from '../../icons/Icon';
 import type { IconName } from '../../icons/registry';
@@ -17,6 +17,7 @@ export interface SettingsExtraTab {
   readonly label: string;
   readonly icon: IconName;
   readonly gapBefore?: boolean;
+  readonly keywords?: readonly string[];
   readonly render: () => ReactElement;
 }
 
@@ -34,7 +35,49 @@ export interface SettingsViewProps {
   readonly className?: string;
   /** Optional extra tabs provided by the host application (e.g. AI Providers). */
   readonly extraTabs?: readonly SettingsExtraTab[];
+  /** Search query for filtering settings panels. */
+  readonly searchQuery?: string;
+  /** Called when the search query changes. */
+  readonly onSearchQueryChange?: (query: string) => void;
 }
+
+const TAB_KEYWORDS: Record<SettingsTabId, readonly string[]> = {
+  general: [
+    'general',
+    'language',
+    'region',
+    'locale',
+    'system',
+    'startup',
+    'session',
+    'resume',
+    'autocomplete',
+    'editor',
+    'double-click',
+  ],
+  appearance: [
+    'appearance',
+    'theme',
+    'palette',
+    'dark',
+    'light',
+    'mode',
+    'color',
+    'skin',
+    'brightness',
+    'contrast',
+  ],
+  about: [
+    'about',
+    'version',
+    'system',
+    'platform',
+    'architecture',
+    'electron',
+    'license',
+    'updates',
+  ],
+};
 
 /**
  * Authentic desktop Settings surface for Zavorth.
@@ -48,16 +91,62 @@ export function SettingsView({
   noticeKey,
   className,
   extraTabs,
+  searchQuery,
+  onSearchQueryChange,
 }: SettingsViewProps): ReactElement {
   const t = useTranslator();
   const [ownedTab, setOwnedTab] = useState<string>(activeTab ?? DEFAULT_SETTINGS_TAB);
+  const [internalQuery, setInternalQuery] = useState('');
   const currentTab = activeTab ?? ownedTab;
+  const activeSearch = (searchQuery !== undefined ? searchQuery : internalQuery).trim().toLowerCase();
+
+  const handleSearchChange = (val: string): void => {
+    if (searchQuery === undefined) {
+      setInternalQuery(val);
+    }
+    onSearchQueryChange?.(val);
+  };
 
   const selectTab = (tab: string): void => {
     if (activeTab === undefined) {
       setOwnedTab(tab);
     }
     onTabChange?.(tab);
+  };
+
+  const matchesTab = (id: string, label: string, keywords?: readonly string[]): boolean => {
+    if (!activeSearch) return true;
+    if (id.toLowerCase().includes(activeSearch)) return true;
+    if (label.toLowerCase().includes(activeSearch)) return true;
+    if (keywords?.some((k) => k.toLowerCase().includes(activeSearch))) return true;
+    return false;
+  };
+
+  const filteredStandardTabs = useMemo(
+    () =>
+      SETTINGS_TABS.filter((tab) =>
+        matchesTab(tab.id, t(tab.labelKey), TAB_KEYWORDS[tab.id]),
+      ),
+    [activeSearch, t],
+  );
+
+  const filteredExtraTabs = useMemo(
+    () =>
+      extraTabs?.filter((extra) =>
+        matchesTab(extra.id, extra.label, extra.keywords),
+      ) ?? [],
+    [activeSearch, extraTabs],
+  );
+
+  const totalMatches = filteredStandardTabs.length + filteredExtraTabs.length;
+
+  const handleSearchKeyDown = (e: KeyboardEvent<HTMLInputElement>): void => {
+    if (e.key === 'Enter') {
+      const first = filteredStandardTabs[0]?.id ?? filteredExtraTabs[0]?.id;
+      if (first) {
+        selectTab(first);
+      }
+    }
   };
 
   return (
@@ -82,26 +171,49 @@ export function SettingsView({
           </div>
         </div>
 
-        <ul className="zv-settings__tabs">
-          {SETTINGS_TABS.filter((tab) => tab.id !== 'about').map((tab) => (
-            <li
-              key={tab.id}
-              className={cx('zv-settings__tab-entry', tab.gapBefore && 'is-separated')}
-            >
-              <button
-                type="button"
-                className={cx('zv-settings__tab', currentTab === tab.id && 'is-active')}
-                aria-current={currentTab === tab.id ? 'page' : undefined}
-                onClick={() => selectTab(tab.id)}
-                data-testid={`settings-tab-${tab.id}`}
-              >
-                <Icon name={tab.icon} size={15} className="zv-settings__tab-icon" />
-                <span className="zv-settings__tab-label">{t(tab.labelKey)}</span>
-              </button>
-            </li>
-          ))}
+        {/* Search over panels */}
+        <div className="zv-settings__search">
+          <Icon name="chrome.search" size={13} className="zv-settings__search-icon" />
+          <input
+            type="search"
+            value={searchQuery !== undefined ? searchQuery : internalQuery}
+            onChange={(e) => handleSearchChange(e.target.value)}
+            onKeyDown={handleSearchKeyDown}
+            placeholder="Search panels..."
+            className="zv-settings__search-input"
+            data-testid="settings-search-input"
+            aria-label="Search settings panels"
+          />
+        </div>
 
-          {extraTabs?.map((extra) => (
+        <ul className="zv-settings__tabs">
+          {totalMatches === 0 && activeSearch !== '' ? (
+            <li className="zv-settings__empty-search" data-testid="settings-empty-search">
+              No settings panels found
+            </li>
+          ) : null}
+
+          {filteredStandardTabs
+            .filter((tab) => tab.id !== 'about')
+            .map((tab) => (
+              <li
+                key={tab.id}
+                className={cx('zv-settings__tab-entry', tab.gapBefore && 'is-separated')}
+              >
+                <button
+                  type="button"
+                  className={cx('zv-settings__tab', currentTab === tab.id && 'is-active')}
+                  aria-current={currentTab === tab.id ? 'page' : undefined}
+                  onClick={() => selectTab(tab.id)}
+                  data-testid={`settings-tab-${tab.id}`}
+                >
+                  <Icon name={tab.icon} size={15} className="zv-settings__tab-icon" />
+                  <span className="zv-settings__tab-label">{t(tab.labelKey)}</span>
+                </button>
+              </li>
+            ))}
+
+          {filteredExtraTabs.map((extra) => (
             <li
               key={extra.id}
               className={cx('zv-settings__tab-entry', extra.gapBefore && 'is-separated')}
@@ -119,23 +231,25 @@ export function SettingsView({
             </li>
           ))}
 
-          {SETTINGS_TABS.filter((tab) => tab.id === 'about').map((tab) => (
-            <li
-              key={tab.id}
-              className={cx('zv-settings__tab-entry', tab.gapBefore && 'is-separated')}
-            >
-              <button
-                type="button"
-                className={cx('zv-settings__tab', currentTab === tab.id && 'is-active')}
-                aria-current={currentTab === tab.id ? 'page' : undefined}
-                onClick={() => selectTab(tab.id)}
-                data-testid={`settings-tab-${tab.id}`}
+          {filteredStandardTabs
+            .filter((tab) => tab.id === 'about')
+            .map((tab) => (
+              <li
+                key={tab.id}
+                className={cx('zv-settings__tab-entry', tab.gapBefore && 'is-separated')}
               >
-                <Icon name={tab.icon} size={15} className="zv-settings__tab-icon" />
-                <span className="zv-settings__tab-label">{t(tab.labelKey)}</span>
-              </button>
-            </li>
-          ))}
+                <button
+                  type="button"
+                  className={cx('zv-settings__tab', currentTab === tab.id && 'is-active')}
+                  aria-current={currentTab === tab.id ? 'page' : undefined}
+                  onClick={() => selectTab(tab.id)}
+                  data-testid={`settings-tab-${tab.id}`}
+                >
+                  <Icon name={tab.icon} size={15} className="zv-settings__tab-icon" />
+                  <span className="zv-settings__tab-label">{t(tab.labelKey)}</span>
+                </button>
+              </li>
+            ))}
         </ul>
 
         {/* Status indicator at the bottom of the navigation rail */}

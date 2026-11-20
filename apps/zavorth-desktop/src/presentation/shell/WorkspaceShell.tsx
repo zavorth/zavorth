@@ -13,6 +13,7 @@ import { SettingsModal } from '@/presentation/zones/settings/SettingsModal';
 import { Titlebar } from '@/presentation/zones/chrome/Titlebar';
 import { Statusbar } from '@/presentation/zones/chrome/Statusbar';
 import { FindBar } from '@/presentation/zones/chrome/FindBar';
+import { FloatingSurfacesHost } from '@/presentation/surfaces';
 import {
   activeSessionIdStore,
   createNewSession,
@@ -211,6 +212,9 @@ export const WorkspaceShell: React.FC = () => {
         isOpen={activeSurface === 'settings'}
         onClose={closeSettings}
       />
+
+      {/* Floating Surfaces Host (§15 F2: Island, HUD, Companion, Quick Entry, Wake Indicator) */}
+      <FloatingSurfacesHost />
     </div>
   );
 };

@@ -32,9 +32,11 @@ export function GeneralPanel({ host }: GeneralPanelProps): ReactElement {
   const [failedChoice, setFailedChoice] = useState<{ readonly locale: ZavorthLocale | null } | null>(null);
   const requestIdRef = useRef(0);
 
-  // Desktop preference toggles with local storage persistence
+  // Desktop preference toggles with scoped and legacy storage persistence
   const [resumeSession, setResumeSession] = useState(() => {
     try {
+      const canonical = localStorage.getItem('zavorth.settings.resume_session');
+      if (canonical !== null) return canonical !== 'false';
       return localStorage.getItem('zv-pref-resume-session') !== 'false';
     } catch {
       return true;
@@ -43,6 +45,8 @@ export function GeneralPanel({ host }: GeneralPanelProps): ReactElement {
 
   const [inlineAutocomplete, setInlineAutocomplete] = useState(() => {
     try {
+      const canonical = localStorage.getItem('zavorth.settings.inline_autocomplete');
+      if (canonical !== null) return canonical !== 'false';
       return localStorage.getItem('zv-pref-inline-autocomplete') !== 'false';
     } catch {
       return true;
@@ -51,6 +55,8 @@ export function GeneralPanel({ host }: GeneralPanelProps): ReactElement {
 
   const [doubleClickEdit, setDoubleClickEdit] = useState(() => {
     try {
+      const canonical = localStorage.getItem('zavorth.settings.double_click_edit');
+      if (canonical !== null) return canonical !== 'false';
       return localStorage.getItem('zv-pref-double-click-edit') !== 'false';
     } catch {
       return true;
@@ -61,6 +67,7 @@ export function GeneralPanel({ host }: GeneralPanelProps): ReactElement {
     const next = !resumeSession;
     setResumeSession(next);
     try {
+      localStorage.setItem('zavorth.settings.resume_session', String(next));
       localStorage.setItem('zv-pref-resume-session', String(next));
     } catch {
       // Ignore local storage error
@@ -71,6 +78,7 @@ export function GeneralPanel({ host }: GeneralPanelProps): ReactElement {
     const next = !inlineAutocomplete;
     setInlineAutocomplete(next);
     try {
+      localStorage.setItem('zavorth.settings.inline_autocomplete', String(next));
       localStorage.setItem('zv-pref-inline-autocomplete', String(next));
     } catch {
       // Ignore local storage error
@@ -81,6 +89,7 @@ export function GeneralPanel({ host }: GeneralPanelProps): ReactElement {
     const next = !doubleClickEdit;
     setDoubleClickEdit(next);
     try {
+      localStorage.setItem('zavorth.settings.double_click_edit', String(next));
       localStorage.setItem('zv-pref-double-click-edit', String(next));
     } catch {
       // Ignore local storage error

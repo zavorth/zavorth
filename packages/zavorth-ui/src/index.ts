@@ -335,6 +335,8 @@ export type { CommandPaletteProps } from './features/command-palette';
 
 export { HostProvider, createHost, useHost, useHostCapabilities } from './host';
 export type {
+  FloatingSurfaceWindowController,
+  FloatingSurfaceWindowSpec,
   HostProviderProps,
   ZavorthHost,
   ZavorthHostCapabilities,
@@ -475,11 +477,16 @@ export {
   StatusStack,
   CheckpointBadge,
   ContextCompactionNotice,
+  useComposerDraftUndo,
 } from './features/chat';
 export type {
   StatusStackProps,
   CheckpointBadgeProps,
   ContextCompactionNoticeProps,
+  UseComposerDraftUndoOptions,
+  UseComposerDraftUndoReturn,
 } from './features/chat';
+
+export * from './surfaces';
 
 
