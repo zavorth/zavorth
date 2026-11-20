@@ -341,12 +341,17 @@ export async function buildSharedSurfaceCommandServiceAssembly(
     // Get or create UniversalGatewayClient for shared surface (WebSocket transport)
     const registry = getGlobalGatewayClientRegistry();
     if (!registry.hasTransport('shared-surface')) {
+      const wsUrl =
+        typeof window !== 'undefined' && window.location
+          ? `${window.location.protocol === 'https:' ? 'wss:' : 'ws:'}//${window.location.host}/api/web/gateway/ws`
+          : 'ws://127.0.0.1:18789/api/web/gateway/ws';
       const wsTransport = new WebSocketGatewayTransport({
-        url: '/api/web/gateway/ws',
-        getToken: () => '', // Token will be added via query param in transport
+        url: wsUrl,
+        getToken: () => '',
       });
       registry.registerTransport('shared-surface', wsTransport);
-      await wsTransport.connect();
+      // Connect lazily in the background; assembly runs during gateway bootstrap before WS server binds.
+      void wsTransport.connect().catch(() => {});
     }
     gatewayClient = registry.getClient('shared-surface', 'shared-surface');
   }

@@ -54,8 +54,8 @@ export class SharedSurfaceBotCommandPack {
     this.pipelineExecutor =
       deps.pipelineExecutor !== undefined
         ? deps.pipelineExecutor
-        : deps.personaRunner
-        ? new PersonaPipelineExecutor(new Map(), deps.personaRunner)
+        : deps.personaRunner && this.personaRegistry
+        ? new PersonaPipelineExecutor(this.personaRegistry, deps.personaRunner)
         : null;
     this.sparkRegistry = deps.sparkRegistry || null;
     this.livingEntities = deps.livingPersonaEntities || deps.livingPersonaRegistry || new Map();
@@ -483,6 +483,9 @@ export class SharedSurfaceBotCommandPack {
     try {
       entity!.updatePosture(delta);
       const updatedPosture = entity!.getPosture();
+      if (this.personaRegistry) {
+        await this.personaRegistry.updatePersona(id, { posture: updatedPosture });
+      }
       await this.gatewayClient.agents.update({
         agentId: id,
         posture: updatedPosture,

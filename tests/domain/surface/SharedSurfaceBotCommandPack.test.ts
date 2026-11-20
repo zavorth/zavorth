@@ -25,6 +25,16 @@ const mockGatewayClient = {
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       },
+      {
+        id: 'researcher',
+        name: 'Researcher',
+        role: 'Deep research and analysis specialist',
+        modelProfile: 'default',
+        isolationMode: 'direct',
+        mayAddress: [],
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      },
     ]),
     create: jest.fn<Promise<GatewayAgentSummary>, [{ name: string; role: string; modelProfile?: string; isolationMode?: string; mayAddress?: string[] }]>(async (input) => ({
       id: String(input.name || 'agent').toLowerCase().replace(/\s+/g, '-'),
@@ -42,6 +52,18 @@ const mockGatewayClient = {
           id: 'executor',
           name: 'Executor',
           role: 'Practical Code Implementation Specialist',
+          modelProfile: 'default',
+          isolationMode: 'direct',
+          mayAddress: [],
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        };
+      }
+      if (agentId === 'researcher') {
+        return {
+          id: 'researcher',
+          name: 'Researcher',
+          role: 'Deep research and analysis specialist',
           modelProfile: 'default',
           isolationMode: 'direct',
           mayAddress: [],
@@ -535,6 +557,7 @@ describe('SharedSurfaceBotCommandPack', () => {
           })),
         };
         const packWithRunner = new SharedSurfaceBotCommandPack({
+          gatewayClient: mockGatewayClient as unknown as NonNullable<Parameters<typeof SharedSurfaceBotCommandPack>[0]>['gatewayClient'],
           personaRegistryService: registry,
           personaRunner: mockRunner,
         });
@@ -554,6 +577,7 @@ describe('SharedSurfaceBotCommandPack', () => {
           }),
         };
         const packWithRunner = new SharedSurfaceBotCommandPack({
+          gatewayClient: mockGatewayClient as unknown as NonNullable<Parameters<typeof SharedSurfaceBotCommandPack>[0]>['gatewayClient'],
           personaRegistryService: registry,
           personaRunner: mockRunner,
         });
@@ -578,6 +602,7 @@ describe('SharedSurfaceBotCommandPack', () => {
           })),
         };
         const packWithRunner = new SharedSurfaceBotCommandPack({
+          gatewayClient: mockGatewayClient as unknown as NonNullable<Parameters<typeof SharedSurfaceBotCommandPack>[0]>['gatewayClient'],
           personaRegistryService: registry,
           personaRunner: mockRunner,
         });

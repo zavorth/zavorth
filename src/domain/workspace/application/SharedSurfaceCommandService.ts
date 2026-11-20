@@ -55,27 +55,38 @@ export class SharedSurfaceCommandService {
 
   private compositionPromise: Promise<SharedSurfaceCommandServiceComposition> | null = null;
   private initialized = false;
+  private pendingBroadcastGateways: Partial<Record<string, BroadcastCapableGateway | null | undefined>> | null = null;
 
   constructor(private readonly deps: SharedSurfaceCommandServiceDeps) {
     // Sync constructor for tests - lazy initialization
     this.compositionPromise = buildSharedSurfaceCommandServiceComposition(deps);
   }
 
-  private async ensureInitialized(): Promise<void> {
+  public async ensureInitialized(): Promise<void> {
     if (this.initialized) return;
     const composition = await this.compositionPromise;
     Object.assign(this, composition);
     this.initialized = true;
+    if (this.pendingBroadcastGateways) {
+      const pending = this.pendingBroadcastGateways;
+      this.pendingBroadcastGateways = null;
+      this.attachChannelBroadcastGateways(pending);
+    }
   }
 
   static async create(deps: SharedSurfaceCommandServiceDeps): Promise<SharedSurfaceCommandService> {
-    const composition = await buildSharedSurfaceCommandServiceComposition(deps);
-    return new SharedSurfaceCommandService(deps, composition);
+    const instance = new SharedSurfaceCommandService(deps);
+    await instance.ensureInitialized();
+    return instance;
   }
 
   public attachChannelBroadcastGateways(
     gateways: Partial<Record<string, BroadcastCapableGateway | null | undefined>>,
   ): void {
+    if (!this.initialized) {
+      this.pendingBroadcastGateways = gateways;
+      return;
+    }
     this.channelActionService = new ZavorthChannelActionService({
       channelMeshService: this.channelMeshService,
       broadcastGateways: gateways,
