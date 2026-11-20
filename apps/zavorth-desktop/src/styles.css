@@ -1,9 +1,23 @@
 @import "tailwindcss";
+@source "../../../packages/zavorth-ui/src";
 @import "@zavorth/ui/styles.css";
 @import "@zavorth/ui/tailwind.css";
 
 @layer base {
-  body {
+  *,
+  ::before,
+  ::after {
+    font-family: inherit;
+  }
+
+  html,
+  body,
+  button,
+  input,
+  optgroup,
+  select,
+  textarea {
+    font-family: var(--zv-font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -118,4 +132,200 @@
 
 ::-webkit-scrollbar-thumb:hover {
   background: var(--zv-alias-scrollbar-thumb-hover);
+}
+
+/* ==========================================================
+   MINIMALIST ADAPTIVE MODAL TOKENS (LIGHT & DARK DUAL MODE)
+   ========================================================== */
+.modal-surface {
+  background-color: var(--zv-alias-surface-raised, #141416);
+  color: var(--zv-alias-text-primary, #ededed);
+  border-color: var(--zv-alias-border-default, rgba(255, 255, 255, 0.08));
+}
+:root[data-zv-mode='light'] .modal-surface,
+:root[data-theme='light'] .modal-surface,
+:root:not([data-zv-mode='dark']):not([data-theme='dark']):not(.dark) .modal-surface {
+  background-color: #ffffff;
+  color: #18181b;
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+.modal-border-subtle {
+  border-color: rgba(255, 255, 255, 0.08);
+}
+:root[data-zv-mode='light'] .modal-border-subtle,
+:root[data-theme='light'] .modal-border-subtle,
+:root:not([data-zv-mode='dark']):not([data-theme='dark']):not(.dark) .modal-border-subtle {
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+.modal-divide > * + * {
+  border-top-width: 1px;
+  border-top-style: solid;
+  border-top-color: rgba(255, 255, 255, 0.06);
+}
+:root[data-zv-mode='light'] .modal-divide > * + *,
+:root[data-theme='light'] .modal-divide > * + *,
+:root:not([data-zv-mode='dark']):not([data-theme='dark']):not(.dark) .modal-divide > * + * {
+  border-top-color: rgba(0, 0, 0, 0.06);
+}
+
+.modal-row:hover {
+  background-color: rgba(255, 255, 255, 0.04);
+}
+:root[data-zv-mode='light'] .modal-row:hover,
+:root[data-theme='light'] .modal-row:hover,
+:root:not([data-zv-mode='dark']):not([data-theme='dark']):not(.dark) .modal-row:hover {
+  background-color: rgba(0, 0, 0, 0.04);
+}
+
+.modal-row-active {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+:root[data-zv-mode='light'] .modal-row-active,
+:root[data-theme='light'] .modal-row-active,
+:root:not([data-zv-mode='dark']):not([data-theme='dark']):not(.dark) .modal-row-active {
+  background-color: rgba(0, 0, 0, 0.06);
+}
+
+.modal-input {
+  color: #ededed;
+}
+.modal-input::placeholder {
+  color: #71717a;
+}
+:root[data-zv-mode='light'] .modal-input,
+:root[data-theme='light'] .modal-input,
+:root:not([data-zv-mode='dark']):not([data-theme='dark']):not(.dark) .modal-input {
+  color: #18181b;
+}
+:root[data-zv-mode='light'] .modal-input::placeholder,
+:root[data-theme='light'] .modal-input::placeholder,
+:root:not([data-zv-mode='dark']):not([data-theme='dark']):not(.dark) .modal-input::placeholder {
+  color: #a1a1aa;
+}
+
+.modal-text-muted {
+  color: #71717a;
+}
+:root[data-zv-mode='light'] .modal-text-muted,
+:root[data-theme='light'] .modal-text-muted,
+:root:not([data-zv-mode='dark']):not([data-theme='dark']):not(.dark) .modal-text-muted {
+  color: #71717a;
+}
+
+.modal-text-secondary {
+  color: #a1a1aa;
+}
+:root[data-zv-mode='light'] .modal-text-secondary,
+:root[data-theme='light'] .modal-text-secondary,
+:root:not([data-zv-mode='dark']):not([data-theme='dark']):not(.dark) .modal-text-secondary {
+  color: #52525b;
+}
+
+.modal-text-primary {
+  color: #f4f4f5;
+}
+:root[data-zv-mode='light'] .modal-text-primary,
+:root[data-theme='light'] .modal-text-primary,
+:root:not([data-zv-mode='dark']):not([data-theme='dark']):not(.dark) .modal-text-primary {
+  color: #18181b;
+}
+
+.modal-toggle-off {
+  background-color: rgba(255, 255, 255, 0.14);
+}
+:root[data-zv-mode='light'] .modal-toggle-off,
+:root[data-theme='light'] .modal-toggle-off,
+:root:not([data-zv-mode='dark']):not([data-theme='dark']):not(.dark) .modal-toggle-off {
+  background-color: rgba(0, 0, 0, 0.14);
+}
+
+.modal-toggle-on {
+  background-color: #e4e4e7;
+}
+:root[data-zv-mode='light'] .modal-toggle-on,
+:root[data-theme='light'] .modal-toggle-on,
+:root:not([data-zv-mode='dark']):not([data-theme='dark']):not(.dark) .modal-toggle-on {
+  background-color: #18181b;
+}
+
+.modal-toggle-thumb-on {
+  background-color: #141416;
+}
+:root[data-zv-mode='light'] .modal-toggle-thumb-on,
+:root[data-theme='light'] .modal-toggle-thumb-on,
+:root:not([data-zv-mode='dark']):not([data-theme='dark']):not(.dark) .modal-toggle-thumb-on {
+  background-color: #ffffff;
+}
+
+.modal-toggle-thumb-off {
+  background-color: #d4d4d8;
+}
+:root[data-zv-mode='light'] .modal-toggle-thumb-off,
+:root[data-theme='light'] .modal-toggle-thumb-off,
+:root:not([data-zv-mode='dark']):not([data-theme='dark']):not(.dark) .modal-toggle-thumb-off {
+  background-color: #ffffff;
+}
+
+.modal-segmented-track {
+  background-color: rgba(255, 255, 255, 0.05);
+}
+:root[data-zv-mode='light'] .modal-segmented-track,
+:root[data-theme='light'] .modal-segmented-track,
+:root:not([data-zv-mode='dark']):not([data-theme='dark']):not(.dark) .modal-segmented-track {
+  background-color: rgba(0, 0, 0, 0.045);
+}
+
+.modal-segmented-thumb {
+  background-color: rgba(255, 255, 255, 0.13);
+  color: #f4f4f5;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+:root[data-zv-mode='light'] .modal-segmented-thumb,
+:root[data-theme='light'] .modal-segmented-thumb,
+:root:not([data-zv-mode='dark']):not([data-theme='dark']):not(.dark) .modal-segmented-thumb {
+  background-color: #ffffff;
+  color: #18181b;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.modal-btn-primary {
+  background-color: #f4f4f5;
+  color: #141416;
+}
+:root[data-zv-mode='light'] .modal-btn-primary,
+:root[data-theme='light'] .modal-btn-primary,
+:root:not([data-zv-mode='dark']):not([data-theme='dark']):not(.dark) .modal-btn-primary {
+  background-color: #18181b;
+  color: #ffffff;
+}
+
+.modal-tab-indicator {
+  background-color: #f4f4f5;
+}
+:root[data-zv-mode='light'] .modal-tab-indicator,
+:root[data-theme='light'] .modal-tab-indicator,
+:root:not([data-zv-mode='dark']):not([data-theme='dark']):not(.dark) .modal-tab-indicator {
+  background-color: #18181b;
+}
+
+.modal-status-dot {
+  background-color: #34d399;
+}
+:root[data-zv-mode='light'] .modal-status-dot,
+:root[data-theme='light'] .modal-status-dot,
+:root:not([data-zv-mode='dark']):not([data-theme='dark']):not(.dark) .modal-status-dot {
+  background-color: #10b981;
+}
+
+.modal-input-box {
+  background-color: rgba(255, 255, 255, 0.03);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+:root[data-zv-mode='light'] .modal-input-box,
+:root[data-theme='light'] .modal-input-box,
+:root:not([data-zv-mode='dark']):not([data-theme='dark']):not(.dark) .modal-input-box {
+  background-color: rgba(0, 0, 0, 0.02);
+  border-color: rgba(0, 0, 0, 0.1);
 }

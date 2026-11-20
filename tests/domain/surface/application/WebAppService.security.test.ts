@@ -73,7 +73,7 @@ describe('WebAppService security hardening', () => {
     );
     expect(allowedResponse.setHeader).toHaveBeenCalledWith(
       'Access-Control-Allow-Headers',
-      'Authorization, Content-Type, X-Zavorth-Token, bypass-tunnel-reminder',
+      'Authorization, Content-Type, X-Zavorth-Token, X-Zavorth-Identity-Jwt, X-Zavorth-User-Id, X-Zavorth-Profile-Id, bypass-tunnel-reminder',
     );
     expect(allowedResponse.setHeader).toHaveBeenCalledWith('X-Content-Type-Options', 'nosniff');
     expect(allowedResponse.setHeader).toHaveBeenCalledWith('Referrer-Policy', 'no-referrer');

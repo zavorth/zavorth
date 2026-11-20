@@ -15,6 +15,7 @@ import {
   IconPlus,
   IconLayoutGrid,
   IconClock,
+  IconLayoutColumns,
 } from '@tabler/icons-react';
 import { useTranslator } from '../../i18n';
 import {
@@ -279,6 +280,20 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
           )}
 
           <div className="hidden group-hover:flex items-center gap-0.5">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelectSession(session.id, true);
+              }}
+              className="p-1 text-zv-muted hover:text-zv-primary rounded transition-colors"
+              title={t('workspace.splitEditorHint')}
+              aria-label={t('workspace.splitEditorHint')}
+              data-testid={`session-split-btn-${session.id}`}
+            >
+              <IconLayoutColumns size={11} />
+            </button>
+
             {onRenameSession && (
               <button
                 type="button"
@@ -355,44 +370,6 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
       )}
 
 
-      {/* Group & Sort Control Bar */}
-      <div className="px-2 pb-1.5 flex items-center justify-between gap-1">
-        <button
-          type="button"
-          onClick={() => setGroupingMode((m) => (m === 'project' ? 'date' : 'project'))}
-          className={`h-6 px-2 rounded flex items-center gap-1 text-[11px] font-medium border transition-colors cursor-pointer ${
-            groupingMode === 'project'
-              ? 'bg-zv-raised border-zv-line text-zv-secondary hover:text-zv-primary'
-              : 'bg-zv-violet-soft border-zv-line-violet text-zv-violet'
-          }`}
-          title="Toggle grouping mode"
-          data-testid="sidebar-group-toggle"
-        >
-          <IconLayoutGrid size={11} />
-          <span>{groupingMode === 'project' ? t('sidebar.group.workspace') : t('sidebar.group.date')}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() =>
-            setSortOrder((s) =>
-              s === 'updated' ? 'created' : s === 'created' ? 'tokens' : 'updated'
-            )
-          }
-          className="h-6 px-2 rounded flex items-center gap-1 text-[11px] font-medium bg-zv-raised border border-zv-line text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer"
-          title="Toggle sort order"
-          data-testid="sidebar-sort-toggle"
-        >
-          <IconClock size={11} />
-          <span>
-            {sortOrder === 'updated'
-              ? t('sidebar.sort.recent')
-              : sortOrder === 'created'
-                ? t('sidebar.sort.created')
-                : t('sidebar.sort.tokens')}
-          </span>
-        </button>
-      </div>
       {/* Sessions Hierarchy Tree */}
       <div className="flex-1 overflow-y-auto px-2 py-1 flex flex-col gap-3 scrollbar-none">
         {/* ===================================================================== */}
@@ -433,17 +410,32 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
                         <span className="truncate">{session.title}</span>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onTogglePin(session.id);
-                        }}
-                        className="p-1 text-zv-muted hover:text-zv-primary opacity-0 group-hover:opacity-100 transition-opacity"
-                        title={t('sidebar.unpinConversation')}
-                      >
-                        <IconPinFilled size={11} className="text-zv-violet" />
-                      </button>
+                      <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onSelectSession(session.id, true);
+                          }}
+                          className="p-1 text-zv-muted hover:text-zv-primary rounded transition-colors"
+                          title={t('workspace.splitEditorHint')}
+                          aria-label={t('workspace.splitEditorHint')}
+                          data-testid={`pinned-session-split-btn-${session.id}`}
+                        >
+                          <IconLayoutColumns size={11} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onTogglePin(session.id);
+                          }}
+                          className="p-1 text-zv-muted hover:text-zv-primary rounded transition-colors"
+                          title={t('sidebar.unpinConversation')}
+                        >
+                          <IconPinFilled size={11} className="text-zv-violet" />
+                        </button>
+                      </div>
                     </div>
                   );
                 })}
@@ -522,7 +514,7 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
                           </button>
                           <IconFolder
                             size={13}
-                            className={isCurrentActive ? 'text-zv-violet' : 'text-zv-muted'}
+                            className="text-zv-muted"
                           />
                           <span className="truncate text-[12px] uppercase tracking-wide">
                             {group.name}
@@ -656,18 +648,8 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
 
         {/* Empty Search State */}
         {filteredAndSortedSessions.length === 0 && (
-          <div className="flex flex-col items-center justify-center p-6 text-center text-zv-muted gap-2">
+          <div className="flex flex-col items-center justify-center py-10 px-4 text-center text-zv-muted">
             <span className="text-[12px]">{t('sidebar.noConversationsFound')}</span>
-            {onNewSession && (
-              <button
-                type="button"
-                onClick={onNewSession}
-                className="mt-1 h-6 px-2.5 rounded bg-zv-raised hover:bg-zv-hover border border-zv-line text-zv-primary text-[11.5px] flex items-center gap-1"
-              >
-                <IconPlus size={12} />
-                <span>{t('sidebar.newChat')}</span>
-              </button>
-            )}
           </div>
         )}
       </div>

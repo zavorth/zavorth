@@ -83,4 +83,75 @@ describe('AgentMissionCompletionGate', () => {
     expect(noDef.blocked).toBe(false);
     expect(noDef.allowedStatus).toBe('completed');
   });
+
+  it('blocks completion when metadata contains failed shell or test checks even with valid independent evidence', () => {
+    const result = gateMissionCompletion({
+      missionId: 'm1',
+      definition,
+      evidence: [
+        evidence({ id: 't1', kind: 'test_result', observedBy: 'verifier' }),
+        evidence({ id: 'p1', kind: 'service_probe', observedBy: 'runtime', summary: '200' }),
+      ],
+      proposedStatus: 'completed',
+      qualityGateOutcomes: [
+        {
+          name: 'npm test',
+          command: 'npm test',
+          required: true,
+          passed: false,
+          exitCode: 1,
+          timedOut: false,
+          durationMs: 120,
+          stdoutTail: '',
+          stderrTail: '1 test failed',
+        },
+      ],
+    });
+
+    expect(result.blocked).toBe(true);
+    expect(result.allowedStatus).toBe('blocked');
+    expect(result.reason).toContain('Deterministic shell/test quality gate blocked completion');
+    expect(result.reason).toContain('npm test (exitCode=1)');
+  });
+
+  it('blocks completion on un-governed runs when metadata shellChecks contain failures', () => {
+    const failedRun = gateRunCompletionFromMetadata({
+      runId: 'run-ungoverned-failed',
+      proposedStatus: 'completed',
+      metadata: {
+        shellChecks: [
+          {
+            name: 'typecheck',
+            command: 'npm run typecheck',
+            required: true,
+            exitCode: 2,
+            passed: false,
+          },
+        ],
+      },
+    });
+
+    expect(failedRun.blocked).toBe(true);
+    expect(failedRun.allowedStatus).toBe('blocked');
+    expect(failedRun.reason).toContain('typecheck (exitCode=2)');
+
+    const passedRun = gateRunCompletionFromMetadata({
+      runId: 'run-ungoverned-passed',
+      proposedStatus: 'completed',
+      metadata: {
+        shellChecks: [
+          {
+            name: 'typecheck',
+            command: 'npm run typecheck',
+            required: true,
+            exitCode: 0,
+            passed: true,
+          },
+        ],
+      },
+    });
+
+    expect(passedRun.blocked).toBe(false);
+    expect(passedRun.allowedStatus).toBe('completed');
+  });
 });

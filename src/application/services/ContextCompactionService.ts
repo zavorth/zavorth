@@ -8,7 +8,18 @@ import { countTokens, countMessagesTokens } from '../../utils/tokenCounter.js';
 import { redactSecrets as sanitizeSecretText } from '../../domain/security/domain/services/SecretSanitizer.js';
 import { collapseWhitespace } from '../../i18n/caseInsensitiveReplace.js';
 
-import type { ILlmProvider } from '../../domain/providers/domain/ports/ILanguageModelProvider.js';
+import type {
+  DeterministicPruneConfig,
+  DeterministicPruneResult,
+  ILlmProvider,
+  PrunedToolArtifact,
+} from '../../domain/shared/ports/executionPorts.js';
+
+export const DEFAULT_PRUNE_CACHE_TTL_MS = 300_000;
+export const DEFAULT_SOFT_TRIM_THRESHOLD_CHARS = 4096;
+export const DEFAULT_SOFT_TRIM_KEEP_HEAD_CHARS = 1536;
+export const DEFAULT_SOFT_TRIM_KEEP_TAIL_CHARS = 1536;
+export const DEFAULT_PRUNE_PROTECTED_TOOLS: readonly string[] = ['skill'];
 export type ContextCompactionMessageRole = 'system' | 'user' | 'assistant' | 'tool';
 
 export type ContextCompactionToolCall = {
@@ -35,9 +46,11 @@ export type ContextCompactionInput = {
   lastActivityAt?: string | Date | null;
   usableContextTokens?: number;
   reservedTokenBuffer?: number;
-  idleMicrocompactMs?: number;
   recentVerbatimTurns?: number;
   preserveHeadTurns?: number;
+  idleMicrocompactMs?: number;
+  cacheTtlMs?: number;
+  pruneConfig?: Partial<DeterministicPruneConfig>;
   existingAnchorSummary?: string | null;
 };
 
@@ -123,12 +136,179 @@ function hasApprovalSignal(value: string): boolean {
   return normalized.split('break glass').length > 1 || normalized.split('persistent permission').length > 1;
 }
 
-function looksPending(_text: string): boolean {
-  return false;
+function hasUnresolvedToolCalls(
+  message: ContextCompactionMessage,
+  respondedToolCallIds: ReadonlySet<string>,
+): boolean {
+  if (message.role !== 'assistant' || !Array.isArray(message.toolCalls) || message.toolCalls.length === 0) {
+    return false;
+  }
+  return message.toolCalls.some((tc) => Boolean(tc.id) && !respondedToolCallIds.has(tc.id));
 }
 
-function looksDiscarded(_text: string): boolean {
-  return false;
+function classifyPendingMessage(
+  message: ContextCompactionMessage,
+  respondedToolCallIds: ReadonlySet<string>,
+): boolean {
+  if (message.status === 'pending' || message.status === 'blocked') {
+    return true;
+  }
+  if (message.metadata?.pending === true || message.metadata?.resolved === false) {
+    return true;
+  }
+  if (hasUnresolvedToolCalls(message, respondedToolCallIds)) {
+    return true;
+  }
+  const text = String(message.content || '');
+  if (/(?:^|\n)\s*(?:[-*+]|\d+\.)\s+\[\s\]\s+\S/u.test(text)) {
+    return true;
+  }
+  return /\bstatus\s*[:=]\s*pending\b/iu.test(text);
+}
+
+function classifyDiscardedMessage(message: ContextCompactionMessage): boolean {
+  if (message.status === 'error' || message.status === 'blocked') {
+    return true;
+  }
+  if (
+    message.metadata?.discarded === true ||
+    message.metadata?.superseded === true ||
+    message.metadata?.abandoned === true
+  ) {
+    return true;
+  }
+  const text = String(message.content || '');
+  if (/~~[^~\n]+~~/u.test(text)) {
+    return true;
+  }
+  return /\b(?:status\s*[:=]\s*(?:error|failed|discarded|aborted)|exit_?code\s*[:=]\s*[1-9]\d*)\b/iu.test(
+    text,
+  );
+}
+
+export type DeterministicPruneCachePolicy = 'ttl-aware' | 'force-cold' | 'pre-summarize';
+
+export interface DeterministicCompactionPruneInput {
+  messages: ContextCompactionMessage[];
+  now?: Date;
+  lastActivityAt?: string | Date | null;
+  cachePolicy?: DeterministicPruneCachePolicy;
+  config?: Partial<DeterministicPruneConfig>;
+}
+
+export interface DeterministicCompactionPruneOutput {
+  messages: ContextCompactionMessage[];
+  cacheCold: boolean;
+  estimatedTokensBefore: number;
+  estimatedTokensAfter: number;
+  trimmedArtifacts: readonly PrunedToolArtifact[];
+}
+
+export interface SemanticCompactionOptions {
+  targetTokenBudget?: number;
+  lastActivityAt?: string | Date | null;
+  now?: Date;
+  pruneConfig?: Partial<DeterministicPruneConfig>;
+}
+
+/**
+ * Applies deterministic, TTL-aware head/tail pruning to bulky tool outputs
+ * outside protected head/recent windows while preserving protected tools (e.g. skill).
+ */
+export function pruneCompactionMessages(
+  input: DeterministicCompactionPruneInput,
+): DeterministicCompactionPruneOutput {
+  const now = input.now ?? new Date();
+  const lastActivity = normalizeDate(input.lastActivityAt);
+  const cacheTtlMs = Math.max(0, input.config?.cacheTtlMs ?? DEFAULT_PRUNE_CACHE_TTL_MS);
+  const idleMs = lastActivity ? Math.max(0, now.getTime() - lastActivity.getTime()) : 0;
+  const cacheCold = lastActivity !== null && idleMs >= cacheTtlMs;
+  const cachePolicy = input.cachePolicy ?? 'ttl-aware';
+
+  const softTrimThresholdChars = Math.max(
+    64,
+    input.config?.softTrimThresholdChars ?? DEFAULT_SOFT_TRIM_THRESHOLD_CHARS,
+  );
+  const keepHeadChars = Math.max(16, input.config?.keepHeadChars ?? DEFAULT_SOFT_TRIM_KEEP_HEAD_CHARS);
+  const keepTailChars = Math.max(16, input.config?.keepTailChars ?? DEFAULT_SOFT_TRIM_KEEP_TAIL_CHARS);
+  const recentVerbatimTurns = Math.max(
+    1,
+    input.config?.recentVerbatimTurns ?? ZAVORTH_MNEMOS_RECENT_VERBATIM_TURNS,
+  );
+  const preserveHeadTurns = Math.max(0, input.config?.preserveHeadTurns ?? 0);
+  const protectedTools = new Set(
+    (input.config?.protectedTools ?? DEFAULT_PRUNE_PROTECTED_TOOLS).map((tool) =>
+      tool.trim().toLowerCase(),
+    ),
+  );
+
+  const normalizedMessages = input.messages.map((msg) => ({ ...msg }));
+  const estimatedTokensBefore = countMessagesTokens(normalizedMessages);
+
+  if (cachePolicy === 'ttl-aware' && !cacheCold) {
+    return {
+      messages: normalizedMessages,
+      cacheCold: false,
+      estimatedTokensBefore,
+      estimatedTokensAfter: estimatedTokensBefore,
+      trimmedArtifacts: [],
+    };
+  }
+
+  const protectedTailStart = Math.max(preserveHeadTurns, normalizedMessages.length - recentVerbatimTurns);
+  const trimmedArtifacts: PrunedToolArtifact[] = [];
+
+  const prunedMessages = normalizedMessages.map((message, index) => {
+    const inProtectedWindow = index < preserveHeadTurns || index >= protectedTailStart;
+    if (inProtectedWindow || message.role !== 'tool') {
+      return message;
+    }
+
+    const toolName = String(message.toolName || 'tool');
+    if (protectedTools.has(toolName.trim().toLowerCase())) {
+      if (message.content.length > softTrimThresholdChars) {
+        trimmedArtifacts.push({
+          messageIndex: index,
+          toolName,
+          originalChars: message.content.length,
+          trimmedChars: 0,
+          reason: 'protected-kept',
+        });
+      }
+      return message;
+    }
+
+    if (message.content.length <= softTrimThresholdChars || message.content.length <= keepHeadChars + keepTailChars + 64) {
+      return message;
+    }
+
+    const head = message.content.slice(0, keepHeadChars).trimEnd();
+    const tail = message.content.slice(-keepTailChars).trimStart();
+    const removedChars = Math.max(0, message.content.length - head.length - tail.length);
+    const trimmedContent = `${head}\n\n... [deterministically trimmed ${removedChars} chars to preserve head/tail; original=${message.content.length} chars] ...\n\n${tail}`;
+
+    trimmedArtifacts.push({
+      messageIndex: index,
+      toolName,
+      originalChars: message.content.length,
+      trimmedChars: removedChars,
+      reason: cacheCold ? 'cold-cache-prune' : 'soft-trim',
+    });
+
+    return {
+      ...message,
+      content: trimmedContent,
+    };
+  });
+
+  const estimatedTokensAfter = countMessagesTokens(prunedMessages);
+  return {
+    messages: prunedMessages,
+    cacheCold,
+    estimatedTokensBefore,
+    estimatedTokensAfter,
+    trimmedArtifacts,
+  };
 }
 
 export class ContextCompactionService {
@@ -141,9 +321,11 @@ export class ContextCompactionService {
     const preserveHeadTurns = Math.max(0, Number(input.preserveHeadTurns || 0));
     const recentVerbatimTurns = Math.max(1, Math.min(Number(input.recentVerbatimTurns || ZAVORTH_MNEMOS_RECENT_VERBATIM_TURNS), 12));
     const idleThreshold = Math.max(1, Number(input.idleMicrocompactMs || ZAVORTH_MNEMOS_IDLE_MICROCOMPACT_MS));
+    const cacheTtlMs = Math.max(1, Number(input.cacheTtlMs || DEFAULT_PRUNE_CACHE_TTL_MS));
     const lastActivity = normalizeDate(input.lastActivityAt);
     const idleMs = lastActivity ? Math.max(0, now.getTime() - lastActivity.getTime()) : 0;
     const shouldMicrocompact = idleMs >= idleThreshold;
+    const isCacheCold = lastActivity !== null && idleMs >= cacheTtlMs;
     const shouldAnchor = estimatedBeforeTokens > Math.max(1, usableContextTokens - reservedTokenBuffer);
 
     let compactedMessages = messages;
@@ -159,11 +341,34 @@ export class ContextCompactionService {
       const micro = this.microcompact(messages, recentVerbatimTurns);
       compactedMessages = micro.messages;
       clearedToolOutputs = micro.clearedToolOutputs;
+    } else if (isCacheCold || shouldAnchor) {
+      const pruned = this.pruneDeterministic({
+        messages: compactedMessages,
+        now,
+        lastActivityAt: lastActivity,
+        cachePolicy: shouldAnchor ? 'pre-summarize' : 'ttl-aware',
+        config: {
+          ...input.pruneConfig,
+          cacheTtlMs,
+          recentVerbatimTurns,
+          preserveHeadTurns,
+        },
+      });
+      const trimmedCount = pruned.trimmedArtifacts.filter(
+        (artifact) => artifact.reason !== 'protected-kept',
+      ).length;
+      if (trimmedCount > 0) {
+        compactedMessages = pruned.messages;
+        clearedToolOutputs += trimmedCount;
+        mode = 'time-based-microcompact';
+        reason = `Cold cache TTL reached (${Math.round(idleMs / 1000)}s). Deterministic head/tail pruning trimmed bulky older tool outputs.`;
+      }
     }
 
-    if (shouldAnchor) {
+    const postPruneTokens = this.estimateTokensForMessages(compactedMessages);
+    if (postPruneTokens > Math.max(1, usableContextTokens - reservedTokenBuffer)) {
       mode = 'incremental-anchored-compaction';
-      reason = `Estimated context exceeds usable budget (${estimatedBeforeTokens} > ${usableContextTokens - reservedTokenBuffer}). Older turns were anchored.`;
+      reason = `Estimated context exceeds usable budget (${postPruneTokens} > ${usableContextTokens - reservedTokenBuffer}). Older turns were anchored.`;
       const anchor = this.anchorCompact(compactedMessages, recentVerbatimTurns, input.existingAnchorSummary || null, preserveHeadTurns);
       compactedMessages = anchor.messages;
       compactedOlderMessages = anchor.compactedOlderMessages;
@@ -206,6 +411,12 @@ export class ContextCompactionService {
 
   public estimateTokens(text: string): number {
     return countTokens(text);
+  }
+
+  public pruneDeterministic(
+    input: DeterministicCompactionPruneInput,
+  ): DeterministicCompactionPruneOutput {
+    return pruneCompactionMessages(input);
   }
 
   private normalizeMessage(message: ContextCompactionMessage, index: number): ContextCompactionMessage {
@@ -296,12 +507,17 @@ export class ContextCompactionService {
     const toolMessages = messages.filter((message) => message.role === 'tool');
     const allText = messages.map((message) => message.content).join('\n');
     const pathMentions = extractPathMentions(allText);
+    const respondedToolCallIds = new Set<string>(
+      toolMessages
+        .map((message) => message.toolCallId || '')
+        .filter(Boolean),
+    );
     const failures = messages
-      .filter((message) => message.status === 'error' || looksDiscarded(message.content))
+      .filter((message) => classifyDiscardedMessage(message))
       .map((message) => `${message.toolName || message.role}: ${truncate(message.content, 180)}`)
       .slice(0, 8);
     const pending = messages
-      .filter((message) => looksPending(message.content))
+      .filter((message) => classifyPendingMessage(message, respondedToolCallIds))
       .map((message) => truncate(message.content, 180))
       .slice(0, 8);
     const approvals = messages
@@ -419,40 +635,75 @@ export class ContextCompactionService {
     messages: ContextCompactionMessage[],
     provider: ILlmProvider,
     recentVerbatimTurns: number,
-    modelName?: string
+    modelName?: string,
+    options?: SemanticCompactionOptions,
   ): Promise<{ messages: ContextCompactionMessage[]; clearedToolOutputs: number }> {
-    const protectedStart = Math.max(0, messages.length - recentVerbatimTurns);
-    let clearedToolOutputs = 0;
+    const normalized = messages.map((message, index) => this.normalizeMessage(message, index));
+    const pruned = this.pruneDeterministic({
+      messages: normalized,
+      now: options?.now,
+      lastActivityAt: options?.lastActivityAt,
+      cachePolicy: 'pre-summarize',
+      config: {
+        ...options?.pruneConfig,
+        recentVerbatimTurns,
+      },
+    });
+    const preTrimmedIndices = new Set(
+      pruned.trimmedArtifacts
+        .filter((artifact) => artifact.reason !== 'protected-kept')
+        .map((artifact) => artifact.messageIndex),
+    );
+    const preTrimmedCount = preTrimmedIndices.size;
+
+    if (
+      options?.targetTokenBudget !== undefined &&
+      pruned.estimatedTokensAfter <= options.targetTokenBudget
+    ) {
+      const coherent = this.enforceToolCoherence(pruned.messages);
+      return { messages: coherent, clearedToolOutputs: preTrimmedCount };
+    }
+
+    const protectedTools = new Set(
+      (options?.pruneConfig?.protectedTools ?? DEFAULT_PRUNE_PROTECTED_TOOLS).map((tool) =>
+        tool.trim().toLowerCase(),
+      ),
+    );
+    const protectedStart = Math.max(0, pruned.messages.length - recentVerbatimTurns);
+    let clearedToolOutputs = preTrimmedCount;
 
     const compacted: ContextCompactionMessage[] = [];
 
-    for (let index = 0; index < messages.length; index += 1) {
-      const message = messages[index];
-      const isOldTool = index < protectedStart && message.role === 'tool';
+    for (let index = 0; index < pruned.messages.length; index += 1) {
+      const message = pruned.messages[index];
+      const toolName = String(message.toolName || 'tool');
+      const isProtectedTool = protectedTools.has(toolName.trim().toLowerCase());
+      const isOldTool = index < protectedStart && message.role === 'tool' && !isProtectedTool;
       const isBulky = countTokens(message.content) > 80;
 
       if (isOldTool && isBulky) {
-        clearedToolOutputs += 1;
-        const tool = message.toolName || 'tool';
+        if (!preTrimmedIndices.has(index)) {
+          clearedToolOutputs += 1;
+        }
 
         try {
-          const prompt = `Summarize this tool's execution result. Outline only the main output paths, actions taken, and errors. Limit the response to 120 words.\n\nTool Name: ${tool}\nResult:\n${message.content}`;
+          const prompt = `Summarize this tool's execution result. Outline only the main output paths, actions taken, and errors. Limit the response to 120 words.\n\nTool Name: ${toolName}\nResult:\n${message.content}`;
           const response = await provider.chat(
             [{ role: 'user', content: prompt }],
             undefined,
-            modelName ? { modelName } : undefined
+            modelName ? { modelName } : undefined,
           );
 
           const summary = response.content?.trim() || '[Empty summary]';
           compacted.push({
             ...message,
-            content: `[Old tool result summarized (${tool}) - ${summary}]`,
+            content: `[Old tool result summarized (${toolName}) - ${summary}]`,
           });
-        } catch (error: unknown) {// Fallback cleanly to static description in case of error
+        } catch (_error: unknown) {
           const status = message.status || 'ok';
           compacted.push({
             ...message,
-            content: `[Old tool result cleared (${tool}) - status=${status}; context preserved by receipt.]`,
+            content: `[Old tool result cleared (${toolName}) - status=${status}; context preserved by receipt.]`,
           });
         }
       } else {

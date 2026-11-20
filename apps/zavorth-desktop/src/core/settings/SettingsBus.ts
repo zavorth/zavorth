@@ -12,162 +12,15 @@ import { closeSurface, openSurface } from '../shell/SurfaceBus';
 import { IPC_CHANNELS } from '../../../electron/bridge/IpcContracts.js';
 import type { SystemInfo } from '../../../electron/bridge/IpcContracts.js';
 
-export * from './ScopedSettingsStore';
-
-export type DesktopSettingsTabId =
-  | SettingsTabId
-  | 'providers'
-  | 'shortcuts'
-  | 'haptics';
+export type DesktopSettingsTabId = SettingsTabId | 'providers' | 'instructions';
 
 export const DESKTOP_SETTINGS_TABS: readonly DesktopSettingsTabId[] = [
   'general',
   'appearance',
   'providers',
-  'shortcuts',
-  'haptics',
+  'instructions',
   'about',
 ];
-
-export interface SettingsPanelSearchMeta {
-  readonly id: DesktopSettingsTabId;
-  readonly title: string;
-  readonly description: string;
-  readonly keywords: readonly string[];
-}
-
-export const SETTINGS_PANELS_METADATA: readonly SettingsPanelSearchMeta[] = [
-  {
-    id: 'general',
-    title: 'General',
-    description: 'Language, localization, startup session recovery, and editor behavior.',
-    keywords: [
-      'language',
-      'region',
-      'locale',
-      'system',
-      'startup',
-      'session',
-      'resume',
-      'autocomplete',
-      'editor',
-      'double-click',
-      'edit',
-    ],
-  },
-  {
-    id: 'appearance',
-    title: 'Appearance',
-    description: 'Visual theme, color palettes, dark and light mode, contrast, and typography.',
-    keywords: [
-      'theme',
-      'appearance',
-      'palette',
-      'dark',
-      'light',
-      'mode',
-      'color',
-      'skin',
-      'brightness',
-      'contrast',
-    ],
-  },
-  {
-    id: 'providers',
-    title: 'AI Providers',
-    description: 'Manage endpoints, API keys, and models for reasoning (Anthropic, OpenAI, Ollama, DeepSeek).',
-    keywords: [
-      'providers',
-      'ai',
-      'model',
-      'models',
-      'llm',
-      'api',
-      'key',
-      'secret',
-      'endpoint',
-      'openai',
-      'anthropic',
-      'ollama',
-      'deepseek',
-      'gemini',
-      'groq',
-      'custom',
-    ],
-  },
-  {
-    id: 'shortcuts',
-    title: 'Shortcuts',
-    description: 'Keyboard shortcuts, command bindings, hotkey customization, and conflict resolution.',
-    keywords: [
-      'shortcuts',
-      'keyboard',
-      'keybinds',
-      'hotkeys',
-      'combos',
-      'actions',
-      'commands',
-      'rebind',
-      'record',
-    ],
-  },
-  {
-    id: 'haptics',
-    title: 'Haptics & Audio',
-    description: 'Sensory feedback, audio micro-ticks, physical vibration, and tactile feedback.',
-    keywords: [
-      'haptics',
-      'sound',
-      'audio',
-      'vibrate',
-      'vibration',
-      'tick',
-      'feedback',
-      'sensory',
-      'mute',
-      'volume',
-      'pulse',
-    ],
-  },
-  {
-    id: 'about',
-    title: 'About',
-    description: 'Application version, host platform, system architecture, and updates.',
-    keywords: [
-      'about',
-      'version',
-      'system',
-      'platform',
-      'architecture',
-      'electron',
-      'license',
-      'updates',
-      'github',
-    ],
-  },
-];
-
-/** Search query for filtering settings panels */
-export const settingsSearchQueryStore = atom<string>('');
-
-export function setSettingsSearchQuery(query: string): void {
-  settingsSearchQueryStore.set(query);
-}
-
-/** Filters desktop settings panels by search query across title, description, and keywords */
-export function searchDesktopSettingsPanels(query: string): readonly SettingsPanelSearchMeta[] {
-  const q = query.trim().toLowerCase();
-  if (!q) {
-    return SETTINGS_PANELS_METADATA;
-  }
-  return SETTINGS_PANELS_METADATA.filter(
-    (panel) =>
-      panel.id.toLowerCase().includes(q) ||
-      panel.title.toLowerCase().includes(q) ||
-      panel.description.toLowerCase().includes(q) ||
-      panel.keywords.some((k) => k.toLowerCase().includes(q)),
-  );
-}
 
 /** The settings tab on screen. */
 export const settingsTabStore = atom<DesktopSettingsTabId>(DEFAULT_SETTINGS_TAB);
@@ -181,12 +34,10 @@ export const systemInfoStatusStore = atom<SettingsSystemInfoStatus>('loading');
 /** Something the operator has to know, named by a catalogue key. */
 export const settingsNoticeStore = atom<MessageKey | null>(null);
 
-export function parseDesktopSettingsTab(
-  value: string | null | undefined,
-): DesktopSettingsTabId | null {
-  if (value === 'providers') return 'providers';
-  if (value === 'shortcuts') return 'shortcuts';
-  if (value === 'haptics') return 'haptics';
+export function parseDesktopSettingsTab(value: string | null | undefined): DesktopSettingsTabId | null {
+  const normalized = value?.trim().toLowerCase();
+  if (normalized === 'providers') return 'providers';
+  if (normalized === 'instructions') return 'instructions';
   return parseSettingsTab(value);
 }
 

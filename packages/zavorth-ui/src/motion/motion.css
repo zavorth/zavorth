@@ -33,8 +33,6 @@
   animation: none !important;
 }
 
-/* ── Fundamental Core Transitions ────────────────────────────────────────── */
-
 @keyframes zv-fade-enter {
   from {
     opacity: 0;
@@ -87,568 +85,102 @@
   }
 }
 
-/* ── Legacy Motion v2 Keyframe Catalog & Utility Animations ──────────────── */
-
-/* 1. Particle Rise */
-@keyframes zv-particle-rise {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, 0, 0);
-  }
-  6% {
-    opacity: 1;
-    transform: translate3d(0, calc(var(--zv-specific-anim-particle-rise) * -0.06), 0);
-  }
-  70% {
-    opacity: 1;
-    transform: translate3d(0, calc(var(--zv-specific-anim-particle-rise) * -0.7), 0);
-  }
-  100% {
-    opacity: 0;
-    transform: translate3d(0, calc(var(--zv-specific-anim-particle-rise) * -1), 0);
-  }
-}
-.zv-anim-particle-rise {
-  animation: zv-particle-rise var(--zv-specific-anim-particle-duration) linear both;
-}
-
-/* 2. Particle Sway */
-@keyframes zv-particle-sway {
+@keyframes zv-modal-backdrop {
   from {
-    transform: translateX(calc(var(--zv-specific-anim-particle-sway) * -1)) rotate(calc(var(--zv-specific-anim-particle-bank) * -1));
-  }
-  to {
-    transform: translateX(var(--zv-specific-anim-particle-sway)) rotate(var(--zv-specific-anim-particle-bank));
-  }
-}
-.zv-anim-particle-sway {
-  animation: zv-particle-sway var(--zv-specific-anim-particle-sway-duration) var(--zv-motion-ease-standard) infinite alternate;
-}
-
-/* 3. Particle Pop */
-@keyframes zv-particle-pop {
-  0% {
-    transform: scale(0.3);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-.zv-anim-particle-pop {
-  animation: zv-particle-pop var(--zv-motion-duration-slow) cubic-bezier(0.34, 1.56, 0.64, 1) both;
-}
-
-/* 4. Particle Flash */
-@keyframes zv-particle-flash {
-  0% {
     opacity: 0;
-    transform: translate3d(0, 0, 0) scale(0.6);
-  }
-  20% {
-    opacity: 1;
-    transform: translate3d(0, -0.5rem, 0) scale(1.1);
-  }
-  100% {
-    opacity: 0;
-    transform: translate3d(0, -1rem, 0) scale(1);
-  }
-}
-.zv-anim-particle-flash {
-  animation: zv-particle-flash 650ms var(--zv-motion-ease-standard) both;
-}
-
-/* 5. Arc Border */
-@keyframes zv-arc-border {
-  0% {
-    transform: translate(-10%, -10%);
-  }
-  100% {
-    transform: translate(-50%, -50%);
-  }
-}
-.zv-anim-arc-border {
-  animation: zv-arc-border 4s linear infinite;
-}
-
-/* 6. Code Card Stream Enter */
-@keyframes zv-code-card-stream-enter {
-  from {
-    opacity: 0.74;
-    transform: translateY(0.375rem);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
-.zv-anim-code-card-stream-enter {
-  animation: zv-code-card-stream-enter var(--zv-motion-duration-base) var(--zv-motion-ease-standard) both;
-}
 
-/* 7. Code Card Stream Glow */
-@keyframes zv-code-card-stream-glow {
+@keyframes zv-modal-surface {
   from {
-    box-shadow:
-      0 0 0 0.0625rem color-mix(in srgb, var(--zv-alias-border-accent) 6%, transparent),
-      0 0.5rem 1.5rem color-mix(in srgb, var(--zv-alias-border-accent) 5%, transparent);
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
   }
   to {
-    box-shadow:
-      0 0 0 0.0625rem color-mix(in srgb, var(--zv-alias-border-accent) 12%, transparent),
-      0 0.75rem 2rem color-mix(in srgb, var(--zv-alias-border-accent) 10%, transparent);
-  }
-}
-.zv-anim-code-card-stream-glow {
-  animation: zv-code-card-stream-glow 1.8s var(--zv-motion-ease-standard) infinite alternate;
-}
-
-/* 8. Intro Caret */
-@keyframes zv-intro-caret {
-  0%,
-  55% {
     opacity: 1;
+    transform: translateY(0) scale(1);
   }
-  56%,
-  100% {
-    opacity: 0;
-  }
-}
-.zv-anim-intro-caret {
-  animation: zv-intro-caret 1s steps(1) infinite;
 }
 
-/* 9. Intro Dot */
-@keyframes zv-intro-dot {
+@keyframes zv-hero-float-a {
   0%,
   100% {
-    opacity: 0.35;
+    transform: translateY(0px);
   }
   50% {
-    opacity: 1;
-  }
-}
-.zv-anim-intro-dot {
-  animation: zv-intro-dot 1.4s var(--zv-motion-ease-standard) infinite;
-}
-
-/* 10-12. Intro Float Variations */
-@keyframes zv-intro-float-a {
-  from {
-    transform: translateY(-5px);
-  }
-  to {
-    transform: translateY(6px);
-  }
-}
-.zv-anim-intro-float-a {
-  animation: zv-intro-float-a 3.2s var(--zv-motion-ease-standard) infinite alternate;
-}
-
-@keyframes zv-intro-float-b {
-  from {
-    transform: translateY(4px);
-  }
-  to {
-    transform: translateY(-7px);
-  }
-}
-.zv-anim-intro-float-b {
-  animation: zv-intro-float-b 3.6s var(--zv-motion-ease-standard) infinite alternate;
-}
-
-@keyframes zv-intro-float-c {
-  from {
-    transform: translateY(-3px);
-  }
-  to {
-    transform: translateY(5px);
-  }
-}
-.zv-anim-intro-float-c {
-  animation: zv-intro-float-c 4s var(--zv-motion-ease-standard) infinite alternate;
-}
-
-/* 13-14. Intro Hover Variations */
-@keyframes zv-intro-hover-a {
-  from {
     transform: translateY(-4px);
   }
-  to {
-    transform: translateY(5px);
-  }
-}
-.zv-anim-intro-hover-a {
-  animation: zv-intro-hover-a 2.8s var(--zv-motion-ease-standard) infinite alternate;
 }
 
-@keyframes zv-intro-hover-b {
-  from {
+@keyframes zv-hero-float-b {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
     transform: translateY(4px);
   }
-  to {
-    transform: translateY(-6px);
-  }
-}
-.zv-anim-intro-hover-b {
-  animation: zv-intro-hover-b 3.4s var(--zv-motion-ease-standard) infinite alternate;
 }
 
-/* 15. Pet Egg Wobble */
-@keyframes zv-pet-egg-wobble {
-  0%,
-  62%,
-  100% {
-    transform: rotate(0deg);
+@keyframes zv-shimmer {
+  0% {
+    opacity: 0.45;
   }
-  8% {
-    transform: rotate(-7deg);
-  }
-  16% {
-    transform: rotate(6deg);
-  }
-  24% {
-    transform: rotate(-5deg);
-  }
-  32% {
-    transform: rotate(4deg);
-  }
-  40% {
-    transform: rotate(0deg);
-  }
-  70% {
-    transform: rotate(-12deg);
-  }
-  76% {
-    transform: rotate(14deg);
-  }
-  82% {
-    transform: rotate(-10deg);
-  }
-  88% {
-    transform: rotate(8deg);
-  }
-  94% {
-    transform: rotate(0deg);
-  }
-}
-.zv-anim-pet-egg-wobble {
-  animation: zv-pet-egg-wobble 2.2s var(--zv-motion-ease-standard) infinite;
-}
-
-/* 16. Pet Egg Glow */
-@keyframes zv-pet-egg-glow {
-  0%,
-  100% {
-    opacity: 0.35;
-    transform: scale(0.92);
-  }
-  70% {
-    opacity: 0.4;
-  }
-  84% {
+  50% {
     opacity: 0.85;
-    transform: scale(1.08);
   }
-}
-.zv-anim-pet-egg-glow {
-  animation: zv-pet-egg-glow 2.2s var(--zv-motion-ease-standard) infinite;
-}
-
-/* 17. Pet Egg Shadow */
-@keyframes zv-pet-egg-shadow {
-  0%,
-  62%,
   100% {
-    transform: scaleX(1);
-    opacity: 0.6;
-  }
-  76% {
-    transform: scaleX(0.8);
     opacity: 0.45;
   }
 }
-.zv-anim-pet-egg-shadow {
-  animation: zv-pet-egg-shadow 2.2s var(--zv-motion-ease-standard) infinite;
+
+.zv-animate-card-stagger {
+  animation: zv-card-enter 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: min(calc(var(--zv-stagger-index, 0) * 18ms), 160ms);
 }
 
-/* 18. Pet Reveal Pop */
-@keyframes zv-pet-reveal-pop {
-  0% {
-    opacity: 0;
-    transform: scale(0.35) translateY(0.4rem);
-  }
-  60% {
-    opacity: 1;
-    transform: scale(1.12) translateY(0);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-}
-.zv-anim-pet-reveal-pop {
-  animation: zv-pet-reveal-pop var(--zv-motion-duration-deliberate) cubic-bezier(0.34, 1.56, 0.64, 1) both;
+.zv-animate-fade {
+  animation: zv-fade-enter 160ms ease-out both;
 }
 
-/* 19. Progress Slide */
-@keyframes zv-progress-slide {
-  0% {
-    transform: translateX(-105%);
-  }
-  100% {
-    transform: translateX(250%);
-  }
-}
-.zv-anim-progress-slide {
-  animation: zv-progress-slide 1.5s var(--zv-motion-ease-standard) infinite;
+.zv-animate-menu {
+  animation: zv-menu-enter 140ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* 20. Reaction Pop */
-@keyframes zv-reaction-pop {
-  0% {
-    opacity: 0;
-    transform: scale(0.4);
-  }
-  60% {
-    opacity: 1;
-    transform: scale(1.18);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-.zv-anim-reaction-pop {
-  animation: zv-reaction-pop 260ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+.zv-animate-modal-backdrop {
+  animation: zv-modal-backdrop 150ms ease-out both;
 }
 
-/* 21. Setting Field Flash */
-@keyframes zv-setting-field-flash {
-  0% {
-    background-color: color-mix(in srgb, var(--zv-alias-accent-solid) 22%, transparent);
-  }
-  100% {
-    background-color: transparent;
-  }
-}
-.zv-anim-setting-field-flash {
-  animation: zv-setting-field-flash 1.6s var(--zv-motion-ease-standard);
+.zv-animate-modal-surface {
+  animation: zv-modal-surface 190ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* 22-23. Thread Jump In / Out */
-@keyframes zv-thread-jump-in {
-  from {
-    opacity: 0;
-    transform: translateX(-50%) translateY(0.3rem) scale(1.1);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0) scale(1);
-  }
-}
-.zv-anim-thread-jump-in {
-  animation: zv-thread-jump-in var(--zv-motion-duration-base) var(--zv-motion-ease-emphasis) both;
+.zv-hero-float-a {
+  animation: zv-hero-float-a 6.5s ease-in-out infinite;
 }
 
-@keyframes zv-thread-jump-out {
-  from {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0) scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: translateX(-50%) translateY(0.3rem) scale(0.9);
-  }
-}
-.zv-anim-thread-jump-out {
-  animation: zv-thread-jump-out var(--zv-motion-duration-fast) var(--zv-motion-ease-exit) both;
+.zv-hero-float-b {
+  animation: zv-hero-float-b 7.5s ease-in-out infinite;
 }
 
-/* 24. Timeline Loading */
-@keyframes zv-timeline-loading {
-  to {
-    opacity: 0.3;
-  }
-}
-.zv-anim-timeline-loading {
-  animation: zv-timeline-loading var(--zv-motion-duration-slow) var(--zv-motion-ease-standard) infinite alternate;
+.zv-animate-pulse-soft {
+  animation: zv-pulse-soft 2.2s ease-in-out infinite;
 }
 
-/* 25. Tooltip Exit */
-@keyframes zv-tooltip-exit {
-  from {
-    opacity: 1;
-    transform: translate(0, 0);
-  }
-  to {
-    opacity: 0;
-    transform: translate(var(--zv-specific-anim-tooltip-exit-x), var(--zv-specific-anim-tooltip-exit-y));
-  }
-}
-.zv-anim-tooltip-exit {
-  animation: zv-tooltip-exit var(--zv-motion-duration-fast) var(--zv-motion-ease-exit) both;
+.zv-animate-skeleton {
+  animation: zv-shimmer 1.5s ease-in-out infinite;
 }
 
-/* 26-28. Tour Pop and Arc Spin */
-@keyframes zv-tour-pop-in {
-  from {
-    opacity: 0;
-    transform: translateY(calc(var(--zv-specific-anim-tour-pop-travel) * -1));
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-.zv-anim-tour-pop-in {
-  animation: zv-tour-pop-in var(--zv-motion-duration-slow) var(--zv-motion-ease-emphasis) both;
+.zv-card-elevated {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
-@keyframes zv-tour-pop-next {
-  from {
-    opacity: 0;
-    transform: translate(var(--zv-specific-anim-tour-pop-x), var(--zv-specific-anim-tour-pop-y));
-  }
-  to {
-    opacity: 1;
-    transform: translate(0, 0);
-  }
+.zv-card-elevated:hover {
+  box-shadow: 0 6px 18px -4px rgba(0, 0, 0, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.07);
 }
-.zv-anim-tour-pop-next {
-  animation: zv-tour-pop-next var(--zv-motion-duration-slow) var(--zv-motion-ease-emphasis) both;
-}
-
-@keyframes zv-tour-arc-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-.zv-anim-tour-arc-spin {
-  animation: zv-tour-arc-spin 2s linear infinite;
-}
-
-/* 29. Kanban Arc Spin */
-@keyframes zv-kanban-arc-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-.zv-anim-kanban-arc-spin {
-  animation: zv-kanban-arc-spin 2s linear infinite;
-}
-
-/* 30. Voice Bar Pulse */
-@keyframes zv-voice-bar-pulse {
-  0%,
-  100% {
-    height: 4px;
-    opacity: 0.5;
-  }
-  50% {
-    height: 14px;
-    opacity: 1;
-  }
-}
-.zv-anim-voice-bar-pulse {
-  animation: zv-voice-bar-pulse 0.7s var(--zv-motion-ease-standard) infinite alternate;
-}
-
-/* 31. Wake Indicator Breathe */
-@keyframes zv-wake-indicator-breathe {
-  0%,
-  100% {
-    opacity: 0.35;
-    transform: scale(0.96);
-  }
-  50% {
-    opacity: 0.95;
-    transform: scale(1);
-  }
-}
-.zv-anim-wake-indicator-breathe {
-  animation: zv-wake-indicator-breathe 2.4s var(--zv-motion-ease-standard) infinite;
-}
-
-/* 32. Tip Outline Pulse */
-@keyframes zv-tip-outline-pulse {
-  50% {
-    outline-color: color-mix(in srgb, var(--zv-alias-accent-solid) 45%, transparent);
-  }
-}
-.zv-anim-tip-outline-pulse {
-  animation: zv-tip-outline-pulse 2s var(--zv-motion-ease-standard) infinite;
-}
-
-/* 33-35. Dock Animations */
-@keyframes zv-dock-pulse {
-  0%,
-  100% {
-    opacity: 0.2;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-.zv-anim-dock-pulse {
-  animation: zv-dock-pulse 1.6s var(--zv-motion-ease-standard) infinite;
-}
-
-@keyframes zv-dock-shimmer {
-  0% {
-    background-position: 200% 0;
-  }
-  100% {
-    background-position: -200% 0;
-  }
-}
-.zv-anim-dock-shimmer {
-  animation: zv-dock-shimmer 2.5s linear infinite;
-}
-
-@keyframes zv-dock-typing {
-  0%,
-  100% {
-    opacity: 0.2;
-    transform: translateY(0);
-  }
-  50% {
-    opacity: 1;
-    transform: translateY(-2px);
-  }
-}
-.zv-anim-dock-typing {
-  animation: zv-dock-typing 1.2s var(--zv-motion-ease-standard) infinite;
-}
-
-/* 36. Glyph Spinner Advance */
-@keyframes zv-glyph-spinner-advance {
-  from {
-    transform: translateY(0);
-  }
-  to {
-    transform: translateY(calc(var(--zv-specific-anim-glyph-spinner-frames) * -1 * var(--zv-specific-anim-glyph-spinner-frame-height)));
-  }
-}
-.zv-anim-glyph-spinner-advance {
-  animation: zv-glyph-spinner-advance 1s steps(10) infinite;
-}
-
-/* 37. Hover Marquee */
-@keyframes zv-hover-marquee {
-  0%,
-  10% {
-    transform: translateX(0);
-  }
-  75%,
-  100% {
-    transform: translateX(calc(-1 * var(--zv-specific-anim-marquee-distance)));
-  }
-}
-.zv-anim-hover-marquee {
-  animation: zv-hover-marquee 6s var(--zv-motion-ease-standard) infinite;
-}
-
-/* ── Reduced Motion Accessibility Gate ───────────────────────────────────── */
 
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -658,45 +190,5 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
-  }
-
-  /* Looping decorative animations stop completely */
-  .zv-anim-particle-rise,
-  .zv-anim-particle-sway,
-  .zv-anim-particle-flash,
-  .zv-anim-arc-border,
-  .zv-anim-intro-dot,
-  .zv-anim-intro-float-a,
-  .zv-anim-intro-float-b,
-  .zv-anim-intro-float-c,
-  .zv-anim-intro-hover-a,
-  .zv-anim-intro-hover-b,
-  .zv-anim-pet-egg-wobble,
-  .zv-anim-pet-egg-glow,
-  .zv-anim-pet-egg-shadow,
-  .zv-anim-progress-slide,
-  .zv-anim-timeline-loading,
-  .zv-anim-tour-arc-spin,
-  .zv-anim-kanban-arc-spin,
-  .zv-anim-voice-bar-pulse,
-  .zv-anim-wake-indicator-breathe,
-  .zv-anim-tip-outline-pulse,
-  .zv-anim-dock-pulse,
-  .zv-anim-dock-shimmer,
-  .zv-anim-dock-typing,
-  .zv-anim-hover-marquee {
-    animation: none !important;
-  }
-
-  /* Discrete entrance transitions jump directly to resolved state */
-  .zv-anim-particle-pop,
-  .zv-anim-pet-reveal-pop,
-  .zv-anim-reaction-pop,
-  .zv-anim-tour-pop-in,
-  .zv-anim-tour-pop-next,
-  .zv-anim-thread-jump-in,
-  .zv-anim-code-card-stream-enter {
-    opacity: 1 !important;
-    transform: none !important;
   }
 }

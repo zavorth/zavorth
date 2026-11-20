@@ -50,6 +50,12 @@ export interface Persona {
   scheduleRoutines?: PersonaRoutine[];
   posture?: PersonaPosture;
   metadata?: Record<string, unknown>;
+  /**
+   * Which other personas this persona may hand off work to.
+   * Empty array means no handoff targets (this persona is a leaf).
+   * Absent means handoff is not configured for this persona.
+   */
+  mayAddress?: readonly string[] | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -68,6 +74,8 @@ export interface CreatePersonaInput {
   scheduleRoutines?: PersonaRoutine[];
   posture?: PersonaPosture;
   metadata?: Record<string, unknown>;
+  /** Which other personas this persona may hand off work to. */
+  mayAddress?: readonly string[] | null;
 }
 
 export interface UpdatePersonaInput {
@@ -83,6 +91,8 @@ export interface UpdatePersonaInput {
   scheduleRoutines?: PersonaRoutine[];
   posture?: PersonaPosture;
   metadata?: Record<string, unknown>;
+  /** Which other personas this persona may hand off work to. */
+  mayAddress?: readonly string[] | null;
 }
 
 export function sanitizePersonaId(rawId: string): string {

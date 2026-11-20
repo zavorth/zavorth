@@ -58,6 +58,8 @@ import type {
   GroupUpdateParams,
   GroupDeleteParams,
   RoomSendParams,
+  RoomHistoryParams,
+  RoomHistoryResult,
   McpCatalogParams,
   McpServersAddParams,
   McpServersTestParams,
@@ -234,6 +236,15 @@ export class GatewayClientImpl implements GatewayClient {
    */
   async sendRoomMessage(params: RoomSendParams): Promise<RoomSendResult> {
     return this.#transport.call('room.send', params);
+  }
+
+  /**
+   * Reads the room's own transcript. The host keeps what the room said, so a
+   * surface that opens the room reads the conversation instead of an empty
+   * screen.
+   */
+  async getRoomHistory(params: RoomHistoryParams): Promise<RoomHistoryResult> {
+    return this.#transport.call('room.history', params);
   }
 
   // ============================================================================

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useTranslator } from '@zavorth/ui';
 import { IconPlug, IconSettings, IconPlus } from '@tabler/icons-react';
+import { ZAVORTH_BUILTIN_PLUGINS } from '../../../core/marketplace/ZavorthBuiltinCatalog';
 
 export interface ConnectorItem {
   readonly id: string;
@@ -16,51 +17,24 @@ export interface ConnectorsPopoverProps {
   readonly onOpenSettings?: () => void;
 }
 
-export const INITIAL_CONNECTORS: ConnectorItem[] = [
-  {
-    id: 'github',
-    name: 'GitHub MCP',
-    status: 'connected',
-    toolsCount: 48,
-    enabledInSession: true,
-  },
-  {
-    id: 'chrome-bridge',
-    name: 'Chrome DevTools Bridge',
-    status: 'connected',
-    toolsCount: 9,
-    enabledInSession: true,
-  },
-  {
-    id: 'postgres',
-    name: 'PostgreSQL MCP',
-    status: 'connected',
-    toolsCount: 12,
-    enabledInSession: true,
-  },
-  {
-    id: 'cloudflare',
-    name: 'Cloudflare',
-    status: 'needs-auth',
-    detail: 'Needs sign-in · OAuth',
-    enabledInSession: false,
-  },
-  {
-    id: 'filesystem',
-    name: 'Host Filesystem (fs-safe)',
-    status: 'connected',
-    toolsCount: 14,
-    enabledInSession: true,
-  },
-];
+function buildCatalogConnectors(): readonly ConnectorItem[] {
+  return ZAVORTH_BUILTIN_PLUGINS.slice(0, 8).map((plugin) => ({
+    id: plugin.id,
+    name: plugin.name,
+    status: plugin.installed ? 'connected' : 'disabled',
+    toolsCount: plugin.capabilities ? plugin.capabilities.length * 2 : 6,
+    detail: plugin.description,
+    enabledInSession: Boolean(plugin.installed),
+  }));
+}
 
 export const ConnectorsPopover: React.FC<ConnectorsPopoverProps> = ({ onClose, onOpenSettings }) => {
   const t = useTranslator();
-  const [connectors, setConnectors] = useState<ConnectorItem[]>(INITIAL_CONNECTORS);
+  const [connectors, setConnectors] = useState<readonly ConnectorItem[]>(() => buildCatalogConnectors());
 
   const toggleConnector = (id: string) => {
     setConnectors((prev) =>
-      prev.map((c) => (c.id === id ? { ...c, enabledInSession: !c.enabledInSession } : c))
+      prev.map((c) => (c.id === id ? { ...c, enabledInSession: !c.enabledInSession } : c)),
     );
   };
 
@@ -83,17 +57,13 @@ export const ConnectorsPopover: React.FC<ConnectorsPopoverProps> = ({ onClose, o
         text: c.detail ?? 'Needs sign-in',
       };
     }
-    if (c.status === 'connecting') {
-      return {
-        dotClass: 'bg-zv-accent-solid',
-        text: 'Connecting…',
-      };
-    }
     return {
       dotClass: 'bg-zv-danger-solid',
       text: 'Not connected',
     };
   };
+
+  const activeCount = connectors.filter((c) => c.enabledInSession).length;
 
   return (
     <div
@@ -101,17 +71,16 @@ export const ConnectorsPopover: React.FC<ConnectorsPopoverProps> = ({ onClose, o
       aria-label={t('composer.connectors.title')}
       className="absolute bottom-full left-0 mb-2 w-[310px] bg-zv-canvas border border-zv-line rounded-xl shadow-zv-xl p-1.5 z-50 flex flex-col gap-1 text-[12px] select-none animate-in fade-in zoom-in-95 duration-100"
     >
-      {/* Header */}
       <div className="flex items-center justify-between px-2.5 pt-1.5 pb-1 border-b border-zv-line">
         <div className="flex items-center gap-1.5 text-[10px] font-semibold text-zv-muted uppercase tracking-wider">
           <IconPlug size={12} className="text-zv-secondary" />
           <span>{t('composer.commandMenu.connectors')}</span>
         </div>
         <span className="text-[10px] text-zv-muted font-mono">
-          {connectors.filter((c) => c.enabledInSession).length}/{connectors.length} {t('common.active')}</span>
+          {activeCount}/{connectors.length} {t('common.active')}
+        </span>
       </div>
 
-      {/* List */}
       <div className="flex flex-col gap-0.5 pt-1 max-h-[260px] overflow-y-auto custom-scrollbar">
         {connectors.map((c) => {
           const status = getStatusPresentation(c);
@@ -133,7 +102,6 @@ export const ConnectorsPopover: React.FC<ConnectorsPopoverProps> = ({ onClose, o
                 </div>
               </div>
 
-              {/* Mac / iOS Style Minimal Toggle */}
               <button
                 type="button"
                 role="switch"
@@ -157,7 +125,6 @@ export const ConnectorsPopover: React.FC<ConnectorsPopoverProps> = ({ onClose, o
         })}
       </div>
 
-      {/* Footer Actions */}
       <div className="border-t border-zv-line pt-1.5 px-2 pb-0.5 mt-0.5 flex items-center justify-between text-[11px] text-zv-muted">
         <button
           type="button"

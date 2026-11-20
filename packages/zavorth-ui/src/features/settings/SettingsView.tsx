@@ -81,7 +81,7 @@ const TAB_KEYWORDS: Record<SettingsTabId, readonly string[]> = {
 
 /**
  * Authentic desktop Settings surface for Zavorth.
- * Directly mirrors the legacy desktop engineering structure, design system, and clean UX.
+ * Clean, flat layout inspired by Claude Code, macOS System Settings, and Hermes Desktop.
  */
 export function SettingsView({
   host,
@@ -154,20 +154,19 @@ export function SettingsView({
       {/* Left Navigation Rail */}
       <nav className="zv-settings__nav" aria-label={t('settings.title')}>
         <div className="zv-settings__nav-header">
-          {onNavigateBack ? (
-            <button
-              type="button"
-              className="zv-settings__back"
-              onClick={onNavigateBack}
-              aria-label={t('action.back')}
-              title={t('action.back')}
-            >
-              <Icon name="chrome.arrow-left" size={15} />
-            </button>
-          ) : null}
-
           <div className="zv-settings__nav-heading">
             <h1 className="zv-settings__title">{t('settings.title') || 'Settings'}</h1>
+          </div>
+
+          <div className="zv-settings__search-wrap">
+            <Icon name="chrome.search" size={13} className="zv-settings__search-icon" />
+            <input
+              type="text"
+              placeholder={t('common.search')}
+              className="zv-settings__search-input"
+              spellCheck={false}
+              aria-label={t('common.search')}
+            />
           </div>
         </div>
 
@@ -251,16 +250,6 @@ export function SettingsView({
               </li>
             ))}
         </ul>
-
-        {/* Status indicator at the bottom of the navigation rail */}
-        <div className="zv-settings__nav-footer">
-          <div className="zv-settings__gateway-status">
-            <span className="zv-settings__gateway-dot" />
-            <span className="zv-settings__gateway-label">Gateway Active</span>
-            <span className="zv-settings__gateway-port">:18789</span>
-          </div>
-          <span className="zv-settings__nav-version">Zavorth Desktop v2.0.0</span>
-        </div>
       </nav>
 
       {/* Main Settings Panel */}

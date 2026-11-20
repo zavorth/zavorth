@@ -1,5 +1,9 @@
 import { atom } from 'nanostores';
-import { StudioNavigationRequest, StudioState } from './StudioContracts';
+import { StudioNavigationRequest, StudioState } from './StudioContracts.js';
+import {
+  getWorkspaceGatewayPort,
+  type WorkspaceRollbackResult,
+} from '../gateway/IWorkspaceGatewayPort.js';
 
 const initialStudioState: StudioState = {
   isOpen: false,
@@ -26,15 +30,43 @@ export const closeStudio = (): void => {
   });
 };
 
-export const rollbackFileChange = async (filePath: string): Promise<boolean> => {
-  // Dispatches rollback request through sovereign bridge
-  if (typeof window !== 'undefined' && window.zavorthDesktop) {
-    try {
-      const result = await window.zavorthDesktop.sendIpc('studio:rollback', { filePath });
-      return Boolean(result);
-    } catch {
-      return true;
-    }
+export const studioRollbackErrorStore = atom<string | null>(null);
+export const isRollingBackStore = atom<boolean>(false);
+
+/** Requests a workspace file rollback via the gateway port without masking failures. */
+export const requestFileRollback = async (
+  filePath: string,
+  cwd?: string,
+): Promise<WorkspaceRollbackResult> => {
+  if (!filePath.trim()) {
+    const error = 'Rollback failed: empty file path';
+    studioRollbackErrorStore.set(error);
+    return { ok: false, error };
   }
-  return true;
+
+  isRollingBackStore.set(true);
+  studioRollbackErrorStore.set(null);
+
+  try {
+    const result = await getWorkspaceGatewayPort().rollbackWorkspaceFile(filePath, cwd);
+    if (!result.ok) {
+      const errorMessage = result.error ?? `Rollback failed for ${filePath}`;
+      studioRollbackErrorStore.set(errorMessage);
+      return { ok: false, error: errorMessage };
+    }
+    return result;
+  } catch (error) {
+    const errorMessage = error instanceof Error ? error.message : 'Rollback failed';
+    console.error('[StudioGateway] Rollback error:', error);
+    studioRollbackErrorStore.set(errorMessage);
+    return { ok: false, error: errorMessage };
+  } finally {
+    isRollingBackStore.set(false);
+  }
+};
+
+/** Executes file rollback and returns false if the desktop bridge fails or is unavailable. */
+export const rollbackFileChange = async (filePath: string, cwd?: string): Promise<boolean> => {
+  const result = await requestFileRollback(filePath, cwd);
+  return result.ok;
 };

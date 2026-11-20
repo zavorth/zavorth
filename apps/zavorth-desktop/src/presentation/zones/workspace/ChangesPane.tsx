@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useStore } from '@nanostores/react';
 import {
   IconGitBranch,
@@ -7,7 +7,11 @@ import {
   IconChevronUp,
   IconRefresh,
   IconCheck,
-  IconFileDiff,
+  IconPlus,
+  IconMinus,
+  IconRotateClockwise,
+  IconSend,
+  IconAlertCircle,
 } from '@tabler/icons-react';
 import {
   workspaceDiffStore,
@@ -15,51 +19,62 @@ import {
   loadWorkspaceDiff,
 } from '@/core/workspace/WorkspaceFilesBus';
 import { activeWorkspaceStore } from '@/core/session/SessionBus';
+import { desktopBridge } from '@/core/bridge/DesktopBridge';
 import { FileTypeIcon } from './FileTypeIcon';
-import { useTranslator } from '@zavorth/ui';
-import type { WorkspaceDiffItem } from '../../../../electron/bridge/IpcContracts';
+import { useToast, useTranslator, type MessageKey } from '@zavorth/ui';
+import type { WorkspaceDiffItem, WorkspaceDiffHunk } from '../../../../electron/bridge/IpcContracts';
 
-interface FileDiffCardProps {
-  readonly diffItem: WorkspaceDiffItem;
-  readonly isCollapsed: boolean;
-  readonly onToggle: () => void;
+type SafeKey = MessageKey | (string & Record<never, never>);
+
+function tSafe(
+  t: (key: MessageKey, values?: Record<string, string | number>) => string,
+  key: SafeKey,
+  values?: Record<string, string | number>,
+  fallback?: string,
+): string {
+  try {
+    const res = (t as unknown as (k: string, v?: Record<string, string | number>) => string)(key, values);
+    return res || fallback || (key as string);
+  } catch {
+    return fallback || (key as string);
+  }
 }
 
-const FileDiffCard: React.FC<FileDiffCardProps> = ({ diffItem, isCollapsed, onToggle }) => {
-  const ext = (diffItem.file.split('.').pop() || '').toLowerCase();
+export const DIFF_CHUNK_SIZE = 100;
+
+interface ChunkedHunksProps {
+  readonly hunks: readonly WorkspaceDiffHunk[];
+}
+
+export const ChunkedHunks: React.FC<ChunkedHunksProps> = ({ hunks }) => {
+  const chunks = useMemo(() => {
+    const result: WorkspaceDiffHunk[][] = [];
+    for (let i = 0; i < hunks.length; i += DIFF_CHUNK_SIZE) {
+      result.push(hunks.slice(i, i + DIFF_CHUNK_SIZE));
+    }
+    return result;
+  }, [hunks]);
 
   return (
-    <div className="border border-zv-line rounded-md overflow-hidden bg-zv-canvas">
-      {/* File Card Header */}
-      <div
-        onClick={onToggle}
-        className="px-3 py-1.5 bg-zv-canvas flex items-center justify-between text-[11.5px] cursor-pointer hover:bg-zv-hover transition-colors select-none"
-      >
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="text-zv-muted">
-            {isCollapsed ? <IconChevronRight size={13} /> : <IconChevronDown size={13} />}
-          </span>
-          <FileTypeIcon extension={ext} size={13} />
-          <span className="font-mono text-zv-primary truncate font-medium">{diffItem.file}</span>
-        </div>
-
-        {/* Additions / Deletions Stats Badge */}
-        <div className="flex items-center gap-1.5 font-mono text-[11px] shrink-0">
-          <span className="text-zv-success">+{diffItem.additions}</span>
-          <span className="text-zv-danger">-{diffItem.deletions}</span>
-        </div>
-      </div>
-
-      {/* File Diff Hunks Content */}
-      {!isCollapsed && (
-        <div className="border-t border-zv-line font-mono text-[11.5px] leading-[19px] overflow-x-auto select-text">
-          {diffItem.hunks.map((hunk, index) => {
+    <div className="border-t border-zv-line font-mono text-[11.5px] leading-[19px] select-text">
+      {chunks.map((chunk, chunkIdx) => (
+        <div
+          key={chunkIdx}
+          data-testid="diff-chunk"
+          style={{
+            contentVisibility: 'auto',
+            containIntrinsicSize: '1px 1900px',
+          }}
+          className="divide-y divide-zv-line/30"
+        >
+          {chunk.map((hunk, index) => {
             const isAdd = hunk.type === 'add';
             const isDel = hunk.type === 'del';
+            const lineNum = chunkIdx * DIFF_CHUNK_SIZE + index;
 
             return (
               <div
-                key={index}
+                key={lineNum}
                 className={`flex items-stretch min-w-full ${
                   isAdd
                     ? 'bg-zv-success-soft border-l-2 border-zv-line-success'
@@ -84,11 +99,7 @@ const FileDiffCard: React.FC<FileDiffCardProps> = ({ diffItem, isCollapsed, onTo
                 {/* Diff Symbol (+/-) */}
                 <div
                   className={`w-4 shrink-0 select-none text-center font-mono text-[11px] font-bold ${
-                    isAdd
-                      ? 'text-zv-success'
-                      : isDel
-                      ? 'text-zv-danger'
-                      : 'text-transparent'
+                    isAdd ? 'text-zv-success' : isDel ? 'text-zv-danger' : 'text-transparent'
                   }`}
                 >
                   {isAdd ? '+' : isDel ? '-' : ' '}
@@ -97,11 +108,7 @@ const FileDiffCard: React.FC<FileDiffCardProps> = ({ diffItem, isCollapsed, onTo
                 {/* Code Line Content */}
                 <div
                   className={`flex-1 px-2 whitespace-pre overflow-x-auto font-mono text-[11.5px] ${
-                    isAdd
-                      ? 'text-zv-success'
-                      : isDel
-                      ? 'text-zv-danger'
-                      : 'text-zv-secondary'
+                    isAdd ? 'text-zv-success' : isDel ? 'text-zv-danger' : 'text-zv-secondary'
                   }`}
                 >
                   {hunk.content || ' '}
@@ -110,22 +117,122 @@ const FileDiffCard: React.FC<FileDiffCardProps> = ({ diffItem, isCollapsed, onTo
             );
           })}
         </div>
-      )}
+      ))}
+    </div>
+  );
+};
+
+interface FileDiffCardProps {
+  readonly diffItem: WorkspaceDiffItem;
+  readonly isCollapsed: boolean;
+  readonly onToggle: () => void;
+  readonly onStage: (file: string) => void;
+  readonly onUnstage: (file: string) => void;
+  readonly onRevert: (file: string) => void;
+}
+
+const FileDiffCard: React.FC<FileDiffCardProps> = ({
+  diffItem,
+  isCollapsed,
+  onToggle,
+  onStage,
+  onUnstage,
+  onRevert,
+}) => {
+  const t = useTranslator();
+  const ext = (diffItem.file.split('.').pop() || '').toLowerCase();
+
+  return (
+    <div className="border border-zv-line rounded-md overflow-hidden bg-zv-canvas">
+      {/* File Card Header */}
+      <div
+        onClick={onToggle}
+        className="px-3 py-1.5 bg-zv-canvas flex items-center justify-between text-[11.5px] cursor-pointer hover:bg-zv-hover transition-colors select-none"
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="text-zv-muted">
+            {isCollapsed ? <IconChevronRight size={13} /> : <IconChevronDown size={13} />}
+          </span>
+          <FileTypeIcon extension={ext} size={13} />
+          <span className="font-mono text-zv-primary truncate font-medium">{diffItem.file}</span>
+        </div>
+
+        {/* Actions & Additions / Deletions Stats Badge */}
+        <div className="flex items-center gap-2 font-mono text-[11px] shrink-0">
+          <div className="flex items-center gap-1">
+            <span className="text-zv-success">+{diffItem.additions}</span>
+            <span className="text-zv-danger">-{diffItem.deletions}</span>
+          </div>
+
+          <div className="flex items-center gap-1 border-l border-zv-line pl-1.5 ml-1" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              onClick={() => onStage(diffItem.file)}
+              className="px-1.5 py-0.5 rounded text-[10px] bg-zv-sunken hover:bg-zv-hover border border-zv-line text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer"
+              title={tSafe(t, 'changes.stage', undefined, 'Stage')}
+            >
+              <IconPlus size={11} className="inline mr-0.5" />
+              <span>{tSafe(t, 'changes.stage', undefined, 'Stage')}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onUnstage(diffItem.file)}
+              className="px-1.5 py-0.5 rounded text-[10px] bg-zv-sunken hover:bg-zv-hover border border-zv-line text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer"
+              title={tSafe(t, 'changes.unstage', undefined, 'Unstage')}
+            >
+              <IconMinus size={11} className="inline mr-0.5" />
+              <span>{tSafe(t, 'changes.unstage', undefined, 'Unstage')}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onRevert(diffItem.file)}
+              className="p-1 rounded text-zv-muted hover:text-zv-danger hover:bg-zv-hover transition-colors cursor-pointer"
+              title={tSafe(t, 'changes.revert', undefined, 'Revert')}
+            >
+              <IconRotateClockwise size={12} />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* File Diff Hunks Content with content-visibility chunking */}
+      {!isCollapsed && <ChunkedHunks hunks={diffItem.hunks} />}
     </div>
   );
 };
 
 export const ChangesPane: React.FC = () => {
   const t = useTranslator();
+  const toast = useToast();
   const diffState = useStore(workspaceDiffStore);
   const isLoading = useStore(isLoadingDiffStore);
   const activeWorkspace = useStore(activeWorkspaceStore);
 
   const [collapsedFiles, setCollapsedFiles] = useState<Record<string, boolean>>({});
+  const [commitMessage, setCommitMessage] = useState('');
+  const [isCommitting, setIsCommitting] = useState(false);
 
   useEffect(() => {
     loadWorkspaceDiff(activeWorkspace.path || undefined);
   }, [activeWorkspace.path]);
+
+  // Auto-collapse when files > 25 or file hunks > 400
+  useEffect(() => {
+    if (!diffState?.files) return;
+    const initialCollapsed: Record<string, boolean> = {};
+    const shouldCollapseAll = diffState.files.length > 25;
+
+    for (const f of diffState.files) {
+      if (shouldCollapseAll || f.hunks.length > 400) {
+        initialCollapsed[f.file] = true;
+      }
+    }
+    if (Object.keys(initialCollapsed).length > 0) {
+      setCollapsedFiles((prev) => ({ ...initialCollapsed, ...prev }));
+    }
+  }, [diffState]);
 
   const handleRefresh = () => {
     loadWorkspaceDiff(activeWorkspace.path || undefined);
@@ -153,9 +260,88 @@ export const ChangesPane: React.FC = () => {
     }));
   };
 
+  const handleStage = async (file: string) => {
+    try {
+      const res = await desktopBridge.workspaceGitOp({
+        op: 'stage',
+        cwd: activeWorkspace.path || undefined,
+        filePath: file,
+      });
+      if (res.ok) {
+        handleRefresh();
+      } else {
+        toast.error(res.error || 'Failed to stage file');
+      }
+    } catch (err) {
+      toast.error(String(err));
+    }
+  };
+
+  const handleUnstage = async (file: string) => {
+    try {
+      const res = await desktopBridge.workspaceGitOp({
+        op: 'unstage',
+        cwd: activeWorkspace.path || undefined,
+        filePath: file,
+      });
+      if (res.ok) {
+        handleRefresh();
+      } else {
+        toast.error(res.error || 'Failed to unstage file');
+      }
+    } catch (err) {
+      toast.error(String(err));
+    }
+  };
+
+  const handleRevert = async (file: string) => {
+    try {
+      const res = await desktopBridge.workspaceGitOp({
+        op: 'revert',
+        cwd: activeWorkspace.path || undefined,
+        filePath: file,
+      });
+      if (res.ok) {
+        handleRefresh();
+        toast.success(`Reverted ${file}`);
+      } else {
+        toast.error(res.error || 'Failed to revert file');
+      }
+    } catch (err) {
+      toast.error(String(err));
+    }
+  };
+
+  const handleCommit = async () => {
+    if (!commitMessage.trim()) return;
+    setIsCommitting(true);
+    try {
+      const res = await desktopBridge.workspaceGitOp({
+        op: 'commit',
+        cwd: activeWorkspace.path || undefined,
+        message: commitMessage.trim(),
+        scope: 'staged',
+      });
+      if (res.ok) {
+        setCommitMessage('');
+        handleRefresh();
+        toast.success(`Committed: ${res.commitSha?.slice(0, 7) || 'ok'}`);
+      } else {
+        toast.error(res.error || 'Commit failed');
+      }
+    } catch (err) {
+      toast.error(String(err));
+    } finally {
+      setIsCommitting(false);
+    }
+  };
+
+  const totalDiffLines = diffState?.files.reduce((sum, f) => sum + f.hunks.length, 0) ?? 0;
+  const isLargeDiff = totalDiffLines > 400 || (diffState?.files.length ?? 0) > 25;
+
   return (
     <div className="flex-1 flex flex-col min-h-0 bg-zv-canvas overflow-hidden select-none">
-      {/* Top Status & Controls Header matching changes-pane.png */}
+      {/* Top Status & Controls Header */}
       <div className="h-8 px-3 bg-zv-canvas border-b border-zv-line flex items-center justify-between text-[11px] shrink-0">
         {/* Left: main -> working tree  3 files +4 -2 */}
         <div className="flex items-center gap-2 truncate">
@@ -187,7 +373,11 @@ export const ChangesPane: React.FC = () => {
             type="button"
             onClick={toggleAll}
             className="p-1 rounded hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
-            title={allCollapsed ? 'Expand all' : 'Collapse all'}
+            title={
+              allCollapsed
+                ? tSafe(t, 'changes.expandAll', undefined, 'Expand all')
+                : tSafe(t, 'changes.collapseAll', undefined, 'Collapse all')
+            }
           >
             {allCollapsed ? <IconChevronDown size={13} /> : <IconChevronUp size={13} />}
           </button>
@@ -200,6 +390,51 @@ export const ChangesPane: React.FC = () => {
             <IconRefresh size={13} className={isLoading ? 'animate-spin' : ''} />
           </button>
         </div>
+      </div>
+
+      {/* Large diff protective notification banner */}
+      {isLargeDiff && (
+        <div
+          data-testid="large-diff-banner"
+          className="px-3 py-1.5 bg-zv-sunken border-b border-zv-line text-zv-secondary flex items-center gap-2 text-[11px] font-mono shrink-0"
+        >
+          <IconAlertCircle size={13} className="text-zv-accent shrink-0" />
+          <span>
+            {tSafe(
+              t,
+              'changes.largeChunkBanner',
+              { lines: totalDiffLines },
+              `Large diff (${totalDiffLines} lines) — rendered incrementally`
+            )}
+          </span>
+        </div>
+      )}
+
+      {/* Commit Input Bar */}
+      <div className="px-3 py-1.5 bg-zv-raised/40 border-b border-zv-line flex items-center gap-2 shrink-0">
+        <input
+          type="text"
+          value={commitMessage}
+          onChange={(e) => setCommitMessage(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault();
+              void handleCommit();
+            }
+          }}
+          placeholder={tSafe(t, 'changes.commitPlaceholder', undefined, 'Commit message...')}
+          className="flex-1 bg-zv-canvas border border-zv-line rounded px-2 py-1 text-[11px] text-zv-primary placeholder-zv-muted outline-none focus:border-zv-line-accent"
+        />
+        <button
+          type="button"
+          onClick={handleCommit}
+          disabled={!commitMessage.trim() || isCommitting}
+          className="flex items-center gap-1 px-2.5 py-1 rounded bg-zv-accent-solid text-zv-accent-contrast font-medium text-[11px] transition-opacity cursor-pointer disabled:opacity-50"
+          title={tSafe(t, 'changes.commit', undefined, 'Commit')}
+        >
+          <IconSend size={11} className={isCommitting ? 'animate-spin' : ''} />
+          <span>{tSafe(t, 'changes.commit', undefined, 'Commit')}</span>
+        </button>
       </div>
 
       {/* Changed Files Cards Container */}
@@ -222,6 +457,9 @@ export const ChangesPane: React.FC = () => {
               diffItem={item}
               isCollapsed={Boolean(collapsedFiles[item.file])}
               onToggle={() => toggleFile(item.file)}
+              onStage={handleStage}
+              onUnstage={handleUnstage}
+              onRevert={handleRevert}
             />
           ))
         )}

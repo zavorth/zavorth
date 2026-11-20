@@ -4,6 +4,7 @@ import type { ReactElement } from 'react';
 import { Icon } from '../../../icons/Icon';
 import { useTranslator } from '../../../i18n/react';
 import { Button } from '../../../primitives/Button';
+import { GithubSocialIcon, XSocialIcon } from '../SocialIcons';
 import type { SettingsHost } from '../types';
 
 export interface AboutPanelProps {
@@ -11,20 +12,20 @@ export interface AboutPanelProps {
 }
 
 /**
- * Authentic desktop About panel for Zavorth.
- * Clean, flat Hermes desktop layout with zero clutter, zero useless cards, and zero workspace path.
+ * Authentic, clean desktop About panel for Zavorth.
+ * Designed after Claude Code & modern pro desktop applications:
+ * Pure flat list rows, zero nested cards, zero primitive shapes, zero technical clutter.
  */
 export function AboutPanel({ host }: AboutPanelProps): ReactElement {
   const t = useTranslator();
   const [checking, setChecking] = useState(false);
   const [justChecked, setJustChecked] = useState(false);
+  const [autoUpdates, setAutoUpdates] = useState(true);
 
   if (host.systemInfoStatus === 'loading') {
     return (
       <div className="zv-settings__panel">
-        <div className="zv-settings__panel-header">
-          <h2 className="zv-settings__panel-title">{t('settings.tab.about')}</h2>
-        </div>
+        <h2 className="zv-settings__panel-title">{t('settings.tab.about')}</h2>
         <p className="zv-settings__status" role="status">
           {t('settings.about.loading')}
         </p>
@@ -35,9 +36,7 @@ export function AboutPanel({ host }: AboutPanelProps): ReactElement {
   if (host.systemInfoStatus === 'error') {
     return (
       <div className="zv-settings__panel">
-        <div className="zv-settings__panel-header">
-          <h2 className="zv-settings__panel-title">{t('settings.tab.about')}</h2>
-        </div>
+        <h2 className="zv-settings__panel-title">{t('settings.tab.about')}</h2>
         <div className="zv-settings__status-block" role="alert">
           <p className="zv-settings__status">{t('settings.about.error')}</p>
           {host.onRetrySystemInfo ? (
@@ -58,9 +57,7 @@ export function AboutPanel({ host }: AboutPanelProps): ReactElement {
   if (host.systemInfoStatus === 'unavailable') {
     return (
       <div className="zv-settings__panel">
-        <div className="zv-settings__panel-header">
-          <h2 className="zv-settings__panel-title">{t('settings.tab.about')}</h2>
-        </div>
+        <h2 className="zv-settings__panel-title">{t('settings.tab.about')}</h2>
         <p className="zv-settings__status" role="status">
           {t('settings.about.unavailable')}
         </p>
@@ -79,104 +76,123 @@ export function AboutPanel({ host }: AboutPanelProps): ReactElement {
     }, 700);
   };
 
-  const rows: readonly { readonly label: string; readonly value: string | undefined }[] = [
-    { label: t('settings.about.version'), value: info.appVersion ?? '2.0.0' },
-    { label: t('settings.about.platform'), value: info.platform ?? 'Windows' },
-    { label: t('settings.about.architecture'), value: info.architecture ?? '64-bit' },
-    { label: t('settings.about.electron'), value: info.electronVersion ?? 'Desktop Host' },
-  ];
-
   return (
     <div className="zv-settings__panel">
-      {/* Brand Hero */}
-      <div className="zv-settings__about-hero">
-        <div className="zv-settings__about-brandmark">
-          <Icon name="chrome.sparkles" size={24} className="zv-settings__about-brandmark-icon" />
-        </div>
-        <div className="zv-settings__about-meta">
-          <h2 className="zv-settings__about-name">{t('chat.bubble.author')}</h2>
-          <p className="zv-settings__about-sub">
-            {t('settings.about.version')} {info.appVersion ?? '2.0.0'} ({info.platform ?? 'Windows'} {info.architecture ?? '64-bit'}) · Production Build
-          </p>
-        </div>
+      {/* Header */}
+      <div className="zv-settings__panel-header">
+        <h2 className="zv-settings__panel-title">{t('settings.about.title')}</h2>
       </div>
 
-      {/* 1. UPDATES */}
+      {/* 1. UPDATES SECTION */}
       <div className="zv-settings__section-group">
-        <h3 className="zv-settings__section-header-tag">UPDATES</h3>
+        <h3 className="zv-settings__section-title">Application updates</h3>
 
+        {/* Row: Check for updates */}
         <div className="zv-settings__row">
           <div className="zv-settings__row-info">
-            <span className="zv-settings__row-title">
-              {justChecked ? "You're on the latest version of Zavorth." : 'Zavorth Desktop Update'}
-            </span>
+            <span className="zv-settings__row-title">Check for updates</span>
             <span className="zv-settings__row-desc">
-              {checking ? 'Checking for updates…' : justChecked ? 'Checked just now · Latest build active' : 'Automatic updates are enabled in background.'}
+              {checking
+                ? 'Checking update servers…'
+                : justChecked
+                  ? 'You are running the latest version of Zavorth Desktop.'
+                  : 'Check whether a newer version is available to install.'}
             </span>
           </div>
-          <div className="zv-settings__channel-controls">
-            <button
-              type="button"
-              className="zv-settings__btn-secondary"
-              onClick={handleCheckUpdates}
-              disabled={checking}
-            >
-              <Icon name="chrome.refresh" size={12} className={checking ? 'animate-spin' : ''} />
-              <span>{checking ? 'Checking…' : justChecked ? 'Check Again' : 'Check for Updates'}</span>
-            </button>
-            <a
-              href="https://github.com/zavorth/zavorth/releases"
-              target="_blank"
-              rel="noreferrer"
-              className="zv-settings__btn-secondary"
-            >
-              <span>Release Notes</span>
-              <Icon name="chrome.arrow-up-right" size={11} />
-            </a>
-          </div>
+          <button
+            type="button"
+            className="zv-settings__btn-action"
+            onClick={handleCheckUpdates}
+            disabled={checking}
+          >
+            <Icon name="chrome.refresh" size={13} className={checking ? 'animate-spin' : ''} />
+            <span>{checking ? 'Checking…' : justChecked ? 'Check again' : 'Check now'}</span>
+          </button>
         </div>
-      </div>
 
-      {/* 2. SYSTEM SPECIFICATIONS */}
-      <div className="zv-settings__section-group">
-        <h3 className="zv-settings__section-header-tag">SYSTEM SPECIFICATIONS</h3>
-
-        <div className="zv-settings__about-specs">
-          {rows.map((row) => (
-            <div key={row.label} className="zv-settings__about-spec-item">
-              <span className="zv-settings__about-spec-label">{row.label}</span>
-              <span className="zv-settings__about-spec-value">{row.value ?? t('common.unknown')}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* 3. RESOURCES & LICENSE */}
-      <div className="zv-settings__section-group">
-        <h3 className="zv-settings__section-header-tag">RESOURCES & LICENSE</h3>
-
+        {/* Row: Release notes */}
         <div className="zv-settings__row">
           <div className="zv-settings__row-info">
-            <span className="zv-settings__row-title">GitHub Repository</span>
-            <span className="zv-settings__row-desc">Source code, issues, discussions, and releases.</span>
+            <span className="zv-settings__row-title">Release notes</span>
+            <span className="zv-settings__row-desc">
+              Read what is new, improved, and fixed in this release.
+            </span>
           </div>
           <a
-            href="https://github.com/zavorth/zavorth"
+            href="https://github.com/zavorth/zavorth/releases"
             target="_blank"
             rel="noreferrer"
-            className="zv-settings__btn-secondary"
+            className="zv-settings__btn-action"
           >
-            <span>github.com/zavorth/zavorth</span>
-            <Icon name="chrome.arrow-up-right" size={11} />
+            <span>Release notes</span>
+            <Icon name="chrome.arrow-up-right" size={12} />
           </a>
         </div>
 
+        {/* Row: Automatic updates */}
         <div className="zv-settings__row">
           <div className="zv-settings__row-info">
-            <span className="zv-settings__row-title">License</span>
-            <span className="zv-settings__row-desc">Open-source software licensed under MIT.</span>
+            <span className="zv-settings__row-title">Automatic background updates</span>
+            <span className="zv-settings__row-desc">
+              Check for updates automatically and prepare them in the background.
+            </span>
           </div>
-          <span className="zv-settings__btn-secondary">MIT License</span>
+          <label className="zv-settings__switch">
+            <input
+              type="checkbox"
+              className="zv-settings__switch-input"
+              checked={autoUpdates}
+              onChange={(e) => setAutoUpdates(e.target.checked)}
+              aria-label="Automatic background updates"
+            />
+            <span className="zv-settings__switch-slider" />
+          </label>
+        </div>
+      </div>
+
+      {/* 2. SPECIFICATIONS & COMMUNITY */}
+      <div className="zv-settings__section-group">
+        <h3 className="zv-settings__section-title">System specifications</h3>
+
+        <div className="zv-settings__row">
+          <div className="zv-settings__row-info">
+            <span className="zv-settings__row-title">{t('settings.about.version')}</span>
+            <span className="zv-settings__row-desc">
+              {info.platform ? `${info.platform} ${info.architecture ? `(${info.architecture})` : ''}` : 'Desktop version'}
+            </span>
+          </div>
+          <span className="zv-settings__row-badge">{info.appVersion ?? '2.0.0'}</span>
+        </div>
+
+        <div className="zv-settings__row">
+          <div className="zv-settings__row-info">
+            <span className="zv-settings__row-title">Community</span>
+            <span className="zv-settings__row-desc">
+              Follow development updates, release announcements, and discussions.
+            </span>
+          </div>
+          <div className="zv-settings__social-icons">
+            <a
+              href="https://github.com/zavorth/zavorth"
+              target="_blank"
+              rel="noreferrer"
+              className="zv-settings__social-icon-btn"
+              aria-label={t('theme.skin.github')}
+              title={t('theme.skin.github')}
+            >
+              <GithubSocialIcon size={20} />
+            </a>
+            <a
+              href="https://x.com/zavorth"
+              target="_blank"
+              rel="noreferrer"
+              className="zv-settings__social-icon-btn"
+              aria-label="X"
+              title="X"
+            >
+              <XSocialIcon size={18} />
+            </a>
+          </div>
         </div>
       </div>
     </div>

@@ -1,7 +1,7 @@
 export { BrandIcon } from './BrandIcons';
 export type { BrandIconProps } from './BrandIcons';
-export { MarketplaceView } from './MarketplaceView';
-export type { MarketplaceViewProps } from './MarketplaceView';
+export { MarketplaceView, MarketplaceView as CustomizeView } from './MarketplaceView';
+export type { MarketplaceViewProps, MarketplaceViewProps as CustomizeViewProps } from './MarketplaceView';
 export type {
   MarketplaceItem,
   MarketplaceTab,
@@ -9,4 +9,5 @@ export type {
   PluginSection,
   CustomItemPayload,
   MarketplaceOperations,
+  ToolPermissionState,
 } from './types';

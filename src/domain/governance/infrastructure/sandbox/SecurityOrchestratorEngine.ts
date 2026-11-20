@@ -10,11 +10,14 @@
  * rodando — apenas consulta o CRM e delega.
  */
 import crypto from 'crypto';
+import process from 'node:process';
 import { SandboxPolicyService } from './SandboxPolicyService.js';
 import { logger } from '../../../../logger.js';
 import { asErrorLike } from '../../../../utils/errorLike.js';
 import type { IContainerRuntimeManager, EngineStatus } from '../../../container-runtime/domain/ports/IContainerRuntimeManager.js';
 import type { SandboxLanguage, SandboxSecurityLevel, SandboxRequest, SandboxResult, ISandboxRuntime } from './ISandboxRuntime.js';
+import { WindowsAclDoctor, type WindowsAclDoctorReport, WindowsAclSandboxError } from './windows/WindowsAclDoctor.js';
+import { WindowsAclSandboxRuntime } from './windows/WindowsAclSandboxRuntime.js';
 
 export interface SecurityOrchestratorOptions {
   crm?: IContainerRuntimeManager;
@@ -22,6 +25,8 @@ export interface SecurityOrchestratorOptions {
   getDockerRuntime?: () => ISandboxRuntime;
   getWasmRuntime?: () => ISandboxRuntime;
   getLocalJailRuntime?: () => ISandboxRuntime;
+  getWindowsAclRuntime?: () => ISandboxRuntime;
+  windowsAclDoctor?: WindowsAclDoctor;
 }
 
 export class SecurityOrchestratorEngine {
@@ -31,6 +36,8 @@ export class SecurityOrchestratorEngine {
   private readonly getDockerRuntime?: () => ISandboxRuntime;
   private readonly getWasmRuntime?: () => ISandboxRuntime;
   private readonly getLocalJailRuntime?: () => ISandboxRuntime;
+  private readonly getWindowsAclRuntime?: () => ISandboxRuntime;
+  private readonly windowsAclDoctor?: WindowsAclDoctor;
   private readonly now: () => Date;
 
   constructor(options?: SecurityOrchestratorOptions) {
@@ -40,6 +47,8 @@ export class SecurityOrchestratorEngine {
     this.getDockerRuntime = options?.getDockerRuntime;
     this.getWasmRuntime = options?.getWasmRuntime;
     this.getLocalJailRuntime = options?.getLocalJailRuntime;
+    this.getWindowsAclRuntime = options?.getWindowsAclRuntime;
+    this.windowsAclDoctor = options?.windowsAclDoctor;
     this.now = () => new Date();
   }
 
@@ -120,6 +129,31 @@ export class SecurityOrchestratorEngine {
     };
   }
 
+  public isWindowsAclAvailable(): boolean {
+    if (this.getWindowsAclRuntime) {
+      const runtime = this.getWindowsAclRuntime();
+      if (!runtime) return false;
+      if (typeof runtime.isAvailable === 'function') {
+        const available = runtime.isAvailable();
+        return typeof available === 'boolean' ? available : true;
+      }
+      return true;
+    }
+    if (process.platform !== 'win32') {
+      return false;
+    }
+    const doctor = this.windowsAclDoctor ?? new WindowsAclDoctor();
+    return doctor.isSupportedSync();
+  }
+
+  public async getWindowsAclStatus(): Promise<WindowsAclDoctorReport | null> {
+    if (process.platform !== 'win32' && !this.windowsAclDoctor && !this.getWindowsAclRuntime) {
+      return null;
+    }
+    const doctor = this.windowsAclDoctor ?? new WindowsAclDoctor();
+    return doctor.diagnose();
+  }
+
   /**
    * Gera um hash SHA-256 do código para prevenir ataques TOCTOU.
    */
@@ -149,6 +183,7 @@ export class SecurityOrchestratorEngine {
 
     // 3. Tenta o nível alvo primeiro, com fallback em cadeia via CRM ou runtimes injetados
     const levelsToTry = this.getFallbackCascade(policy.securityLevel);
+    let lastError: Error | null = null;
 
     for (const level of levelsToTry) {
       try {
@@ -167,7 +202,7 @@ export class SecurityOrchestratorEngine {
 
         const runtime = this.getRuntimeForLevel(level);
         if (runtime) {
-          const isAvail = typeof runtime.isAvailable === 'function' ? runtime.isAvailable() : true;
+          const isAvail = typeof runtime.isAvailable === 'function' ? await runtime.isAvailable() : true;
           if (!isAvail) {
             logger.warn(`[SecurityOrchestrator] Runtime for level ${level} is not available. Trying fallback...`);
             continue;
@@ -183,8 +218,15 @@ export class SecurityOrchestratorEngine {
         logger.warn(`[SecurityOrchestrator] No engine available for level ${level}. Trying fallback...`);
       } catch (error: unknown) {
         const err = asErrorLike(error);
+        if (error instanceof Error) {
+          lastError = error;
+        }
         logger.error(`[SecurityOrchestrator] Failed executing with level ${level}: ${err.message}. Trying next fallback...`);
       }
+    }
+
+    if (lastError instanceof WindowsAclSandboxError) {
+      throw lastError;
     }
 
     // Fallback último recurso: tentar qualquer engine disponível
@@ -234,7 +276,16 @@ export class SecurityOrchestratorEngine {
       case 'wasm':
         return this.getWasmRuntime ? this.getWasmRuntime() : null;
       case 'local-jail':
-        return this.getLocalJailRuntime ? this.getLocalJailRuntime() : null;
+        if (this.getWindowsAclRuntime) {
+          return this.getWindowsAclRuntime();
+        }
+        if (this.getLocalJailRuntime) {
+          return this.getLocalJailRuntime();
+        }
+        if (process.platform === 'win32') {
+          return new WindowsAclSandboxRuntime();
+        }
+        return null;
       default:
         return null;
     }

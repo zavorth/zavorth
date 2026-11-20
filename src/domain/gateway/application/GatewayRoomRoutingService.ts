@@ -9,9 +9,9 @@
  * `room.routed` event.
  *
  * `auto` is a deterministic mention heuristic on member session ids
- * (`@<sessionId>`), then the leader, then every member. It is deliberately
- * simple: content-based routing belongs to the next phase, and until then the
- * rule is explainable in one line.
+ * (`@<sessionId>`), then the leader, then every member. When no member is
+ * mentioned and the content router is available (Phase 2), the host asks the
+ * model which member is best suited; otherwise this rule applies.
  */
 export type GatewayRoomRoutingPolicy = 'everyone' | 'lead' | 'auto';
 
@@ -34,6 +34,11 @@ export type GatewayRoomRoutingDecision = {
   readonly recipientSessionIds: readonly string[];
   readonly mentionedSessionIds: readonly string[];
   readonly leaderSessionId: string | null;
+  /** Why this decision was made, in words an operator can read. */
+  readonly explain: string;
+  /** How the decision was produced: a deterministic rule, or content-based LLM routing. */
+  readonly source: 'rule' | 'content';
+  /** Machine-readable reason, stable across versions. */
   readonly reason: string;
 };
 
@@ -92,6 +97,8 @@ export class GatewayRoomRoutingService {
       recipientSessionIds: members,
       mentionedSessionIds: [],
       leaderSessionId: group.leaderSessionId,
+      explain: 'All members of the room answer.',
+      source: 'rule',
       reason: 'policy=everyone',
     };
   }
@@ -109,6 +116,8 @@ export class GatewayRoomRoutingService {
       recipientSessionIds: [leader],
       mentionedSessionIds: [],
       leaderSessionId: leader,
+      explain: 'Only the leader of the room answers.',
+      source: 'rule',
       reason: 'policy=lead',
     };
   }
@@ -126,6 +135,8 @@ export class GatewayRoomRoutingService {
         recipientSessionIds: mentioned,
         mentionedSessionIds: mentioned,
         leaderSessionId: leader,
+        explain: `A member was mentioned: @${mentioned.join(', @')}.`,
+        source: 'rule',
         reason: `policy=auto; mention=${mentioned.join(',')}`,
       };
     }
@@ -135,6 +146,8 @@ export class GatewayRoomRoutingService {
         recipientSessionIds: [leader],
         mentionedSessionIds: [],
         leaderSessionId: leader,
+        explain: 'No one was mentioned. The leader answers.',
+        source: 'rule',
         reason: 'policy=auto; fallback=leader',
       };
     }
@@ -146,6 +159,8 @@ export class GatewayRoomRoutingService {
       recipientSessionIds: members,
       mentionedSessionIds: [],
       leaderSessionId: null,
+      explain: 'No one was mentioned and there is no leader. Everyone answers.',
+      source: 'rule',
       reason: 'policy=auto; fallback=everyone',
     };
   }

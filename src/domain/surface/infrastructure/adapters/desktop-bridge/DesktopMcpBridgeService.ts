@@ -102,6 +102,33 @@ export class DesktopMcpBridgeService {
         args: ['-y', '@modelcontextprotocol/server-github'],
         installed: existing.has('github'),
       },
+      {
+        id: 'postgres',
+        name: 'PostgreSQL MCP',
+        description: 'Inspect database schemas and execute read-only SQL queries',
+        category: 'Database',
+        command: 'npx',
+        args: ['-y', '@modelcontextprotocol/server-postgres'],
+        installed: existing.has('postgres'),
+      },
+      {
+        id: 'playwright',
+        name: 'Playwright Browser MCP',
+        description: 'Automate headless browser navigation, screenshots, and DOM inspection',
+        category: 'Automation',
+        command: 'npx',
+        args: ['-y', '@playwright/mcp@latest'],
+        installed: existing.has('playwright'),
+      },
+      {
+        id: 'sqlite',
+        name: 'SQLite MCP',
+        description: 'Local SQLite database querying and schema exploration bridge',
+        category: 'Database',
+        command: 'npx',
+        args: ['-y', '@modelcontextprotocol/server-sqlite'],
+        installed: existing.has('sqlite'),
+      },
     ];
   }
 

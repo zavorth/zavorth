@@ -26,7 +26,16 @@ import {
   IconZoomIn,
   IconZoomOut,
   IconChevronDown,
+  IconPin,
+  IconGitBranch,
 } from '@tabler/icons-react';
+import {
+  $annotationMode,
+  toggleAnnotationMode,
+  openWorktreeDialog,
+} from '@/core/workspace/previewOverlayStore';
+import { PreviewAnnotationOverlay } from '../workspace/PreviewAnnotationOverlay';
+import { WorktreeDialog } from './WorktreeDialog';
 import {
   $studioOpenTabs,
   $studioActiveTabId,
@@ -53,15 +62,6 @@ import {
 } from '@/core/studio/StudioStore';
 import { FileTypeIcon } from '../workspace/FileTypeIcon';
 import { StudioLivingCanvasBackground } from './StudioLivingCanvasBackground';
-
-const WORKSPACE_FILES = [
-  { name: 'index.html', path: 'index.html', extension: 'html', language: 'html' },
-  { name: 'styles.css', path: 'styles.css', extension: 'css', language: 'css' },
-  { name: 'app.js', path: 'app.js', extension: 'js', language: 'javascript' },
-  { name: 'README.md', path: 'README.md', extension: 'md', language: 'markdown' },
-  { name: 'serve.py', path: 'serve.py', extension: 'py', language: 'python' },
-  { name: 'devpreview-companion.js', path: 'devpreview-companion.js', extension: 'js', language: 'javascript' },
-];
 
 function buildWysiwygScript(): string {
   return `<script>
@@ -155,6 +155,8 @@ export const ZavorthStudioPane: React.FC = () => {
   const lastEditNotice = useStore($studioLastEditNotice);
   const scale = useStore($studioScale);
   const isFileTreeOpen = useStore($studioIsFileTreeOpen);
+  const isAnnotationActive = useStore($annotationMode);
+  const [multiViewportMode, setMultiViewportMode] = useState<'single' | 'responsive-3x'>('single');
   const [canvasPointer, setCanvasPointer] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [isCanvasPointerActive, setIsCanvasPointerActive] = useState(false);
 
@@ -162,13 +164,24 @@ export const ZavorthStudioPane: React.FC = () => {
   const [isExportMenuOpen, setIsExportMenuOpen] = useState(false);
   const [isWrapped, setIsWrapped] = useState(true);
   const [isAuditing, setIsAuditing] = useState(false);
-  const [fileFilter, setFileFilter] = useState('');
 
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const exportRef = useRef<HTMLDivElement | null>(null);
 
   const activeTab = useMemo(() => {
-    return tabs.find((t) => t.id === activeTabId) || tabs[0];
+    return (
+      tabs.find((t) => t.id === activeTabId) ||
+      tabs[0] || {
+        id: 'default-tab',
+        path: 'index.html',
+        name: 'index.html',
+        language: 'html',
+        content: '<!DOCTYPE html><html><body><h1>Zavorth Studio</h1></body></html>',
+        originalContent: '<!DOCTYPE html><html><body><h1>Zavorth Studio</h1></body></html>',
+        isDirty: false,
+        revision: 1,
+      }
+    );
   }, [tabs, activeTabId]);
 
   // Close export dropdown when clicking outside
@@ -200,14 +213,23 @@ export const ZavorthStudioPane: React.FC = () => {
   }, [activeTab.id]);
 
   const iframeSrcDoc = useMemo(() => {
+    const cspMeta = `<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' data:; connect-src 'none';">`;
     if (activeTab.language !== 'html' && activeTab.language !== 'svg') {
-      return `<!DOCTYPE html><html><body style="font-family:sans-serif;padding:24px;color:#94a3b8;background:#090a0f;"><h3>Preview available for HTML & Canvas</h3><p>Switch to Code or Document mode to inspect.</p></body></html>`;
+      return `<!DOCTYPE html><html><head>${cspMeta}</head><body style="font-family:sans-serif;padding:24px;color:rgb(148,163,184);background:rgb(9,10,15);"><h3>Preview available for HTML & Canvas</h3><p>Switch to Code or Document mode to inspect.</p></body></html>`;
     }
     const wysiwygScript = buildWysiwygScript();
-    if (activeTab.content.includes('</body>')) {
-      return activeTab.content.replace('</body>', `${wysiwygScript}</body>`);
+    let content = activeTab.content;
+    if (content.includes('<head>')) {
+      content = content.replace('<head>', `<head>${cspMeta}`);
+    } else if (content.includes('<html>')) {
+      content = content.replace('<html>', `<html><head>${cspMeta}</head>`);
+    } else {
+      content = `<head>${cspMeta}</head>${content}`;
     }
-    return `${activeTab.content}${wysiwygScript}`;
+    if (content.includes('</body>')) {
+      return content.replace('</body>', `${wysiwygScript}</body>`);
+    }
+    return `${content}${wysiwygScript}`;
   }, [activeTab.content, activeTab.language]);
 
   const handleCopyCode = () => {
@@ -218,20 +240,15 @@ export const ZavorthStudioPane: React.FC = () => {
 
   const handleAutoFix = () => {
     setIsAuditing(true);
-    setTimeout(() => {
+    try {
       autoFixA11yAudit();
+    } finally {
       setIsAuditing(false);
-    }, 600);
+    }
   };
 
   const isVisualFile = activeTab.language === 'html' || activeTab.language === 'svg';
   const isDocFile = activeTab.language === 'markdown';
-
-  const filteredFiles = useMemo(() => {
-    if (!fileFilter.trim()) return WORKSPACE_FILES;
-    const lower = fileFilter.toLowerCase();
-    return WORKSPACE_FILES.filter((f) => f.name.toLowerCase().includes(lower));
-  }, [fileFilter]);
 
   return (
     <div className="flex-1 flex flex-col h-full bg-zv-canvas overflow-hidden select-none text-[12px]">
@@ -376,42 +393,99 @@ export const ZavorthStudioPane: React.FC = () => {
           )}
         </div>
 
-        {/* Right: Viewport Switcher + Copy + Export + Save */}
+        {/* Right: Viewport Switcher + Annotate + Worktree + Copy + Export + Save */}
         <div className="flex items-center gap-1 shrink-0">
           {viewMode === 'canvas' && (
-            <div className="flex items-center gap-0.5 bg-zv-sunken p-0.5 rounded-md border border-zv-line mr-1">
+            <>
+              {/* Single vs Responsive 3x Mode Toggle */}
+              <div className="flex items-center gap-0.5 bg-zv-sunken p-0.5 rounded-md border border-zv-line mr-1">
+                <button
+                  type="button"
+                  className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors cursor-pointer ${
+                    multiViewportMode === 'single'
+                      ? 'bg-zv-raised text-zv-primary shadow-xs'
+                      : 'text-zv-muted hover:text-zv-primary'
+                  }`}
+                  onClick={() => setMultiViewportMode('single')}
+                  title={t('viewport.single')}
+                >
+                  {t('viewport.single')}
+                </button>
+                <button
+                  type="button"
+                  className={`px-2 py-0.5 rounded text-[11px] font-medium transition-colors cursor-pointer ${
+                    multiViewportMode === 'responsive-3x'
+                      ? 'bg-zv-raised text-zv-primary shadow-xs'
+                      : 'text-zv-muted hover:text-zv-primary'
+                  }`}
+                  onClick={() => setMultiViewportMode('responsive-3x')}
+                  title={t('viewport.responsiveGrid')}
+                >
+                  {t('viewport.responsiveGrid')}
+                </button>
+              </div>
+
+              {/* Single Viewport Device Switcher */}
+              {multiViewportMode === 'single' && (
+                <div className="flex items-center gap-0.5 bg-zv-sunken p-0.5 rounded-md border border-zv-line mr-1">
+                  <button
+                    type="button"
+                    className={`size-6 rounded flex items-center justify-center transition-colors cursor-pointer ${
+                      viewport === 'iphone-17-pro' ? 'bg-zv-raised text-zv-primary shadow-xs' : 'text-zv-muted hover:text-zv-primary'
+                    }`}
+                    onClick={() => $studioViewport.set('iphone-17-pro')}
+                    title={t('viewport.mobile')}
+                  >
+                    <IconDeviceMobile size={13} />
+                  </button>
+                  <button
+                    type="button"
+                    className={`size-6 rounded flex items-center justify-center transition-colors cursor-pointer ${
+                      viewport === 'ipad-air' ? 'bg-zv-raised text-zv-primary shadow-xs' : 'text-zv-muted hover:text-zv-primary'
+                    }`}
+                    onClick={() => $studioViewport.set('ipad-air')}
+                    title={t('viewport.tablet')}
+                  >
+                    <IconDeviceTablet size={13} />
+                  </button>
+                  <button
+                    type="button"
+                    className={`size-6 rounded flex items-center justify-center transition-colors cursor-pointer ${
+                      viewport === 'desktop' ? 'bg-zv-raised text-zv-primary shadow-xs' : 'text-zv-muted hover:text-zv-primary'
+                    }`}
+                    onClick={() => $studioViewport.set('desktop')}
+                    title={t('viewport.desktop')}
+                  >
+                    <IconDeviceDesktop size={13} />
+                  </button>
+                </div>
+              )}
+
+              {/* Pin Annotation Toggle Button */}
               <button
                 type="button"
-                className={`size-6 rounded flex items-center justify-center transition-colors cursor-pointer ${
-                  viewport === 'iphone-17-pro' ? 'bg-zv-raised text-zv-primary shadow-xs' : 'text-zv-muted hover:text-zv-primary'
+                onClick={toggleAnnotationMode}
+                className={`size-7 rounded-md flex items-center justify-center transition-colors cursor-pointer mr-1 ${
+                  isAnnotationActive
+                    ? 'bg-zv-accent-solid text-zv-accent-contrast shadow-xs'
+                    : 'text-zv-muted hover:bg-zv-hover hover:text-zv-primary'
                 }`}
-                onClick={() => $studioViewport.set('iphone-17-pro')}
-                title="Mobile (iPhone 17 Pro)"
+                title={t('annotate.toggle')}
               >
-                <IconDeviceMobile size={13} />
+                <IconPin size={13} />
               </button>
-              <button
-                type="button"
-                className={`size-6 rounded flex items-center justify-center transition-colors cursor-pointer ${
-                  viewport === 'ipad-air' ? 'bg-zv-raised text-zv-primary shadow-xs' : 'text-zv-muted hover:text-zv-primary'
-                }`}
-                onClick={() => $studioViewport.set('ipad-air')}
-                title="Tablet (iPad Air)"
-              >
-                <IconDeviceTablet size={13} />
-              </button>
-              <button
-                type="button"
-                className={`size-6 rounded flex items-center justify-center transition-colors cursor-pointer ${
-                  viewport === 'desktop' ? 'bg-zv-raised text-zv-primary shadow-xs' : 'text-zv-muted hover:text-zv-primary'
-                }`}
-                onClick={() => $studioViewport.set('desktop')}
-                title="Desktop Viewport"
-              >
-                <IconDeviceDesktop size={13} />
-              </button>
-            </div>
+            </>
           )}
+
+          {/* Git Worktree Dialog Trigger Button */}
+          <button
+            type="button"
+            onClick={openWorktreeDialog}
+            className="size-7 rounded-md flex items-center justify-center text-zv-muted hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer mr-1"
+            title={t('worktree.title')}
+          >
+            <IconGitBranch size={13} />
+          </button>
 
           {/* Copy Button */}
           <button
@@ -588,58 +662,115 @@ export const ZavorthStudioPane: React.FC = () => {
                 pointerY={canvasPointer.y}
                 isPointerActive={isCanvasPointerActive}
               />
-              <div
-                className={`transition-all duration-300 overflow-hidden relative z-10 flex flex-col ${
-                  viewport === 'iphone-17-pro'
-                    ? 'w-[340px] h-[640px] rounded-[42px] bg-black border-[4px] border-zinc-800 p-3 shadow-[0_30px_70px_-15px_rgba(0,0,0,0.85),0_0_0_1px_rgba(255,255,255,0.08)]'
-                    : viewport === 'ipad-air'
-                    ? 'w-[520px] h-[640px] rounded-[26px] bg-black border-[4px] border-zinc-800 p-2.5 shadow-[0_30px_70px_-15px_rgba(0,0,0,0.85),0_0_0_1px_rgba(255,255,255,0.08)]'
-                    : 'w-full h-full rounded-xl bg-black border border-white/10 shadow-zv-lg'
-                }`}
-                style={{
-                  transform: `scale(${scale / 100})`,
-                  transformOrigin: 'center center',
-                }}
-              >
-                {/* Dynamic Island Header for iPhone */}
-                {viewport === 'iphone-17-pro' && (
-                  <div className="relative mb-2 flex h-5 items-center justify-center shrink-0">
-                    <div className="h-4 w-24 rounded-full bg-zinc-900 border border-zinc-700/60 flex items-center justify-end px-2">
-                      <div className="size-2 rounded-full bg-zv-violet-soft border border-zv-line-violet/40" />
+              {multiViewportMode === 'responsive-3x' ? (
+                /* RESPONSIVE 3X MULTI-VIEWPORT (375px / 768px / 1440px side-by-side) */
+                <div className="w-full flex-1 min-h-0 overflow-auto flex items-start justify-center gap-6 p-6 z-10 select-none">
+                  {/* 1. Mobile (375px) */}
+                  <div className="flex flex-col items-center shrink-0">
+                    <div className="flex items-center justify-between w-[375px] px-2 py-1 mb-2 text-[11px] font-mono text-zv-muted">
+                      <span>{t('viewport.mobile')}</span>
+                      <span className="text-[10px] text-zv-success">375px</span>
+                    </div>
+                    <div className="w-[375px] h-[640px] rounded-xl bg-black border border-white/10 shadow-zv-lg overflow-hidden flex flex-col relative">
+                      <iframe
+                        title="Zavorth Studio Preview Mobile 375"
+                        srcDoc={iframeSrcDoc}
+                        sandbox="allow-scripts"
+                        className="flex-1 w-full bg-zv-canvas border-none"
+                      />
                     </div>
                   </div>
-                )}
 
-                {/* Browser Chrome Header for Desktop */}
-                {viewport === 'desktop' && (
-                  <div className="h-7 px-3 bg-zinc-900 border-b border-zinc-800 flex items-center justify-between text-[11px] text-zinc-400 font-mono shrink-0">
-                    <div className="flex items-center gap-1.5">
-                      <span className="size-2 rounded-full bg-zv-danger/80" />
-                      <span className="size-2 rounded-full bg-zv-warning/80" />
-                      <span className="size-2 rounded-full bg-zv-success/80" />
+                  {/* 2. Tablet (768px) */}
+                  <div className="flex flex-col items-center shrink-0">
+                    <div className="flex items-center justify-between w-[768px] px-2 py-1 mb-2 text-[11px] font-mono text-zv-muted">
+                      <span>{t('viewport.tablet')}</span>
+                      <span className="text-[10px] text-zv-success">768px</span>
                     </div>
-                    <div className="px-3 py-0.5 rounded bg-zinc-800/80 text-[10px] text-zinc-300 border border-zinc-700/50">
-                      https://app.local/{activeTab.name}
+                    <div className="w-[768px] h-[640px] rounded-xl bg-black border border-white/10 shadow-zv-lg overflow-hidden flex flex-col relative">
+                      <iframe
+                        title="Zavorth Studio Preview Tablet 768"
+                        srcDoc={iframeSrcDoc}
+                        sandbox="allow-scripts"
+                        className="flex-1 w-full bg-zv-canvas border-none"
+                      />
                     </div>
-                    <span className="text-[10px] text-zv-success">● 200 OK</span>
                   </div>
-                )}
 
-                {/* Sandboxed Live Preview Iframe */}
-                <iframe
-                  ref={iframeRef}
-                  title="Zavorth Studio Preview"
-                  srcDoc={iframeSrcDoc}
-                  sandbox="allow-scripts allow-same-origin"
-                  className={`flex-1 w-full bg-zv-canvas border-none ${
+                  {/* 3. Desktop (1440px) */}
+                  <div className="flex flex-col items-center shrink-0">
+                    <div className="flex items-center justify-between w-[1440px] px-2 py-1 mb-2 text-[11px] font-mono text-zv-muted">
+                      <span>{t('viewport.desktop')}</span>
+                      <span className="text-[10px] text-zv-success">1440px</span>
+                    </div>
+                    <div className="w-[1440px] h-[640px] rounded-xl bg-black border border-white/10 shadow-zv-lg overflow-hidden flex flex-col relative">
+                      <iframe
+                        title="Zavorth Studio Preview Desktop 1440"
+                        srcDoc={iframeSrcDoc}
+                        sandbox="allow-scripts"
+                        className="flex-1 w-full bg-zv-canvas border-none"
+                      />
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                /* SINGLE DEVICE VIEWPORT */
+                <div
+                  className={`transition-all duration-300 overflow-hidden relative z-10 flex flex-col ${
                     viewport === 'iphone-17-pro'
-                      ? 'rounded-[28px]'
+                      ? 'w-[340px] h-[640px] rounded-[42px] bg-black border-[4px] border-zinc-800 p-3 shadow-[0_30px_70px_-15px_rgba(0,0,0,0.85),0_0_0_1px_rgba(255,255,255,0.08)]'
                       : viewport === 'ipad-air'
-                      ? 'rounded-[16px]'
-                      : 'rounded-b-xl'
+                      ? 'w-[520px] h-[640px] rounded-[26px] bg-black border-[4px] border-zinc-800 p-2.5 shadow-[0_30px_70px_-15px_rgba(0,0,0,0.85),0_0_0_1px_rgba(255,255,255,0.08)]'
+                      : 'w-full h-full rounded-xl bg-black border border-white/10 shadow-zv-lg'
                   }`}
-                />
-              </div>
+                  style={{
+                    transform: `scale(${scale / 100})`,
+                    transformOrigin: 'center center',
+                  }}
+                >
+                  {/* Dynamic Island Header for iPhone */}
+                  {viewport === 'iphone-17-pro' && (
+                    <div className="relative mb-2 flex h-5 items-center justify-center shrink-0">
+                      <div className="h-4 w-24 rounded-full bg-zinc-900 border border-zinc-700/60 flex items-center justify-end px-2">
+                        <div className="size-2 rounded-full bg-zv-violet-soft border border-zv-line-violet/40" />
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Browser Chrome Header for Desktop */}
+                  {viewport === 'desktop' && (
+                    <div className="h-7 px-3 bg-zinc-900 border-b border-zinc-800 flex items-center justify-between text-[11px] text-zinc-400 font-mono shrink-0">
+                      <div className="flex items-center gap-1.5">
+                        <span className="size-2 rounded-full bg-zv-danger/80" />
+                        <span className="size-2 rounded-full bg-zv-warning/80" />
+                        <span className="size-2 rounded-full bg-zv-success/80" />
+                      </div>
+                      <div className="px-3 py-0.5 rounded bg-zinc-800/80 text-[10px] text-zinc-300 border border-zinc-700/50">
+                        https://app.local/{activeTab.name}
+                      </div>
+                      <span className="text-[10px] text-zv-success">● 200 OK</span>
+                    </div>
+                  )}
+
+                  {/* Sandboxed Live Preview Iframe */}
+                  <iframe
+                    ref={iframeRef}
+                    title="Zavorth Studio Preview"
+                    srcDoc={iframeSrcDoc}
+                    sandbox="allow-scripts"
+                    className={`flex-1 w-full bg-zv-canvas border-none ${
+                      viewport === 'iphone-17-pro'
+                        ? 'rounded-[28px]'
+                        : viewport === 'ipad-air'
+                        ? 'rounded-[16px]'
+                        : 'rounded-b-xl'
+                    }`}
+                  />
+                </div>
+              )}
+
+              {/* Pin Annotation Overlay on Preview Canvas */}
+              <PreviewAnnotationOverlay pageTitle={activeTab.name} />
 
               {/* Floating Bottom Canvas Utility Pill */}
               <div className="absolute bottom-4 z-10 flex items-center gap-3 px-3 py-1.5 rounded-full bg-zv-raised/90 border border-zv-line backdrop-blur-md shadow-zv-md text-[11px] text-zv-muted font-mono">
@@ -668,12 +799,22 @@ export const ZavorthStudioPane: React.FC = () => {
                 <div className="h-3 w-px bg-zv-line" />
 
                 <span className="truncate">
-                  {viewport === 'iphone-17-pro'
+                  {multiViewportMode === 'responsive-3x'
+                    ? t('viewport.responsiveGrid')
+                    : viewport === 'iphone-17-pro'
                     ? t('workspace.viewport.iphone17Pro')
                     : viewport === 'ipad-air'
                     ? t('workspace.viewport.ipadAir')
                     : t('workspace.viewport.desktop')}
                 </span>
+
+                <div className="h-3 w-px bg-zv-line" />
+
+                {/* CSP Hardened Notice */}
+                <div className="flex items-center gap-1 text-[10px] text-zv-secondary font-mono">
+                  <IconShieldCheck size={12} className="text-zv-success shrink-0" />
+                  <span>{t('viewport.cspNotice')}</span>
+                </div>
 
                 <div className="h-3 w-px bg-zv-line" />
 
@@ -950,6 +1091,8 @@ export const ZavorthStudioPane: React.FC = () => {
           )}
         </div>
       </div>
+      {/* Git Worktrees Dialog */}
+      <WorktreeDialog />
     </div>
   );
 };

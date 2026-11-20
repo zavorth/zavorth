@@ -306,7 +306,7 @@ describe('Etapa 3: Desktop AI Providers & Channels Plugin Parity', () => {
         expect(plugin.category).toBe('plugins');
         expect(plugin.section).toBe('channels');
         expect(plugin.brandIcon).toBeDefined();
-        expect(plugin.author).toBe('Zavorth Core Team');
+        expect(plugin.author).toBe('Zavorth');
       }
     });
 

@@ -349,16 +349,19 @@ export type {
 export {
   BrandIcon,
   MarketplaceView,
+  CustomizeView,
 } from './features/marketplace';
 export type {
   BrandIconProps,
   MarketplaceViewProps,
+  CustomizeViewProps,
   MarketplaceItem,
   MarketplaceTab,
   SkillFilterGroup,
   PluginSection,
   CustomItemPayload,
   MarketplaceOperations,
+  ToolPermissionState,
 } from './features/marketplace';
 
 export {
@@ -488,5 +491,6 @@ export type {
 } from './features/chat';
 
 export * from './surfaces';
+
 
 

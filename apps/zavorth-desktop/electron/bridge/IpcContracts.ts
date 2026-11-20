@@ -9,9 +9,6 @@ export interface SystemInfo {
   readonly architecture: SystemArchitecture;
   readonly electronVersion: string;
   readonly appVersion: string;
-  readonly cpuPercent?: number;
-  readonly memoryUsedMb?: number;
-  readonly memoryTotalMb?: number;
 }
 
 export interface DevServerCandidate {
@@ -19,6 +16,11 @@ export interface DevServerCandidate {
   readonly url: string;
   readonly detectedAt: number;
   readonly status: 'active' | 'probing' | 'idle';
+}
+
+export interface DevServerListPayload {
+  readonly ports?: readonly number[];
+  readonly timeoutMs?: number;
 }
 
 export interface TitleBarOverlayPayload {
@@ -153,15 +155,18 @@ export interface GatewayStatusPayload {
   readonly url: string;
   readonly activePort: number;
   readonly mode: 'live-gateway' | 'sovereign-local' | 'disconnected';
-  readonly serverVersion?: string;
-  readonly profileName?: string;
+  readonly deviceId?: string | null;
 }
 
-export type {
-  FindInPageOptions,
-  FindInPageStopAction,
-  FindInPageResult,
-} from '@zavorth/core';
+/** Public desktop identity and connection facts safe to cross the IPC boundary. */
+export interface GatewayConnectionMetadata {
+  readonly clientId: string;
+  readonly deviceId: string | null;
+  readonly publicKeyBase64Url: string | null;
+  readonly platform: string;
+  readonly gatewayUrl: string;
+  readonly hasToken: boolean;
+}
 
 export interface FileTreeNode {
   readonly name: string;
@@ -189,6 +194,79 @@ export interface ReadFileResult {
   readonly content: string;
   readonly language: string;
   readonly size: number;
+}
+
+export interface WorkspaceWriteFilePayload {
+  readonly filePath: string;
+  readonly content: string;
+  readonly rootPath?: string;
+}
+
+export interface WriteFileResult {
+  readonly path: string;
+  readonly relativePath: string;
+  readonly size: number;
+}
+
+export type WorkspaceGitOpPayload =
+  | { readonly op: 'stage'; readonly cwd?: string; readonly filePath?: string }
+  | { readonly op: 'unstage'; readonly cwd?: string; readonly filePath?: string }
+  | { readonly op: 'revert'; readonly cwd?: string; readonly filePath?: string }
+  | { readonly op: 'commit'; readonly cwd?: string; readonly message: string; readonly scope?: 'staged' | 'all' }
+  | { readonly op: 'branches'; readonly cwd?: string; readonly action?: 'list' | 'switch'; readonly branch?: string }
+  | {
+      readonly op: 'worktree';
+      readonly cwd?: string;
+      readonly action: 'list' | 'add' | 'remove';
+      readonly name?: string;
+      readonly branch?: string;
+      readonly base?: string;
+      readonly existingBranch?: string;
+      readonly worktreePath?: string;
+      readonly force?: boolean;
+    };
+
+export interface WorkspaceGitBranchInfo {
+  readonly name: string;
+  readonly checkedOut: boolean;
+  readonly isDefault: boolean;
+  readonly isRemote: boolean;
+  readonly worktreePath: string | null;
+}
+
+export interface WorkspaceGitWorktreeInfo {
+  readonly path: string;
+  readonly branch: string | null;
+  readonly isMain: boolean;
+  readonly detached: boolean;
+  readonly locked: boolean;
+}
+
+export interface WorkspaceGitOpResult {
+  readonly ok: boolean;
+  readonly op: WorkspaceGitOpPayload['op'];
+  readonly branch?: string | null;
+  readonly branches?: readonly WorkspaceGitBranchInfo[];
+  readonly worktrees?: readonly WorkspaceGitWorktreeInfo[];
+  readonly worktree?: {
+    readonly path: string;
+    readonly branch: string;
+    readonly repoRoot: string;
+  };
+  readonly commitSha?: string;
+  readonly error?: string;
+}
+
+export interface StudioRollbackPayload {
+  readonly filePath: string;
+  readonly cwd?: string;
+}
+
+export interface StudioRollbackResult {
+  readonly ok: boolean;
+  readonly filePath: string;
+  readonly restoredFrom: 'git-head' | 'removed-untracked';
+  readonly error?: string;
 }
 
 export interface WorkspaceDiffHunk {
@@ -318,6 +396,45 @@ export interface MarketplaceOperationResult {
   readonly error?: string;
 }
 
+export interface MarketplaceToolPermissionPayload {
+  readonly itemId: string;
+  readonly toolId: string;
+  readonly state: 'allow' | 'approval' | 'deny';
+}
+
+export type MarketplaceToolPermissionsMap = Readonly<
+  Record<string, Readonly<Record<string, 'allow' | 'approval' | 'deny'>>>
+>;
+
+export interface HarnessProviderSummary {
+  readonly id: string;
+  readonly name?: string;
+  readonly type?: string;
+  readonly enabled: boolean;
+  readonly hasCredential: boolean;
+  readonly baseUrl?: string;
+  readonly defaultModel?: string;
+  readonly models?: readonly string[];
+}
+
+export interface HarnessProviderSavePayload {
+  readonly id: string;
+  readonly name?: string;
+  readonly type?: string;
+  readonly enabled: boolean;
+  readonly baseUrl?: string;
+  readonly apiKey?: string;
+  readonly defaultModel?: string;
+  readonly models?: readonly string[];
+  readonly isCustom?: boolean;
+}
+
+export interface HarnessProviderTestResult {
+  readonly ok: boolean;
+  readonly latencyMs?: number;
+  readonly error?: string;
+}
+
 export const IPC_CHANNELS = {
   SYSTEM_GET_INFO: 'zavorth:system:get-info',
   WINDOW_SET_TITLE_BAR_OVERLAY: 'zavorth:window:set-title-bar-overlay',
@@ -333,7 +450,10 @@ export const IPC_CHANNELS = {
   WORKSPACE_OPEN_EXPLORER: 'zavorth:workspace:open-explorer',
   WORKSPACE_READ_TREE: 'zavorth:workspace:read-tree',
   WORKSPACE_READ_FILE: 'zavorth:workspace:read-file',
+  WORKSPACE_WRITE_FILE: 'zavorth:workspace:write-file',
   WORKSPACE_GET_DIFF: 'zavorth:workspace:get-diff',
+  WORKSPACE_GIT_OP: 'zavorth:workspace:git-op',
+  STUDIO_ROLLBACK: 'studio:rollback',
   RUNTIME_GET_STATE: 'zavorth:runtime:get-state',
   RUNTIME_SET_MODEL: 'zavorth:runtime:set-model',
   RUNTIME_SET_EFFORT: 'zavorth:runtime:set-effort',
@@ -355,14 +475,15 @@ export const IPC_CHANNELS = {
   MARKETPLACE_LIST_SKILLS: 'zavorth:marketplace:list-skills',
   MARKETPLACE_TOGGLE_SKILL: 'zavorth:marketplace:toggle-skill',
   MARKETPLACE_ADD_CUSTOM: 'zavorth:marketplace:add-custom',
+  MARKETPLACE_SET_TOOL_PERMISSION: 'zavorth:marketplace:set-tool-permission',
+  MARKETPLACE_LIST_TOOL_PERMISSIONS: 'zavorth:marketplace:list-tool-permissions',
+  PROVIDERS_SYNC: 'zavorth:providers:sync',
+  PROVIDERS_SAVE: 'zavorth:providers:save',
+  PROVIDERS_DELETE: 'zavorth:providers:delete',
+  PROVIDERS_TEST: 'zavorth:providers:test',
   LOCALE_GET: 'zavorth:locale:get',
   LOCALE_SET: 'zavorth:locale:set',
   LOCALE_TRANSLATE: 'zavorth:locale:translate',
-  FIND_IN_PAGE_START: 'zavorth:find:start',
-  FIND_IN_PAGE_NEXT: 'zavorth:find:next',
-  FIND_IN_PAGE_PREVIOUS: 'zavorth:find:previous',
-  FIND_IN_PAGE_STOP: 'zavorth:find:stop',
-  FIND_IN_PAGE_RESULT: 'zavorth:find:result',
 } as const;
 
 /** The locale the operator chose, or `null` when the system decides. */

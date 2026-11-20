@@ -109,11 +109,11 @@ function mixHex(hex1: string, hex2: string, weight: number): string {
 
 const DEFAULT_CONFIG: CustomThemeConfig = {
   preset: 'default-dark',
-  background: '#0a0a0c',
-  foreground: '#f3f4f6',
-  accent: '#2f75c3',
+  background: '#141416',
+  foreground: '#f4f4f5',
+  accent: '#3b82f6',
   mode: 'dark',
-  font: 'Inter',
+  font: 'Google Sans',
   fontSize: '14px',
   contrast: 'default',
   conversationSteps: 'default',

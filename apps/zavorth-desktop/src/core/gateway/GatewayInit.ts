@@ -1,36 +1,97 @@
-// Gateway Initialization
-// Bootstraps the gateway client and stores on app startup.
-
-import { initializeRendererGatewayClient, disconnectRendererGatewayClient } from './RendererGatewayClient.js';
+import type { ConnectionState, GatewayClient } from '@zavorth/gateway-client-core';
 import {
+  $composerQueueRoot,
+  parkProfileQueuesOffline,
+  resumeProfileQueuesOnReconnect,
+} from '../composer/composerQueueStore.js';
+import { reconcileBusySlicesOnReconnect } from '../session/sessionSliceStore.js';
+import {
+  disconnectRendererGatewayClient,
+  initializeRendererGatewayClient,
+} from './RendererGatewayClient.js';
+import {
+  botsStore,
+  gatewaySessionsStore,
+  loadApprovalsFromGateway,
   loadBotsFromGateway,
-  loadSessionsFromGateway,
   loadGroupsFromGateway,
+  loadSessionsFromGateway,
   setupChatEventHandlers,
   setupConnectionStatusHandlers,
+  syncGatewayConnectionState,
 } from './GatewayStores.js';
+import {
+  handleIncomingServerRequest,
+  rejectServerRequest,
+  serverRequestsStore,
+  type SupportedServerRequestMethod,
+} from './serverRequestsStore.js';
 
-// ============================================================================
-// Initialization State
-// ============================================================================
+const REGISTERED_SERVER_REQUEST_METHODS: readonly SupportedServerRequestMethod[] = [
+  'approval',
+  'clarify',
+  'sudo',
+  'secret',
+];
 
 let isInitialized = false;
 let chatEventCleanup: (() => void) | null = null;
 let connectionEventCleanup: (() => void) | null = null;
-
-// ============================================================================
-// Public API
-// ============================================================================
+let serverRequestCleanup: (() => void) | null = null;
 
 export interface GatewayInitOptions {
   /** Called when gateway connection state changes */
-  onConnectionChange?: (state: 'disconnected' | 'connecting' | 'connected' | 'reconnecting' | 'failed') => void;
+  onConnectionChange?: (state: ConnectionState) => void;
   /** Called when bots are loaded */
   onBotsLoaded?: (bots: readonly unknown[]) => void;
   /** Called when sessions are loaded */
   onSessionsLoaded?: (sessions: readonly unknown[]) => void;
   /** Called on error */
   onError?: (error: Error) => void;
+}
+
+function collectQueueProfiles(): string[] {
+  const root = $composerQueueRoot.get();
+  const profiles = new Set<string>(['default']);
+  for (const queue of Object.values(root.queuesByScope)) {
+    if (queue.profileKey) {
+      profiles.add(queue.profileKey);
+    }
+  }
+  return Array.from(profiles);
+}
+
+function parkAllOfflineQueues(): void {
+  for (const profile of collectQueueProfiles()) {
+    parkProfileQueuesOffline(profile);
+  }
+}
+
+function resumeAllReconnectedQueues(): void {
+  for (const profile of collectQueueProfiles()) {
+    resumeProfileQueuesOnReconnect(profile);
+  }
+}
+
+function rejectAllPendingServerRequests(reason: string): void {
+  for (const pending of serverRequestsStore.get()) {
+    rejectServerRequest(pending.id, reason);
+  }
+}
+
+/**
+ * Registers server-initiated request handlers (`approval`, `clarify`, `sudo`,
+ * `secret`) on a GatewayClient and returns a single cleanup unsubscribe handle.
+ */
+export function registerGatewayServerRequestHandlers(client: GatewayClient): () => void {
+  const unsubscribers = REGISTERED_SERVER_REQUEST_METHODS.map((method) =>
+    client.onServerRequest(method, (params) => handleIncomingServerRequest(method, params)),
+  );
+  return () => {
+    for (const unsub of unsubscribers) {
+      unsub();
+    }
+  };
 }
 
 export async function initializeGateway(options: GatewayInitOptions = {}): Promise<void> {
@@ -40,49 +101,62 @@ export async function initializeGateway(options: GatewayInitOptions = {}): Promi
   }
 
   try {
-    // Loads retry whenever the socket (re)connects: a slow host can finish
-    // booting the first load burst inside a reconnect window, and losing that
-    // window used to leave every store permanently empty.
     let dataLoaded = false;
+
     const loadHarnessData = async (): Promise<void> => {
       try {
-        await Promise.all([loadBotsFromGateway(), loadSessionsFromGateway(), loadGroupsFromGateway()]);
+        await Promise.all([
+          loadBotsFromGateway(),
+          loadSessionsFromGateway(),
+          loadGroupsFromGateway(),
+          loadApprovalsFromGateway(),
+        ]);
+
+        const liveSessions = gatewaySessionsStore.get();
+        const runningIds = new Set(
+          liveSessions.filter((s) => s.status === 'active').map((s) => s.id),
+        );
+        reconcileBusySlicesOnReconnect(runningIds);
+
+        options.onBotsLoaded?.(botsStore.get());
+        options.onSessionsLoaded?.(liveSessions);
         dataLoaded = true;
       } catch (error: unknown) {
         console.error('[GatewayInit] Harness data load failed:', error);
       }
     };
 
-    // Initialize the gateway client
     const client = await initializeRendererGatewayClient({
       onStateChange: (state) => {
         options.onConnectionChange?.(state);
-        if (state === 'connected' && dataLoaded === false) {
-          void loadHarnessData();
+        syncGatewayConnectionState(state);
+
+        if (state === 'connected') {
+          resumeAllReconnectedQueues();
+          if (!dataLoaded) {
+            void loadHarnessData();
+          }
+          return;
+        }
+
+        if (state === 'disconnected' || state === 'failed' || state === 'reconnecting') {
+          parkAllOfflineQueues();
         }
       },
-      onEvent: (name, payload) => {
-        // Could log all events for debugging
-      },
-      onServerRequest: async (method, params) => {
-        // Handle server requests (approvals, clarifies, etc.)
-        console.log('[GatewayInit] Server request:', method, params);
-        return { handled: false };
-      },
+      onServerRequest: (method, params) => handleIncomingServerRequest(method, params),
     });
 
-    // Wait for gateway to be ready
-    await client.waitUntilReady();
+    serverRequestCleanup = registerGatewayServerRequestHandlers(client);
 
-    // Load initial data
+    await client.waitUntilReady();
+    syncGatewayConnectionState(client.state);
+
     await loadHarnessData();
 
-    // Set up event handlers
     chatEventCleanup = setupChatEventHandlers();
     connectionEventCleanup = setupConnectionStatusHandlers();
 
     isInitialized = true;
-
     console.log('[GatewayInit] Gateway initialized successfully');
   } catch (error) {
     const err = error instanceof Error ? error : new Error(String(error));
@@ -96,6 +170,10 @@ export async function shutdownGateway(): Promise<void> {
   if (!isInitialized) return;
 
   try {
+    if (serverRequestCleanup) {
+      serverRequestCleanup();
+      serverRequestCleanup = null;
+    }
     if (chatEventCleanup) {
       chatEventCleanup();
       chatEventCleanup = null;
@@ -105,7 +183,10 @@ export async function shutdownGateway(): Promise<void> {
       connectionEventCleanup = null;
     }
 
+    rejectAllPendingServerRequests('Gateway shutdown');
+    parkAllOfflineQueues();
     await disconnectRendererGatewayClient();
+    syncGatewayConnectionState('disconnected');
     isInitialized = false;
 
     console.log('[GatewayInit] Gateway shutdown complete');

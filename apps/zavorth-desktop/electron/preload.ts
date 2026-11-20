@@ -1,9 +1,4 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import type {
-  FindInPageOptions,
-  FindInPageResult,
-  FindInPageStopAction,
-} from './bridge/IpcContracts.js';
 
 export interface DesktopApi {
   readonly platform: string;
@@ -12,11 +7,39 @@ export interface DesktopApi {
   readonly ipcSend: (channel: string, ...args: unknown[]) => Promise<void>;
   readonly ipcOn: (channel: string, listener: (...args: unknown[]) => void) => () => void;
   readonly ipcOff: (channel: string, listener: (...args: unknown[]) => void) => void;
-  readonly findInPage: (text: string, options?: FindInPageOptions) => Promise<number>;
-  readonly findNext: (text?: string) => Promise<number>;
-  readonly findPrevious: (text?: string) => Promise<number>;
-  readonly stopFindInPage: (action?: FindInPageStopAction) => Promise<void>;
-  readonly onFoundInPage: (listener: (result: FindInPageResult) => void) => () => void;
+}
+
+type IpcListener = (...args: unknown[]) => void;
+type ElectronIpcWrapper = (_event: Electron.IpcRendererEvent, ...args: unknown[]) => void;
+
+const listenerWrappers = new Map<string, Map<IpcListener, Set<ElectronIpcWrapper>>>();
+
+function trackListenerWrapper(channel: string, listener: IpcListener, wrapper: ElectronIpcWrapper): void {
+  let byListener = listenerWrappers.get(channel);
+  if (!byListener) {
+    byListener = new Map();
+    listenerWrappers.set(channel, byListener);
+  }
+  let wrappers = byListener.get(listener);
+  if (!wrappers) {
+    wrappers = new Set();
+    byListener.set(listener, wrappers);
+  }
+  wrappers.add(wrapper);
+}
+
+function untrackListenerWrapper(channel: string, listener: IpcListener, wrapper: ElectronIpcWrapper): void {
+  const byListener = listenerWrappers.get(channel);
+  if (!byListener) return;
+  const wrappers = byListener.get(listener);
+  if (!wrappers) return;
+  wrappers.delete(wrapper);
+  if (wrappers.size === 0) {
+    byListener.delete(listener);
+  }
+  if (byListener.size === 0) {
+    listenerWrappers.delete(channel);
+  }
 }
 
 const desktopApi: DesktopApi = {
@@ -29,35 +52,23 @@ const desktopApi: DesktopApi = {
     ipcRenderer.send(channel, ...args);
     return Promise.resolve();
   },
-  ipcOn: (channel: string, listener: (...args: unknown[]) => void): (() => void) => {
-    const wrapper = (_event: Electron.IpcRendererEvent, ...args: unknown[]) => listener(...args);
+  ipcOn: (channel: string, listener: IpcListener): (() => void) => {
+    const wrapper: ElectronIpcWrapper = (_event, ...args) => listener(...args);
+    trackListenerWrapper(channel, listener, wrapper);
     ipcRenderer.on(channel, wrapper);
     return () => {
       ipcRenderer.removeListener(channel, wrapper);
+      untrackListenerWrapper(channel, listener, wrapper);
     };
   },
-  ipcOff: (channel: string, listener: (...args: unknown[]) => void): void => {
-    // Note: This won't work perfectly without storing the wrapper, but it's OK for our use case
-    ipcRenderer.removeListener(channel, listener as (...args: unknown[]) => void);
-  },
-  findInPage: (text: string, options?: FindInPageOptions): Promise<number> => {
-    return ipcRenderer.invoke('zavorth:find:start', text, options) as Promise<number>;
-  },
-  findNext: (text?: string): Promise<number> => {
-    return ipcRenderer.invoke('zavorth:find:next', text) as Promise<number>;
-  },
-  findPrevious: (text?: string): Promise<number> => {
-    return ipcRenderer.invoke('zavorth:find:previous', text) as Promise<number>;
-  },
-  stopFindInPage: (action?: FindInPageStopAction): Promise<void> => {
-    return ipcRenderer.invoke('zavorth:find:stop', action) as Promise<void>;
-  },
-  onFoundInPage: (listener: (result: FindInPageResult) => void): (() => void) => {
-    const wrapper = (_event: Electron.IpcRendererEvent, result: FindInPageResult) => listener(result);
-    ipcRenderer.on('zavorth:find:result', wrapper);
-    return () => {
-      ipcRenderer.removeListener('zavorth:find:result', wrapper);
-    };
+  ipcOff: (channel: string, listener: IpcListener): void => {
+    const byListener = listenerWrappers.get(channel);
+    const wrappers = byListener?.get(listener);
+    if (!wrappers) return;
+    for (const wrapper of [...wrappers]) {
+      ipcRenderer.removeListener(channel, wrapper);
+      untrackListenerWrapper(channel, listener, wrapper);
+    }
   },
 };
 

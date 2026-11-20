@@ -7,7 +7,7 @@ import { atom } from 'nanostores';
  * because the shell owns it: the feature buses say what they are, the shell
  * decides which one is on screen.
  */
-export type DesktopSurface = 'workspace' | 'marketplace' | 'bots' | 'settings';
+export type DesktopSurface = 'workspace' | 'marketplace' | 'bots' | 'scheduled' | 'settings';
 
 /** The surface on screen. */
 export const activeSurfaceStore = atom<DesktopSurface>('workspace');

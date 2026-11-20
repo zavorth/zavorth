@@ -11,6 +11,7 @@ import type {
   RequestId,
   ReconnectPolicy,
 } from './transport.js';
+import { GatewayCallError } from './errors.js';
 
 // Import WebSocket - in Node.js from 'ws', in browser it's global
 // We use dynamic import to handle both environments
@@ -35,6 +36,7 @@ async function getWebSocket(): Promise<any> {
   }
 
   // In Node.js, import from 'ws'
+  // @ts-ignore ws is dynamically imported in Node environment
   const ws = await import('ws');
   WebSocketImpl = ws.default || ws;
   return WebSocketImpl;
@@ -62,7 +64,11 @@ export class WsTransport implements Transport {
   #eventHandlers = new Map<GatewayEventName, Set<(payload: unknown) => void>>();
   #seenToolCalls = new Set<string>();
   #serverRequestHandlers = new Map<string, (params: unknown) => Promise<unknown>>();
-  #pendingCalls = new Map<RequestId, { resolve: (value: unknown) => void; reject: (error: Error) => void }>();
+  #pendingCalls = new Map<RequestId, {
+    resolve: (value: unknown) => void;
+    reject: (error: Error) => void;
+    timer: ReturnType<typeof setTimeout>;
+  }>();
   #reconnectAttempts = 0;
   #reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   #heartbeatTimer: ReturnType<typeof setInterval> | null = null;
@@ -223,17 +229,23 @@ export class WsTransport implements Transport {
     };
 
     return new Promise((resolve, reject) => {
-      this.#pendingCalls.set(requestId, { resolve: resolve as (value: unknown) => void, reject });
-
-      this.#ws!.send(JSON.stringify(request));
-
-      // Timeout after 60 seconds
-      setTimeout(() => {
+      // The timeout only guards a call the gateway never answers; it is
+      // cleared as soon as the answer arrives, so an answered call leaves no
+      // timer behind.
+      const timer = setTimeout(() => {
         if (this.#pendingCalls.has(requestId)) {
           this.#pendingCalls.delete(requestId);
           reject(new Error(`Request timeout: ${method}`));
         }
       }, 60_000);
+
+      this.#pendingCalls.set(requestId, {
+        resolve: resolve as (value: unknown) => void,
+        reject,
+        timer,
+      });
+
+      this.#ws!.send(JSON.stringify(request));
     });
   }
 
@@ -405,7 +417,7 @@ export class WsTransport implements Transport {
     }
   }
 
-  #handleResponse(msg: { id: RequestId; result?: unknown; error?: { code: number; message: string } }): void {
+  #handleResponse(msg: { id: RequestId; result?: unknown; error?: { code: number | string; message: string } }): void {
     const pending = this.#pendingCalls.get(msg.id);
 
     if (!pending) {
@@ -414,9 +426,13 @@ export class WsTransport implements Transport {
     }
 
     this.#pendingCalls.delete(msg.id);
+    clearTimeout(pending.timer);
 
     if (msg.error) {
-      pending.reject(new Error(`RPC Error ${msg.error.code}: ${msg.error.message}`));
+      // The code travels with the error: the host's message may name rooms and
+      // internal paths, and the surface needs the code to explain the failure
+      // in the operator's language.
+      pending.reject(new GatewayCallError(String(msg.error.code), msg.error.message));
     } else {
       pending.resolve(msg.result);
     }
@@ -528,7 +544,8 @@ export class WsTransport implements Transport {
     }
 
     // Reject pending calls
-    for (const [, { reject }] of this.#pendingCalls) {
+    for (const [, { reject, timer }] of this.#pendingCalls) {
+      clearTimeout(timer);
       reject(new Error('Transport disconnected'));
     }
     this.#pendingCalls.clear();

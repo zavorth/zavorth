@@ -33,6 +33,17 @@ export const REGISTRY: Record<string, ProviderRegistryEntry> = {
   sambanova: { id: "sambanova", name: "SambaNova", enabled: true, type: "openai", baseUrl: "https://api.sambanova.ai/v1" },
   huggingface: { id: "huggingface", name: "HuggingFace", enabled: true, type: "huggingface", baseUrl: "https://api-inference.huggingface.co" },
   github: { id: "github", name: "GitHub Models", enabled: true, type: "openai", baseUrl: "https://models.inference.ai.azure.com" },
+  xai: { id: "xai", name: "xAI (Grok)", enabled: true, type: "openai", baseUrl: "https://api.x.ai/v1" },
+  perplexity: { id: "perplexity", name: "Perplexity AI", enabled: true, type: "openai", baseUrl: "https://api.perplexity.ai" },
+  qwen: { id: "qwen", name: "Alibaba Qwen", enabled: true, type: "openai", baseUrl: "https://dashscope.aliyuncs.com/compatible-mode/v1" },
+  moonshot: { id: "moonshot", name: "Moonshot / Kimi", enabled: true, type: "openai", baseUrl: "https://api.moonshot.cn/v1" },
+  zai: { id: "zai", name: "Z.AI / GLM (Zhipu)", enabled: true, type: "openai", baseUrl: "https://api.z.ai/api/coding/paas/v4" },
+  deepinfra: { id: "deepinfra", name: "DeepInfra", enabled: true, type: "openai", baseUrl: "https://api.deepinfra.com/v1/openai" },
+  fireworks: { id: "fireworks", name: "Fireworks AI", enabled: true, type: "openai", baseUrl: "https://api.fireworks.ai/inference/v1" },
+  fal: { id: "fal", name: "Fal.ai", enabled: true, type: "openai", baseUrl: "https://queue.fal.run" },
+  runway: { id: "runway", name: "Runway", enabled: true, type: "openai", baseUrl: "https://api.runwayml.com/v1" },
+  elevenlabs: { id: "elevenlabs", name: "ElevenLabs", enabled: true, type: "openai", baseUrl: "https://api.elevenlabs.io/v1" },
+  chutes: { id: "chutes", name: "Chutes", enabled: true, type: "openai", baseUrl: "https://chutes.ai/v1" },
 };
 
 export function getPassthroughProviders(): Set<string> {

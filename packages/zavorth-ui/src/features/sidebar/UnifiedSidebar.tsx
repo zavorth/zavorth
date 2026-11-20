@@ -13,6 +13,7 @@ import {
   IconRobot,
   IconFolders,
   IconArrowLeft,
+  IconClock,
 } from '@tabler/icons-react';
 import type {
   SidebarTab,
@@ -82,6 +83,7 @@ export interface UnifiedSidebarProps {
   readonly onOpenMarketplace?: (() => void) | undefined;
   readonly isMarketplaceActive?: boolean | undefined;
   readonly onOpenScheduled?: (() => void) | undefined;
+  readonly isScheduledActive?: boolean | undefined;
   readonly onOpenSearch?: (() => void) | undefined;
   readonly onOpenSettings?: (() => void) | undefined;
   /**
@@ -147,6 +149,7 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
   onOpenMarketplace,
   isMarketplaceActive = false,
   onOpenScheduled,
+  isScheduledActive = false,
   onOpenSearch,
   onOpenSettings,
   onOpenDisplayOptions,
@@ -180,14 +183,7 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
       {/* Top Header: Traffic Lights + Window Navigation */}
       <div className="p-3 pb-1 flex flex-col gap-2.5">
         <div className="flex items-center justify-between pt-0.5 px-0.5">
-          {/* Traffic Lights */}
-          <div className="flex items-center gap-2">
-            <span className="w-3 h-3 rounded-full bg-zv-danger-solid border border-zv-line-danger inline-block shadow-zv-sm" />
-            <span className="w-3 h-3 rounded-full bg-zv-warning-solid border border-zv-line-warning inline-block shadow-zv-sm" />
-            <span className="w-3 h-3 rounded-full bg-zv-success-solid border border-zv-line-success inline-block shadow-zv-sm" />
-          </div>
-
-          {/* Navigation: sidebar toggle, previous and next, search */}
+          {/* Navigation & Controls */}
           <div className="flex items-center gap-1 text-zv-secondary">
             {onToggleCollapse && (
               <button
@@ -217,6 +213,9 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
             >
               <IconChevronRight size={13} aria-hidden="true" />
             </button>
+          </div>
+
+          <div className="flex items-center gap-1 text-zv-secondary">
             <button
               type="button"
               onClick={() => setIsSearchOpen((prev) => !prev)}
@@ -286,7 +285,7 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
           <button
             type="button"
             onClick={() => handleTabSwitch('sessions')}
-            className="w-full h-8 px-2.5 rounded-lg bg-zv-raised hover:bg-zv-hover border border-zv-line text-zv-primary font-medium flex items-center justify-between shadow-zv-sm transition-all cursor-pointer group"
+            className="w-full h-8 px-2.5 rounded-lg hover:bg-zv-hover text-zv-primary font-medium flex items-center justify-between transition-colors cursor-pointer group"
             data-testid="nav-sessions"
             title={t('sidebar.returnToSessions')}
           >
@@ -294,7 +293,7 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
               <IconArrowLeft size={14} className="text-zv-secondary group-hover:text-zv-primary transition-transform group-hover:-translate-x-0.5" aria-hidden="true" />
               <span className="text-[12.5px] font-medium">{t('sidebar.sessions')}</span>
             </div>
-            <span className="text-[10px] px-1.5 py-0.5 rounded bg-zv-overlay text-zv-muted border border-zv-line font-mono">
+            <span className="text-[10px] px-1.5 py-0.5 rounded text-zv-muted font-mono">
               {t('action.back')}
             </span>
           </button>
@@ -302,7 +301,7 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
           <button
             type="button"
             onClick={handleNewAction}
-            className="w-full h-8 px-2.5 rounded-lg bg-zv-raised hover:bg-zv-hover border border-zv-line text-zv-primary font-medium flex items-center justify-between shadow-zv-sm transition-all cursor-pointer group"
+            className="w-full h-8 px-2.5 rounded-lg hover:bg-zv-hover text-zv-primary font-medium flex items-center justify-between transition-colors cursor-pointer group"
             data-testid="sidebar-new-action-button"
           >
             <div className="flex items-center gap-2">
@@ -328,9 +327,30 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
                   <IconRobot size={14} className="text-zv-muted" aria-hidden="true" />
                   <span>{t('sidebar.tabs.bots')}</span>
                 </div>
-                <span className="text-[9.5px] px-1.5 py-0.2 rounded bg-zv-raised text-zv-secondary border border-zv-line font-mono">
-                  {t('common.botsCount', { count: bots?.length ?? 0 })}
-                </span>
+              </button>
+            )}
+
+            {/* Schedule / Cron Automations Link */}
+            {onOpenScheduled && (
+              <button
+                type="button"
+                onClick={onOpenScheduled}
+                className={`h-7 px-2 rounded-md flex items-center justify-between transition-colors text-[12.5px] cursor-pointer ${
+                  isScheduledActive
+                    ? 'bg-zv-overlay text-zv-primary font-medium'
+                    : 'hover:bg-zv-hover hover:text-zv-primary text-zv-secondary'
+                }`}
+                title={t('sidebar.scheduledHint')}
+                data-testid="nav-scheduled"
+              >
+                <div className="flex items-center gap-2">
+                  <IconClock
+                    size={14}
+                    className={isScheduledActive ? 'text-zv-violet' : 'text-zv-muted'}
+                    aria-hidden="true"
+                  />
+                  <span>{t('sidebar.scheduled')}</span>
+                </div>
               </button>
             )}
 
