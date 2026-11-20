@@ -1055,13 +1055,13 @@ describe('ZavorthControlService', () => {
           expect.objectContaining({
             source: 'telegram',
             label: 'Telegram',
-            activity: 'telegram Â· completed',
+            activity: 'telegram · completed',
             linked: expect.any(Boolean),
           }),
           expect.objectContaining({
             source: 'web',
             label: 'Web',
-            activity: 'web-task Â· running',
+            activity: 'web-task · running',
             linked: expect.any(Boolean),
           }),
         ]),
