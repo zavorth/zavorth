@@ -176,9 +176,18 @@ See [docs/self-modification.md](docs/self-modification.md) for authorization, sa
 # Install dependencies
 npm install
 
+# Fast feedback loop during development (light Jest groups)
+npm run test:fast
+
+# Only tests touching files you modified
+npm run test:changed
+
 # Run complete test suite (typecheck, security gates, unit, integration)
 npm test
 ```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the full list of test groups and the
+fast/slow lanes.
 
 The repository enforces dedicated type, architecture, security, visual, accessibility, and cross-surface gates before any change is merged.
 

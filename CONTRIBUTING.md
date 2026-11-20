@@ -25,6 +25,28 @@ npm run test:ci:security       # security CI group
 npm run test:ci:channels       # channels CI group
 ```
 
+## Running tests
+
+The Jest suite is split into groups (`scripts/run-jest-ci-groups.mjs`). Groups are
+classified as **fast** (light, parallel) or **slow** (boot real HTTP/SQLite, run
+in-band). Use the lane that matches your feedback loop:
+
+```bash
+npm run test:fast              # all fast groups — the default local loop
+npm run test:slow              # heavy groups (runtime-agent, platform, domain-services, ...)
+npm run test:changed           # only tests touching files you modified
+npm run test:groups            # list every group with its fast/slow lane
+npm run test:group security    # run a single group by id
+npm run test:group fast        # same as test:fast
+npm run test:group slow        # same as test:slow
+```
+
+`npm test` still runs every group sequentially (the full CI matrix). Prefer
+`test:fast` during development and let CI run the slow lane on pull requests.
+
+Apps under `apps/` use Vitest with their own configs and are not part of these
+Jest groups.
+
 Desktop app (optional):
 
 ```bash

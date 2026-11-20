@@ -177,6 +177,23 @@ const GROUPS = [
 
 const ALL_GROUPS = [...GROUPS, ...ARCHIVE_GROUPS];
 
+// Heavy groups run in-band with a larger heap because they boot real HTTP/SQLite
+// infrastructure; e2e is the explicit pre-push/nightly slow lane. Everything else
+// is a fast group suitable for a tight local feedback loop.
+const HEAVY_GROUP_IDS = new Set(['runtime-agent', 'platform', 'zavorth-control', 'domain-services', 'memory-bench']);
+const SLOW_LANE_GROUP_IDS = new Set(['e2e']);
+
+function isFastGroup(group) {
+  return !HEAVY_GROUP_IDS.has(group.id) && !SLOW_LANE_GROUP_IDS.has(group.id);
+}
+
+function formatDurationMs(durationMs) {
+  const totalSeconds = Math.round(durationMs / 1000);
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return minutes > 0 ? `${minutes}m ${seconds}s` : `${seconds}s`;
+}
+
 function argValue(name) {
   const prefix = `--${name}=`;
   const inline = process.argv.find((arg) => arg.startsWith(prefix));
@@ -198,17 +215,18 @@ function existingPaths(paths) {
 function listGroups() {
   for (const group of GROUPS) {
     const paths = existingPaths(group.paths);
-    console.log(`${group.id.padEnd(16, ' ')} ${group.label}`);
-    console.log(`  ${paths.join(' ') || '(without paths existentes)'}`);
+    const lane = isFastGroup(group) ? 'fast' : 'slow';
+    console.log(`${group.id.padEnd(22, ' ')} [${lane}] ${group.label}`);
+    console.log(`  ${paths.join(' ') || '(no existing test paths)'}`);
   }
   if (ARCHIVE_GROUPS.length === 0) {
     return;
   }
-  console.log('\nArquivados outside do CI default:');
+  console.log('\nArchived outside the default CI:');
   for (const group of ARCHIVE_GROUPS) {
     const paths = existingPaths(group.paths);
-    console.log(`${group.id.padEnd(16, ' ')} ${group.label}`);
-    console.log(`  ${paths.join(' ') || '(without paths existentes)'}`);
+    console.log(`${group.id.padEnd(22, ' ')} ${group.label}`);
+    console.log(`  ${paths.join(' ') || '(no existing test paths)'}`);
   }
 }
 
@@ -220,8 +238,20 @@ function parseTimeoutMs() {
 
 function selectedGroups() {
   const groupArg = argValue('group');
+  if (hasArg('fast')) {
+    if (groupArg) {
+      throw new Error('Use either --fast or --group, not both.');
+    }
+    return GROUPS.filter(isFastGroup);
+  }
   if (!groupArg || groupArg === 'all') {
     return GROUPS;
+  }
+  if (groupArg === 'fast') {
+    return GROUPS.filter(isFastGroup);
+  }
+  if (groupArg === 'slow') {
+    return GROUPS.filter((group) => !isFastGroup(group));
   }
   const requested = new Set(
     groupArg
@@ -240,7 +270,7 @@ function selectedGroups() {
 function collectPassThroughArgs() {
   const blockedPrefixes = ['--group', '--timeout-ms'];
   return process.argv.slice(2).filter((arg) => {
-    if (arg === '--list' || arg === '--ci') {
+    if (arg === '--list' || arg === '--ci' || arg === '--fast') {
       return false;
     }
     return !blockedPrefixes.some((prefix) => arg === prefix || arg.startsWith(`${prefix}=`));
@@ -250,7 +280,7 @@ function collectPassThroughArgs() {
 function runGroup(group, timeoutMs, passThroughArgs) {
   const paths = existingPaths(group.paths);
   if (paths.length === 0) {
-    console.log(`\n[test:ci:${group.id}] PULADO - none path de teste existe.`);
+    console.log(`\n[test:ci:${group.id}] SKIPPED - no test path exists.`);
     return Promise.resolve({ id: group.id, status: 'skipped', code: 0, durationMs: 0 });
   }
 
@@ -262,8 +292,7 @@ function runGroup(group, timeoutMs, passThroughArgs) {
   const ignorePatterns = (group.exclude || [])
     .filter((entry) => fs.existsSync(path.join(projectRoot, entry)))
     .flatMap((entry) => ['--testPathIgnorePatterns', entry.replace(/\\/g, '/')]);
-  const heavyGroupIds = new Set(['runtime-agent', 'platform', 'zavorth-control', 'domain-services', 'memory-bench']);
-  const isHeavy = heavyGroupIds.has(group.id);
+  const isHeavy = HEAVY_GROUP_IDS.has(group.id);
   const concurrencyArgs = isHeavy ? ['--runInBand'] : ['--maxWorkers=50%'];
   const args = [
     jestBin,
@@ -321,12 +350,12 @@ function runGroup(group, timeoutMs, passThroughArgs) {
       clearTimeout(timer);
       const durationMs = Date.now() - startedAt;
       if (timedOut) {
-        console.error(`[test:ci:${group.id}] TIMEOUT after de ${durationMs}ms.`);
+        console.error(`[test:ci:${group.id}] TIMEOUT after ${formatDurationMs(durationMs)}.`);
         resolve({ id: group.id, status: 'timeout', code: 124, durationMs, signal });
         return;
       }
       const status = code === 0 ? 'passed' : 'failed';
-      console.log(`[test:ci:${group.id}] ${status.toUpperCase()} em ${durationMs}ms.`);
+      console.log(`[test:ci:${group.id}] ${status.toUpperCase()} in ${formatDurationMs(durationMs)}.`);
       resolve({ id: group.id, status, code: code ?? 1, durationMs, signal });
     });
   });
@@ -346,6 +375,9 @@ async function main() {
   const timeoutMs = parseTimeoutMs();
   const passThroughArgs = collectPassThroughArgs();
   const results = [];
+  const suiteStartedAt = Date.now();
+
+  console.log(`\n[test:ci] running ${groups.length} group(s): ${groups.map((group) => group.id).join(', ')}`);
 
   for (const group of groups) {
     const groupTimeout = Math.max(timeoutMs, Number(group.timeoutMs || 0) || 0);
@@ -353,13 +385,15 @@ async function main() {
   }
 
   const failed = results.filter((result) => !['passed', 'skipped'].includes(result.status));
+  const totalDurationMs = Date.now() - suiteStartedAt;
   console.log('\n[test:ci] summary');
   for (const result of results) {
-    console.log(`- ${result.id}: ${result.status} (${result.durationMs}ms)`);
+    console.log(`- ${result.id.padEnd(22, ' ')} ${result.status.padEnd(8, ' ')} ${formatDurationMs(result.durationMs)}`);
   }
+  console.log(`[test:ci] total: ${formatDurationMs(totalDurationMs)} across ${results.length} group(s)`);
 
   if (failed.length > 0) {
-    console.error(`[test:ci] failed em: ${failed.map((result) => result.id).join(', ')}`);
+    console.error(`[test:ci] failed in: ${failed.map((result) => result.id).join(', ')}`);
     process.exit(1);
   }
 }
