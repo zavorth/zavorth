@@ -637,7 +637,7 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
             />
           </>
         ) : (
-          <div className="flex-1 flex flex-col items-center justify-center p-6 text-center text-zv-muted select-none">
+          <div className="flex-1 flex flex-col items-center justify-center px-3 py-6 text-center text-zv-muted select-none">
             <IconFileCode size={28} stroke={1.25} className="text-zv-muted/40 mb-2.5" />
             <p className="text-[12.5px] font-medium text-zv-secondary">
               {t('workspace.files.noFileOpen')}
@@ -646,7 +646,7 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
               {t('workspace.files.noFileOpenHint')}
             </p>
 
-            <div className="flex items-center gap-1 mt-4">
+            <div className="flex flex-wrap items-center justify-center gap-1 mt-4">
               <button
                 type="button"
                 onClick={() => {

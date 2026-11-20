@@ -907,14 +907,14 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         )}
 
         {/* Sub-bar Below Composer */}
-        <div className="flex items-center justify-between gap-2 text-[11px] text-zv-muted/85 select-none px-1.5 overflow-hidden">
-          <div className="flex items-center gap-1.5 min-w-0 shrink">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] text-zv-muted/85 select-none px-1.5">
+          <div className="flex items-center gap-1.5 min-w-0">
             {!isBotSession && activeWorkspace && (
               <div className="relative min-w-0">
                 <button
                   type="button"
                   onClick={() => setIsWorkspaceMenuOpen(!isWorkspaceMenuOpen)}
-                  className="flex items-center gap-1.5 text-[11px] text-zv-secondary hover:text-zv-primary py-0.5 px-1.5 rounded-md hover:bg-zv-hover transition-colors cursor-pointer select-none whitespace-nowrap"
+                  className="flex items-center gap-1.5 max-w-full text-[11px] text-zv-secondary hover:text-zv-primary py-0.5 px-1.5 rounded-md hover:bg-zv-hover transition-colors cursor-pointer select-none overflow-hidden"
                   title={t('composer.projectHint')}
                 >
                   <IconFolder size={13} stroke={1.5} className="text-zv-muted shrink-0" />
