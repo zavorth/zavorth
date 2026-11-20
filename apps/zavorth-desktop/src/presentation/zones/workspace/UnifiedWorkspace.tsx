@@ -216,106 +216,85 @@ export const UnifiedWorkspace: React.FC = () => {
         </div>
       )}
 
-      {/* Persistent Right Icon Rail: Always accessible to open/close tools */}
+      {/* Persistent Right Icon Rail: Slim, crisp, borderless icon navigation */}
       <aside
         data-testid="workspace-right-rail"
-        className="w-11 h-full bg-zv-canvas border-l border-zv-line flex flex-col justify-between items-center py-2 shrink-0 select-none z-20"
+        className="w-10 h-full bg-zv-canvas border-l border-zv-line flex flex-col justify-between items-center py-2.5 shrink-0 select-none z-20"
       >
-        <div className="flex flex-col items-center gap-1 w-full px-1">
-          {/* Terminal */}
-          <button
-            type="button"
-            data-testid="rail-btn-terminal"
-            onClick={() => handleToggleTool('terminal')}
-            className={`w-8 h-8 rounded-md flex items-center justify-center transition-colors cursor-pointer ${
-              isRightPaneOpen && rightPanelTab === 'terminal'
-                ? 'bg-zv-raised text-zv-accent border border-zv-line shadow-xs'
-                : 'text-zv-secondary hover:text-zv-primary hover:bg-zv-hover'
-            }`}
-            title={`${t('common.terminal')} (Ctrl+Shift+B)`}
-            aria-label={t('common.terminal')}
-          >
-            <IconTerminal2 size={16} />
-          </button>
-
-          {/* Files */}
-          <button
-            type="button"
-            data-testid="rail-btn-files"
-            onClick={() => handleToggleTool('files')}
-            className={`w-8 h-8 rounded-md flex items-center justify-center transition-colors cursor-pointer ${
-              isRightPaneOpen && rightPanelTab === 'files'
-                ? 'bg-zv-raised text-zv-accent border border-zv-line shadow-xs'
-                : 'text-zv-secondary hover:text-zv-primary hover:bg-zv-hover'
-            }`}
-            title={t('common.files')}
-            aria-label={t('common.files')}
-          >
-            <IconFolder size={16} />
-          </button>
-
-          {/* Browser */}
-          <button
-            type="button"
-            data-testid="rail-btn-browser"
-            onClick={() => handleToggleTool('browser')}
-            className={`w-8 h-8 rounded-md flex items-center justify-center transition-colors cursor-pointer ${
-              isRightPaneOpen && rightPanelTab === 'browser'
-                ? 'bg-zv-raised text-zv-accent border border-zv-line shadow-xs'
-                : 'text-zv-secondary hover:text-zv-primary hover:bg-zv-hover'
-            }`}
-            title={t('commandPalette.action.openBrowser')}
-            aria-label={t('commandPalette.action.openBrowser')}
-          >
-            <IconWorld size={16} />
-          </button>
-
-          {/* Changes */}
-          <button
-            type="button"
-            data-testid="rail-btn-changes"
-            onClick={() => handleToggleTool('changes')}
-            className={`w-8 h-8 rounded-md flex items-center justify-center transition-colors cursor-pointer ${
-              isRightPaneOpen && rightPanelTab === 'changes'
-                ? 'bg-zv-raised text-zv-accent border border-zv-line shadow-xs'
-                : 'text-zv-secondary hover:text-zv-primary hover:bg-zv-hover'
-            }`}
-            title={t('commandPalette.action.openChanges')}
-            aria-label={t('commandPalette.action.openChanges')}
-          >
-            <IconGitBranch size={16} />
-          </button>
-
-          {/* Session Overview */}
-          <button
-            type="button"
-            data-testid="rail-btn-session"
-            onClick={() => handleToggleTool('session')}
-            className={`w-8 h-8 rounded-md flex items-center justify-center transition-colors cursor-pointer ${
-              isRightPaneOpen && rightPanelTab === 'session'
-                ? 'bg-zv-raised text-zv-accent border border-zv-line shadow-xs'
-                : 'text-zv-secondary hover:text-zv-primary hover:bg-zv-hover'
-            }`}
-            title={t('workspace.sessionDetails')}
-            aria-label={t('workspace.sessionDetails')}
-          >
-            <IconLayoutSidebar size={16} />
-          </button>
+        <div className="flex flex-col items-center gap-1.5 w-full px-1">
+          {(
+            [
+              {
+                id: 'terminal' as RightRailTab,
+                testId: 'rail-btn-terminal',
+                label: `${t('common.terminal')} (Ctrl+Shift+B)`,
+                aria: t('common.terminal'),
+                Icon: IconTerminal2,
+              },
+              {
+                id: 'files' as RightRailTab,
+                testId: 'rail-btn-files',
+                label: t('common.files'),
+                aria: t('common.files'),
+                Icon: IconFolder,
+              },
+              {
+                id: 'browser' as RightRailTab,
+                testId: 'rail-btn-browser',
+                label: t('commandPalette.action.openBrowser'),
+                aria: t('commandPalette.action.openBrowser'),
+                Icon: IconWorld,
+              },
+              {
+                id: 'changes' as RightRailTab,
+                testId: 'rail-btn-changes',
+                label: t('commandPalette.action.openChanges'),
+                aria: t('commandPalette.action.openChanges'),
+                Icon: IconGitBranch,
+              },
+              {
+                id: 'session' as RightRailTab,
+                testId: 'rail-btn-session',
+                label: t('workspace.sessionDetails'),
+                aria: t('workspace.sessionDetails'),
+                Icon: IconLayoutSidebar,
+              },
+            ] as const
+          ).map(({ id, testId, label, aria, Icon }) => {
+            const isActive = isRightPaneOpen && rightPanelTab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                data-testid={testId}
+                onClick={() => handleToggleTool(id)}
+                className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
+                  isActive
+                    ? 'bg-zv-raised text-zv-accent'
+                    : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover'
+                }`}
+                title={label}
+                aria-label={aria}
+              >
+                <Icon size={16} stroke={1.5} />
+              </button>
+            );
+          })}
         </div>
 
         {/* Bottom Toggle Indicator */}
-        <div className="flex flex-col items-center gap-1 w-full px-1">
+        <div className="flex flex-col items-center w-full px-1">
           <button
             type="button"
             data-testid="rail-btn-toggle"
             onClick={toggleRightPane}
-            className={`w-8 h-8 rounded-md flex items-center justify-center transition-colors cursor-pointer ${
-              isRightPaneOpen ? 'text-zv-accent hover:bg-zv-hover' : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover'
+            className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
+              isRightPaneOpen ? 'text-zv-accent hover:bg-zv-hover' : 'text-zv-muted/60 hover:text-zv-primary hover:bg-zv-hover'
             }`}
             title={t('commandPalette.action.toggleRightPanel')}
             aria-label={t('commandPalette.action.toggleRightPanel')}
           >
-            <IconLayoutColumns size={15} />
+            <IconLayoutColumns size={15} stroke={1.5} />
           </button>
         </div>
       </aside>

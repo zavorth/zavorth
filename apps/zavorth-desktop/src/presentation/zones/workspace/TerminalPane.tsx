@@ -3,7 +3,6 @@ import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import '@xterm/xterm/css/xterm.css';
 import {
-  IconTerminal2,
   IconRefresh,
   IconTrash,
   IconCopy,
@@ -488,7 +487,7 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({ isVisible = true }) 
   return (
     <div className="flex-1 flex flex-col bg-zv-canvas overflow-hidden select-none h-full">
       {/* Multi-Tab Strip */}
-      <div className="h-8 px-2 bg-zv-code/70 border-b border-zv-line/60 flex items-center justify-between gap-2 shrink-0 overflow-hidden">
+      <div className="h-9 px-2.5 bg-zv-canvas border-b border-zv-line flex items-center justify-between gap-2 shrink-0 overflow-hidden">
         <div className="flex items-center gap-1 min-w-0 flex-1">
           <div className="flex items-center gap-1 min-w-0 overflow-x-auto scrollbar-none">
             {tabs.map((tab) => {
@@ -501,7 +500,7 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({ isVisible = true }) 
                   title={tab.statusMessage || tab.cwd || tab.shell}
                   className={`group flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium cursor-pointer transition-colors shrink-0 ${
                     isTabActive
-                      ? 'bg-zv-canvas text-zv-primary shadow-xs'
+                      ? 'bg-zv-raised text-zv-primary'
                       : 'bg-transparent text-zv-muted hover:bg-zv-hover/70 hover:text-zv-primary'
                   }`}
                 >
@@ -522,7 +521,7 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({ isVisible = true }) 
                     title={t('terminal.closeTab')}
                     aria-label={t('terminal.closeTab')}
                   >
-                    <IconX size={10} />
+                    <IconX size={10} stroke={1.5} />
                   </button>
                 </div>
               );
@@ -537,7 +536,7 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({ isVisible = true }) 
             title={t('terminal.newTab')}
             aria-label={t('terminal.newTab')}
           >
-            <IconPlus size={13} />
+            <IconPlus size={14} stroke={1.5} />
           </button>
         </div>
 
@@ -545,7 +544,7 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({ isVisible = true }) 
         <div className="flex items-center gap-0.5 shrink-0">
           {shortCwd && (
             <div className="hidden xl:flex items-center gap-1 text-zv-muted/80 text-[10px] font-mono mr-1.5">
-              <IconFolder size={10} className="shrink-0" />
+              <IconFolder size={11} stroke={1.5} className="shrink-0" />
               <span className="truncate max-w-[100px]" title={activeTab?.cwd}>
                 {shortCwd}
               </span>
@@ -559,7 +558,7 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({ isVisible = true }) 
             title={isCopied ? t('action.copied') : t('action.copy')}
             aria-label={t('action.copy')}
           >
-            {isCopied ? <IconCheck size={13} className="text-zv-success" /> : <IconCopy size={13} />}
+            {isCopied ? <IconCheck size={14} stroke={1.5} className="text-zv-success" /> : <IconCopy size={14} stroke={1.5} />}
           </button>
 
           <button
@@ -569,7 +568,7 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({ isVisible = true }) 
             title={t('action.cancel')}
             aria-label="Clear"
           >
-            <IconTrash size={13} />
+            <IconTrash size={14} stroke={1.5} />
           </button>
 
           <button
@@ -579,7 +578,7 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({ isVisible = true }) 
             title={t('action.reload')}
             aria-label={t('action.reload')}
           >
-            <IconRefresh size={13} />
+            <IconRefresh size={14} stroke={1.5} />
           </button>
         </div>
       </div>

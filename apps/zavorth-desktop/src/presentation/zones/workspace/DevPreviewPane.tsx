@@ -9,7 +9,6 @@ import {
   IconExternalLink,
   IconArrowsMaximize,
   IconX,
-  IconDots,
   IconFolder,
   IconGitBranch,
   IconPuzzle,
@@ -251,40 +250,26 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
   isDraggingParent = false,
 }) => {
   const t = useTranslator();
-  const [isOptionsMenuOpen, setIsOptionsMenuOpen] = useState(false);
-  const optionsRef = useRef<HTMLDivElement | null>(null);
   const activeRailWidgetId = useStore($activeRailWidgetId);
 
   const normalizedTab = normalizeTab(activeTab);
 
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (optionsRef.current && !optionsRef.current.contains(e.target as Node)) {
-        setIsOptionsMenuOpen(false);
-      }
-    };
-    if (isOptionsMenuOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
-    }
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [isOptionsMenuOpen]);
-
   const getTabLabelAndIcon = () => {
     switch (normalizedTab) {
       case 'terminal':
-        return { label: t('common.terminal'), icon: <IconTerminal2 size={13} className="text-zv-accent" /> };
+        return { label: t('common.terminal'), icon: <IconTerminal2 size={14} stroke={1.5} className="text-zv-accent" /> };
       case 'files':
-        return { label: t('common.files'), icon: <IconFolder size={13} className="text-zv-accent" /> };
+        return { label: t('common.files'), icon: <IconFolder size={14} stroke={1.5} className="text-zv-accent" /> };
       case 'browser':
-        return { label: 'Browser', icon: <IconWorld size={13} className="text-zv-accent" /> };
+        return { label: 'Browser', icon: <IconWorld size={14} stroke={1.5} className="text-zv-accent" /> };
       case 'changes':
-        return { label: 'Changes', icon: <IconGitBranch size={13} className="text-zv-accent" /> };
+        return { label: 'Changes', icon: <IconGitBranch size={14} stroke={1.5} className="text-zv-accent" /> };
       case 'session':
-        return { label: t('common.session'), icon: <IconLayoutSidebar size={13} className="text-zv-accent" /> };
+        return { label: t('common.session'), icon: <IconLayoutSidebar size={14} stroke={1.5} className="text-zv-accent" /> };
       case 'studio':
-        return { label: t('common.studio'), icon: <IconCode size={13} className="text-zv-accent" /> };
+        return { label: t('common.studio'), icon: <IconCode size={14} stroke={1.5} className="text-zv-accent" /> };
       case 'widget':
-        return { label: 'Surface', icon: <IconPuzzle size={13} className="text-zv-accent" /> };
+        return { label: 'Surface', icon: <IconPuzzle size={14} stroke={1.5} className="text-zv-accent" /> };
     }
   };
 
@@ -328,71 +313,39 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
   };
 
   return (
-    <div className="h-full flex flex-col bg-zv-canvas select-none text-[12px] overflow-hidden relative border-l border-zv-line">
-      {/* Top Header Bar */}
-      <div className="h-8 px-3 bg-zv-canvas border-b border-zv-line flex items-center justify-between shrink-0">
-        <div className="flex items-center gap-1.5 font-medium text-zv-primary">
+    <div className="h-full flex flex-col bg-zv-canvas select-none text-[12px] overflow-hidden relative">
+      {/* Minimalist Unified Top Header */}
+      <div className="h-9 px-3 bg-zv-canvas border-b border-zv-line flex items-center justify-between shrink-0">
+        <div className="flex items-center gap-2 font-medium text-zv-primary text-[12.5px]">
           {icon}
           <span className="capitalize">{label}</span>
         </div>
 
-        <div className="flex items-center gap-1 text-zv-secondary">
-          {/* Options (3 dots) Dropdown */}
-          <div className="relative" ref={optionsRef}>
+        <div className="flex items-center gap-0.5 text-zv-muted">
+          {onToggleExpand && (
             <button
               type="button"
-              data-testid="right-panel-options-btn"
-              onClick={() => setIsOptionsMenuOpen((prev) => !prev)}
-              className="w-6 h-6 flex items-center justify-center rounded text-zv-secondary hover:text-zv-primary hover:bg-zv-hover cursor-pointer transition-colors"
-              title="Panel options"
-              aria-label="Panel options"
+              onClick={onToggleExpand}
+              className={`w-6 h-6 flex items-center justify-center rounded-md hover:text-zv-primary hover:bg-zv-hover cursor-pointer transition-colors ${
+                isMaximized ? 'text-zv-accent' : ''
+              }`}
+              title={isMaximized ? t('action.minimize') : t('action.maximize')}
+              aria-label={isMaximized ? t('action.minimize') : t('action.maximize')}
             >
-              <IconDots size={14} />
+              <IconArrowsMaximize size={13} stroke={1.5} />
             </button>
+          )}
 
-            {isOptionsMenuOpen && (
-              <div className="absolute right-0 top-7 z-50 flex w-36 flex-col rounded-lg border border-zv-line bg-zv-overlay/95 backdrop-blur-md p-1 text-[11px] shadow-zv-md animate-in fade-in zoom-in-95 duration-100">
-                {onToggleExpand && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onToggleExpand();
-                      setIsOptionsMenuOpen(false);
-                    }}
-                    className="flex items-center gap-2 rounded px-2 py-1.5 text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover cursor-pointer"
-                  >
-                    <IconArrowsMaximize size={12} />
-                    <span>{isMaximized ? 'Restore width' : 'Maximize width'}</span>
-                  </button>
-                )}
-                {onClose && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onClose();
-                      setIsOptionsMenuOpen(false);
-                    }}
-                    className="flex items-center gap-2 rounded px-2 py-1.5 text-left text-zv-danger hover:bg-zv-danger-solid/10 cursor-pointer"
-                  >
-                    <IconX size={12} />
-                    <span>{t('workspace.closePanel')}</span>
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Explicit Close (X) button */}
           {onClose && (
             <button
               type="button"
               data-testid="right-panel-close-btn"
               onClick={onClose}
-              className="w-6 h-6 flex items-center justify-center rounded text-zv-secondary hover:text-zv-danger hover:bg-zv-danger-solid/10 cursor-pointer transition-colors"
+              className="w-6 h-6 flex items-center justify-center rounded-md hover:text-zv-primary hover:bg-zv-hover cursor-pointer transition-colors"
               title={`${t('workspace.closePanel')} (Ctrl+Shift+B)`}
               aria-label={t('workspace.closePanel')}
             >
-              <IconX size={14} />
+              <IconX size={14} stroke={1.5} />
             </button>
           )}
         </div>

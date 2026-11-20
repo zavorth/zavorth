@@ -775,76 +775,6 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
           </div>
         )}
 
-        {/* Workspace Project Pill Tab */}
-        {!isBotSession && activeWorkspace && (
-          <div className="relative z-10 -mb-[1px] ml-3 self-start">
-            <button
-              type="button"
-              onClick={() => setIsWorkspaceMenuOpen(!isWorkspaceMenuOpen)}
-              className="flex items-center gap-2 px-3.5 py-1.5 rounded-t-xl bg-zv-canvas border-t border-l border-r border-zv-line text-[11.5px] text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer select-none shadow-zv-sm"
-              title={t('composer.projectHint')}
-            >
-              <IconFolder size={15} className="text-zv-secondary shrink-0" />
-              <span className="font-medium text-zv-primary">{workspaceLabel}</span>
-              <IconChevronDown size={11} className="text-zv-muted ml-0.5" />
-            </button>
-
-            {isWorkspaceMenuOpen && (
-              <div
-                ref={workspaceMenuRef}
-                className="absolute bottom-full left-0 mb-1.5 w-[260px] bg-zv-canvas border border-zv-line rounded-xl shadow-zv-xl p-1.5 z-50 flex flex-col gap-0.5 text-[12px] select-none animate-in fade-in zoom-in-95 duration-100"
-              >
-                <div className="px-2.5 py-1 text-[10px] font-semibold text-zv-muted uppercase tracking-wider">
-                  {t('composer.activeProject')}
-                </div>
-                {projects.map((p) => {
-                  const isActive = p.id === activeWorkspace.id;
-                  return (
-                    <button
-                      key={p.id}
-                      type="button"
-                      onClick={() => {
-                        void updateActiveWorkspace(p);
-                        setIsWorkspaceMenuOpen(false);
-                      }}
-                      className={`flex items-center justify-between px-2.5 py-2 rounded-lg text-left transition-colors cursor-pointer ${
-                        isActive
-                          ? 'bg-zv-raised text-zv-primary font-medium'
-                          : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
-                      }`}
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <IconFolder size={16} className={isActive ? 'text-zv-primary' : 'text-zv-muted'} />
-                        <div className="flex flex-col min-w-0">
-                          <span className="truncate text-[12px] leading-tight">{p.name}</span>
-                          {p.path && (
-                            <span className="truncate text-[10px] text-zv-disabled font-mono leading-tight pt-0.5">
-                              {p.path}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      {isActive && <IconCheck size={13} className="text-zv-primary shrink-0 ml-2" />}
-                    </button>
-                  );
-                })}
-                <div className="border-t border-zv-line my-1" />
-                <button
-                  type="button"
-                  onClick={async () => {
-                    setIsWorkspaceMenuOpen(false);
-                    await promptOpenProjectFolder(t('sidebar.openProjectFolder'));
-                  }}
-                  className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left text-zv-secondary hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
-                >
-                  <IconFolderPlus size={16} className="text-zv-muted" />
-                  <span className="text-[12px]">{t('composer.openAnotherFolder')}</span>
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-
         {/* Morph in place: Active Server Request / Approval / Clarify / Sudo / Secret */}
         {pendingServerApproval || pendingRpcApproval ? (
           <ApprovalDock
@@ -878,7 +808,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
           />
         ) : (
           /* Uniform auto-growing composer input bar */
-          <div className="relative bg-zv-canvas border border-zv-line focus-within:border-zv-line-accent rounded-2xl px-2.5 py-1.5 shadow-zv-xl transition-all flex items-end gap-2">
+          <div className="relative bg-zv-raised/55 border border-zv-line focus-within:border-zv-line-strong rounded-2xl px-3 py-1.5 shadow-sm transition-all flex items-end gap-2">
             <button
               type="button"
               onClick={() => {
@@ -888,12 +818,12 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
               }}
               className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors cursor-pointer shrink-0 mb-0.5 ${
                 isCommandMenuOpen
-                  ? 'bg-zv-raised text-zv-primary'
+                  ? 'bg-zv-hover text-zv-primary'
                   : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover'
               }`}
               title={t('composer.attachHint')}
             >
-              <IconPlus size={14} />
+              <IconPlus size={15} stroke={1.5} />
             </button>
 
             <textarea
@@ -904,26 +834,26 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
               onKeyDown={handleKeyDown}
               onPaste={handlePaste}
               placeholder={composerPlaceholder}
-              className="flex-1 bg-transparent border-0 outline-none text-[13px] leading-relaxed text-zv-primary placeholder-zv-muted font-normal resize-none py-1 custom-scrollbar"
+              className="flex-1 bg-transparent border-0 outline-none text-[13px] leading-relaxed text-zv-primary placeholder-zv-muted/80 font-normal resize-none py-1 custom-scrollbar"
               aria-autocomplete="list"
               aria-expanded={isMentionOpen}
               data-testid="composer-input"
             />
 
-            <div className="flex items-center gap-1.5 shrink-0 mb-0.5">
+            <div className="flex items-center gap-1 shrink-0 mb-0.5">
               <button
                 type="button"
                 className="w-7 h-7 rounded-full flex items-center justify-center text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
                 title={t('composer.voice')}
               >
-                <IconMicrophone size={14} />
+                <IconMicrophone size={15} stroke={1.5} />
               </button>
 
               {isBusy && !prompt.trim() ? (
                 <button
                   type="button"
                   onClick={handleSend}
-                  className="w-7 h-7 rounded-full bg-zv-danger-solid text-zv-danger-contrast hover:bg-zv-danger-hover flex items-center justify-center shadow-zv-md transition-all cursor-pointer animate-pulse"
+                  className="w-7 h-7 rounded-full bg-zv-danger-solid text-zv-danger-contrast hover:bg-zv-danger-hover flex items-center justify-center transition-all cursor-pointer animate-pulse"
                   title={t('composer.stopStreaming')}
                 >
                   <IconPlayerStop size={12} className="fill-white" />
@@ -936,9 +866,9 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                   className={`w-7 h-7 rounded-full flex items-center justify-center transition-all ${
                     (prompt.trim() || pickedElement || pasteAttachments.length > 0) && !isRoomSending
                       ? isBusy
-                        ? 'bg-zv-warning-solid text-zv-warning-contrast hover:opacity-90 shadow-zv-md cursor-pointer'
-                        : 'bg-zv-accent-solid text-zv-accent-contrast hover:bg-zv-accent-hover shadow-zv-md cursor-pointer'
-                      : 'bg-zv-raised text-zv-disabled cursor-not-allowed'
+                        ? 'bg-zv-warning-solid text-zv-warning-contrast hover:opacity-90 cursor-pointer'
+                        : 'bg-zv-accent-solid text-zv-accent-contrast hover:bg-zv-accent-hover cursor-pointer'
+                      : 'bg-zv-sunken/80 text-zv-disabled cursor-not-allowed'
                   }`}
                   title={
                     isRoomSending
@@ -957,9 +887,9 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                   aria-busy={isRoomSending}
                 >
                   {isBusy && prompt.trim() ? (
-                    <IconBolt size={14} className="stroke-[2.5]" />
+                    <IconBolt size={14} stroke={1.75} />
                   ) : (
-                    <IconArrowUp size={14} className="stroke-[2.5]" />
+                    <IconArrowUp size={14} stroke={2} />
                   )}
                 </button>
               )}
@@ -977,23 +907,94 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         )}
 
         {/* Sub-bar Below Composer */}
-        <div className="flex items-center justify-between text-[11px] text-zv-muted select-none px-1">
-          <button
-            type="button"
-            onClick={() => {
-              const nextState = !isPermissionOpen;
-              closeAllPopovers();
-              setIsPermissionOpen(nextState);
-            }}
-            className="flex items-center gap-1 text-[11.5px] font-medium text-zv-muted hover:text-zv-primary px-1 py-0.5 rounded transition-colors cursor-pointer"
-            title={t('composer.permissionHint')}
-          >
-            <span>{mode}</span>
-            <IconChevronDown size={10} className="text-zv-disabled" />
-          </button>
+        <div className="flex items-center justify-between text-[11px] text-zv-muted/85 select-none px-1.5">
+          <div className="flex items-center gap-2 min-w-0">
+            {!isBotSession && activeWorkspace && (
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setIsWorkspaceMenuOpen(!isWorkspaceMenuOpen)}
+                  className="flex items-center gap-1.5 text-[11px] text-zv-secondary hover:text-zv-primary py-0.5 px-1.5 rounded-md hover:bg-zv-hover transition-colors cursor-pointer select-none"
+                  title={t('composer.projectHint')}
+                >
+                  <IconFolder size={13} stroke={1.5} className="text-zv-muted shrink-0" />
+                  <span className="font-medium truncate max-w-[140px]">{workspaceLabel}</span>
+                  <IconChevronDown size={10} stroke={1.5} className="text-zv-muted" />
+                </button>
 
-          <div className="flex items-center gap-3 font-mono text-[11px]">
-            <span className="text-zv-muted text-[10.5px]">
+                {isWorkspaceMenuOpen && (
+                  <div
+                    ref={workspaceMenuRef}
+                    className="absolute bottom-full left-0 mb-1.5 w-[260px] bg-zv-overlay border border-zv-line rounded-xl shadow-xl p-1.5 z-50 flex flex-col gap-0.5 text-[12px] select-none animate-in fade-in zoom-in-95 duration-100"
+                  >
+                    <div className="px-2.5 py-1 text-[10px] font-medium text-zv-muted uppercase tracking-wider">
+                      {t('composer.activeProject')}
+                    </div>
+                    {projects.map((p) => {
+                      const isActive = p.id === activeWorkspace.id;
+                      return (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => {
+                            void updateActiveWorkspace(p);
+                            setIsWorkspaceMenuOpen(false);
+                          }}
+                          className={`flex items-center justify-between px-2.5 py-2 rounded-lg text-left transition-colors cursor-pointer ${
+                            isActive
+                              ? 'bg-zv-raised text-zv-primary font-medium'
+                              : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
+                          }`}
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <IconFolder size={15} stroke={1.5} className={isActive ? 'text-zv-primary' : 'text-zv-muted'} />
+                            <div className="flex flex-col min-w-0">
+                              <span className="truncate text-[12px] leading-tight">{p.name}</span>
+                              {p.path && (
+                                <span className="truncate text-[10px] text-zv-disabled font-mono leading-tight pt-0.5">
+                                  {p.path}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                          {isActive && <IconCheck size={13} stroke={1.75} className="text-zv-primary shrink-0 ml-2" />}
+                        </button>
+                      );
+                    })}
+                    <div className="border-t border-zv-line my-1" />
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        setIsWorkspaceMenuOpen(false);
+                        await promptOpenProjectFolder(t('sidebar.openProjectFolder'));
+                      }}
+                      className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-left text-zv-secondary hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
+                    >
+                      <IconFolderPlus size={15} stroke={1.5} className="text-zv-muted" />
+                      <span className="text-[12px]">{t('composer.openAnotherFolder')}</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                const nextState = !isPermissionOpen;
+                closeAllPopovers();
+                setIsPermissionOpen(nextState);
+              }}
+              className="flex items-center gap-1 text-[11px] font-medium text-zv-muted hover:text-zv-primary px-1.5 py-0.5 rounded-md hover:bg-zv-hover transition-colors cursor-pointer"
+              title={t('composer.permissionHint')}
+            >
+              <span>{mode}</span>
+              <IconChevronDown size={10} stroke={1.5} className="text-zv-disabled" />
+            </button>
+          </div>
+
+          <div className="flex items-center gap-2.5 font-mono text-[10.5px]">
+            <span className="text-zv-muted/75">
               {turnsCount === 1 ? t('common.turnsSingle', { count: turnsCount }) : t('common.turnsCount', { count: turnsCount })}
             </span>
 

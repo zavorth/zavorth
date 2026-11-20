@@ -437,10 +437,19 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
         setIsExportMenuOpen(false);
       }
     };
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsExportMenuOpen(false);
+      }
+    };
     if (isExportMenuOpen) {
       document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener('keydown', handleEscape);
     }
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
   }, [isExportMenuOpen]);
 
   const buildExportMessages = useCallback((): readonly ExportableMessage[] => {
@@ -659,17 +668,17 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                 type="button"
                 data-testid="chat-export-btn"
                 onClick={() => setIsExportMenuOpen((prev) => !prev)}
-                className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                className="p-1.5 rounded-md hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
                 title={t('chat.export.button')}
                 aria-label={t('chat.export.button')}
               >
-                <IconDownload size={13} />
+                <IconDownload size={15} stroke={1.5} />
               </button>
 
               {isExportMenuOpen && (
                 <div
                   data-testid="chat-export-menu"
-                  className="absolute right-0 top-8 z-50 w-max min-w-[220px] whitespace-nowrap rounded-xl border border-zv-line/80 bg-zv-overlay/95 backdrop-blur-md p-1.5 shadow-xl text-[12px] flex flex-col gap-0.5 animate-in fade-in zoom-in-95 duration-100"
+                  className="absolute right-0 top-8 z-50 w-max min-w-[220px] whitespace-nowrap rounded-xl border border-zv-line bg-zv-overlay/95 backdrop-blur-md p-1.5 shadow-xl text-[12px] flex flex-col gap-0.5 animate-in fade-in zoom-in-95 duration-100"
                 >
                   <button
                     type="button"
@@ -677,7 +686,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                     onClick={handleExportMarkdown}
                     className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
                   >
-                    <IconFileText size={14} className="text-zv-accent shrink-0" />
+                    <IconFileText size={14} stroke={1.5} className="text-zv-accent shrink-0" />
                     <span>{t('chat.export.markdown')}</span>
                   </button>
                   <button
@@ -686,7 +695,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                     onClick={handleExportJson}
                     className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
                   >
-                    <IconCode size={14} className="text-zv-secondary shrink-0" />
+                    <IconCode size={14} stroke={1.5} className="text-zv-secondary shrink-0" />
                     <span>{t('chat.export.json')}</span>
                   </button>
                   <button
@@ -695,7 +704,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                     onClick={handleCopyMarkdown}
                     className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
                   >
-                    <IconCopy size={14} className="text-zv-muted shrink-0" />
+                    <IconCopy size={14} stroke={1.5} className="text-zv-muted shrink-0" />
                     <span>{t('chat.export.copyMarkdown')}</span>
                   </button>
                 </div>
@@ -706,21 +715,21 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
               <button
                 type="button"
                 onClick={onCloseSplit}
-                className="p-1.5 rounded text-zv-danger hover:bg-zv-danger-solid/15 transition-colors cursor-pointer"
+                className="p-1.5 rounded-md text-zv-danger hover:bg-zv-danger-solid/15 transition-colors cursor-pointer"
                 title={t('workspace.closeSplitPane')}
                 aria-label={t('workspace.closeSplitPane')}
               >
-                <IconX size={13} />
+                <IconX size={15} stroke={1.5} />
               </button>
             ) : (
               <button
                 type="button"
                 onClick={onToggleSplit}
-                className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                className="p-1.5 rounded-md hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
                 title={t('workspace.splitEditorHint')}
                 aria-label={t('workspace.splitEditorHint')}
               >
-                <IconLayoutColumns size={13} />
+                <IconLayoutColumns size={15} stroke={1.5} />
               </button>
             )}
           </div>

@@ -335,13 +335,31 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
       {/* LEFT SUBPANEL: File Explorer Tree (160px Compact / Collapsible)       */}
       {/* ===================================================================== */}
       {isTreeVisible && (
-        <div className="w-48 shrink-0 border-r border-zv-line/60 flex flex-col bg-zv-canvas">
-          {/* Tree Header Controls: Title + New File, New Folder, Refresh */}
-          <div className="h-8 px-2.5 flex items-center justify-between text-[11px] text-zv-muted shrink-0">
-            <span className="font-medium text-zv-secondary tracking-wide text-[10.5px] uppercase">
-              {t('common.files')}
-            </span>
-            <div className="flex items-center gap-0.5">
+        <div className="w-52 shrink-0 border-r border-zv-line flex flex-col bg-zv-canvas">
+          {/* Unified Search + Quick Actions Row */}
+          <div className="p-2 flex items-center gap-1 shrink-0">
+            <div className="flex-1 min-w-0 flex items-center gap-1.5 px-2 py-1 rounded-lg bg-zv-sunken/60 text-[11px] text-zv-secondary focus-within:bg-zv-sunken transition-colors">
+              <IconSearch size={12} stroke={1.5} className="shrink-0 text-zv-muted" />
+              <input
+                ref={filterInputRef}
+                type="text"
+                value={filter}
+                onChange={(e) => fileFilterStore.set(e.target.value)}
+                placeholder={tSafe(t, 'workspace.files.filter', undefined, 'Filter files...')}
+                className="w-full min-w-0 bg-transparent text-zv-primary placeholder-zv-muted/70 outline-none text-[11px]"
+              />
+              {filter && (
+                <button
+                  type="button"
+                  onClick={() => fileFilterStore.set('')}
+                  className="text-zv-muted hover:text-zv-primary shrink-0"
+                >
+                  <IconX size={11} stroke={1.5} />
+                </button>
+              )}
+            </div>
+
+            <div className="flex items-center shrink-0 text-zv-muted">
               <button
                 type="button"
                 data-testid="files-new-file-btn"
@@ -355,7 +373,7 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
                 title={t('files.newFile')}
                 aria-label={t('files.newFile')}
               >
-                <IconFilePlus size={13} />
+                <IconFilePlus size={13} stroke={1.5} />
               </button>
               <button
                 type="button"
@@ -370,7 +388,7 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
                 title={t('files.newFolder')}
                 aria-label={t('files.newFolder')}
               >
-                <IconFolderPlus size={13} />
+                <IconFolderPlus size={13} stroke={1.5} />
               </button>
               <button
                 type="button"
@@ -380,7 +398,7 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
                 title={t('files.refresh')}
                 aria-label={t('files.refresh')}
               >
-                <IconRefresh size={13} className={isLoading ? 'animate-spin' : ''} />
+                <IconRefresh size={13} stroke={1.5} className={isLoading ? 'animate-spin' : ''} />
               </button>
             </div>
           </div>
@@ -389,12 +407,12 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
             <form
               onSubmit={handleCreateItem}
               data-testid="files-creation-form"
-              className="mx-2 mb-1.5 px-2 py-1 rounded-md bg-zv-sunken/70 flex items-center gap-1.5 animate-in fade-in duration-100"
+              className="mx-2 mb-1.5 px-2 py-1 rounded-lg bg-zv-raised/80 border border-zv-line flex items-center gap-1.5 animate-in fade-in duration-100"
             >
               {creationMode === 'file' ? (
-                <IconFileCode size={12} className="text-zv-accent shrink-0" />
+                <IconFileCode size={12} stroke={1.5} className="text-zv-accent shrink-0" />
               ) : (
-                <IconFolder size={12} className="text-zv-warning shrink-0" />
+                <IconFolder size={12} stroke={1.5} className="text-zv-warning shrink-0" />
               )}
               <input
                 ref={creationInputRef}
@@ -404,7 +422,7 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
                 placeholder={
                   creationMode === 'file' ? t('files.createPrompt') : t('files.createFolderPrompt')
                 }
-                className="flex-1 min-w-0 bg-transparent border-0 outline-none text-[11px] text-zv-primary placeholder:text-zv-muted"
+                className="flex-1 min-w-0 bg-transparent border-0 outline-none text-[11px] text-zv-primary placeholder:text-zv-muted/70"
                 autoFocus
                 onKeyDown={(e) => {
                   if (e.key === 'Escape') {
@@ -419,7 +437,7 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
                 className="p-0.5 text-zv-success hover:bg-zv-hover rounded disabled:opacity-30 cursor-pointer shrink-0"
                 title={creationMode === 'file' ? t('files.newFile') : t('files.newFolder')}
               >
-                <IconCheck size={12} />
+                <IconCheck size={12} stroke={1.75} />
               </button>
               <button
                 type="button"
@@ -430,34 +448,10 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
                 className="p-0.5 text-zv-muted hover:text-zv-primary hover:bg-zv-hover rounded cursor-pointer shrink-0"
                 title={t('action.cancel')}
               >
-                <IconX size={12} />
+                <IconX size={12} stroke={1.5} />
               </button>
             </form>
           )}
-
-          {/* Search / filter input */}
-          <div className="px-2 pb-2">
-            <div className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-zv-sunken/50 text-[11px] text-zv-secondary focus-within:bg-zv-sunken transition-colors">
-              <IconSearch size={12} className="shrink-0 text-zv-muted" />
-              <input
-                ref={filterInputRef}
-                type="text"
-                value={filter}
-                onChange={(e) => fileFilterStore.set(e.target.value)}
-                placeholder={tSafe(t, 'files.searchContentPlaceholder', undefined, 'Filter filenames or ?grep content...')}
-                className="w-full bg-transparent text-zv-primary placeholder-zv-muted outline-none text-[11px]"
-              />
-              {filter && (
-                <button
-                  type="button"
-                  onClick={() => fileFilterStore.set('')}
-                  className="text-zv-muted hover:text-zv-primary"
-                >
-                  <IconX size={11} />
-                </button>
-              )}
-            </div>
-          </div>
 
           {/* Tree Container */}
           <div className="flex-1 overflow-y-auto p-1.5 space-y-0.5 scrollbar-thin scrollbar-thumb-zv-scrollbar">
@@ -643,28 +637,26 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
             />
           </>
         ) : (
-          <div className="flex-1 flex flex-col items-center justify-center p-6 text-center text-zv-muted select-none animate-in fade-in duration-150">
-            <div className="w-10 h-10 rounded-full bg-zv-sunken/50 flex items-center justify-center mb-3 text-zv-muted/60">
-              <IconFileCode size={20} />
-            </div>
-            <p className="text-[12.5px] font-medium text-zv-primary/90">
+          <div className="flex-1 flex flex-col items-center justify-center p-6 text-center text-zv-muted select-none">
+            <IconFileCode size={28} stroke={1.25} className="text-zv-muted/40 mb-2.5" />
+            <p className="text-[12.5px] font-medium text-zv-secondary">
               {t('workspace.files.noFileOpen')}
             </p>
-            <p className="text-[11px] text-zv-muted/80 mt-1 max-w-[230px] leading-relaxed">
+            <p className="text-[11px] text-zv-muted/70 mt-1 max-w-[210px] leading-relaxed">
               {t('workspace.files.noFileOpenHint')}
             </p>
 
-            <div className="flex items-center gap-2 mt-4">
+            <div className="flex items-center gap-1 mt-4">
               <button
                 type="button"
                 onClick={() => {
                   if (!isTreeVisible) setIsTreeVisible(true);
                   setTimeout(() => filterInputRef.current?.focus(), 50);
                 }}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-medium bg-zv-sunken/60 hover:bg-zv-hover text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer"
+                className="flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
                 title={t('common.search')}
               >
-                <IconSearch size={12} />
+                <IconSearch size={13} stroke={1.5} />
                 <span>{t('common.search')}</span>
               </button>
 
@@ -672,10 +664,10 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
                 <button
                   type="button"
                   onClick={() => onSwitchTab('terminal')}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-medium bg-zv-sunken/60 hover:bg-zv-hover text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer"
+                  className="flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
                   title={t('commandPalette.action.openTerminal')}
                 >
-                  <IconTerminal2 size={12} />
+                  <IconTerminal2 size={13} stroke={1.5} />
                   <span>{t('common.terminal')}</span>
                 </button>
               )}
