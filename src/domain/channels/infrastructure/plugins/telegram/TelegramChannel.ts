@@ -31,6 +31,7 @@ import type {
 } from '../../channel-core/CentralChannelRuntimeContract.js';
 import type { AgentActionBarrier } from '../../../../agent-control/AgentActionBarrier.js';
 import type { ChannelRuntimeEventBusPort } from '../../../domain/ports/ChannelRuntimeEventBusPort.js';
+import { isOwnerIdentity } from '../../../../governance/domain/actors/OwnerAuthority.js';
 
 /**
  * Compat alias for the shared runtime event bus port (Phase C4.1 moved the
@@ -464,7 +465,7 @@ export class TelegramChannel {
     if (this.allowedUserIds === null) return true;
     const userId = resolveUserId(narrowInboundCtx(ctx));
     if (!userId) return false;
-    return this.allowedUserIds.includes(userId);
+    return isOwnerIdentity(userId, this.allowedUserIds);
   }
 
   /** Resolves the canonical session id for an update: `telegram:${chatId}`. */

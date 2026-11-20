@@ -4,6 +4,7 @@ import { config } from '../../../../../shared/config/index.js';
 import { normalizeChannelCommandToken } from '../../../../../domain/channels/application/commands/ChannelCommandParser.js';
 import { ChannelPolicyManager } from '../../../../../domain/channels/application/policies/ChannelPolicyManager.js';
 import { HostIdentityService } from '../../../../../application/services/HostIdentityService.js';
+import { isOwnerIdentity } from '../../../../governance/domain/actors/OwnerAuthority.js';
 
 export class AuthGuard {
   static middleware(hostIdentityService?: HostIdentityService, policyManager?: ChannelPolicyManager) {
@@ -43,7 +44,7 @@ export class AuthGuard {
         return;
       }
 
-      if (!config.allowedUserIds.includes(user_id)) {
+      if (!isOwnerIdentity(user_id, config.allowedUserIds)) {
         const isFunCommand = policy.isFunCommand(normalizedCommand);
 
         if (isFunCommand) {

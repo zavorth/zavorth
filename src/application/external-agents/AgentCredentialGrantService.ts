@@ -42,6 +42,7 @@ interface VaultDecryptedData {
 
 import type { ActorRegistryService } from '../actors/ActorRegistryService.js';
 import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
+import { isOwnerRole } from '../../domain/governance/domain/actors/OwnerAuthority.js';
 
 export interface AgentCredentialGrantServiceRuntime {
   readonly now?: () => Date;
@@ -252,7 +253,7 @@ export class AgentCredentialGrantService {
     }
 
     const isOwner = this.actorRegistry
-      ? this.actorRegistry.getActorById(input.profileId)?.role === 'owner'
+      ? isOwnerRole(this.actorRegistry.getActorById(input.profileId)?.role, 'actor')
       : false;
     const isExplicitlyApproved = input.approvalGranted === true;
 

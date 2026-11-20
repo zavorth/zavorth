@@ -30,6 +30,7 @@ import type {
 } from '../../channel-core/CentralChannelRuntimeContract.js';
 import type { AgentActionBarrier } from '../../../../agent-control/AgentActionBarrier.js';
 import type { ChannelRuntimeEventBusPort } from '../../../domain/ports/ChannelRuntimeEventBusPort.js';
+import { isOwnerIdentity } from '../../../../governance/domain/actors/OwnerAuthority.js';
 
 /** Canonical channel identity used across session ids, surfaces and events. */
 export const WHATSAPP_CHANNEL_ID = 'whatsapp';
@@ -392,7 +393,7 @@ export class WhatsAppChannel {
     if (this.allowedUserIds === null) return true;
     const phoneNumber = resolvePhoneNumber(narrowInboundPayload(payload));
     if (!phoneNumber) return false;
-    return this.allowedUserIds.includes(phoneNumber);
+    return isOwnerIdentity(phoneNumber, this.allowedUserIds);
   }
 
   /** Resolves the canonical session id for a payload: `whatsapp:${phoneNumber}`. */

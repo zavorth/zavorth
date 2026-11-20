@@ -17,6 +17,7 @@ import { getI18nService } from '../../i18n/ZavorthI18nService.js';
 import type { TranslationOptions } from '../../i18n/types.js';
 
 import type { CanonicalActorIdentity } from '../../domain/channels/infrastructure/channel-core/CentralChannelRuntimeContract.js';
+import { isOwnerRole } from '../../domain/governance/domain/actors/OwnerAuthority.js';
 
 export interface DispatchActorCommandInput {
   readonly text: string;
@@ -183,7 +184,7 @@ export class ActorCommandDispatcher {
     // ==========================================
     // 3. Owner Administrative Commands
     // ==========================================
-    if (actor.role === 'owner') {
+    if (isOwnerRole(actor.role, 'actor')) {
       if (firstToken === '/actors' || firstToken === 'actors') {
         const actors = this.registry.listActors();
         return OwnerActorAdminRenderer.renderActorList(actors);
@@ -282,7 +283,7 @@ export class ActorCommandDispatcher {
   }
 
   private resolveActorEffectiveBundle(actor: ActorIdentity): CapabilityBundle {
-    if (actor.role === 'owner') {
+    if (isOwnerRole(actor.role, 'actor')) {
       return OWNER_CAPABILITY_BUNDLE;
     }
     return this.registry.getActorBundle(actor.actorId) || DEFAULT_PUBLIC_GUEST_BUNDLE;

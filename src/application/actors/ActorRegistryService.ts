@@ -17,6 +17,7 @@ import type { ActorSqliteStore } from '../../infrastructure/actors/ActorSqliteSt
 import { ScopedCapabilityGrantService } from '../../domain/security/ScopedCapabilityGrantService.js';
 import { logger } from '@zavorth/logger';
 import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
+import { isOwnerRole } from '../../domain/governance/domain/actors/OwnerAuthority.js';
 
 export type SessionInviteRole = 'shared' | 'read-only' | 'suggest' | 'draft';
 
@@ -172,7 +173,7 @@ export class ActorRegistryService {
   }
 
   public getOwners(): ActorIdentity[] {
-    return this.store.listActors().filter((actor) => actor.role === 'owner');
+    return this.store.listActors().filter((actor) => isOwnerRole(actor.role, 'actor'));
   }
 
   public getBySurfaceAndPermission(surface: string, permission: ActorPermission): ActorIdentity[] {
@@ -285,7 +286,7 @@ export class ActorRegistryService {
         
         if (existing) {
           // Update existing actor to ensure owner role and permissions
-          if (existing.role !== 'owner' || !existing.permissions.includes('manage_system')) {
+          if (!isOwnerRole(existing.role, 'actor') || !existing.permissions.includes('manage_system')) {
             const updated: ActorIdentity = {
               ...existing,
               kind: 'user',

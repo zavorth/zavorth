@@ -1,13 +1,11 @@
 import { config } from '../../../../shared/config/index.js';
+import { isOwnerIdentity } from '../../../governance/domain/actors/OwnerAuthority.js';
 
 export function isChannelOperator(
   userId: string | number | null | undefined,
   allowedUserIds: readonly (string | number)[] = config.allowedUserIds || []
 ): boolean {
-  const id = String(userId || '').trim();
-  if (!id) return false;
-  const allowed = Array.isArray(allowedUserIds) ? allowedUserIds : [];
-  return allowed.some((entry) => String(entry || '').trim() === id);
+  return isOwnerIdentity(userId, allowedUserIds);
 }
 
 export function canChannelActorWriteLearning(

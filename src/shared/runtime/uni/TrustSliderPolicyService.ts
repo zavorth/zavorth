@@ -17,6 +17,7 @@ import type {
   UniversalIntentTrustMode,
   UniversalIntentUserRole,
 } from './UniversalIntentContracts.js';
+import { isOwnerRole } from '../../../domain/governance/domain/actors/OwnerAuthority.js';
 
 export type TrustSliderPolicyInput = {
   level?: UniversalIntentTrustMode | null;
@@ -512,7 +513,7 @@ export class TrustSliderPolicyService {
 
   private isOwnerOrOperator(userRole: UniversalIntentUserRole | null | undefined): boolean {
     const role = normalizeText(userRole).toLowerCase();
-    return role === 'owner' || role === 'operator' || role === 'overlord';
+    return isOwnerRole(role, 'trust-slider');
   }
 
   private isWithinWorkspace(targetPath: string, workspaceRoot: string): boolean {

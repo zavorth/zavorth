@@ -1,6 +1,7 @@
 import type { ActorIdentity } from '../ActorIdentity.js';
 import type { CapabilityBundle } from '../CapabilityBundle.js';
 import type { AccessPolicyDecision } from '../AccessPolicyDecision.js';
+import { isOwnerRole } from '../OwnerAuthority.js';
 
 export interface EvaluateAccessInput {
   readonly actor: ActorIdentity;
@@ -35,7 +36,7 @@ export class AccessDecisionPolicy {
       };
     }
 
-    if (input.actor.role === 'owner') {
+    if (isOwnerRole(input.actor.role, 'actor')) {
       return {
         decision: 'allow',
         actorId: input.actor.actorId,

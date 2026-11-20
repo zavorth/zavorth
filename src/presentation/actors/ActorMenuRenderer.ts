@@ -6,6 +6,7 @@ import type {
   SurfaceResponseAction,
 } from '../../contracts/surface/SurfaceResponseContract.js';
 import { SURFACE_RESPONSE_CONTRACT_VERSION } from '../../contracts/surface/SurfaceResponseContract.js';
+import { isOwnerRole } from '../../domain/governance/domain/actors/OwnerAuthority.js';
 
 export class ActorMenuRenderer {
   /**
@@ -13,7 +14,7 @@ export class ActorMenuRenderer {
    * Invariant: What the actor sees is strictly what the actor is permitted to do.
    */
   public static renderActorMenu(actor: ActorIdentity, bundle: CapabilityBundle): SurfaceResponse {
-    const isOwner = actor.role === 'owner';
+    const isOwner = isOwnerRole(actor.role, 'actor');
     const title = isOwner ? 'Casa Owner Dashboard' : `Casa Menu: ${bundle.label}`;
     const summary = `Resident: ${actor.displayName} (${actor.kind}) | Surface: ${actor.surface}`;
 

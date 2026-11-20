@@ -19,6 +19,7 @@ import type {
   ApprovalResolutionResult,
   CanonicalApprovalIntent,
 } from './CentralChannelRuntimeContract.js';
+import { isOwnerRole } from '../../../governance/domain/actors/OwnerAuthority.js';
 
 /** Decision-spine port resolved lazily so `attachDecisionSpine` keeps working. */
 export interface CentralDecisionSpinePort {
@@ -132,7 +133,7 @@ export class CentralChannelApprovalResolver {
       const actor =
         this.deps.actorRegistry.getActorByPlatformRef(intent.requestedBy.surface, intent.requestedBy.channelUserId) ||
         this.deps.actorRegistry.getActorById(intent.requestedBy.actorId);
-      if (actor?.role === 'owner') {
+      if (isOwnerRole(actor?.role, 'actor')) {
         const consult = harness.consultTrustedOperator({
           policy: {
             approved: intent.riskLevel < 5,

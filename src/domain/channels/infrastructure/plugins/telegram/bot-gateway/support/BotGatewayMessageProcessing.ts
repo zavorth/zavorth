@@ -16,6 +16,7 @@ import { hookMiddleware } from '../../../../../../../application/services/Zavort
 import { logger } from '../../../../../../../logger.js';
 import { asErrorLike } from '../../../../../../../utils/errorLike.js';
 import { TelegramCanonicalAdapter } from '../../TelegramCanonicalAdapter.js';
+import { isOwnerIdentity } from '../../../../../../governance/domain/actors/OwnerAuthority.js';
 export type NaturalConversationIngressMetadata = {
   traceId?: string | null;
   voiceFlow?: Record<string, unknown> | null;
@@ -570,7 +571,7 @@ export async function canUseInteractiveGroupAi(runtime: BotGatewaySupportRuntime
   }
 
   const userId = ctx.from?.id?.toString();
-  if (userId && config.allowedUserIds.includes(userId)) {
+  if (userId && isOwnerIdentity(userId, config.allowedUserIds)) {
     return true;
   }
 
