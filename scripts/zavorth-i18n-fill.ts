@@ -58,7 +58,7 @@ const CATALOGUE_PATH = path.join(projectRoot, 'packages/zavorth-ui/src/i18n/cata
 const DICTIONARIES_DIR = path.join(projectRoot, 'packages/zavorth-ui/src/i18n/dictionaries');
 
 /** Locales whose text is curated by hand; machine text never enters them. */
-const CURATED_LOCALES = new Set(['en', 'pt']);
+const CURATED_LOCALES = new Set(['en']);
 
 /** Locales that carry no catalogue of their own. */
 const SOURCE_LOCALES = new Set(['en']);
