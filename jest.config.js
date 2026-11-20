@@ -26,7 +26,6 @@ module.exports = {
     '^\\./testLogRepoUtils\\.js$': '<rootDir>/tests/helpers/testLogRepoUtils.ts',
     '^\\./dashboardWebTestUtils\\.js$': '<rootDir>/tests/helpers/dashboardWebTestUtils.ts',
     '^\\./zavorthControlWebTestUtils\\.js$': '<rootDir>/tests/helpers/zavorthControlWebTestUtils.ts',
-    '^\\./index\\.js$': '<rootDir>/tests/helpers/index.ts',
     // @devtools/ imports - explicit mapping for devtools services
     '^@devtools/(.*)\\.js$': '<rootDir>/devtools/$1.ts',
     '^@devtools/(.*)$': '<rootDir>/devtools/$1.ts',

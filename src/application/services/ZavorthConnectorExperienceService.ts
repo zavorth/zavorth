@@ -5,7 +5,7 @@ import {
   type ChannelSetupAssistantSession,
 } from '../../domain/channels/application/setup-guidance/ChannelSetupAssistantService.js';
 import type { ChannelInstallMode } from '../../domain/channels/infrastructure/channel-core/ChannelInstallScaffoldService.js';
-import { ZavorthProductDemoService } from '@devtools/services/demo/ZavorthProductDemoService.js';
+import { ZavorthProductDemoService } from './ZavorthProductDemoService.js';
 import type { ZavorthProductDemoConnectorCheck } from '../../contracts/release/ZavorthProductDemoContract.js';
 import { normalizePlatformKey, type PlatformKey } from '../../contracts/core/PlatformContract.js';
 import { logger } from '../../ai-gateway/shared/utils/logger.js';

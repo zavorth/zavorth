@@ -6,7 +6,7 @@ import { errorMessage } from '../../../../utils/errorLike.js';
 import {
   ArchitectureRefactorScorecardService,
   type ArchitectureRefactorSnapshot,
-} from '@devtools/services/scorecard/ArchitectureRefactorScorecardService.js';
+} from '../../../../domain/observability/ArchitectureRefactorScorecardService.js';
 import type {
   IMnemosRemReplayService,
   RemReplayCurrentFact,

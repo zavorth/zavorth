@@ -190,3 +190,11 @@ export class GatewayRoomGroupManageService {
     return Math.abs(hash).toString(16).padStart(12, '0');
   }
 }
+
+let roomGroupManageInstance: GatewayRoomGroupManageService | null = null;
+
+/** Process-wide singleton resolver for GatewayRoomGroupManageService. */
+export function resolveGatewayRoomGroupManageService(): GatewayRoomGroupManageService {
+  roomGroupManageInstance ??= new GatewayRoomGroupManageService();
+  return roomGroupManageInstance;
+}

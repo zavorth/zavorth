@@ -1,6 +1,6 @@
 import type { ZavorthControlExperienceHomeSnapshot } from '../../contracts/ui/ZavorthControlExperienceHomeContract.js';
 import { ZavorthControlExperienceHomeService } from './ZavorthControlExperienceHomeService.js';
-import { ZavorthDailyUseScenarioTestService, type ZavorthDailyUseScenarioTestSnapshot } from '@devtools/services/demo/ZavorthDailyUseScenarioTestService.js';
+import { ZavorthDailyUseScenarioTestService, type ZavorthDailyUseScenarioTestSnapshot } from './ZavorthDailyUseScenarioTestService.js';
 import { ZavorthReadyToGoService, type ZavorthReadyToGoSnapshot, type ZavorthReadyToGoStatus } from './ZavorthReadyToGoService.js';
 import { ZavorthTrustApprovalUxFinalService, type ZavorthTrustApprovalUxFinalSnapshot } from '../../domain/governance/infrastructure/attestation/ZavorthTrustApprovalUxFinalService.js';
 

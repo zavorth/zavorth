@@ -4,7 +4,6 @@
  * Qualquer transporte (WebSocket, HTTP, stdio, IPC, Telegram, Discord) implementa esta interface.
  * O cliente universal não sabe nem precisa saber qual transporte está por baixo.
  */
-import type { GatewayEvent } from './GatewayContract.js';
 
 export interface TransportCapabilities {
   readonly streaming: boolean;

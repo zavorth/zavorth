@@ -8,6 +8,7 @@ import { LivingPersonaEntity } from '@zavorth/domain/execution/infrastructure/ag
 import { PersonaDiskMemoryProvider } from '@zavorth/domain/execution/infrastructure/agent/roster/PersonaMemoryProvider.js';
 import type { Persona } from '@zavorth/domain/execution/infrastructure/agent/roster/PersonaContract.js';
 import type { GatewayAgentSummary } from '@zavorth/domain/gateway/application/GatewayAgentDirectoryService.js';
+import { PersonaRegistryService } from '@zavorth/domain/execution/infrastructure/agent/roster/PersonaRegistryService.js';
 import {
   parsePipelineCommand,
   parsePipelineChainWithPrompts,
@@ -19,6 +20,7 @@ import type { ZavorthLocalizationService } from '@zavorth/i18n/localization/Zavo
 
 export interface SharedSurfaceBotCommandPackDeps {
   gatewayClient: UniversalGatewayClient;
+  personaRegistryService?: PersonaRegistryService;
   dynamicCompilerService?: DynamicPersonaCompilerService;
   peerReviewService?: PeerReviewAdvisoryService;
   personaRunner?: PersonaTaskRunner | null;
@@ -31,6 +33,7 @@ export interface SharedSurfaceBotCommandPackDeps {
 
 export class SharedSurfaceBotCommandPack {
   private readonly gatewayClient: UniversalGatewayClient;
+  private readonly personaRegistry?: PersonaRegistryService;
   private readonly compiler: DynamicPersonaCompilerService;
   private readonly peerReviewService: PeerReviewAdvisoryService;
   private readonly personaRunner: PersonaTaskRunner | null;
@@ -44,6 +47,7 @@ export class SharedSurfaceBotCommandPack {
 
   constructor(deps: SharedSurfaceBotCommandPackDeps) {
     this.gatewayClient = deps.gatewayClient;
+    this.personaRegistry = deps.personaRegistryService ?? null;
     this.compiler = deps.dynamicCompilerService || new DynamicPersonaCompilerService();
     this.peerReviewService = deps.peerReviewService || new PeerReviewAdvisoryService();
     this.personaRunner = deps.personaRunner || null;
@@ -236,6 +240,9 @@ export class SharedSurfaceBotCommandPack {
         updatedAt: agent.updatedAt,
       };
       this.getOrCreateLivingEntity(persona);
+      if (this.personaRegistry) {
+        await this.personaRegistry.registerPersona(persona);
+      }
 
       const lines = [
         `✨ **Persona Created: @${agent.id}**`,
@@ -302,6 +309,9 @@ export class SharedSurfaceBotCommandPack {
     if (deleted) {
       this.invalidateAgentCache();
       this.livingEntities.delete(rawId.toLowerCase());
+      if (this.personaRegistry) {
+        await this.personaRegistry.deletePersona(rawId);
+      }
       await ctx.reply(`🗑️ Persona @${rawId} successfully deleted.`);
     } else {
       await ctx.reply(`❌ Persona @${rawId} could not be deleted (not found or system protected).`);

@@ -6,9 +6,128 @@ import { PersonaRegistryService } from '../../../src/domain/execution/infrastruc
 import { DynamicPersonaCompilerService } from '../../../src/domain/execution/infrastructure/agent/roster/DynamicPersonaCompilerService.js';
 import type { PersonaTaskRunner } from '../../../src/domain/execution/infrastructure/agent/roster/PersonaTaskRunnerContract.js';
 import type { IMessageContext } from '../../../src/contracts/core/IMessageBroker.js';
+import type { GatewayAgentSummary } from '../../../src/domain/gateway/application/GatewayAgentDirectoryService.js';
 import { LivingPersonaEntity } from '../../../src/domain/execution/infrastructure/agent/roster/LivingPersonaEntity.js';
 import { PersonaDiskMemoryProvider } from '../../../src/domain/execution/infrastructure/agent/roster/PersonaMemoryProvider.js';
 import type { IMemoryProvider } from '../../../src/domain/execution/infrastructure/agent/roster/PersonaContract.js';
+
+// Mock UniversalGatewayClient gatewayClient for tests
+const mockGatewayClient = {
+  agents: {
+    list: jest.fn<Promise<GatewayAgentSummary[]>, []>(async () => [
+      {
+        id: 'executor',
+        name: 'Executor',
+        role: 'Practical Code Implementation Specialist',
+        modelProfile: 'default',
+        isolationMode: 'direct',
+        mayAddress: [],
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      },
+    ]),
+    create: jest.fn<Promise<GatewayAgentSummary>, [{ name: string; role: string; modelProfile?: string; isolationMode?: string; mayAddress?: string[] }]>(async (input) => ({
+      id: String(input.name || 'agent').toLowerCase().replace(/\s+/g, '-'),
+      name: input.name,
+      role: input.role,
+      modelProfile: input.modelProfile,
+      isolationMode: input.isolationMode || 'direct',
+      mayAddress: input.mayAddress || [],
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    })),
+    get: jest.fn<Promise<GatewayAgentSummary | null>, [string]>(async (agentId) => {
+      if (agentId === 'executor') {
+        return {
+          id: 'executor',
+          name: 'Executor',
+          role: 'Practical Code Implementation Specialist',
+          modelProfile: 'default',
+          isolationMode: 'direct',
+          mayAddress: [],
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        };
+      }
+      return null;
+    }),
+    update: jest.fn(),
+    delete: jest.fn<Promise<boolean>, [string]>(async () => true),
+  },
+  rooms: {
+    list: jest.fn(),
+    create: jest.fn(),
+    get: jest.fn(),
+    update: jest.fn(),
+    delete: jest.fn(),
+    send: jest.fn(),
+    history: jest.fn(),
+    manage: jest.fn(),
+    subscribe: jest.fn(),
+  },
+  session: {
+    state: jest.fn(),
+    patch: jest.fn(),
+    list: jest.fn(),
+  },
+  chat: {
+    send: jest.fn(),
+    history: jest.fn(),
+    abort: jest.fn(),
+  },
+  approval: {
+    list: jest.fn(),
+    resolve: jest.fn(),
+  },
+  artifact: {
+    list: jest.fn(),
+    diff: jest.fn(),
+  },
+  memory: {
+    recallPreview: jest.fn(),
+    sourcesList: jest.fn(),
+  },
+  runtime: {
+    modeGet: jest.fn(),
+    modeSet: jest.fn(),
+    modeEscalationGet: jest.fn(),
+    modeEscalationResolve: jest.fn(),
+  },
+  capability: {
+    list: jest.fn(),
+    enable: jest.fn(),
+    disable: jest.fn(),
+  },
+  command: {
+    exec: jest.fn(),
+  },
+  design: {
+    export: jest.fn(),
+    formats: jest.fn(),
+    connections: jest.fn(),
+    connect: jest.fn(),
+    disconnect: jest.fn(),
+  },
+  selfmod: {
+    preview: jest.fn(),
+    apply: jest.fn(),
+    rollback: jest.fn(),
+  },
+  gateway: {
+    runtime: jest.fn(),
+  },
+  config: {
+    set: jest.fn(),
+  },
+  cron: {
+    manage: jest.fn(),
+  },
+  connect: jest.fn(),
+  disconnect: jest.fn(),
+  onConnectionChange: jest.fn(),
+  getTransportType: jest.fn(() => 'mock'),
+  getCapabilities: jest.fn(),
+};
 
 describe('SharedSurfaceBotCommandPack', () => {
   const testStorageDir = path.join(os.tmpdir(), `zavorth-bot-pack-test-${Date.now()}`);
@@ -20,6 +139,7 @@ describe('SharedSurfaceBotCommandPack', () => {
     registry = new PersonaRegistryService({ storageDir: testStorageDir });
     await registry.initialize();
     pack = new SharedSurfaceBotCommandPack({
+      gatewayClient: mockGatewayClient as unknown as NonNullable<Parameters<typeof SharedSurfaceBotCommandPack>[0]>['gatewayClient'],
       personaRegistryService: registry,
       dynamicCompilerService: new DynamicPersonaCompilerService(),
     });
@@ -131,6 +251,7 @@ describe('SharedSurfaceBotCommandPack', () => {
       })),
     };
     const runnerPack = new SharedSurfaceBotCommandPack({
+      gatewayClient: mockGatewayClient as unknown as NonNullable<Parameters<typeof SharedSurfaceBotCommandPack>[0]>['gatewayClient'],
       personaRegistryService: registry,
       dynamicCompilerService: new DynamicPersonaCompilerService(),
       personaRunner: runner,
@@ -157,6 +278,7 @@ describe('SharedSurfaceBotCommandPack', () => {
       })),
     };
     const runnerPack = new SharedSurfaceBotCommandPack({
+      gatewayClient: mockGatewayClient as unknown as NonNullable<Parameters<typeof SharedSurfaceBotCommandPack>[0]>['gatewayClient'],
       personaRegistryService: registry,
       dynamicCompilerService: new DynamicPersonaCompilerService(),
       personaRunner: runner,
