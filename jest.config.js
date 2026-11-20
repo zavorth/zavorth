@@ -48,9 +48,13 @@ module.exports = {
       '<rootDir>/packages/gateway-client-core/src/index.ts',
     '^@zavorth/gateway-client-core/(.*)$':
       '<rootDir>/packages/gateway-client-core/src/$1.ts',
+    '^@zavorth/ui$': '<rootDir>/packages/zavorth-ui/src/index.ts',
+    '^@zavorth/ui/(.*)$': '<rootDir>/packages/zavorth-ui/src/$1',
     '^@zavorth/normalization-core/(.*)$':
       '<rootDir>/apps/zavorth-cockpit/packages/normalization-core/src/$1.ts',
     '^@zavorth/retry$': '<rootDir>/apps/zavorth-cockpit/packages/retry/src/index.ts',
+    '^@/core/(.*)$': '<rootDir>/apps/zavorth-desktop/src/core/$1',
+    '^@/presentation/(.*)$': '<rootDir>/apps/zavorth-desktop/src/presentation/$1',
     '^@/shared/(.*)$': '<rootDir>/src/ai-gateway/shared/$1',
     '^@/lib/(.*)\\.js$': '<rootDir>/src/ai-gateway/lib/$1',
     '^@/lib/(.*)$': '<rootDir>/src/ai-gateway/lib/$1',
@@ -159,6 +163,7 @@ module.exports = {
     // Devtools scorecard service (2 levels up from devtools/services/scorecard/)
     '^\\.\\./\\.\\./shared/config/index\\.js$': '<rootDir>/src/shared/config/index.ts',
     '^server-only$': '<rootDir>/tests/mocks/serverOnlyEmpty.js',
+    '\\.(css|less|scss|sass)$': '<rootDir>/tests/mocks/emptyStyleMock.js',
     '^jose$': '<rootDir>/tests/mocks/jose.cjs.mock.js',
     '^nanostores$': '<rootDir>/tests/mocks/nanostores.cjs.js',
     '^@nanostores/react$': '<rootDir>/tests/mocks/nanostores-react.cjs.js',
