@@ -44,6 +44,8 @@ export type GatewayAgentUpdateInput = {
   readonly role?: string | null;
   /** Which other agents this agent may hand off work to. */
   readonly mayAddress?: readonly string[] | null;
+  /** Behavioral posture traits (caution, directness, etc.). */
+  readonly posture?: Record<string, number> | null;
 };
 
 function normalizeOptional(value: string | null | undefined): string | null {
@@ -119,8 +121,40 @@ export class GatewayAgentDirectoryService {
       role: normalizeOptional(input.role) ?? undefined,
       modelPreference: input.modelProfile === undefined ? undefined : normalizeOptional(input.modelProfile),
       mayAddress: input.mayAddress ?? null,
+      posture: input.posture ?? undefined,
     });
     return mapPersona(persona);
+  }
+
+  /** Gets a single persona by id; null when the agent does not exist. */
+  async get(agentId: string): Promise<GatewayAgentSummary | null> {
+    const id = normalizeOptional(agentId);
+    if (!id) {
+      return null;
+    }
+
+    await this.registry.initialize();
+    if (!this.registry.hasPersona(id)) {
+      return null;
+    }
+
+    const persona = this.registry.getPersona(id);
+    return persona ? mapPersona(persona) : null;
+  }
+
+  /** Deletes a persona; returns true if deleted, false if not found. */
+  async delete(agentId: string): Promise<boolean> {
+    const id = normalizeOptional(agentId);
+    if (!id) {
+      throw new Error('agents.delete requires agentId.');
+    }
+
+    await this.registry.initialize();
+    if (!this.registry.hasPersona(id)) {
+      return false;
+    }
+
+    return this.registry.deletePersona(id);
   }
 
   private async deriveUniqueId(name: string): Promise<string> {

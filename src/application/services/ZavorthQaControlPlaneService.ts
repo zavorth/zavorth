@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { config } from '../../shared/config/index.js';
-import { ArchitectureRefactorScorecardService, type ArchitectureRefactorSnapshot } from '../../domain/observability/ArchitectureRefactorScorecardService.js';
+import { ArchitectureRefactorScorecardService, type ArchitectureRefactorSnapshot } from '@devtools/services/scorecard/ArchitectureRefactorScorecardService.js';
 import { logger } from '../../ai-gateway/shared/utils/logger.js';
 
 export type ZavorthQaProfile = 'alpha' | 'beta';

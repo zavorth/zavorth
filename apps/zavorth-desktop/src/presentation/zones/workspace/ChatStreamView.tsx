@@ -14,6 +14,9 @@ import {
   IconLayoutSidebar,
   IconX,
   IconArrowDown,
+  IconDownload,
+  IconFileText,
+  IconCode,
 } from '@tabler/icons-react';
 import {
   sessionsStore,
@@ -37,7 +40,15 @@ import {
   type BotSummary,
   type BotGroupSummary,
   useTranslator,
+  useToast,
 } from '@zavorth/ui';
+import {
+  formatSessionAsMarkdown,
+  formatSessionAsJson,
+  slugifyFilename,
+  triggerFileDownload,
+  type ExportableMessage,
+} from '../../../core/session/sessionExportFormatter';
 import {
   activeGroupIdStore,
   gatewayGroupsStore,
@@ -228,12 +239,15 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   onInspectToolCall,
 }) => {
   const t = useTranslator();
+  const toast = useToast();
   const sessions = useStore(sessionsStore);
   const botSessions = useStore(botSessionsStore);
   const allSessions = useMemo(() => [...sessions, ...botSessions], [sessions, botSessions]);
   const globalActiveSessionId = useStore(activeSessionIdStore);
   const targetSessionId = sessionId || globalActiveSessionId;
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [isExportMenuOpen, setIsExportMenuOpen] = useState(false);
+  const exportMenuRef = useRef<HTMLDivElement | null>(null);
   const localIsStreaming = useStore(isStreamingStore);
 
   // Unified Chat Hook (routes through gateway when live)
@@ -417,6 +431,56 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
     [targetSessionId]
   );
 
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (exportMenuRef.current && !exportMenuRef.current.contains(e.target as Node)) {
+        setIsExportMenuOpen(false);
+      }
+    };
+    if (isExportMenuOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [isExportMenuOpen]);
+
+  const buildExportMessages = useCallback((): readonly ExportableMessage[] => {
+    return rawMessages.map((m) => {
+      const wm = m as WorkspaceMessage;
+      return {
+        id: m.id,
+        role: m.role,
+        content: m.content,
+        timestamp: m.timestamp,
+        model: wm.tokenomics?.modelName,
+        thinkingText: wm.thoughts,
+      };
+    });
+  }, [rawMessages]);
+
+  const handleExportMarkdown = useCallback(() => {
+    const title = activeSession?.title ?? t('chat.thread.fallbackTitle');
+    const md = formatSessionAsMarkdown(title, buildExportMessages());
+    triggerFileDownload(`${slugifyFilename(title)}.md`, md, 'text/markdown;charset=utf-8');
+    toast.success(t('toast.success.sessionExported'));
+    setIsExportMenuOpen(false);
+  }, [activeSession?.title, buildExportMessages, t, toast]);
+
+  const handleExportJson = useCallback(() => {
+    const title = activeSession?.title ?? t('chat.thread.fallbackTitle');
+    const json = formatSessionAsJson(title, targetSessionId || 'session', buildExportMessages());
+    triggerFileDownload(`${slugifyFilename(title)}.json`, json, 'application/json;charset=utf-8');
+    toast.success(t('toast.success.sessionExported'));
+    setIsExportMenuOpen(false);
+  }, [activeSession?.title, buildExportMessages, targetSessionId, t, toast]);
+
+  const handleCopyMarkdown = useCallback(() => {
+    const title = activeSession?.title ?? t('chat.thread.fallbackTitle');
+    const md = formatSessionAsMarkdown(title, buildExportMessages());
+    void navigator.clipboard.writeText(md);
+    toast.success(t('chat.export.copiedSuccess'));
+    setIsExportMenuOpen(false);
+  }, [activeSession?.title, buildExportMessages, t, toast]);
+
   return (
     <div className="flex-1 h-full flex flex-col bg-zv-canvas overflow-hidden select-none">
       {/* Window header */}
@@ -590,6 +654,54 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
           </div>
         ) : (
           <div className="flex items-center gap-1 text-zv-muted">
+            <div className="relative" ref={exportMenuRef}>
+              <button
+                type="button"
+                data-testid="chat-export-btn"
+                onClick={() => setIsExportMenuOpen((prev) => !prev)}
+                className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                title={t('chat.export.button')}
+                aria-label={t('chat.export.button')}
+              >
+                <IconDownload size={13} />
+              </button>
+
+              {isExportMenuOpen && (
+                <div
+                  data-testid="chat-export-menu"
+                  className="absolute right-0 top-8 z-50 w-52 rounded-lg border border-zv-line bg-zv-overlay/95 backdrop-blur-md p-1 shadow-zv-md text-[11.5px] flex flex-col animate-in fade-in zoom-in-95 duration-100"
+                >
+                  <button
+                    type="button"
+                    data-testid="chat-export-md"
+                    onClick={handleExportMarkdown}
+                    className="flex items-center gap-2 px-2.5 py-1.5 rounded text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover cursor-pointer"
+                  >
+                    <IconFileText size={13} className="text-zv-accent shrink-0" />
+                    <span>{t('chat.export.markdown')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="chat-export-json"
+                    onClick={handleExportJson}
+                    className="flex items-center gap-2 px-2.5 py-1.5 rounded text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover cursor-pointer"
+                  >
+                    <IconCode size={13} className="text-zv-secondary shrink-0" />
+                    <span>{t('chat.export.json')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="chat-export-copy"
+                    onClick={handleCopyMarkdown}
+                    className="flex items-center gap-2 px-2.5 py-1.5 rounded text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover cursor-pointer"
+                  >
+                    <IconCopy size={13} className="text-zv-muted shrink-0" />
+                    <span>{t('chat.export.copyMarkdown')}</span>
+                  </button>
+                </div>
+              )}
+            </div>
+
             {isSplitPane ? (
               <button
                 type="button"

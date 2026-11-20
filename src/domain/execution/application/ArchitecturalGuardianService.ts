@@ -2,7 +2,7 @@ import path from 'node:path';
 import type { UniversalAgentRun } from '../infrastructure/agent/UniversalAgentRuntimeTypes.js';
 import { GuardianFindingStore, type StoredGuardianFinding } from './GuardianFindingStore.js';
 import { WorkspaceInvariantChecker } from '../autonomy/WorkspaceInvariantChecker.js';
-import { ArchitectureRefactorScorecardService } from '../../observability/ArchitectureRefactorScorecardService.js';
+import { ArchitectureRefactorScorecardService } from '@devtools/services/scorecard/ArchitectureRefactorScorecardService.js';
 import {
   guardianIsInert,
   loadGuardianSettings,

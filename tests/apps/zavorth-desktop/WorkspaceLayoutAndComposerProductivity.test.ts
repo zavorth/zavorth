@@ -189,4 +189,44 @@ describe('WorkspaceLayoutStorage (ADR-037)', () => {
       expect(themeMatches.some((m) => m.id === 'action-theme-dark')).toBe(true);
     });
   });
+
+  describe('Session Export Formatter', () => {
+    it('formats conversation as structured Markdown and JSON with safe filename slugs', async () => {
+      const {
+        formatSessionAsMarkdown,
+        formatSessionAsJson,
+        slugifyFilename,
+      } = await import('../../../apps/zavorth-desktop/src/core/session/sessionExportFormatter');
+
+      expect(slugifyFilename('Refactor Auth & UI!!')).toBe('refactor-auth-ui');
+      expect(slugifyFilename('   ')).toBe('zavorth-session');
+
+      const messages = [
+        { id: 'm1', role: 'user', content: 'Hello Zavorth', timestamp: 1700000000000 },
+        {
+          id: 'm2',
+          role: 'assistant',
+          content: 'Hi! Ready to help.',
+          timestamp: 1700000005000,
+          model: 'gemini-3.8-flash',
+          thinkingText: 'Checking workspace status',
+        },
+      ];
+
+      const md = formatSessionAsMarkdown('Refactor Auth', messages);
+      expect(md).toContain('# Refactor Auth');
+      expect(md).toContain('### User');
+      expect(md).toContain('Hello Zavorth');
+      expect(md).toContain('### Assistant');
+      expect(md).toContain('<summary>Reasoning</summary>');
+      expect(md).toContain('Checking workspace status');
+
+      const jsonStr = formatSessionAsJson('Refactor Auth', 'sess-123', messages);
+      const parsed = JSON.parse(jsonStr);
+      expect(parsed.schema).toBe('zavorth.session.export.v1');
+      expect(parsed.sessionId).toBe('sess-123');
+      expect(parsed.messageCount).toBe(2);
+      expect(parsed.messages[1].model).toBe('gemini-3.8-flash');
+    });
+  });
 });

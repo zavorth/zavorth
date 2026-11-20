@@ -11,7 +11,7 @@ import {
   ZAVORTH_RELEASE_CANDIDATE_PACKAGE_NAME,
   ZAVORTH_RELEASE_CANDIDATE_PACKAGE_VERSION,
 } from '../../../../contracts/release/ReleaseCandidatePackageFreezeContract.js';
-import { PublicLaunchSmokeEvidenceLedgerService } from './PublicLaunchSmokeEvidenceLedgerService.js';
+import { PublicLaunchSmokeEvidenceLedgerService } from '@devtools/services/evidence/PublicLaunchSmokeEvidenceLedgerService.js';
 
 
 type ReleaseCandidatePackageFreezeRuntime = {

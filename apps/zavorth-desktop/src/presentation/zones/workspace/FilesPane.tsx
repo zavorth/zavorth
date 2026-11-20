@@ -17,6 +17,9 @@ import {
   IconPin,
   IconAlertTriangle,
   IconTerminal2,
+  IconFilePlus,
+  IconFolderPlus,
+  IconFolder,
 } from '@tabler/icons-react';
 import type { RightRailTab } from './DevPreviewPane';
 import {
@@ -148,15 +151,57 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
   const activeWorkspace = useStore(activeWorkspaceStore);
 
   const filterInputRef = useRef<HTMLInputElement>(null);
+  const creationInputRef = useRef<HTMLInputElement>(null);
   const [copied, setCopied] = useState(false);
   const [isWrapped, setIsWrapped] = useState(true);
   const [isTreeVisible, setIsTreeVisible] = useState(true);
   const [pinnedTabs, setPinnedTabs] = useState<ReadonlySet<string>>(new Set<string>());
   const [previewTabPath, setPreviewTabPath] = useState<string | null>(null);
+  const [creationMode, setCreationMode] = useState<'file' | 'folder' | null>(null);
+  const [creationName, setCreationName] = useState('');
 
   useEffect(() => {
     loadWorkspaceFileTree(activeWorkspace.path || undefined);
   }, [activeWorkspace.path]);
+
+  const handleCreateItem = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const raw = creationName.trim();
+    if (!raw || !creationMode) return;
+
+    if (raw.includes('..') || raw.startsWith('/') || raw.startsWith('\\')) {
+      toast.error(t('files.createError'));
+      return;
+    }
+
+    const mode = creationMode;
+    try {
+      const targetRel = mode === 'folder' ? `${raw.replace(/[\\/]+$/, '')}/.gitkeep` : raw;
+      const targetFull = activeWorkspace.path
+        ? `${activeWorkspace.path.replace(/[\\/]+$/, '')}/${targetRel}`
+        : targetRel;
+
+      const result = await saveFile(targetFull, '', activeWorkspace.path);
+      if (result.ok) {
+        toast.success(mode === 'folder' ? t('files.createFolderSuccess') : t('files.createSuccess'));
+        setCreationMode(null);
+        setCreationName('');
+        await loadWorkspaceFileTree(activeWorkspace.path || undefined);
+        if (mode === 'file') {
+          await openFileInEditor({
+            path: targetFull,
+            relativePath: targetRel,
+            name: raw.split(/[\\/]/).pop() || raw,
+            isDirectory: false,
+          });
+        }
+      } else {
+        toast.error(result.error || t('files.createError'));
+      }
+    } catch {
+      toast.error(t('files.createError'));
+    }
+  };
 
   const handleCopyPath = () => {
     if (!activeFile) return;
@@ -290,7 +335,106 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
       {/* LEFT SUBPANEL: File Explorer Tree (160px Compact / Collapsible)       */}
       {/* ===================================================================== */}
       {isTreeVisible && (
-        <div className="w-40 shrink-0 border-r border-zv-line flex flex-col bg-zv-canvas">
+        <div className="w-44 shrink-0 border-r border-zv-line flex flex-col bg-zv-canvas">
+          {/* Tree Header Controls: Title + New File, New Folder, Refresh */}
+          <div className="h-7 px-2 border-b border-zv-line/70 flex items-center justify-between text-[11px] text-zv-muted shrink-0">
+            <span className="font-semibold text-zv-primary uppercase tracking-wider text-[10px]">
+              {t('common.files')}
+            </span>
+            <div className="flex items-center gap-0.5">
+              <button
+                type="button"
+                data-testid="files-new-file-btn"
+                onClick={() => {
+                  setCreationMode((prev) => (prev === 'file' ? null : 'file'));
+                  setCreationName('');
+                }}
+                className={`p-1 rounded hover:text-zv-primary transition-colors cursor-pointer ${
+                  creationMode === 'file' ? 'bg-zv-hover text-zv-accent' : 'hover:bg-zv-hover'
+                }`}
+                title={t('files.newFile')}
+                aria-label={t('files.newFile')}
+              >
+                <IconFilePlus size={12} />
+              </button>
+              <button
+                type="button"
+                data-testid="files-new-folder-btn"
+                onClick={() => {
+                  setCreationMode((prev) => (prev === 'folder' ? null : 'folder'));
+                  setCreationName('');
+                }}
+                className={`p-1 rounded hover:text-zv-primary transition-colors cursor-pointer ${
+                  creationMode === 'folder' ? 'bg-zv-hover text-zv-accent' : 'hover:bg-zv-hover'
+                }`}
+                title={t('files.newFolder')}
+                aria-label={t('files.newFolder')}
+              >
+                <IconFolderPlus size={12} />
+              </button>
+              <button
+                type="button"
+                data-testid="files-refresh-btn"
+                onClick={() => void loadWorkspaceFileTree(activeWorkspace.path || undefined)}
+                className="p-1 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                title={t('files.refresh')}
+                aria-label={t('files.refresh')}
+              >
+                <IconRefresh size={12} className={isLoading ? 'animate-spin' : ''} />
+              </button>
+            </div>
+          </div>
+
+          {creationMode && (
+            <form
+              onSubmit={handleCreateItem}
+              data-testid="files-creation-form"
+              className="p-1.5 border-b border-zv-line bg-zv-sunken/40 flex items-center gap-1 animate-in fade-in duration-100"
+            >
+              {creationMode === 'file' ? (
+                <IconFileCode size={12} className="text-zv-accent shrink-0" />
+              ) : (
+                <IconFolder size={12} className="text-zv-warning shrink-0" />
+              )}
+              <input
+                ref={creationInputRef}
+                type="text"
+                value={creationName}
+                onChange={(e) => setCreationName(e.target.value)}
+                placeholder={
+                  creationMode === 'file' ? t('files.createPrompt') : t('files.createFolderPrompt')
+                }
+                className="flex-1 min-w-0 bg-transparent border-0 outline-none text-[11px] text-zv-primary placeholder:text-zv-muted"
+                autoFocus
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') {
+                    setCreationMode(null);
+                    setCreationName('');
+                  }
+                }}
+              />
+              <button
+                type="submit"
+                disabled={!creationName.trim()}
+                className="p-0.5 text-zv-success hover:bg-zv-hover rounded disabled:opacity-30 cursor-pointer shrink-0"
+                title={creationMode === 'file' ? t('files.newFile') : t('files.newFolder')}
+              >
+                <IconCheck size={12} />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setCreationMode(null);
+                  setCreationName('');
+                }}
+                className="p-0.5 text-zv-muted hover:text-zv-primary hover:bg-zv-hover rounded cursor-pointer shrink-0"
+                title={t('action.cancel')}
+              >
+                <IconX size={12} />
+              </button>
+            </form>
+          )}
+
           {/* Search / filter input */}
           <div className="p-2 border-b border-zv-line">
             <div className="flex items-center gap-1 px-1.5 py-1 rounded bg-zv-canvas border border-zv-line text-[11px] text-zv-secondary focus-within:border-zv-line-accent">

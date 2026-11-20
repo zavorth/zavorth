@@ -4,7 +4,7 @@ module.exports = {
   workerIdleMemoryLimit: '512MB',
   // Integration-heavy suites with filesystem and child-process IO starve under the 5s default when 90+ suites run in parallel.
   testTimeout: 20000,
-  roots: ['<rootDir>/tests', '<rootDir>/devtools/tests', '<rootDir>/src'],
+  roots: ['<rootDir>/tests', '<rootDir>/devtools/tests', '<rootDir>/devtools', '<rootDir>/src'],
   testMatch: ['**/*.test.ts'],
   testPathIgnorePatterns: [
     '/node_modules/',
@@ -18,7 +18,18 @@ module.exports = {
     '/tests/apps/zavorth-desktop/(DesktopP0Onboarding|DesktopP1MascotIdentityStudio|DesktopP1SettingsCommandCenter|DesktopP2VisualInteractionContract|DesktopP4ShellPremium|DesktopP5DevCapabilities|DesktopP6InstallUpdateTrust|DesktopP7Differentials|MascotPetContract|DesktopReferenceShellArchitecture|DesktopTerminalDeferred|DesktopTerminalDockContract|DesktopSettingsVisualPolishContract|DesktopVisualChromeContract|DesktopWorkspaceViewOperationalWiring|DesktopReadOnlyFileExplorer|WindowManager)\\.test\\.ts$',
   ],
   moduleNameMapper: {
-    '^@/shared/(.*)\\.js$': '<rootDir>/src/ai-gateway/shared/$1',
+    // Test helpers - handle relative imports from tests/gateway to tests/helpers
+    '^\\.\\./helpers/(.*)\\.js$': '<rootDir>/tests/helpers/$1.ts',
+    '^tests/helpers/(.*)\\.js$': '<rootDir>/tests/helpers/$1.ts',
+    '^tests/helpers/(.*)$': '<rootDir>/tests/helpers/$1.ts',
+    // Test helpers from tests/ folder - explicit file mappings (single dot = same dir)
+    '^\\./testLogRepoUtils\\.js$': '<rootDir>/tests/helpers/testLogRepoUtils.ts',
+    '^\\./dashboardWebTestUtils\\.js$': '<rootDir>/tests/helpers/dashboardWebTestUtils.ts',
+    '^\\./zavorthControlWebTestUtils\\.js$': '<rootDir>/tests/helpers/zavorthControlWebTestUtils.ts',
+    '^\\./index\\.js$': '<rootDir>/tests/helpers/index.ts',
+    // @devtools/ imports - explicit mapping for devtools services
+    '^@devtools/(.*)\\.js$': '<rootDir>/devtools/$1.ts',
+    '^@devtools/(.*)$': '<rootDir>/devtools/$1.ts',
     // The desktop consumes the shared Gateway client as source; the tests that
     // exercise it resolve the same map the desktop's type checker and bundler use.
     '^@zavorth/gateway-client/protocol$':
@@ -98,7 +109,7 @@ module.exports = {
     '^.*src/channels/adapters/SlackChannelAdapter(\\.js)?$':
       '<rootDir>/src/domain/channels/infrastructure/plugins/slack/SlackChannelAdapter',
     '^.*src/channels/adapters/WhatsAppChannelAdapter(\\.js)?$': '<rootDir>/src/domain/channels/infrastructure/plugins/whatsapp/WhatsAppChannelAdapter',
-    '^.*src/channels/adapters/SignalChannelAdapter(\\.js)?$': '<rootDir>/src/domain/channels/infrastructure/plugins/signal/SignalChannelAdapter',
+    '^.*src/channels/adapters/SignalChannelAdapter(\\.js)?$': '<rootDir>/src/domain/channels/infrastructure/plugins/slack/SignalChannelAdapter',
     '^.*src/channels/adapters/IMessageMacBridgeAdapter(\\.js)?$': '<rootDir>/src/domain/channels/infrastructure/plugins/imessage/IMessageMacBridgeAdapter',
     '^.*src/channels/adapters/TeamsChannelAdapter(\\.js)?$': '<rootDir>/src/domain/channels/infrastructure/plugins/teams/TeamsChannelAdapter',
     '^.*src/channels/adapters/EmailChannelAdapter(\\.js)?$': '<rootDir>/src/domain/channels/infrastructure/plugins/email/EmailChannelAdapter',
@@ -134,7 +145,19 @@ module.exports = {
     '^\\.\\./\\.\\./\\.\\./\\.\\./domain/governance/infrastructure/sandbox/(.*)\\.js$': '<rootDir>/src/domain/governance/infrastructure/sandbox/$1',
     '^\\.\\./\\.\\./\\.\\./\\.\\./governance/infrastructure/sandbox/(.*)\\.js$': '<rootDir>/src/domain/governance/infrastructure/sandbox/$1',
     '^\\.\\./\\.\\./domain/governance/infrastructure/transaction/ZavorthWebActionConnector\\.js$': '<rootDir>/src/domain/governance/infrastructure/transaction/ZavorthWebActionConnector.ts',
-    '^(\\..*/.*?)\\.js$': '$1', // Mapeamento para imports relativos com extensao .js no TypeScript
+    // Specific devtools relative imports (2 levels up from devtools/services/)
+    '^\\.\\./\\.\\./contracts/core/LiveReadinessContract\\.js$': '<rootDir>/src/contracts/core/LiveReadinessContract.ts',
+    '^\\.\\./\\.\\./domain/channels/application/mesh/ChannelMeshConsistencyService\\.js$': '<rootDir>/src/domain/channels/application/mesh/ChannelMeshConsistencyService.ts',
+    '^\\.\\./\\.\\./domain/channels/application/plugins/ChannelPluginManifest\\.js$': '<rootDir>/src/domain/channels/application/plugins/ChannelPluginManifest.ts',
+    // Source file relative import fix
+    '^\\.\\./\\.\\./domain/commands/ChannelLocalCommandRegistry\\.js$': '<rootDir>/src/domain/channels/domain/commands/ChannelLocalCommandRegistry.ts',
+    // Devtools services relative imports (1 level up from devtools/services/readiness/ to devtools/services/)
+    '^\\.\\./ecosystem/application/(.*)\\.js$': '<rootDir>/src/domain/ecosystem/application/$1.ts',
+    '^\\.\\./providers/application/services/(.*)\\.js$': '<rootDir>/src/domain/providers/application/services/$1.ts',
+    '^\\.\\./infrastructure/application/(.*)\\.js$': '<rootDir>/src/domain/infrastructure/application/$1.ts',
+    '^\\.\\./providers/catalog/(.*)\\.js$': '<rootDir>/src/domain/providers/catalog/$1.ts',
+    // Devtools scorecard service (2 levels up from devtools/services/scorecard/)
+    '^\\.\\./\\.\\./shared/config/index\\.js$': '<rootDir>/src/shared/config/index.ts',
     '^server-only$': '<rootDir>/tests/mocks/serverOnlyEmpty.js',
     '^jose$': '<rootDir>/tests/mocks/jose.cjs.mock.js',
     '^nanostores$': '<rootDir>/tests/mocks/nanostores.cjs.js',
@@ -155,6 +178,8 @@ module.exports = {
       },
     ],
   },
+  // Custom resolver for @devtools/ imports and .js -> .ts for relative imports
+  resolver: '<rootDir>/jest.resolver.js',
   // Unified code coverage
   coverageDirectory: 'coverage/jest',
   coverageReporters: ['json', 'lcov', 'text', 'text-summary'],

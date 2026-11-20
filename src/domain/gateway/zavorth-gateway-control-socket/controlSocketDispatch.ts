@@ -1023,6 +1023,8 @@ export async function handleGatewayControlSocketMessage(input: {
         name: typeof params.name === 'string' ? params.name : undefined,
         modelProfile: typeof params.modelProfile === 'string' ? params.modelProfile : undefined,
         role: typeof params.role === 'string' ? params.role : undefined,
+        mayAddress: Array.isArray(params.mayAddress) ? params.mayAddress.map((v) => String(v)) : undefined,
+        posture: params.posture && typeof params.posture === 'object' ? params.posture : undefined,
       });
       if (!record) {
         input.sendError(
@@ -1033,6 +1035,38 @@ export async function handleGatewayControlSocketMessage(input: {
         return;
       }
       input.sendResponse(requestId, record);
+      return;
+    }
+
+    if (method === 'agents.get') {
+      const directory = resolveGatewayAgentDirectory();
+      const agentId = String(params.agentId || params.id || '');
+      const record = await directory.get(agentId);
+      if (!record) {
+        input.sendError(
+          requestId,
+          'not_found',
+          `Unknown agent: ${agentId.trim() || '(empty)'}`,
+        );
+        return;
+      }
+      input.sendResponse(requestId, record);
+      return;
+    }
+
+    if (method === 'agents.delete') {
+      const directory = resolveGatewayAgentDirectory();
+      const agentId = String(params.agentId || params.id || '');
+      const deleted = await directory.delete(agentId);
+      if (!deleted) {
+        input.sendError(
+          requestId,
+          'not_found',
+          `Unknown agent: ${agentId.trim() || '(empty)'}`,
+        );
+        return;
+      }
+      input.sendResponse(requestId, { ok: true, agentId });
       return;
     }
 

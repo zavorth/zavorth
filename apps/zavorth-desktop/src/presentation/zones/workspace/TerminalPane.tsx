@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useImperativeHandle, useRef, useState, forwardRef, useCallback } from 'react';
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import '@xterm/xterm/css/xterm.css';
@@ -9,28 +9,13 @@ import {
   IconCopy,
   IconCheck,
   IconFolder,
+  IconPlus,
+  IconX,
 } from '@tabler/icons-react';
 import { useStore } from '@nanostores/react';
-import { ZAVORTH_PALETTE, resolveTokenColor, type MessageKey } from '@zavorth/ui';
+import { ZAVORTH_PALETTE, resolveTokenColor, useTranslator } from '@zavorth/ui';
 import { activeWorkspaceStore } from '@/core/session/SessionBus';
 import { desktopBridge } from '@/core/bridge/DesktopBridge';
-import { useTranslator } from '@zavorth/ui';
-
-type SafeKey = MessageKey | (string & Record<never, never>);
-
-function tSafe(
-  t: (key: MessageKey, values?: Record<string, string | number>) => string,
-  key: SafeKey,
-  values?: Record<string, string | number>,
-  fallback?: string,
-): string {
-  try {
-    const res = (t as unknown as (k: string, v?: Record<string, string | number>) => string)(key, values);
-    return res || fallback || (key as string);
-  } catch {
-    return fallback || (key as string);
-  }
-}
 
 /**
  * The terminal's ANSI palette.
@@ -69,230 +54,513 @@ function buildTerminalTheme() {
   };
 }
 
+function resolveGatewayHttpBase(): string {
+  const envUrl =
+    (typeof import.meta !== 'undefined' &&
+      (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_ZAVORTH_GATEWAY_URL) ||
+    '';
+  if (envUrl) {
+    try {
+      return new URL(envUrl.replace(/^ws/i, 'http')).origin;
+    } catch {
+      // ignore invalid URL
+    }
+  }
+  return 'http://127.0.0.1:3000';
+}
+
+function resolveGatewayToken(): string {
+  if (typeof window !== 'undefined') {
+    const w = window as unknown as { __ZAVORTH_SESSION_TOKEN__?: string };
+    if (w.__ZAVORTH_SESSION_TOKEN__) return w.__ZAVORTH_SESSION_TOKEN__.trim();
+  }
+  const envToken =
+    (typeof import.meta !== 'undefined' &&
+      (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_ZAVORTH_GATEWAY_TOKEN) ||
+    '';
+  return envToken.trim();
+}
+
+interface TerminalTabDescriptor {
+  readonly tabId: string;
+  readonly index: number;
+  readonly shell: string;
+  readonly cwd: string;
+  readonly isReady: boolean;
+  readonly statusMessage: string;
+}
+
+interface TerminalInstanceHandle {
+  clear: () => void;
+  copyAll: () => boolean;
+  restart: () => Promise<void>;
+}
+
+interface TerminalInstanceProps {
+  readonly tabId: string;
+  readonly isActive: boolean;
+  readonly isVisible: boolean;
+  readonly workspacePath: string;
+  readonly onMetaChange: (
+    tabId: string,
+    patch: Partial<Pick<TerminalTabDescriptor, 'shell' | 'cwd' | 'isReady' | 'statusMessage'>>,
+  ) => void;
+}
+
+const TerminalInstanceView = forwardRef<TerminalInstanceHandle, TerminalInstanceProps>(
+  ({ tabId, isActive, isVisible, workspacePath, onMetaChange }, ref) => {
+    const t = useTranslator();
+    const containerRef = useRef<HTMLDivElement | null>(null);
+    const termRef = useRef<Terminal | null>(null);
+    const fitAddonRef = useRef<FitAddon | null>(null);
+    const ptySessionIdRef = useRef<string | null>(null);
+    const eventSourceRef = useRef<EventSource | null>(null);
+
+    const startRemoteGatewaySession = useCallback(
+      (term: Terminal, targetSessionId: string) => {
+        const base = resolveGatewayHttpBase();
+        const token = resolveGatewayToken();
+        const params = new URLSearchParams({
+          sessionId: targetSessionId,
+          cols: String(term.cols || 80),
+          rows: String(term.rows || 24),
+        });
+        if (workspacePath) {
+          params.set('cwd', workspacePath);
+        }
+        if (token) {
+          params.set('token', token);
+        }
+
+        onMetaChange(tabId, {
+          isReady: false,
+          shell: 'gateway',
+          statusMessage: t('terminal.remoteConnecting'),
+        });
+
+        const streamUrl = `${base}/api/system/terminal/stream?${params.toString()}`;
+        const es = new EventSource(streamUrl);
+        eventSourceRef.current = es;
+        ptySessionIdRef.current = targetSessionId;
+
+        es.onmessage = (event) => {
+          try {
+            const payload = JSON.parse(event.data) as {
+              type?: string;
+              shell?: string;
+              cwd?: string;
+              chunk?: string;
+            };
+            if (payload.type === 'session_info') {
+              onMetaChange(tabId, {
+                isReady: true,
+                shell: payload.shell || 'shell',
+                cwd: payload.cwd || workspacePath || '',
+                statusMessage: t('terminal.remoteConnected'),
+              });
+            } else if (payload.type === 'output' && typeof payload.chunk === 'string') {
+              term.write(payload.chunk);
+            }
+          } catch {
+            // ignore malformed event frames
+          }
+        };
+
+        es.onerror = () => {
+          onMetaChange(tabId, {
+            isReady: false,
+            statusMessage: t('terminal.remoteDisconnected'),
+          });
+        };
+      },
+      [onMetaChange, t, tabId, workspacePath],
+    );
+
+    const postRemoteInput = useCallback(
+      async (body: Record<string, unknown>) => {
+        const base = resolveGatewayHttpBase();
+        const token = resolveGatewayToken();
+        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+        if (token) {
+          headers['Authorization'] = `Bearer ${token}`;
+        }
+        try {
+          await fetch(`${base}/api/system/terminal/input`, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify(body),
+          });
+        } catch {
+          // surface handled by SSE error state
+        }
+      },
+      [],
+    );
+
+    const startElectronSession = useCallback(
+      async (term: Terminal) => {
+        try {
+          const result = await desktopBridge.terminalStart({
+            cwd: workspacePath || undefined,
+            cols: term.cols || 80,
+            rows: term.rows || 24,
+          });
+          if (result?.sessionId) {
+            ptySessionIdRef.current = result.sessionId;
+            onMetaChange(tabId, {
+              shell: result.shell,
+              cwd: result.cwd,
+              isReady: true,
+              statusMessage: '',
+            });
+
+            const unsubData = desktopBridge.onTerminalData(result.sessionId, (data) => {
+              term.write(data);
+            });
+            const unsubExit = desktopBridge.onTerminalExit(result.sessionId, (code) => {
+              term.writeln(`\r\n\x1b[90m[Process exited with code ${code}]\x1b[0m\r\n`);
+              onMetaChange(tabId, { isReady: false });
+            });
+
+            return () => {
+              unsubData();
+              unsubExit();
+            };
+          }
+        } catch (err) {
+          term.writeln(`\r\n\x1b[31mFailed to start terminal PTY: ${String(err)}\x1b[0m\r\n`);
+          onMetaChange(tabId, { isReady: false });
+        }
+        return () => {};
+      },
+      [onMetaChange, tabId, workspacePath],
+    );
+
+    useEffect(() => {
+      if (!containerRef.current) return;
+
+      const term = new Terminal({
+        cursorBlink: true,
+        fontSize: 12,
+        fontFamily: "'Cascadia Code', 'Fira Code', 'Consolas', 'Menlo', monospace",
+        lineHeight: 1.35,
+        convertEol: true,
+        theme: buildTerminalTheme(),
+      });
+
+      const fitAddon = new FitAddon();
+      term.loadAddon(fitAddon);
+      term.open(containerRef.current);
+      try {
+        fitAddon.fit();
+      } catch {
+        // container may start hidden
+      }
+
+      termRef.current = term;
+      fitAddonRef.current = fitAddon;
+
+      let cleanupListeners: (() => void) | null = null;
+      let isUnmounted = false;
+
+      if (desktopBridge.isElectron) {
+        void startElectronSession(term).then((unsub) => {
+          if (isUnmounted) {
+            unsub();
+          } else {
+            cleanupListeners = unsub;
+          }
+        });
+      } else {
+        const remoteId = `web_term_${tabId}`;
+        startRemoteGatewaySession(term, remoteId);
+      }
+
+      const dataDisposable = term.onData((data) => {
+        const sid = ptySessionIdRef.current;
+        if (!sid) return;
+        if (desktopBridge.isElectron) {
+          void desktopBridge.terminalWrite({ sessionId: sid, data });
+        } else {
+          void postRemoteInput({ sessionId: sid, data });
+        }
+      });
+
+      const resizeObserver = new ResizeObserver(() => {
+        if (!containerRef.current || containerRef.current.clientWidth === 0 || containerRef.current.clientHeight === 0) {
+          return;
+        }
+        try {
+          fitAddon.fit();
+          const sid = ptySessionIdRef.current;
+          if (!sid) return;
+          if (desktopBridge.isElectron) {
+            void desktopBridge.terminalResize({ sessionId: sid, cols: term.cols, rows: term.rows });
+          } else {
+            void postRemoteInput({ sessionId: sid, action: 'resize', cols: term.cols, rows: term.rows });
+          }
+        } catch {
+          // ignore transient resize error
+        }
+      });
+
+      resizeObserver.observe(containerRef.current);
+
+      return () => {
+        isUnmounted = true;
+        resizeObserver.disconnect();
+        dataDisposable.dispose();
+        if (cleanupListeners) cleanupListeners();
+        if (eventSourceRef.current) {
+          eventSourceRef.current.close();
+          eventSourceRef.current = null;
+        }
+        const sid = ptySessionIdRef.current;
+        if (sid) {
+          if (desktopBridge.isElectron) {
+            void desktopBridge.terminalClose({ sessionId: sid });
+          } else {
+            void postRemoteInput({ sessionId: sid, action: 'terminate' });
+          }
+          ptySessionIdRef.current = null;
+        }
+        term.dispose();
+        termRef.current = null;
+        fitAddonRef.current = null;
+      };
+    }, [postRemoteInput, startElectronSession, startRemoteGatewaySession, tabId]);
+
+    useEffect(() => {
+      if (isActive && isVisible && fitAddonRef.current && containerRef.current) {
+        if (containerRef.current.clientWidth > 0 && containerRef.current.clientHeight > 0) {
+          try {
+            fitAddonRef.current.fit();
+          } catch {
+            // ignore
+          }
+        }
+      }
+    }, [isActive, isVisible]);
+
+    useImperativeHandle(ref, () => ({
+      clear: () => {
+        termRef.current?.clear();
+      },
+      copyAll: () => {
+        const term = termRef.current;
+        if (!term) return false;
+        term.selectAll();
+        const selection = term.getSelection();
+        term.clearSelection();
+        if (selection) {
+          void navigator.clipboard.writeText(selection);
+          return true;
+        }
+        return false;
+      },
+      restart: async () => {
+        const term = termRef.current;
+        if (!term) return;
+        const sid = ptySessionIdRef.current;
+        if (sid) {
+          if (desktopBridge.isElectron) {
+            await desktopBridge.terminalClose({ sessionId: sid });
+          } else {
+            await postRemoteInput({ sessionId: sid, action: 'terminate' });
+            eventSourceRef.current?.close();
+            eventSourceRef.current = null;
+          }
+          ptySessionIdRef.current = null;
+        }
+        term.clear();
+        if (desktopBridge.isElectron) {
+          await startElectronSession(term);
+        } else {
+          startRemoteGatewaySession(term, `web_term_${tabId}_${Date.now()}`);
+        }
+      },
+    }));
+
+    return (
+      <div
+        className={isActive ? 'w-full h-full overflow-hidden select-text' : 'hidden'}
+        ref={containerRef}
+        data-testid={`terminal-instance-${tabId}`}
+      />
+    );
+  },
+);
+
+TerminalInstanceView.displayName = 'TerminalInstanceView';
+
 export interface TerminalPaneProps {
   readonly isVisible?: boolean;
 }
 
 export const TerminalPane: React.FC<TerminalPaneProps> = ({ isVisible = true }) => {
   const t = useTranslator();
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const termRef = useRef<Terminal | null>(null);
-  const fitAddonRef = useRef<FitAddon | null>(null);
-  const activeSessionIdRef = useRef<string | null>(null);
-
   const activeWorkspace = useStore(activeWorkspaceStore);
-  const [shellName, setShellName] = useState<string>('powershell');
-  const [currentCwd, setCurrentCwd] = useState<string>(activeWorkspace.path || 'c:\\DEV WORKSPACE');
+  const nextIndexRef = useRef(2);
+  const instanceRefs = useRef<Map<string, TerminalInstanceHandle>>(new Map());
+
+  const [tabs, setTabs] = useState<readonly TerminalTabDescriptor[]>(() => [
+    {
+      tabId: 'term-1',
+      index: 1,
+      shell: desktopBridge.isElectron ? 'powershell' : 'gateway',
+      cwd: activeWorkspace.path || '',
+      isReady: false,
+      statusMessage: '',
+    },
+  ]);
+  const [activeTabId, setActiveTabId] = useState<string>('term-1');
   const [isCopied, setIsCopied] = useState(false);
-  const [isReady, setIsReady] = useState(false);
 
-  useEffect(() => {
-    if (!desktopBridge.isElectron) {
-      return;
-    }
+  const handleMetaChange = useCallback(
+    (
+      tabId: string,
+      patch: Partial<Pick<TerminalTabDescriptor, 'shell' | 'cwd' | 'isReady' | 'statusMessage'>>,
+    ) => {
+      setTabs((prev) => prev.map((tab) => (tab.tabId === tabId ? { ...tab, ...patch } : tab)));
+    },
+    [],
+  );
 
-    if (!containerRef.current) return;
-
-    // Initialize xterm instance
-    const term = new Terminal({
-      cursorBlink: true,
-      fontSize: 12,
-      fontFamily: "'Cascadia Code', 'Fira Code', 'Consolas', 'Menlo', monospace",
-      lineHeight: 1.35,
-      convertEol: true,
-      theme: buildTerminalTheme(),
-    });
-
-    const fitAddon = new FitAddon();
-    term.loadAddon(fitAddon);
-    term.open(containerRef.current);
-    try {
-      fitAddon.fit();
-    } catch {}
-
-    termRef.current = term;
-    fitAddonRef.current = fitAddon;
-
-    let cleanupData: (() => void) | null = null;
-    let cleanupExit: (() => void) | null = null;
-
-    const startSession = async () => {
-      try {
-        const result = await desktopBridge.terminalStart({
-          cwd: activeWorkspace.path || undefined,
-          cols: term.cols || 80,
-          rows: term.rows || 24,
-        });
-
-        if (result?.sessionId) {
-          activeSessionIdRef.current = result.sessionId;
-          setShellName(result.shell);
-          setCurrentCwd(result.cwd);
-          setIsReady(true);
-
-          cleanupData = desktopBridge.onTerminalData(result.sessionId, (data) => {
-            term.write(data);
-          });
-
-          cleanupExit = desktopBridge.onTerminalExit(result.sessionId, (code) => {
-            term.writeln(`\r\n\x1b[90m[Process exited with code ${code}]\x1b[0m\r\n`);
-            setIsReady(false);
-          });
-
-          term.onData((data) => {
-            if (activeSessionIdRef.current) {
-              void desktopBridge.terminalWrite({
-                sessionId: activeSessionIdRef.current,
-                data,
-              });
-            }
-          });
-        }
-      } catch (err) {
-        term.writeln(`\r\n\x1b[31mFailed to start terminal PTY: ${String(err)}\x1b[0m\r\n`);
-      }
+  const handleAddTab = () => {
+    const idx = nextIndexRef.current++;
+    const newId = `term-${idx}-${Date.now().toString(36)}`;
+    const newTab: TerminalTabDescriptor = {
+      tabId: newId,
+      index: idx,
+      shell: desktopBridge.isElectron ? 'powershell' : 'gateway',
+      cwd: activeWorkspace.path || '',
+      isReady: false,
+      statusMessage: '',
     };
-
-    void startSession();
-
-    // Resize observer
-    const resizeObserver = new ResizeObserver(() => {
-      try {
-        if (!containerRef.current || containerRef.current.clientWidth === 0 || containerRef.current.clientHeight === 0) {
-          return;
-        }
-        fitAddon.fit();
-        if (activeSessionIdRef.current) {
-          void desktopBridge.terminalResize({
-            sessionId: activeSessionIdRef.current,
-            cols: term.cols,
-            rows: term.rows,
-          });
-        }
-      } catch {}
-    });
-
-    resizeObserver.observe(containerRef.current);
-
-    return () => {
-      resizeObserver.disconnect();
-      if (cleanupData) cleanupData();
-      if (cleanupExit) cleanupExit();
-      if (activeSessionIdRef.current) {
-        void desktopBridge.terminalClose({ sessionId: activeSessionIdRef.current });
-        activeSessionIdRef.current = null;
-      }
-      term.dispose();
-      termRef.current = null;
-      fitAddonRef.current = null;
-    };
-  }, [activeWorkspace.path]);
-
-  useEffect(() => {
-    if (isVisible && fitAddonRef.current && containerRef.current) {
-      if (containerRef.current.clientWidth > 0 && containerRef.current.clientHeight > 0) {
-        try {
-          fitAddonRef.current.fit();
-        } catch {}
-      }
-    }
-  }, [isVisible]);
-
-  const handleClear = () => {
-    termRef.current?.clear();
+    setTabs((prev) => [...prev, newTab]);
+    setActiveTabId(newId);
   };
 
-  const handleRestart = async () => {
-    if (!desktopBridge.isElectron) return;
-    if (activeSessionIdRef.current) {
-      await desktopBridge.terminalClose({ sessionId: activeSessionIdRef.current });
-      activeSessionIdRef.current = null;
-    }
-    termRef.current?.clear();
-    setIsReady(false);
-
-    try {
-      const result = await desktopBridge.terminalStart({
-        cwd: activeWorkspace.path || undefined,
-        cols: termRef.current?.cols || 80,
-        rows: termRef.current?.rows || 24,
-      });
-
-      if (result?.sessionId) {
-        activeSessionIdRef.current = result.sessionId;
-        setShellName(result.shell);
-        setCurrentCwd(result.cwd);
-        setIsReady(true);
-
-        desktopBridge.onTerminalData(result.sessionId, (data) => {
-          termRef.current?.write(data);
-        });
+  const handleCloseTab = (targetId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setTabs((prev) => {
+      const remaining = prev.filter((item) => item.tabId !== targetId);
+      if (remaining.length === 0) {
+        const idx = nextIndexRef.current++;
+        const freshId = `term-${idx}-${Date.now().toString(36)}`;
+        const freshTab: TerminalTabDescriptor = {
+          tabId: freshId,
+          index: idx,
+          shell: desktopBridge.isElectron ? 'powershell' : 'gateway',
+          cwd: activeWorkspace.path || '',
+          isReady: false,
+          statusMessage: '',
+        };
+        setActiveTabId(freshId);
+        return [freshTab];
       }
-    } catch {}
+      if (activeTabId === targetId) {
+        setActiveTabId(remaining[remaining.length - 1]!.tabId);
+      }
+      return remaining;
+    });
   };
+
+  const activeTab = tabs.find((tab) => tab.tabId === activeTabId) ?? tabs[0];
+  const shortCwd = (activeTab?.cwd || '').split(/[\\/]/).filter(Boolean).slice(-2).join('/');
 
   const handleCopyAll = () => {
-    const term = termRef.current;
-    if (!term) return;
-    term.selectAll();
-    const selection = term.getSelection();
-    term.clearSelection();
-    if (selection) {
-      void navigator.clipboard.writeText(selection);
+    const handle = instanceRefs.current.get(activeTabId);
+    if (handle?.copyAll()) {
       setIsCopied(true);
       setTimeout(() => setIsCopied(false), 2000);
     }
   };
 
-  if (!desktopBridge.isElectron) {
-    return (
-      <div
-        data-testid="terminal-unavailable-notice"
-        className="flex-1 flex flex-col items-center justify-center p-8 text-center text-zv-muted bg-zv-canvas select-none"
-      >
-        <IconTerminal2 size={36} className="text-zv-disabled mb-3" />
-        <p className="text-[13px] font-medium text-zv-secondary">
-          {tSafe(t, 'terminal.unavailableNotice', undefined, 'Interactive PTY requires Electron desktop host')}
-        </p>
-      </div>
-    );
-  }
+  const handleClear = () => {
+    instanceRefs.current.get(activeTabId)?.clear();
+  };
 
-  const shortCwd = currentCwd.split(/[\\/]/).filter(Boolean).slice(-2).join('/');
+  const handleRestart = () => {
+    void instanceRefs.current.get(activeTabId)?.restart();
+  };
 
   return (
     <div className="flex-1 flex flex-col bg-zv-canvas overflow-hidden select-none h-full">
-      {/* Subheader Toolbar */}
-      <div className="h-7 px-2.5 bg-zv-canvas border-b border-zv-line flex items-center justify-between text-[11px] shrink-0 text-zv-muted">
-        {/* Left: Shell Info & CWD */}
-        <div className="flex items-center gap-2 truncate">
-          <div className="flex items-center gap-1.5 px-1.5 py-0.5 rounded bg-zv-canvas border border-zv-line text-zv-primary font-mono text-[10.5px]">
-            <span
-              className={`w-1.5 h-1.5 rounded-full ${
-                isReady
-                  ? 'bg-zv-success-solid shadow-[0_0_6px_var(--zv-alias-glow-success-strong)]'
-                  : 'bg-zv-warning-solid'
-              }`}
-            />
-            <IconTerminal2 size={11} className="text-zv-accent" />
-            <span className="font-semibold uppercase tracking-wider">{shellName}</span>
-          </div>
+      {/* Multi-Tab Strip */}
+      <div className="h-7 px-1.5 bg-zv-code border-b border-zv-line flex items-center justify-between gap-1 shrink-0 overflow-x-auto scrollbar-none">
+        <div className="flex items-center gap-1 min-w-0 overflow-x-auto scrollbar-none">
+          {tabs.map((tab) => {
+            const isTabActive = tab.tabId === activeTabId;
+            return (
+              <div
+                key={tab.tabId}
+                data-testid={`terminal-tab-${tab.tabId}`}
+                onClick={() => setActiveTabId(tab.tabId)}
+                className={`group flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium cursor-pointer transition-colors shrink-0 border ${
+                  isTabActive
+                    ? 'bg-zv-canvas text-zv-primary border-zv-line shadow-xs'
+                    : 'bg-transparent text-zv-muted border-transparent hover:bg-zv-hover hover:text-zv-primary'
+                }`}
+              >
+                <span
+                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                    tab.isReady
+                      ? 'bg-zv-success-solid shadow-[0_0_5px_var(--zv-alias-glow-success-strong)]'
+                      : 'bg-zv-warning-solid'
+                  }`}
+                />
+                <IconTerminal2 size={11} className={isTabActive ? 'text-zv-accent' : 'text-zv-muted'} />
+                <span className="font-mono text-[10.5px]">
+                  #{tab.index}: {tab.shell}
+                </span>
+                <button
+                  type="button"
+                  onClick={(e) => handleCloseTab(tab.tabId, e)}
+                  className="p-0.5 rounded hover:bg-zv-hover text-zv-muted hover:text-zv-danger opacity-60 group-hover:opacity-100 cursor-pointer"
+                  title={t('terminal.closeTab')}
+                  aria-label={t('terminal.closeTab')}
+                >
+                  <IconX size={10} />
+                </button>
+              </div>
+            );
+          })}
 
-          <div className="flex items-center gap-1 text-zv-muted truncate text-[10.5px] font-mono">
-            <IconFolder size={11} className="shrink-0" />
-            <span className="truncate" title={currentCwd}>
-              {shortCwd || currentCwd}
-            </span>
-          </div>
+          <button
+            type="button"
+            data-testid="terminal-new-tab-btn"
+            onClick={handleAddTab}
+            className="p-1 rounded hover:bg-zv-hover text-zv-muted hover:text-zv-primary transition-colors cursor-pointer shrink-0"
+            title={t('terminal.newTab')}
+            aria-label={t('terminal.newTab')}
+          >
+            <IconPlus size={12} />
+          </button>
         </div>
 
-        {/* Right: Actions */}
+        {/* Right: Quick Buffer Actions */}
         <div className="flex items-center gap-1 shrink-0">
+          {shortCwd && (
+            <div className="hidden sm:flex items-center gap-1 text-zv-muted text-[10px] font-mono mr-1">
+              <IconFolder size={10} className="shrink-0" />
+              <span className="truncate max-w-[120px]" title={activeTab?.cwd}>
+                {shortCwd}
+              </span>
+            </div>
+          )}
+
+          {activeTab?.statusMessage && (
+            <span className="text-[10px] text-zv-muted mr-1 truncate max-w-[160px]" title={activeTab.statusMessage}>
+              {activeTab.statusMessage}
+            </span>
+          )}
+
           <button
             type="button"
             onClick={handleCopyAll}
             className="flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-zv-hover text-zv-muted hover:text-zv-primary transition-colors cursor-pointer text-[10.5px]"
-            title="Copy terminal buffer"
+            title={t('action.copy')}
           >
             {isCopied ? <IconCheck size={11} className="text-zv-success" /> : <IconCopy size={11} />}
             <span>{isCopied ? t('action.copied') : t('action.copy')}</span>
@@ -302,7 +570,7 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({ isVisible = true }) 
             type="button"
             onClick={handleClear}
             className="p-1 rounded hover:bg-zv-hover text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
-            title="Clear terminal buffer"
+            title="Clear"
           >
             <IconTrash size={12} />
           </button>
@@ -311,16 +579,32 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({ isVisible = true }) 
             type="button"
             onClick={handleRestart}
             className="p-1 rounded hover:bg-zv-hover text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
-            title="Restart shell process"
+            title={t('action.reload')}
           >
             <IconRefresh size={12} />
           </button>
         </div>
       </div>
 
-      {/* Real XTerm Canvas Container */}
-      <div className="flex-1 min-h-0 p-2 overflow-hidden bg-zv-canvas">
-        <div ref={containerRef} className="w-full h-full overflow-hidden select-text" />
+      {/* Real XTerm Instances Container (keeps all tab buffers alive) */}
+      <div className="flex-1 min-h-0 p-2 overflow-hidden bg-zv-canvas relative">
+        {tabs.map((tab) => (
+          <TerminalInstanceView
+            key={tab.tabId}
+            tabId={tab.tabId}
+            isActive={tab.tabId === activeTabId}
+            isVisible={isVisible}
+            workspacePath={activeWorkspace.path || ''}
+            onMetaChange={handleMetaChange}
+            ref={(instance) => {
+              if (instance) {
+                instanceRefs.current.set(tab.tabId, instance);
+              } else {
+                instanceRefs.current.delete(tab.tabId);
+              }
+            }}
+          />
+        ))}
       </div>
     </div>
   );

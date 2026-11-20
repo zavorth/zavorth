@@ -27,6 +27,8 @@ export const GATEWAY_CONTROL_SOCKET_METHODS = [
   'agents.list',
   'agents.create',
   'agents.update',
+  'agents.get',
+  'agents.delete',
   'sessions.groups.list',
   'sessions.groups.create',
   'sessions.groups.update',
