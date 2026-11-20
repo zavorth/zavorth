@@ -782,4 +782,7 @@ export const ru = defineLocale({
   'chat.checkpoint.restore': 'Restore',
   'chat.refs.notFound': 'No matches found',
   'chat.undo.label': 'Undo last turn',
+  'statusbar.approvalMode.workspaceAuto': 'Автоматически в рабочей области',
+  'statusbar.approvalMode.askBeforeRunning': 'Спрашивать перед запуском',
+  'statusbar.approvalMode.planOnly': 'Только планирование',
 });

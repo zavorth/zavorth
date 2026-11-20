@@ -782,4 +782,7 @@ export const cs = defineLocale({
   'chat.checkpoint.restore': 'Restore',
   'chat.refs.notFound': 'No matches found',
   'chat.undo.label': 'Undo last turn',
+  'statusbar.approvalMode.workspaceAuto': 'Pracovní prostor automaticky',
+  'statusbar.approvalMode.askBeforeRunning': 'Ptát se před spuštěním',
+  'statusbar.approvalMode.planOnly': 'Pouze plánovat',
 });

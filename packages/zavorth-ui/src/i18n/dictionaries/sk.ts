@@ -783,4 +783,7 @@ export const sk = defineLocale({
   'chat.checkpoint.restore': 'Restore',
   'chat.refs.notFound': 'No matches found',
   'chat.undo.label': 'Undo last turn',
+  'statusbar.approvalMode.workspaceAuto': 'Pracovný priestor automaticky',
+  'statusbar.approvalMode.askBeforeRunning': 'Spýtať sa pred spustením',
+  'statusbar.approvalMode.planOnly': 'Iba plán',
 });

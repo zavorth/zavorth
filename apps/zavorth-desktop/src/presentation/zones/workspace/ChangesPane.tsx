@@ -161,7 +161,7 @@ export const ChangesPane: React.FC = () => {
         <div className="flex items-center gap-2 truncate">
           <div className="flex items-center gap-1 text-zv-secondary font-medium">
             <IconGitBranch size={13} className="text-zv-accent" />
-            <span>{diffState?.branch || 'main'}</span>
+            <span>{diffState?.branch || '—'}</span>
           </div>
           <span className="text-zv-disabled">→</span>
           <span className="text-zv-secondary">{t('workspace.changes.workingTree')}</span>

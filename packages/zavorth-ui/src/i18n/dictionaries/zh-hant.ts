@@ -783,4 +783,7 @@ export const zhHant = defineLocale({
   'chat.checkpoint.restore': 'Restore',
   'chat.refs.notFound': 'No matches found',
   'chat.undo.label': 'Undo last turn',
+  'statusbar.approvalMode.workspaceAuto': '工作區自動',
+  'statusbar.approvalMode.askBeforeRunning': '執行前詢問',
+  'statusbar.approvalMode.planOnly': '僅規劃',
 });

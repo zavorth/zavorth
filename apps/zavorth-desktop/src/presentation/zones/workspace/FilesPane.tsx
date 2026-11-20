@@ -195,7 +195,7 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio }) => {
                 <span>{t('workspace.files.scanning')}</span>
               </div>
             ) : displayedTree.length === 0 ? (
-              <div className="p-4 text-center text-zv-muted text-[11px]">{t('workspace.files.empty')}</div>
+              <div className="p-4 text-center text-zv-muted text-[11px]">{filter.trim() ? t('workspace.files.empty') : t('common.empty')}</div>
             ) : (
               displayedTree.map((node) => (
                 <TreeNodeRow

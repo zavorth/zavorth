@@ -782,4 +782,7 @@ export const ko = defineLocale({
   'chat.checkpoint.restore': 'Restore',
   'chat.refs.notFound': 'No matches found',
   'chat.undo.label': 'Undo last turn',
+  'statusbar.approvalMode.workspaceAuto': '워크스페이스 자동',
+  'statusbar.approvalMode.askBeforeRunning': '실행 전 확인',
+  'statusbar.approvalMode.planOnly': '계획만',
 });

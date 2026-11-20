@@ -783,4 +783,7 @@ export const ro = defineLocale({
   'chat.checkpoint.restore': 'Restore',
   'chat.refs.notFound': 'No matches found',
   'chat.undo.label': 'Undo last turn',
+  'statusbar.approvalMode.workspaceAuto': 'Spațiu de lucru automat',
+  'statusbar.approvalMode.askBeforeRunning': 'Întreabă înainte de executare',
+  'statusbar.approvalMode.planOnly': 'Doar planificare',
 });

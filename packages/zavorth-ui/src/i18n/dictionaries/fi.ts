@@ -782,4 +782,7 @@ export const fi = defineLocale({
   'chat.checkpoint.restore': 'Restore',
   'chat.refs.notFound': 'No matches found',
   'chat.undo.label': 'Undo last turn',
+  'statusbar.approvalMode.workspaceAuto': 'Työtila Automaattinen',
+  'statusbar.approvalMode.askBeforeRunning': 'Kysy ennen suorittamista',
+  'statusbar.approvalMode.planOnly': 'Vain suunnittelu',
 });

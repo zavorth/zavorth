@@ -97,6 +97,12 @@ const ALL_STATUSBAR_ITEMS: readonly StatusbarItemConfig[] = [
 
 const APPROVAL_MODES = ['Workspace Auto', 'Ask Before Running', 'Plan Only'] as const;
 
+const APPROVAL_MODE_KEYS: Record<(typeof APPROVAL_MODES)[number], MessageKey> = {
+  'Workspace Auto': 'statusbar.approvalMode.workspaceAuto',
+  'Ask Before Running': 'statusbar.approvalMode.askBeforeRunning',
+  'Plan Only': 'statusbar.approvalMode.planOnly',
+};
+
 function formatDuration(seconds: number): string {
   const mins = Math.floor(seconds / 60);
   const secs = seconds % 60;
@@ -242,7 +248,8 @@ export const Statusbar: React.FC = () => {
             data-testid="statusbar-item-gateway-switcher"
             onClick={() => openSettings('providers')}
             className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-[var(--zv-alias-surface-hover)] hover:text-[var(--zv-alias-text-primary)]"
-            title={t('statusbar.item.gatewaySwitcher')}
+            title={t('settings.tab.providers')}
+            aria-label={t('settings.tab.providers')}
           >
             <span
               className={`w-1.5 h-1.5 rounded-full ${
@@ -258,17 +265,16 @@ export const Statusbar: React.FC = () => {
             </span>
           </button>
 
-          {gatewayStatus.profileName && (
-            <button
-              type="button"
-              data-testid="statusbar-item-profile-switcher"
-              onClick={() => openSettings('general')}
-              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-[var(--zv-alias-surface-hover)] hover:text-[var(--zv-alias-text-primary)]"
-              title={t('statusbar.item.profileSwitcher')}
-            >
-              <span>{gatewayStatus.profileName}</span>
-            </button>
-          )}
+          <button
+            type="button"
+            data-testid="statusbar-item-profile-switcher"
+            onClick={() => openSettings('general')}
+            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-[var(--zv-alias-surface-hover)] hover:text-[var(--zv-alias-text-primary)]"
+            title={t('settings.tab.general')}
+            aria-label={t('settings.tab.general')}
+          >
+            <span>{gatewayStatus.profileName || t('statusbar.item.profileSwitcher')}</span>
+          </button>
 
           {!isHidden('gateway-health') && (
             <button
@@ -286,15 +292,19 @@ export const Statusbar: React.FC = () => {
             </button>
           )}
 
-          {!isHidden('free-tier') && gatewayStatus.mode === 'live-gateway' && (
-            <span
-              data-testid="statusbar-item-free-tier"
-              className="px-1.5 py-0.5 rounded text-[10px] bg-[var(--zv-alias-surface-sunken)] border border-[var(--zv-alias-border-subtle)]"
-              title={t('statusbar.item.freeTier')}
-            >
-              {gatewayStatus.mode}
-            </span>
-          )}
+          {(() => {
+            const tier = (gatewayStatus as unknown as { tier?: string }).tier;
+            if (isHidden('free-tier') || !tier) return null;
+            return (
+              <span
+                data-testid="statusbar-item-free-tier"
+                className="px-1.5 py-0.5 rounded text-[10px] bg-[var(--zv-alias-surface-sunken)] border border-[var(--zv-alias-border-subtle)]"
+                title={t('statusbar.item.freeTier')}
+              >
+                {tier}
+              </span>
+            );
+          })()}
 
           {!isHidden('workspace-cwd') && activeWorkspace && (
             <button
@@ -400,7 +410,12 @@ export const Statusbar: React.FC = () => {
               title={t('statusbar.item.approvalMode')}
             >
               <Icon name="chrome.shield" size={11} />
-              <span>{permissionMode}</span>
+              <span>
+                {t(
+                  APPROVAL_MODE_KEYS[permissionMode as (typeof APPROVAL_MODES)[number]] ??
+                    'statusbar.approvalMode.workspaceAuto',
+                )}
+              </span>
             </button>
           )}
 

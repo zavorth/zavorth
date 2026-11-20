@@ -782,4 +782,7 @@ export const es = defineLocale({
   'chat.checkpoint.restore': 'Restore',
   'chat.refs.notFound': 'No matches found',
   'chat.undo.label': 'Undo last turn',
+  'statusbar.approvalMode.workspaceAuto': 'Automático del Espacio',
+  'statusbar.approvalMode.askBeforeRunning': 'Preguntar Antes de Executar',
+  'statusbar.approvalMode.planOnly': 'Solo Planificar',
 });

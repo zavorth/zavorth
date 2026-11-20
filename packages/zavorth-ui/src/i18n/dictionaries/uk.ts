@@ -783,4 +783,7 @@ export const uk = defineLocale({
   'chat.checkpoint.restore': 'Restore',
   'chat.refs.notFound': 'No matches found',
   'chat.undo.label': 'Undo last turn',
+  'statusbar.approvalMode.workspaceAuto': 'Автоматично в робочій області',
+  'statusbar.approvalMode.askBeforeRunning': 'Запитувати перед запуском',
+  'statusbar.approvalMode.planOnly': 'Лише планування',
 });

@@ -782,4 +782,7 @@ export const hu = defineLocale({
   'chat.checkpoint.restore': 'Restore',
   'chat.refs.notFound': 'No matches found',
   'chat.undo.label': 'Undo last turn',
+  'statusbar.approvalMode.workspaceAuto': 'Munkaterület Automatikus',
+  'statusbar.approvalMode.askBeforeRunning': 'Futtatás előtt kérdezzen',
+  'statusbar.approvalMode.planOnly': 'Csak tervezés',
 });

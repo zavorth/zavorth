@@ -794,4 +794,7 @@ export const pt = defineLocale({
   'chat.checkpoint.restore': 'Restaurar',
   'chat.refs.notFound': 'Nenhum resultado encontrado',
   'chat.undo.label': 'Desfazer último turno',
+  'statusbar.approvalMode.workspaceAuto': 'Automático do Workspace',
+  'statusbar.approvalMode.askBeforeRunning': 'Perguntar Antes de Executar',
+  'statusbar.approvalMode.planOnly': 'Apenas Planejar',
 });

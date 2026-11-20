@@ -782,4 +782,7 @@ export const fil = defineLocale({
   'chat.checkpoint.restore': 'Restore',
   'chat.refs.notFound': 'No matches found',
   'chat.undo.label': 'Undo last turn',
+  'statusbar.approvalMode.workspaceAuto': 'Awtomatiko sa Workspace',
+  'statusbar.approvalMode.askBeforeRunning': 'Magtanong Bago Patakbuhin',
+  'statusbar.approvalMode.planOnly': 'Plano Lamang',
 });

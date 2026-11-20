@@ -782,4 +782,7 @@ export const bg = defineLocale({
   'chat.checkpoint.restore': 'Restore',
   'chat.refs.notFound': 'No matches found',
   'chat.undo.label': 'Undo last turn',
+  'statusbar.approvalMode.workspaceAuto': 'Автоматично за работната област',
+  'statusbar.approvalMode.askBeforeRunning': 'Питай преди изпълнение',
+  'statusbar.approvalMode.planOnly': 'Само планиране',
 });

@@ -85,12 +85,16 @@ export const TerminalPane: React.FC = () => {
   const activeSessionIdRef = useRef<string | null>(null);
 
   const activeWorkspace = useStore(activeWorkspaceStore);
-  const [shellName, setShellName] = useState<string>('powershell');
-  const [currentCwd, setCurrentCwd] = useState<string>(activeWorkspace.path || 'c:\\DEV WORKSPACE');
+  const [shellName, setShellName] = useState<string>('terminal');
+  const [currentCwd, setCurrentCwd] = useState<string>(activeWorkspace.path || '');
   const [isCopied, setIsCopied] = useState(false);
   const [isReady, setIsReady] = useState(false);
 
   useEffect(() => {
+    if (!desktopBridge.isElectron) {
+      setIsReady(false);
+      return;
+    }
     if (!containerRef.current) return;
 
     // Initialize xterm instance
@@ -119,6 +123,10 @@ export const TerminalPane: React.FC = () => {
     let cleanupExit: (() => void) | null = null;
 
     const startSession = async () => {
+      if (!desktopBridge.isElectron) {
+        setIsReady(false);
+        return;
+      }
       try {
         const result = await desktopBridge.terminalStart({
           cwd: activeWorkspace.path || undefined,
@@ -152,13 +160,10 @@ export const TerminalPane: React.FC = () => {
             }
           });
         } else {
-          // Browser preview mode fallback
-          term.writeln('\x1b[38;2;56;139;253mZavorth Sovereign Terminal (Preview Mode)\x1b[0m');
-          term.writeln(`\x1b[90mWorkspace: ${currentCwd}\x1b[0m\r\n`);
-          term.write('PS > ');
-          setIsReady(true);
+          setIsReady(false);
         }
       } catch (err) {
+        setIsReady(false);
         term.writeln(`\r\n\x1b[31mFailed to start terminal PTY: ${String(err)}\x1b[0m\r\n`);
       }
     };
@@ -208,6 +213,10 @@ export const TerminalPane: React.FC = () => {
     clearPersistedTerminalBuffer();
     termRef.current?.clear();
     setIsReady(false);
+
+    if (!desktopBridge.isElectron) {
+      return;
+    }
 
     try {
       const result = await desktopBridge.terminalStart({
@@ -263,12 +272,14 @@ export const TerminalPane: React.FC = () => {
             <span className="font-semibold uppercase tracking-wider">{shellName}</span>
           </div>
 
-          <div className="flex items-center gap-1 text-zv-muted truncate text-[10.5px] font-mono">
-            <IconFolder size={11} className="shrink-0" />
-            <span className="truncate" title={currentCwd}>
-              {shortCwd || currentCwd}
-            </span>
-          </div>
+          {currentCwd ? (
+            <div className="flex items-center gap-1 text-zv-muted truncate text-[10.5px] font-mono">
+              <IconFolder size={11} className="shrink-0" />
+              <span className="truncate" title={currentCwd}>
+                {shortCwd || currentCwd}
+              </span>
+            </div>
+          ) : null}
         </div>
 
         {/* Right: Actions */}
@@ -303,10 +314,17 @@ export const TerminalPane: React.FC = () => {
         </div>
       </div>
 
-      {/* Real XTerm Canvas Container */}
-      <div className="flex-1 min-h-0 p-2 overflow-hidden bg-zv-canvas">
+      {/* Real XTerm Canvas Container or Honest Empty State */}
+      <div className={`flex-1 min-h-0 p-2 overflow-hidden bg-zv-canvas ${!desktopBridge.isElectron || (!isReady && !activeSessionIdRef.current) ? 'hidden' : ''}`}>
         <div ref={containerRef} className="w-full h-full overflow-hidden select-text" />
       </div>
+      {(!desktopBridge.isElectron || (!isReady && !activeSessionIdRef.current)) && (
+        <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-zv-muted">
+          <IconTerminal2 size={36} className="text-zv-disabled mb-2" />
+          <p className="text-[12px] font-medium text-zv-secondary">{t('common.terminal')}</p>
+          <p className="text-[11px] text-zv-disabled mt-0.5">{t('statusbar.state.unavailable')}</p>
+        </div>
+      )}
     </div>
   );
 };

@@ -782,4 +782,7 @@ export const el = defineLocale({
   'chat.checkpoint.restore': 'Restore',
   'chat.refs.notFound': 'No matches found',
   'chat.undo.label': 'Undo last turn',
+  'statusbar.approvalMode.workspaceAuto': 'Αυτόματο Χώρου Εργασίας',
+  'statusbar.approvalMode.askBeforeRunning': 'Ερώτηση πριν την εκτέλεση',
+  'statusbar.approvalMode.planOnly': 'Μόνο Σχεδιασμός',
 });
