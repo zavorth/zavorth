@@ -137,7 +137,7 @@ export const UnifiedWorkspace: React.FC = () => {
       )}
 
       {/* Central Area: Single Pane or Side-by-Side Dual Split Screen */}
-      <div className="flex-1 h-full flex flex-col overflow-hidden min-w-[420px] relative">
+      <div className="flex-1 h-full flex flex-col overflow-hidden min-w-[340px] relative">
         <div className="flex-1 flex overflow-hidden">
           {/* Primary Active Session Pane */}
           <div className="flex-1 h-full flex flex-col overflow-hidden">
@@ -192,13 +192,14 @@ export const UnifiedWorkspace: React.FC = () => {
             data-testid="right-panel-resize-handle"
             onMouseDown={handleResizeStart}
             style={{ transition: 'none' }}
-            className="w-1 cursor-col-resize hover:bg-zv-accent-solid/60 active:bg-zv-accent-solid transition-none bg-zv-raised shrink-0 z-30"
+            className="w-px cursor-col-resize hover:w-1 hover:bg-zv-accent-solid/60 active:bg-zv-accent-solid transition-colors bg-zv-line/60 shrink-0 z-30"
             title="Drag to resize right panel"
           />
 
           <div
             style={{
               width: isMaximized ? '820px' : `${rightPaneWidth}px`,
+              maxWidth: isMaximized ? '70vw' : '46vw',
               transition: 'none',
             }}
             className="h-full flex flex-col shrink-0 overflow-hidden"

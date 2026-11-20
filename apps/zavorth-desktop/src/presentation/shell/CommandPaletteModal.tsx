@@ -592,7 +592,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                   data-selected={isSelected}
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <span className="shrink-0 p-1.5 rounded-md bg-zv-sunken/60 border border-zv-line/40">
+                    <span className="shrink-0 p-1.5 rounded-lg bg-zv-sunken/50">
                       {item.icon}
                     </span>
                     <div className="flex flex-col min-w-0">
@@ -600,12 +600,12 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                         {item.title}
                       </span>
                       {item.subtitle && (
-                        <span className="text-[11.5px] text-zv-muted truncate">{item.subtitle}</span>
+                        <span className="text-[11.5px] text-zv-muted/80 truncate">{item.subtitle}</span>
                       )}
                     </div>
                   </div>
 
-                  <span className="text-[10px] px-2 py-0.5 rounded bg-zv-sunken/80 border border-zv-line/40 text-zv-muted shrink-0 ml-2 font-mono uppercase tracking-wider">
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-zv-sunken/60 text-zv-muted/80 shrink-0 ml-2 tracking-wide">
                     {item.categoryLabel}
                   </span>
                 </div>

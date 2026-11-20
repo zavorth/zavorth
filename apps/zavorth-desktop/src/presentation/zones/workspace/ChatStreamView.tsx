@@ -669,33 +669,33 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
               {isExportMenuOpen && (
                 <div
                   data-testid="chat-export-menu"
-                  className="absolute right-0 top-8 z-50 w-52 rounded-lg border border-zv-line bg-zv-overlay/95 backdrop-blur-md p-1 shadow-zv-md text-[11.5px] flex flex-col animate-in fade-in zoom-in-95 duration-100"
+                  className="absolute right-0 top-8 z-50 w-max min-w-[220px] whitespace-nowrap rounded-xl border border-zv-line/80 bg-zv-overlay/95 backdrop-blur-md p-1.5 shadow-xl text-[12px] flex flex-col gap-0.5 animate-in fade-in zoom-in-95 duration-100"
                 >
                   <button
                     type="button"
                     data-testid="chat-export-md"
                     onClick={handleExportMarkdown}
-                    className="flex items-center gap-2 px-2.5 py-1.5 rounded text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover cursor-pointer"
+                    className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
                   >
-                    <IconFileText size={13} className="text-zv-accent shrink-0" />
+                    <IconFileText size={14} className="text-zv-accent shrink-0" />
                     <span>{t('chat.export.markdown')}</span>
                   </button>
                   <button
                     type="button"
                     data-testid="chat-export-json"
                     onClick={handleExportJson}
-                    className="flex items-center gap-2 px-2.5 py-1.5 rounded text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover cursor-pointer"
+                    className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
                   >
-                    <IconCode size={13} className="text-zv-secondary shrink-0" />
+                    <IconCode size={14} className="text-zv-secondary shrink-0" />
                     <span>{t('chat.export.json')}</span>
                   </button>
                   <button
                     type="button"
                     data-testid="chat-export-copy"
                     onClick={handleCopyMarkdown}
-                    className="flex items-center gap-2 px-2.5 py-1.5 rounded text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover cursor-pointer"
+                    className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
                   >
-                    <IconCopy size={13} className="text-zv-muted shrink-0" />
+                    <IconCopy size={14} className="text-zv-muted shrink-0" />
                     <span>{t('chat.export.copyMarkdown')}</span>
                   </button>
                 </div>

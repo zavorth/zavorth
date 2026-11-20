@@ -335,10 +335,10 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
       {/* LEFT SUBPANEL: File Explorer Tree (160px Compact / Collapsible)       */}
       {/* ===================================================================== */}
       {isTreeVisible && (
-        <div className="w-44 shrink-0 border-r border-zv-line flex flex-col bg-zv-canvas">
+        <div className="w-48 shrink-0 border-r border-zv-line/60 flex flex-col bg-zv-canvas">
           {/* Tree Header Controls: Title + New File, New Folder, Refresh */}
-          <div className="h-7 px-2 border-b border-zv-line/70 flex items-center justify-between text-[11px] text-zv-muted shrink-0">
-            <span className="font-semibold text-zv-primary uppercase tracking-wider text-[10px]">
+          <div className="h-8 px-2.5 flex items-center justify-between text-[11px] text-zv-muted shrink-0">
+            <span className="font-medium text-zv-secondary tracking-wide text-[10.5px] uppercase">
               {t('common.files')}
             </span>
             <div className="flex items-center gap-0.5">
@@ -349,13 +349,13 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
                   setCreationMode((prev) => (prev === 'file' ? null : 'file'));
                   setCreationName('');
                 }}
-                className={`p-1 rounded hover:text-zv-primary transition-colors cursor-pointer ${
+                className={`p-1 rounded-md hover:text-zv-primary transition-colors cursor-pointer ${
                   creationMode === 'file' ? 'bg-zv-hover text-zv-accent' : 'hover:bg-zv-hover'
                 }`}
                 title={t('files.newFile')}
                 aria-label={t('files.newFile')}
               >
-                <IconFilePlus size={12} />
+                <IconFilePlus size={13} />
               </button>
               <button
                 type="button"
@@ -364,23 +364,23 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
                   setCreationMode((prev) => (prev === 'folder' ? null : 'folder'));
                   setCreationName('');
                 }}
-                className={`p-1 rounded hover:text-zv-primary transition-colors cursor-pointer ${
+                className={`p-1 rounded-md hover:text-zv-primary transition-colors cursor-pointer ${
                   creationMode === 'folder' ? 'bg-zv-hover text-zv-accent' : 'hover:bg-zv-hover'
                 }`}
                 title={t('files.newFolder')}
                 aria-label={t('files.newFolder')}
               >
-                <IconFolderPlus size={12} />
+                <IconFolderPlus size={13} />
               </button>
               <button
                 type="button"
                 data-testid="files-refresh-btn"
                 onClick={() => void loadWorkspaceFileTree(activeWorkspace.path || undefined)}
-                className="p-1 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                className="p-1 rounded-md hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
                 title={t('files.refresh')}
                 aria-label={t('files.refresh')}
               >
-                <IconRefresh size={12} className={isLoading ? 'animate-spin' : ''} />
+                <IconRefresh size={13} className={isLoading ? 'animate-spin' : ''} />
               </button>
             </div>
           </div>
@@ -389,7 +389,7 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
             <form
               onSubmit={handleCreateItem}
               data-testid="files-creation-form"
-              className="p-1.5 border-b border-zv-line bg-zv-sunken/40 flex items-center gap-1 animate-in fade-in duration-100"
+              className="mx-2 mb-1.5 px-2 py-1 rounded-md bg-zv-sunken/70 flex items-center gap-1.5 animate-in fade-in duration-100"
             >
               {creationMode === 'file' ? (
                 <IconFileCode size={12} className="text-zv-accent shrink-0" />
@@ -436,8 +436,8 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
           )}
 
           {/* Search / filter input */}
-          <div className="p-2 border-b border-zv-line">
-            <div className="flex items-center gap-1 px-1.5 py-1 rounded bg-zv-canvas border border-zv-line text-[11px] text-zv-secondary focus-within:border-zv-line-accent">
+          <div className="px-2 pb-2">
+            <div className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-zv-sunken/50 text-[11px] text-zv-secondary focus-within:bg-zv-sunken transition-colors">
               <IconSearch size={12} className="shrink-0 text-zv-muted" />
               <input
                 ref={filterInputRef}
@@ -487,60 +487,62 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
       {/* RIGHT SUBPANEL: Open Tabs, Breadcrumb & Code Viewer                   */}
       {/* ===================================================================== */}
       <div className="flex-1 flex flex-col min-w-0 bg-zv-canvas overflow-hidden">
-        {/* Open Documents Tabs Strip */}
-        <div className="h-8 bg-zv-code border-b border-zv-line flex items-center px-1 overflow-x-auto scrollbar-none gap-1 shrink-0">
-          {openFiles.map((file) => {
-            const isActive = activeFile?.path === file.path;
-            const ext = (file.path.split('.').pop() || '').toLowerCase();
-            const fileName = file.relativePath.split('/').pop() || file.relativePath;
-            const isPreview = previewTabPath === file.path && !pinnedTabs.has(file.path);
+        {/* Open Documents Tabs Strip (only shown when files are open) */}
+        {openFiles.length > 0 && (
+          <div className="h-8 bg-zv-code border-b border-zv-line/60 flex items-center px-1 overflow-x-auto scrollbar-none gap-1 shrink-0">
+            {openFiles.map((file) => {
+              const isActive = activeFile?.path === file.path;
+              const ext = (file.path.split('.').pop() || '').toLowerCase();
+              const fileName = file.relativePath.split('/').pop() || file.relativePath;
+              const isPreview = previewTabPath === file.path && !pinnedTabs.has(file.path);
 
-            return (
-              <div
-                key={file.path}
-                data-tabpath={file.path}
-                onClick={() => selectActiveTab(file.path)}
-                onDoubleClick={() => pinTab(file.path)}
-                className={`group flex items-center gap-1.5 px-2.5 py-1 rounded-t-md text-[11.5px] font-medium cursor-pointer transition-colors border-t border-x ${
-                  isActive
-                    ? 'bg-zv-canvas text-zv-primary border-zv-line border-b-transparent'
-                    : 'bg-zv-canvas text-zv-muted border-transparent hover:bg-zv-hover hover:text-zv-primary'
-                } ${isPreview ? 'italic opacity-90' : ''}`}
-                title={isPreview ? `${fileName} (Preview tab - double click to pin)` : fileName}
-              >
-                <FileTypeIcon extension={ext} size={12} />
-                <span className="truncate max-w-[140px]">{fileName}</span>
-                {isPreview && (
+              return (
+                <div
+                  key={file.path}
+                  data-tabpath={file.path}
+                  onClick={() => selectActiveTab(file.path)}
+                  onDoubleClick={() => pinTab(file.path)}
+                  className={`group flex items-center gap-1.5 px-2.5 py-1 rounded-t-md text-[11.5px] font-medium cursor-pointer transition-colors border-t border-x ${
+                    isActive
+                      ? 'bg-zv-canvas text-zv-primary border-zv-line border-b-transparent'
+                      : 'bg-zv-canvas text-zv-muted border-transparent hover:bg-zv-hover hover:text-zv-primary'
+                  } ${isPreview ? 'italic opacity-90' : ''}`}
+                  title={isPreview ? `${fileName} (Preview tab - double click to pin)` : fileName}
+                >
+                  <FileTypeIcon extension={ext} size={12} />
+                  <span className="truncate max-w-[140px]">{fileName}</span>
+                  {isPreview && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        pinTab(file.path);
+                      }}
+                      className="p-0.5 rounded text-zv-muted hover:text-zv-primary opacity-60 group-hover:opacity-100"
+                      title="Pin tab"
+                    >
+                      <IconPin size={10} />
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();
-                      pinTab(file.path);
+                      closeFileTab(file.path);
+                      if (previewTabPath === file.path) {
+                        setPreviewTabPath(null);
+                      }
                     }}
-                    className="p-0.5 rounded text-zv-muted hover:text-zv-primary opacity-60 group-hover:opacity-100"
-                    title="Pin tab"
+                    className="p-0.5 rounded hover:bg-zv-hover text-zv-muted group-hover:text-zv-primary hover:text-zv-primary"
+                    title={t('workspace.files.closeTab')}
                   >
-                    <IconPin size={10} />
+                    <IconX size={11} />
                   </button>
-                )}
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    closeFileTab(file.path);
-                    if (previewTabPath === file.path) {
-                      setPreviewTabPath(null);
-                    }
-                  }}
-                  className="p-0.5 rounded hover:bg-zv-hover text-zv-muted group-hover:text-zv-primary hover:text-zv-primary"
-                  title={t('workspace.files.closeTab')}
-                >
-                  <IconX size={11} />
-                </button>
-              </div>
-            );
-          })}
-        </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
 
         {activeFile ? (
           <>
@@ -641,25 +643,25 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
             />
           </>
         ) : (
-          <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-zv-muted select-none animate-in fade-in duration-150">
-            <div className="w-12 h-12 rounded-xl bg-zv-sunken border border-zv-line flex items-center justify-center mb-3 text-zv-muted shadow-xs">
-              <IconFileCode size={24} />
+          <div className="flex-1 flex flex-col items-center justify-center p-6 text-center text-zv-muted select-none animate-in fade-in duration-150">
+            <div className="w-10 h-10 rounded-full bg-zv-sunken/50 flex items-center justify-center mb-3 text-zv-muted/60">
+              <IconFileCode size={20} />
             </div>
-            <p className="text-[13px] font-semibold text-zv-primary tracking-tight">
+            <p className="text-[12.5px] font-medium text-zv-primary/90">
               {t('workspace.files.noFileOpen')}
             </p>
-            <p className="text-[11.5px] text-zv-muted mt-1 max-w-[280px] leading-relaxed">
+            <p className="text-[11px] text-zv-muted/80 mt-1 max-w-[230px] leading-relaxed">
               {t('workspace.files.noFileOpenHint')}
             </p>
 
-            <div className="flex items-center gap-2 mt-5">
+            <div className="flex items-center gap-2 mt-4">
               <button
                 type="button"
                 onClick={() => {
                   if (!isTreeVisible) setIsTreeVisible(true);
                   setTimeout(() => filterInputRef.current?.focus(), 50);
                 }}
-                className="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium bg-zv-sunken hover:bg-zv-hover border border-zv-line text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-medium bg-zv-sunken/60 hover:bg-zv-hover text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer"
                 title={t('common.search')}
               >
                 <IconSearch size={12} />
@@ -670,20 +672,13 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
                 <button
                   type="button"
                   onClick={() => onSwitchTab('terminal')}
-                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium bg-zv-sunken hover:bg-zv-hover border border-zv-line text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-medium bg-zv-sunken/60 hover:bg-zv-hover text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer"
                   title={t('commandPalette.action.openTerminal')}
                 >
                   <IconTerminal2 size={12} />
                   <span>{t('common.terminal')}</span>
                 </button>
               )}
-            </div>
-
-            <div className="mt-8 flex items-center gap-3 text-[10.5px] text-zv-muted/70">
-              <span className="flex items-center gap-1">
-                <kbd className="px-1.5 py-0.5 bg-zv-sunken rounded border border-zv-line font-mono text-[9px]">Ctrl+Shift+B</kbd>
-                <span>{t('commandPalette.action.toggleRightPanel')}</span>
-              </span>
             </div>
           </div>
         )}

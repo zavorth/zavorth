@@ -488,7 +488,7 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({ isVisible = true }) 
   return (
     <div className="flex-1 flex flex-col bg-zv-canvas overflow-hidden select-none h-full">
       {/* Multi-Tab Strip */}
-      <div className="h-7 px-1.5 bg-zv-code border-b border-zv-line flex items-center justify-between gap-1 shrink-0 overflow-hidden">
+      <div className="h-8 px-2 bg-zv-code/70 border-b border-zv-line/60 flex items-center justify-between gap-2 shrink-0 overflow-hidden">
         <div className="flex items-center gap-1 min-w-0 flex-1">
           <div className="flex items-center gap-1 min-w-0 overflow-x-auto scrollbar-none">
             {tabs.map((tab) => {
@@ -498,10 +498,11 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({ isVisible = true }) 
                   key={tab.tabId}
                   data-testid={`terminal-tab-${tab.tabId}`}
                   onClick={() => setActiveTabId(tab.tabId)}
-                  className={`group flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium cursor-pointer transition-colors shrink-0 border ${
+                  title={tab.statusMessage || tab.cwd || tab.shell}
+                  className={`group flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium cursor-pointer transition-colors shrink-0 ${
                     isTabActive
-                      ? 'bg-zv-canvas text-zv-primary border-zv-line shadow-xs'
-                      : 'bg-transparent text-zv-muted border-transparent hover:bg-zv-hover hover:text-zv-primary'
+                      ? 'bg-zv-canvas text-zv-primary shadow-xs'
+                      : 'bg-transparent text-zv-muted hover:bg-zv-hover/70 hover:text-zv-primary'
                   }`}
                 >
                   <span
@@ -511,14 +512,13 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({ isVisible = true }) 
                         : 'bg-zv-warning-solid'
                     }`}
                   />
-                  <IconTerminal2 size={11} className={isTabActive ? 'text-zv-accent' : 'text-zv-muted'} />
                   <span className="font-mono text-[10.5px]">
-                    #{tab.index}: {tab.shell}
+                    {tab.index} · {tab.shell}
                   </span>
                   <button
                     type="button"
                     onClick={(e) => handleCloseTab(tab.tabId, e)}
-                    className="p-0.5 rounded hover:bg-zv-hover text-zv-muted hover:text-zv-danger opacity-60 group-hover:opacity-100 cursor-pointer"
+                    className="p-0.5 rounded hover:bg-zv-hover text-zv-muted hover:text-zv-danger opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
                     title={t('terminal.closeTab')}
                     aria-label={t('terminal.closeTab')}
                   >
@@ -533,18 +533,18 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({ isVisible = true }) 
             type="button"
             data-testid="terminal-new-tab-btn"
             onClick={handleAddTab}
-            className="p-1 rounded hover:bg-zv-hover text-zv-muted hover:text-zv-primary transition-colors cursor-pointer shrink-0"
+            className="p-1 rounded-md hover:bg-zv-hover text-zv-muted hover:text-zv-primary transition-colors cursor-pointer shrink-0"
             title={t('terminal.newTab')}
             aria-label={t('terminal.newTab')}
           >
-            <IconPlus size={12} />
+            <IconPlus size={13} />
           </button>
         </div>
 
-        {/* Right: Quick Buffer Actions */}
-        <div className="flex items-center gap-1 shrink-0">
+        {/* Right: Minimalist Icon Actions */}
+        <div className="flex items-center gap-0.5 shrink-0">
           {shortCwd && (
-            <div className="hidden lg:flex items-center gap-1 text-zv-muted text-[10px] font-mono mr-1">
+            <div className="hidden xl:flex items-center gap-1 text-zv-muted/80 text-[10px] font-mono mr-1.5">
               <IconFolder size={10} className="shrink-0" />
               <span className="truncate max-w-[100px]" title={activeTab?.cwd}>
                 {shortCwd}
@@ -552,38 +552,34 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({ isVisible = true }) 
             </div>
           )}
 
-          {activeTab?.statusMessage && (
-            <span className="hidden md:inline-block text-[10px] text-zv-muted mr-1 truncate max-w-[110px]" title={activeTab.statusMessage}>
-              {activeTab.statusMessage}
-            </span>
-          )}
-
           <button
             type="button"
             onClick={handleCopyAll}
-            className="flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-zv-hover text-zv-muted hover:text-zv-primary transition-colors cursor-pointer text-[10.5px]"
-            title={t('action.copy')}
+            className="p-1 rounded-md hover:bg-zv-hover text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
+            title={isCopied ? t('action.copied') : t('action.copy')}
+            aria-label={t('action.copy')}
           >
-            {isCopied ? <IconCheck size={11} className="text-zv-success" /> : <IconCopy size={11} />}
-            <span>{isCopied ? t('action.copied') : t('action.copy')}</span>
+            {isCopied ? <IconCheck size={13} className="text-zv-success" /> : <IconCopy size={13} />}
           </button>
 
           <button
             type="button"
             onClick={handleClear}
-            className="p-1 rounded hover:bg-zv-hover text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
-            title="Clear"
+            className="p-1 rounded-md hover:bg-zv-hover text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
+            title={t('action.cancel')}
+            aria-label="Clear"
           >
-            <IconTrash size={12} />
+            <IconTrash size={13} />
           </button>
 
           <button
             type="button"
             onClick={handleRestart}
-            className="p-1 rounded hover:bg-zv-hover text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
+            className="p-1 rounded-md hover:bg-zv-hover text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
             title={t('action.reload')}
+            aria-label={t('action.reload')}
           >
-            <IconRefresh size={12} />
+            <IconRefresh size={13} />
           </button>
         </div>
       </div>
