@@ -3,6 +3,7 @@
 
 import { atom } from 'nanostores';
 import type { BotSummary, BotIsolationMode, BotGroupSummary } from '@zavorth/ui';
+import type { GatewayLifecycleSnapshot, StatusStackGroup } from '@zavorth/core';
 import type {
   GatewayClient,
   AgentSummary,
@@ -18,6 +19,13 @@ import type {
 } from '@zavorth/gateway-client-core';
 
 import { getRendererGatewayClient } from './RendererGatewayClient.js';
+import {
+  applyGatewayLifecycle,
+  setStatusStackGroups,
+  updateStatusStackGroup,
+  resetSessionTelemetryAndLifecycle,
+  compactionNoticeStore,
+} from '../shell/LayoutBus.js';
 
 // ============================================================================
 // Type Mappings (Gateway Protocol -> UI)
@@ -300,30 +308,132 @@ export function setupChatEventHandlers(): () => void {
     })
   );
 
-  // Hydrate the transcript from the canonical session snapshot
+  // Hydrate the transcript and lifecycle from the canonical session snapshot
   unsubscribers.push(
     client.on('session.snapshot', (payload) => {
       const event = payload as {
         sessionId: string;
-        state?: { snapshot?: { messages?: readonly unknown[] } };
-        snapshot?: { messages?: readonly unknown[] };
+        state?: {
+          snapshot?: {
+            messages?: readonly unknown[];
+            lifecycle?: GatewayLifecycleSnapshot;
+            checkpoints?: readonly unknown[];
+            compaction?: unknown;
+            statusStack?: readonly StatusStackGroup[];
+          };
+          lifecycle?: GatewayLifecycleSnapshot;
+          statusStack?: readonly StatusStackGroup[];
+        };
+        snapshot?: {
+          messages?: readonly unknown[];
+          lifecycle?: GatewayLifecycleSnapshot;
+          checkpoints?: readonly unknown[];
+          compaction?: unknown;
+          statusStack?: readonly StatusStackGroup[];
+        };
+        lifecycle?: GatewayLifecycleSnapshot;
+        statusStack?: readonly StatusStackGroup[];
       };
       if (event.sessionId !== chatSessionIdStore.get()) return;
 
-      const messages = event.snapshot?.messages ?? event.state?.snapshot?.messages;
-      if (!Array.isArray(messages)) return;
-      chatMessagesStore.set(
-        messages.map((row) => {
-          const message = row as { id?: string; role?: string; content?: string; createdAt?: string };
-          return {
-            id: String(message.id ?? ''),
-            role: message.role === 'user' || message.role === 'tool' || message.role === 'system' ? message.role : 'assistant',
-            content: String(message.content ?? ''),
-            timestamp: message.createdAt ? Date.parse(message.createdAt) : Date.now(),
-          };
-        }),
-      );
+      const rawSnapshot = event.snapshot ?? event.state?.snapshot;
+      const messages = rawSnapshot?.messages;
+      if (Array.isArray(messages)) {
+        chatMessagesStore.set(
+          messages.map((row) => {
+            const message = row as { id?: string; role?: string; content?: string; createdAt?: string };
+            return {
+              id: String(message.id ?? ''),
+              role: message.role === 'user' || message.role === 'tool' || message.role === 'system' ? message.role : 'assistant',
+              content: String(message.content ?? ''),
+              timestamp: message.createdAt ? Date.parse(message.createdAt) : Date.now(),
+            };
+          }),
+        );
+      }
+
+      const lifecycle = event.lifecycle ?? rawSnapshot?.lifecycle ?? event.state?.lifecycle;
+      const checkpoints = rawSnapshot?.checkpoints as any;
+      const compaction = rawSnapshot?.compaction as any;
+      if (lifecycle || checkpoints || compaction) {
+        applyGatewayLifecycle(lifecycle ?? { checkpoints, compaction });
+      }
+
+      const statusStack = event.statusStack ?? rawSnapshot?.statusStack ?? event.state?.statusStack;
+      if (Array.isArray(statusStack)) {
+        setStatusStackGroups(statusStack);
+      }
     })
+  );
+
+  // Status and lifecycle updates from session telemetry
+  unsubscribers.push(
+    client.on('status.update', (payload) => {
+      const event = payload as {
+        sessionId: string;
+        kind: string;
+        message?: string;
+        progress?: number;
+      };
+      if (!isRelevantSession(event.sessionId)) return;
+
+      if (event.kind === 'compacting') {
+        compactionNoticeStore.set({
+          active: true,
+          tokensSummarized: typeof event.progress === 'number' ? event.progress : 0,
+        });
+      } else if (event.kind === 'lifecycle') {
+        applyGatewayLifecycle({
+          compaction: {
+            active: true,
+            tokensSummarized: typeof event.progress === 'number' ? event.progress : 0,
+          },
+        });
+      }
+    }),
+  );
+
+  // Todo updates from telemetry
+  unsubscribers.push(
+    client.on('todo.updated', (payload) => {
+      const event = payload as {
+        sessionId: string;
+        todos?: readonly { id: string; text?: string; title?: string; status?: string; depth?: number }[];
+      };
+      if (!isRelevantSession(event.sessionId)) return;
+      const items = (event.todos ?? []).map((td) => ({
+        id: td.id,
+        label: td.text || td.title || 'Task',
+        status: (td.status === 'completed' ? 'done' : td.status === 'running' ? 'running' : 'pending') as 'pending' | 'running' | 'done',
+        depth: td.depth ?? 0,
+      }));
+      updateStatusStackGroup({
+        kind: 'todos',
+        title: 'Tasks',
+        items,
+      });
+    }),
+  );
+
+  // Error updates from telemetry
+  unsubscribers.push(
+    client.on('error', (payload) => {
+      const event = payload as { sessionId?: string; message?: string };
+      if (event.sessionId && !isRelevantSession(event.sessionId)) return;
+      if (event.message) {
+        updateStatusStackGroup({
+          kind: 'error',
+          title: 'Gateway Error',
+          items: [
+            {
+              id: `err-${Date.now()}`,
+              label: event.message,
+              status: 'error',
+            },
+          ],
+        });
+      }
+    }),
   );
 
   // A permission request enters the approval plane — refresh the queue
@@ -348,6 +458,7 @@ export function openChatSession(sessionId: string): void {
   activeGroupMembersStore.set(null);
   chatMessagesStore.set([]);
   chatStreamingStore.set(false);
+  resetSessionTelemetryAndLifecycle();
 
   // Activating the session on the socket replays its ready/runtime/hydrate
   // frames, which hydrate the transcript through the snapshot event.
@@ -365,6 +476,7 @@ export function closeChatSession(): void {
   activeGroupMembersStore.set(null);
   chatMessagesStore.set([]);
   chatStreamingStore.set(false);
+  resetSessionTelemetryAndLifecycle();
 }
 
 // ============================================================================

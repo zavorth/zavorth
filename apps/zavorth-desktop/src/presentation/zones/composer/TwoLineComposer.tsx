@@ -58,6 +58,7 @@ import {
   StatusStack,
   normalizeEffortAlias,
   triggerHaptic,
+  useComposerDraftUndo,
   useKeybinding,
   useToast,
   useTranslator,
@@ -66,6 +67,7 @@ import {
   canUndoTurnStore,
   checkpointsStore,
   compactionNoticeStore,
+  dismissStatusStackItem,
   recordTurnSnapshot,
   statusStackGroupsStore,
   undoLastTurn,
@@ -94,7 +96,22 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
 }) => {
   const t = useTranslator();
   const toast = useToast();
-  const [prompt, setPrompt] = useState(initialPrompt);
+  const activeSession = getActiveSession();
+  const {
+    draft: prompt,
+    setDraft: setPrompt,
+    recordUndoPoint,
+    withUndoPoint,
+    undo: undoDraft,
+    redo: redoDraft,
+    canUndo: canUndoDraft,
+    canRedo: canRedoDraft,
+    reset: resetDraft,
+    handleKeyDown: handleDraftKeyDown,
+  } = useComposerDraftUndo({
+    initialText: initialPrompt,
+    sessionId: activeSession?.id,
+  });
   const selectedModel = useStore(selectedModelStore);
   const effort = useStore(effortLevelStore);
   const mode = useStore(permissionModeStore);
@@ -192,11 +209,10 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     recordTurnSnapshot({
       turnId: `turn-${Date.now()}`,
       prompt: trimmed,
-      messageIds: getActiveSession()?.messages.map((m) => m.id) ?? [],
       timestamp: Date.now(),
     });
     const element = pickedElement;
-    setPrompt('');
+    resetDraft('');
     setMentionQuery(null);
     attachPickedElement(null);
     closeAllPopovers();
@@ -242,9 +258,10 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
+    const caret = e.target.selectionStart ?? value.length;
+    recordUndoPoint(value, { start: caret, end: caret });
     setPrompt(value);
 
-    const caret = e.target.selectionStart ?? value.length;
     setMentionQuery(findMentionQuery(value, caret));
     setMentionIndex(0);
 
@@ -255,21 +272,27 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const acceptMention = (candidate: MentionCandidate) => {
     if (!mentionQuery) return;
 
-    const before = prompt.slice(0, mentionQuery.start);
-    const after = prompt.slice(mentionQuery.end);
-    const insertion = `@${candidate.handle} `;
-    const caret = (before + insertion).length;
+    withUndoPoint(() => {
+      const before = prompt.slice(0, mentionQuery.start);
+      const after = prompt.slice(mentionQuery.end);
+      const insertion = `@${candidate.handle} `;
+      const caret = (before + insertion).length;
 
-    setPrompt(before + insertion + after);
-    setMentionQuery(null);
+      setPrompt(before + insertion + after);
+      setMentionQuery(null);
 
-    requestAnimationFrame(() => {
-      inputRef.current?.focus();
-      inputRef.current?.setSelectionRange(caret, caret);
+      requestAnimationFrame(() => {
+        inputRef.current?.focus();
+        inputRef.current?.setSelectionRange(caret, caret);
+      });
     });
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (handleDraftKeyDown(e)) {
+      return;
+    }
+
     if (isMentionOpen) {
       if (e.key === 'ArrowDown') {
         e.preventDefault();
@@ -348,7 +371,9 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     } else if (cmd === '/connectors') {
       setIsConnectorsOpen(true);
     } else if (cmd.startsWith('/')) {
-      setPrompt(`${cmd} `);
+      withUndoPoint(() => {
+        setPrompt(`${cmd} `);
+      });
     }
   };
 
@@ -477,13 +502,14 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
 
   const applyReferenceCandidate = (candidate: ReferenceCandidate) => {
     if (!activeRefToken) return;
-    const before = prompt.slice(0, activeRefToken.startIndex);
-    const after = prompt.slice(activeRefToken.endIndex);
-    setPrompt(before + candidate.insertText + after);
-    setActiveRefToken(null);
+    withUndoPoint(() => {
+      const before = prompt.slice(0, activeRefToken.startIndex);
+      const after = prompt.slice(activeRefToken.endIndex);
+      setPrompt(before + candidate.insertText + after);
+      setActiveRefToken(null);
+    });
   };
 
-  const activeSession = getActiveSession();
   const turnCount = activeSession ? Math.ceil(activeSession.messages.length / 2) : 0;
   const activeStreaming = isStreaming || isRunning;
   const isBotSession = activeSession?.workspaceId === 'bots';
@@ -508,7 +534,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
 
       <div className="max-w-[700px] mx-auto flex flex-col gap-2 relative">
         {/* Status Stack (§7.1), Compaction Notice & Checkpoints */}
-        <StatusStack groups={statusStackGroups} />
+        <StatusStack groups={statusStackGroups} onDismissItem={dismissStatusStackItem} />
         <ContextCompactionNotice state={compactionNotice} />
         {checkpoints.length > 0 && (
           <div className="flex flex-wrap items-center gap-1.5">

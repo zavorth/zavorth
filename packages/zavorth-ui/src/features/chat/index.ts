@@ -8,3 +8,4 @@ export * from './ChatThread';
 export * from './StatusStack';
 export * from './CheckpointBadge';
 export * from './ContextCompactionNotice';
+export * from './useComposerDraftUndo';

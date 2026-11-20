@@ -51,7 +51,7 @@ export function orderStatusStackGroups(
   groups: readonly StatusStackGroup[],
 ): readonly StatusStackGroup[] {
   return [...groups]
-    .filter((group) => group.items.length > 0)
+    .filter((group) => Array.isArray(group.items) && group.items.length > 0)
     .sort((a, b) => GROUP_PRIORITY[a.kind] - GROUP_PRIORITY[b.kind])
     .map((group) => ({
       ...group,

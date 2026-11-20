@@ -22,6 +22,18 @@ export type {
 export { createTurnUndoHistory } from './turnUndoHistory';
 export type { TurnSnapshot, TurnUndoHistory } from './turnUndoHistory';
 
+export {
+  createComposerDraftUndoStack,
+  DEFAULT_MAX_DRAFT_UNDO_DEPTH,
+  DEFAULT_TYPING_COALESCE_MS,
+} from './composerDraftUndo';
+export type {
+  ComposerDraftPoint,
+  ComposerDraftUndoOptions,
+  RecordUndoPointOptions,
+  ComposerDraftUndoStack,
+} from './composerDraftUndo';
+
 export { parseReferenceToken, resolveReferences } from './references';
 export type {
   ReferenceTrigger,

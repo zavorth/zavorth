@@ -1,9 +1,14 @@
 import { atom } from 'nanostores';
 import {
   createTurnUndoHistory,
+  normalizeLifecycleSnapshot,
+  orderStatusStackGroups,
   type CheckpointRecord,
   type CompactionNoticeState,
+  type GatewayLifecycleSnapshot,
+  type StatusGroupKind,
   type StatusStackGroup,
+  type StatusStackItem,
   type TurnSnapshot,
 } from '@zavorth/core';
 import type { RightRailTab } from '@/presentation/zones/workspace/DevPreviewPane';
@@ -117,6 +122,51 @@ export const compactionNoticeStore = atom<CompactionNoticeState>({
   tokensSummarized: 0,
 });
 export const checkpointsStore = atom<readonly CheckpointRecord[]>([]);
+
+export function setStatusStackGroups(groups: readonly StatusStackGroup[]): void {
+  statusStackGroupsStore.set(orderStatusStackGroups(groups));
+}
+
+export function updateStatusStackGroup(group: StatusStackGroup): void {
+  const current = statusStackGroupsStore.get().filter((g) => g.kind !== group.kind);
+  if (Array.isArray(group.items) && group.items.length > 0) {
+    statusStackGroupsStore.set(orderStatusStackGroups([...current, group]));
+  } else {
+    statusStackGroupsStore.set(orderStatusStackGroups(current));
+  }
+}
+
+export function dismissStatusStackItem(kind: StatusGroupKind, itemId: string): void {
+  const current = statusStackGroupsStore.get();
+  const updated = current
+    .map((g) => {
+      if (g.kind !== kind) return g;
+      return {
+        ...g,
+        items: g.items.filter((item) => item.id !== itemId),
+      };
+    })
+    .filter((g) => g.items.length > 0);
+  statusStackGroupsStore.set(orderStatusStackGroups(updated));
+}
+
+export function clearStatusStackGroups(): void {
+  statusStackGroupsStore.set([]);
+}
+
+export function applyGatewayLifecycle(
+  snapshot: GatewayLifecycleSnapshot | null | undefined,
+): void {
+  const normalized = normalizeLifecycleSnapshot(snapshot);
+  checkpointsStore.set(normalized.checkpoints);
+  compactionNoticeStore.set(normalized.compaction);
+}
+
+export function resetSessionTelemetryAndLifecycle(): void {
+  statusStackGroupsStore.set([]);
+  compactionNoticeStore.set({ active: false, tokensSummarized: 0 });
+  checkpointsStore.set([]);
+}
 
 export const turnUndoHistory = createTurnUndoHistory();
 export const canUndoTurnStore = atom<boolean>(false);

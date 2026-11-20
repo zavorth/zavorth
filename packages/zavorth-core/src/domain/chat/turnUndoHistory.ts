@@ -5,7 +5,6 @@
 export interface TurnSnapshot {
   readonly turnId: string;
   readonly prompt: string;
-  readonly messageIds: readonly string[];
   readonly timestamp: number;
 }
 

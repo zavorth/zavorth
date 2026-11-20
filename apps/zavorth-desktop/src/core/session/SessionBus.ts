@@ -21,6 +21,7 @@ import {
 import { isFeatureEnabled } from '../gateway/FeatureFlags.js';
 import { botsStore as gatewayBotsStore, gatewaySessionsStore, gatewayGroupsStore, loadBotsFromGateway, loadSessionsFromGateway } from '../gateway/GatewayStores.js';
 import { openSurface } from '../shell/SurfaceBus.js';
+import { resetSessionTelemetryAndLifecycle } from '../shell/LayoutBus.js';
 
 export interface ActiveModelConfig {
   readonly id: string;
@@ -128,6 +129,9 @@ export function getSplitSession(): WorkspaceSession | undefined {
 }
 
 export function setActiveSession(id: string): void {
+  if (activeSessionIdStore.get() !== id) {
+    resetSessionTelemetryAndLifecycle();
+  }
   activeSessionIdStore.set(id);
 }
 

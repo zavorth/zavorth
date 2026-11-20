@@ -156,8 +156,8 @@ describe('F1-D Chat Polish (§7.1 Status Stack + Lifecycle + Undo + References)'
     const history = createTurnUndoHistory();
     expect(history.canUndo()).toBe(false);
 
-    history.push({ turnId: 't1', prompt: 'first', messageIds: ['m1'], timestamp: 1 });
-    history.push({ turnId: 't2', prompt: 'second', messageIds: ['m1', 'm2'], timestamp: 2 });
+    history.push({ turnId: 't1', prompt: 'first', timestamp: 1 });
+    history.push({ turnId: 't2', prompt: 'second', timestamp: 2 });
     expect(history.canUndo()).toBe(true);
 
     const undone = history.undo();
