@@ -571,11 +571,11 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
             </div>
           </div>
         ) : (
-          <div className="flex items-center gap-1.5 cursor-pointer hover:opacity-90 transition-opacity">
-            <h2 className="text-[12.5px] font-medium text-zv-primary truncate max-w-[380px]">
+          <div className="flex items-center gap-1.5 min-w-0 flex-1 pr-2 cursor-pointer hover:opacity-90 transition-opacity">
+            <h2 className="text-[12.5px] font-medium text-zv-primary truncate">
               {activeSession?.title ?? t('chat.thread.fallbackTitle')}
             </h2>
-            <IconChevronDown size={12} className="text-zv-muted" />
+            <IconChevronDown size={12} className="text-zv-muted shrink-0" />
           </div>
         )}
 
@@ -659,7 +659,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
             </button>
           </div>
         ) : (
-          <div className="flex items-center gap-1 text-zv-muted">
+          <div className="flex items-center gap-1 text-zv-muted shrink-0">
             <div className="relative" ref={exportMenuRef}>
               <button
                 type="button"
@@ -670,7 +670,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                 aria-label={t('chat.export.button')}
               >
                 <IconUpload size={13} stroke={1.4} className="shrink-0" />
-                <span className="hidden sm:inline">{t('chat.export.button')}</span>
+                <span className="hidden md:inline">{t('chat.export.button')}</span>
               </button>
 
               {isExportMenuOpen && (

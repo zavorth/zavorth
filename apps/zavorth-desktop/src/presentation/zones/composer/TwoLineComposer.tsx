@@ -826,7 +826,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
             {/* Integrated Action Controls Row */}
             <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 select-none">
               {/* Left Cluster: Attach/Commands, Workspace, Mode */}
-              <div className="flex items-center gap-1 min-w-0">
+              <div className="flex flex-wrap items-center gap-1 min-w-0">
                 <button
                   type="button"
                   onClick={() => {
@@ -845,15 +845,15 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                 </button>
 
                 {!isBotSession && activeWorkspace && (
-                  <div className="relative min-w-0">
+                  <div className="relative shrink-0">
                     <button
                       type="button"
                       onClick={() => setIsWorkspaceMenuOpen(!isWorkspaceMenuOpen)}
-                      className="flex items-center gap-1.5 max-w-full text-[11.5px] text-zv-secondary hover:text-zv-primary py-1 px-2 rounded-lg hover:bg-zv-hover transition-colors cursor-pointer select-none overflow-hidden"
+                      className="flex items-center gap-1.5 text-[11.5px] text-zv-secondary hover:text-zv-primary py-1 px-2 rounded-lg hover:bg-zv-hover transition-colors cursor-pointer select-none whitespace-nowrap"
                       title={t('composer.projectHint')}
                     >
                       <IconFolder size={13} stroke={1.4} className="text-zv-muted shrink-0" />
-                      <span className="font-medium truncate max-w-[120px]">{workspaceLabel}</span>
+                      <span className="font-medium truncate max-w-[140px]">{workspaceLabel}</span>
                       <IconChevronDown size={10} stroke={1.5} className="text-zv-muted shrink-0" />
                     </button>
 
