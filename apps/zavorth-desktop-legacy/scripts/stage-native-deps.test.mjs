@@ -364,7 +364,7 @@ test('validation rejects a staged binary with the wrong platform magic', () => {
 // ─── stageGetWindowsInto tests ──────────────────────────────────────
 
 /** Create a minimal fake get-windows source tree in a temp dir. */
-function makeFakeGetWindows(srcRoot, { version = '9.3.0', bindings = [] } = {}) {
+function makeFakeGetWindows(srcRoot, { version = '10.0.0', bindings = [] } = {}) {
   fs.mkdirSync(join(srcRoot, 'lib'), { recursive: true })
   fs.writeFileSync(join(srcRoot, 'package.json'), JSON.stringify({ name: 'get-windows', version, main: 'index.js' }))
   fs.writeFileSync(join(srcRoot, 'index.js'), 'export {};')
@@ -573,18 +573,18 @@ test('staging refuses a get-windows version the lib/windows.js rewrite was not v
     const srcRoot = join(tmp, 'get-windows')
     const destRoot = join(tmp, 'dest')
 
-    makeFakeGetWindows(srcRoot, { version: '9.4.0' })
+    makeFakeGetWindows(srcRoot, { version: '10.1.0' })
 
     assert.throws(
       () => stageGetWindowsInto(srcRoot, destRoot, { platform: 'darwin' }),
-      /verified against 9\.3\.0/
+      /verified against 10\.0\.0/
     )
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true })
   }
 })
 
-test('darwin staging ships the Swift helper executable and the rewritten windows.js', () => {
+test('darwin staging ships the Swift helper executable and the rewritten windows.js', async () => {
   const tmp = fs.mkdtempSync(join(os.tmpdir(), 'zavorth-stage-'))
   try {
     const srcRoot = join(tmp, 'get-windows')
@@ -594,10 +594,16 @@ test('darwin staging ships the Swift helper executable and the rewritten windows
 
     stageGetWindowsInto(srcRoot, destRoot, { platform: 'darwin' })
 
-    assert.equal(fs.statSync(join(destRoot, 'main')).mode & 0o777, 0o755)
+    if (process.platform !== 'win32') {
+      assert.equal(fs.statSync(join(destRoot, 'main')).mode & 0o777, 0o755)
+    }
     const staged = fs.readFileSync(join(destRoot, 'lib', 'windows.js'), 'utf8')
     assert.match(staged, /Rewritten by stage-native-deps\.mjs/)
     assert.ok(!staged.includes('node-pre-gyp'), 'pre-gyp loader must not survive staging')
+
+    const windows = await import(pathToFileURL(join(destRoot, 'lib', 'windows.js')).href)
+    assert.equal(await windows.activeWindow(), undefined)
+    assert.deepEqual(await windows.openWindows(), [])
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true })
   }

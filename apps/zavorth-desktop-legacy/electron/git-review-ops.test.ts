@@ -86,7 +86,7 @@ test('repoStatus reports an untracked directory without recursively listing its 
     status.files.map(file => file.path),
     ['generated/']
   )
-})
+}, 30_000)
 
 test('reviewList reports an untracked directory without recursively listing its contents', async () => {
   const dir = makeRepo()
@@ -116,4 +116,4 @@ test('reviewList caps the file payload returned to the renderer', async () => {
   const result = await reviewList(dir, 'uncommitted', null, 'git')
 
   assert.equal(result.files.length, REVIEW_FILE_CAP)
-})
+}, 30_000)

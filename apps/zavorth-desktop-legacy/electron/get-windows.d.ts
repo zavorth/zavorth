@@ -2,7 +2,7 @@
 //
 // get-windows ships no bundled types and is an optionalDependency. `npm ci`
 // can skip it when its native install fails, including Linux and Windows ARM64
-// where 9.3.0 has no prebuilt, so it can legitimately be absent from
+// where 10.0.0 has no prebuilt, so it can legitimately be absent from
 // node_modules. Declaring the module here keeps typecheck independent of
 // whether the package installed. The runtime import in window-below.ts
 // degrades to null when it is absent.

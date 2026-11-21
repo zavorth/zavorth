@@ -390,19 +390,19 @@ const getAddon = () => {
 };
 
 export async function activeWindow() {
-\treturn getAddon().getActiveWindow();
+\treturn getAddon().getActiveWindow() ?? undefined;
 }
 
 export function activeWindowSync() {
-\treturn getAddon().getActiveWindow();
+\treturn getAddon().getActiveWindow() ?? undefined;
 }
 
 export function openWindows() {
-\treturn getAddon().getOpenWindows();
+\treturn getAddon().getOpenWindows() ?? [];
 }
 
 export function openWindowsSync() {
-\treturn getAddon().getOpenWindows();
+\treturn getAddon().getOpenWindows() ?? [];
 }
 `
 
@@ -432,7 +432,7 @@ function resolveGetWindowsRoot() {
  * a Windows host — cross-platform packs already can't happen, see
  * stageNodePtyInto), Linux nothing (it shells out to xprop at runtime).
  */
-const GET_WINDOWS_VERSION = '9.3.0'
+const GET_WINDOWS_VERSION = '10.0.0'
 
 export function stageGetWindowsInto(
   srcRoot,
@@ -497,7 +497,7 @@ export function stageGetWindowsInto(
     let bindingDirs = scanBindingDirs()
     let installAttempted = false
     if (bindingDirs.length === 0 && arch === 'arm64') {
-      // get-windows 9.3.0 publishes win32 prebuilds for ia32/x64 only.
+      // get-windows 10.0.0 publishes win32 prebuilds for ia32/x64 only.
       // The staged windows.js deliberately fails soft when binding/ is absent,
       // so preserve the desktop build and disable only window enumeration.
       console.warn(
@@ -588,7 +588,7 @@ export function stageGetWindows(
 
   if (!srcRoot) {
     // npm may omit an optional dependency whose install script fails. That is
-    // expected on Linux and win32-arm64 because get-windows 9.3.0 publishes no
+    // expected on Linux and win32-arm64 because get-windows 10.0.0 publishes no
     // native prebuilt for either target. The runtime import already fails soft,
     // so disable only window enumeration instead of failing the Desktop build.
     // Other Windows architectures and macOS have supported native payloads and
