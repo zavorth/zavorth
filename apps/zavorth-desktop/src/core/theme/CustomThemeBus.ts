@@ -109,7 +109,7 @@ function mixHex(hex1: string, hex2: string, weight: number): string {
 
 const DEFAULT_CONFIG: CustomThemeConfig = {
   preset: 'default-dark',
-  background: '#141416',
+  background: '#111215',
   foreground: '#f4f4f5',
   accent: '#3b82f6',
   mode: 'dark',
@@ -181,13 +181,13 @@ export function applyCustomTheme(config: CustomThemeConfig): void {
     }
   }
 
-  // Derive contextual palette (mix from bg toward fg for borders)
-  const raised = isDark ? mixHex(bg, fg, 0.04) : '#ffffff';
-  const sunken = isDark ? mixHex(bg, '#000000', 0.25) : mixHex(bg, '#000000', 0.03);
-  const overlay = isDark ? mixHex(bg, fg, 0.07) : '#ffffff';
-  const borderSubtle = isDark ? mixHex(bg, fg, 0.08) : mixHex(bg, fg, 0.07);
-  const borderDefault = isDark ? mixHex(bg, fg, 0.13) : mixHex(bg, fg, 0.12);
-  const borderStrong = isDark ? mixHex(bg, fg, 0.24) : mixHex(bg, fg, 0.22);
+  // Derive contextual palette (mix from bg toward fg for layered depth and subtle borders)
+  const raised = isDark ? mixHex(bg, fg, 0.045) : '#ffffff';
+  const sunken = isDark ? mixHex(bg, '#000000', 0.28) : mixHex(bg, '#000000', 0.035);
+  const overlay = isDark ? mixHex(bg, fg, 0.075) : '#ffffff';
+  const borderSubtle = isDark ? mixHex(bg, fg, 0.075) : mixHex(bg, fg, 0.07);
+  const borderDefault = isDark ? mixHex(bg, fg, 0.125) : mixHex(bg, fg, 0.12);
+  const borderStrong = isDark ? mixHex(bg, fg, 0.22) : mixHex(bg, fg, 0.22);
   const mutedText = mixHex(fg, bg, 0.45);
   const accentHover = isDark ? mixHex(accent, '#ffffff', 0.15) : mixHex(accent, '#000000', 0.15);
   const accentSoft = isDark ? mixHex(bg, accent, 0.22) : mixHex(bg, accent, 0.12);

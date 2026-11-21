@@ -292,11 +292,11 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
           minWidth: `${MIN_SIDEBAR_WIDTH}px`,
           maxWidth: `${MAX_SIDEBAR_WIDTH}px`,
         }}
-        className="h-full bg-zv-canvas flex flex-col select-none text-[13px] shrink-0 overflow-hidden"
+        className="h-full bg-zv-raised/35 flex flex-col select-none text-[13px] shrink-0 overflow-hidden"
         data-testid="sidebar-rail-host"
       >
 
-        <div className="flex-1 min-h-0 [&>aside]:w-full [&>aside]:h-full [&>aside]:border-r-0">
+        <div className="flex-1 min-h-0 [&>aside]:w-full [&>aside]:h-full [&>aside]:border-r-0 [&>aside]:bg-transparent">
           <UnifiedSidebar
             activeTab={activeTab}
             onTabChange={(tab) => {

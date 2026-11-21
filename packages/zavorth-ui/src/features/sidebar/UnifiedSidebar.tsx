@@ -177,7 +177,7 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
 
   return (
     <aside
-      className="w-[260px] h-full bg-zv-canvas border-r border-zv-line flex flex-col justify-between select-none text-[13px] shrink-0"
+      className="w-[260px] h-full bg-zv-raised/30 border-r border-zv-line flex flex-col justify-between select-none text-[13px] shrink-0"
       data-testid="unified-sidebar-rail"
     >
       {/* Top Header: Traffic Lights + Window Navigation */}
@@ -220,7 +220,7 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
               type="button"
               onClick={() => setIsSearchOpen((prev) => !prev)}
               className={`p-1 hover:text-zv-primary hover:bg-zv-hover rounded transition-colors cursor-pointer ${
-                isSearchOpen ? 'text-zv-accent bg-zv-hover' : ''
+                isSearchOpen ? 'text-zv-primary bg-zv-hover' : ''
               }`}
               title={t('sidebar.searchConversations')}
               aria-label={t('sidebar.searchConversations')}
@@ -231,6 +231,24 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
             </button>
           </div>
         </div>
+
+        {/* Studio Quick Command / Search Trigger Pill */}
+        {onOpenSearch && (
+          <button
+            type="button"
+            onClick={onOpenSearch}
+            data-testid="sidebar-command-search-pill"
+            className="w-full h-8 px-2.5 rounded-lg bg-zv-sunken/75 border border-zv-line/80 hover:border-zv-line-strong text-zv-muted hover:text-zv-secondary flex items-center justify-between transition-colors cursor-pointer"
+          >
+            <span className="flex items-center gap-2 text-[12px]">
+              <IconSearch size={13} stroke={1.5} aria-hidden="true" />
+              <span>{t('common.search')}</span>
+            </span>
+            <kbd className="text-[10px] font-mono text-zv-muted/75 px-1.5 py-0.5 rounded bg-zv-raised/60">
+              Ctrl+K
+            </kbd>
+          </button>
+        )}
 
         {/* 3-Tab Segment Switcher (ONLY when layoutVariant === 'segmented' for tests) */}
         {layoutVariant === 'segmented' && (
@@ -346,7 +364,7 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
                 <div className="flex items-center gap-2">
                   <IconClock
                     size={14}
-                    className={isScheduledActive ? 'text-zv-violet' : 'text-zv-muted'}
+                    className={isScheduledActive ? 'text-zv-primary' : 'text-zv-muted'}
                     aria-hidden="true"
                   />
                   <span>{t('sidebar.scheduled')}</span>
@@ -370,7 +388,7 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
                 <div className="flex items-center gap-2">
                   <IconAdjustmentsHorizontal
                     size={14}
-                    className={isMarketplaceActive ? 'text-zv-violet' : 'text-zv-muted'}
+                    className={isMarketplaceActive ? 'text-zv-primary' : 'text-zv-muted'}
                     aria-hidden="true"
                   />
                   <span>{t('sidebar.customize')}</span>
@@ -435,11 +453,11 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
         )}
       </div>
 
-      {/* Bottom Profile Row */}
-      <div className="p-3 border-t border-zv-line flex items-center justify-between gap-2 bg-zv-canvas">
+      {/* Bottom Settings & Profile Row */}
+      <div className="px-2.5 py-2 border-t border-zv-line flex items-center justify-between gap-2 bg-transparent">
         {userName ? (
           <div className="flex items-center gap-2 cursor-pointer hover:opacity-90 transition-opacity">
-            <div className="w-6 h-6 rounded-full bg-zv-violet-soft border border-zv-line-violet flex items-center justify-center text-zv-violet text-[11px] font-semibold">
+            <div className="w-6 h-6 rounded-full bg-zv-raised border border-zv-line flex items-center justify-center text-zv-primary text-[11px] font-semibold">
               {userName.charAt(0).toUpperCase()}
             </div>
             <div className="flex items-center gap-1 text-[12.5px] font-medium text-zv-primary">
@@ -450,7 +468,19 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
               <IconChevronDown size={11} className="text-zv-secondary" aria-hidden="true" />
             </div>
           </div>
-        ) : null}
+        ) : (
+          <button
+            type="button"
+            onClick={onOpenSettings}
+            className="flex items-center gap-2 px-2 py-1.5 rounded-lg text-[12.5px] text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+            title={t('sidebar.settings')}
+            aria-label={t('sidebar.settings')}
+            data-testid="sidebar-settings-button"
+          >
+            <IconSettings size={14} stroke={1.5} className="text-zv-muted" aria-hidden="true" />
+            <span>{t('sidebar.settings')}</span>
+          </button>
+        )}
 
         <div className="flex items-center gap-1 ml-auto">
           {onOpenDisplayOptions && (
@@ -464,20 +494,22 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
               aria-controls={DISPLAY_OPTIONS_POPOVER_ID}
               data-testid="sidebar-display-options-button"
             >
-              <IconListDetails size={15} aria-hidden="true" />
+              <IconListDetails size={15} stroke={1.5} aria-hidden="true" />
             </button>
           )}
 
-          <button
-            type="button"
-            onClick={onOpenSettings}
-            className="p-1.5 text-zv-muted hover:text-zv-primary hover:bg-zv-hover rounded-md transition-colors cursor-pointer"
-            title={t('sidebar.settings')}
-            aria-label={t('sidebar.settings')}
-            data-testid="sidebar-settings-button"
-          >
-            <IconSettings size={15} aria-hidden="true" />
-          </button>
+          {userName ? (
+            <button
+              type="button"
+              onClick={onOpenSettings}
+              className="p-1.5 text-zv-muted hover:text-zv-primary hover:bg-zv-hover rounded-md transition-colors cursor-pointer"
+              title={t('sidebar.settings')}
+              aria-label={t('sidebar.settings')}
+              data-testid="sidebar-settings-button"
+            >
+              <IconSettings size={15} stroke={1.5} aria-hidden="true" />
+            </button>
+          ) : null}
         </div>
       </div>
     </aside>

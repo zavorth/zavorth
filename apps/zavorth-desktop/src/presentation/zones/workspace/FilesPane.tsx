@@ -525,49 +525,54 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
             <form
               onSubmit={handleCreateItem}
               data-testid="files-creation-form"
-              className="mx-2 mb-1.5 px-2 py-1 rounded-lg bg-zv-raised/80 border border-zv-line flex items-center gap-1.5 animate-in fade-in duration-100"
+              className="mx-2 mb-1.5 p-1.5 rounded-lg bg-zv-raised border border-zv-line-strong flex flex-col gap-1 animate-in fade-in duration-100"
             >
-              {creationMode === 'file' ? (
-                <IconFileCode size={12} stroke={1.5} className="text-zv-secondary shrink-0" />
-              ) : (
-                <IconFolder size={12} stroke={1.5} className="text-zv-secondary shrink-0" />
-              )}
-              <input
-                ref={creationInputRef}
-                type="text"
-                value={creationName}
-                onChange={(e) => setCreationName(e.target.value)}
-                placeholder={
-                  creationMode === 'file' ? t('files.createPrompt') : t('files.createFolderPrompt')
-                }
-                className="flex-1 min-w-0 bg-transparent border-0 outline-none text-[11px] text-zv-primary placeholder:text-zv-muted/70"
-                autoFocus
-                onKeyDown={(e) => {
-                  if (e.key === 'Escape') {
+              <span className="px-1 text-[10px] font-medium text-zv-muted">
+                {creationMode === 'file' ? t('files.newFile') : t('files.newFolder')}
+              </span>
+              <div className="flex items-center gap-1.5 px-1">
+                {creationMode === 'file' ? (
+                  <IconFileCode size={12} stroke={1.5} className="text-zv-secondary shrink-0" />
+                ) : (
+                  <IconFolder size={12} stroke={1.5} className="text-zv-secondary shrink-0" />
+                )}
+                <input
+                  ref={creationInputRef}
+                  type="text"
+                  value={creationName}
+                  onChange={(e) => setCreationName(e.target.value)}
+                  placeholder={
+                    creationMode === 'file' ? t('files.createPrompt') : t('files.createFolderPrompt')
+                  }
+                  className="flex-1 min-w-0 bg-transparent border-0 outline-none text-[11px] text-zv-primary placeholder:text-zv-muted/70"
+                  autoFocus
+                  onKeyDown={(e) => {
+                    if (e.key === 'Escape') {
+                      setCreationMode(null);
+                      setCreationName('');
+                    }
+                  }}
+                />
+                <button
+                  type="submit"
+                  disabled={!creationName.trim()}
+                  className="p-0.5 text-zv-success hover:bg-zv-hover rounded disabled:opacity-30 cursor-pointer shrink-0"
+                  title={creationMode === 'file' ? t('files.newFile') : t('files.newFolder')}
+                >
+                  <IconCheck size={12} stroke={1.75} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
                     setCreationMode(null);
                     setCreationName('');
-                  }
-                }}
-              />
-              <button
-                type="submit"
-                disabled={!creationName.trim()}
-                className="p-0.5 text-zv-success hover:bg-zv-hover rounded disabled:opacity-30 cursor-pointer shrink-0"
-                title={creationMode === 'file' ? t('files.newFile') : t('files.newFolder')}
-              >
-                <IconCheck size={12} stroke={1.75} />
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setCreationMode(null);
-                  setCreationName('');
-                }}
-                className="p-0.5 text-zv-muted hover:text-zv-primary hover:bg-zv-hover rounded cursor-pointer shrink-0"
-                title={t('action.cancel')}
-              >
-                <IconX size={12} stroke={1.5} />
-              </button>
+                  }}
+                  className="p-0.5 text-zv-muted hover:text-zv-primary hover:bg-zv-hover rounded cursor-pointer shrink-0"
+                  title={t('action.cancel')}
+                >
+                  <IconX size={12} stroke={1.5} />
+                </button>
+              </div>
             </form>
           )}
 

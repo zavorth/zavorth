@@ -6,8 +6,6 @@ import {
   IconFolder,
   IconGitBranch,
   IconFileDiff,
-  IconArrowsMaximize,
-  IconX,
   IconUsers,
   IconClock,
   IconActivity,
@@ -56,7 +54,7 @@ export interface SessionDetailsCardProps {
   readonly onOpenStudio?: () => void;
 }
 
-export const SessionDetailsCard: React.FC<SessionDetailsCardProps> = ({ onClose, onOpenStudio }) => {
+export const SessionDetailsCard: React.FC<SessionDetailsCardProps> = ({ onOpenStudio }) => {
   const t = useTranslator();
   const telemetry = useStore($activeReasoningTelemetry);
   const summary = useStore($sessionCumulativeSummary);
@@ -89,42 +87,18 @@ export const SessionDetailsCard: React.FC<SessionDetailsCardProps> = ({ onClose,
   const activeTasks = activeSession?.activeTasks ?? [];
 
   return (
-    <div className="h-full bg-zv-canvas border-t border-zv-line flex flex-col select-none text-[12px] overflow-hidden">
-      {/* Pane header */}
-      <div className="h-8 px-3.5 border-b border-zv-line flex items-center justify-between shrink-0 bg-zv-canvas">
-        <span className="font-medium text-zv-primary text-[12px]">{t('common.session')}</span>
-        <div className="flex items-center gap-1 text-zv-muted">
-          <button
-            type="button"
-            className="p-1 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors"
-            title={t('action.expand')}
-          >
-            <IconArrowsMaximize size={12} />
-          </button>
-          {onClose && (
-            <button
-              type="button"
-              onClick={onClose}
-              className="p-1 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors"
-              title={t('action.close')}
-            >
-              <IconX size={12} />
-            </button>
-          )}
-        </div>
-      </div>
-
+    <div className="h-full bg-zv-canvas flex flex-col select-none text-[12px] overflow-hidden">
       {/* Pane Scrollable Content */}
       <div className="flex-1 p-3 flex flex-col gap-2.5 overflow-y-auto scrollbar-none">
         {/* Card 1: Environment */}
-        <div className="border border-zv-line rounded-xl p-3 flex flex-col gap-2 bg-zv-canvas">
+        <div className="border border-zv-line rounded-xl p-3 flex flex-col gap-2 bg-zv-raised/35">
           <div className="font-medium text-zv-primary text-[12px]">{t('common.environment')}</div>
           <div className="flex items-center gap-2 text-zv-secondary text-[11.5px]">
-            <IconDeviceDesktop size={13} className="text-zv-muted shrink-0" />
+            <IconDeviceDesktop size={13} stroke={1.4} className="text-zv-muted shrink-0" />
             <span>{t('common.thisComputer')}</span>
           </div>
           <div className="flex items-center gap-2 text-zv-secondary text-[11.5px] truncate">
-            <IconFolder size={13} className="text-zv-muted shrink-0" />
+            <IconFolder size={13} stroke={1.4} className="text-zv-muted shrink-0" />
             <span className="truncate" title={activeWorkspace.path || 'Workspace'}>
               {activeWorkspace.name || 'zavorth-workspace'}{' '}
               <span className="text-zv-muted font-mono text-[10.5px]">
@@ -133,7 +107,7 @@ export const SessionDetailsCard: React.FC<SessionDetailsCardProps> = ({ onClose,
             </span>
           </div>
           <div className="flex items-center gap-2 text-zv-secondary text-[11.5px]">
-            <IconGitBranch size={13} className="text-zv-muted shrink-0" />
+            <IconGitBranch size={13} stroke={1.4} className="text-zv-muted shrink-0" />
             <span className="font-mono text-[11px] text-zv-secondary truncate">
               {diffState?.branch || 'main'}
             </span>
@@ -141,11 +115,11 @@ export const SessionDetailsCard: React.FC<SessionDetailsCardProps> = ({ onClose,
         </div>
 
         {/* Card 2: Changes */}
-        <div className="border border-zv-line rounded-xl p-3 flex flex-col gap-2 bg-zv-canvas">
+        <div className="border border-zv-line rounded-xl p-3 flex flex-col gap-2 bg-zv-raised/35">
           <div className="font-medium text-zv-primary text-[12px]">Changes</div>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-[11.5px]">
-              <IconFileDiff size={14} className="text-zv-muted" />
+              <IconFileDiff size={14} stroke={1.4} className="text-zv-muted" />
               <span className="text-zv-success font-mono font-medium">
                 +{diffState?.totalAdditions ?? 0}
               </span>
@@ -169,11 +143,11 @@ export const SessionDetailsCard: React.FC<SessionDetailsCardProps> = ({ onClose,
         </div>
 
         {/* Card 3: Usage Telemetry */}
-        <div className="border border-zv-line rounded-xl p-3 flex flex-col gap-2 bg-zv-canvas">
+        <div className="border border-zv-line rounded-xl p-3 flex flex-col gap-2 bg-zv-raised/35">
           <div className="flex items-center justify-between">
             <div className="font-medium text-zv-primary text-[12px]">{t('common.usage')}</div>
             {telemetry?.isThinkingActive && (
-              <span className="flex items-center gap-1 text-[10px] font-mono text-zv-accent">
+              <span className="flex items-center gap-1 text-[10px] font-mono text-zv-secondary">
                 <IconActivity size={11} className="animate-spin" />
                 {t('chat.thinking.active')}
               </span>
@@ -231,10 +205,10 @@ export const SessionDetailsCard: React.FC<SessionDetailsCardProps> = ({ onClose,
         </div>
 
         {/* Card 4: Multi-Agent Subagents */}
-        <div className="border border-zv-line rounded-xl p-3 flex flex-col gap-2 bg-zv-canvas">
+        <div className="border border-zv-line rounded-xl p-3 flex flex-col gap-2 bg-zv-raised/35">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5 font-medium text-zv-primary text-[12px]">
-              <IconUsers size={13} className="text-zv-accent" />
+              <IconUsers size={13} stroke={1.4} className="text-zv-muted" />
               <span>{t('context.subagents')}</span>
             </div>
             <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-zv-sunken text-zv-secondary">
@@ -243,7 +217,7 @@ export const SessionDetailsCard: React.FC<SessionDetailsCardProps> = ({ onClose,
           </div>
 
           {subagents.length === 0 ? (
-            <div className="text-[11px] text-zv-muted py-1 italic">
+            <div className="text-[11px] text-zv-muted py-1">
               {t('context.subagentsEmpty')}
             </div>
           ) : (
@@ -262,9 +236,9 @@ export const SessionDetailsCard: React.FC<SessionDetailsCardProps> = ({ onClose,
         </div>
 
         {/* Card 5: Background tasks */}
-        <div className="border border-zv-line rounded-xl p-3 flex flex-col gap-1.5 bg-zv-canvas">
+        <div className="border border-zv-line rounded-xl p-3 flex flex-col gap-1.5 bg-zv-raised/35">
           <div className="flex items-center gap-1.5 font-medium text-zv-primary text-[12px]">
-            <IconClock size={13} className="text-zv-info" />
+            <IconClock size={13} stroke={1.4} className="text-zv-muted" />
             <span>{t('workspace.backgroundTasks')}</span>
           </div>
           {activeTasks.length === 0 ? (

@@ -744,7 +744,15 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
         id="chat-messages-container"
         ref={containerRef}
         onScroll={handleScroll}
-        className="flex-1 overflow-y-auto px-6 py-5 scrollbar-none relative"
+        style={
+          rawMessages.length > 0
+            ? {
+                maskImage: 'linear-gradient(to bottom, transparent 0, #000 12px)',
+                WebkitMaskImage: 'linear-gradient(to bottom, transparent 0, #000 12px)',
+              }
+            : undefined
+        }
+        className="flex-1 overflow-y-auto px-5 py-5 scrollbar-none relative"
       >
         {/* Floating Contextual Selection Toolbar */}
         <SelectionToolbar
@@ -805,8 +813,8 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
             <EmptySessionView onSelectSuggestion={onReplyText} />
           )
         ) : (
-          /* Centered chat prose column in calm Google/Anthropic reading proportions (max-w-[740px]) */
-          <div className="max-w-[740px] mx-auto w-full flex flex-col gap-6">
+          /* Centered chat prose column matching unified composer width */
+          <div className="max-w-[768px] mx-auto w-full flex flex-col gap-6">
             {/* Backward load button when hidden messages exist in huge transcripts */}
             {hiddenCount > 0 && (
               <div className="flex justify-center py-2 shrink-0">
