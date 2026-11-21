@@ -16,7 +16,7 @@ import {
   IconDeviceFloppy,
   IconPin,
   IconAlertTriangle,
-  IconTerminal2,
+  IconTerminal,
   IconFilePlus,
   IconFolderPlus,
   IconFolder,
@@ -33,9 +33,15 @@ import {
   closeFileTab,
   selectActiveTab,
   saveFile,
-  type WorkspaceFileDocument,
 } from '@/core/workspace/WorkspaceFilesBus';
 import { activeWorkspaceStore } from '@/core/session/SessionBus';
+import {
+  $workspaceLayout,
+  setFilesTreeWidthAction,
+  startHorizontalDrag,
+  MIN_FILES_TREE_WIDTH,
+  MAX_FILES_TREE_WIDTH,
+} from '@/core/workspace/workspaceLayoutStorage';
 import { FileTypeIcon } from './FileTypeIcon';
 import { CodeSyntaxView } from './CodeSyntaxView';
 import { useToast, useTranslator, type MessageKey } from '@zavorth/ui';
@@ -157,8 +163,36 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
   const [isTreeVisible, setIsTreeVisible] = useState(true);
   const [pinnedTabs, setPinnedTabs] = useState<ReadonlySet<string>>(new Set<string>());
   const [previewTabPath, setPreviewTabPath] = useState<string | null>(null);
+  const layout = useStore($workspaceLayout);
   const [creationMode, setCreationMode] = useState<'file' | 'folder' | null>(null);
   const [creationName, setCreationName] = useState('');
+  const [isDraggingTree, setIsDraggingTree] = useState(false);
+  const dragCleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    return () => {
+      dragCleanupRef.current?.();
+    };
+  }, []);
+
+  const handleTreeResizeStart = (e: React.MouseEvent) => {
+    e.preventDefault();
+    dragCleanupRef.current?.();
+    setIsDraggingTree(true);
+    const startW = layout.filesTreeWidth;
+    dragCleanupRef.current = startHorizontalDrag(
+      e.clientX,
+      (deltaX) => {
+        setFilesTreeWidthAction(
+          Math.min(Math.max(startW + deltaX, MIN_FILES_TREE_WIDTH), MAX_FILES_TREE_WIDTH),
+        );
+      },
+      () => {
+        dragCleanupRef.current = null;
+        setIsDraggingTree(false);
+      },
+    );
+  };
 
   useEffect(() => {
     loadWorkspaceFileTree(activeWorkspace.path || undefined);
@@ -330,12 +364,27 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
     : '';
 
   return (
-    <div className="flex-1 flex min-h-0 bg-zv-canvas overflow-hidden select-none">
+    <div className="flex-1 flex min-h-0 bg-zv-canvas overflow-hidden select-none relative">
+      {isDraggingTree && (
+        <div
+          data-testid="files-tree-drag-shield"
+          className="fixed inset-0 z-50 cursor-col-resize select-none pointer-events-auto"
+        />
+      )}
+
       {/* ===================================================================== */}
-      {/* LEFT SUBPANEL: File Explorer Tree (160px Compact / Collapsible)       */}
+      {/* LEFT SUBPANEL: File Explorer Tree (Resizable / Collapsible)           */}
       {/* ===================================================================== */}
       {isTreeVisible && (
-        <div className="w-[42%] min-w-[145px] max-w-[210px] shrink-0 border-r border-zv-line flex flex-col bg-zv-canvas">
+        <>
+          <div
+            style={{
+              width: `${layout.filesTreeWidth}px`,
+              minWidth: `${MIN_FILES_TREE_WIDTH}px`,
+              maxWidth: '50%',
+            }}
+            className="shrink-0 border-r border-zv-line flex flex-col bg-zv-canvas"
+          >
           {/* Unified Search + Quick Actions Row */}
           <div className="p-2 flex items-center gap-1 shrink-0">
             <div className="flex-1 min-w-0 flex items-center gap-1.5 px-2 py-1 rounded-lg bg-zv-sunken/60 text-[11px] text-zv-secondary focus-within:bg-zv-sunken transition-colors">
@@ -368,7 +417,7 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
                   setCreationName('');
                 }}
                 className={`p-1 rounded-md hover:text-zv-primary transition-colors cursor-pointer ${
-                  creationMode === 'file' ? 'bg-zv-hover text-zv-accent' : 'hover:bg-zv-hover'
+                  creationMode === 'file' ? 'bg-zv-raised text-zv-primary' : 'hover:bg-zv-hover'
                 }`}
                 title={t('files.newFile')}
                 aria-label={t('files.newFile')}
@@ -383,7 +432,7 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
                   setCreationName('');
                 }}
                 className={`p-1 rounded-md hover:text-zv-primary transition-colors cursor-pointer ${
-                  creationMode === 'folder' ? 'bg-zv-hover text-zv-accent' : 'hover:bg-zv-hover'
+                  creationMode === 'folder' ? 'bg-zv-raised text-zv-primary' : 'hover:bg-zv-hover'
                 }`}
                 title={t('files.newFolder')}
                 aria-label={t('files.newFolder')}
@@ -410,9 +459,9 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
               className="mx-2 mb-1.5 px-2 py-1 rounded-lg bg-zv-raised/80 border border-zv-line flex items-center gap-1.5 animate-in fade-in duration-100"
             >
               {creationMode === 'file' ? (
-                <IconFileCode size={12} stroke={1.5} className="text-zv-accent shrink-0" />
+                <IconFileCode size={12} stroke={1.5} className="text-zv-secondary shrink-0" />
               ) : (
-                <IconFolder size={12} stroke={1.5} className="text-zv-warning shrink-0" />
+                <IconFolder size={12} stroke={1.5} className="text-zv-secondary shrink-0" />
               )}
               <input
                 ref={creationInputRef}
@@ -475,6 +524,15 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
             )}
           </div>
         </div>
+
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          data-testid="files-tree-resize-handle"
+          onMouseDown={handleTreeResizeStart}
+          className="w-1.5 -ml-[3px] -mr-[3px] h-full cursor-col-resize bg-transparent hover:bg-zv-line-strong/80 active:bg-zv-primary/40 transition-colors shrink-0 z-30"
+        />
+        </>
       )}
 
       {/* ===================================================================== */}
@@ -548,7 +606,7 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
                   type="button"
                   onClick={() => setIsTreeVisible(!isTreeVisible)}
                   className={`p-1 rounded hover:bg-zv-hover transition-colors cursor-pointer shrink-0 ${
-                    !isTreeVisible ? 'text-zv-accent' : 'text-zv-muted hover:text-zv-primary'
+                    !isTreeVisible ? 'bg-zv-raised text-zv-primary' : 'text-zv-muted hover:text-zv-primary'
                   }`}
                   title={isTreeVisible ? 'Collapse file tree' : 'Expand file tree'}
                 >
@@ -576,7 +634,7 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
                   type="button"
                   onClick={() => setIsWrapped(!isWrapped)}
                   className={`p-1 rounded hover:bg-zv-hover transition-colors cursor-pointer ${
-                    isWrapped ? 'text-zv-accent' : 'text-zv-muted hover:text-zv-primary'
+                    isWrapped ? 'bg-zv-raised text-zv-primary' : 'text-zv-muted hover:text-zv-primary'
                   }`}
                   title={isWrapped ? 'Word wrap active' : 'Word wrap disabled'}
                 >
@@ -667,7 +725,7 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
                   className="flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
                   title={t('commandPalette.action.openTerminal')}
                 >
-                  <IconTerminal2 size={13} stroke={1.5} />
+                  <IconTerminal size={13} stroke={1.4} />
                   <span>{t('common.terminal')}</span>
                 </button>
               )}

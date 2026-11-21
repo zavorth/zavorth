@@ -10,6 +10,7 @@ import {
   IconFolder,
   IconPlus,
   IconX,
+  IconTerminal,
 } from '@tabler/icons-react';
 import { useStore } from '@nanostores/react';
 import { ZAVORTH_PALETTE, resolveTokenColor, useTranslator } from '@zavorth/ui';
@@ -504,24 +505,22 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({ isVisible = true }) 
                       : 'bg-transparent text-zv-muted hover:bg-zv-hover/70 hover:text-zv-primary'
                   }`}
                 >
-                  <span
-                    className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                      tab.isReady
-                        ? 'bg-zv-success-solid shadow-[0_0_5px_var(--zv-alias-glow-success-strong)]'
-                        : 'bg-zv-warning-solid'
-                    }`}
-                  />
-                  <span className="font-mono text-[10.5px]">
-                    {tab.index} · {tab.shell}
+                  {tab.isReady ? (
+                    <span className="w-1.5 h-1.5 rounded-full shrink-0 bg-zv-success-solid" />
+                  ) : (
+                    <IconTerminal size={12} stroke={1.4} className="text-zv-muted shrink-0" />
+                  )}
+                  <span className="text-[11px] truncate">
+                    {t('common.terminal')} {tab.index}
                   </span>
                   <button
                     type="button"
                     onClick={(e) => handleCloseTab(tab.tabId, e)}
-                    className="p-0.5 rounded hover:bg-zv-hover text-zv-muted hover:text-zv-danger opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                    className="p-0.5 rounded hover:bg-zv-hover text-zv-muted hover:text-zv-primary opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
                     title={t('terminal.closeTab')}
                     aria-label={t('terminal.closeTab')}
                   >
-                    <IconX size={10} stroke={1.5} />
+                    <IconX size={10} stroke={1.4} />
                   </button>
                 </div>
               );

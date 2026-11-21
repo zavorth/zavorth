@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useStore } from '@nanostores/react';
 import { useTranslator } from '@zavorth/ui';
 import {
-  IconTerminal2,
+  IconTerminal,
   IconFolder,
   IconWorld,
   IconGitBranch,
@@ -26,6 +26,12 @@ import {
   openRightPaneTab,
   closeRightPane,
   setRightPaneWidthAction,
+  setSplitRatioAction,
+  startHorizontalDrag,
+  MIN_PANE_WIDTH,
+  MAX_PANE_WIDTH,
+  MIN_SPLIT_RATIO,
+  MAX_SPLIT_RATIO,
 } from '@/core/workspace/workspaceLayoutStorage';
 
 export const UnifiedWorkspace: React.FC = () => {
@@ -38,11 +44,19 @@ export const UnifiedWorkspace: React.FC = () => {
   const activeSession = allSessions.find((s) => s.id === activeSessionId);
 
   const layout = useStore($workspaceLayout);
-  const { isRightPaneOpen, rightPanelTab, rightPaneWidth } = layout;
+  const { isRightPaneOpen, rightPanelTab, rightPaneWidth, splitRatio } = layout;
 
   const [composerPrompt, setComposerPrompt] = useState('');
   const [isMaximized, setIsMaximized] = useState(false);
   const [isDraggingResize, setIsDraggingResize] = useState(false);
+  const splitContainerRef = useRef<HTMLDivElement | null>(null);
+  const dragCleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    return () => {
+      dragCleanupRef.current?.();
+    };
+  }, []);
 
   useEffect(() => {
     const handleGlobalKeys = (e: KeyboardEvent) => {
@@ -91,24 +105,43 @@ export const UnifiedWorkspace: React.FC = () => {
 
   const handleResizeStart = (e: React.MouseEvent) => {
     e.preventDefault();
+    dragCleanupRef.current?.();
     setIsDraggingResize(true);
-    const startX = e.clientX;
     const startW = rightPaneWidth;
+    dragCleanupRef.current = startHorizontalDrag(
+      e.clientX,
+      (deltaX) => {
+        const nextW = Math.min(Math.max(startW - deltaX, MIN_PANE_WIDTH), MAX_PANE_WIDTH);
+        setRightPaneWidthAction(nextW);
+      },
+      () => {
+        dragCleanupRef.current = null;
+        setIsDraggingResize(false);
+      },
+    );
+  };
 
-    const onMouseMove = (moveEvt: MouseEvent) => {
-      const delta = startX - moveEvt.clientX;
-      const nextW = Math.min(Math.max(startW + delta, 360), 920);
-      setRightPaneWidthAction(nextW);
-    };
-
-    const onMouseUp = () => {
-      setIsDraggingResize(false);
-      window.removeEventListener('mousemove', onMouseMove);
-      window.removeEventListener('mouseup', onMouseUp);
-    };
-
-    window.addEventListener('mousemove', onMouseMove);
-    window.addEventListener('mouseup', onMouseUp);
+  const handleSplitResizeStart = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const containerWidth = splitContainerRef.current?.clientWidth ?? 0;
+    if (containerWidth <= 0) return;
+    dragCleanupRef.current?.();
+    setIsDraggingResize(true);
+    const startRatio = splitRatio;
+    dragCleanupRef.current = startHorizontalDrag(
+      e.clientX,
+      (deltaX) => {
+        const nextRatio = Math.min(
+          Math.max(startRatio + deltaX / containerWidth, MIN_SPLIT_RATIO),
+          MAX_SPLIT_RATIO,
+        );
+        setSplitRatioAction(nextRatio);
+      },
+      () => {
+        dragCleanupRef.current = null;
+        setIsDraggingResize(false);
+      },
+    );
   };
 
   const handleToggleExpand = () => {
@@ -138,9 +171,16 @@ export const UnifiedWorkspace: React.FC = () => {
 
       {/* Central Area: Single Pane or Side-by-Side Dual Split Screen */}
       <div className="flex-1 min-w-[260px] h-full flex flex-col overflow-hidden relative">
-        <div className="flex-1 flex overflow-hidden">
+        <div ref={splitContainerRef} className="flex-1 flex overflow-hidden">
           {/* Primary Active Session Pane */}
-          <div className="flex-1 h-full flex flex-col overflow-hidden">
+          <div
+            style={splitSessionId ? { width: `${splitRatio * 100}%` } : undefined}
+            className={
+              splitSessionId
+                ? 'h-full shrink-0 min-w-[200px] flex flex-col overflow-hidden'
+                : 'flex-1 h-full flex flex-col overflow-hidden'
+            }
+          >
             <ChatStreamView
               sessionId={activeSessionId}
               isSplitPane={false}
@@ -158,22 +198,31 @@ export const UnifiedWorkspace: React.FC = () => {
 
           {/* Secondary Split Session Pane */}
           {splitSessionId && (
-            <div className="flex-1 h-full flex flex-col overflow-hidden border-l border-zv-line animate-in fade-in duration-150">
-              <ChatStreamView
-                sessionId={splitSessionId}
-                isSplitPane={true}
-                onCloseSplit={() => setSplitSession(null)}
-                onToggleSplit={handleToggleSplit}
-                onToggleBrowser={() => handleToggleTool('browser')}
-                isBrowserOpen={isRightPaneOpen && rightPanelTab === 'browser'}
-                onToggleSession={() => handleToggleTool('session')}
-                isSessionOpen={isRightPaneOpen && rightPanelTab === 'session'}
-                onReplyText={handleReplyQuote}
-                onOpenTerminal={handleOpenTerminal}
-                onOpenFiles={handleOpenFiles}
-                onInspectToolCall={handleInspectToolCall}
+            <>
+              <div
+                role="separator"
+                aria-orientation="vertical"
+                data-testid="split-chat-resize-handle"
+                onMouseDown={handleSplitResizeStart}
+                className="w-1.5 -ml-[3px] -mr-[3px] h-full cursor-col-resize bg-transparent hover:bg-zv-line-strong/80 active:bg-zv-primary/40 transition-colors shrink-0 z-30"
               />
-            </div>
+              <div className="flex-1 min-w-[200px] h-full flex flex-col overflow-hidden border-l border-zv-line animate-in fade-in duration-150">
+                <ChatStreamView
+                  sessionId={splitSessionId}
+                  isSplitPane={true}
+                  onCloseSplit={() => setSplitSession(null)}
+                  onToggleSplit={handleToggleSplit}
+                  onToggleBrowser={() => handleToggleTool('browser')}
+                  isBrowserOpen={isRightPaneOpen && rightPanelTab === 'browser'}
+                  onToggleSession={() => handleToggleTool('session')}
+                  isSessionOpen={isRightPaneOpen && rightPanelTab === 'session'}
+                  onReplyText={handleReplyQuote}
+                  onOpenTerminal={handleOpenTerminal}
+                  onOpenFiles={handleOpenFiles}
+                  onInspectToolCall={handleInspectToolCall}
+                />
+              </div>
+            </>
           )}
         </div>
 
@@ -196,11 +245,12 @@ export const UnifiedWorkspace: React.FC = () => {
         >
           {/* Resize Separator Handle */}
           <div
+            role="separator"
+            aria-orientation="vertical"
             data-testid="right-panel-resize-handle"
             onMouseDown={handleResizeStart}
             style={{ transition: 'none' }}
-            className="w-px cursor-col-resize hover:w-1 hover:bg-zv-accent-solid/60 active:bg-zv-accent-solid transition-colors bg-zv-line/60 shrink-0 z-30"
-            title="Drag to resize right panel"
+            className="w-1.5 -mr-[3px] cursor-col-resize bg-transparent hover:bg-zv-line-strong/80 active:bg-zv-primary/40 transition-colors border-l border-zv-line/60 shrink-0 z-30"
           />
 
           <div className="flex-1 min-w-0 h-full flex flex-col overflow-hidden">
@@ -229,7 +279,7 @@ export const UnifiedWorkspace: React.FC = () => {
                 testId: 'rail-btn-terminal',
                 label: `${t('common.terminal')} (Ctrl+Shift+B)`,
                 aria: t('common.terminal'),
-                Icon: IconTerminal2,
+                Icon: IconTerminal,
               },
               {
                 id: 'files' as RightRailTab,
@@ -270,13 +320,13 @@ export const UnifiedWorkspace: React.FC = () => {
                 onClick={() => handleToggleTool(id)}
                 className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
                   isActive
-                    ? 'bg-zv-raised text-zv-accent'
+                    ? 'bg-zv-raised text-zv-primary'
                     : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover'
                 }`}
                 title={label}
                 aria-label={aria}
               >
-                <Icon size={16} stroke={1.5} />
+                <Icon size={16} stroke={1.4} />
               </button>
             );
           })}
@@ -289,12 +339,12 @@ export const UnifiedWorkspace: React.FC = () => {
             data-testid="rail-btn-toggle"
             onClick={toggleRightPane}
             className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
-              isRightPaneOpen ? 'text-zv-accent hover:bg-zv-hover' : 'text-zv-muted/60 hover:text-zv-primary hover:bg-zv-hover'
+              isRightPaneOpen ? 'text-zv-primary hover:bg-zv-hover' : 'text-zv-muted/60 hover:text-zv-primary hover:bg-zv-hover'
             }`}
             title={t('commandPalette.action.toggleRightPanel')}
             aria-label={t('commandPalette.action.toggleRightPanel')}
           >
-            <IconLayoutColumns size={15} stroke={1.5} />
+            <IconLayoutColumns size={15} stroke={1.4} />
           </button>
         </div>
       </aside>

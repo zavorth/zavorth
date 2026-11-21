@@ -2,7 +2,6 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useStore } from '@nanostores/react';
 import {
   IconWorld,
-  IconTerminal2,
   IconCode,
   IconLayoutSidebar,
   IconRefresh,
@@ -257,19 +256,19 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
   const getTabLabelAndIcon = () => {
     switch (normalizedTab) {
       case 'terminal':
-        return { label: t('common.terminal'), icon: <IconTerminal2 size={14} stroke={1.5} className="text-zv-accent" /> };
+        return { label: t('common.terminal'), icon: <IconTerminal size={14} stroke={1.4} className="text-zv-secondary" /> };
       case 'files':
-        return { label: t('common.files'), icon: <IconFolder size={14} stroke={1.5} className="text-zv-accent" /> };
+        return { label: t('common.files'), icon: <IconFolder size={14} stroke={1.4} className="text-zv-secondary" /> };
       case 'browser':
-        return { label: 'Browser', icon: <IconWorld size={14} stroke={1.5} className="text-zv-accent" /> };
+        return { label: 'Browser', icon: <IconWorld size={14} stroke={1.4} className="text-zv-secondary" /> };
       case 'changes':
-        return { label: 'Changes', icon: <IconGitBranch size={14} stroke={1.5} className="text-zv-accent" /> };
+        return { label: 'Changes', icon: <IconGitBranch size={14} stroke={1.4} className="text-zv-secondary" /> };
       case 'session':
-        return { label: t('common.session'), icon: <IconLayoutSidebar size={14} stroke={1.5} className="text-zv-accent" /> };
+        return { label: t('common.session'), icon: <IconLayoutSidebar size={14} stroke={1.4} className="text-zv-secondary" /> };
       case 'studio':
-        return { label: t('common.studio'), icon: <IconCode size={14} stroke={1.5} className="text-zv-accent" /> };
+        return { label: t('common.studio'), icon: <IconCode size={14} stroke={1.4} className="text-zv-secondary" /> };
       case 'widget':
-        return { label: 'Surface', icon: <IconPuzzle size={14} stroke={1.5} className="text-zv-accent" /> };
+        return { label: 'Surface', icon: <IconPuzzle size={14} stroke={1.4} className="text-zv-secondary" /> };
     }
   };
 
@@ -327,7 +326,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
               type="button"
               onClick={onToggleExpand}
               className={`w-6 h-6 flex items-center justify-center rounded-md hover:text-zv-primary hover:bg-zv-hover cursor-pointer transition-colors ${
-                isMaximized ? 'text-zv-accent' : ''
+                isMaximized ? 'bg-zv-raised text-zv-primary' : ''
               }`}
               title={isMaximized ? t('action.minimize') : t('action.maximize')}
               aria-label={isMaximized ? t('action.minimize') : t('action.maximize')}

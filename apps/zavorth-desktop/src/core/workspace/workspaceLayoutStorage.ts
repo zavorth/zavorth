@@ -5,12 +5,24 @@ export interface WorkspaceLayoutState {
   readonly isRightPaneOpen: boolean;
   readonly rightPanelTab: RightRailTab;
   readonly rightPaneWidth: number;
+  readonly leftSidebarWidth: number;
+  readonly filesTreeWidth: number;
+  readonly splitRatio: number;
 }
 
 const STORAGE_KEY = 'zavorth:workspace:layout';
 
 export const MIN_PANE_WIDTH = 360;
 export const MAX_PANE_WIDTH = 920;
+
+export const MIN_SIDEBAR_WIDTH = 200;
+export const MAX_SIDEBAR_WIDTH = 400;
+
+export const MIN_FILES_TREE_WIDTH = 135;
+export const MAX_FILES_TREE_WIDTH = 320;
+
+export const MIN_SPLIT_RATIO = 0.28;
+export const MAX_SPLIT_RATIO = 0.72;
 
 const VALID_TABS: readonly RightRailTab[] = [
   'terminal',
@@ -26,12 +38,23 @@ const DEFAULT_STATE: WorkspaceLayoutState = {
   isRightPaneOpen: false,
   rightPanelTab: 'terminal',
   rightPaneWidth: 520,
+  leftSidebarWidth: 256,
+  filesTreeWidth: 185,
+  splitRatio: 0.5,
 };
 
-function clampWidth(width: unknown): number {
-  const numeric = typeof width === 'number' ? width : Number(width);
-  if (!Number.isFinite(numeric)) return DEFAULT_STATE.rightPaneWidth;
-  return Math.min(Math.max(numeric, MIN_PANE_WIDTH), MAX_PANE_WIDTH);
+function clampNumeric(value: unknown, min: number, max: number, fallback: number): number {
+  if (
+    value === null ||
+    value === undefined ||
+    typeof value === 'boolean' ||
+    (typeof value === 'string' && value.trim() === '')
+  ) {
+    return fallback;
+  }
+  const numeric = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(numeric)) return fallback;
+  return Math.min(Math.max(numeric, min), max);
 }
 
 function validateTab(tab: unknown): RightRailTab {
@@ -58,23 +81,78 @@ export function loadWorkspaceLayout(): WorkspaceLayoutState {
     return {
       isRightPaneOpen: Boolean(data['isRightPaneOpen'] ?? DEFAULT_STATE.isRightPaneOpen),
       rightPanelTab: validateTab(data['rightPanelTab']),
-      rightPaneWidth: clampWidth(data['rightPaneWidth']),
+      rightPaneWidth: clampNumeric(
+        data['rightPaneWidth'],
+        MIN_PANE_WIDTH,
+        MAX_PANE_WIDTH,
+        DEFAULT_STATE.rightPaneWidth,
+      ),
+      leftSidebarWidth: clampNumeric(
+        data['leftSidebarWidth'],
+        MIN_SIDEBAR_WIDTH,
+        MAX_SIDEBAR_WIDTH,
+        DEFAULT_STATE.leftSidebarWidth,
+      ),
+      filesTreeWidth: clampNumeric(
+        data['filesTreeWidth'],
+        MIN_FILES_TREE_WIDTH,
+        MAX_FILES_TREE_WIDTH,
+        DEFAULT_STATE.filesTreeWidth,
+      ),
+      splitRatio: clampNumeric(
+        data['splitRatio'],
+        MIN_SPLIT_RATIO,
+        MAX_SPLIT_RATIO,
+        DEFAULT_STATE.splitRatio,
+      ),
     };
   } catch {
     return DEFAULT_STATE;
   }
 }
 
+function applyPatch(
+  current: WorkspaceLayoutState,
+  patch: Partial<WorkspaceLayoutState>,
+): WorkspaceLayoutState {
+  return {
+    isRightPaneOpen: patch.isRightPaneOpen ?? current.isRightPaneOpen,
+    rightPanelTab:
+      patch.rightPanelTab !== undefined ? validateTab(patch.rightPanelTab) : current.rightPanelTab,
+    rightPaneWidth:
+      patch.rightPaneWidth !== undefined
+        ? clampNumeric(patch.rightPaneWidth, MIN_PANE_WIDTH, MAX_PANE_WIDTH, current.rightPaneWidth)
+        : current.rightPaneWidth,
+    leftSidebarWidth:
+      patch.leftSidebarWidth !== undefined
+        ? clampNumeric(
+            patch.leftSidebarWidth,
+            MIN_SIDEBAR_WIDTH,
+            MAX_SIDEBAR_WIDTH,
+            current.leftSidebarWidth,
+          )
+        : current.leftSidebarWidth,
+    filesTreeWidth:
+      patch.filesTreeWidth !== undefined
+        ? clampNumeric(
+            patch.filesTreeWidth,
+            MIN_FILES_TREE_WIDTH,
+            MAX_FILES_TREE_WIDTH,
+            current.filesTreeWidth,
+          )
+        : current.filesTreeWidth,
+    splitRatio:
+      patch.splitRatio !== undefined
+        ? clampNumeric(patch.splitRatio, MIN_SPLIT_RATIO, MAX_SPLIT_RATIO, current.splitRatio)
+        : current.splitRatio,
+  };
+}
+
 export function saveWorkspaceLayout(state: Partial<WorkspaceLayoutState>): void {
   if (typeof localStorage === 'undefined') return;
 
   try {
-    const current = loadWorkspaceLayout();
-    const next: WorkspaceLayoutState = {
-      isRightPaneOpen: state.isRightPaneOpen ?? current.isRightPaneOpen,
-      rightPanelTab: state.rightPanelTab !== undefined ? validateTab(state.rightPanelTab) : current.rightPanelTab,
-      rightPaneWidth: state.rightPaneWidth !== undefined ? clampWidth(state.rightPaneWidth) : current.rightPaneWidth,
-    };
+    const next = applyPatch(loadWorkspaceLayout(), state);
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
   } catch {
     // Silently ignore quota or serialization errors — layout persistence is best-effort.
@@ -86,37 +164,64 @@ export function saveWorkspaceLayout(state: Partial<WorkspaceLayoutState>): void 
  */
 export const $workspaceLayout = atom<WorkspaceLayoutState>(loadWorkspaceLayout());
 
+function updateLayout(patch: Partial<WorkspaceLayoutState>): void {
+  const next = applyPatch($workspaceLayout.get(), patch);
+  $workspaceLayout.set(next);
+  saveWorkspaceLayout(next);
+}
+
 export function toggleRightPane(): void {
   const current = $workspaceLayout.get();
-  const nextOpen = !current.isRightPaneOpen;
-  const updated: WorkspaceLayoutState = { ...current, isRightPaneOpen: nextOpen };
-  $workspaceLayout.set(updated);
-  saveWorkspaceLayout(updated);
+  updateLayout({ isRightPaneOpen: !current.isRightPaneOpen });
 }
 
 export function openRightPaneTab(tab: RightRailTab): void {
-  const current = $workspaceLayout.get();
-  const validatedTab = validateTab(tab);
-  const updated: WorkspaceLayoutState = {
-    ...current,
-    rightPanelTab: validatedTab,
-    isRightPaneOpen: true,
-  };
-  $workspaceLayout.set(updated);
-  saveWorkspaceLayout(updated);
+  updateLayout({ rightPanelTab: validateTab(tab), isRightPaneOpen: true });
 }
 
 export function closeRightPane(): void {
-  const current = $workspaceLayout.get();
-  const updated: WorkspaceLayoutState = { ...current, isRightPaneOpen: false };
-  $workspaceLayout.set(updated);
-  saveWorkspaceLayout(updated);
+  updateLayout({ isRightPaneOpen: false });
 }
 
 export function setRightPaneWidthAction(width: number): void {
-  const current = $workspaceLayout.get();
-  const clamped = clampWidth(width);
-  const updated: WorkspaceLayoutState = { ...current, rightPaneWidth: clamped };
-  $workspaceLayout.set(updated);
-  saveWorkspaceLayout(updated);
+  updateLayout({ rightPaneWidth: width });
+}
+
+export function setLeftSidebarWidthAction(width: number): void {
+  updateLayout({ leftSidebarWidth: width });
+}
+
+export function setFilesTreeWidthAction(width: number): void {
+  updateLayout({ filesTreeWidth: width });
+}
+
+export function setSplitRatioAction(ratio: number): void {
+  updateLayout({ splitRatio: ratio });
+}
+
+/**
+ * Attaches window-level horizontal pointer drag tracking and returns a cleanup handle.
+ */
+export function startHorizontalDrag(
+  startX: number,
+  onDelta: (deltaX: number) => void,
+  onEnd?: () => void,
+): () => void {
+  if (typeof window === 'undefined') return () => {};
+  let cleaned = false;
+  const onMouseMove = (moveEvt: MouseEvent) => {
+    onDelta(moveEvt.clientX - startX);
+  };
+  const cleanup = () => {
+    if (cleaned) return;
+    cleaned = true;
+    window.removeEventListener('mousemove', onMouseMove);
+    window.removeEventListener('mouseup', cleanup);
+    window.removeEventListener('blur', cleanup);
+    onEnd?.();
+  };
+  window.addEventListener('mousemove', onMouseMove);
+  window.addEventListener('mouseup', cleanup);
+  window.addEventListener('blur', cleanup);
+  return cleanup;
 }

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '@nanostores/react';
 import {
   UnifiedSidebar,
@@ -62,6 +62,13 @@ import { ProjectContextMenu } from './ProjectContextMenu';
 import { DisplayOptionsPopover } from './DisplayOptionsPopover';
 import { BotForgeModal } from '@/presentation/zones/bots/BotForgeModal';
 import { SidebarConnectionStatus } from './SidebarConnectionStatus';
+import {
+  $workspaceLayout,
+  setLeftSidebarWidthAction,
+  startHorizontalDrag,
+  MIN_SIDEBAR_WIDTH,
+  MAX_SIDEBAR_WIDTH,
+} from '@/core/workspace/workspaceLayoutStorage';
 
 export interface SidebarRailProps {
   readonly onToggleCollapse?: () => void;
@@ -73,6 +80,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
   onOpenCommandPalette,
 }) => {
   const t = useTranslator();
+  const layout = useStore($workspaceLayout);
   const sessions = useStore(sessionsStore);
   const activeSessionId = useStore(activeSessionIdStore);
   const projects = useStore(projectsStore);
@@ -97,6 +105,33 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
   const [contextMenuTop, setContextMenuTop] = useState(200);
   const [isForgeModalOpen, setIsForgeModalOpen] = useState(false);
   const [displayOptionsTrigger, setDisplayOptionsTrigger] = useState<HTMLButtonElement | null>(null);
+  const [isDraggingWidth, setIsDraggingWidth] = useState(false);
+  const dragCleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    return () => {
+      dragCleanupRef.current?.();
+    };
+  }, []);
+
+  const handleSidebarResizeStart = (e: React.MouseEvent) => {
+    e.preventDefault();
+    dragCleanupRef.current?.();
+    setIsDraggingWidth(true);
+    const startW = layout.leftSidebarWidth;
+    dragCleanupRef.current = startHorizontalDrag(
+      e.clientX,
+      (deltaX) => {
+        setLeftSidebarWidthAction(
+          Math.min(Math.max(startW + deltaX, MIN_SIDEBAR_WIDTH), MAX_SIDEBAR_WIDTH),
+        );
+      },
+      () => {
+        dragCleanupRef.current = null;
+        setIsDraggingWidth(false);
+      },
+    );
+  };
 
   const mappedSessions: readonly SessionSummary[] = useMemo(() => {
     return sessions.map((s) => {
@@ -238,8 +273,20 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
 
   return (
     <>
+      {isDraggingWidth && (
+        <div
+          data-testid="left-sidebar-drag-shield"
+          className="fixed inset-0 z-50 cursor-col-resize select-none pointer-events-auto"
+        />
+      )}
+
       <aside
-        className="w-[260px] h-full bg-zv-canvas border-r border-zv-line flex flex-col select-none text-[13px] shrink-0 overflow-hidden"
+        style={{
+          width: `${layout.leftSidebarWidth}px`,
+          minWidth: `${MIN_SIDEBAR_WIDTH}px`,
+          maxWidth: `${MAX_SIDEBAR_WIDTH}px`,
+        }}
+        className="h-full bg-zv-canvas border-r border-zv-line flex flex-col select-none text-[13px] shrink-0 overflow-hidden"
         data-testid="sidebar-rail-host"
       >
 
@@ -370,6 +417,14 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
           <SidebarConnectionStatus />
         </div>
       </aside>
+
+      <div
+        role="separator"
+        aria-orientation="vertical"
+        data-testid="left-sidebar-resize-handle"
+        onMouseDown={handleSidebarResizeStart}
+        className="w-1.5 -ml-[3px] -mr-[3px] h-full cursor-col-resize bg-transparent hover:bg-zv-line-strong/80 active:bg-zv-primary/40 transition-colors shrink-0 z-30"
+      />
 
       {displayOptionsTrigger && (
         <DisplayOptionsPopover

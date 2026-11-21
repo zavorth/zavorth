@@ -1,8 +1,20 @@
 import {
+  $workspaceLayout,
   loadWorkspaceLayout,
   saveWorkspaceLayout,
+  setRightPaneWidthAction,
+  setLeftSidebarWidthAction,
+  setFilesTreeWidthAction,
+  setSplitRatioAction,
+  startHorizontalDrag,
   MIN_PANE_WIDTH,
   MAX_PANE_WIDTH,
+  MIN_SIDEBAR_WIDTH,
+  MAX_SIDEBAR_WIDTH,
+  MIN_FILES_TREE_WIDTH,
+  MAX_FILES_TREE_WIDTH,
+  MIN_SPLIT_RATIO,
+  MAX_SPLIT_RATIO,
 } from '../../../apps/zavorth-desktop/src/core/workspace/workspaceLayoutStorage';
 
 describe('WorkspaceLayoutStorage (ADR-037)', () => {
@@ -47,6 +59,9 @@ describe('WorkspaceLayoutStorage (ADR-037)', () => {
     expect(layout.isRightPaneOpen).toBe(false);
     expect(layout.rightPanelTab).toBe('terminal');
     expect(layout.rightPaneWidth).toBe(520);
+    expect(layout.leftSidebarWidth).toBe(256);
+    expect(layout.filesTreeWidth).toBe(185);
+    expect(layout.splitRatio).toBe(0.5);
   });
 
   it('persists and reloads valid layout state', () => {
@@ -54,12 +69,18 @@ describe('WorkspaceLayoutStorage (ADR-037)', () => {
       isRightPaneOpen: true,
       rightPanelTab: 'files',
       rightPaneWidth: 640,
+      leftSidebarWidth: 320,
+      filesTreeWidth: 240,
+      splitRatio: 0.6,
     });
 
     const layout = loadWorkspaceLayout();
     expect(layout.isRightPaneOpen).toBe(true);
     expect(layout.rightPanelTab).toBe('files');
     expect(layout.rightPaneWidth).toBe(640);
+    expect(layout.leftSidebarWidth).toBe(320);
+    expect(layout.filesTreeWidth).toBe(240);
+    expect(layout.splitRatio).toBe(0.6);
   });
 
   it('clamps pane width within [MIN_PANE_WIDTH, MAX_PANE_WIDTH]', () => {
@@ -68,6 +89,163 @@ describe('WorkspaceLayoutStorage (ADR-037)', () => {
 
     saveWorkspaceLayout({ rightPaneWidth: 2000 });
     expect(loadWorkspaceLayout().rightPaneWidth).toBe(MAX_PANE_WIDTH);
+  });
+
+  it('clamps leftSidebarWidth within [200, 400], filesTreeWidth within [135, 320], and splitRatio within [0.28, 0.72]', () => {
+    expect(MIN_SIDEBAR_WIDTH).toBe(200);
+    expect(MAX_SIDEBAR_WIDTH).toBe(400);
+    expect(MIN_FILES_TREE_WIDTH).toBe(135);
+    expect(MAX_FILES_TREE_WIDTH).toBe(320);
+    expect(MIN_SPLIT_RATIO).toBe(0.28);
+    expect(MAX_SPLIT_RATIO).toBe(0.72);
+
+    saveWorkspaceLayout({
+      leftSidebarWidth: 80,
+      filesTreeWidth: 40,
+      splitRatio: 0.05,
+    });
+    let layout = loadWorkspaceLayout();
+    expect(layout.leftSidebarWidth).toBe(200);
+    expect(layout.filesTreeWidth).toBe(135);
+    expect(layout.splitRatio).toBe(0.28);
+
+    saveWorkspaceLayout({
+      leftSidebarWidth: 900,
+      filesTreeWidth: 700,
+      splitRatio: 0.99,
+    });
+    layout = loadWorkspaceLayout();
+    expect(layout.leftSidebarWidth).toBe(400);
+    expect(layout.filesTreeWidth).toBe(320);
+    expect(layout.splitRatio).toBe(0.72);
+
+    store['zavorth:workspace:layout'] = JSON.stringify({
+      leftSidebarWidth: 'invalid',
+      filesTreeWidth: Number.NaN,
+      splitRatio: null,
+    });
+    layout = loadWorkspaceLayout();
+    expect(layout.leftSidebarWidth).toBe(256);
+    expect(layout.filesTreeWidth).toBe(185);
+    expect(layout.splitRatio).toBe(0.5);
+  });
+
+  it('updates and clamps store actions for leftSidebarWidth, filesTreeWidth, splitRatio, and rightPaneWidth', () => {
+    setLeftSidebarWidthAction(120);
+    expect($workspaceLayout.get().leftSidebarWidth).toBe(200);
+    expect(loadWorkspaceLayout().leftSidebarWidth).toBe(200);
+
+    setLeftSidebarWidthAction(550);
+    expect($workspaceLayout.get().leftSidebarWidth).toBe(400);
+    setLeftSidebarWidthAction(305);
+    expect($workspaceLayout.get().leftSidebarWidth).toBe(305);
+    expect(loadWorkspaceLayout().leftSidebarWidth).toBe(305);
+
+    setFilesTreeWidthAction(50);
+    expect($workspaceLayout.get().filesTreeWidth).toBe(135);
+    expect(loadWorkspaceLayout().filesTreeWidth).toBe(135);
+
+    setFilesTreeWidthAction(500);
+    expect($workspaceLayout.get().filesTreeWidth).toBe(320);
+    setFilesTreeWidthAction(225);
+    expect($workspaceLayout.get().filesTreeWidth).toBe(225);
+    expect(loadWorkspaceLayout().filesTreeWidth).toBe(225);
+
+    setSplitRatioAction(0.1);
+    expect($workspaceLayout.get().splitRatio).toBe(0.28);
+    expect(loadWorkspaceLayout().splitRatio).toBe(0.28);
+
+    setSplitRatioAction(0.95);
+    expect($workspaceLayout.get().splitRatio).toBe(0.72);
+    setSplitRatioAction(0.64);
+    expect($workspaceLayout.get().splitRatio).toBe(0.64);
+    expect(loadWorkspaceLayout().splitRatio).toBe(0.64);
+
+    setRightPaneWidthAction(100);
+    expect($workspaceLayout.get().rightPaneWidth).toBe(360);
+    setRightPaneWidthAction(1200);
+    expect($workspaceLayout.get().rightPaneWidth).toBe(920);
+  });
+
+  it('attaches and cleans up window listeners in startHorizontalDrag on mouseup, blur, or manual abort', () => {
+    const originalWindow = (globalThis as { window?: unknown }).window;
+    const listeners = new Map<string, Set<EventListener>>();
+
+    const mockWindow = {
+      addEventListener: (type: string, fn: EventListener) => {
+        if (!listeners.has(type)) listeners.set(type, new Set());
+        listeners.get(type)?.add(fn);
+      },
+      removeEventListener: (type: string, fn: EventListener) => {
+        listeners.get(type)?.delete(fn);
+      },
+    };
+
+    Object.defineProperty(globalThis, 'window', {
+      value: mockWindow,
+      writable: true,
+      configurable: true,
+    });
+
+    try {
+      const deltas: number[] = [];
+      let endCount = 0;
+
+      startHorizontalDrag(
+        100,
+        (deltaX) => deltas.push(deltaX),
+        () => {
+          endCount += 1;
+        },
+      );
+
+      expect(listeners.get('mousemove')?.size).toBe(1);
+      expect(listeners.get('mouseup')?.size).toBe(1);
+      expect(listeners.get('blur')?.size).toBe(1);
+
+      for (const fn of listeners.get('mousemove') ?? []) {
+        fn({ clientX: 145 } as unknown as Event);
+      }
+      expect(deltas).toEqual([45]);
+
+      for (const fn of [...(listeners.get('mouseup') ?? [])]) {
+        fn({} as Event);
+      }
+      for (const fn of [...(listeners.get('blur') ?? [])]) {
+        fn({} as Event);
+      }
+
+      expect(endCount).toBe(1);
+      expect(listeners.get('mousemove')?.size).toBe(0);
+      expect(listeners.get('mouseup')?.size).toBe(0);
+      expect(listeners.get('blur')?.size).toBe(0);
+
+      let abortEndCount = 0;
+      const cleanup = startHorizontalDrag(
+        200,
+        () => {},
+        () => {
+          abortEndCount += 1;
+        },
+      );
+      expect(listeners.get('mousemove')?.size).toBe(1);
+      cleanup();
+      cleanup();
+      expect(abortEndCount).toBe(1);
+      expect(listeners.get('mousemove')?.size).toBe(0);
+      expect(listeners.get('mouseup')?.size).toBe(0);
+      expect(listeners.get('blur')?.size).toBe(0);
+    } finally {
+      if (originalWindow === undefined) {
+        delete (globalThis as { window?: unknown }).window;
+      } else {
+        Object.defineProperty(globalThis, 'window', {
+          value: originalWindow,
+          writable: true,
+          configurable: true,
+        });
+      }
+    }
   });
 
   it('safely falls back on corrupt JSON data without throwing', () => {
