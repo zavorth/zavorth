@@ -81,7 +81,10 @@ describe('intelligent Jest CI workflow', () => {
   it('caches Bun downloads in every job without caching node_modules', () => {
     for (const job of Object.values(workflow.jobs)) {
       const caches = cacheSteps(job);
-      expect(caches.some((step) => step.with?.path === '~/.bun/install/cache')).toBe(true);
+      const installsBunDependencies = job.steps.some((step) => step.run?.includes('bun install'));
+      if (installsBunDependencies) {
+        expect(caches.some((step) => step.with?.path === '~/.bun/install/cache')).toBe(true);
+      }
       expect(caches.every((step) => !String(step.with?.path).includes('node_modules'))).toBe(true);
     }
   });

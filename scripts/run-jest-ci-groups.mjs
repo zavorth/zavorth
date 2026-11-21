@@ -2,6 +2,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   buildJestExecutionArgs,
   collectJestPassThroughArgs,
@@ -15,7 +16,7 @@ const jestBin = path.join(projectRoot, 'node_modules', 'jest', 'bin', 'jest.js')
 
 const ARCHIVE_GROUPS = [];
 
-const GROUPS = [
+export const GROUPS = [
   {
     id: 'security',
     label: 'Security, privacy and policy contracts',
@@ -83,10 +84,12 @@ const GROUPS = [
     // `domain-zavorthControl`; surface/presentation/web-app -> `domain-web`;
     // surface/application -> `domain-shared`; ecosystem/{mcp,skills,tools} -> `platform`.
     timeoutMs: 3_000_000,
-    paths: ['tests/domain', 'src/domain'],
+    paths: ['tests/domain', 'tests/application', 'tests/presentation', 'tests/surface', 'src/domain'],
     exclude: [
       'tests/domain/channels',
       'tests/domain/surface/application',
+      'tests/domain/surface/SharedSurfaceCommandService.tasks.test.ts',
+      'tests/domain/surface/SharedSurfaceCallbackCommandPolicy.test.ts',
       'tests/domain/surface/presentation/zavorthControl',
       'tests/domain/surface/presentation/web-app',
       'tests/domain/ecosystem/mcp',
@@ -178,10 +181,38 @@ const GROUPS = [
       'tests/domain/ecosystem/tools',
       'tests/unit',
       'tests/voice',
+      'tests/ReasoningEffortGovernanceMirror.test.ts',
+      'tests/host.test.ts',
+      'tests/actions',
+      'tests/agent',
+      'tests/approval-leases',
+      'tests/autonomy',
+      'tests/beta',
+      'tests/benchmarks',
+      'tests/certification',
+      'tests/compose',
+      'tests/desktop',
+      'tests/distribution',
+      'tests/docs',
+      'tests/dogfood',
+      'tests/harness',
+      'tests/i18n',
+      'tests/loop',
+      'tests/lsp',
+      'tests/mascot',
+      'tests/plugin-sdk',
+      'tests/pricing',
+      'tests/search',
+      'tests/shared',
+      'tests/system',
+      'tests/tool-runtime',
+      'tests/tools',
+      'tests/utils',
+      'tests/workflow',
       'devtools',
       'src',
     ],
-    exclude: ['src/ai-gateway', 'src/domain'],
+    exclude: ['tests/benchmarks/memory', 'src/ai-gateway', 'src/domain'],
   },
 ];
 
@@ -193,7 +224,7 @@ const ALL_GROUPS = [...GROUPS, ...ARCHIVE_GROUPS];
 const HEAVY_GROUP_IDS = new Set(['runtime-agent', 'platform', 'zavorth-control', 'domain-services', 'memory-bench']);
 const SLOW_LANE_GROUP_IDS = new Set(['e2e']);
 
-function isFastGroup(group) {
+export function isFastGroup(group) {
   return !HEAVY_GROUP_IDS.has(group.id) && !SLOW_LANE_GROUP_IDS.has(group.id);
 }
 
@@ -394,6 +425,19 @@ function runGroup(group, timeoutMs, passThroughArgs, executionOptions) {
   });
 }
 
+export function resolveReportPath({ explicitPath, reportDirectory, groups, selection }) {
+  if (explicitPath) {
+    return explicitPath;
+  }
+  if (!reportDirectory) {
+    return null;
+  }
+
+  const groupName = groups.length === 1 ? groups[0].id : 'jest-groups';
+  const shardSuffix = selection.shard ? `-shard-${selection.shard.replace('/', '-of-')}` : '';
+  return path.join(reportDirectory, `${groupName}${shardSuffix}.json`);
+}
+
 async function main() {
   if (hasArg('list')) {
     listGroups();
@@ -429,9 +473,24 @@ async function main() {
   }
   console.log(`[test:ci] total: ${formatDurationMs(totalDurationMs)} across ${results.length} group(s)`);
 
-  const reportPath = argValue('report');
+  const reportPath = resolveReportPath({
+    explicitPath: argValue('report'),
+    reportDirectory: process.env.ZAVORTH_JEST_REPORT_DIR,
+    groups: results,
+    selection: executionOptions.selection,
+  });
   if (reportPath) {
     const report = {
+      schemaVersion: 1,
+      createdAt: new Date().toISOString(),
+      context: {
+        workflow: process.env.GITHUB_WORKFLOW || null,
+        runId: process.env.GITHUB_RUN_ID || null,
+        runAttempt: process.env.GITHUB_RUN_ATTEMPT || null,
+        job: process.env.GITHUB_JOB || null,
+        eventName: process.env.GITHUB_EVENT_NAME || null,
+        sha: process.env.GITHUB_SHA || null,
+      },
       totalDurationMs,
       selection: executionOptions.selection,
       groups: results.map((result) => ({
@@ -441,7 +500,9 @@ async function main() {
         durationMs: result.durationMs,
       })),
     };
-    fs.writeFileSync(path.resolve(projectRoot, reportPath), `${JSON.stringify(report, null, 2)}\n`);
+    const absoluteReportPath = path.resolve(projectRoot, reportPath);
+    fs.mkdirSync(path.dirname(absoluteReportPath), { recursive: true });
+    fs.writeFileSync(absoluteReportPath, `${JSON.stringify(report, null, 2)}\n`);
     console.log(`[test:ci] report written to ${reportPath}`);
   }
 
@@ -451,7 +512,10 @@ async function main() {
   }
 }
 
-main().catch((error) => {
-  console.error(`[test:ci] ${error instanceof Error ? error.message : String(error)}`);
-  process.exit(1);
-});
+const isDirectRun = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isDirectRun) {
+  main().catch((error) => {
+    console.error(`[test:ci] ${error instanceof Error ? error.message : String(error)}`);
+    process.exit(1);
+  });
+}

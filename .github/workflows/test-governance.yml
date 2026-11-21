@@ -1,0 +1,109 @@
+name: Test Governance
+
+on:
+  schedule:
+    - cron: '23 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-governance-nightly
+  cancel-in-progress: false
+
+env:
+  ZAVORTH_JEST_CACHE_DIRECTORY: .cache/jest
+  ZAVORTH_JEST_REPORT_DIR: coverage/test-time
+
+jobs:
+  nightly-suite:
+    name: Full Suite and Test Governance
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Restore Bun dependency cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-bun-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-bun-
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Rebuild native modules
+        run: |
+          npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers --silent \
+            || npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers
+
+      - name: Restore Jest cache
+        uses: actions/cache@v6
+        with:
+          path: .cache/jest
+          key: ${{ runner.os }}-jest-nightly-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-jest-nightly-
+
+      - name: Validate flaky test quarantine registry
+        run: node scripts/check-flaky-test-registry.mjs
+
+      - name: Audit Jest group ownership
+        run: node scripts/audit-jest-group-coverage.mjs
+
+      - name: Full grouped suite
+        run: npm run test:ci --silent -- --timeout-ms=600000
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
+
+      - name: Check declared time budgets
+        if: always()
+        run: node scripts/test-time-ratchet.mjs --report=coverage/test-time/jest-groups.json
+
+      - name: Aggregate nightly metrics
+        if: always()
+        run: node scripts/test-metrics.mjs --input=coverage/test-time --output=coverage/test-metrics-summary/summary.json
+
+      - name: Upload nightly timing reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-test-metrics
+          path: coverage/test-time
+          if-no-files-found: ignore
+          retention-days: 90
+
+      - name: Upload nightly metrics summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-test-metrics-summary
+          path: coverage/test-metrics-summary
+          if-no-files-found: ignore
+          retention-days: 90
+
+      - name: Upload test ownership report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-test-ownership
+          path: coverage/test-ownership.json
+          if-no-files-found: ignore
+          retention-days: 30

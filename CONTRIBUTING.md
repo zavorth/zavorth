@@ -116,10 +116,10 @@ environment equivalents are `ZAVORTH_JEST_CHANGED_SINCE`,
 
 ### Test time ratchet
 
-`scripts/test-time-ratchet.mjs` fails when a fast group exceeds its wall-clock
-budget, so slow tests cannot leak into the fast lane. Budgets live in
-`config/test-time-ratchet.json` (default 300s per fast group, with per-group
-overrides).
+`scripts/test-time-ratchet.mjs` fails when a group exceeds its declared
+wall-clock budget. Budgets live in `config/test-time-ratchet.json`: fast groups
+use the 300s default or per-group overrides; slow and sharded groups are checked
+only when an explicit budget is configured.
 
 ```bash
 # 1. measure the fast lane and write a report
@@ -133,7 +133,60 @@ node scripts/test-time-ratchet.mjs --report=coverage/test-time-report.json --upd
 ```
 
 If a fast group goes over budget, move its slow tests to the slow lane or split
-the group; only refresh budgets when the growth is expected.
+the group; only refresh budgets when the growth is expected. Baseline refresh is
+restricted to complete, unsharded reports and preserves slow/shard budgets.
+
+### Test governance and metrics
+
+Every CI Jest invocation writes a timing report below `coverage/test-time`
+when `ZAVORTH_JEST_REPORT_DIR` is set. Jobs upload these reports as
+`jest-metrics-*` artifacts, including after failures, and the informational
+`test-metrics` job publishes a consolidated summary. The nightly
+`Test Governance` workflow runs the complete suite, checks all declared budgets
+and retains raw reports and summaries for 90 days. GitHub's normal failed-run
+notification is the alert channel.
+
+To consolidate reports downloaded from one or more runs into trends and status
+transitions:
+
+```bash
+node scripts/test-metrics.mjs --input=artifacts/jest-metrics --output=artifacts/test-metrics-summary/summary.json
+```
+
+Only complete full or full-fallback executions participate in duration trends.
+Affected runs remain visible in totals but are not compared as equivalent
+suites. A pass/fail transition is investigation evidence, not automatic proof
+of flakiness.
+
+The ownership gate uses Jest's own discovery and requires exactly one group per
+test:
+
+```bash
+node scripts/audit-jest-group-coverage.mjs
+# Offline/fixture form: node scripts/audit-jest-group-coverage.mjs --files=<json-array> --output=<report>
+```
+
+Missing or duplicate ownership fails the build. The desktop exclusion already
+present in the runner is explicitly listed in `config/test-ownership.json`
+with an owner and expiration; it remains visible as an exemption and never
+counts as owned coverage. Expired exemptions fail. New test directories must be
+assigned deliberately instead of receiving a silent catch-all exemption.
+
+`config/flaky-tests.json` records temporary quarantines. Every entry requires
+`testPath`, `owner`, `reason`, `addedAt` and `expiresAt`. Validate it with:
+
+```bash
+node scripts/check-flaky-test-registry.mjs
+```
+
+Quarantine never skips or retries a test. Expiration requires fixing the test,
+removing the record, or consciously renewing it with fresh evidence; duplicate
+and expired records fail the build and nightly run.
+
+When governance fails, start with the artifact summary and the raw report for
+the affected group/shard. Assign missing tests or remove duplicate ownership,
+investigate status transitions before registering flakiness, and adjust budgets
+only from complete measured evidence.
 
 Desktop app (optional):
 

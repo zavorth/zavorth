@@ -29,6 +29,33 @@ describe('test time ratchet', () => {
       expect(evaluateTimeRatchet(report, baseline)).toEqual([]);
     });
 
+    it('checks a slow group when a full-run budget is declared', () => {
+      const report = {
+        groups: [{ id: 'runtime-agent', lane: 'slow', status: 'passed', durationMs: 3_100_000 }],
+      };
+      const budgets = { ...baseline, slowBudgetSeconds: { 'runtime-agent': 3000 } };
+
+      expect(evaluateTimeRatchet(report, budgets)).toEqual([
+        { id: 'runtime-agent', measuredSeconds: 3100, budgetSeconds: 3000 },
+      ]);
+    });
+
+    it('uses the shard budget instead of the full slow budget', () => {
+      const report = {
+        selection: { shard: '1/2' },
+        groups: [{ id: 'platform', lane: 'slow', status: 'passed', durationMs: 1_600_000 }],
+      };
+      const budgets = {
+        ...baseline,
+        slowBudgetSeconds: { platform: 2400 },
+        shardBudgetSeconds: { platform: 1500 },
+      };
+
+      expect(evaluateTimeRatchet(report, budgets)).toEqual([
+        { id: 'platform', measuredSeconds: 1600, budgetSeconds: 1500 },
+      ]);
+    });
+
     it('uses the per-group override budget when present', () => {
       const report = {
         groups: [{ id: 'api', lane: 'fast', status: 'passed', durationMs: 200_000 }],
@@ -73,6 +100,19 @@ describe('test time ratchet', () => {
     it('preserves the existing default budget', () => {
       const next = buildBaselineFromReport({ groups: [] }, baseline);
       expect(next.defaultFastBudgetSeconds).toBe(300);
+    });
+
+    it('preserves slow and shard budgets when refreshing fast measurements', () => {
+      const budgets = {
+        ...baseline,
+        slowBudgetSeconds: { platform: 2400 },
+        shardBudgetSeconds: { platform: 1500 },
+      };
+
+      const next = buildBaselineFromReport({ groups: [] }, budgets);
+
+      expect(next.slowBudgetSeconds).toEqual({ platform: 2400 });
+      expect(next.shardBudgetSeconds).toEqual({ platform: 1500 });
     });
 
     it('falls back to a 300s default when no baseline exists', () => {

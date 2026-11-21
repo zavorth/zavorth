@@ -13,6 +13,7 @@ permissions:
 env:
   ZAVORTH_JEST_CHANGED_SINCE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || '' }}
   ZAVORTH_JEST_CACHE_DIRECTORY: .cache/jest
+  ZAVORTH_JEST_REPORT_DIR: coverage/test-time
 
 jobs:
   build:
@@ -47,6 +48,12 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile --ignore-scripts
 
+      - name: Validate flaky test quarantine registry
+        run: node scripts/check-flaky-test-registry.mjs
+
+      - name: Audit Jest group ownership
+        run: node scripts/audit-jest-group-coverage.mjs
+
       - name: TypeScript type-check
         run: node --max-old-space-size=4096 node_modules/typescript/bin/tsc --noEmit --pretty false
 
@@ -62,6 +69,15 @@ jobs:
         run: |
           test -d dist || (echo "dist/ directory not found after build" && exit 1)
           test -f dist/index.js || (echo "dist/index.js not found after build" && exit 1)
+
+      - name: Upload test ownership report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-ownership
+          path: coverage/test-ownership.json
+          if-no-files-found: ignore
+          retention-days: 30
 
   test-core:
     name: Core Tests
@@ -145,6 +161,15 @@ jobs:
       - name: Channel completeness (all factory channels first-class)
         run: npx jest tests/domain/channels/infrastructure/gateway/ChannelCompletenessService.test.ts tests/domain/channels/infrastructure/gateway/WebhookGateway.completeness.test.ts tests/domain/channels/application/services/ReachChannelSpineService.test.ts --runInBand --forceExit --coverage=false --cacheDirectory=.cache/jest
 
+      - name: Upload Jest timing reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jest-metrics-test-core
+          path: coverage/test-time
+          if-no-files-found: ignore
+          retention-days: 30
+
   test-sharded:
     name: ${{ matrix.group }} (${{ matrix.shard }}/2)
     runs-on: ubuntu-latest
@@ -201,6 +226,19 @@ jobs:
         env:
           NODE_OPTIONS: --max-old-space-size=8192
 
+      - name: Check shard time budget
+        if: always()
+        run: node scripts/test-time-ratchet.mjs --report=coverage/test-time/${{ matrix.group }}-shard-${{ matrix.shard }}-of-2.json
+
+      - name: Upload Jest timing report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jest-metrics-${{ matrix.group }}-${{ matrix.shard }}
+          path: coverage/test-time
+          if-no-files-found: ignore
+          retention-days: 30
+
   monorepo-suite:
     name: Monorepo Suite (grouped)
     runs-on: ubuntu-latest
@@ -252,6 +290,15 @@ jobs:
         run: npm run test:ci --silent -- --timeout-ms=600000
         env:
           NODE_OPTIONS: --max-old-space-size=8192
+
+      - name: Upload Jest timing report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jest-metrics-monorepo-suite
+          path: coverage/test-time
+          if-no-files-found: ignore
+          retention-days: 90
 
   test-surfaces:
     name: Surface Tests
@@ -323,6 +370,15 @@ jobs:
       - name: Domain shared tests
         run: npm run test:ci:domain-shared --silent
 
+      - name: Upload Jest timing reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jest-metrics-test-surfaces
+          path: coverage/test-time
+          if-no-files-found: ignore
+          retention-days: 30
+
   test-platform:
     name: Integration Tests
     runs-on: ubuntu-latest
@@ -372,6 +428,15 @@ jobs:
       - name: Integration tests
         run: npm run test:ci:integration --silent
 
+      - name: Upload Jest timing reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jest-metrics-test-platform
+          path: coverage/test-time
+          if-no-files-found: ignore
+          retention-days: 30
+
   test-apps:
     name: App Tests (Vitest/Bun outside root Jest)
     runs-on: ubuntu-latest
@@ -420,6 +485,43 @@ jobs:
         run: npm run test:apps --silent -- --app=desktop-legacy
         env:
           NODE_OPTIONS: --max-old-space-size=8192
+
+  test-metrics:
+    name: Test Metrics Summary
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: [build, test-core, test-sharded, test-surfaces, test-platform]
+    if: always() && needs.build.result == 'success'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Download Jest timing reports
+        uses: actions/download-artifact@v4
+        with:
+          pattern: jest-metrics-*
+          path: artifacts/jest-metrics
+          merge-multiple: false
+
+      - name: Aggregate test metrics
+        run: node scripts/test-metrics.mjs --input=artifacts/jest-metrics --output=artifacts/test-metrics-summary/summary.json
+
+      - name: Upload test metrics summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-metrics-summary
+          path: artifacts/test-metrics-summary
+          if-no-files-found: ignore
+          retention-days: 90
 
   release-check:
     name: Release Readiness
