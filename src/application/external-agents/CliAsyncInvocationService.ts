@@ -25,7 +25,10 @@ import type {
   ExternalAgentLivenessRecord,
   ExternalAgentLivenessSignal,
 } from '../../domain/ecosystem/domain/external-agents/ExternalAgentInvocationState.js';
-import type { ExternalAgentInvocationQueueAdapter } from '../../shared/infrastructure/external-agents/ExternalAgentInvocationQueueAdapter.js';
+import type {
+  ExternalAgentInvocationClaim,
+  ExternalAgentInvocationQueueAdapter,
+} from '../../shared/infrastructure/external-agents/ExternalAgentInvocationQueueAdapter.js';
 import {
   ExternalAgentProgressProjector,
   type ExternalAgentSessionEvent,
@@ -139,13 +142,21 @@ export class CliAsyncInvocationService {
       recentSignals: [],
     };
 
-    if (this.queueAdapter) {
-      try {
-        this.queueAdapter.enqueueInvocation(initialState);
-      } catch (queueError: unknown) {
-        logger.warn('[CliAsyncInvocationService] Failed to enqueue initial invocation', queueError);
-      }
+    if (!this.queueAdapter) {
+      throw new Error(`External invocation ${options.invocationId} requires a durable queue claim before spawn.`);
     }
+    let queueClaim: ExternalAgentInvocationClaim | null = null;
+    const claimed = this.queueAdapter.enqueueInvocation(initialState, undefined, {
+      workerId: `cli-${process.pid}-${options.invocationId}`,
+      leaseMs: idleWindowSec * 2 * 1000,
+    });
+    if (typeof claimed.fencingToken !== 'number') {
+      throw new Error(`External invocation ${options.invocationId} did not receive a fencing token.`);
+    }
+    queueClaim = {
+      workerId: claimed.leaseOwner || `cli-${process.pid}-${options.invocationId}`,
+      fencingToken: claimed.fencingToken,
+    };
 
     if (options.onSessionEvent) {
       options.onSessionEvent(this.projector.projectToSessionEvent(initialState, 'invocation:running'));
@@ -176,8 +187,8 @@ export class CliAsyncInvocationService {
         status: 'failed',
         terminationReason: failureReason,
       };
-      if (this.queueAdapter) {
-        this.queueAdapter.failInvocation(options.invocationId, 'failed', failureReason);
+      if (this.queueAdapter && queueClaim) {
+        this.queueAdapter.failInvocation(options.invocationId, queueClaim, 'failed', failureReason);
       }
       if (options.onSessionEvent) {
         options.onSessionEvent(this.projector.projectToSessionEvent(initialState, 'invocation:failed'));
@@ -306,16 +317,16 @@ export class CliAsyncInvocationService {
           recentSignals: [...active.signals],
         };
 
-        if (this.queueAdapter) {
+        if (this.queueAdapter && queueClaim) {
           try {
             this.queueAdapter.heartbeatInvocation(
               options.invocationId,
-              `pid-${pid}`,
+              queueClaim,
               idleWindowSec * 2 * 1000,
               record,
             );
-          } catch {
-            // Heartbeat persistence best-effort
+          } catch (heartbeatError: unknown) {
+            logger.warn('[CliAsyncInvocationService] Failed to persist invocation heartbeat', heartbeatError);
           }
         }
 
@@ -393,18 +404,28 @@ export class CliAsyncInvocationService {
           terminationReason,
         };
 
-        if (this.queueAdapter) {
+        if (this.queueAdapter && queueClaim) {
           try {
-            if (finalStatus === 'completed') {
-              this.queueAdapter.completeInvocation(options.invocationId, code, stdout.slice(-1000), stderr.slice(-1000));
-            } else {
-              this.queueAdapter.failInvocation(
-                options.invocationId,
-                finalStatus,
-                terminationReason || `Process exited with code ${code}`,
-                stdout.slice(-1000),
-                stderr.slice(-1000),
-              );
+            const persisted = finalStatus === 'completed'
+              ? this.queueAdapter.completeInvocation(
+                  options.invocationId,
+                  queueClaim,
+                  code,
+                  stdout.slice(-1000),
+                  stderr.slice(-1000),
+                )
+              : this.queueAdapter.failInvocation(
+                  options.invocationId,
+                  queueClaim,
+                  finalStatus,
+                  terminationReason || `Process exited with code ${code}`,
+                  stdout.slice(-1000),
+                  stderr.slice(-1000),
+                );
+            if (!persisted) {
+              logger.warn('[CliAsyncInvocationService] Ignored final status from a stale invocation claim', {
+                invocationId: options.invocationId,
+              });
             }
           } catch (queueErr: unknown) {
             logger.warn('[CliAsyncInvocationService] Failed to persist final queue status', queueErr);

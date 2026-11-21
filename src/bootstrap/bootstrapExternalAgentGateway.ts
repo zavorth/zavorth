@@ -9,7 +9,8 @@
  */
 
 import { ExternalAgentTransportAdapterRegistry } from '../application/external-agents/ExternalAgentTransportAdapterRegistry.js';
-import { ZavorthExternalAgentGatewayService } from '../domain/execution/application/ZavorthExternalAgentGatewayService.js';
+import type { ZavorthExternalAgentGatewayService } from '../domain/execution/application/ZavorthExternalAgentGatewayService.js';
+import { getSharedExternalAgentGateway } from '../domain/execution/application/ExternalAgentGatewayCompositionRoot.js';
 import { DEFAULT_EXTERNAL_AGENT_PROFILES } from '../application/external-agents/DefaultExternalAgentProfiles.js';
 import { ServiceRegistry } from './ServiceRegistry.js';
 import { ServiceTokens } from './ServiceTokens.js';
@@ -27,8 +28,7 @@ export interface ExternalAgentGatewayBootstrap {
  */
 export function bootstrapExternalAgentGateway(): ExternalAgentGatewayBootstrap {
   const transportRegistry = new ExternalAgentTransportAdapterRegistry();
-
-  const gateway = new ZavorthExternalAgentGatewayService({
+  const gateway = getSharedExternalAgentGateway({
     projectRoot: process.cwd(),
   });
 

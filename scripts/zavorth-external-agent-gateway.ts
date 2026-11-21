@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { ZavorthExternalAgentGatewayService } from '../src/domain/execution/application/ZavorthExternalAgentGatewayService.js';
+import { getSharedExternalAgentGateway } from '../src/domain/execution/application/ExternalAgentGatewayCompositionRoot.js';
 import type {
   ZavorthExternalAgentAdapterKind,
   ZavorthExternalAgentIsolationKind,
@@ -126,7 +126,7 @@ async function main(): Promise<void> {
   }
 
   const options = parseArgs(rawArgs);
-  const service = new ZavorthExternalAgentGatewayService();
+  const service = getSharedExternalAgentGateway();
 
   if (options.action === 'register') {
     const receipt = service.registerProfile({

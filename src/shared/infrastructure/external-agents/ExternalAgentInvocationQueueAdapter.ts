@@ -25,6 +25,16 @@ export interface ExternalAgentInvocationQueueAdapterRuntime {
   now?: () => string;
 }
 
+export interface ExternalAgentInvocationClaim {
+  workerId: string;
+  fencingToken: number;
+}
+
+export interface ExternalAgentInvocationClaimOptions {
+  workerId: string;
+  leaseMs: number;
+}
+
 export class ExternalAgentInvocationQueueAdapter {
   private readonly store: AgentWorkflowQueueStore;
   private readonly now: () => string;
@@ -40,56 +50,90 @@ export class ExternalAgentInvocationQueueAdapter {
   public enqueueInvocation(
     state: ExternalAgentInvocationState,
     request?: Partial<UniversalAgentRequest>,
+    claimOptions?: ExternalAgentInvocationClaimOptions,
   ): UniversalAgentWorkflowJob {
-    const nowIso = this.now();
-    const job: UniversalAgentWorkflowJob = {
-      id: state.invocationId,
-      kind: 'external_agent_invocation',
-      runId: state.invocationId,
-      approvalId: `ext-approval-${state.invocationId}`,
-      request: {
-        userId: request?.userId || 'operator',
-        channel: request?.channel || 'unknown',
-        text: request?.text || `External agent invocation ${state.profileId}`,
-        workspace: request?.workspace || null,
+    let job = this.store.getJob(state.invocationId);
+    if (!job) {
+      const nowIso = this.now();
+      const candidate: UniversalAgentWorkflowJob = {
+        id: state.invocationId,
+        kind: 'external_agent_invocation',
+        runId: state.invocationId,
+        approvalId: `ext-approval-${state.invocationId}`,
+        request: {
+          userId: request?.userId || 'operator',
+          channel: request?.channel || 'unknown',
+          text: request?.text || `External agent invocation ${state.profileId}`,
+          workspace: request?.workspace || null,
+          metadata: {
+            profileId: state.profileId,
+            invocationId: state.invocationId,
+            ...(request?.metadata || {}),
+          },
+        },
+        status: 'queued',
+        createdAt: state.startedAt || nowIso,
+        updatedAt: nowIso,
+        attempts: 0,
+        maxAttempts: 1,
+        leaseOwner: null,
+        leaseExpiresAt: null,
+        lockedAt: null,
+        heartbeatAt: null,
+        nextRunAt: nowIso,
+        backoffMs: 1000,
+        completedAt: null,
+        failedAt: null,
+        cancelledAt: null,
+        lastError: null,
+        resultRunStatus: 'queued',
         metadata: {
           profileId: state.profileId,
           invocationId: state.invocationId,
-          ...(request?.metadata || {}),
+          lastSignal: state.lastSignal,
+          heartbeatMisses: state.heartbeatMisses,
+          stdoutTail: state.stdoutTail,
+          stderrTail: state.stderrTail,
+          recentSignals: state.recentSignals || [],
         },
-      },
-      status: state.status === 'queued' ? 'queued' : 'running',
-      createdAt: state.startedAt || nowIso,
-      updatedAt: nowIso,
-      attempts: 0,
-      maxAttempts: 1,
-      leaseOwner: null,
-      leaseExpiresAt: null,
-      metadata: {
-        profileId: state.profileId,
-        invocationId: state.invocationId,
-        lastSignal: state.lastSignal,
-        heartbeatMisses: state.heartbeatMisses,
-        stdoutTail: state.stdoutTail,
-        stderrTail: state.stderrTail,
-        recentSignals: state.recentSignals || [],
-      },
-    };
+      };
+      job = this.store.createJobIfAbsent(candidate) || this.store.getJob(state.invocationId);
+      if (!job) {
+        throw new Error(`Could not enqueue external agent invocation ${state.invocationId}.`);
+      }
+    }
+    if (job.kind !== 'external_agent_invocation') {
+      throw new Error(`Workflow job ${state.invocationId} belongs to another consumer kind.`);
+    }
 
-    const upserted = this.store.upsertJob(job);
-    return upserted || job;
+    if (!claimOptions) {
+      return job;
+    }
+    const [claimed] = this.store.claimQueuedJobs({
+      jobId: job.id,
+      kind: 'external_agent_invocation',
+      workerId: claimOptions.workerId,
+      now: this.now(),
+      leaseMs: claimOptions.leaseMs,
+      limit: 1,
+    });
+    if (!claimed || typeof claimed.fencingToken !== 'number') {
+      throw new Error(`Could not claim external agent invocation ${state.invocationId}.`);
+    }
+    return claimed;
   }
 
   public heartbeatInvocation(
     jobId: string,
-    workerId: string,
+    claim: ExternalAgentInvocationClaim,
     leaseMs: number,
     liveness?: ExternalAgentLivenessRecord,
   ): UniversalAgentWorkflowJob | null {
     const nowIso = this.now();
     const options: AgentWorkflowQueueHeartbeatOptions = {
       jobId,
-      workerId,
+      workerId: claim.workerId,
+      fencingToken: claim.fencingToken,
       now: nowIso,
       leaseMs,
     };
@@ -112,7 +156,11 @@ export class ExternalAgentInvocationQueueAdapter {
           recentSignals: recent,
         },
       };
-      return this.store.upsertJob(updated, { expectedLeaseOwner: workerId });
+      return this.store.upsertJob(updated, {
+        expectedLeaseOwner: claim.workerId,
+        expectedFencingToken: claim.fencingToken,
+        expectedVersion: job.version,
+      });
     }
 
     return job;
@@ -120,12 +168,12 @@ export class ExternalAgentInvocationQueueAdapter {
 
   public completeInvocation(
     jobId: string,
+    claim: ExternalAgentInvocationClaim,
     exitCode: number | null = 0,
     stdoutTail?: string,
     stderrTail?: string,
   ): UniversalAgentWorkflowJob | null {
-    const jobs = this.store.listJobs();
-    const existing = jobs.find((j) => j.id === jobId);
+    const existing = this.store.getJob(jobId);
     if (!existing) {
       return null;
     }
@@ -135,6 +183,13 @@ export class ExternalAgentInvocationQueueAdapter {
       ...existing,
       status: 'completed',
       updatedAt: nowIso,
+      completedAt: nowIso,
+      nextRunAt: null,
+      leaseOwner: null,
+      leaseExpiresAt: null,
+      lockedAt: null,
+      heartbeatAt: null,
+      resultRunStatus: 'completed',
       metadata: {
         ...(existing.metadata || {}),
         exitCode,
@@ -143,18 +198,22 @@ export class ExternalAgentInvocationQueueAdapter {
         completedAt: nowIso,
       },
     };
-    return this.store.upsertJob(updated);
+    return this.store.upsertJob(updated, {
+      expectedLeaseOwner: claim.workerId,
+      expectedFencingToken: claim.fencingToken,
+      expectedVersion: existing.version,
+    });
   }
 
   public failInvocation(
     jobId: string,
+    claim: ExternalAgentInvocationClaim,
     status: 'failed' | 'timeout-heartbeat' | 'cancelled',
     reason: string,
     stdoutTail?: string,
     stderrTail?: string,
   ): UniversalAgentWorkflowJob | null {
-    const jobs = this.store.listJobs();
-    const existing = jobs.find((j) => j.id === jobId);
+    const existing = this.store.getJob(jobId);
     if (!existing) {
       return null;
     }
@@ -165,7 +224,15 @@ export class ExternalAgentInvocationQueueAdapter {
       ...existing,
       status: mappedStatus,
       updatedAt: nowIso,
+      failedAt: nowIso,
+      cancelledAt: status === 'cancelled' ? nowIso : existing.cancelledAt,
+      nextRunAt: null,
+      leaseOwner: null,
+      leaseExpiresAt: null,
+      lockedAt: null,
+      heartbeatAt: null,
       lastError: reason,
+      resultRunStatus: mappedStatus,
       metadata: {
         ...(existing.metadata || {}),
         detailedStatus: status,
@@ -175,11 +242,14 @@ export class ExternalAgentInvocationQueueAdapter {
         failedAt: nowIso,
       },
     };
-    return this.store.upsertJob(updated);
+    return this.store.upsertJob(updated, {
+      expectedLeaseOwner: claim.workerId,
+      expectedFencingToken: claim.fencingToken,
+      expectedVersion: existing.version,
+    });
   }
 
   public getInvocation(jobId: string): UniversalAgentWorkflowJob | null {
-    const jobs = this.store.listJobs();
-    return jobs.find((j) => j.id === jobId) || null;
+    return this.store.getJob(jobId);
   }
 }

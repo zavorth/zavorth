@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { ZavorthExternalAgentGatewayService } from '../src/domain/execution/application/ZavorthExternalAgentGatewayService.js';
+import { getSharedExternalAgentGateway } from '../src/domain/execution/application/ExternalAgentGatewayCompositionRoot.js';
 
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
@@ -45,7 +45,7 @@ async function main(): Promise<void> {
     return;
   }
 
-  const service = new ZavorthExternalAgentGatewayService();
+  const service = getSharedExternalAgentGateway();
   const profiles = service.buildRegistrySnapshot().profiles;
   const profile = profiles.find((p) => p.id === agentId);
 

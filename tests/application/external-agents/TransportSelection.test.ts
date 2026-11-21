@@ -5,6 +5,12 @@ import {
   resetSharedExternalAgentGatewayForTests,
 } from '../../../src/domain/execution/application/ExternalAgentGatewayCompositionRoot.js';
 import { ZavorthExternalAgentGatewayService } from '../../../src/domain/execution/application/ZavorthExternalAgentGatewayService.js';
+import { ExternalAgentInvocationQueueAdapter } from '../../../src/shared/infrastructure/external-agents/ExternalAgentInvocationQueueAdapter.js';
+import { MemoryAgentWorkflowQueueStore } from '../../../src/domain/execution/infrastructure/agent/AgentWorkflowQueueStore.js';
+
+function createTestQueueAdapter(): ExternalAgentInvocationQueueAdapter {
+  return new ExternalAgentInvocationQueueAdapter(new MemoryAgentWorkflowQueueStore());
+}
 
 describe('TransportSelectionPolicy (Phase P1.a)', () => {
   const policy = new TransportSelectionPolicy();
@@ -96,7 +102,7 @@ describe('ExternalAgentGatewayCompositionRoot (Phase P1.a)', () => {
   });
 
   it('returns the same managed instance across surfaces (singleton proof)', () => {
-    const first = getSharedExternalAgentGateway();
+    const first = getSharedExternalAgentGateway({ queueAdapter: createTestQueueAdapter() });
     const second = getSharedExternalAgentGateway();
     const third = getSharedExternalAgentGateway({ registryFile: 'ignored-second-options.json' });
     expect(second).toBe(first);
@@ -105,11 +111,14 @@ describe('ExternalAgentGatewayCompositionRoot (Phase P1.a)', () => {
   });
 
   it('first-wins: later options never reconfigure the shared instance', () => {
-    const first = getSharedExternalAgentGateway({ registryFile: 'first-wins.json' });
+    const first = getSharedExternalAgentGateway({
+      registryFile: 'first-wins.json',
+      queueAdapter: createTestQueueAdapter(),
+    });
     const second = getSharedExternalAgentGateway({ registryFile: 'other.json' });
     expect(second).toBe(first);
     resetSharedExternalAgentGatewayForTests();
-    const recreated = getSharedExternalAgentGateway();
+    const recreated = getSharedExternalAgentGateway({ queueAdapter: createTestQueueAdapter() });
     expect(recreated).not.toBe(first);
   });
 });

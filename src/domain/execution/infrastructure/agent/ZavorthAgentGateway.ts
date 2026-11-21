@@ -40,6 +40,7 @@ import {
   MemoryAgentWorkflowQueueStore,
   type AgentWorkflowQueueStore,
   type AgentWorkflowQueueStoreDescriptor,
+  type AgentWorkflowQueueUpsertOptions,
 } from './AgentWorkflowQueueStore.js';
 
 import { resolveAgentGatewayTraceId, withAgentGatewayTraceMetadata } from './AgentGatewayTelemetry.js';
@@ -227,12 +228,12 @@ export class ZavorthAgentGateway {
         upstreamOnRunCreated?.(run, request);
         this.inFlightRuns.set(run.id, run);
         this.runs.set(run.id, run);
-        this.persistRuns();
+        this.persistRun(run);
       },
       onRunCompleted: (run, request, replyText) => {
         upstreamOnRunCompleted?.(run, request, replyText);
         this.inFlightRuns.delete(run.id);
-        this.persistRuns();
+        this.runs.set(run.id, run);
       },
     });
     this.runStore = runtime.runStore || new MemoryAgentRunStore();
@@ -286,9 +287,9 @@ export class ZavorthAgentGateway {
       runService: this.runService,
       runs: this.runs,
       pendingExecutions: this.pendingExecutions,
-      persistWorkflowJob: (job) => this.persistWorkflowJob(job),
-      persistWorkflowJobs: () => this.persistWorkflowJobs(),
-      persistRuns: () => this.persistRuns(),
+      persistWorkflowJob: (job, options) => this.persistWorkflowJob(job, options),
+      persistRun: (run) => this.persistRun(run),
+      getRun: (runId) => this.getRun(runId),
       refreshRuns: () => this.refreshRuns(),
       refreshWorkflowJobs: () => this.refreshWorkflowJobs(),
       nowIso: () => this.nowIso(),
@@ -380,7 +381,7 @@ export class ZavorthAgentGateway {
       await this.applyTrustedOperatorAutoApprovals(result.run);
       await this.broadcastPendingApprovalPrompts(result.run);
     }
-    this.persistAll();
+    this.persistAll(result.run);
     return result;
   }
 
@@ -525,8 +526,8 @@ export class ZavorthAgentGateway {
         id: `${job.id}:queued`,
         runId: run.id,
         kind: 'status',
-        title: 'Execution duravel na queue',
-        detail: 'O request sobreviveu ao restart e aguardara um worker/executor available.',
+        title: 'Execution queued durably',
+        detail: 'The request survived the restart and is waiting for an available worker or executor.',
         status: 'pending',
         createdAt: now,
         metadata: {
@@ -535,7 +536,7 @@ export class ZavorthAgentGateway {
       });
       this.runs.set(run.id, run);
       this.workflowJobs.set(job.id, job);
-      this.persistRuns();
+      this.persistRun(run);
       this.persistWorkflowJob(job);
       return {
         ok: true,
@@ -554,8 +555,7 @@ export class ZavorthAgentGateway {
     this.pendingExecutions.delete(run.id);
     this.runs.set(result.run.id, result.run);
     this.workflowJobs.set(job.id, job);
-    this.persistRuns();
-    this.persistWorkflowJob(job);
+    this.persistRun(result.run);
     return {
       ...result,
       approval,
@@ -621,11 +621,9 @@ export class ZavorthAgentGateway {
     }
     this.pendingExecutions.delete(run.id);
     this.runs.set(run.id, run);
-    this.persistRuns();
+    this.persistRun(run);
     if (job) {
       this.persistWorkflowJob(job);
-    } else {
-      this.persistWorkflowJobs();
     }
     return {
       ok: true,
@@ -679,10 +677,18 @@ export class ZavorthAgentGateway {
     return this.workflowWorker.processQueuedWorkflows(options);
   }
 
-  public heartbeatWorkflowJob(jobId: string): UniversalAgentWorkflowJob | null {
-    return this.workflowWorker.heartbeatWorkflowJob(jobId);
+  public heartbeatWorkflowJob(jobId: string, fencingToken?: number): UniversalAgentWorkflowJob | null {
+    return this.workflowWorker.heartbeatWorkflowJob(jobId, fencingToken);
   }
   public getRun(runId: string): UniversalAgentRun | null {
+    const cached = this.runs.get(runId);
+    if (cached) {
+      return cached;
+    }
+    const persisted = this.runStore.getRun(runId);
+    if (persisted) {
+      this.runs.set(persisted.id, this.ensureRunTraceId(persisted));
+    }
     return this.runs.get(runId) || null;
   }
 
@@ -747,7 +753,7 @@ export class ZavorthAgentGateway {
     }
 
     this.runs.set(run.id, run);
-    this.persistRuns();
+    this.persistRun(run);
     return {
       ok: true,
       action,
@@ -910,7 +916,7 @@ export class ZavorthAgentGateway {
     return this.workflowWorker.mergeExecutionOptions(base, override);
   }
   private hydrateRuns(): void {
-    for (const run of this.runStore.loadRuns()) {
+    for (const run of this.runStore.listRuns({ limit: 200 })) {
       this.runs.set(run.id, this.ensureRunTraceId(run));
     }
   }
@@ -934,34 +940,41 @@ export class ZavorthAgentGateway {
     this.hydrateWorkflowJobs();
   }
 
-  private persistAll(): void {
-    this.persistRuns();
-    this.persistWorkflowJobs();
-  }
-
-  private persistRuns(): void {
-    this.runStore.saveRuns(this.listRuns(200));
-  }
-
-  private persistWorkflowJobs(): void {
-    if (this.workflowQueueStore.replaceJobs) {
-      this.workflowQueueStore.replaceJobs(this.listWorkflowJobs(200));
-      return;
-    }
-    for (const job of this.listWorkflowJobs(200)) {
-      this.workflowQueueStore.upsertJob(job);
+  private persistAll(run: UniversalAgentRun): void {
+    this.persistRun(run);
+    for (const job of this.workflowJobs.values()) {
+      if (job.runId === run.id) {
+        this.persistWorkflowJob(job);
+      }
     }
   }
 
-  private persistWorkflowJob(job: UniversalAgentWorkflowJob): void {
-    const persisted = this.workflowQueueStore.upsertJob(job, {
-      expectedLeaseOwner: job.leaseOwner || undefined,
+  private persistRun(run: UniversalAgentRun): UniversalAgentRun {
+    const persisted = this.runStore.upsertRun(run, {
+      expectedVersion: run.version,
     });
-    if (persisted) {
-      this.workflowJobs.set(persisted.id, persisted);
-      return;
+    if (!persisted) {
+      throw new Error(`Optimistic concurrency conflict while persisting agent run ${run.id}.`);
     }
-    this.persistWorkflowJobs();
+    Object.assign(run, persisted);
+    this.runs.set(run.id, run);
+    return run;
+  }
+
+  private persistWorkflowJob(
+    job: UniversalAgentWorkflowJob,
+    options: AgentWorkflowQueueUpsertOptions = {},
+  ): UniversalAgentWorkflowJob | null {
+    const persisted = this.workflowQueueStore.upsertJob(job, {
+      ...options,
+      expectedVersion: options.expectedVersion ?? job.version,
+    });
+    if (!persisted) {
+      return null;
+    }
+    Object.assign(job, persisted);
+    this.workflowJobs.set(job.id, job);
+    return job;
   }
 
   private nowIso(): string {

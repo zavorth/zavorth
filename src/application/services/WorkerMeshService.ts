@@ -16,10 +16,11 @@ import {
   type WorkerProfile,
   type ZavorthWorkerHealthStatus,
 } from '../../contracts/skill/ZavorthSkillWorkerMeshContract.js';
-import {
+import type {
   ZavorthExternalAgentGatewayService,
-  type ZavorthExternalAgentRegisterInput,
+  ZavorthExternalAgentRegisterInput,
 } from '../../domain/execution/application/ZavorthExternalAgentGatewayService.js';
+import { getSharedExternalAgentGateway } from '../../domain/execution/application/ExternalAgentGatewayCompositionRoot.js';
 import type { ZavorthExternalAgentProfile } from '../../contracts/external/ZavorthExternalAgentGatewayContract.js';
 import { AgentSwarmMeshService } from '../../domain/ecosystem/infrastructure/external-agents/AgentSwarmMeshService.js';
 import { logger } from '../../ai-gateway/shared/utils/logger.js';
@@ -78,7 +79,7 @@ export class WorkerMeshService {
     this.now = runtime.now || (() => new Date());
     this.gateway =
       runtime.gateway ||
-      new ZavorthExternalAgentGatewayService({ projectRoot: this.projectRoot });
+      getSharedExternalAgentGateway({ projectRoot: this.projectRoot });
     this.fetchImpl = runtime.fetchImpl || (typeof fetch === 'function' ? fetch.bind(globalThis) : null);
     this.execFileSyncImpl = runtime.execFileSyncImpl || execFileSync;
     this.swarmMesh = runtime.swarmMesh || new AgentSwarmMeshService();

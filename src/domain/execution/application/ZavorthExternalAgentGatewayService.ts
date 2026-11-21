@@ -28,6 +28,7 @@ import { TransportNegotiationPolicy } from '../../../application/external-agents
 import type { TransportDegradationNotice } from '../../ecosystem/domain/external-agents/TransportDegradationNotice.js';
 import { resolveInvocationChain } from '../../../application/external-agents/TransportChainResolverService.js';
 import { CliAsyncInvocationService } from '../../../application/external-agents/CliAsyncInvocationService.js';
+import type { ExternalAgentInvocationQueueAdapter } from '../../../shared/infrastructure/external-agents/ExternalAgentInvocationQueueAdapter.js';
 import type { ExternalAgentInvocationState } from '../../ecosystem/domain/external-agents/ExternalAgentInvocationState.js';
 import {
   ExternalAgentProgressProjector,
@@ -99,6 +100,7 @@ export type ZavorthExternalAgentGatewayRuntime = {
   fetch?: typeof globalThis.fetch;
   acpSessionService?: Pick<AcpLiveSessionService, 'run' | 'renderText'>;
   cliAsyncService?: CliAsyncInvocationService;
+  queueAdapter?: ExternalAgentInvocationQueueAdapter;
   ptyAdapter?: PtyTransportAdapter;
 };
 
@@ -139,6 +141,7 @@ export class ZavorthExternalAgentGatewayService {
     this.acpSessionService = runtime.acpSessionService || new AcpLiveSessionService({ now: this.now });
     this.cliAsyncService = runtime.cliAsyncService || new CliAsyncInvocationService({
       now: () => this.now().toISOString(),
+      queueAdapter: runtime.queueAdapter,
     });
     this.ptyAdapter = runtime.ptyAdapter || new PtyTransportAdapter({ now: this.now });
     this.receiptMapper = new UnifiedReceiptMapper();
@@ -540,10 +543,8 @@ export class ZavorthExternalAgentGatewayService {
   }
 
   private isAsyncCliEnabled(): boolean {
-    if (this.preferSyncCli) {
-      return false;
-    }
-    return process.env.ZAVORTH_EXTERNAL_AGENT_ASYNC !== '0';
+    // Only an explicitly injected synchronous runtime may bypass the durable async claim path.
+    return !this.preferSyncCli;
   }
 
   public async cancelInvocation(invocationId: string, reason?: string): Promise<boolean> {

@@ -3,14 +3,17 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as os from 'node:os';
 import { type ChildProcess } from 'node:child_process';
-import {
-  CliAsyncInvocationService,
-  type CliAsyncInvocationOptions,
-} from '../../../src/application/external-agents/CliAsyncInvocationService.js';
+import { CliAsyncInvocationService } from '../../../src/application/external-agents/CliAsyncInvocationService.js';
 import { ExternalAgentInvocationQueueAdapter } from '../../../src/shared/infrastructure/external-agents/ExternalAgentInvocationQueueAdapter.js';
 import { MemoryAgentWorkflowQueueStore } from '../../../src/domain/execution/infrastructure/agent/AgentWorkflowQueueStore.js';
+import { SqliteAgentWorkflowQueueStore } from '../../../src/domain/execution/infrastructure/agent/SqliteAgentWorkflowQueueStore.js';
+import {
+  getSharedExternalAgentGateway,
+  resetSharedExternalAgentGatewayForTests,
+} from '../../../src/domain/execution/application/ExternalAgentGatewayCompositionRoot.js';
 import { ZavorthProcessKillswitch } from '../../../src/domain/execution/infrastructure/killswitch/ZavorthProcessKillswitch.js';
 import { ZavorthExternalAgentGatewayService } from '../../../src/domain/execution/application/ZavorthExternalAgentGatewayService.js';
+import type { ExternalAgentInvocationState } from '../../../src/domain/ecosystem/domain/external-agents/ExternalAgentInvocationState.js';
 
 class MockChildProcess extends EventEmitter {
   public pid = 99999;
@@ -41,10 +44,12 @@ class MockChildProcess extends EventEmitter {
 describe('CliAsyncInvocationService (PLANO-5 L3)', () => {
   let tempDir: string;
   let killswitch: ZavorthProcessKillswitch;
+  let queueAdapter: ExternalAgentInvocationQueueAdapter;
 
   beforeEach(() => {
     tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-cli-async-test-'));
     killswitch = ZavorthProcessKillswitch.getInstance();
+    queueAdapter = new ExternalAgentInvocationQueueAdapter(new MemoryAgentWorkflowQueueStore());
   });
 
   afterEach(() => {
@@ -65,6 +70,7 @@ describe('CliAsyncInvocationService (PLANO-5 L3)', () => {
     const service = new CliAsyncInvocationService({
       spawnImpl: spawnMock as unknown as typeof import('node:child_process').spawn,
       killswitch,
+      queueAdapter,
     });
 
     const invokePromise = service.invokeAsync({
@@ -113,6 +119,7 @@ describe('CliAsyncInvocationService (PLANO-5 L3)', () => {
     const service = new CliAsyncInvocationService({
       spawnImpl: spawnMock as unknown as typeof import('node:child_process').spawn,
       killswitch,
+      queueAdapter,
     });
 
     const invokePromise = service.invokeAsync({
@@ -143,6 +150,7 @@ describe('CliAsyncInvocationService (PLANO-5 L3)', () => {
     const service = new CliAsyncInvocationService({
       spawnImpl: spawnMock as unknown as typeof import('node:child_process').spawn,
       killswitch,
+      queueAdapter,
     });
 
     const invokePromise = service.invokeAsync({
@@ -186,6 +194,7 @@ describe('CliAsyncInvocationService (PLANO-5 L3)', () => {
     const service = new CliAsyncInvocationService({
       spawnImpl: spawnMock as unknown as typeof import('node:child_process').spawn,
       killswitch,
+      queueAdapter,
     });
 
     const invokePromise = service.invokeAsync({
@@ -227,6 +236,7 @@ describe('CliAsyncInvocationService (PLANO-5 L3)', () => {
     const service = new CliAsyncInvocationService({
       spawnImpl: spawnMock as unknown as typeof import('node:child_process').spawn,
       killswitch,
+      queueAdapter,
     });
 
     const invokePromise = service.invokeAsync({
@@ -266,6 +276,7 @@ describe('CliAsyncInvocationService (PLANO-5 L3)', () => {
     const service = new CliAsyncInvocationService({
       spawnImpl: spawnMock as unknown as typeof import('node:child_process').spawn,
       killswitch,
+      queueAdapter,
     });
 
     const invokePromise = service.invokeAsync({
@@ -340,6 +351,204 @@ describe('CliAsyncInvocationService (PLANO-5 L3)', () => {
     expect(jobAfter?.metadata?.stdoutTail).toContain('worker step 1');
   });
 
+  it('rejects stale external heartbeats and completions after a newer claim', () => {
+    const queueStore = new MemoryAgentWorkflowQueueStore();
+    let now = '2026-04-26T15:00:00.000Z';
+    const queueAdapter = new ExternalAgentInvocationQueueAdapter(queueStore, { now: () => now });
+    const state: ExternalAgentInvocationState = {
+      invocationId: 'inv-stale-claim',
+      profileId: 'agent-stale-claim',
+      status: 'running',
+      startedAt: now,
+      lastProgressAt: now,
+      lastSignal: null,
+      heartbeatMisses: 0,
+      stdoutTail: '',
+      stderrTail: '',
+      exitCode: null,
+      terminationReason: null,
+      recentSignals: [],
+    };
+    const queued = queueAdapter.enqueueInvocation(state);
+    const retryable = queueStore.upsertJob({
+      ...queued,
+      maxAttempts: 2,
+    }, { expectedVersion: queued.version });
+    expect(retryable).not.toBeNull();
+
+    const first = queueAdapter.enqueueInvocation(state, undefined, {
+      workerId: 'external-worker-a',
+      leaseMs: 1000,
+    });
+    if (typeof first.fencingToken !== 'number') {
+      throw new Error('Expected the first external claim to have a fencing token.');
+    }
+    const staleClaim = {
+      workerId: 'external-worker-a',
+      fencingToken: first.fencingToken,
+    };
+    now = '2026-04-26T15:00:03.000Z';
+    queueStore.releaseExpiredLeases({ now });
+    const second = queueAdapter.enqueueInvocation(state, undefined, {
+      workerId: 'external-worker-b',
+      leaseMs: 1000,
+    });
+    if (typeof second.fencingToken !== 'number') {
+      throw new Error('Expected the second external claim to have a fencing token.');
+    }
+
+    expect(second.fencingToken).toBeGreaterThan(staleClaim.fencingToken);
+    expect(queueAdapter.heartbeatInvocation(state.invocationId, staleClaim, 1000)).toBeNull();
+    expect(queueAdapter.completeInvocation(state.invocationId, staleClaim, 0)).toBeNull();
+    expect(queueStore.getJob(state.invocationId)).toEqual(expect.objectContaining({
+      status: 'running',
+      leaseOwner: 'external-worker-b',
+      fencingToken: second.fencingToken,
+      version: second.version,
+    }));
+    expect(queueAdapter.completeInvocation(state.invocationId, {
+      workerId: 'external-worker-b',
+      fencingToken: second.fencingToken,
+    }, 0)).toEqual(expect.objectContaining({
+      status: 'completed',
+      fencingToken: second.fencingToken,
+    }));
+  });
+
+  it('does not spawn an external process when its durable claim fails', async () => {
+    const queueStore = new MemoryAgentWorkflowQueueStore();
+    const queueAdapter = new ExternalAgentInvocationQueueAdapter(queueStore, {
+      now: () => '2026-04-26T15:00:00.000Z',
+    });
+    const state: ExternalAgentInvocationState = {
+      invocationId: 'inv-claim-denied',
+      profileId: 'agent-claim-denied',
+      status: 'running',
+      startedAt: '2026-04-26T15:00:00.000Z',
+      lastProgressAt: '2026-04-26T15:00:00.000Z',
+      lastSignal: null,
+      heartbeatMisses: 0,
+      stdoutTail: '',
+      stderrTail: '',
+      exitCode: null,
+      terminationReason: null,
+      recentSignals: [],
+    };
+    queueAdapter.enqueueInvocation(state, undefined, {
+      workerId: 'external-owner',
+      leaseMs: 60_000,
+    });
+    const spawnMock = jest.fn(() => new MockChildProcess() as unknown as ChildProcess);
+    const service = new CliAsyncInvocationService({
+      spawnImpl: spawnMock as unknown as typeof import('node:child_process').spawn,
+      queueAdapter,
+      killswitch,
+    });
+
+    await expect(service.invokeAsync({
+      invocationId: state.invocationId,
+      profileId: state.profileId,
+      command: 'must-not-spawn',
+      args: [],
+      workspaceRoot: tempDir,
+    })).rejects.toThrow('Could not claim external agent invocation');
+    expect(spawnMock).not.toHaveBeenCalled();
+  });
+
+  it('fails closed before spawn when no durable queue adapter is configured', async () => {
+    const spawnMock = jest.fn(() => new MockChildProcess() as unknown as ChildProcess);
+    const service = new CliAsyncInvocationService({
+      spawnImpl: spawnMock as unknown as typeof import('node:child_process').spawn,
+      killswitch,
+    });
+
+    await expect(service.invokeAsync({
+      invocationId: 'inv-no-queue',
+      profileId: 'agent-no-queue',
+      command: 'must-not-spawn-without-queue',
+      args: [],
+      workspaceRoot: tempDir,
+    })).rejects.toThrow('requires a durable queue claim before spawn');
+    expect(spawnMock).not.toHaveBeenCalled();
+  });
+
+  it('persists canonical-root invocations even when the legacy sync flag is disabled', async () => {
+    const originalFlag = process.env.ZAVORTH_EXTERNAL_AGENT_ASYNC;
+    const dbPath = path.join(tempDir, 'canonical-runtime.db');
+    const queueStore = new SqliteAgentWorkflowQueueStore({ dbPath });
+    let reopenedStore: SqliteAgentWorkflowQueueStore | null = null;
+    resetSharedExternalAgentGatewayForTests();
+    process.env.ZAVORTH_EXTERNAL_AGENT_ASYNC = '0';
+
+    try {
+      const queueAdapter = new ExternalAgentInvocationQueueAdapter(queueStore);
+      let spawnedChild: MockChildProcess | null = null;
+      const spawnMock = jest.fn(() => {
+        spawnedChild = new MockChildProcess();
+        return spawnedChild as unknown as ChildProcess;
+      });
+      const cliAsyncService = new CliAsyncInvocationService({
+        spawnImpl: spawnMock as unknown as typeof import('node:child_process').spawn,
+        killswitch,
+        queueAdapter,
+      });
+      const gateway = getSharedExternalAgentGateway({
+        projectRoot: tempDir,
+        registryFile: path.join(tempDir, 'canonical-profiles.json'),
+        queueAdapter,
+        cliAsyncService,
+      });
+      gateway.registerProfile({
+        id: 'canonical-durable-agent',
+        adapter: 'cli',
+        command: process.execPath,
+        args: ['-e', 'process.stdout.write("canonical-durable-ok")'],
+        enableLive: true,
+        approvalGranted: true,
+      });
+
+      const invokePromise = gateway.invoke({
+        profileId: 'canonical-durable-agent',
+        prompt: 'Verify canonical durable execution',
+        approvalGranted: true,
+        timeoutMs: 10_000,
+      });
+      expect(spawnMock).toHaveBeenCalled();
+      spawnedChild!.simulateStdout('canonical-durable-ok');
+      spawnedChild!.simulateClose(0);
+      const receipt = await invokePromise;
+      expect(receipt.status).toBe('completed');
+      expect(receipt.output.stdout).toContain('canonical-durable-ok');
+      const externalJob = queueStore.listJobs({ limit: 10 })
+        .find((job) => job.kind === 'external_agent_invocation');
+      expect(externalJob).toEqual(expect.objectContaining({
+        kind: 'external_agent_invocation',
+        status: 'completed',
+        fencingToken: 1,
+        metadata: expect.objectContaining({ profileId: 'canonical-durable-agent' }),
+      }));
+      if (!externalJob) {
+        throw new Error('Expected a persisted canonical external invocation job.');
+      }
+
+      queueStore.close();
+      reopenedStore = new SqliteAgentWorkflowQueueStore({ dbPath });
+      expect(reopenedStore.getJob(externalJob.id)).toEqual(expect.objectContaining({
+        status: 'completed',
+        fencingToken: 1,
+      }));
+    } finally {
+      resetSharedExternalAgentGatewayForTests();
+      queueStore.close();
+      reopenedStore?.close();
+      if (originalFlag === undefined) {
+        delete process.env.ZAVORTH_EXTERNAL_AGENT_ASYNC;
+      } else {
+        process.env.ZAVORTH_EXTERNAL_AGENT_ASYNC = originalFlag;
+      }
+    }
+  });
+
   it('respects ZAVORTH_EXTERNAL_AGENT_ASYNC=1 flag in ZavorthExternalAgentGatewayService', async () => {
     const originalFlag = process.env.ZAVORTH_EXTERNAL_AGENT_ASYNC;
     try {
@@ -354,6 +563,7 @@ describe('CliAsyncInvocationService (PLANO-5 L3)', () => {
       const cliAsyncService = new CliAsyncInvocationService({
         spawnImpl: spawnMock as unknown as typeof import('node:child_process').spawn,
         killswitch,
+        queueAdapter,
       });
 
       const gateway = new ZavorthExternalAgentGatewayService({

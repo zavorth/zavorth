@@ -1,5 +1,8 @@
 import type { AgentRunExecutionOptions, AgentRunService } from './AgentRunService.js';
-import type { AgentWorkflowQueueStore } from './AgentWorkflowQueueStore.js';
+import type {
+  AgentWorkflowQueueStore,
+  AgentWorkflowQueueUpsertOptions,
+} from './AgentWorkflowQueueStore.js';
 import { computeRetryDelayMs } from '../../../providers/infrastructure/protocols/RetryPolicyEngine.js';
 import type {
   UniversalAgentRequest,
@@ -26,14 +29,28 @@ export interface WorkflowWorkerContext {
   runService: AgentRunService;
   runs: Map<string, UniversalAgentRun>;
   pendingExecutions: Map<string, { request: UniversalAgentRequest; options: AgentRunExecutionOptions }>;
-  persistWorkflowJob(job: UniversalAgentWorkflowJob): void;
-  persistWorkflowJobs(): void;
-  persistRuns(): void;
+  persistWorkflowJob(
+    job: UniversalAgentWorkflowJob,
+    options?: AgentWorkflowQueueUpsertOptions,
+  ): UniversalAgentWorkflowJob | null;
+  persistRun(run: UniversalAgentRun): UniversalAgentRun;
+  getRun(runId: string): UniversalAgentRun | null;
   refreshRuns(): void;
   refreshWorkflowJobs(): void;
   nowIso(): string;
   addMs(value: string, ms: number): string;
 }
+
+type WorkflowClaim = {
+  owner: string;
+  fencingToken: number;
+};
+
+type WorkflowExecutionFence = {
+  signal: AbortSignal;
+  lost: () => boolean;
+  stop: () => void;
+};
 
 function normalizeText(value: unknown, fallback = ''): string {
   const text = String(value ?? '').trim();
@@ -78,36 +95,40 @@ export class ZavorthAgentGatewayWorkflowWorker {
     const results: UniversalAgentRunResult[] = [];
 
     for (const job of jobs) {
-      const run = this.ctx.runs.get(job.runId);
+      const run = this.ctx.getRun(job.runId);
       if (!run) {
+        const claim = this.ensureWorkflowClaim(job);
+        if (!claim) {
+          continue;
+        }
         job.status = 'failed';
         job.lastError = 'Original run not found to process the durable queue.';
         job.updatedAt = this.ctx.nowIso();
         job.failedAt = job.updatedAt;
-        job.leaseOwner = null;
-        job.leaseExpiresAt = null;
-        job.lockedAt = null;
-        job.heartbeatAt = null;
-        this.ctx.workflowJobs.set(job.id, job);
-        this.ctx.persistWorkflowJob(job);
+        this.clearWorkflowLease(job);
+        this.persistWorkflowClaim(job, claim);
         continue;
       }
 
       const result = await this.executeWorkflowJob(job, run, job.request || this.buildRequestFromRun(run), options);
       this.ctx.runs.set(result.run.id, result.run);
       this.ctx.workflowJobs.set(job.id, job);
+      this.ctx.persistRun(result.run);
       results.push(result);
     }
 
-    this.ctx.persistRuns();
     return results;
   }
 
-  public heartbeatWorkflowJob(jobId: string): UniversalAgentWorkflowJob | null {
+  public heartbeatWorkflowJob(
+    jobId: string,
+    fencingToken = this.ctx.workflowJobs.get(jobId)?.fencingToken,
+  ): UniversalAgentWorkflowJob | null {
     const now = this.ctx.nowIso();
     const heartbeat = this.ctx.workflowQueueStore.heartbeatJob({
       jobId,
       workerId: this.ctx.workflowWorkerId,
+      fencingToken,
       now,
       leaseMs: this.ctx.workflowLeaseMs,
     });
@@ -126,82 +147,218 @@ export class ZavorthAgentGatewayWorkflowWorker {
     request: UniversalAgentRequest,
     options: AgentRunExecutionOptions,
   ): Promise<UniversalAgentRunResult> {
-    const startedAt = this.ctx.nowIso();
-    if (job.status !== 'running' || job.leaseOwner !== this.ctx.workflowWorkerId) {
-      job.status = 'running';
-      job.attempts += 1;
-      job.leaseOwner = this.ctx.workflowWorkerId;
-      job.leaseExpiresAt = this.ctx.addMs(startedAt, this.ctx.workflowLeaseMs);
-      job.lockedAt = startedAt;
-      job.heartbeatAt = startedAt;
+    const claim = this.ensureWorkflowClaim(job);
+    if (!claim) {
+      return { ok: false, run, replies: [] };
     }
+    if (!this.markWorkflowExecutionStarted(job, claim)) {
+      return this.ignoreStaleWorkflowCompletion(job, run);
+    }
+
+    const fence = this.startWorkflowExecutionFence(job, claim, options.signal);
+    try {
+      if (fence.lost()) {
+        return this.ignoreStaleWorkflowCompletion(job, run);
+      }
+      const result = await this.ctx.runService.resumeApprovedRun(run, request, {
+        ...options,
+        signal: fence.signal,
+      });
+      if (fence.lost()) {
+        return this.ignoreStaleWorkflowCompletion(job, run);
+      }
+      return this.finishWorkflowExecution(job, run, result, claim);
+    } catch (error: unknown) {
+      if (fence.lost()) {
+        return this.ignoreStaleWorkflowCompletion(job, run);
+      }
+      return this.failWorkflowExecution(job, run, error, claim);
+    } finally {
+      fence.stop();
+    }
+  }
+
+  private ensureWorkflowClaim(job: UniversalAgentWorkflowJob): WorkflowClaim | null {
+    if (this.isCurrentWorkflowClaim(job) && typeof job.fencingToken === 'number') {
+      return { owner: this.ctx.workflowWorkerId, fencingToken: job.fencingToken };
+    }
+    if (job.status !== 'queued' || !this.ctx.persistWorkflowJob(job)) {
+      return null;
+    }
+
+    const [claimed] = this.ctx.workflowQueueStore.claimQueuedJobs({
+      jobId: job.id,
+      workerId: this.ctx.workflowWorkerId,
+      now: this.ctx.nowIso(),
+      leaseMs: this.ctx.workflowLeaseMs,
+      limit: 1,
+      kind: 'resume_after_approval',
+    });
+    if (!claimed || typeof claimed.fencingToken !== 'number') {
+      return null;
+    }
+    Object.assign(job, claimed);
+    this.ctx.workflowJobs.set(job.id, job);
+    return { owner: this.ctx.workflowWorkerId, fencingToken: claimed.fencingToken };
+  }
+
+  private isCurrentWorkflowClaim(job: UniversalAgentWorkflowJob): boolean {
+    return job.status === 'running'
+      && job.leaseOwner === this.ctx.workflowWorkerId
+      && typeof job.fencingToken === 'number'
+      && job.fencingToken > 0;
+  }
+
+  private markWorkflowExecutionStarted(
+    job: UniversalAgentWorkflowJob,
+    claim: WorkflowClaim,
+  ): boolean {
+    const startedAt = this.ctx.nowIso();
     job.updatedAt = startedAt;
     job.lastError = null;
     job.metadata = {
       ...(job.metadata || {}),
       startedAt,
-      startedBy: this.ctx.workflowWorkerId,
+      startedBy: claim.owner,
     };
-    this.ctx.workflowJobs.set(job.id, job);
-    this.ctx.persistWorkflowJob(job);
+    return this.persistWorkflowClaim(job, claim);
+  }
 
-    try {
-      this.heartbeatWorkflowJob(job.id);
-      const result = await this.ctx.runService.resumeApprovedRun(run, request, options);
-      const completed = result.ok && result.run.status !== 'failed' && result.run.status !== 'cancelled';
-      const failureMessage = completed ? null : this.resolveWorkflowFailureMessage(result.run);
-      const finishedAt = this.ctx.nowIso();
-      if (completed) {
-        job.status = 'completed';
-        job.completedAt = finishedAt;
-      } else {
-        this.applyWorkflowFailure(job, result.run, failureMessage || 'Executor duravel failed.', finishedAt);
-      }
-      job.resultRunStatus = result.run.status;
-      job.updatedAt = finishedAt;
-      job.lastError = failureMessage;
-      if (completed) {
-        this.clearWorkflowLease(job);
-        job.nextRunAt = null;
-        job.failedAt = null;
-      }
-      job.metadata = {
-        ...(job.metadata || {}),
-        finishedAt: job.updatedAt,
-      };
-      this.ctx.workflowJobs.set(job.id, job);
-      this.ctx.persistWorkflowJob(job);
-      return result;
-    } catch (error: unknown) {
-      const failedAt = this.ctx.nowIso();
-      const message = normalizeText(errorMessage(error), 'Durable executor failed to resume execution.');
-      this.applyWorkflowFailure(job, run, message, failedAt);
-      const retryScheduled = String(job.status) === 'queued';
-      run.updatedAt = failedAt;
-      this.ctx.runService.recordLifecycleDefenseReview(run, 'interrupted', failedAt);
-      run.events.push({
-        id: `${job.id}:failed`,
-        runId: run.id,
-        kind: 'error',
-        title: retryScheduled ? 'Workflow duravel reagendado' : 'Workflow duravel failed',
-        detail: message,
-        status: retryScheduled ? 'pending' : 'failed',
-        createdAt: failedAt,
-        metadata: {
-          workflowJobId: job.id,
-          nextRunAt: job.nextRunAt || null,
-          attempts: job.attempts,
-          maxAttempts: job.maxAttempts,
-        },
-      });
-      this.ctx.workflowJobs.set(job.id, job);
-      this.ctx.persistWorkflowJob(job);
-      return {
-        ok: false,
-        run,
-        replies: this.buildReplies(run, message, failedAt),
-      };
+  private startWorkflowExecutionFence(
+    job: UniversalAgentWorkflowJob,
+    claim: WorkflowClaim,
+    parentSignal?: AbortSignal | null,
+  ): WorkflowExecutionFence {
+    const controller = new AbortController();
+    const abortFromParent = () => controller.abort();
+    if (parentSignal?.aborted) {
+      abortFromParent();
+    } else {
+      parentSignal?.addEventListener('abort', abortFromParent, { once: true });
     }
+
+    let lost = false;
+    const renew = () => {
+      const heartbeat = this.heartbeatWorkflowJob(job.id, claim.fencingToken);
+      if (!heartbeat) {
+        lost = true;
+        controller.abort();
+        return;
+      }
+      Object.assign(job, heartbeat);
+    };
+    renew();
+    const timer = setInterval(renew, Math.max(100, Math.floor(this.ctx.workflowLeaseMs / 3)));
+    timer.unref();
+    return {
+      signal: controller.signal,
+      lost: () => lost,
+      stop: () => {
+        clearInterval(timer);
+        parentSignal?.removeEventListener('abort', abortFromParent);
+      },
+    };
+  }
+
+  private finishWorkflowExecution(
+    job: UniversalAgentWorkflowJob,
+    run: UniversalAgentRun,
+    result: UniversalAgentRunResult,
+    claim: WorkflowClaim,
+  ): UniversalAgentRunResult {
+    const completed = result.ok && result.run.status !== 'failed' && result.run.status !== 'cancelled';
+    const failureMessage = completed ? null : this.resolveWorkflowFailureMessage(result.run);
+    const finishedAt = this.ctx.nowIso();
+    if (completed) {
+      job.status = 'completed';
+      job.completedAt = finishedAt;
+      this.clearWorkflowLease(job);
+      job.nextRunAt = null;
+      job.failedAt = null;
+    } else {
+      this.applyWorkflowFailure(job, result.run, failureMessage || 'Durable executor failed.', finishedAt);
+    }
+    job.resultRunStatus = result.run.status;
+    job.updatedAt = finishedAt;
+    job.lastError = failureMessage;
+    job.metadata = {
+      ...(job.metadata || {}),
+      finishedAt,
+    };
+    if (!this.persistWorkflowClaim(job, claim)) {
+      return this.ignoreStaleWorkflowCompletion(job, run);
+    }
+    return result;
+  }
+
+  private failWorkflowExecution(
+    job: UniversalAgentWorkflowJob,
+    run: UniversalAgentRun,
+    error: unknown,
+    claim: WorkflowClaim,
+  ): UniversalAgentRunResult {
+    const failedAt = this.ctx.nowIso();
+    const message = normalizeText(errorMessage(error), 'Durable executor failed to resume execution.');
+    this.applyWorkflowFailure(job, run, message, failedAt);
+    const retryScheduled = job.status === 'queued';
+    run.updatedAt = failedAt;
+    this.ctx.runService.recordLifecycleDefenseReview(run, 'interrupted', failedAt);
+    run.events.push({
+      id: `${job.id}:failed`,
+      runId: run.id,
+      kind: 'error',
+      title: retryScheduled ? 'Durable workflow rescheduled' : 'Durable workflow failed',
+      detail: message,
+      status: retryScheduled ? 'pending' : 'failed',
+      createdAt: failedAt,
+      metadata: {
+        workflowJobId: job.id,
+        nextRunAt: job.nextRunAt || null,
+        attempts: job.attempts,
+        maxAttempts: job.maxAttempts,
+      },
+    });
+    if (!this.persistWorkflowClaim(job, claim)) {
+      return this.ignoreStaleWorkflowCompletion(job, run);
+    }
+    return {
+      ok: false,
+      run,
+      replies: this.buildReplies(run, message, failedAt),
+    };
+  }
+
+  private persistWorkflowClaim(
+    job: UniversalAgentWorkflowJob,
+    claim: WorkflowClaim,
+  ): boolean {
+    const persisted = this.ctx.persistWorkflowJob(job, {
+      expectedLeaseOwner: claim.owner,
+      expectedFencingToken: claim.fencingToken,
+      expectedVersion: job.version,
+    });
+    if (!persisted) {
+      return false;
+    }
+    Object.assign(job, persisted);
+    return true;
+  }
+
+  private ignoreStaleWorkflowCompletion(
+    job: UniversalAgentWorkflowJob,
+    run: UniversalAgentRun,
+  ): UniversalAgentRunResult {
+    this.ctx.refreshWorkflowJobs();
+    this.ctx.refreshRuns();
+    const currentJob = this.ctx.workflowJobs.get(job.id);
+    if (currentJob) {
+      Object.assign(job, currentJob);
+    }
+    return {
+      ok: false,
+      run: this.ctx.getRun(run.id) || run,
+      replies: [],
+    };
   }
 
   public ensureWorkflowJobForWaitingApproval(
@@ -325,7 +482,7 @@ export class ZavorthAgentGatewayWorkflowWorker {
 
   public resolveWorkflowFailureMessage(run: UniversalAgentRun): string {
     const failureSemantics = toSerializableRecord(run.metadata?.failureSemantics);
-    return normalizeText(failureSemantics.message, normalizeText(run.summary, 'Executor duravel failed.'));
+    return normalizeText(failureSemantics.message, normalizeText(run.summary, 'Durable executor failed.'));
   }
 
   public buildReplies(run: UniversalAgentRun, text: string, createdAt: string): UniversalReplyPacket[] {
@@ -355,6 +512,7 @@ export class ZavorthAgentGatewayWorkflowWorker {
       now,
       leaseMs: this.ctx.workflowLeaseMs,
       limit,
+      kind: 'resume_after_approval',
     });
 
     claimed.forEach((job) => this.ctx.workflowJobs.set(job.id, job));
@@ -363,7 +521,10 @@ export class ZavorthAgentGatewayWorkflowWorker {
 
   public releaseExpiredWorkflowLeases(): void {
     const now = this.ctx.nowIso();
-    const recovered = this.ctx.workflowQueueStore.releaseExpiredLeases({ now });
+    const recovered = this.ctx.workflowQueueStore.releaseExpiredLeases({
+      now,
+      kind: 'resume_after_approval',
+    });
     if (recovered.length > 0) {
       recovered.forEach((job) => this.ctx.workflowJobs.set(job.id, job));
     }

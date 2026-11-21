@@ -5,11 +5,21 @@ import { buildInboundChannelEvent } from '../../../src/domain/channels/domain/co
 import { ChannelMeshOnboardingGate } from '../../../src/domain/channels/application/onboarding/ChannelMeshOnboardingGate.js';
 import { GatewayEventBus } from '../../../src/infrastructure/gateway/src/gateways/events/GatewayEventBus';
 import { ZavorthAgentGateway } from '../../../src/domain/execution/infrastructure/agent/ZavorthAgentGateway.js';
-import { JsonAgentRunStore } from '../../../src/domain/execution/infrastructure/agent/flows/AgentRunStore.js';
-import { JsonAgentWorkflowQueueStore } from '../../../src/domain/execution/infrastructure/agent/AgentWorkflowQueueStore.js';
+import {
+  JsonAgentRunStore,
+  MemoryAgentRunStore,
+} from '../../../src/domain/execution/infrastructure/agent/flows/AgentRunStore.js';
+import {
+  JsonAgentWorkflowQueueStore,
+  MemoryAgentWorkflowQueueStore,
+} from '../../../src/domain/execution/infrastructure/agent/AgentWorkflowQueueStore.js';
 import { MemoryReplyPort } from '../../../src/domain/execution/infrastructure/reply/ports/MemoryReplyPort';;
 
-import { type UniversalAgentExecutor } from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
+import {
+  type UniversalAgentExecutor,
+  type UniversalAgentRun,
+  type UniversalAgentWorkflowJob,
+} from '../../../src/domain/execution/infrastructure/agent/UniversalAgentRuntimeTypes.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
@@ -28,6 +38,39 @@ function createIdFactory() {
 
 function createPassThroughOnboardingGate(): ChannelMeshOnboardingGate {
   return new ChannelMeshOnboardingGate({ isGlobalProfileComplete: () => true });
+}
+
+function createWorkflowRun(id: string, updatedAt: string): UniversalAgentRun {
+  return {
+    id,
+    traceId: `trace-${id}`,
+    requestId: `request-${id}`,
+    sessionId: `session-${id}`,
+    userId: 'grey',
+    channel: 'web',
+    title: id,
+    input: `Resume ${id}`,
+    status: 'queued',
+    createdAt: updatedAt,
+    updatedAt,
+    summary: 'Waiting for durable execution.',
+    events: [],
+    toolExposure: {
+      mode: 'safe',
+      summary: 'safe',
+      tools: [],
+    },
+    replyPorts: [],
+    modelProfile: {
+      providerLabel: 'test',
+      modelLabel: 'test',
+      routingPolicy: 'direct',
+    },
+    approvals: [],
+    artifacts: [],
+    memorySignals: [],
+    metadata: {},
+  };
 }
 
 // Contention budget: agent-run pipeline tests exceed the 5s Jest default
@@ -1151,6 +1194,144 @@ describe('ZavorthAgentGateway', () => {
     fs.rmSync(dir, { recursive: true, force: true });
   });
 
+  it('renews the workflow lease throughout a long-running execution', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-agent-workflow-heartbeat-'));
+    const runStorePath = path.join(dir, 'runs.json');
+    const queueStorePath = path.join(dir, 'workflow-jobs.json');
+    const queueStore = new JsonAgentWorkflowQueueStore({ filePath: queueStorePath });
+    const seed = new ZavorthAgentGateway({
+      runStore: new JsonAgentRunStore({ filePath: runStorePath }),
+      workflowQueueStore: queueStore,
+    });
+    const pending = await seed.handle({
+      userId: 'grey',
+      channel: 'web',
+      sessionId: 'session-heartbeat',
+      text: 'execute with a continuous heartbeat',
+      requestedTools: ['write_file'],
+    });
+    await seed.approve(pending.run.approvals[0].id);
+
+    let releaseExecutor!: () => void;
+    let markStarted!: () => void;
+    const started = new Promise<void>((resolve) => {
+      markStarted = resolve;
+    });
+    const release = new Promise<void>((resolve) => {
+      releaseExecutor = resolve;
+    });
+    const worker = new ZavorthAgentGateway({
+      runStore: new JsonAgentRunStore({ filePath: runStorePath }),
+      workflowQueueStore: queueStore,
+      workflowWorkerId: 'worker-heartbeat',
+      workflowLeaseMs: 1000,
+      executor: async () => {
+        markStarted();
+        await release;
+        return {
+          status: 'completed',
+          summary: 'Completed after continuous heartbeats.',
+          replyText: 'Completed.',
+        };
+      },
+    });
+    const heartbeatSpy = jest.spyOn(queueStore, 'heartbeatJob');
+    const processing = worker.processQueuedWorkflows();
+
+    try {
+      await started;
+      await new Promise((resolve) => setTimeout(resolve, 450));
+      expect(heartbeatSpy.mock.calls.length).toBeGreaterThanOrEqual(2);
+    } finally {
+      releaseExecutor();
+      await processing;
+      heartbeatSpy.mockRestore();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('ignores a stale worker completion after another worker claims the job', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-agent-workflow-stale-completion-'));
+    const runStorePath = path.join(dir, 'runs.json');
+    const queueStorePath = path.join(dir, 'workflow-jobs.json');
+    const queueStore = new JsonAgentWorkflowQueueStore({ filePath: queueStorePath });
+    const seed = new ZavorthAgentGateway({
+      now: () => new Date('2026-04-26T14:10:59.000Z'),
+      runStore: new JsonAgentRunStore({ filePath: runStorePath }),
+      workflowQueueStore: queueStore,
+    });
+    const pending = await seed.handle({
+      userId: 'grey',
+      channel: 'web',
+      sessionId: 'session-stale-completion',
+      text: 'execute with a stale completion',
+      requestedTools: ['write_file'],
+    });
+    await seed.approve(pending.run.approvals[0].id);
+
+    let nowMs = Date.parse('2026-04-26T14:11:00.000Z');
+    let releaseExecutor!: () => void;
+    let markStarted!: () => void;
+    const started = new Promise<void>((resolve) => {
+      markStarted = resolve;
+    });
+    const release = new Promise<void>((resolve) => {
+      releaseExecutor = resolve;
+    });
+    const staleWorker = new ZavorthAgentGateway({
+      now: () => new Date(nowMs),
+      runStore: new JsonAgentRunStore({ filePath: runStorePath }),
+      workflowQueueStore: queueStore,
+      workflowWorkerId: 'worker-stale',
+      workflowLeaseMs: 1000,
+      executor: async () => {
+        markStarted();
+        await release;
+        return {
+          status: 'completed',
+          summary: 'Stale worker must not win.',
+          replyText: 'Stale worker must not win.',
+        };
+      },
+    });
+    const processing = staleWorker.processQueuedWorkflows();
+
+    try {
+      await started;
+      nowMs = Date.parse('2026-04-26T14:11:03.000Z');
+      queueStore.releaseExpiredLeases({ now: new Date(nowMs).toISOString() });
+      const [newerClaim] = queueStore.claimQueuedJobs({
+        workerId: 'worker-current',
+        now: new Date(nowMs).toISOString(),
+        leaseMs: 1000,
+        limit: 1,
+      });
+      expect(newerClaim).toEqual(expect.objectContaining({
+        leaseOwner: 'worker-current',
+        fencingToken: 2,
+      }));
+    } finally {
+      releaseExecutor();
+    }
+
+    const staleResult = await processing;
+    expect(staleResult).toHaveLength(1);
+    expect(staleResult[0]?.ok).toBe(false);
+    expect(staleResult[0]?.replies).toHaveLength(0);
+    expect(queueStore.listJobs({ limit: 1 })[0]).toEqual(expect.objectContaining({
+      status: 'running',
+      leaseOwner: 'worker-current',
+      fencingToken: 2,
+    }));
+
+    const currentGateway = new ZavorthAgentGateway({
+      runStore: new JsonAgentRunStore({ filePath: runStorePath }),
+      workflowQueueStore: queueStore,
+    });
+    expect(currentGateway.getRun(pending.run.id)?.status).toBe('queued');
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
   it('backs off failed workflow jobs and retries when the next run time arrives', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-agent-workflow-backoff-'));
     const runStorePath = path.join(dir, 'runs.json');
@@ -1240,6 +1421,139 @@ describe('ZavorthAgentGateway', () => {
     );
 
     fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('resolves a queued run by identity when it is outside the 200-run hydration page', async () => {
+    const runStore = new MemoryAgentRunStore();
+    const queueStore = new MemoryAgentWorkflowQueueStore();
+    const targetRun = createWorkflowRun('run-outside-hydration', '2026-04-26T14:25:00.000Z');
+    runStore.saveRuns([
+      targetRun,
+      ...Array.from({ length: 200 }, (_, index) => createWorkflowRun(
+        `hydrated-run-${index}`,
+        new Date(Date.parse('2026-04-26T14:25:01.000Z') + index * 1000).toISOString(),
+      )),
+    ]);
+    queueStore.upsertJob({
+      id: 'job-outside-hydration',
+      kind: 'resume_after_approval',
+      runId: targetRun.id,
+      approvalId: 'approval-outside-hydration',
+      request: {
+        userId: targetRun.userId,
+        channel: targetRun.channel,
+        sessionId: targetRun.sessionId,
+        text: targetRun.input,
+      },
+      status: 'queued',
+      createdAt: targetRun.createdAt,
+      updatedAt: targetRun.updatedAt,
+      attempts: 0,
+      maxAttempts: 3,
+      leaseOwner: null,
+      leaseExpiresAt: null,
+      lockedAt: null,
+      heartbeatAt: null,
+      nextRunAt: targetRun.updatedAt,
+      backoffMs: 1000,
+      completedAt: null,
+      failedAt: null,
+      cancelledAt: null,
+      lastError: null,
+      resultRunStatus: 'queued',
+      metadata: {},
+    });
+    const executor = jest.fn<ReturnType<UniversalAgentExecutor>, Parameters<UniversalAgentExecutor>>(() => ({
+      status: 'completed',
+      summary: 'The run outside the hydration page completed.',
+      replyText: 'Completed by identity lookup.',
+    }));
+    const gateway = new ZavorthAgentGateway({
+      now: () => new Date('2026-04-26T14:30:00.000Z'),
+      idFactory: createIdFactory(),
+      runStore,
+      workflowQueueStore: queueStore,
+      workflowWorkerId: 'worker-identity-lookup',
+      executor,
+    });
+
+    expect(gateway.listRuns(201)).toHaveLength(200);
+    const processed = await gateway.processQueuedWorkflows();
+
+    expect(executor).toHaveBeenCalledTimes(1);
+    expect(processed).toHaveLength(1);
+    expect(processed[0]?.run).toEqual(expect.objectContaining({
+      id: targetRun.id,
+      status: 'completed',
+    }));
+    expect(queueStore.getJob('job-outside-hydration')).toEqual(expect.objectContaining({
+      status: 'completed',
+      lastError: null,
+    }));
+    expect(runStore.getRun(targetRun.id)?.status).toBe('completed');
+  });
+
+  it('uses claim fencing when failing a job whose original run is missing', async () => {
+    const queueStore = new MemoryAgentWorkflowQueueStore();
+    const job: UniversalAgentWorkflowJob = {
+      id: 'missing-run-job',
+      kind: 'resume_after_approval',
+      runId: 'missing-run',
+      approvalId: 'missing-run-approval',
+      request: {
+        userId: 'grey',
+        channel: 'web',
+        text: 'resume a missing run',
+      },
+      status: 'queued',
+      createdAt: '2026-04-26T14:25:00.000Z',
+      updatedAt: '2026-04-26T14:25:00.000Z',
+      attempts: 0,
+      maxAttempts: 3,
+      leaseOwner: null,
+      leaseExpiresAt: null,
+      lockedAt: null,
+      heartbeatAt: null,
+      nextRunAt: '2026-04-26T14:25:00.000Z',
+      backoffMs: 1000,
+      completedAt: null,
+      failedAt: null,
+      cancelledAt: null,
+      lastError: null,
+      resultRunStatus: 'queued',
+      metadata: {},
+    };
+    queueStore.upsertJob(job);
+    const executor = jest.fn<ReturnType<UniversalAgentExecutor>, Parameters<UniversalAgentExecutor>>(() => ({
+      status: 'completed',
+      summary: 'The executor must not run without the original run.',
+      replyText: 'Unexpected reply.',
+    }));
+    const gateway = new ZavorthAgentGateway({
+      now: () => new Date('2026-04-26T14:26:00.000Z'),
+      workflowQueueStore: queueStore,
+      workflowWorkerId: 'worker-missing-run',
+      executor,
+    });
+    const upsertSpy = jest.spyOn(queueStore, 'upsertJob');
+
+    await expect(gateway.processQueuedWorkflows()).resolves.toEqual([]);
+
+    expect(executor).not.toHaveBeenCalled();
+    expect(upsertSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ id: job.id, status: 'failed' }),
+      expect.objectContaining({
+        expectedLeaseOwner: 'worker-missing-run',
+        expectedFencingToken: 1,
+        expectedVersion: 1,
+      }),
+    );
+    expect(queueStore.getJob(job.id)).toEqual(expect.objectContaining({
+      status: 'failed',
+      version: 2,
+      fencingToken: 1,
+      leaseOwner: null,
+    }));
   });
 
   it('recovers expired workflow leases so another worker can continue', async () => {
