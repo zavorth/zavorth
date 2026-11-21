@@ -44,8 +44,30 @@ npm run test:group slow        # same as test:slow
 `npm test` still runs every group sequentially (the full CI matrix). Prefer
 `test:fast` during development and let CI run the slow lane on pull requests.
 
-Apps under `apps/` use Vitest with their own configs and are not part of these
-Jest groups.
+### App and package tests (Vitest/Bun)
+
+Test runners outside the root Jest groups are handled by
+`scripts/run-app-tests.mjs`. It inspects each target before running and skips the
+ones that are not runnable instead of failing the whole invocation:
+
+```bash
+npm run test:apps              # run every runnable app/package test target
+npm run test:apps:list         # inventory with per-target readiness (cheap, no tests run)
+node scripts/run-app-tests.mjs --app=desktop-legacy   # run a single target
+```
+
+Current targets:
+
+| Target | Runner | Notes |
+|--------|--------|-------|
+| `desktop-legacy` | Vitest (`ui` + `electron` projects) | Install app deps first: `npm install --prefix apps/zavorth-desktop-legacy` |
+| `code-cli` | `bun test` | Requires Bun on PATH |
+| `cockpit` | Vitest project matrix | Blocked until the `test/` directory is restored (work in progress on another front) |
+
+The CI runs a dedicated `test-apps` job that installs the desktop-legacy
+dependencies and runs its Vitest suite; `release-check` depends on it. The
+inventory step (`test:apps:list`) also runs in CI so the readiness of every
+target is visible on each pull request.
 
 ### Fast Jest config
 

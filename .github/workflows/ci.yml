@@ -236,11 +236,48 @@ jobs:
       - name: Integration tests
         run: npm run test:ci:integration --silent
 
+  test-apps:
+    name: App Tests (Vitest/Bun outside root Jest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: build
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Rebuild native modules
+        run: |
+          npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers --silent \
+            || npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers
+
+      - name: Install desktop-legacy test dependencies
+        run: npm install --prefix apps/zavorth-desktop-legacy --ignore-scripts --no-audit --no-fund --silent || true
+
+      - name: App test inventory
+        run: npm run test:apps:list --silent
+
+      - name: Desktop legacy tests (Vitest ui + electron)
+        run: npm run test:apps --silent -- --app=desktop-legacy
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
+
   release-check:
     name: Release Readiness
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    needs: [test-core, test-surfaces, test-platform]
+    needs: [test-core, test-surfaces, test-platform, test-apps]
 
     steps:
       - name: Checkout

@@ -287,6 +287,8 @@
         "start:supervised": "node -r ./scripts/register-zavorth-paths.cjs dist/src/host.js",
         "surfaces:check": "node scripts/check-surface-syntax.mjs",
         "test": "node scripts/run-jest-ci-groups.mjs",
+        "test:apps": "node scripts/run-app-tests.mjs",
+        "test:apps:list": "node scripts/run-app-tests.mjs --list",
         "test:approval": "node --experimental-vm-modules node_modules/jest/bin/jest.js tests/domain/governance/infrastructure/approvals/",
         "test:changed": "node --experimental-vm-modules node_modules/jest/bin/jest.js --onlyChanged --maxWorkers=50% --passWithNoTests --bail=1",
         "test:ci": "node scripts/run-jest-ci-groups.mjs",
