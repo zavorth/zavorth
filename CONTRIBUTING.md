@@ -47,6 +47,41 @@ npm run test:group slow        # same as test:slow
 Apps under `apps/` use Vitest with their own configs and are not part of these
 Jest groups.
 
+### Fast Jest config
+
+`jest.config.fast.js` extends the base config and drops the explicit slow lanes
+(`tests/e2e/`, `tests/integration/`, `tests/benchmarks/`), with an aggressive 10s
+per-test timeout so a slow test fails loudly instead of stalling the loop:
+
+```bash
+npm run test:fast:jest         # run the fast config directly in Jest
+npm run test:fast:jest -- path/to/File.test.ts
+```
+
+Use `test:fast` (group runner) when you want each fast group's own rules; use
+`test:fast:jest` for the quickest direct Jest invocation.
+
+### Test time ratchet
+
+`scripts/test-time-ratchet.mjs` fails when a fast group exceeds its wall-clock
+budget, so slow tests cannot leak into the fast lane. Budgets live in
+`config/test-time-ratchet.json` (default 300s per fast group, with per-group
+overrides).
+
+```bash
+# 1. measure the fast lane and write a report
+node scripts/run-jest-ci-groups.mjs --fast --report=coverage/test-time-report.json
+
+# 2. check every fast group against its budget
+npm run test:time-ratchet
+
+# refresh budgets from the last report (adds ~25% headroom)
+node scripts/test-time-ratchet.mjs --report=coverage/test-time-report.json --update-baseline
+```
+
+If a fast group goes over budget, move its slow tests to the slow lane or split
+the group; only refresh budgets when the growth is expected.
+
 Desktop app (optional):
 
 ```bash

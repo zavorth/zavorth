@@ -268,7 +268,7 @@ function selectedGroups() {
 }
 
 function collectPassThroughArgs() {
-  const blockedPrefixes = ['--group', '--timeout-ms'];
+  const blockedPrefixes = ['--group', '--timeout-ms', '--report'];
   return process.argv.slice(2).filter((arg) => {
     if (arg === '--list' || arg === '--ci' || arg === '--fast') {
       return false;
@@ -391,6 +391,21 @@ async function main() {
     console.log(`- ${result.id.padEnd(22, ' ')} ${result.status.padEnd(8, ' ')} ${formatDurationMs(result.durationMs)}`);
   }
   console.log(`[test:ci] total: ${formatDurationMs(totalDurationMs)} across ${results.length} group(s)`);
+
+  const reportPath = argValue('report');
+  if (reportPath) {
+    const report = {
+      totalDurationMs,
+      groups: results.map((result) => ({
+        id: result.id,
+        lane: isFastGroup(result) ? 'fast' : 'slow',
+        status: result.status,
+        durationMs: result.durationMs,
+      })),
+    };
+    fs.writeFileSync(path.resolve(projectRoot, reportPath), `${JSON.stringify(report, null, 2)}\n`);
+    console.log(`[test:ci] report written to ${reportPath}`);
+  }
 
   if (failed.length > 0) {
     console.error(`[test:ci] failed in: ${failed.map((result) => result.id).join(', ')}`);

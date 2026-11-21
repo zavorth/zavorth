@@ -1,0 +1,6 @@
+{
+  "defaultFastBudgetSeconds": 300,
+  "fastBudgetSeconds": {
+    "api": 120
+  }
+}
