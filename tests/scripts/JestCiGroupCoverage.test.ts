@@ -11,6 +11,14 @@ describe('Jest CI group coverage', () => {
     expect(source).toContain("'tests/apps'");
   });
 
+  it('assigns every configured Jest root to a group without overlapping source ownership', () => {
+    expect(source).toContain("paths: ['tests/ai-gateway', 'tests/zavorth-control', 'tests/apps', 'src/ai-gateway']");
+    expect(source).toContain("paths: ['tests/domain', 'src/domain']");
+    expect(source).toContain("'devtools',");
+    expect(source).toContain("'src',");
+    expect(source).toContain("exclude: ['src/ai-gateway', 'src/domain']");
+  });
+
   it('runs the complete service layer with passWithNoTests', () => {
     expect(source).toContain("jestArgs: ['--passWithNoTests']");
   });

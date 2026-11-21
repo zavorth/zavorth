@@ -84,6 +84,36 @@ npm run test:fast:jest -- path/to/File.test.ts
 Use `test:fast` (group runner) when you want each fast group's own rules; use
 `test:fast:jest` for the quickest direct Jest invocation.
 
+### Affected tests, shards and CI caches
+
+Pull requests use Jest's dependency graph to run only tests related to the
+changes since the merge base with the PR base. The checkout fetches full Git
+history, and groups or shards without matching tests pass as empty selections.
+If the merge base cannot be resolved, the runner warns and executes the full
+selection instead of reporting a false success. Pushes to `main` and manual
+`workflow_dispatch` runs always execute the full grouped suite.
+
+The same selection is available locally when the base exists in your clone:
+
+```bash
+node scripts/run-jest-ci-groups.mjs --changed-since=origin/main
+node scripts/run-jest-ci-groups.mjs --group=platform --shard=1/2
+node scripts/run-jest-ci-groups.mjs --group=platform --shard=2/2 --cache-directory=.cache/jest
+```
+
+`--shard=<index>/<count>` uses one-based Jest shards within one group. CI splits
+`runtime-agent`, `domain-services`, `zavorth-control` and `platform` into two
+jobs each, with `fail-fast: false`; their former unsharded CI steps were removed.
+The grouped suite also assigns `src/ai-gateway`, `src/domain`, `devtools/` and
+the remaining source tests to explicit groups, so every configured Jest root is
+covered.
+
+CI caches Bun's global download cache (never `node_modules`) and a per-job or
+per-shard Jest cache under `.cache/jest`. Timing reports record `full`,
+`affected` or `full-fallback`, the requested/resolved bases and the shard. The
+environment equivalents are `ZAVORTH_JEST_CHANGED_SINCE`,
+`ZAVORTH_JEST_SHARD` and `ZAVORTH_JEST_CACHE_DIRECTORY`.
+
 ### Test time ratchet
 
 `scripts/test-time-ratchet.mjs` fails when a fast group exceeds its wall-clock

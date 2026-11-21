@@ -1,7 +1,14 @@
 #!/usr/bin/env node
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import {
+  buildJestExecutionArgs,
+  collectJestPassThroughArgs,
+  createSelectionMetadata,
+  parseShard,
+  resolveChangedSince,
+} from './jest-ci-execution-options.mjs';
 
 const projectRoot = process.cwd();
 const jestBin = path.join(projectRoot, 'node_modules', 'jest', 'bin', 'jest.js');
@@ -24,7 +31,7 @@ const GROUPS = [
     label: 'AI gateway and zavorthControl app contracts',
     // Desktop visual suite is owned separately; keep monorepo green without apps/zavorth-desktop WIP.
     // M12.4: tests/ai-gateway restored to this group (the test:ci:ai-gateway script maps here).
-    paths: ['tests/ai-gateway', 'tests/zavorth-control', 'tests/apps'],
+    paths: ['tests/ai-gateway', 'tests/zavorth-control', 'tests/apps', 'src/ai-gateway'],
     exclude: ['tests/apps/zavorth-desktop'],
     timeoutMs: 900_000,
   },
@@ -76,7 +83,7 @@ const GROUPS = [
     // `domain-zavorthControl`; surface/presentation/web-app -> `domain-web`;
     // surface/application -> `domain-shared`; ecosystem/{mcp,skills,tools} -> `platform`.
     timeoutMs: 3_000_000,
-    paths: ['tests/domain'],
+    paths: ['tests/domain', 'src/domain'],
     exclude: [
       'tests/domain/channels',
       'tests/domain/surface/application',
@@ -171,7 +178,10 @@ const GROUPS = [
       'tests/domain/ecosystem/tools',
       'tests/unit',
       'tests/voice',
+      'devtools',
+      'src',
     ],
+    exclude: ['src/ai-gateway', 'src/domain'],
   },
 ];
 
@@ -236,6 +246,31 @@ function parseTimeoutMs() {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 480000;
 }
 
+function parseExecutionOptions() {
+  const requestedChangedSince = String(
+    argValue('changed-since') || process.env.ZAVORTH_JEST_CHANGED_SINCE || '',
+  ).trim();
+  const changedSince = resolveChangedSince(requestedChangedSince, (revision) => spawnSync(
+    'git',
+    ['merge-base', revision, 'HEAD'],
+    { cwd: projectRoot, encoding: 'utf8', windowsHide: true },
+  ));
+  if (requestedChangedSince && !changedSince) {
+    console.warn(`[test:ci] could not resolve merge base for ${requestedChangedSince}; running the full selection.`);
+  }
+
+  const shard = parseShard(argValue('shard') || process.env.ZAVORTH_JEST_SHARD);
+  const cacheDirectoryArg = String(
+    argValue('cache-directory') || process.env.ZAVORTH_JEST_CACHE_DIRECTORY || '',
+  ).trim();
+  return {
+    selection: createSelectionMetadata(requestedChangedSince, changedSince, shard),
+    changedSince,
+    shard,
+    cacheDirectory: cacheDirectoryArg ? path.resolve(projectRoot, cacheDirectoryArg) : null,
+  };
+}
+
 function selectedGroups() {
   const groupArg = argValue('group');
   if (hasArg('fast')) {
@@ -268,16 +303,10 @@ function selectedGroups() {
 }
 
 function collectPassThroughArgs() {
-  const blockedPrefixes = ['--group', '--timeout-ms', '--report'];
-  return process.argv.slice(2).filter((arg) => {
-    if (arg === '--list' || arg === '--ci' || arg === '--fast') {
-      return false;
-    }
-    return !blockedPrefixes.some((prefix) => arg === prefix || arg.startsWith(`${prefix}=`));
-  });
+  return collectJestPassThroughArgs(process.argv.slice(2));
 }
 
-function runGroup(group, timeoutMs, passThroughArgs) {
+function runGroup(group, timeoutMs, passThroughArgs, executionOptions) {
   const paths = existingPaths(group.paths);
   if (paths.length === 0) {
     console.log(`\n[test:ci:${group.id}] SKIPPED - no test path exists.`);
@@ -287,6 +316,9 @@ function runGroup(group, timeoutMs, passThroughArgs) {
   console.log(`\n[test:ci:${group.id}] ${group.label}`);
   console.log(`[test:ci:${group.id}] paths: ${paths.join(' ')}`);
   console.log(`[test:ci:${group.id}] timeout: ${timeoutMs}ms`);
+  if (executionOptions.shard) {
+    console.log(`[test:ci:${group.id}] shard: ${executionOptions.shard}`);
+  }
 
   const startedAt = Date.now();
   const ignorePatterns = (group.exclude || [])
@@ -300,6 +332,7 @@ function runGroup(group, timeoutMs, passThroughArgs) {
     ...ignorePatterns,
     ...(group.jestArgs || []),
     ...concurrencyArgs,
+    ...buildJestExecutionArgs(executionOptions),
     '--bail=1',
     '--forceExit',
     ...passThroughArgs,
@@ -373,15 +406,19 @@ async function main() {
 
   const groups = selectedGroups();
   const timeoutMs = parseTimeoutMs();
+  const executionOptions = parseExecutionOptions();
   const passThroughArgs = collectPassThroughArgs();
   const results = [];
   const suiteStartedAt = Date.now();
 
   console.log(`\n[test:ci] running ${groups.length} group(s): ${groups.map((group) => group.id).join(', ')}`);
+  if (executionOptions.changedSince) {
+    console.log(`[test:ci] affected tests since merge base ${executionOptions.changedSince}`);
+  }
 
   for (const group of groups) {
     const groupTimeout = Math.max(timeoutMs, Number(group.timeoutMs || 0) || 0);
-    results.push(await runGroup(group, groupTimeout, passThroughArgs));
+    results.push(await runGroup(group, groupTimeout, passThroughArgs, executionOptions));
   }
 
   const failed = results.filter((result) => !['passed', 'skipped'].includes(result.status));
@@ -396,6 +433,7 @@ async function main() {
   if (reportPath) {
     const report = {
       totalDurationMs,
+      selection: executionOptions.selection,
       groups: results.map((result) => ({
         id: result.id,
         lane: isFastGroup(result) ? 'fast' : 'slow',
