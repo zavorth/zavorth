@@ -1,7 +1,7 @@
 import { Effect, Layer, Context, Option } from "effect"
 import { generateObject, streamObject, type ModelMessage } from "ai"
 import z from "zod"
-import * as OtelTracer from "@effect/opentelemetry/Tracer"
+import * as OtelTracer from "@effect/opentelemetry/OtelTracer"
 import { InstanceState } from "@/effect"
 import { EffectLogger } from "@/effect"
 import { Provider, ProviderTransform } from "@/provider"

@@ -28,7 +28,7 @@ import { InstallationVersion } from "@/installation/version"
 import { EffectBridge } from "@/effect"
 import { Global } from "@/global"
 import * as Option from "effect/Option"
-import * as OtelTracer from "@effect/opentelemetry/Tracer"
+import * as OtelTracer from "@effect/opentelemetry/OtelTracer"
 import { ActorRegistry } from "@/actor/registry"
 import { Memory } from "@/memory"
 import { isRetryableTransientError } from "./retry"
@@ -71,12 +71,14 @@ export function isTransientCapacityError(error: unknown): boolean {
  * brief upstream outages is the design goal. Bounding per-attempt latency
  * via chunkTimeout is the primary lever for hang-time control.
  */
-export const persistentRetrySchedule = Schedule.exponential("500 millis", 2).pipe(
-  Schedule.modifyDelay((_, delay) =>
-    Effect.succeed(Duration.isLessThanOrEqualTo(delay, Duration.minutes(5)) ? delay : Duration.minutes(5)),
+export const persistentRetrySchedule = Schedule.max([
+  Schedule.exponential("500 millis", 2).pipe(
+    Schedule.modifyDelay(({ duration }) =>
+      Effect.succeed(Duration.isLessThanOrEqualTo(duration, Duration.minutes(5)) ? duration : Duration.minutes(5)),
+    ),
   ),
-  Schedule.both(Schedule.recurs(10)),
-)
+  Schedule.recurs(10),
+])
 
 /**
  * Memory-system instructions appended to the main agent's system prompt.

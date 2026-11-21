@@ -1,4 +1,4 @@
-import { Effect, Fiber, ScopedCache, Scope, Context } from "effect"
+import { Effect, Fiber, ScopedCache, Scope, Context, Option } from "effect"
 import * as EffectLogger from "./logger"
 import { Instance, type InstanceContext } from "@/project/instance"
 import { LocalContext } from "@/util"
@@ -20,7 +20,7 @@ export const bind = <F extends (...args: any[]) => any>(fn: F): F => {
     if (!(err instanceof LocalContext.NotFound)) throw err
   }
   const fiber = Fiber.getCurrent()
-  const ctx = fiber ? Context.getReferenceUnsafe(fiber.context, InstanceRef) : undefined
+  const ctx = fiber ? Option.getOrUndefined(Context.getOption(fiber.context, InstanceRef)) : undefined
   if (!ctx) return fn
   return ((...args: any[]) => Instance.restore(ctx, () => fn(...args))) as F
 }

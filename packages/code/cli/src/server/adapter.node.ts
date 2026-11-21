@@ -1,18 +1,20 @@
-import { createAdaptorServer, type ServerType } from "@hono/node-server"
-import { createNodeWebSocket } from "@hono/node-ws"
+import { createAdaptorServer, type ServerType, upgradeWebSocket } from "@hono/node-server"
 import type { Hono } from "hono"
+import { WebSocketServer } from "ws"
 import type { Adapter } from "./adapter"
 
 export const adapter: Adapter = {
   create(app: Hono) {
-    const ws = createNodeWebSocket({ app })
+    const webSocketServer = new WebSocketServer({ noServer: true })
     return {
-      upgradeWebSocket: ws.upgradeWebSocket,
+      upgradeWebSocket,
       async listen(opts) {
         const start = (port: number) =>
           new Promise<ServerType>((resolve, reject) => {
-            const server = createAdaptorServer({ fetch: app.fetch })
-            ws.injectWebSocket(server)
+            const server = createAdaptorServer({
+              fetch: app.fetch,
+              websocket: { server: webSocketServer },
+            })
             const fail = (err: Error) => {
               cleanup()
               reject(err)
@@ -40,14 +42,30 @@ export const adapter: Adapter = {
         return {
           port: addr.port,
           stop(close?: boolean) {
-            closing ??= new Promise((resolve, reject) => {
-              server.close((err) => {
-                if (err) {
-                  reject(err)
-                  return
-                }
-                resolve()
+            closing ??= (async () => {
+              if (close) {
+                for (const client of webSocketServer.clients) client.terminate()
+              }
+
+              const serverClosed = new Promise<void>((resolve, reject) => {
+                server.close((err) => {
+                  if (err) {
+                    reject(err)
+                    return
+                  }
+                  resolve()
+                })
               })
+              const webSocketServerClosed = new Promise<void>((resolve, reject) => {
+                webSocketServer.close((err) => {
+                  if (err) {
+                    reject(err)
+                    return
+                  }
+                  resolve()
+                })
+              })
+
               if (close) {
                 if ("closeAllConnections" in server && typeof server.closeAllConnections === "function") {
                   server.closeAllConnections()
@@ -56,7 +74,9 @@ export const adapter: Adapter = {
                   server.closeIdleConnections()
                 }
               }
-            })
+
+              await Promise.all([serverClosed, webSocketServerClosed])
+            })()
             return closing
           },
         }
