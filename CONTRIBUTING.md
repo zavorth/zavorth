@@ -48,7 +48,8 @@ npm run test:group slow        # same as test:slow
 
 Test runners outside the root Jest groups are handled by
 `scripts/run-app-tests.mjs`. It inspects each target before running and skips the
-ones that are not runnable instead of failing the whole invocation:
+ones that are not runnable instead of failing the whole invocation. Requesting a
+single blocked target with `--app` fails so CI cannot report a false success:
 
 ```bash
 npm run test:apps              # run every runnable app/package test target

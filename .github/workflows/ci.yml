@@ -263,7 +263,7 @@ jobs:
             || npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers
 
       - name: Install desktop-legacy test dependencies
-        run: npm install --prefix apps/zavorth-desktop-legacy --ignore-scripts --no-audit --no-fund --silent || true
+        run: npm install --prefix apps/zavorth-desktop-legacy --ignore-scripts --no-audit --no-fund --silent
 
       - name: App test inventory
         run: npm run test:apps:list --silent

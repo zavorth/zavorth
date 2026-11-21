@@ -59,8 +59,8 @@ function hasArg(name) {
   return process.argv.includes(`--${name}`);
 }
 
-function readPackageScripts(cwd) {
-  const packageJsonPath = path.join(repoRoot, cwd, 'package.json');
+function readPackageScripts(root, cwd) {
+  const packageJsonPath = path.join(root, cwd, 'package.json');
   if (!fs.existsSync(packageJsonPath)) {
     return null;
   }
@@ -71,30 +71,31 @@ function readPackageScripts(cwd) {
   }
 }
 
-function hasLocalBinary(cwd, binary) {
-  return fs.existsSync(path.join(repoRoot, cwd, 'node_modules', '.bin', binary));
+function hasLocalBinary(root, cwd, binary) {
+  return fs.existsSync(path.join(root, cwd, 'node_modules', '.bin', binary));
 }
 
-function inspectTarget(target) {
-  const scripts = readPackageScripts(target.cwd);
+export function inspectTarget(target, root = repoRoot) {
+  const scripts = readPackageScripts(root, target.cwd);
   if (!scripts || !scripts[target.testScript]) {
     return { ...target, runnable: false, reason: `no "${target.testScript}" script in ${target.cwd}/package.json` };
   }
-  if (target.configFile && !fs.existsSync(path.join(repoRoot, target.cwd, target.configFile))) {
+  if (target.configFile && !fs.existsSync(path.join(root, target.cwd, target.configFile))) {
     return { ...target, runnable: false, reason: `missing ${target.configFile}` };
   }
   for (const requiredPath of target.requiredPaths || []) {
-    if (!fs.existsSync(path.join(repoRoot, target.cwd, requiredPath))) {
+    if (!fs.existsSync(path.join(root, target.cwd, requiredPath))) {
       return { ...target, runnable: false, reason: `missing ${requiredPath}/ (Vitest project matrix cannot load)` };
     }
   }
-  if (target.runner === 'npm' && !hasLocalBinary(target.cwd, 'vitest') && !hasLocalBinary('.', 'vitest')) {
+  if (target.runner === 'npm' && !hasLocalBinary(root, target.cwd, 'vitest') && !hasLocalBinary(root, '.', 'vitest')) {
     return { ...target, runnable: false, reason: 'vitest not installed (run npm install in this app)' };
   }
-  if (target.runner === 'bun') {
-    return { ...target, runnable: true, command: ['test'], note: 'requires Bun on PATH' };
-  }
-  return { ...target, runnable: true, command: ['run', target.testScript, '--prefix', target.cwd] };
+  return { ...target, runnable: true };
+}
+
+export function inspectTargets(targets, root = repoRoot) {
+  return targets.map((target) => inspectTarget(target, root));
 }
 
 function listTargets(targets) {
@@ -111,16 +112,32 @@ function listTargets(targets) {
   }
 }
 
+export function resolveTargetExecution(target) {
+  return {
+    command: target.runner === 'bun' ? 'bun' : 'npm',
+    args: target.runner === 'bun' ? ['test'] : ['run', target.testScript],
+    cwd: path.join(repoRoot, target.cwd),
+  };
+}
+
+export function getSelectionError(selected, requestedApp, availableTargets = APP_TEST_TARGETS) {
+  if (requestedApp && selected.length === 0) {
+    return `Unknown app: ${requestedApp}. Available: ${availableTargets.map((target) => target.id).join(', ')}`;
+  }
+  if (requestedApp && selected.every((target) => !target.runnable)) {
+    return `App "${requestedApp}" is not runnable: ${selected[0].reason}`;
+  }
+  return null;
+}
+
 function runTarget(target) {
   return new Promise((resolve) => {
-    const [command, ...args] = target.runner === 'bun'
-      ? ['bun', ...target.command]
-      : ['npm', ...target.command];
+    const { command, args, cwd } = resolveTargetExecution(target);
     console.log(`\n[test:apps:${target.id}] ${target.label}`);
     console.log(`[test:apps:${target.id}] ${command} ${args.join(' ')}`);
     const startedAt = Date.now();
     const child = spawn(command, args, {
-      cwd: path.join(repoRoot, target.cwd),
+      cwd,
       stdio: 'inherit',
       shell: process.platform === 'win32',
       windowsHide: true,
@@ -140,15 +157,23 @@ function runTarget(target) {
 
 async function main() {
   const appArg = argValue('app');
-  const inspected = APP_TEST_TARGETS.map(inspectTarget);
+  const inspected = inspectTargets(APP_TEST_TARGETS);
   const selected = appArg ? inspected.filter((target) => target.id === appArg) : inspected;
-  if (appArg && selected.length === 0) {
-    console.error(`Unknown app: ${appArg}. Available: ${APP_TEST_TARGETS.map((target) => target.id).join(', ')}`);
-    process.exit(1);
+  const selectionError = getSelectionError(selected, appArg);
+  if (selectionError && selected.length === 0) {
+    console.error(selectionError);
+    process.exitCode = 1;
+    return;
   }
 
   if (hasArg('list')) {
     listTargets(selected);
+    return;
+  }
+
+  if (selectionError) {
+    console.error(selectionError);
+    process.exitCode = 1;
     return;
   }
 
@@ -176,7 +201,10 @@ async function main() {
   }
 }
 
-main().catch((error) => {
-  console.error(`[test:apps] ${error instanceof Error ? error.message : String(error)}`);
-  process.exit(1);
-});
+const isDirectRun = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isDirectRun) {
+  main().catch((error) => {
+    console.error(`[test:apps] ${error instanceof Error ? error.message : String(error)}`);
+    process.exit(1);
+  });
+}
