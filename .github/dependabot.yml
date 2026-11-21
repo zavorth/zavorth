@@ -1,0 +1,114 @@
+# Keep dependency maintenance automatic without mixing routine bumps and fixes.
+# Security updates remain separate Dependabot PRs; direct majors arrive one by one.
+version: 2
+
+updates:
+  - package-ecosystem: "npm"
+    directories:
+      - "/**"
+    exclude-paths:
+      - "packages/code"
+      - "packages/zavorth-core"
+      - "packages/zavorth-ui"
+      - "tests/fixtures"
+      - "apps/zavorth-cockpit/src/templates/fixtures"
+      - "apps/zavorth-desktop-legacy/electron/find-in-page-native-fixture"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "America/Sao_Paulo"
+    open-pull-requests-limit: 10
+    target-branch: "main"
+    labels:
+      - "dependencies"
+    commit-message:
+      prefix: "chore(deps)"
+      prefix-development: "chore(deps-dev)"
+      include: "scope"
+    versioning-strategy: "increase"
+    groups:
+      test-tooling:
+        patterns:
+          - "jest"
+          - "@jest/*"
+          - "jest-*"
+          - "ts-jest"
+          - "vitest"
+          - "@vitest/*"
+        update-types:
+          - "minor"
+          - "patch"
+      lint-tooling:
+        patterns:
+          - "eslint"
+          - "@typescript-eslint/*"
+          - "oxlint"
+          - "oxfmt"
+          - "prettier"
+        update-types:
+          - "minor"
+          - "patch"
+      build-tooling:
+        patterns:
+          - "typescript"
+          - "tsx"
+          - "esbuild"
+          - "vite"
+          - "@vitejs/*"
+        update-types:
+          - "minor"
+          - "patch"
+      document-tooling:
+        patterns:
+          - "mermaid"
+          - "katex"
+          - "pptxgenjs"
+          - "markdown-*"
+        update-types:
+          - "minor"
+          - "patch"
+
+  - package-ecosystem: "bun"
+    directories:
+      - "/packages/code"
+      - "/packages/zavorth-core"
+      - "/packages/zavorth-ui"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "America/Sao_Paulo"
+    open-pull-requests-limit: 5
+    target-branch: "main"
+    labels:
+      - "dependencies"
+    commit-message:
+      prefix: "chore(deps)"
+      prefix-development: "chore(deps-dev)"
+      include: "scope"
+    groups:
+      test-and-build-tooling:
+        patterns:
+          - "@types/bun"
+          - "@typescript/native-preview"
+          - "typescript"
+          - "vite"
+          - "@vitejs/*"
+        update-types:
+          - "minor"
+          - "patch"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "America/Sao_Paulo"
+    target-branch: "main"
+    labels:
+      - "dependencies"
+      - "ci"
+    commit-message:
+      prefix: "chore(ci)"
