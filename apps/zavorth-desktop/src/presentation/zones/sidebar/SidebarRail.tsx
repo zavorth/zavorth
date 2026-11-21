@@ -106,6 +106,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
   const [isForgeModalOpen, setIsForgeModalOpen] = useState(false);
   const [displayOptionsTrigger, setDisplayOptionsTrigger] = useState<HTMLButtonElement | null>(null);
   const [isDraggingWidth, setIsDraggingWidth] = useState(false);
+  const asideRef = useRef<HTMLElement | null>(null);
   const dragCleanupRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
@@ -118,12 +119,16 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
     e.preventDefault();
     dragCleanupRef.current?.();
     setIsDraggingWidth(true);
-    const startW = layout.leftSidebarWidth;
+    const startW = asideRef.current?.getBoundingClientRect().width ?? layout.leftSidebarWidth;
+    const maxAllowed =
+      typeof window !== 'undefined'
+        ? Math.max(MIN_SIDEBAR_WIDTH, Math.min(MAX_SIDEBAR_WIDTH, window.innerWidth - 340))
+        : MAX_SIDEBAR_WIDTH;
     dragCleanupRef.current = startHorizontalDrag(
       e.clientX,
       (deltaX) => {
         setLeftSidebarWidthAction(
-          Math.min(Math.max(startW + deltaX, MIN_SIDEBAR_WIDTH), MAX_SIDEBAR_WIDTH),
+          Math.min(Math.max(startW + deltaX, MIN_SIDEBAR_WIDTH), maxAllowed),
         );
       },
       () => {
@@ -281,12 +286,13 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
       )}
 
       <aside
+        ref={asideRef}
         style={{
           width: `${layout.leftSidebarWidth}px`,
           minWidth: `${MIN_SIDEBAR_WIDTH}px`,
           maxWidth: `${MAX_SIDEBAR_WIDTH}px`,
         }}
-        className="h-full bg-zv-canvas border-r border-zv-line flex flex-col select-none text-[13px] shrink-0 overflow-hidden"
+        className="h-full bg-zv-canvas flex flex-col select-none text-[13px] shrink-0 overflow-hidden"
         data-testid="sidebar-rail-host"
       >
 
@@ -423,8 +429,10 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
         aria-orientation="vertical"
         data-testid="left-sidebar-resize-handle"
         onMouseDown={handleSidebarResizeStart}
-        className="w-1.5 -ml-[3px] -mr-[3px] h-full cursor-col-resize bg-transparent hover:bg-zv-line-strong/80 active:bg-zv-primary/40 transition-colors shrink-0 z-30"
-      />
+        className="group relative w-[7px] -ml-[3px] -mr-[3px] h-full cursor-col-resize flex items-stretch justify-center shrink-0 z-30 select-none"
+      >
+        <div className="w-px h-full bg-zv-line group-hover:w-[2px] group-hover:bg-zv-primary/50 group-active:w-[2px] group-active:bg-zv-primary/80 transition-all" />
+      </div>
 
       {displayOptionsTrigger && (
         <DisplayOptionsPopover

@@ -49,6 +49,8 @@ export const UnifiedWorkspace: React.FC = () => {
   const [composerPrompt, setComposerPrompt] = useState('');
   const [isMaximized, setIsMaximized] = useState(false);
   const [isDraggingResize, setIsDraggingResize] = useState(false);
+  const workspaceRootRef = useRef<HTMLDivElement | null>(null);
+  const rightPaneContainerRef = useRef<HTMLDivElement | null>(null);
   const splitContainerRef = useRef<HTMLDivElement | null>(null);
   const dragCleanupRef = useRef<(() => void) | null>(null);
 
@@ -107,11 +109,13 @@ export const UnifiedWorkspace: React.FC = () => {
     e.preventDefault();
     dragCleanupRef.current?.();
     setIsDraggingResize(true);
-    const startW = rightPaneWidth;
+    const startW = rightPaneContainerRef.current?.getBoundingClientRect().width ?? rightPaneWidth;
+    const workspaceWidth = workspaceRootRef.current?.getBoundingClientRect().width ?? 900;
+    const maxAllowed = Math.min(MAX_PANE_WIDTH, Math.max(MIN_PANE_WIDTH, workspaceWidth - 290));
     dragCleanupRef.current = startHorizontalDrag(
       e.clientX,
       (deltaX) => {
-        const nextW = Math.min(Math.max(startW - deltaX, MIN_PANE_WIDTH), MAX_PANE_WIDTH);
+        const nextW = Math.min(Math.max(startW - deltaX, MIN_PANE_WIDTH), maxAllowed);
         setRightPaneWidthAction(nextW);
       },
       () => {
@@ -160,7 +164,10 @@ export const UnifiedWorkspace: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 min-w-0 h-full flex overflow-hidden bg-zv-canvas relative">
+    <div
+      ref={workspaceRootRef}
+      className="flex-1 min-w-0 h-full flex overflow-hidden bg-zv-canvas relative"
+    >
       {/* Pointer-drag shield overlay when dragging splitter */}
       {isDraggingResize && (
         <div
@@ -170,7 +177,7 @@ export const UnifiedWorkspace: React.FC = () => {
       )}
 
       {/* Central Area: Single Pane or Side-by-Side Dual Split Screen */}
-      <div className="flex-1 min-w-[260px] h-full flex flex-col overflow-hidden relative">
+      <div className="flex-1 min-w-[240px] h-full flex flex-col overflow-hidden relative">
         <div ref={splitContainerRef} className="flex-1 flex overflow-hidden">
           {/* Primary Active Session Pane */}
           <div
@@ -204,9 +211,11 @@ export const UnifiedWorkspace: React.FC = () => {
                 aria-orientation="vertical"
                 data-testid="split-chat-resize-handle"
                 onMouseDown={handleSplitResizeStart}
-                className="w-1.5 -ml-[3px] -mr-[3px] h-full cursor-col-resize bg-transparent hover:bg-zv-line-strong/80 active:bg-zv-primary/40 transition-colors shrink-0 z-30"
-              />
-              <div className="flex-1 min-w-[200px] h-full flex flex-col overflow-hidden border-l border-zv-line animate-in fade-in duration-150">
+                className="group relative w-[7px] -ml-[3px] -mr-[3px] h-full cursor-col-resize flex items-stretch justify-center shrink-0 z-30 select-none"
+              >
+                <div className="w-px h-full bg-zv-line group-hover:w-[2px] group-hover:bg-zv-primary/50 group-active:w-[2px] group-active:bg-zv-primary/80 transition-all" />
+              </div>
+              <div className="flex-1 min-w-[200px] h-full flex flex-col overflow-hidden animate-in fade-in duration-150">
                 <ChatStreamView
                   sessionId={splitSessionId}
                   isSplitPane={true}
@@ -235,35 +244,39 @@ export const UnifiedWorkspace: React.FC = () => {
 
       {/* Right Tool Panel: Expands conditionally when isRightPaneOpen is true */}
       {isRightPaneOpen && (
-        <div
-          style={{
-            width: isMaximized ? '70%' : `${rightPaneWidth}px`,
-            maxWidth: isMaximized ? '70%' : '46%',
-            transition: 'none',
-          }}
-          className="flex h-full shrink-0 min-w-[260px] select-none overflow-hidden"
-        >
-          {/* Resize Separator Handle */}
+        <>
           <div
             role="separator"
             aria-orientation="vertical"
             data-testid="right-panel-resize-handle"
             onMouseDown={handleResizeStart}
             style={{ transition: 'none' }}
-            className="w-1.5 -mr-[3px] cursor-col-resize bg-transparent hover:bg-zv-line-strong/80 active:bg-zv-primary/40 transition-colors border-l border-zv-line/60 shrink-0 z-30"
-          />
-
-          <div className="flex-1 min-w-0 h-full flex flex-col overflow-hidden">
-            <DevPreviewPane
-              activeTab={rightPanelTab}
-              onTabChange={openRightPaneTab}
-              onClose={closeRightPane}
-              onToggleExpand={handleToggleExpand}
-              isMaximized={isMaximized}
-              isDraggingParent={isDraggingResize}
-            />
+            className="group relative w-[7px] -ml-[3px] -mr-[3px] h-full cursor-col-resize flex items-stretch justify-center shrink-0 z-30 select-none"
+          >
+            <div className="w-px h-full bg-zv-line group-hover:w-[2px] group-hover:bg-zv-primary/50 group-active:w-[2px] group-active:bg-zv-primary/80 transition-all" />
           </div>
-        </div>
+
+          <div
+            ref={rightPaneContainerRef}
+            style={{
+              width: isMaximized ? '75%' : `${rightPaneWidth}px`,
+              maxWidth: isMaximized ? '75%' : 'calc(100% - 280px)',
+              transition: 'none',
+            }}
+            className="flex h-full shrink-0 min-w-[240px] select-none overflow-hidden"
+          >
+            <div className="flex-1 min-w-0 h-full flex flex-col overflow-hidden">
+              <DevPreviewPane
+                activeTab={rightPanelTab}
+                onTabChange={openRightPaneTab}
+                onClose={closeRightPane}
+                onToggleExpand={handleToggleExpand}
+                isMaximized={isMaximized}
+                isDraggingParent={isDraggingResize}
+              />
+            </div>
+          </div>
+        </>
       )}
 
       {/* Persistent Right Icon Rail: Slim, crisp, borderless icon navigation */}

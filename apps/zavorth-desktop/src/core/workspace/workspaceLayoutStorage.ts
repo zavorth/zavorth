@@ -12,14 +12,14 @@ export interface WorkspaceLayoutState {
 
 const STORAGE_KEY = 'zavorth:workspace:layout';
 
-export const MIN_PANE_WIDTH = 360;
+export const MIN_PANE_WIDTH = 240;
 export const MAX_PANE_WIDTH = 920;
 
-export const MIN_SIDEBAR_WIDTH = 200;
-export const MAX_SIDEBAR_WIDTH = 400;
+export const MIN_SIDEBAR_WIDTH = 180;
+export const MAX_SIDEBAR_WIDTH = 420;
 
-export const MIN_FILES_TREE_WIDTH = 135;
-export const MAX_FILES_TREE_WIDTH = 320;
+export const MIN_FILES_TREE_WIDTH = 120;
+export const MAX_FILES_TREE_WIDTH = 360;
 
 export const MIN_SPLIT_RATIO = 0.28;
 export const MAX_SPLIT_RATIO = 0.72;
@@ -37,9 +37,9 @@ const VALID_TABS: readonly RightRailTab[] = [
 const DEFAULT_STATE: WorkspaceLayoutState = {
   isRightPaneOpen: false,
   rightPanelTab: 'terminal',
-  rightPaneWidth: 520,
-  leftSidebarWidth: 256,
-  filesTreeWidth: 185,
+  rightPaneWidth: 420,
+  leftSidebarWidth: 248,
+  filesTreeWidth: 175,
   splitRatio: 0.5,
 };
 

@@ -167,6 +167,8 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
   const [creationMode, setCreationMode] = useState<'file' | 'folder' | null>(null);
   const [creationName, setCreationName] = useState('');
   const [isDraggingTree, setIsDraggingTree] = useState(false);
+  const paneRootRef = useRef<HTMLDivElement | null>(null);
+  const treePaneRef = useRef<HTMLDivElement | null>(null);
   const dragCleanupRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
@@ -179,12 +181,17 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
     e.preventDefault();
     dragCleanupRef.current?.();
     setIsDraggingTree(true);
-    const startW = layout.filesTreeWidth;
+    const startW = treePaneRef.current?.getBoundingClientRect().width ?? layout.filesTreeWidth;
+    const paneWidth = paneRootRef.current?.getBoundingClientRect().width ?? 420;
+    const maxAllowed = Math.min(
+      MAX_FILES_TREE_WIDTH,
+      Math.max(MIN_FILES_TREE_WIDTH, paneWidth - 140),
+    );
     dragCleanupRef.current = startHorizontalDrag(
       e.clientX,
       (deltaX) => {
         setFilesTreeWidthAction(
-          Math.min(Math.max(startW + deltaX, MIN_FILES_TREE_WIDTH), MAX_FILES_TREE_WIDTH),
+          Math.min(Math.max(startW + deltaX, MIN_FILES_TREE_WIDTH), maxAllowed),
         );
       },
       () => {
@@ -363,8 +370,134 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
       : `${activeFile.size} B`
     : '';
 
+  const hasExplorerContent =
+    fileTree.length > 0 || activeFile !== null || creationMode !== null || filter.trim().length > 0;
+
+  const renderExplorerToolbar = (withBottomBorder: boolean) => (
+    <div
+      className={`p-2 flex items-center gap-1 shrink-0 ${
+        withBottomBorder ? 'border-b border-zv-line' : ''
+      }`}
+    >
+      <div className="flex-1 min-w-0 flex items-center gap-1.5 px-2 py-1 rounded-lg bg-zv-sunken/60 text-[11px] text-zv-secondary focus-within:bg-zv-sunken transition-colors">
+        <IconSearch size={12} stroke={1.5} className="shrink-0 text-zv-muted" />
+        <input
+          ref={filterInputRef}
+          type="text"
+          value={filter}
+          onChange={(e) => fileFilterStore.set(e.target.value)}
+          placeholder={tSafe(t, 'workspace.files.filter', undefined, 'Filter files...')}
+          className="w-full min-w-0 bg-transparent text-zv-primary placeholder-zv-muted/70 outline-none text-[11px]"
+        />
+        {filter && (
+          <button
+            type="button"
+            onClick={() => fileFilterStore.set('')}
+            className="text-zv-muted hover:text-zv-primary shrink-0"
+          >
+            <IconX size={11} stroke={1.5} />
+          </button>
+        )}
+      </div>
+
+      <div className="flex items-center shrink-0 text-zv-muted">
+        <button
+          type="button"
+          data-testid="files-new-file-btn"
+          onClick={() => {
+            setCreationMode((prev) => (prev === 'file' ? null : 'file'));
+            setCreationName('');
+          }}
+          className={`p-1 rounded-md hover:text-zv-primary transition-colors cursor-pointer ${
+            creationMode === 'file' ? 'bg-zv-raised text-zv-primary' : 'hover:bg-zv-hover'
+          }`}
+          title={t('files.newFile')}
+          aria-label={t('files.newFile')}
+        >
+          <IconFilePlus size={13} stroke={1.5} />
+        </button>
+        <button
+          type="button"
+          data-testid="files-new-folder-btn"
+          onClick={() => {
+            setCreationMode((prev) => (prev === 'folder' ? null : 'folder'));
+            setCreationName('');
+          }}
+          className={`p-1 rounded-md hover:text-zv-primary transition-colors cursor-pointer ${
+            creationMode === 'folder' ? 'bg-zv-raised text-zv-primary' : 'hover:bg-zv-hover'
+          }`}
+          title={t('files.newFolder')}
+          aria-label={t('files.newFolder')}
+        >
+          <IconFolderPlus size={13} stroke={1.5} />
+        </button>
+        <button
+          type="button"
+          data-testid="files-refresh-btn"
+          onClick={() => void loadWorkspaceFileTree(activeWorkspace.path || undefined)}
+          className="p-1 rounded-md hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+          title={t('files.refresh')}
+          aria-label={t('files.refresh')}
+        >
+          <IconRefresh size={13} stroke={1.5} className={isLoading ? 'animate-spin' : ''} />
+        </button>
+      </div>
+    </div>
+  );
+
+  const renderEmptyViewer = () => (
+    <div className="flex-1 flex flex-col items-center justify-center px-5 py-6 text-center text-zv-muted select-none">
+      <IconFileCode size={28} stroke={1.25} className="text-zv-muted/40 mb-2.5" />
+      <p className="text-[12.5px] font-medium text-zv-secondary">
+        {t('workspace.files.noFileOpen')}
+      </p>
+      <p className="text-[11px] text-zv-muted/70 mt-1 max-w-[240px] leading-relaxed">
+        {t('workspace.files.noFileOpenHint')}
+      </p>
+
+      <div className="flex flex-wrap items-center justify-center gap-1.5 mt-4">
+        <button
+          type="button"
+          onClick={() => {
+            if (!isTreeVisible) setIsTreeVisible(true);
+            setTimeout(() => filterInputRef.current?.focus(), 50);
+          }}
+          className="flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+          title={t('common.search')}
+        >
+          <IconSearch size={13} stroke={1.4} />
+          <span>{t('common.search')}</span>
+        </button>
+
+        {onSwitchTab && (
+          <button
+            type="button"
+            onClick={() => onSwitchTab('terminal')}
+            className="flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+            title={t('commandPalette.action.openTerminal')}
+          >
+            <IconTerminal size={13} stroke={1.4} />
+            <span>{t('common.terminal')}</span>
+          </button>
+        )}
+      </div>
+    </div>
+  );
+
+  if (!hasExplorerContent && !isLoading) {
+    return (
+      <div className="flex-1 flex flex-col min-h-0 bg-zv-canvas overflow-hidden select-none">
+        {renderExplorerToolbar(true)}
+        {renderEmptyViewer()}
+      </div>
+    );
+  }
+
   return (
-    <div className="flex-1 flex min-h-0 bg-zv-canvas overflow-hidden select-none relative">
+    <div
+      ref={paneRootRef}
+      className="flex-1 flex min-h-0 bg-zv-canvas overflow-hidden select-none relative"
+    >
       {isDraggingTree && (
         <div
           data-testid="files-tree-drag-shield"
@@ -378,79 +511,15 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
       {isTreeVisible && (
         <>
           <div
+            ref={treePaneRef}
             style={{
               width: `${layout.filesTreeWidth}px`,
               minWidth: `${MIN_FILES_TREE_WIDTH}px`,
-              maxWidth: '50%',
+              maxWidth: 'calc(100% - 140px)',
             }}
-            className="shrink-0 border-r border-zv-line flex flex-col bg-zv-canvas"
+            className="shrink-0 flex flex-col bg-zv-canvas"
           >
-          {/* Unified Search + Quick Actions Row */}
-          <div className="p-2 flex items-center gap-1 shrink-0">
-            <div className="flex-1 min-w-0 flex items-center gap-1.5 px-2 py-1 rounded-lg bg-zv-sunken/60 text-[11px] text-zv-secondary focus-within:bg-zv-sunken transition-colors">
-              <IconSearch size={12} stroke={1.5} className="shrink-0 text-zv-muted" />
-              <input
-                ref={filterInputRef}
-                type="text"
-                value={filter}
-                onChange={(e) => fileFilterStore.set(e.target.value)}
-                placeholder={tSafe(t, 'workspace.files.filter', undefined, 'Filter files...')}
-                className="w-full min-w-0 bg-transparent text-zv-primary placeholder-zv-muted/70 outline-none text-[11px]"
-              />
-              {filter && (
-                <button
-                  type="button"
-                  onClick={() => fileFilterStore.set('')}
-                  className="text-zv-muted hover:text-zv-primary shrink-0"
-                >
-                  <IconX size={11} stroke={1.5} />
-                </button>
-              )}
-            </div>
-
-            <div className="flex items-center shrink-0 text-zv-muted">
-              <button
-                type="button"
-                data-testid="files-new-file-btn"
-                onClick={() => {
-                  setCreationMode((prev) => (prev === 'file' ? null : 'file'));
-                  setCreationName('');
-                }}
-                className={`p-1 rounded-md hover:text-zv-primary transition-colors cursor-pointer ${
-                  creationMode === 'file' ? 'bg-zv-raised text-zv-primary' : 'hover:bg-zv-hover'
-                }`}
-                title={t('files.newFile')}
-                aria-label={t('files.newFile')}
-              >
-                <IconFilePlus size={13} stroke={1.5} />
-              </button>
-              <button
-                type="button"
-                data-testid="files-new-folder-btn"
-                onClick={() => {
-                  setCreationMode((prev) => (prev === 'folder' ? null : 'folder'));
-                  setCreationName('');
-                }}
-                className={`p-1 rounded-md hover:text-zv-primary transition-colors cursor-pointer ${
-                  creationMode === 'folder' ? 'bg-zv-raised text-zv-primary' : 'hover:bg-zv-hover'
-                }`}
-                title={t('files.newFolder')}
-                aria-label={t('files.newFolder')}
-              >
-                <IconFolderPlus size={13} stroke={1.5} />
-              </button>
-              <button
-                type="button"
-                data-testid="files-refresh-btn"
-                onClick={() => void loadWorkspaceFileTree(activeWorkspace.path || undefined)}
-                className="p-1 rounded-md hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
-                title={t('files.refresh')}
-                aria-label={t('files.refresh')}
-              >
-                <IconRefresh size={13} stroke={1.5} className={isLoading ? 'animate-spin' : ''} />
-              </button>
-            </div>
-          </div>
+            {renderExplorerToolbar(false)}
 
           {creationMode && (
             <form
@@ -510,7 +579,9 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
                 <span>{t('workspace.files.scanning')}</span>
               </div>
             ) : displayedTree.length === 0 ? (
-              <div className="p-4 text-center text-zv-muted text-[11px]">{t('workspace.files.empty')}</div>
+              filter.trim().length > 0 ? (
+                <div className="p-4 text-center text-zv-muted text-[11px]">{t('workspace.files.empty')}</div>
+              ) : null
             ) : (
               displayedTree.map((node) => (
                 <TreeNodeRow
@@ -530,15 +601,17 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
           aria-orientation="vertical"
           data-testid="files-tree-resize-handle"
           onMouseDown={handleTreeResizeStart}
-          className="w-1.5 -ml-[3px] -mr-[3px] h-full cursor-col-resize bg-transparent hover:bg-zv-line-strong/80 active:bg-zv-primary/40 transition-colors shrink-0 z-30"
-        />
+          className="group relative w-[7px] -ml-[3px] -mr-[3px] h-full cursor-col-resize flex items-stretch justify-center shrink-0 z-30 select-none"
+        >
+          <div className="w-px h-full bg-zv-line group-hover:w-[2px] group-hover:bg-zv-primary/50 group-active:w-[2px] group-active:bg-zv-primary/80 transition-all" />
+        </div>
         </>
       )}
 
       {/* ===================================================================== */}
       {/* RIGHT SUBPANEL: Open Tabs, Breadcrumb & Code Viewer                   */}
       {/* ===================================================================== */}
-      <div className="flex-1 flex flex-col min-w-0 bg-zv-canvas overflow-hidden">
+      <div className="flex-1 flex flex-col min-w-[140px] bg-zv-canvas overflow-hidden">
         {/* Open Documents Tabs Strip (only shown when files are open) */}
         {openFiles.length > 0 && (
           <div className="h-8 bg-zv-code border-b border-zv-line/60 flex items-center px-1 overflow-x-auto scrollbar-none gap-1 shrink-0">
@@ -695,42 +768,7 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
             />
           </>
         ) : (
-          <div className="flex-1 flex flex-col items-center justify-center px-3 py-6 text-center text-zv-muted select-none">
-            <IconFileCode size={28} stroke={1.25} className="text-zv-muted/40 mb-2.5" />
-            <p className="text-[12.5px] font-medium text-zv-secondary">
-              {t('workspace.files.noFileOpen')}
-            </p>
-            <p className="text-[11px] text-zv-muted/70 mt-1 max-w-[210px] leading-relaxed">
-              {t('workspace.files.noFileOpenHint')}
-            </p>
-
-            <div className="flex flex-wrap items-center justify-center gap-1 mt-4">
-              <button
-                type="button"
-                onClick={() => {
-                  if (!isTreeVisible) setIsTreeVisible(true);
-                  setTimeout(() => filterInputRef.current?.focus(), 50);
-                }}
-                className="flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
-                title={t('common.search')}
-              >
-                <IconSearch size={13} stroke={1.5} />
-                <span>{t('common.search')}</span>
-              </button>
-
-              {onSwitchTab && (
-                <button
-                  type="button"
-                  onClick={() => onSwitchTab('terminal')}
-                  className="flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
-                  title={t('commandPalette.action.openTerminal')}
-                >
-                  <IconTerminal size={13} stroke={1.4} />
-                  <span>{t('common.terminal')}</span>
-                </button>
-              )}
-            </div>
-          </div>
+          renderEmptyViewer()
         )}
       </div>
     </div>

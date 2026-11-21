@@ -185,9 +185,9 @@ export function applyCustomTheme(config: CustomThemeConfig): void {
   const raised = isDark ? mixHex(bg, fg, 0.04) : '#ffffff';
   const sunken = isDark ? mixHex(bg, '#000000', 0.25) : mixHex(bg, '#000000', 0.03);
   const overlay = isDark ? mixHex(bg, fg, 0.07) : '#ffffff';
-  const borderSubtle = isDark ? mixHex(bg, fg, 0.05) : mixHex(bg, fg, 0.06);
-  const borderDefault = isDark ? mixHex(bg, fg, 0.09) : mixHex(bg, fg, 0.11);
-  const borderStrong = isDark ? mixHex(bg, fg, 0.16) : mixHex(bg, fg, 0.2);
+  const borderSubtle = isDark ? mixHex(bg, fg, 0.08) : mixHex(bg, fg, 0.07);
+  const borderDefault = isDark ? mixHex(bg, fg, 0.13) : mixHex(bg, fg, 0.12);
+  const borderStrong = isDark ? mixHex(bg, fg, 0.24) : mixHex(bg, fg, 0.22);
   const mutedText = mixHex(fg, bg, 0.45);
   const accentHover = isDark ? mixHex(accent, '#ffffff', 0.15) : mixHex(accent, '#000000', 0.15);
   const accentSoft = isDark ? mixHex(bg, accent, 0.22) : mixHex(bg, accent, 0.12);

@@ -58,9 +58,9 @@ describe('WorkspaceLayoutStorage (ADR-037)', () => {
     const layout = loadWorkspaceLayout();
     expect(layout.isRightPaneOpen).toBe(false);
     expect(layout.rightPanelTab).toBe('terminal');
-    expect(layout.rightPaneWidth).toBe(520);
-    expect(layout.leftSidebarWidth).toBe(256);
-    expect(layout.filesTreeWidth).toBe(185);
+    expect(layout.rightPaneWidth).toBe(420);
+    expect(layout.leftSidebarWidth).toBe(248);
+    expect(layout.filesTreeWidth).toBe(175);
     expect(layout.splitRatio).toBe(0.5);
   });
 
@@ -91,11 +91,11 @@ describe('WorkspaceLayoutStorage (ADR-037)', () => {
     expect(loadWorkspaceLayout().rightPaneWidth).toBe(MAX_PANE_WIDTH);
   });
 
-  it('clamps leftSidebarWidth within [200, 400], filesTreeWidth within [135, 320], and splitRatio within [0.28, 0.72]', () => {
-    expect(MIN_SIDEBAR_WIDTH).toBe(200);
-    expect(MAX_SIDEBAR_WIDTH).toBe(400);
-    expect(MIN_FILES_TREE_WIDTH).toBe(135);
-    expect(MAX_FILES_TREE_WIDTH).toBe(320);
+  it('clamps leftSidebarWidth within [180, 420], filesTreeWidth within [120, 360], and splitRatio within [0.28, 0.72]', () => {
+    expect(MIN_SIDEBAR_WIDTH).toBe(180);
+    expect(MAX_SIDEBAR_WIDTH).toBe(420);
+    expect(MIN_FILES_TREE_WIDTH).toBe(120);
+    expect(MAX_FILES_TREE_WIDTH).toBe(360);
     expect(MIN_SPLIT_RATIO).toBe(0.28);
     expect(MAX_SPLIT_RATIO).toBe(0.72);
 
@@ -105,8 +105,8 @@ describe('WorkspaceLayoutStorage (ADR-037)', () => {
       splitRatio: 0.05,
     });
     let layout = loadWorkspaceLayout();
-    expect(layout.leftSidebarWidth).toBe(200);
-    expect(layout.filesTreeWidth).toBe(135);
+    expect(layout.leftSidebarWidth).toBe(180);
+    expect(layout.filesTreeWidth).toBe(120);
     expect(layout.splitRatio).toBe(0.28);
 
     saveWorkspaceLayout({
@@ -115,8 +115,8 @@ describe('WorkspaceLayoutStorage (ADR-037)', () => {
       splitRatio: 0.99,
     });
     layout = loadWorkspaceLayout();
-    expect(layout.leftSidebarWidth).toBe(400);
-    expect(layout.filesTreeWidth).toBe(320);
+    expect(layout.leftSidebarWidth).toBe(420);
+    expect(layout.filesTreeWidth).toBe(360);
     expect(layout.splitRatio).toBe(0.72);
 
     store['zavorth:workspace:layout'] = JSON.stringify({
@@ -125,28 +125,28 @@ describe('WorkspaceLayoutStorage (ADR-037)', () => {
       splitRatio: null,
     });
     layout = loadWorkspaceLayout();
-    expect(layout.leftSidebarWidth).toBe(256);
-    expect(layout.filesTreeWidth).toBe(185);
+    expect(layout.leftSidebarWidth).toBe(248);
+    expect(layout.filesTreeWidth).toBe(175);
     expect(layout.splitRatio).toBe(0.5);
   });
 
   it('updates and clamps store actions for leftSidebarWidth, filesTreeWidth, splitRatio, and rightPaneWidth', () => {
     setLeftSidebarWidthAction(120);
-    expect($workspaceLayout.get().leftSidebarWidth).toBe(200);
-    expect(loadWorkspaceLayout().leftSidebarWidth).toBe(200);
+    expect($workspaceLayout.get().leftSidebarWidth).toBe(180);
+    expect(loadWorkspaceLayout().leftSidebarWidth).toBe(180);
 
     setLeftSidebarWidthAction(550);
-    expect($workspaceLayout.get().leftSidebarWidth).toBe(400);
+    expect($workspaceLayout.get().leftSidebarWidth).toBe(420);
     setLeftSidebarWidthAction(305);
     expect($workspaceLayout.get().leftSidebarWidth).toBe(305);
     expect(loadWorkspaceLayout().leftSidebarWidth).toBe(305);
 
     setFilesTreeWidthAction(50);
-    expect($workspaceLayout.get().filesTreeWidth).toBe(135);
-    expect(loadWorkspaceLayout().filesTreeWidth).toBe(135);
+    expect($workspaceLayout.get().filesTreeWidth).toBe(120);
+    expect(loadWorkspaceLayout().filesTreeWidth).toBe(120);
 
     setFilesTreeWidthAction(500);
-    expect($workspaceLayout.get().filesTreeWidth).toBe(320);
+    expect($workspaceLayout.get().filesTreeWidth).toBe(360);
     setFilesTreeWidthAction(225);
     expect($workspaceLayout.get().filesTreeWidth).toBe(225);
     expect(loadWorkspaceLayout().filesTreeWidth).toBe(225);
@@ -162,7 +162,7 @@ describe('WorkspaceLayoutStorage (ADR-037)', () => {
     expect(loadWorkspaceLayout().splitRatio).toBe(0.64);
 
     setRightPaneWidthAction(100);
-    expect($workspaceLayout.get().rightPaneWidth).toBe(360);
+    expect($workspaceLayout.get().rightPaneWidth).toBe(240);
     setRightPaneWidthAction(1200);
     expect($workspaceLayout.get().rightPaneWidth).toBe(920);
   });
@@ -253,7 +253,7 @@ describe('WorkspaceLayoutStorage (ADR-037)', () => {
     const layout = loadWorkspaceLayout();
     expect(layout.isRightPaneOpen).toBe(false);
     expect(layout.rightPanelTab).toBe('terminal');
-    expect(layout.rightPaneWidth).toBe(520);
+    expect(layout.rightPaneWidth).toBe(420);
   });
 
   it('rejects invalid or unauthorized tab names', () => {
