@@ -2,6 +2,13 @@ import { TokenDietSynthesizer } from '../TokenDietSynthesizer.js';
 import type { ExtractRequest, ExtractedDocument } from '../../contracts/IEpistemicRetrievalEngine.js';
 import { logger } from '../../../../ai-gateway/shared/utils/logger.js';
 
+export class HeadlessBrowserSecurityError extends Error {
+  public constructor(message: string) {
+    super(message);
+    this.name = 'HeadlessBrowserSecurityError';
+  }
+}
+
 export class HeadlessCdpExtractionTransport {
   public static async extract(request: ExtractRequest): Promise<ExtractedDocument> {
     const startTime = Date.now();

@@ -4,12 +4,8 @@ import { loadContextYaml } from '../contextGate.js';
 import { yamlFirst } from '../yamlPrecedence.js';
 import { loadGatewayYaml } from '../gatewayGate.js';
 
-import {
-  readZavorthEnv,
-  ZavorthProductMode,
-  ZavorthProfile,
-  resolveDefaultHostMemoryMb,
-} from '../configHelpers.js';
+import { readZavorthEnv, resolveDefaultHostMemoryMb } from '../configHelpers.js';
+import type { ZavorthProductMode, ZavorthProfile } from '../configHelpers.js';
 
 export function buildExecutionHostConfig(
   projectRoot: string,

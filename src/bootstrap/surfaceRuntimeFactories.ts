@@ -68,7 +68,6 @@ import type { BootstrapFoundation } from './bootstrapTypes.js';
 import type { IBotGateway } from '../domain/channels/domain/contracts/IBotGateway.js';
 import type { MessageChannel } from '../contracts/core/PlatformContract.js';
 import type { SharedSurfaceCommandServiceDeps } from '../domain/surface/presentation/shared-surface/factory/SharedSurfaceCommandServiceFactory.js';
-import type { SurfaceResponse } from '../contracts/surface/SurfaceResponseContract.js';
 
 /**
  * Primary surface gateway seam (P8/S2): bootstrap composes the primary

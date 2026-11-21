@@ -216,7 +216,7 @@ export interface ConnectorMetadata {
   // Value Rail Adapter extensions
   readonly railType?: string;
   readonly valueRailAdapter?: boolean;
-  readonly declaredFeeHint?: string;
+  readonly declaredFeeHint?: number;
 }
 
 /**

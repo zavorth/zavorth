@@ -49,7 +49,7 @@ export async function handleApprovalChainCreate(
     name,
     description,
     entries,
-  }, orgId as OrganizationId);
+  }, orgId);
 
   return {
     success: result.success,

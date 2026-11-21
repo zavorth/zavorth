@@ -46,6 +46,10 @@ let globalThinkingExpanded: boolean = true;
 let globalActiveVariant: string = 'medium';
 let globalActiveSessionId: string = 'default';
 
+function formatEstimatedCostUsd(cost: number | null): string {
+  return cost === null ? 'unknown' : `$${cost.toFixed(4)}`;
+}
+
 export function isThinkingExpanded(): boolean {
   return globalThinkingExpanded;
 }
@@ -641,7 +645,7 @@ export class UnifiedSlashCommandHandler {
             `  - Plan ID: ${plan.planId}`,
             `  - Specialists planned: ${plan.specialists.length}`,
             `  - Estimated tokens: ${plan.estimatedTokens}`,
-            `  - Estimated cost: $${plan.estimatedCostUsd.toFixed(4)}`,
+            `  - Estimated cost: ${formatEstimatedCostUsd(plan.estimatedCostUsd)}`,
             `  - Note: Planning only — no specialist work was executed.`,
           ].join('\n');
           writer.line(output);
@@ -681,7 +685,7 @@ export class UnifiedSlashCommandHandler {
 
           const lines: string[] = [];
           lines.push('');
-          lines.push(TerminalTheme.colors.success(`✓ Swarm Plan Ready (${plan.specialists.length} specialists · est. $${plan.estimatedCostUsd.toFixed(4)})`));
+          lines.push(TerminalTheme.colors.success(`✓ Swarm Plan Ready (${plan.specialists.length} specialists · est. ${formatEstimatedCostUsd(plan.estimatedCostUsd)})`));
           lines.push('');
           lines.push(plan.treeView);
           lines.push(TerminalTheme.colors.dim(`  Note: ${plan.note}`));

@@ -82,9 +82,9 @@ function loadHtmlParsers(): { JSDOM: JSDOMConstructor; Readability: ReadabilityC
   }
   jsdomLoadAttempted = true;
   try {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
     const jsdomMod = require('jsdom') as { JSDOM?: JSDOMConstructor };
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
     const readabilityMod = require('@mozilla/readability') as { Readability?: ReadabilityConstructor };
     if (jsdomMod?.JSDOM && readabilityMod?.Readability) {
       cachedJSDOM = jsdomMod.JSDOM;
@@ -678,8 +678,7 @@ export class ZavorthMediaUnfurlPipeline implements IMediaUnfurlPipeline {
     let outline: Array<{ title: string; items?: Array<{ title: string }> }> | undefined;
 
     try {
-      // Try pdfjs-dist
-      const pdfjsLib = await import('pdfjs-dist').catch(() => null);
+      const pdfjsLib = await import('pdfjs-dist/legacy/build/pdf.mjs').catch(() => null);
       if (pdfjsLib && typeof pdfjsLib.getDocument === 'function') {
         const uint8Array = new Uint8Array(buffer);
         const loadingTask = pdfjsLib.getDocument({

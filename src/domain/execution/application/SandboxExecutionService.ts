@@ -313,10 +313,6 @@ export class SandboxExecutionService {
       },
       input.preferredLevel || 'auto'
     );
-    return {
-      ...result,
-      durationMs: result.executionTimeMs,
-    };
   }
 
   private profileToPreferredLevel(

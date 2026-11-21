@@ -6,7 +6,6 @@ import { asErrorLike } from '../../utils/errorLike';
 
 import { CoreOrchestrator } from '../../shared/runtime/core/CoreOrchestrator.js';
 import { LogRepository } from '../../shared/infrastructure/storage/LogRepository.js';
-import { UnifiedGatewayAdapter } from '../../domain/memory/application/context-engine/UnifiedGatewayAdapter.js';
 import { LegacyGatewayEventSink } from './ZavorthCliContract.js';
 import { DiscordSurfacePolicyService } from '../../domain/channels/application/DiscordSurfacePolicyService.js';
 import { buildCliRuntimeFromOverrides } from './ZavorthCliCommandHelpers.js';

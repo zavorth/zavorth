@@ -441,6 +441,11 @@ export interface ZavorthValueRailActionResult {
 export interface ZavorthValueRailAdapter {
   readonly id: string;
   readonly name: string;
+  readonly version?: string;
+  readonly description?: string;
+  readonly category?: string;
+  readonly tags?: readonly string[];
+  readonly author?: string;
   readonly railType: ZavorthValueRailType;
   readonly supportedActions: readonly ZavorthTransactionActionKind[];
   readonly declaredFeeHint?: number;

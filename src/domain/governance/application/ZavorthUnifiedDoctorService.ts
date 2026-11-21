@@ -5,7 +5,7 @@ import { VoiceStatusService } from '../../../domain/channels/voice/VoiceStatusSe
 import { VoiceConsentService } from '../../../domain/channels/voice/VoiceConsentService.js';
 import { createVoiceConsentFileStorage } from '../../../domain/channels/infrastructure/adapters/voice/VoiceConsentFileStorage.js';
 import { VoiceDictationReadinessService } from '../../../domain/channels/infrastructure/adapters/voice/VoiceDictationReadinessService.js';
-import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
+import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '../../../shared/config/credentials.js';
 import { PROVIDER_IDS } from '../../providers/catalog/ProviderIdentifiers.js';
 
 export type DoctorCheckStatus = 'ok' | 'warning' | 'error';

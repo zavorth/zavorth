@@ -21,6 +21,7 @@
  */
 
 import { createHash, randomUUID } from 'node:crypto';
+import type { EvaluateApprovalResult } from '../../../../contracts/approval/UnifiedApprovalContract.js';
 import { logger } from '../../../../logger.js';
 import { GovernedReviewService } from './GovernedReviewService.js';
 import { planReviewCouncil } from './ReviewCouncilPlanner.js';

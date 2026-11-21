@@ -1,5 +1,5 @@
 import { logger } from '../../../logger.js';
-import DatabaseLib, { Database as SQLiteDatabase } from 'better-sqlite3';
+import DatabaseLib, { type Database as SQLiteDatabase } from 'better-sqlite3';
 import fs from 'fs';
 import path from 'path';
 import crypto from 'node:crypto';
@@ -62,7 +62,7 @@ function resolveSqliteConstructor(mode: string, driverPackages: string[]): {
   }
   for (const packageName of driverPackages) {
     try {
-      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
       const module = require(packageName);
       const constructorRef = (module.default || module.Database || module) as SqliteDriver | null;
       if (typeof constructorRef === 'function') {

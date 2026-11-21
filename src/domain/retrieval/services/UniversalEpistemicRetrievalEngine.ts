@@ -27,17 +27,21 @@ type FastDomTransport = {
   inspectAndExtract(request: ExtractRequest): Promise<FastDomExtractionResult>;
 };
 
+type HeadlessExtractionTransport = {
+  extract(request: ExtractRequest): Promise<ExtractedDocument>;
+};
+
 export interface RetrievalEngineOptions {
   searchCacheTtlMs?: number;
   extractCacheTtlMs?: number;
-  headlessTransport?: Pick<HeadlessCdpExtractionTransport, 'extract'>;
+  headlessTransport?: HeadlessExtractionTransport;
   fastDomTransport?: FastDomTransport;
   validateUrl?: (url: string) => Promise<unknown>;
 }
 
 export class UniversalEpistemicRetrievalEngine implements IEpistemicRetrievalEngine {
   private readonly cache: EpistemicResultCache;
-  private readonly headlessTransport: Pick<HeadlessCdpExtractionTransport, 'extract'>;
+  private readonly headlessTransport: HeadlessExtractionTransport;
   private readonly fastDomTransport: FastDomTransport;
   private readonly validateUrl: (url: string) => Promise<unknown>;
 
@@ -46,7 +50,9 @@ export class UniversalEpistemicRetrievalEngine implements IEpistemicRetrievalEng
       searchTtlMs: options.searchCacheTtlMs,
       extractTtlMs: options.extractCacheTtlMs,
     });
-    this.headlessTransport = options.headlessTransport ?? new HeadlessCdpExtractionTransport();
+    this.headlessTransport = options.headlessTransport ?? {
+      extract: (request) => HeadlessCdpExtractionTransport.extract(request),
+    };
     this.fastDomTransport = options.fastDomTransport ?? FastDomExtractionTransport;
     this.validateUrl = options.validateUrl
       ?? ((url: string) => assertPublicHttpTargetAllowed(url, {
