@@ -9,7 +9,6 @@ import {
   IconCopy,
   IconCheck,
   IconChevronRight,
-  IconChevronDown,
   IconArrowBackUp,
   IconEye,
 } from '@tabler/icons-react';
@@ -71,10 +70,14 @@ export const ThinkingStepNode: React.FC<ThinkingStepNodeProps> = ({
 
   const handleRollback = async (e: React.MouseEvent, filePath: string) => {
     e.stopPropagation();
-    const ok = await rollbackFileChange(filePath);
-    if (ok) {
-      setIsRollbackDone(true);
-      setTimeout(() => setIsRollbackDone(false), 2000);
+    try {
+      const ok = await rollbackFileChange(filePath);
+      if (ok) {
+        setIsRollbackDone(true);
+        setTimeout(() => setIsRollbackDone(false), 2000);
+      }
+    } catch (err) {
+      console.error('[ThinkingStepNode] Rollback failed:', err);
     }
   };
 
@@ -93,43 +96,52 @@ export const ThinkingStepNode: React.FC<ThinkingStepNodeProps> = ({
     }
     switch (step.type) {
       case 'search':
-        return <IconSearch size={13} className="text-zv-muted" />;
+        return <IconSearch size={12} className="text-zv-muted shrink-0" />;
       case 'web_search':
-        return <IconWorld size={13} className="text-zv-muted" />;
+        return <IconWorld size={12} className="text-zv-muted shrink-0" />;
       case 'read':
-        return <IconFileText size={13} className="text-zv-muted" />;
+        return <IconFileText size={12} className="text-zv-muted shrink-0" />;
       case 'create':
-        return <IconFilePlus size={13} className="text-zv-muted" />;
+        return <IconFilePlus size={12} className="text-zv-muted shrink-0" />;
       case 'edit':
-        return <IconFileDiff size={13} className="text-zv-muted" />;
+        return <IconFileDiff size={12} className="text-zv-muted shrink-0" />;
       case 'execute':
-        return <IconTerminal2 size={13} className="text-zv-muted" />;
+        return <IconTerminal2 size={12} className="text-zv-muted shrink-0" />;
       default:
-        return <IconFileText size={13} className="text-zv-muted" />;
+        return <IconFileText size={12} className="text-zv-muted shrink-0" />;
     }
   };
 
   return (
     <div className="flex flex-col gap-0.5 text-[12px] select-none group/step">
-      {/* Trigger Row */}
+      {/* Calm 1-line Trigger Row: quiet, borderless, zero heavy boxes/borders */}
       <div className="flex items-center justify-between py-0.5 gap-2">
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}
-          className="flex items-center gap-2 text-zv-muted hover:text-zv-primary transition-colors cursor-pointer text-left min-w-0 flex-1 group"
+          className="flex items-center gap-1.5 text-[12px] text-zv-muted hover:text-zv-secondary transition-colors cursor-pointer text-left min-w-0 flex-1 group border-none bg-transparent p-0"
+          aria-expanded={isOpen}
         >
+          <IconChevronRight
+            size={11}
+            stroke={1.6}
+            className={`shrink-0 text-zv-muted group-hover:text-zv-secondary transition-transform duration-150 ${
+              isOpen ? 'rotate-90 text-zv-secondary' : ''
+            }`}
+          />
+
           <span className="shrink-0">{renderIcon()}</span>
 
           {/* Step Label */}
           <div className="flex items-center gap-1.5 truncate">
             <span>{step.label}</span>
             {step.shortName && (
-              <span className="font-mono text-zv-primary text-[11.5px] group-hover:text-zv-primary transition-colors">
+              <span className="font-mono text-zv-secondary text-[11.5px]">
                 {step.shortName}
               </span>
             )}
             {step.query && (
-              <span className="font-mono text-zv-primary text-[11.5px] group-hover:text-zv-primary transition-colors">
+              <span className="font-mono text-zv-secondary text-[11.5px]">
                 &quot;{step.query}&quot;
               </span>
             )}
@@ -140,12 +152,6 @@ export const ThinkingStepNode: React.FC<ThinkingStepNodeProps> = ({
               </span>
             )}
           </div>
-
-          {isOpen ? (
-            <IconChevronDown size={11} className="text-zv-disabled group-hover:text-zv-primary shrink-0" />
-          ) : (
-            <IconChevronRight size={11} className="text-zv-disabled group-hover:text-zv-primary shrink-0" />
-          )}
         </button>
 
         {/* Hover Inspect Action */}
@@ -156,7 +162,7 @@ export const ThinkingStepNode: React.FC<ThinkingStepNodeProps> = ({
               e.stopPropagation();
               onInspectToolCall(step);
             }}
-            className="opacity-0 group-hover/step:opacity-100 flex items-center gap-1 px-1.5 py-0.5 rounded text-[10.5px] text-zv-muted hover:text-zv-primary hover:bg-zv-hover border border-zv-line-subtle transition-all cursor-pointer shrink-0"
+            className="opacity-0 group-hover/step:opacity-100 flex items-center gap-1 px-1.5 py-0.5 rounded text-[10.5px] text-zv-muted hover:text-zv-secondary hover:bg-zv-hover border border-zv-line-subtle transition-all cursor-pointer shrink-0"
             title={inspectLabel}
             aria-label={inspectLabel}
             data-testid="tool-inspect-button"
@@ -167,9 +173,9 @@ export const ThinkingStepNode: React.FC<ThinkingStepNodeProps> = ({
         )}
       </div>
 
-      {/* Accordion Drawer */}
+      {/* Accordion Drawer: Structured Details */}
       {isOpen && (
-        <div className="ml-5 mt-0.5 mb-1.5 p-2 bg-zv-canvas border border-zv-line rounded-lg text-[11px] font-mono text-zv-secondary select-text">
+        <div className="ml-4 mt-0.5 mb-1.5 p-2 bg-zv-canvas/80 border border-zv-line rounded-lg text-[11px] font-mono text-zv-secondary select-text">
           {/* File Header Bar (If file-based step) */}
           {step.path && (
             <div className="flex items-center justify-between pb-1.5 mb-1.5 border-b border-zv-line-subtle text-zv-muted text-[10.5px]">
@@ -187,7 +193,7 @@ export const ThinkingStepNode: React.FC<ThinkingStepNodeProps> = ({
                 {step.type === 'edit' && (
                   <button
                     type="button"
-                    onClick={(e) => handleRollback(e, step.path ?? '')}
+                    onClick={(e) => void handleRollback(e, step.path ?? '')}
                     className="flex items-center gap-1 px-1.5 py-0.5 rounded border border-zv-line text-zv-secondary hover:text-zv-danger hover:border-zv-line-danger transition-colors cursor-pointer"
                     title={t('workspace.rollbackChange')}
                   >

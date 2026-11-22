@@ -160,6 +160,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const effortPanelRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const lastEscTimeRef = useRef<number>(0);
 
   const isBusy = isStreaming || isRunning;
 
@@ -262,6 +263,57 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     setIsWorkspaceMenuOpen(false);
     setIsEffortPanelOpen(false);
   };
+
+  // Double-Esc on empty composer: trigger rewind picker modal
+  useEffect(() => {
+    const handleWindowKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (
+        textareaRef.current &&
+        (document.activeElement === textareaRef.current || document.activeElement === document.body)
+      ) {
+        const hasOpenPopover =
+          isCommandMenuOpen ||
+          isModelOpen ||
+          isPermissionOpen ||
+          isConnectorsOpen ||
+          isWorkspaceMenuOpen ||
+          isEffortPanelOpen ||
+          isMentionOpen;
+
+        if (hasOpenPopover) {
+          closeAllPopovers();
+          setMentionQuery(null);
+          lastEscTimeRef.current = 0;
+          return;
+        }
+
+        if (prompt.trim() === '') {
+          const now = Date.now();
+          if (now - lastEscTimeRef.current <= 450) {
+            lastEscTimeRef.current = 0;
+            if (typeof window !== 'undefined') {
+              window.dispatchEvent(new CustomEvent('zavorth:open-rewind-picker'));
+            }
+          } else {
+            lastEscTimeRef.current = now;
+          }
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleWindowKeyDown);
+    return () => window.removeEventListener('keydown', handleWindowKeyDown);
+  }, [
+    isCommandMenuOpen,
+    isModelOpen,
+    isPermissionOpen,
+    isConnectorsOpen,
+    isWorkspaceMenuOpen,
+    isEffortPanelOpen,
+    isMentionOpen,
+    prompt,
+  ]);
 
   const deliverToMentionedAgents = (message: string) => {
     if (!message) return;
@@ -384,6 +436,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
 
   const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const value = e.target.value;
+    lastEscTimeRef.current = 0;
     composerUndo.recordDraftUndoPoint({ coalesce: true });
     setPrompt(value);
 
@@ -436,6 +489,39 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
       return;
     }
 
+    if (e.key === 'Escape') {
+      const hasOpenPopover =
+        isCommandMenuOpen ||
+        isModelOpen ||
+        isPermissionOpen ||
+        isConnectorsOpen ||
+        isWorkspaceMenuOpen ||
+        isEffortPanelOpen ||
+        isMentionOpen;
+
+      if (hasOpenPopover) {
+        e.preventDefault();
+        closeAllPopovers();
+        setMentionQuery(null);
+        lastEscTimeRef.current = 0;
+        return;
+      }
+
+      if (prompt.trim() === '') {
+        e.preventDefault();
+        const now = Date.now();
+        if (now - lastEscTimeRef.current <= 450) {
+          lastEscTimeRef.current = 0;
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('zavorth:open-rewind-picker'));
+          }
+        } else {
+          lastEscTimeRef.current = now;
+        }
+        return;
+      }
+    }
+
     if (isMentionOpen) {
       if (e.key === 'ArrowDown') {
         e.preventDefault();
@@ -452,11 +538,6 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         if (!candidate) return;
         e.preventDefault();
         acceptMention(candidate);
-        return;
-      }
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        setMentionQuery(null);
         return;
       }
     }
@@ -673,58 +754,6 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
           </div>
         )}
 
-        {/* Popovers */}
-        {isCommandMenuOpen && (
-          <div ref={commandRef}>
-            <CommandMenuPopover
-              onSelectCommand={(cmd) => {
-                setIsCommandMenuOpen(false);
-                if (cmd === 'file') fileInputRef.current?.click();
-                else if (cmd === '/permission') setIsPermissionOpen(true);
-                else if (cmd === '/model') setIsModelOpen(true);
-                else if (cmd === '/preview-select') onTriggerPick?.();
-                else if (cmd === '/connectors') setIsConnectorsOpen(true);
-                else if (cmd.startsWith('/')) setPrompt(`${cmd} `);
-              }}
-              onClose={() => setIsCommandMenuOpen(false)}
-            />
-          </div>
-        )}
-
-        {isModelOpen && (
-          <div ref={modelRef}>
-            <ModelSelectorPopover
-              currentModelId={selectedModel.id}
-              currentEffort={effort}
-              onSelectModel={(m) => {
-                void updateSelectedModel(m);
-              }}
-              onSelectEffort={(eff) => {
-                void updateEffortLevel(eff);
-              }}
-              onClose={() => setIsModelOpen(false)}
-            />
-          </div>
-        )}
-
-        {isPermissionOpen && (
-          <div ref={permissionRef}>
-            <PermissionPopover
-              currentMode={mode}
-              onSelectMode={(m) => {
-                void updatePermissionMode(m);
-              }}
-              onClose={() => setIsPermissionOpen(false)}
-            />
-          </div>
-        )}
-
-        {isConnectorsOpen && (
-          <div ref={connectorsRef}>
-            <ConnectorsPopover onClose={() => setIsConnectorsOpen(false)} />
-          </div>
-        )}
-
         {/* Recent Steer / Unsend Feedback Strip */}
         {recentSteer && (
           <div className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-zv-overlay border border-zv-line text-[11px] text-zv-secondary animate-in fade-in duration-150">
@@ -819,26 +848,11 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
             onCancel={() => rejectServerRequest(activeServerRequest.id, 'Cancelled by user')}
           />
         ) : (
-          /* Unified Studio Composer Card */
-          <div className="relative bg-zv-raised border border-zv-line/90 focus-within:border-zv-line-strong rounded-2xl px-3.5 pt-3 pb-2 shadow-[0_6px_24px_-6px_rgba(0,0,0,0.38)] transition-colors flex flex-col gap-2">
-            <textarea
-              ref={textareaRef}
-              rows={1}
-              value={prompt}
-              onChange={handleInputChange}
-              onKeyDown={handleKeyDown}
-              onPaste={handlePaste}
-              placeholder={composerPlaceholder}
-              className="w-full bg-transparent border-0 outline-none text-[13.5px] leading-[1.55] text-zv-primary placeholder-zv-muted/70 font-normal resize-none py-0.5 custom-scrollbar min-h-[26px]"
-              aria-autocomplete="list"
-              aria-expanded={isMentionOpen}
-              data-testid="composer-input"
-            />
-
-            {/* Integrated Action Controls Row */}
-            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 pt-0.5 select-none">
-              {/* Left Cluster: Attach/Commands, Workspace, Compact Mode */}
-              <div className="flex flex-wrap items-center gap-1 min-w-0">
+          <>
+            {/* Slim & Thin Composer Card: ONLY + (left), <textarea>, and Mic + Send/Stop (right) */}
+            <div className="relative bg-zv-raised border border-zv-line/90 focus-within:border-zv-line-strong rounded-2xl px-2.5 py-1.5 shadow-[0_4px_16px_-4px_rgba(0,0,0,0.3)] transition-colors flex items-end gap-1.5">
+              {/* Left: Plus (+) Attach / Command button */}
+              <div className="relative shrink-0 flex items-center mb-0.5" ref={commandRef}>
                 <button
                   type="button"
                   onClick={() => {
@@ -852,26 +866,139 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                       : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover'
                   }`}
                   title={t('composer.attachHint')}
+                  aria-label={t('composer.attachHint')}
                 >
                   <IconPlus size={15} stroke={1.5} />
                 </button>
 
+                {isCommandMenuOpen && (
+                  <div className="absolute bottom-full left-0 mb-2 z-50">
+                    <CommandMenuPopover
+                      onSelectCommand={(cmd) => {
+                        setIsCommandMenuOpen(false);
+                        if (cmd === 'file') fileInputRef.current?.click();
+                        else if (cmd === '/permission') setIsPermissionOpen(true);
+                        else if (cmd === '/model') setIsModelOpen(true);
+                        else if (cmd === '/preview-select') onTriggerPick?.();
+                        else if (cmd === '/connectors') setIsConnectorsOpen(true);
+                        else if (cmd.startsWith('/')) setPrompt(`${cmd} `);
+                      }}
+                      onClose={() => setIsCommandMenuOpen(false)}
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* Center: Auto-growing Textarea starting at single-line rows={1} */}
+              <textarea
+                ref={textareaRef}
+                rows={1}
+                value={prompt}
+                onChange={handleInputChange}
+                onKeyDown={handleKeyDown}
+                onPaste={handlePaste}
+                placeholder={composerPlaceholder}
+                className="flex-1 bg-transparent border-0 outline-none text-[13.5px] leading-[1.5] text-zv-primary placeholder-zv-muted/70 font-normal resize-none py-1 custom-scrollbar min-h-[24px]"
+                aria-autocomplete="list"
+                aria-expanded={isMentionOpen}
+                data-testid="composer-input"
+              />
+
+              {/* Right: Voice Mic & Send / Stop Buttons */}
+              <div className="flex items-center gap-1 shrink-0 mb-0.5">
+                <button
+                  type="button"
+                  className="w-7 h-7 rounded-lg flex items-center justify-center text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                  title={t('composer.voice')}
+                  aria-label={t('composer.voice')}
+                >
+                  <IconMicrophone size={15} stroke={1.4} />
+                </button>
+
+                {isBusy && !prompt.trim() ? (
+                  <button
+                    type="button"
+                    onClick={handleSend}
+                    className="w-7 h-7 rounded-full bg-zv-danger-solid text-zv-danger-contrast hover:bg-zv-danger-hover flex items-center justify-center transition-all cursor-pointer animate-pulse"
+                    title={t('composer.stopStreaming')}
+                    aria-label={t('composer.stopStreaming')}
+                  >
+                    <IconPlayerStop size={12} className="fill-white" />
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={
+                      (!prompt.trim() && !pickedElement && pasteAttachments.length === 0) ||
+                      isRoomSending ||
+                      isLegacyGroup
+                    }
+                    onClick={handleSend}
+                    className={`w-7 h-7 rounded-full flex items-center justify-center transition-all ${
+                      (prompt.trim() || pickedElement || pasteAttachments.length > 0) && !isRoomSending
+                        ? isBusy
+                          ? 'bg-zv-warning-solid text-zv-warning-contrast hover:opacity-90 cursor-pointer'
+                          : 'bg-zv-primary text-zv-canvas hover:opacity-90 cursor-pointer shadow-sm'
+                        : 'bg-zv-sunken/80 text-zv-disabled cursor-not-allowed'
+                    }`}
+                    title={
+                      isRoomSending
+                        ? t('composer.room.sending')
+                        : isBusy
+                          ? t('composer.queue.steer')
+                          : t('composer.sendMessage')
+                    }
+                    aria-label={
+                      isRoomSending
+                        ? t('composer.room.sending')
+                        : isBusy
+                          ? t('composer.queue.steer')
+                          : t('composer.sendMessage')
+                    }
+                    aria-busy={isRoomSending}
+                  >
+                    {isBusy && prompt.trim() ? (
+                      <IconBolt size={14} stroke={1.75} />
+                    ) : (
+                      <IconArrowUp size={14} stroke={2} />
+                    )}
+                  </button>
+                )}
+              </div>
+
+              {isMentionOpen && (
+                <MentionPopover
+                  candidates={mentionMatches}
+                  activeIndex={mentionIndex}
+                  onSelect={acceptMention}
+                  onHover={setMentionIndex}
+                />
+              )}
+            </div>
+
+            {/* Single Simplified Controls Row DIRECTLY BELOW the composer box */}
+            <div className="px-1.5 pt-1.5 flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-zv-muted select-none">
+              {/* Left Controls: Workspace, Mode, Model, Effort */}
+              <div className="flex flex-wrap items-center gap-1.5 min-w-0">
                 {!isBotSession && activeWorkspace && (
-                  <div className="relative shrink-0">
+                  <div className="relative shrink-0" ref={workspaceMenuRef}>
                     <button
                       type="button"
-                      onClick={() => setIsWorkspaceMenuOpen(!isWorkspaceMenuOpen)}
-                      className="flex items-center gap-1.5 text-[11.5px] text-zv-secondary hover:text-zv-primary py-1 px-2 rounded-lg hover:bg-zv-hover transition-colors cursor-pointer select-none whitespace-nowrap shrink-0"
+                      onClick={() => {
+                        const nextState = !isWorkspaceMenuOpen;
+                        closeAllPopovers();
+                        setIsWorkspaceMenuOpen(nextState);
+                      }}
+                      className="flex items-center gap-1.5 text-[11.5px] text-zv-secondary hover:text-zv-primary py-0.5 px-2 rounded-md hover:bg-zv-hover transition-colors cursor-pointer select-none whitespace-nowrap shrink-0"
                       title={`${t('composer.projectHint')}: ${workspaceLabel}`}
                     >
-                      <IconFolder size={13} stroke={1.4} className="text-zv-muted shrink-0" />
-                      <span className="font-medium truncate max-w-[140px]">{workspaceLabel}</span>
+                      <IconFolder size={12} stroke={1.4} className="text-zv-muted shrink-0" />
+                      <span className="font-medium truncate max-w-[130px]">{workspaceLabel}</span>
                       <IconChevronDown size={10} stroke={1.5} className="text-zv-muted shrink-0" />
                     </button>
 
                     {isWorkspaceMenuOpen && (
                       <div
-                        ref={workspaceMenuRef}
                         className="absolute bottom-full left-0 mb-2 w-[260px] bg-zv-overlay border border-zv-line rounded-xl shadow-xl p-1.5 z-50 flex flex-col gap-0.5 text-[12px] select-none animate-in fade-in zoom-in-95 duration-100"
                       >
                         <div className="px-2.5 py-1 text-[10px] font-medium text-zv-muted uppercase tracking-wider">
@@ -925,43 +1052,72 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                   </div>
                 )}
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    const nextState = !isPermissionOpen;
-                    closeAllPopovers();
-                    setIsPermissionOpen(nextState);
-                  }}
-                  className="flex items-center gap-1 text-[11.5px] font-medium text-zv-muted hover:text-zv-primary px-2 py-1 rounded-lg hover:bg-zv-hover transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                  title={`${t('composer.permissionHint')} (${mode})`}
-                >
-                  <span>{formatCompactModeLabel(mode)}</span>
-                  <IconChevronDown size={10} stroke={1.5} className="text-zv-disabled shrink-0" />
-                </button>
-              </div>
+                <div className="relative shrink-0" ref={permissionRef}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nextState = !isPermissionOpen;
+                      closeAllPopovers();
+                      setIsPermissionOpen(nextState);
+                    }}
+                    className="flex items-center gap-1 text-[11.5px] font-medium text-zv-muted hover:text-zv-primary px-2 py-0.5 rounded-md hover:bg-zv-hover transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                    title={`${t('composer.permissionHint')} (${mode})`}
+                  >
+                    <span>{formatCompactModeLabel(mode)}</span>
+                    <IconChevronDown size={10} stroke={1.5} className="text-zv-disabled shrink-0" />
+                  </button>
 
-              {/* Right Cluster: Model, Effort, Voice, Send/Stop */}
-              <div className="flex items-center gap-1 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const nextState = !isModelOpen;
-                    closeAllPopovers();
-                    setIsModelOpen(nextState);
-                  }}
-                  className="flex items-center gap-1 text-[11.5px] font-medium text-zv-secondary hover:text-zv-primary px-2 py-1 rounded-lg hover:bg-zv-hover transition-colors cursor-pointer"
-                  title={t('composer.modelHint')}
-                >
-                  <span className="truncate max-w-[130px]">{selectedModel.name}</span>
-                  <IconChevronDown
-                    size={11}
-                    className={`text-zv-muted transition-transform duration-150 ${
-                      isModelOpen ? 'rotate-180' : 'rotate-0'
-                    }`}
-                  />
-                </button>
+                  {isPermissionOpen && (
+                    <div className="absolute bottom-full left-0 mb-2 z-50">
+                      <PermissionPopover
+                        currentMode={mode}
+                        onSelectMode={(m) => {
+                          void updatePermissionMode(m);
+                        }}
+                        onClose={() => setIsPermissionOpen(false)}
+                      />
+                    </div>
+                  )}
+                </div>
 
-                <div className="relative" ref={effortPanelRef}>
+                <div className="relative shrink-0" ref={modelRef}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nextState = !isModelOpen;
+                      closeAllPopovers();
+                      setIsModelOpen(nextState);
+                    }}
+                    className="flex items-center gap-1 text-[11.5px] font-medium text-zv-secondary hover:text-zv-primary px-2 py-0.5 rounded-md hover:bg-zv-hover transition-colors cursor-pointer shrink-0"
+                    title={t('composer.modelHint')}
+                  >
+                    <span className="truncate max-w-[130px]">{selectedModel.name}</span>
+                    <IconChevronDown
+                      size={10}
+                      className={`text-zv-muted transition-transform duration-150 ${
+                        isModelOpen ? 'rotate-180' : 'rotate-0'
+                      }`}
+                    />
+                  </button>
+
+                  {isModelOpen && (
+                    <div className="absolute bottom-full left-0 mb-2 z-50">
+                      <ModelSelectorPopover
+                        currentModelId={selectedModel.id}
+                        currentEffort={effort}
+                        onSelectModel={(m) => {
+                          void updateSelectedModel(m);
+                        }}
+                        onSelectEffort={(eff) => {
+                          void updateEffortLevel(eff);
+                        }}
+                        onClose={() => setIsModelOpen(false)}
+                      />
+                    </div>
+                  )}
+                </div>
+
+                <div className="relative shrink-0" ref={effortPanelRef}>
                   <button
                     type="button"
                     onClick={() => {
@@ -969,7 +1125,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                       closeAllPopovers();
                       setIsEffortPanelOpen(nextState);
                     }}
-                    className={`flex items-center gap-1 text-[11px] font-medium px-2 py-1 rounded-lg transition-colors cursor-pointer ${
+                    className={`flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-md transition-colors cursor-pointer shrink-0 ${
                       isEffortPanelOpen
                         ? 'bg-zv-overlay text-zv-primary'
                         : 'text-zv-muted hover:bg-zv-hover hover:text-zv-primary'
@@ -981,7 +1137,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                   </button>
 
                   {isEffortPanelOpen && (
-                    <div className="absolute bottom-full right-0 mb-2 w-[340px] z-50 animate-in fade-in zoom-in-95 duration-100">
+                    <div className="absolute bottom-full left-0 mb-2 w-[340px] z-50 animate-in fade-in zoom-in-95 duration-100">
                       <EffortPanel
                         currentLevel={normalizeEffortAlias(effort)}
                         onSelectLevel={(lvl) => {
@@ -994,101 +1150,47 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                   )}
                 </div>
 
-                <button
-                  type="button"
-                  className="w-7 h-7 rounded-lg flex items-center justify-center text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
-                  title={t('composer.voice')}
-                >
-                  <IconMicrophone size={15} stroke={1.4} />
-                </button>
-
-                {isBusy && !prompt.trim() ? (
-                  <button
-                    type="button"
-                    onClick={handleSend}
-                    className="w-7 h-7 rounded-full bg-zv-danger-solid text-zv-danger-contrast hover:bg-zv-danger-hover flex items-center justify-center transition-all cursor-pointer animate-pulse"
-                    title={t('composer.stopStreaming')}
-                  >
-                    <IconPlayerStop size={12} className="fill-white" />
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={(!prompt.trim() && !pickedElement && pasteAttachments.length === 0) || isRoomSending || isLegacyGroup}
-                    onClick={handleSend}
-                    className={`w-7 h-7 rounded-full flex items-center justify-center transition-all ${
-                      (prompt.trim() || pickedElement || pasteAttachments.length > 0) && !isRoomSending
-                        ? isBusy
-                          ? 'bg-zv-warning-solid text-zv-warning-contrast hover:opacity-90 cursor-pointer'
-                          : 'bg-zv-primary text-zv-canvas hover:opacity-90 cursor-pointer shadow-sm'
-                        : 'bg-zv-sunken/80 text-zv-disabled cursor-not-allowed'
-                    }`}
-                    title={
-                      isRoomSending
-                        ? t('composer.room.sending')
-                        : isBusy
-                          ? t('composer.queue.steer')
-                          : t('composer.sendMessage')
-                    }
-                    aria-label={
-                      isRoomSending
-                        ? t('composer.room.sending')
-                        : isBusy
-                          ? t('composer.queue.steer')
-                          : t('composer.sendMessage')
-                    }
-                    aria-busy={isRoomSending}
-                  >
-                    {isBusy && prompt.trim() ? (
-                      <IconBolt size={14} stroke={1.75} />
-                    ) : (
-                      <IconArrowUp size={14} stroke={2} />
-                    )}
-                  </button>
+                {isConnectorsOpen && (
+                  <div ref={connectorsRef} className="absolute bottom-full left-0 mb-2 z-50">
+                    <ConnectorsPopover onClose={() => setIsConnectorsOpen(false)} />
+                  </div>
                 )}
               </div>
+
+              {/* Right subtle readout: Turns · (tok/s) · Context % */}
+              <div className="flex items-center gap-2.5 text-[11px] font-mono text-zv-muted/70 tabular-nums shrink-0 ml-auto">
+                <span>
+                  {turnsCount === 1
+                    ? t('common.turnsSingle', { count: turnsCount })
+                    : t('common.turnsCount', { count: turnsCount })}
+                </span>
+                {activeTelemetry?.tokensPerSecond ? (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span>{Math.round(activeTelemetry.tokensPerSecond)} tok/s</span>
+                  </>
+                ) : null}
+                <span aria-hidden="true">·</span>
+                <div
+                  className="flex items-center gap-1.5"
+                  title={t('common.contextUsed')}
+                >
+                  <span
+                    className="size-2.5 rounded-full shrink-0"
+                    role="img"
+                    aria-label={`Context ${contextUsedPercent}%`}
+                    style={{
+                      background: `conic-gradient(var(--zv-alias-text-secondary) ${contextUsedPercent * 3.6}deg, var(--zv-alias-border-default) 0)`,
+                      WebkitMaskImage: 'radial-gradient(circle, transparent 0 55%, #000 57%)',
+                      maskImage: 'radial-gradient(circle, transparent 0 55%, #000 57%)',
+                    }}
+                  />
+                  <span>{contextUsedPercent}%</span>
+                </div>
+              </div>
             </div>
-
-            {isMentionOpen && (
-              <MentionPopover
-                candidates={mentionMatches}
-                activeIndex={mentionIndex}
-                onSelect={acceptMention}
-                onHover={setMentionIndex}
-              />
-            )}
-          </div>
+          </>
         )}
-
-        {/* Quiet Centered Telemetry Dock */}
-        <div className="flex items-center justify-center gap-3 text-[11px] font-mono text-zv-muted/70 tabular-nums select-none pt-0.5">
-          <span>
-            {turnsCount === 1 ? t('common.turnsSingle', { count: turnsCount }) : t('common.turnsCount', { count: turnsCount })}
-          </span>
-          {activeTelemetry?.tokensPerSecond ? (
-            <>
-              <span aria-hidden="true">·</span>
-              <span>{Math.round(activeTelemetry.tokensPerSecond)} tok/s</span>
-            </>
-          ) : null}
-          <span aria-hidden="true">·</span>
-          <div
-            className="flex items-center gap-1.5"
-            title={t('common.contextUsed')}
-          >
-            <span
-              className="size-3 rounded-full shrink-0"
-              role="img"
-              aria-label={`Context ${contextUsedPercent}%`}
-              style={{
-                background: `conic-gradient(var(--zv-alias-text-secondary) ${contextUsedPercent * 3.6}deg, var(--zv-alias-border-default) 0)`,
-                WebkitMaskImage: 'radial-gradient(circle, transparent 0 55%, #000 57%)',
-                maskImage: 'radial-gradient(circle, transparent 0 55%, #000 57%)',
-              }}
-            />
-            <span>{contextUsedPercent}%</span>
-          </div>
-        </div>
       </div>
     </div>
   );

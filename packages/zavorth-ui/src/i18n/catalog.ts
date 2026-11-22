@@ -1139,6 +1139,16 @@ export const EN_MESSAGES = {
   'chat.export.json': 'Export as JSON (.json)',
   'chat.export.copyMarkdown': 'Copy as Markdown',
   'chat.export.copiedSuccess': 'Conversation copied to clipboard',
+  'commandPalette.action.zoomIn': 'Zoom In',
+  'commandPalette.action.zoomInDesc': 'Increase UI scale',
+  'commandPalette.action.zoomOut': 'Zoom Out',
+  'commandPalette.action.zoomOutDesc': 'Decrease UI scale',
+  'commandPalette.action.resetZoom': 'Reset Zoom',
+  'commandPalette.action.resetZoomDesc': 'Reset UI scale to default (100%)',
+  'workspace.switchPanelTab': 'Switch panel tab',
+  'workspace.files.clearFilter': 'Clear filter',
+  'chat.action.branch': 'Branch',
+  'chat.action.branchTitle': 'Branch session',
 } as const;
 
 export type MessageKey = keyof typeof EN_MESSAGES;

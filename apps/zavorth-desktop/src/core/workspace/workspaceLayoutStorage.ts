@@ -4,10 +4,13 @@ import type { RightRailTab } from '@/presentation/zones/workspace/DevPreviewPane
 export interface WorkspaceLayoutState {
   readonly isRightPaneOpen: boolean;
   readonly rightPanelTab: RightRailTab;
+  readonly secondaryRightPanelTab: RightRailTab | null;
   readonly rightPaneWidth: number;
   readonly leftSidebarWidth: number;
   readonly filesTreeWidth: number;
   readonly splitRatio: number;
+  readonly rightPaneSplitRatio: number;
+  readonly uiScale: number;
 }
 
 const STORAGE_KEY = 'zavorth:workspace:layout';
@@ -24,6 +27,13 @@ export const MAX_FILES_TREE_WIDTH = 360;
 export const MIN_SPLIT_RATIO = 0.28;
 export const MAX_SPLIT_RATIO = 0.72;
 
+export const MIN_RIGHT_PANE_SPLIT_RATIO = 0.25;
+export const MAX_RIGHT_PANE_SPLIT_RATIO = 0.75;
+
+export const MIN_UI_SCALE = 0.75;
+export const MAX_UI_SCALE = 1.5;
+export const DEFAULT_UI_SCALE = 1;
+
 const VALID_TABS: readonly RightRailTab[] = [
   'terminal',
   'files',
@@ -37,10 +47,13 @@ const VALID_TABS: readonly RightRailTab[] = [
 const DEFAULT_STATE: WorkspaceLayoutState = {
   isRightPaneOpen: false,
   rightPanelTab: 'terminal',
+  secondaryRightPanelTab: null,
   rightPaneWidth: 420,
   leftSidebarWidth: 248,
   filesTreeWidth: 175,
   splitRatio: 0.5,
+  rightPaneSplitRatio: 0.55,
+  uiScale: 1,
 };
 
 function clampNumeric(value: unknown, min: number, max: number, fallback: number): number {
@@ -64,6 +77,13 @@ function validateTab(tab: unknown): RightRailTab {
   return DEFAULT_STATE.rightPanelTab;
 }
 
+function validateOptionalTab(tab: unknown): RightRailTab | null {
+  if (typeof tab === 'string' && (VALID_TABS as readonly string[]).includes(tab)) {
+    return tab as RightRailTab;
+  }
+  return null;
+}
+
 export function loadWorkspaceLayout(): WorkspaceLayoutState {
   if (typeof localStorage === 'undefined') {
     return DEFAULT_STATE;
@@ -81,6 +101,7 @@ export function loadWorkspaceLayout(): WorkspaceLayoutState {
     return {
       isRightPaneOpen: Boolean(data['isRightPaneOpen'] ?? DEFAULT_STATE.isRightPaneOpen),
       rightPanelTab: validateTab(data['rightPanelTab']),
+      secondaryRightPanelTab: validateOptionalTab(data['secondaryRightPanelTab']),
       rightPaneWidth: clampNumeric(
         data['rightPaneWidth'],
         MIN_PANE_WIDTH,
@@ -105,6 +126,18 @@ export function loadWorkspaceLayout(): WorkspaceLayoutState {
         MAX_SPLIT_RATIO,
         DEFAULT_STATE.splitRatio,
       ),
+      rightPaneSplitRatio: clampNumeric(
+        data['rightPaneSplitRatio'],
+        MIN_RIGHT_PANE_SPLIT_RATIO,
+        MAX_RIGHT_PANE_SPLIT_RATIO,
+        DEFAULT_STATE.rightPaneSplitRatio,
+      ),
+      uiScale: clampNumeric(
+        data['uiScale'],
+        MIN_UI_SCALE,
+        MAX_UI_SCALE,
+        DEFAULT_STATE.uiScale,
+      ),
     };
   } catch {
     return DEFAULT_STATE;
@@ -119,6 +152,10 @@ function applyPatch(
     isRightPaneOpen: patch.isRightPaneOpen ?? current.isRightPaneOpen,
     rightPanelTab:
       patch.rightPanelTab !== undefined ? validateTab(patch.rightPanelTab) : current.rightPanelTab,
+    secondaryRightPanelTab:
+      patch.secondaryRightPanelTab !== undefined
+        ? validateOptionalTab(patch.secondaryRightPanelTab)
+        : current.secondaryRightPanelTab,
     rightPaneWidth:
       patch.rightPaneWidth !== undefined
         ? clampNumeric(patch.rightPaneWidth, MIN_PANE_WIDTH, MAX_PANE_WIDTH, current.rightPaneWidth)
@@ -145,6 +182,19 @@ function applyPatch(
       patch.splitRatio !== undefined
         ? clampNumeric(patch.splitRatio, MIN_SPLIT_RATIO, MAX_SPLIT_RATIO, current.splitRatio)
         : current.splitRatio,
+    rightPaneSplitRatio:
+      patch.rightPaneSplitRatio !== undefined
+        ? clampNumeric(
+            patch.rightPaneSplitRatio,
+            MIN_RIGHT_PANE_SPLIT_RATIO,
+            MAX_RIGHT_PANE_SPLIT_RATIO,
+            current.rightPaneSplitRatio,
+          )
+        : current.rightPaneSplitRatio,
+    uiScale:
+      patch.uiScale !== undefined
+        ? clampNumeric(patch.uiScale, MIN_UI_SCALE, MAX_UI_SCALE, current.uiScale)
+        : current.uiScale,
   };
 }
 
@@ -183,6 +233,14 @@ export function closeRightPane(): void {
   updateLayout({ isRightPaneOpen: false });
 }
 
+export function openSecondaryRightPaneTab(tab: RightRailTab): void {
+  updateLayout({ secondaryRightPanelTab: validateTab(tab), isRightPaneOpen: true });
+}
+
+export function closeSecondaryRightPane(): void {
+  updateLayout({ secondaryRightPanelTab: null });
+}
+
 export function setRightPaneWidthAction(width: number): void {
   updateLayout({ rightPaneWidth: width });
 }
@@ -199,6 +257,24 @@ export function setSplitRatioAction(ratio: number): void {
   updateLayout({ splitRatio: ratio });
 }
 
+export function setRightPaneSplitRatioAction(ratio: number): void {
+  updateLayout({ rightPaneSplitRatio: ratio });
+}
+
+export function setUiScaleAction(scale: number): void {
+  updateLayout({ uiScale: scale });
+}
+
+export function adjustUiScaleAction(delta: number): void {
+  const current = $workspaceLayout.get().uiScale;
+  const next = Number((current + delta).toFixed(2));
+  updateLayout({ uiScale: next });
+}
+
+export function resetUiScaleAction(): void {
+  updateLayout({ uiScale: DEFAULT_STATE.uiScale });
+}
+
 /**
  * Attaches window-level horizontal pointer drag tracking and returns a cleanup handle.
  */
@@ -211,6 +287,33 @@ export function startHorizontalDrag(
   let cleaned = false;
   const onMouseMove = (moveEvt: MouseEvent) => {
     onDelta(moveEvt.clientX - startX);
+  };
+  const cleanup = () => {
+    if (cleaned) return;
+    cleaned = true;
+    window.removeEventListener('mousemove', onMouseMove);
+    window.removeEventListener('mouseup', cleanup);
+    window.removeEventListener('blur', cleanup);
+    onEnd?.();
+  };
+  window.addEventListener('mousemove', onMouseMove);
+  window.addEventListener('mouseup', cleanup);
+  window.addEventListener('blur', cleanup);
+  return cleanup;
+}
+
+/**
+ * Attaches window-level vertical pointer drag tracking and returns a cleanup handle.
+ */
+export function startVerticalDrag(
+  startY: number,
+  onDelta: (deltaY: number) => void,
+  onEnd?: () => void,
+): () => void {
+  if (typeof window === 'undefined') return () => {};
+  let cleaned = false;
+  const onMouseMove = (moveEvt: MouseEvent) => {
+    onDelta(moveEvt.clientY - startY);
   };
   const cleanup = () => {
     if (cleaned) return;

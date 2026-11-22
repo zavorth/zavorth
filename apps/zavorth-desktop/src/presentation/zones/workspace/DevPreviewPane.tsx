@@ -13,10 +13,12 @@ import {
   IconPuzzle,
   IconServer,
   IconTerminal,
+  IconLayoutRows,
+  IconChevronDown,
 } from '@tabler/icons-react';
 import { FilesPane } from './FilesPane';
 import { ChangesPane } from './ChangesPane';
-import { useTranslator, type MessageKey } from '@zavorth/ui';
+import { useTranslator } from '@zavorth/ui';
 import { TerminalPane } from './TerminalPane';
 import { $activeRailWidgetId } from '@/core/prism/widgetsStore';
 import { DesktopPrismWidgetHost } from './prism/DesktopPrismWidgetHost';
@@ -46,6 +48,8 @@ export interface DevPreviewPaneProps {
   readonly onToggleExpand?: () => void;
   readonly isMaximized?: boolean;
   readonly isDraggingParent?: boolean;
+  readonly isStacked?: boolean;
+  readonly isSecondaryPane?: boolean;
 }
 
 function normalizeTab(tab: RightRailTab): 'browser' | 'files' | 'changes' | 'terminal' | 'studio' | 'session' | 'widget' {
@@ -198,7 +202,7 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
         {isDraggingShield && (
           <div
             data-testid="browser-pointer-drag-shield"
-            className="absolute inset-0 z-50 bg-transparent select-none cursor-col-resize pointer-events-auto"
+            className="absolute inset-0 z-50 bg-transparent select-none cursor-default pointer-events-auto"
           />
         )}
 
@@ -244,12 +248,28 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
   activeTab = 'terminal',
   onTabChange,
   onClose,
+  onToggleSplit,
   onToggleExpand,
   isMaximized = false,
   isDraggingParent = false,
+  isStacked = false,
+  isSecondaryPane = false,
 }) => {
   const t = useTranslator();
   const activeRailWidgetId = useStore($activeRailWidgetId);
+  const [isTabMenuOpen, setIsTabMenuOpen] = useState(false);
+  const tabMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!isTabMenuOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (tabMenuRef.current && !tabMenuRef.current.contains(e.target as Node)) {
+        setIsTabMenuOpen(false);
+      }
+    };
+    window.addEventListener('mousedown', handleOutside);
+    return () => window.removeEventListener('mousedown', handleOutside);
+  }, [isTabMenuOpen]);
 
   const normalizedTab = normalizeTab(activeTab);
 
@@ -273,6 +293,16 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
   };
 
   const { label, icon } = getTabLabelAndIcon();
+
+  const availableTabs: readonly { readonly id: RightRailTab; readonly label: string; readonly icon: React.ReactNode }[] = [
+    { id: 'terminal', label: t('common.terminal'), icon: <IconTerminal size={13} stroke={1.4} /> },
+    { id: 'files', label: t('common.files'), icon: <IconFolder size={13} stroke={1.4} /> },
+    { id: 'browser', label: 'Browser', icon: <IconWorld size={13} stroke={1.4} /> },
+    { id: 'changes', label: 'Changes', icon: <IconGitBranch size={13} stroke={1.4} /> },
+    { id: 'session', label: t('common.session'), icon: <IconLayoutSidebar size={13} stroke={1.4} /> },
+    { id: 'studio', label: t('common.studio'), icon: <IconCode size={13} stroke={1.4} /> },
+    { id: 'widget', label: 'Surface', icon: <IconPuzzle size={13} stroke={1.4} /> },
+  ];
 
   const renderContent = () => {
     switch (normalizedTab) {
@@ -315,13 +345,63 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
     <div className="h-full flex flex-col bg-zv-canvas select-none text-[12px] overflow-hidden relative">
       {/* Minimalist Unified Top Header */}
       <div className="h-9 px-3 bg-zv-canvas border-b border-zv-line flex items-center justify-between shrink-0">
-        <div className="flex items-center gap-2 font-medium text-zv-primary text-[12.5px]">
-          {icon}
-          <span className="capitalize">{label}</span>
+        <div className="relative flex items-center" ref={tabMenuRef}>
+          <button
+            type="button"
+            data-testid={isSecondaryPane ? 'dev-preview-secondary-tab-btn' : 'dev-preview-tab-btn'}
+            onClick={() => onTabChange && setIsTabMenuOpen((prev) => !prev)}
+            className="flex items-center gap-1.5 px-1 py-0.5 rounded hover:bg-zv-hover font-medium text-zv-primary text-[12.5px] cursor-pointer transition-colors"
+            title={t('workspace.switchPanelTab')}
+          >
+            {icon}
+            <span className="capitalize">{label}</span>
+            {onTabChange && <IconChevronDown size={11} className="text-zv-muted ml-0.5" />}
+          </button>
+
+          {isTabMenuOpen && onTabChange && (
+            <div
+              data-testid="dev-preview-tab-menu"
+              className="absolute left-0 top-8 z-50 w-44 rounded-xl border border-zv-line bg-zv-overlay/95 backdrop-blur-md p-1 shadow-xl text-[11.5px] flex flex-col gap-0.5 animate-in fade-in zoom-in-95 duration-100"
+            >
+              {availableTabs.map((tabItem) => (
+                <button
+                  key={tabItem.id}
+                  type="button"
+                  onClick={() => {
+                    onTabChange(tabItem.id);
+                    setIsTabMenuOpen(false);
+                  }}
+                  className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left transition-colors cursor-pointer ${
+                    normalizedTab === tabItem.id
+                      ? 'bg-zv-raised text-zv-primary font-medium'
+                      : 'text-zv-secondary hover:text-zv-primary hover:bg-zv-hover'
+                  }`}
+                >
+                  <span className="shrink-0">{tabItem.icon}</span>
+                  <span className="capitalize">{tabItem.label}</span>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="flex items-center gap-0.5 text-zv-muted">
-          {onToggleExpand && (
+          {onToggleSplit && (
+            <button
+              type="button"
+              data-testid="right-panel-toggle-split-btn"
+              onClick={onToggleSplit}
+              className={`w-6 h-6 flex items-center justify-center rounded-md hover:text-zv-primary hover:bg-zv-hover cursor-pointer transition-colors ${
+                isStacked ? 'bg-zv-raised text-zv-primary' : ''
+              }`}
+              title={isStacked ? t('workspace.closeSplitPane') : t('workspace.splitPane')}
+              aria-label={isStacked ? t('workspace.closeSplitPane') : t('workspace.splitPane')}
+            >
+              <IconLayoutRows size={13} stroke={1.5} />
+            </button>
+          )}
+
+          {onToggleExpand && !isSecondaryPane && (
             <button
               type="button"
               onClick={onToggleExpand}
@@ -338,7 +418,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
           {onClose && (
             <button
               type="button"
-              data-testid="right-panel-close-btn"
+              data-testid={isSecondaryPane ? 'right-panel-secondary-close-btn' : 'right-panel-close-btn'}
               onClick={onClose}
               className="w-6 h-6 flex items-center justify-center rounded-md hover:text-zv-primary hover:bg-zv-hover cursor-pointer transition-colors"
               title={`${t('workspace.closePanel')} (Ctrl+Shift+B)`}

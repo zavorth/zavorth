@@ -15,13 +15,16 @@ import {
   IconSparkles,
   IconCalendar,
   IconX,
-  IconTerminal2,
+  IconTerminal,
   IconWorld,
   IconGitBranch,
   IconLayoutColumns,
   IconMoon,
   IconSun,
   IconDeviceDesktop,
+  IconZoomIn,
+  IconZoomOut,
+  IconZoomReset,
 } from '@tabler/icons-react';
 import { useTranslator, type MessageKey, type BotSummary } from '@zavorth/ui';
 import {
@@ -46,6 +49,8 @@ import { openSurface } from '@/core/shell/SurfaceBus';
 import {
   toggleRightPane,
   openRightPaneTab,
+  adjustUiScaleAction,
+  resetUiScaleAction,
 } from '@/core/workspace/workspaceLayoutStorage';
 import { setDisplayPreference } from '@/core/theme/CustomThemeBus';
 
@@ -66,6 +71,7 @@ export interface PaletteItem {
   readonly icon: React.ReactNode;
   readonly onSelect: () => void;
   readonly keywords?: readonly string[];
+  readonly shortcut?: string;
 }
 
 export interface PaletteItemFactoryOptions {
@@ -105,7 +111,8 @@ export function buildPaletteItems(options: PaletteItemFactoryOptions): readonly 
     categoryLabel: actionCategoryLabel,
     title: t('sidebar.newChat') || 'New session',
     subtitle: t('commandPalette.action.newSessionDesc'),
-    icon: <IconPlus size={16} className="text-zv-accent" aria-hidden="true" />,
+    icon: <IconPlus size={15} stroke={1.4} aria-hidden="true" />,
+    shortcut: 'Ctrl+N',
     onSelect: () => {
       openSurface('workspace');
       createNewSession();
@@ -120,7 +127,7 @@ export function buildPaletteItems(options: PaletteItemFactoryOptions): readonly 
       categoryLabel: actionCategoryLabel,
       title: t('sidebar.toggle') || 'Toggle sidebar',
       subtitle: t('commandPalette.action.toggleSidebarDesc'),
-      icon: <IconLayoutSidebar size={16} className="text-zv-secondary" aria-hidden="true" />,
+      icon: <IconLayoutSidebar size={15} stroke={1.4} aria-hidden="true" />,
       onSelect: () => {
         options.onToggleSidebar?.();
       },
@@ -134,7 +141,8 @@ export function buildPaletteItems(options: PaletteItemFactoryOptions): readonly 
     categoryLabel: actionCategoryLabel,
     title: t('commandPalette.settings') || 'Open Settings',
     subtitle: t('commandPalette.action.openSettingsDesc'),
-    icon: <IconSettings size={16} className="text-zv-secondary" aria-hidden="true" />,
+    icon: <IconSettings size={15} stroke={1.4} aria-hidden="true" />,
+    shortcut: 'Ctrl+,',
     onSelect: () => {
       openSettings();
     },
@@ -147,7 +155,7 @@ export function buildPaletteItems(options: PaletteItemFactoryOptions): readonly 
     categoryLabel: actionCategoryLabel,
     title: t('commandPalette.action.openMarketplace'),
     subtitle: t('commandPalette.action.openMarketplaceDesc'),
-    icon: <IconSparkles size={16} className="text-zv-accent" aria-hidden="true" />,
+    icon: <IconSparkles size={15} stroke={1.4} aria-hidden="true" />,
     onSelect: () => {
       openSurface('marketplace');
     },
@@ -160,7 +168,7 @@ export function buildPaletteItems(options: PaletteItemFactoryOptions): readonly 
     categoryLabel: actionCategoryLabel,
     title: t('commandPalette.action.openBots'),
     subtitle: t('commandPalette.action.openBotsDesc'),
-    icon: <IconRobot size={16} className="text-zv-secondary" aria-hidden="true" />,
+    icon: <IconRobot size={15} stroke={1.4} aria-hidden="true" />,
     onSelect: () => {
       openSurface('bots');
       openBotCreator();
@@ -174,7 +182,7 @@ export function buildPaletteItems(options: PaletteItemFactoryOptions): readonly 
     categoryLabel: actionCategoryLabel,
     title: t('commandPalette.action.openScheduled'),
     subtitle: t('commandPalette.action.openScheduledDesc'),
-    icon: <IconCalendar size={16} className="text-zv-secondary" aria-hidden="true" />,
+    icon: <IconCalendar size={15} stroke={1.4} aria-hidden="true" />,
     onSelect: () => {
       openSurface('scheduled');
     },
@@ -186,9 +194,10 @@ export function buildPaletteItems(options: PaletteItemFactoryOptions): readonly 
     id: 'action-toggle-right-panel',
     category: 'actions',
     categoryLabel: actionCategoryLabel,
-    title: t('commandPalette.action.toggleRightPanel'),
+    title: (t('commandPalette.action.toggleRightPanel') || 'Toggle Tool Panel').replace(/\s*\(Ctrl\+Shift\+B\)/i, ''),
     subtitle: t('commandPalette.action.toggleRightPanelDesc'),
-    icon: <IconLayoutColumns size={16} className="text-zv-secondary" aria-hidden="true" />,
+    icon: <IconLayoutColumns size={15} stroke={1.4} aria-hidden="true" />,
+    shortcut: 'Ctrl+Shift+B',
     onSelect: () => {
       openSurface('workspace');
       toggleRightPane();
@@ -202,7 +211,7 @@ export function buildPaletteItems(options: PaletteItemFactoryOptions): readonly 
     categoryLabel: actionCategoryLabel,
     title: t('commandPalette.action.openTerminal'),
     subtitle: t('commandPalette.action.openTerminalDesc'),
-    icon: <IconTerminal2 size={16} className="text-zv-accent" aria-hidden="true" />,
+    icon: <IconTerminal size={15} stroke={1.4} aria-hidden="true" />,
     onSelect: () => {
       openSurface('workspace');
       openRightPaneTab('terminal');
@@ -216,7 +225,7 @@ export function buildPaletteItems(options: PaletteItemFactoryOptions): readonly 
     categoryLabel: actionCategoryLabel,
     title: t('commandPalette.action.openFiles'),
     subtitle: t('commandPalette.action.openFilesDesc'),
-    icon: <IconFolder size={16} className="text-zv-accent" aria-hidden="true" />,
+    icon: <IconFolder size={15} stroke={1.4} aria-hidden="true" />,
     onSelect: () => {
       openSurface('workspace');
       openRightPaneTab('files');
@@ -230,7 +239,7 @@ export function buildPaletteItems(options: PaletteItemFactoryOptions): readonly 
     categoryLabel: actionCategoryLabel,
     title: t('commandPalette.action.openBrowser'),
     subtitle: t('commandPalette.action.openBrowserDesc'),
-    icon: <IconWorld size={16} className="text-zv-accent" aria-hidden="true" />,
+    icon: <IconWorld size={15} stroke={1.4} aria-hidden="true" />,
     onSelect: () => {
       openSurface('workspace');
       openRightPaneTab('browser');
@@ -244,7 +253,7 @@ export function buildPaletteItems(options: PaletteItemFactoryOptions): readonly 
     categoryLabel: actionCategoryLabel,
     title: t('commandPalette.action.openChanges'),
     subtitle: t('commandPalette.action.openChangesDesc'),
-    icon: <IconGitBranch size={16} className="text-zv-accent" aria-hidden="true" />,
+    icon: <IconGitBranch size={15} stroke={1.4} aria-hidden="true" />,
     onSelect: () => {
       openSurface('workspace');
       openRightPaneTab('changes');
@@ -258,7 +267,7 @@ export function buildPaletteItems(options: PaletteItemFactoryOptions): readonly 
     categoryLabel: actionCategoryLabel,
     title: t('commandPalette.action.toggleSplit'),
     subtitle: t('commandPalette.action.toggleSplitDesc'),
-    icon: <IconLayoutColumns size={16} className="text-zv-secondary" aria-hidden="true" />,
+    icon: <IconLayoutColumns size={15} stroke={1.4} aria-hidden="true" />,
     onSelect: () => {
       openSurface('workspace');
       const currentSplit = splitSessionIdStore.get();
@@ -275,6 +284,49 @@ export function buildPaletteItems(options: PaletteItemFactoryOptions): readonly 
     keywords: ['split', 'dual', 'side by side', 'compare', 'screen', 'columns'],
   });
 
+  // UI Zoom Scale Actions
+  items.push({
+    id: 'action-zoom-in',
+    category: 'actions',
+    categoryLabel: actionCategoryLabel,
+    title: t('commandPalette.action.zoomIn'),
+    subtitle: t('commandPalette.action.zoomInDesc'),
+    icon: <IconZoomIn size={15} stroke={1.4} aria-hidden="true" />,
+    shortcut: 'Ctrl+=',
+    onSelect: () => {
+      adjustUiScaleAction(0.1);
+    },
+    keywords: ['zoom', 'scale', 'larger', 'bigger', 'zoom in', 'magnify', 'ui scale'],
+  });
+
+  items.push({
+    id: 'action-zoom-out',
+    category: 'actions',
+    categoryLabel: actionCategoryLabel,
+    title: t('commandPalette.action.zoomOut'),
+    subtitle: t('commandPalette.action.zoomOutDesc'),
+    icon: <IconZoomOut size={15} stroke={1.4} aria-hidden="true" />,
+    shortcut: 'Ctrl+-',
+    onSelect: () => {
+      adjustUiScaleAction(-0.1);
+    },
+    keywords: ['zoom', 'scale', 'smaller', 'zoom out', 'shrink', 'ui scale'],
+  });
+
+  items.push({
+    id: 'action-zoom-reset',
+    category: 'actions',
+    categoryLabel: actionCategoryLabel,
+    title: t('commandPalette.action.resetZoom'),
+    subtitle: t('commandPalette.action.resetZoomDesc'),
+    icon: <IconZoomReset size={15} stroke={1.4} aria-hidden="true" />,
+    shortcut: 'Ctrl+0',
+    onSelect: () => {
+      resetUiScaleAction();
+    },
+    keywords: ['zoom', 'scale', 'reset', 'default', 'reset zoom', '100%', 'ui scale'],
+  });
+
   // Theme Switching Actions
   items.push({
     id: 'action-theme-dark',
@@ -282,7 +334,7 @@ export function buildPaletteItems(options: PaletteItemFactoryOptions): readonly 
     categoryLabel: actionCategoryLabel,
     title: t('commandPalette.action.themeDark'),
     subtitle: t('commandPalette.action.themeDarkDesc'),
-    icon: <IconMoon size={16} className="text-zv-secondary" aria-hidden="true" />,
+    icon: <IconMoon size={15} stroke={1.4} aria-hidden="true" />,
     onSelect: () => {
       setDisplayPreference('mode', 'dark');
     },
@@ -295,7 +347,7 @@ export function buildPaletteItems(options: PaletteItemFactoryOptions): readonly 
     categoryLabel: actionCategoryLabel,
     title: t('commandPalette.action.themeLight'),
     subtitle: t('commandPalette.action.themeLightDesc'),
-    icon: <IconSun size={16} className="text-zv-secondary" aria-hidden="true" />,
+    icon: <IconSun size={15} stroke={1.4} aria-hidden="true" />,
     onSelect: () => {
       setDisplayPreference('mode', 'light');
     },
@@ -308,7 +360,7 @@ export function buildPaletteItems(options: PaletteItemFactoryOptions): readonly 
     categoryLabel: actionCategoryLabel,
     title: t('commandPalette.action.themeSystem'),
     subtitle: t('commandPalette.action.themeSystemDesc'),
-    icon: <IconDeviceDesktop size={16} className="text-zv-secondary" aria-hidden="true" />,
+    icon: <IconDeviceDesktop size={15} stroke={1.4} aria-hidden="true" />,
     onSelect: () => {
       setDisplayPreference('mode', 'system');
     },
@@ -318,10 +370,10 @@ export function buildPaletteItems(options: PaletteItemFactoryOptions): readonly 
   // 2. Settings Tabs
   const settingsCategoryLabel = t('commandPalette.settings') || 'Settings';
   const settingsTabs: readonly { readonly id: DesktopSettingsTabId; readonly title: string; readonly icon: React.ReactNode }[] = [
-    { id: 'general', title: t('commandPalette.settingsTab.general'), icon: <IconSettings size={16} aria-hidden="true" /> },
-    { id: 'appearance', title: t('commandPalette.settingsTab.appearance'), icon: <IconPalette size={16} aria-hidden="true" /> },
-    { id: 'providers', title: t('commandPalette.settingsTab.providers'), icon: <IconServer size={16} aria-hidden="true" /> },
-    { id: 'about', title: t('commandPalette.settingsTab.about'), icon: <IconInfoCircle size={16} aria-hidden="true" /> },
+    { id: 'general', title: t('commandPalette.settingsTab.general'), icon: <IconSettings size={15} stroke={1.4} aria-hidden="true" /> },
+    { id: 'appearance', title: t('commandPalette.settingsTab.appearance'), icon: <IconPalette size={15} stroke={1.4} aria-hidden="true" /> },
+    { id: 'providers', title: t('commandPalette.settingsTab.providers'), icon: <IconServer size={15} stroke={1.4} aria-hidden="true" /> },
+    { id: 'about', title: t('commandPalette.settingsTab.about'), icon: <IconInfoCircle size={15} stroke={1.4} aria-hidden="true" /> },
   ];
 
   for (const tab of settingsTabs) {
@@ -348,7 +400,7 @@ export function buildPaletteItems(options: PaletteItemFactoryOptions): readonly 
       categoryLabel: sessionsCategoryLabel,
       title: session.title || 'Untitled Session',
       subtitle: session.workspaceName ? `Project: ${session.workspaceName}` : 'Session',
-      icon: <IconMessageCircle size={16} className="text-zv-secondary" aria-hidden="true" />,
+      icon: <IconMessageCircle size={15} stroke={1.4} aria-hidden="true" />,
       onSelect: () => {
         openSurface('workspace');
         setActiveSession(session.id);
@@ -365,7 +417,7 @@ export function buildPaletteItems(options: PaletteItemFactoryOptions): readonly 
       categoryLabel: 'Bots',
       title: bot.name,
       subtitle: bot.role || bot.mandate || 'Specialized AI Bot',
-      icon: <IconRobot size={16} className="text-zv-secondary" aria-hidden="true" />,
+      icon: <IconRobot size={15} stroke={1.4} aria-hidden="true" />,
       onSelect: () => {
         setSelectedBotId(bot.id);
         openSurface('workspace');
@@ -383,7 +435,7 @@ export function buildPaletteItems(options: PaletteItemFactoryOptions): readonly 
       categoryLabel: 'Projects',
       title: proj.name,
       subtitle: proj.path,
-      icon: <IconFolder size={16} className="text-zv-secondary" aria-hidden="true" />,
+      icon: <IconFolder size={15} stroke={1.4} aria-hidden="true" />,
       onSelect: () => {
         openSurface('workspace');
         void updateActiveWorkspace(proj);
@@ -401,7 +453,7 @@ export function buildPaletteItems(options: PaletteItemFactoryOptions): readonly 
       categoryLabel: filesCategoryLabel,
       title: file.name,
       subtitle: file.relativePath,
-      icon: <IconFile size={16} className="text-zv-muted" aria-hidden="true" />,
+      icon: <IconFile size={15} stroke={1.4} aria-hidden="true" />,
       onSelect: () => {
         openSurface('workspace');
         void openFileInEditor(file);
@@ -520,13 +572,13 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
       data-testid="command-palette-modal"
     >
       <div
-        className="w-full max-w-2xl bg-zv-raised border border-zv-line rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[70vh] text-zv-primary"
+        className="w-full max-w-xl bg-zv-raised border border-zv-line rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[70vh] text-zv-primary"
         onClick={(e) => e.stopPropagation()}
         onKeyDown={handleKeyDown}
       >
         {/* Search Input Bar */}
-        <div className="flex items-center px-3.5 py-3 border-b border-zv-line/70 gap-2.5 bg-zv-canvas">
-          <IconSearch size={18} className="text-zv-secondary shrink-0" aria-hidden="true" />
+        <div className="flex items-center h-11 px-4 border-b border-zv-line/70 gap-2.5 bg-zv-canvas">
+          <IconSearch size={16} stroke={1.5} className="text-zv-muted shrink-0" aria-hidden="true" />
           <input
             ref={inputRef}
             type="text"
@@ -536,7 +588,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
               setSelectedIndex(0);
             }}
             placeholder={placeholderText}
-            className="flex-1 bg-transparent border-none outline-none text-[13.5px] text-zv-primary placeholder:text-zv-muted focus:ring-0"
+            className="flex-1 bg-transparent border-none outline-none text-[13px] text-zv-primary placeholder:text-zv-muted focus:ring-0 focus:outline-none"
             data-testid="command-palette-input"
           />
           {query ? (
@@ -555,7 +607,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
             </button>
           ) : (
             <kbd className="px-1.5 py-0.5 text-[10px] font-mono text-zv-muted bg-zv-sunken border border-zv-line/50 rounded">
-              ESC
+              Esc
             </kbd>
           )}
         </div>
@@ -563,7 +615,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         {/* Results List */}
         <div
           ref={listRef}
-          className="flex-1 overflow-y-auto p-1.5 divide-y divide-zv-line/20 scrollbar-thin max-h-[50vh]"
+          className="flex-1 overflow-y-auto p-1.5 scrollbar-thin max-h-[50vh] divide-none"
           data-testid="command-palette-list"
         >
           {filteredItems.length === 0 ? (
@@ -577,38 +629,59 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
           ) : (
             filteredItems.map((item, index) => {
               const isSelected = index === selectedIndex;
+              const showHeader = index === 0 || item.category !== filteredItems[index - 1].category;
               return (
-                <div
-                  key={item.id}
-                  onClick={() => {
-                    item.onSelect();
-                    onClose();
-                  }}
-                  onMouseEnter={() => setSelectedIndex(index)}
-                  className={`px-3 py-2 rounded-lg flex items-center justify-between cursor-pointer transition-colors ${
-                    isSelected ? 'bg-zv-hover text-zv-primary' : 'text-zv-secondary hover:bg-zv-hover/50'
-                  }`}
-                  data-testid="command-palette-item"
-                  data-selected={isSelected}
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span className="shrink-0 p-1.5 rounded-lg bg-zv-sunken/50">
-                      {item.icon}
-                    </span>
-                    <div className="flex flex-col min-w-0">
-                      <span className={`text-[13px] truncate font-medium ${isSelected ? 'text-zv-primary' : ''}`}>
-                        {item.title}
-                      </span>
-                      {item.subtitle && (
-                        <span className="text-[11.5px] text-zv-muted/80 truncate">{item.subtitle}</span>
-                      )}
+                <React.Fragment key={item.id}>
+                  {showHeader && (
+                    <div className="px-2.5 pt-2 pb-1 text-[10.5px] font-medium text-zv-muted select-none">
+                      {item.categoryLabel}
                     </div>
-                  </div>
+                  )}
+                  <div
+                    onClick={() => {
+                      item.onSelect();
+                      onClose();
+                    }}
+                    onMouseEnter={() => setSelectedIndex(index)}
+                    className={`h-9 px-3 rounded-lg flex items-center justify-between cursor-pointer transition-colors ${
+                      isSelected
+                        ? 'bg-zv-hover text-zv-primary'
+                        : 'text-zv-secondary hover:bg-zv-hover/60'
+                    }`}
+                    data-testid="command-palette-item"
+                    data-selected={isSelected}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span
+                        className={`shrink-0 flex items-center justify-center transition-colors ${
+                          isSelected ? 'text-zv-primary' : 'text-zv-muted'
+                        }`}
+                      >
+                        {item.icon}
+                      </span>
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span
+                          className={`text-[12.5px] truncate font-medium ${
+                            isSelected ? 'text-zv-primary' : ''
+                          }`}
+                        >
+                          {item.title}
+                        </span>
+                        {item.subtitle && (
+                          <span className="text-[11px] text-zv-muted/70 truncate hidden sm:inline">
+                            {item.subtitle}
+                          </span>
+                        )}
+                      </div>
+                    </div>
 
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-zv-sunken/60 text-zv-muted/80 shrink-0 ml-2 tracking-wide">
-                    {item.categoryLabel}
-                  </span>
-                </div>
+                    {item.shortcut && (
+                      <kbd className="px-1.5 py-0.5 text-[10px] font-mono text-zv-muted bg-zv-sunken/60 border border-zv-line/50 rounded shrink-0 ml-2">
+                        {item.shortcut}
+                      </kbd>
+                    )}
+                  </div>
+                </React.Fragment>
               );
             })
           )}

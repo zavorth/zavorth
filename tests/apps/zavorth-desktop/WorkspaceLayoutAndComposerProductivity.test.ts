@@ -6,7 +6,14 @@ import {
   setLeftSidebarWidthAction,
   setFilesTreeWidthAction,
   setSplitRatioAction,
+  openSecondaryRightPaneTab,
+  closeSecondaryRightPane,
+  setRightPaneSplitRatioAction,
+  setUiScaleAction,
+  adjustUiScaleAction,
+  resetUiScaleAction,
   startHorizontalDrag,
+  startVerticalDrag,
   MIN_PANE_WIDTH,
   MAX_PANE_WIDTH,
   MIN_SIDEBAR_WIDTH,
@@ -15,6 +22,11 @@ import {
   MAX_FILES_TREE_WIDTH,
   MIN_SPLIT_RATIO,
   MAX_SPLIT_RATIO,
+  MIN_RIGHT_PANE_SPLIT_RATIO,
+  MAX_RIGHT_PANE_SPLIT_RATIO,
+  MIN_UI_SCALE,
+  MAX_UI_SCALE,
+  DEFAULT_UI_SCALE,
 } from '../../../apps/zavorth-desktop/src/core/workspace/workspaceLayoutStorage';
 
 describe('WorkspaceLayoutStorage (ADR-037)', () => {
@@ -284,6 +296,180 @@ describe('WorkspaceLayoutStorage (ADR-037)', () => {
     expect(layout.rightPaneWidth).toBe(700);
   });
 
+  it('loads, clamps, and persists secondaryRightPanelTab, rightPaneSplitRatio, and uiScale', () => {
+    // Initial defaults
+    const initial = loadWorkspaceLayout();
+    expect(initial.secondaryRightPanelTab).toBeNull();
+    expect(initial.rightPaneSplitRatio).toBe(0.55);
+    expect(initial.uiScale).toBe(DEFAULT_UI_SCALE);
+    expect(MIN_RIGHT_PANE_SPLIT_RATIO).toBe(0.25);
+    expect(MAX_RIGHT_PANE_SPLIT_RATIO).toBe(0.75);
+    expect(MIN_UI_SCALE).toBe(0.75);
+    expect(MAX_UI_SCALE).toBe(1.5);
+
+    // Persist valid values
+    saveWorkspaceLayout({
+      secondaryRightPanelTab: 'browser',
+      rightPaneSplitRatio: 0.65,
+      uiScale: 1.2,
+    });
+    let reloaded = loadWorkspaceLayout();
+    expect(reloaded.secondaryRightPanelTab).toBe('browser');
+    expect(reloaded.rightPaneSplitRatio).toBe(0.65);
+    expect(reloaded.uiScale).toBe(1.2);
+
+    // Clamping: below minimums
+    saveWorkspaceLayout({
+      rightPaneSplitRatio: 0.1,
+      uiScale: 0.5,
+    });
+    reloaded = loadWorkspaceLayout();
+    expect(reloaded.rightPaneSplitRatio).toBe(MIN_RIGHT_PANE_SPLIT_RATIO);
+    expect(reloaded.uiScale).toBe(MIN_UI_SCALE);
+
+    // Clamping: above maximums
+    saveWorkspaceLayout({
+      rightPaneSplitRatio: 0.99,
+      uiScale: 2.0,
+    });
+    reloaded = loadWorkspaceLayout();
+    expect(reloaded.rightPaneSplitRatio).toBe(MAX_RIGHT_PANE_SPLIT_RATIO);
+    expect(reloaded.uiScale).toBe(MAX_UI_SCALE);
+
+    // Invalid tab name falls back to null
+    saveWorkspaceLayout({
+      secondaryRightPanelTab: 'invalid_malicious_tab' as unknown as import('../../../apps/zavorth-desktop/src/presentation/zones/workspace/DevPreviewPane').RightRailTab,
+    });
+    reloaded = loadWorkspaceLayout();
+    expect(reloaded.secondaryRightPanelTab).toBeNull();
+  });
+
+  it('updates reactive store and clamps actions for secondaryRightPanelTab, rightPaneSplitRatio, and uiScale', () => {
+    // openSecondaryRightPaneTab & closeSecondaryRightPane
+    openSecondaryRightPaneTab('terminal');
+    expect($workspaceLayout.get().secondaryRightPanelTab).toBe('terminal');
+    expect($workspaceLayout.get().isRightPaneOpen).toBe(true);
+
+    closeSecondaryRightPane();
+    expect($workspaceLayout.get().secondaryRightPanelTab).toBeNull();
+
+    // setRightPaneSplitRatioAction clamping
+    setRightPaneSplitRatioAction(0.1);
+    expect($workspaceLayout.get().rightPaneSplitRatio).toBe(0.25);
+    setRightPaneSplitRatioAction(0.9);
+    expect($workspaceLayout.get().rightPaneSplitRatio).toBe(0.75);
+    setRightPaneSplitRatioAction(0.45);
+    expect($workspaceLayout.get().rightPaneSplitRatio).toBe(0.45);
+
+    // setUiScaleAction clamping
+    setUiScaleAction(0.4);
+    expect($workspaceLayout.get().uiScale).toBe(0.75);
+    setUiScaleAction(2.5);
+    expect($workspaceLayout.get().uiScale).toBe(1.5);
+    setUiScaleAction(1.25);
+    expect($workspaceLayout.get().uiScale).toBe(1.25);
+
+    // adjustUiScaleAction & resetUiScaleAction
+    resetUiScaleAction();
+    expect($workspaceLayout.get().uiScale).toBe(1);
+
+    adjustUiScaleAction(0.1);
+    expect($workspaceLayout.get().uiScale).toBe(1.1);
+
+    adjustUiScaleAction(-0.2);
+    expect($workspaceLayout.get().uiScale).toBe(0.9);
+
+    adjustUiScaleAction(1.0);
+    expect($workspaceLayout.get().uiScale).toBe(1.5);
+
+    adjustUiScaleAction(-1.5);
+    expect($workspaceLayout.get().uiScale).toBe(0.75);
+
+    resetUiScaleAction();
+    expect($workspaceLayout.get().uiScale).toBe(1);
+  });
+
+  it('attaches and cleans up window listeners in startVerticalDrag on mouseup, blur, or manual abort', () => {
+    const originalWindow = (globalThis as { window?: unknown }).window;
+    const listeners = new Map<string, Set<EventListener>>();
+
+    const mockWindow = {
+      addEventListener: (type: string, fn: EventListener) => {
+        if (!listeners.has(type)) listeners.set(type, new Set());
+        listeners.get(type)?.add(fn);
+      },
+      removeEventListener: (type: string, fn: EventListener) => {
+        listeners.get(type)?.delete(fn);
+      },
+    };
+
+    Object.defineProperty(globalThis, 'window', {
+      value: mockWindow,
+      writable: true,
+      configurable: true,
+    });
+
+    try {
+      const deltas: number[] = [];
+      let endCount = 0;
+
+      startVerticalDrag(
+        150,
+        (deltaY) => deltas.push(deltaY),
+        () => {
+          endCount += 1;
+        },
+      );
+
+      expect(listeners.get('mousemove')?.size).toBe(1);
+      expect(listeners.get('mouseup')?.size).toBe(1);
+      expect(listeners.get('blur')?.size).toBe(1);
+
+      for (const fn of listeners.get('mousemove') ?? []) {
+        fn({ clientY: 210 } as unknown as Event);
+      }
+      expect(deltas).toEqual([60]);
+
+      for (const fn of [...(listeners.get('mouseup') ?? [])]) {
+        fn({} as Event);
+      }
+      for (const fn of [...(listeners.get('blur') ?? [])]) {
+        fn({} as Event);
+      }
+
+      expect(endCount).toBe(1);
+      expect(listeners.get('mousemove')?.size).toBe(0);
+      expect(listeners.get('mouseup')?.size).toBe(0);
+      expect(listeners.get('blur')?.size).toBe(0);
+
+      let abortEndCount = 0;
+      const cleanup = startVerticalDrag(
+        300,
+        () => {},
+        () => {
+          abortEndCount += 1;
+        },
+      );
+      expect(listeners.get('mousemove')?.size).toBe(1);
+      cleanup();
+      cleanup();
+      expect(abortEndCount).toBe(1);
+      expect(listeners.get('mousemove')?.size).toBe(0);
+      expect(listeners.get('mouseup')?.size).toBe(0);
+      expect(listeners.get('blur')?.size).toBe(0);
+    } finally {
+      if (originalWindow === undefined) {
+        delete (globalThis as { window?: unknown }).window;
+      } else {
+        Object.defineProperty(globalThis, 'window', {
+          value: originalWindow,
+          writable: true,
+          configurable: true,
+        });
+      }
+    }
+  });
+
   describe('Prompt History Extraction (ADR-037)', () => {
     interface Message {
       readonly role: string;
@@ -344,6 +530,31 @@ describe('WorkspaceLayoutStorage (ADR-037)', () => {
       expect(itemIds).toContain('action-theme-dark');
       expect(itemIds).toContain('action-theme-light');
       expect(itemIds).toContain('action-theme-system');
+      expect(itemIds).toContain('action-zoom-in');
+      expect(itemIds).toContain('action-zoom-out');
+      expect(itemIds).toContain('action-zoom-reset');
+
+      // Test zoom actions wired to layout scale
+      const zoomInAction = items.find((i) => i.id === 'action-zoom-in');
+      expect(zoomInAction).toBeDefined();
+      expect(zoomInAction?.shortcut).toBe('Ctrl+=');
+      resetUiScaleAction();
+      zoomInAction?.onSelect();
+      expect($workspaceLayout.get().uiScale).toBe(1.1);
+
+      const zoomOutAction = items.find((i) => i.id === 'action-zoom-out');
+      expect(zoomOutAction).toBeDefined();
+      expect(zoomOutAction?.shortcut).toBe('Ctrl+-');
+      zoomOutAction?.onSelect();
+      expect($workspaceLayout.get().uiScale).toBe(1.0);
+
+      const resetZoomAction = items.find((i) => i.id === 'action-zoom-reset');
+      expect(resetZoomAction).toBeDefined();
+      expect(resetZoomAction?.shortcut).toBe('Ctrl+0');
+      adjustUiScaleAction(0.3);
+      expect($workspaceLayout.get().uiScale).toBe(1.3);
+      resetZoomAction?.onSelect();
+      expect($workspaceLayout.get().uiScale).toBe(1.0);
 
       // Test action-toggle-right-panel toggling layout store
       const initialOpen = $workspaceLayout.get().isRightPaneOpen;

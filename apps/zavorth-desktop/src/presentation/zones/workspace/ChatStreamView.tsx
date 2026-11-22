@@ -18,6 +18,7 @@ import {
   IconFolder,
   IconWorld,
   IconGitBranch,
+  IconHistory,
 } from '@tabler/icons-react';
 import type { RightRailTab } from './DevPreviewPane';
 import {
@@ -60,7 +61,7 @@ import {
 import { roomPolicyLabel } from '../../../core/gateway/roomPolicyLabel';
 import { useRoomMembers } from '../../../core/gateway/useRoomMembers';
 import { useUnifiedChat, type UnifiedChatMessage } from '../../../core/gateway/useUnifiedChat';
-import { $sessionSlices } from '../../../core/session/sessionSliceStore';
+import { $sessionSlices, patchSessionSlice } from '../../../core/session/sessionSliceStore';
 import { $activeReasoningTelemetry } from '../../../core/tokens/tokenomicsStore';
 import type { ToolCallExecution, WorkspaceMessage } from '../../../core/session/types';
 import { RoomRuleControls } from './RoomRuleControls';
@@ -70,6 +71,7 @@ import { SelectionToolbar } from './SelectionToolbar';
 import { ThinkingTimeline } from './thinking/ThinkingTimeline';
 import { ThinkingStep } from './thinking/ThinkingStepNode';
 import { MarkdownRenderer } from './MarkdownRenderer';
+import { RewindPickerModal } from './RewindPickerModal';
 
 export interface ChatStreamViewProps {
   readonly sessionId?: string;
@@ -154,18 +156,24 @@ const mapToolCallsToSteps = (
 
 interface UserMessageBubbleProps {
   readonly message: WorkspaceMessage | UnifiedChatMessage;
+  readonly messageIndex: number;
   readonly isBotSession: boolean;
   readonly formatTime: (ts: number) => string;
   readonly onCopy: (id: string, text: string) => void;
+  readonly onRewind: (index: number) => void;
+  readonly onFork: (index: number) => void;
   readonly isCopied: boolean;
   readonly copyLabel: string;
 }
 
 const UserMessageBubble: React.FC<UserMessageBubbleProps> = ({
   message,
+  messageIndex,
   isBotSession,
   formatTime,
   onCopy,
+  onRewind,
+  onFork,
   isCopied,
   copyLabel,
 }) => {
@@ -176,11 +184,11 @@ const UserMessageBubble: React.FC<UserMessageBubbleProps> = ({
 
   return (
     <div
-      className={`flex flex-col ${isBotSession ? 'items-end ml-auto max-w-[80%]' : 'w-full'}`}
+      className={`group flex flex-col ${isBotSession ? 'items-end ml-auto max-w-[80%]' : 'w-full'}`}
       data-testid="user-message-row"
     >
       <div
-        className={`rounded-2xl bg-zv-raised border border-zv-line text-zv-primary transition-all group shadow-zv-sm select-text text-[13px] leading-relaxed relative ${
+        className={`rounded-2xl bg-zv-raised border border-zv-line text-zv-primary transition-all shadow-zv-sm select-text text-[13px] leading-relaxed relative ${
           isBotSession ? 'rounded-tr-sm px-4 py-2.5' : 'p-3'
         }`}
       >
@@ -200,7 +208,7 @@ const UserMessageBubble: React.FC<UserMessageBubbleProps> = ({
             <button
               type="button"
               onClick={() => setIsExpanded(!isExpanded)}
-              className="text-[11px] text-zv-accent hover:underline font-medium cursor-pointer"
+              className="text-[11px] text-zv-secondary hover:text-zv-primary font-medium cursor-pointer transition-colors"
               data-testid="user-prompt-fold-toggle"
             >
               {isExpanded ? t('chat.prompt.showLess') : t('chat.prompt.showMore')}
@@ -209,7 +217,8 @@ const UserMessageBubble: React.FC<UserMessageBubbleProps> = ({
         )}
       </div>
 
-      <div className="flex items-center gap-2 text-[10.5px] text-zv-muted pt-1 pr-1 select-none font-mono justify-end">
+      {/* Clean 20px hover-reveal action row */}
+      <div className="h-5 flex items-center gap-2.5 text-[10.5px] text-zv-muted pt-1 pr-1 select-none font-mono justify-end opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
         <span>{formatTime(message.timestamp)}</span>
         <button
           type="button"
@@ -219,10 +228,30 @@ const UserMessageBubble: React.FC<UserMessageBubbleProps> = ({
           aria-label={copyLabel}
         >
           {isCopied ? (
-            <IconCheck size={10} className="text-zv-success" />
+            <IconCheck size={11} className="text-zv-success" />
           ) : (
-            <IconCopy size={10} />
+            <IconCopy size={11} />
           )}
+        </button>
+        <button
+          type="button"
+          onClick={() => onRewind(messageIndex)}
+          className="p-0.5 hover:text-zv-primary transition-colors cursor-pointer flex items-center gap-1"
+          title={t('rewind.openButton')}
+          aria-label={t('rewind.openButton')}
+        >
+          <IconHistory size={11} />
+          <span className="text-[10px]">{t('rewind.openButton')}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => onFork(messageIndex)}
+          className="p-0.5 hover:text-zv-primary transition-colors cursor-pointer flex items-center gap-1"
+          title={t('chat.action.branchTitle')}
+          aria-label={t('chat.action.branchTitle')}
+        >
+          <IconGitBranch size={11} />
+          <span className="text-[10px]">{t('chat.action.branch')}</span>
         </button>
       </div>
     </div>
@@ -257,6 +286,11 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   const [isExportMenuOpen, setIsExportMenuOpen] = useState(false);
   const exportMenuRef = useRef<HTMLDivElement | null>(null);
   const localIsStreaming = useStore(isStreamingStore);
+
+  const [rewindTarget, setRewindTarget] = useState<{
+    isOpen: boolean;
+    messageIndex: number | null;
+  }>({ isOpen: false, messageIndex: null });
 
   // Unified Chat Hook (routes through gateway when live)
   const unifiedChat = useUnifiedChat(targetSessionId);
@@ -371,9 +405,9 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   const handleScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
     const el = e.currentTarget;
     const distanceToBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
-    const nearBottom = distanceToBottom < 120;
+    const nearBottom = distanceToBottom < 80;
     isNearBottomRef.current = nearBottom;
-    setShowJumpToBottom(!nearBottom && rawMessages.length > 20);
+    setShowJumpToBottom(!nearBottom && rawMessages.length > 0);
   }, [rawMessages.length]);
 
   const scrollToBottom = useCallback(() => {
@@ -421,6 +455,47 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   const formatTime = (ts: number): string => {
     return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   };
+
+  const handleForkSession = useCallback(
+    async (messageIndex: number) => {
+      try {
+        const sessionTitle = activeSession?.title ?? t('chat.thread.fallbackTitle');
+        const messagesToFork = rawMessages.slice(0, messageIndex + 1);
+        const newTitle = `${sessionTitle} (Fork)`;
+        const newSessionId = await createNewSession(newTitle);
+
+        const clonedMessages: WorkspaceMessage[] = messagesToFork.map((msg, i) => {
+          const wm = msg as WorkspaceMessage;
+          return {
+            id: `fork-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 7)}`,
+            role: msg.role as 'user' | 'assistant' | 'system',
+            content: msg.content,
+            timestamp: msg.timestamp,
+            thoughts: wm.thoughts,
+            thinkingDurationMs: wm.thinkingDurationMs,
+            tokenomics: wm.tokenomics,
+            toolCalls: wm.toolCalls ? [...wm.toolCalls] : undefined,
+            codeCitations: wm.codeCitations ? [...wm.codeCitations] : undefined,
+          };
+        });
+
+        sessionsStore.set(
+          sessionsStore.get().map((s) =>
+            s.id === newSessionId
+              ? { ...s, messages: clonedMessages, updatedAt: Date.now() }
+              : s
+          )
+        );
+        patchSessionSlice(newSessionId, { messages: clonedMessages });
+        toast.success(t('toast.success.sessionDuplicated'));
+      } catch (error) {
+        const errorMsg = error instanceof Error ? error.message : 'Failed to fork session';
+        console.error('[ChatStreamView] Failed to fork session:', error);
+        toast.error(errorMsg);
+      }
+    },
+    [activeSession?.title, rawMessages, t, toast]
+  );
 
   const handleApproval = useCallback(
     async (approvalId: string, decision: 'approve' | 'reject', reason?: string) => {
@@ -926,15 +1001,18 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                   {msg.role === 'user' ? (
                     <UserMessageBubble
                       message={msg}
+                      messageIndex={idx}
                       isBotSession={isBotSession}
                       formatTime={formatTime}
                       onCopy={handleCopy}
+                      onRewind={(i) => setRewindTarget({ isOpen: true, messageIndex: i })}
+                      onFork={(i) => void handleForkSession(i)}
                       isCopied={copiedId === msg.id}
                       copyLabel={t('action.copy')}
                     />
                   ) : (
                     <div
-                      className={`flex items-start gap-3 mr-auto w-full select-text ${
+                      className={`group flex items-start gap-3 mr-auto w-full select-text ${
                         isBotSession ? 'max-w-[88%]' : ''
                       }`}
                     >
@@ -990,14 +1068,18 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                         )}
 
                         {/* Turn Tokenomics & Telemetry Footer: STRICTLY REAL METRICS ONLY */}
-                        {(msg as WorkspaceMessage).tokenomics ? (
+                        {(msg as WorkspaceMessage).tokenomics && (
                           <div className="mt-1 pt-1 border-t border-zv-line flex items-center justify-between">
                             <TurnTokenomicsBadge
                               tokenomics={(msg as WorkspaceMessage).tokenomics!}
                             />
                           </div>
-                        ) : !isActivelyStreaming && msg.content ? (
-                          <div className="flex items-center gap-2.5 text-[10.5px] text-zv-disabled pt-1 select-none font-mono">
+                        )}
+
+                        {/* Clean 20px hover-reveal action row */}
+                        {!isActivelyStreaming && msg.content ? (
+                          <div className="h-5 flex items-center gap-2.5 text-[10.5px] text-zv-muted pt-1 select-none font-mono opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                            <span>{formatTime(msg.timestamp)}</span>
                             <button
                               type="button"
                               onClick={() => handleCopy(msg.id, msg.content)}
@@ -1013,6 +1095,26 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                             </button>
                             <button
                               type="button"
+                              onClick={() => setRewindTarget({ isOpen: true, messageIndex: idx })}
+                              className="p-0.5 hover:text-zv-primary transition-colors cursor-pointer flex items-center gap-1"
+                              title={t('rewind.openButton')}
+                              aria-label={t('rewind.openButton')}
+                            >
+                              <IconHistory size={11} />
+                              <span className="text-[10px]">{t('rewind.openButton')}</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleForkSession(idx)}
+                              className="p-0.5 hover:text-zv-primary transition-colors cursor-pointer flex items-center gap-1"
+                              title={t('chat.action.branchTitle')}
+                              aria-label={t('chat.action.branchTitle')}
+                            >
+                              <IconGitBranch size={11} />
+                              <span className="text-[10px]">{t('chat.action.branch')}</span>
+                            </button>
+                            <button
+                              type="button"
                               onClick={() => void navigator.clipboard.writeText(msg.content)}
                               className="p-0.5 hover:text-zv-primary transition-colors cursor-pointer"
                               title={t('chat.bubble.share')}
@@ -1020,7 +1122,6 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                             >
                               <IconShare size={11} />
                             </button>
-                            <span>{formatTime(msg.timestamp)}</span>
                           </div>
                         ) : null}
                       </div>
@@ -1032,19 +1133,29 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
           </div>
         )}
 
-        {/* Floating Jump to Latest Button */}
+        {/* Floating Scroll to Bottom Pill: centered above bottom edge */}
         {showJumpToBottom && (
-          <button
-            type="button"
-            onClick={scrollToBottom}
-            className="absolute bottom-5 right-6 px-3 py-1.5 rounded-full bg-zv-overlay/90 backdrop-blur-md hover:bg-zv-hover border border-zv-line text-[11.5px] text-zv-primary shadow-zv-md flex items-center gap-1.5 transition-all cursor-pointer z-20"
-            data-testid="jump-to-bottom"
-          >
-            <IconArrowDown size={12} />
-            <span>{t('chat.streaming.jumpingToBottom')}</span>
-          </button>
+          <div className="absolute bottom-4 inset-x-0 flex justify-center pointer-events-none z-20">
+            <button
+              type="button"
+              onClick={scrollToBottom}
+              className="pointer-events-auto px-3.5 py-1.5 rounded-full bg-zv-overlay/95 backdrop-blur-md hover:bg-zv-hover border border-zv-line text-[11.5px] font-medium text-zv-primary shadow-zv-md flex items-center gap-1.5 transition-all cursor-pointer"
+              data-testid="jump-to-bottom"
+            >
+              <IconArrowDown size={12} stroke={1.8} />
+              <span>{t('chat.streaming.jumpingToBottom')}</span>
+            </button>
+          </div>
         )}
       </div>
+
+      {/* Rewind Picker Modal */}
+      <RewindPickerModal
+        sessionId={targetSessionId}
+        isOpen={rewindTarget.isOpen}
+        anchoredMessageIndex={rewindTarget.messageIndex}
+        onClose={() => setRewindTarget({ isOpen: false, messageIndex: null })}
+      />
     </div>
   );
 };

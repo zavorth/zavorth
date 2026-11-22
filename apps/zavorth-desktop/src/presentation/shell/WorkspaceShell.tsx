@@ -13,6 +13,11 @@ import { initRuntimeSync, saveBot, spawnBotSession, setSelectedBotId, editingBot
 import { activeSurfaceStore, closeSurface } from '@/core/shell/SurfaceBus';
 import { openSettings, closeSettings, openSettingsFromLink } from '@/core/settings/SettingsBus';
 import { desktopMarketplaceOperations } from '@/core/marketplace/MarketplaceBus';
+import {
+  $workspaceLayout,
+  adjustUiScaleAction,
+  resetUiScaleAction,
+} from '@/core/workspace/workspaceLayoutStorage';
 
 export const WorkspaceShell: React.FC = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
@@ -22,6 +27,7 @@ export const WorkspaceShell: React.FC = () => {
   const activeSurface = useStore(activeSurfaceStore);
   const editingBot = useStore(editingBotStore);
   const providersList = useStore($providersList);
+  const workspaceLayout = useStore($workspaceLayout);
 
   const activeProvidersCount = useMemo(
     () => providersList.filter((p) => p.enabled).length,
@@ -36,9 +42,19 @@ export const WorkspaceShell: React.FC = () => {
     openSettingsFromLink();
   }, []);
 
+  // Global UI Zoom synchronizer
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.style.zoom = String(workspaceLayout.uiScale);
+    }
+  }, [workspaceLayout.uiScale]);
+
   // Global shortcuts:
   // - Ctrl+, or Cmd+, opens settings modal
   // - Ctrl+K or Cmd+K opens global command palette
+  // - Ctrl/Cmd + = / + zooms in
+  // - Ctrl/Cmd + - zooms out
+  // - Ctrl/Cmd + 0 resets zoom
   useEffect(() => {
     const handleGlobalKeys = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key === ',') {
@@ -47,6 +63,15 @@ export const WorkspaceShell: React.FC = () => {
       } else if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
         e.preventDefault();
         setIsCommandPaletteOpen((prev) => !prev);
+      } else if ((e.ctrlKey || e.metaKey) && (e.key === '=' || e.key === '+')) {
+        e.preventDefault();
+        adjustUiScaleAction(0.1);
+      } else if ((e.ctrlKey || e.metaKey) && (e.key === '-' || e.key === '_')) {
+        e.preventDefault();
+        adjustUiScaleAction(-0.1);
+      } else if ((e.ctrlKey || e.metaKey) && e.key === '0') {
+        e.preventDefault();
+        resetUiScaleAction();
       }
     };
     window.addEventListener('keydown', handleGlobalKeys);

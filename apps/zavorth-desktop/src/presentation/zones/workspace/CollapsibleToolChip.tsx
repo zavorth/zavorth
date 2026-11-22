@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { IconChevronRight, IconChevronDown, IconEye } from '@tabler/icons-react';
+import { IconChevronRight, IconEye } from '@tabler/icons-react';
 import { useTranslator } from '@zavorth/ui';
 
 export interface CollapsibleToolChipProps {
@@ -7,7 +7,11 @@ export interface CollapsibleToolChipProps {
   readonly toolName?: string;
   readonly params?: Record<string, unknown>;
   readonly latencyMs?: number;
-  readonly onInspectToolCall?: (payload: { toolName?: string; params?: Record<string, unknown>; latencyMs?: number }) => void;
+  readonly onInspectToolCall?: (payload: {
+    readonly toolName?: string;
+    readonly params?: Record<string, unknown>;
+    readonly latencyMs?: number;
+  }) => void;
 }
 
 export const CollapsibleToolChip: React.FC<CollapsibleToolChipProps> = ({
@@ -24,18 +28,27 @@ export const CollapsibleToolChip: React.FC<CollapsibleToolChipProps> = ({
   const noDataLabel = t('chat.tool.noData');
 
   return (
-    <div className="flex flex-col gap-1 select-none group/chip">
+    <div className="flex flex-col gap-0.5 select-none group/chip text-[12px]">
+      {/* Calm 1-line Trigger Row: quiet, borderless, subtle rotating chevron */}
       <div className="flex items-center gap-2 py-0.5">
         <button
           type="button"
           onClick={() => setIsOpen(!isOpen)}
-          className="flex items-center gap-1 text-[11.5px] text-zv-muted hover:text-zv-primary transition-colors group cursor-pointer w-fit"
+          className="flex items-center gap-1.5 text-[12px] text-zv-muted hover:text-zv-secondary transition-colors group cursor-pointer w-fit border-none bg-transparent p-0 text-left"
+          aria-expanded={isOpen}
         >
+          <IconChevronRight
+            size={11}
+            stroke={1.6}
+            className={`shrink-0 text-zv-muted group-hover:text-zv-secondary transition-transform duration-150 ${
+              isOpen ? 'rotate-90 text-zv-secondary' : ''
+            }`}
+          />
           <span>{label}</span>
-          {isOpen ? (
-            <IconChevronDown size={11} className="text-zv-disabled group-hover:text-zv-primary" />
-          ) : (
-            <IconChevronRight size={11} className="text-zv-disabled group-hover:text-zv-primary" />
+          {typeof latencyMs === 'number' && latencyMs > 0 && (
+            <span className="font-mono text-[10.5px] text-zv-muted/70">
+              ({latencyMs}ms)
+            </span>
           )}
         </button>
 
@@ -46,7 +59,7 @@ export const CollapsibleToolChip: React.FC<CollapsibleToolChipProps> = ({
               e.stopPropagation();
               onInspectToolCall({ toolName, params, latencyMs });
             }}
-            className="opacity-0 group-hover/chip:opacity-100 flex items-center gap-1 px-1.5 py-0.5 rounded text-[10.5px] text-zv-muted hover:text-zv-primary hover:bg-zv-hover border border-zv-line-subtle transition-all cursor-pointer"
+            className="opacity-0 group-hover/chip:opacity-100 flex items-center gap-1 px-1.5 py-0.5 rounded text-[10.5px] text-zv-muted hover:text-zv-secondary hover:bg-zv-hover border border-zv-line-subtle transition-all cursor-pointer"
             title={inspectLabel}
             aria-label={inspectLabel}
             data-testid="tool-chip-inspect"
@@ -57,9 +70,10 @@ export const CollapsibleToolChip: React.FC<CollapsibleToolChipProps> = ({
         )}
       </div>
 
+      {/* Accordion Drawer: Structured Details */}
       {isOpen && (
-        <div className="p-2.5 bg-zv-canvas border border-zv-line rounded-lg text-[11px] font-mono text-zv-muted leading-relaxed select-text shadow-zv-sm">
-          <div className="flex items-center justify-between pb-1 mb-1 border-b border-zv-line text-zv-disabled text-[10px]">
+        <div className="ml-4 mt-0.5 mb-1 p-2 bg-zv-canvas/80 border border-zv-line rounded-lg text-[11px] font-mono text-zv-secondary leading-relaxed select-text">
+          <div className="flex items-center justify-between pb-1 mb-1 border-b border-zv-line-subtle text-zv-muted text-[10px]">
             <span>{toolName ? `Tool: ${toolName}` : inspectLabel}</span>
             {typeof latencyMs === 'number' && <span>{latencyMs}ms</span>}
           </div>
@@ -68,7 +82,7 @@ export const CollapsibleToolChip: React.FC<CollapsibleToolChipProps> = ({
               {JSON.stringify(params, null, 2)}
             </pre>
           ) : (
-            <span className="text-zv-disabled text-[10.5px]">{noDataLabel}</span>
+            <span className="text-zv-muted text-[10.5px]">{noDataLabel}</span>
           )}
         </div>
       )}

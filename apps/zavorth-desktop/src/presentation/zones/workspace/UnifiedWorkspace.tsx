@@ -16,13 +16,19 @@ import {
   toggleRightPane,
   openRightPaneTab,
   closeRightPane,
+  openSecondaryRightPaneTab,
+  closeSecondaryRightPane,
   setRightPaneWidthAction,
   setSplitRatioAction,
+  setRightPaneSplitRatioAction,
   startHorizontalDrag,
+  startVerticalDrag,
   MIN_PANE_WIDTH,
   MAX_PANE_WIDTH,
   MIN_SPLIT_RATIO,
   MAX_SPLIT_RATIO,
+  MIN_RIGHT_PANE_SPLIT_RATIO,
+  MAX_RIGHT_PANE_SPLIT_RATIO,
 } from '@/core/workspace/workspaceLayoutStorage';
 
 export const UnifiedWorkspace: React.FC = () => {
@@ -32,13 +38,23 @@ export const UnifiedWorkspace: React.FC = () => {
   const botSessions = useStore(botSessionsStore);
   const allSessions = [...sessions, ...botSessions];
   const activeSession = allSessions.find((s) => s.id === activeSessionId);
+  void activeSession;
 
   const layout = useStore($workspaceLayout);
-  const { isRightPaneOpen, rightPanelTab, rightPaneWidth, splitRatio } = layout;
+  const {
+    isRightPaneOpen,
+    rightPanelTab,
+    secondaryRightPanelTab,
+    rightPaneWidth,
+    splitRatio,
+    rightPaneSplitRatio,
+  } = layout;
 
   const [composerPrompt, setComposerPrompt] = useState('');
   const [isMaximized, setIsMaximized] = useState(false);
   const [isDraggingResize, setIsDraggingResize] = useState(false);
+  const [isDraggingVerticalResize, setIsDraggingVerticalResize] = useState(false);
+
   const workspaceRootRef = useRef<HTMLDivElement | null>(null);
   const rightPaneContainerRef = useRef<HTMLDivElement | null>(null);
   const splitContainerRef = useRef<HTMLDivElement | null>(null);
@@ -68,7 +84,7 @@ export const UnifiedWorkspace: React.FC = () => {
   }, []);
 
   const handleToggleTool = (tab: RightRailTab) => {
-    if (isRightPaneOpen && rightPanelTab === tab) {
+    if (isRightPaneOpen && rightPanelTab === tab && !secondaryRightPanelTab) {
       closeRightPane();
     } else {
       openRightPaneTab(tab);
@@ -111,6 +127,29 @@ export const UnifiedWorkspace: React.FC = () => {
       () => {
         dragCleanupRef.current = null;
         setIsDraggingResize(false);
+      },
+    );
+  };
+
+  const handleVerticalSplitResizeStart = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const containerHeight = rightPaneContainerRef.current?.clientHeight ?? 0;
+    if (containerHeight <= 0) return;
+    dragCleanupRef.current?.();
+    setIsDraggingVerticalResize(true);
+    const startRatio = rightPaneSplitRatio;
+    dragCleanupRef.current = startVerticalDrag(
+      e.clientY,
+      (deltaY) => {
+        const nextRatio = Math.min(
+          Math.max(startRatio + deltaY / containerHeight, MIN_RIGHT_PANE_SPLIT_RATIO),
+          MAX_RIGHT_PANE_SPLIT_RATIO,
+        );
+        setRightPaneSplitRatioAction(nextRatio);
+      },
+      () => {
+        dragCleanupRef.current = null;
+        setIsDraggingVerticalResize(false);
       },
     );
   };
@@ -158,11 +197,19 @@ export const UnifiedWorkspace: React.FC = () => {
       ref={workspaceRootRef}
       className="flex-1 min-w-0 h-full flex overflow-hidden bg-zv-canvas relative"
     >
-      {/* Pointer-drag shield overlay when dragging splitter */}
+      {/* Pointer-drag shield overlay when dragging horizontal splitter */}
       {isDraggingResize && (
         <div
           data-testid="workspace-horizontal-drag-shield"
           className="fixed inset-0 z-50 cursor-col-resize select-none pointer-events-auto"
+        />
+      )}
+
+      {/* Pointer-drag shield overlay when dragging vertical stacked pane splitter */}
+      {isDraggingVerticalResize && (
+        <div
+          data-testid="workspace-vertical-drag-shield"
+          className="fixed inset-0 z-50 cursor-row-resize select-none pointer-events-auto"
         />
       )}
 
@@ -259,18 +306,74 @@ export const UnifiedWorkspace: React.FC = () => {
               maxWidth: isMaximized ? '75%' : 'calc(100% - 280px)',
               transition: 'none',
             }}
-            className="flex h-full shrink-0 min-w-[240px] select-none overflow-hidden"
+            className="flex flex-col h-full shrink-0 min-w-[240px] select-none overflow-hidden"
           >
-            <div className="flex-1 min-w-0 h-full flex flex-col overflow-hidden">
-              <DevPreviewPane
-                activeTab={rightPanelTab}
-                onTabChange={openRightPaneTab}
-                onClose={closeRightPane}
-                onToggleExpand={handleToggleExpand}
-                isMaximized={isMaximized}
-                isDraggingParent={isDraggingResize}
-              />
-            </div>
+            {secondaryRightPanelTab ? (
+              <>
+                {/* Top Stacked Pane */}
+                <div
+                  style={{ height: `${rightPaneSplitRatio * 100}%` }}
+                  className="w-full shrink-0 min-h-[120px] flex flex-col overflow-hidden"
+                >
+                  <DevPreviewPane
+                    activeTab={rightPanelTab}
+                    onTabChange={openRightPaneTab}
+                    onClose={() => {
+                      // Top pane closed: promote secondary pane to primary
+                      openRightPaneTab(secondaryRightPanelTab);
+                      closeSecondaryRightPane();
+                    }}
+                    onToggleSplit={() => closeSecondaryRightPane()}
+                    onToggleExpand={handleToggleExpand}
+                    isMaximized={isMaximized}
+                    isDraggingParent={isDraggingResize || isDraggingVerticalResize}
+                    isStacked={true}
+                  />
+                </div>
+
+                {/* Horizontal Drag Splitter separating top & bottom */}
+                <div
+                  role="separator"
+                  aria-orientation="horizontal"
+                  data-testid="right-pane-vertical-splitter"
+                  onMouseDown={handleVerticalSplitResizeStart}
+                  className="group relative h-[7px] -mt-[3px] -mb-[3px] w-full cursor-row-resize flex items-center justify-center shrink-0 z-30 select-none"
+                >
+                  <div className="h-px w-full bg-zv-line group-hover:h-[2px] group-hover:bg-zv-primary/50 group-active:h-[2px] group-active:bg-zv-primary/80 transition-all" />
+                </div>
+
+                {/* Bottom Stacked Pane */}
+                <div className="flex-1 w-full min-h-[120px] flex flex-col overflow-hidden">
+                  <DevPreviewPane
+                    activeTab={secondaryRightPanelTab}
+                    onTabChange={openSecondaryRightPaneTab}
+                    onClose={() => closeSecondaryRightPane()}
+                    onToggleSplit={() => closeSecondaryRightPane()}
+                    isMaximized={false}
+                    isDraggingParent={isDraggingResize || isDraggingVerticalResize}
+                    isStacked={true}
+                    isSecondaryPane={true}
+                  />
+                </div>
+              </>
+            ) : (
+              <div className="flex-1 min-w-0 h-full flex flex-col overflow-hidden">
+                <DevPreviewPane
+                  activeTab={rightPanelTab}
+                  onTabChange={openRightPaneTab}
+                  onClose={closeRightPane}
+                  onToggleSplit={() => {
+                    const fallbackSecondary: RightRailTab =
+                      rightPanelTab === 'browser' ? 'terminal' : 'browser';
+                    openSecondaryRightPaneTab(fallbackSecondary);
+                  }}
+                  onToggleExpand={handleToggleExpand}
+                  isMaximized={isMaximized}
+                  isDraggingParent={isDraggingResize || isDraggingVerticalResize}
+                  isStacked={false}
+                />
+              </div>
+            )}
           </div>
         </>
       )}

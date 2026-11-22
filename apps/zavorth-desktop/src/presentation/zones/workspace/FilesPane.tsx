@@ -177,6 +177,11 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
     };
   }, []);
 
+  const pinTab = useCallback((filePath: string) => {
+    setPinnedTabs((prev) => new Set([...prev, filePath]));
+    setPreviewTabPath((prev) => (prev === filePath ? null : prev));
+  }, []);
+
   const handleTreeResizeStart = (e: React.MouseEvent) => {
     e.preventDefault();
     dragCleanupRef.current?.();
@@ -229,6 +234,7 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
         setCreationName('');
         await loadWorkspaceFileTree(activeWorkspace.path || undefined);
         if (mode === 'file') {
+          pinTab(targetFull);
           await openFileInEditor({
             path: targetFull,
             relativePath: targetRel,
@@ -256,10 +262,7 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
     try {
       const result = await saveFile(activeFile.path, activeFile.content, activeWorkspace.path);
       if (result.ok) {
-        setPinnedTabs((prev) => new Set([...prev, activeFile.path]));
-        if (previewTabPath === activeFile.path) {
-          setPreviewTabPath(null);
-        }
+        pinTab(activeFile.path);
         toast.success(tSafe(t, 'files.saveSuccess', undefined, 'File saved'));
       } else {
         toast.error(tSafe(t, 'files.saveError', undefined, 'Could not save file'));
@@ -267,7 +270,7 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
     } catch {
       toast.error(tSafe(t, 'files.saveError', undefined, 'Could not save file'));
     }
-  }, [activeFile, activeWorkspace.path, previewTabPath, t, toast]);
+  }, [activeFile, activeWorkspace.path, pinTab, t, toast]);
 
   // Global Ctrl+S / Cmd+S handler
   useEffect(() => {
@@ -285,10 +288,7 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
 
   const handleNodeSelect = async (node: FileTreeNode, isDouble: boolean) => {
     if (isDouble) {
-      setPinnedTabs((prev) => new Set([...prev, node.path]));
-      if (previewTabPath === node.path) {
-        setPreviewTabPath(null);
-      }
+      pinTab(node.path);
       await openFileInEditor(node);
       return;
     }
@@ -306,13 +306,6 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
 
     setPreviewTabPath(node.path);
     await openFileInEditor(node);
-  };
-
-  const pinTab = (filePath: string) => {
-    setPinnedTabs((prev) => new Set([...prev, filePath]));
-    if (previewTabPath === filePath) {
-      setPreviewTabPath(null);
-    }
   };
 
   // Filter tree nodes with ?grep content support
@@ -389,15 +382,20 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
           placeholder={tSafe(t, 'workspace.files.filter', undefined, 'Filter files...')}
           className="w-full min-w-0 bg-transparent text-zv-primary placeholder-zv-muted/70 outline-none text-[11px]"
         />
-        {filter && (
+        {filter ? (
           <button
             type="button"
-            onClick={() => fileFilterStore.set('')}
-            className="text-zv-muted hover:text-zv-primary shrink-0"
+            data-testid="files-filter-clear-btn"
+            onClick={() => {
+              fileFilterStore.set('');
+              filterInputRef.current?.focus();
+            }}
+            className="text-zv-muted hover:text-zv-primary shrink-0 p-0.5 rounded hover:bg-zv-hover cursor-pointer"
+            title={tSafe(t, 'workspace.files.clearFilter', undefined, 'Clear filter')}
           >
             <IconX size={11} stroke={1.5} />
           </button>
-        )}
+        ) : null}
       </div>
 
       <div className="flex items-center shrink-0 text-zv-muted">
@@ -551,95 +549,107 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
           >
             {renderExplorerToolbar(false)}
 
-          {creationMode && (
-            <form
-              onSubmit={handleCreateItem}
-              data-testid="files-creation-form"
-              className="mx-2 mb-1.5 p-1.5 rounded-lg bg-zv-raised border border-zv-line-strong flex flex-col gap-1 animate-in fade-in duration-100"
-            >
-              <span className="px-1 text-[10px] font-medium text-zv-muted">
-                {creationMode === 'file' ? t('files.newFile') : t('files.newFolder')}
-              </span>
-              <div className="flex items-center gap-1.5 px-1">
-                {creationMode === 'file' ? (
-                  <IconFileCode size={12} stroke={1.5} className="text-zv-secondary shrink-0" />
-                ) : (
-                  <IconFolder size={12} stroke={1.5} className="text-zv-secondary shrink-0" />
-                )}
-                <input
-                  ref={creationInputRef}
-                  type="text"
-                  value={creationName}
-                  onChange={(e) => setCreationName(e.target.value)}
-                  placeholder={
-                    creationMode === 'file' ? t('files.createPrompt') : t('files.createFolderPrompt')
-                  }
-                  className="flex-1 min-w-0 bg-transparent border-0 outline-none text-[11px] text-zv-primary placeholder:text-zv-muted/70"
-                  autoFocus
-                  onKeyDown={(e) => {
-                    if (e.key === 'Escape') {
-                      setCreationMode(null);
-                      setCreationName('');
-                    }
-                  }}
-                />
-                <button
-                  type="submit"
-                  disabled={!creationName.trim()}
-                  className="p-0.5 text-zv-success hover:bg-zv-hover rounded disabled:opacity-30 cursor-pointer shrink-0"
-                  title={creationMode === 'file' ? t('files.newFile') : t('files.newFolder')}
+            {/* Tree Container with Inline File/Folder Creation at top */}
+            <div className="flex-1 overflow-y-auto p-1.5 space-y-0.5 scrollbar-thin scrollbar-thumb-zv-scrollbar">
+              {creationMode && (
+                <form
+                  onSubmit={handleCreateItem}
+                  data-testid="files-creation-form"
+                  className="mx-1 mb-1.5 p-1.5 rounded-lg bg-zv-raised border border-zv-line-strong flex flex-col gap-1 animate-in fade-in duration-100 shadow-sm"
                 >
-                  <IconCheck size={12} stroke={1.75} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCreationMode(null);
-                    setCreationName('');
-                  }}
-                  className="p-0.5 text-zv-muted hover:text-zv-primary hover:bg-zv-hover rounded cursor-pointer shrink-0"
-                  title={t('action.cancel')}
-                >
-                  <IconX size={12} stroke={1.5} />
-                </button>
-              </div>
-            </form>
-          )}
+                  <span className="px-1 text-[10px] font-medium text-zv-muted">
+                    {creationMode === 'file' ? t('files.newFile') : t('files.newFolder')}
+                  </span>
+                  <div className="flex items-center gap-1.5 px-1">
+                    {creationMode === 'file' ? (
+                      <IconFileCode size={12} stroke={1.5} className="text-zv-secondary shrink-0" />
+                    ) : (
+                      <IconFolder size={12} stroke={1.5} className="text-zv-secondary shrink-0" />
+                    )}
+                    <input
+                      ref={creationInputRef}
+                      type="text"
+                      value={creationName}
+                      onChange={(e) => setCreationName(e.target.value)}
+                      placeholder={
+                        creationMode === 'file' ? t('files.createPrompt') : t('files.createFolderPrompt')
+                      }
+                      className="flex-1 min-w-0 bg-transparent border-0 outline-none text-[11px] text-zv-primary placeholder:text-zv-muted/70 font-mono"
+                      autoFocus
+                      onKeyDown={(e) => {
+                        if (e.key === 'Escape') {
+                          setCreationMode(null);
+                          setCreationName('');
+                        }
+                      }}
+                    />
+                    <button
+                      type="submit"
+                      disabled={!creationName.trim()}
+                      className="p-0.5 text-zv-success hover:bg-zv-hover rounded disabled:opacity-30 cursor-pointer shrink-0"
+                      title={creationMode === 'file' ? t('files.newFile') : t('files.newFolder')}
+                    >
+                      <IconCheck size={12} stroke={1.75} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCreationMode(null);
+                        setCreationName('');
+                      }}
+                      className="p-0.5 text-zv-muted hover:text-zv-primary hover:bg-zv-hover rounded cursor-pointer shrink-0"
+                      title={t('action.cancel')}
+                    >
+                      <IconX size={12} stroke={1.5} />
+                    </button>
+                  </div>
+                </form>
+              )}
 
-          {/* Tree Container */}
-          <div className="flex-1 overflow-y-auto p-1.5 space-y-0.5 scrollbar-thin scrollbar-thumb-zv-scrollbar">
-            {isLoading ? (
-              <div className="flex items-center justify-center p-6 text-zv-muted text-[11.5px] gap-2">
-                <IconRefresh size={13} className="animate-spin" />
-                <span>{t('workspace.files.scanning')}</span>
-              </div>
-            ) : displayedTree.length === 0 ? (
-              filter.trim().length > 0 ? (
-                <div className="p-4 text-center text-zv-muted text-[11px]">{t('workspace.files.empty')}</div>
-              ) : null
-            ) : (
-              displayedTree.map((node) => (
-                <TreeNodeRow
-                  key={node.path}
-                  node={node}
-                  depth={0}
-                  activePath={activeFile ? activeFile.path : null}
-                  onSelect={handleNodeSelect}
-                />
-              ))
-            )}
+              {isLoading ? (
+                <div className="flex items-center justify-center p-6 text-zv-muted text-[11.5px] gap-2">
+                  <IconRefresh size={13} className="animate-spin" />
+                  <span>{t('workspace.files.scanning')}</span>
+                </div>
+              ) : displayedTree.length === 0 ? (
+                filter.trim().length > 0 ? (
+                  <div className="p-4 flex flex-col items-center justify-center text-center gap-1.5 text-zv-muted text-[11px]">
+                    <span>{t('workspace.files.empty')}</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        fileFilterStore.set('');
+                        filterInputRef.current?.focus();
+                      }}
+                      className="text-[10.5px] text-zv-primary hover:underline cursor-pointer"
+                    >
+                      {t('workspace.files.clearFilter')}
+                    </button>
+                  </div>
+                ) : null
+              ) : (
+                displayedTree.map((node) => (
+                  <TreeNodeRow
+                    key={node.path}
+                    node={node}
+                    depth={0}
+                    activePath={activeFile ? activeFile.path : null}
+                    onSelect={handleNodeSelect}
+                  />
+                ))
+              )}
+            </div>
           </div>
-        </div>
 
-        <div
-          role="separator"
-          aria-orientation="vertical"
-          data-testid="files-tree-resize-handle"
-          onMouseDown={handleTreeResizeStart}
-          className="group relative w-[7px] -ml-[3px] -mr-[3px] h-full cursor-col-resize flex items-stretch justify-center shrink-0 z-30 select-none"
-        >
-          <div className="w-px h-full bg-zv-line group-hover:w-[2px] group-hover:bg-zv-primary/50 group-active:w-[2px] group-active:bg-zv-primary/80 transition-all" />
-        </div>
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            data-testid="files-tree-resize-handle"
+            onMouseDown={handleTreeResizeStart}
+            className="group relative w-[7px] -ml-[3px] -mr-[3px] h-full cursor-col-resize flex items-stretch justify-center shrink-0 z-30 select-none"
+          >
+            <div className="w-px h-full bg-zv-line group-hover:w-[2px] group-hover:bg-zv-primary/50 group-active:w-[2px] group-active:bg-zv-primary/80 transition-all" />
+          </div>
         </>
       )}
 
@@ -662,15 +672,17 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
                   data-tabpath={file.path}
                   onClick={() => selectActiveTab(file.path)}
                   onDoubleClick={() => pinTab(file.path)}
-                  className={`group flex items-center gap-1.5 px-2.5 py-1 rounded-t-md text-[11.5px] font-medium cursor-pointer transition-colors border-t border-x ${
+                  className={`group flex items-center gap-1.5 px-2.5 py-1 rounded-t-md text-[11.5px] cursor-pointer transition-colors border-t border-x ${
                     isActive
                       ? 'bg-zv-canvas text-zv-primary border-zv-line border-b-transparent'
                       : 'bg-zv-canvas text-zv-muted border-transparent hover:bg-zv-hover hover:text-zv-primary'
-                  } ${isPreview ? 'italic opacity-90' : ''}`}
+                  } ${isPreview ? 'italic opacity-90' : 'font-medium not-italic'}`}
                   title={isPreview ? `${fileName} (Preview tab - double click to pin)` : fileName}
                 >
                   <FileTypeIcon extension={ext} size={12} />
-                  <span className="truncate max-w-[140px]">{fileName}</span>
+                  <span className={`truncate max-w-[140px] ${isPreview ? 'italic' : 'font-medium not-italic'}`}>
+                    {fileName}
+                  </span>
                   {isPreview && (
                     <button
                       type="button"
@@ -678,7 +690,7 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
                         e.stopPropagation();
                         pinTab(file.path);
                       }}
-                      className="p-0.5 rounded text-zv-muted hover:text-zv-primary opacity-60 group-hover:opacity-100"
+                      className="p-0.5 rounded text-zv-muted hover:text-zv-primary opacity-60 group-hover:opacity-100 cursor-pointer"
                       title="Pin tab"
                     >
                       <IconPin size={10} />
@@ -693,7 +705,7 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
                         setPreviewTabPath(null);
                       }
                     }}
-                    className="p-0.5 rounded hover:bg-zv-hover text-zv-muted group-hover:text-zv-primary hover:text-zv-primary"
+                    className="p-0.5 rounded hover:bg-zv-hover text-zv-muted group-hover:text-zv-primary hover:text-zv-primary cursor-pointer"
                     title={t('workspace.files.closeTab')}
                   >
                     <IconX size={11} />
