@@ -520,7 +520,7 @@ export class SystemIntrospectionService {
       const pluginManager = wrapper.getPluginManager();
 
       for (const connector of pluginManager?.listConnectors() ?? []) {
-        const config = connectorConfig.connectors[connector.id] ?? {};
+        const config = connectorConfig.connectors[connector.id];
         resources.push({
           id: `connector:${connector.id}`,
           category: 'connector',

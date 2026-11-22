@@ -108,10 +108,14 @@ function validatedStep(rawStep: unknown, index: number, seenStepIds: Set<string>
   if (typeof tool !== 'string' || !TOOL_NAME_PATTERN.test(tool)) {
     return { error: `PTC step '${id}' needs a tool name matching [A-Za-z0-9_.-]+.` };
   }
-  if (args !== undefined && !isPlainObject(args)) {
-    return { error: `PTC step '${id}' args must be a JSON object.` };
+  let validatedArgs: Readonly<Record<string, unknown>> | undefined;
+  if (args !== undefined) {
+    if (!isPlainObject(args)) {
+      return { error: `PTC step '${id}' args must be a JSON object.` };
+    }
+    validatedArgs = args;
   }
 
   seenStepIds.add(id);
-  return { step: { id, tool, ...(args ? { args } : {}) } };
+  return { step: { id, tool, ...(validatedArgs !== undefined ? { args: validatedArgs } : {}) } };
 }

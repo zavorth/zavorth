@@ -1,0 +1,83 @@
+name: WS2 Release Gate
+
+on:
+  push:
+    branches:
+      - validate/ws2-release-gate
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ws2-release-gate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gate:
+    name: Full release gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Rebuild native modules
+        run: |
+          npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers --silent \
+            || npm rebuild better-sqlite3 better-sqlite3-multiple-ciphers
+
+      - name: Checkout hermes-agent provenance reference
+        uses: actions/checkout@v4
+        with:
+          repository: NousResearch/hermes-agent
+          ref: 275bad460ab8b09e4a018ce97dd55295352aeb11
+          path: Projetos/Terceiros/hermes-agent
+
+      - name: Checkout DSH provenance reference
+        uses: actions/checkout@v4
+        with:
+          repository: deepseek-ai/dsh-superagent-prototype
+          ref: 8c32a9dc5d72c033816c6a8110b37f40cf94fba4
+          path: Projetos/Terceiros/dsh-superagent-prototype
+
+      - name: Checkout Harness Studio provenance reference
+        uses: actions/checkout@v4
+        with:
+          repository: vigneshv1cky/harness-studio
+          ref: c5bce41966303b010a97fc88ecf677ee2893e20f
+          path: Projetos/Terceiros/harness-studio
+
+      - name: Checkout DeepSeek Harness provenance reference
+        uses: actions/checkout@v4
+        with:
+          repository: deepseek-ai/deepseek-harness
+          ref: e8f7b93a344964de3dca1ace9e72b6e4d6de87cb
+          path: Projetos/Terceiros/deepseek-harness
+
+      - name: Checkout OpenClaw provenance reference
+        uses: actions/checkout@v4
+        with:
+          repository: openclaw/openclaw
+          ref: 5e78e3516ae13a6a7612ed0ca715bc16503a3f51
+          path: Projetos/Terceiros/openclaw
+
+      - name: Run full release gate
+        run: npm run gate
+        env:
+          CI: true
+          ZAVORTH_WORKSPACE_ROOT: ${{ github.workspace }}/Projetos

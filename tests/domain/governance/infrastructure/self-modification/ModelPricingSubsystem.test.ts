@@ -176,6 +176,48 @@ describe('ModelPricingSubsystem', () => {
     });
   });
 
+  it('keeps the last valid override when persisted context window tokens are invalid', () => {
+    const subsystem = new ModelPricingSubsystem({ persistencePath });
+    subsystem.apply({
+      operation: 'set',
+      providerId: 'google',
+      modelId: 'gemini-4-argon',
+      inputPerMillionUsd: 1.25,
+      outputPerMillionUsd: 5,
+      contextWindowTokens: 2048,
+    });
+
+    fs.writeFileSync(
+      persistencePath,
+      JSON.stringify([
+        {
+          providerId: 'google',
+          modelId: 'gemini-4-argon',
+          rates: {
+            inputPerMillionUsd: 2.5,
+            outputPerMillionUsd: 7.5,
+          },
+          contextWindowTokens: '2048',
+          source: 'user_override',
+          updatedAt: '2026-11-21T00:00:00.000Z',
+        },
+      ]),
+      'utf8',
+    );
+
+    expect(subsystem.getOverride('google', 'gemini-4-argon')).toMatchObject({
+      contextWindowTokens: 2048,
+      rates: {
+        inputPerMillionUsd: 1.25,
+        outputPerMillionUsd: 5,
+      },
+    });
+    expect(subsystem.getPersistenceState()).toMatchObject({
+      status: 'stale',
+      error: expect.any(String),
+    });
+  });
+
   it('removes and resets pricing overrides correctly', () => {
     const subsystem = new ModelPricingSubsystem({ persistencePath });
 

@@ -469,7 +469,8 @@ function parseValue(
       `PTC v2 ${location} exceeds the ${context.limits.maxDepth}-level value-depth limit.`,
     );
   }
-  if (rawValue === null || typeof rawValue === 'string' || typeof rawValue === 'boolean') {
+  if (rawValue === null) return null;
+  if (typeof rawValue === 'string' || typeof rawValue === 'boolean') {
     return rawValue;
   }
   if (typeof rawValue === 'number') {

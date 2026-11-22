@@ -103,6 +103,10 @@ function isOptionalFiniteNonNegative(value: unknown): value is number | undefine
   return value === undefined || isFiniteNonNegative(value);
 }
 
+function isPositiveFiniteNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0;
+}
+
 function isApplicableSource(value: unknown): value is ModelPricingRecord['source'] {
   return typeof value === 'string' && APPLICABLE_SOURCES.has(value);
 }
@@ -119,13 +123,11 @@ function parsePersistedRecord(value: unknown): ModelPricingRecord | null {
   if (!isFiniteNonNegative(rates.outputPerMillionUsd)) return null;
   if (!isOptionalFiniteNonNegative(rates.cacheReadPerMillionUsd)) return null;
   if (!isOptionalFiniteNonNegative(rates.cacheWritePerMillionUsd)) return null;
-  if (
-    record.contextWindowTokens !== undefined &&
-    (typeof record.contextWindowTokens !== 'number' ||
-      !Number.isFinite(record.contextWindowTokens) ||
-      record.contextWindowTokens <= 0)
-  ) {
-    return null;
+  const rawContextWindowTokens = record.contextWindowTokens;
+  let contextWindowTokens: number | undefined;
+  if (rawContextWindowTokens !== undefined) {
+    if (!isPositiveFiniteNumber(rawContextWindowTokens)) return null;
+    contextWindowTokens = rawContextWindowTokens;
   }
   if (typeof record.source !== 'string' || !VALID_SOURCES.has(record.source as ModelPricingRecord['source'])) {
     return null;
@@ -146,9 +148,7 @@ function parsePersistedRecord(value: unknown): ModelPricingRecord | null {
         ? { cacheWritePerMillionUsd: rates.cacheWritePerMillionUsd }
         : {}),
     },
-    ...(record.contextWindowTokens !== undefined
-      ? { contextWindowTokens: record.contextWindowTokens }
-      : {}),
+    ...(contextWindowTokens !== undefined ? { contextWindowTokens } : {}),
     ...(typeof record.notes === 'string' ? { notes: record.notes } : {}),
     source: record.source as ModelPricingRecord['source'],
     updatedAt: record.updatedAt,

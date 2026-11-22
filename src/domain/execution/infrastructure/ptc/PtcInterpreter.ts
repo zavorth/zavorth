@@ -73,7 +73,7 @@ export class PtcInterpreter {
     options: PtcRunOptions,
   ): Promise<PtcRunResult> {
     const parsed = parsePtcScript(scriptText, this.limits);
-    if (!parsed.ok) {
+    if (parsed.ok === false) {
       return { ok: false, runId, steps: [], stoppedAtStepIndex: 0, error: parsed.error };
     }
 
@@ -109,7 +109,7 @@ export class PtcInterpreter {
       ...options.v2Limits,
     });
     const parsed = parsePtcV2Script(scriptText, limits);
-    if (!parsed.ok) {
+    if (parsed.ok === false) {
       return { ok: false, runId, steps: [], stoppedAtStepIndex: 0, error: parsed.error };
     }
 
