@@ -4,7 +4,10 @@ import * as path from 'path';
 import { buildInboundChannelEvent } from '../../../src/domain/channels/domain/contracts/ChannelMessageContract.js';
 import { ChannelMeshOnboardingGate } from '../../../src/domain/channels/application/onboarding/ChannelMeshOnboardingGate.js';
 import { GatewayEventBus } from '../../../src/infrastructure/gateway/src/gateways/events/GatewayEventBus';
-import { ZavorthAgentGateway } from '../../../src/domain/execution/infrastructure/agent/ZavorthAgentGateway.js';
+import {
+  ZavorthAgentGateway,
+  type ZavorthAgentGatewayRuntime,
+} from '../../../src/domain/execution/infrastructure/agent/ZavorthAgentGateway.js';
 import {
   JsonAgentRunStore,
   MemoryAgentRunStore,
@@ -13,7 +16,10 @@ import {
   JsonAgentWorkflowQueueStore,
   MemoryAgentWorkflowQueueStore,
 } from '../../../src/domain/execution/infrastructure/agent/AgentWorkflowQueueStore.js';
-import { MemoryReplyPort } from '../../../src/domain/execution/infrastructure/reply/ports/MemoryReplyPort';;
+import { openAgentRuntimeSqliteDatabase } from '../../../src/domain/execution/infrastructure/agent/AgentRuntimeSqliteDatabase.js';
+import { SqliteAgentWorkflowQueueStore } from '../../../src/domain/execution/infrastructure/agent/SqliteAgentWorkflowQueueStore.js';
+import { SqliteAgentRunStore } from '../../../src/domain/execution/infrastructure/agent/flows/SqliteAgentRunStore.js';
+import { MemoryReplyPort } from '../../../src/domain/execution/infrastructure/reply/ports/MemoryReplyPort';
 
 import {
   type UniversalAgentExecutor,
@@ -70,6 +76,56 @@ function createWorkflowRun(id: string, updatedAt: string): UniversalAgentRun {
     artifacts: [],
     memorySignals: [],
     metadata: {},
+  };
+}
+
+function createWorkflowJobForRun(
+  run: UniversalAgentRun,
+  id: string,
+  status: UniversalAgentWorkflowJob['status'],
+  updatedAt: string,
+): UniversalAgentWorkflowJob {
+  return {
+    id,
+    kind: 'resume_after_approval',
+    runId: run.id,
+    approvalId: run.approvals[0]?.id || `approval-${id}`,
+    request: {
+      userId: run.userId,
+      channel: run.channel,
+      sessionId: run.sessionId,
+      text: run.input,
+      requestedTools: ['write_file'],
+    },
+    status,
+    createdAt: run.createdAt,
+    updatedAt,
+    attempts: status === 'running' ? 1 : 0,
+    maxAttempts: 3,
+    leaseOwner: status === 'running' ? 'legacy-worker' : null,
+    leaseExpiresAt: status === 'running' ? '2026-04-26T14:40:10.000Z' : null,
+    lockedAt: status === 'running' ? updatedAt : null,
+    heartbeatAt: status === 'running' ? updatedAt : null,
+    nextRunAt: status === 'queued' ? updatedAt : null,
+    backoffMs: 1000,
+    completedAt: status === 'completed' ? updatedAt : null,
+    failedAt: status === 'failed' ? updatedAt : null,
+    cancelledAt: status === 'cancelled' ? updatedAt : null,
+    lastError: status === 'failed' ? 'Legacy job failed.' : null,
+    resultRunStatus: status === 'waiting_approval' || status === 'queued' || status === 'running'
+      ? run.status
+      : status,
+    fencingToken: status === 'running' ? 1 : 0,
+    metadata: {},
+  };
+}
+
+function createSqliteGatewayStores(dbPath: string) {
+  const db = openAgentRuntimeSqliteDatabase(dbPath);
+  return {
+    db,
+    runStore: new SqliteAgentRunStore({ db }),
+    workflowQueueStore: new SqliteAgentWorkflowQueueStore({ db }),
   };
 }
 
@@ -973,13 +1029,13 @@ describe('ZavorthAgentGateway', () => {
 
   it('resumes an approved workflow after restart when a new executor is available', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-agent-workflow-resume-'));
-    const runStorePath = path.join(dir, 'runs.json');
-    const queueStorePath = path.join(dir, 'workflow-jobs.json');
+    const dbPath = path.join(dir, 'runtime.db');
+    const stores = createSqliteGatewayStores(dbPath);
     const firstGateway = new ZavorthAgentGateway({
       now: () => new Date('2026-04-26T13:40:00.000Z'),
       idFactory: createIdFactory(),
-      runStore: new JsonAgentRunStore({ filePath: runStorePath }),
-      workflowQueueStore: new JsonAgentWorkflowQueueStore({ filePath: queueStorePath }),
+      runStore: stores.runStore,
+      workflowQueueStore: stores.workflowQueueStore,
       executor: jest.fn(),
     });
 
@@ -1012,8 +1068,8 @@ describe('ZavorthAgentGateway', () => {
     const secondGateway = new ZavorthAgentGateway({
       now: () => new Date('2026-04-26T13:45:00.000Z'),
       idFactory: createIdFactory(),
-      runStore: new JsonAgentRunStore({ filePath: runStorePath }),
-      workflowQueueStore: new JsonAgentWorkflowQueueStore({ filePath: queueStorePath }),
+      runStore: stores.runStore,
+      workflowQueueStore: stores.workflowQueueStore,
       executor: resumedExecutor,
     });
 
@@ -1043,18 +1099,19 @@ describe('ZavorthAgentGateway', () => {
       }),
     );
 
+    stores.db.close();
     fs.rmSync(dir, { recursive: true, force: true });
   });
 
   it('keeps approved workflow queued after restart until a worker processes it', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-agent-workflow-queued-'));
-    const runStorePath = path.join(dir, 'runs.json');
-    const queueStorePath = path.join(dir, 'workflow-jobs.json');
+    const dbPath = path.join(dir, 'runtime.db');
+    const stores = createSqliteGatewayStores(dbPath);
     const firstGateway = new ZavorthAgentGateway({
       now: () => new Date('2026-04-26T13:50:00.000Z'),
       idFactory: createIdFactory(),
-      runStore: new JsonAgentRunStore({ filePath: runStorePath }),
-      workflowQueueStore: new JsonAgentWorkflowQueueStore({ filePath: queueStorePath }),
+      runStore: stores.runStore,
+      workflowQueueStore: stores.workflowQueueStore,
     });
 
     const pending = await firstGateway.handle({
@@ -1068,8 +1125,8 @@ describe('ZavorthAgentGateway', () => {
     const secondGateway = new ZavorthAgentGateway({
       now: () => new Date('2026-04-26T13:55:00.000Z'),
       idFactory: createIdFactory(),
-      runStore: new JsonAgentRunStore({ filePath: runStorePath }),
-      workflowQueueStore: new JsonAgentWorkflowQueueStore({ filePath: queueStorePath }),
+      runStore: stores.runStore,
+      workflowQueueStore: stores.workflowQueueStore,
     });
 
     const approved = await secondGateway.approve(approvalId);
@@ -1098,8 +1155,8 @@ describe('ZavorthAgentGateway', () => {
     const workerGateway = new ZavorthAgentGateway({
       now: () => new Date('2026-04-26T14:00:00.000Z'),
       idFactory: createIdFactory(),
-      runStore: new JsonAgentRunStore({ filePath: runStorePath }),
-      workflowQueueStore: new JsonAgentWorkflowQueueStore({ filePath: queueStorePath }),
+      runStore: stores.runStore,
+      workflowQueueStore: stores.workflowQueueStore,
       executor: workerExecutor,
     });
 
@@ -1115,18 +1172,131 @@ describe('ZavorthAgentGateway', () => {
       }),
     );
 
+    stores.db.close();
     fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('executes one authoritative job per run and heartbeats and fences its siblings', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-agent-workflow-run-group-'));
+    const stores = createSqliteGatewayStores(path.join(dir, 'runtime.db'));
+    const run = createWorkflowRun('grouped-workflow-run', '2026-04-26T14:05:00.000Z');
+    const firstJob = createWorkflowJobForRun(run, 'grouped-workflow-first', 'queued', '2026-04-26T14:05:00.000Z');
+    const siblingJob = createWorkflowJobForRun(run, 'grouped-workflow-sibling', 'queued', '2026-04-26T14:05:01.000Z');
+    stores.runStore.upsertRun(run);
+    stores.workflowQueueStore.upsertJob(firstJob);
+    stores.workflowQueueStore.upsertJob(siblingJob);
+    const executor = jest.fn<ReturnType<UniversalAgentExecutor>, Parameters<UniversalAgentExecutor>>(() => ({
+      status: 'completed',
+      summary: 'The authoritative workflow completed once.',
+      replyText: 'Completed once.',
+    }));
+    const heartbeatSpy = jest.spyOn(stores.workflowQueueStore, 'heartbeatJob');
+
+    try {
+      const gateway = new ZavorthAgentGateway({
+        now: () => new Date('2026-04-26T14:05:02.000Z'),
+        runStore: stores.runStore,
+        workflowQueueStore: stores.workflowQueueStore,
+        workflowWorkerId: 'worker-run-group',
+        workflowLeaseMs: 60_000,
+        executor,
+      });
+      const processed = await gateway.processQueuedWorkflows();
+
+      expect(processed).toHaveLength(1);
+      expect(processed[0]).toEqual(expect.objectContaining({
+        ok: true,
+        run: expect.objectContaining({ id: run.id, status: 'completed' }),
+      }));
+      expect(executor).toHaveBeenCalledTimes(1);
+      expect(heartbeatSpy).toHaveBeenCalledWith(expect.objectContaining({ jobId: siblingJob.id }));
+      expect(stores.workflowQueueStore.getJob(firstJob.id)).toEqual(expect.objectContaining({
+        status: 'completed',
+        leaseOwner: null,
+      }));
+      expect(stores.workflowQueueStore.getJob(siblingJob.id)).toEqual(expect.objectContaining({
+        status: 'cancelled',
+        resultRunStatus: 'cancelled',
+        fencingToken: 2,
+        leaseOwner: null,
+        metadata: expect.objectContaining({ supersededByWorkflowJobId: firstJob.id }),
+      }));
+      const finalReceipt = stores.db.prepare(`
+        SELECT job_ids_json FROM agent_run_workflow_receipts
+        WHERE operation = 'workflow_completed' AND outcome = 'applied'
+      `).get() as { job_ids_json: string };
+      expect(JSON.parse(finalReceipt.job_ids_json)).toEqual([firstJob.id, siblingJob.id]);
+
+      const terminalRun = stores.runStore.getRun(run.id);
+      expect(await gateway.processQueuedWorkflows()).toEqual([]);
+      expect(executor).toHaveBeenCalledTimes(1);
+      expect(stores.runStore.getRun(run.id)).toEqual(terminalRun);
+    } finally {
+      heartbeatSpy.mockRestore();
+      stores.db.close();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('cancels retained siblings in the same commit when the authoritative job retries', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-agent-workflow-retry-group-'));
+    const stores = createSqliteGatewayStores(path.join(dir, 'runtime.db'));
+    const run = createWorkflowRun('retry-grouped-workflow-run', '2026-04-26T14:06:00.000Z');
+    const firstJob = createWorkflowJobForRun(run, 'retry-grouped-workflow-first', 'queued', '2026-04-26T14:06:00.000Z');
+    const siblingJob = createWorkflowJobForRun(run, 'retry-grouped-workflow-sibling', 'queued', '2026-04-26T14:06:01.000Z');
+    stores.runStore.upsertRun(run);
+    stores.workflowQueueStore.upsertJob(firstJob);
+    stores.workflowQueueStore.upsertJob(siblingJob);
+    const executor = jest.fn<ReturnType<UniversalAgentExecutor>, Parameters<UniversalAgentExecutor>>(() => {
+      throw new Error('Transient grouped workflow failure.');
+    });
+
+    try {
+      const gateway = new ZavorthAgentGateway({
+        now: () => new Date('2026-04-26T14:06:02.000Z'),
+        runStore: stores.runStore,
+        workflowQueueStore: stores.workflowQueueStore,
+        workflowWorkerId: 'worker-retry-group',
+        workflowBackoffMs: 60_000,
+        workflowMaxAttempts: 3,
+        executor,
+      });
+      const processed = await gateway.processQueuedWorkflows();
+
+      expect(processed).toHaveLength(1);
+      expect(processed[0].run.status).toBe('queued');
+      expect(executor).toHaveBeenCalledTimes(1);
+      expect(stores.workflowQueueStore.getJob(firstJob.id)).toEqual(expect.objectContaining({
+        status: 'queued',
+        attempts: 1,
+        nextRunAt: '2026-04-26T14:07:02.000Z',
+      }));
+      expect(stores.workflowQueueStore.getJob(siblingJob.id)).toEqual(expect.objectContaining({
+        status: 'cancelled',
+        fencingToken: 2,
+      }));
+      const retryReceipt = stores.db.prepare(`
+        SELECT job_ids_json FROM agent_run_workflow_receipts
+        WHERE operation = 'workflow_retry' AND outcome = 'applied'
+      `).get() as { job_ids_json: string };
+      expect(JSON.parse(retryReceipt.job_ids_json)).toEqual([firstJob.id, siblingJob.id]);
+      expect(await gateway.processQueuedWorkflows()).toEqual([]);
+      expect(executor).toHaveBeenCalledTimes(1);
+    } finally {
+      stores.db.close();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it('leases queued workflows so another local worker cannot process the same job concurrently', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-agent-workflow-lease-'));
-    const runStorePath = path.join(dir, 'runs.json');
-    const queueStorePath = path.join(dir, 'workflow-jobs.json');
+    const dbPath = path.join(dir, 'runtime.db');
+    const stores = createSqliteGatewayStores(dbPath);
     const gateway = new ZavorthAgentGateway({
       now: () => new Date('2026-04-26T14:10:00.000Z'),
       idFactory: createIdFactory(),
-      runStore: new JsonAgentRunStore({ filePath: runStorePath }),
-      workflowQueueStore: new JsonAgentWorkflowQueueStore({ filePath: queueStorePath }),
+      runStore: stores.runStore,
+      workflowQueueStore: stores.workflowQueueStore,
     });
     const pending = await gateway.handle({
       userId: 'grey',
@@ -1164,8 +1334,8 @@ describe('ZavorthAgentGateway', () => {
     const workerA = new ZavorthAgentGateway({
       now: () => new Date('2026-04-26T14:10:01.000Z'),
       idFactory: createIdFactory(),
-      runStore: new JsonAgentRunStore({ filePath: runStorePath }),
-      workflowQueueStore: new JsonAgentWorkflowQueueStore({ filePath: queueStorePath }),
+      runStore: stores.runStore,
+      workflowQueueStore: stores.workflowQueueStore,
       workflowWorkerId: 'worker-a',
       workflowLeaseMs: 60_000,
       executor: workerAExecutor,
@@ -1173,8 +1343,8 @@ describe('ZavorthAgentGateway', () => {
     const workerB = new ZavorthAgentGateway({
       now: () => new Date('2026-04-26T14:10:02.000Z'),
       idFactory: createIdFactory(),
-      runStore: new JsonAgentRunStore({ filePath: runStorePath }),
-      workflowQueueStore: new JsonAgentWorkflowQueueStore({ filePath: queueStorePath }),
+      runStore: stores.runStore,
+      workflowQueueStore: stores.workflowQueueStore,
       workflowWorkerId: 'worker-b',
       workflowLeaseMs: 60_000,
       executor: workerBExecutor,
@@ -1191,16 +1361,17 @@ describe('ZavorthAgentGateway', () => {
     expect(processingB).toHaveLength(0);
     expect(processedA).toHaveLength(1);
 
+    stores.db.close();
     fs.rmSync(dir, { recursive: true, force: true });
   });
 
   it('renews the workflow lease throughout a long-running execution', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-agent-workflow-heartbeat-'));
-    const runStorePath = path.join(dir, 'runs.json');
-    const queueStorePath = path.join(dir, 'workflow-jobs.json');
-    const queueStore = new JsonAgentWorkflowQueueStore({ filePath: queueStorePath });
+    const dbPath = path.join(dir, 'runtime.db');
+    const stores = createSqliteGatewayStores(dbPath);
+    const queueStore = stores.workflowQueueStore;
     const seed = new ZavorthAgentGateway({
-      runStore: new JsonAgentRunStore({ filePath: runStorePath }),
+      runStore: stores.runStore,
       workflowQueueStore: queueStore,
     });
     const pending = await seed.handle({
@@ -1221,7 +1392,7 @@ describe('ZavorthAgentGateway', () => {
       releaseExecutor = resolve;
     });
     const worker = new ZavorthAgentGateway({
-      runStore: new JsonAgentRunStore({ filePath: runStorePath }),
+      runStore: stores.runStore,
       workflowQueueStore: queueStore,
       workflowWorkerId: 'worker-heartbeat',
       workflowLeaseMs: 1000,
@@ -1246,18 +1417,19 @@ describe('ZavorthAgentGateway', () => {
       releaseExecutor();
       await processing;
       heartbeatSpy.mockRestore();
-      fs.rmSync(dir, { recursive: true, force: true });
+      stores.db.close();
+    fs.rmSync(dir, { recursive: true, force: true });
     }
   });
 
   it('ignores a stale worker completion after another worker claims the job', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-agent-workflow-stale-completion-'));
-    const runStorePath = path.join(dir, 'runs.json');
-    const queueStorePath = path.join(dir, 'workflow-jobs.json');
-    const queueStore = new JsonAgentWorkflowQueueStore({ filePath: queueStorePath });
+    const dbPath = path.join(dir, 'runtime.db');
+    const stores = createSqliteGatewayStores(dbPath);
+    const queueStore = stores.workflowQueueStore;
     const seed = new ZavorthAgentGateway({
       now: () => new Date('2026-04-26T14:10:59.000Z'),
-      runStore: new JsonAgentRunStore({ filePath: runStorePath }),
+      runStore: stores.runStore,
       workflowQueueStore: queueStore,
     });
     const pending = await seed.handle({
@@ -1280,7 +1452,7 @@ describe('ZavorthAgentGateway', () => {
     });
     const staleWorker = new ZavorthAgentGateway({
       now: () => new Date(nowMs),
-      runStore: new JsonAgentRunStore({ filePath: runStorePath }),
+      runStore: stores.runStore,
       workflowQueueStore: queueStore,
       workflowWorkerId: 'worker-stale',
       workflowLeaseMs: 1000,
@@ -1325,22 +1497,35 @@ describe('ZavorthAgentGateway', () => {
     }));
 
     const currentGateway = new ZavorthAgentGateway({
-      runStore: new JsonAgentRunStore({ filePath: runStorePath }),
+      runStore: stores.runStore,
       workflowQueueStore: queueStore,
     });
     expect(currentGateway.getRun(pending.run.id)?.status).toBe('queued');
+    const staleReceipt = stores.db.prepare(`
+      SELECT operation, outcome, reason
+      FROM agent_run_workflow_receipts
+      WHERE run_id = ? AND outcome = 'stale'
+      ORDER BY created_at DESC
+      LIMIT 1
+    `).get(pending.run.id) as { operation: string; outcome: string; reason: string } | undefined;
+    expect(staleReceipt).toEqual(expect.objectContaining({
+      operation: 'workflow_completed',
+      outcome: 'stale',
+    }));
+    expect(staleReceipt?.reason).toContain('fencing token does not match');
+    stores.db.close();
     fs.rmSync(dir, { recursive: true, force: true });
   });
 
   it('backs off failed workflow jobs and retries when the next run time arrives', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-agent-workflow-backoff-'));
-    const runStorePath = path.join(dir, 'runs.json');
-    const queueStorePath = path.join(dir, 'workflow-jobs.json');
+    const dbPath = path.join(dir, 'runtime.db');
+    const stores = createSqliteGatewayStores(dbPath);
     const gateway = new ZavorthAgentGateway({
       now: () => new Date('2026-04-26T14:20:00.000Z'),
       idFactory: createIdFactory(),
-      runStore: new JsonAgentRunStore({ filePath: runStorePath }),
-      workflowQueueStore: new JsonAgentWorkflowQueueStore({ filePath: queueStorePath }),
+      runStore: stores.runStore,
+      workflowQueueStore: stores.workflowQueueStore,
       workflowMaxAttempts: 2,
       workflowBackoffMs: 1000,
     });
@@ -1356,8 +1541,8 @@ describe('ZavorthAgentGateway', () => {
     const failingWorker = new ZavorthAgentGateway({
       now: () => new Date('2026-04-26T14:20:01.000Z'),
       idFactory: createIdFactory(),
-      runStore: new JsonAgentRunStore({ filePath: runStorePath }),
-      workflowQueueStore: new JsonAgentWorkflowQueueStore({ filePath: queueStorePath }),
+      runStore: stores.runStore,
+      workflowQueueStore: stores.workflowQueueStore,
       workflowWorkerId: 'worker-fail',
       workflowBackoffMs: 1000,
       workflowMaxAttempts: 2,
@@ -1381,8 +1566,8 @@ describe('ZavorthAgentGateway', () => {
     const earlyWorker = new ZavorthAgentGateway({
       now: () => new Date('2026-04-26T14:20:01.500Z'),
       idFactory: createIdFactory(),
-      runStore: new JsonAgentRunStore({ filePath: runStorePath }),
-      workflowQueueStore: new JsonAgentWorkflowQueueStore({ filePath: queueStorePath }),
+      runStore: stores.runStore,
+      workflowQueueStore: stores.workflowQueueStore,
       executor: jest.fn(() => ({
         status: 'completed',
         summary: 'cedo demais',
@@ -1400,8 +1585,8 @@ describe('ZavorthAgentGateway', () => {
     const retryWorker = new ZavorthAgentGateway({
       now: () => new Date('2026-04-26T14:20:03.000Z'),
       idFactory: createIdFactory(),
-      runStore: new JsonAgentRunStore({ filePath: runStorePath }),
-      workflowQueueStore: new JsonAgentWorkflowQueueStore({ filePath: queueStorePath }),
+      runStore: stores.runStore,
+      workflowQueueStore: stores.workflowQueueStore,
       workflowWorkerId: 'worker-retry',
       workflowBackoffMs: 1000,
       workflowMaxAttempts: 2,
@@ -1420,6 +1605,7 @@ describe('ZavorthAgentGateway', () => {
       }),
     );
 
+    stores.db.close();
     fs.rmSync(dir, { recursive: true, force: true });
   });
 
@@ -1523,7 +1709,13 @@ describe('ZavorthAgentGateway', () => {
       resultRunStatus: 'queued',
       metadata: {},
     };
+    const siblingJob: UniversalAgentWorkflowJob = {
+      ...structuredClone(job),
+      id: 'missing-run-sibling',
+      approvalId: 'missing-run-sibling-approval',
+    };
     queueStore.upsertJob(job);
+    queueStore.upsertJob(siblingJob);
     const executor = jest.fn<ReturnType<UniversalAgentExecutor>, Parameters<UniversalAgentExecutor>>(() => ({
       status: 'completed',
       summary: 'The executor must not run without the original run.',
@@ -1535,36 +1727,32 @@ describe('ZavorthAgentGateway', () => {
       workflowWorkerId: 'worker-missing-run',
       executor,
     });
-    const upsertSpy = jest.spyOn(queueStore, 'upsertJob');
-
-    await expect(gateway.processQueuedWorkflows()).resolves.toEqual([]);
+    await expect(gateway.processQueuedWorkflows({ limit: 1 })).resolves.toEqual([]);
 
     expect(executor).not.toHaveBeenCalled();
-    expect(upsertSpy).toHaveBeenCalledWith(
-      expect.objectContaining({ id: job.id, status: 'failed' }),
-      expect.objectContaining({
-        expectedLeaseOwner: 'worker-missing-run',
-        expectedFencingToken: 1,
-        expectedVersion: 1,
-      }),
-    );
     expect(queueStore.getJob(job.id)).toEqual(expect.objectContaining({
       status: 'failed',
       version: 2,
-      fencingToken: 1,
+      fencingToken: 2,
+      leaseOwner: null,
+    }));
+    expect(queueStore.getJob(siblingJob.id)).toEqual(expect.objectContaining({
+      status: 'cancelled',
+      version: 2,
+      fencingToken: 2,
       leaseOwner: null,
     }));
   });
 
   it('recovers expired workflow leases so another worker can continue', async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-agent-workflow-expired-'));
-    const runStorePath = path.join(dir, 'runs.json');
-    const queueStorePath = path.join(dir, 'workflow-jobs.json');
-    const queueStore = new JsonAgentWorkflowQueueStore({ filePath: queueStorePath });
+    const dbPath = path.join(dir, 'runtime.db');
+    const stores = createSqliteGatewayStores(dbPath);
+    const queueStore = stores.workflowQueueStore;
     const gateway = new ZavorthAgentGateway({
       now: () => new Date('2026-04-26T14:30:00.000Z'),
       idFactory: createIdFactory(),
-      runStore: new JsonAgentRunStore({ filePath: runStorePath }),
+      runStore: stores.runStore,
       workflowQueueStore: queueStore,
     });
     const pending = await gateway.handle({
@@ -1597,8 +1785,8 @@ describe('ZavorthAgentGateway', () => {
     const recoveryWorker = new ZavorthAgentGateway({
       now: () => new Date('2026-04-26T14:30:03.000Z'),
       idFactory: createIdFactory(),
-      runStore: new JsonAgentRunStore({ filePath: runStorePath }),
-      workflowQueueStore: new JsonAgentWorkflowQueueStore({ filePath: queueStorePath }),
+      runStore: stores.runStore,
+      workflowQueueStore: stores.workflowQueueStore,
       workflowWorkerId: 'recovery-worker',
       workflowLeaseMs: 1000,
       executor,
@@ -1616,6 +1804,554 @@ describe('ZavorthAgentGateway', () => {
       }),
     );
 
+    stores.db.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('commits waiting approval with only its affected job', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-agent-waiting-pair-'));
+    const stores = createSqliteGatewayStores(path.join(dir, 'runtime.db'));
+    const gateway = new ZavorthAgentGateway({
+      runStore: stores.runStore,
+      workflowQueueStore: stores.workflowQueueStore,
+    });
+
+    const pending = await gateway.handle({
+      userId: 'grey',
+      channel: 'web',
+      sessionId: 'session-waiting-pair',
+      text: 'edit after approval',
+      requestedTools: ['write_file'],
+    });
+    const [affectedJob] = stores.workflowQueueStore.listJobs({ limit: 1 });
+    expect(pending.run.status).toBe('waiting_approval');
+    expect(affectedJob).toEqual(expect.objectContaining({
+      runId: pending.run.id,
+      status: 'waiting_approval',
+    }));
+    const waitingReceipt = stores.db.prepare(`
+      SELECT job_ids_json FROM agent_run_workflow_receipts
+      WHERE operation = 'waiting_approval' AND outcome = 'applied'
+    `).get() as { job_ids_json: string };
+    expect(JSON.parse(waitingReceipt.job_ids_json)).toEqual([affectedJob.id]);
+
+    const unrelated = stores.workflowQueueStore.upsertJob({
+      ...structuredClone(affectedJob),
+      id: 'unrelated-running-job',
+      approvalId: 'unrelated-approval',
+      status: 'running',
+      leaseOwner: 'another-worker',
+      fencingToken: 7,
+      version: 0,
+    });
+    await gateway.approve(pending.run.approvals[0].id);
+
+    expect(stores.workflowQueueStore.getJob('unrelated-running-job')).toEqual(unrelated);
+    stores.db.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('rolls back the waiting pair before trusted auto-approval when the receipt fails', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-agent-waiting-rollback-'));
+    const stores = createSqliteGatewayStores(path.join(dir, 'runtime.db'));
+    stores.db.exec(`
+      CREATE TRIGGER fail_waiting_receipt
+      BEFORE INSERT ON agent_run_workflow_receipts
+      BEGIN
+        SELECT RAISE(ABORT, 'injected waiting receipt failure');
+      END;
+    `);
+    const decide = jest.fn(() => ({ autoApprove: true }));
+    const gateway = new ZavorthAgentGateway({
+      runStore: stores.runStore,
+      workflowQueueStore: stores.workflowQueueStore,
+      trustedOperator: asPartial<ZavorthAgentGatewayRuntime['trustedOperator']>({
+        isEnabled: () => true,
+        decide,
+      }),
+    });
+
+    await expect(gateway.handle({
+      userId: 'grey',
+      channel: 'web',
+      sessionId: 'session-waiting-rollback',
+      text: 'edit after approval',
+      requestedTools: ['write_file'],
+    })).rejects.toThrow('injected waiting receipt failure');
+
+    expect(stores.runStore.listRuns()).toEqual([
+      expect.objectContaining({ status: 'running', version: 0 }),
+    ]);
+    expect(stores.workflowQueueStore.listJobs()).toEqual([]);
+    expect(stores.db.prepare('SELECT COUNT(*) AS count FROM agent_run_workflow_receipts').get()).toEqual({ count: 0 });
+    expect(decide).not.toHaveBeenCalled();
+    stores.db.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('persists waiting and queued receipts before trusted auto-approval without an executor', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-agent-auto-queued-'));
+    const stores = createSqliteGatewayStores(path.join(dir, 'runtime.db'));
+    const gateway = new ZavorthAgentGateway({
+      runStore: stores.runStore,
+      workflowQueueStore: stores.workflowQueueStore,
+      trustedOperator: asPartial<ZavorthAgentGatewayRuntime['trustedOperator']>({
+        isEnabled: () => true,
+        decide: () => ({ autoApprove: true }),
+      }),
+    });
+
+    const result = await gateway.handle({
+      userId: 'grey',
+      channel: 'web',
+      sessionId: 'session-auto-queued',
+      text: 'edit after trusted approval',
+      requestedTools: ['write_file'],
+    });
+
+    expect(result.run.status).toBe('queued');
+    expect(stores.workflowQueueStore.listJobs({ limit: 1 })[0]?.status).toBe('queued');
+    const operations = stores.db.prepare(`
+      SELECT operation FROM agent_run_workflow_receipts ORDER BY rowid ASC
+    `).all() as Array<{ operation: string }>;
+    expect(operations.map((receipt) => receipt.operation)).toEqual([
+      'waiting_approval',
+      'approval_queued',
+    ]);
+    stores.db.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('returns the terminal pair produced by trusted auto-approval with an executor', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-agent-auto-terminal-'));
+    const stores = createSqliteGatewayStores(path.join(dir, 'runtime.db'));
+    const gateway = new ZavorthAgentGateway({
+      runStore: stores.runStore,
+      workflowQueueStore: stores.workflowQueueStore,
+      executor: () => ({
+        status: 'completed',
+        summary: 'Trusted execution completed.',
+        replyText: 'Completed.',
+      }),
+      trustedOperator: asPartial<ZavorthAgentGatewayRuntime['trustedOperator']>({
+        isEnabled: () => true,
+        decide: () => ({ autoApprove: true }),
+      }),
+    });
+
+    const result = await gateway.handle({
+      userId: 'grey',
+      channel: 'web',
+      sessionId: 'session-auto-terminal',
+      text: 'edit after trusted approval',
+      requestedTools: ['write_file'],
+    });
+
+    expect(result.run.status).toBe('completed');
+    expect(stores.workflowQueueStore.listJobs({ limit: 1 })[0]?.status).toBe('completed');
+    const operations = stores.db.prepare(`
+      SELECT operation FROM agent_run_workflow_receipts ORDER BY rowid ASC
+    `).all() as Array<{ operation: string }>;
+    expect(operations.map((receipt) => receipt.operation)).toEqual([
+      'waiting_approval',
+      'approval_queued',
+      'workflow_started',
+      'workflow_completed',
+    ]);
+    stores.db.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('preserves a live approval lease when another gateway starts during execution', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-agent-live-approval-lease-'));
+    const stores = createSqliteGatewayStores(path.join(dir, 'runtime.db'));
+    let releaseExecutor: () => void = () => undefined;
+    let markStarted: () => void = () => undefined;
+    const started = new Promise<void>((resolve) => {
+      markStarted = resolve;
+    });
+    const release = new Promise<void>((resolve) => {
+      releaseExecutor = resolve;
+    });
+    const executor = jest.fn<ReturnType<UniversalAgentExecutor>, Parameters<UniversalAgentExecutor>>(async () => {
+      markStarted();
+      await release;
+      return {
+        status: 'completed',
+        summary: 'The live worker completed with its original lease.',
+        replyText: 'Live worker completed.',
+      };
+    });
+    const worker = new ZavorthAgentGateway({
+      now: () => new Date('2026-04-26T14:39:02.000Z'),
+      runStore: stores.runStore,
+      workflowQueueStore: stores.workflowQueueStore,
+      workflowWorkerId: 'live-approval-worker',
+      workflowLeaseMs: 60_000,
+      executor,
+    });
+    const run: UniversalAgentRun = {
+      ...createWorkflowRun('live-approval-run', '2026-04-26T14:39:00.000Z'),
+      status: 'waiting_approval',
+    };
+    run.approvals = [{
+      id: 'live-approval',
+      runId: run.id,
+      title: 'Approved before the live worker started',
+      reason: 'Approval split regression coverage.',
+      risk: 'danger',
+      status: 'approved',
+      createdAt: run.createdAt,
+    }];
+    const job = createWorkflowJobForRun(run, 'live-approval-job', 'queued', '2026-04-26T14:39:01.000Z');
+    stores.runStore.upsertRun(run);
+    stores.workflowQueueStore.upsertJob(job);
+    let processing: Promise<unknown> | null = null;
+
+    try {
+      processing = worker.processQueuedWorkflows();
+      await started;
+      const runBeforeObserver = stores.runStore.getRun(run.id);
+      const jobBeforeObserver = stores.workflowQueueStore.getJob(job.id);
+      expect(jobBeforeObserver).toEqual(expect.objectContaining({
+        status: 'running',
+        leaseOwner: 'live-approval-worker',
+      }));
+
+      new ZavorthAgentGateway({
+        now: () => new Date('2026-04-26T14:39:03.000Z'),
+        runStore: stores.runStore,
+        workflowQueueStore: stores.workflowQueueStore,
+      });
+
+      expect(stores.runStore.getRun(run.id)).toEqual(runBeforeObserver);
+      expect(stores.workflowQueueStore.getJob(job.id)).toEqual(jobBeforeObserver);
+      releaseExecutor();
+      const processed = await processing;
+      processing = null;
+      expect(processed).toEqual([
+        expect.objectContaining({
+          ok: true,
+          run: expect.objectContaining({ status: 'completed' }),
+        }),
+      ]);
+      expect(executor).toHaveBeenCalledTimes(1);
+      expect(stores.runStore.getRun(run.id)?.status).toBe('completed');
+      expect(stores.workflowQueueStore.getJob(job.id)).toEqual(expect.objectContaining({
+        status: 'completed',
+        leaseOwner: null,
+      }));
+    } finally {
+      releaseExecutor();
+      if (processing) {
+        await processing;
+      }
+      stores.db.close();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('atomically requeues an expired approval lease and revokes its fence', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-agent-expired-approval-lease-'));
+    const dbPath = path.join(dir, 'runtime.db');
+    let stores = createSqliteGatewayStores(dbPath);
+    const run: UniversalAgentRun = {
+      ...createWorkflowRun('expired-approval-run', '2026-04-26T14:40:00.000Z'),
+      status: 'waiting_approval',
+    };
+    run.approvals = [{
+      id: 'expired-approval',
+      runId: run.id,
+      title: 'Approved before the lease expired',
+      reason: 'Expired approval recovery coverage.',
+      risk: 'danger',
+      status: 'approved',
+      createdAt: run.createdAt,
+    }];
+    const job = createWorkflowJobForRun(run, 'expired-approval-job', 'running', '2026-04-26T14:40:01.000Z');
+    stores.runStore.upsertRun(run);
+    stores.workflowQueueStore.upsertJob(job);
+    stores.db.close();
+
+    stores = createSqliteGatewayStores(dbPath);
+    const executor = jest.fn<ReturnType<UniversalAgentExecutor>, Parameters<UniversalAgentExecutor>>(() => ({
+      status: 'completed',
+      summary: 'Expired approval lease recovered.',
+      replyText: 'Recovered.',
+    }));
+    const gateway = new ZavorthAgentGateway({
+      now: () => new Date('2026-04-26T14:40:11.000Z'),
+      runStore: stores.runStore,
+      workflowQueueStore: stores.workflowQueueStore,
+      executor,
+    });
+
+    expect(stores.runStore.getRun(run.id)).toEqual(expect.objectContaining({
+      status: 'queued',
+      version: 1,
+    }));
+    expect(stores.workflowQueueStore.getJob(job.id)).toEqual(expect.objectContaining({
+      status: 'queued',
+      version: 1,
+      fencingToken: 2,
+      leaseOwner: null,
+      nextRunAt: '2026-04-26T14:40:11.000Z',
+    }));
+    await expect(gateway.processQueuedWorkflows()).resolves.toEqual([
+      expect.objectContaining({ ok: true }),
+    ]);
+    expect(executor).toHaveBeenCalledTimes(1);
+    expect(stores.runStore.getRun(run.id)?.status).toBe('completed');
+    stores.db.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('reconciles a legacy terminal run and active job during SQLite restart', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-agent-reconcile-run-'));
+    const dbPath = path.join(dir, 'runtime.db');
+    let stores = createSqliteGatewayStores(dbPath);
+    const run: UniversalAgentRun = {
+      ...createWorkflowRun('legacy-terminal-run', '2026-04-26T14:40:00.000Z'),
+      status: 'completed',
+      summary: 'The run committed before the legacy job write.',
+    };
+    const job = createWorkflowJobForRun(
+      run,
+      'legacy-active-job',
+      'running',
+      '2026-04-26T14:40:01.000Z',
+    );
+    stores.runStore.upsertRun(run);
+    stores.workflowQueueStore.upsertJob(job);
+    stores.db.close();
+
+    stores = createSqliteGatewayStores(dbPath);
+    const gateway = new ZavorthAgentGateway({
+      now: () => new Date('2026-04-26T14:40:02.000Z'),
+      runStore: stores.runStore,
+      workflowQueueStore: stores.workflowQueueStore,
+    });
+
+    expect(gateway.getRun(run.id)).toEqual(expect.objectContaining({
+      status: 'completed',
+      version: 0,
+    }));
+    expect(stores.workflowQueueStore.getJob(job.id)).toEqual(expect.objectContaining({
+      status: 'completed',
+      resultRunStatus: 'completed',
+      version: 1,
+      fencingToken: 2,
+      leaseOwner: null,
+    }));
+    expect(stores.db.prepare(`
+      SELECT operation, outcome FROM agent_run_workflow_receipts WHERE run_id = ?
+    `).get(run.id)).toEqual({ operation: 'run_reconciled', outcome: 'applied' });
+    stores.db.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('reconciles a legacy terminal job and cancels older active jobs during restart', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-agent-reconcile-job-'));
+    const dbPath = path.join(dir, 'runtime.db');
+    let stores = createSqliteGatewayStores(dbPath);
+    const run = createWorkflowRun('legacy-active-run', '2026-04-26T14:40:00.000Z');
+    const olderJob = createWorkflowJobForRun(
+      run,
+      'legacy-older-queued-job',
+      'queued',
+      '2026-04-26T14:40:01.000Z',
+    );
+    const latestJob = createWorkflowJobForRun(
+      run,
+      'legacy-latest-completed-job',
+      'completed',
+      '2026-04-26T14:40:02.000Z',
+    );
+    stores.runStore.upsertRun(run);
+    stores.workflowQueueStore.upsertJob(olderJob);
+    stores.workflowQueueStore.upsertJob(latestJob);
+    stores.db.close();
+
+    stores = createSqliteGatewayStores(dbPath);
+    const gateway = new ZavorthAgentGateway({
+      now: () => new Date('2026-04-26T14:40:03.000Z'),
+      runStore: stores.runStore,
+      workflowQueueStore: stores.workflowQueueStore,
+    });
+
+    expect(gateway.getRun(run.id)).toEqual(expect.objectContaining({
+      status: 'completed',
+      version: 1,
+    }));
+    expect(stores.workflowQueueStore.getJob(latestJob.id)).toEqual(expect.objectContaining({
+      status: 'completed',
+      version: 0,
+    }));
+    expect(stores.workflowQueueStore.getJob(olderJob.id)).toEqual(expect.objectContaining({
+      status: 'cancelled',
+      resultRunStatus: 'cancelled',
+      fencingToken: 1,
+    }));
+    const receipt = stores.db.prepare(`
+      SELECT operation, outcome, job_ids_json FROM agent_run_workflow_receipts WHERE run_id = ?
+    `).get(run.id) as { operation: string; outcome: string; job_ids_json: string };
+    expect(receipt).toEqual(expect.objectContaining({ operation: 'run_reconciled', outcome: 'applied' }));
+    expect(JSON.parse(receipt.job_ids_json)).toEqual([latestJob.id, olderJob.id]);
+    stores.db.close();
+
+    stores = createSqliteGatewayStores(dbPath);
+    new ZavorthAgentGateway({
+      now: () => new Date('2026-04-26T14:40:04.000Z'),
+      runStore: stores.runStore,
+      workflowQueueStore: stores.workflowQueueStore,
+    });
+    expect(stores.db.prepare(`
+      SELECT operation, outcome FROM agent_run_workflow_receipts WHERE run_id = ?
+    `).all(run.id)).toEqual([{ operation: 'run_reconciled', outcome: 'applied' }]);
+    expect(stores.workflowQueueStore.getJob(olderJob.id)?.status).toBe('cancelled');
+    stores.db.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('records a terminal conflict separately from sibling cleanup across repeated restarts', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-agent-reconcile-conflict-'));
+    const dbPath = path.join(dir, 'runtime.db');
+    let stores = createSqliteGatewayStores(dbPath);
+    const run: UniversalAgentRun = {
+      ...createWorkflowRun('legacy-conflicting-run', '2026-04-26T14:40:00.000Z'),
+      status: 'completed',
+      summary: 'The terminal run remains authoritative.',
+    };
+    const job = createWorkflowJobForRun(
+      run,
+      'legacy-conflicting-job',
+      'failed',
+      '2026-04-26T14:40:01.000Z',
+    );
+    const sibling = createWorkflowJobForRun(
+      run,
+      'legacy-conflicting-queued-sibling',
+      'queued',
+      '2026-04-26T14:40:00.500Z',
+    );
+    stores.runStore.upsertRun(run);
+    stores.workflowQueueStore.upsertJob(job);
+    stores.workflowQueueStore.upsertJob(sibling);
+    stores.db.close();
+
+    stores = createSqliteGatewayStores(dbPath);
+    new ZavorthAgentGateway({
+      now: () => new Date('2026-04-26T14:40:02.000Z'),
+      runStore: stores.runStore,
+      workflowQueueStore: stores.workflowQueueStore,
+    });
+
+    expect(stores.runStore.getRun(run.id)).toEqual(expect.objectContaining({
+      status: 'completed',
+      version: 0,
+    }));
+    expect(stores.workflowQueueStore.getJob(job.id)).toEqual(expect.objectContaining({
+      status: 'failed',
+      version: 0,
+    }));
+    expect(stores.workflowQueueStore.getJob(sibling.id)).toEqual(expect.objectContaining({
+      status: 'cancelled',
+      version: 1,
+      fencingToken: 1,
+      leaseOwner: null,
+    }));
+    const receipts = stores.db.prepare(`
+      SELECT operation, outcome, reason FROM agent_run_workflow_receipts
+      WHERE run_id = ? ORDER BY rowid ASC
+    `).all(run.id) as Array<{ operation: string; outcome: string; reason: string | null }>;
+    expect(receipts).toHaveLength(2);
+    expect(receipts.map((receipt) => receipt.operation)).toEqual(['run_reconciled', 'run_reconciled']);
+    expect(receipts.map((receipt) => receipt.outcome)).toEqual(['stale', 'applied']);
+    expect(receipts[0].reason).toContain('already terminal with status completed');
+    stores.db.close();
+
+    stores = createSqliteGatewayStores(dbPath);
+    new ZavorthAgentGateway({
+      now: () => new Date('2026-04-26T14:40:03.000Z'),
+      runStore: stores.runStore,
+      workflowQueueStore: stores.workflowQueueStore,
+    });
+    expect(stores.db.prepare(`
+      SELECT COUNT(*) AS count FROM agent_run_workflow_receipts WHERE run_id = ?
+    `).get(run.id)).toEqual({ count: 2 });
+    expect(stores.runStore.getRun(run.id)).toEqual(expect.objectContaining({
+      status: 'completed',
+      version: 0,
+    }));
+    stores.db.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('repairs a legacy approved run whose job remained waiting after restart', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-agent-reconcile-approval-'));
+    const dbPath = path.join(dir, 'runtime.db');
+    let stores = createSqliteGatewayStores(dbPath);
+    const run = createWorkflowRun('legacy-approved-run', '2026-04-26T14:40:00.000Z');
+    run.approvals = [{
+      id: 'legacy-approved-approval',
+      runId: run.id,
+      title: 'Approved before the split write',
+      reason: 'Legacy approval split.',
+      risk: 'danger',
+      status: 'approved',
+      createdAt: run.createdAt,
+    }];
+    const job = createWorkflowJobForRun(
+      run,
+      'legacy-waiting-job',
+      'waiting_approval',
+      '2026-04-26T14:40:01.000Z',
+    );
+    stores.runStore.upsertRun(run);
+    stores.workflowQueueStore.upsertJob(job);
+    stores.db.close();
+
+    stores = createSqliteGatewayStores(dbPath);
+    const gateway = new ZavorthAgentGateway({
+      now: () => new Date('2026-04-26T14:40:02.000Z'),
+      runStore: stores.runStore,
+      workflowQueueStore: stores.workflowQueueStore,
+    });
+
+    expect(gateway.getRun(run.id)).toEqual(expect.objectContaining({ status: 'queued', version: 0 }));
+    expect(stores.workflowQueueStore.getJob(job.id)).toEqual(expect.objectContaining({
+      status: 'queued',
+      resultRunStatus: 'queued',
+      version: 1,
+      nextRunAt: '2026-04-26T14:40:02.000Z',
+    }));
+    expect(stores.db.prepare(`
+      SELECT operation, outcome FROM agent_run_workflow_receipts WHERE run_id = ?
+    `).get(run.id)).toEqual({ operation: 'run_reconciled', outcome: 'applied' });
+    stores.db.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('rejects paired JSON workflow transitions without persisting waiting state alone', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-agent-json-pair-blocked-'));
+    const runStore = new JsonAgentRunStore({ filePath: path.join(dir, 'runs.json') });
+    const workflowQueueStore = new JsonAgentWorkflowQueueStore({
+      filePath: path.join(dir, 'jobs.json'),
+    });
+    const gateway = new ZavorthAgentGateway({ runStore, workflowQueueStore });
+
+    await expect(gateway.handle({
+      userId: 'grey',
+      channel: 'web',
+      sessionId: 'session-json-pair-blocked',
+      text: 'edit after approval',
+      requestedTools: ['write_file'],
+    })).rejects.toThrow('does not support atomic run/workflow commits');
+
+    expect(runStore.listRuns()).toEqual([
+      expect.objectContaining({ status: 'running', version: 0 }),
+    ]);
+    expect(workflowQueueStore.listJobs()).toEqual([]);
     fs.rmSync(dir, { recursive: true, force: true });
   });
 });

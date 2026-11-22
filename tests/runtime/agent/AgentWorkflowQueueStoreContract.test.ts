@@ -5,6 +5,7 @@ import {
   getAgentWorkflowJobCursor,
   JsonAgentWorkflowQueueStore,
   MemoryAgentWorkflowQueueStore,
+  type AgentRunWorkflowCommitRequest,
   type AgentWorkflowQueueStore,
 } from '../../../src/domain/execution/infrastructure/agent/AgentWorkflowQueueStore.js';
 import {
@@ -88,6 +89,47 @@ function createRun(
     artifacts: [],
     memorySignals: [],
     metadata: {},
+  };
+}
+
+function createAtomicCommitRequest(
+  run: UniversalAgentRun,
+  job: UniversalAgentWorkflowJob,
+  operationId: string,
+): AgentRunWorkflowCommitRequest {
+  return {
+    receiptKey: `${operationId}:receipt`,
+    operationId,
+    operation: 'workflow_completed',
+    run: {
+      next: {
+        ...run,
+        status: 'completed',
+        summary: 'Committed atomically.',
+        updatedAt: '2026-04-26T15:00:02.000Z',
+      },
+      expected: {
+        exists: true,
+        version: run.version ?? 0,
+        status: run.status,
+      },
+    },
+    affectedJobs: [{
+      next: {
+        ...job,
+        status: 'completed',
+        resultRunStatus: 'completed',
+        completedAt: '2026-04-26T15:00:02.000Z',
+        updatedAt: '2026-04-26T15:00:02.000Z',
+        nextRunAt: null,
+      },
+      expected: {
+        exists: true,
+        version: job.version ?? 0,
+        status: job.status,
+      },
+      revokeFence: true,
+    }],
   };
 }
 
@@ -572,6 +614,197 @@ function runRunStoreContract(
     });
   });
 }
+
+function runAtomicCommitContract(
+  name: string,
+  createStores: () => {
+    runStore: AgentRunStore;
+    queueStore: AgentWorkflowQueueStore;
+    cleanup: () => void;
+  },
+): void {
+  const commit = (
+    runStore: AgentRunStore,
+    queueStore: AgentWorkflowQueueStore,
+    request: AgentRunWorkflowCommitRequest,
+  ) => {
+    if (!queueStore.commitRunAndJobs) {
+      throw new Error('Expected an atomic run/workflow store.');
+    }
+    return queueStore.commitRunAndJobs(runStore, request);
+  };
+
+  describe(name, () => {
+    it('replays the original outcome and rejects receipt identity collisions without mutation', () => {
+      const { runStore, queueStore, cleanup } = createStores();
+      try {
+        const run = runStore.upsertRun(createRun('atomic-replay-run'));
+        const job = queueStore.upsertJob({
+          ...createJob('atomic-replay-job'),
+          runId: 'atomic-replay-run',
+        });
+        if (!run || !job) {
+          throw new Error('Expected seeded atomic replay state.');
+        }
+        const request = createAtomicCommitRequest(run, job, 'atomic-replay-operation');
+        expect(commit(runStore, queueStore, request).outcome).toBe('applied');
+        expect(commit(runStore, queueStore, structuredClone(request)).outcome).toBe('applied');
+        expect(runStore.getRun(run.id)).toEqual(expect.objectContaining({ version: 1 }));
+        expect(queueStore.getJob(job.id)).toEqual(expect.objectContaining({ version: 1, fencingToken: 1 }));
+
+        const staleRequest = createAtomicCommitRequest(run, job, 'atomic-stale-replay-operation');
+        staleRequest.affectedJobs[0].expected = { exists: true, version: 99, status: 'queued' };
+        expect(commit(runStore, queueStore, staleRequest).outcome).toBe('stale');
+        expect(commit(runStore, queueStore, structuredClone(staleRequest)).outcome).toBe('stale');
+
+        const beforeRun = runStore.getRun(run.id);
+        const beforeJob = queueStore.getJob(job.id);
+        const changedPayload = structuredClone(request);
+        changedPayload.run.next!.summary = 'A different payload must not replay.';
+        expect(() => commit(runStore, queueStore, changedPayload)).toThrow('receipt identity collision');
+        expect(() => commit(runStore, queueStore, {
+          ...structuredClone(request),
+          receiptKey: 'a-different-receipt-key',
+        })).toThrow('receipt identity collision');
+        expect(() => commit(runStore, queueStore, {
+          ...structuredClone(request),
+          operationId: 'a-different-operation-id',
+        })).toThrow('receipt identity collision');
+        expect(runStore.getRun(run.id)).toEqual(beforeRun);
+        expect(queueStore.getJob(job.id)).toEqual(beforeJob);
+      } finally {
+        cleanup();
+      }
+    });
+
+    it('rejects duplicate job IDs and stages every job before publishing any run mutation', () => {
+      const { runStore, queueStore, cleanup } = createStores();
+      try {
+        const run = runStore.upsertRun(createRun('atomic-staging-run'));
+        const firstJob = queueStore.upsertJob({
+          ...createJob('atomic-staging-first'),
+          runId: 'atomic-staging-run',
+        });
+        const secondJob = queueStore.upsertJob({
+          ...createJob('atomic-staging-second'),
+          runId: 'atomic-staging-run',
+        });
+        if (!run || !firstJob || !secondJob) {
+          throw new Error('Expected seeded atomic staging state.');
+        }
+        const staleRequest = createAtomicCommitRequest(run, firstJob, 'atomic-staging-stale');
+        staleRequest.affectedJobs.push({
+          next: {
+            ...secondJob,
+            status: 'cancelled',
+            resultRunStatus: 'cancelled',
+          },
+          expected: { exists: true, version: 99, status: 'queued' },
+          revokeFence: true,
+        });
+        expect(commit(runStore, queueStore, staleRequest).outcome).toBe('stale');
+        expect(runStore.getRun(run.id)).toEqual(run);
+        expect(queueStore.getJob(firstJob.id)).toEqual(firstJob);
+        expect(queueStore.getJob(secondJob.id)).toEqual(secondJob);
+
+        const duplicateRequest = createAtomicCommitRequest(run, firstJob, 'atomic-staging-duplicate');
+        duplicateRequest.affectedJobs.push({
+          ...structuredClone(duplicateRequest.affectedJobs[0]),
+          next: {
+            ...structuredClone(duplicateRequest.affectedJobs[0].next),
+            metadata: { conflictingDuplicate: true },
+          },
+        });
+        expect(() => commit(runStore, queueStore, duplicateRequest)).toThrow('duplicate workflow job');
+        expect(runStore.getRun(run.id)).toEqual(run);
+        expect(queueStore.getJob(firstJob.id)).toEqual(firstJob);
+        expect(queueStore.getJob(secondJob.id)).toEqual(secondJob);
+
+        duplicateRequest.affectedJobs.pop();
+        expect(commit(runStore, queueStore, duplicateRequest).outcome).toBe('applied');
+        expect(runStore.getRun(run.id)?.status).toBe('completed');
+      } finally {
+        cleanup();
+      }
+    });
+
+    it('revokes a fence even when no other job data changes', () => {
+      const { runStore, queueStore, cleanup } = createStores();
+      try {
+        const run = runStore.upsertRun(createRun('atomic-revoke-run'));
+        const seeded = queueStore.upsertJob({
+          ...createJob('atomic-revoke-job'),
+          runId: 'atomic-revoke-run',
+        });
+        if (!run || !seeded) {
+          throw new Error('Expected seeded atomic revoke state.');
+        }
+        const [claim] = queueStore.claimQueuedJobs({
+          workerId: 'worker-revoke',
+          now: '2026-04-26T15:00:01.000Z',
+          leaseMs: 60_000,
+          limit: 1,
+          jobId: seeded.id,
+        });
+        const result = commit(runStore, queueStore, {
+          receiptKey: 'atomic-revoke-only:receipt',
+          operationId: 'atomic-revoke-only',
+          operation: 'run_reconciled',
+          run: {
+            next: null,
+            expected: { exists: true, version: run.version ?? 0, status: 'running' },
+          },
+          affectedJobs: [{
+            next: structuredClone(claim),
+            expected: {
+              exists: true,
+              version: claim.version ?? 0,
+              status: 'running',
+              leaseOwner: 'worker-revoke',
+              fencingToken: claim.fencingToken,
+            },
+            revokeFence: true,
+          }],
+        });
+        expect(result.outcome).toBe('applied');
+        expect(result.jobs[0]).toEqual(expect.objectContaining({
+          version: (claim.version ?? 0) + 1,
+          fencingToken: (claim.fencingToken ?? 0) + 1,
+          status: 'running',
+          leaseOwner: 'worker-revoke',
+        }));
+        expect(queueStore.heartbeatJob({
+          jobId: claim.id,
+          workerId: 'worker-revoke',
+          fencingToken: claim.fencingToken,
+          now: '2026-04-26T15:00:02.000Z',
+          leaseMs: 60_000,
+        })).toBeNull();
+      } finally {
+        cleanup();
+      }
+    });
+  });
+}
+
+runAtomicCommitContract('Memory atomic run/workflow commits', () => ({
+  runStore: new MemoryAgentRunStore(),
+  queueStore: new MemoryAgentWorkflowQueueStore(),
+  cleanup: () => undefined,
+}));
+
+runAtomicCommitContract('SQLite atomic run/workflow commits', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-atomic-commit-contract-'));
+  const db = openAgentRuntimeSqliteDatabase(path.join(dir, 'runtime.db'));
+  return {
+    runStore: new SqliteAgentRunStore({ db }),
+    queueStore: new SqliteAgentWorkflowQueueStore({ db }),
+    cleanup: () => {
+      db.close();
+      fs.rmSync(dir, { recursive: true, force: true });
+    },
+  };
+});
 
 runQueueStoreContract('MemoryAgentWorkflowQueueStore contract', () => ({
   store: new MemoryAgentWorkflowQueueStore(),
@@ -1063,6 +1296,272 @@ describe('SQLite runtime persistence connections', () => {
     } finally {
       store?.close();
       db.close();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('commits one run and multiple affected jobs together across restart', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-runtime-multi-job-commit-'));
+    const dbPath = path.join(dir, 'runtime.db');
+    let db = openAgentRuntimeSqliteDatabase(dbPath);
+    let runStore = new SqliteAgentRunStore({ db });
+    let queueStore = new SqliteAgentWorkflowQueueStore({ db });
+
+    try {
+      const run = runStore.upsertRun(createRun('multi-job-run'));
+      const firstJob = queueStore.upsertJob({
+        ...createJob('multi-job-a'),
+        runId: 'multi-job-run',
+      });
+      const secondJob = queueStore.upsertJob({
+        ...createJob('multi-job-b'),
+        runId: 'multi-job-run',
+      });
+      if (!run || !firstJob || !secondJob) {
+        throw new Error('Expected seeded run and jobs.');
+      }
+      const committed = queueStore.commitRunAndJobs(runStore, {
+        receiptKey: 'reconcile:multi-job-run:cancelled',
+        operationId: 'reconcile:multi-job-run',
+        operation: 'run_cancelled',
+        run: {
+          next: {
+            ...run,
+            status: 'cancelled',
+            summary: 'Cancelled with both jobs.',
+            updatedAt: '2026-04-26T15:00:02.000Z',
+          },
+          expected: { exists: true, version: 0, status: 'running' },
+        },
+        affectedJobs: [firstJob, secondJob].map((job) => ({
+          next: {
+            ...job,
+            status: 'cancelled' as const,
+            cancelledAt: '2026-04-26T15:00:02.000Z',
+            updatedAt: '2026-04-26T15:00:02.000Z',
+            resultRunStatus: 'cancelled' as const,
+          },
+          expected: { exists: true, version: 0, status: 'queued' as const },
+          revokeFence: true,
+        })),
+      });
+
+      expect(committed).toEqual(expect.objectContaining({ outcome: 'applied' }));
+      expect(committed.run).toEqual(expect.objectContaining({ status: 'cancelled', version: 1 }));
+      expect(committed.jobs).toEqual([
+        expect.objectContaining({ status: 'cancelled', version: 1, fencingToken: 1 }),
+        expect.objectContaining({ status: 'cancelled', version: 1, fencingToken: 1 }),
+      ]);
+      db.close();
+      db = openAgentRuntimeSqliteDatabase(dbPath);
+      runStore = new SqliteAgentRunStore({ db });
+      queueStore = new SqliteAgentWorkflowQueueStore({ db });
+      expect(runStore.getRun('multi-job-run')?.status).toBe('cancelled');
+      expect(queueStore.getJob('multi-job-a')?.status).toBe('cancelled');
+      expect(queueStore.getJob('multi-job-b')?.status).toBe('cancelled');
+      expect(db.prepare(`
+        SELECT outcome FROM agent_run_workflow_receipts WHERE receipt_key = ?
+      `).get('reconcile:multi-job-run:cancelled')).toEqual({ outcome: 'applied' });
+    } finally {
+      runStore.close();
+      queueStore.close();
+      db.close();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('writes only a stale receipt when one affected job expectation fails', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-runtime-multi-job-stale-'));
+    const db = openAgentRuntimeSqliteDatabase(path.join(dir, 'runtime.db'));
+    const runStore = new SqliteAgentRunStore({ db });
+    const queueStore = new SqliteAgentWorkflowQueueStore({ db });
+
+    try {
+      const run = runStore.upsertRun(createRun('multi-job-stale-run'));
+      const firstJob = queueStore.upsertJob({
+        ...createJob('multi-job-stale-a'),
+        runId: 'multi-job-stale-run',
+      });
+      const secondJob = queueStore.upsertJob({
+        ...createJob('multi-job-stale-b'),
+        runId: 'multi-job-stale-run',
+      });
+      if (!run || !firstJob || !secondJob) {
+        throw new Error('Expected seeded run and jobs.');
+      }
+      const committed = queueStore.commitRunAndJobs(runStore, {
+        receiptKey: 'reconcile:multi-job-stale-run:cancelled',
+        operationId: 'reconcile:multi-job-stale-run',
+        operation: 'run_cancelled',
+        run: {
+          next: { ...run, status: 'cancelled', summary: 'Must not commit.' },
+          expected: { exists: true, version: 0, status: 'running' },
+        },
+        affectedJobs: [firstJob, secondJob].map((job, index) => ({
+          next: { ...job, status: 'cancelled' as const, resultRunStatus: 'cancelled' as const },
+          expected: {
+            exists: true,
+            version: index === 0 ? 0 : 99,
+            status: 'queued' as const,
+          },
+        })),
+      });
+
+      expect(committed.outcome).toBe('stale');
+      expect(runStore.getRun(run.id)).toEqual(run);
+      expect(queueStore.getJob(firstJob.id)).toEqual(firstJob);
+      expect(queueStore.getJob(secondJob.id)).toEqual(secondJob);
+      const receipt = db.prepare(`
+        SELECT outcome, reason FROM agent_run_workflow_receipts WHERE receipt_key = ?
+      `).get('reconcile:multi-job-stale-run:cancelled') as { outcome: string; reason: string };
+      expect(receipt.outcome).toBe('stale');
+      expect(receipt.reason).toContain('version 99 does not match 0');
+    } finally {
+      runStore.close();
+      queueStore.close();
+      db.close();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('rolls back run, job and applied receipt when receipt insertion fails', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-runtime-receipt-rollback-'));
+    const db = openAgentRuntimeSqliteDatabase(path.join(dir, 'runtime.db'));
+    const runStore = new SqliteAgentRunStore({ db });
+    const queueStore = new SqliteAgentWorkflowQueueStore({ db });
+
+    try {
+      const run = runStore.upsertRun(createRun('receipt-rollback-run'));
+      const job = queueStore.upsertJob({
+        ...createJob('receipt-rollback-job'),
+        runId: 'receipt-rollback-run',
+      });
+      if (!run || !job) {
+        throw new Error('Expected seeded run and job.');
+      }
+      const request = {
+        receiptKey: 'workflow.completed:receipt-rollback-job:1',
+        operationId: 'workflow.completed:receipt-rollback-job:1',
+        operation: 'workflow_completed' as const,
+        run: {
+          next: { ...run, status: 'completed' as const, summary: 'Completed.' },
+          expected: { exists: true, version: 0, status: 'running' as const },
+        },
+        affectedJobs: [{
+          next: { ...job, status: 'completed' as const, resultRunStatus: 'completed' as const },
+          expected: { exists: true, version: 0, status: 'queued' as const },
+          revokeFence: true,
+        }],
+      };
+      db.exec(`
+        CREATE TRIGGER fail_transition_receipt
+        BEFORE INSERT ON agent_run_workflow_receipts
+        BEGIN
+          SELECT RAISE(ABORT, 'injected transition receipt failure');
+        END;
+      `);
+
+      expect(() => queueStore.commitRunAndJobs(runStore, request)).toThrow(
+        'injected transition receipt failure',
+      );
+      expect(runStore.getRun(run.id)).toEqual(run);
+      expect(queueStore.getJob(job.id)).toEqual(job);
+      expect(db.prepare('SELECT COUNT(*) AS count FROM agent_run_workflow_receipts').get()).toEqual({ count: 0 });
+
+      db.exec('DROP TRIGGER fail_transition_receipt');
+      expect(queueStore.commitRunAndJobs(runStore, request).outcome).toBe('applied');
+      expect(runStore.getRun(run.id)?.status).toBe('completed');
+      expect(queueStore.getJob(job.id)?.status).toBe('completed');
+    } finally {
+      runStore.close();
+      queueStore.close();
+      db.close();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('rejects a stale fenced completion across two SQLite connections', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-runtime-two-writer-commit-'));
+    const dbPath = path.join(dir, 'runtime.db');
+    const firstDb = openAgentRuntimeSqliteDatabase(dbPath);
+    const secondDb = openAgentRuntimeSqliteDatabase(dbPath);
+    const firstRuns = new SqliteAgentRunStore({ db: firstDb });
+    const firstQueue = new SqliteAgentWorkflowQueueStore({ db: firstDb });
+    const secondRuns = new SqliteAgentRunStore({ db: secondDb });
+    const secondQueue = new SqliteAgentWorkflowQueueStore({ db: secondDb });
+
+    try {
+      const run = firstRuns.upsertRun(createRun('two-writer-run'));
+      const job = firstQueue.upsertJob({
+        ...createJob('two-writer-job'),
+        runId: 'two-writer-run',
+      });
+      if (!run || !job) {
+        throw new Error('Expected seeded run and job.');
+      }
+      const [firstClaim] = firstQueue.claimQueuedJobs({
+        workerId: 'worker-a',
+        now: '2026-04-26T15:00:01.000Z',
+        leaseMs: 1000,
+        limit: 1,
+      });
+      secondQueue.releaseExpiredLeases({ now: '2026-04-26T15:00:03.000Z' });
+      const [secondClaim] = secondQueue.claimQueuedJobs({
+        workerId: 'worker-b',
+        now: '2026-04-26T15:00:03.100Z',
+        leaseMs: 1000,
+        limit: 1,
+      });
+      const completion = (claim: UniversalAgentWorkflowJob, key: string) => ({
+        receiptKey: key,
+        operationId: key,
+        operation: 'workflow_completed' as const,
+        run: {
+          next: { ...run, status: 'completed' as const, summary: `Completed by ${claim.leaseOwner || 'worker'}.` },
+          expected: { exists: true, version: 0, status: 'running' as const },
+        },
+        affectedJobs: [{
+          next: {
+            ...claim,
+            status: 'completed' as const,
+            resultRunStatus: 'completed' as const,
+            leaseOwner: null,
+            leaseExpiresAt: null,
+          },
+          expected: {
+            exists: true,
+            version: claim.version ?? 0,
+            status: 'running' as const,
+            leaseOwner: claim.leaseOwner ?? null,
+            fencingToken: claim.fencingToken,
+          },
+          revokeFence: true,
+        }],
+      });
+
+      expect(firstQueue.commitRunAndJobs(
+        firstRuns,
+        completion(firstClaim, 'workflow.completed:two-writer-job:worker-a'),
+      ).outcome).toBe('stale');
+      expect(secondQueue.getJob(job.id)).toEqual(expect.objectContaining({
+        status: 'running',
+        leaseOwner: 'worker-b',
+        fencingToken: 2,
+      }));
+      expect(secondRuns.getRun(run.id)?.status).toBe('running');
+      expect(secondQueue.commitRunAndJobs(
+        secondRuns,
+        completion(secondClaim, 'workflow.completed:two-writer-job:worker-b'),
+      ).outcome).toBe('applied');
+      expect(firstRuns.getRun(run.id)?.status).toBe('completed');
+      expect(firstQueue.getJob(job.id)?.status).toBe('completed');
+    } finally {
+      firstRuns.close();
+      firstQueue.close();
+      secondRuns.close();
+      secondQueue.close();
+      firstDb.close();
+      secondDb.close();
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });

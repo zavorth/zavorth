@@ -1,19 +1,28 @@
 import {
   normalizeAgentWorkflowJobKind,
+  type UniversalAgentRun,
   type UniversalAgentWorkflowJob,
 } from './UniversalAgentRuntimeTypes.js';
+import type { AgentRunStore } from './flows/AgentRunStore.js';
+import { SqliteAgentRunStore } from './flows/SqliteAgentRunStore.js';
 import {
   AgentRuntimeSqliteDatabase,
   type AgentRuntimeSqliteDatabaseOptions,
 } from './AgentRuntimeSqliteDatabase.js';
 import {
   claimAgentWorkflowJob,
+  findAgentRunWorkflowExpectationFailures,
+  getAgentRunWorkflowJobUpsertOptions,
+  getAgentRunWorkflowRequestFingerprint,
+  getAgentRunWorkflowRunId,
   getAgentWorkflowJobFencingToken,
   getAgentWorkflowJobVersion,
   hasSameAgentWorkflowJobData,
   isTerminalAgentWorkflowJob,
   matchesAgentWorkflowJobUpsertExpectations,
   releaseExpiredAgentWorkflowJobLease,
+  type AgentRunWorkflowCommitRequest,
+  type AgentRunWorkflowCommitResult,
   type AgentWorkflowQueueClaimOptions,
   type AgentWorkflowQueueHeartbeatOptions,
   type AgentWorkflowQueueListOptions,
@@ -76,6 +85,7 @@ export class SqliteAgentWorkflowQueueStore implements AgentWorkflowQueueStore {
         retry: true,
         fencing: true,
         optimisticConcurrency: true,
+        atomicRunJobCommit: true,
       },
       location: this.location,
       notes: [
@@ -130,6 +140,80 @@ export class SqliteAgentWorkflowQueueStore implements AgentWorkflowQueueStore {
   ): UniversalAgentWorkflowJob | null {
     const upsert = this.database.get().transaction(() => this.upsertJobInTransaction(job, options));
     return upsert.immediate();
+  }
+
+  public commitRunAndJobs(
+    runStore: AgentRunStore,
+    request: AgentRunWorkflowCommitRequest,
+  ): AgentRunWorkflowCommitResult {
+    const runId = getAgentRunWorkflowRunId(request);
+    const requestFingerprint = getAgentRunWorkflowRequestFingerprint(request);
+    const db = this.database.get();
+    if (!(runStore instanceof SqliteAgentRunStore) || !runStore.usesAgentRuntimeDatabase(db)) {
+      throw new Error('SQLite atomic run/workflow commits require both stores on the same injected database.');
+    }
+    const readCurrent = (): Omit<AgentRunWorkflowCommitResult, 'outcome'> => ({
+      run: runStore.getRun(runId),
+      jobs: request.affectedJobs
+        .map((job) => this.getJob(job.next.id))
+        .filter((job): job is UniversalAgentWorkflowJob => Boolean(job)),
+    });
+    const commit = db.transaction((): AgentRunWorkflowCommitResult => {
+      const existingReceipts = db.prepare(`
+        SELECT receipt_key, operation_id, request_fingerprint, outcome
+        FROM agent_run_workflow_receipts
+        WHERE operation_id = ? OR receipt_key = ?
+      `).all(request.operationId, request.receiptKey) as Array<{
+        receipt_key: string;
+        operation_id: string;
+        request_fingerprint: string | null;
+        outcome: 'applied' | 'stale';
+      }>;
+      if (existingReceipts.length > 0) {
+        const exact = existingReceipts.length === 1
+          && existingReceipts[0].receipt_key === request.receiptKey
+          && existingReceipts[0].operation_id === request.operationId
+          && existingReceipts[0].request_fingerprint === requestFingerprint
+          ? existingReceipts[0]
+          : null;
+        if (!exact) {
+          throw new Error(`Atomic run/workflow receipt identity collision for operation ${request.operationId}.`);
+        }
+        return { ...readCurrent(), outcome: exact.outcome };
+      }
+
+      const currentRun = runStore.getRun(runId);
+      const currentJobs = request.affectedJobs.map((job) => this.getJob(job.next.id));
+      const failures = findAgentRunWorkflowExpectationFailures(request, currentRun, currentJobs);
+      if (failures.length > 0) {
+        this.insertTransitionReceipt(request, runId, requestFingerprint, 'stale', failures.join(' '));
+        return { ...readCurrent(), outcome: 'stale' };
+      }
+
+      let persistedRun: UniversalAgentRun | null = null;
+      if (request.run.next) {
+        persistedRun = runStore.upsertRunInTransaction(request.run.next, request.run.expected.exists
+          ? { expectedVersion: request.run.expected.version }
+          : {});
+        if (!persistedRun) {
+          throw new Error(`Optimistic concurrency conflict while committing agent run ${runId}.`);
+        }
+      }
+      const persistedJobs = request.affectedJobs.map((job) => {
+        const persisted = this.upsertJobInTransaction(
+          job.next,
+          getAgentRunWorkflowJobUpsertOptions(job.expected),
+          job.revokeFence,
+        );
+        if (!persisted) {
+          throw new Error(`Optimistic concurrency conflict while committing workflow job ${job.next.id}.`);
+        }
+        return persisted;
+      });
+      this.insertTransitionReceipt(request, runId, requestFingerprint, 'applied', null);
+      return { outcome: 'applied', run: persistedRun, jobs: persistedJobs };
+    });
+    return commit.immediate();
   }
 
   public claimQueuedJobs(options: AgentWorkflowQueueClaimOptions): UniversalAgentWorkflowJob[] {
@@ -235,10 +319,58 @@ export class SqliteAgentWorkflowQueueStore implements AgentWorkflowQueueStore {
     this.database.close();
   }
 
+  private insertTransitionReceipt(
+    request: AgentRunWorkflowCommitRequest,
+    runId: string,
+    requestFingerprint: string,
+    outcome: 'applied' | 'stale',
+    reason: string | null,
+  ): void {
+    const createdAt = request.run.next?.updatedAt || request.affectedJobs[0].next.updatedAt;
+    const receipt = {
+      receiptKey: request.receiptKey,
+      operationId: request.operationId,
+      requestFingerprint,
+      operation: request.operation,
+      runId,
+      jobIds: request.affectedJobs.map((job) => job.next.id),
+      outcome,
+      reason,
+      runExpectation: request.run.expected,
+      jobExpectations: request.affectedJobs.map((job) => ({
+        jobId: job.next.id,
+        expected: job.expected,
+        revokeFence: Boolean(job.revokeFence),
+      })),
+      createdAt,
+    };
+    this.database.get().prepare(`
+      INSERT INTO agent_run_workflow_receipts (
+        receipt_key, operation_id, request_fingerprint, operation, run_id, job_ids_json,
+        outcome, reason, created_at, receipt_json
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      request.receiptKey,
+      request.operationId,
+      requestFingerprint,
+      request.operation,
+      runId,
+      JSON.stringify(receipt.jobIds),
+      outcome,
+      reason,
+      createdAt,
+      JSON.stringify(receipt),
+    );
+  }
+
   private upsertJobInTransaction(
     job: UniversalAgentWorkflowJob,
     options: AgentWorkflowQueueUpsertOptions,
+    revokeFence = false,
   ): UniversalAgentWorkflowJob | null {
+    if (!this.database.get().inTransaction) {
+      throw new Error('Workflow job transaction participation requires an active SQLite transaction.');
+    }
     job = { ...job, kind: normalizeAgentWorkflowJobKind(job.kind) };
     const currentRow = this.getRow(job.id);
     if (!currentRow) {
@@ -260,16 +392,16 @@ export class SqliteAgentWorkflowQueueStore implements AgentWorkflowQueueStore {
     if (!matchesAgentWorkflowJobUpsertExpectations(current, options)) {
       return null;
     }
-    if (isTerminalAgentWorkflowJob(current)) {
-      return current.status === job.status ? current : null;
+    if (isTerminalAgentWorkflowJob(current) && current.status !== job.status) {
+      return null;
     }
-    if (hasSameAgentWorkflowJobData(current, job)) {
+    if (!revokeFence && (isTerminalAgentWorkflowJob(current) || hasSameAgentWorkflowJobData(current, job))) {
       return current;
     }
     return this.updateJob({
       ...job,
       version: currentRow.version + 1,
-      fencingToken: currentRow.fencing_token,
+      fencingToken: currentRow.fencing_token + (revokeFence ? 1 : 0),
     }, currentRow.version);
   }
 

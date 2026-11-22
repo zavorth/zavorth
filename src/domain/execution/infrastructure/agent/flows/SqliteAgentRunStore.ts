@@ -1,3 +1,4 @@
+import type { Database as SQLiteDatabase } from 'better-sqlite3';
 import type { UniversalAgentRun } from '../UniversalAgentRuntimeTypes.js';
 import {
   AgentRuntimeSqliteDatabase,
@@ -116,11 +117,18 @@ export class SqliteAgentRunStore implements AgentRunStore {
     this.database.close();
   }
 
-  private upsertRunInTransaction(
+  public usesAgentRuntimeDatabase(database: SQLiteDatabase): boolean {
+    return this.database.get() === database;
+  }
+
+  public upsertRunInTransaction(
     run: UniversalAgentRun,
     options: AgentRunUpsertOptions,
   ): UniversalAgentRun | null {
     const db = this.database.get();
+    if (!db.inTransaction) {
+      throw new Error('Agent run transaction participation requires an active SQLite transaction.');
+    }
     const currentRow = db.prepare(`
       SELECT ${RUN_COLUMNS} FROM agent_runs WHERE id = ?
     `).get(run.id) as AgentRunRow | undefined;

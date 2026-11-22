@@ -1,5 +1,7 @@
 import type { AgentRunExecutionOptions, AgentRunService } from './AgentRunService.js';
 import type {
+  AgentRunWorkflowCommitRequest,
+  AgentRunWorkflowCommitResult,
   AgentWorkflowQueueStore,
   AgentWorkflowQueueUpsertOptions,
 } from './AgentWorkflowQueueStore.js';
@@ -8,6 +10,7 @@ import type {
   UniversalAgentRequest,
   UniversalAgentRun,
   UniversalAgentRunResult,
+  UniversalAgentRunStatus,
   UniversalAgentWorkflowJob,
   UniversalApprovalRequest,
   UniversalReplyPacket,
@@ -33,8 +36,9 @@ export interface WorkflowWorkerContext {
     job: UniversalAgentWorkflowJob,
     options?: AgentWorkflowQueueUpsertOptions,
   ): UniversalAgentWorkflowJob | null;
-  persistRun(run: UniversalAgentRun): UniversalAgentRun;
+  commitRunAndJobs(request: AgentRunWorkflowCommitRequest): AgentRunWorkflowCommitResult;
   getRun(runId: string): UniversalAgentRun | null;
+  getPersistedRun(runId: string): UniversalAgentRun | null;
   refreshRuns(): void;
   refreshWorkflowJobs(): void;
   nowIso(): string;
@@ -44,6 +48,11 @@ export interface WorkflowWorkerContext {
 type WorkflowClaim = {
   owner: string;
   fencingToken: number;
+};
+
+type WorkflowRunExpectation = {
+  version: number;
+  status: UniversalAgentRunStatus;
 };
 
 type WorkflowExecutionFence = {
@@ -73,11 +82,58 @@ function isTerminalWorkflowStatus(job: UniversalAgentWorkflowJob): boolean {
   return job.status === 'completed' || job.status === 'failed' || job.status === 'cancelled';
 }
 
+function isTerminalRunStatus(status: UniversalAgentRunStatus): boolean {
+  return status === 'completed' || status === 'failed' || status === 'cancelled';
+}
+
+function isReconciliationCreatedCancellation(job: UniversalAgentWorkflowJob): boolean {
+  return job.status === 'cancelled' && Boolean(
+    job.metadata?.supersededByWorkflowJobId || job.metadata?.reconciliation,
+  );
+}
+
+function hasLiveWorkflowLease(job: UniversalAgentWorkflowJob, now: string): boolean {
+  if (!job.leaseOwner) {
+    return false;
+  }
+  const expiresAt = Date.parse(job.leaseExpiresAt || '');
+  return Number.isFinite(expiresAt) && expiresAt > Date.parse(now);
+}
+
 export class ZavorthAgentGatewayWorkflowWorker {
   private readonly ctx: WorkflowWorkerContext;
 
   constructor(context: WorkflowWorkerContext) {
     this.ctx = context;
+  }
+
+  public reconcileWorkflowStates(): void {
+    if (!this.ctx.workflowQueueStore.commitRunAndJobs) {
+      return;
+    }
+    const jobsByRun = new Map<string, UniversalAgentWorkflowJob[]>();
+    for (const job of this.listAllWorkflowJobs()) {
+      const jobs = jobsByRun.get(job.runId) || [];
+      jobs.push(job);
+      jobsByRun.set(job.runId, jobs);
+    }
+
+    for (const [runId, groupedJobs] of jobsByRun) {
+      const run = this.ctx.getPersistedRun(runId);
+      if (!run) {
+        continue;
+      }
+      const jobs = groupedJobs.sort((left, right) =>
+        right.updatedAt.localeCompare(left.updatedAt) || left.id.localeCompare(right.id));
+      const latest = jobs.find((job) => !isReconciliationCreatedCancellation(job)) || jobs[0];
+      if (isTerminalRunStatus(run.status)) {
+        this.reconcileTerminalRun(run, latest, jobs);
+      } else if (isTerminalWorkflowStatus(latest) && !isReconciliationCreatedCancellation(latest)) {
+        this.reconcileTerminalJob(run, latest, jobs);
+      } else {
+        this.reconcileApprovalSplit(run, latest);
+      }
+    }
   }
 
   public async processQueuedWorkflows(
@@ -92,32 +148,79 @@ export class ZavorthAgentGatewayWorkflowWorker {
     this.ctx.refreshWorkflowJobs();
     this.releaseExpiredWorkflowLeases();
     const jobs = this.claimQueuedWorkflowJobs(limit);
+    const jobsByRun = new Map<string, UniversalAgentWorkflowJob[]>();
+    for (const job of jobs) {
+      const grouped = jobsByRun.get(job.runId) || [];
+      grouped.push(job);
+      jobsByRun.set(job.runId, grouped);
+    }
     const results: UniversalAgentRunResult[] = [];
 
-    for (const job of jobs) {
-      const run = this.ctx.getRun(job.runId);
+    for (const [runId, claimedJobs] of jobsByRun) {
+      const run = this.ctx.getPersistedRun(runId);
       if (!run) {
-        const claim = this.ensureWorkflowClaim(job);
-        if (!claim) {
-          continue;
-        }
-        job.status = 'failed';
-        job.lastError = 'Original run not found to process the durable queue.';
-        job.updatedAt = this.ctx.nowIso();
-        job.failedAt = job.updatedAt;
-        this.clearWorkflowLease(job);
-        this.persistWorkflowClaim(job, claim);
+        this.failOrphanedWorkflowJobs(claimedJobs);
         continue;
       }
 
-      const result = await this.executeWorkflowJob(job, run, job.request || this.buildRequestFromRun(run), options);
-      this.ctx.runs.set(result.run.id, result.run);
-      this.ctx.workflowJobs.set(job.id, job);
-      this.ctx.persistRun(result.run);
+      const job = structuredClone(claimedJobs[0]);
+      const executionRun = structuredClone(run);
+      const result = await this.executeWorkflowJob(
+        job,
+        executionRun,
+        job.request || this.buildRequestFromRun(executionRun),
+        options,
+      );
       results.push(result);
     }
 
     return results;
+  }
+
+  private failOrphanedWorkflowJobs(claimedJobs: UniversalAgentWorkflowJob[]): void {
+    const anchor = structuredClone(claimedJobs[0]);
+    const anchorClaim = this.ensureWorkflowClaim(anchor);
+    if (!anchorClaim) {
+      return;
+    }
+    const siblings = this.retainWorkflowSiblings(anchor);
+    if (!siblings) {
+      return;
+    }
+    const failedAt = this.ctx.nowIso();
+    const message = 'Original run not found to process the durable queue.';
+    const operationId = `workflow.orphaned:${anchor.id}:${anchor.attempts}`;
+    const committed = this.ctx.commitRunAndJobs({
+      receiptKey: `${operationId}:${anchorClaim.fencingToken}`,
+      operationId,
+      operation: 'workflow_orphaned',
+      run: { next: null, expected: { exists: false } },
+      affectedJobs: [anchor, ...siblings].map((job, index) => {
+        const expected = index === 0
+          ? {
+              exists: true as const,
+              version: job.version ?? 0,
+              status: 'running' as const,
+              leaseOwner: anchorClaim.owner,
+              fencingToken: anchorClaim.fencingToken,
+            }
+          : this.workflowJobExpectation(job);
+        const status = index === 0 ? 'failed' : 'cancelled';
+        job.status = status;
+        job.lastError = message;
+        job.updatedAt = failedAt;
+        job.failedAt = status === 'failed' ? failedAt : null;
+        job.cancelledAt = status === 'cancelled' ? failedAt : null;
+        job.completedAt = null;
+        job.nextRunAt = null;
+        job.resultRunStatus = status;
+        this.clearWorkflowLease(job);
+        return { next: job, expected, revokeFence: true };
+      }),
+    });
+    if (committed.outcome !== 'applied') {
+      this.ctx.refreshWorkflowJobs();
+    }
   }
 
   public heartbeatWorkflowJob(
@@ -151,13 +254,29 @@ export class ZavorthAgentGatewayWorkflowWorker {
     if (!claim) {
       return { ok: false, run, replies: [] };
     }
-    if (!this.markWorkflowExecutionStarted(job, claim)) {
+    const siblings = this.retainWorkflowSiblings(job);
+    if (!siblings) {
       return this.ignoreStaleWorkflowCompletion(job, run);
     }
+    const persistedRun = this.ctx.getPersistedRun(run.id);
+    if (!persistedRun) {
+      return this.ignoreStaleWorkflowCompletion(job, run);
+    }
+    Object.assign(run, persistedRun);
+    if (isTerminalRunStatus(run.status)) {
+      return this.cancelWorkflowGroupForTerminalRun(run, job, siblings);
+    }
+    if (!this.markWorkflowExecutionStarted(job, run, claim, siblings)) {
+      return this.ignoreStaleWorkflowCompletion(job, run);
+    }
+    const runExpectation: WorkflowRunExpectation = {
+      version: run.version ?? 0,
+      status: run.status,
+    };
 
-    const fence = this.startWorkflowExecutionFence(job, claim, options.signal);
+    const fence = this.startWorkflowExecutionFence([job, ...siblings], claim, options.signal);
     try {
-      if (fence.lost()) {
+      if (fence.lost() || !this.isCurrentWorkflowRunExecution(run)) {
         return this.ignoreStaleWorkflowCompletion(job, run);
       }
       const result = await this.ctx.runService.resumeApprovedRun(run, request, {
@@ -167,12 +286,12 @@ export class ZavorthAgentGatewayWorkflowWorker {
       if (fence.lost()) {
         return this.ignoreStaleWorkflowCompletion(job, run);
       }
-      return this.finishWorkflowExecution(job, run, result, claim);
+      return this.finishWorkflowExecution(job, siblings, run, result, claim, runExpectation);
     } catch (error: unknown) {
       if (fence.lost()) {
         return this.ignoreStaleWorkflowCompletion(job, run);
       }
-      return this.failWorkflowExecution(job, run, error, claim);
+      return this.failWorkflowExecution(job, siblings, run, error, claim, runExpectation);
     } finally {
       fence.stop();
     }
@@ -209,11 +328,93 @@ export class ZavorthAgentGatewayWorkflowWorker {
       && job.fencingToken > 0;
   }
 
+  private retainWorkflowSiblings(
+    job: UniversalAgentWorkflowJob,
+  ): UniversalAgentWorkflowJob[] | null {
+    const siblings: UniversalAgentWorkflowJob[] = [];
+    const candidates = this.listAllWorkflowJobs()
+      .filter((candidate) => candidate.runId === job.runId && candidate.id !== job.id)
+      .sort((left, right) => left.id.localeCompare(right.id));
+    for (const candidate of candidates) {
+      if (isTerminalWorkflowStatus(candidate)) {
+        continue;
+      }
+      const sibling = structuredClone(candidate);
+      if (sibling.status === 'queued' && !this.ensureWorkflowClaim(sibling)) {
+        return null;
+      }
+      if (sibling.status === 'running' && !this.isCurrentWorkflowClaim(sibling)) {
+        return null;
+      }
+      siblings.push(sibling);
+    }
+    return siblings;
+  }
+
+  private isCurrentWorkflowRunExecution(run: UniversalAgentRun): boolean {
+    const persisted = this.ctx.getPersistedRun(run.id);
+    return Boolean(
+      persisted
+      && !isTerminalRunStatus(persisted.status)
+      && persisted.version === run.version
+      && persisted.status === run.status,
+    );
+  }
+
+  private cancelWorkflowGroupForTerminalRun(
+    run: UniversalAgentRun,
+    job: UniversalAgentWorkflowJob,
+    siblings: UniversalAgentWorkflowJob[],
+  ): UniversalAgentRunResult {
+    const operationId = `workflow.terminal-cleanup:${run.id}:${job.id}:${job.attempts}`;
+    const committed = this.ctx.commitRunAndJobs({
+      receiptKey: `${operationId}:${job.fencingToken ?? 0}`,
+      operationId,
+      operation: 'run_reconciled',
+      run: {
+        next: null,
+        expected: {
+          exists: true,
+          version: run.version ?? 0,
+          status: run.status,
+        },
+      },
+      affectedJobs: [job, ...siblings].map((affectedJob) => ({
+        next: this.buildReconciledTerminalJob(affectedJob, 'cancelled'),
+        expected: this.workflowJobExpectation(affectedJob),
+        revokeFence: true,
+      })),
+    });
+    if (committed.outcome !== 'applied') {
+      return this.ignoreStaleWorkflowCompletion(job, run);
+    }
+    return { ok: false, run: committed.run || run, replies: [] };
+  }
+
+  private workflowJobExpectation(
+    job: UniversalAgentWorkflowJob,
+  ): AgentRunWorkflowCommitRequest['affectedJobs'][number]['expected'] {
+    return {
+      exists: true,
+      version: job.version ?? 0,
+      status: job.status,
+      leaseOwner: job.leaseOwner ?? null,
+      fencingToken: job.fencingToken ?? 0,
+    };
+  }
+
   private markWorkflowExecutionStarted(
     job: UniversalAgentWorkflowJob,
+    run: UniversalAgentRun,
     claim: WorkflowClaim,
+    siblings: UniversalAgentWorkflowJob[],
   ): boolean {
     const startedAt = this.ctx.nowIso();
+    const runExpectation: WorkflowRunExpectation = {
+      version: run.version ?? 0,
+      status: run.status,
+    };
+    const operationId = `workflow.started:${job.id}:${job.attempts}`;
     job.updatedAt = startedAt;
     job.lastError = null;
     job.metadata = {
@@ -221,11 +422,34 @@ export class ZavorthAgentGatewayWorkflowWorker {
       startedAt,
       startedBy: claim.owner,
     };
-    return this.persistWorkflowClaim(job, claim);
+    run.updatedAt = startedAt;
+    run.metadata = {
+      ...(run.metadata || {}),
+      durableWorkflowExecution: {
+        operationId,
+        jobId: job.id,
+        leaseOwner: claim.owner,
+        fencingToken: claim.fencingToken,
+      },
+    };
+    const committed = this.ctx.commitRunAndJobs({
+      receiptKey: `${operationId}:${claim.fencingToken}`,
+      operationId,
+      operation: 'workflow_started',
+      run: {
+        next: run,
+        expected: { exists: true, ...runExpectation },
+      },
+      affectedJobs: [job, ...siblings].map((affectedJob) => ({
+        next: affectedJob,
+        expected: this.workflowJobExpectation(affectedJob),
+      })),
+    });
+    return committed.outcome === 'applied';
   }
 
   private startWorkflowExecutionFence(
-    job: UniversalAgentWorkflowJob,
+    jobs: UniversalAgentWorkflowJob[],
     claim: WorkflowClaim,
     parentSignal?: AbortSignal | null,
   ): WorkflowExecutionFence {
@@ -239,13 +463,18 @@ export class ZavorthAgentGatewayWorkflowWorker {
 
     let lost = false;
     const renew = () => {
-      const heartbeat = this.heartbeatWorkflowJob(job.id, claim.fencingToken);
-      if (!heartbeat) {
-        lost = true;
-        controller.abort();
-        return;
+      for (const job of jobs) {
+        if (job.status !== 'running' || job.leaseOwner !== claim.owner) {
+          continue;
+        }
+        const heartbeat = this.heartbeatWorkflowJob(job.id, job.fencingToken);
+        if (!heartbeat) {
+          lost = true;
+          controller.abort();
+          return;
+        }
+        Object.assign(job, heartbeat);
       }
-      Object.assign(job, heartbeat);
     };
     renew();
     const timer = setInterval(renew, Math.max(100, Math.floor(this.ctx.workflowLeaseMs / 3)));
@@ -262,10 +491,19 @@ export class ZavorthAgentGatewayWorkflowWorker {
 
   private finishWorkflowExecution(
     job: UniversalAgentWorkflowJob,
+    siblings: UniversalAgentWorkflowJob[],
     run: UniversalAgentRun,
     result: UniversalAgentRunResult,
     claim: WorkflowClaim,
+    runExpectation: WorkflowRunExpectation,
   ): UniversalAgentRunResult {
+    const jobExpectation = {
+      exists: true as const,
+      version: job.version ?? 0,
+      status: 'running' as const,
+      leaseOwner: claim.owner,
+      fencingToken: claim.fencingToken,
+    };
     const completed = result.ok && result.run.status !== 'failed' && result.run.status !== 'cancelled';
     const failureMessage = completed ? null : this.resolveWorkflowFailureMessage(result.run);
     const finishedAt = this.ctx.nowIso();
@@ -285,18 +523,51 @@ export class ZavorthAgentGatewayWorkflowWorker {
       ...(job.metadata || {}),
       finishedAt,
     };
-    if (!this.persistWorkflowClaim(job, claim)) {
-      return this.ignoreStaleWorkflowCompletion(job, run);
+    const operation = job.status === 'completed'
+      ? 'workflow_completed'
+      : job.status === 'queued'
+        ? 'workflow_retry'
+        : 'workflow_failed';
+    const operationId = `${operation}:${job.id}:${job.attempts}`;
+    this.clearDurableWorkflowExecution(result.run);
+    const committed = this.ctx.commitRunAndJobs({
+      receiptKey: `${operationId}:${claim.fencingToken}`,
+      operationId,
+      operation,
+      run: {
+        next: result.run,
+        expected: { exists: true, ...runExpectation },
+      },
+      affectedJobs: [
+        {
+          next: job,
+          expected: jobExpectation,
+          revokeFence: job.status !== 'queued',
+        },
+        ...this.buildCancelledSiblingTransitions(siblings, job.id, finishedAt),
+      ],
+    });
+    if (committed.outcome !== 'applied') {
+      return this.ignoreStaleWorkflowCompletion(job, result.run);
     }
     return result;
   }
 
   private failWorkflowExecution(
     job: UniversalAgentWorkflowJob,
+    siblings: UniversalAgentWorkflowJob[],
     run: UniversalAgentRun,
     error: unknown,
     claim: WorkflowClaim,
+    runExpectation: WorkflowRunExpectation,
   ): UniversalAgentRunResult {
+    const jobExpectation = {
+      exists: true as const,
+      version: job.version ?? 0,
+      status: 'running' as const,
+      leaseOwner: claim.owner,
+      fencingToken: claim.fencingToken,
+    };
     const failedAt = this.ctx.nowIso();
     const message = normalizeText(errorMessage(error), 'Durable executor failed to resume execution.');
     this.applyWorkflowFailure(job, run, message, failedAt);
@@ -318,7 +589,27 @@ export class ZavorthAgentGatewayWorkflowWorker {
         maxAttempts: job.maxAttempts,
       },
     });
-    if (!this.persistWorkflowClaim(job, claim)) {
+    const operation = retryScheduled ? 'workflow_retry' : 'workflow_failed';
+    const operationId = `${operation}:${job.id}:${job.attempts}`;
+    this.clearDurableWorkflowExecution(run);
+    const committed = this.ctx.commitRunAndJobs({
+      receiptKey: `${operationId}:${claim.fencingToken}`,
+      operationId,
+      operation,
+      run: {
+        next: run,
+        expected: { exists: true, ...runExpectation },
+      },
+      affectedJobs: [
+        {
+          next: job,
+          expected: jobExpectation,
+          revokeFence: !retryScheduled,
+        },
+        ...this.buildCancelledSiblingTransitions(siblings, job.id, failedAt),
+      ],
+    });
+    if (committed.outcome !== 'applied') {
       return this.ignoreStaleWorkflowCompletion(job, run);
     }
     return {
@@ -328,20 +619,259 @@ export class ZavorthAgentGatewayWorkflowWorker {
     };
   }
 
-  private persistWorkflowClaim(
-    job: UniversalAgentWorkflowJob,
-    claim: WorkflowClaim,
-  ): boolean {
-    const persisted = this.ctx.persistWorkflowJob(job, {
-      expectedLeaseOwner: claim.owner,
-      expectedFencingToken: claim.fencingToken,
-      expectedVersion: job.version,
+  private buildCancelledSiblingTransitions(
+    siblings: UniversalAgentWorkflowJob[],
+    authoritativeJobId: string,
+    cancelledAt: string,
+  ): AgentRunWorkflowCommitRequest['affectedJobs'] {
+    return siblings.map((sibling) => {
+      const next = structuredClone(sibling);
+      next.status = 'cancelled';
+      next.resultRunStatus = 'cancelled';
+      next.cancelledAt = cancelledAt;
+      next.completedAt = null;
+      next.failedAt = null;
+      next.nextRunAt = null;
+      next.updatedAt = cancelledAt;
+      next.metadata = {
+        ...(sibling.metadata || {}),
+        supersededByWorkflowJobId: authoritativeJobId,
+      };
+      this.clearWorkflowLease(next);
+      return {
+        next,
+        expected: this.workflowJobExpectation(sibling),
+        revokeFence: true,
+      };
     });
-    if (!persisted) {
-      return false;
+  }
+
+  private clearDurableWorkflowExecution(run: UniversalAgentRun): void {
+    if (!run.metadata || !('durableWorkflowExecution' in run.metadata)) {
+      return;
     }
-    Object.assign(job, persisted);
-    return true;
+    const metadata = { ...run.metadata };
+    delete metadata.durableWorkflowExecution;
+    run.metadata = metadata;
+  }
+
+  private listAllWorkflowJobs(): UniversalAgentWorkflowJob[] {
+    const jobs: UniversalAgentWorkflowJob[] = [];
+    let cursor: { updatedAt: string; id: string } | undefined;
+    let page: UniversalAgentWorkflowJob[];
+    do {
+      page = this.ctx.workflowQueueStore.listJobs({ limit: 200, cursor });
+      jobs.push(...page);
+      const last = page[page.length - 1];
+      cursor = last ? { updatedAt: last.updatedAt, id: last.id } : cursor;
+    } while (page.length === 200);
+    return jobs;
+  }
+
+  private reconcileTerminalRun(
+    run: UniversalAgentRun,
+    latest: UniversalAgentWorkflowJob,
+    jobs: UniversalAgentWorkflowJob[],
+  ): void {
+    const hasTerminalConflict = isTerminalWorkflowStatus(latest)
+      && latest.status !== run.status
+      && !isReconciliationCreatedCancellation(latest);
+    if (hasTerminalConflict) {
+      const conflictRun: UniversalAgentRun = {
+        ...structuredClone(run),
+        status: latest.status,
+      };
+      this.commitReconciliation(run, latest, conflictRun, [{
+        next: structuredClone(latest),
+        expected: this.workflowJobExpectation(latest),
+      }], 'terminal-conflict');
+    }
+
+    const activeJobs = jobs.filter((job) => !isTerminalWorkflowStatus(job));
+    if (activeJobs.length === 0) {
+      return;
+    }
+    const affectedJobs = activeJobs.map((job) => {
+      const status = !hasTerminalConflict && job.id === latest.id ? run.status : 'cancelled';
+      return {
+        next: this.buildReconciledTerminalJob(job, status),
+        expected: this.workflowJobExpectation(job),
+        revokeFence: true,
+      };
+    });
+    const cleanupAnchor = activeJobs.find((job) => job.id === latest.id) || activeJobs[0];
+    this.commitReconciliation(run, cleanupAnchor, null, affectedJobs, 'terminal-cleanup');
+  }
+
+  private reconcileTerminalJob(
+    run: UniversalAgentRun,
+    latest: UniversalAgentWorkflowJob,
+    jobs: UniversalAgentWorkflowJob[],
+  ): void {
+    const now = this.ctx.nowIso();
+    const status = latest.status;
+    const summary = status === 'failed'
+      ? normalizeText(latest.lastError, 'Durable workflow failure recovered after an interrupted persistence transition.')
+      : status === 'cancelled'
+        ? 'Durable workflow cancellation recovered after an interrupted persistence transition.'
+        : 'Durable workflow completion recovered after an interrupted persistence transition.';
+    const nextRun: UniversalAgentRun = {
+      ...structuredClone(run),
+      status,
+      summary,
+      updatedAt: now,
+      events: [
+        ...structuredClone(run.events),
+        {
+          id: `${latest.id}:reconciled:${latest.version ?? 0}`,
+          runId: run.id,
+          kind: 'status',
+          title: 'Durable workflow state reconciled',
+          detail: summary,
+          status: status === 'failed' ? 'failed' : 'done',
+          createdAt: now,
+          metadata: {
+            workflowJobId: latest.id,
+            reconciliation: 'terminal-job',
+          },
+        },
+      ],
+    };
+    const affectedJobs: AgentRunWorkflowCommitRequest['affectedJobs'] = [{
+      next: { ...structuredClone(latest), resultRunStatus: status },
+      expected: this.workflowJobExpectation(latest),
+    }];
+    for (const job of jobs.slice(1)) {
+      if (!isTerminalWorkflowStatus(job)) {
+        affectedJobs.push({
+          next: this.buildReconciledTerminalJob(job, 'cancelled'),
+          expected: this.workflowJobExpectation(job),
+          revokeFence: true,
+        });
+      }
+    }
+    this.commitReconciliation(run, latest, nextRun, affectedJobs);
+  }
+
+  private reconcileApprovalSplit(run: UniversalAgentRun, latest: UniversalAgentWorkflowJob): void {
+    const approval = run.approvals.find((candidate) => candidate.id === latest.approvalId);
+    if (approval?.status !== 'approved') {
+      return;
+    }
+    const now = this.ctx.nowIso();
+    if (run.status === 'queued' && latest.status === 'waiting_approval') {
+      this.commitReconciliation(run, latest, null, [{
+        next: {
+          ...structuredClone(latest),
+          status: 'queued',
+          resultRunStatus: 'queued',
+          nextRunAt: latest.nextRunAt || now,
+          updatedAt: now,
+        },
+        expected: this.workflowJobExpectation(latest),
+      }]);
+      return;
+    }
+    if (run.status !== 'waiting_approval' || !['queued', 'running'].includes(latest.status)) {
+      return;
+    }
+    const requeueExpiredLease = latest.status === 'running';
+    if (requeueExpiredLease && hasLiveWorkflowLease(latest, now)) {
+      return;
+    }
+    const nextRun: UniversalAgentRun = {
+      ...structuredClone(run),
+      status: 'queued',
+      summary: 'Approved durable execution state recovered after an interrupted persistence transition.',
+      updatedAt: now,
+      events: [
+        ...structuredClone(run.events),
+        {
+          id: `${latest.id}:approval-reconciled:${latest.version ?? 0}`,
+          runId: run.id,
+          kind: 'status',
+          title: 'Approved workflow state reconciled',
+          detail: requeueExpiredLease
+            ? 'The expired workflow lease was requeued with its previous fence revoked.'
+            : 'The approved workflow job remained authoritative while the run state was repaired.',
+          status: 'done',
+          createdAt: now,
+          metadata: {
+            workflowJobId: latest.id,
+            reconciliation: requeueExpiredLease ? 'approval-lease-requeue' : 'approval-split',
+          },
+        },
+      ],
+    };
+    const nextJob = structuredClone(latest);
+    if (requeueExpiredLease) {
+      nextJob.status = 'queued';
+      nextJob.resultRunStatus = 'queued';
+      nextJob.nextRunAt = now;
+      nextJob.updatedAt = now;
+      nextJob.metadata = {
+        ...(nextJob.metadata || {}),
+        leaseRecoveredAt: now,
+      };
+      this.clearWorkflowLease(nextJob);
+    }
+    this.commitReconciliation(run, latest, nextRun, [{
+      next: nextJob,
+      expected: this.workflowJobExpectation(latest),
+      revokeFence: requeueExpiredLease,
+    }], requeueExpiredLease ? 'approval-lease-requeue' : 'approval-split');
+  }
+
+  private buildReconciledTerminalJob(
+    job: UniversalAgentWorkflowJob,
+    status: 'completed' | 'failed' | 'cancelled',
+  ): UniversalAgentWorkflowJob {
+    const now = this.ctx.nowIso();
+    const next = {
+      ...structuredClone(job),
+      status,
+      resultRunStatus: status,
+      completedAt: status === 'completed' ? now : null,
+      failedAt: status === 'failed' ? now : null,
+      cancelledAt: status === 'cancelled' ? now : null,
+      nextRunAt: null,
+      updatedAt: now,
+      metadata: {
+        ...(job.metadata || {}),
+        reconciledAt: now,
+        reconciliation: 'legacy-split-state',
+      },
+    };
+    this.clearWorkflowLease(next);
+    return next;
+  }
+
+  private commitReconciliation(
+    run: UniversalAgentRun,
+    anchor: UniversalAgentWorkflowJob,
+    nextRun: UniversalAgentRun | null,
+    affectedJobs: AgentRunWorkflowCommitRequest['affectedJobs'],
+    purpose = 'state-repair',
+  ): void {
+    const operationId = `workflow.reconciled:${purpose}:${run.id}:${anchor.id}:${run.version ?? 0}:${anchor.version ?? 0}`;
+    const committed = this.ctx.commitRunAndJobs({
+      receiptKey: `${operationId}:${nextRun?.status || run.status}`,
+      operationId,
+      operation: 'run_reconciled',
+      run: {
+        next: nextRun,
+        expected: {
+          exists: true,
+          version: run.version ?? 0,
+          status: run.status,
+        },
+      },
+      affectedJobs,
+    });
+    if (committed.outcome !== 'applied') {
+      this.ctx.refreshRuns();
+      this.ctx.refreshWorkflowJobs();
+    }
   }
 
   private ignoreStaleWorkflowCompletion(
@@ -381,15 +911,15 @@ export class ZavorthAgentGatewayWorkflowWorker {
     const now = this.ctx.nowIso();
     const existing = this.findWorkflowJob(run.id, approval.id);
     if (existing && !isTerminalWorkflowStatus(existing)) {
-      existing.request = this.serializeRequestForWorkflow(request, run);
-      existing.status = status;
-      existing.updatedAt = now;
-      existing.maxAttempts = Math.max(1, existing.maxAttempts || this.ctx.workflowMaxAttempts);
+      const updated = structuredClone(existing);
+      updated.request = this.serializeRequestForWorkflow(request, run);
+      updated.status = status;
+      updated.updatedAt = now;
+      updated.maxAttempts = Math.max(1, updated.maxAttempts || this.ctx.workflowMaxAttempts);
       if (status === 'queued') {
-        existing.nextRunAt = existing.nextRunAt || now;
+        updated.nextRunAt = updated.nextRunAt || now;
       }
-      this.ctx.workflowJobs.set(existing.id, existing);
-      return existing;
+      return updated;
     }
 
     const job: UniversalAgentWorkflowJob = {
@@ -419,7 +949,6 @@ export class ZavorthAgentGatewayWorkflowWorker {
         channel: run.channel,
       },
     };
-    this.ctx.workflowJobs.set(job.id, job);
     return job;
   }
 
