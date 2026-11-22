@@ -1,129 +1,96 @@
-import fs from 'node:fs';
-import path from 'node:path';
+#!/usr/bin/env node
 import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import { analyzeGovernance } from './test-governance/core/analysis.mjs';
+import { buildHistory } from './test-governance/core/history.mjs';
+import { normalizeExecutionReport } from './test-governance/core/reports.mjs';
+import { budgetForGroup } from './test-governance/core/recommendations.mjs';
+import { readJsonBounded, writeJsonAtomic } from './test-governance/adapters/filesystem.mjs';
+import { governanceRoot, loadGovernanceValidator, readGovernanceConfig } from './test-governance/schemas.mjs';
 
-/**
- * Test time ratchet
- *
- * Fails when a Jest group exceeds its declared wall-clock budget. Fast groups
- * use the default or per-group fast budget; slow groups are checked only when a
- * full or sharded budget is explicitly configured. Fast budgets are refreshed
- * from a complete, unsharded report via --update-baseline.
- *
- * Input is the JSON report emitted by scripts/run-jest-ci-groups.mjs --report.
- */
+const repoRoot = governanceRoot;
+const baselinePath = 'config/test-time-ratchet.json';
 
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const baselinePath = path.join(repoRoot, 'config', 'test-time-ratchet.json');
-
-const BASELINE_MARGIN = 1.25;
-
-function readJson(filePath) {
-  return JSON.parse(fs.readFileSync(filePath, 'utf8'));
-}
-
-function budgetForGroup(baseline, groupId, lane, shard) {
-  if (lane === 'slow') {
-    const overrides = (shard ? baseline.shardBudgetSeconds : baseline.slowBudgetSeconds) || {};
-    return Object.prototype.hasOwnProperty.call(overrides, groupId) ? overrides[groupId] : null;
-  }
-
-  const overrides = baseline.fastBudgetSeconds || {};
-  if (Object.prototype.hasOwnProperty.call(overrides, groupId)) {
-    return overrides[groupId];
-  }
-  return baseline.defaultFastBudgetSeconds;
-}
-
-/**
- * Pure comparison between a measured report and the declared budgets.
- * Returns the budgeted groups whose measured seconds exceed their budget.
- */
 export function evaluateTimeRatchet(report, baseline) {
   const groups = Array.isArray(report.groups) ? report.groups : [];
   return groups
-    .map((group) => ({
-      id: group.id,
-      measuredSeconds: Math.round(group.durationMs / 1000),
-      budgetSeconds: budgetForGroup(baseline, group.id, group.lane, report.selection?.shard),
-    }))
+    .map((group) => {
+      if (!Number.isFinite(group.durationMs) || group.durationMs < 0 || group.durationMs > 86_400_000) {
+        throw new Error(`Invalid duration for Jest group ${String(group.id)}.`);
+      }
+      const budgetSeconds = budgetForGroup(baseline, group.id, group.lane, report.selection?.shard);
+      if (budgetSeconds !== null && (!Number.isFinite(budgetSeconds) || budgetSeconds < 0)) {
+        throw new Error(`Invalid budget for Jest group ${String(group.id)}.`);
+      }
+      return {
+        id: group.id,
+        measuredSeconds: Math.round(group.durationMs / 1000),
+        budgetSeconds,
+      };
+    })
     .filter((entry) => entry.budgetSeconds !== null && entry.measuredSeconds > entry.budgetSeconds);
 }
 
-/**
- * Builds a baseline from a measured report, adding headroom so ordinary machine
- * variance does not turn the gate red. Only fast groups get a budget entry.
- */
-export function buildBaselineFromReport(report, baseline) {
-  const groups = Array.isArray(report.groups) ? report.groups : [];
-  const fastBudgetSeconds = {};
-  for (const group of groups) {
-    if (group.lane !== 'fast') continue;
-    const measuredSeconds = group.durationMs / 1000;
-    fastBudgetSeconds[group.id] = Math.max(1, Math.ceil((measuredSeconds * BASELINE_MARGIN) / 30) * 30);
-  }
-  return {
-    ...baseline,
-    defaultFastBudgetSeconds: baseline?.defaultFastBudgetSeconds ?? 300,
-    fastBudgetSeconds,
-  };
+export function suggestBaselineWithoutMutation(entries, { baseline, policy, generatedAt }) {
+  const history = buildHistory({ reports: entries, policy, generatedAt });
+  return analyzeGovernance({ history, baseline, policy, generatedAt });
+}
+
+function optionValue(name) {
+  const prefix = `--${name}=`;
+  const argument = process.argv.find((arg) => arg.startsWith(prefix));
+  return argument ? argument.slice(prefix.length) : null;
 }
 
 function main() {
   const args = process.argv.slice(2);
-  const reportArg = args.find((arg) => arg.startsWith('--report='));
+  const reportArg = optionValue('report');
   const updateBaseline = args.includes('--update-baseline');
-
   if (!reportArg) {
-    console.error('Usage: node scripts/test-time-ratchet.mjs --report=<path> [--update-baseline]');
-    console.error('Generate the report with: node scripts/run-jest-ci-groups.mjs --fast --report=<path>');
+    console.error('Usage: node scripts/test-time-ratchet.mjs --report=<path> [--update-baseline] [--suggestion-output=<path>]');
+    console.error('--update-baseline is advisory and never modifies config/test-time-ratchet.json.');
     process.exit(1);
   }
-
-  const reportPath = path.resolve(repoRoot, reportArg.slice('--report='.length));
-  if (!fs.existsSync(reportPath)) {
-    console.error(`Report not found: ${reportArg}`);
-    process.exit(1);
-  }
-  const report = readJson(reportPath);
+  const validator = loadGovernanceValidator();
+  const policy = readGovernanceConfig('config/test-governance/policy.json', 'policy', validator);
+  const input = readJsonBounded(repoRoot, reportArg, policy.limits.maxReportBytes);
+  const entry = normalizeExecutionReport(input, {
+    validate: validator.validate,
+    source: reportArg,
+    trusted: false,
+    allowReportTrust: false,
+  });
+  const report = entry.report;
+  const baseline = readJsonBounded(repoRoot, baselinePath, policy.limits.maxReportBytes);
 
   if (updateBaseline) {
-    if (report.selection?.shard || (report.selection?.mode && report.selection.mode !== 'full')) {
-      console.error('Fast budgets can only be refreshed from a complete, unsharded report.');
-      process.exit(1);
-    }
-    const baseline = fs.existsSync(baselinePath) ? readJson(baselinePath) : null;
-    const next = buildBaselineFromReport(report, baseline);
-    fs.mkdirSync(path.dirname(baselinePath), { recursive: true });
-    fs.writeFileSync(baselinePath, `${JSON.stringify(next, null, 2)}\n`);
-    console.log(`[test-time-ratchet] baseline updated for ${Object.keys(next.fastBudgetSeconds).length} fast group(s).`);
+    const analysis = suggestBaselineWithoutMutation([entry], {
+      baseline,
+      policy,
+      generatedAt: new Date().toISOString(),
+    });
+    validator.validate('analysis', analysis);
+    const output = optionValue('suggestion-output') || 'coverage/test-time-baseline-suggestion.json';
+    writeJsonAtomic(repoRoot, output, analysis);
+    console.log(`[test-time-ratchet] advisory analysis written to ${output}; no configuration was changed.`);
+    console.log(`[test-time-ratchet] ${analysis.baselineSuggestions.length} eligible suggestion(s); trusted cross-run samples are required.`);
     return;
   }
 
-  if (!fs.existsSync(baselinePath)) {
-    console.error('Missing baseline at config/test-time-ratchet.json.');
-    console.error('Run: node scripts/test-time-ratchet.mjs --report=<path> --update-baseline');
-    process.exit(1);
-  }
-
-  const baseline = readJson(baselinePath);
   const violations = evaluateTimeRatchet(report, baseline);
-
   console.log('======================================================');
   console.log('   ZAVORTH TEST TIME RATCHET (declared budgets)');
   console.log('======================================================');
-  const groups = Array.isArray(report.groups) ? report.groups : [];
-  for (const group of groups) {
+  for (const group of report.groups) {
     const measuredSeconds = Math.round(group.durationMs / 1000);
-    const budgetSeconds = budgetForGroup(baseline, group.id, group.lane, report.selection?.shard);
+    const budgetSeconds = budgetForGroup(baseline, group.id, group.lane, report.selection.shard);
     if (budgetSeconds === null) continue;
     const status = measuredSeconds > budgetSeconds ? '[OVER]' : '[OK]';
     console.log(`  ${status.padEnd(7, ' ')} ${group.id.padEnd(22, ' ')} ${measuredSeconds}s / budget ${budgetSeconds}s`);
   }
-
   if (violations.length > 0) {
-    console.error(`\n[test-time-ratchet] FAIL: ${violations.length} group(s) exceeded their declared budget: ${violations.map((v) => v.id).join(', ')}`);
-    console.error('Move slow tests to the slow lane, split the group, or refresh budgets with --update-baseline if the growth is expected.');
+    console.error(`\n[test-time-ratchet] FAIL: ${violations.length} group(s) exceeded their declared budget: ${violations.map((violation) => violation.id).join(', ')}`);
+    console.error('Review trusted nightly baseline and shard suggestions; no budget is changed automatically.');
     process.exit(1);
   }
   console.log('\n[test-time-ratchet] PASS: all measured groups are within their declared time budgets.');
@@ -131,5 +98,10 @@ function main() {
 
 const isDirectRun = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isDirectRun) {
-  main();
+  try {
+    main();
+  } catch (error) {
+    console.error(`[test-time-ratchet] ${error instanceof Error ? error.message : String(error)}`);
+    process.exit(1);
+  }
 }

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "kind": "test-governance.desktop-canary",
+  "mode": "advisory",
+  "owner": "desktop",
+  "paths": [
+    "tests/apps/zavorth-desktop/WorkspaceTrustControl.test.ts"
+  ],
+  "promotion": {
+    "requiredTrustedRuns": 10,
+    "requireCompleteRuns": true,
+    "requireNoTimeouts": true,
+    "requireWithinBudget": true,
+    "requireFullOwnership": true
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zavorth.local/contracts/test-governance/policy.v1.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "kind", "limits", "retention", "trust", "baseline", "shards", "desktop"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "kind": { "const": "test-governance.policy" },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["maxReportBytes", "maxHistoryBytes", "maxReports", "maxDepth", "maxGroups", "maxFilesPerReport", "maxPathLength", "maxDurationMs", "maxRuns", "maxObservations", "maxFileProfiles", "maxConflicts", "maxConflictHashes", "maxFindings", "maxInsufficientEvidence", "maxDiscardReasons"],
+      "properties": {
+        "maxReportBytes": { "const": 5242880 },
+        "maxHistoryBytes": { "const": 20971520 },
+        "maxReports": { "type": "integer", "minimum": 1, "maximum": 2000 },
+        "maxDepth": { "type": "integer", "minimum": 1, "maximum": 16 },
+        "maxGroups": { "type": "integer", "minimum": 1, "maximum": 256 },
+        "maxFilesPerReport": { "type": "integer", "minimum": 1, "maximum": 10000 },
+        "maxPathLength": { "type": "integer", "minimum": 128, "maximum": 4096 },
+        "maxDurationMs": { "const": 86400000 },
+        "maxRuns": { "type": "integer", "minimum": 1, "maximum": 90 },
+        "maxObservations": { "type": "integer", "minimum": 1, "maximum": 100000 },
+        "maxFileProfiles": { "type": "integer", "minimum": 1, "maximum": 100000 },
+        "maxConflicts": { "type": "integer", "minimum": 1, "maximum": 5000 },
+        "maxConflictHashes": { "type": "integer", "minimum": 2, "maximum": 100 },
+        "maxFindings": { "type": "integer", "minimum": 1, "maximum": 1000 },
+        "maxInsufficientEvidence": { "type": "integer", "minimum": 1, "maximum": 1000 },
+        "maxDiscardReasons": { "type": "integer", "minimum": 2, "maximum": 256 }
+      }
+    },
+    "retention": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["groupDays", "fileDays", "fileSamples"],
+      "properties": {
+        "groupDays": { "const": 90 },
+        "fileDays": { "const": 14 },
+        "fileSamples": { "const": 5 }
+      }
+    },
+    "trust": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["branch", "events"],
+      "properties": {
+        "branch": { "const": "main" },
+        "events": { "type": "array", "uniqueItems": true, "items": { "enum": ["push", "schedule", "workflow_dispatch"] }, "minItems": 3, "maxItems": 3 }
+      }
+    },
+    "baseline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["windowDays", "minimumSamples", "percentile", "margin", "roundSeconds", "algorithmVersion"],
+      "properties": {
+        "windowDays": { "const": 30 },
+        "minimumSamples": { "const": 5 },
+        "percentile": { "const": 95 },
+        "margin": { "const": 1.1 },
+        "roundSeconds": { "const": 30 },
+        "algorithmVersion": { "const": "baseline-p95-v1" }
+      }
+    },
+    "shards": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["minimumFiles", "minimumSamples", "minimumImprovementRatio", "maximumShardCount", "algorithmVersion"],
+      "properties": {
+        "minimumFiles": { "type": "integer", "minimum": 2, "maximum": 100 },
+        "minimumSamples": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "minimumImprovementRatio": { "type": "number", "minimum": 0.01, "maximum": 1 },
+        "maximumShardCount": { "type": "integer", "minimum": 1, "maximum": 32 },
+        "algorithmVersion": { "const": "lpt-advisory-v1" }
+      }
+    },
+    "desktop": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["requiredTrustedRuns", "canaryArtifact"],
+      "properties": {
+        "requiredTrustedRuns": { "const": 10 },
+        "canaryArtifact": { "const": "desktop-test-inventory" }
+      }
+    }
+  }
+}
