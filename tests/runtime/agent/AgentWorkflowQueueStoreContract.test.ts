@@ -635,6 +635,40 @@ function runAtomicCommitContract(
   };
 
   describe(name, () => {
+    it('commits and exactly replays a run-only cancellation without workflow jobs', () => {
+      const { runStore, queueStore, cleanup } = createStores();
+      try {
+        const run = runStore.upsertRun(createRun('atomic-run-only-cancel'));
+        if (!run) {
+          throw new Error('Expected a seeded run-only cancellation state.');
+        }
+        const request: AgentRunWorkflowCommitRequest = {
+          receiptKey: 'run-only-cancel:receipt',
+          operationId: 'run-only-cancel',
+          operation: 'run_cancelled',
+          run: {
+            next: {
+              ...run,
+              status: 'cancelled',
+              summary: 'Cancelled without workflow jobs.',
+              updatedAt: '2026-04-26T15:00:02.000Z',
+            },
+            expected: { exists: true, version: run.version ?? 0, status: 'running' },
+          },
+          affectedJobs: [],
+        };
+
+        expect(commit(runStore, queueStore, request).outcome).toBe('applied');
+        expect(commit(runStore, queueStore, structuredClone(request)).outcome).toBe('applied');
+        expect(runStore.getRun(run.id)).toEqual(expect.objectContaining({
+          status: 'cancelled',
+          version: 1,
+        }));
+      } finally {
+        cleanup();
+      }
+    });
+
     it('replays the original outcome and rejects receipt identity collisions without mutation', () => {
       const { runStore, queueStore, cleanup } = createStores();
       try {

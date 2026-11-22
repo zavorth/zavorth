@@ -184,6 +184,15 @@ function buildService() {
   const supervisedExecutionGateway = {
     cancelAction: jest.fn(async () => ({ actionId: 'mission-gui-1', status: 'cancelled' })),
   };
+  const agentGateway = {
+    cancelRun: jest.fn(async () => ({
+      ok: true,
+      outcome: 'cancelled',
+      run: { id: 'run-gui-1', status: 'cancelled' },
+      abortedExecutions: 1,
+      error: null,
+    })),
+  };
   const conversationService = {
     processChatSend: jest.fn(async () => ({
       sessionId: 'session-gui-1',
@@ -200,6 +209,7 @@ function buildService() {
       getChannelActions: () => channelActions,
       getProviderReadiness: () => providerReadiness,
       getSupervisedExecutionGateway: () => supervisedExecutionGateway,
+      getAgentGateway: () => agentGateway,
       getConversationService: () => conversationService,
     })),
     permissionService,
@@ -208,6 +218,7 @@ function buildService() {
     channelActions,
     providerReadiness,
     supervisedExecutionGateway,
+    agentGateway,
     conversationService,
   };
 }
@@ -239,6 +250,7 @@ describe('Runtime API v1 GUI readiness certification', () => {
       ['GET', '/api/v1/events?sessionId=session-gui-1'],
       ['POST', '/api/v1/approvals/perm-gui-1/approve', { note: 'Approved from GUI.' }],
       ['POST', '/api/v1/approvals/perm-gui-1/deny', { reason: 'Denied from GUI.' }],
+      ['POST', '/api/v1/runs/run-gui-1/cancel', { reason: 'User cancelled this run.' }],
       ['POST', '/api/v1/missions/mission-gui-1/cancel', { reason: 'User cancelled.' }],
       ['POST', '/api/v1/providers/openrouter/test', {}],
       ['POST', '/api/v1/channels/telegram/action', { actionId: 'status' }],

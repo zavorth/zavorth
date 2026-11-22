@@ -329,7 +329,7 @@ export class WebAppNodeRouteService {
       return true;
     }
 
-    if (pathname === '/api/domain/surface/web/nodes/invoke' && req.method === 'POST') {
+    if (pathname === '/api/web/nodes/invoke' && req.method === 'POST') {
       if (!deps.nodeInvoke || !deps.nodeMesh) {
         deps.writeJson(res, { ok: false, error: 'Invoke do Node Mesh unavailable.' }, 503);
         return true;

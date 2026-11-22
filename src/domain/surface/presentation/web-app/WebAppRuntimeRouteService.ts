@@ -124,7 +124,7 @@ export type WebAppRuntimeRouteDeps = {
   runtime: SharedSurfaceRuntime;
   realtime: WebRealtimeService;
   gatewayRuntime?: ZavorthGatewayRuntimeService | null;
-  agentGateway?: Pick<ZavorthAgentGateway, 'buildSnapshot' | 'approve' | 'reject' | 'handle'> & Partial<Pick<ZavorthAgentGateway, 'resolveApprovalIntent' | 'steer'>> | null;
+  agentGateway?: Pick<ZavorthAgentGateway, 'buildSnapshot' | 'approve' | 'reject' | 'handle'> & Partial<Pick<ZavorthAgentGateway, 'resolveApprovalIntent' | 'steer' | 'queryRuns' | 'cancelRun'>> | null;
   runtimeGateway: ZavorthGatewayService | null;
   runtimeSessionTools: ZavorthSessionToolsService | null;
   sessionTools: ZavorthSessionToolsService | null;

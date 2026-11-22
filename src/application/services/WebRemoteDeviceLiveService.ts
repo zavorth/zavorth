@@ -421,6 +421,8 @@ export class SatelliteDeviceLiveService {
       results: results.map((result) => ({
         invocationId: result.invocationId,
         ok: result.ok,
+        version: result.version,
+        fencingToken: result.fencingToken,
         resultSummary: result.resultSummary,
         stdout: result.stdout || null,
         stderr: result.stderr || null,
@@ -435,11 +437,16 @@ export class SatelliteDeviceLiveService {
   }
 
   private async executeAssignment(assignment: NodeInvocationRecord): Promise<NodeHostExecutionResult> {
-    return this.hostCapabilityService.executeAssignment({
+    const execution = await this.hostCapabilityService.executeAssignment({
       id: assignment.id,
       capabilityId: assignment.capabilityId,
       action: assignment.action,
       payload: assignment.payload || null,
     });
+    return {
+      ...execution,
+      version: assignment.version,
+      fencingToken: assignment.fencingToken,
+    };
   }
 }

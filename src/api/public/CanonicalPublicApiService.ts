@@ -36,6 +36,7 @@ import type {
   CanonicalProviderMeshDTO,
   CanonicalProviderTestResultDTO,
   CanonicalReceiptsDTO,
+  CanonicalRunCancelResultDTO,
   CanonicalRuntimeHealthDTO,
   CanonicalRuntimeStatusDTO,
 } from '../../contracts/public/rest/runtime-api-v1-dto.js';
@@ -833,6 +834,87 @@ export class CanonicalPublicApiService implements CanonicalPublicApiPort {
         policyReceipt: policy.receipt,
         summary: 'Mission cancellation was refused by the supervised runtime.',
         nextAction: 'Refresh mission state; only pending, dry-run or cancellable running actions can be cancelled.',
+      });
+    }
+  }
+
+  public async cancelRun(input: {
+    runId: string;
+    requestedBy?: string | null;
+    reason?: string | null;
+  }): Promise<CanonicalRunCancelResultDTO> {
+    const runId = normalizeActionId(input.runId);
+    const policy = this.evaluateActionPolicy({
+      surface: 'tool',
+      operation: 'run.cancel',
+      target: runId || 'unknown-run',
+      risk: 'safe',
+      rule: 'GOVERNED_RUN_CANCEL',
+      reasons: ['Operator requested durable run cancellation through the governed public API.'],
+    });
+    if (!runId) {
+      return this.buildGovernedActionResult({
+        action: 'run.cancel',
+        target: 'unknown-run',
+        status: 'not_found',
+        ok: false,
+        result: null,
+        policyReceipt: policy.receipt,
+        summary: 'Run id is required.',
+        nextAction: 'Retry with a concrete universal agent run id.',
+      });
+    }
+    if (!policy.allowed) {
+      return this.resultFromDeniedPolicy('run.cancel', runId, policy.receipt);
+    }
+    const gateway = this.runtime.getAgentGateway?.() || null;
+    if (!gateway) {
+      return this.buildGovernedActionResult({
+        action: 'run.cancel',
+        target: runId,
+        status: 'runtime_unavailable',
+        ok: false,
+        result: null,
+        policyReceipt: policy.receipt,
+        summary: 'No universal agent run cancellation runtime is attached to this API surface.',
+        nextAction: 'Attach the agent gateway before cancelling universal runs through /api/v1.',
+      });
+    }
+    try {
+      const result = await gateway.cancelRun(runId, {
+        requestedBy: normalizeActor(input.requestedBy),
+        reason: input.reason || 'Cancelled through public API v1.',
+      });
+      const status: CanonicalGovernedActionStatus = result.outcome === 'cancelled'
+        ? 'applied'
+        : result.outcome;
+      const applied = result.outcome === 'cancelled';
+      return this.buildGovernedActionResult({
+        action: 'run.cancel',
+        target: runId,
+        status,
+        ok: applied,
+        result,
+        policyReceipt: policy.receipt,
+        summary: applied
+          ? 'Durable run cancellation was applied before local interruption.'
+          : `Durable run cancellation returned ${result.outcome}.`,
+        nextAction: applied
+          ? 'Review the cancellation receipt and runtime events.'
+          : 'Refresh run authority before retrying; no local interruption was requested for a rejected transition.',
+      });
+    } catch (error: unknown) {
+      return this.buildGovernedActionResult({
+        action: 'run.cancel',
+        target: runId,
+        status: 'blocked',
+        ok: false,
+        result: {
+          error: error instanceof Error ? error.message : String(error),
+        },
+        policyReceipt: policy.receipt,
+        summary: 'Run cancellation was refused by the universal agent runtime.',
+        nextAction: 'Refresh run state and preserve the current terminal decision before retrying.',
       });
     }
   }

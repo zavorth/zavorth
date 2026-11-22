@@ -131,14 +131,17 @@ export class NodeHeartbeatService {
 
     let acceptedResults = 0;
     for (const result of input.results || []) {
-      const completed = this.invokeService.completeInvocation(input.nodeId, result);
-      if (completed) {
-        acceptedResults += 1;
+      const completion = this.invokeService.completeInvocation(input.nodeId, result);
+      if (completion.outcome !== 'applied') {
+        continue;
+      }
+      acceptedResults += 1;
+      if (completion.record) {
         this.liveNodeRegistry.recordInvocationCompleted({
-          nodeId: completed.nodeId,
-          invocationId: completed.id,
-          ok: completed.ok,
-          resultSummary: completed.resultSummary,
+          nodeId: completion.record.nodeId,
+          invocationId: completion.record.id,
+          ok: completion.record.ok,
+          resultSummary: completion.record.resultSummary,
         });
       }
     }

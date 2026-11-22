@@ -768,6 +768,7 @@ describe('ZavorthAgentGateway', () => {
           sessionId: 'session-echo-tool-runtime',
         }),
       }),
+      expect.objectContaining({ idempotencyKey: `${pending.run.id}:echo_hands`, attempt: 1 }),
     );
     expect(approved).toEqual(
       expect.objectContaining({
@@ -873,11 +874,13 @@ describe('ZavorthAgentGateway', () => {
     );
   });
 
-  it('rejects a pending universal approval without calling the executor', async () => {
+  it('rejects a pending universal approval and atomically cancels every active sibling', async () => {
     const executor = jest.fn();
+    const workflowQueueStore = new MemoryAgentWorkflowQueueStore();
     const gateway = new ZavorthAgentGateway({
       now: () => new Date('2026-04-26T13:20:00.000Z'),
       idFactory: createIdFactory(),
+      workflowQueueStore,
       executor,
     });
 
@@ -888,6 +891,21 @@ describe('ZavorthAgentGateway', () => {
       text: 'edite o arquivo principal',
       requestedTools: ['write_file'],
     });
+
+    const sibling = workflowQueueStore.upsertJob({
+      ...createWorkflowJobForRun(
+        pending.run,
+        'reject-expired-sibling',
+        'running',
+        '2026-04-26T13:19:00.000Z',
+      ),
+      approvalId: 'reject-expired-sibling-approval',
+      leaseExpiresAt: '2026-04-26T13:19:30.000Z',
+    });
+    expect(sibling).not.toBeNull();
+    expect(workflowQueueStore.releaseExpiredLeases({
+      now: '2026-04-26T13:19:31.000Z',
+    })).toEqual([expect.objectContaining({ id: sibling!.id, status: 'queued' })]);
 
     const rejected = await gateway.reject(pending.run.id);
 
@@ -924,6 +942,206 @@ describe('ZavorthAgentGateway', () => {
         }),
       ]),
     );
+    expect(workflowQueueStore.listJobs()).toHaveLength(2);
+    expect(workflowQueueStore.listJobs()).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: sibling!.id, status: 'cancelled', leaseOwner: null }),
+      expect.objectContaining({ id: rejected?.workflowJob?.id, status: 'cancelled', leaseOwner: null }),
+    ]));
+    expect(workflowQueueStore.releaseExpiredLeases({
+      now: '2026-04-26T13:21:00.000Z',
+    })).toEqual([]);
+  });
+
+  it('cancels a run without workflow jobs and leaves its terminal state unchanged on replay', () => {
+    const runStore = new MemoryAgentRunStore();
+    const run = runStore.upsertRun({
+      ...createWorkflowRun('run-only-cancel', '2026-04-26T13:24:00.000Z'),
+      status: 'running',
+    });
+    const gateway = new ZavorthAgentGateway({
+      now: () => new Date('2026-04-26T13:25:00.000Z'),
+      runStore,
+    });
+
+    const cancelled = gateway.cancelRun(run.id, {
+      reason: 'Operator stopped the direct run.',
+      requestedBy: 'operator-test',
+    });
+
+    expect(cancelled).toEqual(expect.objectContaining({
+      ok: true,
+      outcome: 'cancelled',
+      abortedExecutions: 0,
+      workflowJobs: [],
+    }));
+    expect(cancelled.run).toEqual(expect.objectContaining({
+      id: run.id,
+      status: 'cancelled',
+      version: 1,
+      metadata: expect.objectContaining({
+        durableCancellation: expect.objectContaining({
+          requestedBy: 'operator-test',
+          reason: 'Operator stopped the direct run.',
+          interruptionRequested: true,
+        }),
+      }),
+    }));
+    const terminal = runStore.getRun(run.id);
+    expect(gateway.cancelRun(run.id)).toEqual(expect.objectContaining({
+      ok: false,
+      outcome: 'already_terminal',
+      run: terminal,
+    }));
+    expect(runStore.getRun(run.id)).toEqual(terminal);
+  });
+
+  it('commits direct-run cancellation before abort and records its late finalization as stale', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-agent-direct-cancel-race-'));
+    const stores = createSqliteGatewayStores(path.join(dir, 'runtime.db'));
+    let markStarted: () => void = () => undefined;
+    const started = new Promise<void>((resolve) => {
+      markStarted = resolve;
+    });
+    let abortSawDurableCancellation = false;
+    const gateway = new ZavorthAgentGateway({
+      now: () => new Date('2026-04-26T13:25:15.000Z'),
+      runStore: stores.runStore,
+      workflowQueueStore: stores.workflowQueueStore,
+      executor: async ({ run, signal, authority }) => {
+        expect(authority).toBeDefined();
+        markStarted();
+        await new Promise<void>((resolve) => {
+          signal?.addEventListener('abort', () => {
+            abortSawDurableCancellation = stores.runStore.getRun(run.id)?.status === 'cancelled';
+            resolve();
+          }, { once: true });
+        });
+        return {
+          status: 'completed',
+          summary: 'Late direct completion.',
+          replyText: 'Late direct completion.',
+        };
+      },
+    });
+    let handling: ReturnType<ZavorthAgentGateway['handle']> | null = null;
+
+    try {
+      handling = gateway.handle({
+        userId: 'grey',
+        channel: 'web',
+        sessionId: 'session-direct-cancel-race',
+        text: 'run directly until cancellation',
+        requestedTools: [],
+      });
+      await started;
+      const [activeRun] = gateway.queryRuns({
+        sessionId: 'session-direct-cancel-race',
+        status: ['queued', 'thinking', 'running'],
+        limit: 1,
+      }).runs;
+      expect(activeRun).toBeDefined();
+
+      expect(gateway.cancelRun(activeRun!.run.id)).toEqual(expect.objectContaining({
+        outcome: 'cancelled',
+        abortedExecutions: 1,
+        workflowJobs: [],
+      }));
+      const result = await handling;
+      handling = null;
+
+      expect(abortSawDurableCancellation).toBe(true);
+      expect(result).toEqual(expect.objectContaining({
+        ok: false,
+        run: expect.objectContaining({ status: 'cancelled' }),
+        replies: [],
+      }));
+      expect(stores.db.prepare(`
+        SELECT operation, outcome, reason FROM agent_run_workflow_receipts
+        WHERE run_id = ? AND operation = 'workflow_completed'
+      `).get(activeRun!.run.id)).toEqual(expect.objectContaining({
+        operation: 'workflow_completed',
+        outcome: 'stale',
+        reason: expect.stringContaining('already terminal with status cancelled'),
+      }));
+    } finally {
+      if (handling) {
+        const activeRun = gateway.queryRuns({ sessionId: 'session-direct-cancel-race', limit: 1 }).runs[0];
+        if (activeRun) {
+          gateway.cancelRun(activeRun.run.id);
+        }
+        await handling;
+      }
+      stores.db.close();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it('reports already terminal without mutation when completion commits before cancellation', async () => {
+    const gateway = new ZavorthAgentGateway({
+      now: () => new Date('2026-04-26T13:25:30.000Z'),
+      idFactory: createIdFactory(),
+      executor: () => ({
+        status: 'completed',
+        summary: 'Completed before cancellation.',
+        replyText: 'Completed.',
+      }),
+    });
+    const completed = await gateway.handle({
+      userId: 'grey',
+      channel: 'web',
+      sessionId: 'session-completion-before-cancel',
+      text: 'complete before cancellation',
+      requestedTools: [],
+    });
+    const terminal = gateway.getRun(completed.run.id);
+
+    expect(gateway.cancelRun(completed.run.id)).toEqual(expect.objectContaining({
+      ok: false,
+      outcome: 'already_terminal',
+      run: terminal,
+      workflowJobs: [],
+      abortedExecutions: 0,
+    }));
+    expect(gateway.getRun(completed.run.id)).toEqual(terminal);
+  });
+
+  it('orders cancellation and approval by their persisted commit order', async () => {
+    const first = new ZavorthAgentGateway({
+      now: () => new Date('2026-04-26T13:26:00.000Z'),
+      idFactory: createIdFactory(),
+    });
+    const cancelFirst = await first.handle({
+      userId: 'grey',
+      channel: 'web',
+      sessionId: 'session-cancel-before-approval',
+      text: 'edit after cancellation',
+      requestedTools: ['write_file'],
+    });
+
+    expect(first.cancelRun(cancelFirst.run.id).outcome).toBe('cancelled');
+    await expect(first.approve(cancelFirst.run.approvals[0].id)).resolves.toBeNull();
+    expect(first.getRun(cancelFirst.run.id)?.status).toBe('cancelled');
+
+    const second = new ZavorthAgentGateway({
+      now: () => new Date('2026-04-26T13:27:00.000Z'),
+      idFactory: createIdFactory(),
+    });
+    const approvalFirst = await second.handle({
+      userId: 'grey',
+      channel: 'web',
+      sessionId: 'session-approval-before-cancel',
+      text: 'edit before cancellation',
+      requestedTools: ['write_file'],
+    });
+    const approved = await second.approve(approvalFirst.run.approvals[0].id);
+    expect(approved?.run.status).toBe('queued');
+
+    const cancelled = second.cancelRun(approvalFirst.run.id);
+    expect(cancelled.outcome).toBe('cancelled');
+    expect(cancelled.workflowJobs).toEqual([
+      expect.objectContaining({ status: 'cancelled', leaseOwner: null }),
+    ]);
+    expect(second.getRun(approvalFirst.run.id)?.status).toBe('cancelled');
   });
 
   it('persists run history through the configured store', async () => {
@@ -1515,6 +1733,233 @@ describe('ZavorthAgentGateway', () => {
     expect(staleReceipt?.reason).toContain('fencing token does not match');
     stores.db.close();
     fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it('commits cancellation before abort and records the late completion as stale across restart', async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-agent-cancel-completion-race-'));
+    const dbPath = path.join(dir, 'runtime.db');
+    const stores = createSqliteGatewayStores(dbPath);
+    const seed = new ZavorthAgentGateway({
+      now: () => new Date('2026-04-26T14:11:59.000Z'),
+      runStore: stores.runStore,
+      workflowQueueStore: stores.workflowQueueStore,
+    });
+    const pending = await seed.handle({
+      userId: 'grey',
+      channel: 'web',
+      sessionId: 'session-cancel-completion-race',
+      text: 'execute until the operator cancels',
+      requestedTools: ['write_file'],
+    });
+    await seed.approve(pending.run.approvals[0].id);
+    const sibling = stores.workflowQueueStore.upsertJob({
+      ...createWorkflowJobForRun(
+        pending.run,
+        'cancel-completion-sibling',
+        'queued',
+        '2026-04-26T14:11:59.500Z',
+      ),
+      approvalId: 'cancel-completion-sibling-approval',
+    });
+    let markStarted: () => void = () => undefined;
+    let abortObserved = false;
+    const started = new Promise<void>((resolve) => {
+      markStarted = resolve;
+    });
+    const worker = new ZavorthAgentGateway({
+      now: () => new Date('2026-04-26T14:12:00.000Z'),
+      runStore: stores.runStore,
+      workflowQueueStore: stores.workflowQueueStore,
+      workflowWorkerId: 'worker-cancel-completion',
+      workflowLeaseMs: 60_000,
+      executor: async ({ run }) => {
+        markStarted();
+        const signal = run.metadata.voiceAbortSignal as AbortSignal | undefined;
+        if (!signal || typeof signal.addEventListener !== 'function') {
+          throw new Error('Expected the durable execution abort signal.');
+        }
+        await new Promise<void>((resolve) => {
+          if (signal.aborted) {
+            abortObserved = true;
+            resolve();
+            return;
+          }
+          signal.addEventListener('abort', () => {
+            abortObserved = true;
+            resolve();
+          }, { once: true });
+        });
+        return {
+          status: 'completed',
+          summary: 'Late completion must not overwrite cancellation.',
+          replyText: 'Late completion.',
+        };
+      },
+    });
+    let processing: ReturnType<ZavorthAgentGateway['processQueuedWorkflows']> | null = null;
+
+    try {
+      processing = worker.processQueuedWorkflows();
+      await started;
+      const cancelled = worker.cancelRun(pending.run.id, {
+        reason: 'Operator cancelled the in-flight workflow.',
+        requestedBy: 'operator-race-test',
+      });
+
+      expect(cancelled).toEqual(expect.objectContaining({
+        ok: true,
+        outcome: 'cancelled',
+        abortedExecutions: 1,
+      }));
+      expect(stores.runStore.getRun(pending.run.id)).toEqual(expect.objectContaining({
+        status: 'cancelled',
+      }));
+      expect(stores.workflowQueueStore.listJobs()).toHaveLength(2);
+      expect(stores.workflowQueueStore.listJobs()).toEqual(expect.arrayContaining([
+        expect.objectContaining({ id: sibling!.id, status: 'cancelled', fencingToken: 2, leaseOwner: null }),
+        expect.objectContaining({ approvalId: pending.run.approvals[0].id, status: 'cancelled', fencingToken: 2, leaseOwner: null }),
+      ]));
+
+      const processed = await processing;
+      processing = null;
+      expect(abortObserved).toBe(true);
+      expect(processed).toEqual([
+        expect.objectContaining({
+          ok: false,
+          run: expect.objectContaining({ status: 'cancelled' }),
+          replies: [],
+        }),
+      ]);
+      const staleReceipt = stores.db.prepare(`
+        SELECT operation, outcome, reason FROM agent_run_workflow_receipts
+        WHERE run_id = ? AND operation = 'workflow_completed' AND outcome = 'stale'
+      `).get(pending.run.id) as { operation: string; outcome: string; reason: string } | undefined;
+      expect(staleReceipt).toEqual(expect.objectContaining({
+        operation: 'workflow_completed',
+        outcome: 'stale',
+      }));
+      expect(staleReceipt?.reason).toContain('already terminal with status cancelled');
+
+      const terminal = stores.runStore.getRun(pending.run.id);
+      expect(worker.cancelRun(pending.run.id)).toEqual(expect.objectContaining({
+        outcome: 'already_terminal',
+        run: terminal,
+      }));
+      expect(stores.workflowQueueStore.releaseExpiredLeases({
+        now: '2026-04-26T14:20:00.000Z',
+      })).toEqual([]);
+      const receiptCount = stores.db.prepare(`
+        SELECT COUNT(*) AS count FROM agent_run_workflow_receipts WHERE run_id = ?
+      `).get(pending.run.id) as { count: number };
+
+      new ZavorthAgentGateway({
+        now: () => new Date('2026-04-26T14:21:00.000Z'),
+        runStore: stores.runStore,
+        workflowQueueStore: stores.workflowQueueStore,
+      });
+      expect(stores.runStore.getRun(pending.run.id)).toEqual(terminal);
+      expect(stores.db.prepare(`
+        SELECT COUNT(*) AS count FROM agent_run_workflow_receipts WHERE run_id = ?
+      `).get(pending.run.id)).toEqual(receiptCount);
+    } finally {
+      if (processing) {
+        worker.cancelRun(pending.run.id);
+        await processing;
+      }
+      stores.db.close();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it.each([
+    { maxAttempts: 1, lateOperation: 'workflow_failed' },
+    { maxAttempts: 3, lateOperation: 'workflow_retry' },
+  ])('does not persist $lateOperation after cancellation wins the late failure race', async ({ maxAttempts, lateOperation }) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), `zavorth-agent-cancel-${lateOperation}-race-`));
+    const stores = createSqliteGatewayStores(path.join(dir, 'runtime.db'));
+    const seed = new ZavorthAgentGateway({
+      now: () => new Date('2026-04-26T14:12:59.000Z'),
+      runStore: stores.runStore,
+      workflowQueueStore: stores.workflowQueueStore,
+      workflowMaxAttempts: maxAttempts,
+    });
+    const pending = await seed.handle({
+      userId: 'grey',
+      channel: 'web',
+      sessionId: 'session-cancel-retry-race',
+      text: 'fail only after cancellation',
+      requestedTools: ['write_file'],
+    });
+    await seed.approve(pending.run.approvals[0].id);
+    let markStarted: () => void = () => undefined;
+    const started = new Promise<void>((resolve) => {
+      markStarted = resolve;
+    });
+    const worker = new ZavorthAgentGateway({
+      now: () => new Date('2026-04-26T14:13:00.000Z'),
+      runStore: stores.runStore,
+      workflowQueueStore: stores.workflowQueueStore,
+      workflowWorkerId: 'worker-cancel-retry',
+      workflowLeaseMs: 60_000,
+      workflowMaxAttempts: maxAttempts,
+      executor: async ({ run }) => {
+        markStarted();
+        const signal = run.metadata.voiceAbortSignal as AbortSignal | undefined;
+        if (!signal || typeof signal.addEventListener !== 'function') {
+          throw new Error('Expected the durable execution abort signal.');
+        }
+        await new Promise<void>((resolve) => {
+          if (signal.aborted) {
+            resolve();
+            return;
+          }
+          signal.addEventListener('abort', () => resolve(), { once: true });
+        });
+        throw new Error('Late executor failure must not schedule a retry.');
+      },
+    });
+    let processing: ReturnType<ZavorthAgentGateway['processQueuedWorkflows']> | null = null;
+
+    try {
+      processing = worker.processQueuedWorkflows();
+      await started;
+      expect(worker.cancelRun(pending.run.id)).toEqual(expect.objectContaining({
+        outcome: 'cancelled',
+        abortedExecutions: 1,
+      }));
+      const processed = await processing;
+      processing = null;
+
+      expect(processed).toEqual([
+        expect.objectContaining({
+          ok: false,
+          run: expect.objectContaining({ status: 'cancelled' }),
+          replies: [],
+        }),
+      ]);
+      expect(stores.workflowQueueStore.listJobs()).toEqual([
+        expect.objectContaining({
+          status: 'cancelled',
+          nextRunAt: null,
+          leaseOwner: null,
+        }),
+      ]);
+      const lateReceipts = stores.db.prepare(`
+        SELECT operation, outcome, reason FROM agent_run_workflow_receipts
+        WHERE run_id = ? ORDER BY rowid ASC
+      `).all(pending.run.id) as Array<{ operation: string; outcome: string; reason: string | null }>;
+      expect(lateReceipts).toEqual(expect.arrayContaining([
+        expect.objectContaining({ operation: lateOperation, outcome: 'stale' }),
+      ]));
+      await expect(worker.processQueuedWorkflows()).resolves.toEqual([]);
+    } finally {
+      if (processing) {
+        worker.cancelRun(pending.run.id);
+        await processing;
+      }
+      stores.db.close();
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it('backs off failed workflow jobs and retries when the next run time arrives', async () => {

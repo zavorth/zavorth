@@ -170,7 +170,7 @@ export type ZavorthCliRuntime = {
     | 'approve'
     | 'reject'
     | 'steer'
-  > | null;
+  > & Partial<Pick<ZavorthAgentGateway, 'cancelRun' | 'queryRuns'>> | null;
   executePrompt?: (prompt: string, options?: { sessionId?: string }) => Promise<string>;
 };
 
@@ -247,7 +247,7 @@ export type ZavorthCliServiceOverrides = {
     | 'approve'
     | 'reject'
     | 'steer'
-  > | null;
+  > & Partial<Pick<ZavorthAgentGateway, 'cancelRun' | 'queryRuns'>> | null;
   commandService?: SurfaceCommandBoundary;
 };
 

@@ -315,8 +315,12 @@ export function getAgentRunWorkflowRequestFingerprint(request: AgentRunWorkflowC
 }
 
 export function getAgentRunWorkflowRunId(request: AgentRunWorkflowCommitRequest): string {
-  if (!request.receiptKey.trim() || !request.operationId.trim() || request.affectedJobs.length === 0) {
-    throw new Error('Atomic run/workflow commits require a receipt, operation and at least one affected job.');
+  if (!request.receiptKey.trim() || !request.operationId.trim()) {
+    throw new Error('Atomic run/workflow commits require a receipt and operation.');
+  }
+  const runId = request.run.next?.id || request.affectedJobs[0]?.next.runId;
+  if (!runId) {
+    throw new Error('Atomic run/workflow commits require a run or at least one affected job.');
   }
   const jobIds = new Set<string>();
   for (const job of request.affectedJobs) {
@@ -325,7 +329,6 @@ export function getAgentRunWorkflowRunId(request: AgentRunWorkflowCommitRequest)
     }
     jobIds.add(job.next.id);
   }
-  const runId = request.run.next?.id || request.affectedJobs[0].next.runId;
   if (request.affectedJobs.some((job) => job.next.runId !== runId)) {
     throw new Error('Every affected workflow job must belong to the committed run.');
   }

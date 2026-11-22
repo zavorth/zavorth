@@ -21,6 +21,23 @@ export type ZavorthAgentGatewayProcessQueueOptions = AgentRunExecutionOptions & 
   limit?: number;
 };
 
+export type WorkflowRunCancellationOptions = {
+  operation: 'run_cancelled' | 'approval_rejected';
+  approvalId?: string | null;
+  reason?: string | null;
+  requestedBy?: string | null;
+};
+
+export type WorkflowRunCancellationResult = {
+  ok: boolean;
+  outcome: 'cancelled' | 'already_terminal' | 'not_found' | 'conflict';
+  run: UniversalAgentRun | null;
+  replies: UniversalReplyPacket[];
+  workflowJobs: UniversalAgentWorkflowJob[];
+  abortedExecutions: number;
+  error: string | null;
+};
+
 export interface WorkflowWorkerContext {
   workflowQueueStore: AgentWorkflowQueueStore;
   workflowJobs: Map<string, UniversalAgentWorkflowJob>;
@@ -102,6 +119,7 @@ function hasLiveWorkflowLease(job: UniversalAgentWorkflowJob, now: string): bool
 
 export class ZavorthAgentGatewayWorkflowWorker {
   private readonly ctx: WorkflowWorkerContext;
+  private readonly executionControllers = new Map<string, Set<AbortController>>();
 
   constructor(context: WorkflowWorkerContext) {
     this.ctx = context;
@@ -134,6 +152,186 @@ export class ZavorthAgentGatewayWorkflowWorker {
         this.reconcileApprovalSplit(run, latest);
       }
     }
+  }
+
+  public cancelRun(
+    runId: string,
+    options: WorkflowRunCancellationOptions,
+  ): WorkflowRunCancellationResult {
+    this.ctx.refreshRuns();
+    this.ctx.refreshWorkflowJobs();
+    const targetRun = this.ctx.getPersistedRun(runId);
+    if (!targetRun) {
+      return {
+        ok: false,
+        outcome: 'not_found',
+        run: null,
+        replies: [],
+        workflowJobs: [],
+        abortedExecutions: 0,
+        error: `Run ${runId} was not found.`,
+      };
+    }
+    if (isTerminalRunStatus(targetRun.status)) {
+      return {
+        ok: false,
+        outcome: 'already_terminal',
+        run: targetRun,
+        replies: [],
+        workflowJobs: [],
+        abortedExecutions: 0,
+        error: `Run ${targetRun.id} is already terminal with status ${targetRun.status}.`,
+      };
+    }
+
+    const approvalId = normalizeText(options.approvalId) || null;
+    if (options.operation === 'approval_rejected') {
+      const approval = targetRun.approvals.find((candidate) => candidate.id === approvalId);
+      if (!approval || approval.status !== 'pending') {
+        return {
+          ok: false,
+          outcome: 'conflict',
+          run: targetRun,
+          replies: [],
+          workflowJobs: [],
+          abortedExecutions: 0,
+          error: `Approval ${approvalId || 'unknown'} is not pending for run ${targetRun.id}.`,
+        };
+      }
+    }
+
+    const now = this.ctx.nowIso();
+    const reason = normalizeText(options.reason);
+    const requestedBy = normalizeText(options.requestedBy, 'operator');
+    const operationId = options.operation === 'approval_rejected'
+      ? `workflow.approval:${targetRun.id}:${approvalId}:rejected`
+      : `workflow.cancelled:${targetRun.id}:${targetRun.version ?? 0}`;
+    const run = structuredClone(targetRun);
+    for (const approval of run.approvals) {
+      if (approval.status === 'pending') {
+        approval.status = 'rejected';
+      }
+    }
+    run.status = 'cancelled';
+    run.summary = options.operation === 'approval_rejected'
+      ? 'Execution canceled by the operator before touching sensitive tools.'
+      : 'Execution cancelled by the operator.';
+    run.updatedAt = now;
+    this.clearDurableWorkflowExecution(run);
+    run.metadata = {
+      ...run.metadata,
+      durableCancellation: {
+        operationId,
+        requestedAt: now,
+        requestedBy,
+        reason: reason || null,
+        interruptionRequested: true,
+      },
+    };
+    if (options.operation === 'approval_rejected' && approvalId) {
+      const approval = run.approvals.find((candidate) => candidate.id === approvalId);
+      run.events.push({
+        id: `${approvalId}:rejected`,
+        runId: run.id,
+        kind: 'approval',
+        title: 'Approval rejected',
+        detail: approval?.title || approvalId,
+        status: 'done',
+        createdAt: now,
+        metadata: {
+          approvalId,
+          ...(reason ? { operatorReason: reason } : {}),
+        },
+      });
+    }
+    run.events.push({
+      id: `${operationId}:cancelled`,
+      runId: run.id,
+      kind: 'status',
+      title: 'Execution cancelled',
+      detail: reason || run.summary,
+      status: 'done',
+      createdAt: now,
+      metadata: {
+        operationId,
+        requestedBy,
+        interruptionRequested: true,
+      },
+    });
+    this.ctx.runService.recordLifecycleDefenseReview(run, 'cancelled', now);
+
+    const affectedJobs = this.listAllWorkflowJobs()
+      .filter((job) => job.runId === targetRun.id && !isTerminalWorkflowStatus(job))
+      .sort((left, right) => left.id.localeCompare(right.id))
+      .map((job) => {
+        const next = structuredClone(job);
+        next.status = 'cancelled';
+        next.resultRunStatus = 'cancelled';
+        next.cancelledAt = now;
+        next.completedAt = null;
+        next.failedAt = null;
+        next.nextRunAt = null;
+        next.updatedAt = now;
+        next.lastError = null;
+        next.metadata = {
+          ...(next.metadata || {}),
+          cancellationOperationId: operationId,
+          cancellationRequestedBy: requestedBy,
+          interruptionRequested: true,
+          ...(reason ? { cancellationReason: reason } : {}),
+          ...(options.operation === 'approval_rejected' && next.approvalId === approvalId
+            ? { rejectedAt: now, ...(reason ? { operatorReason: reason } : {}) }
+            : {}),
+        };
+        this.clearWorkflowLease(next);
+        return {
+          next,
+          expected: this.workflowJobExpectation(job),
+          revokeFence: true,
+        };
+      });
+    const committed = this.ctx.commitRunAndJobs({
+      receiptKey: operationId,
+      operationId,
+      operation: options.operation,
+      run: {
+        next: run,
+        expected: {
+          exists: true,
+          version: targetRun.version ?? 0,
+          status: targetRun.status,
+        },
+      },
+      affectedJobs,
+    });
+    if (committed.outcome !== 'applied' || !committed.run) {
+      this.ctx.refreshRuns();
+      this.ctx.refreshWorkflowJobs();
+      const currentRun = this.ctx.getPersistedRun(targetRun.id);
+      const alreadyTerminal = Boolean(currentRun && isTerminalRunStatus(currentRun.status));
+      return {
+        ok: false,
+        outcome: alreadyTerminal ? 'already_terminal' : 'conflict',
+        run: currentRun,
+        replies: [],
+        workflowJobs: [],
+        abortedExecutions: 0,
+        error: alreadyTerminal
+          ? `Run ${targetRun.id} is already terminal with status ${currentRun?.status}.`
+          : `Cancellation conflict for run ${targetRun.id}; refreshed authority was retained.`,
+      };
+    }
+
+    const abortedExecutions = this.abortWorkflowExecutions(targetRun.id, reason || run.summary);
+    return {
+      ok: true,
+      outcome: 'cancelled',
+      run: committed.run,
+      replies: this.buildReplies(committed.run, committed.run.summary, now),
+      workflowJobs: committed.jobs,
+      abortedExecutions,
+      error: null,
+    };
   }
 
   public async processQueuedWorkflows(
@@ -227,6 +425,11 @@ export class ZavorthAgentGatewayWorkflowWorker {
     jobId: string,
     fencingToken = this.ctx.workflowJobs.get(jobId)?.fencingToken,
   ): UniversalAgentWorkflowJob | null {
+    const job = this.ctx.workflowJobs.get(jobId) || this.ctx.workflowQueueStore.getJob(jobId);
+    const run = job ? this.ctx.getPersistedRun(job.runId) : null;
+    if (!job || !run || isTerminalRunStatus(run.status)) {
+      return null;
+    }
     const now = this.ctx.nowIso();
     const heartbeat = this.ctx.workflowQueueStore.heartbeatJob({
       jobId,
@@ -274,7 +477,7 @@ export class ZavorthAgentGatewayWorkflowWorker {
       status: run.status,
     };
 
-    const fence = this.startWorkflowExecutionFence([job, ...siblings], claim, options.signal);
+    const fence = this.startWorkflowExecutionFence(run.id, [job, ...siblings], claim, options.signal);
     try {
       if (fence.lost() || !this.isCurrentWorkflowRunExecution(run)) {
         return this.ignoreStaleWorkflowCompletion(job, run);
@@ -282,6 +485,14 @@ export class ZavorthAgentGatewayWorkflowWorker {
       const result = await this.ctx.runService.resumeApprovedRun(run, request, {
         ...options,
         signal: fence.signal,
+        authority: {
+          revalidate: async (currentRun) => {
+            if (!this.isCurrentWorkflowEffectAuthority(currentRun, [job, ...siblings], claim)) {
+              return false;
+            }
+            return options.authority ? options.authority.revalidate(currentRun) : true;
+          },
+        },
       });
       if (fence.lost()) {
         return this.ignoreStaleWorkflowCompletion(job, run);
@@ -356,9 +567,28 @@ export class ZavorthAgentGatewayWorkflowWorker {
     return Boolean(
       persisted
       && !isTerminalRunStatus(persisted.status)
-      && persisted.version === run.version
-      && persisted.status === run.status,
+      && persisted.version === run.version,
     );
+  }
+
+  private isCurrentWorkflowEffectAuthority(
+    run: UniversalAgentRun,
+    jobs: UniversalAgentWorkflowJob[],
+    claim: WorkflowClaim,
+  ): boolean {
+    if (!this.isCurrentWorkflowRunExecution(run)) {
+      return false;
+    }
+    return jobs.every((job) => {
+      const persisted = this.ctx.workflowQueueStore.getJob(job.id);
+      return Boolean(
+        persisted
+        && persisted.version === job.version
+        && persisted.status === job.status
+        && persisted.leaseOwner === claim.owner
+        && persisted.fencingToken === job.fencingToken,
+      );
+    });
   }
 
   private cancelWorkflowGroupForTerminalRun(
@@ -448,21 +678,64 @@ export class ZavorthAgentGatewayWorkflowWorker {
     return committed.outcome === 'applied';
   }
 
+  private abortWorkflowExecutions(runId: string, reason: string): number {
+    const controllers = this.executionControllers.get(runId);
+    if (!controllers) {
+      return 0;
+    }
+    let aborted = 0;
+    for (const controller of controllers) {
+      if (!controller.signal.aborted) {
+        controller.abort(new Error(reason));
+        aborted += 1;
+      }
+    }
+    return aborted;
+  }
+
+  public registerExecutionController(runId: string, controller: AbortController): void {
+    const controllers = this.executionControllers.get(runId) || new Set<AbortController>();
+    controllers.add(controller);
+    this.executionControllers.set(runId, controllers);
+  }
+
+  public unregisterExecutionController(runId: string, controller: AbortController): void {
+    const controllers = this.executionControllers.get(runId);
+    if (!controllers) {
+      return;
+    }
+    controllers.delete(controller);
+    if (controllers.size === 0) {
+      this.executionControllers.delete(runId);
+    }
+  }
+
   private startWorkflowExecutionFence(
+    runId: string,
     jobs: UniversalAgentWorkflowJob[],
     claim: WorkflowClaim,
     parentSignal?: AbortSignal | null,
   ): WorkflowExecutionFence {
     const controller = new AbortController();
-    const abortFromParent = () => controller.abort();
+    this.registerExecutionController(runId, controller);
+    let lost = false;
+    const abortFromParent = () => {
+      lost = true;
+      controller.abort();
+    };
     if (parentSignal?.aborted) {
       abortFromParent();
     } else {
       parentSignal?.addEventListener('abort', abortFromParent, { once: true });
     }
 
-    let lost = false;
     const renew = () => {
+      const persistedRun = this.ctx.getPersistedRun(runId);
+      if (!persistedRun || isTerminalRunStatus(persistedRun.status)) {
+        lost = true;
+        controller.abort();
+        return;
+      }
       for (const job of jobs) {
         if (job.status !== 'running' || job.leaseOwner !== claim.owner) {
           continue;
@@ -485,6 +758,7 @@ export class ZavorthAgentGatewayWorkflowWorker {
       stop: () => {
         clearInterval(timer);
         parentSignal?.removeEventListener('abort', abortFromParent);
+        this.unregisterExecutionController(runId, controller);
       },
     };
   }
@@ -1005,6 +1279,15 @@ export class ZavorthAgentGatewayWorkflowWorker {
     const merged: AgentRunExecutionOptions = { ...(base || {}) };
     if ('executor' in override) {
       merged.executor = override.executor;
+    }
+    if ('toolRuntime' in override) {
+      merged.toolRuntime = override.toolRuntime;
+    }
+    if ('signal' in override) {
+      merged.signal = override.signal;
+    }
+    if ('authority' in override) {
+      merged.authority = override.authority;
     }
     return merged;
   }

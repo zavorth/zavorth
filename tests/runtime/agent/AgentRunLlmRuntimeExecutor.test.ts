@@ -356,6 +356,7 @@ describe('AgentRunLlmRuntimeExecutor native tool loop', () => {
           toolCallId: 'call-read',
         }),
       }),
+      expect.objectContaining({ idempotencyKey: 'run-1:call-read', attempt: 1 }),
     );
     expect(llmRuntime.chatDetailed.mock.calls[1][0]).toEqual(
       expect.arrayContaining([
@@ -917,6 +918,7 @@ describe('AgentRunLlmRuntimeExecutor native tool loop', () => {
           toolCallId: 'call-search',
         }),
       }),
+      expect.objectContaining({ idempotencyKey: 'run-1:call-search', attempt: 1 }),
     );
     expect(result?.metadata?.nativeToolLoop).toEqual(
       expect.objectContaining({
@@ -1029,6 +1031,7 @@ describe('AgentRunLlmRuntimeExecutor native tool loop', () => {
           modelName: 'test-model',
         }),
       }),
+      expect.objectContaining({ idempotencyKey: expect.any(String), attempt: 1 }),
     );
     expect(llmRuntime.chatDetailed).toHaveBeenCalledTimes(2);
     expect(result?.replyText).toBe('Final answer grounded by Zavorth web_search fallback.');

@@ -16,6 +16,7 @@ import { getProductSurfaceRuntime } from '../../../../surface/application/Zavort
 import type { ZavorthLlmBrainSnapshot } from '../../../../../contracts/runtime/ZavorthLlmBrainContract.js';
 
 import { executionContextScope } from '../../context/ExecutionContextScope.js';
+import { revalidateAgentRunExecutionAuthority } from './AgentRunExecutionAuthority.js';
 
 import {  type AgentRunRiskReviewStage } from '../security/AgentRunRiskHooks.js';
 import type {
@@ -93,6 +94,7 @@ export class AgentRunExecutionSupport {
     request: UniversalAgentRequest,
     options: AgentRunExecutionOptions = {},
   ): Promise<UniversalAgentExecutorResult> {
+    await revalidateAgentRunExecutionAuthority(run, options);
     const profileBundle = resolveProfileRuntimeBundleFromRun(run);
     // Propagate voice/client abort into run metadata for LLM executor (in-process only)
     if (options.signal) {
@@ -101,9 +103,6 @@ export class AgentRunExecutionSupport {
         voiceAbortSignal: options.signal,
         duplexSessionId: run.metadata?.duplexSessionId || request.metadata?.duplexSessionId || null,
       };
-    }
-    if (options.signal?.aborted) {
-      throw Object.assign(new Error('Voice turn aborted (barge-in).'), { name: 'AbortError' });
     }
     return executionContextScope.run(
       {
@@ -123,6 +122,8 @@ export class AgentRunExecutionSupport {
           request,
           executorOverride: options.executor,
           toolRuntimeOverride: options.toolRuntime,
+          signal: options.signal,
+          authority: options.authority,
         }),
     );
   }

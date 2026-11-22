@@ -41,6 +41,7 @@ import {
   createDefaultAgentWorkflowQueueStore,
 } from '../../domain/execution/infrastructure/agent/index.js';
 import { MemoryService } from '../../domain/memory/infrastructure/persistence/MemoryService.js';
+import { bindCoreControlRunCancellation } from '../../bootstrap/bootstrapToolRuntime.Core.Control.js';
 import { normalizeTerminalComposerInput } from './ZavorthCliTerminalComposer.js';
 
 import { TaskLedgerService } from '../../domain/execution/application/TaskLedgerService.js';
@@ -837,6 +838,7 @@ async function buildDefaultCliRuntime(options: {
     runStore: createDefaultAgentRunStore(),
     workflowQueueStore: createDefaultAgentWorkflowQueueStore(),
   });
+  bindCoreControlRunCancellation((input) => agentGateway.cancelRun(input.runId, input));
   const experienceCoreService = new ExperienceCoreService({
     agentGateway,
     memoryPlane: memoryPlaneService,

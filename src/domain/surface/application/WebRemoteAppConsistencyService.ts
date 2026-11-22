@@ -567,7 +567,7 @@ export class WebRemoteAppConsistencyService {
         return '';
       }
     }
-    const fallbackPath = path.join(rootDir, 'src', 'web-remote', path.basename(SOURCE_FILE_NAMES[key]));
+    const fallbackPath = path.join(rootDir, 'src', 'presentation', 'web-remote', path.basename(SOURCE_FILE_NAMES[key]));
     if (fs.existsSync(fallbackPath)) {
       try {
         return fs.readFileSync(fallbackPath, 'utf8');

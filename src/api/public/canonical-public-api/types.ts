@@ -15,6 +15,7 @@ import type { WebAppConversationService } from '../../../domain/surface/applicat
 import type { WebRealtimeService } from '../../../../src/domain/surface/infrastructure/session/WebRealtimeService.js';
 import type { ZavorthChannelActionService } from '../../../domain/channels/application/services/ZavorthChannelActionService.js';
 import type { ZavorthProviderReadinessMatrixService } from '../../../domain/providers/application/services/ZavorthProviderReadinessMatrixService.js';
+import type { ZavorthAgentGateway } from '../../../domain/execution/infrastructure/agent/ZavorthAgentGateway.js';
 
 export type CanonicalPublicApiRuntime = {
   getRuntime: () => SharedSurfaceRuntime | null;
@@ -46,6 +47,7 @@ export type CanonicalPublicApiRuntime = {
   getChannelActions?: () => Pick<ZavorthChannelActionService, 'execute'> | null;
   getProviderReadiness?: () => Pick<ZavorthProviderReadinessMatrixService, 'buildLiveSnapshot'> | null;
   getSupervisedExecutionGateway?: () => Pick<SupervisedExecutionGatewayService, 'cancelAction'> | null;
+  getAgentGateway?: () => Pick<ZavorthAgentGateway, 'cancelRun'> | null;
 };
 
 export type ArtifactQuery = {

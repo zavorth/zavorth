@@ -6,7 +6,8 @@ import { DecisionCausalityService } from '../../../../memory/application/Decisio
 import type { ChatMessage, ToolCall, ToolDefinition, ILlmProvider } from '../../../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import { ContextCompactionService } from '../../../../../application/services/ContextCompactionService.js';
 import type { LlmRunOptions, LlmRuntimeResult } from '../../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
-import type { UniversalAgentEvent, UniversalAgentRun, UniversalAgentRequest } from '../UniversalAgentRuntimeTypes.js';
+import type { UniversalAgentEvent, UniversalAgentExecutionAuthority, UniversalAgentRun, UniversalAgentRequest } from '../UniversalAgentRuntimeTypes.js';
+import { revalidateAgentRunExecutionAuthority } from './AgentRunExecutionAuthority.js';
 import type { UniversalAgentLlmRuntime } from './AgentRunLlmRuntimeExecutor.js';
 import type { UniversalAgentToolRuntime } from './AgentRunEchoHandsExecutor.js';
 import type { CreateZavorthMutationPlanInput } from '../../../../../../src/domain/security/infrastructure/mutation/ZavorthMutationPlaneService.js';
@@ -335,6 +336,7 @@ export class AgentRunNativeToolLoopService {
     options: LlmRunOptions;
     run: UniversalAgentRun;
     request?: UniversalAgentRequest;
+    authority?: UniversalAgentExecutionAuthority | null;
   }): Promise<NativeToolLoopResult> {
     const stats: NativeToolLoopStats = {
       requested: 0,
@@ -793,7 +795,12 @@ export class AgentRunNativeToolLoopService {
           }
 
           try {
-            const execution = await this.executeToolWithRetry(toolCall.name, toolArgs);
+            const execution = await this.executeToolWithRetry(toolCall.name, toolArgs, {
+              run: input.run,
+              toolCallId: toolCall.id,
+              signal: input.options.signal,
+              authority: input.authority,
+            });
             const toolResult = execution.output;
             if (execution.attempts > 1) {
               stats.retriedToolCalls += 1;
@@ -816,6 +823,10 @@ export class AgentRunNativeToolLoopService {
                 sourceTrust,
                 ...(repair?.repaired ? { toolCallRepair: repair.reason || 'normalized-tool-call' } : {}),
                 effectBoundary: buildToolEffectBoundaryMetadata(effectMapping),
+                effectReceipt: {
+                  idempotencyKey: `${input.run.id}:${toolCall.id}`,
+                  attempts: execution.attempts,
+                },
                 operatorContinuity: this.speculativeExecutor.buildAppliedToolContinuityView({
                   seed: continuitySeed,
                   toolName: toolCall.name,
@@ -829,6 +840,9 @@ export class AgentRunNativeToolLoopService {
             );
           } catch (error: unknown) {
             const err = asErrorLike(error);
+            if (err.name === 'AbortError') {
+              throw error;
+            }
             stats.failed += 1;
             roundCalls.push({
               toolCallId: toolCall.id,
@@ -1004,13 +1018,25 @@ export class AgentRunNativeToolLoopService {
   private async executeToolWithRetry(
     toolName: string,
     args: Record<string, unknown>,
+    execution: {
+      run: UniversalAgentRun;
+      toolCallId: string;
+      signal?: AbortSignal | null;
+      authority?: UniversalAgentExecutionAuthority | null;
+    },
   ): Promise<ExecuteToolAttemptResult> {
     if (!this.toolRuntime) {
       throw new Error('Tool runtime unavailable.');
     }
+    const idempotencyKey = `${execution.run.id}:${execution.toolCallId}`;
+    await revalidateAgentRunExecutionAuthority(execution.run, execution);
     try {
       return {
-        output: await this.toolRuntime.executeTool(toolName, args),
+        output: await this.toolRuntime.executeTool(toolName, args, {
+          ...execution,
+          idempotencyKey,
+          attempt: 1,
+        }),
         attempts: 1,
       };
     } catch (error: unknown) {
@@ -1018,8 +1044,13 @@ export class AgentRunNativeToolLoopService {
         throw error;
       }
       await delay(120);
+      await revalidateAgentRunExecutionAuthority(execution.run, execution);
       return {
-        output: await this.toolRuntime.executeTool(toolName, args),
+        output: await this.toolRuntime.executeTool(toolName, args, {
+          ...execution,
+          idempotencyKey,
+          attempt: 2,
+        }),
         attempts: 2,
       };
     }

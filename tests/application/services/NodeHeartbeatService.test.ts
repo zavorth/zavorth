@@ -95,6 +95,8 @@ describe('NodeHeartbeatService', () => {
       results: beat?.assignments.map((assignment) => ({
         invocationId: assignment.id,
         ok: true,
+        version: assignment.version,
+        fencingToken: assignment.fencingToken,
         resultSummary: 'Executado no node host.',
         stdout: 'NODE_OK',
         exitCode: 0,

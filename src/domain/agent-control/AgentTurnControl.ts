@@ -49,6 +49,18 @@ export interface ApprovalGateResult {
   circuitBreakerTripped?: boolean;
 }
 
+export type AgentRunCancellationPort = (input: {
+  runId: string;
+  reason: string;
+  requestedBy: string;
+}) => Promise<{
+  outcome: 'cancelled' | 'already_terminal' | 'not_found' | 'conflict';
+  error?: string | null;
+}> | {
+  outcome: 'cancelled' | 'already_terminal' | 'not_found' | 'conflict';
+  error?: string | null;
+};
+
 export interface AgentTurnControlOptions {
   /** Consecutive denials before circuit breaker trips (Hermes default: 3). */
   denialBreakerThreshold?: number;
@@ -58,6 +70,7 @@ export interface AgentTurnControlOptions {
   eventBus?: AgentControlEventBus;
   /** Fase W4: compensation engine backing takeWheel({ rollbackLastAction }). */
   compensator?: ActionCompensator;
+  cancelRun?: AgentRunCancellationPort;
   onOwnerChange?: (owner: TurnOwner) => void;
 }
 
@@ -73,6 +86,7 @@ export class AgentTurnControl {
   readonly barrier: AgentActionBarrier;
   readonly signer: ApprovalSigner;
   readonly eventBus: AgentControlEventBus;
+  private cancelRun: AgentRunCancellationPort | null;
 
   constructor(
     private readonly store: TurnControlStore,
@@ -80,6 +94,7 @@ export class AgentTurnControl {
   ) {
     const bus = opts.eventBus ?? new AgentControlEventBus();
     this.eventBus = bus;
+    this.cancelRun = opts.cancelRun ?? null;
     this.barrier = new AgentActionBarrier(store, {
       onShadowAction: (entry) => {
         bus.dispatch(entry.sessionId, {
@@ -93,6 +108,10 @@ export class AgentTurnControl {
       },
     });
     this.signer = new ApprovalSigner();
+  }
+
+  public setRunCancellation(cancelRun: AgentRunCancellationPort | null): void {
+    this.cancelRun = cancelRun;
   }
 
   /**
@@ -113,6 +132,17 @@ export class AgentTurnControl {
       : Array.isArray(options.scope)
         ? [...options.scope]
         : [options.scope];
+
+    if (options.runId && this.cancelRun) {
+      const cancellation = await this.cancelRun({
+        runId: options.runId,
+        reason: options.reason ?? 'Human takeover requested durable run cancellation.',
+        requestedBy: 'human-operator',
+      });
+      if (cancellation.outcome !== 'cancelled' && cancellation.outcome !== 'already_terminal') {
+        throw new Error(cancellation.error ?? `Run ${options.runId} could not be cancelled before takeover.`);
+      }
+    }
 
     const preemptedCount = this.barrier.preempt(scopes, PREEMPTED_BY_HUMAN, sessionId);
     // Scoped takeover: drain only the intercepted capability — unrelated
@@ -214,10 +244,7 @@ export class AgentTurnControl {
     const approvalId = await this.store.insertApprovalRequest(sessionId, descriptor);
 
     const timeoutMs = this.opts.approvalTimeoutMs ?? 300_000;
-    const decisionData = await Promise.race([
-      this.waitForDecision(approvalId, actionDigest),
-      this.sleep(timeoutMs).then(() => null),
-    ]);
+    const decisionData = await this.waitForDecision(approvalId, actionDigest, timeoutMs);
 
     if (!decisionData) {
       return { decision: 'timeout', receipt: null };
@@ -275,23 +302,30 @@ export class AgentTurnControl {
   private waitForDecision(
     approvalId: string,
     digest: string,
+    timeoutMs: number,
   ): Promise<{ decision: string; decidedAt: string; decidedBy: string; modifiedArgs?: Record<string, unknown> } | null> {
-    return new Promise((resolve) => {
+    return new Promise((resolve, reject) => {
+      const deadline = Date.now() + timeoutMs;
       const poll = async (): Promise<void> => {
-        const decision = await this.store.consumeApproval(approvalId, digest);
-        if (decision) {
-          resolve(decision);
-          return;
+        try {
+          const decision = await this.store.consumeApproval(approvalId, digest);
+          const remainingMs = deadline - Date.now();
+          if (decision && remainingMs >= 0) {
+            resolve(decision);
+            return;
+          }
+          if (remainingMs <= 0) {
+            resolve(null);
+            return;
+          }
+          setTimeout(() => {
+            void poll();
+          }, Math.min(1_000, remainingMs));
+        } catch (error: unknown) {
+          reject(error);
         }
-        setTimeout(() => {
-          void poll();
-        }, 1_000);
       };
       void poll();
     });
-  }
-
-  private sleep(ms: number): Promise<void> {
-    return new Promise((resolve) => setTimeout(resolve, ms));
   }
 }

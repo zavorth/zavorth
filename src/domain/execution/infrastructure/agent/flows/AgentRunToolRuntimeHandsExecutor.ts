@@ -1,14 +1,17 @@
 import type {
+  UniversalAgentExecutionAuthority,
   UniversalAgentExecutorResult,
   UniversalAgentRequest,
   UniversalAgentRun,
+  UniversalAgentToolExecutionContext,
 } from '../UniversalAgentRuntimeTypes.js';
+import { revalidateAgentRunExecutionAuthority } from './AgentRunExecutionAuthority.js';
 import type { ToolDefinition } from '../../../../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import type { OperatorContinuityEnvelope } from '../../../../../shared/runtime/operator/OperatorContinuityEnvelope.js';
 import { asErrorLike } from '../../../../../utils/errorLike.js';
 
 export type UniversalAgentToolRuntime = {
-  executeTool(toolName: string, args: unknown): Promise<string>;
+  executeTool(toolName: string, args: unknown, context?: UniversalAgentToolExecutionContext): Promise<string>;
   getToolDefinitions?: () => ToolDefinition[];
   hasTool?: (toolName: string) => boolean;
   isAvailable?: () => boolean;
@@ -48,9 +51,10 @@ export class AgentRunToolRuntimeHandsExecutor {
     run: UniversalAgentRun,
     request: UniversalAgentRequest,
     toolRuntime: UniversalAgentToolRuntime | null,
+    execution: { signal?: AbortSignal | null; authority?: UniversalAgentExecutionAuthority | null } = {},
   ): Promise<UniversalAgentExecutorResult | null> {
     if (hasRequestedTool(request, 'review_council')) {
-      return this.executeReviewCouncil(run, request, toolRuntime);
+      return this.executeReviewCouncil(run, request, toolRuntime, execution);
     }
 
     const echoTool = run.toolExposure.tools.find((tool) => tool.id === 'echo_hands')
@@ -75,7 +79,13 @@ export class AgentRunToolRuntimeHandsExecutor {
     }
 
     try {
-      const result = await toolRuntime!.executeTool('echo_hands', args);
+      await revalidateAgentRunExecutionAuthority(run, execution);
+      const idempotencyKey = `${run.id}:echo_hands`;
+      const result = await toolRuntime!.executeTool('echo_hands', args, {
+        ...execution,
+        idempotencyKey,
+        attempt: 1,
+      });
       return {
         status: 'completed',
         summary: 'Echo Hands executed via governed tool runtime.',
@@ -90,6 +100,7 @@ export class AgentRunToolRuntimeHandsExecutor {
               source: 'ToolRuntimeService',
               toolId: 'echo_hands',
               governedBy: 'ToolExposurePolicy',
+              effectReceipt: { idempotencyKey, attempt: 1 },
             },
           },
         ],
@@ -104,6 +115,9 @@ export class AgentRunToolRuntimeHandsExecutor {
       };
     } catch (error: unknown) {
       const err = asErrorLike(error);
+      if (err.name === 'AbortError') {
+        throw error;
+      }
       const message = normalizeText(error instanceof Error ? err.message : String(error), 'Echo Hands failed no tool runtime.');
       return this.buildDegradedResult(`Echo Hands not executed: ${message}`, {
         reason: 'echo-hands-execution-failed',
@@ -117,6 +131,7 @@ export class AgentRunToolRuntimeHandsExecutor {
     run: UniversalAgentRun,
     request: UniversalAgentRequest,
     toolRuntime: UniversalAgentToolRuntime | null,
+    execution: { signal?: AbortSignal | null; authority?: UniversalAgentExecutionAuthority | null } = {},
   ): Promise<UniversalAgentExecutorResult | null> {
     if (!this.isRuntimeAvailable(toolRuntime, 'review_council')) {
       return this.buildCouncilDegradedResult('Review Council unavailable in the tool runtime for this execution.', {
@@ -126,7 +141,13 @@ export class AgentRunToolRuntimeHandsExecutor {
     }
 
     try {
-      const result = await toolRuntime!.executeTool('review_council', this.resolveCouncilArgs(request, run));
+      await revalidateAgentRunExecutionAuthority(run, execution);
+      const idempotencyKey = `${run.id}:review_council`;
+      const result = await toolRuntime!.executeTool('review_council', this.resolveCouncilArgs(request, run), {
+        ...execution,
+        idempotencyKey,
+        attempt: 1,
+      });
       return {
         status: 'completed',
         summary: 'Review Council executed via governed tool runtime.',
@@ -141,6 +162,7 @@ export class AgentRunToolRuntimeHandsExecutor {
               source: 'ToolRuntimeService',
               toolId: 'review_council',
               governedBy: 'ToolExposurePolicy',
+              effectReceipt: { idempotencyKey, attempt: 1 },
             },
           },
         ],
@@ -155,6 +177,9 @@ export class AgentRunToolRuntimeHandsExecutor {
       };
     } catch (error: unknown) {
       const err = asErrorLike(error);
+      if (err.name === 'AbortError') {
+        throw error;
+      }
       const message = normalizeText(error instanceof Error ? err.message : String(error), 'Review Council failed in the tool runtime.');
       return this.buildCouncilDegradedResult(`Review Council not executed: ${message}`, {
         reason: 'review-council-execution-failed',

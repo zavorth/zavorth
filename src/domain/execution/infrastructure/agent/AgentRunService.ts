@@ -670,8 +670,9 @@ export class AgentRunService {
   public async executeApprovedAgenticManagedAgentIfNeeded(
     run: UniversalAgentRun,
     request: UniversalAgentRequest,
+    options: AgentRunExecutionOptions = {},
   ): Promise<UniversalAgentRunResult | null> {
-    return this.governanceSupport.executeApprovedAgenticManagedAgentIfNeeded(run, request);
+    return this.governanceSupport.executeApprovedAgenticManagedAgentIfNeeded(run, request, options);
   }
 
   public applyUniversalIntentTrustEnforcement(

@@ -9,6 +9,7 @@ import {
 } from './ZavorthAgentGatewayChannelMesh.js';
 import {
   ZavorthAgentGatewayWorkflowWorker,
+  type WorkflowRunCancellationResult,
   type ZavorthAgentGatewayProcessQueueOptions,
 } from './ZavorthAgentGatewayWorkflowWorker.js';
 export type {
@@ -25,6 +26,7 @@ import {
   type AgentRunSteeringInput,
 } from './AgentRunService.js';
 import { MemoryAgentRunStore, type AgentRunStore } from './flows/AgentRunStore.js';
+import { combineAgentRunAbortSignals } from './flows/AgentRunExecutionAuthority.js';
 import {
   queryUniversalAgentRuns,
   type UniversalAgentRunObservatoryQuery,
@@ -136,6 +138,14 @@ export type ZavorthAgentGatewaySnapshotOptions = {
 
 
 export type ZavorthAgentGatewayApprovalIntentInput = Omit<UniversalApprovalIntentResolveInput, 'runs'>;
+
+export type ZavorthAgentGatewayCancelRunOptions = {
+  reason?: string | null;
+  requestedBy?: string | null;
+  decidingPresenterMenuKeys?: string[] | null;
+};
+
+export type ZavorthAgentGatewayCancelRunResult = WorkflowRunCancellationResult;
 
 export type ZavorthAgentGatewaySteerAction = 'add' | 'cancel' | 'replace';
 
@@ -373,62 +383,90 @@ export class ZavorthAgentGateway {
     input: UniversalAgentRequest,
     options: AgentRunExecutionOptions = {},
   ): Promise<UniversalAgentRunResult> {
-    const result = await this.runService.run(input, options);
-    this.inFlightRuns.delete(result.run.id);
-    if (result.run.status !== 'waiting_approval') {
-      this.persistRun(result.run);
-      return result;
-    }
-
-    const pendingApproval = result.run.approvals.find((approval) => approval.status === 'pending');
-    const persistedRun = this.runStore.getRun(result.run.id);
-    const existingJob = pendingApproval
-      ? this.findWorkflowJob(result.run.id, pendingApproval.id)
-      : null;
-    const job = this.ensureWorkflowJobForWaitingApproval(result.run, input);
-    if (!job || !pendingApproval) {
-      throw new Error(`Run ${result.run.id} entered waiting_approval without a pending approval job.`);
-    }
-    const operationId = `workflow.waiting:${result.run.id}:${pendingApproval.id}`;
-    const committed = this.commitRunAndJobs({
-      receiptKey: operationId,
-      operationId,
-      operation: 'waiting_approval',
-      run: {
-        next: result.run,
-        expected: persistedRun
-          ? {
-              exists: true,
-              version: persistedRun.version ?? 0,
-              status: persistedRun.status,
-            }
-          : { exists: false },
+    const controller = new AbortController();
+    let controlledRunId: string | null = null;
+    const signal = combineAgentRunAbortSignals(options.signal, controller.signal);
+    const authority = {
+      revalidate: async (run: UniversalAgentRun): Promise<boolean> => {
+        if (!controlledRunId) {
+          controlledRunId = run.id;
+          this.workflowWorker.registerExecutionController(run.id, controller);
+        }
+        const persisted = this.runStore.getRun(run.id);
+        const current = Boolean(
+          persisted
+          && !isTerminalRunStatus(persisted)
+          && persisted.version === run.version,
+        );
+        return current && (options.authority ? options.authority.revalidate(run) : true);
       },
-      affectedJobs: [{
-        next: job,
-        expected: existingJob
-          ? {
-              exists: true,
-              version: existingJob.version ?? 0,
-              status: existingJob.status,
-            }
-          : { exists: false },
-      }],
-    });
-    if (committed.outcome !== 'applied' || !committed.run) {
-      this.refreshRuns();
-      this.refreshWorkflowJobs();
-      throw new Error(`Could not commit waiting approval state for agent run ${result.run.id}.`);
-    }
+    };
 
-    result.run = committed.run;
-    this.pendingExecutions.set(result.run.id, {
-      request: input,
-      options,
-    });
-    result.run = await this.applyTrustedOperatorAutoApprovals(result.run);
-    await this.broadcastPendingApprovalPrompts(result.run);
-    return result;
+    try {
+      const result = await this.runService.run(input, {
+        ...options,
+        signal,
+        authority,
+      });
+      this.inFlightRuns.delete(result.run.id);
+      if (result.run.status !== 'waiting_approval') {
+        return this.finalizeDirectRun(result);
+      }
+
+      const pendingApproval = result.run.approvals.find((approval) => approval.status === 'pending');
+      const persistedRun = this.runStore.getRun(result.run.id);
+      const existingJob = pendingApproval
+        ? this.findWorkflowJob(result.run.id, pendingApproval.id)
+        : null;
+      const job = this.ensureWorkflowJobForWaitingApproval(result.run, input);
+      if (!job || !pendingApproval) {
+        throw new Error(`Run ${result.run.id} entered waiting_approval without a pending approval job.`);
+      }
+      const operationId = `workflow.waiting:${result.run.id}:${pendingApproval.id}`;
+      const committed = this.commitRunAndJobs({
+        receiptKey: operationId,
+        operationId,
+        operation: 'waiting_approval',
+        run: {
+          next: result.run,
+          expected: persistedRun
+            ? {
+                exists: true,
+                version: persistedRun.version ?? 0,
+                status: persistedRun.status,
+              }
+            : { exists: false },
+        },
+        affectedJobs: [{
+          next: job,
+          expected: existingJob
+            ? {
+                exists: true,
+                version: existingJob.version ?? 0,
+                status: existingJob.status,
+              }
+            : { exists: false },
+        }],
+      });
+      if (committed.outcome !== 'applied' || !committed.run) {
+        this.refreshRuns();
+        this.refreshWorkflowJobs();
+        throw new Error(`Could not commit waiting approval state for agent run ${result.run.id}.`);
+      }
+
+      result.run = committed.run;
+      this.pendingExecutions.set(result.run.id, {
+        request: input,
+        options,
+      });
+      result.run = await this.applyTrustedOperatorAutoApprovals(result.run);
+      await this.broadcastPendingApprovalPrompts(result.run);
+      return result;
+    } finally {
+      if (controlledRunId) {
+        this.workflowWorker.unregisterExecutionController(controlledRunId, controller);
+      }
+    }
   }
 
   /**
@@ -655,108 +693,71 @@ export class ZavorthAgentGateway {
     };
   }
 
+  public cancelRun(
+    runId: string,
+    options: ZavorthAgentGatewayCancelRunOptions = {},
+  ): ZavorthAgentGatewayCancelRunResult {
+    return this.cancelRunWithOperation(runId, {
+      ...options,
+      operation: 'run_cancelled',
+    });
+  }
+
+  private cancelRunWithOperation(
+    runId: string,
+    options: ZavorthAgentGatewayCancelRunOptions & {
+      operation: 'run_cancelled' | 'approval_rejected';
+      approvalId?: string | null;
+    },
+  ): ZavorthAgentGatewayCancelRunResult {
+    const result = this.workflowWorker.cancelRun(runId, options);
+    if (result.outcome !== 'cancelled' || !result.run) {
+      return result;
+    }
+    this.pendingExecutions.delete(runId);
+    this.inFlightRuns.delete(runId);
+    const rejectedApprovalIds = result.run.approvals
+      .filter((approval) => approval.status === 'rejected')
+      .map((approval) => approval.id);
+    if (rejectedApprovalIds.length > 0) {
+      this.dismissCrossSurfacePresenters(
+        rejectedApprovalIds,
+        this.decidingMenuKeysFromOptions({
+          decidingPresenterMenuKeys: options.decidingPresenterMenuKeys,
+        }),
+        'deny',
+      );
+    }
+    return result;
+  }
+
   public async reject(
     ref: string,
     options: { reason?: string | null; decidingPresenterMenuKeys?: string[] | null } = {},
   ): Promise<UniversalAgentApprovalDecisionResult | null> {
+    this.refreshRuns();
+    this.refreshWorkflowJobs();
     const target = this.findPendingApproval(ref);
     if (!target) {
       return null;
     }
-
-    const { run: targetRun, approval: targetApproval } = target;
-    const run = structuredClone(targetRun);
-    const approval = run.approvals.find((candidate) => candidate.id === targetApproval.id);
-    if (!approval) {
-      throw new Error(`Approval ${targetApproval.id} disappeared before rejection could be committed.`);
-    }
-    const now = this.nowIso();
-    const operatorReason = normalizeText(options.reason);
-    approval.status = 'rejected';
-    run.status = 'cancelled';
-    run.summary = 'Execution canceled by the operator before touching sensitive tools.';
-    run.updatedAt = now;
-    run.events.push({
-      id: `${approval.id}:rejected`,
-      runId: run.id,
-      kind: 'approval',
-      title: 'Approval rejected',
-      detail: approval.title,
-      status: 'done',
-      createdAt: now,
-      metadata: {
-        approvalId: approval.id,
-        ...(operatorReason ? { operatorReason } : {}),
-      },
-    });
-    this.runService.recordLifecycleDefenseReview(run, 'cancelled', now);
-    const pending = this.pendingExecutions.get(run.id);
-    const existingJob = this.findWorkflowJob(run.id, approval.id);
-    const job = this.ensureWorkflowJobForApproval(
-      run,
-      pending?.request || this.buildRequestFromRun(run),
-      approval,
-      'waiting_approval',
-    );
-    job.status = 'cancelled';
-    job.updatedAt = now;
-    job.cancelledAt = now;
-    job.leaseOwner = null;
-    job.leaseExpiresAt = null;
-    job.lockedAt = null;
-    job.heartbeatAt = null;
-    job.resultRunStatus = run.status;
-    job.metadata = {
-      ...(job.metadata || {}),
-      rejectedAt: now,
-      ...(operatorReason ? { operatorReason } : {}),
-    };
-    const operationId = `workflow.approval:${run.id}:${approval.id}:rejected`;
-    const rejected = this.commitRunAndJobs({
-      receiptKey: operationId,
-      operationId,
+    const rejected = this.cancelRunWithOperation(target.run.id, {
+      ...options,
       operation: 'approval_rejected',
-      run: {
-        next: run,
-        expected: {
-          exists: true,
-          version: targetRun.version ?? 0,
-          status: targetRun.status,
-        },
-      },
-      affectedJobs: [{
-        next: job,
-        expected: existingJob
-          ? {
-              exists: true,
-              version: existingJob.version ?? 0,
-              status: existingJob.status,
-            }
-          : { exists: false },
-        revokeFence: true,
-      }],
+      approvalId: target.approval.id,
     });
-    if (rejected.outcome !== 'applied' || !rejected.run) {
-      this.refreshRuns();
-      this.refreshWorkflowJobs();
+    if (rejected.outcome !== 'cancelled' || !rejected.run) {
       return null;
     }
-
-    this.pendingExecutions.delete(run.id);
-    this.dismissCrossSurfacePresenters(
-      [approval.id],
-      this.decidingMenuKeysFromOptions({ decidingPresenterMenuKeys: options.decidingPresenterMenuKeys }),
-      'deny',
-    );
     return {
       ok: true,
-      run,
-      replies: this.buildReplies(run, run.summary, now),
-      approval,
+      run: rejected.run,
+      replies: rejected.replies,
+      approval: rejected.run.approvals.find((approval) => approval.id === target.approval.id) || null,
       decision: 'rejected',
       resumed: false,
       queued: false,
-      workflowJob: job,
+      workflowJob: rejected.workflowJobs.find((job) => job.approvalId === target.approval.id) || null,
       error: null,
     };
   }
@@ -1093,6 +1094,49 @@ export class ZavorthAgentGateway {
       result.jobs[index] = job.next;
       this.workflowJobs.set(job.next.id, job.next);
     });
+    return result;
+  }
+
+  private finalizeDirectRun(result: UniversalAgentRunResult): UniversalAgentRunResult {
+    const persisted = this.runStore.getRun(result.run.id);
+    if (!persisted) {
+      throw new Error(`Cannot finalize missing agent run ${result.run.id}.`);
+    }
+    const atomicCommitAvailable = this.workflowQueueStore.commitRunAndJobs
+      && (this.workflowQueueStore.describe().kind !== 'memory' || this.runStore instanceof MemoryAgentRunStore);
+    if (!atomicCommitAvailable) {
+      this.persistRun(result.run);
+      return result;
+    }
+
+    const operation = result.run.status === 'completed'
+      ? 'workflow_completed'
+      : result.run.status === 'cancelled'
+        ? 'run_cancelled'
+        : 'workflow_failed';
+    const operationId = `workflow.direct:${result.run.id}:${result.run.status}:${persisted.version ?? 0}`;
+    const committed = this.commitRunAndJobs({
+      receiptKey: operationId,
+      operationId,
+      operation,
+      run: {
+        next: result.run,
+        expected: {
+          exists: true,
+          version: persisted.version ?? 0,
+          status: persisted.status,
+        },
+      },
+      affectedJobs: [],
+    });
+    if (committed.outcome !== 'applied') {
+      this.refreshRuns();
+      result.run = this.runStore.getRun(result.run.id) || committed.run || result.run;
+      result.ok = false;
+      result.replies = [];
+      return result;
+    }
+    result.run = committed.run || result.run;
     return result;
   }
 

@@ -75,6 +75,7 @@ import type { ProfileManifestService } from '../../../workspace/application/Prof
 import type { SelfModificationCommandService } from '../../../../domain/governance/infrastructure/control-planes/SelfModificationCommandService.js';
 import type { ComputerUseWatchModeService } from '../../../../application/services/ComputerUseWatchModeService.js';
 import type {
+  UniversalAgentExecutionAuthority,
   UniversalAgentExecutor,
   UniversalAgentRequest,
   UniversalAgentRun,
@@ -206,6 +207,7 @@ export type AgentRunExecutionOptions = {
   toolRuntime?: UniversalAgentToolRuntime | null;
   /** Optional AbortSignal (voice barge-in / client cancel) */
   signal?: AbortSignal | null;
+  authority?: UniversalAgentExecutionAuthority | null;
 };
 
 export type AgentRunSteeringInput = {

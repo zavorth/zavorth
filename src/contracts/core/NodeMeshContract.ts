@@ -172,6 +172,8 @@ export type NodeInvocationRecord = {
   requestedBy: string | null;
   transport: NodeMeshTransport | null;
   status: NodeInvocationRecordStatus;
+  version: number;
+  fencingToken: number;
   requestedAt: string;
   queuedAt: string;
   claimedAt: string | null;
@@ -179,25 +181,65 @@ export type NodeInvocationRecord = {
   ok: boolean | null;
   resultSummary: string | null;
   output: NodeInvocationOutput | null;
+  cancellation?: {
+    reason: string;
+    requestedBy: string | null;
+    at: string;
+  } | null;
   execution_lifecycle?: ExecutionLifecycleRecord[];
   staleAt?: string | null;
   staleReason?: NodeMeshLifecycleStaleReason | null;
+};
+
+export type NodeInvocationCompletionReceipt = {
+  id: string;
+  invocationId: string;
+  nodeId: string;
+  outcome: 'stale';
+  reason: 'already_terminal' | 'version_conflict' | 'fencing_conflict' | 'invalid_state' | 'authority_required';
+  receivedAt: string;
+  expectedVersion: number | null;
+  expectedFencingToken: number | null;
+  currentVersion: number;
+  currentFencingToken: number;
+  currentStatus: NodeInvocationRecordStatus;
+  attemptedStatus: 'completed' | 'failed';
 };
 
 export type NodeInvocationStoreState = {
   version: number;
   updatedAt: string;
   entries: Record<string, NodeInvocationRecord>;
+  completionReceipts: Record<string, NodeInvocationCompletionReceipt>;
 };
 
 export type NodeInvocationCompletion = {
   invocationId: string;
   ok: boolean;
+  version?: number;
+  fencingToken?: number;
   resultSummary?: string | null;
   stdout?: string | null;
   stderr?: string | null;
   exitCode?: number | null;
   data?: Record<string, unknown> | null;
+};
+
+export type NodeInvocationCompletionResult = {
+  outcome: 'applied' | 'stale' | 'not_found';
+  record: NodeInvocationRecord | null;
+  receipt: NodeInvocationCompletionReceipt | null;
+};
+
+export type NodeInvocationCancellationInput = {
+  invocationId: string;
+  reason?: string | null;
+  requestedBy?: string | null;
+};
+
+export type NodeInvocationCancellationResult = {
+  outcome: 'cancelled' | 'already_terminal' | 'not_found';
+  record: NodeInvocationRecord | null;
 };
 
 export type NodeInvocationPolicySource =

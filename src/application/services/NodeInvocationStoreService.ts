@@ -4,7 +4,11 @@ import fs from 'fs';
 import path from 'path';
 import { config } from '../../shared/config/index.js';
 import type {
+  NodeInvocationCancellationInput,
+  NodeInvocationCancellationResult,
   NodeInvocationCompletion,
+  NodeInvocationCompletionReceipt,
+  NodeInvocationCompletionResult,
   NodeInvocationRecord,
   NodeInvocationStoreState,
   NodeMeshCapabilityId,
@@ -71,6 +75,8 @@ export class NodeInvocationStoreService {
       requestedBy: String(input.requestedBy || '').trim() || null,
       transport: input.transport || null,
       status: 'pending',
+      version: 0,
+      fencingToken: 0,
       requestedAt: nowIso,
       queuedAt: nowIso,
       claimedAt: null,
@@ -78,6 +84,7 @@ export class NodeInvocationStoreService {
       ok: null,
       resultSummary: null,
       output: null,
+      cancellation: null,
       staleAt: null,
       staleReason: null,
     }, {
@@ -162,6 +169,8 @@ export class NodeInvocationStoreService {
       state.entries[entry.id] = {
         ...entry,
         status: 'claimed',
+        version: entry.version + 1,
+        fencingToken: entry.fencingToken + 1,
         claimedAt: nowIso,
       };
       state.entries[entry.id] = this.withLifecycle(state.entries[entry.id], {
@@ -207,6 +216,8 @@ export class NodeInvocationStoreService {
       state.entries[entry.id] = this.withLifecycle({
         ...entry,
         status: 'pending',
+        version: entry.version + 1,
+        fencingToken: entry.fencingToken + 1,
         claimedAt: null,
         staleAt: null,
         staleReason: null,
@@ -229,25 +240,91 @@ export class NodeInvocationStoreService {
   public complete(
     nodeId: string | null | undefined,
     completion: NodeInvocationCompletion,
-  ): NodeInvocationRecord | null {
+  ): NodeInvocationCompletionResult {
     const normalizedNodeId = this.normalizeNodeId(nodeId);
     const invocationId = String(completion.invocationId || '').trim();
     if (!normalizedNodeId || !invocationId) {
-      return null;
+      return {
+        outcome: 'not_found',
+        record: null,
+        receipt: null,
+      };
     }
 
     const state = this.readState();
     const current = state.entries[invocationId];
     if (!current || current.nodeId !== normalizedNodeId) {
-      return null;
+      return {
+        outcome: 'not_found',
+        record: null,
+        receipt: null,
+      };
     }
 
-    const completedAt = this.now().toISOString();
+    const attemptedStatus: 'completed' | 'failed' = completion.ok ? 'completed' : 'failed';
+    const receivedAt = this.now().toISOString();
+    if (this.isTerminalInvocation(current)) {
+      return this.recordStaleCompletion(
+        state,
+        current,
+        completion,
+        attemptedStatus,
+        'already_terminal',
+        receivedAt,
+      );
+    }
+    if (current.status !== 'claimed') {
+      return this.recordStaleCompletion(
+        state,
+        current,
+        completion,
+        attemptedStatus,
+        'invalid_state',
+        receivedAt,
+      );
+    }
+
+    const hasVersion = completion.version !== undefined;
+    const hasFencingToken = completion.fencingToken !== undefined;
+    if (hasVersion !== hasFencingToken) {
+      return this.recordStaleCompletion(
+        state,
+        current,
+        completion,
+        attemptedStatus,
+        'authority_required',
+        receivedAt,
+      );
+    }
+    if (hasVersion && completion.version !== current.version) {
+      return this.recordStaleCompletion(
+        state,
+        current,
+        completion,
+        attemptedStatus,
+        'version_conflict',
+        receivedAt,
+      );
+    }
+    if (hasFencingToken && completion.fencingToken !== current.fencingToken) {
+      return this.recordStaleCompletion(
+        state,
+        current,
+        completion,
+        attemptedStatus,
+        'fencing_conflict',
+        receivedAt,
+      );
+    }
+
+    const completedAt = receivedAt;
     const next: NodeInvocationRecord = this.withLifecycle({
       ...current,
-      status: completion.ok ? 'completed' : 'failed',
+      status: attemptedStatus,
       completedAt,
       ok: Boolean(completion.ok),
+      version: current.version + 1,
+      fencingToken: current.fencingToken,
       resultSummary: String(completion.resultSummary || '').trim()
         || (completion.ok ? 'Invocation completed successfully.' : 'Invocation failed on node host.'),
       output: {
@@ -267,14 +344,85 @@ export class NodeInvocationStoreService {
     state.entries[next.id] = next;
     state.updatedAt = completedAt;
     this.writeState(state);
-    return next;
+    return {
+      outcome: 'applied',
+      record: next,
+      receipt: null,
+    };
   }
 
   public completeInvocation(
     nodeId: string | null | undefined,
     completion: NodeInvocationCompletion,
-  ): NodeInvocationRecord | null {
+  ): NodeInvocationCompletionResult {
     return this.complete(nodeId, completion);
+  }
+
+  public cancel(
+    nodeId: string | null | undefined,
+    input: NodeInvocationCancellationInput,
+  ): NodeInvocationCancellationResult {
+    const normalizedNodeId = this.normalizeNodeId(nodeId);
+    const invocationId = String(input.invocationId || '').trim();
+    if (!normalizedNodeId || !invocationId) {
+      return {
+        outcome: 'not_found',
+        record: null,
+      };
+    }
+
+    const state = this.readState();
+    const current = state.entries[invocationId];
+    if (!current || current.nodeId !== normalizedNodeId) {
+      return {
+        outcome: 'not_found',
+        record: null,
+      };
+    }
+    if (this.isTerminalInvocation(current)) {
+      return {
+        outcome: 'already_terminal',
+        record: current,
+      };
+    }
+
+    const cancelledAt = this.now().toISOString();
+    const reason = String(input.reason || '').trim() || 'Invocation cancelled.';
+    const requestedBy = String(input.requestedBy || '').trim() || null;
+    const next: NodeInvocationRecord = this.withLifecycle({
+      ...current,
+      status: 'cancelled',
+      completedAt: cancelledAt,
+      ok: false,
+      version: current.version + 1,
+      fencingToken: current.fencingToken,
+      resultSummary: reason,
+      cancellation: {
+        reason,
+        requestedBy,
+        at: cancelledAt,
+      },
+    }, {
+      status: 'failed',
+      summary: reason,
+      requestedBy: current.requestedBy,
+      surface: 'node-mesh',
+      at: cancelledAt,
+    });
+    state.entries[next.id] = next;
+    state.updatedAt = cancelledAt;
+    this.writeState(state);
+    return {
+      outcome: 'cancelled',
+      record: next,
+    };
+  }
+
+  public cancelInvocation(
+    nodeId: string | null | undefined,
+    input: NodeInvocationCancellationInput,
+  ): NodeInvocationCancellationResult {
+    return this.cancel(nodeId, input);
   }
 
   public summarizeNode(nodeId: string | null | undefined): {
@@ -364,6 +512,12 @@ export class NodeInvocationStoreService {
     }
 
     if (removedInvocationIds.length > 0) {
+      const removedInvocationIdSet = new Set(removedInvocationIds);
+      for (const [receiptId, receipt] of Object.entries(state.completionReceipts)) {
+        if (removedInvocationIdSet.has(receipt.invocationId)) {
+          delete state.completionReceipts[receiptId];
+        }
+      }
       state.updatedAt = this.now().toISOString();
       this.writeState(state);
     }
@@ -376,21 +530,59 @@ export class NodeInvocationStoreService {
   }
 
   private readStateWithLifecycle(): NodeInvocationStoreState {
-    const state = this.readJsonFile<NodeInvocationStoreState>(this.stateFile, {
-      version: 1,
-      updatedAt: this.now().toISOString(),
-      entries: {},
-    });
+    const persisted = this.readJsonFile<Partial<NodeInvocationStoreState> | null>(this.stateFile, null);
     const nowIso = this.now().toISOString();
-    let changed = false;
+    const rawEntries: Record<string, NodeInvocationRecord> = persisted?.entries
+      && typeof persisted.entries === 'object'
+      && !Array.isArray(persisted.entries)
+      ? persisted.entries
+      : {};
+    const hasCompletionReceiptMap = Boolean(
+      persisted
+      && persisted.completionReceipts
+      && typeof persisted.completionReceipts === 'object'
+      && !Array.isArray(persisted.completionReceipts),
+    );
+    const rawCompletionReceipts: Record<string, NodeInvocationCompletionReceipt> = hasCompletionReceiptMap
+      ? persisted?.completionReceipts || {}
+      : {};
+    const state: NodeInvocationStoreState = {
+      version: typeof persisted?.version === 'number' ? persisted.version : 1,
+      updatedAt: typeof persisted?.updatedAt === 'string' ? persisted.updatedAt : nowIso,
+      entries: {},
+      completionReceipts: {},
+    };
+    let changed = Boolean(persisted && !hasCompletionReceiptMap);
 
-    for (const [invocationId, entry] of Object.entries(state.entries)) {
-      const expiredEntry = this.expirePendingInvocation(entry, nowIso);
+    for (const [invocationId, entry] of Object.entries(rawEntries)) {
+      if (!entry || typeof entry !== 'object') {
+        changed = true;
+        continue;
+      }
+      const normalizedEntry = this.normalizeInvocationRecord(entry);
+      state.entries[invocationId] = normalizedEntry;
+      if (
+        entry.version !== normalizedEntry.version
+        || entry.fencingToken !== normalizedEntry.fencingToken
+        || !this.cancellationMetadataEquals(entry.cancellation, normalizedEntry.cancellation)
+      ) {
+        changed = true;
+      }
+
+      const expiredEntry = this.expirePendingInvocation(normalizedEntry, nowIso);
       if (!expiredEntry) {
         continue;
       }
       state.entries[invocationId] = expiredEntry;
       changed = true;
+    }
+
+    for (const [receiptId, receipt] of Object.entries(rawCompletionReceipts)) {
+      if (!receipt || typeof receipt !== 'object' || typeof receipt.invocationId !== 'string') {
+        changed = true;
+        continue;
+      }
+      state.completionReceipts[receiptId] = receipt;
     }
 
     if (changed) {
@@ -414,6 +606,8 @@ export class NodeInvocationStoreService {
       status: 'cancelled',
       completedAt: nowIso,
       ok: false,
+      version: entry.version + 1,
+      fencingToken: entry.fencingToken,
       resultSummary: entry.resultSummary || 'Invocation automatically canceled after expiring in the Node Mesh queue.',
       staleAt: entry.staleAt || nowIso,
       staleReason: entry.staleReason || 'pending-expired',
@@ -424,6 +618,116 @@ export class NodeInvocationStoreService {
       surface: 'node-mesh',
       at: nowIso,
     });
+  }
+
+  private recordStaleCompletion(
+    state: NodeInvocationStoreState,
+    current: NodeInvocationRecord,
+    completion: NodeInvocationCompletion,
+    attemptedStatus: 'completed' | 'failed',
+    reason: NodeInvocationCompletionReceipt['reason'],
+    receivedAt: string,
+  ): NodeInvocationCompletionResult {
+    const receiptId = this.buildCompletionReceiptId(
+      current.id,
+      completion.version,
+      completion.fencingToken,
+      attemptedStatus,
+    );
+    const existingReceipt = state.completionReceipts[receiptId];
+    if (existingReceipt) {
+      return {
+        outcome: 'stale',
+        record: current,
+        receipt: existingReceipt,
+      };
+    }
+
+    const receipt: NodeInvocationCompletionReceipt = {
+      id: receiptId,
+      invocationId: current.id,
+      nodeId: current.nodeId,
+      outcome: 'stale',
+      reason,
+      receivedAt,
+      expectedVersion: completion.version ?? null,
+      expectedFencingToken: completion.fencingToken ?? null,
+      currentVersion: current.version,
+      currentFencingToken: current.fencingToken,
+      currentStatus: current.status,
+      attemptedStatus,
+    };
+    state.completionReceipts[receiptId] = receipt;
+    state.updatedAt = receivedAt;
+    this.writeState(state);
+    return {
+      outcome: 'stale',
+      record: current,
+      receipt,
+    };
+  }
+
+  private buildCompletionReceiptId(
+    invocationId: string,
+    version: number | undefined,
+    fencingToken: number | undefined,
+    attemptedStatus: 'completed' | 'failed',
+  ): string {
+    const authority = version === undefined && fencingToken === undefined
+      ? 'legacy'
+      : `v${version ?? 'missing'}-f${fencingToken ?? 'missing'}`;
+    return `node-completion:${invocationId}:${authority}:${attemptedStatus}`;
+  }
+
+  private normalizeInvocationRecord(entry: NodeInvocationRecord): NodeInvocationRecord {
+    const version = Number.isFinite(entry.version)
+      ? Math.max(0, Math.trunc(entry.version))
+      : 0;
+    const fencingToken = Number.isFinite(entry.fencingToken)
+      ? Math.max(0, Math.trunc(entry.fencingToken))
+      : 0;
+    return {
+      ...entry,
+      version,
+      fencingToken,
+      cancellation: this.normalizeCancellation(entry.cancellation),
+    };
+  }
+
+  private normalizeCancellation(
+    input: NodeInvocationRecord['cancellation'],
+  ): Exclude<NodeInvocationRecord['cancellation'], null | undefined> | null {
+    if (!input || typeof input !== 'object') {
+      return null;
+    }
+    const reason = String(input.reason || '').trim();
+    if (!reason) {
+      return null;
+    }
+    return {
+      reason,
+      requestedBy: String(input.requestedBy || '').trim() || null,
+      at: typeof input.at === 'string' && input.at.trim() ? input.at : this.now().toISOString(),
+    };
+  }
+
+  private cancellationMetadataEquals(
+    left: NodeInvocationRecord['cancellation'],
+    right: NodeInvocationRecord['cancellation'],
+  ): boolean {
+    if (left === right) {
+      return true;
+    }
+    if (!left || !right) {
+      return false;
+    }
+    return left.reason === right.reason
+      && left.requestedBy === right.requestedBy
+      && left.at === right.at;
+  }
+
+  private isTerminalInvocation(entry: NodeInvocationRecord): boolean {
+    return entry.status === 'completed' || entry.status === 'failed' || entry.status === 'cancelled';
   }
 
   private withLifecycle(

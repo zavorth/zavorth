@@ -276,9 +276,22 @@ export type UniversalAgentApprovalDecisionResult = UniversalAgentRunResult & {
   error?: string | null;
 };
 
+export type UniversalAgentExecutionAuthority = {
+  revalidate: (run: UniversalAgentRun) => boolean | Promise<boolean>;
+};
+
+export type UniversalAgentToolExecutionContext = {
+  signal?: AbortSignal | null;
+  authority?: UniversalAgentExecutionAuthority | null;
+  idempotencyKey: string;
+  attempt: number;
+};
+
 export type UniversalAgentExecutorInput = {
   request: UniversalAgentRequest;
   run: UniversalAgentRun;
+  signal?: AbortSignal | null;
+  authority?: UniversalAgentExecutionAuthority | null;
 };
 
 export type UniversalAgentExecutorResult = {

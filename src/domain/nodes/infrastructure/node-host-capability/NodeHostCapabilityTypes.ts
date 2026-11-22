@@ -24,6 +24,8 @@ export type NodeHostCommandInvocation =
 export type NodeHostExecutionResult = {
   invocationId: string;
   ok: boolean;
+  version?: number;
+  fencingToken?: number;
   resultSummary: string;
   stdout?: string | null;
   stderr?: string | null;

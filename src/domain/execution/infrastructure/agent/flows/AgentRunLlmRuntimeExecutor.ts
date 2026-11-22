@@ -10,6 +10,7 @@ import type {
 } from '../../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import type {
   UniversalAgentEvent,
+  UniversalAgentExecutionAuthority,
   UniversalAgentExecutorResult,
   UniversalAgentRequest,
   UniversalAgentRun,
@@ -252,6 +253,7 @@ export class AgentRunLlmRuntimeExecutor {
   public async executeIfAvailable(
     run: UniversalAgentRun,
     request: UniversalAgentRequest,
+    execution: { signal?: AbortSignal | null; authority?: UniversalAgentExecutionAuthority | null } = {},
   ): Promise<UniversalAgentExecutorResult | null> {
     if (!this.llmRuntime) {
       return null;
@@ -329,6 +331,7 @@ export class AgentRunLlmRuntimeExecutor {
       options,
       run,
       request,
+      authority: execution.authority,
     });
     pipeline.complete('tool-loop', `executed=${toolLoop.stats.executed} denied=${toolLoop.stats.denied}`);
     const result = toolLoop.result;

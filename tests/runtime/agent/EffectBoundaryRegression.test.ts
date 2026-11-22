@@ -85,6 +85,7 @@ describe('Effect Boundary regression coverage', () => {
           continuityId: expect.any(String),
         }),
       }),
+      expect.objectContaining({ idempotencyKey: 'run-effect-regression:call-time', attempt: 1 }),
     );
     expect(result?.metadata?.nativeToolLoop).toEqual(
       expect.objectContaining({
