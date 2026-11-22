@@ -34,7 +34,7 @@ import {
   selectActiveTab,
   saveFile,
 } from '@/core/workspace/WorkspaceFilesBus';
-import { activeWorkspaceStore } from '@/core/session/SessionBus';
+import { activeWorkspaceStore, promptOpenProjectFolder } from '@/core/session/SessionBus';
 import {
   $workspaceLayout,
   setFilesTreeWidthAction,
@@ -445,35 +445,65 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
     </div>
   );
 
-  const renderEmptyViewer = () => (
+  const renderEmptyViewer = (showWorkspaceActions: boolean) => (
     <div className="flex-1 flex flex-col items-center justify-center px-5 py-6 text-center text-zv-muted select-none">
-      <IconFileCode size={28} stroke={1.25} className="text-zv-muted/40 mb-2.5" />
+      {showWorkspaceActions ? (
+        <IconFolder size={28} stroke={1.25} className="text-zv-muted/40 mb-2.5" />
+      ) : (
+        <IconFileCode size={28} stroke={1.25} className="text-zv-muted/40 mb-2.5" />
+      )}
       <p className="text-[12.5px] font-medium text-zv-secondary">
         {t('workspace.files.noFileOpen')}
       </p>
-      <p className="text-[11px] text-zv-muted/70 mt-1 max-w-[240px] leading-relaxed">
-        {t('workspace.files.noFileOpenHint')}
-      </p>
+      {!showWorkspaceActions && (
+        <p className="text-[11px] text-zv-muted/70 mt-1 max-w-[240px] leading-relaxed">
+          {t('workspace.files.noFileOpenHint')}
+        </p>
+      )}
 
       <div className="flex flex-wrap items-center justify-center gap-1.5 mt-4">
-        <button
-          type="button"
-          onClick={() => {
-            if (!isTreeVisible) setIsTreeVisible(true);
-            setTimeout(() => filterInputRef.current?.focus(), 50);
-          }}
-          className="flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
-          title={t('common.search')}
-        >
-          <IconSearch size={13} stroke={1.4} />
-          <span>{t('common.search')}</span>
-        </button>
+        {showWorkspaceActions ? (
+          <>
+            <button
+              type="button"
+              onClick={() => void promptOpenProjectFolder(t('sidebar.openProjectFolder'))}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zv-raised/70 hover:bg-zv-raised border border-zv-line text-[11.5px] font-medium text-zv-primary transition-colors cursor-pointer"
+            >
+              <IconFolderPlus size={13} stroke={1.4} />
+              <span>{t('sidebar.openProjectFolder')}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setCreationMode('file');
+                setCreationName('');
+              }}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg hover:bg-zv-hover text-[11.5px] font-medium text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer"
+            >
+              <IconFilePlus size={13} stroke={1.4} />
+              <span>{t('files.newFile')}</span>
+            </button>
+          </>
+        ) : (
+          <button
+            type="button"
+            onClick={() => {
+              if (!isTreeVisible) setIsTreeVisible(true);
+              setTimeout(() => filterInputRef.current?.focus(), 50);
+            }}
+            className="flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+            title={t('common.search')}
+          >
+            <IconSearch size={13} stroke={1.4} />
+            <span>{t('common.search')}</span>
+          </button>
+        )}
 
         {onSwitchTab && (
           <button
             type="button"
             onClick={() => onSwitchTab('terminal')}
-            className="flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11.5px] font-medium text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
             title={t('commandPalette.action.openTerminal')}
           >
             <IconTerminal size={13} stroke={1.4} />
@@ -488,7 +518,7 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
     return (
       <div className="flex-1 flex flex-col min-h-0 bg-zv-canvas overflow-hidden select-none">
         {renderExplorerToolbar(true)}
-        {renderEmptyViewer()}
+        {renderEmptyViewer(true)}
       </div>
     );
   }
@@ -773,7 +803,7 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
             />
           </>
         ) : (
-          renderEmptyViewer()
+          renderEmptyViewer(false)
         )}
       </div>
     </div>

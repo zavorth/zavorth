@@ -1,6 +1,6 @@
 import React from 'react';
 import { useStore } from '@nanostores/react';
-import { IconWifiOff, IconRefresh, IconLoader2 } from '@tabler/icons-react';
+import { IconRefresh } from '@tabler/icons-react';
 import { useTranslator } from '@zavorth/ui';
 import { workspaceConnectionStatusStore } from '@/core/gateway/IWorkspaceGatewayPort';
 import { getRendererGatewayClient, initializeRendererGatewayClient } from '@/core/gateway/RendererGatewayClient';
@@ -25,34 +25,42 @@ export const SidebarConnectionStatus: React.FC = () => {
 
   if (connectionStatus === 'connected') {
     return (
-        <div className="px-5 py-2 text-[11px] text-zv-muted flex items-center gap-2 border-t border-zv-line">
-            <div className="w-1.5 h-1.5 rounded-full bg-zv-accent" />
-            {t('gateway.connected' as any) || 'Gateway Connected'}
-        </div>
+      <div
+        data-testid="sidebar-connection-status"
+        className="px-3.5 py-1.5 text-[11px] text-zv-muted/80 flex items-center gap-2 border-t border-zv-line/60 shrink-0"
+      >
+        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500/80 shrink-0" />
+        <span className="truncate">{t('gateway.connected')}</span>
+      </div>
     );
   }
 
   const isReconnecting = connectionStatus === 'connecting' || connectionStatus === 'reconnecting';
-  
+
   return (
-    <div className="px-5 py-2 border-t border-zv-line text-[11px] flex items-center justify-between">
-      <div className="flex items-center gap-2 text-zv-primary">
-        {isReconnecting ? (
-          <IconLoader2 size={13} className="text-zv-accent animate-spin" />
-        ) : (
-          <IconWifiOff size={13} className="text-zv-accent" />
-        )}
-        <span className="font-medium">
-          {isReconnecting ? (t('gateway.reconnecting' as any) || 'Reconnecting...') : (t('gateway.disconnected' as any) || 'Disconnected')}
+    <div
+      data-testid="sidebar-connection-status"
+      className="px-3.5 py-1.5 border-t border-zv-line/60 text-[11px] flex items-center justify-between gap-2 shrink-0"
+    >
+      <div className="flex items-center gap-2 text-zv-muted min-w-0">
+        <span
+          className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+            isReconnecting ? 'bg-amber-500/85 animate-pulse' : 'bg-zv-muted/70'
+          }`}
+        />
+        <span className="truncate">
+          {isReconnecting ? t('gateway.reconnecting') : t('gateway.disconnected')}
         </span>
       </div>
       <button
         type="button"
         onClick={handleReconnect}
         disabled={isReconnecting}
-        className="text-zv-secondary hover:text-zv-primary hover:bg-zv-hover px-1.5 py-0.5 rounded transition-colors"
+        title={t('offline.retry')}
+        aria-label={t('offline.retry')}
+        className="text-zv-muted hover:text-zv-primary hover:bg-zv-hover p-1 rounded transition-colors cursor-pointer disabled:opacity-40 shrink-0"
       >
-        <IconRefresh size={12} className={isReconnecting ? 'animate-spin' : ''} />
+        <IconRefresh size={12} stroke={1.4} className={isReconnecting ? 'animate-spin' : ''} />
       </button>
     </div>
   );

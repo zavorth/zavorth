@@ -238,13 +238,13 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
             type="button"
             onClick={onOpenSearch}
             data-testid="sidebar-command-search-pill"
-            className="w-full h-8 px-2.5 rounded-lg bg-zv-sunken/75 border border-zv-line/80 hover:border-zv-line-strong text-zv-muted hover:text-zv-secondary flex items-center justify-between transition-colors cursor-pointer"
+            className="w-full h-7 px-2.5 rounded-lg bg-zv-canvas/45 border border-zv-line/60 hover:border-zv-line-strong text-zv-muted hover:text-zv-secondary flex items-center justify-between transition-colors cursor-pointer"
           >
             <span className="flex items-center gap-2 text-[12px]">
-              <IconSearch size={13} stroke={1.5} aria-hidden="true" />
+              <IconSearch size={12} stroke={1.5} aria-hidden="true" />
               <span>{t('common.search')}</span>
             </span>
-            <kbd className="text-[10px] font-mono text-zv-muted/75 px-1.5 py-0.5 rounded bg-zv-raised/60">
+            <kbd className="text-[10px] font-mono text-zv-muted/65">
               Ctrl+K
             </kbd>
           </button>
@@ -319,25 +319,25 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
           <button
             type="button"
             onClick={handleNewAction}
-            className="w-full h-8 px-2.5 rounded-lg hover:bg-zv-hover text-zv-primary font-medium flex items-center justify-between transition-colors cursor-pointer group"
+            className="w-full h-7 px-2 rounded-md hover:bg-zv-hover text-zv-primary font-medium flex items-center justify-between transition-colors cursor-pointer group"
             data-testid="sidebar-new-action-button"
           >
             <div className="flex items-center gap-2">
-              <IconPlus size={14} className="text-zv-secondary group-hover:text-zv-primary" aria-hidden="true" />
+              <IconPlus size={14} stroke={1.5} className="text-zv-secondary group-hover:text-zv-primary" aria-hidden="true" />
               <span className="text-[12.5px]">{t('sidebar.newChat')}</span>
             </div>
-            <span className="text-[10.5px] text-zv-muted font-mono">{t('sidebar.newChatShortcut')}</span>
+            <span className="text-[10.5px] text-zv-muted/75 font-mono">{t('sidebar.newChatShortcut')}</span>
           </button>
         )}
 
         {/* Legacy-Style Top Navigation Links */}
         {layoutVariant === 'legacy-tree' && (
-          <div className="flex flex-col gap-0.5 pt-0.5 text-zv-secondary">
+          <div className="flex flex-col gap-0.5 text-zv-secondary/90">
             {activeTab !== 'bots' && (
               <button
                 type="button"
                 onClick={() => handleTabSwitch('bots')}
-                className="h-7 px-2 rounded-md flex items-center justify-between transition-colors text-[12.5px] cursor-pointer hover:bg-zv-hover hover:text-zv-primary text-zv-secondary"
+                className="h-7 px-2 rounded-md flex items-center justify-between transition-colors text-[12.5px] cursor-pointer hover:bg-zv-hover hover:text-zv-primary text-zv-secondary/90"
                 title={t('sidebar.studioHint')}
                 data-testid="nav-bots-studio"
               >
@@ -454,7 +454,7 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
       </div>
 
       {/* Bottom Settings & Profile Row */}
-      <div className="px-2.5 py-2 border-t border-zv-line flex items-center justify-between gap-2 bg-transparent">
+      <div className="px-2.5 py-2 border-t border-zv-line/60 flex items-center justify-between gap-2 bg-transparent">
         {userName ? (
           <div className="flex items-center gap-2 cursor-pointer hover:opacity-90 transition-opacity">
             <div className="w-6 h-6 rounded-full bg-zv-raised border border-zv-line flex items-center justify-center text-zv-primary text-[11px] font-semibold">

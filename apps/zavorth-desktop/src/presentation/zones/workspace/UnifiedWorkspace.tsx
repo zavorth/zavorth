@@ -1,14 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useStore } from '@nanostores/react';
-import { useTranslator } from '@zavorth/ui';
-import {
-  IconTerminal,
-  IconFolder,
-  IconWorld,
-  IconGitBranch,
-  IconLayoutSidebar,
-  IconLayoutColumns,
-} from '@tabler/icons-react';
 import { ChatStreamView } from './ChatStreamView';
 import { TwoLineComposer } from '@/presentation/zones/composer/TwoLineComposer';
 import { DevPreviewPane, type RightRailTab } from './DevPreviewPane';
@@ -35,7 +26,6 @@ import {
 } from '@/core/workspace/workspaceLayoutStorage';
 
 export const UnifiedWorkspace: React.FC = () => {
-  const t = useTranslator();
   const activeSessionId = useStore(activeSessionIdStore);
   const splitSessionId = useStore(splitSessionIdStore);
   const sessions = useStore(sessionsStore);
@@ -196,6 +186,9 @@ export const UnifiedWorkspace: React.FC = () => {
               isBrowserOpen={isRightPaneOpen && rightPanelTab === 'browser'}
               onToggleSession={() => handleToggleTool('session')}
               isSessionOpen={isRightPaneOpen && rightPanelTab === 'session'}
+              activeRightTab={!splitSessionId ? rightPanelTab : null}
+              isRightPaneOpen={!splitSessionId && isRightPaneOpen}
+              onToggleRightTab={!splitSessionId ? handleToggleTool : undefined}
               onReplyText={handleReplyQuote}
               onOpenTerminal={handleOpenTerminal}
               onOpenFiles={handleOpenFiles}
@@ -225,6 +218,9 @@ export const UnifiedWorkspace: React.FC = () => {
                   isBrowserOpen={isRightPaneOpen && rightPanelTab === 'browser'}
                   onToggleSession={() => handleToggleTool('session')}
                   isSessionOpen={isRightPaneOpen && rightPanelTab === 'session'}
+                  activeRightTab={rightPanelTab}
+                  isRightPaneOpen={isRightPaneOpen}
+                  onToggleRightTab={handleToggleTool}
                   onReplyText={handleReplyQuote}
                   onOpenTerminal={handleOpenTerminal}
                   onOpenFiles={handleOpenFiles}
@@ -278,89 +274,6 @@ export const UnifiedWorkspace: React.FC = () => {
           </div>
         </>
       )}
-
-      {/* Persistent Right Icon Rail: Slim, crisp, borderless icon navigation */}
-      <aside
-        data-testid="workspace-right-rail"
-        className="w-10 h-full bg-zv-canvas border-l border-zv-line flex flex-col justify-between items-center py-2.5 shrink-0 select-none z-20"
-      >
-        <div className="flex flex-col items-center gap-1.5 w-full px-1">
-          {(
-            [
-              {
-                id: 'terminal' as RightRailTab,
-                testId: 'rail-btn-terminal',
-                label: `${t('common.terminal')} (Ctrl+Shift+B)`,
-                aria: t('common.terminal'),
-                Icon: IconTerminal,
-              },
-              {
-                id: 'files' as RightRailTab,
-                testId: 'rail-btn-files',
-                label: t('common.files'),
-                aria: t('common.files'),
-                Icon: IconFolder,
-              },
-              {
-                id: 'browser' as RightRailTab,
-                testId: 'rail-btn-browser',
-                label: t('commandPalette.action.openBrowser'),
-                aria: t('commandPalette.action.openBrowser'),
-                Icon: IconWorld,
-              },
-              {
-                id: 'changes' as RightRailTab,
-                testId: 'rail-btn-changes',
-                label: t('commandPalette.action.openChanges'),
-                aria: t('commandPalette.action.openChanges'),
-                Icon: IconGitBranch,
-              },
-              {
-                id: 'session' as RightRailTab,
-                testId: 'rail-btn-session',
-                label: t('workspace.sessionDetails'),
-                aria: t('workspace.sessionDetails'),
-                Icon: IconLayoutSidebar,
-              },
-            ] as const
-          ).map(({ id, testId, label, aria, Icon }) => {
-            const isActive = isRightPaneOpen && rightPanelTab === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                data-testid={testId}
-                onClick={() => handleToggleTool(id)}
-                className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
-                  isActive
-                    ? 'bg-zv-raised text-zv-primary'
-                    : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover'
-                }`}
-                title={label}
-                aria-label={aria}
-              >
-                <Icon size={16} stroke={1.4} />
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Bottom Toggle Indicator */}
-        <div className="flex flex-col items-center w-full px-1">
-          <button
-            type="button"
-            data-testid="rail-btn-toggle"
-            onClick={toggleRightPane}
-            className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
-              isRightPaneOpen ? 'text-zv-primary hover:bg-zv-hover' : 'text-zv-muted/60 hover:text-zv-primary hover:bg-zv-hover'
-            }`}
-            title={t('commandPalette.action.toggleRightPanel')}
-            aria-label={t('commandPalette.action.toggleRightPanel')}
-          >
-            <IconLayoutColumns size={15} stroke={1.4} />
-          </button>
-        </div>
-      </aside>
     </div>
   );
 };

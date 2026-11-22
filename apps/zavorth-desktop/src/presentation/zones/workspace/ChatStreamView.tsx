@@ -14,7 +14,12 @@ import {
   IconUpload,
   IconFileText,
   IconCode,
+  IconTerminal,
+  IconFolder,
+  IconWorld,
+  IconGitBranch,
 } from '@tabler/icons-react';
+import type { RightRailTab } from './DevPreviewPane';
 import {
   sessionsStore,
   botSessionsStore,
@@ -75,6 +80,9 @@ export interface ChatStreamViewProps {
   readonly isBrowserOpen?: boolean;
   readonly onToggleSession?: () => void;
   readonly isSessionOpen?: boolean;
+  readonly activeRightTab?: RightRailTab | null;
+  readonly isRightPaneOpen?: boolean;
+  readonly onToggleRightTab?: (tab: RightRailTab) => void;
   readonly onReplyText?: (text: string) => void;
   readonly onOpenTerminal?: () => void;
   readonly onOpenFiles?: () => void;
@@ -230,6 +238,9 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   isBrowserOpen = true,
   onToggleSession,
   isSessionOpen = true,
+  activeRightTab = null,
+  isRightPaneOpen = false,
+  onToggleRightTab,
   onReplyText,
   onOpenTerminal,
   onOpenFiles,
@@ -659,18 +670,79 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
             </button>
           </div>
         ) : (
-          <div className="flex items-center gap-1 text-zv-muted shrink-0">
+          <div className="flex items-center gap-0.5 text-zv-muted shrink-0">
+            {onToggleRightTab && (
+              <>
+                {(
+                  [
+                    {
+                      id: 'session' as RightRailTab,
+                      testId: 'rail-btn-session',
+                      label: t('workspace.sessionDetails'),
+                      Icon: IconLayoutSidebar,
+                    },
+                    {
+                      id: 'terminal' as RightRailTab,
+                      testId: 'rail-btn-terminal',
+                      label: `${t('common.terminal')} (Ctrl+Shift+B)`,
+                      Icon: IconTerminal,
+                    },
+                    {
+                      id: 'changes' as RightRailTab,
+                      testId: 'rail-btn-changes',
+                      label: t('commandPalette.action.openChanges'),
+                      Icon: IconGitBranch,
+                    },
+                    {
+                      id: 'browser' as RightRailTab,
+                      testId: 'rail-btn-browser',
+                      label: t('commandPalette.action.openBrowser'),
+                      Icon: IconWorld,
+                    },
+                    {
+                      id: 'files' as RightRailTab,
+                      testId: 'rail-btn-files',
+                      label: t('common.files'),
+                      Icon: IconFolder,
+                    },
+                  ] as const
+                ).map(({ id, testId, label, Icon }) => {
+                  const isActive = isRightPaneOpen && activeRightTab === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      data-testid={testId}
+                      onClick={() => onToggleRightTab(id)}
+                      className={`w-6 h-6 rounded-md flex items-center justify-center transition-colors cursor-pointer ${
+                        isActive
+                          ? 'bg-zv-raised text-zv-primary'
+                          : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover'
+                      }`}
+                      title={label}
+                      aria-label={label}
+                    >
+                      <Icon size={14} stroke={1.4} />
+                    </button>
+                  );
+                })}
+                <span className="w-px h-3.5 bg-zv-line mx-1" aria-hidden="true" />
+              </>
+            )}
+
             <div className="relative" ref={exportMenuRef}>
               <button
                 type="button"
                 data-testid="chat-export-btn"
                 onClick={() => setIsExportMenuOpen((prev) => !prev)}
-                className="flex items-center gap-1.5 px-2 py-1 rounded-md text-[11px] font-medium text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer whitespace-nowrap"
+                className="flex items-center gap-1.5 px-1.5 py-1 rounded-md text-[11px] font-medium text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer whitespace-nowrap"
                 title={t('chat.export.button')}
                 aria-label={t('chat.export.button')}
               >
                 <IconUpload size={13} stroke={1.4} className="shrink-0" />
-                <span className="hidden md:inline">{t('chat.export.button')}</span>
+                {!isRightPaneOpen && (
+                  <span className="hidden lg:inline">{t('chat.export.button')}</span>
+                )}
               </button>
 
               {isExportMenuOpen && (

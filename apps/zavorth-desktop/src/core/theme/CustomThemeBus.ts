@@ -27,9 +27,9 @@ export const THEME_PRESETS: readonly ThemePresetDefinition[] = [
     id: 'default-dark',
     name: 'Default Dark',
     mode: 'dark',
-    background: '#0a0a0c',
-    foreground: '#f3f4f6',
-    accent: '#2f75c3',
+    background: '#191918',
+    foreground: '#ecebe8',
+    accent: '#3b82f6',
   },
   {
     id: 'default-light',
@@ -109,8 +109,8 @@ function mixHex(hex1: string, hex2: string, weight: number): string {
 
 const DEFAULT_CONFIG: CustomThemeConfig = {
   preset: 'default-dark',
-  background: '#111215',
-  foreground: '#f4f4f5',
+  background: '#191918',
+  foreground: '#ecebe8',
   accent: '#3b82f6',
   mode: 'dark',
   font: 'Google Sans',
@@ -166,8 +166,8 @@ export function applyCustomTheme(config: CustomThemeConfig): void {
       bg = '#ffffff';
       fg = '#1f2328';
     } else {
-      bg = config.background && config.background !== '#ffffff' ? config.background : '#0a0a0c';
-      fg = config.foreground && config.foreground !== '#1f2328' ? config.foreground : '#f3f4f6';
+      bg = config.background && config.background !== '#ffffff' ? config.background : '#191918';
+      fg = config.foreground && config.foreground !== '#1f2328' ? config.foreground : '#ecebe8';
     }
   } else {
     const [r, g, b] = hexToRgb(bg);
@@ -181,14 +181,14 @@ export function applyCustomTheme(config: CustomThemeConfig): void {
     }
   }
 
-  // Derive contextual palette (mix from bg toward fg for layered depth and subtle borders)
-  const raised = isDark ? mixHex(bg, fg, 0.045) : '#ffffff';
-  const sunken = isDark ? mixHex(bg, '#000000', 0.28) : mixHex(bg, '#000000', 0.035);
-  const overlay = isDark ? mixHex(bg, fg, 0.075) : '#ffffff';
-  const borderSubtle = isDark ? mixHex(bg, fg, 0.075) : mixHex(bg, fg, 0.07);
-  const borderDefault = isDark ? mixHex(bg, fg, 0.125) : mixHex(bg, fg, 0.12);
-  const borderStrong = isDark ? mixHex(bg, fg, 0.22) : mixHex(bg, fg, 0.22);
-  const mutedText = mixHex(fg, bg, 0.45);
+  // Derive contextual palette (mix from bg toward fg for warm layered depth and subtle hairlines)
+  const raised = isDark ? mixHex(bg, fg, 0.05) : '#ffffff';
+  const sunken = isDark ? mixHex(bg, '#000000', 0.22) : mixHex(bg, '#000000', 0.035);
+  const overlay = isDark ? mixHex(bg, fg, 0.085) : '#ffffff';
+  const borderSubtle = isDark ? mixHex(bg, fg, 0.065) : mixHex(bg, fg, 0.07);
+  const borderDefault = isDark ? mixHex(bg, fg, 0.11) : mixHex(bg, fg, 0.12);
+  const borderStrong = isDark ? mixHex(bg, fg, 0.20) : mixHex(bg, fg, 0.22);
+  const mutedText = mixHex(fg, bg, 0.48);
   const accentHover = isDark ? mixHex(accent, '#ffffff', 0.15) : mixHex(accent, '#000000', 0.15);
   const accentSoft = isDark ? mixHex(bg, accent, 0.22) : mixHex(bg, accent, 0.12);
   const textAccent = isDark ? mixHex(accent, '#ffffff', 0.35) : mixHex(accent, '#000000', 0.20);

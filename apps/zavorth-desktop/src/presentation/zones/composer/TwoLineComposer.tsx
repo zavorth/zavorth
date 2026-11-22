@@ -101,6 +101,18 @@ interface LargePasteAttachment {
 
 const MAX_DIRECT_PASTE_BYTES = 65_536;
 
+const COMPACT_PERMISSION_LABELS: Readonly<Record<string, string>> = {
+  'Workspace Auto': 'Auto',
+  'Guarded': 'Ask',
+  'Read-only': 'Read',
+  'Plan Mode': 'Plan',
+  'Full Access': 'Full',
+};
+
+function formatCompactModeLabel(mode: string): string {
+  return COMPACT_PERMISSION_LABELS[mode] ?? mode;
+}
+
 export const TwoLineComposer: React.FC<ComposerProps> = ({
   isRunning = false,
   onStop,
@@ -808,7 +820,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
           />
         ) : (
           /* Unified Studio Composer Card */
-          <div className="relative bg-zv-raised/75 border border-zv-line focus-within:border-zv-line-strong rounded-2xl px-3.5 pt-2.5 pb-2 shadow-[0_6px_24px_-6px_rgba(0,0,0,0.45)] transition-colors flex flex-col gap-2">
+          <div className="relative bg-zv-raised border border-zv-line/90 focus-within:border-zv-line-strong rounded-2xl px-3.5 pt-3 pb-2 shadow-[0_6px_24px_-6px_rgba(0,0,0,0.38)] transition-colors flex flex-col gap-2">
             <textarea
               ref={textareaRef}
               rows={1}
@@ -817,15 +829,15 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
               onKeyDown={handleKeyDown}
               onPaste={handlePaste}
               placeholder={composerPlaceholder}
-              className="w-full bg-transparent border-0 outline-none text-[13.5px] leading-[1.5] text-zv-primary placeholder-zv-muted/75 font-normal resize-none py-0.5 custom-scrollbar"
+              className="w-full bg-transparent border-0 outline-none text-[13.5px] leading-[1.55] text-zv-primary placeholder-zv-muted/70 font-normal resize-none py-0.5 custom-scrollbar min-h-[26px]"
               aria-autocomplete="list"
               aria-expanded={isMentionOpen}
               data-testid="composer-input"
             />
 
             {/* Integrated Action Controls Row */}
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 select-none">
-              {/* Left Cluster: Attach/Commands, Workspace, Mode */}
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 pt-0.5 select-none">
+              {/* Left Cluster: Attach/Commands, Workspace, Compact Mode */}
               <div className="flex flex-wrap items-center gap-1 min-w-0">
                 <button
                   type="button"
@@ -849,8 +861,8 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                     <button
                       type="button"
                       onClick={() => setIsWorkspaceMenuOpen(!isWorkspaceMenuOpen)}
-                      className="flex items-center gap-1.5 text-[11.5px] text-zv-secondary hover:text-zv-primary py-1 px-2 rounded-lg hover:bg-zv-hover transition-colors cursor-pointer select-none whitespace-nowrap"
-                      title={t('composer.projectHint')}
+                      className="flex items-center gap-1.5 text-[11.5px] text-zv-secondary hover:text-zv-primary py-1 px-2 rounded-lg hover:bg-zv-hover transition-colors cursor-pointer select-none whitespace-nowrap shrink-0"
+                      title={`${t('composer.projectHint')}: ${workspaceLabel}`}
                     >
                       <IconFolder size={13} stroke={1.4} className="text-zv-muted shrink-0" />
                       <span className="font-medium truncate max-w-[140px]">{workspaceLabel}</span>
@@ -921,9 +933,9 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                     setIsPermissionOpen(nextState);
                   }}
                   className="flex items-center gap-1 text-[11.5px] font-medium text-zv-muted hover:text-zv-primary px-2 py-1 rounded-lg hover:bg-zv-hover transition-colors cursor-pointer whitespace-nowrap shrink-0"
-                  title={t('composer.permissionHint')}
+                  title={`${t('composer.permissionHint')} (${mode})`}
                 >
-                  <span>{mode}</span>
+                  <span>{formatCompactModeLabel(mode)}</span>
                   <IconChevronDown size={10} stroke={1.5} className="text-zv-disabled shrink-0" />
                 </button>
               </div>
