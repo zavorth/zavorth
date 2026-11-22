@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readGovernanceDirectory, writeJsonAtomic } from './test-governance/adapters/filesystem.mjs';
+import { governanceRoot, loadGovernanceValidator, readGovernanceConfig } from './test-governance/schemas.mjs';
 
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const repoRoot = governanceRoot;
 
 function comparableSelection(selection) {
   return selection.mode === 'full' || selection.mode === 'full-fallback';
@@ -19,12 +20,13 @@ export function summarizeTestReports(reports, generatedAt = new Date().toISOStri
       status: group.status,
       durationMs: Number(group.durationMs) || 0,
       runId: context.runId || null,
+      runAttempt: context.runAttempt || null,
+      jobId: context.jobId || context.job || null,
       createdAt: report.createdAt || null,
       source: report.source || null,
       comparable: comparableSelection(selection),
     }));
   });
-
   const byExecution = new Map();
   for (const row of rows.filter((entry) => entry.comparable)) {
     const key = `${row.groupId}|${row.shard || 'unsharded'}`;
@@ -32,7 +34,6 @@ export function summarizeTestReports(reports, generatedAt = new Date().toISOStri
     entries.push(row);
     byExecution.set(key, entries);
   }
-
   const statusTransitions = [];
   const durationTrends = [];
   for (const entries of byExecution.values()) {
@@ -63,7 +64,6 @@ export function summarizeTestReports(reports, generatedAt = new Date().toISOStri
       previous = entry;
     }
   }
-
   return {
     schemaVersion: 1,
     generatedAt,
@@ -74,9 +74,7 @@ export function summarizeTestReports(reports, generatedAt = new Date().toISOStri
       fullFallbacks: reports.filter((report) => report.selection?.mode === 'full-fallback').length,
       totalDurationMs: reports.reduce((total, report) => total + (Number(report.totalDurationMs) || 0), 0),
     },
-    slowest: [...rows]
-      .sort((left, right) => right.durationMs - left.durationMs)
-      .slice(0, 20),
+    slowest: [...rows].sort((left, right) => right.durationMs - left.durationMs).slice(0, 20),
     statusTransitions,
     durationTrends,
   };
@@ -88,45 +86,28 @@ function optionValue(name) {
   return argument ? argument.slice(prefix.length) : null;
 }
 
-function readReports(inputDirectory) {
-  if (!fs.existsSync(inputDirectory)) {
-    return [];
+function readReports(input) {
+  const validator = loadGovernanceValidator();
+  const policy = readGovernanceConfig('config/test-governance/policy.json', 'policy', validator);
+  const loaded = readGovernanceDirectory({ root: repoRoot, input, policy, validator });
+  if (loaded.invalidInputs.length > 0) {
+    throw new Error(`Rejected ${loaded.invalidInputs.length} invalid metrics artifact(s): ${loaded.invalidInputs.map((entry) => entry.reference).join(', ')}`);
   }
-  const reports = [];
-  function walk(directory) {
-    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
-      const entryPath = path.join(directory, entry.name);
-      if (entry.isDirectory()) {
-        walk(entryPath);
-        continue;
-      }
-      if (!entry.name.endsWith('.json')) {
-        continue;
-      }
-      try {
-        const report = JSON.parse(fs.readFileSync(entryPath, 'utf8'));
-        if (Array.isArray(report.groups) && Number.isFinite(report.totalDurationMs)) {
-          reports.push({ ...report, source: path.relative(repoRoot, entryPath).replace(/\\/g, '/') });
-        }
-      } catch (error) {
-        throw new Error(`Invalid metrics JSON at ${entryPath}: ${error instanceof Error ? error.message : String(error)}`);
-      }
-    }
-  }
-  walk(inputDirectory);
-  return reports;
+  return loaded.reports.map((entry) => ({ ...entry.report, source: entry.source }));
 }
 
 function main() {
-  const inputPath = path.resolve(repoRoot, optionValue('input') || 'artifacts/jest-metrics');
-  const outputPath = path.resolve(repoRoot, optionValue('output') || 'artifacts/test-metrics-summary.json');
-  const reports = readReports(inputPath);
+  const input = optionValue('input') || 'artifacts/jest-metrics';
+  const output = optionValue('output') || 'artifacts/test-metrics-summary.json';
+  const reports = readReports(input);
+  if (reports.length === 0) {
+    throw new Error(`No valid execution reports found in ${input}.`);
+  }
   const summary = summarizeTestReports(reports);
-  fs.mkdirSync(path.dirname(outputPath), { recursive: true });
-  fs.writeFileSync(outputPath, `${JSON.stringify(summary, null, 2)}\n`);
+  writeJsonAtomic(repoRoot, output, summary);
   console.log(`[test-metrics] ${summary.totals.reports} report(s), ${summary.totals.groups} group result(s).`);
   console.log(`[test-metrics] ${summary.statusTransitions.length} status transition(s), ${summary.durationTrends.length} comparable duration trend(s).`);
-  console.log(`[test-metrics] summary written to ${outputPath}`);
+  console.log(`[test-metrics] summary written to ${output}`);
 }
 
 const isDirectRun = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);

@@ -4,6 +4,13 @@ All notable changes to Zavorth will be documented in this file.
 
 ## [Unreleased]
 
+### test-governance-evolution
+
+- Grouped Jest execution now emits validated v2 checkpoints with expected scope, attempt-aware identity and sanitized per-file metrics. Portable filesystem and read-only GitHub adapters produce bounded cross-run history, agent-readable findings and deterministic JSON/Markdown analysis.
+- Baseline and LPT shard recommendations are advisory and require explicit trusted evidence. `--update-baseline` no longer modifies `config/test-time-ratchet.json`; use `--suggestion-output` to review the analysis and apply any accepted budget in a separate human-reviewed change.
+- Desktop testing now has a separate Jest inventory and one advisory canary with visible failure outcomes. The remaining desktop tests stay excluded until the configured evidence and ownership criteria are met.
+- CI waits for the monorepo suite before aggregating its metrics, uses least-privilege nightly history access and publishes curated governance artifacts without raw logs, downloaded history or persisted checkout credentials.
+
 ### voice-flow-dictation-audit
 
 - The microphone is now released when the **capture** ends, not when the transcription does. The runtime announces the end of the capture, the host publishes it, and the renderer lets go of the microphone at that moment. Before this, the browser kept recording through the whole transcription -- the room the operator never asked to dictate

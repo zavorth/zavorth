@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zavorth.local/contracts/test-governance/analysis.v1.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "kind", "generatedAt", "mode", "appliedChanges", "requiresHumanApproval", "findings", "baselineSuggestions", "shardRecommendations", "dataQuality"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "kind": { "const": "test-governance.analysis" },
+    "generatedAt": { "type": "string", "format": "date-time" },
+    "mode": { "const": "report-only" },
+    "appliedChanges": { "const": false },
+    "requiresHumanApproval": { "const": true },
+    "findings": {
+      "type": "array",
+      "maxItems": 1000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "severity", "confidence", "summary", "facts", "hypothesis", "evidence", "nextChecks", "proposedActions"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9.-]+$", "maxLength": 100 },
+          "severity": { "enum": ["info", "warning", "error"] },
+          "confidence": { "enum": ["low", "medium", "high"] },
+          "summary": { "type": "string", "maxLength": 1000 },
+          "facts": { "type": "array", "maxItems": 30, "items": { "type": "string", "maxLength": 1000 } },
+          "hypothesis": { "type": ["string", "null"], "maxLength": 1000 },
+          "evidence": {
+            "type": "array",
+            "maxItems": 30,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kind", "reference", "observed"],
+              "properties": {
+                "kind": { "type": "string", "maxLength": 100 },
+                "reference": { "type": "string", "maxLength": 4096 },
+                "observed": { "type": "string", "maxLength": 1000 }
+              }
+            }
+          },
+          "nextChecks": { "type": "array", "maxItems": 20, "items": { "type": "string", "maxLength": 1000 } },
+          "proposedActions": { "type": "array", "maxItems": 20, "items": { "type": "string", "maxLength": 1000 } }
+        }
+      }
+    },
+    "baselineSuggestions": { "type": "array", "maxItems": 256, "items": { "$ref": "#/$defs/baseline" } },
+    "shardRecommendations": { "type": "array", "maxItems": 256, "items": { "$ref": "#/$defs/shardRecommendation" } },
+    "dataQuality": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["validReports", "invalidReports", "trustedObservations", "untrustedObservations", "conflicts", "insufficientEvidence", "discarded"],
+      "properties": {
+        "validReports": { "type": "integer", "minimum": 0 },
+        "invalidReports": { "type": "integer", "minimum": 0 },
+        "trustedObservations": { "type": "integer", "minimum": 0 },
+        "untrustedObservations": { "type": "integer", "minimum": 0 },
+        "conflicts": { "type": "integer", "minimum": 0 },
+        "insufficientEvidence": { "type": "array", "maxItems": 1000, "items": { "type": "string", "maxLength": 1000 } },
+        "discarded": { "type": "array", "maxItems": 256, "items": { "$ref": "#/$defs/discarded" } }
+      }
+    }
+  },
+  "$defs": {
+    "hash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+    "discarded": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reason", "count"],
+      "properties": {
+        "reason": { "type": "string", "maxLength": 300 },
+        "count": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "baseline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["groupId", "lane", "currentBudgetSeconds", "suggestedBudgetSeconds", "sampleCount", "p95DurationMs", "method", "algorithmVersion", "inputHash", "confidence", "reason", "applied"],
+      "properties": {
+        "groupId": { "type": "string", "maxLength": 64 },
+        "lane": { "enum": ["fast", "slow"] },
+        "currentBudgetSeconds": { "type": ["number", "null"], "minimum": 0 },
+        "suggestedBudgetSeconds": { "type": "number", "minimum": 1 },
+        "sampleCount": { "type": "integer", "minimum": 5 },
+        "p95DurationMs": { "type": "number", "minimum": 0 },
+        "method": { "const": "p95-plus-10-percent-rounded-to-30-seconds" },
+        "algorithmVersion": { "const": "baseline-p95-v1" },
+        "inputHash": { "$ref": "#/$defs/hash" },
+        "confidence": { "enum": ["medium", "high"] },
+        "reason": { "type": "string", "maxLength": 1000 },
+        "applied": { "const": false }
+      }
+    },
+    "shard": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["index", "count"],
+      "properties": {
+        "index": { "type": "integer", "minimum": 1 },
+        "count": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "assignment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["shard", "estimatedDurationMs", "paths"],
+      "properties": {
+        "shard": { "type": "integer", "minimum": 1 },
+        "estimatedDurationMs": { "type": "number", "minimum": 0 },
+        "paths": { "type": "array", "maxItems": 10000, "items": { "type": "string", "maxLength": 4096 } }
+      }
+    },
+    "shardRecommendation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["groupId", "currentShardCount", "suggestedShardCount", "currentEstimatedMaxDurationMs", "suggestedEstimatedMaxDurationMs", "improvementRatio", "sampleCount", "algorithmVersion", "inputHash", "advisory", "applied", "assignments", "limitations"],
+      "properties": {
+        "groupId": { "type": "string", "maxLength": 64 },
+        "currentShardCount": { "type": "integer", "minimum": 1 },
+        "suggestedShardCount": { "type": "integer", "minimum": 1 },
+        "currentEstimatedMaxDurationMs": { "type": "number", "minimum": 0 },
+        "suggestedEstimatedMaxDurationMs": { "type": "number", "minimum": 0 },
+        "improvementRatio": { "type": "number", "minimum": 0, "maximum": 1 },
+        "sampleCount": { "type": "integer", "minimum": 1 },
+        "algorithmVersion": { "const": "lpt-advisory-v1" },
+        "inputHash": { "$ref": "#/$defs/hash" },
+        "advisory": { "const": true },
+        "applied": { "const": false },
+        "assignments": { "type": "array", "maxItems": 32, "items": { "$ref": "#/$defs/assignment" } },
+        "limitations": { "type": "array", "minItems": 1, "items": { "type": "string", "maxLength": 1000 } }
+      }
+    }
+  }
+}

@@ -1,0 +1,200 @@
+{
+  "schemaVersion": 1,
+  "kind": "test-governance.groups",
+  "groups": [
+    {
+      "id": "security",
+      "label": "Security, privacy and policy contracts",
+      "lane": "fast",
+      "paths": ["tests/security", "tests/cognitive-firewall", "tests/privacy"]
+    },
+    {
+      "id": "api",
+      "label": "Public API and gateway contracts",
+      "lane": "fast",
+      "paths": ["tests/api", "tests/gateway"]
+    },
+    {
+      "id": "zavorth-control",
+      "label": "AI gateway and zavorthControl app contracts",
+      "lane": "slow",
+      "paths": ["tests/ai-gateway", "tests/zavorth-control", "tests/apps", "src/ai-gateway"],
+      "exclude": ["tests/apps/zavorth-desktop"],
+      "timeoutMs": 900000
+    },
+    {
+      "id": "domain-zavorthControl",
+      "label": "Domain zavorthControl surface",
+      "lane": "fast",
+      "paths": ["tests/domain/surface/presentation/zavorthControl"]
+    },
+    {
+      "id": "domain-web",
+      "label": "Domain web app surface",
+      "lane": "fast",
+      "paths": ["tests/domain/surface/presentation/web-app"]
+    },
+    {
+      "id": "domain-shared",
+      "label": "Shared surface commands and domain services",
+      "lane": "fast",
+      "paths": [
+        "tests/domain/surface/application",
+        "tests/domain/surface/SharedSurfaceCommandService.tasks.test.ts",
+        "tests/domain/surface/SharedSurfaceCallbackCommandPolicy.test.ts"
+      ]
+    },
+    {
+      "id": "telegram",
+      "label": "Telegram channel runtime",
+      "lane": "fast",
+      "paths": ["tests/domain/channels/infrastructure/plugins/telegram"]
+    },
+    {
+      "id": "channels",
+      "label": "Channel adapters and mesh",
+      "lane": "fast",
+      "paths": ["tests/domain/channels"],
+      "exclude": ["tests/domain/channels/infrastructure/plugins/telegram"]
+    },
+    {
+      "id": "services",
+      "label": "Service layer",
+      "lane": "fast",
+      "paths": ["tests/services"],
+      "jestArgs": ["--passWithNoTests"]
+    },
+    {
+      "id": "domain-services",
+      "label": "Mirrored domain suites (providers, execution, memory, surface residuals and domain umbrellas)",
+      "lane": "slow",
+      "timeoutMs": 3000000,
+      "paths": ["tests/domain", "tests/application", "tests/presentation", "tests/surface", "src/domain"],
+      "exclude": [
+        "tests/domain/channels",
+        "tests/domain/surface/application",
+        "tests/domain/surface/SharedSurfaceCommandService.tasks.test.ts",
+        "tests/domain/surface/SharedSurfaceCallbackCommandPolicy.test.ts",
+        "tests/domain/surface/presentation/zavorthControl",
+        "tests/domain/surface/presentation/web-app",
+        "tests/domain/ecosystem/mcp",
+        "tests/domain/ecosystem/skills",
+        "tests/domain/ecosystem/tools"
+      ]
+    },
+    {
+      "id": "memory",
+      "label": "Memory plane contracts (scope, anchor, relevance, doctor)",
+      "lane": "fast",
+      "paths": ["tests/memory"]
+    },
+    {
+      "id": "memory-bench",
+      "label": "Memory plane scale benchmarks (a hundred thousand facts)",
+      "lane": "slow",
+      "paths": ["tests/benchmarks/memory"],
+      "timeoutMs": 1200000
+    },
+    {
+      "id": "runtime-agent",
+      "label": "Agent runtime contracts",
+      "lane": "slow",
+      "paths": ["tests/runtime/agent"],
+      "timeoutMs": 3000000
+    },
+    {
+      "id": "runtime-sessions",
+      "label": "Runtime sessions and swarm contracts",
+      "lane": "fast",
+      "paths": ["tests/runtime/sessions"]
+    },
+    {
+      "id": "runtime-other",
+      "label": "Remaining runtime contracts",
+      "lane": "fast",
+      "paths": ["tests/runtime"],
+      "exclude": ["tests/runtime/agent", "tests/runtime/sessions"]
+    },
+    {
+      "id": "integration",
+      "label": "Integration contracts",
+      "lane": "fast",
+      "paths": ["tests/integration", "tests/qa"]
+    },
+    {
+      "id": "e2e",
+      "label": "End-to-end contracts (slow lane, pre-push/nightly)",
+      "lane": "slow",
+      "paths": ["tests/e2e"]
+    },
+    {
+      "id": "platform",
+      "label": "Platform, adapters, CLI, SDK, tools and unit tests",
+      "lane": "slow",
+      "timeoutMs": 2400000,
+      "paths": [
+        "tests/adapters",
+        "tests/agents",
+        "tests/bootstrap",
+        "tests/capabilities",
+        "tests/cli",
+        "tests/config",
+        "tests/contracts",
+        "tests/core",
+        "tests/context-engine",
+        "tests/echo",
+        "tests/execution",
+        "tests/helpers",
+        "tests/hygiene",
+        "tests/infrastructure",
+        "tests/lib",
+        "tests/domain/ecosystem/mcp",
+        "tests/monitoring",
+        "tests/nodes",
+        "tests/ops",
+        "tests/orchestrator",
+        "tests/platform",
+        "tests/project-workspace",
+        "tests/providers",
+        "tests/scripts",
+        "tests/sdk",
+        "tests/domain/ecosystem/skills",
+        "tests/storage",
+        "tests/domain/ecosystem/tools",
+        "tests/unit",
+        "tests/voice",
+        "tests/ReasoningEffortGovernanceMirror.test.ts",
+        "tests/host.test.ts",
+        "tests/actions",
+        "tests/agent",
+        "tests/approval-leases",
+        "tests/autonomy",
+        "tests/beta",
+        "tests/benchmarks",
+        "tests/certification",
+        "tests/compose",
+        "tests/desktop",
+        "tests/distribution",
+        "tests/docs",
+        "tests/dogfood",
+        "tests/harness",
+        "tests/i18n",
+        "tests/loop",
+        "tests/lsp",
+        "tests/mascot",
+        "tests/plugin-sdk",
+        "tests/pricing",
+        "tests/search",
+        "tests/shared",
+        "tests/system",
+        "tests/tool-runtime",
+        "tests/tools",
+        "tests/utils",
+        "tests/workflow",
+        "devtools",
+        "src"
+      ],
+      "exclude": ["tests/benchmarks/memory", "src/ai-gateway", "src/domain"]
+    }
+  ]
+}

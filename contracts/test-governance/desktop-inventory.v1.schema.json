@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://zavorth.local/contracts/test-governance/desktop-inventory.v1.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "kind", "generatedAt", "mode", "owner", "discovery", "discoveredCount", "discovered", "canaryPaths", "missingCanaryPaths", "outsideCanaryPaths", "execution", "playwrightLane"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "kind": { "const": "test-governance.desktop-inventory" },
+    "generatedAt": { "type": "string", "format": "date-time" },
+    "mode": { "const": "advisory" },
+    "owner": { "const": "desktop" },
+    "discovery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["runner", "config", "status"],
+      "properties": {
+        "runner": { "const": "jest" },
+        "config": { "const": "apps/zavorth-desktop/jest.desktop.config.cjs" },
+        "status": { "const": "completed" }
+      }
+    },
+    "discoveredCount": { "type": "integer", "minimum": 0, "maximum": 10000 },
+    "discovered": { "$ref": "#/$defs/paths" },
+    "canaryPaths": { "$ref": "#/$defs/paths" },
+    "missingCanaryPaths": { "$ref": "#/$defs/paths" },
+    "outsideCanaryPaths": { "$ref": "#/$defs/paths" },
+    "execution": { "const": "not-run" },
+    "playwrightLane": { "const": "apps/zavorth-desktop/e2e" }
+  },
+  "$defs": {
+    "paths": {
+      "type": "array",
+      "maxItems": 10000,
+      "uniqueItems": true,
+      "items": { "type": "string", "maxLength": 4096, "pattern": "^tests/apps/zavorth-desktop/[A-Za-z0-9_.-]+\\.test\\.tsx?$" }
+    }
+  }
+}

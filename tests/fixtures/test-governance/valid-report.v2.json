@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 2,
+  "kind": "test-governance.execution-report",
+  "producer": { "name": "run-jest-ci-groups", "version": "2.0.0" },
+  "createdAt": "2026-11-21T12:00:00.000Z",
+  "context": {
+    "provider": "github",
+    "repository": "zavorth/zavorth",
+    "workflow": "Test Governance",
+    "workflowId": "test-governance.yml",
+    "runId": "123",
+    "runAttempt": "1",
+    "job": "nightly-suite",
+    "jobId": "nightly-suite",
+    "jobAttempt": "1",
+    "eventName": "schedule",
+    "ref": "refs/heads/main",
+    "sha": "0123456789abcdef0123456789abcdef01234567"
+  },
+  "selection": {
+    "mode": "full",
+    "requestedBase": null,
+    "resolvedBase": null,
+    "fallbackReason": null,
+    "shard": null
+  },
+  "scope": { "expectedGroupIds": ["api"] },
+  "runState": "complete",
+  "totalDurationMs": 60000,
+  "groups": [
+    { "id": "api", "lane": "fast", "status": "passed", "durationMs": 60000, "exitCode": 0, "signal": null }
+  ],
+  "files": [
+    {
+      "groupId": "api",
+      "path": "tests/api/PublicApi.test.ts",
+      "status": "passed",
+      "durationMs": 60000,
+      "testCounts": { "total": 2, "passed": 2, "failed": 0, "pending": 0, "todo": 0 }
+    }
+  ]
+}
