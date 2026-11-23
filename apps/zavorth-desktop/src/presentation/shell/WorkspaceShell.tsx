@@ -9,8 +9,25 @@ import { SettingsModal } from '@/presentation/zones/settings/SettingsModal';
 import { ProvidersSettingsPanel } from '@/presentation/zones/settings/panels/ProvidersSettingsPanel';
 import { CommandPaletteModal } from './CommandPaletteModal';
 import { $providersList } from '@/core/providers/ProvidersBus';
-import { initRuntimeSync, saveBot, spawnBotSession, setSelectedBotId, editingBotStore } from '@/core/session/SessionBus';
-import { activeSurfaceStore, closeSurface } from '@/core/shell/SurfaceBus';
+import {
+  activeSessionIdStore,
+  botSessionsStore,
+  createNewSession,
+  editingBotStore,
+  initRuntimeSync,
+  saveBot,
+  sessionsStore,
+  setActiveSession,
+  setSelectedBotId,
+  spawnBotSession,
+} from '@/core/session/SessionBus';
+import {
+  activeSurfaceStore,
+  closeSurface,
+  openSurface,
+  recordSessionNavigation,
+  registerSessionNavigationHandlers,
+} from '@/core/shell/SurfaceBus';
 import { openSettings, closeSettings, openSettingsFromLink } from '@/core/settings/SettingsBus';
 import { desktopMarketplaceOperations } from '@/core/marketplace/MarketplaceBus';
 import {
@@ -42,6 +59,39 @@ export const WorkspaceShell: React.FC = () => {
     openSettingsFromLink();
   }, []);
 
+  // Synchronize session selection changes with SurfaceBus navigation history
+  useEffect(() => {
+    const unregisterHandlers = registerSessionNavigationHandlers({
+      getSessionId: () => activeSessionIdStore.get(),
+      setSessionId: (sessionId) => {
+        if (!sessionId) {
+          activeSessionIdStore.set('');
+          return;
+        }
+        const sessionExists =
+          sessionsStore.get().some((s) => s.id === sessionId) ||
+          botSessionsStore.get().some((s) => s.id === sessionId);
+        if (sessionExists) {
+          setActiveSession(sessionId);
+        }
+      },
+    });
+
+    const initialSessionId = activeSessionIdStore.get();
+    if (initialSessionId) {
+      recordSessionNavigation(initialSessionId);
+    }
+
+    const unsubscribeSession = activeSessionIdStore.listen((nextSessionId) => {
+      recordSessionNavigation(nextSessionId);
+    });
+
+    return () => {
+      unsubscribeSession();
+      unregisterHandlers();
+    };
+  }, []);
+
   // Global UI Zoom synchronizer
   useEffect(() => {
     if (typeof document !== 'undefined') {
@@ -52,6 +102,7 @@ export const WorkspaceShell: React.FC = () => {
   // Global shortcuts:
   // - Ctrl+, or Cmd+, opens settings modal
   // - Ctrl+K or Cmd+K opens global command palette
+  // - Ctrl+N or Cmd+N opens workspace and creates a new session
   // - Ctrl/Cmd + = / + zooms in
   // - Ctrl/Cmd + - zooms out
   // - Ctrl/Cmd + 0 resets zoom
@@ -63,6 +114,25 @@ export const WorkspaceShell: React.FC = () => {
       } else if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
         e.preventDefault();
         setIsCommandPaletteOpen((prev) => !prev);
+      } else if (
+        (e.ctrlKey || e.metaKey) &&
+        !e.shiftKey &&
+        !e.altKey &&
+        e.key.toLowerCase() === 'n'
+      ) {
+        e.preventDefault();
+        const hasOpenModal =
+          activeSurfaceStore.get() === 'settings' ||
+          (typeof document !== 'undefined' &&
+            document.querySelector('[aria-modal="true"]') !== null);
+        if (hasOpenModal) {
+          return;
+        }
+        setIsCommandPaletteOpen(false);
+        openSurface('workspace');
+        void createNewSession().catch((err: unknown) => {
+          console.error('[WorkspaceShell] Failed to create new session via shortcut:', err);
+        });
       } else if ((e.ctrlKey || e.metaKey) && (e.key === '=' || e.key === '+')) {
         e.preventDefault();
         adjustUiScaleAction(0.1);

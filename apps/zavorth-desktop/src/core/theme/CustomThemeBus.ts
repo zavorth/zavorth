@@ -133,6 +133,11 @@ function readStoredConfig(): CustomThemeConfig {
   return DEFAULT_CONFIG;
 }
 
+function syncDomThemeMode(root: HTMLElement, resolvedMode: 'dark' | 'light'): void {
+  root.setAttribute('data-zv-mode', resolvedMode);
+  root.classList.toggle('dark', resolvedMode === 'dark');
+}
+
 export const customThemeStore = atom<CustomThemeConfig>(readStoredConfig());
 
 export function applyCustomTheme(config: CustomThemeConfig): void {
@@ -154,7 +159,7 @@ export function applyCustomTheme(config: CustomThemeConfig): void {
       window.matchMedia('(prefers-color-scheme: dark)').matches);
 
   const resolvedMode = isDark ? 'dark' : 'light';
-  root.setAttribute('data-zv-mode', resolvedMode);
+  syncDomThemeMode(root, resolvedMode);
   root.setAttribute('data-zv-theme-preset', config.preset);
 
   let bg = config.background;
@@ -304,6 +309,8 @@ export function setDisplayPreference<K extends keyof CustomThemeConfig>(
   });
 }
 
+let themeListenersBound = false;
+
 export function initializeCustomTheme(): void {
   const config = readStoredConfig();
   applyCustomTheme(config);
@@ -313,16 +320,31 @@ export function initializeCustomTheme(): void {
     (window as unknown as { __setCustomPreset?: typeof setCustomPreset }).__setCustomPreset = setCustomPreset;
     (window as unknown as { __applyCustomTheme?: typeof applyCustomTheme }).__applyCustomTheme = applyCustomTheme;
 
-    window.addEventListener('storage', (e) => {
-      if (e.key === STORAGE_KEY && e.newValue) {
-        try {
-          const updated = JSON.parse(e.newValue) as CustomThemeConfig;
-          applyCustomTheme(updated);
-        } catch {
-          // Ignore
+    if (!themeListenersBound) {
+      themeListenersBound = true;
+
+      window.addEventListener('storage', (e) => {
+        if (e.key === STORAGE_KEY && e.newValue) {
+          try {
+            const updated = JSON.parse(e.newValue) as CustomThemeConfig;
+            applyCustomTheme(updated);
+          } catch (error) {
+            console.warn('[CustomThemeBus] Failed to parse theme update from storage:', error);
+          }
         }
+      });
+
+      if (typeof window.matchMedia === 'function') {
+        const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+        const handleSystemPreferenceChange = () => {
+          const current = customThemeStore.get();
+          if (current.mode === 'system') {
+            applyCustomTheme(current);
+          }
+        };
+        mediaQuery.addEventListener('change', handleSystemPreferenceChange);
       }
-    });
+    }
   }
 }
 

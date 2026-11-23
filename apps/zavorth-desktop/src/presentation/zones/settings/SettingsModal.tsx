@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '@nanostores/react';
 import {
   Icon,
@@ -42,6 +42,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 }) => {
   const t = useTranslator();
   const dialogRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
 
   const activeTab = useStore(settingsTabStore);
   const noticeKey = useStore(settingsNoticeStore);
@@ -58,6 +60,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     }
   }, [isOpen, initialTab]);
 
+  // Clear stale search query when modal closes
+  useEffect(() => {
+    if (!isOpen) {
+      setSearchQuery('');
+    }
+  }, [isOpen]);
+
   // Read machine system information when modal opens
   useEffect(() => {
     if (isOpen) {
@@ -65,21 +74,33 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     }
   }, [isOpen]);
 
-  // Close on Escape key press
+  // Wire Ctrl/Cmd+F to focus settings search and Escape to clear search before closing modal
   useEffect(() => {
     if (!isOpen) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'f') {
+        event.preventDefault();
+        event.stopPropagation();
+        searchInputRef.current?.focus();
+        searchInputRef.current?.select();
+        return;
+      }
+
       if (event.key === 'Escape') {
         event.preventDefault();
         event.stopPropagation();
+        if (searchQuery.length > 0) {
+          setSearchQuery('');
+          return;
+        }
         onClose();
       }
     };
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
+  }, [isOpen, onClose, searchQuery]);
 
   // Authentic SettingsHost connecting @zavorth/ui to desktop buses
   const settingsHost: SettingsHost = useMemo(
@@ -109,8 +130,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     () => [
       {
         id: 'customize',
-        label: t('marketplace.title') || 'Customize',
+        label: t('marketplace.title'),
         icon: 'chrome.puzzle',
+        description: t('marketplace.hero.pluginsDesc'),
         render: () => (
           <MarketplaceView
             operations={desktopMarketplaceOperations}
@@ -124,12 +146,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         id: 'providers',
         label: t('settings.tab.providers'),
         icon: 'chrome.plug',
+        description: t('providers.subtitle'),
         render: () => <ProvidersSettingsPanel />,
       },
       {
         id: 'instructions',
         label: t('instructions.tabTitle'),
         icon: 'chrome.file-text',
+        description: t('instructions.compiledPrompt'),
         render: () => <InstructionsPanel />,
       },
     ],
@@ -165,8 +189,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           type="button"
           onClick={onClose}
           className="absolute top-4 right-4 z-20 flex items-center justify-center w-8 h-8 rounded-md bg-transparent hover:bg-black/5 dark:hover:bg-white/10 text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--zv-alias-focus-ring)]"
-          aria-label={t('action.close') || 'Close'}
-          title="Close (Esc)"
+          aria-label={t('action.close')}
+          title={`${t('action.close')} (Esc)`}
           data-testid="settings-modal-close"
         >
           <Icon name="chrome.x" size={16} />
@@ -180,6 +204,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             onTabChange={setSettingsTab}
             noticeKey={noticeKey ?? undefined}
             extraTabs={extraTabs}
+            searchQuery={searchQuery}
+            onSearchQueryChange={setSearchQuery}
+            searchInputRef={searchInputRef}
             className="h-full"
           />
         </div>

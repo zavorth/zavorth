@@ -48,9 +48,18 @@ import {
 import {
   activeGroupIdStore,
   approvalsStore,
+  chatMessagesStore,
+  chatSessionIdStore,
   resolveGatewayApproval,
   sendRoomMessageToGateway,
 } from '../../../core/gateway/GatewayStores';
+import {
+  formatSessionAsMarkdown,
+  slugifyFilename,
+  triggerFileDownload,
+  type ExportableMessage,
+} from '../../../core/session/sessionExportFormatter';
+import type { WorkspaceMessage } from '../../../core/session/types';
 import {
   activeServerRequestStore,
   resolveApprovalServerRequest,
@@ -81,9 +90,72 @@ import { ComposerQueueTray } from './ComposerQueueTray';
 import { ComposerStatusStack } from './ComposerStatusStack';
 import { ApprovalDock, ValueRequestDock } from './ApprovalDock';
 import { ClarifyDock } from './ClarifyDock';
-import { EffortPanel, normalizeEffortAlias } from '@zavorth/ui';
-import { useToast, useTranslator } from '@zavorth/ui';
+import { EffortPanel, normalizeEffortAlias, useToast, useTranslator, type MessageKey } from '@zavorth/ui';
 import { usePromptHistory } from './usePromptHistory';
+
+type SafeKey = MessageKey | (string & Record<never, never>);
+
+function tSafe(
+  t: (key: MessageKey, values?: Record<string, string | number>) => string,
+  key: SafeKey,
+  values?: Record<string, string | number>,
+  fallback?: string,
+): string {
+  try {
+    const res = (t as unknown as (k: string, v?: Record<string, string | number>) => string)(key, values);
+    if (!res || (res === key && fallback)) {
+      return fallback ?? String(key);
+    }
+    return res;
+  } catch {
+    return fallback || (key as string);
+  }
+}
+
+interface SpeechRecognitionAlternative {
+  readonly transcript: string;
+  readonly confidence: number;
+}
+
+interface SpeechRecognitionResult {
+  readonly isFinal: boolean;
+  readonly length: number;
+  readonly [index: number]: SpeechRecognitionAlternative | undefined;
+}
+
+interface SpeechRecognitionResultList {
+  readonly length: number;
+  readonly [index: number]: SpeechRecognitionResult | undefined;
+}
+
+interface SpeechRecognitionEventLike {
+  readonly resultIndex: number;
+  readonly results: SpeechRecognitionResultList;
+}
+
+interface SpeechRecognitionErrorEventLike {
+  readonly error: string;
+  readonly message?: string;
+}
+
+interface SpeechRecognitionInstance {
+  continuous: boolean;
+  interimResults: boolean;
+  lang: string;
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
+  onerror: ((event: SpeechRecognitionErrorEventLike) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+  abort: () => void;
+}
+
+type SpeechRecognitionConstructor = new () => SpeechRecognitionInstance;
+
+interface SpeechRecognitionWindow extends Window {
+  readonly SpeechRecognition?: SpeechRecognitionConstructor;
+  readonly webkitSpeechRecognition?: SpeechRecognitionConstructor;
+}
 
 export interface ComposerProps {
   readonly isRunning?: boolean;
@@ -151,6 +223,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const [isConnectorsOpen, setIsConnectorsOpen] = useState(false);
   const [isWorkspaceMenuOpen, setIsWorkspaceMenuOpen] = useState(false);
   const [isEffortPanelOpen, setIsEffortPanelOpen] = useState(false);
+  const [isRecordingVoice, setIsRecordingVoice] = useState(false);
 
   const commandRef = useRef<HTMLDivElement>(null);
   const modelRef = useRef<HTMLDivElement>(null);
@@ -160,6 +233,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const effortPanelRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
   const lastEscTimeRef = useRef<number>(0);
 
   const isBusy = isStreaming || isRunning;
@@ -642,6 +716,109 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     setPrompt('');
   };
 
+  useEffect(() => {
+    return () => {
+      recognitionRef.current?.abort();
+      recognitionRef.current = null;
+    };
+  }, []);
+
+  const handleExportMarkdown = useCallback(() => {
+    const session = getActiveSession();
+    const title = session?.title ?? t('chat.thread.fallbackTitle');
+    const gatewayMessages =
+      chatSessionIdStore.get() === activeSessionId ? chatMessagesStore.get() : [];
+    const sourceMessages = gatewayMessages.length > 0 ? gatewayMessages : (session?.messages ?? []);
+    const exportable: readonly ExportableMessage[] = sourceMessages.map((m) => {
+      const wm = m as WorkspaceMessage;
+      return {
+        id: m.id,
+        role: m.role,
+        content: m.content,
+        timestamp: m.timestamp,
+        model: wm.tokenomics?.modelName,
+        thinkingText: wm.thoughts,
+      };
+    });
+    const markdown = formatSessionAsMarkdown(title, exportable);
+    triggerFileDownload(`${slugifyFilename(title)}.md`, markdown, 'text/markdown;charset=utf-8');
+    toast.success(t('toast.success.sessionExported'));
+  }, [activeSessionId, t, toast]);
+
+  const handleToggleVoice = useCallback(() => {
+    if (isRecordingVoice) {
+      recognitionRef.current?.stop();
+      setIsRecordingVoice(false);
+      return;
+    }
+
+    if (typeof window === 'undefined') {
+      toast.info(
+        tSafe(t, 'composer.voice.unsupported', undefined, 'Voice dictation is not supported in this environment.'),
+      );
+      return;
+    }
+
+    const speechWindow = window as SpeechRecognitionWindow;
+    const RecognitionCtor = speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition;
+
+    if (!RecognitionCtor) {
+      toast.info(
+        tSafe(t, 'composer.voice.unsupported', undefined, 'Voice dictation is not supported in this environment.'),
+      );
+      return;
+    }
+
+    try {
+      const recognition = new RecognitionCtor();
+      recognition.continuous = true;
+      recognition.interimResults = false;
+      recognition.lang = typeof navigator !== 'undefined' && navigator.language ? navigator.language : 'en-US';
+
+      recognition.onresult = (event) => {
+        const chunks: string[] = [];
+        for (let i = event.resultIndex; i < event.results.length; i += 1) {
+          const result = event.results[i];
+          if (!result || !result.isFinal) continue;
+          const transcript = result[0]?.transcript.trim();
+          if (transcript) {
+            chunks.push(transcript);
+          }
+        }
+        if (chunks.length > 0) {
+          const addition = chunks.join(' ');
+          setPrompt((prev) => {
+            const trimmedEnd = prev.trimEnd();
+            return trimmedEnd ? `${trimmedEnd} ${addition}` : addition;
+          });
+        }
+      };
+
+      recognition.onerror = (event) => {
+        setIsRecordingVoice(false);
+        recognitionRef.current = null;
+        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+          toast.error(t('toast.errors.microphonePermission'));
+        } else if (event.error !== 'aborted') {
+          toast.error(tSafe(t, 'composer.voice.error', undefined, 'Voice dictation could not start.'));
+        }
+      };
+
+      recognition.onend = () => {
+        setIsRecordingVoice(false);
+        recognitionRef.current = null;
+      };
+
+      recognitionRef.current = recognition;
+      setIsRecordingVoice(true);
+      recognition.start();
+    } catch {
+      setIsRecordingVoice(false);
+      recognitionRef.current = null;
+      toast.error(tSafe(t, 'composer.voice.error', undefined, 'Voice dictation could not start.'));
+    }
+  }, [isRecordingVoice, t, toast]);
+
   // Turn count & context projection metrics
   const activeSession = getActiveSession();
   const workspaceLabel =
@@ -879,6 +1056,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                         if (cmd === 'file') fileInputRef.current?.click();
                         else if (cmd === '/permission') setIsPermissionOpen(true);
                         else if (cmd === '/model') setIsModelOpen(true);
+                        else if (cmd === '/export') handleExportMarkdown();
                         else if (cmd === '/preview-select') onTriggerPick?.();
                         else if (cmd === '/connectors') setIsConnectorsOpen(true);
                         else if (cmd.startsWith('/')) setPrompt(`${cmd} `);
@@ -908,9 +1086,24 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
               <div className="flex items-center gap-1 shrink-0 mb-0.5">
                 <button
                   type="button"
-                  className="w-7 h-7 rounded-lg flex items-center justify-center text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
-                  title={t('composer.voice')}
-                  aria-label={t('composer.voice')}
+                  onClick={handleToggleVoice}
+                  aria-pressed={isRecordingVoice}
+                  data-testid="composer-voice-btn"
+                  className={`w-7 h-7 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
+                    isRecordingVoice
+                      ? 'bg-zv-danger-soft text-zv-danger ring-1 ring-zv-line-danger animate-pulse'
+                      : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover'
+                  }`}
+                  title={
+                    isRecordingVoice
+                      ? tSafe(t, 'composer.voice.listening', undefined, 'Listening... Click to stop')
+                      : t('composer.voice')
+                  }
+                  aria-label={
+                    isRecordingVoice
+                      ? tSafe(t, 'composer.voice.listening', undefined, 'Listening... Click to stop')
+                      : t('composer.voice')
+                  }
                 >
                   <IconMicrophone size={15} stroke={1.4} />
                 </button>

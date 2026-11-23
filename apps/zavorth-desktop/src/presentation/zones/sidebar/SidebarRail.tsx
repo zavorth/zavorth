@@ -6,7 +6,6 @@ import {
   type SessionSummary,
   type ProjectSummary,
   type SessionStatusIndicator,
-  type MessageKey,
 } from '@zavorth/ui';
 import {
   sessionsStore,
@@ -45,6 +44,10 @@ import {
 import {
   activeSurfaceStore,
   openSurface,
+  canGoBackStore,
+  canGoForwardStore,
+  goBack,
+  goForward,
 } from '@/core/shell/SurfaceBus';
 import { openSettings } from '@/core/settings/SettingsBus';
 import { createGatewayGroup, gatewayGroupsStore, openGroupChatSession, approvalsStore } from '@/core/gateway/GatewayStores';
@@ -88,6 +91,8 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
   const bots = useStore(botsStore);
   const activeTab = useStore(activeSidebarTabStore);
   const activeSurface = useStore(activeSurfaceStore);
+  const canGoBack = useStore(canGoBackStore);
+  const canGoForward = useStore(canGoForwardStore);
   const selectedBotId = useStore(selectedBotIdStore);
   const botGroups = useStore(botGroupsStore);
   const gatewayGroups = useStore(gatewayGroupsStore);
@@ -206,10 +211,11 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
 
   const handleSelectSession = (id: string, isSplit?: boolean) => {
     ackSessionViewed(id);
-    openSurface('workspace');
     if (isSplit) {
+      openSurface('workspace');
       setSplitSession(id);
     } else {
+      openSurface('workspace', id);
       setActiveSession(id);
       const session = sessions.find((s) => s.id === id);
       if (session?.workspaceId) {
@@ -252,25 +258,25 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
   }[] = [
     {
       id: 'all',
-      label: t('sidebar.triage.all' as MessageKey) || 'All',
+      label: t('sidebar.triage.all'),
       count: pillCounts.all,
       testId: 'triage-pill-all',
     },
     {
       id: 'needs-attention',
-      label: t('sidebar.triage.needsAttention' as MessageKey) || 'Needs you',
+      label: t('sidebar.triage.needsAttention'),
       count: pillCounts.needsAttention,
       testId: 'triage-pill-needs-attention',
     },
     {
       id: 'working',
-      label: t('sidebar.triage.working' as MessageKey) || 'Working',
+      label: t('sidebar.triage.working'),
       count: pillCounts.working,
       testId: 'triage-pill-working',
     },
     {
       id: 'unread',
-      label: t('sidebar.triage.unread' as MessageKey) || 'Unread',
+      label: t('sidebar.triage.unread'),
       count: pillCounts.unread,
       testId: 'triage-pill-unread',
     },
@@ -301,7 +307,6 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
             activeTab={activeTab}
             onTabChange={(tab) => {
               setSidebarTab(tab);
-              if (onToggleCollapse) onToggleCollapse();
               if (tab === 'sessions') {
                 openSurface('workspace');
                 const currentActiveId = activeSessionIdStore.get();
@@ -320,16 +325,25 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
               }
             }}
             onToggleCollapse={onToggleCollapse}
+            canGoBack={canGoBack}
+            canGoForward={canGoForward}
+            onGoBack={goBack}
+            onGoForward={goForward}
             layoutVariant="legacy-tree"
             sessions={filteredSessions}
             activeSessionId={activeSessionId}
+            triagePills={triagePills}
+            activeTriageFilter={triageFilter}
+            onSelectTriageFilter={setTriageFilter}
             onSelectSession={handleSelectSession}
             onTogglePin={togglePinSession}
             onRenameSession={renameSession}
             onDeleteSession={deleteSession}
             onNewSession={() => {
               openSurface('workspace');
-              createNewSession();
+              void createNewSession().catch((err: unknown) => {
+                console.error('[SidebarRail] Failed to create new session:', err);
+              });
             }}
             bots={bots ?? []}
             groups={botGroups}

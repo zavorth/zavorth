@@ -28,6 +28,7 @@ import {
   botGroupsStore,
   activeSessionIdStore,
   createNewSession,
+  renameSession,
   isStreamingStore,
   approvePendingRequest,
   rejectPendingRequest,
@@ -42,6 +43,7 @@ import {
   ProceduralAvatar,
   type BotSummary,
   type BotGroupSummary,
+  type MessageKey,
   useTranslator,
   useToast,
 } from '@zavorth/ui';
@@ -93,6 +95,25 @@ export interface ChatStreamViewProps {
 
 export const DEFAULT_WINDOW_SIZE = 120;
 export const WINDOW_INCREMENT_PAGE = 100;
+
+type SafeKey = MessageKey | (string & Record<never, never>);
+
+function tSafe(
+  t: (key: MessageKey, values?: Record<string, string | number>) => string,
+  key: SafeKey,
+  values?: Record<string, string | number>,
+  fallback?: string,
+): string {
+  try {
+    const res = (t as unknown as (k: string, v?: Record<string, string | number>) => string)(key, values);
+    if (!res || (res === key && fallback)) {
+      return fallback ?? String(key);
+    }
+    return res;
+  } catch {
+    return fallback || (key as string);
+  }
+}
 
 /**
  * Pure windowing helper to slice large message transcripts (10,000+ items)
@@ -284,7 +305,16 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   const targetSessionId = sessionId || globalActiveSessionId;
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [isExportMenuOpen, setIsExportMenuOpen] = useState(false);
+  const [isTitleMenuOpen, setIsTitleMenuOpen] = useState(false);
+  const [isRenamingTitle, setIsRenamingTitle] = useState(false);
+  const [renameDraft, setRenameDraft] = useState('');
+  const [isGroupMenuOpen, setIsGroupMenuOpen] = useState(false);
+  const [isBotMenuOpen, setIsBotMenuOpen] = useState(false);
   const exportMenuRef = useRef<HTMLDivElement | null>(null);
+  const titleMenuRef = useRef<HTMLDivElement | null>(null);
+  const renameInputRef = useRef<HTMLInputElement | null>(null);
+  const groupMenuRef = useRef<HTMLDivElement | null>(null);
+  const botMenuRef = useRef<HTMLDivElement | null>(null);
   const localIsStreaming = useStore(isStreamingStore);
 
   const [rewindTarget, setRewindTarget] = useState<{
@@ -515,25 +545,69 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   );
 
   useEffect(() => {
+    setIsTitleMenuOpen(false);
+    setIsRenamingTitle(false);
+    setIsGroupMenuOpen(false);
+    setIsBotMenuOpen(false);
+  }, [targetSessionId]);
+
+  useEffect(() => {
+    if (isRenamingTitle) {
+      requestAnimationFrame(() => {
+        renameInputRef.current?.focus();
+        renameInputRef.current?.select();
+      });
+    }
+  }, [isRenamingTitle]);
+
+  useEffect(() => {
+    const anyMenuOpen = isExportMenuOpen || isTitleMenuOpen || isGroupMenuOpen || isBotMenuOpen;
+    if (!anyMenuOpen) return;
+
     const handleClickOutside = (e: MouseEvent) => {
-      if (exportMenuRef.current && !exportMenuRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (exportMenuRef.current && !exportMenuRef.current.contains(target)) {
         setIsExportMenuOpen(false);
+      }
+      if (titleMenuRef.current && !titleMenuRef.current.contains(target)) {
+        setIsTitleMenuOpen(false);
+        setIsRenamingTitle(false);
+      }
+      if (groupMenuRef.current && !groupMenuRef.current.contains(target)) {
+        setIsGroupMenuOpen(false);
+      }
+      if (botMenuRef.current && !botMenuRef.current.contains(target)) {
+        setIsBotMenuOpen(false);
       }
     };
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setIsExportMenuOpen(false);
+        setIsTitleMenuOpen(false);
+        setIsRenamingTitle(false);
+        setIsGroupMenuOpen(false);
+        setIsBotMenuOpen(false);
       }
     };
-    if (isExportMenuOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
-      document.addEventListener('keydown', handleEscape);
-    }
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
       document.removeEventListener('keydown', handleEscape);
     };
-  }, [isExportMenuOpen]);
+  }, [isExportMenuOpen, isTitleMenuOpen, isGroupMenuOpen, isBotMenuOpen]);
+
+  const handleCommitRename = useCallback(() => {
+    const trimmed = renameDraft.trim();
+    if (!trimmed || !targetSessionId) {
+      setIsRenamingTitle(false);
+      return;
+    }
+    renameSession(targetSessionId, trimmed);
+    toast.success(tSafe(t, 'toast.success.sessionRenamed', undefined, 'Session renamed'));
+    setIsRenamingTitle(false);
+    setIsTitleMenuOpen(false);
+  }, [renameDraft, targetSessionId, t, toast]);
 
   const buildExportMessages = useCallback((): readonly ExportableMessage[] => {
     return rawMessages.map((m) => {
@@ -657,11 +731,144 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
             </div>
           </div>
         ) : (
-          <div className="flex items-center gap-1.5 min-w-0 flex-1 pr-2 cursor-pointer hover:opacity-90 transition-opacity">
-            <h2 className="text-[12.5px] font-medium text-zv-primary truncate">
-              {activeSession?.title ?? t('chat.thread.fallbackTitle')}
-            </h2>
-            <IconChevronDown size={12} className="text-zv-muted shrink-0" />
+          <div className="relative min-w-0 flex-1 pr-2" ref={titleMenuRef}>
+            <button
+              type="button"
+              data-testid="session-title-menu-btn"
+              onClick={() => {
+                setIsTitleMenuOpen((prev) => {
+                  const next = !prev;
+                  if (!next) setIsRenamingTitle(false);
+                  return next;
+                });
+              }}
+              aria-expanded={isTitleMenuOpen}
+              aria-haspopup="menu"
+              className="flex items-center gap-1.5 min-w-0 max-w-full px-1.5 py-1 -ml-1.5 rounded-md hover:bg-zv-hover transition-colors cursor-pointer text-left"
+            >
+              <h2 className="text-[12.5px] font-medium text-zv-primary truncate">
+                {activeSession?.title ?? t('chat.thread.fallbackTitle')}
+              </h2>
+              <IconChevronDown
+                size={12}
+                className={`text-zv-muted shrink-0 transition-transform duration-150 ${
+                  isTitleMenuOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+
+            {isTitleMenuOpen && (
+              <div
+                role="menu"
+                data-testid="session-title-menu"
+                className="absolute left-0 top-9 z-50 w-64 rounded-xl border border-zv-line bg-zv-overlay/95 backdrop-blur-md p-1.5 shadow-xl text-[12px] flex flex-col gap-0.5 animate-in fade-in zoom-in-95 duration-100"
+              >
+                {isRenamingTitle ? (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      handleCommitRename();
+                    }}
+                    className="flex items-center gap-1 p-1"
+                    data-testid="session-rename-form"
+                  >
+                    <input
+                      ref={renameInputRef}
+                      type="text"
+                      value={renameDraft}
+                      onChange={(e) => setRenameDraft(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Escape') {
+                          e.stopPropagation();
+                          setIsRenamingTitle(false);
+                        }
+                      }}
+                      placeholder={tSafe(t, 'chat.header.renamePlaceholder', undefined, 'Session title...')}
+                      data-testid="session-rename-input"
+                      className="flex-1 min-w-0 bg-zv-canvas border border-zv-line focus:border-zv-line-strong rounded-md px-2 py-1 text-[12px] text-zv-primary placeholder-zv-muted outline-none"
+                    />
+                    <button
+                      type="submit"
+                      data-testid="session-rename-save"
+                      className="p-1.5 rounded-md bg-zv-raised hover:bg-zv-hover border border-zv-line text-zv-primary cursor-pointer transition-colors"
+                      title={t('action.save')}
+                      aria-label={t('action.save')}
+                    >
+                      <IconCheck size={12} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsRenamingTitle(false)}
+                      className="p-1.5 rounded-md hover:bg-zv-hover text-zv-muted hover:text-zv-primary cursor-pointer transition-colors"
+                      title={t('action.cancel')}
+                      aria-label={t('action.cancel')}
+                    >
+                      <IconX size={12} />
+                    </button>
+                  </form>
+                ) : (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    data-testid="session-title-rename"
+                    onClick={() => {
+                      setRenameDraft(activeSession?.title ?? t('chat.thread.fallbackTitle'));
+                      setIsRenamingTitle(true);
+                    }}
+                    className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                  >
+                    <IconPencil size={13} stroke={1.4} className="text-zv-muted shrink-0" />
+                    <span>{tSafe(t, 'chat.header.rename', undefined, 'Rename session')}</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  data-testid="session-title-fork"
+                  onClick={() => {
+                    setIsTitleMenuOpen(false);
+                    void handleForkSession(rawMessages.length - 1);
+                  }}
+                  className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                >
+                  <IconGitBranch size={13} stroke={1.4} className="text-zv-muted shrink-0" />
+                  <span>{t('chat.action.branchTitle')}</span>
+                </button>
+
+                <div className="border-t border-zv-line my-0.5" />
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  data-testid="session-title-export-md"
+                  onClick={() => {
+                    setIsTitleMenuOpen(false);
+                    handleExportMarkdown();
+                  }}
+                  className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                >
+                  <IconFileText size={13} stroke={1.4} className="text-zv-muted shrink-0" />
+                  <span>{t('chat.export.markdown')}</span>
+                  <span className="ml-auto text-[10px] font-mono text-zv-muted/70">.md</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  data-testid="session-title-export-json"
+                  onClick={() => {
+                    setIsTitleMenuOpen(false);
+                    handleExportJson();
+                  }}
+                  className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                >
+                  <IconCode size={13} stroke={1.4} className="text-zv-muted shrink-0" />
+                  <span>{t('chat.export.json')}</span>
+                  <span className="ml-auto text-[10px] font-mono text-zv-muted/70">.json</span>
+                </button>
+              </div>
+            )}
           </div>
         )}
 
@@ -693,14 +900,100 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
             >
               <IconLayoutColumns size={13} />
             </button>
-            <button
-              type="button"
-              className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
-              title={t('workspace.selection.more')}
-              aria-label={t('workspace.selection.more')}
-            >
-              <IconDots size={13} />
-            </button>
+            <div className="relative" ref={groupMenuRef}>
+              <button
+                type="button"
+                data-testid="group-more-menu-btn"
+                onClick={() => setIsGroupMenuOpen((prev) => !prev)}
+                aria-expanded={isGroupMenuOpen}
+                aria-haspopup="menu"
+                className={`p-1.5 rounded transition-colors cursor-pointer ${
+                  isGroupMenuOpen
+                    ? 'bg-zv-raised text-zv-primary'
+                    : 'hover:text-zv-primary hover:bg-zv-hover'
+                }`}
+                title={t('workspace.selection.more')}
+                aria-label={t('workspace.selection.more')}
+              >
+                <IconDots size={13} />
+              </button>
+
+              {isGroupMenuOpen && (
+                <div
+                  role="menu"
+                  data-testid="group-more-menu"
+                  className="absolute right-0 top-8 z-50 w-56 rounded-xl border border-zv-line bg-zv-overlay/95 backdrop-blur-md p-1.5 shadow-xl text-[12px] flex flex-col gap-0.5 animate-in fade-in zoom-in-95 duration-100"
+                >
+                  {onToggleSession && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setIsGroupMenuOpen(false);
+                        onToggleSession();
+                      }}
+                      className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                    >
+                      <IconLayoutSidebar size={13} stroke={1.4} className="text-zv-muted shrink-0" />
+                      <span>{t('workspace.sessionDetails')}</span>
+                    </button>
+                  )}
+                  {onToggleSplit && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setIsGroupMenuOpen(false);
+                        onToggleSplit();
+                      }}
+                      className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                    >
+                      <IconLayoutColumns size={13} stroke={1.4} className="text-zv-muted shrink-0" />
+                      <span>{t('workspace.splitPane')}</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      const groupTitle = activeGroup?.title ?? activeSession?.title ?? t('room.header.fallbackTitle');
+                      void navigator.clipboard.writeText(groupTitle);
+                      toast.success(t('action.copied'));
+                      setIsGroupMenuOpen(false);
+                    }}
+                    className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                  >
+                    <IconCopy size={13} stroke={1.4} className="text-zv-muted shrink-0" />
+                    <span>{tSafe(t, 'chat.header.copyTitle', undefined, 'Copy title')}</span>
+                  </button>
+                  <div className="border-t border-zv-line my-0.5" />
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setIsGroupMenuOpen(false);
+                      handleExportMarkdown();
+                    }}
+                    className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                  >
+                    <IconFileText size={13} stroke={1.4} className="text-zv-muted shrink-0" />
+                    <span>{t('chat.export.markdown')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setIsGroupMenuOpen(false);
+                      handleExportJson();
+                    }}
+                    className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                  >
+                    <IconCode size={13} stroke={1.4} className="text-zv-muted shrink-0" />
+                    <span>{t('chat.export.json')}</span>
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         ) : isBotSession ? (
           <div className="flex items-center gap-1 text-zv-muted">
@@ -721,6 +1014,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
               onClick={() => {
                 const text = activeBot ? `Agent: ${activeBot.name}` : `Group: ${activeGroup?.title}`;
                 void navigator.clipboard.writeText(text);
+                toast.success(t('bots.chat.shared'));
               }}
               className="h-6 px-2 rounded-md text-[11.5px] font-medium text-zv-secondary hover:text-zv-primary hover:bg-zv-hover border border-zv-line transition-colors flex items-center gap-1 cursor-pointer"
               title={t('bots.chat.share')}
@@ -736,13 +1030,112 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
             >
               <IconLayoutColumns size={13} />
             </button>
-            <button
-              type="button"
-              className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
-              title={t('workspace.selection.more')}
-            >
-              <IconDots size={13} />
-            </button>
+            <div className="relative" ref={botMenuRef}>
+              <button
+                type="button"
+                data-testid="bot-more-menu-btn"
+                onClick={() => setIsBotMenuOpen((prev) => !prev)}
+                aria-expanded={isBotMenuOpen}
+                aria-haspopup="menu"
+                className={`p-1.5 rounded transition-colors cursor-pointer ${
+                  isBotMenuOpen
+                    ? 'bg-zv-raised text-zv-primary'
+                    : 'hover:text-zv-primary hover:bg-zv-hover'
+                }`}
+                title={t('workspace.selection.more')}
+                aria-label={t('workspace.selection.more')}
+              >
+                <IconDots size={13} />
+              </button>
+
+              {isBotMenuOpen && (
+                <div
+                  role="menu"
+                  data-testid="bot-more-menu"
+                  className="absolute right-0 top-8 z-50 w-56 rounded-xl border border-zv-line bg-zv-overlay/95 backdrop-blur-md p-1.5 shadow-xl text-[12px] flex flex-col gap-0.5 animate-in fade-in zoom-in-95 duration-100"
+                >
+                  {activeBot && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setIsBotMenuOpen(false);
+                        openBotEditor(activeBot);
+                      }}
+                      className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                    >
+                      <IconPencil size={13} stroke={1.4} className="text-zv-muted shrink-0" />
+                      <span>{t('bots.sidebar.edit')}</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      const text = activeBot ? `Agent: ${activeBot.name}` : `Group: ${activeGroup?.title}`;
+                      void navigator.clipboard.writeText(text);
+                      toast.success(t('bots.chat.shared'));
+                      setIsBotMenuOpen(false);
+                    }}
+                    className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                  >
+                    <IconShare size={13} stroke={1.4} className="text-zv-muted shrink-0" />
+                    <span>{t('bots.chat.share')}</span>
+                  </button>
+                  {onToggleSplit && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setIsBotMenuOpen(false);
+                        onToggleSplit();
+                      }}
+                      className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                    >
+                      <IconLayoutColumns size={13} stroke={1.4} className="text-zv-muted shrink-0" />
+                      <span>{t('workspace.splitPane')}</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setIsBotMenuOpen(false);
+                      void handleForkSession(rawMessages.length - 1);
+                    }}
+                    className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                  >
+                    <IconGitBranch size={13} stroke={1.4} className="text-zv-muted shrink-0" />
+                    <span>{t('chat.action.branchTitle')}</span>
+                  </button>
+                  <div className="border-t border-zv-line my-0.5" />
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setIsBotMenuOpen(false);
+                      handleExportMarkdown();
+                    }}
+                    className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                  >
+                    <IconFileText size={13} stroke={1.4} className="text-zv-muted shrink-0" />
+                    <span>{t('chat.export.markdown')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setIsBotMenuOpen(false);
+                      handleExportJson();
+                    }}
+                    className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                  >
+                    <IconCode size={13} stroke={1.4} className="text-zv-muted shrink-0" />
+                    <span>{t('chat.export.json')}</span>
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         ) : (
           <div className="flex items-center gap-0.5 text-zv-muted shrink-0">

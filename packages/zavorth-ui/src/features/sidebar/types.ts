@@ -2,6 +2,15 @@ export type SidebarTab = 'sessions' | 'bots' | 'projects';
 
 export type SessionStatusIndicator = 'blue' | 'amber' | 'green' | 'none';
 
+export type SessionTriageFilter = 'all' | 'needs-attention' | 'working' | 'unread';
+
+export interface TriagePillItem {
+  readonly id: SessionTriageFilter;
+  readonly label: string;
+  readonly count: number;
+  readonly testId?: string | undefined;
+}
+
 export interface SessionSummary {
   readonly id: string;
   readonly title: string;

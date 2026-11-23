@@ -23,6 +23,8 @@ import type {
   ProjectSummary,
   SidebarGroupingMode,
   SidebarSortOrder,
+  SessionTriageFilter,
+  TriagePillItem,
 } from './types';
 import { SessionsSidebar } from './SessionsSidebar';
 import { BotsSidebar } from './BotsSidebar';
@@ -53,6 +55,9 @@ export interface UnifiedSidebarProps {
   readonly sessionGroupingMode?: SidebarGroupingMode | undefined;
   readonly sessionSortOrder?: SidebarSortOrder | undefined;
   readonly sessionReferenceNowMs?: number | undefined;
+  readonly triagePills?: readonly TriagePillItem[] | undefined;
+  readonly activeTriageFilter?: SessionTriageFilter | undefined;
+  readonly onSelectTriageFilter?: ((filter: SessionTriageFilter) => void) | undefined;
   // Bots props
   readonly bots: readonly BotSummary[];
   readonly groups?: readonly BotGroupSummary[] | undefined;
@@ -80,6 +85,10 @@ export interface UnifiedSidebarProps {
   readonly onAddWorktree?: ((projectId: string) => void) | undefined;
   readonly onOpenProjectContextMenu?: ((projectId: string, e: React.MouseEvent) => void) | undefined;
   // Navigation & Host
+  readonly canGoBack?: boolean | undefined;
+  readonly canGoForward?: boolean | undefined;
+  readonly onGoBack?: (() => void) | undefined;
+  readonly onGoForward?: (() => void) | undefined;
   readonly onOpenMarketplace?: (() => void) | undefined;
   readonly isMarketplaceActive?: boolean | undefined;
   readonly onOpenScheduled?: (() => void) | undefined;
@@ -122,6 +131,9 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
   sessionGroupingMode = 'project',
   sessionSortOrder,
   sessionReferenceNowMs,
+  triagePills,
+  activeTriageFilter,
+  onSelectTriageFilter,
   bots = [],
   groups = [],
   selectedBotId,
@@ -146,6 +158,10 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
   onNewSessionInProject,
   onAddWorktree,
   onOpenProjectContextMenu,
+  canGoBack = false,
+  canGoForward = false,
+  onGoBack,
+  onGoForward,
   onOpenMarketplace,
   isMarketplaceActive = false,
   onOpenScheduled,
@@ -199,17 +215,31 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
             )}
             <button
               type="button"
-              className="p-1 hover:text-zv-primary hover:bg-zv-hover rounded transition-colors"
+              onClick={onGoBack}
+              disabled={!canGoBack || !onGoBack}
+              className={`p-1 rounded transition-colors ${
+                canGoBack && onGoBack
+                  ? 'text-zv-secondary hover:text-zv-primary hover:bg-zv-hover cursor-pointer'
+                  : 'text-zv-disabled/50 opacity-45 cursor-not-allowed'
+              }`}
               title={t('action.back')}
               aria-label={t('action.back')}
+              data-testid="sidebar-nav-back"
             >
               <IconChevronLeft size={13} aria-hidden="true" />
             </button>
             <button
               type="button"
-              className="p-1 hover:text-zv-primary hover:bg-zv-hover rounded transition-colors"
+              onClick={onGoForward}
+              disabled={!canGoForward || !onGoForward}
+              className={`p-1 rounded transition-colors ${
+                canGoForward && onGoForward
+                  ? 'text-zv-secondary hover:text-zv-primary hover:bg-zv-hover cursor-pointer'
+                  : 'text-zv-disabled/50 opacity-45 cursor-not-allowed'
+              }`}
               title={t('action.forward')}
               aria-label={t('action.forward')}
+              data-testid="sidebar-nav-forward"
             >
               <IconChevronRight size={13} aria-hidden="true" />
             </button>
@@ -441,6 +471,9 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
             initialGroupingMode={sessionGroupingMode}
             initialSortOrder={sessionSortOrder}
             referenceNowMs={sessionReferenceNowMs}
+            triagePills={triagePills}
+            activeTriageFilter={activeTriageFilter}
+            onSelectTriageFilter={onSelectTriageFilter}
             projects={projects}
             activeProjectId={activeProjectId}
             onSelectProject={onSelectProject}

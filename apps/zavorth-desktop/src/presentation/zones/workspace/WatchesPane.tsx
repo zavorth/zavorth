@@ -57,16 +57,16 @@ export const WatchesPane: React.FC<WatchesPaneProps> = ({ className = '' }) => {
 
   return (
     <div
-      className={`flex flex-col h-full bg-[var(--zv-alias-surface-canvas)] text-[var(--zv-alias-text-primary)] font-sans p-4 overflow-y-auto ${className}`.trim()}
+      className={`flex flex-col h-full bg-zv-canvas text-zv-primary font-sans p-4 overflow-y-auto ${className}`.trim()}
       data-testid="watches-pane"
     >
       {/* Header */}
-      <div className="flex items-center justify-between pb-3 mb-4 border-b border-black/10 dark:border-white/[0.07]">
+      <div className="flex items-center justify-between pb-3 mb-4 border-b border-zv-line">
         <div className="flex items-center gap-2">
-          <Icon name="chrome.activity" size={16} className="text-[var(--zv-alias-text-muted)]" />
-          <h2 className="text-sm font-semibold tracking-tight">{t('watches.title')}</h2>
+          <Icon name="chrome.activity" size={16} className="text-zv-muted" />
+          <h2 className="text-sm font-semibold tracking-tight text-zv-primary">{t('watches.title')}</h2>
         </div>
-        <span className="text-xs px-2 py-0.5 rounded-full bg-[var(--zv-alias-surface-raised)] text-[var(--zv-alias-text-muted)] border border-black/5 dark:border-white/5">
+        <span className="text-xs px-2 py-0.5 rounded-full bg-zv-raised text-zv-muted border border-zv-line-subtle">
           {`0 ${t('common.tokens')}`}
         </span>
       </div>
@@ -74,10 +74,10 @@ export const WatchesPane: React.FC<WatchesPaneProps> = ({ className = '' }) => {
       {/* Error alert if any */}
       {error && (
         <div
-          className="mb-4 p-2.5 rounded-lg bg-[var(--zv-alias-surface-raised)] border border-black/10 dark:border-white/10 text-xs text-[var(--zv-alias-text-muted)] flex items-center gap-2"
+          className="mb-4 p-2.5 rounded-lg bg-zv-raised border border-zv-line text-xs text-zv-secondary flex items-center gap-2"
           role="alert"
         >
-          <Icon name="chrome.alert-circle" size={14} />
+          <Icon name="chrome.alert-circle" size={14} className="text-zv-danger shrink-0" />
           <span>{error}</span>
         </div>
       )}
@@ -85,14 +85,14 @@ export const WatchesPane: React.FC<WatchesPaneProps> = ({ className = '' }) => {
       {/* Inline Add Watch Form */}
       <form
         onSubmit={handleAddSubmit}
-        className="mb-6 p-3 rounded-xl bg-[var(--zv-alias-surface-raised)] border border-black/10 dark:border-white/[0.07] flex flex-col gap-2.5"
+        className="mb-6 p-3 rounded-xl bg-zv-raised border border-zv-line flex flex-col gap-2.5"
         data-testid="add-watch-form"
       >
         <div className="flex items-center gap-2">
           <select
             value={kind}
             onChange={(e) => setKind(e.target.value as WatchKind)}
-            className="text-xs rounded-md bg-[var(--zv-alias-surface-canvas)] text-[var(--zv-alias-text-primary)] border border-black/10 dark:border-white/10 px-2.5 py-1.5 focus:outline-none focus:ring-1 focus:ring-[var(--zv-alias-focus-ring)]"
+            className="text-xs rounded-md bg-zv-canvas text-zv-primary border border-zv-line px-2.5 py-1.5 focus:outline-none focus:border-zv-line-strong"
             data-testid="watch-kind-select"
           >
             <option value="file">file</option>
@@ -105,7 +105,7 @@ export const WatchesPane: React.FC<WatchesPaneProps> = ({ className = '' }) => {
             value={target}
             onChange={(e) => setTarget(e.target.value)}
             placeholder={t('watches.pathPlaceholder')}
-            className="flex-1 text-xs rounded-md bg-[var(--zv-alias-surface-canvas)] text-[var(--zv-alias-text-primary)] border border-black/10 dark:border-white/10 px-2.5 py-1.5 placeholder-[var(--zv-alias-text-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--zv-alias-focus-ring)]"
+            className="flex-1 text-xs rounded-md bg-zv-canvas text-zv-primary border border-zv-line px-2.5 py-1.5 placeholder-zv-muted focus:outline-none focus:border-zv-line-strong"
             data-testid="watch-target-input"
           />
         </div>
@@ -116,14 +116,14 @@ export const WatchesPane: React.FC<WatchesPaneProps> = ({ className = '' }) => {
             value={command}
             onChange={(e) => setCommand(e.target.value)}
             placeholder={t('watches.commandPlaceholder')}
-            className="flex-1 text-xs rounded-md bg-[var(--zv-alias-surface-canvas)] text-[var(--zv-alias-text-primary)] border border-black/10 dark:border-white/10 px-2.5 py-1.5 placeholder-[var(--zv-alias-text-muted)] focus:outline-none focus:ring-1 focus:ring-[var(--zv-alias-focus-ring)]"
+            className="flex-1 text-xs rounded-md bg-zv-canvas text-zv-primary border border-zv-line px-2.5 py-1.5 placeholder-zv-muted focus:outline-none focus:border-zv-line-strong"
             data-testid="watch-command-input"
           />
 
           <button
             type="submit"
             disabled={loading || !target.trim()}
-            className="flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-md bg-[var(--zv-alias-surface-canvas)] text-[var(--zv-alias-text-primary)] hover:bg-black/5 dark:hover:bg-white/10 border border-black/10 dark:border-white/10 disabled:opacity-50 transition-colors focus:outline-none"
+            className="flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-md bg-zv-canvas text-zv-primary hover:bg-zv-hover border border-zv-line disabled:opacity-50 transition-colors focus:outline-none cursor-pointer"
             data-testid="add-watch-submit"
           >
             <Icon name="chrome.plus" size={13} />
@@ -136,7 +136,7 @@ export const WatchesPane: React.FC<WatchesPaneProps> = ({ className = '' }) => {
       <div className="flex-1 flex flex-col gap-2">
         {watches.length === 0 ? (
           <div
-            className="flex-1 flex flex-col items-center justify-center py-12 text-center text-[var(--zv-alias-text-muted)]"
+            className="flex-1 flex flex-col items-center justify-center py-12 text-center text-zv-muted"
             data-testid="watches-empty"
           >
             <Icon name="chrome.clock" size={24} className="mb-2 opacity-40" />
@@ -146,30 +146,30 @@ export const WatchesPane: React.FC<WatchesPaneProps> = ({ className = '' }) => {
           watches.map((watch: ZeroTokenWatchItem) => (
             <div
               key={watch.id}
-              className="flex items-center justify-between p-3 rounded-lg bg-[var(--zv-alias-surface-raised)] border border-black/5 dark:border-white/5 hover:border-black/10 dark:hover:border-white/10 transition-colors"
+              className="flex items-center justify-between p-3 rounded-lg bg-zv-raised border border-zv-line-subtle hover:border-zv-line transition-colors"
               data-testid={`watch-item-${watch.id}`}
             >
               <div className="flex flex-col gap-1 min-w-0 pr-3">
                 <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/5 text-[var(--zv-alias-text-muted)]">
+                  <span className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded bg-zv-sunken text-zv-muted border border-zv-line-subtle">
                     {watch.kind}
                   </span>
-                  <span className="text-xs font-mono font-medium truncate" title={watch.target}>
+                  <span className="text-xs font-mono font-medium truncate text-zv-primary" title={watch.target}>
                     {watch.target}
                   </span>
                 </div>
 
                 {watch.command && (
-                  <span className="text-[11px] font-mono text-[var(--zv-alias-text-muted)] truncate">
+                  <span className="text-[11px] font-mono text-zv-muted truncate">
                     $ {watch.command}
                   </span>
                 )}
 
-                <div className="flex items-center gap-2 mt-1 text-[11px] text-[var(--zv-alias-text-muted)]">
+                <div className="flex items-center gap-2 mt-1 text-[11px] text-zv-muted">
                   <span
                     className={`inline-flex items-center gap-1 font-medium ${
                       watch.status === 'running'
-                        ? 'text-[var(--zv-alias-text-primary)]'
+                        ? 'text-zv-primary'
                         : watch.status === 'paused'
                         ? 'opacity-60'
                         : ''
@@ -190,7 +190,7 @@ export const WatchesPane: React.FC<WatchesPaneProps> = ({ className = '' }) => {
                   <button
                     type="button"
                     onClick={() => void resumeWatch(watch.id)}
-                    className="flex items-center gap-1 px-2 py-1 text-xs rounded hover:bg-black/5 dark:hover:bg-white/10 text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)] transition-colors"
+                    className="flex items-center gap-1 px-2 py-1 text-xs rounded hover:bg-zv-hover text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
                     title={t('watches.resume')}
                     aria-label={t('watches.resume')}
                     data-testid={`resume-watch-${watch.id}`}
@@ -202,7 +202,7 @@ export const WatchesPane: React.FC<WatchesPaneProps> = ({ className = '' }) => {
                   <button
                     type="button"
                     onClick={() => void pauseWatch(watch.id)}
-                    className="flex items-center gap-1 px-2 py-1 text-xs rounded hover:bg-black/5 dark:hover:bg-white/10 text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)] transition-colors"
+                    className="flex items-center gap-1 px-2 py-1 text-xs rounded hover:bg-zv-hover text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
                     title={t('watches.pause')}
                     aria-label={t('watches.pause')}
                     data-testid={`pause-watch-${watch.id}`}
@@ -215,7 +215,7 @@ export const WatchesPane: React.FC<WatchesPaneProps> = ({ className = '' }) => {
                 <button
                   type="button"
                   onClick={() => void removeWatch(watch.id)}
-                  className="p-1 rounded hover:bg-black/5 dark:hover:bg-white/10 text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)] transition-colors"
+                  className="p-1 rounded hover:bg-zv-hover text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
                   title={t('watches.remove')}
                   aria-label={t('watches.remove')}
                   data-testid={`remove-watch-${watch.id}`}

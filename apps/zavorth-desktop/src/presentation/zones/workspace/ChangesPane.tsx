@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useStore } from '@nanostores/react';
 import {
   IconGitBranch,
@@ -12,6 +12,7 @@ import {
   IconRotateClockwise,
   IconSend,
   IconAlertCircle,
+  IconX,
 } from '@tabler/icons-react';
 import {
   workspaceDiffStore,
@@ -34,7 +35,10 @@ function tSafe(
 ): string {
   try {
     const res = (t as unknown as (k: string, v?: Record<string, string | number>) => string)(key, values);
-    return res || fallback || (key as string);
+    if (!res || (res === key && fallback)) {
+      return fallback ?? String(key);
+    }
+    return res;
   } catch {
     return fallback || (key as string);
   }
@@ -125,19 +129,25 @@ export const ChunkedHunks: React.FC<ChunkedHunksProps> = ({ hunks }) => {
 interface FileDiffCardProps {
   readonly diffItem: WorkspaceDiffItem;
   readonly isCollapsed: boolean;
+  readonly isRevertArmed: boolean;
   readonly onToggle: () => void;
   readonly onStage: (file: string) => void;
   readonly onUnstage: (file: string) => void;
-  readonly onRevert: (file: string) => void;
+  readonly onArmRevert: (file: string) => void;
+  readonly onConfirmRevert: (file: string) => void;
+  readonly onCancelRevert: () => void;
 }
 
 const FileDiffCard: React.FC<FileDiffCardProps> = ({
   diffItem,
   isCollapsed,
+  isRevertArmed,
   onToggle,
   onStage,
   onUnstage,
-  onRevert,
+  onArmRevert,
+  onConfirmRevert,
+  onCancelRevert,
 }) => {
   const t = useTranslator();
   const ext = (diffItem.file.split('.').pop() || '').toLowerCase();
@@ -185,14 +195,40 @@ const FileDiffCard: React.FC<FileDiffCardProps> = ({
               <span>{tSafe(t, 'changes.unstage', undefined, 'Unstage')}</span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => onRevert(diffItem.file)}
-              className="p-1 rounded text-zv-muted hover:text-zv-danger hover:bg-zv-hover transition-colors cursor-pointer"
-              title={tSafe(t, 'changes.revert', undefined, 'Revert')}
-            >
-              <IconRotateClockwise size={12} />
-            </button>
+            {isRevertArmed ? (
+              <div className="flex items-center gap-1" data-testid="revert-confirm-group">
+                <button
+                  type="button"
+                  onClick={() => onConfirmRevert(diffItem.file)}
+                  data-testid="confirm-revert-file-btn"
+                  className="px-1.5 py-0.5 rounded text-[10px] font-sans font-medium bg-zv-danger-soft text-zv-danger border border-zv-line-danger hover:bg-zv-danger-solid hover:text-zv-danger-contrast transition-colors cursor-pointer"
+                  title={tSafe(t, 'changes.confirmRevert', undefined, 'Confirm?')}
+                >
+                  {tSafe(t, 'changes.confirmRevert', undefined, 'Confirm?')}
+                </button>
+                <button
+                  type="button"
+                  onClick={onCancelRevert}
+                  data-testid="cancel-revert-file-btn"
+                  className="p-0.5 rounded text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                  title={t('action.cancel')}
+                  aria-label={t('action.cancel')}
+                >
+                  <IconX size={11} />
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onArmRevert(diffItem.file)}
+                data-testid="revert-file-btn"
+                className="p-1 rounded text-zv-muted hover:text-zv-danger hover:bg-zv-hover transition-colors cursor-pointer"
+                title={tSafe(t, 'changes.revert', undefined, 'Revert')}
+                aria-label={tSafe(t, 'changes.revert', undefined, 'Revert')}
+              >
+                <IconRotateClockwise size={12} />
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -213,6 +249,35 @@ export const ChangesPane: React.FC = () => {
   const [collapsedFiles, setCollapsedFiles] = useState<Record<string, boolean>>({});
   const [commitMessage, setCommitMessage] = useState('');
   const [isCommitting, setIsCommitting] = useState(false);
+  const [armedRevertFile, setArmedRevertFile] = useState<string | null>(null);
+  const revertTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearArmedRevert = useCallback(() => {
+    if (revertTimerRef.current) {
+      clearTimeout(revertTimerRef.current);
+      revertTimerRef.current = null;
+    }
+    setArmedRevertFile(null);
+  }, []);
+
+  const handleArmRevert = useCallback((file: string) => {
+    if (revertTimerRef.current) {
+      clearTimeout(revertTimerRef.current);
+    }
+    setArmedRevertFile(file);
+    revertTimerRef.current = setTimeout(() => {
+      revertTimerRef.current = null;
+      setArmedRevertFile(null);
+    }, 3000);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (revertTimerRef.current) {
+        clearTimeout(revertTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     loadWorkspaceDiff(activeWorkspace.path || undefined);
@@ -295,6 +360,7 @@ export const ChangesPane: React.FC = () => {
   };
 
   const handleRevert = async (file: string) => {
+    clearArmedRevert();
     try {
       const res = await desktopBridge.workspaceGitOp({
         op: 'revert',
@@ -450,10 +516,13 @@ export const ChangesPane: React.FC = () => {
               key={item.file}
               diffItem={item}
               isCollapsed={Boolean(collapsedFiles[item.file])}
+              isRevertArmed={armedRevertFile === item.file}
               onToggle={() => toggleFile(item.file)}
               onStage={handleStage}
               onUnstage={handleUnstage}
-              onRevert={handleRevert}
+              onArmRevert={handleArmRevert}
+              onConfirmRevert={(file) => void handleRevert(file)}
+              onCancelRevert={clearArmedRevert}
             />
           ))
         )}

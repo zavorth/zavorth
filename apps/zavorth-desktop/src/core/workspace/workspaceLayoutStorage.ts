@@ -41,6 +41,7 @@ const VALID_TABS: readonly RightRailTab[] = [
   'changes',
   'session',
   'studio',
+  'watches',
   'widget',
 ];
 

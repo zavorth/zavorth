@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   IconSearch,
   IconPin,
@@ -17,13 +17,15 @@ import {
   IconClock,
   IconLayoutColumns,
 } from '@tabler/icons-react';
-import { useTranslator } from '../../i18n';
+import { useTranslator, type MessageKey } from '../../i18n';
 import {
   type SessionSummary,
   type ProjectSummary,
   type SidebarGroupingMode,
   type SidebarSortOrder,
   type DateGroupKey,
+  type SessionTriageFilter,
+  type TriagePillItem,
   DATE_GROUP_LABELS,
   groupSessionsByDate,
 } from './types';
@@ -39,6 +41,10 @@ export interface SessionsSidebarProps {
   readonly initialGroupingMode?: SidebarGroupingMode | undefined;
   readonly initialSortOrder?: SidebarSortOrder | undefined;
   readonly referenceNowMs?: number | undefined;
+  // Triage filter pills
+  readonly triagePills?: readonly TriagePillItem[] | undefined;
+  readonly activeTriageFilter?: SessionTriageFilter | undefined;
+  readonly onSelectTriageFilter?: ((filter: SessionTriageFilter) => void) | undefined;
   // Project Workspaces Integration
   readonly projects?: readonly ProjectSummary[] | undefined;
   readonly activeProjectId?: string | undefined;
@@ -61,6 +67,9 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
   initialGroupingMode = 'project',
   initialSortOrder = 'updated',
   referenceNowMs,
+  triagePills,
+  activeTriageFilter = 'all',
+  onSelectTriageFilter,
   projects,
   activeProjectId,
   onSelectProject,
@@ -103,8 +112,22 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
   const [renamingSessionId, setRenamingSessionId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState('');
 
+  // Two-step delete confirmation state (auto-resets after 3s)
+  const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!confirmingDeleteId) return;
+    const timerId = window.setTimeout(() => {
+      setConfirmingDeleteId(null);
+    }, 3000);
+    return () => {
+      window.clearTimeout(timerId);
+    };
+  }, [confirmingDeleteId]);
+
   const handleStartRename = (e: React.MouseEvent, session: SessionSummary) => {
     e.stopPropagation();
+    setConfirmingDeleteId(null);
     setRenamingSessionId(session.id);
     setRenameValue(session.title);
   };
@@ -217,9 +240,14 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
     return <span className={`w-1.5 h-1.5 rounded-full ${colors[indicator]} shrink-0`} />;
   };
 
+  const rawConfirmDeleteLabel = t('sidebar.confirmDelete' as MessageKey);
+  const confirmDeleteLabel =
+    rawConfirmDeleteLabel === 'sidebar.confirmDelete' ? 'Confirm' : rawConfirmDeleteLabel;
+
   const renderSessionItem = (session: SessionSummary) => {
     const isActive = session.id === activeSessionId;
     const isRenaming = renamingSessionId === session.id;
+    const isConfirmingDelete = confirmingDeleteId === session.id;
 
     if (isRenaming) {
       return (
@@ -271,70 +299,110 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
           <span className="truncate">{session.title}</span>
         </div>
 
-        {/* Hover / Status actions */}
+        {/* Hover / Status / Delete Confirmation actions */}
         <div className="flex items-center gap-1 shrink-0">
-          {session.totalTokens !== undefined && session.totalTokens > 0 && (
-            <span className="text-[10px] font-mono text-zv-disabled group-hover:hidden">
-              {(session.totalTokens / 1000).toFixed(1)}k
-            </span>
-          )}
-
-          <div className="hidden group-hover:flex items-center gap-0.5">
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onSelectSession(session.id, true);
-              }}
-              className="p-1 text-zv-muted hover:text-zv-primary rounded transition-colors"
-              title={t('workspace.splitEditorHint')}
-              aria-label={t('workspace.splitEditorHint')}
-              data-testid={`session-split-btn-${session.id}`}
+          {isConfirmingDelete && onDeleteSession ? (
+            <div
+              className="flex items-center gap-0.5 px-1 py-0.5 rounded-full bg-zv-raised border border-zv-line-danger/40 shrink-0"
+              onClick={(e) => e.stopPropagation()}
+              data-testid={`session-delete-confirm-pill-${session.id}`}
             >
-              <IconLayoutColumns size={11} />
-            </button>
-
-            {onRenameSession && (
-              <button
-                type="button"
-                onClick={(e) => handleStartRename(e, session)}
-                className="p-1 text-zv-muted hover:text-zv-primary rounded transition-colors"
-                title={t('sidebar.renameConversation')}
-              >
-                <IconEdit size={11} />
-              </button>
-            )}
-
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onTogglePin(session.id);
-              }}
-              className="p-1 text-zv-muted hover:text-zv-primary rounded transition-colors"
-              title={session.isPinned ? t('sidebar.unpinConversation') : t('sidebar.pinConversation')}
-            >
-              {session.isPinned ? (
-                <IconPinFilled size={11} className="text-zv-violet" />
-              ) : (
-                <IconPin size={11} />
-              )}
-            </button>
-
-            {onDeleteSession && (
               <button
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
+                  setConfirmingDeleteId(null);
                   onDeleteSession(session.id);
                 }}
-                className="p-1 text-zv-muted hover:text-zv-danger rounded transition-colors"
-                title={t('sidebar.deleteConversation')}
+                className="px-1.5 py-0.5 rounded-full text-[10.5px] font-medium bg-zv-danger-solid text-zv-danger-contrast hover:bg-zv-danger-hover transition-colors cursor-pointer"
+                title={confirmDeleteLabel}
+                aria-label={confirmDeleteLabel}
+                data-testid={`session-delete-confirm-${session.id}`}
               >
-                <IconTrash size={11} />
+                {confirmDeleteLabel}
               </button>
-            )}
-          </div>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setConfirmingDeleteId(null);
+                }}
+                className="px-1.5 py-0.5 rounded-full text-[10.5px] text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                title={t('action.cancel')}
+                aria-label={t('action.cancel')}
+                data-testid={`session-delete-cancel-${session.id}`}
+              >
+                {t('action.cancel')}
+              </button>
+            </div>
+          ) : (
+            <>
+              {session.totalTokens !== undefined && session.totalTokens > 0 && (
+                <span className="text-[10px] font-mono text-zv-disabled group-hover:hidden">
+                  {(session.totalTokens / 1000).toFixed(1)}k
+                </span>
+              )}
+
+              <div className="hidden group-hover:flex items-center gap-0.5">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onSelectSession(session.id, true);
+                  }}
+                  className="p-1 text-zv-muted hover:text-zv-primary rounded transition-colors"
+                  title={t('workspace.splitEditorHint')}
+                  aria-label={t('workspace.splitEditorHint')}
+                  data-testid={`session-split-btn-${session.id}`}
+                >
+                  <IconLayoutColumns size={11} />
+                </button>
+
+                {onRenameSession && (
+                  <button
+                    type="button"
+                    onClick={(e) => handleStartRename(e, session)}
+                    className="p-1 text-zv-muted hover:text-zv-primary rounded transition-colors"
+                    title={t('sidebar.renameConversation')}
+                  >
+                    <IconEdit size={11} />
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onTogglePin(session.id);
+                  }}
+                  className="p-1 text-zv-muted hover:text-zv-primary rounded transition-colors"
+                  title={session.isPinned ? t('sidebar.unpinConversation') : t('sidebar.pinConversation')}
+                >
+                  {session.isPinned ? (
+                    <IconPinFilled size={11} className="text-zv-violet" />
+                  ) : (
+                    <IconPin size={11} />
+                  )}
+                </button>
+
+                {onDeleteSession && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setConfirmingDeleteId(session.id);
+                    }}
+                    className="p-1 text-zv-muted hover:text-zv-danger rounded transition-colors cursor-pointer"
+                    title={t('sidebar.deleteConversation')}
+                    aria-label={t('sidebar.deleteConversation')}
+                    data-testid={`session-delete-btn-${session.id}`}
+                  >
+                    <IconTrash size={11} />
+                  </button>
+                )}
+              </div>
+            </>
+          )}
         </div>
       </div>
     );
@@ -366,6 +434,58 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
               </button>
             )}
           </div>
+        </div>
+      )}
+
+      {/* Triage Filter Pills */}
+      {triagePills && triagePills.length > 0 && (
+        <div
+          className="px-2 pb-1.5 flex items-center gap-1 flex-wrap"
+          role="group"
+          aria-label={t('sidebar.sessions')}
+          data-testid="sidebar-triage-pills"
+        >
+          {triagePills.map((pill) => {
+            const isSelected = activeTriageFilter === pill.id;
+            const dotClass =
+              pill.id === 'needs-attention' && pill.count > 0
+                ? 'bg-zv-warning-solid'
+                : pill.id === 'working' && pill.count > 0
+                ? 'bg-zv-accent-solid'
+                : pill.id === 'unread' && pill.count > 0
+                ? 'bg-zv-success-solid'
+                : null;
+
+            return (
+              <button
+                key={pill.id}
+                type="button"
+                onClick={() => onSelectTriageFilter?.(pill.id)}
+                aria-pressed={isSelected}
+                data-testid={pill.testId ?? `triage-pill-${pill.id}`}
+                className={`h-6 px-2 rounded-full border text-[11px] flex items-center gap-1.5 transition-colors cursor-pointer ${
+                  isSelected
+                    ? 'bg-zv-overlay text-zv-primary border-zv-line-strong font-medium'
+                    : 'bg-transparent text-zv-muted border-zv-line/60 hover:text-zv-primary hover:bg-zv-hover'
+                }`}
+              >
+                {dotClass && (
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full ${dotClass} shrink-0`}
+                    aria-hidden="true"
+                  />
+                )}
+                <span>{pill.label}</span>
+                <span
+                  className={`px-1 rounded-full text-[10px] font-mono ${
+                    isSelected ? 'bg-zv-raised text-zv-primary' : 'bg-zv-raised/60 text-zv-disabled'
+                  }`}
+                >
+                  {pill.count}
+                </span>
+              </button>
+            );
+          })}
         </div>
       )}
 

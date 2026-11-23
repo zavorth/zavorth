@@ -3,6 +3,15 @@ import { useStore } from '@nanostores/react';
 import { ChatStreamView } from './ChatStreamView';
 import { TwoLineComposer } from '@/presentation/zones/composer/TwoLineComposer';
 import { DevPreviewPane, type RightRailTab } from './DevPreviewPane';
+import { TrajectoryInspectorDrawer } from './TrajectoryInspectorDrawer';
+import type { ThinkingStep } from './thinking/ThinkingStepNode';
+import type { ToolCallExecution, WorkspaceMessage } from '@/core/session/types';
+import {
+  $activeReasoningTelemetry,
+  $sessionTokenomicsHistory,
+  type ReasoningTelemetry,
+  type TurnTokenomicsRecord,
+} from '@/core/tokens/tokenomicsStore';
 import {
   activeSessionIdStore,
   splitSessionIdStore,
@@ -31,6 +40,76 @@ import {
   MAX_RIGHT_PANE_SPLIT_RATIO,
 } from '@/core/workspace/workspaceLayoutStorage';
 
+interface TrajectoryInspectorState {
+  readonly isOpen: boolean;
+  readonly turnId?: string;
+  readonly toolCalls?: readonly ToolCallExecution[];
+  readonly telemetry?: ReasoningTelemetry | null;
+  readonly tokenomicsRecord?: TurnTokenomicsRecord | null;
+}
+
+function isThinkingStep(value: unknown): value is ThinkingStep {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'id' in value &&
+    typeof (value as { id?: unknown }).id === 'string' &&
+    'label' in value &&
+    typeof (value as { label?: unknown }).label === 'string'
+  );
+}
+
+function isToolCallExecution(value: unknown): value is ToolCallExecution {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'id' in value &&
+    typeof (value as { id?: unknown }).id === 'string' &&
+    'toolName' in value &&
+    typeof (value as { toolName?: unknown }).toolName === 'string'
+  );
+}
+
+function synthesizeRecordFromMessage(
+  sessionId: string,
+  msg: WorkspaceMessage,
+): TurnTokenomicsRecord | null {
+  if (!msg.tokenomics) return null;
+  const inputTokens = msg.tokenomics.promptTokens ?? 0;
+  const outputTokens = (msg.tokenomics.completionTokens ?? 0) + (msg.tokenomics.reasoningTokens ?? 0);
+  const cacheReadTokens = msg.tokenomics.cacheReadTokens ?? 0;
+  const totalTokens = inputTokens + outputTokens + cacheReadTokens;
+  return {
+    turnId: msg.id,
+    sessionId,
+    model: msg.tokenomics.modelName,
+    usage: {
+      inputTokens,
+      outputTokens,
+      cacheReadTokens,
+      cacheWriteTokens: 0,
+      totalTokens,
+    },
+    savings: {
+      originalTokens: totalTokens,
+      compactedTokens: totalTokens,
+      savedTokens: 0,
+      savingsPercentage: 0,
+      compressionTechnique: 'none',
+    },
+    projections: {
+      contextLimitTokens: 200_000,
+      usedTokens: totalTokens,
+      remainingTokens: Math.max(0, 200_000 - totalTokens),
+      usagePercentage: Math.min(100, Math.round((totalTokens / 200_000) * 100)),
+      exhaustionRisk: 'low',
+    },
+    costUsd: (msg.tokenomics.costCents ?? 0) / 100,
+    durationMs: msg.tokenomics.durationMs ?? msg.thinkingDurationMs ?? 0,
+    timestamp: msg.timestamp,
+  };
+}
+
 export const UnifiedWorkspace: React.FC = () => {
   const activeSessionId = useStore(activeSessionIdStore);
   const splitSessionId = useStore(splitSessionIdStore);
@@ -54,6 +133,9 @@ export const UnifiedWorkspace: React.FC = () => {
   const [isMaximized, setIsMaximized] = useState(false);
   const [isDraggingResize, setIsDraggingResize] = useState(false);
   const [isDraggingVerticalResize, setIsDraggingVerticalResize] = useState(false);
+  const [trajectoryInspector, setTrajectoryInspector] = useState<TrajectoryInspectorState>({
+    isOpen: false,
+  });
 
   const workspaceRootRef = useRef<HTMLDivElement | null>(null);
   const rightPaneContainerRef = useRef<HTMLDivElement | null>(null);
@@ -107,8 +189,88 @@ export const UnifiedWorkspace: React.FC = () => {
     handleToggleTool('files');
   };
 
-  const handleInspectToolCall = (_tool?: unknown) => {
-    openRightPaneTab('changes');
+  const handleInspectToolCall = (tool?: unknown) => {
+    const history = $sessionTokenomicsHistory.get();
+    const activeTelemetry = $activeReasoningTelemetry.get();
+
+    const stepId = isThinkingStep(tool)
+      ? tool.id
+      : isToolCallExecution(tool)
+      ? tool.id
+      : undefined;
+
+    let matchedSessionId = activeSessionId;
+    let matchedMessage: WorkspaceMessage | undefined;
+
+    if (stepId) {
+      for (const sess of allSessions) {
+        for (const msg of sess.messages) {
+          const calls = msg.toolCalls ?? [];
+          const hasMatch = calls.some(
+            (tc, idx) => (tc.id ?? `tc-${idx}-${tc.toolName}`) === stepId,
+          );
+          if (hasMatch) {
+            matchedSessionId = sess.id;
+            matchedMessage = msg;
+            break;
+          }
+        }
+        if (matchedMessage) break;
+      }
+    }
+
+    if (!matchedMessage && activeSession) {
+      for (let i = activeSession.messages.length - 1; i >= 0; i -= 1) {
+        const candidate = activeSession.messages[i];
+        if (candidate && candidate.role === 'assistant') {
+          matchedMessage = candidate;
+          break;
+        }
+      }
+    }
+
+    const turnId = matchedMessage?.id ?? activeTelemetry?.turnId;
+    const resolvedRecord =
+      (turnId ? history.find((rec) => rec.turnId === turnId) : undefined) ??
+      (matchedMessage ? synthesizeRecordFromMessage(matchedSessionId, matchedMessage) : null) ??
+      [...history].reverse().find((rec) => rec.sessionId === matchedSessionId) ??
+      null;
+
+    const resolvedTelemetry =
+      activeTelemetry &&
+      ((turnId && activeTelemetry.turnId === turnId) ||
+        activeTelemetry.sessionId === matchedSessionId)
+        ? activeTelemetry
+        : null;
+
+    let toolCalls: readonly ToolCallExecution[] = matchedMessage?.toolCalls ?? [];
+    if (toolCalls.length === 0) {
+      if (isToolCallExecution(tool)) {
+        toolCalls = [tool];
+      } else if (isThinkingStep(tool)) {
+        const args: Record<string, unknown> = {};
+        if (tool.path) args.path = tool.path;
+        if (tool.command) args.command = tool.command;
+        if (tool.query) args.query = tool.query;
+        toolCalls = [
+          {
+            id: tool.id,
+            toolName: tool.shortName ?? tool.label,
+            args,
+            status: tool.status === 'running' ? 'running' : 'success',
+            result: tool.output,
+          },
+        ];
+      }
+    }
+
+    setTrajectoryInspector({
+      isOpen: true,
+      turnId,
+      toolCalls,
+      telemetry: resolvedTelemetry,
+      tokenomicsRecord: resolvedRecord,
+    });
   };
 
   const handleResizeStart = (e: React.MouseEvent) => {
@@ -377,6 +539,15 @@ export const UnifiedWorkspace: React.FC = () => {
           </div>
         </>
       )}
+
+      <TrajectoryInspectorDrawer
+        isOpen={trajectoryInspector.isOpen}
+        onClose={() => setTrajectoryInspector((prev) => ({ ...prev, isOpen: false }))}
+        turnId={trajectoryInspector.turnId}
+        toolCalls={trajectoryInspector.toolCalls}
+        telemetry={trajectoryInspector.telemetry}
+        tokenomicsRecord={trajectoryInspector.tokenomicsRecord}
+      />
     </div>
   );
 };

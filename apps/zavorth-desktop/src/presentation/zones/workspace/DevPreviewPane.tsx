@@ -15,10 +15,12 @@ import {
   IconTerminal,
   IconLayoutRows,
   IconChevronDown,
+  IconActivity,
 } from '@tabler/icons-react';
 import { FilesPane } from './FilesPane';
 import { ChangesPane } from './ChangesPane';
-import { useTranslator } from '@zavorth/ui';
+import { WatchesPane } from './WatchesPane';
+import { useTranslator, type MessageKey } from '@zavorth/ui';
 import { TerminalPane } from './TerminalPane';
 import { $activeRailWidgetId } from '@/core/prism/widgetsStore';
 import { DesktopPrismWidgetHost } from './prism/DesktopPrismWidgetHost';
@@ -36,7 +38,27 @@ export type RightRailTab =
   | 'terminal'
   | 'studio'
   | 'session'
+  | 'watches'
   | 'widget';
+
+type SafeKey = MessageKey | (string & Record<never, never>);
+
+function tSafe(
+  t: (key: MessageKey, values?: Record<string, string | number>) => string,
+  key: SafeKey,
+  values?: Record<string, string | number>,
+  fallback?: string,
+): string {
+  try {
+    const res = (t as unknown as (k: string, v?: Record<string, string | number>) => string)(key, values);
+    if (!res || (res === key && fallback)) {
+      return fallback ?? String(key);
+    }
+    return res;
+  } catch {
+    return fallback || (key as string);
+  }
+}
 
 export interface DevPreviewPaneProps {
   readonly activeTab?: RightRailTab;
@@ -52,7 +74,9 @@ export interface DevPreviewPaneProps {
   readonly isSecondaryPane?: boolean;
 }
 
-function normalizeTab(tab: RightRailTab): 'browser' | 'files' | 'changes' | 'terminal' | 'studio' | 'session' | 'widget' {
+function normalizeTab(
+  tab: RightRailTab,
+): 'browser' | 'files' | 'changes' | 'terminal' | 'studio' | 'session' | 'watches' | 'widget' {
   if (tab === 'feed') return 'browser';
   return tab;
 }
@@ -287,6 +311,11 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
         return { label: t('common.session'), icon: <IconLayoutSidebar size={14} stroke={1.4} className="text-zv-secondary" /> };
       case 'studio':
         return { label: t('common.studio'), icon: <IconCode size={14} stroke={1.4} className="text-zv-secondary" /> };
+      case 'watches':
+        return {
+          label: tSafe(t, 'watches.tabLabel', undefined, 'Watches'),
+          icon: <IconActivity size={14} stroke={1.4} className="text-zv-secondary" />,
+        };
       case 'widget':
         return { label: 'Surface', icon: <IconPuzzle size={14} stroke={1.4} className="text-zv-secondary" /> };
     }
@@ -301,6 +330,11 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
     { id: 'changes', label: 'Changes', icon: <IconGitBranch size={13} stroke={1.4} /> },
     { id: 'session', label: t('common.session'), icon: <IconLayoutSidebar size={13} stroke={1.4} /> },
     { id: 'studio', label: t('common.studio'), icon: <IconCode size={13} stroke={1.4} /> },
+    {
+      id: 'watches',
+      label: tSafe(t, 'watches.tabLabel', undefined, 'Watches'),
+      icon: <IconActivity size={13} stroke={1.4} />,
+    },
     { id: 'widget', label: 'Surface', icon: <IconPuzzle size={13} stroke={1.4} /> },
   ];
 
@@ -326,6 +360,8 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
         return <ZavorthStudioPane />;
       case 'session':
         return <SessionDetailsCard onOpenStudio={() => onTabChange?.('studio')} />;
+      case 'watches':
+        return <WatchesPane />;
       case 'widget':
         return (
           <div className="flex-1 h-full overflow-hidden p-3 bg-zv-canvas">
