@@ -111,14 +111,18 @@ function inferMediaKindFromUrl(url: string): 'image' | 'video' | 'audio' {
   return 'image';
 }
 
-export function tryParsePrismFence(language: string, code: string): RichWidgetSpecPayload | null {
+function isPrismFenceLanguage(language: string): boolean {
   const cleanLang = language.trim().toLowerCase();
-  if (
-    cleanLang !== 'prism' &&
-    cleanLang !== 'widget' &&
-    cleanLang !== 'prism-ui' &&
-    cleanLang !== 'prismui'
-  ) {
+  return (
+    cleanLang === 'prism' ||
+    cleanLang === 'widget' ||
+    cleanLang === 'prism-ui' ||
+    cleanLang === 'prismui'
+  );
+}
+
+export function tryParsePrismFence(language: string, code: string): RichWidgetSpecPayload | null {
+  if (!isPrismFenceLanguage(language)) {
     return null;
   }
   const trimmedCode = code.trim();
@@ -322,6 +326,11 @@ function formatAudioTime(seconds: number): string {
   return `${mins}:${secs.toString().padStart(2, '0')}`;
 }
 
+const WAVEFORM_BAR_HEIGHTS = [
+  32, 55, 78, 45, 90, 62, 40, 85, 95, 50, 70, 38,
+  82, 65, 48, 92, 58, 42, 76, 60, 88, 52, 68, 36,
+] as const;
+
 interface InlineAudioPillProps {
   readonly src: string;
   readonly name?: string | undefined;
@@ -329,6 +338,8 @@ interface InlineAudioPillProps {
 
 const InlineAudioPill: React.FC<InlineAudioPillProps> = ({ src, name }) => {
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const trackRef = useRef<HTMLSpanElement | null>(null);
+  const isScrubbingRef = useRef(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -352,12 +363,51 @@ const InlineAudioPill: React.FC<InlineAudioPillProps> = ({ src, name }) => {
     setIsMuted(el.muted);
   };
 
-  const progress = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
+  const seekToRatio = (ratio: number) => {
+    const el = audioRef.current;
+    if (!el) return;
+    const clampedRatio = Math.max(0, Math.min(1, ratio));
+    const effectiveDuration =
+      Number.isFinite(el.duration) && el.duration > 0 ? el.duration : duration;
+    if (effectiveDuration > 0) {
+      const nextTime = clampedRatio * effectiveDuration;
+      el.currentTime = nextTime;
+      setCurrentTime(nextTime);
+    }
+  };
+
+  const seekToClientX = (clientX: number) => {
+    const track = trackRef.current;
+    if (!track) return;
+    const rect = track.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    seekToRatio((clientX - rect.left) / rect.width);
+  };
+
+  const handleTrackKeyDown = (event: React.KeyboardEvent<HTMLSpanElement>) => {
+    const effectiveDuration = duration > 0 ? duration : 100;
+    const step = Math.max(1, effectiveDuration * 0.05);
+    if (event.key === 'ArrowRight' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      seekToRatio((currentTime + step) / effectiveDuration);
+    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') {
+      event.preventDefault();
+      seekToRatio((currentTime - step) / effectiveDuration);
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      seekToRatio(0);
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      seekToRatio(1);
+    }
+  };
+
+  const progressRatio = duration > 0 ? Math.max(0, Math.min(1, currentTime / duration)) : 0;
 
   return (
-    <div
+    <span
       data-testid="chat-inline-audio"
-      className="my-1 inline-flex items-center gap-2.5 rounded-full border border-zv-line-subtle/70 bg-zv-raised/50 px-3 py-1.5 text-[12px] text-zv-primary max-w-sm"
+      className="my-1 inline-flex items-center gap-2.5 rounded-full border border-zv-line-subtle/70 bg-zv-raised/50 px-3 py-1.5 text-[12px] text-zv-primary max-w-sm align-middle"
     >
       <audio
         ref={audioRef}
@@ -378,19 +428,54 @@ const InlineAudioPill: React.FC<InlineAudioPillProps> = ({ src, name }) => {
       >
         <Icon name={isPlaying ? 'chrome.player-stop' : 'chrome.player-play'} size={11} />
       </button>
-      <div className="flex min-w-[120px] flex-1 flex-col gap-1">
+      <span className="flex min-w-[120px] flex-1 flex-col gap-1">
         {name ? (
           <span className="truncate text-[11px] font-medium text-zv-secondary leading-none">
             {name}
           </span>
         ) : null}
-        <div className="h-1.5 w-full overflow-hidden rounded-full bg-zv-line/60">
-          <div
-            className="h-full rounded-full bg-zv-primary transition-[width] duration-100"
-            style={{ width: `${progress}%` }}
-          />
-        </div>
-      </div>
+        <span
+          ref={trackRef}
+          role="slider"
+          tabIndex={0}
+          aria-label={name ? `${name} waveform` : 'Audio waveform'}
+          aria-valuemin={0}
+          aria-valuemax={duration || 100}
+          aria-valuenow={currentTime}
+          onClick={(e) => seekToClientX(e.clientX)}
+          onPointerDown={(e) => {
+            isScrubbingRef.current = true;
+            seekToClientX(e.clientX);
+          }}
+          onPointerMove={(e) => {
+            if (isScrubbingRef.current) {
+              seekToClientX(e.clientX);
+            }
+          }}
+          onPointerUp={() => {
+            isScrubbingRef.current = false;
+          }}
+          onPointerCancel={() => {
+            isScrubbingRef.current = false;
+          }}
+          onKeyDown={handleTrackKeyDown}
+          className="flex h-5 w-full cursor-pointer items-center gap-[2px] select-none focus:outline-none"
+        >
+          {WAVEFORM_BAR_HEIGHTS.map((heightPct, barIdx) => {
+            const barThreshold = (barIdx + 1) / WAVEFORM_BAR_HEIGHTS.length;
+            const isActive = progressRatio > 0 && (barIdx === 0 || progressRatio >= barThreshold - 1e-6);
+            return (
+              <span
+                key={barIdx}
+                className={`w-1 flex-1 rounded-full transition-colors ${
+                  isActive ? 'bg-zv-primary' : 'bg-zv-line/65'
+                }`}
+                style={{ height: `${heightPct}%` }}
+              />
+            );
+          })}
+        </span>
+      </span>
       <span className="font-mono text-[10.5px] text-zv-muted tabular-nums shrink-0">
         {formatAudioTime(currentTime)} / {formatAudioTime(duration)}
       </span>
@@ -402,7 +487,61 @@ const InlineAudioPill: React.FC<InlineAudioPillProps> = ({ src, name }) => {
       >
         <Icon name={isMuted ? 'chrome.volume-off' : 'chrome.volume'} size={12} />
       </button>
-    </div>
+    </span>
+  );
+};
+
+interface InlineFilePillProps {
+  readonly attachment: ChatAttachment;
+  readonly downloadFileLabel: string;
+  readonly openInFilesLabel: string;
+  readonly onOpenInFiles?: ((filePath: string) => void) | undefined;
+}
+
+const InlineFilePill: React.FC<InlineFilePillProps> = ({
+  attachment,
+  downloadFileLabel,
+  openInFilesLabel,
+  onOpenInFiles,
+}) => {
+  const src = resolveAttachmentSource(attachment);
+  const formattedSize = formatAttachmentSize(attachment.sizeBytes);
+  return (
+    <span
+      data-testid="chat-inline-file-pill"
+      className="inline-flex items-center gap-2 rounded-full border border-zv-line-subtle/80 bg-zv-raised/70 px-3 py-1 text-[12px] text-zv-primary hover:border-zv-line hover:bg-zv-hover transition-colors align-middle"
+    >
+      <Icon name="chrome.file-text" size={13} className="text-zv-accent shrink-0" />
+      {attachment.filePath && onOpenInFiles ? (
+        <button
+          type="button"
+          onClick={() => onOpenInFiles(attachment.filePath!)}
+          title={openInFilesLabel}
+          data-testid="chat-inline-file-open"
+          className="max-w-[220px] truncate font-medium hover:text-zv-accent hover:underline cursor-pointer text-left"
+        >
+          {attachment.name}
+        </button>
+      ) : (
+        <span className="max-w-[220px] truncate font-medium">{attachment.name}</span>
+      )}
+      {formattedSize ? (
+        <span className="font-mono text-[10.5px] text-zv-muted shrink-0">{formattedSize}</span>
+      ) : null}
+      {src ? (
+        <a
+          href={src}
+          download={attachment.name}
+          target="_blank"
+          rel="noopener noreferrer"
+          title={downloadFileLabel}
+          aria-label={downloadFileLabel}
+          className="ml-0.5 flex size-5 items-center justify-center rounded-full text-zv-muted hover:bg-zv-overlay hover:text-zv-primary transition-colors"
+        >
+          <Icon name="chrome.download" size={12} />
+        </a>
+      ) : null}
+    </span>
   );
 };
 
@@ -525,12 +664,110 @@ const InlineImageWithActions: React.FC<InlineImageWithActionsProps> = ({
   );
 };
 
+interface InlineRenderContext {
+  readonly attachments?: readonly ChatAttachment[] | undefined;
+  readonly renderedAttachmentIds: Set<string>;
+  readonly renderedWidgetIds: Set<string>;
+  readonly onOpenImage: (item: MediaLightboxItem) => void;
+  readonly openPreviewLabel: string;
+  readonly downloadFileLabel: string;
+  readonly openInFilesLabel: string;
+  readonly onOpenInFiles?: ((filePath: string) => void) | undefined;
+  readonly renderWidget?:
+    | ((specOrId: RichWidgetSpecPayload | string, key: string) => React.ReactNode)
+    | undefined;
+}
+
+function findAttachmentByRef(
+  attachments: readonly ChatAttachment[] | undefined,
+  ref: string,
+): ChatAttachment | undefined {
+  if (!attachments || attachments.length === 0) return undefined;
+  const normalized = ref.trim();
+  if (!normalized) return undefined;
+  const byId = attachments.find((att) => att.id === normalized);
+  if (byId) return byId;
+  const byName = attachments.find((att) => att.name === normalized);
+  if (byName) return byName;
+  const lower = normalized.toLowerCase();
+  return attachments.find((att) => att.name.toLowerCase() === lower);
+}
+
+function isImageAttachment(att: ChatAttachment): boolean {
+  return att.kind === 'image' || att.mimeType.toLowerCase().startsWith('image/');
+}
+
+function isVideoAttachment(att: ChatAttachment): boolean {
+  return (
+    att.kind === 'video' ||
+    (!isImageAttachment(att) && att.mimeType.toLowerCase().startsWith('video/'))
+  );
+}
+
+function isAudioAttachment(att: ChatAttachment): boolean {
+  return (
+    att.kind === 'audio' ||
+    (!isImageAttachment(att) &&
+      !isVideoAttachment(att) &&
+      att.mimeType.toLowerCase().startsWith('audio/'))
+  );
+}
+
+function renderAttachmentNode(
+  att: ChatAttachment,
+  key: string,
+  ctx: InlineRenderContext,
+  altOverride?: string,
+): React.ReactNode {
+  const src = resolveAttachmentSource(att);
+  if (isImageAttachment(att)) {
+    if (!src) return null;
+    return (
+      <InlineImageWithActions
+        key={key}
+        src={src}
+        alt={altOverride || att.name}
+        name={att.name}
+        mimeType={att.mimeType}
+        filePath={att.filePath}
+        openPreviewLabel={ctx.openPreviewLabel}
+        onOpenImage={ctx.onOpenImage}
+        onOpenInFiles={ctx.onOpenInFiles}
+      />
+    );
+  }
+  if (isVideoAttachment(att)) {
+    if (!src) return null;
+    return (
+      <video
+        key={key}
+        controls
+        preload="metadata"
+        src={src}
+        data-testid="chat-inline-video"
+        className="my-2 max-h-[380px] w-auto max-w-full rounded-xl border border-zv-line-subtle/60 bg-zv-sunken/40 object-contain"
+      />
+    );
+  }
+  if (isAudioAttachment(att)) {
+    if (!src) return null;
+    return <InlineAudioPill key={key} src={src} name={att.name} />;
+  }
+  return (
+    <InlineFilePill
+      key={key}
+      attachment={att}
+      downloadFileLabel={ctx.downloadFileLabel}
+      openInFilesLabel={ctx.openInFilesLabel}
+      onOpenInFiles={ctx.onOpenInFiles}
+    />
+  );
+}
+
 function renderInlineContent(
   text: string,
   baseKey: string,
-  onOpenImage: (item: MediaLightboxItem) => void,
-  openPreviewLabel: string,
-  onOpenInFiles?: (filePath: string) => void,
+  ctx: InlineRenderContext,
 ): React.ReactNode[] {
   const elements: React.ReactNode[] = [];
   let remaining = text;
@@ -552,10 +789,50 @@ function renderInlineContent(
       continue;
     }
 
-    // 2. Inline image: ![alt](url)
+    // 1b. Inline attachment marker: [[attachment:<idOrName>]]
+    const inlineAttachmentMatch = remaining.match(/^\[\[attachment:([^\]\n]+)\]\]/);
+    if (inlineAttachmentMatch && inlineAttachmentMatch[1]) {
+      const att = findAttachmentByRef(ctx.attachments, inlineAttachmentMatch[1]);
+      if (att) {
+        ctx.renderedAttachmentIds.add(att.id);
+        elements.push(renderAttachmentNode(att, `${baseKey}-att-${keyIndex++}`, ctx));
+        remaining = remaining.slice(inlineAttachmentMatch[0].length);
+        continue;
+      }
+    }
+
+    // 1c. Inline widget marker: [[widget:<id>]]
+    const inlineWidgetMatch = remaining.match(/^\[\[widget:([^\]\n]+)\]\]/);
+    if (inlineWidgetMatch && inlineWidgetMatch[1]) {
+      const widgetId = inlineWidgetMatch[1].trim();
+      if (widgetId && ctx.renderWidget) {
+        ctx.renderedWidgetIds.add(widgetId);
+        const wKey = `${baseKey}-widget-${keyIndex++}`;
+        elements.push(
+          <span key={wKey} className="inline-block my-1 align-top" data-testid="chat-inline-widget">
+            {ctx.renderWidget(widgetId, wKey)}
+          </span>,
+        );
+        remaining = remaining.slice(inlineWidgetMatch[0].length);
+        continue;
+      }
+    }
+
+    // 2. Inline image / attachment-scheme image: ![alt](url)
     const imageMatch = matchLeadingMarkdownImage(remaining);
     if (imageMatch) {
       const { alt, url, rawLength } = imageMatch;
+      const trimmedUrl = url.trim();
+      if (trimmedUrl.toLowerCase().startsWith('attachment:')) {
+        const ref = trimmedUrl.slice('attachment:'.length).trim();
+        const att = findAttachmentByRef(ctx.attachments, ref);
+        if (att) {
+          ctx.renderedAttachmentIds.add(att.id);
+          elements.push(renderAttachmentNode(att, `${baseKey}-attimg-${keyIndex++}`, ctx, alt));
+        }
+        remaining = remaining.slice(rawLength);
+        continue;
+      }
       if (isSafeMediaUrl(url)) {
         const mediaKind = inferMediaKindFromUrl(url);
         if (mediaKind === 'video') {
@@ -571,13 +848,10 @@ function renderInlineContent(
           );
         } else if (mediaKind === 'audio') {
           elements.push(
-            <audio
+            <InlineAudioPill
               key={`${baseKey}-aud-${keyIndex++}`}
-              controls
-              preload="metadata"
               src={url}
-              data-testid="chat-inline-audio"
-              className="my-1.5 h-9 w-full max-w-md rounded-xl border border-zv-line-subtle/60 bg-zv-sunken/40"
+              name={alt || undefined}
             />,
           );
         } else {
@@ -587,9 +861,9 @@ function renderInlineContent(
               src={url}
               alt={alt}
               filePath={inferLocalFilePath(url)}
-              openPreviewLabel={openPreviewLabel}
-              onOpenImage={onOpenImage}
-              onOpenInFiles={onOpenInFiles}
+              openPreviewLabel={ctx.openPreviewLabel}
+              onOpenImage={ctx.onOpenImage}
+              onOpenInFiles={ctx.onOpenInFiles}
             />,
           );
         }
@@ -627,13 +901,7 @@ function renderInlineContent(
     if (boldMatch && boldMatch[2]) {
       elements.push(
         <strong key={`${baseKey}-bold-${keyIndex++}`} className="font-semibold text-zv-primary">
-          {renderInlineContent(
-            boldMatch[2],
-            `${baseKey}-b-${keyIndex}`,
-            onOpenImage,
-            openPreviewLabel,
-            onOpenInFiles,
-          )}
+          {renderInlineContent(boldMatch[2], `${baseKey}-b-${keyIndex}`, ctx)}
         </strong>,
       );
       remaining = remaining.slice(boldMatch[0].length);
@@ -645,13 +913,7 @@ function renderInlineContent(
     if (strikeMatch && strikeMatch[1]) {
       elements.push(
         <del key={`${baseKey}-del-${keyIndex++}`} className="line-through text-zv-muted">
-          {renderInlineContent(
-            strikeMatch[1],
-            `${baseKey}-s-${keyIndex}`,
-            onOpenImage,
-            openPreviewLabel,
-            onOpenInFiles,
-          )}
+          {renderInlineContent(strikeMatch[1], `${baseKey}-s-${keyIndex}`, ctx)}
         </del>,
       );
       remaining = remaining.slice(strikeMatch[0].length);
@@ -663,13 +925,7 @@ function renderInlineContent(
     if (italicMatch && italicMatch[2]) {
       elements.push(
         <em key={`${baseKey}-italic-${keyIndex++}`} className="italic text-zv-secondary">
-          {renderInlineContent(
-            italicMatch[2],
-            `${baseKey}-i-${keyIndex}`,
-            onOpenImage,
-            openPreviewLabel,
-            onOpenInFiles,
-          )}
+          {renderInlineContent(italicMatch[2], `${baseKey}-i-${keyIndex}`, ctx)}
         </em>,
       );
       remaining = remaining.slice(italicMatch[0].length);
@@ -728,6 +984,7 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
 
   const openPreviewLabel = t('chat.media.openPreview');
   const downloadFileLabel = t('chat.media.downloadFile');
+  const openInFilesLabel = t('chat.media.openInFiles');
 
   const hasContent = Boolean(content && content.length > 0);
   const hasAttachments = Boolean(attachments && attachments.length > 0);
@@ -737,7 +994,19 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
     return null;
   }
 
-  const renderedFenceWidgetIds = new Set<string>();
+  const renderedAttachmentIds = new Set<string>();
+  const renderedWidgetIds = new Set<string>();
+  const inlineCtx: InlineRenderContext = {
+    attachments,
+    renderedAttachmentIds,
+    renderedWidgetIds,
+    onOpenImage: handleOpenImage,
+    openPreviewLabel,
+    downloadFileLabel,
+    openInFilesLabel,
+    onOpenInFiles,
+    renderWidget,
+  };
   const blocks: React.ReactNode[] = [];
 
   if (hasContent) {
@@ -761,11 +1030,22 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
         i += 1;
         const rawCode = codeLines.join('\n');
 
+        if (isStreaming && !hasClosingFence && isPrismFenceLanguage(language)) {
+          blocks.push(
+            <div
+              key={`${uniquePrefix}-prism-skeleton-${blockKey++}`}
+              data-testid="prism-streaming-skeleton"
+              className="my-2 min-h-[84px] w-full rounded-3xl border border-zv-line-subtle/50 bg-zv-raised/35 animate-pulse"
+            />,
+          );
+          continue;
+        }
+
         if (hasClosingFence) {
           const prismSpec = tryParsePrismFence(language, rawCode);
           if (prismSpec && renderWidget) {
             if (prismSpec.id) {
-              renderedFenceWidgetIds.add(prismSpec.id);
+              renderedWidgetIds.add(prismSpec.id);
             }
             const wKey = `${uniquePrefix}-prism-fence-${blockKey++}`;
             blocks.push(
@@ -788,10 +1068,58 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
         continue;
       }
 
-      // 2. Standalone image / media line: ![alt](url)
+      // 1b. Standalone attachment marker: [[attachment:<idOrName>]]
+      const standaloneAttMatch = line.trim().match(/^\[\[attachment:([^\]\n]+)\]\]$/);
+      if (standaloneAttMatch && standaloneAttMatch[1]) {
+        const att = findAttachmentByRef(attachments, standaloneAttMatch[1]);
+        if (att) {
+          renderedAttachmentIds.add(att.id);
+          blocks.push(
+            <div key={`${uniquePrefix}-block-${blockKey++}`} className="my-1.5">
+              {renderAttachmentNode(att, `${uniquePrefix}-att-${blockKey}`, inlineCtx)}
+            </div>,
+          );
+          i += 1;
+          continue;
+        }
+      }
+
+      // 1c. Standalone widget marker: [[widget:<id>]]
+      const standaloneWidgetMatch = line.trim().match(/^\[\[widget:([^\]\n]+)\]\]$/);
+      if (standaloneWidgetMatch && standaloneWidgetMatch[1] && renderWidget) {
+        const widgetId = standaloneWidgetMatch[1].trim();
+        if (widgetId) {
+          renderedWidgetIds.add(widgetId);
+          const wKey = `${uniquePrefix}-widget-${blockKey++}`;
+          blocks.push(
+            <div key={wKey} className="my-2" data-testid="chat-inline-widget">
+              {renderWidget(widgetId, wKey)}
+            </div>,
+          );
+          i += 1;
+          continue;
+        }
+      }
+
+      // 2. Standalone image / media line: ![alt](url) or ![alt](attachment:<idOrName>)
       const standaloneImageMatch = matchStandaloneMarkdownImage(line);
       if (standaloneImageMatch) {
         const { alt, url } = standaloneImageMatch;
+        const trimmedUrl = url.trim();
+        if (trimmedUrl.toLowerCase().startsWith('attachment:')) {
+          const ref = trimmedUrl.slice('attachment:'.length).trim();
+          const att = findAttachmentByRef(attachments, ref);
+          if (att) {
+            renderedAttachmentIds.add(att.id);
+            blocks.push(
+              <div key={`${uniquePrefix}-block-${blockKey++}`} className="my-2">
+                {renderAttachmentNode(att, `${uniquePrefix}-attimg-${blockKey}`, inlineCtx, alt)}
+              </div>,
+            );
+          }
+          i += 1;
+          continue;
+        }
         if (isSafeMediaUrl(url)) {
           const mediaKind = inferMediaKindFromUrl(url);
           if (mediaKind === 'video') {
@@ -809,13 +1137,7 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
           } else if (mediaKind === 'audio') {
             blocks.push(
               <div key={`${uniquePrefix}-block-${blockKey++}`} className="my-1.5">
-                <audio
-                  controls
-                  preload="metadata"
-                  src={url}
-                  data-testid="chat-inline-audio"
-                  className="h-9 w-full max-w-md rounded-xl border border-zv-line-subtle/60 bg-zv-sunken/40"
-                />
+                <InlineAudioPill src={url} name={alt || undefined} />
               </div>,
             );
           } else {
@@ -842,13 +1164,7 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
       if (headingMatch && headingMatch[1] && headingMatch[2] !== undefined) {
         const level = headingMatch[1].length;
         const text = headingMatch[2];
-        const inline = renderInlineContent(
-          text,
-          `${uniquePrefix}-h-${blockKey}`,
-          handleOpenImage,
-          openPreviewLabel,
-          onOpenInFiles,
-        );
+        const inline = renderInlineContent(text, `${uniquePrefix}-h-${blockKey}`, inlineCtx);
 
         switch (level) {
           case 1:
@@ -922,13 +1238,7 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
           >
             {quoteLines.map((qLine, qIdx) => (
               <div key={qIdx}>
-                {renderInlineContent(
-                  qLine,
-                  `${uniquePrefix}-q-${qIdx}`,
-                  handleOpenImage,
-                  openPreviewLabel,
-                  onOpenInFiles,
-                )}
+                {renderInlineContent(qLine, `${uniquePrefix}-q-${qIdx}`, inlineCtx)}
               </div>
             ))}
           </blockquote>,
@@ -968,13 +1278,7 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
                         key={hIdx}
                         className="px-3 py-1.5 border-r border-zv-line last:border-r-0"
                       >
-                        {renderInlineContent(
-                          h,
-                          `${uniquePrefix}-th-${hIdx}`,
-                          handleOpenImage,
-                          openPreviewLabel,
-                          onOpenInFiles,
-                        )}
+                        {renderInlineContent(h, `${uniquePrefix}-th-${hIdx}`, inlineCtx)}
                       </th>
                     ))}
                   </tr>
@@ -998,9 +1302,7 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
                             {renderInlineContent(
                               cell,
                               `${uniquePrefix}-td-${rIdx}-${cIdx}`,
-                              handleOpenImage,
-                              openPreviewLabel,
-                              onOpenInFiles,
+                              inlineCtx,
                             )}
                           </td>
                         ))}
@@ -1046,13 +1348,7 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
             >
               {listItems.map((item, itemIdx) => (
                 <li key={itemIdx}>
-                  {renderInlineContent(
-                    item.text,
-                    `${uniquePrefix}-oli-${itemIdx}`,
-                    handleOpenImage,
-                    openPreviewLabel,
-                    onOpenInFiles,
-                  )}
+                  {renderInlineContent(item.text, `${uniquePrefix}-oli-${itemIdx}`, inlineCtx)}
                 </li>
               ))}
             </ol>,
@@ -1065,13 +1361,7 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
             >
               {listItems.map((item, itemIdx) => (
                 <li key={itemIdx}>
-                  {renderInlineContent(
-                    item.text,
-                    `${uniquePrefix}-uli-${itemIdx}`,
-                    handleOpenImage,
-                    openPreviewLabel,
-                    onOpenInFiles,
-                  )}
+                  {renderInlineContent(item.text, `${uniquePrefix}-uli-${itemIdx}`, inlineCtx)}
                 </li>
               ))}
             </ul>,
@@ -1092,6 +1382,7 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
         i < lines.length &&
         (lines[i] ?? '').trim() &&
         !(lines[i] ?? '').trim().startsWith('```') &&
+        !/^\[\[(?:attachment|widget):[^\]\n]+\]\]$/.test((lines[i] ?? '').trim()) &&
         !matchStandaloneMarkdownImage(lines[i] ?? '') &&
         !(lines[i] ?? '').match(/^#{1,6}\s+/) &&
         !(lines[i] ?? '').trim().startsWith('>') &&
@@ -1111,13 +1402,7 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
           {paragraphLines.map((pLine, pIdx) => (
             <React.Fragment key={pIdx}>
               {pIdx > 0 && <br />}
-              {renderInlineContent(
-                pLine,
-                `${uniquePrefix}-p-${blockKey}-${pIdx}`,
-                handleOpenImage,
-                openPreviewLabel,
-                onOpenInFiles,
-              )}
+              {renderInlineContent(pLine, `${uniquePrefix}-p-${blockKey}-${pIdx}`, inlineCtx)}
             </React.Fragment>
           ))}
         </p>,
@@ -1125,141 +1410,104 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
     }
   }
 
-  const imageAttachments = (attachments ?? []).filter(
-    (att) => att.kind === 'image' || att.mimeType.toLowerCase().startsWith('image/'),
+  const remainingAttachments = (attachments ?? []).filter(
+    (att) => !renderedAttachmentIds.has(att.id),
   );
-  const videoAttachments = (attachments ?? []).filter(
-    (att) =>
-      att.kind === 'video' ||
-      (!imageAttachments.includes(att) && att.mimeType.toLowerCase().startsWith('video/')),
-  );
-  const audioAttachments = (attachments ?? []).filter(
-    (att) =>
-      att.kind === 'audio' ||
-      (!imageAttachments.includes(att) &&
-        !videoAttachments.includes(att) &&
-        att.mimeType.toLowerCase().startsWith('audio/')),
-  );
-  const fileAttachments = (attachments ?? []).filter(
-    (att) =>
-      !imageAttachments.includes(att) &&
-      !videoAttachments.includes(att) &&
-      !audioAttachments.includes(att),
+  const imageAttachments = remainingAttachments.filter(isImageAttachment);
+  const videoAttachments = remainingAttachments.filter(isVideoAttachment);
+  const audioAttachments = remainingAttachments.filter(isAudioAttachment);
+  const fileAttachments = remainingAttachments.filter(
+    (att) => !isImageAttachment(att) && !isVideoAttachment(att) && !isAudioAttachment(att),
   );
 
-  const remainingWidgetIds = (widgetIds ?? []).filter((id) => !renderedFenceWidgetIds.has(id));
+  const hasFooterAttachments =
+    imageAttachments.length > 0 ||
+    videoAttachments.length > 0 ||
+    audioAttachments.length > 0 ||
+    fileAttachments.length > 0;
+
+  const remainingWidgetIds = (widgetIds ?? []).filter((id) => !renderedWidgetIds.has(id));
 
   return (
     <div className={`markdown-body select-text flex flex-col gap-1.5 ${className}`}>
       {blocks.length > 0 && <div>{blocks}</div>}
 
-      {/* Inline Image Attachments (Chrome-less, natural flow) */}
-      {imageAttachments.length > 0 && (
-        <div
-          className="my-1 flex flex-wrap items-start gap-2.5"
-          data-testid="chat-image-attachments"
-        >
-          {imageAttachments.map((att) => {
-            const src = resolveAttachmentSource(att);
-            if (!src) return null;
-            return (
-              <InlineImageWithActions
-                key={att.id}
-                src={src}
-                alt={att.name}
-                name={att.name}
-                mimeType={att.mimeType}
-                filePath={att.filePath}
-                openPreviewLabel={openPreviewLabel}
-                onOpenImage={handleOpenImage}
-                onOpenInFiles={onOpenInFiles}
-              />
-            );
-          })}
-        </div>
-      )}
+      {hasFooterAttachments && (
+        <div className="mt-1 flex flex-col gap-1.5" data-testid="chat-attachments-footer">
+          {/* Footer Image Attachments */}
+          {imageAttachments.length > 0 && (
+            <div
+              className="flex flex-wrap items-start gap-2.5"
+              data-testid="chat-image-attachments"
+            >
+              {imageAttachments.map((att) => {
+                const src = resolveAttachmentSource(att);
+                if (!src) return null;
+                return (
+                  <InlineImageWithActions
+                    key={att.id}
+                    src={src}
+                    alt={att.name}
+                    name={att.name}
+                    mimeType={att.mimeType}
+                    filePath={att.filePath}
+                    openPreviewLabel={openPreviewLabel}
+                    onOpenImage={handleOpenImage}
+                    onOpenInFiles={onOpenInFiles}
+                  />
+                );
+              })}
+            </div>
+          )}
 
-      {/* Inline Video Attachments */}
-      {videoAttachments.length > 0 && (
-        <div className="my-1 flex flex-col gap-2" data-testid="chat-video-attachments">
-          {videoAttachments.map((att) => {
-            const src = resolveAttachmentSource(att);
-            if (!src) return null;
-            return (
-              <video
-                key={att.id}
-                controls
-                preload="metadata"
-                src={src}
-                data-testid="chat-inline-video"
-                className="max-h-[380px] w-auto max-w-full rounded-xl border border-zv-line-subtle/60 bg-zv-sunken/40 object-contain"
-              />
-            );
-          })}
-        </div>
-      )}
+          {/* Footer Video Attachments */}
+          {videoAttachments.length > 0 && (
+            <div className="flex flex-col gap-2" data-testid="chat-video-attachments">
+              {videoAttachments.map((att) => {
+                const src = resolveAttachmentSource(att);
+                if (!src) return null;
+                return (
+                  <video
+                    key={att.id}
+                    controls
+                    preload="metadata"
+                    src={src}
+                    data-testid="chat-inline-video"
+                    className="max-h-[380px] w-auto max-w-full rounded-xl border border-zv-line-subtle/60 bg-zv-sunken/40 object-contain"
+                  />
+                );
+              })}
+            </div>
+          )}
 
-      {/* Inline Audio Attachments */}
-      {audioAttachments.length > 0 && (
-        <div className="my-1 flex flex-col gap-1.5" data-testid="chat-audio-attachments">
-          {audioAttachments.map((att) => {
-            const src = resolveAttachmentSource(att);
-            if (!src) return null;
-            return <InlineAudioPill key={att.id} src={src} name={att.name} />;
-          })}
-        </div>
-      )}
+          {/* Footer Audio Attachments */}
+          {audioAttachments.length > 0 && (
+            <div className="flex flex-col gap-1.5" data-testid="chat-audio-attachments">
+              {audioAttachments.map((att) => {
+                const src = resolveAttachmentSource(att);
+                if (!src) return null;
+                return <InlineAudioPill key={att.id} src={src} name={att.name} />;
+              })}
+            </div>
+          )}
 
-      {/* Inline Document / File Pill Chips */}
-      {fileAttachments.length > 0 && (
-        <div
-          className="my-1 flex flex-wrap items-center gap-1.5"
-          data-testid="chat-file-attachments"
-        >
-          {fileAttachments.map((att) => {
-            const src = resolveAttachmentSource(att);
-            const formattedSize = formatAttachmentSize(att.sizeBytes);
-            return (
-              <div
-                key={att.id}
-                data-testid="chat-inline-file-pill"
-                className="inline-flex items-center gap-2 rounded-full border border-zv-line-subtle/80 bg-zv-raised/70 px-3 py-1 text-[12px] text-zv-primary hover:border-zv-line hover:bg-zv-hover transition-colors"
-              >
-                <Icon name="chrome.file-text" size={13} className="text-zv-accent shrink-0" />
-                {att.filePath && onOpenInFiles ? (
-                  <button
-                    type="button"
-                    onClick={() => onOpenInFiles(att.filePath!)}
-                    title={t('chat.media.openInFiles')}
-                    data-testid="chat-inline-file-open"
-                    className="max-w-[220px] truncate font-medium hover:text-zv-accent hover:underline cursor-pointer text-left"
-                  >
-                    {att.name}
-                  </button>
-                ) : (
-                  <span className="max-w-[220px] truncate font-medium">{att.name}</span>
-                )}
-                {formattedSize ? (
-                  <span className="font-mono text-[10.5px] text-zv-muted shrink-0">
-                    {formattedSize}
-                  </span>
-                ) : null}
-                {src ? (
-                  <a
-                    href={src}
-                    download={att.name}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    title={downloadFileLabel}
-                    aria-label={downloadFileLabel}
-                    className="ml-0.5 flex size-5 items-center justify-center rounded-full text-zv-muted hover:bg-zv-overlay hover:text-zv-primary transition-colors"
-                  >
-                    <Icon name="chrome.download" size={12} />
-                  </a>
-                ) : null}
-              </div>
-            );
-          })}
+          {/* Footer Document / File Pill Chips */}
+          {fileAttachments.length > 0 && (
+            <div
+              className="flex flex-wrap items-center gap-1.5"
+              data-testid="chat-file-attachments"
+            >
+              {fileAttachments.map((att) => (
+                <InlineFilePill
+                  key={att.id}
+                  attachment={att}
+                  downloadFileLabel={downloadFileLabel}
+                  openInFilesLabel={openInFilesLabel}
+                  onOpenInFiles={onOpenInFiles}
+                />
+              ))}
+            </div>
+          )}
         </div>
       )}
 

@@ -33,6 +33,7 @@ import {
 import type { DesktopWidgetSpec } from '@/core/prism/contracts';
 import { copyWidgetStateJson, downloadWidgetHtml } from '@/core/prism/export';
 import { DesktopPrismWidgetHost } from './DesktopPrismWidgetHost';
+import { NativePrismWidget, isNativePrismTemplate } from './NativePrismWidget';
 
 export interface PrismWidgetCardProps {
   readonly spec: Partial<DesktopWidgetSpec> & { title: string };
@@ -330,13 +331,21 @@ export const PrismWidgetCard: React.FC<PrismWidgetCardProps> = ({
             </span>
           </div>
         ) : (
-          <div className="relative w-full p-0 overflow-hidden rounded-xl">
-            <DesktopPrismWidgetHost
-              key={remountKey}
-              spec={widget}
-              widgetId={widget.id}
-              onIntent={onIntent}
-            />
+          <div className="relative w-full p-0 overflow-hidden rounded-3xl">
+            {!widget.widgetCode && isNativePrismTemplate(widget.template) ? (
+              <NativePrismWidget
+                key={remountKey}
+                widget={widget}
+                onIntent={onIntent}
+              />
+            ) : (
+              <DesktopPrismWidgetHost
+                key={remountKey}
+                spec={widget}
+                widgetId={widget.id}
+                onIntent={onIntent}
+              />
+            )}
           </div>
         )}
       </div>
@@ -368,12 +377,20 @@ export const PrismWidgetCard: React.FC<PrismWidgetCardProps> = ({
 
       {!isCollapsed && (
         <div className="relative w-full p-0">
-          <DesktopPrismWidgetHost
-            key={remountKey}
-            spec={widget}
-            widgetId={widget.id}
-            onIntent={onIntent}
-          />
+          {!widget.widgetCode && isNativePrismTemplate(widget.template) ? (
+            <NativePrismWidget
+              key={remountKey}
+              widget={widget}
+              onIntent={onIntent}
+            />
+          ) : (
+            <DesktopPrismWidgetHost
+              key={remountKey}
+              spec={widget}
+              widgetId={widget.id}
+              onIntent={onIntent}
+            />
+          )}
         </div>
       )}
     </div>
