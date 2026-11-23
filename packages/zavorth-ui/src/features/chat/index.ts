@@ -4,6 +4,7 @@ export { ActionApprovalCard as ChatApprovalCard } from './ActionApprovalCard';
 export * from './EffortPanel';
 export * from './TurnTokenomicsBadge';
 export * from './MediaLightbox';
+export * from './SecretText';
 export * from './RichMessageBody';
 export * from './MessageBubble';
 export * from './ChatThread';

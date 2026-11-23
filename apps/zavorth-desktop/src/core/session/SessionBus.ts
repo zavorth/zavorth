@@ -2,6 +2,7 @@ import { atom, computed } from 'nanostores';
 import type { BotGroupSummary, BotSummary, ChatAttachment, SidebarTab } from '@zavorth/ui';
 import type {
   BackgroundTask,
+  MessageDeliveryStatus,
   ProjectSortOrder,
   SessionEnvironment,
   SessionEnvironmentFilter,
@@ -1497,6 +1498,47 @@ export function updateAssistantMessageInSession(
   }));
 }
 
+function findLastUserMessageId(messages: readonly { readonly id: string; readonly role: string }[]): string | null {
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    if (messages[i]?.role === 'user') {
+      return messages[i]?.id ?? null;
+    }
+  }
+  return null;
+}
+
+function markUserMessageDeliveryStatus(
+  sessionId: string,
+  status: MessageDeliveryStatus,
+  targetMessageId?: string,
+): void {
+  patchSession(sessionId, (session) => {
+    const resolvedId = targetMessageId ?? findLastUserMessageId(session.messages);
+    if (!resolvedId) return session;
+    const target = session.messages.find((m) => m.id === resolvedId);
+    if (!target || target.deliveryStatus === status) return session;
+    return {
+      ...session,
+      messages: session.messages.map((m) =>
+        m.id === resolvedId ? { ...m, deliveryStatus: status } : m,
+      ),
+    };
+  });
+
+  if (sessionId === chatSessionIdStore.get()) {
+    const chatMessages = chatMessagesStore.get();
+    const resolvedId = targetMessageId ?? findLastUserMessageId(chatMessages);
+    if (resolvedId) {
+      const target = chatMessages.find((m) => m.id === resolvedId);
+      if (target && target.deliveryStatus !== status) {
+        chatMessagesStore.set(
+          chatMessages.map((m) => (m.id === resolvedId ? { ...m, deliveryStatus: status } : m)),
+        );
+      }
+    }
+  }
+}
+
 function handleIncomingStreamChunk(chunk: AgentExecutionStreamChunk): void {
   const sessionId = chunk.sessionId;
   const assistantMessageId = streamingAssistantMessageIds.get(sessionId);
@@ -1506,6 +1548,7 @@ function handleIncomingStreamChunk(chunk: AgentExecutionStreamChunk): void {
 
   switch (chunk.type) {
     case 'thought-delta': {
+      markUserMessageDeliveryStatus(sessionId, 'read');
       const newThoughts = (activeThinkingStore.get() + chunk.content).trimStart();
       if (isForeground) activeThinkingStore.set(newThoughts);
       patchSessionSlice(sessionId, { thinking: newThoughts });
@@ -1517,6 +1560,7 @@ function handleIncomingStreamChunk(chunk: AgentExecutionStreamChunk): void {
     }
 
     case 'tool-call': {
+      markUserMessageDeliveryStatus(sessionId, 'read');
       const toolCall: ToolCallExecution = {
         id:
           (typeof chunk.metadata?.toolCallId === 'string' && chunk.metadata.toolCallId) ||
@@ -1566,6 +1610,7 @@ function handleIncomingStreamChunk(chunk: AgentExecutionStreamChunk): void {
     }
 
     case 'text-delta': {
+      markUserMessageDeliveryStatus(sessionId, 'read');
       updateAssistantMessageInSession(sessionId, assistantMessageId, (msg) => ({
         ...msg,
         content: msg.content + chunk.content,
@@ -1575,6 +1620,7 @@ function handleIncomingStreamChunk(chunk: AgentExecutionStreamChunk): void {
     }
 
     case 'finish': {
+      markUserMessageDeliveryStatus(sessionId, 'read');
       streamingAssistantMessageIds.delete(sessionId);
       setSessionStreaming(sessionId, false);
       if (isForeground) {
@@ -1586,6 +1632,7 @@ function handleIncomingStreamChunk(chunk: AgentExecutionStreamChunk): void {
     }
 
     case 'error': {
+      markUserMessageDeliveryStatus(sessionId, 'failed');
       updateAssistantMessageInSession(sessionId, assistantMessageId, (msg) => ({
         ...msg,
         content: msg.content
@@ -1624,11 +1671,14 @@ export async function dispatchPromptToSession(
     ? `[Element Context: ${elementContext.selector} - ${elementContext.text}]\n${trimmed}`
     : trimmed;
 
+  const retryPrompt = trimmed || fullUserContent;
   const userMessage: WorkspaceMessage = {
     id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     role: 'user',
     content: fullUserContent,
     timestamp: Date.now(),
+    deliveryStatus: 'sending',
+    retryPrompt,
     ...(hasAttachments ? { attachments } : {}),
   };
 
@@ -1641,6 +1691,8 @@ export async function dispatchPromptToSession(
         role: 'user',
         content: userMessage.content,
         timestamp: userMessage.timestamp,
+        deliveryStatus: 'sending',
+        retryPrompt,
         ...(hasAttachments ? { attachments } : {}),
       },
     ]);
@@ -1665,11 +1717,14 @@ export async function dispatchPromptToSession(
   startReasoningTurn(`turn-${Date.now()}`, sessionId, effectiveModelId);
 
   if (getWorkspaceGatewayPort().isLive()) {
+    const dispatchedMessageId = userMessage.id;
     setSessionStreaming(sessionId, true);
     try {
       await sendMessageToGateway(sessionId, fullUserContent, attachments);
+      markUserMessageDeliveryStatus(sessionId, 'sent', dispatchedMessageId);
     } catch (err) {
       console.error('[SessionBus] Gateway sendSessionMessage failed:', err);
+      markUserMessageDeliveryStatus(sessionId, 'failed', dispatchedMessageId);
       setSessionStreaming(sessionId, false);
       const failureKey = roomSendFailureKey(err);
       const userMessage =
@@ -1736,6 +1791,55 @@ export async function dispatchPromptToSession(
     type: 'error',
     content: 'Desktop runtime bridge unavailable. Prompts require the Electron desktop or Gateway.',
   });
+}
+
+/**
+ * Retries a previously failed user turn by removing the failed message entry and
+ * re-dispatching its preserved `retryPrompt` (or `content`) and attachments.
+ */
+export async function retryFailedTurn(
+  sessionId: string,
+  failedMessageId: string,
+): Promise<void> {
+  if (!sessionId || !failedMessageId) return;
+
+  const allSessions = [...sessionsStore.get(), ...botSessionsStore.get()];
+  const session = allSessions.find((item) => item.id === sessionId);
+  const failedFromSession = session?.messages.find((msg) => msg.id === failedMessageId);
+  const failedFromSlice = getSessionSlice(sessionId)?.messages.find(
+    (msg) => msg.id === failedMessageId,
+  );
+  const failedFromChat =
+    sessionId === chatSessionIdStore.get()
+      ? chatMessagesStore.get().find((msg) => msg.id === failedMessageId)
+      : undefined;
+
+  const failedMessage = failedFromSession ?? failedFromSlice ?? failedFromChat;
+  if (!failedMessage) return;
+
+  const promptToRetry = (failedMessage.retryPrompt ?? failedMessage.content).trim();
+  const attachments = failedMessage.attachments;
+  if (!promptToRetry && (!attachments || attachments.length === 0)) return;
+
+  patchSession(sessionId, (current) => ({
+    ...current,
+    messages: current.messages.filter((msg) => msg.id !== failedMessageId),
+  }));
+
+  const slice = getSessionSlice(sessionId);
+  if (slice) {
+    patchSessionSlice(sessionId, {
+      messages: slice.messages.filter((msg) => msg.id !== failedMessageId),
+    });
+  }
+
+  if (sessionId === chatSessionIdStore.get()) {
+    chatMessagesStore.set(
+      chatMessagesStore.get().filter((msg) => msg.id !== failedMessageId),
+    );
+  }
+
+  await dispatchPromptToSession(sessionId, promptToRetry, undefined, attachments);
 }
 
 export async function dispatchPromptToAgent(

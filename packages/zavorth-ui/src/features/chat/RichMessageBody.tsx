@@ -3,6 +3,7 @@ import { Icon } from '../../icons';
 import { useTranslator } from '../../i18n';
 import type { ChatAttachment } from './types';
 import { MediaLightbox, type MediaLightboxItem } from './MediaLightbox';
+import { SecretText } from './SecretText';
 
 export interface RichWidgetSpecPayload {
   readonly id?: string | undefined;
@@ -27,6 +28,7 @@ export interface RichMessageBodyProps {
   readonly isStreaming?: boolean | undefined;
   readonly className?: string | undefined;
   readonly onOpenLightbox?: ((item: MediaLightboxItem) => void) | undefined;
+  readonly onOpenInFiles?: ((filePath: string) => void) | undefined;
   readonly renderCodeContent?: ((props: RichCodeBlockSlotProps) => React.ReactNode) | undefined;
   readonly renderWidget?: ((
     specOrId: RichWidgetSpecPayload | string,
@@ -313,11 +315,131 @@ function matchLeadingMarkdownLink(
   };
 }
 
+interface InlineImageWithActionsProps {
+  readonly src: string;
+  readonly alt: string;
+  readonly name?: string | undefined;
+  readonly mimeType?: string | undefined;
+  readonly filePath?: string | undefined;
+  readonly openPreviewLabel: string;
+  readonly onOpenImage: (item: MediaLightboxItem) => void;
+  readonly onOpenInFiles?: ((filePath: string) => void) | undefined;
+}
+
+function inferLocalFilePath(url: string): string | undefined {
+  const trimmed = url.trim();
+  if (!trimmed) return undefined;
+  const lower = trimmed.toLowerCase();
+  if (
+    lower.startsWith('http://') ||
+    lower.startsWith('https://') ||
+    lower.startsWith('data:') ||
+    lower.startsWith('blob:')
+  ) {
+    return undefined;
+  }
+  return trimmed.startsWith('file://') ? trimmed.slice(7) : trimmed;
+}
+
+const InlineImageWithActions: React.FC<InlineImageWithActionsProps> = ({
+  src,
+  alt,
+  name,
+  mimeType,
+  filePath,
+  openPreviewLabel,
+  onOpenImage,
+  onOpenInFiles,
+}) => {
+  const t = useTranslator();
+  const [copied, setCopied] = useState(false);
+
+  const handleCopyUrl = useCallback(
+    (event: React.MouseEvent<HTMLButtonElement>) => {
+      event.stopPropagation();
+      if (typeof navigator !== 'undefined' && navigator.clipboard) {
+        void navigator.clipboard.writeText(src);
+      }
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    },
+    [src],
+  );
+
+  const downloadName = name || alt || 'image';
+
+  return (
+    <span className="group/media relative inline-block my-1.5 align-top">
+      <button
+        type="button"
+        onClick={() => onOpenImage({ src, alt, name, mimeType })}
+        title={openPreviewLabel}
+        aria-label={alt || openPreviewLabel}
+        data-testid="chat-inline-image"
+        className="block overflow-hidden rounded-xl border border-zv-line-subtle/60 bg-transparent hover:border-zv-line transition-colors cursor-zoom-in"
+      >
+        <img
+          src={src}
+          alt={alt}
+          loading="lazy"
+          className="max-h-[380px] w-auto max-w-full rounded-xl object-contain block"
+        />
+      </button>
+      <span
+        className="absolute top-2 right-2 z-10 flex items-center gap-0.5 rounded-full border border-zv-line bg-zv-surface/90 backdrop-blur-sm px-1.5 py-0.5 shadow-zv-sm opacity-0 group-hover/media:opacity-100 focus-within:opacity-100 transition-opacity"
+        data-testid="chat-inline-image-actions"
+      >
+        <button
+          type="button"
+          onClick={handleCopyUrl}
+          title={copied ? t('action.copied') : t('chat.media.copyUrl')}
+          aria-label={copied ? t('action.copied') : t('chat.media.copyUrl')}
+          className="flex size-5 items-center justify-center rounded-full text-zv-muted hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
+        >
+          {copied ? (
+            <Icon name="chrome.check" size={11} className="text-zv-success" />
+          ) : (
+            <Icon name="chrome.copy" size={11} />
+          )}
+        </button>
+        <a
+          href={src}
+          download={downloadName}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={(event) => event.stopPropagation()}
+          title={t('chat.media.downloadFile')}
+          aria-label={t('chat.media.downloadFile')}
+          className="flex size-5 items-center justify-center rounded-full text-zv-muted hover:bg-zv-hover hover:text-zv-primary transition-colors"
+        >
+          <Icon name="chrome.download" size={11} />
+        </a>
+        {filePath && onOpenInFiles ? (
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              onOpenInFiles(filePath);
+            }}
+            title={t('chat.media.openInFiles')}
+            aria-label={t('chat.media.openInFiles')}
+            data-testid="chat-inline-image-open-files"
+            className="flex size-5 items-center justify-center rounded-full text-zv-muted hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
+          >
+            <Icon name="chrome.folder-open" size={11} />
+          </button>
+        ) : null}
+      </span>
+    </span>
+  );
+};
+
 function renderInlineContent(
   text: string,
   baseKey: string,
   onOpenImage: (item: MediaLightboxItem) => void,
   openPreviewLabel: string,
+  onOpenInFiles?: (filePath: string) => void,
 ): React.ReactNode[] {
   const elements: React.ReactNode[] = [];
   let remaining = text;
@@ -332,7 +454,7 @@ function renderInlineContent(
           key={`${baseKey}-code-${keyIndex++}`}
           className="font-mono text-[11.5px] px-1.5 py-0.5 rounded bg-zv-raised border border-zv-line text-zv-primary"
         >
-          {codeMatch[1]}
+          <SecretText text={codeMatch[1]} />
         </code>,
       );
       remaining = remaining.slice(codeMatch[0].length);
@@ -369,22 +491,15 @@ function renderInlineContent(
           );
         } else {
           elements.push(
-            <button
+            <InlineImageWithActions
               key={`${baseKey}-img-${keyIndex++}`}
-              type="button"
-              onClick={() => onOpenImage({ src: url, alt })}
-              title={openPreviewLabel}
-              aria-label={alt || openPreviewLabel}
-              data-testid="chat-inline-image"
-              className="my-1.5 inline-block overflow-hidden rounded-xl border border-zv-line-subtle/60 bg-transparent hover:border-zv-line transition-colors cursor-zoom-in"
-            >
-              <img
-                src={url}
-                alt={alt}
-                loading="lazy"
-                className="max-h-[380px] w-auto max-w-full rounded-xl object-contain block"
-              />
-            </button>,
+              src={url}
+              alt={alt}
+              filePath={inferLocalFilePath(url)}
+              openPreviewLabel={openPreviewLabel}
+              onOpenImage={onOpenImage}
+              onOpenInFiles={onOpenInFiles}
+            />,
           );
         }
       }
@@ -426,6 +541,7 @@ function renderInlineContent(
             `${baseKey}-b-${keyIndex}`,
             onOpenImage,
             openPreviewLabel,
+            onOpenInFiles,
           )}
         </strong>,
       );
@@ -443,6 +559,7 @@ function renderInlineContent(
             `${baseKey}-s-${keyIndex}`,
             onOpenImage,
             openPreviewLabel,
+            onOpenInFiles,
           )}
         </del>,
       );
@@ -460,6 +577,7 @@ function renderInlineContent(
             `${baseKey}-i-${keyIndex}`,
             onOpenImage,
             openPreviewLabel,
+            onOpenInFiles,
           )}
         </em>,
       );
@@ -469,11 +587,17 @@ function renderInlineContent(
 
     const nextSpecialIndex = remaining.search(/[`![*_~]/);
     if (nextSpecialIndex === -1) {
-      elements.push(<span key={`${baseKey}-txt-${keyIndex++}`}>{remaining}</span>);
+      elements.push(
+        <span key={`${baseKey}-txt-${keyIndex++}`}>
+          <SecretText text={remaining} />
+        </span>,
+      );
       break;
     } else if (nextSpecialIndex > 0) {
       elements.push(
-        <span key={`${baseKey}-txt-${keyIndex++}`}>{remaining.slice(0, nextSpecialIndex)}</span>,
+        <span key={`${baseKey}-txt-${keyIndex++}`}>
+          <SecretText text={remaining.slice(0, nextSpecialIndex)} />
+        </span>,
       );
       remaining = remaining.slice(nextSpecialIndex);
     } else {
@@ -492,6 +616,7 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
   isStreaming = false,
   className = '',
   onOpenLightbox,
+  onOpenInFiles,
   renderCodeContent,
   renderWidget,
 }) => {
@@ -605,21 +730,14 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
           } else {
             blocks.push(
               <div key={`${uniquePrefix}-block-${blockKey++}`} className="my-2">
-                <button
-                  type="button"
-                  onClick={() => handleOpenImage({ src: url, alt })}
-                  title={openPreviewLabel}
-                  aria-label={alt || openPreviewLabel}
-                  data-testid="chat-inline-image"
-                  className="inline-block overflow-hidden rounded-xl border border-zv-line-subtle/60 bg-transparent hover:border-zv-line transition-colors cursor-zoom-in"
-                >
-                  <img
-                    src={url}
-                    alt={alt}
-                    loading="lazy"
-                    className="max-h-[380px] w-auto max-w-full rounded-xl object-contain block"
-                  />
-                </button>
+                <InlineImageWithActions
+                  src={url}
+                  alt={alt}
+                  filePath={inferLocalFilePath(url)}
+                  openPreviewLabel={openPreviewLabel}
+                  onOpenImage={handleOpenImage}
+                  onOpenInFiles={onOpenInFiles}
+                />
               </div>,
             );
           }
@@ -638,6 +756,7 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
           `${uniquePrefix}-h-${blockKey}`,
           handleOpenImage,
           openPreviewLabel,
+          onOpenInFiles,
         );
 
         switch (level) {
@@ -717,6 +836,7 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
                   `${uniquePrefix}-q-${qIdx}`,
                   handleOpenImage,
                   openPreviewLabel,
+                  onOpenInFiles,
                 )}
               </div>
             ))}
@@ -762,6 +882,7 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
                           `${uniquePrefix}-th-${hIdx}`,
                           handleOpenImage,
                           openPreviewLabel,
+                          onOpenInFiles,
                         )}
                       </th>
                     ))}
@@ -788,6 +909,7 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
                               `${uniquePrefix}-td-${rIdx}-${cIdx}`,
                               handleOpenImage,
                               openPreviewLabel,
+                              onOpenInFiles,
                             )}
                           </td>
                         ))}
@@ -838,6 +960,7 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
                     `${uniquePrefix}-oli-${itemIdx}`,
                     handleOpenImage,
                     openPreviewLabel,
+                    onOpenInFiles,
                   )}
                 </li>
               ))}
@@ -856,6 +979,7 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
                     `${uniquePrefix}-uli-${itemIdx}`,
                     handleOpenImage,
                     openPreviewLabel,
+                    onOpenInFiles,
                   )}
                 </li>
               ))}
@@ -901,6 +1025,7 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
                 `${uniquePrefix}-p-${blockKey}-${pIdx}`,
                 handleOpenImage,
                 openPreviewLabel,
+                onOpenInFiles,
               )}
             </React.Fragment>
           ))}
@@ -947,29 +1072,17 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
             const src = resolveAttachmentSource(att);
             if (!src) return null;
             return (
-              <button
+              <InlineImageWithActions
                 key={att.id}
-                type="button"
-                onClick={() =>
-                  handleOpenImage({
-                    src,
-                    alt: att.name,
-                    name: att.name,
-                    mimeType: att.mimeType,
-                  })
-                }
-                title={openPreviewLabel}
-                aria-label={att.name || openPreviewLabel}
-                data-testid="chat-inline-image"
-                className="inline-block overflow-hidden rounded-xl border border-zv-line-subtle/60 bg-transparent hover:border-zv-line transition-colors cursor-zoom-in"
-              >
-                <img
-                  src={src}
-                  alt={att.name}
-                  loading="lazy"
-                  className="max-h-[380px] w-auto max-w-full rounded-xl object-contain block"
-                />
-              </button>
+                src={src}
+                alt={att.name}
+                name={att.name}
+                mimeType={att.mimeType}
+                filePath={att.filePath}
+                openPreviewLabel={openPreviewLabel}
+                onOpenImage={handleOpenImage}
+                onOpenInFiles={onOpenInFiles}
+              />
             );
           })}
         </div>
@@ -1031,7 +1144,19 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
                 className="inline-flex items-center gap-2 rounded-full border border-zv-line-subtle/80 bg-zv-raised/70 px-3 py-1 text-[12px] text-zv-primary hover:border-zv-line hover:bg-zv-hover transition-colors"
               >
                 <Icon name="chrome.file-text" size={13} className="text-zv-accent shrink-0" />
-                <span className="max-w-[220px] truncate font-medium">{att.name}</span>
+                {att.filePath && onOpenInFiles ? (
+                  <button
+                    type="button"
+                    onClick={() => onOpenInFiles(att.filePath!)}
+                    title={t('chat.media.openInFiles')}
+                    data-testid="chat-inline-file-open"
+                    className="max-w-[220px] truncate font-medium hover:text-zv-accent hover:underline cursor-pointer text-left"
+                  >
+                    {att.name}
+                  </button>
+                ) : (
+                  <span className="max-w-[220px] truncate font-medium">{att.name}</span>
+                )}
                 {formattedSize ? (
                   <span className="font-mono text-[10.5px] text-zv-muted shrink-0">
                     {formattedSize}

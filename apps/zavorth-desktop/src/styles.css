@@ -329,3 +329,26 @@
   background-color: rgba(0, 0, 0, 0.02);
   border-color: rgba(0, 0, 0, 0.1);
 }
+
+/* ==========================================================
+   GRANULAR TYPOGRAPHY & QUIET BARS
+   ========================================================== */
+.xterm,
+.xterm-viewport,
+.xterm-screen,
+[data-terminal-surface='true'] {
+  font-family: var(--zv-font-terminal, var(--zv-font-mono));
+}
+
+:root[data-zv-quiet-bars='true'] header,
+:root[data-zv-quiet-bars='true'] [data-quiet-bar='true'] {
+  opacity: 0.72;
+  transition: opacity 150ms ease;
+}
+
+:root[data-zv-quiet-bars='true'] header:hover,
+:root[data-zv-quiet-bars='true'] header:focus-within,
+:root[data-zv-quiet-bars='true'] [data-quiet-bar='true']:hover,
+:root[data-zv-quiet-bars='true'] [data-quiet-bar='true']:focus-within {
+  opacity: 1;
+}

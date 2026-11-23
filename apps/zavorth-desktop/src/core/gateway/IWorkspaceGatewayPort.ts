@@ -98,6 +98,13 @@ export interface WorkspaceRollbackResult {
   readonly error?: string;
 }
 
+export interface ArtifactDownloadResult {
+  readonly data: string;
+  readonly mimeType: string;
+  readonly encoding?: string;
+  readonly url?: string;
+}
+
 /**
  * Dependency-inversion port decoupling renderer stores from concrete gateway
  * WebSocket/IPC clients and desktop bridge transports.
@@ -139,6 +146,7 @@ export interface IWorkspaceGatewayPort {
   writeWorkspaceFile(filePath: string, content: string, rootPath?: string): Promise<WorkspaceWriteResult>;
   getWorkspaceDiff(cwd?: string): Promise<WorkspaceGetDiffResult>;
   rollbackWorkspaceFile(filePath: string, cwd?: string): Promise<WorkspaceRollbackResult>;
+  downloadArtifact?(artifactId: string): Promise<ArtifactDownloadResult | null>;
 }
 
 export interface WorkspaceGatewayAdapterDeps {
@@ -428,6 +436,62 @@ export function createWorkspaceGatewayAdapter(
         };
       } catch (error) {
         return { ok: false, error: formatErrorMessage(error, 'Rollback failed') };
+      }
+    },
+
+    async downloadArtifact(artifactId: string): Promise<ArtifactDownloadResult | null> {
+      const normalizedId = artifactId.trim();
+      if (!normalizedId) return null;
+
+      const client = resolveClient();
+      if (!client) return null;
+
+      type ArtifactTransportClient = GatewayClient & {
+        downloadArtifact?: (params: { readonly artifactId: string }) => Promise<unknown>;
+        request?: (method: string, params: Record<string, unknown>) => Promise<unknown>;
+        call?: (method: string, params: Record<string, unknown>) => Promise<unknown>;
+      };
+
+      const transportClient = client as ArtifactTransportClient;
+      try {
+        let rawResult: unknown = null;
+        if (typeof transportClient.downloadArtifact === 'function') {
+          rawResult = await transportClient.downloadArtifact({ artifactId: normalizedId });
+        } else if (typeof transportClient.request === 'function') {
+          rawResult = await transportClient.request('artifacts.download', {
+            artifactId: normalizedId,
+          });
+        } else if (typeof transportClient.call === 'function') {
+          rawResult = await transportClient.call('artifacts.download', {
+            artifactId: normalizedId,
+          });
+        } else {
+          return null;
+        }
+
+        if (!rawResult || typeof rawResult !== 'object' || Array.isArray(rawResult)) {
+          return null;
+        }
+
+        const record = rawResult as Record<string, unknown>;
+        const data = typeof record.data === 'string' ? record.data : '';
+        const url = typeof record.url === 'string' ? record.url : undefined;
+        if (!data && !url) return null;
+
+        return {
+          data,
+          mimeType:
+            typeof record.mimeType === 'string' && record.mimeType.trim()
+              ? record.mimeType.trim()
+              : 'application/octet-stream',
+          ...(typeof record.encoding === 'string' && record.encoding.trim()
+            ? { encoding: record.encoding.trim() }
+            : {}),
+          ...(url ? { url } : {}),
+        };
+      } catch (error) {
+        console.warn('[WorkspaceGatewayPort] Artifact download failed:', formatErrorMessage(error, 'Unknown error'));
+        return null;
       }
     },
   };

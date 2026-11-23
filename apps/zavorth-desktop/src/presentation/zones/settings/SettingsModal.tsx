@@ -24,6 +24,8 @@ import {
 import { activeWorkspaceStore } from '@/core/session/SessionBus';
 import { ProvidersSettingsPanel } from './panels/ProvidersSettingsPanel';
 import { InstructionsPanel } from './panels/InstructionsPanel';
+import { AppearancePanel } from './panels/AppearancePanel';
+import '@/core/settings/TypographySettingsBus';
 
 export interface SettingsModalProps {
   readonly isOpen: boolean;
@@ -148,6 +150,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         icon: 'chrome.plug',
         description: t('providers.subtitle'),
         render: () => <ProvidersSettingsPanel />,
+      },
+      {
+        id: 'typography',
+        label: t('settings.appearance.typographyTitle'),
+        icon: 'chrome.palette',
+        description: t('settings.appearance.typographyDescription'),
+        render: () => <AppearancePanel />,
       },
       {
         id: 'instructions',

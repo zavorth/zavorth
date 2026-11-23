@@ -36,6 +36,7 @@ export type ToolStartPayload = GatewayEventMap['tool.start'];
 export type ErrorPayload = GatewayEventMap['error'];
 import type {
   BackgroundTask,
+  MessageDeliveryStatus,
   SubagentSession,
   ToolCallExecution,
   WorkspaceMessage,
@@ -650,6 +651,8 @@ export interface ChatMessage {
   readonly role: 'user' | 'assistant' | 'system' | 'tool';
   readonly content: string;
   readonly timestamp: number;
+  readonly deliveryStatus?: MessageDeliveryStatus;
+  readonly retryPrompt?: string;
   readonly author?: string;
   readonly toolCalls?: readonly unknown[];
   readonly thoughts?: string;
@@ -965,6 +968,47 @@ function subscribeRoomEvents(
   ];
 }
 
+function markLatestUserMessageDeliveryStatus(
+  sessionId: string,
+  status: MessageDeliveryStatus,
+  updateChatStore: boolean,
+): void {
+  const slice = getSessionSlice(sessionId);
+  if (slice) {
+    let targetIndex = -1;
+    for (let i = slice.messages.length - 1; i >= 0; i -= 1) {
+      if (slice.messages[i]?.role === 'user') {
+        targetIndex = i;
+        break;
+      }
+    }
+    if (targetIndex >= 0 && slice.messages[targetIndex]?.deliveryStatus !== status) {
+      const nextMessages = slice.messages.map((msg, idx) =>
+        idx === targetIndex ? { ...msg, deliveryStatus: status } : msg,
+      );
+      patchSessionSlice(sessionId, { messages: nextMessages });
+    }
+  }
+
+  if (updateChatStore) {
+    const chatMessages = chatMessagesStore.get();
+    let targetIndex = -1;
+    for (let i = chatMessages.length - 1; i >= 0; i -= 1) {
+      if (chatMessages[i]?.role === 'user') {
+        targetIndex = i;
+        break;
+      }
+    }
+    if (targetIndex >= 0 && chatMessages[targetIndex]?.deliveryStatus !== status) {
+      chatMessagesStore.set(
+        chatMessages.map((msg, idx) =>
+          idx === targetIndex ? { ...msg, deliveryStatus: status } : msg,
+        ),
+      );
+    }
+  }
+}
+
 function subscribeMessageAndReasoningEvents(
   client: NonNullable<ReturnType<typeof getRendererGatewayClient>>,
   isRelevantSession: (sessionId: string) => boolean,
@@ -997,6 +1041,7 @@ function subscribeMessageAndReasoningEvents(
       pendingTurnWidgetIds.delete(sessionId);
       pendingTurnAttachments.delete(sessionId);
       ensureSessionSlice(sessionId);
+      markLatestUserMessageDeliveryStatus(sessionId, 'read', isRelevantSession(sessionId));
       patchSessionSlice(sessionId, {
         busy: true,
         awaitingResponse: true,
@@ -1035,6 +1080,7 @@ function subscribeMessageAndReasoningEvents(
     client.on('message.delta', (payload) => {
       const event = payload as { readonly text: string; readonly sessionId: string; readonly rowId?: string };
       if (!event?.sessionId) return;
+      markLatestUserMessageDeliveryStatus(event.sessionId, 'read', isRelevantSession(event.sessionId));
       const rowId = event.rowId ?? `delta-${event.sessionId}`;
       const slice = ensureSessionSlice(event.sessionId);
       const existingSliceMsg = slice.messages.find((item) => item.id === rowId);
@@ -1074,6 +1120,7 @@ function subscribeMessageAndReasoningEvents(
       if (role === 'assistant') {
         if (event.rowId !== deltaId) removeSliceMessageById(event.sessionId, deltaId);
         removeSliceMessageById(event.sessionId, interimId);
+        markLatestUserMessageDeliveryStatus(event.sessionId, 'read', isRelevantSession(event.sessionId));
       }
 
       const directAttachments = normalizeIncomingAttachments(
@@ -1543,6 +1590,12 @@ function subscribeToolAndTelemetryEvents(
       const event = payload as ErrorPayload;
       if (!event?.sessionId) return;
       ensureSessionSlice(event.sessionId);
+      if (!event.recoverable) {
+        const isRelevant =
+          event.sessionId === chatSessionIdStore.get() ||
+          Boolean(activeGroupMembersStore.get()?.includes(event.sessionId));
+        markLatestUserMessageDeliveryStatus(event.sessionId, 'failed', isRelevant);
+      }
       patchSessionSlice(event.sessionId, {
         statusMessage: event.message,
         ...(event.recoverable ? {} : { busy: false, awaitingResponse: false }),

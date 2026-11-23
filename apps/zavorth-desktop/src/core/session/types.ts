@@ -1,6 +1,7 @@
 import type { TurnTokenomics, ApprovalRequest, ChatAttachment } from '@zavorth/ui';
 
 export type MessageRole = 'user' | 'assistant' | 'system' | 'tool';
+export type MessageDeliveryStatus = 'sending' | 'sent' | 'read' | 'failed';
 
 export interface ToolCallExecution {
   readonly id: string;
@@ -17,6 +18,8 @@ export interface WorkspaceMessage {
   readonly role: MessageRole;
   readonly content: string;
   readonly timestamp: number;
+  readonly deliveryStatus?: MessageDeliveryStatus;
+  readonly retryPrompt?: string;
   readonly thoughts?: string;
   readonly thinkingDurationMs?: number;
   readonly tokenomics?: TurnTokenomics;

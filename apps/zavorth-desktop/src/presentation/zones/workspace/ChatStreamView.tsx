@@ -19,6 +19,7 @@ import {
   IconWorld,
   IconGitBranch,
   IconHistory,
+  IconRefresh,
 } from '@tabler/icons-react';
 import type { RightRailTab } from './DevPreviewPane';
 import {
@@ -35,6 +36,7 @@ import {
   deferPendingRequest,
   feedbackPendingRequest,
   openBotEditor,
+  retryFailedTurn,
 } from '../../../core/session/SessionBus';
 import {
   ActionApprovalCard,
@@ -74,6 +76,7 @@ import { ThinkingTimeline } from './thinking/ThinkingTimeline';
 import { ThinkingStep } from './thinking/ThinkingStepNode';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import { RewindPickerModal } from './RewindPickerModal';
+import { TurnNavigator, type TurnNavigatorItem } from './TurnNavigator';
 import { MediaLightbox, type MediaLightboxItem } from '@zavorth/ui/features/chat';
 
 export interface ChatStreamViewProps {
@@ -166,7 +169,9 @@ interface UserMessageBubbleProps {
   readonly onRewind: (index: number) => void;
   readonly onFork: (index: number) => void;
   readonly onOpenLightbox: (item: MediaLightboxItem) => void;
+  readonly onOpenInFiles?: (filePath: string) => void;
   readonly onWidgetIntent?: (prompt: string) => void;
+  readonly onRetry?: (messageId: string) => void;
   readonly isCopied: boolean;
   readonly copyLabel: string;
 }
@@ -180,7 +185,9 @@ const UserMessageBubble: React.FC<UserMessageBubbleProps> = ({
   onRewind,
   onFork,
   onOpenLightbox,
+  onOpenInFiles,
   onWidgetIntent,
+  onRetry,
   isCopied,
   copyLabel,
 }) => {
@@ -190,6 +197,7 @@ const UserMessageBubble: React.FC<UserMessageBubbleProps> = ({
   const isFoldable = lineCount > 10 || message.content.length > 700;
   const msgAttachments = (message as WorkspaceMessage).attachments;
   const msgWidgetIds = (message as WorkspaceMessage).widgetIds;
+  const deliveryStatus = (message as WorkspaceMessage).deliveryStatus;
 
   return (
     <div
@@ -211,6 +219,7 @@ const UserMessageBubble: React.FC<UserMessageBubbleProps> = ({
             attachments={msgAttachments}
             widgetIds={msgWidgetIds}
             onOpenLightbox={onOpenLightbox}
+            onOpenInFiles={onOpenInFiles}
             onWidgetIntent={onWidgetIntent}
           />
           {isFoldable && !isExpanded && (
@@ -232,42 +241,75 @@ const UserMessageBubble: React.FC<UserMessageBubbleProps> = ({
         )}
       </div>
 
-      {/* Clean 20px hover-reveal action row */}
-      <div className="h-5 flex items-center gap-2.5 text-[10.5px] text-zv-muted pt-1 pr-1 select-none font-mono justify-end opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
-        <span>{formatTime(message.timestamp)}</span>
-        <button
-          type="button"
-          onClick={() => onCopy(message.id, message.content)}
-          className="p-0.5 hover:text-zv-primary transition-colors cursor-pointer"
-          title={copyLabel}
-          aria-label={copyLabel}
-        >
-          {isCopied ? (
-            <IconCheck size={11} className="text-zv-success" />
-          ) : (
-            <IconCopy size={11} />
-          )}
-        </button>
-        <button
-          type="button"
-          onClick={() => onRewind(messageIndex)}
-          className="p-0.5 hover:text-zv-primary transition-colors cursor-pointer flex items-center gap-1"
-          title={t('rewind.openButton')}
-          aria-label={t('rewind.openButton')}
-        >
-          <IconHistory size={11} />
-          <span className="text-[10px]">{t('rewind.openButton')}</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => onFork(messageIndex)}
-          className="p-0.5 hover:text-zv-primary transition-colors cursor-pointer flex items-center gap-1"
-          title={t('chat.action.branchTitle')}
-          aria-label={t('chat.action.branchTitle')}
-        >
-          <IconGitBranch size={11} />
-          <span className="text-[10px]">{t('chat.action.branch')}</span>
-        </button>
+      {/* Delivery status (always visible when waiting/failed, subtle otherwise) + 20px hover-reveal action row */}
+      <div className="h-5 flex items-center gap-2.5 text-[10.5px] text-zv-muted pt-1 pr-1 select-none font-mono justify-end">
+        {deliveryStatus ? (
+          <span
+            data-testid="user-delivery-status"
+            className={`text-[10px] ${
+              deliveryStatus === 'failed'
+                ? 'text-zv-danger font-medium'
+                : deliveryStatus === 'sending' || deliveryStatus === 'sent'
+                ? 'text-zv-muted'
+                : 'text-zv-muted opacity-0 group-hover:opacity-100 transition-opacity'
+            }`}
+          >
+            {deliveryStatus === 'failed'
+              ? t('chat.delivery.failed')
+              : deliveryStatus === 'read'
+              ? t('chat.delivery.read')
+              : t('chat.delivery.waiting')}
+          </span>
+        ) : null}
+        {deliveryStatus === 'failed' && onRetry ? (
+          <button
+            type="button"
+            onClick={() => onRetry(message.id)}
+            className="p-0.5 text-zv-danger hover:text-zv-primary transition-colors cursor-pointer flex items-center gap-1"
+            title={t('action.retry')}
+            aria-label={t('action.retry')}
+            data-testid="user-turn-retry"
+          >
+            <IconRefresh size={11} />
+            <span className="text-[10px]">{t('action.retry')}</span>
+          </button>
+        ) : null}
+        <div className="flex items-center gap-2.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+          <span>{formatTime(message.timestamp)}</span>
+          <button
+            type="button"
+            onClick={() => onCopy(message.id, message.content)}
+            className="p-0.5 hover:text-zv-primary transition-colors cursor-pointer"
+            title={copyLabel}
+            aria-label={copyLabel}
+          >
+            {isCopied ? (
+              <IconCheck size={11} className="text-zv-success" />
+            ) : (
+              <IconCopy size={11} />
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => onRewind(messageIndex)}
+            className="p-0.5 hover:text-zv-primary transition-colors cursor-pointer flex items-center gap-1"
+            title={t('rewind.openButton')}
+            aria-label={t('rewind.openButton')}
+          >
+            <IconHistory size={11} />
+            <span className="text-[10px]">{t('rewind.openButton')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onFork(messageIndex)}
+            className="p-0.5 hover:text-zv-primary transition-colors cursor-pointer flex items-center gap-1"
+            title={t('chat.action.branchTitle')}
+            aria-label={t('chat.action.branchTitle')}
+          >
+            <IconGitBranch size={11} />
+            <span className="text-[10px]">{t('chat.action.branch')}</span>
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -422,10 +464,58 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
     [rawMessages, visibleCount]
   );
 
+  const [activeTurnId, setActiveTurnId] = useState<string | null>(null);
+
+  const userTurns: readonly TurnNavigatorItem[] = useMemo(() => {
+    const items: TurnNavigatorItem[] = [];
+    for (const msg of visibleMessages) {
+      if (msg.role === 'user') {
+        const trimmed = msg.content.trim().replace(/\s+/g, ' ');
+        items.push({
+          id: msg.id,
+          index: items.length,
+          preview: trimmed.slice(0, 64) || `Turn #${items.length + 1}`,
+        });
+      }
+    }
+    return items;
+  }, [visibleMessages]);
+
+  const handleOpenInFiles = useCallback(
+    (filePath: string) => {
+      onOpenFiles?.();
+      if (typeof window !== 'undefined' && filePath) {
+        window.dispatchEvent(
+          new CustomEvent('zavorth:open-file', { detail: { filePath } }),
+        );
+      }
+    },
+    [onOpenFiles],
+  );
+
+  const handleRetryTurn = useCallback(
+    (failedMessageId: string) => {
+      if (!targetSessionId || !failedMessageId) return;
+      void retryFailedTurn(targetSessionId, failedMessageId);
+    },
+    [targetSessionId],
+  );
+
   // Scroll management: auto-stick to bottom and smooth scrollTop preservation
   const containerRef = useRef<HTMLDivElement>(null);
   const isNearBottomRef = useRef(true);
   const [showJumpToBottom, setShowJumpToBottom] = useState(false);
+
+  const handleJumpToTurn = useCallback((turnId: string) => {
+    setActiveTurnId(turnId);
+    const container = containerRef.current;
+    if (!container) return;
+    const escapedId = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(turnId) : turnId;
+    const targetEl = container.querySelector(`[data-turn-id="${escapedId}"]`);
+    if (targetEl && typeof targetEl.scrollIntoView === 'function') {
+      targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, []);
 
   const handleScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
     const el = e.currentTarget;
@@ -1276,7 +1366,8 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
         )}
       </header>
 
-      {/* Message stream canvas */}
+      {/* Message stream canvas + TurnNavigator */}
+      <div className="relative flex-1 min-h-0 flex flex-col">
       <div
         id="chat-messages-container"
         ref={containerRef}
@@ -1393,8 +1484,28 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                   (msgWidgetIds && msgWidgetIds.length > 0),
               );
 
+              const precedingUserMsg = (() => {
+                for (let j = idx - 1; j >= 0; j -= 1) {
+                  const candidate = visibleMessages[j];
+                  if (candidate?.role === 'user') return candidate;
+                }
+                return undefined;
+              })();
+              const isAssistantTurnFailed =
+                msg.role === 'assistant' &&
+                !isActivelyStreaming &&
+                Boolean(
+                  (msg as WorkspaceMessage & { error?: string }).error ||
+                    (msg as WorkspaceMessage).deliveryStatus === 'failed' ||
+                    (precedingUserMsg as WorkspaceMessage | undefined)?.deliveryStatus === 'failed',
+                );
+              const retryTargetId =
+                (msg as WorkspaceMessage).deliveryStatus === 'failed'
+                  ? msg.id
+                  : precedingUserMsg?.id;
+
               return (
-                <div key={msg.id} className="flex flex-col gap-2">
+                <div key={msg.id} data-turn-id={msg.id} className="flex flex-col gap-2">
                   {msg.role === 'user' ? (
                     <UserMessageBubble
                       message={msg}
@@ -1405,7 +1516,9 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                       onRewind={(i) => setRewindTarget({ isOpen: true, messageIndex: i })}
                       onFork={(i) => void handleForkSession(i)}
                       onOpenLightbox={setLightboxItem}
+                      onOpenInFiles={onOpenFiles ? handleOpenInFiles : undefined}
                       onWidgetIntent={onReplyText}
+                      onRetry={handleRetryTurn}
                       isCopied={copiedId === msg.id}
                       copyLabel={t('action.copy')}
                     />
@@ -1454,6 +1567,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                               widgetIds={msgWidgetIds}
                               isStreaming={isActivelyStreaming}
                               onOpenLightbox={setLightboxItem}
+                              onOpenInFiles={onOpenFiles ? handleOpenInFiles : undefined}
                               onWidgetIntent={onReplyText}
                             />
                           </div>
@@ -1478,6 +1592,21 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                             />
                           </div>
                         )}
+
+                        {/* Inline Retry button on failed assistant/error turns */}
+                        {isAssistantTurnFailed && retryTargetId ? (
+                          <div className="flex items-center gap-2 pt-0.5">
+                            <button
+                              type="button"
+                              onClick={() => handleRetryTurn(retryTargetId)}
+                              data-testid="assistant-turn-retry"
+                              className="inline-flex items-center gap-1.5 rounded-md border border-zv-line bg-zv-raised px-2.5 py-1 text-[11px] font-medium text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                            >
+                              <IconRefresh size={12} />
+                              <span>{t('action.retry')}</span>
+                            </button>
+                          </div>
+                        ) : null}
 
                         {/* Clean 20px hover-reveal action row */}
                         {!isActivelyStreaming && msg.content ? (
@@ -1550,6 +1679,14 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
             </button>
           </div>
         )}
+      </div>
+      {!isOpenRoom && !isLegacyGroup && rawMessages.length > 0 && (
+        <TurnNavigator
+          turns={userTurns}
+          activeTurnId={activeTurnId}
+          onJumpToTurn={handleJumpToTurn}
+        />
+      )}
       </div>
 
       {/* Rewind Picker Modal */}

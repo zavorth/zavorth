@@ -18,6 +18,7 @@ export interface MarkdownRendererProps {
   readonly isStreaming?: boolean | undefined;
   readonly className?: string | undefined;
   readonly onOpenLightbox?: ((item: MediaLightboxItem) => void) | undefined;
+  readonly onOpenInFiles?: ((filePath: string) => void) | undefined;
   readonly onWidgetIntent?: ((prompt: string) => void) | undefined;
 }
 
@@ -28,6 +29,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
   isStreaming = false,
   className = '',
   onOpenLightbox,
+  onOpenInFiles,
   onWidgetIntent,
 }) => {
   const widgets = useStore($desktopWidgets);
@@ -81,6 +83,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
       isStreaming={isStreaming}
       className={className}
       onOpenLightbox={onOpenLightbox}
+      onOpenInFiles={onOpenInFiles}
       renderCodeContent={handleRenderCodeContent}
       renderWidget={handleRenderWidget}
     />

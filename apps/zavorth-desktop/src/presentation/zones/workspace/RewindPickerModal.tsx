@@ -32,12 +32,138 @@ export interface RewindPickerModalProps {
   readonly anchoredMessageIndex?: number | null;
 }
 
+interface FileDiffStat {
+  readonly path: string;
+  readonly added: number;
+  readonly removed: number;
+}
+
+interface RawFileStatEntry {
+  readonly path?: unknown;
+  readonly filePath?: unknown;
+  readonly added?: unknown;
+  readonly removed?: unknown;
+  readonly additions?: unknown;
+  readonly deletions?: unknown;
+}
+
+interface CheckpointWithDiffStats extends SessionCheckpoint {
+  readonly fileStats?:
+    | readonly RawFileStatEntry[]
+    | Readonly<Record<string, RawFileStatEntry>>;
+}
+
 interface RewindTargetTurn {
   readonly index: number;
   readonly messageId: string;
   readonly label: string;
   readonly timestamp: number;
   readonly role: 'user' | 'assistant';
+  readonly fileStats: readonly FileDiffStat[];
+}
+
+function toFiniteNonNegativeInt(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0
+    ? Math.round(value)
+    : 0;
+}
+
+function countDiffLines(diffText: string): { readonly added: number; readonly removed: number } {
+  let added = 0;
+  let removed = 0;
+  for (const line of diffText.split('\n')) {
+    if (line.startsWith('+++') || line.startsWith('---') || line.startsWith('@@')) continue;
+    if (line.startsWith('+')) added += 1;
+    else if (line.startsWith('-')) removed += 1;
+  }
+  return { added, removed };
+}
+
+function extractDiffStatsFromToolCall(tc: ToolCallExecution): FileDiffStat | null {
+  const rawArgs = tc.args;
+  if (!rawArgs || typeof rawArgs !== 'object') return null;
+  const pathVal =
+    typeof rawArgs.path === 'string'
+      ? rawArgs.path
+      : typeof rawArgs.file === 'string'
+      ? rawArgs.file
+      : typeof rawArgs.filePath === 'string'
+      ? rawArgs.filePath
+      : undefined;
+  if (!pathVal || !pathVal.trim()) return null;
+
+  const cleanPath = pathVal.trim();
+  const explicitAdded = toFiniteNonNegativeInt(rawArgs.added ?? rawArgs.additions);
+  const explicitRemoved = toFiniteNonNegativeInt(rawArgs.removed ?? rawArgs.deletions);
+  if (explicitAdded > 0 || explicitRemoved > 0) {
+    return { path: cleanPath, added: explicitAdded, removed: explicitRemoved };
+  }
+
+  if (typeof rawArgs.diff === 'string' && rawArgs.diff.trim().length > 0) {
+    const counts = countDiffLines(rawArgs.diff);
+    return { path: cleanPath, added: counts.added, removed: counts.removed };
+  }
+
+  const oldText = typeof rawArgs.oldText === 'string' ? rawArgs.oldText : typeof rawArgs.old_str === 'string' ? rawArgs.old_str : undefined;
+  const newText = typeof rawArgs.newText === 'string' ? rawArgs.newText : typeof rawArgs.new_str === 'string' ? rawArgs.new_str : undefined;
+  if (oldText !== undefined || newText !== undefined) {
+    const removed = oldText ? oldText.split('\n').length : 0;
+    const added = newText ? newText.split('\n').length : 0;
+    return { path: cleanPath, added, removed };
+  }
+
+  if (typeof rawArgs.content === 'string' && rawArgs.content.length > 0) {
+    return { path: cleanPath, added: rawArgs.content.split('\n').length, removed: 0 };
+  }
+
+  return null;
+}
+
+function normalizeCheckpointFileStats(cp: CheckpointWithDiffStats): readonly FileDiffStat[] {
+  if (!cp.fileStats) return [];
+  const results: FileDiffStat[] = [];
+  if (Array.isArray(cp.fileStats)) {
+    for (const entry of cp.fileStats) {
+      if (!entry || typeof entry !== 'object') continue;
+      const p = typeof entry.filePath === 'string' ? entry.filePath : typeof entry.path === 'string' ? entry.path : '';
+      if (!p.trim()) continue;
+      results.push({
+        path: p.trim(),
+        added: toFiniteNonNegativeInt(entry.added ?? entry.additions),
+        removed: toFiniteNonNegativeInt(entry.removed ?? entry.deletions),
+      });
+    }
+  } else if (typeof cp.fileStats === 'object') {
+    for (const [key, entry] of Object.entries(cp.fileStats as Readonly<Record<string, RawFileStatEntry>>)) {
+      if (!key.trim() || !entry || typeof entry !== 'object') continue;
+      results.push({
+        path: key.trim(),
+        added: toFiniteNonNegativeInt(entry.added ?? entry.additions),
+        removed: toFiniteNonNegativeInt(entry.removed ?? entry.deletions),
+      });
+    }
+  }
+  return results;
+}
+
+function mergeFileStats(lists: readonly (readonly FileDiffStat[])[]): readonly FileDiffStat[] {
+  const byPath = new Map<string, { added: number; removed: number }>();
+  for (const list of lists) {
+    for (const item of list) {
+      const existing = byPath.get(item.path);
+      if (existing) {
+        existing.added += item.added;
+        existing.removed += item.removed;
+      } else {
+        byPath.set(item.path, { added: item.added, removed: item.removed });
+      }
+    }
+  }
+  return Array.from(byPath.entries()).map(([path, counts]) => ({
+    path,
+    added: counts.added,
+    removed: counts.removed,
+  }));
 }
 
 function extractTouchedFilesFromMessages(
@@ -137,25 +263,57 @@ export const RewindPickerModal: React.FC<RewindPickerModalProps> = ({
     [currentSession?.messages]
   );
 
-  // Build candidate checkpoints / user turns for rollback
+  // Build candidate checkpoints / user turns for rollback with per-file diff stats
   const candidateTurns: readonly RewindTargetTurn[] = useMemo(() => {
     const turns: RewindTargetTurn[] = [];
+    let checkpoints: readonly CheckpointWithDiffStats[] = [];
+    try {
+      checkpoints = sessionCheckpointLedger.listCheckpoints(
+        effectiveSessionId,
+      ) as readonly CheckpointWithDiffStats[];
+    } catch (err) {
+      console.warn('[RewindPickerModal] Checkpoint ledger read skipped:', err);
+    }
 
+    const userIndices: number[] = [];
     messages.forEach((msg, idx) => {
-      if (msg.role === 'user') {
-        const preview = msg.content.trim().slice(0, 60) || `Turn #${turns.length + 1}`;
-        turns.push({
-          index: idx,
-          messageId: msg.id,
-          label: preview,
-          timestamp: msg.timestamp,
-          role: 'user',
-        });
+      if (msg.role === 'user') userIndices.push(idx);
+    });
+
+    userIndices.forEach((userIdx, pos) => {
+      const msg = messages[userIdx];
+      if (!msg) return;
+      const nextUserIdx = userIndices[pos + 1] ?? messages.length;
+      const toolStats: FileDiffStat[] = [];
+
+      for (let m = userIdx; m < nextUserIdx; m += 1) {
+        const turnMsg = messages[m];
+        if (!turnMsg?.toolCalls) continue;
+        for (const tc of turnMsg.toolCalls) {
+          const stat = extractDiffStatsFromToolCall(tc);
+          if (stat) toolStats.push(stat);
+        }
       }
+
+      const matchingCp = checkpoints.find(
+        (cp) => cp.messageIds.includes(msg.id) || cp.turnIndex === userIdx,
+      );
+      const cpStats = matchingCp ? normalizeCheckpointFileStats(matchingCp) : [];
+      const mergedStats = mergeFileStats([cpStats, toolStats]);
+
+      const preview = msg.content.trim().slice(0, 60) || `Turn #${turns.length + 1}`;
+      turns.push({
+        index: userIdx,
+        messageId: msg.id,
+        label: preview,
+        timestamp: msg.timestamp,
+        role: 'user',
+        fileStats: mergedStats,
+      });
     });
 
     return turns;
-  }, [messages]);
+  }, [messages, effectiveSessionId]);
 
   // Set initial selected target turn index
   useEffect(() => {
@@ -429,13 +587,60 @@ export const RewindPickerModal: React.FC<RewindPickerModalProps> = ({
                         turn #{turn.index + 1}
                       </span>
                     </div>
-                    <span className="text-[10px] font-mono text-zv-muted shrink-0">
-                      {new Date(turn.timestamp).toLocaleTimeString([], {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      })}
-                    </span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      {turn.fileStats.length > 0 && (() => {
+                        const totalAdded = turn.fileStats.reduce((sum, s) => sum + s.added, 0);
+                        const totalRemoved = turn.fileStats.reduce((sum, s) => sum + s.removed, 0);
+                        if (totalAdded === 0 && totalRemoved === 0) return null;
+                        return (
+                          <span
+                            className="inline-flex items-center gap-1 text-[10px] font-mono"
+                            data-testid="rewind-turn-diff-total"
+                          >
+                            {totalAdded > 0 && (
+                              <span className="text-zv-success">+{totalAdded}</span>
+                            )}
+                            {totalRemoved > 0 && (
+                              <span className="text-zv-danger">-{totalRemoved}</span>
+                            )}
+                          </span>
+                        );
+                      })()}
+                      <span className="text-[10px] font-mono text-zv-muted">
+                        {new Date(turn.timestamp).toLocaleTimeString([], {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </span>
+                    </div>
                   </div>
+                  {turn.fileStats.length > 0 && (
+                    <div
+                      className="mt-1.5 flex flex-wrap gap-1.5"
+                      data-testid="rewind-turn-file-stats"
+                    >
+                      {turn.fileStats.map((stat) => {
+                        const baseName = stat.path.split(/[/\\]/).pop() || stat.path;
+                        return (
+                          <span
+                            key={stat.path}
+                            title={stat.path}
+                            className="inline-flex items-center gap-1 rounded bg-zv-canvas px-1.5 py-0.5 text-[10px] font-mono border border-zv-line"
+                          >
+                            <span className="text-zv-secondary truncate max-w-[140px]">
+                              {baseName}
+                            </span>
+                            {stat.added > 0 && (
+                              <span className="text-zv-success">+{stat.added}</span>
+                            )}
+                            {stat.removed > 0 && (
+                              <span className="text-zv-danger">-{stat.removed}</span>
+                            )}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               );
             })
