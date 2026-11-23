@@ -74,6 +74,7 @@ import { ThinkingTimeline } from './thinking/ThinkingTimeline';
 import { ThinkingStep } from './thinking/ThinkingStepNode';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import { RewindPickerModal } from './RewindPickerModal';
+import { MediaLightbox, type MediaLightboxItem } from '@zavorth/ui/features/chat';
 
 export interface ChatStreamViewProps {
   readonly sessionId?: string;
@@ -164,6 +165,8 @@ interface UserMessageBubbleProps {
   readonly onCopy: (id: string, text: string) => void;
   readonly onRewind: (index: number) => void;
   readonly onFork: (index: number) => void;
+  readonly onOpenLightbox: (item: MediaLightboxItem) => void;
+  readonly onWidgetIntent?: (prompt: string) => void;
   readonly isCopied: boolean;
   readonly copyLabel: string;
 }
@@ -176,6 +179,8 @@ const UserMessageBubble: React.FC<UserMessageBubbleProps> = ({
   onCopy,
   onRewind,
   onFork,
+  onOpenLightbox,
+  onWidgetIntent,
   isCopied,
   copyLabel,
 }) => {
@@ -183,6 +188,8 @@ const UserMessageBubble: React.FC<UserMessageBubbleProps> = ({
   const [isExpanded, setIsExpanded] = useState(false);
   const lineCount = useMemo(() => message.content.split('\n').length, [message.content]);
   const isFoldable = lineCount > 10 || message.content.length > 700;
+  const msgAttachments = (message as WorkspaceMessage).attachments;
+  const msgWidgetIds = (message as WorkspaceMessage).widgetIds;
 
   return (
     <div
@@ -197,9 +204,15 @@ const UserMessageBubble: React.FC<UserMessageBubbleProps> = ({
         <div
           className={`${
             isFoldable && !isExpanded ? 'max-h-[220px] overflow-hidden relative' : ''
-          } whitespace-pre-wrap break-words`}
+          } break-words`}
         >
-          {message.content}
+          <MarkdownRenderer
+            content={message.content}
+            attachments={msgAttachments}
+            widgetIds={msgWidgetIds}
+            onOpenLightbox={onOpenLightbox}
+            onWidgetIntent={onWidgetIntent}
+          />
           {isFoldable && !isExpanded && (
             <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-zv-raised to-transparent pointer-events-none" />
           )}
@@ -302,6 +315,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
     isOpen: boolean;
     messageIndex: number | null;
   }>({ isOpen: false, messageIndex: null });
+  const [lightboxItem, setLightboxItem] = useState<MediaLightboxItem | null>(null);
 
   // Unified Chat Hook (routes through gateway when live)
   const unifiedChat = useUnifiedChat(targetSessionId);
@@ -486,6 +500,8 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
             thinkingDurationMs: wm.thinkingDurationMs,
             tokenomics: wm.tokenomics,
             toolCalls: wm.toolCalls ? [...wm.toolCalls] : undefined,
+            attachments: wm.attachments ? [...wm.attachments] : undefined,
+            widgetIds: wm.widgetIds ? [...wm.widgetIds] : undefined,
             codeCitations: wm.codeCitations ? [...wm.codeCitations] : undefined,
           };
         });
@@ -1369,6 +1385,13 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                   : isActivelyStreaming && activeTelemetry
                   ? activeTelemetry.elapsedMs / 1000
                   : undefined;
+              const msgAttachments = (msg as WorkspaceMessage).attachments;
+              const msgWidgetIds = (msg as WorkspaceMessage).widgetIds;
+              const hasAssistantBody = Boolean(
+                msg.content ||
+                  (msgAttachments && msgAttachments.length > 0) ||
+                  (msgWidgetIds && msgWidgetIds.length > 0),
+              );
 
               return (
                 <div key={msg.id} className="flex flex-col gap-2">
@@ -1381,6 +1404,8 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                       onCopy={handleCopy}
                       onRewind={(i) => setRewindTarget({ isOpen: true, messageIndex: i })}
                       onFork={(i) => void handleForkSession(i)}
+                      onOpenLightbox={setLightboxItem}
+                      onWidgetIntent={onReplyText}
                       isCopied={copiedId === msg.id}
                       copyLabel={t('action.copy')}
                     />
@@ -1414,8 +1439,8 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                           />
                         )}
 
-                        {/* Structured Markdown Prose Body */}
-                        {msg.content ? (
+                        {/* Structured Markdown + Rich Media + Inline PrismUI Body */}
+                        {hasAssistantBody ? (
                           <div
                             className={`text-[13px] leading-[22px] text-zv-primary flex flex-col gap-2 font-normal ${
                               isBotSession
@@ -1423,10 +1448,14 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                                 : ''
                             }`}
                           >
-                            <MarkdownRenderer content={msg.content} />
-                            {isActivelyStreaming && (
-                              <span className="inline-block w-1.5 h-3.5 bg-zv-accent-solid animate-pulse align-middle" />
-                            )}
+                            <MarkdownRenderer
+                              content={msg.content}
+                              attachments={msgAttachments}
+                              widgetIds={msgWidgetIds}
+                              isStreaming={isActivelyStreaming}
+                              onOpenLightbox={setLightboxItem}
+                              onWidgetIntent={onReplyText}
+                            />
                           </div>
                         ) : null}
 
@@ -1530,6 +1559,9 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
         anchoredMessageIndex={rewindTarget.messageIndex}
         onClose={() => setRewindTarget({ isOpen: false, messageIndex: null })}
       />
+
+      {/* Media Lightbox Overlay */}
+      <MediaLightbox item={lightboxItem} onClose={() => setLightboxItem(null)} />
     </div>
   );
 };

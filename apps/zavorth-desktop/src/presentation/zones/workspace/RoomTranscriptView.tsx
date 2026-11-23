@@ -1,6 +1,7 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useStore } from '@nanostores/react';
 import { ProceduralAvatar, useTranslator } from '@zavorth/ui';
+import { MediaLightbox, type MediaLightboxItem } from '@zavorth/ui/features/chat';
 
 import {
   gatewayConnectionStateStore,
@@ -13,6 +14,7 @@ import {
   roomMessagesStore,
   roomPartialsStore,
   roomRoutingStore,
+  type RoomMessage,
 } from '@/core/gateway/GatewayStores';
 import { roomPolicyLabel } from '@/core/gateway/roomPolicyLabel';
 import {
@@ -22,6 +24,7 @@ import {
 } from '@/core/gateway/roomSurfaceState';
 import { buildRoomTurns, type RoomTurn } from '@/core/gateway/roomTurns';
 import { useRoomMembers } from '@/core/gateway/useRoomMembers';
+import { MarkdownRenderer } from './MarkdownRenderer';
 
 /**
  * The room's own conversation.
@@ -50,6 +53,7 @@ export const RoomTranscriptView: React.FC<{ readonly roomId: string }> = ({ room
   const groupsLoaded = useStore(groupsLoadedStore);
   const groupsError = useStore(groupsErrorStore);
   const { bySessionId } = useRoomMembers(roomId);
+  const [lightboxItem, setLightboxItem] = useState<MediaLightboxItem | null>(null);
 
   const turns = useMemo(
     () => buildRoomTurns(messages, routing, partials),
@@ -94,20 +98,29 @@ export const RoomTranscriptView: React.FC<{ readonly roomId: string }> = ({ room
         </p>
       )}
       {historyHasMore && turns.length > 0 && (
-        <p className="text-[12px] text-zv-muted leading-relaxed" data-testid="room-history-truncated">
+        <p
+          className="text-[12px] text-zv-muted leading-relaxed"
+          data-testid="room-history-truncated"
+        >
           {t('room.history.truncated')}
         </p>
       )}
       {turns.map((turn) => (
         <section key={turn.turnId} className="flex flex-col gap-3" data-testid="room-turn">
-          {turn.messages.map((message) =>
-            message.role === 'user' ? (
+          {turn.messages.map((rawMessage) => {
+            const message = rawMessage as RoomMessage;
+            return message.role === 'user' ? (
               <div
                 key={message.id}
                 className="flex flex-col items-end ml-auto max-w-[85%] gap-1"
               >
-                <div className="bg-zv-raised border border-zv-line rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed text-zv-primary select-text shadow-zv-sm whitespace-pre-wrap">
-                  {message.content}
+                <div className="bg-zv-raised border border-zv-line rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed text-zv-primary select-text shadow-zv-sm break-words">
+                  <MarkdownRenderer
+                    content={message.content}
+                    attachments={message.attachments}
+                    widgetIds={message.widgetIds}
+                    onOpenLightbox={setLightboxItem}
+                  />
                 </div>
               </div>
             ) : (
@@ -125,13 +138,18 @@ export const RoomTranscriptView: React.FC<{ readonly roomId: string }> = ({ room
                       {message.author ? memberName(message.author) : t('room.member.unnamed')}
                     </span>
                   </div>
-                  <div className="bg-zv-raised/60 border border-zv-line rounded-2xl px-3.5 py-2.5 text-[13px] leading-relaxed text-zv-primary select-text whitespace-pre-wrap">
-                    {message.content}
+                  <div className="bg-zv-raised/60 border border-zv-line rounded-2xl px-3.5 py-2.5 text-[13px] leading-relaxed text-zv-primary select-text break-words">
+                    <MarkdownRenderer
+                      content={message.content}
+                      attachments={message.attachments}
+                      widgetIds={message.widgetIds}
+                      onOpenLightbox={setLightboxItem}
+                    />
                   </div>
                 </div>
               </div>
-            ),
-          )}
+            );
+          })}
 
           {turn.partials.map((partial) => (
             <div
@@ -153,8 +171,12 @@ export const RoomTranscriptView: React.FC<{ readonly roomId: string }> = ({ room
                 <span className="text-[10px] text-zv-muted font-mono mb-1">
                   {t('room.partial.writing')}
                 </span>
-                <div className="bg-zv-raised/60 border border-zv-line rounded-2xl px-3.5 py-2.5 text-[13px] leading-relaxed text-zv-primary select-text whitespace-pre-wrap">
-                  {partial.text}
+                <div className="bg-zv-raised/60 border border-zv-line rounded-2xl px-3.5 py-2.5 text-[13px] leading-relaxed text-zv-primary select-text break-words">
+                  <MarkdownRenderer
+                    content={partial.text}
+                    isStreaming={true}
+                    onOpenLightbox={setLightboxItem}
+                  />
                 </div>
               </div>
             </div>
@@ -172,11 +194,11 @@ export const RoomTranscriptView: React.FC<{ readonly roomId: string }> = ({ room
           <h3 className="text-[15px] font-semibold text-zv-primary tracking-tight mb-1">
             {t(titleKey)}
           </h3>
-          {hintKey && (
-            <p className="text-[12.5px] text-zv-muted leading-relaxed">{t(hintKey)}</p>
-          )}
+          {hintKey && <p className="text-[12.5px] text-zv-muted leading-relaxed">{t(hintKey)}</p>}
         </div>
       )}
+
+      <MediaLightbox item={lightboxItem} onClose={() => setLightboxItem(null)} />
     </div>
   );
 };
@@ -219,16 +241,22 @@ const RoomTurnStatus: React.FC<{
           {t(roomPolicyLabel(routing.policy))}
         </span>
       )}
-      {recipients.length > 0 && <span>{t('room.routing.recipients')}: {recipients.join(', ')}</span>}
-      {answered.length > 0 && <span>{t('room.routing.answered')}: {answered.join(', ')}</span>}
+      {recipients.length > 0 && (
+        <span>
+          {t('room.routing.recipients')}: {recipients.join(', ')}
+        </span>
+      )}
+      {answered.length > 0 && (
+        <span>
+          {t('room.routing.answered')}: {answered.join(', ')}
+        </span>
+      )}
       {failed.length > 0 && (
         <>
           <span className="text-zv-danger">
             {t('room.routing.failed')}: {failed.join(', ')}
           </span>
-          <span className="text-[10px] text-zv-muted">
-            {t('room.routing.failed.hint')}
-          </span>
+          <span className="text-[10px] text-zv-muted">{t('room.routing.failed.hint')}</span>
         </>
       )}
       {pending > 0 && <span>{t('room.routing.pending')}</span>}

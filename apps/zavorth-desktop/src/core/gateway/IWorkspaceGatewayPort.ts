@@ -1,5 +1,5 @@
 import { atom } from 'nanostores';
-import type { BotGroupSummary, BotIsolationMode, BotSummary } from '@zavorth/ui';
+import type { BotGroupSummary, BotIsolationMode, BotSummary, ChatAttachment } from '@zavorth/ui';
 import type {
   AgentSummary,
   ConnectionState,
@@ -111,7 +111,11 @@ export interface IWorkspaceGatewayPort {
   createSession(params: CreateSessionRequest): Promise<string>;
   subscribeSession(sessionId: string): Promise<void>;
   getSessionHistory(sessionId: string, options?: SessionHistoryOptions): Promise<SessionHistoryResult>;
-  sendSessionMessage(sessionId: string, content: string): Promise<SessionSendResult>;
+  sendSessionMessage(
+    sessionId: string,
+    content: string,
+    attachments?: readonly ChatAttachment[],
+  ): Promise<SessionSendResult>;
   interruptSession(sessionId: string): Promise<void>;
   rewindSession(params: RewindSessionRequest): Promise<SessionRewindResult>;
 
@@ -119,7 +123,11 @@ export interface IWorkspaceGatewayPort {
   listGroups(): Promise<readonly BotGroupSummary[]>;
   createGroup(params: CreateGroupRequest): Promise<BotGroupSummary>;
   updateGroupRules(groupId: string, patch: RoomRulePatch): Promise<BotGroupSummary>;
-  sendRoomMessage(groupId: string, content: string): Promise<RoomSendResult>;
+  sendRoomMessage(
+    groupId: string,
+    content: string,
+    attachments?: readonly ChatAttachment[],
+  ): Promise<RoomSendResult>;
   loadRoomHistory(groupId: string): Promise<RoomHistoryResult | void>;
 
   listApprovals(sessionId?: string): Promise<readonly Record<string, unknown>[]>;
@@ -258,10 +266,15 @@ export function createWorkspaceGatewayAdapter(
       });
     },
 
-    async sendSessionMessage(sessionId: string, content: string): Promise<SessionSendResult> {
+    async sendSessionMessage(
+      sessionId: string,
+      content: string,
+      attachments?: readonly ChatAttachment[],
+    ): Promise<SessionSendResult> {
       return requireClient().sendMessage({
         sessionId: sessionId as SessionId,
         message: content,
+        ...(attachments && attachments.length > 0 ? { attachments } : {}),
       });
     },
 
@@ -307,10 +320,15 @@ export function createWorkspaceGatewayAdapter(
       return mapGroupSummaryToBotGroup(group);
     },
 
-    async sendRoomMessage(groupId: string, content: string): Promise<RoomSendResult> {
+    async sendRoomMessage(
+      groupId: string,
+      content: string,
+      attachments?: readonly ChatAttachment[],
+    ): Promise<RoomSendResult> {
       return requireClient().sendRoomMessage({
         groupId: groupId as never,
         message: content,
+        ...(attachments && attachments.length > 0 ? { attachments } : {}),
       });
     },
 

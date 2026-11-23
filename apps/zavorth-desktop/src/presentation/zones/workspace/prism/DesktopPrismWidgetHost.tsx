@@ -942,6 +942,11 @@ function buildSandboxHtml(spec: DesktopWidgetSpec, mountToken: string, isFullVie
       font-size: 13px;
       line-height: 1.5;
       overflow: hidden;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    html::-webkit-scrollbar, body::-webkit-scrollbar {
+      display: none;
     }
     #prism-root {
       width: 100%;
@@ -1008,6 +1013,15 @@ function buildSandboxHtml(spec: DesktopWidgetSpec, mountToken: string, isFullVie
         }
       }
 
+      window.addEventListener('message', function(event) {
+        if (!event.data || typeof event.data !== 'object') return;
+        if (event.data.type === ${JSON.stringify(PRISM_CHANNELS.THEME)} && event.data.token === MOUNT_TOKEN) {
+          var dark = event.data.mode === 'dark';
+          document.documentElement.classList.toggle('dark', dark);
+          notifyHeight();
+        }
+      });
+
       window.addEventListener('load', notifyHeight);
       window.addEventListener('resize', notifyHeight);
       if (typeof ResizeObserver === 'function') {
@@ -1024,6 +1038,14 @@ function buildSandboxHtml(spec: DesktopWidgetSpec, mountToken: string, isFullVie
 </html>`;
 }
 
+function readIsDocumentDark(): boolean {
+  if (typeof document === 'undefined') return true;
+  const mode = document.documentElement.getAttribute('data-zv-mode');
+  if (mode === 'light') return false;
+  if (mode === 'dark') return true;
+  return !document.documentElement.classList.contains('light');
+}
+
 export const DesktopPrismWidgetHost: React.FC<DesktopPrismWidgetHostProps> = ({
   widgetId,
   spec: initialSpec,
@@ -1035,7 +1057,38 @@ export const DesktopPrismWidgetHost: React.FC<DesktopPrismWidgetHostProps> = ({
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const widgets = useStore($desktopWidgets);
 
-  const isDark = typeof document !== 'undefined' && document.documentElement.getAttribute('data-zv-mode') === 'dark';
+  const [isDark, setIsDark] = useState<boolean>(() => readIsDocumentDark());
+  const initialIsDarkRef = useRef<boolean>(isDark);
+
+  useEffect(() => {
+    if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return;
+    const rootEl = document.documentElement;
+
+    const syncThemeMode = () => {
+      const nextDark = readIsDocumentDark();
+      setIsDark(nextDark);
+      try {
+        iframeRef.current?.contentWindow?.postMessage(
+          {
+            type: PRISM_CHANNELS.THEME,
+            token: mountToken,
+            mode: nextDark ? 'dark' : 'light',
+          },
+          '*',
+        );
+      } catch {
+        // Ignore cross-frame race prior to iframe mount
+      }
+    };
+
+    const observer = new MutationObserver(syncThemeMode);
+    observer.observe(rootEl, {
+      attributes: true,
+      attributeFilter: ['data-zv-mode', 'class'],
+    });
+
+    return () => observer.disconnect();
+  }, [mountToken]);
 
   const resolvedWidget: DesktopWidgetSpec = useMemo(() => {
     if (widgetId && widgets[widgetId]) {
@@ -1070,8 +1123,8 @@ export const DesktopPrismWidgetHost: React.FC<DesktopPrismWidgetHostProps> = ({
 
       if (data.type === PRISM_CHANNELS.RESIZE && typeof data.height === 'number') {
         if (!fullView) {
-          const clamped = Math.max(48, Math.min(1200, data.height + 4));
-          setFrameHeight(clamped);
+          const clamped = Math.max(48, Math.min(860, Math.ceil(data.height + 2)));
+          setFrameHeight((prev) => (prev !== null && Math.abs(prev - clamped) < 2 ? prev : clamped));
         }
       } else if (data.type === PRISM_CHANNELS.STATE_SYNC && data.patch && resolvedWidget.id) {
         setDesktopWidgetState(resolvedWidget.id, data.patch);
@@ -1089,8 +1142,8 @@ export const DesktopPrismWidgetHost: React.FC<DesktopPrismWidgetHostProps> = ({
   }, [mountToken, fullView, resolvedWidget.id, onIntent]);
 
   const srcDoc = useMemo(
-    () => buildSandboxHtml(resolvedWidget, mountToken, fullView, isDark),
-    [resolvedWidget, mountToken, fullView, isDark],
+    () => buildSandboxHtml(resolvedWidget, mountToken, fullView, initialIsDarkRef.current),
+    [resolvedWidget, mountToken, fullView],
   );
 
   return (
@@ -1098,17 +1151,21 @@ export const DesktopPrismWidgetHost: React.FC<DesktopPrismWidgetHostProps> = ({
       className={
         fullView
           ? 'relative h-full w-full overflow-hidden bg-transparent'
-          : `relative w-full overflow-hidden bg-transparent transition-all ${className}`
+          : `relative w-full overflow-hidden bg-transparent transition-[height] duration-150 ease-out ${className}`
       }
-      style={{ height: fullView ? '100%' : (frameHeight !== null ? `${frameHeight}px` : 'auto') }}
+      style={{
+        height: fullView ? '100%' : frameHeight !== null ? `${frameHeight}px` : '176px',
+      }}
       data-testid="prism-widget-host"
+      data-theme-mode={isDark ? 'dark' : 'light'}
     >
       <iframe
         ref={iframeRef}
         aria-label={resolvedWidget.title}
-        className="h-full w-full border-0 bg-transparent block"
+        className="h-full w-full border-0 bg-transparent block overflow-hidden"
         referrerPolicy="no-referrer"
         sandbox="allow-scripts allow-forms allow-popups"
+        scrolling="no"
         srcDoc={srcDoc}
         title={resolvedWidget.title}
       />

@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useState, useEffect } from 'react';
+import React, { useCallback, useRef, useState, useEffect, useMemo } from 'react';
 import { useStore } from '@nanostores/react';
 import {
   IconPin,
@@ -35,21 +35,61 @@ import { copyWidgetStateJson, downloadWidgetHtml } from '@/core/prism/export';
 import { DesktopPrismWidgetHost } from './DesktopPrismWidgetHost';
 
 export interface PrismWidgetCardProps {
-  spec: Partial<DesktopWidgetSpec> & { title: string };
-  className?: string;
-  onIntent?: (prompt: string) => void;
+  readonly spec: Partial<DesktopWidgetSpec> & { title: string };
+  readonly variant?: 'inline' | 'panel';
+  readonly className?: string;
+  readonly onIntent?: (prompt: string) => void;
+}
+
+function buildDeterministicWidgetId(spec: Partial<DesktopWidgetSpec> & { title: string }): string {
+  if (spec.id && spec.id.trim().length > 0) {
+    return spec.id.trim();
+  }
+  const raw = `${spec.title}::${spec.template ?? ''}::${spec.widgetCode ? spec.widgetCode.slice(0, 64) : JSON.stringify(spec.report ?? {}).slice(0, 64)}`;
+  let hash = 5381;
+  for (let i = 0; i < raw.length; i += 1) {
+    hash = (hash * 33) ^ raw.charCodeAt(i);
+  }
+  return `widget_${(hash >>> 0).toString(36)}`;
 }
 
 export const PrismWidgetCard: React.FC<PrismWidgetCardProps> = ({
   spec,
+  variant = 'inline',
   className = '',
   onIntent,
 }) => {
   const t = useTranslator();
   const widgets = useStore($desktopWidgets);
+  const stableId = useMemo(() => buildDeterministicWidgetId(spec), [spec]);
 
-  // Register or retrieve in reactive store
-  const widget = spec.id && widgets[spec.id] ? widgets[spec.id]! : upsertDesktopWidget(spec);
+  const widget: DesktopWidgetSpec = useMemo(() => {
+    const existing = widgets[stableId];
+    if (existing) {
+      return existing;
+    }
+    const now = Date.now();
+    return {
+      id: stableId,
+      title: spec.title.trim() || 'Interactive Widget',
+      template: spec.template,
+      widgetCode: spec.widgetCode,
+      report: spec.report,
+      size: spec.size || 'inline',
+      pinned: spec.pinned ?? false,
+      sessionId: spec.sessionId,
+      capabilities: spec.capabilities,
+      state: spec.state ?? {},
+      createdAt: spec.createdAt ?? now,
+      updatedAt: spec.updatedAt ?? now,
+    };
+  }, [widgets, stableId, spec]);
+
+  useEffect(() => {
+    if (!widgets[stableId]) {
+      upsertDesktopWidget({ ...spec, id: stableId });
+    }
+  }, [widgets, stableId, spec]);
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
@@ -70,12 +110,18 @@ export const PrismWidgetCard: React.FC<PrismWidgetCardProps> = ({
   }, [isMenuOpen]);
 
   const handleTogglePin = useCallback(() => {
+    if (!widgets[widget.id]) {
+      upsertDesktopWidget({ ...spec, id: widget.id });
+    }
     togglePinDesktopWidget(widget.id);
-  }, [widget.id]);
+  }, [widgets, spec, widget.id]);
 
   const handleOpenInRail = useCallback(() => {
+    if (!widgets[widget.id]) {
+      upsertDesktopWidget({ ...spec, id: widget.id });
+    }
     openWidgetInRail(widget.id);
-  }, [widget.id]);
+  }, [widgets, spec, widget.id]);
 
   const handleCopyState = useCallback(async () => {
     const ok = await copyWidgetStateJson(widget.state ?? {});
@@ -134,125 +180,192 @@ export const PrismWidgetCard: React.FC<PrismWidgetCardProps> = ({
     }
   };
 
+  const collapseLabel = isCollapsed ? t('prism.widget.expand') : t('prism.widget.collapse');
+  const pinLabel = widget.pinned ? t('prism.widget.unpin') : t('prism.widget.pin');
+  const openSidePanelLabel = t('prism.widget.openInSidePanel');
+  const actionsLabel = t('prism.widget.actions');
+
+  const renderActionButtons = () => (
+    <>
+      {/* Pin Toggle */}
+      <button
+        type="button"
+        aria-label={pinLabel}
+        title={pinLabel}
+        data-testid="prism-widget-pin"
+        className={`size-6 rounded-md flex items-center justify-center transition-colors cursor-pointer ${
+          widget.pinned
+            ? 'bg-zv-success-soft text-zv-success hover:bg-zv-success-soft/80'
+            : 'text-zv-muted hover:bg-zv-hover hover:text-zv-primary'
+        }`}
+        onClick={handleTogglePin}
+      >
+        <IconPin size={12} className={widget.pinned ? 'fill-current' : ''} />
+      </button>
+
+      {/* Open in Right Rail */}
+      <button
+        type="button"
+        aria-label={openSidePanelLabel}
+        title={openSidePanelLabel}
+        data-testid="prism-widget-open-rail"
+        className="size-6 rounded-md flex items-center justify-center text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary cursor-pointer"
+        onClick={handleOpenInRail}
+      >
+        <IconLayoutSidebarRight size={12} />
+      </button>
+
+      {/* Collapse / Expand Toggle */}
+      <button
+        type="button"
+        aria-label={collapseLabel}
+        title={collapseLabel}
+        data-testid="prism-widget-collapse"
+        className="size-6 rounded-md flex items-center justify-center text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary cursor-pointer"
+        onClick={() => setIsCollapsed(!isCollapsed)}
+      >
+        {isCollapsed ? <IconChevronDown size={12} /> : <IconChevronUp size={12} />}
+      </button>
+
+      {/* 3-Dots Action Menu */}
+      <div className="relative" ref={menuRef}>
+        <button
+          type="button"
+          aria-label={actionsLabel}
+          title={actionsLabel}
+          data-testid="prism-widget-actions-trigger"
+          className="size-6 rounded-md flex items-center justify-center text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary cursor-pointer"
+          onClick={() => setIsMenuOpen(!isMenuOpen)}
+        >
+          <IconDots size={12} />
+        </button>
+
+        {isMenuOpen && (
+          <div
+            role="menu"
+            data-testid="prism-widget-actions-menu"
+            className="absolute right-0 top-7 z-50 flex w-48 flex-col rounded-xl border border-zv-line bg-zv-raised/95 p-1 text-[11.5px] shadow-zv-lg backdrop-blur-xl"
+          >
+            <button
+              type="button"
+              role="menuitem"
+              className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover cursor-pointer"
+              onClick={handleCopyState}
+            >
+              {copiedState ? (
+                <IconCheck size={13} className="text-zv-success" />
+              ) : (
+                <IconCopy size={13} />
+              )}
+              <span>
+                {copiedState ? t('prism.widget.stateCopied') : t('prism.widget.copyState')}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              role="menuitem"
+              className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover cursor-pointer"
+              onClick={handleDownloadBundle}
+            >
+              <IconDownload size={13} />
+              <span>{t('prism.widget.downloadHtml')}</span>
+            </button>
+
+            <button
+              type="button"
+              role="menuitem"
+              className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover cursor-pointer"
+              onClick={handleResetState}
+            >
+              <IconRotateClockwise size={13} />
+              <span>{t('prism.widget.resetState')}</span>
+            </button>
+
+            <button
+              type="button"
+              role="menuitem"
+              className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover cursor-pointer"
+              onClick={handleReload}
+            >
+              <IconRefresh size={13} />
+              <span>{t('prism.widget.reload')}</span>
+            </button>
+          </div>
+        )}
+      </div>
+    </>
+  );
+
+  if (variant === 'inline') {
+    return (
+      <div
+        className={`group/prism-widget relative my-2 flex w-full max-w-2xl flex-col rounded-xl border border-zv-line-subtle/50 bg-transparent hover:border-zv-line/80 transition-colors ${className}`}
+        data-slot="prism-widget-card"
+        data-variant="inline"
+        data-testid="prism-widget-card"
+      >
+        {/* Hover-only floating micro-toolbar */}
+        <div
+          data-testid="prism-inline-toolbar"
+          className={`absolute top-2 right-2 z-20 flex items-center gap-0.5 rounded-lg border border-zv-line-subtle/80 bg-zv-overlay/90 px-1 py-0.5 shadow-zv-sm backdrop-blur-md transition-opacity ${
+            isMenuOpen || isCollapsed
+              ? 'opacity-100'
+              : 'opacity-0 group-hover/prism-widget:opacity-100 focus-within:opacity-100'
+          }`}
+        >
+          {renderActionButtons()}
+        </div>
+
+        {isCollapsed ? (
+          <div
+            onClick={() => setIsCollapsed(false)}
+            className="flex h-9 items-center gap-2 px-3 pr-28 cursor-pointer select-none"
+          >
+            <span className="grid size-5 shrink-0 place-items-center rounded bg-zv-overlay border border-zv-line-subtle">
+              {renderIcon()}
+            </span>
+            <span className="truncate text-[12px] font-medium text-zv-secondary">
+              {widget.title}
+            </span>
+          </div>
+        ) : (
+          <div className="relative w-full p-0 overflow-hidden rounded-xl">
+            <DesktopPrismWidgetHost
+              key={remountKey}
+              spec={widget}
+              widgetId={widget.id}
+              onIntent={onIntent}
+            />
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div
-      className={`group/prism-widget my-2 flex w-full max-w-2xl flex-col rounded-xl border border-zv-line/70 bg-zv-raised/40 shadow-xs backdrop-blur-md transition-all ${className}`}
+      className={`group/prism-widget my-2 flex w-full max-w-2xl flex-col rounded-xl border border-zv-line/70 bg-zv-raised/40 shadow-zv-sm backdrop-blur-md transition-all ${className}`}
       data-slot="prism-widget-card"
+      data-variant="panel"
       data-testid="prism-widget-card"
     >
-      {/* Seamless Integrated Card Header */}
+      {/* Panel Variant Header */}
       <div className="flex h-8 items-center justify-between gap-2 border-b border-zv-line/40 px-3 bg-zv-sunken/20">
         <div className="flex min-w-0 items-center gap-2">
           <span className="grid size-5 shrink-0 place-items-center rounded bg-zv-overlay border border-zv-line/50">
             {renderIcon()}
           </span>
-          <div className="flex min-w-0 items-center gap-1.5">
-            <span className="truncate text-[12px] font-medium text-zv-primary tracking-tight">
-              {widget.title}
-            </span>
-            {widget.template && (
-              <span className="truncate font-mono text-[9px] px-1.5 py-0.2 rounded bg-zv-overlay text-zv-muted uppercase tracking-wider border border-zv-line/40">
-                {widget.template}
-              </span>
-            )}
-          </div>
+          <span className="truncate text-[12px] font-medium text-zv-primary tracking-tight">
+            {widget.title}
+          </span>
         </div>
 
-        {/* Action Controls */}
         <div className="flex items-center gap-0.5 opacity-80 group-hover/prism-widget:opacity-100 transition-opacity">
-          {/* Collapse Toggle */}
-          <button
-            type="button"
-            aria-label={isCollapsed ? 'Expand living surface' : 'Collapse living surface'}
-            className="size-6 rounded flex items-center justify-center text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary cursor-pointer"
-            onClick={() => setIsCollapsed(!isCollapsed)}
-            title={isCollapsed ? 'Expand living surface' : 'Collapse living surface'}
-          >
-            {isCollapsed ? <IconChevronDown size={12} /> : <IconChevronUp size={12} />}
-          </button>
-
-          {/* Pin Toggle */}
-          <button
-            type="button"
-            aria-label={widget.pinned ? 'Unpin widget' : 'Pin widget'}
-            className={`size-6 rounded flex items-center justify-center transition-colors cursor-pointer ${
-              widget.pinned
-                ? 'bg-zv-success-soft text-zv-success hover:bg-zv-success/25'
-                : 'text-zv-muted hover:bg-zv-hover hover:text-zv-primary'
-            }`}
-            onClick={handleTogglePin}
-            title={widget.pinned ? 'Unpin widget' : 'Pin widget'}
-          >
-            <IconPin size={12} className={widget.pinned ? 'fill-current' : ''} />
-          </button>
-
-          {/* Open in Right Rail */}
-          <button
-            type="button"
-            aria-label="Open in side panel"
-            className="size-6 rounded flex items-center justify-center text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary cursor-pointer"
-            onClick={handleOpenInRail}
-            title="Open in side panel"
-          >
-            <IconLayoutSidebarRight size={12} />
-          </button>
-
-          {/* 3-Dots Action Menu */}
-          <div className="relative" ref={menuRef}>
-            <button
-              type="button"
-              aria-label="Widget actions"
-              className="size-6 rounded flex items-center justify-center text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary cursor-pointer"
-              onClick={() => setIsMenuOpen(!isMenuOpen)}
-              title="Widget actions"
-            >
-              <IconDots size={12} />
-            </button>
-
-            {isMenuOpen && (
-              <div className="absolute right-0 top-7 z-50 flex w-48 flex-col rounded-xl border border-zv-line bg-zv-raised/95 p-1 text-[11.5px] shadow-zv-lg backdrop-blur-xl">
-                <button
-                  type="button"
-                  className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover cursor-pointer"
-                  onClick={handleCopyState}
-                >
-                  {copiedState ? <IconCheck size={13} className="text-zv-success" /> : <IconCopy size={13} />}
-                  <span>{copiedState ? 'State Copied!' : 'Copy State JSON'}</span>
-                </button>
-
-                <button
-                  type="button"
-                  className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover cursor-pointer"
-                  onClick={handleDownloadBundle}
-                >
-                  <IconDownload size={13} />
-                  <span>Download HTML Bundle</span>
-                </button>
-
-                <button
-                  type="button"
-                  className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover cursor-pointer"
-                  onClick={handleResetState}
-                >
-                  <IconRotateClockwise size={13} />
-                  <span>Reset State</span>
-                </button>
-
-                <button
-                  type="button"
-                  className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover cursor-pointer"
-                  onClick={handleReload}
-                >
-                  <IconRefresh size={13} />
-                  <span>Reload Surface</span>
-                </button>
-              </div>
-            )}
-          </div>
+          {renderActionButtons()}
         </div>
       </div>
 
-      {/* Embedded Sandboxed Living Surface Body */}
       {!isCollapsed && (
         <div className="relative w-full p-0">
           <DesktopPrismWidgetHost

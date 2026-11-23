@@ -93,7 +93,15 @@ import { ComposerQueueTray } from './ComposerQueueTray';
 import { ComposerStatusStack } from './ComposerStatusStack';
 import { ApprovalDock, ValueRequestDock } from './ApprovalDock';
 import { ClarifyDock } from './ClarifyDock';
-import { EffortPanel, normalizeEffortAlias, useToast, useTranslator, type MessageKey } from '@zavorth/ui';
+import {
+  EffortPanel,
+  normalizeEffortAlias,
+  useToast,
+  useTranslator,
+  type ChatAttachment,
+  type ChatAttachmentKind,
+  type MessageKey,
+} from '@zavorth/ui';
 import { usePromptHistory } from './usePromptHistory';
 
 interface SpeechRecognitionAlternative {
@@ -148,14 +156,167 @@ export interface ComposerProps {
   readonly onTriggerPick?: () => void;
 }
 
-interface LargePasteAttachment {
-  readonly id: string;
-  readonly name: string;
-  readonly size: number;
-  readonly content: string;
+const MAX_DIRECT_PASTE_BYTES = 65_536;
+const MAX_INLINE_DATA_URL_BYTES = 20 * 1024 * 1024;
+
+const TEXT_EXTENSIONS = new Set([
+  '.txt',
+  '.md',
+  '.ts',
+  '.tsx',
+  '.js',
+  '.jsx',
+  '.json',
+  '.yaml',
+  '.yml',
+  '.toml',
+  '.env',
+  '.sh',
+  '.py',
+  '.rs',
+  '.go',
+  '.html',
+  '.css',
+  '.scss',
+  '.csv',
+  '.xml',
+  '.sql',
+]);
+
+const EXTENSION_MIME_FALLBACKS: Readonly<Record<string, string>> = {
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.webp': 'image/webp',
+  '.svg': 'image/svg+xml',
+  '.avif': 'image/avif',
+  '.bmp': 'image/bmp',
+  '.ico': 'image/x-icon',
+  '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav',
+  '.ogg': 'audio/ogg',
+  '.m4a': 'audio/mp4',
+  '.aac': 'audio/aac',
+  '.flac': 'audio/flac',
+  '.opus': 'audio/opus',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
+  '.mov': 'video/quicktime',
+  '.mkv': 'video/x-matroska',
+  '.avi': 'video/x-msvideo',
+  '.pdf': 'application/pdf',
+  '.json': 'application/json',
+  '.md': 'text/markdown',
+  '.txt': 'text/plain',
+  '.csv': 'text/csv',
+  '.html': 'text/html',
+};
+
+function getFileExtension(fileName: string): string {
+  const dotIdx = fileName.lastIndexOf('.');
+  return dotIdx >= 0 ? fileName.slice(dotIdx).toLowerCase() : '';
 }
 
-const MAX_DIRECT_PASTE_BYTES = 65_536;
+function detectFileKindAndMime(file: File): {
+  readonly kind: ChatAttachmentKind;
+  readonly mimeType: string;
+} {
+  const ext = getFileExtension(file.name);
+  const rawMime = file.type?.trim().toLowerCase() || EXTENSION_MIME_FALLBACKS[ext] || 'application/octet-stream';
+  if (rawMime.startsWith('image/')) {
+    return { kind: 'image', mimeType: rawMime };
+  }
+  if (rawMime.startsWith('audio/')) {
+    return { kind: 'audio', mimeType: rawMime };
+  }
+  if (rawMime.startsWith('video/')) {
+    return { kind: 'video', mimeType: rawMime };
+  }
+  return { kind: 'file', mimeType: rawMime };
+}
+
+function readBlobAsDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        resolve(reader.result);
+      } else {
+        reject(new Error('FileReader did not produce a Data URL string'));
+      }
+    };
+    reader.onerror = () => reject(reader.error ?? new Error('Failed to read file as Data URL'));
+    reader.readAsDataURL(blob);
+  });
+}
+
+function readBlobAsText(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        resolve(reader.result);
+      } else {
+        reject(new Error('FileReader did not produce a text string'));
+      }
+    };
+    reader.onerror = () => reject(reader.error ?? new Error('Failed to read file as text'));
+    reader.readAsText(blob);
+  });
+}
+
+async function readFileAsChatAttachment(
+  file: File,
+  origin: 'upload' | 'paste',
+): Promise<ChatAttachment> {
+  const { kind, mimeType } = detectFileKindAndMime(file);
+  const ext = getFileExtension(file.name);
+  const id = `att-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const fileWithPath = file as File & { readonly path?: string };
+  const filePath =
+    typeof fileWithPath.path === 'string' && fileWithPath.path.trim()
+      ? fileWithPath.path.trim()
+      : undefined;
+  const fallbackName =
+    file.name && file.name.trim()
+      ? file.name.trim()
+      : `pasted-${kind}-${Date.now()}.${mimeType.split('/')[1] || 'bin'}`;
+
+  let dataUrl: string | undefined;
+  let previewText: string | undefined;
+
+  const isTextCandidate =
+    TEXT_EXTENSIONS.has(ext) || mimeType.startsWith('text/') || mimeType === 'application/json';
+
+  if (isTextCandidate && file.size <= MAX_DIRECT_PASTE_BYTES) {
+    try {
+      previewText = await readBlobAsText(file);
+    } catch {
+      // Fallback to binary dataUrl read below
+    }
+  }
+
+  if (file.size <= MAX_INLINE_DATA_URL_BYTES) {
+    try {
+      dataUrl = await readBlobAsDataUrl(file);
+    } catch {
+      // Keep metadata-only attachment if FileReader fails in restricted environment
+    }
+  }
+
+  return {
+    id,
+    kind,
+    name: fallbackName,
+    mimeType,
+    ...(dataUrl ? { dataUrl, url: dataUrl } : {}),
+    ...(filePath ? { filePath } : {}),
+    sizeBytes: file.size,
+    ...(previewText !== undefined ? { previewText } : {}),
+    origin,
+  };
+}
 
 const COMPACT_PERMISSION_KEYS: Readonly<Record<string, MessageKey>> = {
   'Workspace Auto': 'composer.permission.autoEdit',
@@ -185,7 +346,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const t = useTranslator();
   const toast = useToast();
   const [prompt, setPrompt] = useState(initialPrompt);
-  const [pasteAttachments, setPasteAttachments] = useState<readonly LargePasteAttachment[]>([]);
+  const [attachments, setAttachments] = useState<readonly ChatAttachment[]>([]);
   const [recentSteer, setRecentSteer] = useState<string | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
 
@@ -381,13 +542,27 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     prompt,
   ]);
 
-  const deliverToMentionedAgents = (message: string) => {
-    if (!message) return;
+  const ingestFiles = useCallback((files: readonly File[], origin: 'upload' | 'paste') => {
+    if (files.length === 0) return;
+    void Promise.all(files.map((file) => readFileAsChatAttachment(file, origin))).then(
+      (loaded) => {
+        if (loaded.length > 0) {
+          setAttachments((prev) => [...prev, ...loaded]);
+        }
+      },
+    );
+  }, []);
+
+  const deliverToMentionedAgents = (
+    message: string,
+    attachedItems?: readonly ChatAttachment[],
+  ) => {
+    if (!message && (!attachedItems || attachedItems.length === 0)) return;
     const activeBotId = getActiveSession()?.botId;
     for (const mention of resolveMentions(message, mentionCandidates)) {
       if (mention.botId === activeBotId) continue;
       const agent = mentionCandidates.find((candidate) => candidate.id === mention.botId);
-      void deliverPromptToBot(mention.botId, message).catch((error: unknown) => {
+      void deliverPromptToBot(mention.botId, message, attachedItems).catch((error: unknown) => {
         toast.error(t('composer.mention.deliveryFailed'), {
           description: agent?.name ?? mention.handle,
           duration: 8000,
@@ -397,17 +572,25 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     }
   };
 
-  const sendToRoom = (groupId: string, message: string): void => {
+  const sendToRoom = (
+    groupId: string,
+    message: string,
+    attachedItems?: readonly ChatAttachment[],
+  ): void => {
     if (isRoomSending) return;
     setIsRoomSending(true);
     setMentionQuery(null);
     closeAllPopovers();
 
-    void sendRoomMessageToGateway(groupId, message)
+    void sendRoomMessageToGateway(
+      groupId,
+      message,
+      attachedItems && attachedItems.length > 0 ? attachedItems : undefined,
+    )
       .then(() => {
         setPrompt('');
         attachPickedElement(null);
-        setPasteAttachments([]);
+        setAttachments([]);
         setIsRoomSending(false);
       })
       .catch((error: unknown) => {
@@ -417,7 +600,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
           duration: 0,
           action: {
             label: t('action.retry'),
-            onClick: () => sendToRoom(groupId, message),
+            onClick: () => sendToRoom(groupId, message, attachedItems),
           },
         });
         console.error('Failed to send room message:', error);
@@ -450,31 +633,28 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     }
 
     const trimmed = prompt.trim();
-    if (!trimmed && !pickedElement && pasteAttachments.length === 0) return;
+    if (!trimmed && !pickedElement && attachments.length === 0) return;
 
     const element = pickedElement;
+    const currentAttachments = attachments;
     const plan = planComposerSend({
       groupId: activeGroupIdStore.get(),
       sessionId: activeSessionIdStore.get(),
     });
 
     if (plan.target.kind === 'room') {
-      sendToRoom(plan.target.groupId, trimmed);
+      sendToRoom(plan.target.groupId, trimmed, currentAttachments);
       return;
     }
-
-    const fullMessage = pasteAttachments.length > 0
-      ? `${trimmed}\n\n[Attachments: ${pasteAttachments.map((a) => a.name).join(', ')}]`
-      : trimmed;
 
     setPrompt('');
     setMentionQuery(null);
     attachPickedElement(null);
-    setPasteAttachments([]);
+    setAttachments([]);
     closeAllPopovers();
 
     void dispatchPromptToAgent(
-      fullMessage || 'Inspect and refactor attached element',
+      trimmed || (element ? 'Inspect and refactor attached element' : ''),
       element
         ? {
             selector: element.selector,
@@ -482,28 +662,44 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
             outerHtml: element.summary,
           }
         : undefined,
+      currentAttachments.length > 0 ? currentAttachments : undefined,
     );
 
     if (plan.deliverMentionsLocally) {
-      deliverToMentionedAgents(fullMessage);
+      deliverToMentionedAgents(trimmed, currentAttachments);
     }
   };
 
   const handleEnqueue = useCallback(() => {
     const trimmed = prompt.trim();
-    if (!trimmed && !pickedElement && pasteAttachments.length === 0) return;
+    if (!trimmed && !pickedElement && attachments.length === 0) return;
 
     composerUndo.enqueuePrompt({
       text: trimmed,
-      attachments: pickedElement
-        ? [{ id: pickedElement.selector, kind: 'element', label: pickedElement.selector, refText: pickedElement.text }]
-        : [],
+      attachments: [
+        ...(pickedElement
+          ? [
+              {
+                id: pickedElement.selector,
+                kind: 'element' as const,
+                label: pickedElement.selector,
+                refText: pickedElement.text,
+              },
+            ]
+          : []),
+        ...attachments.map((att) => ({
+          id: att.id,
+          kind: 'file' as const,
+          label: att.name,
+          refText: att.previewText ?? att.dataUrl ?? att.url ?? att.name,
+        })),
+      ],
     });
 
     setPrompt('');
     attachPickedElement(null);
-    setPasteAttachments([]);
-  }, [composerUndo, pickedElement, pasteAttachments, prompt]);
+    setAttachments([]);
+  }, [composerUndo, pickedElement, attachments, prompt]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const value = e.target.value;
@@ -517,17 +713,41 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   };
 
   const handlePaste = (e: React.ClipboardEvent<HTMLTextAreaElement>) => {
+    const clipboardFiles: File[] = [];
+    if (e.clipboardData.files && e.clipboardData.files.length > 0) {
+      clipboardFiles.push(...Array.from(e.clipboardData.files));
+    } else if (e.clipboardData.items && e.clipboardData.items.length > 0) {
+      for (let i = 0; i < e.clipboardData.items.length; i += 1) {
+        const item = e.clipboardData.items[i];
+        if (item && item.kind === 'file') {
+          const file = item.getAsFile();
+          if (file) {
+            clipboardFiles.push(file);
+          }
+        }
+      }
+    }
+
+    if (clipboardFiles.length > 0) {
+      e.preventDefault();
+      ingestFiles(clipboardFiles, 'paste');
+      return;
+    }
+
     const pasted = e.clipboardData.getData('text/plain');
     if (pasted && pasted.length > MAX_DIRECT_PASTE_BYTES) {
       e.preventDefault();
-      const kbSize = Math.round(pasted.length / 1024);
-      const newAttachment: LargePasteAttachment = {
+      const kbSize = Math.max(1, Math.round(pasted.length / 1024));
+      const newAttachment: ChatAttachment = {
         id: `paste-${Date.now()}`,
+        kind: 'file',
         name: `pasted-text-${Date.now()}.txt`,
-        size: pasted.length,
-        content: pasted,
+        mimeType: 'text/plain',
+        sizeBytes: pasted.length,
+        previewText: pasted,
+        origin: 'paste',
       };
-      setPasteAttachments((prev) => [...prev, newAttachment]);
+      setAttachments((prev) => [...prev, newAttachment]);
       toast.info(t('composer.paste.largeConverted', { size: `${kbSize} KB` }));
     }
   };
@@ -639,12 +859,9 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
-    const names = Array.from(files)
-      .map((f) => f.name)
-      .join(', ');
-    setPrompt((prev) => `${prev.trim()} @${names} `.trimStart());
+    const files = e.target.files ? Array.from(e.target.files) : [];
+    if (files.length === 0) return;
+    ingestFiles(files, 'upload');
     e.target.value = '';
   };
 
@@ -667,39 +884,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
 
     const files = Array.from(e.dataTransfer.files);
     if (files.length === 0) return;
-
-    const textExtensions = ['.txt', '.md', '.ts', '.tsx', '.js', '.jsx', '.json', '.yaml', '.yml', '.toml', '.env', '.sh', '.py', '.rs', '.go', '.html', '.css', '.scss'];
-    const binaryAttachments: LargePasteAttachment[] = [];
-
-    for (const file of files) {
-      const ext = `.${file.name.split('.').pop()?.toLowerCase() ?? ''}`;
-      const isText = textExtensions.includes(ext);
-
-      if (isText && file.size <= MAX_DIRECT_PASTE_BYTES) {
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          const content = ev.target?.result;
-          if (typeof content === 'string') {
-            setPasteAttachments((prev) => [
-              ...prev,
-              { id: `file-${Date.now()}-${file.name}`, name: file.name, size: file.size, content },
-            ]);
-          }
-        };
-        reader.readAsText(file);
-      } else {
-        binaryAttachments.push({
-          id: `file-${Date.now()}-${file.name}`,
-          name: file.name,
-          size: file.size,
-          content: '',
-        });
-      }
-    }
-
-    if (binaryAttachments.length > 0) {
-      setPasteAttachments((prev) => [...prev, ...binaryAttachments]);
-    }
+    ingestFiles(files, 'upload');
   };
 
   const handleSaveEdit = () => {
@@ -967,26 +1152,62 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
           </div>
         )}
 
-        {/* Converted Large Paste Chips */}
-        {pasteAttachments.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
-            {pasteAttachments.map((att) => (
-              <div
-                key={att.id}
-                className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-zv-raised border border-zv-line text-[11px] text-zv-secondary"
-              >
-                <IconFileText size={12} />
-                <span className="truncate max-w-[140px]">{att.name}</span>
-                <span className="text-[10px] text-zv-muted font-mono">{Math.round(att.size / 1024)}KB</span>
-                <button
-                  type="button"
-                  onClick={() => setPasteAttachments((prev) => prev.filter((a) => a.id !== att.id))}
-                  className="hover:text-zv-primary transition-colors cursor-pointer"
+        {/* Multimodal Attachments Tray (Images, Audio, Video, PDF, Files & Large Pastes) */}
+        {attachments.length > 0 && (
+          <div
+            className="flex flex-wrap items-center gap-1.5"
+            data-testid="composer-attachment-tray"
+          >
+            {attachments.map((att) => {
+              const previewSrc = att.dataUrl ?? att.url;
+              const kbSize =
+                typeof att.sizeBytes === 'number'
+                  ? Math.max(1, Math.round(att.sizeBytes / 1024))
+                  : null;
+              return (
+                <div
+                  key={att.id}
+                  data-testid="composer-attachment-item"
+                  className="flex items-center gap-2 px-2 py-1 rounded-xl bg-zv-raised border border-zv-line text-[11px] text-zv-secondary"
                 >
-                  <IconX size={11} />
-                </button>
-              </div>
-            ))}
+                  {att.kind === 'image' && previewSrc ? (
+                    <img
+                      src={previewSrc}
+                      alt={att.name}
+                      className="size-8 rounded-lg object-cover border border-zv-line-subtle shrink-0"
+                    />
+                  ) : (
+                    <IconFileText size={13} className="text-zv-muted shrink-0" />
+                  )}
+                  <div className="flex flex-col min-w-0">
+                    <span className="truncate max-w-[160px] text-zv-primary font-medium leading-tight">
+                      {att.name}
+                    </span>
+                    <span className="text-[10px] text-zv-muted font-mono leading-tight">
+                      {att.kind === 'image'
+                        ? t('modality.image')
+                        : att.kind === 'audio'
+                          ? t('modality.audio')
+                          : att.kind === 'video'
+                            ? t('modality.video')
+                            : t('common.files')}
+                      {kbSize !== null ? ` · ${kbSize}KB` : ''}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setAttachments((prev) => prev.filter((item) => item.id !== att.id))
+                    }
+                    title={t('composer.removeAttachment')}
+                    aria-label={t('composer.removeAttachment')}
+                    className="p-0.5 text-zv-muted hover:text-zv-primary transition-colors cursor-pointer shrink-0"
+                  >
+                    <IconX size={11} />
+                  </button>
+                </div>
+              );
+            })}
           </div>
         )}
 
@@ -1119,13 +1340,13 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                   <button
                     type="button"
                     disabled={
-                      (!prompt.trim() && !pickedElement && pasteAttachments.length === 0) ||
+                      (!prompt.trim() && !pickedElement && attachments.length === 0) ||
                       isRoomSending ||
                       isLegacyGroup
                     }
                     onClick={handleSend}
                     className={`w-7 h-7 rounded-full flex items-center justify-center transition-all ${
-                      (prompt.trim() || pickedElement || pasteAttachments.length > 0) && !isRoomSending
+                      (prompt.trim() || pickedElement || attachments.length > 0) && !isRoomSending
                         ? isBusy
                           ? 'bg-zv-warning-solid text-zv-warning-contrast hover:opacity-90 cursor-pointer'
                           : 'bg-zv-primary text-zv-canvas hover:opacity-90 cursor-pointer shadow-sm'

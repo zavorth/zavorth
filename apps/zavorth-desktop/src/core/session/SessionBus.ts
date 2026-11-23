@@ -1,5 +1,5 @@
 import { atom, computed } from 'nanostores';
-import type { BotGroupSummary, BotSummary, SidebarTab } from '@zavorth/ui';
+import type { BotGroupSummary, BotSummary, ChatAttachment, SidebarTab } from '@zavorth/ui';
 import type {
   BackgroundTask,
   ProjectSortOrder,
@@ -35,8 +35,11 @@ import {
 } from '../../../electron/bridge/IpcContracts.js';
 import { isFeatureEnabled } from '../gateway/FeatureFlags.js';
 import {
+  chatMessagesStore,
+  chatSessionIdStore,
   closeRoomChatSession,
   createGatewaySession as createRealGatewaySession,
+  extractAndRegisterPrismWidgets,
   gatewayGroupsStore,
   botsStore as gatewayBotsStore,
   gatewaySessionsStore,
@@ -1547,9 +1550,17 @@ function handleIncomingStreamChunk(chunk: AgentExecutionStreamChunk): void {
       );
       if (isForeground) activeStreamingToolCallsStore.set(updatedTools);
       patchSessionSlice(sessionId, { toolCalls: updatedTools });
+      const widgetIds = extractAndRegisterPrismWidgets({
+        sessionId,
+        messageId: assistantMessageId,
+        toolCalls: updatedTools,
+      });
       updateAssistantMessageInSession(sessionId, assistantMessageId, (msg) => ({
         ...msg,
         toolCalls: updatedTools,
+        ...(widgetIds.length > 0
+          ? { widgetIds: Array.from(new Set([...(msg.widgetIds ?? []), ...widgetIds])) }
+          : {}),
       }));
       break;
     }
@@ -1603,20 +1614,37 @@ export async function dispatchPromptToSession(
   sessionId: string,
   promptText: string,
   elementContext?: { selector: string; text: string; outerHtml?: string },
+  attachments?: readonly ChatAttachment[],
 ): Promise<void> {
   const trimmed = promptText.trim();
-  if (!trimmed || !sessionId) return;
+  const hasAttachments = Boolean(attachments && attachments.length > 0);
+  if ((!trimmed && !hasAttachments) || !sessionId) return;
 
   const fullUserContent = elementContext
     ? `[Element Context: ${elementContext.selector} - ${elementContext.text}]\n${trimmed}`
     : trimmed;
 
-  appendMessageToSession(sessionId, {
+  const userMessage: WorkspaceMessage = {
     id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     role: 'user',
     content: fullUserContent,
     timestamp: Date.now(),
-  });
+    ...(hasAttachments ? { attachments } : {}),
+  };
+
+  appendMessageToSession(sessionId, userMessage);
+  if (sessionId === chatSessionIdStore.get()) {
+    chatMessagesStore.set([
+      ...chatMessagesStore.get(),
+      {
+        id: userMessage.id,
+        role: 'user',
+        content: userMessage.content,
+        timestamp: userMessage.timestamp,
+        ...(hasAttachments ? { attachments } : {}),
+      },
+    ]);
+  }
 
   const selectedModel = selectedModelStore.get();
   const effort = effortLevelStore.get();
@@ -1639,7 +1667,7 @@ export async function dispatchPromptToSession(
   if (getWorkspaceGatewayPort().isLive()) {
     setSessionStreaming(sessionId, true);
     try {
-      await sendMessageToGateway(sessionId, fullUserContent);
+      await sendMessageToGateway(sessionId, fullUserContent, attachments);
     } catch (err) {
       console.error('[SessionBus] Gateway sendSessionMessage failed:', err);
       setSessionStreaming(sessionId, false);
@@ -1713,18 +1741,24 @@ export async function dispatchPromptToSession(
 export async function dispatchPromptToAgent(
   promptText: string,
   elementContext?: { selector: string; text: string; outerHtml?: string },
+  attachments?: readonly ChatAttachment[],
 ): Promise<void> {
   const activeId = activeSessionIdStore.get();
   if (!activeId) return;
-  await dispatchPromptToSession(activeId, promptText, elementContext);
+  await dispatchPromptToSession(activeId, promptText, elementContext, attachments);
 }
 
-export async function deliverPromptToBot(botId: string, promptText: string): Promise<void> {
+export async function deliverPromptToBot(
+  botId: string,
+  promptText: string,
+  attachments?: readonly ChatAttachment[],
+): Promise<void> {
   const trimmed = promptText.trim();
-  if (!trimmed) return;
+  const hasAttachments = Boolean(attachments && attachments.length > 0);
+  if (!trimmed && !hasAttachments) return;
 
   const sessionId = ensureBotSession(botId);
-  await dispatchPromptToSession(sessionId, trimmed);
+  await dispatchPromptToSession(sessionId, trimmed, undefined, attachments);
 }
 
 export function cancelActiveStream(): void {

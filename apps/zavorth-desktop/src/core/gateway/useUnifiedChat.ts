@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useStore } from '@nanostores/react';
+import type { ChatAttachment } from '@zavorth/ui';
 import { isFeatureEnabled } from './FeatureFlags.js';
 import {
   activeSessionIdStore,
@@ -35,6 +36,8 @@ export interface UnifiedChatMessage {
   readonly timestamp: number;
   readonly toolCalls?: readonly unknown[];
   readonly thoughts?: string;
+  readonly attachments?: readonly ChatAttachment[];
+  readonly widgetIds?: readonly string[];
 }
 
 export interface UnifiedSession {
@@ -56,7 +59,10 @@ export interface UnifiedChatResult {
   readonly session: UnifiedSession | null;
   readonly messages: readonly UnifiedChatMessage[];
   readonly isStreaming: boolean;
-  readonly sendMessage: (content: string) => Promise<unknown>;
+  readonly sendMessage: (
+    content: string,
+    attachments?: readonly ChatAttachment[],
+  ) => Promise<unknown>;
   readonly loadHistory: () => Promise<void>;
   readonly error: Error | null;
   readonly isUsingGateway: boolean;
@@ -74,6 +80,8 @@ function mapMessage(msg: WorkspaceMessage): UnifiedChatMessage {
     timestamp: msg.timestamp,
     toolCalls: msg.toolCalls,
     thoughts: msg.thoughts,
+    ...(msg.attachments && msg.attachments.length > 0 ? { attachments: msg.attachments } : {}),
+    ...(msg.widgetIds && msg.widgetIds.length > 0 ? { widgetIds: msg.widgetIds } : {}),
   };
 }
 
@@ -136,6 +144,8 @@ export function useUnifiedChat(targetSessionId?: string): UnifiedChatResult {
         timestamp: msg.timestamp,
         toolCalls: msg.toolCalls,
         thoughts: msg.thoughts,
+        ...(msg.attachments && msg.attachments.length > 0 ? { attachments: msg.attachments } : {}),
+        ...(msg.widgetIds && msg.widgetIds.length > 0 ? { widgetIds: msg.widgetIds } : {}),
       }));
     }
     return activeSession?.messages.map(mapMessage) ?? [];
@@ -159,13 +169,13 @@ export function useUnifiedChat(targetSessionId?: string): UnifiedChatResult {
 
   // Send message
   const sendMessage = useCallback(
-    async (content: string): Promise<unknown> => {
+    async (content: string, attachments?: readonly ChatAttachment[]): Promise<unknown> => {
       setLocalError(null);
       if (useGateway) {
-        return sendChatMessage(content);
+        return sendChatMessage(content, attachments);
       }
       if (sessionId) {
-        return dispatchPromptToSession(sessionId, content);
+        return dispatchPromptToSession(sessionId, content, undefined, attachments);
       }
       throw new Error('No active session available to send message');
     },

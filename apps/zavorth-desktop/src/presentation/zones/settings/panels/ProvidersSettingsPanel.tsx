@@ -1,6 +1,12 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useStore } from '@nanostores/react';
-import { useTranslator, BrandIcon } from '@zavorth/ui';
+import {
+  useTranslator,
+  createDefaultTranslator,
+  BrandIcon,
+  type MessageKey,
+  type Translator,
+} from '@zavorth/ui';
 import {
   IconPlus,
   IconSearch,
@@ -39,54 +45,62 @@ const ALIAS_SUPPRESSION: Record<string, string> = {
   gemini: 'google',
 };
 
-const PROVIDER_DESCRIPTIONS: Record<string, string> = {
-  anthropic: 'Frontier intelligence for deep reasoning, coding, and analysis',
-  openai: 'State-of-the-art multimodal reasoning, coding, and vision',
-  deepseek: 'Breakthrough open-weights reasoning with DeepSeek-R1 and V3',
-  groq: 'Ultra-low latency LPU engine for real-time streaming inference',
-  mistral: 'Efficient, open European frontier models and specialized coders',
-  google: 'Multimodal frontier models with ultra-long context windows',
-  ollama: 'Local on-device inference with zero cloud dependencies or telemetry',
-  vllm: 'High-throughput local LLM serving engine with PagedAttention',
-  lmstudio: 'Local desktop inference runtime with cross-platform model loader',
-  openrouter: 'Unified API gateway accessing hundreds of AI models worldwide',
-  sambanova: 'Full-stack AI platform powered by Reconfigurable Dataflow Units',
-  cerebras: "World's fastest AI inference powered by Wafer-Scale Engines",
-  together: 'High-performance decentralized cloud inference and fine-tuning',
-  github: 'Explore, prototype, and test frontier models directly with GitHub',
-  cohere: 'Enterprise language models tailored for search, RAG, and embeddings',
-  huggingface: 'Open-source community models and hosted serverless inference',
-  xai: 'Frontier reasoning and real-time world knowledge by xAI Grok',
-  perplexity: 'Real-time online search, research, and citation reasoning models',
-  qwen: 'Alibaba Tongyi Qianwen frontier multilingual and coding models',
-  moonshot: 'Kimi long-context intelligent agentic models by Moonshot AI',
-  zai: 'Zhipu AI GLM bilingual reasoning and coding foundation models',
-  deepinfra: 'Serverless cloud inference for state-of-the-art open weights',
-  fireworks: 'Production-grade low-latency inference for open foundation models',
-  fal: 'Ultra-fast media generation for image, video, and audio pipelines',
-  runway: 'Industry-leading video synthesis and generative media engines',
-  elevenlabs: 'Lifelike expressive voice generation and multilingual audio synthesis',
-  chutes: 'High-performance decentralized AI computing for open models',
+const defaultTranslator = createDefaultTranslator();
+
+const PROVIDER_DESCRIPTION_KEYS: Record<string, MessageKey> = {
+  anthropic: 'providers.desc.anthropic',
+  openai: 'providers.desc.openai',
+  deepseek: 'providers.desc.deepseek',
+  groq: 'providers.desc.groq',
+  mistral: 'providers.desc.mistral',
+  google: 'providers.desc.google',
+  ollama: 'providers.desc.ollama',
+  vllm: 'providers.desc.vllm',
+  lmstudio: 'providers.desc.lmstudio',
+  openrouter: 'providers.desc.openrouter',
+  sambanova: 'providers.desc.sambanova',
+  cerebras: 'providers.desc.cerebras',
+  together: 'providers.desc.together',
+  github: 'providers.desc.github',
+  cohere: 'providers.desc.cohere',
+  huggingface: 'providers.desc.huggingface',
+  xai: 'providers.desc.xai',
+  perplexity: 'providers.desc.perplexity',
+  qwen: 'providers.desc.qwen',
+  moonshot: 'providers.desc.moonshot',
+  zai: 'providers.desc.zai',
+  deepinfra: 'providers.desc.deepinfra',
+  fireworks: 'providers.desc.fireworks',
+  fal: 'providers.desc.fal',
+  runway: 'providers.desc.runway',
+  elevenlabs: 'providers.desc.elevenlabs',
+  chutes: 'providers.desc.chutes',
 };
 
-function getProviderDescription(provider: ProviderRecord): string {
+function getProviderDescription(
+  provider: ProviderRecord,
+  t: Translator = defaultTranslator,
+): string {
   const key = (provider.id || provider.type || '').toLowerCase();
-  for (const [k, desc] of Object.entries(PROVIDER_DESCRIPTIONS)) {
-    if (key.includes(k)) return desc;
+  for (const [k, descKey] of Object.entries(PROVIDER_DESCRIPTION_KEYS)) {
+    if (key.includes(k)) return t(descKey);
   }
   return provider.isCustom
-    ? 'Custom inference endpoint for agentic workflows'
-    : 'High-performance reasoning and multimodal inference endpoint';
+    ? t('providers.desc.custom')
+    : t('providers.desc.default');
 }
 
 /** Compute multimodal capability tags for a given provider based on Zavorth catalog metadata. */
-export function getProviderCapabilities(provider: ProviderRecord): readonly ProviderCapabilityBadge[] {
+export function getProviderCapabilities(
+  provider: ProviderRecord,
+  t: Translator = defaultTranslator,
+): readonly ProviderCapabilityBadge[] {
   const caps: ProviderCapabilityBadge[] = [];
   const pType = provider.type;
   const pId = provider.id.toLowerCase();
 
   // All providers support core text / chat reasoning
-  caps.push({ id: 'text', label: 'Text', tone: 'emerald' });
+  caps.push({ id: 'text', label: t('providers.modality.text'), tone: 'emerald' });
 
   // Vision / Multimodal reasoning
   if (
@@ -94,7 +108,7 @@ export function getProviderCapabilities(provider: ProviderRecord): readonly Prov
     pId.includes('vision') ||
     pId.includes('omni')
   ) {
-    caps.push({ id: 'vision', label: 'Vision', tone: 'sky' });
+    caps.push({ id: 'vision', label: t('providers.modality.vision'), tone: 'sky' });
   }
 
   // Image generation
@@ -103,7 +117,7 @@ export function getProviderCapabilities(provider: ProviderRecord): readonly Prov
       (k) => pId.includes(k) || pType === k,
     )
   ) {
-    caps.push({ id: 'image', label: 'Image', tone: 'purple' });
+    caps.push({ id: 'image', label: t('providers.modality.image'), tone: 'purple' });
   }
 
   // Video generation
@@ -112,7 +126,7 @@ export function getProviderCapabilities(provider: ProviderRecord): readonly Prov
       (k) => pId.includes(k) || pType === k,
     )
   ) {
-    caps.push({ id: 'video', label: 'Video', tone: 'pink' });
+    caps.push({ id: 'video', label: t('providers.modality.video'), tone: 'pink' });
   }
 
   // Voice / Audio / TTS / Transcription
@@ -121,7 +135,7 @@ export function getProviderCapabilities(provider: ProviderRecord): readonly Prov
       (k) => pId.includes(k) || pType === k,
     )
   ) {
-    caps.push({ id: 'voice', label: 'Voice', tone: 'amber' });
+    caps.push({ id: 'voice', label: t('providers.modality.audio'), tone: 'amber' });
   }
 
   // Local execution runtime
@@ -133,7 +147,7 @@ export function getProviderCapabilities(provider: ProviderRecord): readonly Prov
     provider.baseUrl.includes('localhost') ||
     provider.baseUrl.includes('127.0.0.1')
   ) {
-    caps.push({ id: 'local', label: 'Local', tone: 'indigo' });
+    caps.push({ id: 'local', label: t('providers.modality.local'), tone: 'indigo' });
   }
 
   return caps;
@@ -171,7 +185,7 @@ export const ProvidersSettingsPanel: React.FC<ProvidersSettingsPanelProps> = ({
         p.baseUrl.includes('localhost') ||
         p.baseUrl.includes('127.0.0.1');
 
-      const caps = getProviderCapabilities(p);
+      const caps = getProviderCapabilities(p, t);
       const isMultimodal = caps.some((c) => c.id === 'image' || c.id === 'video' || c.id === 'voice');
 
       if (filterCategory === 'connected' && !p.enabled) return false;
@@ -187,7 +201,7 @@ export const ProvidersSettingsPanel: React.FC<ProvidersSettingsPanelProps> = ({
         p.models.some((m) => m.name.toLowerCase().includes(q) || m.id.toLowerCase().includes(q))
       );
     });
-  }, [providers, activeSearchQuery, filterCategory]);
+  }, [providers, activeSearchQuery, filterCategory, t]);
 
   const filterOptions: ReadonlyArray<{ id: ProviderFilterCategory; label: string }> = [
     { id: 'all', label: t('providers.filter.all') },
@@ -341,8 +355,8 @@ const ProviderCard: React.FC<ProviderCardProps> = ({
   onQuickToggle,
 }) => {
   const t = useTranslator();
-  const caps = useMemo(() => getProviderCapabilities(provider), [provider]);
-  const description = useMemo(() => getProviderDescription(provider), [provider]);
+  const caps = useMemo(() => getProviderCapabilities(provider, t), [provider, t]);
+  const description = useMemo(() => getProviderDescription(provider, t), [provider, t]);
 
   const hasApiKey = Boolean(provider.apiKey && provider.apiKey.trim().length > 0);
   const pTypeStr = provider.type as string;

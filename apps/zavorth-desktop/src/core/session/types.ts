@@ -1,4 +1,4 @@
-import type { TurnTokenomics, ApprovalRequest } from '@zavorth/ui';
+import type { TurnTokenomics, ApprovalRequest, ChatAttachment } from '@zavorth/ui';
 
 export type MessageRole = 'user' | 'assistant' | 'system' | 'tool';
 
@@ -22,6 +22,8 @@ export interface WorkspaceMessage {
   readonly tokenomics?: TurnTokenomics;
   readonly approvalRequest?: ApprovalRequest;
   readonly toolCalls?: readonly ToolCallExecution[];
+  readonly attachments?: readonly ChatAttachment[];
+  readonly widgetIds?: readonly string[];
   readonly codeCitations?: readonly {
     readonly filePath: string;
     readonly lineStart?: number;

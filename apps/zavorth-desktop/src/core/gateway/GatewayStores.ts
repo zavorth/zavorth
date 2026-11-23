@@ -1,5 +1,10 @@
 import { atom } from 'nanostores';
-import type { BotGroupSummary, BotSummary } from '@zavorth/ui';
+import type {
+  BotGroupSummary,
+  BotSummary,
+  ChatAttachment,
+  ChatAttachmentKind,
+} from '@zavorth/ui';
 import type {
   ConnectionState,
   GatewayEventMap,
@@ -14,6 +19,8 @@ import type {
   SessionSendResult,
   SessionSummary,
 } from '@zavorth/gateway-client-core';
+import { upsertDesktopWidget } from '../prism/widgetsStore.js';
+import type { DesktopWidgetSpec } from '../prism/contracts.js';
 
 export type MessageCompletePayload = GatewayEventMap['message.complete'];
 export type MessageInterimPayload = GatewayEventMap['message.interim'];
@@ -66,6 +73,498 @@ function asRecord(value: unknown): Record<string, unknown> {
     ? (value as Record<string, unknown>)
     : {};
 }
+
+function isNonEmptyRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(
+    value &&
+      typeof value === 'object' &&
+      !Array.isArray(value) &&
+      Object.keys(value as Record<string, unknown>).length > 0,
+  );
+}
+
+function tryParseJsonRecord(value: unknown): Record<string, unknown> | null {
+  if (isNonEmptyRecord(value)) return value;
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (!trimmed.startsWith('{') || !trimmed.endsWith('}')) return null;
+  try {
+    const parsed: unknown = JSON.parse(trimmed);
+    return isNonEmptyRecord(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+const PRISM_TOOL_NAMES = new Set([
+  'prism_render',
+  'create_widget',
+  'render_widget',
+  'living_surface',
+]);
+
+function isPrismToolName(toolName: string | undefined): boolean {
+  if (!toolName) return false;
+  const normalized = toolName.trim().toLowerCase();
+  if (PRISM_TOOL_NAMES.has(normalized)) return true;
+  for (const candidate of PRISM_TOOL_NAMES) {
+    if (normalized.endsWith(`__${candidate}`) || normalized.endsWith(`.${candidate}`)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+const EXTENSION_MIME_MAP: Readonly<Record<string, { readonly kind: ChatAttachmentKind; readonly mimeType: string }>> = {
+  '.png': { kind: 'image', mimeType: 'image/png' },
+  '.jpg': { kind: 'image', mimeType: 'image/jpeg' },
+  '.jpeg': { kind: 'image', mimeType: 'image/jpeg' },
+  '.gif': { kind: 'image', mimeType: 'image/gif' },
+  '.webp': { kind: 'image', mimeType: 'image/webp' },
+  '.svg': { kind: 'image', mimeType: 'image/svg+xml' },
+  '.avif': { kind: 'image', mimeType: 'image/avif' },
+  '.bmp': { kind: 'image', mimeType: 'image/bmp' },
+  '.ico': { kind: 'image', mimeType: 'image/x-icon' },
+  '.mp3': { kind: 'audio', mimeType: 'audio/mpeg' },
+  '.wav': { kind: 'audio', mimeType: 'audio/wav' },
+  '.ogg': { kind: 'audio', mimeType: 'audio/ogg' },
+  '.m4a': { kind: 'audio', mimeType: 'audio/mp4' },
+  '.aac': { kind: 'audio', mimeType: 'audio/aac' },
+  '.flac': { kind: 'audio', mimeType: 'audio/flac' },
+  '.opus': { kind: 'audio', mimeType: 'audio/opus' },
+  '.mp4': { kind: 'video', mimeType: 'video/mp4' },
+  '.webm': { kind: 'video', mimeType: 'video/webm' },
+  '.mov': { kind: 'video', mimeType: 'video/quicktime' },
+  '.mkv': { kind: 'video', mimeType: 'video/x-matroska' },
+  '.avi': { kind: 'video', mimeType: 'video/x-msvideo' },
+  '.m4v': { kind: 'video', mimeType: 'video/x-m4v' },
+  '.pdf': { kind: 'file', mimeType: 'application/pdf' },
+  '.json': { kind: 'file', mimeType: 'application/json' },
+  '.txt': { kind: 'file', mimeType: 'text/plain' },
+  '.md': { kind: 'file', mimeType: 'text/markdown' },
+  '.csv': { kind: 'file', mimeType: 'text/csv' },
+  '.html': { kind: 'file', mimeType: 'text/html' },
+};
+
+function extractNameFromPathOrUrl(raw: string | undefined): string | null {
+  if (!raw) return null;
+  if (raw.startsWith('data:')) {
+    const mimeMatch = /^data:([^;,]+)/i.exec(raw);
+    const subtype = mimeMatch?.[1]?.split('/')[1] ?? 'bin';
+    return `inline-media.${subtype}`;
+  }
+  const withoutQuery = raw.split(/[?#]/)[0] ?? raw;
+  const lastSegment = withoutQuery.split(/[/\\]/).filter(Boolean).pop();
+  return lastSegment && lastSegment.trim() ? lastSegment.trim() : null;
+}
+
+function inferAttachmentKindAndMime(input: {
+  readonly kind?: unknown;
+  readonly mimeType?: unknown;
+  readonly name?: string;
+  readonly url?: string;
+  readonly dataUrl?: string;
+  readonly filePath?: string;
+}): { readonly kind: ChatAttachmentKind; readonly mimeType: string } {
+  let mimeType =
+    typeof input.mimeType === 'string' && input.mimeType.trim()
+      ? input.mimeType.trim().toLowerCase()
+      : '';
+
+  const dataSource = input.dataUrl ?? (input.url?.startsWith('data:') ? input.url : undefined);
+  if (!mimeType && dataSource) {
+    const match = /^data:([^;,]+)/i.exec(dataSource);
+    if (match?.[1]) {
+      mimeType = match[1].trim().toLowerCase();
+    }
+  }
+
+  const candidateName = (input.name || input.url || input.filePath || '').split(/[?#]/)[0] ?? '';
+  const dotIdx = candidateName.lastIndexOf('.');
+  const ext = dotIdx >= 0 ? candidateName.slice(dotIdx).toLowerCase() : '';
+  const extInfo = ext ? EXTENSION_MIME_MAP[ext] : undefined;
+
+  if (!mimeType && extInfo) {
+    mimeType = extInfo.mimeType;
+  }
+  if (!mimeType) {
+    mimeType = 'application/octet-stream';
+  }
+
+  const rawKind = input.kind;
+  if (rawKind === 'image' || rawKind === 'audio' || rawKind === 'video') {
+    return { kind: rawKind, mimeType };
+  }
+  if (mimeType.startsWith('image/')) return { kind: 'image', mimeType };
+  if (mimeType.startsWith('audio/')) return { kind: 'audio', mimeType };
+  if (mimeType.startsWith('video/')) return { kind: 'video', mimeType };
+  if (extInfo) return { kind: extInfo.kind, mimeType };
+  return { kind: 'file', mimeType };
+}
+
+/**
+ * Normalizes incoming attachment arrays and media URL lists from gateway events
+ * (`message.complete`, `session.snapshot`, `room.message`, `tool.complete`) into
+ * canonical `ChatAttachment` objects.
+ */
+export function normalizeIncomingAttachments(
+  rawAttachments?: unknown,
+  rawMediaUrls?: unknown,
+  fallbackIdPrefix = 'att',
+): readonly ChatAttachment[] {
+  const results: ChatAttachment[] = [];
+  const seenKeys = new Set<string>();
+
+  const pushUnique = (attachment: ChatAttachment): void => {
+    const dedupeKey =
+      attachment.url ||
+      attachment.dataUrl ||
+      attachment.filePath ||
+      attachment.artifactId ||
+      attachment.id;
+    if (seenKeys.has(dedupeKey)) return;
+    seenKeys.add(dedupeKey);
+    results.push(attachment);
+  };
+
+  if (Array.isArray(rawAttachments)) {
+    rawAttachments.forEach((entry, index) => {
+      if (typeof entry === 'string' && entry.trim()) {
+        const trimmedUrl = entry.trim();
+        const isData = trimmedUrl.startsWith('data:');
+        const name = extractNameFromPathOrUrl(trimmedUrl) ?? `attachment-${index + 1}`;
+        const { kind, mimeType } = inferAttachmentKindAndMime({
+          name,
+          url: isData ? undefined : trimmedUrl,
+          dataUrl: isData ? trimmedUrl : undefined,
+        });
+        pushUnique({
+          id: `${fallbackIdPrefix}-att-${index}`,
+          kind,
+          name,
+          mimeType,
+          ...(isData ? { dataUrl: trimmedUrl } : { url: trimmedUrl }),
+          origin: 'agent',
+        });
+        return;
+      }
+
+      if (!isNonEmptyRecord(entry)) return;
+      const rawUrl =
+        typeof entry.url === 'string' && entry.url.trim()
+          ? entry.url.trim()
+          : typeof entry.mediaUrl === 'string' && entry.mediaUrl.trim()
+            ? entry.mediaUrl.trim()
+            : undefined;
+      const rawDataUrl =
+        typeof entry.dataUrl === 'string' && entry.dataUrl.trim()
+          ? entry.dataUrl.trim()
+          : rawUrl?.startsWith('data:')
+            ? rawUrl
+            : undefined;
+      const url = rawUrl && !rawUrl.startsWith('data:') ? rawUrl : undefined;
+      const filePath =
+        typeof entry.filePath === 'string' && entry.filePath.trim()
+          ? entry.filePath.trim()
+          : typeof entry.path === 'string' && entry.path.trim()
+            ? entry.path.trim()
+            : undefined;
+      const artifactId =
+        typeof entry.artifactId === 'string' && entry.artifactId.trim()
+          ? entry.artifactId.trim()
+          : undefined;
+      const name =
+        (typeof entry.name === 'string' && entry.name.trim()) ||
+        (typeof entry.fileName === 'string' && entry.fileName.trim()) ||
+        extractNameFromPathOrUrl(url ?? rawDataUrl ?? filePath) ||
+        `attachment-${index + 1}`;
+      const { kind, mimeType } = inferAttachmentKindAndMime({
+        kind: entry.kind ?? entry.type,
+        mimeType: entry.mimeType ?? entry.mime_type ?? entry.contentType,
+        name,
+        url,
+        dataUrl: rawDataUrl,
+        filePath,
+      });
+      const sizeBytes =
+        typeof entry.sizeBytes === 'number'
+          ? entry.sizeBytes
+          : typeof entry.size === 'number'
+            ? entry.size
+            : undefined;
+      const durationMs = typeof entry.durationMs === 'number' ? entry.durationMs : undefined;
+      const width = typeof entry.width === 'number' ? entry.width : undefined;
+      const height = typeof entry.height === 'number' ? entry.height : undefined;
+      const previewText =
+        typeof entry.previewText === 'string'
+          ? entry.previewText
+          : typeof entry.content === 'string'
+            ? entry.content
+            : undefined;
+      const rawOrigin = entry.origin;
+      const origin: ChatAttachment['origin'] =
+        rawOrigin === 'upload' ||
+        rawOrigin === 'paste' ||
+        rawOrigin === 'agent' ||
+        rawOrigin === 'artifact'
+          ? rawOrigin
+          : 'agent';
+      const id =
+        typeof entry.id === 'string' && entry.id.trim()
+          ? entry.id.trim()
+          : `${fallbackIdPrefix}-att-${index}`;
+
+      pushUnique({
+        id,
+        kind,
+        name,
+        mimeType,
+        ...(url ? { url } : {}),
+        ...(rawDataUrl ? { dataUrl: rawDataUrl } : {}),
+        ...(filePath ? { filePath } : {}),
+        ...(artifactId ? { artifactId } : {}),
+        ...(sizeBytes !== undefined ? { sizeBytes } : {}),
+        ...(durationMs !== undefined ? { durationMs } : {}),
+        ...(width !== undefined ? { width } : {}),
+        ...(height !== undefined ? { height } : {}),
+        ...(previewText !== undefined ? { previewText } : {}),
+        origin,
+      });
+    });
+  }
+
+  if (Array.isArray(rawMediaUrls)) {
+    rawMediaUrls.forEach((item, index) => {
+      if (typeof item !== 'string' || !item.trim()) return;
+      const trimmedUrl = item.trim();
+      const isData = trimmedUrl.startsWith('data:');
+      const name = extractNameFromPathOrUrl(trimmedUrl) ?? `media-${index + 1}`;
+      const { kind, mimeType } = inferAttachmentKindAndMime({
+        name,
+        url: isData ? undefined : trimmedUrl,
+        dataUrl: isData ? trimmedUrl : undefined,
+      });
+      pushUnique({
+        id: `${fallbackIdPrefix}-media-${index}`,
+        kind,
+        name,
+        mimeType,
+        ...(isData ? { dataUrl: trimmedUrl } : { url: trimmedUrl }),
+        origin: 'agent',
+      });
+    });
+  }
+
+  return results;
+}
+
+function extractPrismCandidateSpec(
+  record: Record<string, unknown>,
+  allowUnmarkedSpec: boolean,
+): Record<string, unknown> | null {
+  if (isNonEmptyRecord(record.__prismWidget)) {
+    return record.__prismWidget;
+  }
+  if (isNonEmptyRecord(record.widgetSpec)) {
+    return record.widgetSpec;
+  }
+  if (isNonEmptyRecord(record.widget)) {
+    return record.widget;
+  }
+  const hasExplicitMarker = record.__prismWidget === true;
+  const hasTemplateAndPayload =
+    typeof record.template === 'string' &&
+    record.template.trim().length > 0 &&
+    (isNonEmptyRecord(record.report) ||
+      isNonEmptyRecord(record.data) ||
+      isNonEmptyRecord(record.state) ||
+      (typeof record.widgetCode === 'string' && record.widgetCode.trim().length > 0));
+  const hasWidgetCode =
+    typeof record.widgetCode === 'string' && record.widgetCode.trim().length > 0;
+  const hasPrismToolShape =
+    allowUnmarkedSpec &&
+    ((typeof record.template === 'string' && record.template.trim().length > 0) ||
+      (typeof record.title === 'string' && record.title.trim().length > 0) ||
+      isNonEmptyRecord(record.report) ||
+      hasWidgetCode);
+
+  if (hasExplicitMarker || hasTemplateAndPayload || hasWidgetCode || hasPrismToolShape) {
+    return record;
+  }
+  return null;
+}
+
+function registerCandidateWidgetSpec(
+  candidate: Record<string, unknown>,
+  sessionId: string | undefined,
+  fallbackId: string,
+): string {
+  const id =
+    (typeof candidate.id === 'string' && candidate.id.trim()) ||
+    (typeof candidate.widgetId === 'string' && candidate.widgetId.trim()) ||
+    fallbackId;
+  const title =
+    (typeof candidate.title === 'string' && candidate.title.trim()) ||
+    (typeof candidate.template === 'string' && candidate.template.trim()) ||
+    'Interactive Widget';
+  const template =
+    typeof candidate.template === 'string' && candidate.template.trim()
+      ? candidate.template.trim()
+      : undefined;
+  const widgetCode =
+    typeof candidate.widgetCode === 'string'
+      ? candidate.widgetCode
+      : typeof candidate.code === 'string'
+        ? candidate.code
+        : typeof candidate.html === 'string'
+          ? candidate.html
+          : undefined;
+  const report = isNonEmptyRecord(candidate.report)
+    ? candidate.report
+    : isNonEmptyRecord(candidate.data)
+      ? candidate.data
+      : undefined;
+  const state = isNonEmptyRecord(candidate.state) ? candidate.state : undefined;
+  const size = typeof candidate.size === 'string' ? candidate.size : 'inline';
+  const pinned = typeof candidate.pinned === 'boolean' ? candidate.pinned : undefined;
+  const resolvedSessionId =
+    typeof candidate.sessionId === 'string' && candidate.sessionId.trim()
+      ? candidate.sessionId.trim()
+      : sessionId;
+
+  const specInput: Partial<DesktopWidgetSpec> & { title: string } = {
+    id,
+    title,
+    ...(template ? { template } : {}),
+    ...(widgetCode !== undefined ? { widgetCode } : {}),
+    ...(report ? { report } : {}),
+    ...(state ? { state } : {}),
+    size,
+    ...(pinned !== undefined ? { pinned } : {}),
+    ...(resolvedSessionId ? { sessionId: resolvedSessionId } : {}),
+  };
+
+  const registered = upsertDesktopWidget(specInput);
+  return registered.id;
+}
+
+/**
+ * Inspects message payloads, tool calls, and tool results for PrismUI widget
+ * specifications (`prism_render`, `create_widget`, `render_widget`,
+ * `living_surface`, `__prismWidget`, or `template` + `report`/`widgetCode`),
+ * registers them in `$desktopWidgets`, and returns their widget IDs.
+ */
+export function extractAndRegisterPrismWidgets(options: {
+  readonly sessionId?: string;
+  readonly messageId?: string;
+  readonly toolName?: string;
+  readonly toolArgs?: unknown;
+  readonly toolResult?: unknown;
+  readonly widgetSpec?: unknown;
+  readonly widgetSpecs?: unknown;
+  readonly toolCalls?: unknown;
+}): readonly string[] {
+  const widgetIds: string[] = [];
+  const seen = new Set<string>();
+  const prefix = options.messageId || options.sessionId || 'prism';
+
+  const addWidgetId = (id: string): void => {
+    if (!id || seen.has(id)) return;
+    seen.add(id);
+    widgetIds.push(id);
+  };
+
+  const directSpec = tryParseJsonRecord(options.widgetSpec);
+  if (directSpec) {
+    const candidate = extractPrismCandidateSpec(directSpec, true) ?? directSpec;
+    addWidgetId(registerCandidateWidgetSpec(candidate, options.sessionId, `widget-${prefix}-0`));
+  }
+
+  if (Array.isArray(options.widgetSpecs)) {
+    options.widgetSpecs.forEach((rawSpec, index) => {
+      const parsed = tryParseJsonRecord(rawSpec);
+      if (!parsed) return;
+      const candidate = extractPrismCandidateSpec(parsed, true) ?? parsed;
+      addWidgetId(
+        registerCandidateWidgetSpec(candidate, options.sessionId, `widget-${prefix}-${index}`),
+      );
+    });
+  }
+
+  const isPrismTool = isPrismToolName(options.toolName);
+  const argsRecord = tryParseJsonRecord(options.toolArgs);
+  const resultRecord = tryParseJsonRecord(options.toolResult);
+
+  if (isPrismTool && (argsRecord || resultRecord)) {
+    const merged: Record<string, unknown> = {
+      ...(argsRecord ?? {}),
+      ...(resultRecord ?? {}),
+      ...(resultRecord && isNonEmptyRecord(resultRecord.__prismWidget)
+        ? resultRecord.__prismWidget
+        : {}),
+      ...(resultRecord && isNonEmptyRecord(resultRecord.widgetSpec)
+        ? resultRecord.widgetSpec
+        : {}),
+      ...(resultRecord && isNonEmptyRecord(resultRecord.widget) ? resultRecord.widget : {}),
+    };
+    const candidate = extractPrismCandidateSpec(merged, true);
+    if (candidate) {
+      addWidgetId(
+        registerCandidateWidgetSpec(candidate, options.sessionId, `widget-${prefix}-tool`),
+      );
+    }
+  } else {
+    const fromResult = resultRecord ? extractPrismCandidateSpec(resultRecord, false) : null;
+    if (fromResult) {
+      addWidgetId(
+        registerCandidateWidgetSpec(
+          { ...(argsRecord ?? {}), ...fromResult },
+          options.sessionId,
+          `widget-${prefix}-result`,
+        ),
+      );
+    } else {
+      const fromArgs = argsRecord ? extractPrismCandidateSpec(argsRecord, false) : null;
+      if (fromArgs) {
+        addWidgetId(
+          registerCandidateWidgetSpec(fromArgs, options.sessionId, `widget-${prefix}-args`),
+        );
+      }
+    }
+  }
+
+  if (Array.isArray(options.toolCalls)) {
+    options.toolCalls.forEach((rawCall, index) => {
+      const callRecord = asRecord(rawCall);
+      const callId =
+        typeof callRecord.id === 'string' && callRecord.id.trim()
+          ? callRecord.id.trim()
+          : typeof callRecord.callId === 'string' && callRecord.callId.trim()
+            ? callRecord.callId.trim()
+            : `${prefix}-tc-${index}`;
+      const callToolName =
+        typeof callRecord.toolName === 'string'
+          ? callRecord.toolName
+          : typeof callRecord.name === 'string'
+            ? callRecord.name
+            : undefined;
+      const nestedIds = extractAndRegisterPrismWidgets({
+        sessionId: options.sessionId,
+        messageId: callId,
+        toolName: callToolName,
+        toolArgs: callRecord.args ?? callRecord.arguments,
+        toolResult: callRecord.result ?? callRecord.output,
+        widgetSpec: callRecord.widgetSpec ?? callRecord.widget,
+      });
+      nestedIds.forEach(addWidgetId);
+    });
+  }
+
+  return widgetIds;
+}
+
+const pendingTurnWidgetIds = new Map<string, readonly string[]>();
+const pendingTurnAttachments = new Map<string, readonly ChatAttachment[]>();
 
 function formatError(error: unknown, fallback: string): string {
   return error instanceof Error ? error.message : fallback;
@@ -124,8 +623,9 @@ export async function createGatewaySession(title: string): Promise<string> {
 export async function sendMessageToGateway(
   sessionId: string,
   content: string,
+  attachments?: readonly ChatAttachment[],
 ): Promise<SessionSendResult> {
-  return getWorkspaceGatewayPort().sendSessionMessage(sessionId, content);
+  return getWorkspaceGatewayPort().sendSessionMessage(sessionId, content, attachments);
 }
 
 export async function getSessionHistoryFromGateway(
@@ -154,6 +654,8 @@ export interface ChatMessage {
   readonly toolCalls?: readonly unknown[];
   readonly thoughts?: string;
   readonly interim?: boolean;
+  readonly attachments?: readonly ChatAttachment[];
+  readonly widgetIds?: readonly string[];
 }
 
 export const chatMessagesStore = atom<readonly ChatMessage[]>([]);
@@ -169,6 +671,8 @@ export interface RoomMessage {
   readonly content: string;
   readonly timestamp: number;
   readonly author: string | null;
+  readonly attachments?: readonly ChatAttachment[];
+  readonly widgetIds?: readonly string[];
 }
 
 export interface RoomRoutingState {
@@ -246,14 +750,31 @@ export async function loadRoomHistory(groupId: string): Promise<void> {
     const known = new Set(current.map((item) => item.id));
     const fromHistory = page.entries
       .filter((entry) => !known.has(entry.id))
-      .map((entry) => ({
-        id: entry.id,
-        turnId: entry.turnId,
-        role: entry.role,
-        content: entry.content,
-        timestamp: Date.parse(entry.at) || Date.now(),
-        author: entry.sessionId,
-      }));
+      .map((entry): RoomMessage => {
+        const raw = asRecord(entry);
+        const attachments = normalizeIncomingAttachments(
+          entry.attachments ?? raw.attachments,
+          entry.mediaUrls ?? raw.mediaUrls ?? raw.media_urls,
+          entry.id,
+        );
+        const widgetIds = extractAndRegisterPrismWidgets({
+          sessionId: entry.sessionId ?? groupId,
+          messageId: entry.id,
+          widgetSpec: entry.widgetSpec ?? raw.widgetSpec ?? raw.widget,
+          widgetSpecs: entry.widgetSpecs ?? raw.widgetSpecs ?? raw.widgets,
+          toolCalls: raw.toolCalls ?? raw.tool_calls,
+        });
+        return {
+          id: entry.id,
+          turnId: entry.turnId,
+          role: entry.role,
+          content: entry.content,
+          timestamp: Date.parse(entry.at) || Date.now(),
+          author: entry.sessionId,
+          ...(attachments.length > 0 ? { attachments } : {}),
+          ...(widgetIds.length > 0 ? { widgetIds } : {}),
+        };
+      });
     roomMessagesStore.set(
       [...current, ...fromHistory].sort((left, right) => left.timestamp - right.timestamp),
     );
@@ -292,6 +813,12 @@ function toWorkspaceMessage(message: ChatMessage): WorkspaceMessage {
     content: message.content,
     timestamp: message.timestamp,
     ...(message.thoughts ? { thoughts: message.thoughts } : {}),
+    ...(message.attachments && message.attachments.length > 0
+      ? { attachments: message.attachments }
+      : {}),
+    ...(message.widgetIds && message.widgetIds.length > 0
+      ? { widgetIds: message.widgetIds }
+      : {}),
   };
 }
 
@@ -375,6 +902,19 @@ function subscribeRoomEvents(
     client.on('room.message', (payload) => {
       const event = payload as RoomMessageEventPayload;
       if (event.groupId !== activeGroupIdStore.get()) return;
+      const raw = asRecord(payload);
+      const attachments = normalizeIncomingAttachments(
+        event.attachments ?? raw.attachments,
+        event.mediaUrls ?? raw.mediaUrls ?? raw.media_urls,
+        event.messageId,
+      );
+      const widgetIds = extractAndRegisterPrismWidgets({
+        sessionId: event.sessionId ?? event.groupId,
+        messageId: event.messageId,
+        widgetSpec: event.widgetSpec ?? raw.widgetSpec ?? raw.widget,
+        widgetSpecs: event.widgetSpecs ?? raw.widgetSpecs ?? raw.widgets,
+        toolCalls: raw.toolCalls ?? raw.tool_calls,
+      });
       const current = roomMessagesStore.get();
       if (!current.some((item) => item.id === event.messageId)) {
         roomMessagesStore.set([
@@ -386,6 +926,8 @@ function subscribeRoomEvents(
             content: event.content,
             timestamp: Date.parse(event.at) || Date.now(),
             author: event.sessionId,
+            ...(attachments.length > 0 ? { attachments } : {}),
+            ...(widgetIds.length > 0 ? { widgetIds } : {}),
           },
         ]);
       }
@@ -452,6 +994,8 @@ function subscribeMessageAndReasoningEvents(
       const event = asRecord(payload);
       const sessionId = typeof event.sessionId === 'string' ? event.sessionId : chatSessionIdStore.get();
       if (!sessionId) return;
+      pendingTurnWidgetIds.delete(sessionId);
+      pendingTurnAttachments.delete(sessionId);
       ensureSessionSlice(sessionId);
       patchSessionSlice(sessionId, {
         busy: true,
@@ -522,6 +1066,7 @@ function subscribeMessageAndReasoningEvents(
     client.on('message.complete', (payload) => {
       const event = payload as MessageCompletePayload;
       if (!event?.sessionId) return;
+      const raw = asRecord(payload);
       const role = event.role ?? 'assistant';
       const deltaId = `delta-${event.sessionId}`;
       const interimId = `interim-${event.sessionId}`;
@@ -531,6 +1076,36 @@ function subscribeMessageAndReasoningEvents(
         removeSliceMessageById(event.sessionId, interimId);
       }
 
+      const directAttachments = normalizeIncomingAttachments(
+        event.attachments ?? raw.attachments,
+        event.mediaUrls ?? raw.mediaUrls ?? raw.media_urls,
+        event.rowId,
+      );
+      const pendingAttachments =
+        role === 'assistant' ? (pendingTurnAttachments.get(event.sessionId) ?? []) : [];
+      if (role === 'assistant') {
+        pendingTurnAttachments.delete(event.sessionId);
+      }
+      const mergedAttachments = normalizeIncomingAttachments(
+        [...pendingAttachments, ...directAttachments],
+        undefined,
+        event.rowId,
+      );
+
+      const directWidgetIds = extractAndRegisterPrismWidgets({
+        sessionId: event.sessionId,
+        messageId: event.rowId,
+        widgetSpec: event.widgetSpec ?? raw.widgetSpec ?? raw.widget,
+        widgetSpecs: event.widgetSpecs ?? raw.widgetSpecs ?? raw.widgets,
+        toolCalls: raw.toolCalls ?? raw.tool_calls,
+      });
+      const pendingWidgets =
+        role === 'assistant' ? (pendingTurnWidgetIds.get(event.sessionId) ?? []) : [];
+      if (role === 'assistant') {
+        pendingTurnWidgetIds.delete(event.sessionId);
+      }
+      const mergedWidgetIds = Array.from(new Set([...pendingWidgets, ...directWidgetIds]));
+
       const slice = ensureSessionSlice(event.sessionId);
       const finalMsg: WorkspaceMessage = {
         id: event.rowId,
@@ -538,6 +1113,8 @@ function subscribeMessageAndReasoningEvents(
         content: event.text,
         timestamp: Date.now(),
         ...(slice.thinking ? { thoughts: slice.thinking } : {}),
+        ...(mergedAttachments.length > 0 ? { attachments: mergedAttachments } : {}),
+        ...(mergedWidgetIds.length > 0 ? { widgetIds: mergedWidgetIds } : {}),
       };
       upsertSliceMessage(event.sessionId, finalMsg);
       patchSessionSlice(event.sessionId, {
@@ -573,6 +1150,8 @@ function subscribeMessageAndReasoningEvents(
         author: event.sessionId,
         toolCalls: undefined,
         thoughts: slice.thinking || undefined,
+        ...(mergedAttachments.length > 0 ? { attachments: mergedAttachments } : {}),
+        ...(mergedWidgetIds.length > 0 ? { widgetIds: mergedWidgetIds } : {}),
       });
     }),
 
@@ -671,9 +1250,12 @@ function subscribeToolAndTelemetryEvents(
     client.on('tool.complete', (payload) => {
       const event = payload as ToolCompletePayload;
       if (!event?.sessionId) return;
+      const raw = asRecord(payload);
       const slice = ensureSessionSlice(event.sessionId);
+      const existingTool = slice.toolCalls.find((tool) => tool.id === event.callId);
+      const toolArgs = existingTool?.args ?? raw.args;
       const summary = event.summary ?? JSON.stringify(event.result);
-      const hasExisting = slice.toolCalls.some((tool) => tool.id === event.callId);
+      const hasExisting = Boolean(existingTool);
       const nextCalls: readonly ToolCallExecution[] = hasExisting
         ? slice.toolCalls.map((tool) =>
             tool.id === event.callId
@@ -685,18 +1267,109 @@ function subscribeToolAndTelemetryEvents(
             {
               id: event.callId,
               toolName: event.name,
-              args: {},
+              args: isNonEmptyRecord(toolArgs) ? toolArgs : {},
               status: 'success',
               result: summary,
             },
           ];
       patchSessionSlice(event.sessionId, { toolCalls: nextCalls });
+
+      const resultRecord = tryParseJsonRecord(event.result) ?? {};
+      const toolAttachments = normalizeIncomingAttachments(
+        resultRecord.attachments ?? raw.attachments,
+        resultRecord.mediaUrls ?? resultRecord.media_urls ?? raw.mediaUrls ?? raw.media_urls,
+        event.callId,
+      );
+      if (toolAttachments.length > 0) {
+        const existingPendingAtt = pendingTurnAttachments.get(event.sessionId) ?? [];
+        pendingTurnAttachments.set(
+          event.sessionId,
+          normalizeIncomingAttachments([...existingPendingAtt, ...toolAttachments], undefined, event.callId),
+        );
+      }
+
+      const toolWidgetIds = extractAndRegisterPrismWidgets({
+        sessionId: event.sessionId,
+        messageId: event.callId,
+        toolName: event.name,
+        toolArgs,
+        toolResult: event.result,
+        widgetSpec: raw.widgetSpec ?? raw.widget,
+        widgetSpecs: raw.widgetSpecs ?? raw.widgets,
+      });
+
+      if (toolWidgetIds.length > 0) {
+        const existingPendingWidgets = pendingTurnWidgetIds.get(event.sessionId) ?? [];
+        pendingTurnWidgetIds.set(
+          event.sessionId,
+          Array.from(new Set([...existingPendingWidgets, ...toolWidgetIds])),
+        );
+
+        const latestSlice = ensureSessionSlice(event.sessionId);
+        let latestAssistantIdx = -1;
+        for (let i = latestSlice.messages.length - 1; i >= 0; i -= 1) {
+          if (latestSlice.messages[i]?.role === 'assistant') {
+            latestAssistantIdx = i;
+            break;
+          }
+        }
+        if (latestAssistantIdx >= 0) {
+          const targetMsg = latestSlice.messages[latestAssistantIdx]!;
+          const mergedIds = Array.from(new Set([...(targetMsg.widgetIds ?? []), ...toolWidgetIds]));
+          const mergedAtts =
+            toolAttachments.length > 0
+              ? normalizeIncomingAttachments(
+                  [...(targetMsg.attachments ?? []), ...toolAttachments],
+                  undefined,
+                  targetMsg.id,
+                )
+              : targetMsg.attachments;
+          upsertSliceMessage(event.sessionId, {
+            ...targetMsg,
+            widgetIds: mergedIds,
+            ...(mergedAtts && mergedAtts.length > 0 ? { attachments: mergedAtts } : {}),
+          });
+        }
+      }
+
       if (event.sessionId === chatSessionIdStore.get()) {
+        if (toolWidgetIds.length > 0) {
+          const currentChat = chatMessagesStore.get();
+          let latestChatAssistantIdx = -1;
+          for (let i = currentChat.length - 1; i >= 0; i -= 1) {
+            if (currentChat[i]?.role === 'assistant') {
+              latestChatAssistantIdx = i;
+              break;
+            }
+          }
+          if (latestChatAssistantIdx >= 0) {
+            const targetChatMsg = currentChat[latestChatAssistantIdx]!;
+            const mergedIds = Array.from(
+              new Set([...(targetChatMsg.widgetIds ?? []), ...toolWidgetIds]),
+            );
+            const mergedAtts =
+              toolAttachments.length > 0
+                ? normalizeIncomingAttachments(
+                    [...(targetChatMsg.attachments ?? []), ...toolAttachments],
+                    undefined,
+                    targetChatMsg.id,
+                  )
+                : targetChatMsg.attachments;
+            upsertMessage({
+              ...targetChatMsg,
+              widgetIds: mergedIds,
+              ...(mergedAtts && mergedAtts.length > 0 ? { attachments: mergedAtts } : {}),
+            });
+          }
+        }
+
         upsertMessage({
           id: event.callId,
           role: 'tool',
           content: summary,
           timestamp: Date.now(),
+          ...(toolAttachments.length > 0 ? { attachments: toolAttachments } : {}),
+          ...(toolWidgetIds.length > 0 ? { widgetIds: toolWidgetIds } : {}),
         });
       }
     }),
@@ -792,17 +1465,54 @@ function subscribeToolAndTelemetryEvents(
       const messages = event.snapshot?.messages ?? event.state?.snapshot?.messages;
       if (!Array.isArray(messages)) return;
 
-      const hydrated: ChatMessage[] = messages.map((row) => {
+      const hydrated: ChatMessage[] = messages.map((row, idx) => {
         const message = asRecord(row);
         const rawRole = message.role;
         const role =
           rawRole === 'user' || rawRole === 'tool' || rawRole === 'system' ? rawRole : 'assistant';
         const createdAt = typeof message.createdAt === 'string' ? message.createdAt : undefined;
+        const msgId = String(message.id ?? message.rowId ?? `${event.sessionId}-msg-${idx}`);
+        const attachments = normalizeIncomingAttachments(
+          message.attachments,
+          message.mediaUrls ?? message.media_urls,
+          msgId,
+        );
+        const rawToolCalls = Array.isArray(message.toolCalls)
+          ? message.toolCalls
+          : Array.isArray(message.tool_calls)
+            ? message.tool_calls
+            : undefined;
+        const existingWidgetIds = Array.isArray(message.widgetIds)
+          ? message.widgetIds.filter(
+              (id): id is string => typeof id === 'string' && id.trim().length > 0,
+            )
+          : [];
+        const extractedWidgetIds = extractAndRegisterPrismWidgets({
+          sessionId: event.sessionId,
+          messageId: msgId,
+          toolName: typeof message.toolName === 'string' ? message.toolName : undefined,
+          toolArgs: message.toolArgs,
+          toolResult: message.toolResult,
+          widgetSpec: message.widgetSpec ?? message.widget,
+          widgetSpecs: message.widgetSpecs ?? message.widgets,
+          toolCalls: rawToolCalls,
+        });
+        const widgetIds = Array.from(new Set([...existingWidgetIds, ...extractedWidgetIds]));
+        const thoughts =
+          typeof message.thoughts === 'string'
+            ? message.thoughts
+            : typeof message.reasoning === 'string'
+              ? message.reasoning
+              : undefined;
         return {
-          id: String(message.id ?? ''),
+          id: String(message.id ?? message.rowId ?? ''),
           role,
-          content: String(message.content ?? ''),
+          content: String(message.content ?? message.text ?? ''),
           timestamp: createdAt ? Date.parse(createdAt) || Date.now() : Date.now(),
+          ...(thoughts ? { thoughts } : {}),
+          ...(rawToolCalls ? { toolCalls: rawToolCalls } : {}),
+          ...(attachments.length > 0 ? { attachments } : {}),
+          ...(widgetIds.length > 0 ? { widgetIds } : {}),
         };
       });
 
@@ -845,8 +1555,10 @@ function subscribeToolAndTelemetryEvents(
 }
 
 /** Subscribes all live gateway chat, room, reasoning, tool, usage, subagent, task, and status events. */
-export function setupChatEventHandlers(): () => void {
-  const client = getRendererGatewayClient();
+export function setupChatEventHandlers(
+  clientOverride?: NonNullable<ReturnType<typeof getRendererGatewayClient>>,
+): () => void {
+  const client = clientOverride ?? getRendererGatewayClient();
   if (!client) {
     console.warn('[GatewayStores] No gateway client for chat events');
     return () => {};
@@ -884,13 +1596,28 @@ export function openChatSession(sessionId: string): void {
   const slice = getSessionSlice(sessionId);
   if (slice) {
     chatMessagesStore.set(
-      slice.messages.map((item) => ({
-        id: item.id,
-        role: item.role,
-        content: item.content,
-        timestamp: item.timestamp,
-        thoughts: item.thoughts,
-      })),
+      slice.messages.map((item) => {
+        const extractedWidgetIds = extractAndRegisterPrismWidgets({
+          sessionId,
+          messageId: item.id,
+          toolCalls: item.toolCalls,
+        });
+        const mergedWidgetIds = Array.from(
+          new Set([...(item.widgetIds ?? []), ...extractedWidgetIds]),
+        );
+        return {
+          id: item.id,
+          role: item.role,
+          content: item.content,
+          timestamp: item.timestamp,
+          thoughts: item.thoughts,
+          ...(item.toolCalls && item.toolCalls.length > 0 ? { toolCalls: item.toolCalls } : {}),
+          ...(item.attachments && item.attachments.length > 0
+            ? { attachments: item.attachments }
+            : {}),
+          ...(mergedWidgetIds.length > 0 ? { widgetIds: mergedWidgetIds } : {}),
+        };
+      }),
     );
   }
 
@@ -960,12 +1687,14 @@ export async function updateGatewayGroupRules(
 export async function sendRoomMessageToGateway(
   groupId: string,
   content: string,
+  attachments?: readonly ChatAttachment[],
 ): Promise<RoomSendResult> {
-  return getWorkspaceGatewayPort().sendRoomMessage(groupId, content);
+  return getWorkspaceGatewayPort().sendRoomMessage(groupId, content, attachments);
 }
 
 export function sendChatMessage(
   content: string,
+  attachments?: readonly ChatAttachment[],
 ): Promise<SessionSendResult | RoomSendResult | readonly SessionSendResult[]> {
   const sessionId = chatSessionIdStore.get();
   if (!sessionId) {
@@ -975,10 +1704,10 @@ export function sendChatMessage(
 
   const groupId = activeGroupIdStore.get();
   if (groupId) {
-    return sendRoomMessageToGateway(groupId, content);
+    return sendRoomMessageToGateway(groupId, content, attachments);
   }
 
-  return sendMessageToGateway(sessionId, content);
+  return sendMessageToGateway(sessionId, content, attachments);
 }
 
 // ============================================================================

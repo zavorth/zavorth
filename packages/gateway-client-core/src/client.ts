@@ -343,6 +343,9 @@ export class GatewayClientImpl implements GatewayClient {
       sessionId: params.sessionId,
       message: params.message,
       platform: params.platform ?? 'desktop',
+      ...(params.attachments && params.attachments.length > 0
+        ? { attachments: params.attachments }
+        : {}),
     });
   }
 

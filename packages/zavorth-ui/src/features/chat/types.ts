@@ -36,6 +36,25 @@ export interface ToolCallItem {
   readonly status: 'pending' | 'running' | 'completed' | 'error';
 }
 
+export type ChatAttachmentKind = 'image' | 'audio' | 'video' | 'file';
+
+export interface ChatAttachment {
+  readonly id: string;
+  readonly kind: ChatAttachmentKind;
+  readonly name: string;
+  readonly mimeType: string;
+  readonly url?: string;
+  readonly dataUrl?: string;
+  readonly filePath?: string;
+  readonly artifactId?: string;
+  readonly sizeBytes?: number;
+  readonly durationMs?: number;
+  readonly width?: number;
+  readonly height?: number;
+  readonly previewText?: string;
+  readonly origin?: 'upload' | 'paste' | 'agent' | 'artifact';
+}
+
 export interface ChatMessage {
   readonly id: string;
   readonly role: MessageRole;
@@ -47,6 +66,8 @@ export interface ChatMessage {
   readonly tokenomics?: TurnTokenomics;
   readonly approvalRequest?: ApprovalRequest;
   readonly toolCalls?: readonly ToolCallItem[];
+  readonly attachments?: readonly ChatAttachment[];
+  readonly widgetIds?: readonly string[];
 }
 
 export interface EffortConfig {

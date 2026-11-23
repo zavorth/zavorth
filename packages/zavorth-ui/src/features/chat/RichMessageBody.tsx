@@ -1,0 +1,1017 @@
+import React, { useState, useId, useCallback } from 'react';
+import { Icon } from '../../icons';
+import { useTranslator } from '../../i18n';
+import type { ChatAttachment } from './types';
+import { MediaLightbox, type MediaLightboxItem } from './MediaLightbox';
+
+export interface RichWidgetSpecPayload {
+  readonly id?: string | undefined;
+  readonly title: string;
+  readonly template?: string | undefined;
+  readonly widgetCode?: string | undefined;
+  readonly report?: Record<string, unknown> | undefined;
+  readonly size?: 'inline' | 'compact' | 'expanded' | 'full' | string | undefined;
+  readonly state?: Record<string, unknown> | undefined;
+}
+
+export interface RichCodeBlockSlotProps {
+  readonly language: string;
+  readonly code: string;
+  readonly isWrapped: boolean;
+}
+
+export interface RichMessageBodyProps {
+  readonly content: string;
+  readonly attachments?: readonly ChatAttachment[] | undefined;
+  readonly widgetIds?: readonly string[] | undefined;
+  readonly isStreaming?: boolean | undefined;
+  readonly className?: string | undefined;
+  readonly onOpenLightbox?: ((item: MediaLightboxItem) => void) | undefined;
+  readonly renderCodeContent?: ((props: RichCodeBlockSlotProps) => React.ReactNode) | undefined;
+  readonly renderWidget?: ((
+    specOrId: RichWidgetSpecPayload | string,
+    key: string,
+  ) => React.ReactNode) | undefined;
+}
+
+export function isSafeLinkUrl(url: string): boolean {
+  const trimmed = url.trim().toLowerCase();
+  if (
+    trimmed.startsWith('javascript:') ||
+    trimmed.startsWith('data:') ||
+    trimmed.startsWith('vbscript:')
+  ) {
+    return false;
+  }
+  return true;
+}
+
+export function isSafeMediaUrl(url: string): boolean {
+  const trimmed = url.trim().toLowerCase();
+  if (!trimmed) return false;
+  if (
+    trimmed.startsWith('javascript:') ||
+    trimmed.startsWith('vbscript:') ||
+    trimmed.startsWith('data:text/html')
+  ) {
+    return false;
+  }
+  if (trimmed.startsWith('data:')) {
+    return (
+      trimmed.startsWith('data:image/') ||
+      trimmed.startsWith('data:audio/') ||
+      trimmed.startsWith('data:video/') ||
+      trimmed.startsWith('data:application/pdf') ||
+      trimmed.startsWith('data:application/json') ||
+      trimmed.startsWith('data:text/plain') ||
+      trimmed.startsWith('data:application/octet-stream')
+    );
+  }
+  return true;
+}
+
+export function formatAttachmentSize(sizeBytes?: number): string {
+  if (typeof sizeBytes !== 'number' || !Number.isFinite(sizeBytes) || sizeBytes < 0) {
+    return '';
+  }
+  if (sizeBytes < 1024) {
+    return `${Math.round(sizeBytes)} B`;
+  }
+  const kb = sizeBytes / 1024;
+  if (kb < 1024) {
+    return `${kb.toFixed(1)} KB`;
+  }
+  const mb = kb / 1024;
+  return `${mb.toFixed(1)} MB`;
+}
+
+export function resolveAttachmentSource(attachment: ChatAttachment): string {
+  if (attachment.dataUrl && isSafeMediaUrl(attachment.dataUrl)) {
+    return attachment.dataUrl;
+  }
+  if (attachment.url && isSafeMediaUrl(attachment.url)) {
+    return attachment.url;
+  }
+  if (attachment.filePath && isSafeMediaUrl(attachment.filePath)) {
+    return attachment.filePath;
+  }
+  return '';
+}
+
+function inferMediaKindFromUrl(url: string): 'image' | 'video' | 'audio' {
+  const lower = url.trim().toLowerCase();
+  if (lower.startsWith('data:video/') || /\.(mp4|webm|mov|ogv)(\?|#|$)/.test(lower)) {
+    return 'video';
+  }
+  if (lower.startsWith('data:audio/') || /\.(mp3|wav|ogg|m4a|aac|flac)(\?|#|$)/.test(lower)) {
+    return 'audio';
+  }
+  return 'image';
+}
+
+export function tryParsePrismFence(language: string, code: string): RichWidgetSpecPayload | null {
+  const cleanLang = language.trim().toLowerCase();
+  if (
+    cleanLang !== 'prism' &&
+    cleanLang !== 'widget' &&
+    cleanLang !== 'prism-ui' &&
+    cleanLang !== 'prismui'
+  ) {
+    return null;
+  }
+  const trimmedCode = code.trim();
+  if (!trimmedCode.startsWith('{') || !trimmedCode.endsWith('}')) {
+    return null;
+  }
+  try {
+    const parsed: unknown = JSON.parse(trimmedCode);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return null;
+    }
+    const record = parsed as Record<string, unknown>;
+    const hasTitle = typeof record.title === 'string' && record.title.trim().length > 0;
+    const hasTemplate = typeof record.template === 'string' && record.template.trim().length > 0;
+    const hasWidgetCode =
+      typeof record.widgetCode === 'string' && record.widgetCode.trim().length > 0;
+    const hasHtml = typeof record.html === 'string' && record.html.trim().length > 0;
+    const hasReport =
+      record.report !== null &&
+      typeof record.report === 'object' &&
+      !Array.isArray(record.report);
+
+    if (!hasTitle && !hasTemplate && !hasWidgetCode && !hasHtml && !hasReport) {
+      return null;
+    }
+
+    const title = hasTitle
+      ? (record.title as string).trim()
+      : hasTemplate
+      ? (record.template as string).trim()
+      : 'Interactive Widget';
+
+    return {
+      id: typeof record.id === 'string' && record.id.trim() ? record.id.trim() : undefined,
+      title,
+      template: hasTemplate ? (record.template as string).trim() : undefined,
+      widgetCode: hasWidgetCode
+        ? (record.widgetCode as string)
+        : hasHtml
+        ? (record.html as string)
+        : undefined,
+      report: hasReport ? (record.report as Record<string, unknown>) : undefined,
+      size: typeof record.size === 'string' ? record.size : 'inline',
+      state:
+        record.state !== null &&
+        typeof record.state === 'object' &&
+        !Array.isArray(record.state)
+          ? (record.state as Record<string, unknown>)
+          : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
+interface RichCodeBlockProps {
+  readonly language: string;
+  readonly code: string;
+  readonly renderCodeContent?: ((props: RichCodeBlockSlotProps) => React.ReactNode) | undefined;
+}
+
+const RichCodeBlock: React.FC<RichCodeBlockProps> = ({ language, code, renderCodeContent }) => {
+  const t = useTranslator();
+  const [copied, setCopied] = useState(false);
+  const [isWrapped, setIsWrapped] = useState(true);
+
+  const handleCopy = () => {
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      void navigator.clipboard.writeText(code);
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+
+  const wrapLabel = isWrapped ? t('chat.code.disableWrap') : t('chat.code.enableWrap');
+
+  return (
+    <div
+      className="my-3 rounded-lg border border-zv-line overflow-hidden bg-zv-code shadow-zv-sm group/code"
+      data-testid="markdown-code-block"
+    >
+      <div className="h-7 px-3 bg-zv-raised border-b border-zv-line flex items-center justify-between text-[11px] text-zv-muted select-none">
+        <span className="font-mono text-zv-secondary font-medium lowercase">
+          {language || 'text'}
+        </span>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setIsWrapped(!isWrapped)}
+            className="p-1 hover:text-zv-primary transition-colors cursor-pointer text-zv-muted rounded hover:bg-zv-hover"
+            title={wrapLabel}
+            aria-label={wrapLabel}
+          >
+            <Icon name="chrome.list" size={12} />
+          </button>
+          <button
+            type="button"
+            onClick={handleCopy}
+            className="px-1.5 py-0.5 hover:text-zv-primary transition-colors cursor-pointer flex items-center gap-1 text-[10.5px] rounded hover:bg-zv-hover"
+            title={t('chat.code.copy')}
+            aria-label={t('chat.code.copy')}
+          >
+            {copied ? (
+              <Icon name="chrome.check" size={11} className="text-zv-success" />
+            ) : (
+              <Icon name="chrome.copy" size={11} />
+            )}
+            <span>{copied ? t('action.copied') : t('action.copy')}</span>
+          </button>
+        </div>
+      </div>
+      <div className="max-h-[500px] overflow-auto">
+        {renderCodeContent ? (
+          renderCodeContent({ language: language || 'plaintext', code, isWrapped })
+        ) : (
+          <pre
+            className={`p-3 font-mono text-[12px] leading-[20px] text-zv-code-plain m-0 ${
+              isWrapped ? 'whitespace-pre-wrap break-words' : 'whitespace-pre'
+            }`}
+          >
+            <code>{code}</code>
+          </pre>
+        )}
+      </div>
+    </div>
+  );
+};
+
+function renderInlineContent(
+  text: string,
+  baseKey: string,
+  onOpenImage: (item: MediaLightboxItem) => void,
+  openPreviewLabel: string,
+): React.ReactNode[] {
+  const elements: React.ReactNode[] = [];
+  let remaining = text;
+  let keyIndex = 0;
+
+  while (remaining.length > 0) {
+    // 1. Inline code: `code`
+    const codeMatch = remaining.match(/^`([^`\n]+)`/);
+    if (codeMatch && codeMatch[1]) {
+      elements.push(
+        <code
+          key={`${baseKey}-code-${keyIndex++}`}
+          className="font-mono text-[11.5px] px-1.5 py-0.5 rounded bg-zv-raised border border-zv-line text-zv-primary"
+        >
+          {codeMatch[1]}
+        </code>,
+      );
+      remaining = remaining.slice(codeMatch[0].length);
+      continue;
+    }
+
+    // 2. Inline image: ![alt](url)
+    const imageMatch = remaining.match(/^!\[([^\]\n]*)\]\(([^)\s]+)\)/);
+    if (imageMatch && imageMatch[2]) {
+      const alt = imageMatch[1] || '';
+      const url = imageMatch[2];
+      if (isSafeMediaUrl(url)) {
+        const mediaKind = inferMediaKindFromUrl(url);
+        if (mediaKind === 'video') {
+          elements.push(
+            <video
+              key={`${baseKey}-vid-${keyIndex++}`}
+              controls
+              preload="metadata"
+              src={url}
+              data-testid="chat-inline-video"
+              className="my-2 max-h-[380px] w-auto max-w-full rounded-xl border border-zv-line-subtle/60 bg-zv-sunken/40 object-contain"
+            />,
+          );
+        } else if (mediaKind === 'audio') {
+          elements.push(
+            <audio
+              key={`${baseKey}-aud-${keyIndex++}`}
+              controls
+              preload="metadata"
+              src={url}
+              data-testid="chat-inline-audio"
+              className="my-1.5 h-9 w-full max-w-md rounded-xl border border-zv-line-subtle/60 bg-zv-sunken/40"
+            />,
+          );
+        } else {
+          elements.push(
+            <button
+              key={`${baseKey}-img-${keyIndex++}`}
+              type="button"
+              onClick={() => onOpenImage({ src: url, alt })}
+              title={openPreviewLabel}
+              aria-label={alt || openPreviewLabel}
+              data-testid="chat-inline-image"
+              className="my-1.5 inline-block overflow-hidden rounded-xl border border-zv-line-subtle/60 bg-transparent hover:border-zv-line transition-colors cursor-zoom-in"
+            >
+              <img
+                src={url}
+                alt={alt}
+                loading="lazy"
+                className="max-h-[380px] w-auto max-w-full rounded-xl object-contain block"
+              />
+            </button>,
+          );
+        }
+      }
+      remaining = remaining.slice(imageMatch[0].length);
+      continue;
+    }
+
+    // 3. Link: [label](url)
+    const linkMatch = remaining.match(/^\[([^\]\n]+)\]\(([^)\s]+)\)/);
+    if (linkMatch && linkMatch[1] && linkMatch[2]) {
+      const label = linkMatch[1];
+      const url = linkMatch[2];
+      if (isSafeLinkUrl(url)) {
+        const isExternal = url.startsWith('http://') || url.startsWith('https://');
+        elements.push(
+          <a
+            key={`${baseKey}-link-${keyIndex++}`}
+            href={url}
+            target={isExternal ? '_blank' : undefined}
+            rel={isExternal ? 'noopener noreferrer' : undefined}
+            className="text-zv-accent hover:underline underline-offset-2"
+          >
+            {label}
+          </a>,
+        );
+      } else {
+        elements.push(<span key={`${baseKey}-unsafe-${keyIndex++}`}>{label}</span>);
+      }
+      remaining = remaining.slice(linkMatch[0].length);
+      continue;
+    }
+
+    // 4. Bold: **text** or __text__
+    const boldMatch = remaining.match(/^(\*\*|__)(.+?)\1/);
+    if (boldMatch && boldMatch[2]) {
+      elements.push(
+        <strong key={`${baseKey}-bold-${keyIndex++}`} className="font-semibold text-zv-primary">
+          {renderInlineContent(
+            boldMatch[2],
+            `${baseKey}-b-${keyIndex}`,
+            onOpenImage,
+            openPreviewLabel,
+          )}
+        </strong>,
+      );
+      remaining = remaining.slice(boldMatch[0].length);
+      continue;
+    }
+
+    // 5. Strikethrough: ~~text~~
+    const strikeMatch = remaining.match(/^~~(.+?)~~/);
+    if (strikeMatch && strikeMatch[1]) {
+      elements.push(
+        <del key={`${baseKey}-del-${keyIndex++}`} className="line-through text-zv-muted">
+          {renderInlineContent(
+            strikeMatch[1],
+            `${baseKey}-s-${keyIndex}`,
+            onOpenImage,
+            openPreviewLabel,
+          )}
+        </del>,
+      );
+      remaining = remaining.slice(strikeMatch[0].length);
+      continue;
+    }
+
+    // 6. Italic: *text* or _text_
+    const italicMatch = remaining.match(/^(\*|_)(.+?)\1/);
+    if (italicMatch && italicMatch[2]) {
+      elements.push(
+        <em key={`${baseKey}-italic-${keyIndex++}`} className="italic text-zv-secondary">
+          {renderInlineContent(
+            italicMatch[2],
+            `${baseKey}-i-${keyIndex}`,
+            onOpenImage,
+            openPreviewLabel,
+          )}
+        </em>,
+      );
+      remaining = remaining.slice(italicMatch[0].length);
+      continue;
+    }
+
+    const nextSpecialIndex = remaining.search(/[`![*_~]/);
+    if (nextSpecialIndex === -1) {
+      elements.push(<span key={`${baseKey}-txt-${keyIndex++}`}>{remaining}</span>);
+      break;
+    } else if (nextSpecialIndex > 0) {
+      elements.push(
+        <span key={`${baseKey}-txt-${keyIndex++}`}>{remaining.slice(0, nextSpecialIndex)}</span>,
+      );
+      remaining = remaining.slice(nextSpecialIndex);
+    } else {
+      elements.push(<span key={`${baseKey}-txt-${keyIndex++}`}>{remaining[0]}</span>);
+      remaining = remaining.slice(1);
+    }
+  }
+
+  return elements;
+}
+
+export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
+  content,
+  attachments,
+  widgetIds,
+  isStreaming = false,
+  className = '',
+  onOpenLightbox,
+  renderCodeContent,
+  renderWidget,
+}) => {
+  const t = useTranslator();
+  const uniquePrefix = useId();
+  const [internalLightboxItem, setInternalLightboxItem] = useState<MediaLightboxItem | null>(null);
+
+  const handleOpenImage = useCallback(
+    (item: MediaLightboxItem) => {
+      if (onOpenLightbox) {
+        onOpenLightbox(item);
+      } else {
+        setInternalLightboxItem(item);
+      }
+    },
+    [onOpenLightbox],
+  );
+
+  const openPreviewLabel = t('chat.media.openPreview');
+  const downloadFileLabel = t('chat.media.downloadFile');
+
+  const hasContent = Boolean(content && content.length > 0);
+  const hasAttachments = Boolean(attachments && attachments.length > 0);
+  const hasWidgets = Boolean(widgetIds && widgetIds.length > 0);
+
+  if (!hasContent && !hasAttachments && !hasWidgets) {
+    return null;
+  }
+
+  const renderedFenceWidgetIds = new Set<string>();
+  const blocks: React.ReactNode[] = [];
+
+  if (hasContent) {
+    const lines = content.replace(/\r\n/g, '\n').split('\n');
+    let i = 0;
+    let blockKey = 0;
+
+    while (i < lines.length) {
+      const line = lines[i] ?? '';
+
+      // 1. Fenced code block or inline PrismUI fence: ```[language]
+      if (line.trim().startsWith('```')) {
+        const language = line.trim().slice(3).trim();
+        const codeLines: string[] = [];
+        i += 1;
+        while (i < lines.length && !(lines[i] ?? '').trim().startsWith('```')) {
+          codeLines.push(lines[i] ?? '');
+          i += 1;
+        }
+        const hasClosingFence = i < lines.length && (lines[i] ?? '').trim().startsWith('```');
+        i += 1;
+        const rawCode = codeLines.join('\n');
+
+        if (hasClosingFence) {
+          const prismSpec = tryParsePrismFence(language, rawCode);
+          if (prismSpec && renderWidget) {
+            if (prismSpec.id) {
+              renderedFenceWidgetIds.add(prismSpec.id);
+            }
+            const wKey = `${uniquePrefix}-prism-fence-${blockKey++}`;
+            blocks.push(
+              <div key={wKey} className="my-2" data-testid="chat-inline-prism-fence">
+                {renderWidget(prismSpec, wKey)}
+              </div>,
+            );
+            continue;
+          }
+        }
+
+        blocks.push(
+          <RichCodeBlock
+            key={`${uniquePrefix}-block-${blockKey++}`}
+            language={language}
+            code={rawCode}
+            renderCodeContent={renderCodeContent}
+          />,
+        );
+        continue;
+      }
+
+      // 2. Standalone image / media line: ![alt](url)
+      const standaloneImageMatch = line.trim().match(/^!\[([^\]\n]*)\]\(([^)\s]+)\)$/);
+      if (standaloneImageMatch && standaloneImageMatch[2]) {
+        const alt = standaloneImageMatch[1] || '';
+        const url = standaloneImageMatch[2];
+        if (isSafeMediaUrl(url)) {
+          const mediaKind = inferMediaKindFromUrl(url);
+          if (mediaKind === 'video') {
+            blocks.push(
+              <div key={`${uniquePrefix}-block-${blockKey++}`} className="my-2">
+                <video
+                  controls
+                  preload="metadata"
+                  src={url}
+                  data-testid="chat-inline-video"
+                  className="max-h-[380px] w-auto max-w-full rounded-xl border border-zv-line-subtle/60 bg-zv-sunken/40 object-contain"
+                />
+              </div>,
+            );
+          } else if (mediaKind === 'audio') {
+            blocks.push(
+              <div key={`${uniquePrefix}-block-${blockKey++}`} className="my-1.5">
+                <audio
+                  controls
+                  preload="metadata"
+                  src={url}
+                  data-testid="chat-inline-audio"
+                  className="h-9 w-full max-w-md rounded-xl border border-zv-line-subtle/60 bg-zv-sunken/40"
+                />
+              </div>,
+            );
+          } else {
+            blocks.push(
+              <div key={`${uniquePrefix}-block-${blockKey++}`} className="my-2">
+                <button
+                  type="button"
+                  onClick={() => handleOpenImage({ src: url, alt })}
+                  title={openPreviewLabel}
+                  aria-label={alt || openPreviewLabel}
+                  data-testid="chat-inline-image"
+                  className="inline-block overflow-hidden rounded-xl border border-zv-line-subtle/60 bg-transparent hover:border-zv-line transition-colors cursor-zoom-in"
+                >
+                  <img
+                    src={url}
+                    alt={alt}
+                    loading="lazy"
+                    className="max-h-[380px] w-auto max-w-full rounded-xl object-contain block"
+                  />
+                </button>
+              </div>,
+            );
+          }
+          i += 1;
+          continue;
+        }
+      }
+
+      // 3. Headings: #, ##, ###, ####, #####, ######
+      const headingMatch = line.match(/^(#{1,6})\s+(.*)$/);
+      if (headingMatch && headingMatch[1] && headingMatch[2] !== undefined) {
+        const level = headingMatch[1].length;
+        const text = headingMatch[2];
+        const inline = renderInlineContent(
+          text,
+          `${uniquePrefix}-h-${blockKey}`,
+          handleOpenImage,
+          openPreviewLabel,
+        );
+
+        switch (level) {
+          case 1:
+            blocks.push(
+              <h1
+                key={`${uniquePrefix}-block-${blockKey++}`}
+                className="text-[17px] font-semibold text-zv-primary mt-3.5 mb-1.5 leading-snug tracking-tight"
+              >
+                {inline}
+              </h1>,
+            );
+            break;
+          case 2:
+            blocks.push(
+              <h2
+                key={`${uniquePrefix}-block-${blockKey++}`}
+                className="text-[15px] font-semibold text-zv-primary mt-3 mb-1.5 leading-snug tracking-tight"
+              >
+                {inline}
+              </h2>,
+            );
+            break;
+          case 3:
+            blocks.push(
+              <h3
+                key={`${uniquePrefix}-block-${blockKey++}`}
+                className="text-[13.5px] font-medium text-zv-primary mt-2.5 mb-1 leading-snug"
+              >
+                {inline}
+              </h3>,
+            );
+            break;
+          default:
+            blocks.push(
+              <h4
+                key={`${uniquePrefix}-block-${blockKey++}`}
+                className="text-[12.5px] font-medium text-zv-primary mt-2 mb-1"
+              >
+                {inline}
+              </h4>,
+            );
+            break;
+        }
+        i += 1;
+        continue;
+      }
+
+      // 4. Horizontal Rule
+      if (/^(?:---|\*\*\*|___)\s*$/.test(line.trim())) {
+        blocks.push(
+          <hr
+            key={`${uniquePrefix}-block-${blockKey++}`}
+            className="my-3 border-t border-zv-line"
+          />,
+        );
+        i += 1;
+        continue;
+      }
+
+      // 5. Blockquotes: > quote
+      if (line.trim().startsWith('>')) {
+        const quoteLines: string[] = [];
+        while (i < lines.length && (lines[i] ?? '').trim().startsWith('>')) {
+          quoteLines.push((lines[i] ?? '').replace(/^>\s?/, ''));
+          i += 1;
+        }
+        blocks.push(
+          <blockquote
+            key={`${uniquePrefix}-block-${blockKey++}`}
+            className="border-l-2 border-zv-line-strong pl-3.5 my-2 text-zv-muted italic text-[12.5px] leading-relaxed"
+          >
+            {quoteLines.map((qLine, qIdx) => (
+              <div key={qIdx}>
+                {renderInlineContent(
+                  qLine,
+                  `${uniquePrefix}-q-${qIdx}`,
+                  handleOpenImage,
+                  openPreviewLabel,
+                )}
+              </div>
+            ))}
+          </blockquote>,
+        );
+        continue;
+      }
+
+      // 6. Tables: lines with | col | col |
+      if (
+        line.trim().startsWith('|') &&
+        i + 1 < lines.length &&
+        (lines[i + 1] ?? '').includes('|') &&
+        (lines[i + 1] ?? '').includes('-')
+      ) {
+        const tableLines: string[] = [];
+        while (i < lines.length && (lines[i] ?? '').trim().startsWith('|')) {
+          tableLines.push(lines[i] ?? '');
+          i += 1;
+        }
+        if (tableLines.length >= 2) {
+          const headerCells = (tableLines[0] ?? '')
+            .split('|')
+            .slice(1, -1)
+            .map((c) => c.trim());
+          const bodyLines = tableLines.slice(2);
+
+          blocks.push(
+            <div
+              key={`${uniquePrefix}-block-${blockKey++}`}
+              className="overflow-x-auto my-3 rounded-lg border border-zv-line"
+            >
+              <table className="w-full border-collapse text-[12px] text-left">
+                <thead className="bg-zv-raised border-b border-zv-line text-zv-primary font-medium">
+                  <tr>
+                    {headerCells.map((h, hIdx) => (
+                      <th
+                        key={hIdx}
+                        className="px-3 py-1.5 border-r border-zv-line last:border-r-0"
+                      >
+                        {renderInlineContent(
+                          h,
+                          `${uniquePrefix}-th-${hIdx}`,
+                          handleOpenImage,
+                          openPreviewLabel,
+                        )}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {bodyLines.map((bLine, rIdx) => {
+                    const cells = bLine
+                      .split('|')
+                      .slice(1, -1)
+                      .map((c) => c.trim());
+                    return (
+                      <tr
+                        key={rIdx}
+                        className="border-b border-zv-line-subtle last:border-b-0 hover:bg-zv-hover/40 transition-colors"
+                      >
+                        {cells.map((cell, cIdx) => (
+                          <td
+                            key={cIdx}
+                            className="px-3 py-1.5 border-r border-zv-line-subtle last:border-r-0 text-zv-secondary"
+                          >
+                            {renderInlineContent(
+                              cell,
+                              `${uniquePrefix}-td-${rIdx}-${cIdx}`,
+                              handleOpenImage,
+                              openPreviewLabel,
+                            )}
+                          </td>
+                        ))}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>,
+          );
+          continue;
+        }
+      }
+
+      // 7. Lists: unordered (- or * or +) and ordered (\d+.)
+      const isUnordered = /^(\s*)(?:[-*+])\s+(.*)$/.test(line);
+      const isOrdered = /^(\s*)\d+\.\s+(.*)$/.test(line);
+
+      if (isUnordered || isOrdered) {
+        const isListOrdered = isOrdered;
+        const listItems: Array<{ indent: number; text: string }> = [];
+
+        while (i < lines.length) {
+          const currentLine = lines[i] ?? '';
+          const uMatch = currentLine.match(/^(\s*)(?:[-*+])\s+(.*)$/);
+          const oMatch = currentLine.match(/^(\s*)\d+\.\s+(.*)$/);
+          if (isListOrdered && oMatch && oMatch[1] !== undefined && oMatch[2] !== undefined) {
+            listItems.push({ indent: oMatch[1].length, text: oMatch[2] });
+            i += 1;
+          } else if (!isListOrdered && uMatch && uMatch[1] !== undefined && uMatch[2] !== undefined) {
+            listItems.push({ indent: uMatch[1].length, text: uMatch[2] });
+            i += 1;
+          } else {
+            break;
+          }
+        }
+
+        if (isListOrdered) {
+          blocks.push(
+            <ol
+              key={`${uniquePrefix}-block-${blockKey++}`}
+              className="list-decimal pl-5 my-2 flex flex-col gap-1 text-[13px] leading-relaxed text-zv-primary"
+            >
+              {listItems.map((item, itemIdx) => (
+                <li key={itemIdx}>
+                  {renderInlineContent(
+                    item.text,
+                    `${uniquePrefix}-oli-${itemIdx}`,
+                    handleOpenImage,
+                    openPreviewLabel,
+                  )}
+                </li>
+              ))}
+            </ol>,
+          );
+        } else {
+          blocks.push(
+            <ul
+              key={`${uniquePrefix}-block-${blockKey++}`}
+              className="list-disc pl-5 my-2 flex flex-col gap-1 text-[13px] leading-relaxed text-zv-primary"
+            >
+              {listItems.map((item, itemIdx) => (
+                <li key={itemIdx}>
+                  {renderInlineContent(
+                    item.text,
+                    `${uniquePrefix}-uli-${itemIdx}`,
+                    handleOpenImage,
+                    openPreviewLabel,
+                  )}
+                </li>
+              ))}
+            </ul>,
+          );
+        }
+        continue;
+      }
+
+      // 8. Empty lines: skip
+      if (!line.trim()) {
+        i += 1;
+        continue;
+      }
+
+      // 9. Paragraph: collect consecutive non-empty lines
+      const paragraphLines: string[] = [];
+      while (
+        i < lines.length &&
+        (lines[i] ?? '').trim() &&
+        !(lines[i] ?? '').trim().startsWith('```') &&
+        !/^!\[([^\]\n]*)\]\(([^)\s]+)\)$/.test((lines[i] ?? '').trim()) &&
+        !(lines[i] ?? '').match(/^#{1,6}\s+/) &&
+        !(lines[i] ?? '').trim().startsWith('>') &&
+        !/^(?:---|\*\*\*|___)\s*$/.test((lines[i] ?? '').trim()) &&
+        !/^(\s*)(?:[-*+]|\d+\.)\s+/.test(lines[i] ?? '') &&
+        !(lines[i] ?? '').trim().startsWith('|')
+      ) {
+        paragraphLines.push(lines[i] ?? '');
+        i += 1;
+      }
+
+      blocks.push(
+        <p
+          key={`${uniquePrefix}-block-${blockKey++}`}
+          className="leading-[22px] text-zv-primary my-1.5 font-normal text-[13px] break-words"
+        >
+          {paragraphLines.map((pLine, pIdx) => (
+            <React.Fragment key={pIdx}>
+              {pIdx > 0 && <br />}
+              {renderInlineContent(
+                pLine,
+                `${uniquePrefix}-p-${blockKey}-${pIdx}`,
+                handleOpenImage,
+                openPreviewLabel,
+              )}
+            </React.Fragment>
+          ))}
+        </p>,
+      );
+    }
+  }
+
+  const imageAttachments = (attachments ?? []).filter(
+    (att) => att.kind === 'image' || att.mimeType.toLowerCase().startsWith('image/'),
+  );
+  const videoAttachments = (attachments ?? []).filter(
+    (att) =>
+      att.kind === 'video' ||
+      (!imageAttachments.includes(att) && att.mimeType.toLowerCase().startsWith('video/')),
+  );
+  const audioAttachments = (attachments ?? []).filter(
+    (att) =>
+      att.kind === 'audio' ||
+      (!imageAttachments.includes(att) &&
+        !videoAttachments.includes(att) &&
+        att.mimeType.toLowerCase().startsWith('audio/')),
+  );
+  const fileAttachments = (attachments ?? []).filter(
+    (att) =>
+      !imageAttachments.includes(att) &&
+      !videoAttachments.includes(att) &&
+      !audioAttachments.includes(att),
+  );
+
+  const remainingWidgetIds = (widgetIds ?? []).filter((id) => !renderedFenceWidgetIds.has(id));
+
+  return (
+    <div className={`markdown-body select-text flex flex-col gap-1.5 ${className}`}>
+      {blocks.length > 0 && <div>{blocks}</div>}
+
+      {/* Inline Image Attachments (Chrome-less, natural flow) */}
+      {imageAttachments.length > 0 && (
+        <div
+          className="my-1 flex flex-wrap items-start gap-2.5"
+          data-testid="chat-image-attachments"
+        >
+          {imageAttachments.map((att) => {
+            const src = resolveAttachmentSource(att);
+            if (!src) return null;
+            return (
+              <button
+                key={att.id}
+                type="button"
+                onClick={() =>
+                  handleOpenImage({
+                    src,
+                    alt: att.name,
+                    name: att.name,
+                    mimeType: att.mimeType,
+                  })
+                }
+                title={openPreviewLabel}
+                aria-label={att.name || openPreviewLabel}
+                data-testid="chat-inline-image"
+                className="inline-block overflow-hidden rounded-xl border border-zv-line-subtle/60 bg-transparent hover:border-zv-line transition-colors cursor-zoom-in"
+              >
+                <img
+                  src={src}
+                  alt={att.name}
+                  loading="lazy"
+                  className="max-h-[380px] w-auto max-w-full rounded-xl object-contain block"
+                />
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Inline Video Attachments */}
+      {videoAttachments.length > 0 && (
+        <div className="my-1 flex flex-col gap-2" data-testid="chat-video-attachments">
+          {videoAttachments.map((att) => {
+            const src = resolveAttachmentSource(att);
+            if (!src) return null;
+            return (
+              <video
+                key={att.id}
+                controls
+                preload="metadata"
+                src={src}
+                data-testid="chat-inline-video"
+                className="max-h-[380px] w-auto max-w-full rounded-xl border border-zv-line-subtle/60 bg-zv-sunken/40 object-contain"
+              />
+            );
+          })}
+        </div>
+      )}
+
+      {/* Inline Audio Attachments */}
+      {audioAttachments.length > 0 && (
+        <div className="my-1 flex flex-col gap-1.5" data-testid="chat-audio-attachments">
+          {audioAttachments.map((att) => {
+            const src = resolveAttachmentSource(att);
+            if (!src) return null;
+            return (
+              <audio
+                key={att.id}
+                controls
+                preload="metadata"
+                src={src}
+                data-testid="chat-inline-audio"
+                className="h-9 w-full max-w-md rounded-xl border border-zv-line-subtle/60 bg-zv-sunken/40"
+              />
+            );
+          })}
+        </div>
+      )}
+
+      {/* Inline Document / File Pill Chips */}
+      {fileAttachments.length > 0 && (
+        <div
+          className="my-1 flex flex-wrap items-center gap-1.5"
+          data-testid="chat-file-attachments"
+        >
+          {fileAttachments.map((att) => {
+            const src = resolveAttachmentSource(att);
+            const formattedSize = formatAttachmentSize(att.sizeBytes);
+            return (
+              <div
+                key={att.id}
+                data-testid="chat-inline-file-pill"
+                className="inline-flex items-center gap-2 rounded-full border border-zv-line-subtle/80 bg-zv-raised/70 px-3 py-1 text-[12px] text-zv-primary hover:border-zv-line hover:bg-zv-hover transition-colors"
+              >
+                <Icon name="chrome.file-text" size={13} className="text-zv-accent shrink-0" />
+                <span className="max-w-[220px] truncate font-medium">{att.name}</span>
+                {formattedSize ? (
+                  <span className="font-mono text-[10.5px] text-zv-muted shrink-0">
+                    {formattedSize}
+                  </span>
+                ) : null}
+                {src ? (
+                  <a
+                    href={src}
+                    download={att.name}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={downloadFileLabel}
+                    aria-label={downloadFileLabel}
+                    className="ml-0.5 flex size-5 items-center justify-center rounded-full text-zv-muted hover:bg-zv-overlay hover:text-zv-primary transition-colors"
+                  >
+                    <Icon name="chrome.download" size={12} />
+                  </a>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Inline Living Surface Widgets attached by ID */}
+      {remainingWidgetIds.length > 0 && renderWidget && (
+        <div className="my-1 flex flex-col gap-2" data-testid="chat-inline-widgets">
+          {remainingWidgetIds.map((widgetId) => {
+            const wKey = `${uniquePrefix}-widget-${widgetId}`;
+            return <div key={wKey}>{renderWidget(widgetId, wKey)}</div>;
+          })}
+        </div>
+      )}
+
+      {isStreaming && (
+        <span className="inline-block w-1.5 h-3.5 bg-zv-accent-solid animate-pulse align-middle" />
+      )}
+
+      {/* Self-contained Media Lightbox fallback when parent does not manage one */}
+      {!onOpenLightbox && (
+        <MediaLightbox
+          item={internalLightboxItem}
+          onClose={() => setInternalLightboxItem(null)}
+        />
+      )}
+    </div>
+  );
+};

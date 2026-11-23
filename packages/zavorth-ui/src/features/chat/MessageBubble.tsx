@@ -4,6 +4,8 @@ import type { ChatMessage } from './types';
 import { ActionApprovalCard } from './ActionApprovalCard';
 import { useTranslator } from '../../i18n';
 import { TurnTokenomicsBadge } from './TurnTokenomicsBadge';
+import { RichMessageBody, type RichMessageBodyProps } from './RichMessageBody';
+import type { MediaLightboxItem } from './MediaLightbox';
 
 export interface MessageBubbleProps {
   readonly message: ChatMessage;
@@ -12,6 +14,9 @@ export interface MessageBubbleProps {
   readonly onReject?: ((approvalId: string, reason?: string) => void) | undefined;
   readonly onDefer?: ((approvalId: string) => void) | undefined;
   readonly onCustomFeedback?: ((approvalId: string, feedback: string) => void) | undefined;
+  readonly onOpenLightbox?: ((item: MediaLightboxItem) => void) | undefined;
+  readonly renderCodeContent?: RichMessageBodyProps['renderCodeContent'];
+  readonly renderWidget?: RichMessageBodyProps['renderWidget'];
   readonly className?: string | undefined;
 }
 
@@ -24,6 +29,9 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
   onReject,
   onDefer,
   onCustomFeedback,
+  onOpenLightbox,
+  renderCodeContent,
+  renderWidget,
   className = '',
 }) => {
   const t = useTranslator();
@@ -60,14 +68,23 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
               className="opacity-0 group-hover:opacity-100 transition-opacity p-0.5 rounded hover:bg-zv-hover hover:text-zv-primary text-zv-muted cursor-pointer"
               title={t('chat.bubble.copyMessage')}
             >
-              <span className="text-[10px]">{isCopied ? t('action.copied') : t('action.copy')}</span>
+              <span className="text-[10px]">
+                {isCopied ? t('action.copied') : t('action.copy')}
+              </span>
             </button>
           </div>
         </div>
 
         {/* Message Content */}
-        <div className="text-[13.5px] leading-relaxed whitespace-pre-wrap break-words text-zv-primary font-sans select-text">
-          {message.content}
+        <div className="text-[13.5px] leading-relaxed break-words text-zv-primary font-sans select-text">
+          <RichMessageBody
+            content={message.content}
+            attachments={message.attachments}
+            widgetIds={message.widgetIds}
+            onOpenLightbox={onOpenLightbox}
+            renderCodeContent={renderCodeContent}
+            renderWidget={renderWidget}
+          />
         </div>
       </div>
     );
@@ -80,9 +97,13 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
       <div className="flex items-center justify-between text-[11px] text-zv-muted select-none">
         <div className="flex items-center gap-1.5">
           <span className="w-2 h-2 rounded-full bg-zv-accent animate-pulse" />
-          <span className="font-semibold text-zv-secondary text-[12px]">{t('chat.bubble.author')}</span>
+          <span className="font-semibold text-zv-secondary text-[12px]">
+            {t('chat.bubble.author')}
+          </span>
           {message.isStreaming && (
-            <span className="text-[10.5px] font-mono text-zv-accent">{t('chat.bubble.generating')}</span>
+            <span className="text-[10.5px] font-mono text-zv-accent">
+              {t('chat.bubble.generating')}
+            </span>
           )}
         </div>
 
@@ -116,7 +137,9 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
                 </span>
               )}
             </div>
-            <span className="text-zv-muted text-[10px]">{isThinkingOpen ? t('action.hide') : t('action.show')}</span>
+            <span className="text-zv-muted text-[10px]">
+              {isThinkingOpen ? t('action.hide') : t('action.show')}
+            </span>
           </button>
 
           {isThinkingOpen && (
@@ -135,14 +158,22 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
               ? {
                   maxHeight: '260px',
                   overflow: 'hidden',
-                  maskImage: 'linear-gradient(to bottom, black 65%, transparent 100%)',
-                  WebkitMaskImage: 'linear-gradient(to bottom, black 65%, transparent 100%)',
+                  maskImage: 'linear-gradient(to bottom, #000 65%, transparent 100%)',
+                  WebkitMaskImage: 'linear-gradient(to bottom, #000 65%, transparent 100%)',
                 }
               : undefined
           }
-          className="text-[13.5px] leading-relaxed text-zv-primary whitespace-pre-wrap break-words select-text"
+          className="text-[13.5px] leading-relaxed text-zv-primary break-words select-text"
         >
-          {message.content}
+          <RichMessageBody
+            content={message.content}
+            attachments={message.attachments}
+            widgetIds={message.widgetIds}
+            isStreaming={message.isStreaming}
+            onOpenLightbox={onOpenLightbox}
+            renderCodeContent={renderCodeContent}
+            renderWidget={renderWidget}
+          />
         </div>
 
         {/* Long Message Expansion Toggle */}
@@ -170,7 +201,7 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
         />
       )}
 
-      {/* Turn Tokenomics Footer (Custo por Turno) */}
+      {/* Turn Tokenomics Footer */}
       {message.tokenomics && (
         <div className="mt-1 pt-1 border-t border-zv-line-subtle/30 flex items-center justify-between">
           <TurnTokenomicsBadge tokenomics={message.tokenomics} />

@@ -123,10 +123,30 @@ export interface SessionHistoryResult {
   readonly gatewaySessionTools: readonly Record<string, unknown>[] | null;
 }
 
+export type GatewayAttachmentKind = 'image' | 'audio' | 'video' | 'file';
+
+export interface GatewayAttachment {
+  readonly id: string;
+  readonly kind: GatewayAttachmentKind;
+  readonly name: string;
+  readonly mimeType: string;
+  readonly url?: string;
+  readonly dataUrl?: string;
+  readonly filePath?: string;
+  readonly artifactId?: string;
+  readonly sizeBytes?: number;
+  readonly durationMs?: number;
+  readonly width?: number;
+  readonly height?: number;
+  readonly previewText?: string;
+  readonly origin?: 'upload' | 'paste' | 'agent' | 'artifact';
+}
+
 export interface SessionSendParams {
   readonly sessionId: SessionId;
   readonly message: string;
   readonly platform?: string;
+  readonly attachments?: readonly GatewayAttachment[];
 }
 
 export interface SessionSendResult {
@@ -267,6 +287,7 @@ export interface RoomSendParams {
   /** The session the message came from; the host records it, never routes to it. */
   readonly sessionId?: SessionId;
   readonly platform?: string;
+  readonly attachments?: readonly GatewayAttachment[];
 }
 
 export interface RoomSendResult {
@@ -315,6 +336,10 @@ export interface RoomMessageEventPayload {
   readonly role: 'user' | 'assistant';
   readonly content: string;
   readonly at: string;
+  readonly attachments?: readonly unknown[];
+  readonly mediaUrls?: readonly string[];
+  readonly widgetSpec?: Record<string, unknown>;
+  readonly widgetSpecs?: readonly Record<string, unknown>[];
 }
 
 /** A piece of a member's answer, as it is being written. */
@@ -340,6 +365,10 @@ export interface RoomHistoryEntry {
   readonly role: 'user' | 'assistant';
   readonly content: string;
   readonly at: string;
+  readonly attachments?: readonly unknown[];
+  readonly mediaUrls?: readonly string[];
+  readonly widgetSpec?: Record<string, unknown>;
+  readonly widgetSpecs?: readonly Record<string, unknown>[];
 }
 
 export interface RoomHistoryParams {
@@ -836,6 +865,10 @@ export interface MessageCompletePayload {
   readonly role?: 'user' | 'assistant' | 'system';
   readonly usage?: UsagePayload;
   readonly outcome: 'success' | 'error' | 'interrupted' | 'stopped';
+  readonly attachments?: readonly unknown[];
+  readonly mediaUrls?: readonly string[];
+  readonly widgetSpec?: Record<string, unknown>;
+  readonly widgetSpecs?: readonly Record<string, unknown>[];
 }
 
 export interface MessageInterimPayload {
@@ -1215,6 +1248,7 @@ export interface RuntimePromptSubmitParams {
   readonly message: string;
   /** The calling surface; the Gateway records it on the turn. */
   readonly platform?: 'desktop' | 'web';
+  readonly attachments?: readonly GatewayAttachment[];
 }
 
 /** Params for `session.interrupt` (stop the running turn). */
