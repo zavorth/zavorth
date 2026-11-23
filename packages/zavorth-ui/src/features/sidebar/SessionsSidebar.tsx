@@ -1023,7 +1023,7 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
                 aria-label={t('display.options')}
                 aria-expanded={displayOptionsOpen}
                 aria-controls={DISPLAY_OPTIONS_POPOVER_ID}
-                data-testid="sidebar-triage-filter-button"
+                data-testid="sidebar-display-options-button"
               >
                 <IconFilter size={12} />
                 {showFilterActiveDot && (

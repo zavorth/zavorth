@@ -25,15 +25,6 @@ export interface MarketplaceViewProps {
   readonly className?: string;
 }
 
-const DEFAULT_SAMPLE_TOOLS: readonly ConnectorTool[] = [
-  { id: 'query_records', name: 'Query Records', description: 'Query structured records from this source', permission: 'allow' },
-  { id: 'read_resource', name: 'Read Resource', description: 'Inspect detailed entity data and metadata', permission: 'allow' },
-  { id: 'create_entry', name: 'Create Entry', description: 'Create new records or draft objects', permission: 'approval' },
-  { id: 'update_entry', name: 'Update Entry', description: 'Modify existing records and entities', permission: 'approval' },
-  { id: 'delete_entry', name: 'Delete Entry', description: 'Permanently remove resources', permission: 'deny' },
-  { id: 'dispatch_action', name: 'Dispatch Action', description: 'Execute external API webhook or side-effect', permission: 'approval' },
-];
-
 export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
   operations,
   initialPlugins = [],
@@ -55,7 +46,9 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
   const [selectedItem, setSelectedItem] = useState<MarketplaceItem | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [busyItems, setBusyItems] = useState<ReadonlySet<string>>(new Set());
+  const [testingSkillId, setTestingSkillId] = useState<string | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Dynamic Catalog State
   const [plugins, setPlugins] = useState<readonly MarketplaceItem[]>(initialPlugins);
@@ -108,9 +101,23 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [showAddModal, selectedItem]);
 
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) {
+        clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
   const showToast = (msg: string) => {
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+    }
     setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3000);
+    toastTimerRef.current = setTimeout(() => {
+      setToastMessage(null);
+      toastTimerRef.current = null;
+    }, 3000);
   };
 
   const loadCatalog = async () => {
@@ -126,11 +133,10 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
       const applyPermissions = (items: readonly MarketplaceItem[]) =>
         items.map((item) => {
           const itemPerms = savedPermissions[item.id];
-          if (!itemPerms) return item;
-          const baseTools = item.tools ?? DEFAULT_SAMPLE_TOOLS;
+          if (!itemPerms || !item.tools || item.tools.length === 0) return item;
           return {
             ...item,
-            tools: baseTools.map((tool) => ({
+            tools: item.tools.map((tool) => ({
               ...tool,
               permission: itemPerms[tool.id] ?? tool.permission,
             })),
@@ -187,17 +193,36 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
             : `${t('marketplace.available')}: ${item.name}`
         );
       } else {
-        showToast(`Operation failed for: ${item.name}`);
+        showToast(t('marketplace.error.toggleInstall', { name: item.name }));
       }
     } catch (err) {
       console.error('[MarketplaceView] Error toggling install:', err);
-      showToast(`Operation failed: ${err instanceof Error ? err.message : String(err)}`);
+      showToast(t('marketplace.error.toggleInstall', { name: item.name }));
     } finally {
       setBusyItems((prev) => {
         const next = new Set(prev);
         next.delete(item.id);
         return next;
       });
+    }
+  };
+
+  const handleTestSkill = async (skill: MarketplaceItem) => {
+    if (!operations?.testSkill || testingSkillId === skill.id) return;
+    setTestingSkillId(skill.id);
+    try {
+      const result = await operations.testSkill(skill);
+      const customMsg = result.message?.trim();
+      if (result.ok) {
+        showToast(customMsg || t('marketplace.skill.testPassed', { name: skill.name }));
+      } else {
+        showToast(customMsg || t('marketplace.skill.testFailed', { name: skill.name }));
+      }
+    } catch (err) {
+      console.error('[MarketplaceView] Skill test failed:', err);
+      showToast(t('marketplace.skill.testFailed', { name: skill.name }));
+    } finally {
+      setTestingSkillId((prev) => (prev === skill.id ? null : prev));
     }
   };
 
@@ -212,7 +237,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
       }
 
       const updateTools = (tools?: readonly ConnectorTool[]) =>
-        (tools ?? DEFAULT_SAMPLE_TOOLS).map((tool) =>
+        (tools ?? []).map((tool) =>
           tool.id === toolId ? { ...tool, permission } : tool
         );
 
@@ -227,7 +252,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
       }
     } catch (err) {
       console.error('[MarketplaceView] Error changing tool permission:', err);
-      showToast('Could not update tool permission');
+      showToast(t('marketplace.error.updatePermission'));
     }
   };
 
@@ -247,7 +272,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
       if (operations?.addCustomItem) {
         const ok = await operations.addCustomItem(payload);
         if (ok) {
-          showToast(`Extension '${name}' added.`);
+          showToast(t('marketplace.toast.customAdded', { name }));
           setShowAddModal(false);
           setAddName('');
           setAddDesc('');
@@ -298,12 +323,6 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
     });
   }, [activeCollection, activeTab, skillFilter, viewMode, searchQuery]);
 
-  // Yours Mode Table Inventory Items
-  const installedItems = useMemo(
-    () => [...plugins, ...skills].filter((i) => i.installed),
-    [plugins, skills]
-  );
-
   /* ---------------- CARD COMPONENT (2-Column Grid) ---------------- */
   const renderCard = (item: MarketplaceItem, index: number) => {
     const isBusy = busyItems.has(item.id);
@@ -329,7 +348,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                 {item.name}
               </span>
               {item.installed && (
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0 zv-animate-pulse-soft" />
+                <span className="w-1.5 h-1.5 rounded-full bg-zv-success-solid shrink-0 zv-animate-pulse-soft" />
               )}
             </div>
             <p className="text-xs text-zv-secondary line-clamp-2 mt-0.5 leading-relaxed">
@@ -350,7 +369,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
             aria-label={item.installed ? t('marketplace.uninstall') : t('marketplace.install')}
             className={`group/btn px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
               item.installed
-                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-rose-500/10 hover:text-rose-500'
+                ? 'bg-zv-success-soft text-zv-success hover:bg-zv-danger-soft hover:text-zv-danger'
                 : 'bg-zv-canvas hover:bg-zv-primary hover:text-zv-canvas text-zv-primary border border-zv-line/40 hover:border-transparent shadow-xs'
             } disabled:opacity-50`}
           >
@@ -378,11 +397,17 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
   /* ---------------- CONTEXT-AWARE DETAIL VIEW ---------------- */
   if (selectedItem) {
     const isBusy = busyItems.has(selectedItem.id);
+    const isTesting = testingSkillId === selectedItem.id;
     const isSkill = selectedItem.category === 'skills';
     const isConnector = selectedItem.section === 'channels';
-    const tools = selectedItem.tools ?? DEFAULT_SAMPLE_TOOLS;
-    const authorDisplay = t('providers.byAuthor', { author: 'Zavorth' });
+    const tools = selectedItem.tools ?? [];
+    const authorName =
+      selectedItem.author && selectedItem.author !== 'Zavorth Core Team'
+        ? selectedItem.author
+        : 'Zavorth';
+    const authorDisplay = t('providers.byAuthor', { author: authorName });
     const runtimeCommand = selectedItem.command || selectedItem.endpointUrl;
+    const canTestSkill = typeof operations?.testSkill === 'function';
 
     const handleSaveConnector = async (e: React.FormEvent) => {
       e.preventDefault();
@@ -447,7 +472,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                       {selectedItem.name}
                     </h2>
                     {selectedItem.installed && (
-                      <span className="text-[10.5px] font-medium text-emerald-600 dark:text-emerald-400">
+                      <span className="text-[10.5px] font-medium text-zv-success">
                         {t('marketplace.connected')}
                       </span>
                     )}
@@ -470,7 +495,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                 onClick={(e) => handleToggleInstall(selectedItem, e)}
                 className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer flex items-center gap-1.5 ${
                   selectedItem.installed
-                    ? 'bg-zv-surface text-zv-secondary hover:bg-rose-500/10 hover:text-rose-500'
+                    ? 'bg-zv-surface text-zv-secondary hover:bg-zv-danger-soft hover:text-zv-danger'
                     : 'bg-zv-primary text-zv-canvas hover:opacity-90 shadow-xs'
                 } disabled:opacity-50`}
               >
@@ -503,7 +528,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                       <span
                         className={`text-[10.5px] font-medium ${
                           selectedItem.installed
-                            ? 'text-emerald-600 dark:text-emerald-400'
+                            ? 'text-zv-success'
                             : 'text-zv-muted'
                         }`}
                       >
@@ -527,7 +552,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                   onClick={(e) => handleToggleInstall(selectedItem, e)}
                   aria-label={selectedItem.installed ? t('marketplace.disconnect') : t('marketplace.connect')}
                   className={`w-12 h-6 rounded-full transition-colors flex items-center px-1 cursor-pointer disabled:opacity-50 ${
-                    selectedItem.installed ? 'bg-emerald-500' : 'bg-zv-line/50'
+                    selectedItem.installed ? 'bg-zv-success-solid' : 'bg-zv-line/50'
                   }`}
                 >
                   <div
@@ -559,16 +584,28 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                   type="button"
                   disabled={isBusy}
                   onClick={(e) => handleToggleInstall(selectedItem, e)}
-                  className="px-4 py-2 rounded-lg text-xs font-medium text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer disabled:opacity-50"
+                  className={`px-4 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer disabled:opacity-50 ${
+                    selectedItem.installed
+                      ? 'text-zv-danger hover:bg-zv-danger-soft'
+                      : 'bg-zv-surface text-zv-primary hover:bg-zv-hover border border-zv-line/40'
+                  }`}
                 >
-                  {t('marketplace.uninstall')}
+                  {selectedItem.installed ? t('marketplace.uninstall') : t('marketplace.install')}
                 </button>
-                <button
-                  type="button"
-                  className="px-4 py-2 rounded-lg text-xs font-medium bg-zv-primary text-zv-canvas hover:opacity-90 transition-colors cursor-pointer"
-                >
-                  {t('action.testNow')}
-                </button>
+                {canTestSkill && (
+                  <button
+                    type="button"
+                    disabled={isBusy || isTesting}
+                    onClick={() => void handleTestSkill(selectedItem)}
+                    data-testid="skill-test-now-btn"
+                    className="px-4 py-2 rounded-lg text-xs font-medium bg-zv-primary text-zv-canvas hover:opacity-90 transition-colors cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5"
+                  >
+                    {isTesting && (
+                      <span className="animate-spin inline-block w-3 h-3 border-2 border-current border-t-transparent rounded-full" />
+                    )}
+                    <span>{isTesting ? t('marketplace.skill.testing') : t('action.testNow')}</span>
+                  </button>
+                )}
               </div>
             </div>
           ) : (
@@ -659,84 +696,100 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-1 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setAllPermissions('allow')}
-                      className="px-2 py-1 rounded-full text-[10.5px] font-medium text-zv-muted hover:text-zv-primary hover:bg-zv-surface transition-colors cursor-pointer"
-                    >
-                      {t('marketplace.permAllow')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setAllPermissions('approval')}
-                      className="px-2 py-1 rounded-full text-[10.5px] font-medium text-zv-muted hover:text-zv-primary hover:bg-zv-surface transition-colors cursor-pointer"
-                    >
-                      {t('marketplace.permApproval')}
-                    </button>
-                  </div>
-                </div>
-
-                <div className="rounded-2xl bg-zv-surface/40 divide-y divide-zv-line/15 overflow-hidden">
-                  {tools.map((tool) => (
-                    <div
-                      key={tool.id}
-                      className="flex items-center justify-between px-4 py-2.5 hover:bg-zv-hover/40 transition-colors gap-4"
-                    >
-                      <div className="flex flex-col min-w-0">
-                        <span className="text-xs font-medium text-zv-primary truncate">
-                          {tool.name}
-                        </span>
-                        {tool.description && (
-                          <span className="text-[11px] text-zv-muted truncate">
-                            {tool.description}
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="flex items-center gap-0.5 bg-zv-canvas/70 p-0.5 rounded-full shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => handleToolPermissionChange(selectedItem, tool.id, 'allow')}
-                          title={t('marketplace.permAllow')}
-                          className={`px-2.5 py-1 rounded-full text-[10.5px] font-medium transition-all cursor-pointer ${
-                            tool.permission === 'allow'
-                              ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-semibold'
-                              : 'text-zv-muted hover:text-zv-primary'
-                          }`}
-                        >
-                          {t('marketplace.permAllow')}
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => handleToolPermissionChange(selectedItem, tool.id, 'approval')}
-                          title={t('marketplace.permApproval')}
-                          className={`px-2.5 py-1 rounded-full text-[10.5px] font-medium transition-all cursor-pointer ${
-                            tool.permission === 'approval'
-                              ? 'bg-zv-surface text-zv-primary font-semibold shadow-xs'
-                              : 'text-zv-muted hover:text-zv-primary'
-                          }`}
-                        >
-                          {t('marketplace.permApproval')}
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => handleToolPermissionChange(selectedItem, tool.id, 'deny')}
-                          title={t('marketplace.permDeny')}
-                          className={`px-2.5 py-1 rounded-full text-[10.5px] font-medium transition-all cursor-pointer ${
-                            tool.permission === 'deny'
-                              ? 'bg-rose-500/15 text-rose-500 font-semibold'
-                              : 'text-zv-muted hover:text-zv-primary'
-                          }`}
-                        >
-                          {t('marketplace.permDeny')}
-                        </button>
-                      </div>
+                  {tools.length > 0 && (
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setAllPermissions('allow')}
+                        className="px-2 py-1 rounded-full text-[10.5px] font-medium text-zv-muted hover:text-zv-primary hover:bg-zv-surface transition-colors cursor-pointer"
+                      >
+                        {t('marketplace.permAllow')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setAllPermissions('approval')}
+                        className="px-2 py-1 rounded-full text-[10.5px] font-medium text-zv-muted hover:text-zv-primary hover:bg-zv-surface transition-colors cursor-pointer"
+                      >
+                        {t('marketplace.permApproval')}
+                      </button>
                     </div>
-                  ))}
+                  )}
                 </div>
+
+                {tools.length === 0 ? (
+                  <div
+                    data-testid="connector-tools-empty"
+                    className="rounded-2xl bg-zv-surface/40 border border-zv-line/30 px-4 py-6 text-center flex flex-col items-center gap-1.5"
+                  >
+                    <span className="text-xs font-medium text-zv-primary">
+                      {t('marketplace.tools.emptyTitle')}
+                    </span>
+                    <span className="text-[11px] text-zv-muted max-w-md leading-relaxed">
+                      {t('marketplace.tools.emptyBody')}
+                    </span>
+                  </div>
+                ) : (
+                  <div className="rounded-2xl bg-zv-surface/40 divide-y divide-zv-line/15 overflow-hidden">
+                    {tools.map((tool) => (
+                      <div
+                        key={tool.id}
+                        className="flex items-center justify-between px-4 py-2.5 hover:bg-zv-hover/40 transition-colors gap-4"
+                      >
+                        <div className="flex flex-col min-w-0">
+                          <span className="text-xs font-medium text-zv-primary truncate">
+                            {tool.name}
+                          </span>
+                          {tool.description && (
+                            <span className="text-[11px] text-zv-muted truncate">
+                              {tool.description}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-0.5 bg-zv-canvas/70 p-0.5 rounded-full shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => handleToolPermissionChange(selectedItem, tool.id, 'allow')}
+                            title={t('marketplace.permAllow')}
+                            className={`px-2.5 py-1 rounded-full text-[10.5px] font-medium transition-all cursor-pointer ${
+                              tool.permission === 'allow'
+                                ? 'bg-zv-success-soft text-zv-success font-semibold'
+                                : 'text-zv-muted hover:text-zv-primary'
+                            }`}
+                          >
+                            {t('marketplace.permAllow')}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleToolPermissionChange(selectedItem, tool.id, 'approval')}
+                            title={t('marketplace.permApproval')}
+                            className={`px-2.5 py-1 rounded-full text-[10.5px] font-medium transition-all cursor-pointer ${
+                              tool.permission === 'approval'
+                                ? 'bg-zv-surface text-zv-primary font-semibold shadow-xs'
+                                : 'text-zv-muted hover:text-zv-primary'
+                            }`}
+                          >
+                            {t('marketplace.permApproval')}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleToolPermissionChange(selectedItem, tool.id, 'deny')}
+                            title={t('marketplace.permDeny')}
+                            className={`px-2.5 py-1 rounded-full text-[10.5px] font-medium transition-all cursor-pointer ${
+                              tool.permission === 'deny'
+                                ? 'bg-zv-danger-soft text-zv-danger font-semibold'
+                                : 'text-zv-muted hover:text-zv-primary'
+                            }`}
+                          >
+                            {t('marketplace.permDeny')}
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -1106,7 +1159,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
       {showAddModal && (
         <div
           onClick={() => setShowAddModal(false)}
-          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 zv-animate-modal-backdrop"
+          className="fixed inset-0 z-50 bg-zv-scrim backdrop-blur-sm flex items-center justify-center p-4 zv-animate-modal-backdrop"
         >
           <div
             onClick={(e) => e.stopPropagation()}

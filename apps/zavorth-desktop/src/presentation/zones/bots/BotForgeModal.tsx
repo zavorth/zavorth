@@ -116,8 +116,9 @@ export const BotForgeModal: React.FC<BotForgeModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors"
+            className="p-1.5 rounded-lg text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
             title={t('action.close')}
+            aria-label={t('action.close')}
           >
             <IconX size={16} />
           </button>
@@ -140,17 +141,17 @@ export const BotForgeModal: React.FC<BotForgeModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-1.5 rounded-lg border border-zv-line text-zv-muted hover:text-zv-primary hover:bg-zv-hover text-sm transition-colors"
+            className="px-4 py-1.5 rounded-lg border border-zv-line text-zv-muted hover:text-zv-primary hover:bg-zv-hover text-sm transition-colors cursor-pointer"
           >
             {t('action.cancel')}
           </button>
           <button
             type="button"
             onClick={handleSave}
-            className="h-9 px-4 rounded-lg bg-zv-accent-solid text-zv-accent-contrast text-sm font-medium hover:bg-zv-accent-hover transition-colors flex items-center gap-1.5"
+            className="h-9 px-4 rounded-lg bg-zv-primary text-zv-canvas text-sm font-medium hover:opacity-90 transition-opacity flex items-center gap-1.5 cursor-pointer"
           >
             <IconCheck size={14} />
-            <span>{t('bots.studio.forgeBot')}</span>
+            <span>{initialBot ? t('action.save') : t('bots.studio.forgeBot')}</span>
           </button>
         </div>
       </div>

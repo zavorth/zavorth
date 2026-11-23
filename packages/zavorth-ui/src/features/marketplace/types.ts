@@ -52,4 +52,5 @@ export interface MarketplaceOperations {
   readonly updateToolPermission?: (itemId: string, toolId: string, permission: ToolPermissionState) => Promise<boolean>;
   readonly getConnectorConfig?: (item: MarketplaceItem) => Promise<Readonly<Record<string, string>>>;
   readonly saveConnectorConfig?: (item: MarketplaceItem, config: Readonly<Record<string, string>>) => Promise<boolean>;
+  readonly testSkill?: (skill: MarketplaceItem) => Promise<{ ok: boolean; message?: string }>;
 }

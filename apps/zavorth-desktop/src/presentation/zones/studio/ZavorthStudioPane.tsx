@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useStore } from '@nanostores/react';
 import { useTranslator } from '@zavorth/ui';
 import {
+  IconAlertTriangle,
   IconCode,
   IconFileText,
   IconEye,
@@ -16,16 +17,10 @@ import {
   IconPlus,
   IconX,
   IconShieldCheck,
-  IconTextWrap,
-  IconTextWrapDisabled,
   IconSparkles,
-  IconSearch,
   IconCopy,
-  IconLayoutSidebar,
-  IconLayoutSidebarLeftCollapse,
   IconZoomIn,
   IconZoomOut,
-  IconChevronDown,
   IconPin,
   IconGitBranch,
 } from '@tabler/icons-react';
@@ -41,10 +36,8 @@ import {
   $studioActiveTabId,
   $studioViewMode,
   $studioViewport,
-  $studioA11yScore,
   $studioLastEditNotice,
   $studioScale,
-  $studioIsFileTreeOpen,
   selectStudioTab,
   closeStudioTab,
   updateStudioContent,
@@ -55,13 +48,450 @@ import {
   createNewStudioFile,
   exportStudioDesign,
   setStudioScale,
-  toggleStudioFileTree,
-  openFileInStudio,
-  type StudioViewMode,
-  type StudioViewportDevice,
 } from '@/core/studio/StudioStore';
 import { FileTypeIcon } from '../workspace/FileTypeIcon';
 import { StudioLivingCanvasBackground } from './StudioLivingCanvasBackground';
+
+type A11yCheckId = 'contrast' | 'controls' | 'headings' | 'language';
+
+interface A11yCheckResult {
+  readonly id: A11yCheckId;
+  readonly passed: boolean;
+  readonly detail: string;
+}
+
+interface A11yAuditReport {
+  readonly score: number;
+  readonly checks: readonly A11yCheckResult[];
+}
+
+type DiffLineEntry =
+  | {
+      readonly kind: 'added' | 'removed' | 'context';
+      readonly oldLine: number | null;
+      readonly newLine: number | null;
+      readonly text: string;
+    }
+  | {
+      readonly kind: 'separator';
+      readonly count: number;
+    };
+
+interface LineDiffSummary {
+  readonly entries: readonly DiffLineEntry[];
+  readonly addedCount: number;
+  readonly removedCount: number;
+}
+
+function escapeHtmlText(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function parseColorToRgb(raw: string): readonly [number, number, number] | null {
+  const value = raw.trim().toLowerCase();
+  const hexMatch = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(value);
+  if (hexMatch) {
+    const hex = hexMatch[1];
+    if (hex.length === 3) {
+      return [
+        parseInt(hex[0] + hex[0], 16),
+        parseInt(hex[1] + hex[1], 16),
+        parseInt(hex[2] + hex[2], 16),
+      ];
+    }
+    return [
+      parseInt(hex.slice(0, 2), 16),
+      parseInt(hex.slice(2, 4), 16),
+      parseInt(hex.slice(4, 6), 16),
+    ];
+  }
+
+  const rgbMatch = /^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})(?:\s*,\s*([0-9.]+))?\s*\)$/i.exec(value);
+  if (rgbMatch) {
+    const alpha = rgbMatch[4] !== undefined ? Number(rgbMatch[4]) : 1;
+    if (Number.isFinite(alpha) && alpha === 0) return null;
+    const r = Math.min(255, Number(rgbMatch[1]));
+    const g = Math.min(255, Number(rgbMatch[2]));
+    const b = Math.min(255, Number(rgbMatch[3]));
+    return [r, g, b];
+  }
+
+  return null;
+}
+
+function relativeLuminance(rgb: readonly [number, number, number]): number {
+  const toLinear = (channel: number): number => {
+    const s = channel / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * toLinear(rgb[0]) + 0.7152 * toLinear(rgb[1]) + 0.0722 * toLinear(rgb[2]);
+}
+
+function computeContrastRatio(
+  fg: readonly [number, number, number],
+  bg: readonly [number, number, number],
+): number {
+  const l1 = relativeLuminance(fg);
+  const l2 = relativeLuminance(bg);
+  const lighter = Math.max(l1, l2);
+  const darker = Math.min(l1, l2);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+function inspectInlineDeclarationIssues(declarationText: string): number {
+  let issues = 0;
+  const declarations = declarationText.split(';');
+  let fgColor: readonly [number, number, number] | null = null;
+  let bgColor: readonly [number, number, number] | null = null;
+
+  for (const decl of declarations) {
+    const colonIdx = decl.indexOf(':');
+    if (colonIdx <= 0) continue;
+    const prop = decl.slice(0, colonIdx).trim().toLowerCase();
+    const val = decl.slice(colonIdx + 1).trim();
+
+    if (prop === 'color') {
+      fgColor = parseColorToRgb(val);
+    } else if (prop === 'background-color' || prop === 'background') {
+      bgColor = parseColorToRgb(val);
+    } else if (prop === 'width' || prop === 'height') {
+      const pxMatch = /^(\d+(?:\.\d+)?)px$/i.exec(val);
+      if (pxMatch && Number(pxMatch[1]) < 24) {
+        issues += 1;
+      }
+    } else if (prop === 'font-size') {
+      const pxMatch = /^(\d+(?:\.\d+)?)px$/i.exec(val);
+      if (pxMatch && Number(pxMatch[1]) < 10) {
+        issues += 1;
+      }
+    }
+  }
+
+  if (fgColor && bgColor && computeContrastRatio(fgColor, bgColor) < 4.5) {
+    issues += 1;
+  }
+  return issues;
+}
+
+function inspectAccessibility(
+  content: string,
+  language: string,
+  t: ReturnType<typeof useTranslator>,
+): A11yAuditReport {
+  if (language !== 'html' && language !== 'svg') {
+    return { score: 100, checks: [] };
+  }
+
+  const doc =
+    typeof DOMParser !== 'undefined'
+      ? new DOMParser().parseFromString(content, 'text/html')
+      : null;
+
+  // 1. Document Language (SC 3.1.1)
+  const hasHtmlElement = /<html\b/i.test(content);
+  const langAttr = doc
+    ? doc.documentElement.getAttribute('lang')?.trim() || ''
+    : (/<html\b[^>]*\blang\s*=\s*["']([^"']+)["']/i.exec(content)?.[1]?.trim() ?? '');
+  const langPassed = hasHtmlElement && langAttr.length > 0;
+  const langCheck: A11yCheckResult = {
+    id: 'language',
+    passed: langPassed,
+    detail: langPassed
+      ? `lang="${langAttr}"`
+      : t('studio.audit.detailMissingLang'),
+  };
+
+  // 2. Heading Monotonicity (SC 1.3.1)
+  const headingLevels: number[] = doc
+    ? Array.from(doc.querySelectorAll('h1, h2, h3, h4, h5, h6')).map((el) =>
+        Number(el.tagName.slice(1)),
+      )
+    : Array.from(content.matchAll(/<h([1-6])\b/gi)).map((m) => Number(m[1]));
+
+  let headingPassed = false;
+  let headingDetail = t('studio.audit.detailNoHeadings');
+  if (headingLevels.length > 0) {
+    const firstLevel = headingLevels[0];
+    if (firstLevel > 1) {
+      headingPassed = false;
+      headingDetail = t('studio.audit.detailMissingH1', { level: firstLevel });
+    } else {
+      let skippedLevel: number | null = null;
+      for (let i = 1; i < headingLevels.length; i += 1) {
+        if (headingLevels[i] - headingLevels[i - 1] > 1) {
+          skippedLevel = headingLevels[i];
+          break;
+        }
+      }
+      if (skippedLevel !== null) {
+        headingPassed = false;
+        headingDetail = t('studio.audit.detailSkippedHeading', { level: skippedLevel });
+      } else {
+        headingPassed = true;
+        const uniqueLevels: number[] = [];
+        for (const lvl of headingLevels) {
+          if (!uniqueLevels.includes(lvl)) uniqueLevels.push(lvl);
+        }
+        headingDetail = uniqueLevels.map((lvl) => `H${lvl}`).join(' → ');
+      }
+    }
+  }
+  const headingCheck: A11yCheckResult = {
+    id: 'headings',
+    passed: headingPassed,
+    detail: headingDetail,
+  };
+
+  // 3. Interactive Controls & Image Alt Attributes (SC 1.1.1 / 4.1.2)
+  let checkedControlsCount = 0;
+  let controlIssues = 0;
+  if (doc) {
+    const images = Array.from(doc.querySelectorAll('img'));
+    checkedControlsCount += images.length;
+    for (const img of images) {
+      if (!img.hasAttribute('alt')) {
+        controlIssues += 1;
+      }
+    }
+
+    const interactives = Array.from(
+      doc.querySelectorAll('button, a[href], input:not([type="hidden"]), select, textarea'),
+    );
+    checkedControlsCount += interactives.length;
+    for (const el of interactives) {
+      const id = el.getAttribute('id');
+      const hasAssociatedLabel =
+        Boolean(el.closest('label')) ||
+        (Boolean(id) && Boolean(doc.querySelector(`label[for="${CSS?.escape ? CSS.escape(id!) : id}"]`)));
+      const hasImgAlt = Array.from(el.querySelectorAll('img')).some(
+        (img) => (img.getAttribute('alt')?.trim().length ?? 0) > 0,
+      );
+      const accessibleName =
+        (el.getAttribute('aria-label') || '').trim() ||
+        (el.getAttribute('aria-labelledby') || '').trim() ||
+        (el.getAttribute('title') || '').trim() ||
+        (el.textContent || '').trim();
+      if (!accessibleName && !hasAssociatedLabel && !hasImgAlt) {
+        controlIssues += 1;
+      }
+    }
+  } else {
+    const imgTags = Array.from(content.matchAll(/<img\b([^>]*)>/gi));
+    checkedControlsCount += imgTags.length;
+    for (const match of imgTags) {
+      if (!/\balt\s*=/i.test(match[1])) {
+        controlIssues += 1;
+      }
+    }
+  }
+  const controlsPassed = controlIssues === 0;
+  const controlsCheck: A11yCheckResult = {
+    id: 'controls',
+    passed: controlsPassed,
+    detail: controlsPassed
+      ? t('studio.audit.detailControlsOk', { count: checkedControlsCount })
+      : t('studio.audit.detailControlsIssues', { issues: controlIssues }),
+  };
+
+  // 4. Contrast & Target Size Style Inspection (SC 1.4.3 / 2.5.5)
+  let styleIssues = 0;
+  if (doc) {
+    const styledEls = Array.from(doc.querySelectorAll('[style]'));
+    for (const el of styledEls) {
+      const inlineStyle = el.getAttribute('style');
+      if (inlineStyle) {
+        styleIssues += inspectInlineDeclarationIssues(inlineStyle);
+      }
+    }
+    const styleTags = Array.from(doc.querySelectorAll('style'));
+    for (const tag of styleTags) {
+      const css = tag.textContent || '';
+      const blocks = css.matchAll(/\{([^}]*)\}/g);
+      for (const block of blocks) {
+        styleIssues += inspectInlineDeclarationIssues(block[1]);
+      }
+    }
+  } else {
+    const inlineMatches = content.matchAll(/\bstyle\s*=\s*["']([^"']*)["']/gi);
+    for (const match of inlineMatches) {
+      styleIssues += inspectInlineDeclarationIssues(match[1]);
+    }
+  }
+  const contrastPassed = styleIssues === 0;
+  const contrastCheck: A11yCheckResult = {
+    id: 'contrast',
+    passed: contrastPassed,
+    detail: contrastPassed
+      ? t('studio.audit.detailContrastOk')
+      : t('studio.audit.detailContrastIssues', { issues: styleIssues }),
+  };
+
+  const checks: readonly A11yCheckResult[] = [
+    contrastCheck,
+    controlsCheck,
+    headingCheck,
+    langCheck,
+  ];
+  const passedCount = checks.filter((c) => c.passed).length;
+  const score = Math.round((passedCount / checks.length) * 100);
+  return { score, checks };
+}
+
+function computeLineDiff(original: string, current: string): LineDiffSummary {
+  const oldLines = original.split('\n');
+  const newLines = current.split('\n');
+
+  let prefix = 0;
+  while (
+    prefix < oldLines.length &&
+    prefix < newLines.length &&
+    oldLines[prefix] === newLines[prefix]
+  ) {
+    prefix += 1;
+  }
+
+  let suffix = 0;
+  while (
+    suffix < oldLines.length - prefix &&
+    suffix < newLines.length - prefix &&
+    oldLines[oldLines.length - 1 - suffix] === newLines[newLines.length - 1 - suffix]
+  ) {
+    suffix += 1;
+  }
+
+  const oldMid = oldLines.slice(prefix, oldLines.length - suffix);
+  const newMid = newLines.slice(prefix, newLines.length - suffix);
+
+  const rawOps: Array<{
+    readonly kind: 'added' | 'removed' | 'context';
+    readonly oldLine: number | null;
+    readonly newLine: number | null;
+    readonly text: string;
+  }> = [];
+
+  for (let i = 0; i < prefix; i += 1) {
+    rawOps.push({ kind: 'context', oldLine: i + 1, newLine: i + 1, text: oldLines[i] });
+  }
+
+  if (oldMid.length <= 300 && newMid.length <= 300) {
+    const rows = oldMid.length + 1;
+    const cols = newMid.length + 1;
+    const dp = new Uint16Array(rows * cols);
+
+    for (let i = oldMid.length - 1; i >= 0; i -= 1) {
+      for (let j = newMid.length - 1; j >= 0; j -= 1) {
+        const idx = i * cols + j;
+        if (oldMid[i] === newMid[j]) {
+          dp[idx] = dp[(i + 1) * cols + (j + 1)] + 1;
+        } else {
+          const down = dp[(i + 1) * cols + j];
+          const right = dp[i * cols + (j + 1)];
+          dp[idx] = down >= right ? down : right;
+        }
+      }
+    }
+
+    let i = 0;
+    let j = 0;
+    while (i < oldMid.length && j < newMid.length) {
+      if (oldMid[i] === newMid[j]) {
+        rawOps.push({
+          kind: 'context',
+          oldLine: prefix + i + 1,
+          newLine: prefix + j + 1,
+          text: oldMid[i],
+        });
+        i += 1;
+        j += 1;
+      } else if (dp[(i + 1) * cols + j] >= dp[i * cols + (j + 1)]) {
+        rawOps.push({
+          kind: 'removed',
+          oldLine: prefix + i + 1,
+          newLine: null,
+          text: oldMid[i],
+        });
+        i += 1;
+      } else {
+        rawOps.push({
+          kind: 'added',
+          oldLine: null,
+          newLine: prefix + j + 1,
+          text: newMid[j],
+        });
+        j += 1;
+      }
+    }
+    while (i < oldMid.length) {
+      rawOps.push({ kind: 'removed', oldLine: prefix + i + 1, newLine: null, text: oldMid[i] });
+      i += 1;
+    }
+    while (j < newMid.length) {
+      rawOps.push({ kind: 'added', oldLine: null, newLine: prefix + j + 1, text: newMid[j] });
+      j += 1;
+    }
+  } else {
+    for (let i = 0; i < oldMid.length; i += 1) {
+      rawOps.push({ kind: 'removed', oldLine: prefix + i + 1, newLine: null, text: oldMid[i] });
+    }
+    for (let j = 0; j < newMid.length; j += 1) {
+      rawOps.push({ kind: 'added', oldLine: null, newLine: prefix + j + 1, text: newMid[j] });
+    }
+  }
+
+  for (let k = 0; k < suffix; k += 1) {
+    const oldIdx = oldLines.length - suffix + k;
+    const newIdx = newLines.length - suffix + k;
+    rawOps.push({
+      kind: 'context',
+      oldLine: oldIdx + 1,
+      newLine: newIdx + 1,
+      text: oldLines[oldIdx],
+    });
+  }
+
+  // Collapse long unchanged context spans, keeping 2 lines around each change
+  const contextRadius = 2;
+  const keep = new Array<boolean>(rawOps.length).fill(false);
+  let addedCount = 0;
+  let removedCount = 0;
+
+  for (let idx = 0; idx < rawOps.length; idx += 1) {
+    const op = rawOps[idx];
+    if (op.kind !== 'context') {
+      if (op.kind === 'added') addedCount += 1;
+      else removedCount += 1;
+      const start = Math.max(0, idx - contextRadius);
+      const end = Math.min(rawOps.length - 1, idx + contextRadius);
+      for (let c = start; c <= end; c += 1) {
+        keep[c] = true;
+      }
+    }
+  }
+
+  const entries: DiffLineEntry[] = [];
+  let hiddenRun = 0;
+  for (let idx = 0; idx < rawOps.length; idx += 1) {
+    if (keep[idx]) {
+      if (hiddenRun > 0) {
+        entries.push({ kind: 'separator', count: hiddenRun });
+        hiddenRun = 0;
+      }
+      entries.push(rawOps[idx]);
+    } else {
+      hiddenRun += 1;
+    }
+  }
+  if (hiddenRun > 0 && entries.length > 0) {
+    entries.push({ kind: 'separator', count: hiddenRun });
+  }
+
+  return { entries, addedCount, removedCount };
+}
 
 function buildWysiwygScript(): string {
   return `<script>
@@ -151,10 +581,8 @@ export const ZavorthStudioPane: React.FC = () => {
   const activeTabId = useStore($studioActiveTabId);
   const viewMode = useStore($studioViewMode);
   const viewport = useStore($studioViewport);
-  const a11yScore = useStore($studioA11yScore);
   const lastEditNotice = useStore($studioLastEditNotice);
   const scale = useStore($studioScale);
-  const isFileTreeOpen = useStore($studioIsFileTreeOpen);
   const isAnnotationActive = useStore($annotationMode);
   const [multiViewportMode, setMultiViewportMode] = useState<'single' | 'responsive-3x'>('single');
   const [canvasPointer, setCanvasPointer] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
@@ -167,10 +595,18 @@ export const ZavorthStudioPane: React.FC = () => {
 
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const exportRef = useRef<HTMLDivElement | null>(null);
+  const codeGutterRef = useRef<HTMLDivElement | null>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
   const activeTab = useMemo(() => {
     return (
-      tabs.find((t) => t.id === activeTabId) ||
+      tabs.find((tab) => tab.id === activeTabId) ||
       tabs[0] || {
         id: 'default-tab',
         path: 'index.html',
@@ -183,6 +619,24 @@ export const ZavorthStudioPane: React.FC = () => {
       }
     );
   }, [tabs, activeTabId]);
+
+  const auditReport = useMemo(
+    () => inspectAccessibility(activeTab.content, activeTab.language, t),
+    [activeTab.content, activeTab.language, t],
+  );
+
+  const lineDiff = useMemo(
+    () =>
+      activeTab.isDirty
+        ? computeLineDiff(activeTab.originalContent, activeTab.content)
+        : { entries: [], addedCount: 0, removedCount: 0 },
+    [activeTab.isDirty, activeTab.originalContent, activeTab.content],
+  );
+
+  const codeLineCount = useMemo(
+    () => activeTab.content.split('\n').length,
+    [activeTab.content],
+  );
 
   // Close export dropdown when clicking outside
   useEffect(() => {
@@ -215,7 +669,9 @@ export const ZavorthStudioPane: React.FC = () => {
   const iframeSrcDoc = useMemo(() => {
     const cspMeta = `<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' data:; connect-src 'none';">`;
     if (activeTab.language !== 'html' && activeTab.language !== 'svg') {
-      return `<!DOCTYPE html><html><head>${cspMeta}</head><body style="font-family:sans-serif;padding:24px;color:rgb(148,163,184);background:rgb(9,10,15);"><h3>Preview available for HTML & Canvas</h3><p>Switch to Code or Document mode to inspect.</p></body></html>`;
+      const title = escapeHtmlText(t('studio.previewNonVisualTitle'));
+      const body = escapeHtmlText(t('studio.previewNonVisualBody'));
+      return `<!DOCTYPE html><html><head>${cspMeta}</head><body style="font-family:sans-serif;padding:24px;color:rgb(148,163,184);background:rgb(9,10,15);"><h3>${title}</h3><p>${body}</p></body></html>`;
     }
     const wysiwygScript = buildWysiwygScript();
     let content = activeTab.content;
@@ -230,12 +686,18 @@ export const ZavorthStudioPane: React.FC = () => {
       return content.replace('</body>', `${wysiwygScript}</body>`);
     }
     return `${content}${wysiwygScript}`;
-  }, [activeTab.content, activeTab.language]);
+  }, [activeTab.content, activeTab.language, t]);
 
   const handleCopyCode = () => {
-    navigator.clipboard.writeText(activeTab.content);
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      void navigator.clipboard.writeText(activeTab.content);
+    }
     setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = setTimeout(() => {
+      setCopied(false);
+      copyTimerRef.current = null;
+    }, 2000);
   };
 
   const handleAutoFix = () => {
@@ -249,6 +711,14 @@ export const ZavorthStudioPane: React.FC = () => {
 
   const isVisualFile = activeTab.language === 'html' || activeTab.language === 'svg';
   const isDocFile = activeTab.language === 'markdown';
+  const a11yScore = auditReport.score;
+
+  const checkTitles: Readonly<Record<A11yCheckId, string>> = {
+    contrast: t('studio.audit.checkContrast'),
+    controls: t('studio.audit.checkControls'),
+    headings: t('studio.audit.checkHeadings'),
+    language: t('studio.audit.checkLanguage'),
+  };
 
   return (
     <div className="flex-1 flex flex-col h-full bg-zv-canvas overflow-hidden select-none text-[12px]">
@@ -276,12 +746,12 @@ export const ZavorthStudioPane: React.FC = () => {
             )}
 
             <span className="rounded px-1.5 py-0.2 font-mono text-[9px] bg-zv-sunken/80 border border-zv-line text-zv-muted shrink-0">
-              Rev #{activeTab.revision}
+              {t('studio.revisionShort', { rev: activeTab.revision })}
             </span>
           </div>
 
           <span className="rounded-full bg-zv-success-soft px-2 py-0.5 text-[9.5px] font-semibold text-zv-success border border-zv-line-success/20 uppercase tracking-wider font-mono shrink-0 hidden sm:inline-block">
-            Draft
+            {t('studio.stageDraft')}
           </span>
         </div>
 
@@ -326,8 +796,14 @@ export const ZavorthStudioPane: React.FC = () => {
                 }`}
               >
                 <IconShieldCheck size={12} />
-                <span>Audit</span>
-                <span className="rounded bg-zv-success-soft px-1 text-[9px] text-zv-success font-mono">
+                <span>{t('studio.modeAudit')}</span>
+                <span
+                  className={`rounded px-1 text-[9px] font-mono ${
+                    a11yScore === 100
+                      ? 'bg-zv-success-soft text-zv-success'
+                      : 'bg-zv-warning-soft text-zv-warning'
+                  }`}
+                >
                   {a11yScore}%
                 </span>
               </button>
@@ -387,7 +863,7 @@ export const ZavorthStudioPane: React.FC = () => {
                 }`}
               >
                 <IconGitCompare size={12} />
-                <span>Diff</span>
+                <span>{t('studio.modeDiff')}</span>
               </button>
             </>
           )}
@@ -492,7 +968,7 @@ export const ZavorthStudioPane: React.FC = () => {
             type="button"
             onClick={handleCopyCode}
             className="size-7 rounded-md flex items-center justify-center text-zv-muted hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
-            title={copied ? 'Copied!' : 'Copy code to clipboard'}
+            title={copied ? t('action.copied') : t('studio.copyCode')}
           >
             {copied ? <IconCheck size={13} className="text-zv-success" /> : <IconCopy size={13} />}
           </button>
@@ -507,7 +983,7 @@ export const ZavorthStudioPane: React.FC = () => {
                 ? 'bg-zv-accent-solid text-zv-accent-contrast border-transparent hover:opacity-90 shadow-xs'
                 : 'bg-transparent text-zv-muted border-transparent opacity-60 cursor-default'
             }`}
-            title="Save file (Ctrl+S)"
+            title={t('studio.saveShortcut')}
           >
             <IconDeviceFloppy size={12} />
             <span>{t('action.save')}</span>
@@ -519,7 +995,7 @@ export const ZavorthStudioPane: React.FC = () => {
               type="button"
               className="size-7 rounded-md flex items-center justify-center text-zv-muted hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
               onClick={() => setIsExportMenuOpen(!isExportMenuOpen)}
-              title="Export artifact"
+              title={t('studio.exportArtifact')}
             >
               <IconDownload size={13} />
             </button>
@@ -535,7 +1011,7 @@ export const ZavorthStudioPane: React.FC = () => {
                   }}
                 >
                   <IconCode size={13} className="text-zv-warning" />
-                  <span>Export HTML Bundle</span>
+                  <span>{t('studio.exportHtml')}</span>
                 </button>
                 <button
                   type="button"
@@ -546,7 +1022,7 @@ export const ZavorthStudioPane: React.FC = () => {
                   }}
                 >
                   <IconFileText size={13} className="text-zv-info" />
-                  <span>Export Markdown</span>
+                  <span>{t('studio.exportMarkdown')}</span>
                 </button>
                 <button
                   type="button"
@@ -557,7 +1033,7 @@ export const ZavorthStudioPane: React.FC = () => {
                   }}
                 >
                   <IconSparkles size={13} className="text-zv-violet" />
-                  <span>Export React Component</span>
+                  <span>{t('studio.exportReact')}</span>
                 </button>
                 <button
                   type="button"
@@ -568,7 +1044,7 @@ export const ZavorthStudioPane: React.FC = () => {
                   }}
                 >
                   <IconCheck size={13} className="text-zv-success" />
-                  <span>Export Snapshot JSON</span>
+                  <span>{t('studio.exportJson')}</span>
                 </button>
               </div>
             )}
@@ -585,7 +1061,7 @@ export const ZavorthStudioPane: React.FC = () => {
             <span className="size-1.5 rounded-full bg-zv-success-solid animate-pulse" />
             <span>{lastEditNotice}</span>
           </div>
-          <span className="text-[10px] text-zv-success">Deterministic Auto-Update</span>
+          <span className="text-[10px] text-zv-success">{t('studio.deterministicUpdate')}</span>
         </div>
       )}
 
@@ -632,7 +1108,7 @@ export const ZavorthStudioPane: React.FC = () => {
           type="button"
           onClick={() => createNewStudioFile('untitled.md', 'markdown')}
           className="size-6 rounded flex items-center justify-center text-zv-muted hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer ml-1"
-          title="New document / file"
+          title={t('studio.newFile')}
         >
           <IconPlus size={12} />
         </button>
@@ -780,7 +1256,7 @@ export const ZavorthStudioPane: React.FC = () => {
                     onClick={() => setStudioScale(scale - 10)}
                     disabled={scale <= 50}
                     className="p-1 rounded hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer disabled:opacity-40"
-                    title="Zoom out"
+                    title={t('commandPalette.action.zoomOut')}
                   >
                     <IconZoomOut size={12} />
                   </button>
@@ -790,7 +1266,7 @@ export const ZavorthStudioPane: React.FC = () => {
                     onClick={() => setStudioScale(scale + 10)}
                     disabled={scale >= 150}
                     className="p-1 rounded hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer disabled:opacity-40"
-                    title="Zoom in"
+                    title={t('commandPalette.action.zoomIn')}
                   >
                     <IconZoomIn size={12} />
                   </button>
@@ -820,31 +1296,42 @@ export const ZavorthStudioPane: React.FC = () => {
 
                 <div className="flex items-center gap-1.5 text-zv-success font-medium">
                   <span className="size-1.5 rounded-full bg-zv-success-solid animate-pulse" />
-                  <span>Double-click text to live edit ($0.00 / 0 tokens)</span>
+                  <span>{t('studio.liveEditHint')}</span>
                 </div>
               </div>
             </div>
           )}
 
           {/* ================================================================= */}
-          {/* MODE: CODE (Buffer with Gutter & Live Syntax Viewer)              */}
+          {/* MODE: CODE (Buffer with Gutter & Lockstep Scroll Sync)            */}
           {/* ================================================================= */}
           {viewMode === 'code' && (
             <div className="flex-1 flex flex-col overflow-hidden bg-zv-code font-mono text-[11.5px] leading-relaxed">
-              <div className="flex-1 flex min-h-0 overflow-auto">
+              <div className="flex-1 flex min-h-0 overflow-hidden">
                 {/* Line numbers gutter */}
-                <div className="w-10 py-3 pr-2.5 pl-2 select-none text-zv-disabled text-right border-r border-zv-line/40 bg-zv-canvas/40 shrink-0 font-mono text-[11px]">
-                  {activeTab.content.split('\n').map((_, idx) => (
+                <div
+                  ref={codeGutterRef}
+                  data-testid="studio-code-gutter"
+                  aria-hidden="true"
+                  className="w-10 py-3 pr-2.5 pl-2 select-none text-zv-disabled text-right border-r border-zv-line/40 bg-zv-canvas/40 shrink-0 font-mono text-[11px] overflow-hidden"
+                >
+                  {Array.from({ length: codeLineCount }, (_, idx) => (
                     <div key={idx} className="h-5 leading-5">{idx + 1}</div>
                   ))}
                 </div>
 
                 {/* Editable Code Buffer */}
                 <textarea
+                  data-testid="studio-code-textarea"
                   value={activeTab.content}
                   onChange={(e) => updateStudioContent(activeTab.id, e.target.value)}
+                  onScroll={(e) => {
+                    if (codeGutterRef.current) {
+                      codeGutterRef.current.scrollTop = e.currentTarget.scrollTop;
+                    }
+                  }}
                   wrap={isWrapped ? 'soft' : 'off'}
-                  className="flex-1 h-full p-3 bg-transparent text-zv-secondary resize-none outline-none font-mono text-[11.5px] leading-5 scrollbar-thin scrollbar-thumb-zv-scrollbar"
+                  className="flex-1 h-full p-3 bg-transparent text-zv-secondary resize-none outline-none font-mono text-[11.5px] leading-5 overflow-auto scrollbar-thin scrollbar-thumb-zv-scrollbar"
                   spellCheck={false}
                 />
               </div>
@@ -853,8 +1340,8 @@ export const ZavorthStudioPane: React.FC = () => {
               <div className="h-6 px-3 bg-zv-canvas border-t border-zv-line flex items-center justify-between text-[10.5px] text-zv-muted font-mono shrink-0">
                 <div className="flex items-center gap-3">
                   <span className="uppercase text-zv-accent">{activeTab.language}</span>
-                  <span>{activeTab.content.split('\n').length} lines</span>
-                  <span>{activeTab.content.length} chars</span>
+                  <span>{t('studio.linesCount', { count: codeLineCount })}</span>
+                  <span>{t('studio.charsCount', { count: activeTab.content.length })}</span>
                 </div>
                 <div className="flex items-center gap-3">
                   <button
@@ -862,7 +1349,7 @@ export const ZavorthStudioPane: React.FC = () => {
                     onClick={() => setIsWrapped(!isWrapped)}
                     className="hover:text-zv-primary transition-colors cursor-pointer"
                   >
-                    Wrap: {isWrapped ? 'ON' : 'OFF'}
+                    {isWrapped ? t('studio.wrapOn') : t('studio.wrapOff')}
                   </button>
                   <span>UTF-8</span>
                 </div>
@@ -881,40 +1368,40 @@ export const ZavorthStudioPane: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => updateStudioContent(activeTab.id, `${activeTab.content}\n# New Section\n`)}
-                    className="px-1.5 py-0.5 rounded hover:bg-zv-hover hover:text-zv-primary transition-colors font-semibold"
+                    className="px-1.5 py-0.5 rounded hover:bg-zv-hover hover:text-zv-primary transition-colors font-semibold cursor-pointer"
                   >
                     H1
                   </button>
                   <button
                     type="button"
                     onClick={() => updateStudioContent(activeTab.id, `${activeTab.content}\n## New Subsection\n`)}
-                    className="px-1.5 py-0.5 rounded hover:bg-zv-hover hover:text-zv-primary transition-colors font-semibold"
+                    className="px-1.5 py-0.5 rounded hover:bg-zv-hover hover:text-zv-primary transition-colors font-semibold cursor-pointer"
                   >
                     H2
                   </button>
                   <button
                     type="button"
                     onClick={() => updateStudioContent(activeTab.id, `${activeTab.content}\n- Bullet item\n`)}
-                    className="px-1.5 py-0.5 rounded hover:bg-zv-hover hover:text-zv-primary transition-colors"
+                    className="px-1.5 py-0.5 rounded hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
                   >
-                    • List
+                    • {t('studio.doc.list')}
                   </button>
                   <button
                     type="button"
                     onClick={() => updateStudioContent(activeTab.id, `${activeTab.content}\n\`\`\`ts\n// Code snippet\n\`\`\`\n`)}
-                    className="px-1.5 py-0.5 rounded hover:bg-zv-hover hover:text-zv-primary transition-colors font-mono text-[10px]"
+                    className="px-1.5 py-0.5 rounded hover:bg-zv-hover hover:text-zv-primary transition-colors font-mono text-[10px] cursor-pointer"
                   >
                     {'</>'}
                   </button>
                   <button
                     type="button"
                     onClick={() => updateStudioContent(activeTab.id, `${activeTab.content}\n> Important quote\n`)}
-                    className="px-1.5 py-0.5 rounded hover:bg-zv-hover hover:text-zv-primary transition-colors"
+                    className="px-1.5 py-0.5 rounded hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
                   >
-                    &ldquo; Quote
+                    &ldquo; {t('studio.doc.quote')}
                   </button>
                 </div>
-                <span className="font-mono text-[10.5px]">Split Editor &amp; Reader</span>
+                <span className="font-mono text-[10.5px]">{t('studio.doc.splitView')}</span>
               </div>
 
               {/* Split Body */}
@@ -972,93 +1459,128 @@ export const ZavorthStudioPane: React.FC = () => {
           {/* ================================================================= */}
           {viewMode === 'diff' && (
             <div className="flex-1 p-6 overflow-y-auto bg-zv-canvas flex flex-col gap-5">
-              {/* Score Hero Card */}
-              <div className="p-5 rounded-2xl border border-zv-line bg-zv-raised shadow-zv-sm flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                  {/* Radial Progress Gauge Ring — drawn with a conic gradient so the gauge stays inside the design system */}
-                  <div className="relative size-16 flex items-center justify-center shrink-0">
-                    <div
-                      className="size-full rounded-full transition-all duration-500 ease-out"
-                      style={{
-                        background: `conic-gradient(var(--color-zv-success) ${a11yScore}%, var(--color-zv-sunken) ${a11yScore}%)`,
-                        mask: 'radial-gradient(circle, transparent 60%, #000 61%)',
-                        WebkitMask: 'radial-gradient(circle, transparent 60%, #000 61%)',
-                      }}
-                    />
-                    <span className="absolute text-[15px] font-bold font-mono text-zv-success">
-                      {a11yScore}%
-                    </span>
-                  </div>
+              {isVisualFile && (
+                <>
+                  {/* Score Hero Card */}
+                  <div className="p-5 rounded-2xl border border-zv-line bg-zv-raised shadow-zv-sm flex items-center justify-between gap-4">
+                    <div className="flex items-center gap-4">
+                      {/* Radial Progress Gauge Ring */}
+                      <div className="relative size-16 flex items-center justify-center shrink-0">
+                        <div
+                          className="size-full rounded-full transition-all duration-500 ease-out"
+                          style={{
+                            background: `conic-gradient(${
+                              a11yScore === 100
+                                ? 'var(--color-zv-success)'
+                                : 'var(--color-zv-warning)'
+                            } ${a11yScore}%, var(--color-zv-sunken) ${a11yScore}%)`,
+                            mask: 'radial-gradient(circle, transparent 60%, #000 61%)',
+                            WebkitMask: 'radial-gradient(circle, transparent 60%, #000 61%)',
+                          }}
+                        />
+                        <span
+                          data-testid="studio-a11y-score"
+                          className={`absolute text-[15px] font-bold font-mono ${
+                            a11yScore === 100 ? 'text-zv-success' : 'text-zv-warning'
+                          }`}
+                        >
+                          {a11yScore}%
+                        </span>
+                      </div>
 
-                  <div>
-                    <h3 className="text-[14px] font-semibold text-zv-primary flex items-center gap-2">
-                      <span>WCAG 2.2 AA Accessibility &amp; Compliance</span>
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-zv-success-soft text-zv-success border border-zv-line-success/20">
-                        {a11yScore === 100 ? 'Compliant' : 'Minor Warning'}
+                      <div>
+                        <h3 className="text-[14px] font-semibold text-zv-primary flex items-center gap-2 flex-wrap">
+                          <span>{t('studio.audit.title')}</span>
+                          <span
+                            className={`text-[10px] font-mono px-2 py-0.5 rounded-full border ${
+                              a11yScore === 100
+                                ? 'bg-zv-success-soft text-zv-success border-zv-line-success/20'
+                                : 'bg-zv-warning-soft text-zv-warning border-zv-line-warning/20'
+                            }`}
+                          >
+                            {a11yScore === 100 ? t('studio.audit.compliant') : t('studio.audit.warnings')}
+                          </span>
+                        </h3>
+                        <p className="text-[11.5px] text-zv-muted mt-0.5 leading-relaxed">
+                          {t('studio.audit.description')}
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleAutoFix}
+                      disabled={isAuditing || a11yScore === 100}
+                      className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11.5px] font-medium transition-all ${
+                        a11yScore === 100
+                          ? 'bg-zv-sunken text-zv-muted border border-zv-line cursor-default'
+                          : 'bg-zv-success-solid hover:bg-zv-success-bright text-zv-success-contrast shadow-zv-sm hover:shadow-zv-md cursor-pointer'
+                      }`}
+                    >
+                      <IconSparkles size={13} className={isAuditing ? 'animate-spin' : ''} />
+                      <span>
+                        {isAuditing
+                          ? t('studio.audit.autoFixing')
+                          : a11yScore === 100
+                          ? t('studio.audit.allPassed')
+                          : t('studio.audit.autoFixButton')}
                       </span>
-                    </h3>
-                    <p className="text-[11.5px] text-zv-muted mt-0.5 leading-relaxed">
-                      Deterministic audit inspecting contrast ratios (≥ 4.5:1), touch targets ($44\times 44$px), and semantic tree.
-                    </p>
+                    </button>
                   </div>
-                </div>
 
-                <button
-                  type="button"
-                  onClick={handleAutoFix}
-                  disabled={isAuditing || a11yScore === 100}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11.5px] font-medium transition-all cursor-pointer ${
-                    a11yScore === 100
-                      ? 'bg-zv-sunken text-zv-muted border border-zv-line cursor-default'
-                      : 'bg-zv-success-solid hover:bg-zv-success-bright text-white shadow-zv-sm hover:shadow-zv-md'
-                  }`}
-                >
-                  <IconSparkles size={13} className={isAuditing ? 'animate-spin' : ''} />
-                  <span>{isAuditing ? 'Auto-Fixing...' : a11yScore === 100 ? 'All Checks Passed' : 'Auto-Fix (0 tokens)'}</span>
-                </button>
-              </div>
-
-              {/* Rules Checklist Matrix */}
-              <div className="grid grid-cols-2 gap-3">
-                <div className="p-3 rounded-xl bg-zv-raised border border-zv-line flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <IconCheck size={14} className="text-zv-success" />
-                    <span className="text-[12px] font-medium text-zv-primary">Color Contrast Ratio (SC 1.4.3)</span>
+                  {/* Deterministic Rules Checklist Matrix */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3" data-testid="studio-a11y-checklist">
+                    {auditReport.checks.map((check) => (
+                      <div
+                        key={check.id}
+                        data-testid={`studio-a11y-check-${check.id}`}
+                        className={`p-3 rounded-xl bg-zv-raised border flex items-center justify-between gap-3 ${
+                          check.passed ? 'border-zv-line' : 'border-zv-line-warning/40'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          {check.passed ? (
+                            <IconCheck size={14} className="text-zv-success shrink-0" />
+                          ) : (
+                            <IconAlertTriangle size={14} className="text-zv-warning shrink-0" />
+                          )}
+                          <span className="text-[12px] font-medium text-zv-primary truncate">
+                            {checkTitles[check.id]}
+                          </span>
+                        </div>
+                        <span
+                          className={`font-mono text-[10.5px] shrink-0 ${
+                            check.passed ? 'text-zv-success' : 'text-zv-warning'
+                          }`}
+                        >
+                          {check.passed
+                            ? t('studio.audit.statusPassed', { detail: check.detail })
+                            : t('studio.audit.statusFailed', { detail: check.detail })}
+                        </span>
+                      </div>
+                    ))}
                   </div>
-                  <span className="font-mono text-[10.5px] text-zv-success">Passed (≥ 4.5:1)</span>
-                </div>
-
-                <div className="p-3 rounded-xl bg-zv-raised border border-zv-line flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <IconCheck size={14} className="text-zv-success" />
-                    <span className="text-[12px] font-medium text-zv-primary">Touch Hitboxes (SC 2.5.5)</span>
-                  </div>
-                  <span className="font-mono text-[10.5px] text-zv-success">Passed (≥ 44px)</span>
-                </div>
-
-                <div className="p-3 rounded-xl bg-zv-raised border border-zv-line flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <IconCheck size={14} className="text-zv-success" />
-                    <span className="text-[12px] font-medium text-zv-primary">Heading Monotonicity (SC 1.3.1)</span>
-                  </div>
-                  <span className="font-mono text-[10.5px] text-zv-success">Passed (H1 → H2)</span>
-                </div>
-
-                <div className="p-3 rounded-xl bg-zv-raised border border-zv-line flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <IconCheck size={14} className="text-zv-success" />
-                    <span className="text-[12px] font-medium text-zv-primary">Document Language (SC 3.1.1)</span>
-                  </div>
-                  <span className="font-mono text-[10.5px] text-zv-success">Passed (lang="en")</span>
-                </div>
-              </div>
+                </>
+              )}
 
               {/* Surgical Revision Diff Viewer */}
               <div className="rounded-2xl border border-zv-line bg-zv-raised overflow-hidden">
                 <div className="h-9 px-4 bg-zv-sunken/40 border-b border-zv-line flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="text-[12px] font-semibold text-zv-primary">Surgical Revisions &amp; Diffs</span>
-                    <span className="font-mono text-[10.5px] text-zv-muted">Revision #{activeTab.revision}</span>
+                    <span className="text-[12px] font-semibold text-zv-primary">
+                      {t('studio.diff.title')}
+                    </span>
+                    <span className="font-mono text-[10.5px] text-zv-muted">
+                      {t('studio.revisionLabel', { rev: activeTab.revision })}
+                    </span>
+                    {activeTab.isDirty && (
+                      <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-zv-sunken border border-zv-line text-zv-secondary">
+                        {t('studio.diff.summary', {
+                          added: lineDiff.addedCount,
+                          removed: lineDiff.removedCount,
+                        })}
+                      </span>
+                    )}
                   </div>
                   <button
                     type="button"
@@ -1066,24 +1588,59 @@ export const ZavorthStudioPane: React.FC = () => {
                     disabled={!activeTab.isDirty}
                     className={`flex items-center gap-1 px-2 py-0.5 rounded text-[10.5px] font-medium transition-colors ${
                       activeTab.isDirty
-                        ? 'bg-zv-danger-soft text-zv-danger border border-zv-line-danger/20 hover:bg-zv-danger/20 cursor-pointer'
+                        ? 'bg-zv-danger-soft text-zv-danger border border-zv-line-danger/20 hover:bg-zv-danger-solid hover:text-zv-danger-contrast cursor-pointer'
                         : 'text-zv-disabled border border-transparent opacity-40 cursor-default'
                     }`}
                   >
                     <IconRotateClockwise size={11} />
-                    <span>Rollback</span>
+                    <span>{t('studio.diff.rollback')}</span>
                   </button>
                 </div>
 
                 {activeTab.isDirty ? (
-                  <div className="p-4 bg-zv-code font-mono text-[11px] leading-relaxed overflow-x-auto space-y-1">
-                    <div className="text-zv-danger bg-zv-danger-soft -mx-4 px-4 py-0.5">- {activeTab.originalContent.slice(0, 90)}...</div>
-                    <div className="text-zv-success bg-zv-success-soft -mx-4 px-4 py-0.5">+ {activeTab.content.slice(0, 90)}...</div>
+                  <div
+                    data-testid="studio-line-diff"
+                    className="py-2 bg-zv-code font-mono text-[11px] leading-5 overflow-x-auto max-h-[420px] overflow-y-auto"
+                  >
+                    {lineDiff.entries.map((entry, idx) => {
+                      if (entry.kind === 'separator') {
+                        return (
+                          <div
+                            key={`sep-${idx}`}
+                            className="px-4 py-1 text-[10px] text-zv-muted bg-zv-sunken/30 border-y border-zv-line/30 select-none"
+                          >
+                            ··· {t('studio.diff.unchangedLines', { count: entry.count })} ···
+                          </div>
+                        );
+                      }
+
+                      const rowClass =
+                        entry.kind === 'removed'
+                          ? 'text-zv-danger bg-zv-danger-soft'
+                          : entry.kind === 'added'
+                          ? 'text-zv-success bg-zv-success-soft'
+                          : 'text-zv-secondary';
+                      const marker =
+                        entry.kind === 'removed' ? '-' : entry.kind === 'added' ? '+' : ' ';
+
+                      return (
+                        <div key={`line-${idx}`} className={`flex items-start px-3 whitespace-pre ${rowClass}`}>
+                          <span className="w-8 shrink-0 text-right pr-2 text-zv-disabled select-none">
+                            {entry.oldLine ?? ''}
+                          </span>
+                          <span className="w-8 shrink-0 text-right pr-2 text-zv-disabled select-none">
+                            {entry.newLine ?? ''}
+                          </span>
+                          <span className="w-4 shrink-0 select-none font-semibold">{marker}</span>
+                          <span className="flex-1">{entry.text || ' '}</span>
+                        </div>
+                      );
+                    })}
                   </div>
                 ) : (
                   <div className="p-6 text-center text-[12px] text-zv-muted font-mono bg-zv-canvas/40">
                     <IconCheck size={12} className="inline-block mr-1.5 -mt-0.5" aria-hidden="true" />
-                    Clean buffer. Synchronized with repository state. Zero uncommitted diffs.
+                    {t('studio.diff.cleanBuffer')}
                   </div>
                 )}
               </div>

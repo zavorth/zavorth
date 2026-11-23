@@ -12,11 +12,11 @@ export interface FileTypeIconProps {
 }
 
 const TONE_CLASS: Readonly<Record<FileTypeTone, string>> = {
-  neutral: 'text-zv-file-neutral',
-  accent: 'text-zv-file-accent',
-  success: 'text-zv-file-success',
-  warning: 'text-zv-file-warning',
-  danger: 'text-zv-file-danger',
+  neutral: 'text-zv-muted',
+  accent: 'text-zv-secondary',
+  success: 'text-zv-secondary',
+  warning: 'text-zv-secondary',
+  danger: 'text-zv-secondary',
 };
 
 /**
@@ -39,7 +39,7 @@ export const FileTypeIcon: React.FC<FileTypeIconProps> = ({
       <Icon
         name={isOpen ? 'chrome.folder-open' : 'chrome.folder'}
         size={size}
-        className={`text-zv-file-neutral shrink-0 ${className}`}
+        className={`${TONE_CLASS.neutral} shrink-0 ${className}`}
       />
     );
   }

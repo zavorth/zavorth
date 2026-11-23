@@ -96,25 +96,6 @@ export interface ChatStreamViewProps {
 export const DEFAULT_WINDOW_SIZE = 120;
 export const WINDOW_INCREMENT_PAGE = 100;
 
-type SafeKey = MessageKey | (string & Record<never, never>);
-
-function tSafe(
-  t: (key: MessageKey, values?: Record<string, string | number>) => string,
-  key: SafeKey,
-  values?: Record<string, string | number>,
-  fallback?: string,
-): string {
-  try {
-    const res = (t as unknown as (k: string, v?: Record<string, string | number>) => string)(key, values);
-    if (!res || (res === key && fallback)) {
-      return fallback ?? String(key);
-    }
-    return res;
-  } catch {
-    return fallback || (key as string);
-  }
-}
-
 /**
  * Pure windowing helper to slice large message transcripts (10,000+ items)
  * guaranteeing O(window) DOM nodes without UI freeze.
@@ -604,7 +585,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
       return;
     }
     renameSession(targetSessionId, trimmed);
-    toast.success(tSafe(t, 'toast.success.sessionRenamed', undefined, 'Session renamed'));
+    toast.success(t('toast.success.sessionRenamed'));
     setIsRenamingTitle(false);
     setIsTitleMenuOpen(false);
   }, [renameDraft, targetSessionId, t, toast]);
@@ -783,7 +764,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                           setIsRenamingTitle(false);
                         }
                       }}
-                      placeholder={tSafe(t, 'chat.header.renamePlaceholder', undefined, 'Session title...')}
+                      placeholder={t('chat.header.renamePlaceholder')}
                       data-testid="session-rename-input"
                       className="flex-1 min-w-0 bg-zv-canvas border border-zv-line focus:border-zv-line-strong rounded-md px-2 py-1 text-[12px] text-zv-primary placeholder-zv-muted outline-none"
                     />
@@ -818,7 +799,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                     className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
                   >
                     <IconPencil size={13} stroke={1.4} className="text-zv-muted shrink-0" />
-                    <span>{tSafe(t, 'chat.header.rename', undefined, 'Rename session')}</span>
+                    <span>{t('chat.header.rename')}</span>
                   </button>
                 )}
 
@@ -964,7 +945,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                     className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
                   >
                     <IconCopy size={13} stroke={1.4} className="text-zv-muted shrink-0" />
-                    <span>{tSafe(t, 'chat.header.copyTitle', undefined, 'Copy title')}</span>
+                    <span>{t('chat.header.copyTitle')}</span>
                   </button>
                   <div className="border-t border-zv-line my-0.5" />
                   <button

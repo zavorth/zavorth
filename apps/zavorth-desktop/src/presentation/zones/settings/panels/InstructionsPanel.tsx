@@ -41,12 +41,12 @@ export const InstructionsPanel: React.FC = () => {
   const [toolsCount, setToolsCount] = useState<number>(0);
   const [memoryFiles, setMemoryFiles] = useState<readonly InstructionsMemoryFile[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
-  const [error, setError] = useState<string | null>(null);
+  const [hasLoadError, setHasLoadError] = useState<boolean>(false);
   const [selectedFileName, setSelectedFileName] = useState<string | null>(null);
 
   const loadInstructions = useCallback(async () => {
     setLoading(true);
-    setError(null);
+    setHasLoadError(false);
 
     let foundPrompt: string | null = null;
     let foundTools = 0;
@@ -114,7 +114,7 @@ export const InstructionsPanel: React.FC = () => {
     setMemoryFiles(discoveredFiles);
 
     if (!foundPrompt && discoveredFiles.length === 0) {
-      setError('Instructions telemetry is offline or no rule files discovered in workspace');
+      setHasLoadError(true);
     }
 
     setLoading(false);
@@ -126,17 +126,17 @@ export const InstructionsPanel: React.FC = () => {
 
   return (
     <div
-      className="flex flex-col h-full p-6 bg-[var(--zv-alias-surface-canvas)] text-[var(--zv-alias-text-primary)] font-sans overflow-y-auto"
+      className="flex flex-col h-full p-6 bg-zv-canvas text-zv-primary font-sans overflow-y-auto"
       data-testid="instructions-panel"
     >
       {/* Top Header & Refresh */}
-      <div className="flex items-center justify-between pb-4 mb-6 border-b border-black/10 dark:border-white/[0.07]">
+      <div className="flex items-center justify-between pb-4 mb-6 border-b border-zv-line">
         <div className="flex items-center gap-3">
-          <Icon name="chrome.file-text" size={20} className="text-[var(--zv-alias-text-muted)]" />
+          <Icon name="chrome.file-text" size={20} className="text-zv-muted" />
           <div>
             <h1 className="text-base font-semibold tracking-tight">{t('instructions.tabTitle')}</h1>
-            <p className="text-xs text-[var(--zv-alias-text-muted)]">
-              {activeWorkspace?.name || activeWorkspace?.path || 'Global Workspace'}
+            <p className="text-xs text-zv-muted">
+              {activeWorkspace?.name || activeWorkspace?.path || t('instructions.globalWorkspace')}
             </p>
           </div>
         </div>
@@ -144,7 +144,7 @@ export const InstructionsPanel: React.FC = () => {
         <div className="flex items-center gap-2.5">
           {/* Tools Count Badge */}
           <span
-            className="text-xs font-mono px-2.5 py-1 rounded-full bg-[var(--zv-alias-surface-raised)] border border-black/10 dark:border-white/10 text-[var(--zv-alias-text-muted)]"
+            className="text-xs font-mono px-2.5 py-1 rounded-full bg-zv-surface border border-zv-line text-zv-muted"
             data-testid="tools-count-badge"
           >
             {t('instructions.toolsCount', { count: toolsCount })}
@@ -155,7 +155,7 @@ export const InstructionsPanel: React.FC = () => {
             type="button"
             onClick={() => void loadInstructions()}
             disabled={loading}
-            className="flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg bg-[var(--zv-alias-surface-raised)] hover:bg-black/5 dark:hover:bg-white/10 border border-black/10 dark:border-white/10 disabled:opacity-50 transition-colors focus:outline-none"
+            className="flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg bg-zv-surface hover:bg-zv-hover border border-zv-line disabled:opacity-50 transition-colors focus:outline-none cursor-pointer"
             data-testid="instructions-refresh-btn"
           >
             <Icon name="chrome.refresh" size={14} className={loading ? 'animate-spin' : ''} />
@@ -164,13 +164,13 @@ export const InstructionsPanel: React.FC = () => {
         </div>
       </div>
 
-      {error && (
+      {hasLoadError && (
         <div
-          className="mb-6 p-3 rounded-xl bg-[var(--zv-alias-surface-raised)] border border-black/10 dark:border-white/10 text-xs text-[var(--zv-alias-text-muted)] flex items-center gap-2"
+          className="mb-6 p-3 rounded-xl bg-zv-surface border border-zv-line text-xs text-zv-muted flex items-center gap-2"
           role="note"
         >
           <Icon name="chrome.info-circle" size={15} />
-          <span>{error}</span>
+          <span>{t('instructions.error.unavailable')}</span>
         </div>
       )}
 
@@ -178,30 +178,38 @@ export const InstructionsPanel: React.FC = () => {
       <div className="flex flex-col gap-6">
         {/* Context & Memory Files */}
         <section className="flex flex-col gap-3">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--zv-alias-text-muted)]">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-zv-muted">
             {t('instructions.memoryFiles')}
           </h2>
 
           {memoryFiles.length === 0 ? (
-            <div className="p-4 rounded-xl bg-[var(--zv-alias-surface-raised)] border border-black/5 dark:border-white/5 text-xs text-[var(--zv-alias-text-muted)]">
-              No context or memory documents (AGENTS.md, MEMORY.md) active in this workspace
+            <div className="p-4 rounded-xl bg-zv-surface border border-zv-line text-xs text-zv-muted">
+              {t('instructions.memoryFilesEmpty')}
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {memoryFiles.map((file) => (
                 <div
                   key={file.name}
+                  role="button"
+                  tabIndex={0}
                   onClick={() =>
                     setSelectedFileName(selectedFileName === file.name ? null : file.name)
                   }
-                  className="p-3.5 rounded-xl bg-[var(--zv-alias-surface-raised)] border border-black/10 dark:border-white/10 hover:border-black/20 dark:hover:border-white/20 transition-all cursor-pointer"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setSelectedFileName(selectedFileName === file.name ? null : file.name);
+                    }
+                  }}
+                  className="p-3.5 rounded-xl bg-zv-surface border border-zv-line hover:border-zv-line-strong hover:bg-zv-hover transition-all cursor-pointer"
                   data-testid={`instruction-file-${file.name}`}
                 >
                   <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-xs font-mono font-semibold text-[var(--zv-alias-text-primary)]">
+                    <span className="text-xs font-mono font-semibold text-zv-primary">
                       {file.name}
                     </span>
-                    <span className="text-[11px] font-mono text-[var(--zv-alias-text-muted)]">
+                    <span className="text-[11px] font-mono text-zv-muted">
                       {t('instructions.tokensEstimate', {
                         tokens: file.estimatedTokens,
                         bytes: file.bytes,
@@ -209,12 +217,12 @@ export const InstructionsPanel: React.FC = () => {
                     </span>
                   </div>
 
-                  <p className="text-[11px] font-mono text-[var(--zv-alias-text-muted)] truncate">
+                  <p className="text-[11px] font-mono text-zv-muted truncate">
                     {file.path}
                   </p>
 
                   {selectedFileName === file.name && file.content && (
-                    <pre className="mt-3 p-2.5 rounded bg-[var(--zv-alias-surface-canvas)] border border-black/5 dark:border-white/5 text-[11px] font-mono text-[var(--zv-alias-text-muted)] max-h-48 overflow-y-auto whitespace-pre-wrap">
+                    <pre className="mt-3 p-2.5 rounded bg-zv-canvas border border-zv-line text-[11px] font-mono text-zv-muted max-h-48 overflow-y-auto whitespace-pre-wrap">
                       {file.content}
                     </pre>
                   )}
@@ -226,21 +234,21 @@ export const InstructionsPanel: React.FC = () => {
 
         {/* Compiled System Prompt */}
         <section className="flex flex-col gap-3">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--zv-alias-text-muted)]">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-zv-muted">
             {t('instructions.compiledPrompt')}
           </h2>
 
           <div
-            className="p-4 rounded-xl bg-[var(--zv-alias-surface-raised)] border border-black/10 dark:border-white/10 font-mono text-xs overflow-hidden"
+            className="p-4 rounded-xl bg-zv-surface border border-zv-line font-mono text-xs overflow-hidden"
             data-testid="compiled-prompt-section"
           >
             {compiledPrompt ? (
-              <pre className="p-3 rounded-lg bg-[var(--zv-alias-surface-canvas)] border border-black/5 dark:border-white/5 text-[11px] font-mono text-[var(--zv-alias-text-primary)] max-h-64 overflow-y-auto whitespace-pre-wrap">
+              <pre className="p-3 rounded-lg bg-zv-canvas border border-zv-line text-[11px] font-mono text-zv-primary max-h-64 overflow-y-auto whitespace-pre-wrap">
                 {compiledPrompt}
               </pre>
             ) : (
-              <p className="text-xs text-[var(--zv-alias-text-muted)] italic py-2">
-                No compiled prompt currently cached from gateway runtime.
+              <p className="text-xs text-zv-muted italic py-2">
+                {t('instructions.compiledPromptEmpty')}
               </p>
             )}
           </div>

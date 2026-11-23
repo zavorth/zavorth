@@ -1,6 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslator } from '@zavorth/ui';
 import {
+  IconAlertCircle,
   IconArrowLeft,
   IconClock,
   IconPlayerPlay,
@@ -26,29 +27,6 @@ export interface ScheduleViewProps {
 
 type ScheduleFilter = 'all' | 'active' | 'paused';
 type CadencePresetMode = 'weekdays' | 'daily' | 'weekly' | 'hourly' | 'custom';
-
-const LOCAL_CRON_FALLBACK_KEY = 'zavorth:desktop:cron:fallback:v1';
-
-function readFallbackJobs(): readonly CronJob[] {
-  if (typeof window === 'undefined' || !window.localStorage) return [];
-  try {
-    const raw = window.localStorage.getItem(LOCAL_CRON_FALLBACK_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as readonly CronJob[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeFallbackJobs(jobs: readonly CronJob[]): void {
-  if (typeof window === 'undefined' || !window.localStorage) return;
-  try {
-    window.localStorage.setItem(LOCAL_CRON_FALLBACK_KEY, JSON.stringify(jobs));
-  } catch {
-    // Ignore storage quota errors
-  }
-}
 
 function buildCronFromMode(mode: CadencePresetMode, timeValue: string, customExpr: string): string {
   const [rawH, rawM] = timeValue.split(':');
@@ -105,9 +83,12 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
   const [filter, setFilter] = useState<ScheduleFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [isLoading, setIsLoading] = useState(true);
+  const [connectionError, setConnectionError] = useState<string | null>(null);
   const [busyIds, setBusyIds] = useState<ReadonlySet<string>>(new Set());
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [isCreating, setIsCreating] = useState(false);
 
   const [newName, setNewName] = useState('');
   const [cadenceMode, setCadenceMode] = useState<CadencePresetMode>('weekdays');
@@ -115,31 +96,60 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
   const [customCron, setCustomCron] = useState('0 9 * * 1-5');
   const [newPrompt, setNewPrompt] = useState('');
 
-  const showToast = (msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast(null), 2800);
-  };
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const deleteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const refresh = async () => {
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+      if (deleteTimerRef.current) clearTimeout(deleteTimerRef.current);
+    };
+  }, []);
+
+  const showToast = useCallback((msg: string) => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    setToast(msg);
+    toastTimerRef.current = setTimeout(() => {
+      setToast(null);
+      toastTimerRef.current = null;
+    }, 2800);
+  }, []);
+
+  const cancelDeleteConfirm = useCallback(() => {
+    if (deleteTimerRef.current) {
+      clearTimeout(deleteTimerRef.current);
+      deleteTimerRef.current = null;
+    }
+    setConfirmDeleteId(null);
+  }, []);
+
+  const armDeleteConfirm = useCallback((jobId: string) => {
+    if (deleteTimerRef.current) clearTimeout(deleteTimerRef.current);
+    setConfirmDeleteId(jobId);
+    deleteTimerRef.current = setTimeout(() => {
+      setConfirmDeleteId((prev) => (prev === jobId ? null : prev));
+      deleteTimerRef.current = null;
+    }, 3000);
+  }, []);
+
+  const refresh = useCallback(async () => {
     setIsLoading(true);
+    setConnectionError(null);
     try {
       const remote = await listCronJobs();
-      if (Array.isArray(remote) && remote.length > 0) {
-        setJobs(remote);
-        writeFallbackJobs(remote);
-      } else {
-        setJobs(readFallbackJobs());
-      }
-    } catch {
-      setJobs(readFallbackJobs());
+      setJobs(Array.isArray(remote) ? remote : []);
+    } catch (err) {
+      console.error('[ScheduleView] Failed to fetch cron jobs:', err);
+      setJobs([]);
+      setConnectionError(t('schedule.error.unavailable'));
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [t]);
 
   useEffect(() => {
     void refresh();
-  }, []);
+  }, [refresh]);
 
   useEffect(() => {
     if (!isCreateOpen) return;
@@ -177,17 +187,10 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
     markBusy(job.id, true);
     try {
       const updated = job.enabled ? await pauseCronJob(job.id) : await resumeCronJob(job.id);
-      setJobs((prev) => {
-        const next = prev.map((j) => (j.id === job.id ? updated : j));
-        writeFallbackJobs(next);
-        return next;
-      });
-    } catch {
-      setJobs((prev) => {
-        const next = prev.map((j) => (j.id === job.id ? { ...j, enabled: !j.enabled } : j));
-        writeFallbackJobs(next);
-        return next;
-      });
+      setJobs((prev) => prev.map((j) => (j.id === job.id ? updated : j)));
+    } catch (err) {
+      console.error('[ScheduleView] Failed to toggle cron job:', err);
+      showToast(t('schedule.error.toggleFailed'));
     } finally {
       markBusy(job.id, false);
     }
@@ -198,33 +201,31 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
     try {
       const updated = await triggerCronJob(job.id);
       setJobs((prev) => prev.map((j) => (j.id === job.id ? updated : j)));
-    } catch {
-      const nowIso = new Date().toISOString();
-      setJobs((prev) => {
-        const next = prev.map((j) => (j.id === job.id ? { ...j, last_run_at: nowIso } : j));
-        writeFallbackJobs(next);
-        return next;
-      });
+      showToast(t('schedule.toast.triggered'));
+    } catch (err) {
+      console.error('[ScheduleView] Failed to trigger cron job:', err);
+      showToast(t('schedule.error.triggerFailed'));
     } finally {
       markBusy(job.id, false);
-      showToast(t('schedule.toast.triggered'));
     }
   };
 
   const handleDelete = async (job: CronJob) => {
+    cancelDeleteConfirm();
     markBusy(job.id, true);
     try {
-      await deleteCronJob(job.id);
-    } catch {
-      // Remove locally when offline
-    } finally {
-      setJobs((prev) => {
-        const next = prev.filter((j) => j.id !== job.id);
-        writeFallbackJobs(next);
-        return next;
-      });
-      markBusy(job.id, false);
+      const result = await deleteCronJob(job.id);
+      if (result && result.ok === false) {
+        showToast(t('schedule.error.deleteFailed'));
+        return;
+      }
+      setJobs((prev) => prev.filter((j) => j.id !== job.id));
       showToast(t('schedule.toast.deleted'));
+    } catch (err) {
+      console.error('[ScheduleView] Failed to delete cron job:', err);
+      showToast(t('schedule.error.deleteFailed'));
+    } finally {
+      markBusy(job.id, false);
     }
   };
 
@@ -232,36 +233,27 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
     e.preventDefault();
     const prompt = newPrompt.trim();
     const schedule = buildCronFromMode(cadenceMode, cadenceTime, customCron);
-    if (!prompt || !schedule) return;
+    if (!prompt || !schedule || isCreating) return;
 
-    let created: CronJob;
+    setIsCreating(true);
     try {
-      created = await createCronJob({
+      const created = await createCronJob({
         name: newName.trim() || undefined,
         schedule,
         prompt,
       });
-    } catch {
-      created = {
-        id: `cron_${Date.now()}`,
-        name: newName.trim() || prompt.slice(0, 48),
-        schedule,
-        prompt,
-        enabled: true,
-        state: 'scheduled',
-        deliver: 'app',
-      };
+      setJobs((prev) => [created, ...prev.filter((j) => j.id !== created.id)]);
+      setConnectionError(null);
+      setNewName('');
+      setNewPrompt('');
+      setIsCreateOpen(false);
+      showToast(t('schedule.toast.created'));
+    } catch (err) {
+      console.error('[ScheduleView] Failed to create cron job:', err);
+      showToast(t('schedule.error.createFailed'));
+    } finally {
+      setIsCreating(false);
     }
-
-    setJobs((prev) => {
-      const next = [created, ...prev.filter((j) => j.id !== created.id)];
-      writeFallbackJobs(next);
-      return next;
-    });
-    setNewName('');
-    setNewPrompt('');
-    setIsCreateOpen(false);
-    showToast(t('schedule.toast.created'));
   };
 
   const modePills: ReadonlyArray<{ id: CadencePresetMode; label: string }> = [
@@ -355,6 +347,25 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                 />
               ))}
             </div>
+          ) : connectionError ? (
+            <div
+              data-testid="schedule-connection-error"
+              className="flex flex-col items-center justify-center py-14 px-6 rounded-3xl bg-zv-surface/40 border border-zv-line text-center gap-3"
+            >
+              <div className="w-10 h-10 rounded-2xl bg-zv-surface border border-zv-line flex items-center justify-center text-zv-muted">
+                <IconAlertCircle size={18} />
+              </div>
+              <span className="text-xs text-zv-secondary max-w-md leading-relaxed">
+                {connectionError}
+              </span>
+              <button
+                type="button"
+                onClick={() => void refresh()}
+                className="mt-1 inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-zv-primary text-zv-canvas hover:opacity-90 text-xs font-medium transition-opacity cursor-pointer"
+              >
+                <span>{t('action.retry')}</span>
+              </button>
+            </div>
           ) : filteredJobs.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 px-6 rounded-3xl bg-zv-surface/35 text-center gap-2.5">
               <div className="w-10 h-10 rounded-2xl bg-zv-surface flex items-center justify-center text-zv-muted">
@@ -379,6 +390,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
             <div className="rounded-2xl bg-zv-surface/40 divide-y divide-zv-line/15 overflow-hidden">
               {filteredJobs.map((job, idx) => {
                 const busy = busyIds.has(job.id);
+                const isArmed = confirmDeleteId === job.id;
                 const cadenceText = formatCadenceLabel(job.schedule, t);
                 return (
                   <div
@@ -405,7 +417,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                       )}
                     </div>
 
-                    {/* Right: Readable Cadence + Hover Run + Switch + Delete */}
+                    {/* Right: Readable Cadence + Hover Run + 2-Step Delete + Switch */}
                     <div className="flex items-center gap-3 shrink-0">
                       <span
                         className="text-[11px] font-medium text-zv-muted hidden sm:inline"
@@ -425,15 +437,42 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                           <IconPlayerPlay size={13} />
                         </button>
 
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => void handleDelete(job)}
-                          title={t('schedule.delete')}
-                          className="opacity-0 group-hover:opacity-100 p-1.5 rounded-lg text-zv-muted hover:text-rose-500 hover:bg-rose-500/10 transition-all cursor-pointer disabled:opacity-30"
-                        >
-                          <IconTrash size={13} />
-                        </button>
+                        {isArmed ? (
+                          <div
+                            data-testid={`schedule-delete-confirm-${job.id}`}
+                            className="inline-flex items-center gap-1 rounded-full bg-zv-canvas border border-zv-line px-1.5 py-0.5"
+                          >
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => void handleDelete(job)}
+                              className="px-2 py-0.5 rounded-full text-[10.5px] font-medium bg-zv-danger-soft text-zv-danger hover:bg-zv-danger-solid hover:text-zv-danger-contrast transition-colors cursor-pointer disabled:opacity-40"
+                            >
+                              {t('schedule.confirmDelete')}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={cancelDeleteConfirm}
+                              title={t('action.cancel')}
+                              aria-label={t('action.cancel')}
+                              className="p-0.5 rounded-full text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                            >
+                              <IconX size={11} />
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => armDeleteConfirm(job.id)}
+                            title={t('schedule.delete')}
+                            aria-label={t('schedule.delete')}
+                            data-testid={`schedule-delete-arm-${job.id}`}
+                            className="opacity-60 group-hover:opacity-100 focus:opacity-100 p-1.5 rounded-lg text-zv-muted hover:text-zv-danger hover:bg-zv-danger-soft transition-all cursor-pointer disabled:opacity-30"
+                          >
+                            <IconTrash size={13} />
+                          </button>
+                        )}
                       </div>
 
                       {/* Clean Linear-style Enable Switch */}
@@ -467,7 +506,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
       {isCreateOpen && (
         <div
           onClick={() => setIsCreateOpen(false)}
-          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-sm flex items-center justify-center p-4 zv-animate-modal-backdrop"
+          className="fixed inset-0 z-50 bg-zv-scrim backdrop-blur-sm flex items-center justify-center p-4 zv-animate-modal-backdrop"
         >
           <div
             onClick={(e) => e.stopPropagation()}
@@ -569,7 +608,8 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-full bg-zv-primary text-zv-canvas hover:opacity-90 text-xs font-medium transition-opacity cursor-pointer shadow-xs"
+                  disabled={isCreating}
+                  className="px-4 py-2 rounded-full bg-zv-primary text-zv-canvas hover:opacity-90 text-xs font-medium transition-opacity cursor-pointer shadow-xs disabled:opacity-50"
                 >
                   {t('schedule.modal.create')}
                 </button>

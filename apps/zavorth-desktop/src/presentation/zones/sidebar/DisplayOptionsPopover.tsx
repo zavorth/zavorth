@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useStore } from '@nanostores/react';
 import { DISPLAY_OPTIONS_POPOVER_ID, Icon, useTranslator } from '@zavorth/ui';
 import {
@@ -44,9 +45,18 @@ export interface DisplayOptionsPopoverProps {
 
 type SubmenuId = 'groupBy' | 'sortConversations' | 'sortProjects' | 'filter' | 'display';
 
+interface SubmenuPlacement {
+  readonly top: number;
+  readonly left: number;
+  readonly bridgeTop: number;
+  readonly bridgeLeft: number;
+  readonly bridgeWidth: number;
+  readonly bridgeHeight: number;
+}
+
 const ANCHOR_GAP = 6;
-const SUBMENU_GAP = 6;
-const SUBMENU_WIDTH = 224;
+const SUBMENU_GAP = 4;
+const SUBMENU_MIN_WIDTH = 208;
 
 export const DisplayOptionsPopover: React.FC<DisplayOptionsPopoverProps> = ({ trigger, onClose }) => {
   const t = useTranslator();
@@ -61,9 +71,13 @@ export const DisplayOptionsPopover: React.FC<DisplayOptionsPopoverProps> = ({ tr
     left: 0,
   });
   const [activeSubmenu, setActiveSubmenu] = useState<SubmenuId | null>(null);
-  const [submenuPosition, setSubmenuPosition] = useState<{ readonly top: number; readonly left: number }>({
+  const [submenuPlacement, setSubmenuPlacement] = useState<SubmenuPlacement>({
     top: 0,
     left: 0,
+    bridgeTop: 0,
+    bridgeLeft: 0,
+    bridgeWidth: 0,
+    bridgeHeight: 0,
   });
 
   const groupBy = useStore(groupByStore);
@@ -182,7 +196,7 @@ export const DisplayOptionsPopover: React.FC<DisplayOptionsPopoverProps> = ({ tr
     const placeSubmenu = () => {
       const menuRect = menu.getBoundingClientRect();
       const rowRect = row.getBoundingClientRect();
-      const subWidth = submenu.offsetWidth || SUBMENU_WIDTH;
+      const subWidth = submenu.offsetWidth || SUBMENU_MIN_WIDTH;
       const subHeight = submenu.offsetHeight;
       const viewportWidth = window.innerWidth;
       const viewportHeight = window.innerHeight;
@@ -193,11 +207,25 @@ export const DisplayOptionsPopover: React.FC<DisplayOptionsPopoverProps> = ({ tr
         : Math.max(ANCHOR_GAP, menuRect.left - subWidth - SUBMENU_GAP);
 
       const top = Math.min(
-        Math.max(rowRect.top - 4, ANCHOR_GAP),
+        Math.max(rowRect.top, ANCHOR_GAP),
         Math.max(ANCHOR_GAP, viewportHeight - subHeight - ANCHOR_GAP),
       );
 
-      setSubmenuPosition({ top, left });
+      const bridgeLeft = fitsRight ? menuRect.right - 2 : left + subWidth - 2;
+      const bridgeWidth = fitsRight
+        ? Math.max(SUBMENU_GAP + 4, left - menuRect.right + 4)
+        : Math.max(SUBMENU_GAP + 4, menuRect.left - (left + subWidth) + 4);
+      const bridgeTop = Math.min(rowRect.top, top);
+      const bridgeBottom = Math.max(rowRect.bottom, top + subHeight);
+
+      setSubmenuPlacement({
+        top,
+        left,
+        bridgeTop,
+        bridgeLeft,
+        bridgeWidth,
+        bridgeHeight: Math.max(0, bridgeBottom - bridgeTop),
+      });
     };
 
     placeSubmenu();
@@ -331,199 +359,217 @@ export const DisplayOptionsPopover: React.FC<DisplayOptionsPopoverProps> = ({ tr
     </button>
   );
 
-  return (
-    <div
-      ref={menuRef}
-      id={DISPLAY_OPTIONS_POPOVER_ID}
-      role="group"
-      aria-label={t('display.options')}
-      style={{ top: `${position.top}px`, left: `${position.left}px` }}
-      className="fixed w-[244px] bg-zv-canvas border border-zv-line rounded-xl shadow-zv-xl p-1 z-50 flex flex-col gap-0.5 text-[12px] select-none animate-in fade-in zoom-in-95 duration-100"
-      data-testid="display-options-popover"
-    >
-      {/* Group by > */}
-      <button
-        ref={(el) => {
-          rowRefs.current.groupBy = el;
-        }}
-        type="button"
-        aria-haspopup="true"
-        aria-expanded={activeSubmenu === 'groupBy'}
-        onMouseEnter={() => openSubmenu('groupBy')}
-        onMouseLeave={scheduleCloseSubmenu}
-        onClick={() => setActiveSubmenu((prev) => (prev === 'groupBy' ? null : 'groupBy'))}
-        onKeyDown={(e) => handleTriggerKeyDown('groupBy', e)}
-        data-testid="display-menu-group-by"
-        className={`flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-left transition-colors cursor-pointer ${
-          activeSubmenu === 'groupBy'
-            ? 'bg-zv-hover text-zv-primary'
-            : 'text-zv-primary hover:bg-zv-hover'
-        }`}
+  const popoverContent = (
+    <>
+      <div
+        ref={menuRef}
+        id={DISPLAY_OPTIONS_POPOVER_ID}
+        role="group"
+        aria-label={t('display.options')}
+        style={{ top: `${position.top}px`, left: `${position.left}px` }}
+        className="fixed min-w-[280px] w-max max-w-[340px] bg-zv-canvas border border-zv-line rounded-xl shadow-zv-xl p-1 z-50 flex flex-col gap-0.5 text-[12px] select-none"
+        data-testid="display-options-popover"
       >
-        <span className="truncate">{t('display.groupBy')}</span>
-        <span className="flex items-center gap-1 text-zv-muted text-[11px] shrink-0">
-          <span className="truncate max-w-[92px]">{groupByValueLabel}</span>
-          <Icon name="chrome.chevron-right" size={12} />
-        </span>
-      </button>
+        {/* Group by > */}
+        <button
+          ref={(el) => {
+            rowRefs.current.groupBy = el;
+          }}
+          type="button"
+          aria-haspopup="true"
+          aria-expanded={activeSubmenu === 'groupBy'}
+          onMouseEnter={() => openSubmenu('groupBy')}
+          onMouseLeave={scheduleCloseSubmenu}
+          onClick={() => setActiveSubmenu((prev) => (prev === 'groupBy' ? null : 'groupBy'))}
+          onKeyDown={(e) => handleTriggerKeyDown('groupBy', e)}
+          data-testid="display-menu-group-by"
+          className={`flex items-center justify-between gap-3 px-2.5 py-1.5 rounded-lg text-left transition-colors cursor-pointer ${
+            activeSubmenu === 'groupBy'
+              ? 'bg-zv-hover text-zv-primary'
+              : 'text-zv-primary hover:bg-zv-hover'
+          }`}
+        >
+          <span className="whitespace-nowrap">{t('display.groupBy')}</span>
+          <span className="flex items-center gap-1 text-zv-muted text-[11px] shrink-0">
+            <span className="whitespace-nowrap">{groupByValueLabel}</span>
+            <Icon name="chrome.chevron-right" size={12} />
+          </span>
+        </button>
 
-      {/* Sort conversations > */}
-      <button
-        ref={(el) => {
-          rowRefs.current.sortConversations = el;
-        }}
-        type="button"
-        aria-haspopup="true"
-        aria-expanded={activeSubmenu === 'sortConversations'}
-        onMouseEnter={() => openSubmenu('sortConversations')}
-        onMouseLeave={scheduleCloseSubmenu}
-        onClick={() =>
-          setActiveSubmenu((prev) => (prev === 'sortConversations' ? null : 'sortConversations'))
-        }
-        onKeyDown={(e) => handleTriggerKeyDown('sortConversations', e)}
-        data-testid="display-menu-sort-conversations"
-        className={`flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-left transition-colors cursor-pointer ${
-          activeSubmenu === 'sortConversations'
-            ? 'bg-zv-hover text-zv-primary'
-            : 'text-zv-primary hover:bg-zv-hover'
-        }`}
-      >
-        <span className="truncate">{t('display.sortConversations')}</span>
-        <span className="flex items-center gap-1 text-zv-muted text-[11px] shrink-0">
-          <span className="truncate max-w-[78px]">{sortConversationsValueLabel}</span>
-          <Icon name="chrome.chevron-right" size={12} />
-        </span>
-      </button>
+        {/* Sort conversations > */}
+        <button
+          ref={(el) => {
+            rowRefs.current.sortConversations = el;
+          }}
+          type="button"
+          aria-haspopup="true"
+          aria-expanded={activeSubmenu === 'sortConversations'}
+          onMouseEnter={() => openSubmenu('sortConversations')}
+          onMouseLeave={scheduleCloseSubmenu}
+          onClick={() =>
+            setActiveSubmenu((prev) => (prev === 'sortConversations' ? null : 'sortConversations'))
+          }
+          onKeyDown={(e) => handleTriggerKeyDown('sortConversations', e)}
+          data-testid="display-menu-sort-conversations"
+          className={`flex items-center justify-between gap-3 px-2.5 py-1.5 rounded-lg text-left transition-colors cursor-pointer ${
+            activeSubmenu === 'sortConversations'
+              ? 'bg-zv-hover text-zv-primary'
+              : 'text-zv-primary hover:bg-zv-hover'
+          }`}
+        >
+          <span className="whitespace-nowrap">{t('display.sortConversations')}</span>
+          <span className="flex items-center gap-1 text-zv-muted text-[11px] shrink-0">
+            <span className="whitespace-nowrap">{sortConversationsValueLabel}</span>
+            <Icon name="chrome.chevron-right" size={12} />
+          </span>
+        </button>
 
-      {/* Sort projects > */}
-      <button
-        ref={(el) => {
-          rowRefs.current.sortProjects = el;
-        }}
-        type="button"
-        aria-haspopup="true"
-        aria-expanded={activeSubmenu === 'sortProjects'}
-        onMouseEnter={() => openSubmenu('sortProjects')}
-        onMouseLeave={scheduleCloseSubmenu}
-        onClick={() =>
-          setActiveSubmenu((prev) => (prev === 'sortProjects' ? null : 'sortProjects'))
-        }
-        onKeyDown={(e) => handleTriggerKeyDown('sortProjects', e)}
-        data-testid="display-menu-sort-projects"
-        className={`flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-left transition-colors cursor-pointer ${
-          activeSubmenu === 'sortProjects'
-            ? 'bg-zv-hover text-zv-primary'
-            : 'text-zv-primary hover:bg-zv-hover'
-        }`}
-      >
-        <span className="truncate">{t('display.sortProjects')}</span>
-        <span className="flex items-center gap-1 text-zv-muted text-[11px] shrink-0">
-          <span className="truncate max-w-[84px]">{sortProjectsValueLabel}</span>
-          <Icon name="chrome.chevron-right" size={12} />
-        </span>
-      </button>
+        {/* Sort projects > */}
+        <button
+          ref={(el) => {
+            rowRefs.current.sortProjects = el;
+          }}
+          type="button"
+          aria-haspopup="true"
+          aria-expanded={activeSubmenu === 'sortProjects'}
+          onMouseEnter={() => openSubmenu('sortProjects')}
+          onMouseLeave={scheduleCloseSubmenu}
+          onClick={() =>
+            setActiveSubmenu((prev) => (prev === 'sortProjects' ? null : 'sortProjects'))
+          }
+          onKeyDown={(e) => handleTriggerKeyDown('sortProjects', e)}
+          data-testid="display-menu-sort-projects"
+          className={`flex items-center justify-between gap-3 px-2.5 py-1.5 rounded-lg text-left transition-colors cursor-pointer ${
+            activeSubmenu === 'sortProjects'
+              ? 'bg-zv-hover text-zv-primary'
+              : 'text-zv-primary hover:bg-zv-hover'
+          }`}
+        >
+          <span className="whitespace-nowrap">{t('display.sortProjects')}</span>
+          <span className="flex items-center gap-1 text-zv-muted text-[11px] shrink-0">
+            <span className="whitespace-nowrap">{sortProjectsValueLabel}</span>
+            <Icon name="chrome.chevron-right" size={12} />
+          </span>
+        </button>
 
-      <div className="border-t border-zv-line my-0.5" />
+        <div className="border-t border-zv-line my-0.5" />
 
-      {/* Filter > */}
-      <button
-        ref={(el) => {
-          rowRefs.current.filter = el;
-        }}
-        type="button"
-        aria-haspopup="true"
-        aria-expanded={activeSubmenu === 'filter'}
-        onMouseEnter={() => openSubmenu('filter')}
-        onMouseLeave={scheduleCloseSubmenu}
-        onClick={() => setActiveSubmenu((prev) => (prev === 'filter' ? null : 'filter'))}
-        onKeyDown={(e) => handleTriggerKeyDown('filter', e)}
-        data-testid="display-menu-filter"
-        className={`flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-left transition-colors cursor-pointer ${
-          activeSubmenu === 'filter'
-            ? 'bg-zv-hover text-zv-primary'
-            : 'text-zv-primary hover:bg-zv-hover'
-        }`}
-      >
-        <span className="truncate">{t('display.triageFilter')}</span>
-        <span className="flex items-center gap-1 text-zv-muted text-[11px] shrink-0">
-          {activeFilterCount > 0 && (
-            <span className="px-1.5 py-px rounded-full bg-zv-overlay border border-zv-line text-[10px] font-mono text-zv-primary">
-              {activeFilterCount}
-            </span>
-          )}
-          <Icon name="chrome.chevron-right" size={12} />
-        </span>
-      </button>
+        {/* Filter > */}
+        <button
+          ref={(el) => {
+            rowRefs.current.filter = el;
+          }}
+          type="button"
+          aria-haspopup="true"
+          aria-expanded={activeSubmenu === 'filter'}
+          onMouseEnter={() => openSubmenu('filter')}
+          onMouseLeave={scheduleCloseSubmenu}
+          onClick={() => setActiveSubmenu((prev) => (prev === 'filter' ? null : 'filter'))}
+          onKeyDown={(e) => handleTriggerKeyDown('filter', e)}
+          data-testid="display-menu-filter"
+          className={`flex items-center justify-between gap-3 px-2.5 py-1.5 rounded-lg text-left transition-colors cursor-pointer ${
+            activeSubmenu === 'filter'
+              ? 'bg-zv-hover text-zv-primary'
+              : 'text-zv-primary hover:bg-zv-hover'
+          }`}
+        >
+          <span className="whitespace-nowrap">{t('display.triageFilter')}</span>
+          <span className="flex items-center gap-1 text-zv-muted text-[11px] shrink-0">
+            {activeFilterCount > 0 && (
+              <span className="px-1.5 py-px rounded-full bg-zv-overlay border border-zv-line text-[10px] font-mono text-zv-primary">
+                {activeFilterCount}
+              </span>
+            )}
+            <Icon name="chrome.chevron-right" size={12} />
+          </span>
+        </button>
 
-      {/* Display > */}
-      <button
-        ref={(el) => {
-          rowRefs.current.display = el;
-        }}
-        type="button"
-        aria-haspopup="true"
-        aria-expanded={activeSubmenu === 'display'}
-        onMouseEnter={() => openSubmenu('display')}
-        onMouseLeave={scheduleCloseSubmenu}
-        onClick={() => setActiveSubmenu((prev) => (prev === 'display' ? null : 'display'))}
-        onKeyDown={(e) => handleTriggerKeyDown('display', e)}
-        data-testid="display-menu-display"
-        className={`flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-left transition-colors cursor-pointer ${
-          activeSubmenu === 'display'
-            ? 'bg-zv-hover text-zv-primary'
-            : 'text-zv-primary hover:bg-zv-hover'
-        }`}
-      >
-        <span className="truncate">{t('display.section')}</span>
-        <Icon name="chrome.chevron-right" size={12} className="text-zv-muted shrink-0" />
-      </button>
+        {/* Display > */}
+        <button
+          ref={(el) => {
+            rowRefs.current.display = el;
+          }}
+          type="button"
+          aria-haspopup="true"
+          aria-expanded={activeSubmenu === 'display'}
+          onMouseEnter={() => openSubmenu('display')}
+          onMouseLeave={scheduleCloseSubmenu}
+          onClick={() => setActiveSubmenu((prev) => (prev === 'display' ? null : 'display'))}
+          onKeyDown={(e) => handleTriggerKeyDown('display', e)}
+          data-testid="display-menu-display"
+          className={`flex items-center justify-between gap-3 px-2.5 py-1.5 rounded-lg text-left transition-colors cursor-pointer ${
+            activeSubmenu === 'display'
+              ? 'bg-zv-hover text-zv-primary'
+              : 'text-zv-primary hover:bg-zv-hover'
+          }`}
+        >
+          <span className="whitespace-nowrap">{t('display.section')}</span>
+          <Icon name="chrome.chevron-right" size={12} className="text-zv-muted shrink-0" />
+        </button>
 
-      <div className="border-t border-zv-line my-0.5" />
+        <div className="border-t border-zv-line my-0.5" />
 
-      {/* Auto pin */}
-      <button
-        type="button"
-        aria-pressed={autoPin}
-        onMouseEnter={scheduleCloseSubmenu}
-        onClick={() => toggleAutoPin()}
-        data-testid="display-toggle-auto-pin"
-        className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
-      >
-        <span>{t('display.autoPin')}</span>
-        {autoPin ? <Icon name="chrome.check" size={12} className="text-zv-primary" /> : null}
-      </button>
+        {/* Auto pin */}
+        <button
+          type="button"
+          aria-pressed={autoPin}
+          onMouseEnter={scheduleCloseSubmenu}
+          onClick={() => toggleAutoPin()}
+          data-testid="display-toggle-auto-pin"
+          className="flex items-center justify-between gap-3 px-2.5 py-1.5 rounded-lg text-left text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+        >
+          <span className="whitespace-nowrap">{t('display.autoPin')}</span>
+          {autoPin ? <Icon name="chrome.check" size={12} className="text-zv-primary shrink-0" /> : null}
+        </button>
 
-      {/* Archived only */}
-      <button
-        type="button"
-        aria-pressed={archivedOnly}
-        onMouseEnter={scheduleCloseSubmenu}
-        onClick={() => toggleArchivedOnly()}
-        data-testid="display-toggle-archived-only"
-        className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
-      >
-        <span>{t('display.archivedOnly')}</span>
-        {archivedOnly ? <Icon name="chrome.check" size={12} className="text-zv-primary" /> : null}
-      </button>
+        {/* Archived only */}
+        <button
+          type="button"
+          aria-pressed={archivedOnly}
+          onMouseEnter={scheduleCloseSubmenu}
+          onClick={() => toggleArchivedOnly()}
+          data-testid="display-toggle-archived-only"
+          className="flex items-center justify-between gap-3 px-2.5 py-1.5 rounded-lg text-left text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+        >
+          <span className="whitespace-nowrap">{t('display.archivedOnly')}</span>
+          {archivedOnly ? <Icon name="chrome.check" size={12} className="text-zv-primary shrink-0" /> : null}
+        </button>
 
-      <div className="border-t border-zv-line my-0.5" />
+        <div className="border-t border-zv-line my-0.5" />
 
-      {/* Mark all as read */}
-      <button
-        type="button"
-        onMouseEnter={scheduleCloseSubmenu}
-        onClick={() => {
-          markAllSessionsAsRead();
-          restoresFocusRef.current = true;
-          onClose();
-        }}
-        data-testid="display-action-mark-all-read"
-        className="flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
-      >
-        <span>{t('display.markAllRead')}</span>
-      </button>
+        {/* Mark all as read */}
+        <button
+          type="button"
+          onMouseEnter={scheduleCloseSubmenu}
+          onClick={() => {
+            markAllSessionsAsRead();
+            restoresFocusRef.current = true;
+            onClose();
+          }}
+          data-testid="display-action-mark-all-read"
+          className="flex items-center justify-between gap-3 px-2.5 py-1.5 rounded-lg text-left text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+        >
+          <span className="whitespace-nowrap">{t('display.markAllRead')}</span>
+        </button>
+      </div>
 
-      {/* Flyout Submenu */}
+      {/* Invisible hover safe-zone corridor between main menu and flyout */}
+      {activeSubmenu && submenuPlacement.bridgeWidth > 0 && (
+        <div
+          aria-hidden="true"
+          onMouseEnter={clearHoverTimer}
+          onMouseLeave={scheduleCloseSubmenu}
+          style={{
+            top: `${submenuPlacement.bridgeTop}px`,
+            left: `${submenuPlacement.bridgeLeft}px`,
+            width: `${submenuPlacement.bridgeWidth}px`,
+            height: `${submenuPlacement.bridgeHeight}px`,
+          }}
+          className="fixed z-[49] bg-transparent"
+        />
+      )}
+
+      {/* Flyout Submenu rendered as a sibling outside menuRef so fixed positioning stays viewport-relative */}
       {activeSubmenu && (
         <div
           ref={submenuRef}
@@ -531,9 +577,9 @@ export const DisplayOptionsPopover: React.FC<DisplayOptionsPopoverProps> = ({ tr
           onMouseEnter={clearHoverTimer}
           onMouseLeave={scheduleCloseSubmenu}
           onKeyDown={handleSubmenuKeyDown}
-          style={{ top: `${submenuPosition.top}px`, left: `${submenuPosition.left}px` }}
+          style={{ top: `${submenuPlacement.top}px`, left: `${submenuPlacement.left}px` }}
           data-testid={`display-submenu-${activeSubmenu}`}
-          className="fixed w-[224px] bg-zv-canvas border border-zv-line rounded-xl shadow-zv-xl p-1 z-50 flex flex-col gap-0.5 text-[12px] select-none animate-in fade-in zoom-in-95 duration-100"
+          className="fixed min-w-[208px] w-max max-w-[260px] bg-zv-canvas border border-zv-line rounded-xl shadow-zv-xl p-1 z-50 flex flex-col gap-0.5 text-[12px] select-none"
         >
           {activeSubmenu === 'groupBy' &&
             groupByOptions.map((option) =>
@@ -655,6 +701,10 @@ export const DisplayOptionsPopover: React.FC<DisplayOptionsPopoverProps> = ({ tr
           )}
         </div>
       )}
-    </div>
+    </>
   );
+
+  return typeof document !== 'undefined'
+    ? createPortal(popoverContent, document.body)
+    : popoverContent;
 };

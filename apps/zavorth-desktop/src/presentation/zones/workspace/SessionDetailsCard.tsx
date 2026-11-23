@@ -23,22 +23,6 @@ import {
   botSessionsStore,
 } from '@/core/session/SessionBus';
 
-type SafeKey = MessageKey | (string & Record<never, never>);
-
-function tSafe(
-  t: (key: MessageKey, values?: Record<string, string | number>) => string,
-  key: SafeKey,
-  values?: Record<string, string | number>,
-  fallback?: string,
-): string {
-  try {
-    const res = (t as unknown as (k: string, v?: Record<string, string | number>) => string)(key, values);
-    return res || fallback || (key as string);
-  } catch {
-    return fallback || (key as string);
-  }
-}
-
 function formatTokens(num: number): string {
   if (num >= 1_000_000) {
     return `${(num / 1_000_000).toFixed(1)}M`;
@@ -99,24 +83,34 @@ export const SessionDetailsCard: React.FC<SessionDetailsCardProps> = ({ onOpenSt
           </div>
           <div className="flex items-center gap-2 text-zv-secondary text-[11.5px] truncate">
             <IconFolder size={13} stroke={1.4} className="text-zv-muted shrink-0" />
-            <span className="truncate" title={activeWorkspace.path || 'Workspace'}>
-              {activeWorkspace.name || 'zavorth-workspace'}{' '}
-              <span className="text-zv-muted font-mono text-[10.5px]">
-                · {activeWorkspace.path || '~/workspace'}
+            {activeWorkspace.path ? (
+              <span className="truncate" title={activeWorkspace.path}>
+                {activeWorkspace.name ||
+                  activeWorkspace.path.split(/[\\/]/).filter(Boolean).pop() ||
+                  t('composer.defaultWorkspace')}{' '}
+                <span className="text-zv-muted font-mono text-[10.5px]">
+                  · {activeWorkspace.path}
+                </span>
               </span>
-            </span>
+            ) : (
+              <span className="truncate text-zv-muted" title={t('composer.projectHint')}>
+                {t('composer.projectHint')}
+              </span>
+            )}
           </div>
           <div className="flex items-center gap-2 text-zv-secondary text-[11.5px]">
             <IconGitBranch size={13} stroke={1.4} className="text-zv-muted shrink-0" />
             <span className="font-mono text-[11px] text-zv-secondary truncate">
-              {diffState?.branch || 'main'}
+              {diffState?.branch || '-'}
             </span>
           </div>
         </div>
 
         {/* Card 2: Changes */}
         <div className="border border-zv-line rounded-xl p-3 flex flex-col gap-2 bg-zv-raised/35">
-          <div className="font-medium text-zv-primary text-[12px]">Changes</div>
+          <div className="font-medium text-zv-primary text-[12px]">
+            {t('session.changes')}
+          </div>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-[11.5px]">
               <IconFileDiff size={14} stroke={1.4} className="text-zv-muted" />
@@ -127,7 +121,7 @@ export const SessionDetailsCard: React.FC<SessionDetailsCardProps> = ({ onOpenSt
                 -{diffState?.totalDeletions ?? 0}
               </span>
               <span className="text-zv-secondary">
-                {diffState?.files.length ?? 0} files
+                {t('common.filesCount', { count: diffState?.files.length ?? 0 })}
               </span>
             </div>
             {onOpenStudio && (
@@ -156,7 +150,7 @@ export const SessionDetailsCard: React.FC<SessionDetailsCardProps> = ({ onOpenSt
 
           {!hasTelemetry ? (
             <div className="text-[11px] text-zv-muted py-2 text-center font-mono">
-              {tSafe(t, 'session.waitingTelemetry', undefined, 'Waiting for telemetry...')}
+              {t('session.waitingTelemetry')}
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-y-1.5 gap-x-4 text-[11px]">
@@ -166,10 +160,10 @@ export const SessionDetailsCard: React.FC<SessionDetailsCardProps> = ({ onOpenSt
               </div>
               <div className="flex justify-between items-baseline">
                 <span className="text-zv-muted">
-                  {tSafe(t, 'session.tokensPerSec', undefined, 'Speed')}
+                  {t('session.tokensPerSec')}
                 </span>
                 <span className="font-mono text-zv-primary tabular-nums">
-                  {speedTokSec > 0 ? `${speedTokSec} tok/s` : '—'}
+                  {speedTokSec > 0 ? t('common.tokensPerSecond', { value: speedTokSec }) : '—'}
                 </span>
               </div>
               <div className="flex justify-between items-baseline">
@@ -180,7 +174,7 @@ export const SessionDetailsCard: React.FC<SessionDetailsCardProps> = ({ onOpenSt
               </div>
               <div className="flex justify-between items-baseline">
                 <span className="text-zv-muted">
-                  {tSafe(t, 'session.cacheHit', undefined, 'Cache hit')}
+                  {t('session.cacheHit')}
                 </span>
                 <span className="font-mono text-zv-primary tabular-nums">
                   {cacheHitPercentage > 0 ? `${cacheHitPercentage}%` : '—'}
@@ -194,7 +188,7 @@ export const SessionDetailsCard: React.FC<SessionDetailsCardProps> = ({ onOpenSt
               </div>
               {summary?.totalCostUsd !== undefined && summary.totalCostUsd > 0 && (
                 <div className="flex justify-between items-baseline">
-                  <span className="text-zv-muted">Cost</span>
+                  <span className="text-zv-muted">{t('session.cost')}</span>
                   <span className="font-mono text-zv-primary tabular-nums">
                     ${summary.totalCostUsd.toFixed(4)}
                   </span>

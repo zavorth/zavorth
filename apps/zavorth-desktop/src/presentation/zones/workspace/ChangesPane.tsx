@@ -1418,7 +1418,7 @@ export const ChangesPane: React.FC = () => {
                             }}
                             className={`w-full px-2.5 py-1.5 flex items-center gap-2 text-left transition-colors cursor-pointer ${
                               isCurrent
-                                ? 'bg-zv-selected text-zv-primary font-medium'
+                                ? 'bg-zv-overlay text-zv-primary font-medium'
                                 : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
                             }`}
                           >

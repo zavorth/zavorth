@@ -14,6 +14,8 @@ import {
   IconArrowBackUp,
   IconBolt,
   IconFileText,
+  IconShieldCheck,
+  IconSparkles,
 } from '@tabler/icons-react';
 import {
   getActiveSession,
@@ -86,31 +88,13 @@ import { ModelSelectorPopover } from './ModelSelectorPopover';
 import { PermissionPopover } from './PermissionPopover';
 import { ConnectorsPopover } from './ConnectorsPopover';
 import { MentionPopover } from './MentionPopover';
+import { ProviderIcon } from './ProviderIcons';
 import { ComposerQueueTray } from './ComposerQueueTray';
 import { ComposerStatusStack } from './ComposerStatusStack';
 import { ApprovalDock, ValueRequestDock } from './ApprovalDock';
 import { ClarifyDock } from './ClarifyDock';
 import { EffortPanel, normalizeEffortAlias, useToast, useTranslator, type MessageKey } from '@zavorth/ui';
 import { usePromptHistory } from './usePromptHistory';
-
-type SafeKey = MessageKey | (string & Record<never, never>);
-
-function tSafe(
-  t: (key: MessageKey, values?: Record<string, string | number>) => string,
-  key: SafeKey,
-  values?: Record<string, string | number>,
-  fallback?: string,
-): string {
-  try {
-    const res = (t as unknown as (k: string, v?: Record<string, string | number>) => string)(key, values);
-    if (!res || (res === key && fallback)) {
-      return fallback ?? String(key);
-    }
-    return res;
-  } catch {
-    return fallback || (key as string);
-  }
-}
 
 interface SpeechRecognitionAlternative {
   readonly transcript: string;
@@ -173,16 +157,23 @@ interface LargePasteAttachment {
 
 const MAX_DIRECT_PASTE_BYTES = 65_536;
 
-const COMPACT_PERMISSION_LABELS: Readonly<Record<string, string>> = {
-  'Workspace Auto': 'Auto',
-  'Guarded': 'Ask',
-  'Read-only': 'Read',
-  'Plan Mode': 'Plan',
-  'Full Access': 'Full',
+const COMPACT_PERMISSION_KEYS: Readonly<Record<string, MessageKey>> = {
+  'Workspace Auto': 'composer.permission.autoEdit',
+  Auto: 'composer.permission.autoEdit',
+  'Workspace Write': 'composer.permission.autoEdit',
+  Guarded: 'composer.permission.ask',
+  'Read-only': 'composer.permission.read',
+  'Plan Mode': 'composer.permission.plan',
+  Plan: 'composer.permission.plan',
+  'Full Access': 'composer.permission.full',
 };
 
-function formatCompactModeLabel(mode: string): string {
-  return COMPACT_PERMISSION_LABELS[mode] ?? mode;
+function formatCompactModeLabel(
+  mode: string,
+  t: (key: MessageKey, values?: Record<string, string | number>) => string,
+): string {
+  const key = COMPACT_PERMISSION_KEYS[mode];
+  return key ? t(key) : mode;
 }
 
 export const TwoLineComposer: React.FC<ComposerProps> = ({
@@ -235,6 +226,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
   const lastEscTimeRef = useRef<number>(0);
+  const steerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const isBusy = isStreaming || isRunning;
 
@@ -433,11 +425,16 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   };
 
   const handleSteerSend = (steerText: string) => {
+    if (steerTimerRef.current) {
+      clearTimeout(steerTimerRef.current);
+    }
     setRecentSteer(steerText);
     setPrompt('');
     void dispatchPromptToAgent(steerText);
-    const timer = setTimeout(() => setRecentSteer(null), 3000);
-    return () => clearTimeout(timer);
+    steerTimerRef.current = setTimeout(() => {
+      setRecentSteer(null);
+      steerTimerRef.current = null;
+    }, 3000);
   };
 
   const handleSend = () => {
@@ -718,6 +715,10 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
 
   useEffect(() => {
     return () => {
+      if (steerTimerRef.current) {
+        clearTimeout(steerTimerRef.current);
+        steerTimerRef.current = null;
+      }
       recognitionRef.current?.abort();
       recognitionRef.current = null;
     };
@@ -753,9 +754,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     }
 
     if (typeof window === 'undefined') {
-      toast.info(
-        tSafe(t, 'composer.voice.unsupported', undefined, 'Voice dictation is not supported in this environment.'),
-      );
+      toast.info(t('composer.voice.unsupported'));
       return;
     }
 
@@ -763,9 +762,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     const RecognitionCtor = speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition;
 
     if (!RecognitionCtor) {
-      toast.info(
-        tSafe(t, 'composer.voice.unsupported', undefined, 'Voice dictation is not supported in this environment.'),
-      );
+      toast.info(t('composer.voice.unsupported'));
       return;
     }
 
@@ -800,7 +797,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
           toast.error(t('toast.errors.microphonePermission'));
         } else if (event.error !== 'aborted') {
-          toast.error(tSafe(t, 'composer.voice.error', undefined, 'Voice dictation could not start.'));
+          toast.error(t('composer.voice.error'));
         }
       };
 
@@ -815,7 +812,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     } catch {
       setIsRecordingVoice(false);
       recognitionRef.current = null;
-      toast.error(tSafe(t, 'composer.voice.error', undefined, 'Voice dictation could not start.'));
+      toast.error(t('composer.voice.error'));
     }
   }, [isRecordingVoice, t, toast]);
 
@@ -838,7 +835,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const composerPlaceholder = isLegacyGroup
     ? t('room.legacy.notRouted')
     : isBotSession
-      ? `Message for ${activeSession.workspaceName || 'Agent'}...`
+      ? t('bots.chat.placeholder', { name: activeSession.workspaceName || t('bots.studio.defaultRole') })
       : isBusy
         ? t('composer.steer.hint')
         : activeSession?.workspaceId === 'group'
@@ -909,14 +906,14 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         {/* Editing Queued Prompt Feedback Banner */}
         {editingEntry && (
           <div className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-zv-raised border border-zv-line text-[11.5px] text-zv-primary animate-in fade-in duration-100">
-            <span className="font-medium text-zv-accent">
+            <span className="font-medium text-zv-primary">
               {t('composer.queue.editing')}
             </span>
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={handleSaveEdit}
-                className="px-2 py-0.5 rounded text-[11px] font-medium bg-zv-accent-solid text-zv-accent-contrast hover:bg-zv-accent-hover transition-colors cursor-pointer"
+                className="px-2 py-0.5 rounded text-[11px] font-medium bg-zv-primary text-zv-canvas hover:opacity-90 transition-opacity cursor-pointer"
               >
                 {t('action.save')}
               </button>
@@ -935,7 +932,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         {recentSteer && (
           <div className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-zv-overlay border border-zv-line text-[11px] text-zv-secondary animate-in fade-in duration-150">
             <div className="flex items-center gap-1.5 truncate">
-              <IconBolt size={12} className="text-zv-accent shrink-0" />
+              <IconBolt size={12} className="text-zv-primary shrink-0" />
               <span className="truncate">{recentSteer}</span>
             </div>
             <button
@@ -945,7 +942,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                 setRecentSteer(null);
               }}
               aria-label={t('composer.steer.unsend')}
-              className="flex items-center gap-1 text-[10.5px] font-medium text-zv-primary hover:text-zv-accent transition-colors cursor-pointer shrink-0 ml-2"
+              className="flex items-center gap-1 text-[10.5px] font-medium text-zv-primary hover:underline transition-colors cursor-pointer shrink-0 ml-2"
             >
               <IconArrowBackUp size={12} />
               <span>{t('composer.steer.unsend')}</span>
@@ -1096,12 +1093,12 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                   }`}
                   title={
                     isRecordingVoice
-                      ? tSafe(t, 'composer.voice.listening', undefined, 'Listening... Click to stop')
+                      ? t('composer.voice.listening')
                       : t('composer.voice')
                   }
                   aria-label={
                     isRecordingVoice
-                      ? tSafe(t, 'composer.voice.listening', undefined, 'Listening... Click to stop')
+                      ? t('composer.voice.listening')
                       : t('composer.voice')
                   }
                 >
@@ -1253,11 +1250,12 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                       closeAllPopovers();
                       setIsPermissionOpen(nextState);
                     }}
-                    className="flex items-center gap-1 text-[11.5px] font-medium text-zv-muted hover:text-zv-primary px-2 py-0.5 rounded-md hover:bg-zv-hover transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                    className="flex items-center gap-1.5 text-[11.5px] font-medium text-zv-secondary hover:text-zv-primary px-2 py-0.5 rounded-md hover:bg-zv-hover transition-colors cursor-pointer whitespace-nowrap shrink-0"
                     title={`${t('composer.permissionHint')} (${mode})`}
                   >
-                    <span>{formatCompactModeLabel(mode)}</span>
-                    <IconChevronDown size={10} stroke={1.5} className="text-zv-disabled shrink-0" />
+                    <IconShieldCheck size={12} stroke={1.4} className="text-zv-muted shrink-0" />
+                    <span>{formatCompactModeLabel(mode, t)}</span>
+                    <IconChevronDown size={10} stroke={1.5} className="text-zv-muted shrink-0" />
                   </button>
 
                   {isPermissionOpen && (
@@ -1281,10 +1279,22 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                       closeAllPopovers();
                       setIsModelOpen(nextState);
                     }}
-                    className="flex items-center gap-1 text-[11.5px] font-medium text-zv-secondary hover:text-zv-primary px-2 py-0.5 rounded-md hover:bg-zv-hover transition-colors cursor-pointer shrink-0"
+                    className="flex items-center gap-1.5 text-[11.5px] font-medium text-zv-secondary hover:text-zv-primary px-2 py-0.5 rounded-md hover:bg-zv-hover transition-colors cursor-pointer shrink-0"
                     title={t('composer.modelHint')}
                   >
-                    <span className="truncate max-w-[130px]">{selectedModel.name}</span>
+                    {selectedModel.id.toLowerCase() === 'auto' ? (
+                      <IconSparkles size={12} stroke={1.4} className="text-zv-muted shrink-0" />
+                    ) : (
+                      <ProviderIcon
+                        providerId={selectedModel.provider}
+                        providerName={selectedModel.provider}
+                        size={12}
+                        className="text-zv-muted shrink-0"
+                      />
+                    )}
+                    <span className="truncate max-w-[130px]">
+                      {selectedModel.id.toLowerCase() === 'auto' ? t('common.auto') : selectedModel.name}
+                    </span>
                     <IconChevronDown
                       size={10}
                       className={`text-zv-muted transition-transform duration-150 ${
@@ -1360,7 +1370,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                 {activeTelemetry?.tokensPerSecond ? (
                   <>
                     <span aria-hidden="true">·</span>
-                    <span>{Math.round(activeTelemetry.tokensPerSecond)} tok/s</span>
+                    <span>{t('common.tokensPerSecond', { value: Math.round(activeTelemetry.tokensPerSecond) })}</span>
                   </>
                 ) : null}
                 <span aria-hidden="true">·</span>
@@ -1371,7 +1381,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                   <span
                     className="size-2.5 rounded-full shrink-0"
                     role="img"
-                    aria-label={`Context ${contextUsedPercent}%`}
+                    aria-label={`${t('common.contextLabel')} ${contextUsedPercent}%`}
                     style={{
                       background: `conic-gradient(var(--zv-alias-text-secondary) ${contextUsedPercent * 3.6}deg, var(--zv-alias-border-default) 0)`,
                       WebkitMaskImage: 'radial-gradient(circle, transparent 0 55%, #000 57%)',

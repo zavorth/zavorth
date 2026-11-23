@@ -134,11 +134,42 @@ describe('MarketplaceView', () => {
     );
     expect(titles).toHaveLength(1);
 
-    // Verify playbook and bottom actions are present
+    // Verify playbook and bottom actions are present; Test Now is omitted without testSkill handler
     expect(view.container.textContent).toContain('Playbook');
     expect(view.container.textContent).toContain('Uninstall');
-    expect(view.container.textContent).toContain('Test Now');
+    expect(view.container.textContent).not.toContain('Test Now');
 
+    view.unmount();
+  });
+
+  it('renders Test Now and invokes operations.testSkill when provided', async () => {
+    const testSkill = vi.fn().mockResolvedValue({ ok: true });
+    const mockOps: MarketplaceOperations = {
+      listPlugins: vi.fn().mockResolvedValue(mockPlugins),
+      listSkills: vi.fn().mockResolvedValue(mockSkills),
+      togglePluginInstall: vi.fn().mockResolvedValue(true),
+      toggleSkillInstall: vi.fn().mockResolvedValue(true),
+      testSkill,
+    };
+
+    const view = await render(
+      <MarketplaceView
+        operations={mockOps}
+        initialSkills={mockSkills}
+        initialTab="skills"
+      />
+    );
+
+    const skillCard = view.container.querySelector('[data-testid="customize-card"]');
+    expect(skillCard).toBeDefined();
+    await click(skillCard!);
+
+    const buttons = Array.from(view.container.querySelectorAll('button'));
+    const testBtn = buttons.find((b) => b.textContent?.includes('Test Now'));
+    expect(testBtn).toBeDefined();
+    await click(testBtn!);
+
+    expect(testSkill).toHaveBeenCalledWith(expect.objectContaining({ id: 'arquiteto' }));
     view.unmount();
   });
 
