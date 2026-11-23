@@ -32,8 +32,8 @@ export const ComposerStatusStack: React.FC<ComposerStatusStackProps> = ({ sessio
   const sliceStatusMessage = useStore(PRIMARY_SESSION_VIEW.$statusMessage);
 
   const activeSessionId = sessionId ?? '';
-  const subagents = (activeSessionId ? subagentsMap[activeSessionId] : undefined) ?? sliceSubagents;
-  const tasks = (activeSessionId ? tasksMap[activeSessionId] : undefined) ?? sliceTasks;
+  const subagents = (activeSessionId ? subagentsMap[activeSessionId] : undefined) ?? sliceSubagents ?? [];
+  const tasks = (activeSessionId ? tasksMap[activeSessionId] : undefined) ?? sliceTasks ?? [];
   const statusUpdate = activeSessionId ? statusUpdatesMap[activeSessionId] : undefined;
 
   const runningSubagents = subagents.filter(

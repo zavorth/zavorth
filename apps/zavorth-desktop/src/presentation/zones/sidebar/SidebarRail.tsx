@@ -230,7 +230,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
       const matchingProject = projects.find(
         (p) => p.id === s.workspaceId || (Boolean(s.cwd) && p.path === s.cwd),
       );
-      const totalTokens = s.messages.reduce((acc, m) => {
+      const totalTokens = (s.messages ?? []).reduce((acc, m) => {
         if (!m.tokenomics) return acc;
         return (
           acc +
@@ -241,14 +241,14 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
         );
       }, 0);
 
-      const costCents = s.messages.reduce(
+      const costCents = (s.messages ?? []).reduce(
         (acc, m) => acc + (m.tokenomics?.costCents ?? 0),
         0,
       );
 
       let lastPromptAt = s.lastPromptAt;
       if (lastPromptAt === undefined) {
-        for (const msg of s.messages) {
+        for (const msg of s.messages ?? []) {
           if (msg.role === 'user' && (lastPromptAt === undefined || msg.timestamp > lastPromptAt)) {
             lastPromptAt = msg.timestamp;
           }
@@ -272,7 +272,7 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
           : s.cwd && matchingProject?.worktrees
             ? matchingProject.worktrees.find((w) => !w.isPrimary && w.path === s.cwd)
             : undefined;
-      const activeSubagentBranch = s.subagents.find(
+      const activeSubagentBranch = s.subagents?.find(
         (sub) => sub.branchName && (sub.status === 'running' || sub.status === 'waiting_approval'),
       )?.branchName;
       const worktreeBranch =
