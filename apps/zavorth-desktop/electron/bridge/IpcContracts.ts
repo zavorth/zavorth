@@ -29,6 +29,18 @@ export interface TitleBarOverlayPayload {
   readonly height: number;
 }
 
+export type WindowMaterial = 'none' | 'mica' | 'acrylic';
+
+export interface DesktopNotificationPayload {
+  readonly title: string;
+  readonly body: string;
+}
+
+export interface WindowActiveTasksPayload {
+  readonly hasActiveTasks: boolean;
+  readonly confirmOnClose: boolean;
+}
+
 export interface AgentExecutionStreamChunk {
   readonly sessionId: string;
   readonly type: 'text-delta' | 'thought-delta' | 'tool-call' | 'tool-result' | 'error' | 'finish';
@@ -485,6 +497,9 @@ export interface HarnessProviderTestResult {
 export const IPC_CHANNELS = {
   SYSTEM_GET_INFO: 'zavorth:system:get-info',
   WINDOW_SET_TITLE_BAR_OVERLAY: 'zavorth:window:set-title-bar-overlay',
+  WINDOW_SET_MATERIAL: 'zavorth:window:set-material',
+  WINDOW_SET_ACTIVE_TASKS: 'zavorth:window:set-active-tasks',
+  NOTIFY_SHOW: 'zavorth:notify:show',
   AGENT_DISPATCH_PROMPT: 'zavorth:agent:dispatch',
   AGENT_STREAM_EVENT: 'zavorth:agent:stream',
   GATEWAY_CANCEL_PROMPT: 'zavorth:gateway:cancel',

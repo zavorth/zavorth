@@ -31,7 +31,7 @@ const SecretTokenChip: React.FC<SecretTokenChipProps> = ({ token }) => {
 
   return (
     <span
-      className="inline-flex items-center gap-1 rounded bg-zv-sunken border border-zv-line-subtle px-1.5 py-0.5 font-mono text-[11px] text-zv-secondary align-baseline"
+      className="inline-flex items-center gap-1 font-mono align-baseline"
       data-testid="secret-text-chip"
     >
       <span
@@ -50,7 +50,7 @@ const SecretTokenChip: React.FC<SecretTokenChipProps> = ({ token }) => {
         aria-label={label}
         aria-pressed={revealed}
         data-testid="secret-text-toggle"
-        className="inline-flex items-center justify-center rounded p-0.5 text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+        className="inline-flex items-center justify-center p-0 text-zv-muted opacity-55 hover:opacity-100 hover:text-zv-primary transition-opacity cursor-pointer"
       >
         <Icon name={revealed ? 'chrome.eye-off' : 'chrome.eye'} size={11} />
       </button>

@@ -1,4 +1,4 @@
-import { ipcMain, BrowserWindow, dialog, shell, app } from 'electron';
+import { ipcMain, BrowserWindow, dialog, shell, app, Notification } from 'electron';
 import { exec, execFile } from 'child_process';
 import crypto from 'node:crypto';
 import fs from 'fs';
@@ -16,6 +16,9 @@ import {
   type DevServerCandidate,
   type DevServerListPayload,
   type TitleBarOverlayPayload,
+  type WindowMaterial,
+  type DesktopNotificationPayload,
+  type WindowActiveTasksPayload,
   type ProjectRecord,
   type OpenDirectoryResult,
   type OpenDirectoryRequest,
@@ -932,6 +935,18 @@ function inferLanguage(ext: string): string {
   }
 }
 
+const VALID_WINDOW_MATERIALS = new Set<WindowMaterial>(['none', 'mica', 'acrylic']);
+const DEFAULT_CLOSE_GUARD_STATE: WindowActiveTasksPayload = {
+  hasActiveTasks: false,
+  confirmOnClose: false,
+};
+const windowActiveTasksMap = new WeakMap<BrowserWindow, WindowActiveTasksPayload>();
+
+/** Returns the active-tasks close-guard state tracked for a BrowserWindow. */
+export function getWindowCloseGuardState(window: BrowserWindow): WindowActiveTasksPayload {
+  return windowActiveTasksMap.get(window) ?? DEFAULT_CLOSE_GUARD_STATE;
+}
+
 export function registerSystemBridge(
   mainWindow: BrowserWindow,
   workspaceRoot: string,
@@ -971,6 +986,51 @@ export function registerSystemBridge(
       color: payload.color,
       symbolColor: payload.symbolColor,
       height: payload.height,
+    });
+  };
+
+  const handleSetWindowMaterial = (
+    _event: Electron.IpcMainInvokeEvent,
+    material: WindowMaterial,
+  ): void => {
+    if (process.platform !== 'win32') return;
+    if (mainWindow.isDestroyed()) return;
+    if (!VALID_WINDOW_MATERIALS.has(material)) return;
+    try {
+      mainWindow.setBackgroundMaterial(material);
+    } catch (err: unknown) {
+      console.warn('[SystemBridge] Failed to set window background material:', err);
+    }
+  };
+
+  const handleShowNotification = (
+    _event: Electron.IpcMainInvokeEvent,
+    payload: DesktopNotificationPayload,
+  ): void => {
+    if (!payload || typeof payload.title !== 'string' || typeof payload.body !== 'string') {
+      return;
+    }
+    if (!Notification.isSupported()) return;
+    try {
+      const notification = new Notification({
+        title: payload.title.trim() || 'Zavorth',
+        body: payload.body,
+      });
+      notification.show();
+    } catch (err: unknown) {
+      console.warn('[SystemBridge] Failed to show desktop notification:', err);
+    }
+  };
+
+  const handleSetActiveTasks = (
+    event: Electron.IpcMainInvokeEvent,
+    payload: WindowActiveTasksPayload,
+  ): void => {
+    const targetWindow = BrowserWindow.fromWebContents(event.sender) ?? mainWindow;
+    if (targetWindow.isDestroyed()) return;
+    windowActiveTasksMap.set(targetWindow, {
+      hasActiveTasks: Boolean(payload?.hasActiveTasks),
+      confirmOnClose: Boolean(payload?.confirmOnClose),
     });
   };
 
@@ -2599,6 +2659,9 @@ export function registerSystemBridge(
 
   registerHandler(IPC_CHANNELS.SYSTEM_GET_INFO, handleGetInfo);
   registerHandler(IPC_CHANNELS.WINDOW_SET_TITLE_BAR_OVERLAY, handleSetTitleBarOverlay);
+  registerHandler(IPC_CHANNELS.WINDOW_SET_MATERIAL, handleSetWindowMaterial);
+  registerHandler(IPC_CHANNELS.WINDOW_SET_ACTIVE_TASKS, handleSetActiveTasks);
+  registerHandler(IPC_CHANNELS.NOTIFY_SHOW, handleShowNotification);
   registerHandler(IPC_CHANNELS.AGENT_DISPATCH_PROMPT, handleDispatchPrompt);
   registerHandler(IPC_CHANNELS.GATEWAY_CANCEL_PROMPT, handleCancelPrompt);
   registerHandler(IPC_CHANNELS.GATEWAY_GET_STATUS, handleGetGatewayStatus);
@@ -2653,6 +2716,7 @@ export function registerSystemBridge(
   registerHandler(IPC_CHANNELS.PROVIDERS_TEST, handleProvidersTest);
 
   return () => {
+    windowActiveTasksMap.delete(mainWindow);
     for (const sessionId of [...terminalSessions.keys()]) {
       disposeTerminalSession(sessionId);
     }

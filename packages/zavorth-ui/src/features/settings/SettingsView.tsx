@@ -53,6 +53,8 @@ export interface SettingsViewProps {
   readonly onCheckUpdates?: AboutPanelProps['onCheckUpdates'];
   /** Real auto-update toggle callback passed through to AboutPanel. */
   readonly onToggleAutoUpdates?: AboutPanelProps['onToggleAutoUpdates'];
+  /** Optional host-specific controls rendered below the theme picker inside the appearance tab. */
+  readonly appearanceExtra?: ReactNode | undefined;
 }
 
 interface SettingsSearchEntry {
@@ -168,6 +170,7 @@ export function SettingsView({
   autoUpdatesEnabled,
   onCheckUpdates,
   onToggleAutoUpdates,
+  appearanceExtra,
 }: SettingsViewProps): ReactElement {
   const t = useTranslator();
   const tr = useCallback(
@@ -664,7 +667,16 @@ export function SettingsView({
         ) : (
           <div className="zv-settings__panel-host">
             {currentTab === 'general' ? <GeneralPanel host={host} /> : null}
-            {currentTab === 'appearance' ? <AppearancePanel /> : null}
+            {currentTab === 'appearance' ? (
+              <>
+                <AppearancePanel />
+                {appearanceExtra ? (
+                  <div className="zv-settings__panel mt-8 pt-8 border-t border-zv-line-subtle">
+                    {appearanceExtra}
+                  </div>
+                ) : null}
+              </>
+            ) : null}
             {currentTab === 'about' ? (
               <AboutPanel
                 host={host}

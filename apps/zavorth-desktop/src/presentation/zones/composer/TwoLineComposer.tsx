@@ -14,8 +14,8 @@ import {
   IconArrowBackUp,
   IconBolt,
   IconFileText,
-  IconShieldCheck,
-  IconSparkles,
+  IconLockCheck,
+  IconCpu,
 } from '@tabler/icons-react';
 import {
   getActiveSession,
@@ -1474,7 +1474,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                     className="flex items-center gap-1.5 text-[11.5px] font-medium text-zv-secondary hover:text-zv-primary px-2 py-0.5 rounded-md hover:bg-zv-hover transition-colors cursor-pointer whitespace-nowrap shrink-0"
                     title={`${t('composer.permissionHint')} (${mode})`}
                   >
-                    <IconShieldCheck size={12} stroke={1.4} className="text-zv-muted shrink-0" />
+                    <IconLockCheck size={12} stroke={1.5} className="text-zv-muted shrink-0" />
                     <span>{formatCompactModeLabel(mode, t)}</span>
                     <IconChevronDown size={10} stroke={1.5} className="text-zv-muted shrink-0" />
                   </button>
@@ -1504,7 +1504,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                     title={t('composer.modelHint')}
                   >
                     {selectedModel.id.toLowerCase() === 'auto' ? (
-                      <IconSparkles size={12} stroke={1.4} className="text-zv-muted shrink-0" />
+                      <IconCpu size={12} stroke={1.5} className="text-zv-muted shrink-0" />
                     ) : (
                       <ProviderIcon
                         providerId={selectedModel.provider}

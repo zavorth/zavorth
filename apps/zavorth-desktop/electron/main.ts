@@ -1,7 +1,7 @@
-import { app, BrowserWindow, shell } from 'electron';
+import { app, BrowserWindow, dialog, shell } from 'electron';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { registerSystemBridge } from './bridge/SystemBridge.js';
+import { getWindowCloseGuardState, registerSystemBridge } from './bridge/SystemBridge.js';
 import { registerLocalizationBridge } from './bridge/LocalizationBridge.js';
 import { initializeGatewayIpcBridge } from './bridge/gateway/GatewayIpcBridge.js';
 import {
@@ -68,6 +68,25 @@ async function createMainWindow(): Promise<BrowserWindow> {
 
   window.once('ready-to-show', () => {
     window.show();
+  });
+
+  window.on('close', (event) => {
+    const guard = getWindowCloseGuardState(window);
+    if (!guard.hasActiveTasks || !guard.confirmOnClose) {
+      return;
+    }
+    const choice = dialog.showMessageBoxSync(window, {
+      type: 'warning',
+      buttons: ['Keep Running', 'Quit'],
+      defaultId: 0,
+      cancelId: 0,
+      title: 'Active Tasks Running',
+      message: 'Tasks are still running in Zavorth.',
+      detail: 'Closing the window will interrupt active background tasks. Are you sure you want to quit?',
+    });
+    if (choice === 0) {
+      event.preventDefault();
+    }
   });
 
   window.on('closed', () => {

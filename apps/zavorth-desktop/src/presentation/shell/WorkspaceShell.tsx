@@ -34,7 +34,9 @@ import {
   $workspaceLayout,
   adjustUiScaleAction,
   resetUiScaleAction,
+  toggleRightPane,
 } from '@/core/workspace/workspaceLayoutStorage';
+import { keybindingsStore, matchesKeybinding } from '@/core/settings/KeybindingsBus';
 
 export const WorkspaceShell: React.FC = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
@@ -99,27 +101,20 @@ export const WorkspaceShell: React.FC = () => {
     }
   }, [workspaceLayout.uiScale]);
 
-  // Global shortcuts:
-  // - Ctrl+, or Cmd+, opens settings modal
-  // - Ctrl+K or Cmd+K opens global command palette
-  // - Ctrl+N or Cmd+N opens workspace and creates a new session
-  // - Ctrl/Cmd + = / + zooms in
-  // - Ctrl/Cmd + - zooms out
-  // - Ctrl/Cmd + 0 resets zoom
+  // Global shortcuts driven by KeybindingsBus + UI zoom shortcuts:
   useEffect(() => {
     const handleGlobalKeys = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === ',') {
+      const bindings = keybindingsStore.get();
+      if (matchesKeybinding(e, bindings.openSettings)) {
         e.preventDefault();
         openSettings();
-      } else if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) {
+      } else if (matchesKeybinding(e, bindings.commandPalette)) {
         e.preventDefault();
         setIsCommandPaletteOpen((prev) => !prev);
-      } else if (
-        (e.ctrlKey || e.metaKey) &&
-        !e.shiftKey &&
-        !e.altKey &&
-        e.key.toLowerCase() === 'n'
-      ) {
+      } else if (matchesKeybinding(e, bindings.toggleRightPanel)) {
+        e.preventDefault();
+        toggleRightPane();
+      } else if (matchesKeybinding(e, bindings.newSession)) {
         e.preventDefault();
         const hasOpenModal =
           activeSurfaceStore.get() === 'settings' ||

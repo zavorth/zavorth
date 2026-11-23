@@ -38,6 +38,9 @@ import {
   type WorkspaceGitOpResult,
   type StudioRollbackPayload,
   type StudioRollbackResult,
+  type WindowMaterial,
+  type DesktopNotificationPayload,
+  type WindowActiveTasksPayload,
 } from '../../../electron/bridge/IpcContracts.js';
 
 /** Raised when renderer code invokes an Electron IPC operation outside Electron. */
@@ -158,6 +161,11 @@ export interface DesktopBridge {
   readonly cronDeleteJob: (jobId: string) => Promise<{ ok: boolean }>;
   readonly cronDeliveryTargets: () => Promise<readonly CronDeliveryTarget[]>;
   readonly cronBudget: () => Promise<CronBudgetOverview>;
+
+  // Native Desktop Finish API
+  readonly setWindowMaterial: (material: WindowMaterial) => Promise<void>;
+  readonly showDesktopNotification: (payload: DesktopNotificationPayload) => Promise<void>;
+  readonly syncCloseGuard: (payload: WindowActiveTasksPayload) => Promise<void>;
 }
 
 function getPreloadApi(): DesktopPreloadApi | null {
@@ -713,6 +721,24 @@ class SovereignDesktopBridge implements DesktopBridge {
     const fallback = await this.cronHttpFallback<CronBudgetOverview>('/api/cron/budget');
     if (!fallback) throw new BridgeUnavailableError(CRON_IPC_CHANNELS.BUDGET, 'cronBudget');
     return fallback;
+  }
+
+  async setWindowMaterial(material: WindowMaterial): Promise<void> {
+    if (!this.isElectron) return;
+    await this.ipcInvoke<void, WindowMaterial>(IPC_CHANNELS.WINDOW_SET_MATERIAL, material);
+  }
+
+  async showDesktopNotification(payload: DesktopNotificationPayload): Promise<void> {
+    if (!this.isElectron) return;
+    await this.ipcInvoke<void, DesktopNotificationPayload>(IPC_CHANNELS.NOTIFY_SHOW, payload);
+  }
+
+  async syncCloseGuard(payload: WindowActiveTasksPayload): Promise<void> {
+    if (!this.isElectron) return;
+    await this.ipcInvoke<void, WindowActiveTasksPayload>(
+      IPC_CHANNELS.WINDOW_SET_ACTIVE_TASKS,
+      payload,
+    );
   }
 }
 

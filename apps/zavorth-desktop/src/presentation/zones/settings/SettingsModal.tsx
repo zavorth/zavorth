@@ -25,7 +25,9 @@ import { activeWorkspaceStore } from '@/core/session/SessionBus';
 import { ProvidersSettingsPanel } from './panels/ProvidersSettingsPanel';
 import { InstructionsPanel } from './panels/InstructionsPanel';
 import { AppearancePanel } from './panels/AppearancePanel';
+import { KeybindingsPanel } from './panels/KeybindingsPanel';
 import '@/core/settings/TypographySettingsBus';
+import '@/core/settings/DesktopPreferencesBus';
 
 export interface SettingsModalProps {
   readonly isOpen: boolean;
@@ -152,11 +154,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         render: () => <ProvidersSettingsPanel />,
       },
       {
-        id: 'typography',
-        label: t('settings.appearance.typographyTitle'),
-        icon: 'chrome.palette',
-        description: t('settings.appearance.typographyDescription'),
-        render: () => <AppearancePanel />,
+        id: 'shortcuts',
+        label: t('settings.shortcuts.tabTitle'),
+        icon: 'chrome.command',
+        description: t('settings.shortcuts.description'),
+        render: () => <KeybindingsPanel />,
       },
       {
         id: 'instructions',
@@ -213,6 +215,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             onTabChange={setSettingsTab}
             noticeKey={noticeKey ?? undefined}
             extraTabs={extraTabs}
+            appearanceExtra={<AppearancePanel />}
             searchQuery={searchQuery}
             onSearchQueryChange={setSearchQuery}
             searchInputRef={searchInputRef}
