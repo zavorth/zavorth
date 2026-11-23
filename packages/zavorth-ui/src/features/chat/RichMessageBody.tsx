@@ -245,6 +245,74 @@ const RichCodeBlock: React.FC<RichCodeBlockProps> = ({ language, code, renderCod
   );
 };
 
+function extractBalancedParenTarget(
+  input: string,
+  startAfterOpenParen: number,
+): { readonly target: string; readonly endIndex: number } | null {
+  let depth = 0;
+  for (let idx = startAfterOpenParen; idx < input.length; idx += 1) {
+    const ch = input[idx];
+    if (ch === '\n' || ch === '\r') {
+      return null;
+    }
+    if (ch === '(') {
+      depth += 1;
+      continue;
+    }
+    if (ch === ')') {
+      if (depth > 0) {
+        depth -= 1;
+        continue;
+      }
+      const target = input.slice(startAfterOpenParen, idx).trim();
+      if (!target) {
+        return null;
+      }
+      return { target, endIndex: idx + 1 };
+    }
+  }
+  return null;
+}
+
+function matchLeadingMarkdownImage(
+  input: string,
+): { readonly alt: string; readonly url: string; readonly rawLength: number } | null {
+  const header = input.match(/^!\[([^\]\n]*)\]\(/);
+  if (!header) return null;
+  const parsed = extractBalancedParenTarget(input, header[0].length);
+  if (!parsed) return null;
+  return {
+    alt: header[1] ?? '',
+    url: parsed.target,
+    rawLength: parsed.endIndex,
+  };
+}
+
+function matchStandaloneMarkdownImage(
+  line: string,
+): { readonly alt: string; readonly url: string } | null {
+  const trimmed = line.trim();
+  const matched = matchLeadingMarkdownImage(trimmed);
+  if (!matched || matched.rawLength !== trimmed.length) {
+    return null;
+  }
+  return { alt: matched.alt, url: matched.url };
+}
+
+function matchLeadingMarkdownLink(
+  input: string,
+): { readonly label: string; readonly url: string; readonly rawLength: number } | null {
+  const header = input.match(/^\[([^\]\n]+)\]\(/);
+  if (!header || !header[1]) return null;
+  const parsed = extractBalancedParenTarget(input, header[0].length);
+  if (!parsed) return null;
+  return {
+    label: header[1],
+    url: parsed.target,
+    rawLength: parsed.endIndex,
+  };
+}
+
 function renderInlineContent(
   text: string,
   baseKey: string,
@@ -272,10 +340,9 @@ function renderInlineContent(
     }
 
     // 2. Inline image: ![alt](url)
-    const imageMatch = remaining.match(/^!\[([^\]\n]*)\]\(([^)\s]+)\)/);
-    if (imageMatch && imageMatch[2]) {
-      const alt = imageMatch[1] || '';
-      const url = imageMatch[2];
+    const imageMatch = matchLeadingMarkdownImage(remaining);
+    if (imageMatch) {
+      const { alt, url, rawLength } = imageMatch;
       if (isSafeMediaUrl(url)) {
         const mediaKind = inferMediaKindFromUrl(url);
         if (mediaKind === 'video') {
@@ -321,15 +388,14 @@ function renderInlineContent(
           );
         }
       }
-      remaining = remaining.slice(imageMatch[0].length);
+      remaining = remaining.slice(rawLength);
       continue;
     }
 
     // 3. Link: [label](url)
-    const linkMatch = remaining.match(/^\[([^\]\n]+)\]\(([^)\s]+)\)/);
-    if (linkMatch && linkMatch[1] && linkMatch[2]) {
-      const label = linkMatch[1];
-      const url = linkMatch[2];
+    const linkMatch = matchLeadingMarkdownLink(remaining);
+    if (linkMatch) {
+      const { label, url, rawLength } = linkMatch;
       if (isSafeLinkUrl(url)) {
         const isExternal = url.startsWith('http://') || url.startsWith('https://');
         elements.push(
@@ -346,7 +412,7 @@ function renderInlineContent(
       } else {
         elements.push(<span key={`${baseKey}-unsafe-${keyIndex++}`}>{label}</span>);
       }
-      remaining = remaining.slice(linkMatch[0].length);
+      remaining = remaining.slice(rawLength);
       continue;
     }
 
@@ -507,10 +573,9 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
       }
 
       // 2. Standalone image / media line: ![alt](url)
-      const standaloneImageMatch = line.trim().match(/^!\[([^\]\n]*)\]\(([^)\s]+)\)$/);
-      if (standaloneImageMatch && standaloneImageMatch[2]) {
-        const alt = standaloneImageMatch[1] || '';
-        const url = standaloneImageMatch[2];
+      const standaloneImageMatch = matchStandaloneMarkdownImage(line);
+      if (standaloneImageMatch) {
+        const { alt, url } = standaloneImageMatch;
         if (isSafeMediaUrl(url)) {
           const mediaKind = inferMediaKindFromUrl(url);
           if (mediaKind === 'video') {
@@ -812,7 +877,7 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
         i < lines.length &&
         (lines[i] ?? '').trim() &&
         !(lines[i] ?? '').trim().startsWith('```') &&
-        !/^!\[([^\]\n]*)\]\(([^)\s]+)\)$/.test((lines[i] ?? '').trim()) &&
+        !matchStandaloneMarkdownImage(lines[i] ?? '') &&
         !(lines[i] ?? '').match(/^#{1,6}\s+/) &&
         !(lines[i] ?? '').trim().startsWith('>') &&
         !/^(?:---|\*\*\*|___)\s*$/.test((lines[i] ?? '').trim()) &&

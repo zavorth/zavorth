@@ -1462,7 +1462,7 @@ export const ZavorthStudioPane: React.FC = () => {
               {isVisualFile && (
                 <>
                   {/* Score Hero Card */}
-                  <div className="p-5 rounded-2xl border border-zv-line bg-zv-raised shadow-zv-sm flex items-center justify-between gap-4">
+                  <div className="p-4 rounded-2xl border border-zv-line bg-zv-raised shadow-zv-sm flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-4">
                       {/* Radial Progress Gauge Ring */}
                       <div className="relative size-16 flex items-center justify-center shrink-0">
@@ -1529,7 +1529,7 @@ export const ZavorthStudioPane: React.FC = () => {
                   </div>
 
                   {/* Deterministic Rules Checklist Matrix */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3" data-testid="studio-a11y-checklist">
+                  <div className="grid grid-cols-1 gap-2.5" data-testid="studio-a11y-checklist">
                     {auditReport.checks.map((check) => (
                       <div
                         key={check.id}

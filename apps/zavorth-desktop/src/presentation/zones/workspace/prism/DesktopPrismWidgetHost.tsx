@@ -74,7 +74,7 @@ function buildSandboxHtml(spec: DesktopWidgetSpec, mountToken: string, isFullVie
 
             function render() {
               container.innerHTML = '';
-              options.forEach(function(opt) {
+              options.forEach(function(opt, optIdx) {
                 var isSel = selected.indexOf(opt.id) !== -1;
                 var row = document.createElement('div');
                 row.style.display = 'flex';
@@ -100,7 +100,8 @@ function buildSandboxHtml(spec: DesktopWidgetSpec, mountToken: string, isFullVie
                 badge.style.flexShrink = '0';
                 badge.style.background = isSel ? 'var(--accent)' : 'var(--badge-bg)';
                 badge.style.color = isSel ? '#ffffff' : 'var(--text-muted)';
-                badge.textContent = opt.id;
+                var rawBadge = String(opt.id || '');
+                badge.textContent = rawBadge.length > 0 && rawBadge.length <= 2 ? rawBadge : String(optIdx + 1);
 
                 var textCol = document.createElement('div');
                 textCol.style.flex = '1';
@@ -902,6 +903,7 @@ function buildSandboxHtml(spec: DesktopWidgetSpec, mountToken: string, isFullVie
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:; frame-src https: blob: data:; img-src https: data: blob:; connect-src https: wss:; style-src 'self' 'unsafe-inline' https:; font-src 'self' data: https:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https: blob:;" />
   <style>
     :root {
+      color-scheme: light;
       --text-heading: #09090b;
       --text-body: #27272a;
       --text-muted: #71717a;
@@ -916,6 +918,7 @@ function buildSandboxHtml(spec: DesktopWidgetSpec, mountToken: string, isFullVie
       --accent: #10b981;
     }
     html.dark {
+      color-scheme: dark;
       --text-heading: #f4f4f5;
       --text-body: #d4d4d8;
       --text-muted: #a1a1aa;
@@ -1022,10 +1025,19 @@ function buildSandboxHtml(spec: DesktopWidgetSpec, mountToken: string, isFullVie
         }
       });
 
+      function attachResizeObserver() {
+        notifyHeight();
+        if (typeof ResizeObserver === 'function' && document.body) {
+          new ResizeObserver(notifyHeight).observe(document.body);
+        }
+      }
+
       window.addEventListener('load', notifyHeight);
       window.addEventListener('resize', notifyHeight);
-      if (typeof ResizeObserver === 'function') {
-        new ResizeObserver(notifyHeight).observe(document.body);
+      if (document.body) {
+        attachResizeObserver();
+      } else {
+        window.addEventListener('DOMContentLoaded', attachResizeObserver);
       }
     })();
   </script>
@@ -1142,8 +1154,8 @@ export const DesktopPrismWidgetHost: React.FC<DesktopPrismWidgetHostProps> = ({
   }, [mountToken, fullView, resolvedWidget.id, onIntent]);
 
   const srcDoc = useMemo(
-    () => buildSandboxHtml(resolvedWidget, mountToken, fullView, initialIsDarkRef.current),
-    [resolvedWidget, mountToken, fullView],
+    () => buildSandboxHtml(resolvedWidget, mountToken, fullView, isDark),
+    [resolvedWidget, mountToken, fullView, isDark],
   );
 
   return (
@@ -1162,7 +1174,9 @@ export const DesktopPrismWidgetHost: React.FC<DesktopPrismWidgetHostProps> = ({
       <iframe
         ref={iframeRef}
         aria-label={resolvedWidget.title}
-        className="h-full w-full border-0 bg-transparent block overflow-hidden"
+        className={`h-full w-full border-0 bg-transparent block overflow-hidden ${
+          isDark ? '[color-scheme:dark]' : '[color-scheme:light]'
+        }`}
         referrerPolicy="no-referrer"
         sandbox="allow-scripts allow-forms allow-popups"
         scrolling="no"

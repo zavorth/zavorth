@@ -4,14 +4,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useStore } from '@nanostores/react';
 import type { ChatAttachment } from '@zavorth/ui';
-import { isFeatureEnabled } from './FeatureFlags.js';
+import { isFeatureEnabled } from './FeatureFlags';
 import {
   activeSessionIdStore,
   botSessionsStore,
   dispatchPromptToSession,
   isStreamingStore,
   sessionsStore,
-} from '../session/SessionBus.js';
+} from '../session/SessionBus';
 import {
   chatMessagesStore,
   chatSessionIdStore,
@@ -21,9 +21,9 @@ import {
   openChatSession,
   sendChatMessage,
   setupChatEventHandlers,
-} from './GatewayStores.js';
-import { getWorkspaceGatewayPort } from './IWorkspaceGatewayPort.js';
-import type { WorkspaceMessage, WorkspaceSession } from '../session/types.js';
+} from './GatewayStores';
+import { getWorkspaceGatewayPort } from './IWorkspaceGatewayPort';
+import type { WorkspaceMessage, WorkspaceSession } from '../session/types';
 
 // ============================================================================
 // Unified Chat Types

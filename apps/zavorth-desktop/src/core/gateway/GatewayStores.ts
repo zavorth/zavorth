@@ -19,8 +19,8 @@ import type {
   SessionSendResult,
   SessionSummary,
 } from '@zavorth/gateway-client-core';
-import { upsertDesktopWidget } from '../prism/widgetsStore.js';
-import type { DesktopWidgetSpec } from '../prism/contracts.js';
+import { upsertDesktopWidget } from '../prism/widgetsStore';
+import type { DesktopWidgetSpec } from '../prism/contracts';
 
 export type MessageCompletePayload = GatewayEventMap['message.complete'];
 export type MessageInterimPayload = GatewayEventMap['message.interim'];
@@ -39,34 +39,34 @@ import type {
   SubagentSession,
   ToolCallExecution,
   WorkspaceMessage,
-} from '../session/types.js';
+} from '../session/types';
 import {
   $activeSliceSessionId,
   createInitialSessionSlice,
   getSessionSlice,
   patchSessionSlice,
   publishSessionSlice,
-} from '../session/sessionSliceStore.js';
+} from '../session/sessionSliceStore';
 import {
   appendThinkingDelta,
   finishReasoningTurn,
   recordGatewaySessionUsage,
   startReasoningTurn,
   updateReasoningPhase,
-} from '../tokens/tokenomicsStore.js';
+} from '../tokens/tokenomicsStore';
 import {
   getWorkspaceGatewayPort,
   workspaceConnectionStatusStore,
   mapConnectionState,
   type WorkspaceConnectionStatus,
-} from './IWorkspaceGatewayPort.js';
-import { getRendererGatewayClient } from './RendererGatewayClient.js';
+} from './IWorkspaceGatewayPort';
+import { getRendererGatewayClient } from './RendererGatewayClient';
 import {
   rejectServerRequest,
   resolveApprovalServerRequest,
   serverRequestsStore,
-} from './serverRequestsStore.js';
-import type { RoomRulePatch } from './roomRules.js';
+} from './serverRequestsStore';
+import type { RoomRulePatch } from './roomRules';
 
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value)
