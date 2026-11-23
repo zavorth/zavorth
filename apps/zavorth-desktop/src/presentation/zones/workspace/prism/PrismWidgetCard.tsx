@@ -300,7 +300,7 @@ export const PrismWidgetCard: React.FC<PrismWidgetCardProps> = ({
   if (variant === 'inline') {
     return (
       <div
-        className={`group/prism-widget relative my-1.5 flex w-full max-w-full flex-col rounded-2xl border border-transparent bg-zv-raised/20 hover:border-zv-line-subtle/60 transition-colors ${className}`}
+        className={`group/prism-widget relative my-1.5 flex w-full max-w-full flex-col rounded-3xl bg-zv-raised/45 transition-colors ${className}`}
         data-slot="prism-widget-card"
         data-variant="inline"
         data-testid="prism-widget-card"

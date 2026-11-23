@@ -384,9 +384,9 @@ const InlineAudioPill: React.FC<InlineAudioPillProps> = ({ src, name }) => {
             {name}
           </span>
         ) : null}
-        <div className="h-1 w-full overflow-hidden rounded-full bg-zv-sunken">
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-zv-line/60">
           <div
-            className="h-full rounded-full bg-zv-accent-solid transition-[width] duration-100"
+            className="h-full rounded-full bg-zv-primary transition-[width] duration-100"
             style={{ width: `${progress}%` }}
           />
         </div>

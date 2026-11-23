@@ -54,15 +54,15 @@ function buildSandboxHtml(spec: DesktopWidgetSpec, mountToken: string, isFullVie
       const defaultSelectedJson = JSON.stringify(report.defaultSelected ?? ['A', 'B']);
 
       customContent = `
-        <div style="padding: 12px 14px; font-family: inherit;">
+        <div style="padding: 14px 16px; font-family: inherit;">
           <div style="margin-bottom: 10px;">
             <div style="font-size: 0.875rem; font-weight: 600; color: var(--text-heading); letter-spacing: -0.01em;">${escapeHtml(question)}</div>
             <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 2px;">${escapeHtml(description)}</div>
           </div>
-          <div id="options-container" style="display: flex; flex-direction: column; gap: 6px;"></div>
+          <div id="options-container" style="display: flex; flex-direction: column; gap: 4px;"></div>
           <div style="display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border-divider);">
-            <button id="btn-skip" style="background: transparent; border: none; color: var(--text-muted); font-size: 0.75rem; font-weight: 500; cursor: pointer; padding: 4px 10px; border-radius: 6px;">Skip</button>
-            <button id="btn-done" style="background: var(--accent); color: #ffffff; border: none; font-size: 0.75rem; font-weight: 600; padding: 5px 14px; border-radius: 9999px; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,0.15); transition: all 0.15s ease;">Done</button>
+            <button id="btn-skip" style="background: transparent; border: none; color: var(--text-muted); font-size: 0.75rem; font-weight: 500; cursor: pointer; padding: 4px 10px; border-radius: 9999px;">Skip</button>
+            <button id="btn-done" style="background: var(--accent); color: var(--accent-contrast); border: none; font-size: 0.75rem; font-weight: 600; padding: 5px 14px; border-radius: 9999px; cursor: pointer; transition: all 0.15s ease;">Done</button>
           </div>
         </div>
         <script>
@@ -99,7 +99,7 @@ function buildSandboxHtml(spec: DesktopWidgetSpec, mountToken: string, isFullVie
                 badge.style.fontFamily = 'monospace';
                 badge.style.flexShrink = '0';
                 badge.style.background = isSel ? 'var(--accent)' : 'var(--badge-bg)';
-                badge.style.color = isSel ? '#ffffff' : 'var(--text-muted)';
+                badge.style.color = isSel ? 'var(--accent-contrast)' : 'var(--text-muted)';
                 var rawBadge = String(opt.id || '');
                 badge.textContent = rawBadge.length > 0 && rawBadge.length <= 2 ? rawBadge : String(optIdx + 1);
 
@@ -904,33 +904,35 @@ function buildSandboxHtml(spec: DesktopWidgetSpec, mountToken: string, isFullVie
   <style>
     :root {
       color-scheme: light;
-      --text-heading: #09090b;
+      --text-heading: #18181b;
       --text-body: #27272a;
       --text-muted: #71717a;
       --text-selected: #09090b;
       --badge-bg: rgba(0, 0, 0, 0.05);
-      --border-normal: rgba(0, 0, 0, 0.1);
-      --bg-normal: rgba(0, 0, 0, 0.02);
-      --bg-card-subtle: rgba(0, 0, 0, 0.015);
-      --border-selected: rgba(16, 185, 129, 0.5);
-      --bg-selected: rgba(16, 185, 129, 0.08);
+      --border-normal: rgba(0, 0, 0, 0.08);
+      --bg-normal: transparent;
+      --bg-card-subtle: rgba(0, 0, 0, 0.02);
+      --border-selected: rgba(24, 24, 27, 0.24);
+      --bg-selected: rgba(24, 24, 27, 0.06);
       --border-divider: rgba(0, 0, 0, 0.08);
-      --accent: #10b981;
+      --accent: #18181b;
+      --accent-contrast: #ffffff;
     }
     html.dark {
       color-scheme: dark;
       --text-heading: #f4f4f5;
       --text-body: #d4d4d8;
       --text-muted: #a1a1aa;
-      --text-selected: #ffffff;
-      --badge-bg: rgba(255, 255, 255, 0.08);
-      --border-normal: rgba(255, 255, 255, 0.08);
-      --bg-normal: rgba(255, 255, 255, 0.03);
-      --bg-card-subtle: rgba(255, 255, 255, 0.02);
-      --border-selected: rgba(16, 185, 129, 0.4);
-      --bg-selected: rgba(16, 185, 129, 0.12);
+      --text-selected: #fafafa;
+      --badge-bg: rgba(255, 255, 255, 0.07);
+      --border-normal: transparent;
+      --bg-normal: transparent;
+      --bg-card-subtle: rgba(255, 255, 255, 0.03);
+      --border-selected: rgba(255, 255, 255, 0.16);
+      --bg-selected: rgba(255, 255, 255, 0.06);
       --border-divider: rgba(255, 255, 255, 0.08);
-      --accent: #10b981;
+      --accent: #e4e4e7;
+      --accent-contrast: #18181b;
     }
     *, *::before, *::after { box-sizing: border-box; }
     html, body {
