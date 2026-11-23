@@ -1,4 +1,4 @@
-import React, { useState, useId, useCallback } from 'react';
+import React, { useState, useId, useCallback, useRef } from 'react';
 import { Icon } from '../../icons';
 import { useTranslator } from '../../i18n';
 import type { ChatAttachment } from './types';
@@ -315,6 +315,97 @@ function matchLeadingMarkdownLink(
   };
 }
 
+function formatAudioTime(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
+  const mins = Math.floor(seconds / 60);
+  const secs = Math.floor(seconds % 60);
+  return `${mins}:${secs.toString().padStart(2, '0')}`;
+}
+
+interface InlineAudioPillProps {
+  readonly src: string;
+  readonly name?: string | undefined;
+}
+
+const InlineAudioPill: React.FC<InlineAudioPillProps> = ({ src, name }) => {
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+
+  const togglePlay = () => {
+    const el = audioRef.current;
+    if (!el) return;
+    if (el.paused) {
+      void el.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
+    } else {
+      el.pause();
+      setIsPlaying(false);
+    }
+  };
+
+  const toggleMute = () => {
+    const el = audioRef.current;
+    if (!el) return;
+    el.muted = !el.muted;
+    setIsMuted(el.muted);
+  };
+
+  const progress = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
+
+  return (
+    <div
+      data-testid="chat-inline-audio"
+      className="my-1 inline-flex items-center gap-2.5 rounded-full border border-zv-line-subtle/70 bg-zv-raised/50 px-3 py-1.5 text-[12px] text-zv-primary max-w-sm"
+    >
+      <audio
+        ref={audioRef}
+        src={src}
+        preload="metadata"
+        onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
+        onLoadedMetadata={(e) => setDuration(e.currentTarget.duration)}
+        onEnded={() => {
+          setIsPlaying(false);
+          setCurrentTime(0);
+        }}
+      />
+      <button
+        type="button"
+        onClick={togglePlay}
+        className="flex size-6 shrink-0 items-center justify-center rounded-full bg-zv-overlay text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+        aria-label={isPlaying ? 'Pause' : 'Play'}
+      >
+        <Icon name={isPlaying ? 'chrome.player-stop' : 'chrome.player-play'} size={11} />
+      </button>
+      <div className="flex min-w-[120px] flex-1 flex-col gap-1">
+        {name ? (
+          <span className="truncate text-[11px] font-medium text-zv-secondary leading-none">
+            {name}
+          </span>
+        ) : null}
+        <div className="h-1 w-full overflow-hidden rounded-full bg-zv-sunken">
+          <div
+            className="h-full rounded-full bg-zv-accent-solid transition-[width] duration-100"
+            style={{ width: `${progress}%` }}
+          />
+        </div>
+      </div>
+      <span className="font-mono text-[10.5px] text-zv-muted tabular-nums shrink-0">
+        {formatAudioTime(currentTime)} / {formatAudioTime(duration)}
+      </span>
+      <button
+        type="button"
+        onClick={toggleMute}
+        className="flex size-5 shrink-0 items-center justify-center rounded-full text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
+        aria-label={isMuted ? 'Unmute' : 'Mute'}
+      >
+        <Icon name={isMuted ? 'chrome.volume-off' : 'chrome.volume'} size={12} />
+      </button>
+    </div>
+  );
+};
+
 interface InlineImageWithActionsProps {
   readonly src: string;
   readonly alt: string;
@@ -376,7 +467,7 @@ const InlineImageWithActions: React.FC<InlineImageWithActionsProps> = ({
         title={openPreviewLabel}
         aria-label={alt || openPreviewLabel}
         data-testid="chat-inline-image"
-        className="block overflow-hidden rounded-xl border border-zv-line-subtle/60 bg-transparent hover:border-zv-line transition-colors cursor-zoom-in"
+        className="block overflow-hidden rounded-xl bg-transparent transition-opacity hover:opacity-95 cursor-zoom-in"
       >
         <img
           src={src}
@@ -1114,16 +1205,7 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
           {audioAttachments.map((att) => {
             const src = resolveAttachmentSource(att);
             if (!src) return null;
-            return (
-              <audio
-                key={att.id}
-                controls
-                preload="metadata"
-                src={src}
-                data-testid="chat-inline-audio"
-                className="h-9 w-full max-w-md rounded-xl border border-zv-line-subtle/60 bg-zv-sunken/40"
-              />
-            );
+            return <InlineAudioPill key={att.id} src={src} name={att.name} />;
           })}
         </div>
       )}
