@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useStore } from '@nanostores/react';
+import { IconPlayerPause, IconPlayerPlay, IconTrash } from '@tabler/icons-react';
 import { Icon, useTranslator, type MessageKey } from '@zavorth/ui';
 import {
   $watchesError,
@@ -14,36 +15,55 @@ import {
   type ZeroTokenWatchItem,
 } from '@/core/watches/watchesStore';
 
-interface WatchTemplate {
+interface WatchStarter {
   readonly id: string;
   readonly labelKey: MessageKey;
   readonly kind: WatchKind;
   readonly target: string;
   readonly command?: string;
+  readonly detailText?: string;
+  readonly detailKey?: MessageKey;
 }
 
-const WATCH_TEMPLATES: readonly WatchTemplate[] = [
+const WATCH_STARTERS: readonly WatchStarter[] = [
   {
     id: 'tests-on-save',
-    labelKey: 'watches.templateTestsOnSave',
+    labelKey: 'watches.starterTests',
     kind: 'file',
-    target: 'src/**/*.{ts,tsx}',
-    command: 'bun test',
+    target: 'src/**/*',
+    command: 'npm test',
+    detailText: 'src/**/* -> npm test',
   },
   {
     id: 'typecheck-on-save',
-    labelKey: 'watches.templateTypecheckOnSave',
+    labelKey: 'watches.starterTypecheck',
     kind: 'file',
-    target: '**/*.{ts,tsx}',
+    target: 'src/**/*.ts',
     command: 'npx tsc --noEmit',
+    detailText: 'src/**/*.ts -> npx tsc --noEmit',
   },
   {
     id: 'check-port-5173',
-    labelKey: 'watches.templateCheckPort5173',
+    labelKey: 'watches.starterPort',
     kind: 'port',
     target: '5173',
+    detailKey: 'watches.starterPortDetail',
   },
 ];
+
+const STATUS_DOT_CLASSES: Readonly<Record<WatchStatus, string>> = {
+  running: 'bg-zv-accent-solid animate-pulse',
+  idle: 'bg-zv-success-solid',
+  cooldown: 'bg-zv-warning-solid',
+  paused: 'bg-zv-muted/45',
+};
+
+function formatWatchTarget(watch: ZeroTokenWatchItem): string {
+  if (watch.kind === 'port' && !watch.target.startsWith(':')) {
+    return `:${watch.target}`;
+  }
+  return watch.target;
+}
 
 export interface WatchesPaneProps {
   readonly className?: string;
@@ -55,53 +75,68 @@ export const WatchesPane: React.FC<WatchesPaneProps> = ({ className = '' }) => {
   const loading = useStore($watchesLoading);
   const error = useStore($watchesError);
 
+  const [isFormOpen, setIsFormOpen] = useState<boolean>(false);
   const [kind, setKind] = useState<WatchKind>('file');
   const [target, setTarget] = useState<string>('');
   const [command, setCommand] = useState<string>('');
 
-  const handleAddSubmit = async (e: React.FormEvent) => {
+  const handleToggleForm = () => {
+    setIsFormOpen((prev) => !prev);
+  };
+
+  const handleCancelForm = () => {
+    setTarget('');
+    setCommand('');
+    setIsFormOpen(false);
+  };
+
+  const handleAddSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!target.trim()) return;
+    const trimmedTarget = target.trim();
+    if (!trimmedTarget) return;
 
     const created = await addWatch({
       kind,
-      target: target.trim(),
+      target: trimmedTarget,
       command: command.trim() || undefined,
     });
 
     if (created) {
       setTarget('');
       setCommand('');
+      setIsFormOpen(false);
     }
   };
 
-  const handleApplyTemplate = async (tpl: WatchTemplate) => {
-    setKind(tpl.kind);
-    setTarget(tpl.target);
-    setCommand(tpl.command ?? '');
-
-    const created = await addWatch({
-      kind: tpl.kind,
-      target: tpl.target,
-      command: tpl.command,
+  const handleApplyStarter = async (starter: WatchStarter) => {
+    await addWatch({
+      kind: starter.kind,
+      target: starter.target,
+      command: starter.command,
     });
+  };
 
-    if (created) {
-      setTarget('');
-      setCommand('');
+  const getKindTag = (watchKind: WatchKind): string => {
+    switch (watchKind) {
+      case 'file':
+        return t('watches.tagFile');
+      case 'port':
+        return t('watches.tagPort');
+      case 'command':
+        return t('watches.tagCmd');
     }
   };
 
   const getStatusLabel = (status: WatchStatus): string => {
     switch (status) {
       case 'idle':
-        return t('watches.statusIdle');
+        return t('watches.statusIdleShort');
       case 'running':
-        return t('watches.statusRunning');
+        return t('watches.statusRunningShort');
       case 'cooldown':
         return t('watches.statusCooldown');
       case 'paused':
-        return t('watches.pause');
+        return t('watches.statusPaused');
     }
   };
 
@@ -125,50 +160,58 @@ export const WatchesPane: React.FC<WatchesPaneProps> = ({ className = '' }) => {
 
   return (
     <div
-      className={`flex flex-col h-full bg-zv-canvas text-zv-primary font-sans p-4 overflow-y-auto ${className}`.trim()}
+      className={`flex flex-col h-full bg-zv-canvas text-zv-primary font-sans overflow-hidden ${className}`.trim()}
       data-testid="watches-pane"
     >
-      {/* Header */}
-      <div className="pb-3 mb-4 border-b border-zv-line">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <Icon name="chrome.activity" size={16} className="text-zv-muted shrink-0" />
-            <h2 className="text-sm font-semibold tracking-tight text-zv-primary truncate">
-              {t('watches.autoRunTitle')}
-            </h2>
-          </div>
-          <span className="text-xs px-2 py-0.5 rounded-full bg-zv-raised text-zv-muted border border-zv-line-subtle shrink-0">
+      {/* Minimal Header */}
+      <div className="h-9 px-3 bg-zv-canvas border-b border-zv-line flex items-center justify-between gap-2 shrink-0">
+        <div className="flex items-center gap-2 min-w-0">
+          <Icon name="chrome.activity" size={14} className="text-zv-muted shrink-0" />
+          <h2 className="text-[12px] font-medium text-zv-primary truncate">
+            {t('watches.tabLabel')}
+          </h2>
+          <span className="text-[11px] text-zv-muted shrink-0">
             {`0 ${t('common.tokens')}`}
           </span>
         </div>
-        <p className="mt-1.5 text-[11.5px] text-zv-muted leading-relaxed">
-          {t('watches.subtitle')}
-        </p>
+
+        <button
+          type="button"
+          onClick={handleToggleForm}
+          aria-expanded={isFormOpen}
+          data-testid="watches-toggle-form-btn"
+          className={`px-2 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer shrink-0 ${
+            isFormOpen
+              ? 'bg-zv-hover text-zv-primary'
+              : 'text-zv-secondary hover:text-zv-primary hover:bg-zv-hover'
+          }`}
+        >
+          {t('common.new')}
+        </button>
       </div>
 
-      {/* Error alert if any */}
+      {/* Inline Error */}
       {error && (
         <div
-          className="mb-4 p-2.5 rounded-lg bg-zv-raised border border-zv-line text-xs text-zv-secondary flex items-center gap-2"
+          className="px-3 py-2 border-b border-zv-line bg-zv-danger-soft text-[11.5px] text-zv-danger flex items-center gap-2 shrink-0"
           role="alert"
         >
-          <Icon name="chrome.alert-circle" size={14} className="text-zv-danger shrink-0" />
-          <span>{error}</span>
+          <Icon name="chrome.alert-circle" size={13} className="shrink-0" />
+          <span className="truncate">{error}</span>
         </div>
       )}
 
-      {/* Inline Add Watch Form */}
-      <form
-        onSubmit={handleAddSubmit}
-        className="mb-5 p-3 rounded-xl bg-zv-raised border border-zv-line flex flex-col gap-2.5"
-        data-testid="add-watch-form"
-      >
-        {/* Segmented Kind Pills + Quick Templates */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* Collapsible New-Watcher Form */}
+      {isFormOpen && (
+        <form
+          onSubmit={handleAddSubmit}
+          className="px-3 py-2.5 border-b border-zv-line bg-zv-raised/50 flex flex-col gap-2 shrink-0"
+          data-testid="add-watch-form"
+        >
           <div
             role="group"
             aria-label={t('watches.kindLabel')}
-            className="inline-flex items-center p-0.5 rounded-lg bg-zv-canvas border border-zv-line"
+            className="inline-flex items-center self-start p-0.5 rounded-md bg-zv-canvas border border-zv-line"
             data-testid="watch-kind-pills"
           >
             {kindOptions.map((opt) => {
@@ -180,9 +223,9 @@ export const WatchesPane: React.FC<WatchesPaneProps> = ({ className = '' }) => {
                   onClick={() => setKind(opt.value)}
                   aria-pressed={isSelected}
                   data-testid={`watch-kind-${opt.value}`}
-                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
+                  className={`px-2.5 py-0.5 rounded text-[11px] font-medium transition-colors cursor-pointer ${
                     isSelected
-                      ? 'bg-zv-raised text-zv-primary shadow-xs'
+                      ? 'bg-zv-raised text-zv-primary'
                       : 'text-zv-muted hover:text-zv-primary'
                   }`}
                 >
@@ -192,146 +235,181 @@ export const WatchesPane: React.FC<WatchesPaneProps> = ({ className = '' }) => {
             })}
           </div>
 
-          <div className="flex flex-wrap items-center gap-1" data-testid="watch-quick-templates">
-            {WATCH_TEMPLATES.map((tpl) => (
-              <button
-                key={tpl.id}
-                type="button"
-                disabled={loading}
-                onClick={() => void handleApplyTemplate(tpl)}
-                data-testid={`watch-template-${tpl.id}`}
-                className="px-2 py-0.5 rounded-full text-[10.5px] font-medium bg-zv-canvas hover:bg-zv-hover text-zv-secondary hover:text-zv-primary border border-zv-line-subtle transition-colors disabled:opacity-50 cursor-pointer"
-              >
-                {t(tpl.labelKey)}
-              </button>
-            ))}
-          </div>
-        </div>
+          <input
+            type="text"
+            value={target}
+            onChange={(e) => setTarget(e.target.value)}
+            placeholder={targetPlaceholder}
+            className="w-full text-[12px] font-mono rounded-md bg-zv-canvas text-zv-primary border border-zv-line px-2.5 py-1.5 placeholder:text-zv-muted focus:outline-none focus:border-zv-line-strong"
+            data-testid="watch-target-input"
+          />
 
-        <input
-          type="text"
-          value={target}
-          onChange={(e) => setTarget(e.target.value)}
-          placeholder={targetPlaceholder}
-          className="w-full text-xs rounded-md bg-zv-canvas text-zv-primary border border-zv-line px-2.5 py-1.5 placeholder-zv-muted focus:outline-none focus:border-zv-line-strong"
-          data-testid="watch-target-input"
-        />
-
-        <div className="flex items-center gap-2">
           <input
             type="text"
             value={command}
             onChange={(e) => setCommand(e.target.value)}
             placeholder={commandPlaceholder}
-            className="flex-1 text-xs rounded-md bg-zv-canvas text-zv-primary border border-zv-line px-2.5 py-1.5 placeholder-zv-muted focus:outline-none focus:border-zv-line-strong"
+            className="w-full text-[12px] font-mono rounded-md bg-zv-canvas text-zv-primary border border-zv-line px-2.5 py-1.5 placeholder:text-zv-muted focus:outline-none focus:border-zv-line-strong"
             data-testid="watch-command-input"
           />
 
-          <button
-            type="submit"
-            disabled={loading || !target.trim()}
-            className="flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-md bg-zv-canvas text-zv-primary hover:bg-zv-hover border border-zv-line disabled:opacity-50 transition-colors focus:outline-none cursor-pointer shrink-0"
-            data-testid="add-watch-submit"
-          >
-            <Icon name="chrome.plus" size={13} />
-            <span>{t('watches.addWatch')}</span>
-          </button>
-        </div>
-      </form>
+          <div className="flex items-center justify-end gap-1.5 pt-0.5">
+            <button
+              type="button"
+              onClick={handleCancelForm}
+              className="px-2.5 py-1 rounded-md text-[11px] font-medium text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+              data-testid="add-watch-cancel"
+            >
+              {t('action.cancel')}
+            </button>
+            <button
+              type="submit"
+              disabled={loading || !target.trim()}
+              className="px-3 py-1 rounded-md text-[11px] font-medium bg-zv-accent-solid text-zv-accent-contrast hover:bg-zv-accent-hover disabled:opacity-40 transition-colors cursor-pointer"
+              data-testid="add-watch-submit"
+            >
+              {t('action.add')}
+            </button>
+          </div>
+        </form>
+      )}
 
-      {/* Watches List or Empty State */}
-      <div className="flex-1 flex flex-col gap-2">
-        {watches.length === 0 ? (
+      {/* Body: Empty State or Watch List */}
+      <div className="flex-1 flex flex-col overflow-y-auto">
+        {watches.length === 0 && !isFormOpen ? (
           <div
-            className="flex-1 flex flex-col items-center justify-center py-12 text-center text-zv-muted"
+            className="flex-1 flex flex-col justify-center px-4 py-6 max-w-[440px] mx-auto w-full"
             data-testid="watches-empty"
           >
-            <Icon name="chrome.clock" size={24} className="mb-2 opacity-40" />
-            <p className="text-xs font-normal max-w-[240px]">{t('watches.empty')}</p>
+            <p className="text-[12px] text-zv-muted leading-relaxed mb-3.5">
+              {t('watches.emptyDescription')}
+            </p>
+
+            <div className="flex flex-col gap-1.5">
+              {WATCH_STARTERS.map((starter) => {
+                const detail = starter.detailKey
+                  ? t(starter.detailKey, { port: starter.target })
+                  : starter.detailText;
+                return (
+                  <button
+                    key={starter.id}
+                    type="button"
+                    disabled={loading}
+                    onClick={() => void handleApplyStarter(starter)}
+                    data-testid={`watch-template-${starter.id}`}
+                    className="group w-full px-3 py-2 rounded-lg bg-zv-raised/40 hover:bg-zv-hover border border-zv-line text-left flex items-center justify-between gap-3 transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    <span className="text-[12px] text-zv-secondary group-hover:text-zv-primary truncate">
+                      {t(starter.labelKey)}
+                    </span>
+                    {detail && (
+                      <span className="text-[11px] font-mono text-zv-muted truncate shrink-0 max-w-[48%]">
+                        {detail}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setIsFormOpen(true)}
+              data-testid="watches-custom-btn"
+              className="mt-2.5 self-start px-1.5 py-1 rounded-md text-[11.5px] font-medium text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+            >
+              {t('watches.customWatcher')}
+            </button>
           </div>
         ) : (
-          watches.map((watch: ZeroTokenWatchItem) => (
-            <div
-              key={watch.id}
-              className="flex items-center justify-between p-3 rounded-lg bg-zv-raised border border-zv-line-subtle hover:border-zv-line transition-colors"
-              data-testid={`watch-item-${watch.id}`}
-            >
-              <div className="flex flex-col gap-1 min-w-0 pr-3">
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-mono uppercase tracking-wider px-1.5 py-0.5 rounded bg-zv-sunken text-zv-muted border border-zv-line-subtle">
-                    {watch.kind}
-                  </span>
-                  <span className="text-xs font-mono font-medium truncate text-zv-primary" title={watch.target}>
-                    {watch.target}
-                  </span>
-                </div>
+          <div className="flex flex-col divide-y divide-zv-line-subtle">
+            {watches.map((watch: ZeroTokenWatchItem) => {
+              const displayTarget = formatWatchTarget(watch);
+              const secondaryCommand =
+                watch.command || (watch.kind === 'port' ? t('watches.portCheckLabel') : '—');
+              const isPaused = watch.status === 'paused';
 
-                {watch.command && (
-                  <span className="text-[11px] font-mono text-zv-muted truncate">
-                    $ {watch.command}
-                  </span>
-                )}
-
-                <div className="flex items-center gap-2 mt-1 text-[11px] text-zv-muted">
-                  <span
-                    className={`inline-flex items-center gap-1 font-medium ${
-                      watch.status === 'running'
-                        ? 'text-zv-primary'
-                        : watch.status === 'paused'
-                        ? 'opacity-60'
-                        : ''
-                    }`}
-                  >
-                    {getStatusLabel(watch.status)}
-                  </span>
-                  <span>•</span>
-                  <span>{watch.wakeCount} wakes</span>
-                  <span>•</span>
-                  <span>{watch.tokensSpent} {t('common.tokens')}</span>
-                </div>
-              </div>
-
-              {/* Action Buttons */}
-              <div className="flex items-center gap-1 shrink-0">
-                {watch.status === 'paused' ? (
-                  <button
-                    type="button"
-                    onClick={() => void resumeWatch(watch.id)}
-                    className="flex items-center gap-1 px-2 py-1 text-xs rounded hover:bg-zv-hover text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
-                    title={t('watches.resume')}
-                    aria-label={t('watches.resume')}
-                    data-testid={`resume-watch-${watch.id}`}
-                  >
-                    <Icon name="chrome.player-play" size={13} />
-                    <span>{t('watches.resume')}</span>
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => void pauseWatch(watch.id)}
-                    className="flex items-center gap-1 px-2 py-1 text-xs rounded hover:bg-zv-hover text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
-                    title={t('watches.pause')}
-                    aria-label={t('watches.pause')}
-                    data-testid={`pause-watch-${watch.id}`}
-                  >
-                    <Icon name="chrome.player-stop" size={13} />
-                    <span>{t('watches.pause')}</span>
-                  </button>
-                )}
-
-                <button
-                  type="button"
-                  onClick={() => void removeWatch(watch.id)}
-                  className="p-1 rounded hover:bg-zv-hover text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
-                  title={t('watches.remove')}
-                  aria-label={t('watches.remove')}
-                  data-testid={`remove-watch-${watch.id}`}
+              return (
+                <div
+                  key={watch.id}
+                  className="group px-3 py-2 hover:bg-zv-hover/40 transition-colors"
+                  data-testid={`watch-item-${watch.id}`}
                 >
-                  <Icon name="chrome.trash" size={14} />
-                </button>
-              </div>
-            </div>
-          ))
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full shrink-0 ${STATUS_DOT_CLASSES[watch.status]}`}
+                        aria-hidden="true"
+                      />
+                      <span
+                        className="text-[12px] font-mono font-medium text-zv-primary truncate"
+                        title={watch.target}
+                      >
+                        {displayTarget}
+                      </span>
+                      <span className="text-[10px] font-mono text-zv-muted px-1.5 py-0.5 rounded bg-zv-sunken shrink-0">
+                        {getKindTag(watch.kind)}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-0.5 shrink-0 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                      {isPaused ? (
+                        <button
+                          type="button"
+                          onClick={() => void resumeWatch(watch.id)}
+                          className="p-1 rounded hover:bg-zv-hover text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
+                          title={t('watches.resume')}
+                          aria-label={t('watches.resume')}
+                          data-testid={`resume-watch-${watch.id}`}
+                        >
+                          <IconPlayerPlay size={13} stroke={1.6} />
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => void pauseWatch(watch.id)}
+                          className="p-1 rounded hover:bg-zv-hover text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
+                          title={t('watches.pause')}
+                          aria-label={t('watches.pause')}
+                          data-testid={`pause-watch-${watch.id}`}
+                        >
+                          <IconPlayerPause size={13} stroke={1.6} />
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => void removeWatch(watch.id)}
+                        className="p-1 rounded hover:bg-zv-hover text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
+                        title={t('watches.remove')}
+                        aria-label={t('watches.remove')}
+                        data-testid={`remove-watch-${watch.id}`}
+                      >
+                        <IconTrash size={13} stroke={1.6} />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 mt-0.5 pl-3.5 text-[11px]">
+                    <span className="font-mono text-zv-muted truncate" title={secondaryCommand}>
+                      {secondaryCommand}
+                    </span>
+                    <span
+                      className={`shrink-0 ${
+                        watch.status === 'running'
+                          ? 'text-zv-primary font-medium'
+                          : isPaused
+                          ? 'text-zv-muted opacity-65'
+                          : 'text-zv-muted'
+                      }`}
+                    >
+                      {getStatusLabel(watch.status)}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         )}
       </div>
     </div>

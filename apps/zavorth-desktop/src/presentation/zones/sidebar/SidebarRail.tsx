@@ -5,7 +5,11 @@ import {
   useTranslator,
   type SessionSummary,
   type ProjectSummary,
+  type ProjectWorktree,
   type SessionStatusIndicator,
+  type SessionEnvironment,
+  type SessionSource,
+  type SidebarActiveFilterChip,
 } from '@zavorth/ui';
 import {
   sessionsStore,
@@ -25,6 +29,22 @@ import {
   togglePinSession,
   renameSession,
   deleteSession,
+  archiveSession,
+  unarchiveSession,
+  groupByStore,
+  sortOrderStore,
+  projectSortOrderStore,
+  customSessionOrderStore,
+  customProjectOrderStore,
+  moveSessionInCustomOrder,
+  moveProjectInCustomOrder,
+  sidebarFiltersStore,
+  setSidebarFilters,
+  setEnvironmentFilter,
+  displayFlagsStore,
+  showArchivedOnlyStore,
+  setShowArchivedOnly,
+  archivedSessionIdsStore,
   promptOpenProjectFolder,
   spawnBotSession,
   addBotToSwarm,
@@ -41,6 +61,11 @@ import {
   updateActiveWorkspace,
   streamingSessionIdsStore,
 } from '@/core/session/SessionBus';
+import { workspaceDiffStore } from '@/core/workspace/WorkspaceFilesBus';
+import { $worktreesByCwd } from '@/core/workspace/codingStatusStore';
+import { $channelsStore } from '@/core/channels/ChannelsBus';
+import { getWorkspaceGatewayPort } from '@/core/gateway/IWorkspaceGatewayPort';
+import { desktopBridge } from '@/core/bridge/DesktopBridge';
 import {
   activeSurfaceStore,
   openSurface,
@@ -78,6 +103,44 @@ export interface SidebarRailProps {
   readonly onOpenCommandPalette?: () => void;
 }
 
+const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+
+function extractPathBasename(targetPath?: string): string | undefined {
+  if (!targetPath) return undefined;
+  const trimmed = targetPath.trim();
+  if (!trimmed) return undefined;
+  return trimmed.split(/[\\/]/).filter(Boolean).pop();
+}
+
+function isRemoteGatewayTransport(): boolean {
+  if (typeof window !== 'undefined') {
+    const explicitUrl = (window as unknown as { readonly __ZAVORTH_GATEWAY_URL__?: string })
+      .__ZAVORTH_GATEWAY_URL__;
+    if (explicitUrl) {
+      try {
+        const hostname = new URL(explicitUrl).hostname.toLowerCase();
+        if (hostname && hostname !== '127.0.0.1' && hostname !== 'localhost' && hostname !== '::1') {
+          return true;
+        }
+      } catch {
+        // Ignore invalid gateway URL override
+      }
+    }
+    const protocolHost = window.location?.hostname?.toLowerCase();
+    if (
+      !desktopBridge.isElectron &&
+      getWorkspaceGatewayPort().isLive() &&
+      protocolHost &&
+      protocolHost !== '127.0.0.1' &&
+      protocolHost !== 'localhost' &&
+      protocolHost !== '::1'
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export const SidebarRail: React.FC<SidebarRailProps> = ({
   onToggleCollapse,
   onOpenCommandPalette,
@@ -99,12 +162,24 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
   const selectedGroupId = useStore(selectedGroupIdStore);
   const pinnedBotIds = useStore(pinnedBotIdsStore);
 
-  // Reactive subscriptions for triage calculations
+  // Reactive subscriptions for triage, grouping, sorting, filtering, and decorations
   const triageFilter = useStore(triageFilterStore);
   const unreadIds = useStore(unreadSessionIdsStore);
   const streamingIds = useStore(streamingSessionIdsStore);
   const serverRequests = useStore(serverRequestsStore);
   const approvals = useStore(approvalsStore);
+  const groupBy = useStore(groupByStore);
+  const sortOrder = useStore(sortOrderStore);
+  const projectSortOrder = useStore(projectSortOrderStore);
+  const customSessionOrder = useStore(customSessionOrderStore);
+  const customProjectOrder = useStore(customProjectOrderStore);
+  const sidebarFilters = useStore(sidebarFiltersStore);
+  const displayFlags = useStore(displayFlagsStore);
+  const archivedOnly = useStore(showArchivedOnlyStore);
+  const archivedIds = useStore(archivedSessionIdsStore);
+  const workspaceDiff = useStore(workspaceDiffStore);
+  const worktreesByCwd = useStore($worktreesByCwd);
+  const channels = useStore($channelsStore);
 
   const [activeContextMenuProjectId, setActiveContextMenuProjectId] = useState<string | null>(null);
   const [contextMenuTop, setContextMenuTop] = useState(200);
@@ -144,7 +219,17 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
   };
 
   const mappedSessions: readonly SessionSummary[] = useMemo(() => {
+    const installedChannelIds = new Set(
+      Object.values(channels)
+        .filter((ch) => ch.installed)
+        .map((ch) => ch.id),
+    );
+    const remoteTransport = isRemoteGatewayTransport();
+
     return sessions.map((s) => {
+      const matchingProject = projects.find(
+        (p) => p.id === s.workspaceId || (Boolean(s.cwd) && p.path === s.cwd),
+      );
       const totalTokens = s.messages.reduce((acc, m) => {
         if (!m.tokenomics) return acc;
         return (
@@ -158,8 +243,17 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
 
       const costCents = s.messages.reduce(
         (acc, m) => acc + (m.tokenomics?.costCents ?? 0),
-        0
+        0,
       );
+
+      let lastPromptAt = s.lastPromptAt;
+      if (lastPromptAt === undefined) {
+        for (const msg of s.messages) {
+          if (msg.role === 'user' && (lastPromptAt === undefined || msg.timestamp > lastPromptAt)) {
+            lastPromptAt = msg.timestamp;
+          }
+        }
+      }
 
       const triage = computeSessionTriageStatus(s.id);
       const statusIndicator: SessionStatusIndicator =
@@ -171,43 +265,219 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
           ? 'green'
           : 'none';
 
+      const projectWorktrees = matchingProject?.path ? worktreesByCwd[matchingProject.path] : undefined;
+      const matchedCwdWorktree =
+        s.cwd && projectWorktrees
+          ? projectWorktrees.find((w) => !w.isMain && w.path === s.cwd)
+          : s.cwd && matchingProject?.worktrees
+            ? matchingProject.worktrees.find((w) => !w.isPrimary && w.path === s.cwd)
+            : undefined;
+      const activeSubagentBranch = s.subagents.find(
+        (sub) => sub.branchName && (sub.status === 'running' || sub.status === 'waiting_approval'),
+      )?.branchName;
+      const worktreeBranch =
+        s.worktreeBranch ?? (matchedCwdWorktree?.branch || undefined) ?? activeSubagentBranch;
+
+      const repoName =
+        s.repoName ??
+        matchingProject?.repoName ??
+        extractPathBasename(matchingProject?.path ?? s.cwd) ??
+        matchingProject?.name;
+
+      const environment: SessionEnvironment =
+        s.environment ??
+        (remoteTransport ? 'remote' : worktreeBranch ? 'worktree' : 'local');
+
+      const hasPluginOrMcpToolCall = s.messages.some((m) =>
+        m.toolCalls?.some((tc) => {
+          const name = tc.toolName.toLowerCase();
+          return (
+            name.startsWith('mcp.') ||
+            name.startsWith('mcp:') ||
+            name.startsWith('plugin.') ||
+            Array.from(installedChannelIds).some((cid) => name.includes(cid))
+          );
+        }),
+      );
+
+      const source: SessionSource =
+        s.source ??
+        (s.botId || s.id.startsWith('cron-') || s.id.startsWith('automation-') || s.workspaceId === 'bots'
+          ? 'automation'
+          : s.id.startsWith('plugin-') ||
+              s.id.startsWith('channel-') ||
+              s.id.startsWith('mcp-') ||
+              s.workspaceId === 'plugins' ||
+              hasPluginOrMcpToolCall
+            ? 'plugin'
+            : 'chat');
+
+      const isArchived = Boolean(s.isArchived || archivedIds.includes(s.id));
+      const isActiveWorkspaceSession =
+        Boolean(activeWorkspace?.id) &&
+        (s.workspaceId === activeWorkspace.id ||
+          (Boolean(s.cwd) && s.cwd === activeWorkspace.path));
+      const showSessionDiff =
+        s.id === activeSessionId && isActiveWorkspaceSession && workspaceDiff !== null;
+
       return {
         id: s.id,
         title: s.title,
         projectId: s.workspaceId,
-        projectName: s.workspaceName,
+        projectName: s.workspaceName ?? matchingProject?.name,
         isPinned: s.isPinned,
         createdAt: s.createdAt,
         updatedAt: s.updatedAt,
+        lastPromptAt,
         statusIndicator,
+        triageStatus: triage,
+        isArchived,
+        repoName,
+        environment,
+        source,
+        worktreeBranch,
+        diffAdditions: showSessionDiff ? workspaceDiff.totalAdditions : undefined,
+        diffDeletions: showSessionDiff ? workspaceDiff.totalDeletions : undefined,
+        dirtyCount: showSessionDiff
+          ? workspaceDiff.files.length
+          : s.id === activeSessionId
+            ? matchingProject?.dirtyCount
+            : undefined,
         totalTokens: totalTokens > 0 ? totalTokens : undefined,
         costCents: costCents > 0 ? costCents : undefined,
         messageCount: s.messages.length,
       };
     });
-  }, [sessions, unreadIds, streamingIds, serverRequests, approvals]);
+  }, [
+    sessions,
+    projects,
+    unreadIds,
+    streamingIds,
+    serverRequests,
+    approvals,
+    archivedIds,
+    worktreesByCwd,
+    channels,
+    activeSessionId,
+    activeWorkspace,
+    workspaceDiff,
+  ]);
 
   const filteredSessions = useMemo(() => {
-    if (triageFilter === 'all') return mappedSessions;
-    return mappedSessions.filter((s) => computeSessionTriageStatus(s.id) === triageFilter);
-  }, [mappedSessions, triageFilter]);
+    const cutoff7d = Date.now() - SEVEN_DAYS_MS;
+    return mappedSessions.filter((s) => {
+      if (archivedOnly ? !s.isArchived : s.isArchived) return false;
+      if (triageFilter !== 'all' && s.triageStatus !== triageFilter) return false;
+      if (sidebarFilters.last7Days && (s.updatedAt || s.createdAt) < cutoff7d) return false;
+      if (sidebarFilters.automationsOnly && s.source !== 'automation') return false;
+      if (sidebarFilters.pluginsOnly && s.source !== 'plugin') return false;
+      if (sidebarFilters.environment === 'local' && s.environment === 'remote') return false;
+      if (sidebarFilters.environment === 'remote' && s.environment !== 'remote') return false;
+      return true;
+    });
+  }, [mappedSessions, archivedOnly, triageFilter, sidebarFilters]);
 
   const pillCounts = useMemo(() => {
-    return getTriagePillCounts(sessions.map((s) => s.id));
-  }, [sessions, unreadIds, streamingIds, serverRequests, approvals]);
+    const scopedIds = mappedSessions
+      .filter((s) => (archivedOnly ? Boolean(s.isArchived) : !s.isArchived))
+      .map((s) => s.id);
+    return getTriagePillCounts(scopedIds);
+  }, [mappedSessions, archivedOnly, unreadIds, streamingIds, serverRequests, approvals]);
+
+  const activeFilterChips = useMemo<readonly SidebarActiveFilterChip[]>(() => {
+    const chips: SidebarActiveFilterChip[] = [];
+    if (sidebarFilters.last7Days) {
+      chips.push({
+        id: 'last-7-days',
+        label: t('display.filterLast7Days'),
+        onClear: () => setSidebarFilters({ last7Days: false }),
+      });
+    }
+    if (sidebarFilters.automationsOnly) {
+      chips.push({
+        id: 'automations',
+        label: t('display.filterAutomations'),
+        onClear: () => setSidebarFilters({ automationsOnly: false }),
+      });
+    }
+    if (sidebarFilters.pluginsOnly) {
+      chips.push({
+        id: 'plugins',
+        label: t('display.filterPlugins'),
+        onClear: () => setSidebarFilters({ pluginsOnly: false }),
+      });
+    }
+    if (sidebarFilters.environment !== 'all') {
+      chips.push({
+        id: `env-${sidebarFilters.environment}`,
+        label:
+          sidebarFilters.environment === 'remote'
+            ? t('display.filterRemote')
+            : t('display.filterThisComputer'),
+        onClear: () => setEnvironmentFilter('all'),
+      });
+    }
+    if (archivedOnly) {
+      chips.push({
+        id: 'archived-only',
+        label: t('display.archivedOnly'),
+        onClear: () => setShowArchivedOnly(false),
+      });
+    }
+    return chips;
+  }, [sidebarFilters, archivedOnly, t]);
+
+  const hasActiveFilters =
+    triageFilter !== 'all' ||
+    archivedOnly ||
+    sidebarFilters.last7Days ||
+    sidebarFilters.automationsOnly ||
+    sidebarFilters.pluginsOnly ||
+    sidebarFilters.environment !== 'all';
 
   const mappedProjects: readonly ProjectSummary[] = useMemo(() => {
-    return projects.map((p) => ({
-      id: p.id,
-      name: p.name,
-      path: p.path,
-      createdAt: p.createdAt,
-      branch: p.branch,
-      dirtyCount: p.dirtyCount,
-      worktrees: p.worktrees,
-      sessionsCount: sessions.filter((s) => s.workspaceId === p.id).length,
-    }));
-  }, [projects, sessions]);
+    return projects.map((p) => {
+      const isActiveWs =
+        p.id === activeWorkspace?.id || (Boolean(p.path) && p.path === activeWorkspace?.path);
+      const cwdWorktrees = p.path ? worktreesByCwd[p.path] : undefined;
+      const mappedWorktrees: readonly ProjectWorktree[] | undefined =
+        p.worktrees && p.worktrees.length > 0
+          ? p.worktrees
+          : cwdWorktrees && cwdWorktrees.length > 0
+            ? cwdWorktrees.map((w) => ({
+                id: w.path,
+                path: w.path,
+                branch: w.branch ?? '',
+                isPrimary: w.isMain,
+              }))
+            : undefined;
+      const primaryBranch = mappedWorktrees?.find((w) => w.isPrimary)?.branch || undefined;
+      const branch =
+        p.branch ?? (isActiveWs ? workspaceDiff?.branch : undefined) ?? primaryBranch;
+      const dirtyCount =
+        p.dirtyCount ?? (isActiveWs && workspaceDiff ? workspaceDiff.files.length : undefined);
+      const diffAdditions =
+        p.diffAdditions ?? (isActiveWs ? workspaceDiff?.totalAdditions : undefined);
+      const diffDeletions =
+        p.diffDeletions ?? (isActiveWs ? workspaceDiff?.totalDeletions : undefined);
+
+      return {
+        id: p.id,
+        name: p.name,
+        path: p.path,
+        createdAt: p.createdAt,
+        repoName: p.repoName ?? extractPathBasename(p.path) ?? p.name,
+        branch,
+        dirtyCount,
+        diffAdditions,
+        diffDeletions,
+        worktrees: mappedWorktrees,
+        sessionsCount: mappedSessions.filter(
+          (s) => s.projectId === p.id && (archivedOnly ? s.isArchived : !s.isArchived),
+        ).length,
+      };
+    });
+  }, [projects, mappedSessions, archivedOnly, activeWorkspace, worktreesByCwd, workspaceDiff]);
 
   const handleSelectSession = (id: string, isSplit?: boolean) => {
     ackSessionViewed(id);
@@ -339,6 +609,19 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
             onTogglePin={togglePinSession}
             onRenameSession={renameSession}
             onDeleteSession={deleteSession}
+            onArchiveSession={archiveSession}
+            onUnarchiveSession={unarchiveSession}
+            sessionGroupingMode={groupBy}
+            sessionSortOrder={sortOrder}
+            projectSortOrder={projectSortOrder}
+            customSessionOrder={customSessionOrder}
+            customProjectOrder={customProjectOrder}
+            onMoveSession={moveSessionInCustomOrder}
+            onMoveProject={moveProjectInCustomOrder}
+            archivedOnly={archivedOnly}
+            displayFlags={displayFlags}
+            activeFilterChips={activeFilterChips}
+            hasActiveFilters={hasActiveFilters}
             onNewSession={() => {
               openSurface('workspace');
               void createNewSession().catch((err: unknown) => {

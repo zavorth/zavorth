@@ -618,4 +618,160 @@ describe('WorkspaceLayoutStorage (ADR-037)', () => {
       expect(parsed.messages[1].model).toBe('gemini-3.8-flash');
     });
   });
+
+  describe('Sidebar Filter, Grouping, Ordering, Auto-pin, Archive & Mark All Read (SessionBus)', () => {
+    it('manages groupByStore, sortOrderStore, projectSortOrderStore, custom orders, filters, display flags, autoPin, archiveSession, and markAllSessionsAsRead', async () => {
+      const {
+        resetSessionBusForTests,
+        sessionsStore,
+        activeSessionIdStore,
+        streamingSessionIdsStore,
+        groupByStore,
+        setGroupBy,
+        sortOrderStore,
+        setSortOrder,
+        projectSortOrderStore,
+        setProjectSortOrder,
+        moveSessionInCustomOrder,
+        moveProjectInCustomOrder,
+        customSessionOrderStore,
+        customProjectOrderStore,
+        sidebarFiltersStore,
+        toggleSidebarFilter,
+        setEnvironmentFilter,
+        resetAllSidebarFilters,
+        displayFlagsStore,
+        toggleDisplayFlag,
+        autoPinStore,
+        setAutoPin,
+        showArchivedOnlyStore,
+        toggleArchivedOnly,
+        archivedSessionIdsStore,
+        archiveSession,
+        unarchiveSession,
+        markAllSessionsAsRead,
+      } = await import('../../../apps/zavorth-desktop/src/core/session/SessionBus');
+      const {
+        markSessionUnreadFinished,
+        unreadSessionIdsStore,
+        triageFilterStore,
+        setTriageFilter,
+        resetSessionUnreadForTests,
+      } = await import('../../../apps/zavorth-desktop/src/core/session/sessionUnreadStore');
+
+      resetSessionBusForTests();
+      resetSessionUnreadForTests();
+
+      // 1. Grouping & sorting stores
+      expect(groupByStore.get()).toBe('project');
+      setGroupBy('repo');
+      expect(groupByStore.get()).toBe('repo');
+      setGroupBy('environment');
+      expect(groupByStore.get()).toBe('environment');
+      setGroupBy('status');
+      expect(groupByStore.get()).toBe('status');
+      setGroupBy('none');
+      expect(groupByStore.get()).toBe('none');
+
+      expect(sortOrderStore.get()).toBe('updated');
+      setSortOrder('last-prompt');
+      expect(sortOrderStore.get()).toBe('last-prompt');
+      setSortOrder('custom');
+      expect(sortOrderStore.get()).toBe('custom');
+
+      expect(projectSortOrderStore.get()).toBe('updated');
+      setProjectSortOrder('last-prompt');
+      expect(projectSortOrderStore.get()).toBe('last-prompt');
+      setProjectSortOrder('custom');
+      expect(projectSortOrderStore.get()).toBe('custom');
+
+      moveSessionInCustomOrder('s-2', 'up', ['s-1', 's-2', 's-3']);
+      expect(customSessionOrderStore.get()).toEqual(['s-2', 's-1', 's-3']);
+      moveProjectInCustomOrder('p-1', 'down', ['p-1', 'p-2']);
+      expect(customProjectOrderStore.get()).toEqual(['p-2', 'p-1']);
+
+      // 2. Filter & display flags
+      toggleSidebarFilter('last7Days');
+      toggleSidebarFilter('automationsOnly');
+      toggleSidebarFilter('pluginsOnly');
+      setEnvironmentFilter('remote');
+      setTriageFilter('unread');
+      expect(sidebarFiltersStore.get()).toEqual({
+        last7Days: true,
+        automationsOnly: true,
+        pluginsOnly: true,
+        environment: 'remote',
+      });
+      expect(triageFilterStore.get()).toBe('unread');
+
+      toggleDisplayFlag('showWorktree');
+      toggleDisplayFlag('showDecorations');
+      expect(displayFlagsStore.get()).toEqual({
+        showWorktree: false,
+        showDecorations: false,
+      });
+
+      resetAllSidebarFilters();
+      expect(sidebarFiltersStore.get()).toEqual({
+        last7Days: false,
+        automationsOnly: false,
+        pluginsOnly: false,
+        environment: 'all',
+      });
+      expect(triageFilterStore.get()).toBe('all');
+
+      // 3. Auto-pin, archiveSession/unarchiveSession, and markAllSessionsAsRead
+      sessionsStore.set([
+        {
+          id: 'sess-1',
+          title: 'First session',
+          isPinned: false,
+          statusIndicator: 'green',
+          createdAt: 1000,
+          updatedAt: 2000,
+          messages: [],
+          subagents: [],
+          activeTasks: [],
+        },
+        {
+          id: 'sess-2',
+          title: 'Second session',
+          isPinned: false,
+          statusIndicator: 'blue',
+          createdAt: 1500,
+          updatedAt: 2500,
+          messages: [],
+          subagents: [],
+          activeTasks: [],
+        },
+      ]);
+      activeSessionIdStore.set('sess-1');
+      streamingSessionIdsStore.set(['sess-2']);
+      markSessionUnreadFinished('sess-1');
+      expect(unreadSessionIdsStore.get()).toContain('sess-1');
+
+      setAutoPin(true);
+      expect(autoPinStore.get()).toBe(true);
+      expect(sessionsStore.get().find((s) => s.id === 'sess-2')?.isPinned).toBe(true);
+
+      archiveSession('sess-1');
+      expect(archivedSessionIdsStore.get()).toContain('sess-1');
+      expect(sessionsStore.get().find((s) => s.id === 'sess-1')?.isArchived).toBe(true);
+      expect(activeSessionIdStore.get()).toBe('sess-2');
+
+      toggleArchivedOnly();
+      expect(showArchivedOnlyStore.get()).toBe(true);
+
+      unarchiveSession('sess-1');
+      expect(archivedSessionIdsStore.get()).not.toContain('sess-1');
+      expect(sessionsStore.get().find((s) => s.id === 'sess-1')?.isArchived).toBe(false);
+
+      markAllSessionsAsRead();
+      expect(unreadSessionIdsStore.get()).toEqual([]);
+      expect(sessionsStore.get().every((s) => s.statusIndicator === 'none')).toBe(true);
+
+      resetSessionBusForTests();
+      resetSessionUnreadForTests();
+    });
+  });
 });

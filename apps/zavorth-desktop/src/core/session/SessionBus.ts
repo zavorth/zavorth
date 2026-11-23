@@ -2,12 +2,21 @@ import { atom, computed } from 'nanostores';
 import type { BotGroupSummary, BotSummary, SidebarTab } from '@zavorth/ui';
 import type {
   BackgroundTask,
+  ProjectSortOrder,
+  SessionEnvironment,
+  SessionEnvironmentFilter,
+  SessionGroupByMode,
+  SessionSortOrder,
+  SessionSource,
+  SidebarDisplayFlags,
+  SidebarFilterState,
   SubagentSession,
   ToolCallExecution,
   WorkspaceMessage,
   WorkspaceProject,
   WorkspaceSession,
 } from './types.js';
+import { ackSessionViewed, setTriageFilter, unreadSessionIdsStore } from './sessionUnreadStore.js';
 import { desktopBridge } from '../bridge/DesktopBridge.js';
 import {
   CRON_IPC_CHANNELS,
@@ -93,6 +102,178 @@ export interface PickedElement {
 
 export const pickedElementStore = atom<PickedElement | null>(null);
 
+const STORAGE_KEY_GROUP_BY = 'zavorth.sidebar.group_by';
+const STORAGE_KEY_SORT_CONVERSATIONS = 'zavorth.sidebar.sort_conversations';
+const STORAGE_KEY_SORT_PROJECTS = 'zavorth.sidebar.sort_projects';
+const STORAGE_KEY_CUSTOM_SESSION_ORDER = 'zavorth.sidebar.custom_session_order';
+const STORAGE_KEY_CUSTOM_PROJECT_ORDER = 'zavorth.sidebar.custom_project_order';
+const STORAGE_KEY_SIDEBAR_FILTERS = 'zavorth.sidebar.filters';
+const STORAGE_KEY_DISPLAY_FLAGS = 'zavorth.sidebar.display_flags';
+const STORAGE_KEY_AUTO_PIN = 'zavorth.sidebar.auto_pin';
+const STORAGE_KEY_ARCHIVED_ONLY = 'zavorth.sidebar.archived_only';
+const STORAGE_KEY_ARCHIVED_IDS = 'zavorth.session.archived_ids';
+
+const DEFAULT_SIDEBAR_FILTERS: SidebarFilterState = {
+  last7Days: false,
+  automationsOnly: false,
+  pluginsOnly: false,
+  environment: 'all',
+};
+
+const DEFAULT_DISPLAY_FLAGS: SidebarDisplayFlags = {
+  showWorktree: true,
+  showDecorations: true,
+};
+
+function readStorageRaw(key: string): string | null {
+  if (typeof window === 'undefined' || !window.localStorage) return null;
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeStorageJson(key: string, value: unknown): void {
+  if (typeof window === 'undefined' || !window.localStorage) return;
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Restricted storage environment
+  }
+}
+
+function readStoredGroupBy(): SessionGroupByMode {
+  const raw = readStorageRaw(STORAGE_KEY_GROUP_BY);
+  if (raw) {
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      if (
+        parsed === 'project' ||
+        parsed === 'repo' ||
+        parsed === 'environment' ||
+        parsed === 'status' ||
+        parsed === 'none'
+      ) {
+        return parsed;
+      }
+    } catch {
+      // Ignore invalid JSON
+    }
+  }
+  return 'project';
+}
+
+function readStoredSortOrder(): SessionSortOrder {
+  const raw = readStorageRaw(STORAGE_KEY_SORT_CONVERSATIONS);
+  if (raw) {
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      if (parsed === 'updated' || parsed === 'last-prompt' || parsed === 'custom') {
+        return parsed;
+      }
+    } catch {
+      // Ignore invalid JSON
+    }
+  }
+  return 'updated';
+}
+
+function readStoredProjectSortOrder(): ProjectSortOrder {
+  const raw = readStorageRaw(STORAGE_KEY_SORT_PROJECTS);
+  if (raw) {
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      if (parsed === 'updated' || parsed === 'last-prompt' || parsed === 'custom') {
+        return parsed;
+      }
+    } catch {
+      // Ignore invalid JSON
+    }
+  }
+  return 'updated';
+}
+
+function readStoredStringArray(key: string): readonly string[] {
+  const raw = readStorageRaw(key);
+  if (!raw) return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (Array.isArray(parsed) && parsed.every((item) => typeof item === 'string')) {
+      return parsed;
+    }
+  } catch {
+    // Ignore invalid JSON
+  }
+  return [];
+}
+
+function readStoredBoolean(key: string, fallback: boolean): boolean {
+  const raw = readStorageRaw(key);
+  if (!raw) return fallback;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed === 'boolean') return parsed;
+  } catch {
+    // Ignore invalid JSON
+  }
+  return fallback;
+}
+
+function readStoredSidebarFilters(): SidebarFilterState {
+  const raw = readStorageRaw(STORAGE_KEY_SIDEBAR_FILTERS);
+  if (!raw) return DEFAULT_SIDEBAR_FILTERS;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      const record = parsed as Record<string, unknown>;
+      const env = record.environment;
+      return {
+        last7Days: record.last7Days === true,
+        automationsOnly: record.automationsOnly === true,
+        pluginsOnly: record.pluginsOnly === true,
+        environment: env === 'local' || env === 'remote' ? env : 'all',
+      };
+    }
+  } catch {
+    // Ignore invalid JSON
+  }
+  return DEFAULT_SIDEBAR_FILTERS;
+}
+
+function readStoredDisplayFlags(): SidebarDisplayFlags {
+  const raw = readStorageRaw(STORAGE_KEY_DISPLAY_FLAGS);
+  if (!raw) return DEFAULT_DISPLAY_FLAGS;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      const record = parsed as Record<string, unknown>;
+      return {
+        showWorktree: typeof record.showWorktree === 'boolean' ? record.showWorktree : true,
+        showDecorations: typeof record.showDecorations === 'boolean' ? record.showDecorations : true,
+      };
+    }
+  } catch {
+    // Ignore invalid JSON
+  }
+  return DEFAULT_DISPLAY_FLAGS;
+}
+
+export const groupByStore = atom<SessionGroupByMode>(readStoredGroupBy());
+export const sortOrderStore = atom<SessionSortOrder>(readStoredSortOrder());
+export const projectSortOrderStore = atom<ProjectSortOrder>(readStoredProjectSortOrder());
+export const customSessionOrderStore = atom<readonly string[]>(
+  readStoredStringArray(STORAGE_KEY_CUSTOM_SESSION_ORDER),
+);
+export const customProjectOrderStore = atom<readonly string[]>(
+  readStoredStringArray(STORAGE_KEY_CUSTOM_PROJECT_ORDER),
+);
+export const sidebarFiltersStore = atom<SidebarFilterState>(readStoredSidebarFilters());
+export const displayFlagsStore = atom<SidebarDisplayFlags>(readStoredDisplayFlags());
+export const autoPinStore = atom<boolean>(readStoredBoolean(STORAGE_KEY_AUTO_PIN, false));
+export const showArchivedOnlyStore = atom<boolean>(readStoredBoolean(STORAGE_KEY_ARCHIVED_ONLY, false));
+export const archivedSessionIdsStore = atom<readonly string[]>(readStoredStringArray(STORAGE_KEY_ARCHIVED_IDS));
+
 export function getActiveSession(): WorkspaceSession | undefined {
   const activeId = activeSessionIdStore.get();
   return (
@@ -131,12 +312,40 @@ export function attachPickedElement(element: PickedElement | null): void {
   pickedElementStore.set(element);
 }
 
+function computeLastPromptAt(messages: readonly WorkspaceMessage[]): number | undefined {
+  let latest = 0;
+  for (const msg of messages) {
+    if (msg.role === 'user' && msg.timestamp > latest) {
+      latest = msg.timestamp;
+    }
+  }
+  return latest > 0 ? latest : undefined;
+}
+
 function resolveWorkspaceName(projectId?: string): string | undefined {
   if (!projectId) return undefined;
   return projectsStore.get().find((project) => project.id === projectId)?.name;
 }
 
 function mapRecordToSession(record: SavedSessionRecord): WorkspaceSession {
+  const messages = record.messages.map((m) => {
+    let parsedToolCalls: readonly ToolCallExecution[] | undefined;
+    if (m.toolCallsJson) {
+      try {
+        parsedToolCalls = JSON.parse(m.toolCallsJson) as readonly ToolCallExecution[];
+      } catch (error) {
+        console.warn('[SessionBus] Failed to parse saved toolCallsJson:', error);
+      }
+    }
+    return {
+      id: m.id,
+      role: m.role,
+      content: m.content,
+      timestamp: m.timestamp,
+      thoughts: m.thoughts,
+      toolCalls: parsedToolCalls,
+    };
+  });
   return {
     id: record.id,
     title: record.title,
@@ -146,24 +355,10 @@ function mapRecordToSession(record: SavedSessionRecord): WorkspaceSession {
     statusIndicator: record.isPinned ? 'none' : 'blue',
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,
-    messages: record.messages.map((m) => {
-      let parsedToolCalls: readonly ToolCallExecution[] | undefined;
-      if (m.toolCallsJson) {
-        try {
-          parsedToolCalls = JSON.parse(m.toolCallsJson) as readonly ToolCallExecution[];
-        } catch (error) {
-          console.warn('[SessionBus] Failed to parse saved toolCallsJson:', error);
-        }
-      }
-      return {
-        id: m.id,
-        role: m.role,
-        content: m.content,
-        timestamp: m.timestamp,
-        thoughts: m.thoughts,
-        toolCalls: parsedToolCalls,
-      };
-    }),
+    lastPromptAt: computeLastPromptAt(messages),
+    cwd: record.cwd,
+    isArchived: archivedSessionIdsStore.get().includes(record.id),
+    messages,
     subagents: [],
     activeTasks: [],
   };
@@ -192,15 +387,30 @@ function syncSessionToSlice(session: WorkspaceSession): void {
 
 function mergeSliceUpdatesIntoSessions(slices: Readonly<Record<string, SessionSliceState>>): void {
   const currentSessions = sessionsStore.get();
+  const autoPinEnabled = autoPinStore.get();
   let sessionsChanged = false;
+  const sessionsToAutoPin: string[] = [];
   const nextSessions = currentSessions.map((session) => {
     const slice = slices[session.id];
     if (!slice || slice.updatedAt <= session.updatedAt) return session;
     sessionsChanged = true;
+    const nextMessages = slice.messages.length > 0 ? slice.messages : session.messages;
+    const lastMessage = nextMessages[nextMessages.length - 1];
+    const shouldAutoPin =
+      autoPinEnabled &&
+      !session.isPinned &&
+      !session.isArchived &&
+      (slice.busy || (lastMessage?.role === 'assistant' && slice.messages.length > session.messages.length));
+    if (shouldAutoPin) {
+      sessionsToAutoPin.push(session.id);
+    }
     return {
       ...session,
       title: slice.title || session.title,
-      messages: slice.messages.length > 0 ? slice.messages : session.messages,
+      isPinned: shouldAutoPin ? true : session.isPinned,
+      messages: nextMessages,
+      lastPromptAt: computeLastPromptAt(nextMessages) ?? session.lastPromptAt,
+      cwd: slice.cwd || session.cwd,
       subagents: slice.subagents,
       activeTasks: slice.activeTasks,
       statusIndicator: slice.busy ? ('blue' as const) : ('none' as const),
@@ -210,6 +420,11 @@ function mergeSliceUpdatesIntoSessions(slices: Readonly<Record<string, SessionSl
   if (sessionsChanged) {
     sessionsStore.set(nextSessions);
   }
+  if (sessionsToAutoPin.length > 0 && desktopBridge.isElectron) {
+    for (const id of sessionsToAutoPin) {
+      void desktopBridge.sessionUpdateMeta({ sessionId: id, isPinned: true });
+    }
+  }
 
   const currentBotSessions = botSessionsStore.get();
   let botsChanged = false;
@@ -217,10 +432,13 @@ function mergeSliceUpdatesIntoSessions(slices: Readonly<Record<string, SessionSl
     const slice = slices[session.id];
     if (!slice || slice.updatedAt <= session.updatedAt) return session;
     botsChanged = true;
+    const nextMessages = slice.messages.length > 0 ? slice.messages : session.messages;
     return {
       ...session,
       title: slice.title || session.title,
-      messages: slice.messages.length > 0 ? slice.messages : session.messages,
+      messages: nextMessages,
+      lastPromptAt: computeLastPromptAt(nextMessages) ?? session.lastPromptAt,
+      cwd: slice.cwd || session.cwd,
       subagents: slice.subagents,
       activeTasks: slice.activeTasks,
       statusIndicator: slice.busy ? ('blue' as const) : ('none' as const),
@@ -238,22 +456,38 @@ $sessionSlices.subscribe((slices) => {
 
 /** Loads canonical gateway sessions and local SQLite cache into unified session state. */
 export async function initializeSessionsFromDatabase(): Promise<void> {
+  const archivedIds = archivedSessionIdsStore.get();
+  const knownProjects = projectsStore.get();
+
   if (isFeatureEnabled('FEAT_REAL_SESSIONS') || getWorkspaceGatewayPort().isLive()) {
     await loadSessionsFromGateway();
     const gatewaySessions = gatewaySessionsStore.get();
     const existingById = new Map(sessionsStore.get().map((item) => [item.id, item]));
     const mappedSessions = gatewaySessions.map((summary): WorkspaceSession => {
       const prior = existingById.get(summary.id);
+      const workspaceHint = summary.workspace ?? undefined;
+      const matchedProject = workspaceHint
+        ? knownProjects.find((p) => p.id === workspaceHint || p.path === workspaceHint)
+        : undefined;
+      const messages = prior?.messages ?? [];
       return {
         id: summary.id,
         title: summary.title,
         isPinned: prior?.isPinned ?? false,
-        workspaceId: prior?.workspaceId,
-        workspaceName: prior?.workspaceName,
+        workspaceId: prior?.workspaceId ?? matchedProject?.id,
+        workspaceName: prior?.workspaceName ?? matchedProject?.name,
+        botId: prior?.botId ?? summary.agentId,
         statusIndicator: summary.status === 'active' ? 'blue' : 'none',
         createdAt: summary.createdAt,
         updatedAt: summary.updatedAt,
-        messages: prior?.messages ?? [],
+        lastPromptAt: prior?.lastPromptAt ?? computeLastPromptAt(messages),
+        cwd: prior?.cwd ?? workspaceHint,
+        repoName: prior?.repoName,
+        worktreeBranch: prior?.worktreeBranch,
+        environment: prior?.environment,
+        source: prior?.source,
+        isArchived: summary.status === 'archived' || archivedIds.includes(summary.id),
+        messages,
         subagents: prior?.subagents ?? [],
         activeTasks: prior?.activeTasks ?? [],
       };
@@ -266,7 +500,7 @@ export async function initializeSessionsFromDatabase(): Promise<void> {
     const activeId = activeSessionIdStore.get();
     const isBot = botSessionsStore.get().some((session) => session.id === activeId);
     if (!isBot && !mappedSessions.some((session) => session.id === activeId)) {
-      const fallbackId = mappedSessions[0]?.id ?? '';
+      const fallbackId = mappedSessions.find((s) => !s.isArchived)?.id ?? mappedSessions[0]?.id ?? '';
       activeSessionIdStore.set(fallbackId);
       $activeSliceSessionId.set(fallbackId || null);
     }
@@ -279,20 +513,32 @@ export async function initializeSessionsFromDatabase(): Promise<void> {
       desktopBridge.sessionGatewayList(),
     ]);
     const cached = new Map(records.map((record) => [record.id, record]));
+    const existingById = new Map(sessionsStore.get().map((item) => [item.id, item]));
     const sessions = gatewaySessions.map((summary): WorkspaceSession => {
       const record = cached.get(summary.key);
+      const prior = existingById.get(summary.key);
+      const mappedMessages = record ? mapRecordToSession(record).messages : prior?.messages ?? [];
+      const workspaceId = record?.projectId ?? prior?.workspaceId;
       return {
         id: summary.key,
         title: summary.title || record?.title || 'Session',
-        isPinned: record?.isPinned ?? false,
-        workspaceId: record?.projectId,
-        workspaceName: resolveWorkspaceName(record?.projectId),
+        isPinned: record?.isPinned ?? prior?.isPinned ?? false,
+        workspaceId,
+        workspaceName: resolveWorkspaceName(workspaceId) ?? prior?.workspaceName,
+        botId: prior?.botId,
         statusIndicator: summary.running ? 'blue' : 'none',
         createdAt: summary.createdAt,
         updatedAt: summary.updatedAt,
-        messages: record ? mapRecordToSession(record).messages : [],
-        subagents: [],
-        activeTasks: [],
+        lastPromptAt: computeLastPromptAt(mappedMessages) ?? prior?.lastPromptAt,
+        cwd: record?.cwd ?? prior?.cwd,
+        repoName: prior?.repoName,
+        worktreeBranch: prior?.worktreeBranch,
+        environment: prior?.environment,
+        source: prior?.source,
+        isArchived: archivedIds.includes(summary.key),
+        messages: mappedMessages,
+        subagents: prior?.subagents ?? [],
+        activeTasks: prior?.activeTasks ?? [],
       };
     });
     sessionsStore.set(sessions);
@@ -303,7 +549,7 @@ export async function initializeSessionsFromDatabase(): Promise<void> {
     const activeId = activeSessionIdStore.get();
     const isBot = botSessionsStore.get().some((session) => session.id === activeId);
     if (!isBot && !sessions.some((session) => session.id === activeId)) {
-      const fallbackId = sessions[0]?.id ?? '';
+      const fallbackId = sessions.find((s) => !s.isArchived)?.id ?? sessions[0]?.id ?? '';
       activeSessionIdStore.set(fallbackId);
       $activeSliceSessionId.set(fallbackId || null);
     }
@@ -702,12 +948,14 @@ export async function createNewSessionInWorkspace(
 ): Promise<string> {
   const sessionTitle = title || `Task in ${workspaceName}`;
   const key = await createSessionViaGatewayOrBridge(sessionTitle);
+  const project = projectsStore.get().find((p) => p.id === workspaceId);
   const newSession: WorkspaceSession = {
     id: key,
     title: sessionTitle,
     isPinned: false,
     workspaceId,
     workspaceName,
+    cwd: project?.path,
     statusIndicator: 'blue',
     createdAt: Date.now(),
     updatedAt: Date.now(),
@@ -849,28 +1097,187 @@ export const effortLevelStore = atom<string>('high');
 export const permissionModeStore = atom<string>('Workspace Auto');
 export const activeWorkspaceStore = atom<WorkspaceProject>(EMPTY_WORKSPACE_PROJECT);
 
-export const groupByStore = atom<'project' | 'none'>('project');
-export const sortOrderStore = atom<'updated' | 'title'>('updated');
-export const autoPinStore = atom<boolean>(false);
-export const showArchivedOnlyStore = atom<boolean>(false);
+export function setGroupBy(mode: SessionGroupByMode): void {
+  groupByStore.set(mode);
+  writeStorageJson(STORAGE_KEY_GROUP_BY, mode);
+}
 
 export function toggleGroupBy(): void {
-  groupByStore.set(groupByStore.get() === 'project' ? 'none' : 'project');
+  setGroupBy(groupByStore.get() === 'project' ? 'none' : 'project');
+}
+
+export function setSortOrder(order: SessionSortOrder): void {
+  sortOrderStore.set(order);
+  writeStorageJson(STORAGE_KEY_SORT_CONVERSATIONS, order);
 }
 
 export function toggleSortOrder(): void {
-  sortOrderStore.set(sortOrderStore.get() === 'updated' ? 'title' : 'updated');
+  setSortOrder(sortOrderStore.get() === 'updated' ? 'last-prompt' : 'updated');
+}
+
+export function setProjectSortOrder(order: ProjectSortOrder): void {
+  projectSortOrderStore.set(order);
+  writeStorageJson(STORAGE_KEY_SORT_PROJECTS, order);
+}
+
+function reorderCustomIds(
+  currentStored: readonly string[],
+  visibleIds: readonly string[],
+  targetId: string,
+  direction: 'up' | 'down',
+): readonly string[] {
+  const merged = [...currentStored];
+  for (const id of visibleIds) {
+    if (!merged.includes(id)) merged.push(id);
+  }
+  const visibleSequence = merged.filter((id) => visibleIds.includes(id));
+  const posInVisible = visibleSequence.indexOf(targetId);
+  if (posInVisible < 0) return merged;
+
+  const swapWithPos = direction === 'up' ? posInVisible - 1 : posInVisible + 1;
+  if (swapWithPos < 0 || swapWithPos >= visibleSequence.length) return merged;
+
+  const partnerId = visibleSequence[swapWithPos];
+  if (!partnerId) return merged;
+
+  const idxA = merged.indexOf(targetId);
+  const idxB = merged.indexOf(partnerId);
+  if (idxA < 0 || idxB < 0) return merged;
+
+  const next = [...merged];
+  next[idxA] = partnerId;
+  next[idxB] = targetId;
+  return next;
+}
+
+export function moveSessionInCustomOrder(
+  sessionId: string,
+  direction: 'up' | 'down',
+  visibleIds: readonly string[],
+): void {
+  const next = reorderCustomIds(customSessionOrderStore.get(), visibleIds, sessionId, direction);
+  customSessionOrderStore.set(next);
+  writeStorageJson(STORAGE_KEY_CUSTOM_SESSION_ORDER, next);
+}
+
+export function moveProjectInCustomOrder(
+  projectId: string,
+  direction: 'up' | 'down',
+  visibleIds: readonly string[],
+): void {
+  const next = reorderCustomIds(customProjectOrderStore.get(), visibleIds, projectId, direction);
+  customProjectOrderStore.set(next);
+  writeStorageJson(STORAGE_KEY_CUSTOM_PROJECT_ORDER, next);
+}
+
+export function setSidebarFilters(patch: Partial<SidebarFilterState>): void {
+  const next: SidebarFilterState = {
+    ...sidebarFiltersStore.get(),
+    ...patch,
+  };
+  sidebarFiltersStore.set(next);
+  writeStorageJson(STORAGE_KEY_SIDEBAR_FILTERS, next);
+}
+
+export function toggleSidebarFilter(key: 'last7Days' | 'automationsOnly' | 'pluginsOnly'): void {
+  const current = sidebarFiltersStore.get();
+  setSidebarFilters({ [key]: !current[key] });
+}
+
+export function setEnvironmentFilter(environment: SessionEnvironmentFilter): void {
+  setSidebarFilters({ environment });
+}
+
+export function resetAllSidebarFilters(): void {
+  setTriageFilter('all');
+  setSidebarFilters(DEFAULT_SIDEBAR_FILTERS);
+  setShowArchivedOnly(false);
+}
+
+export function setDisplayFlags(patch: Partial<SidebarDisplayFlags>): void {
+  const next: SidebarDisplayFlags = {
+    ...displayFlagsStore.get(),
+    ...patch,
+  };
+  displayFlagsStore.set(next);
+  writeStorageJson(STORAGE_KEY_DISPLAY_FLAGS, next);
+}
+
+export function toggleDisplayFlag(key: 'showWorktree' | 'showDecorations'): void {
+  const current = displayFlagsStore.get();
+  setDisplayFlags({ [key]: !current[key] });
+}
+
+function ensureAutoPinnedIfEnabled(sessionId: string): void {
+  if (!autoPinStore.get()) return;
+  const current = sessionsStore.get();
+  const target = current.find((s) => s.id === sessionId);
+  if (!target || target.isPinned || target.isArchived) return;
+  sessionsStore.set(
+    current.map((s) => (s.id === sessionId ? { ...s, isPinned: true } : s)),
+  );
+  if (desktopBridge.isElectron) {
+    void desktopBridge.sessionUpdateMeta({ sessionId, isPinned: true });
+  }
+}
+
+export function setAutoPin(enabled: boolean): void {
+  autoPinStore.set(enabled);
+  writeStorageJson(STORAGE_KEY_AUTO_PIN, enabled);
+  if (enabled) {
+    for (const streamingId of streamingSessionIdsStore.get()) {
+      ensureAutoPinnedIfEnabled(streamingId);
+    }
+  }
 }
 
 export function toggleAutoPin(): void {
-  autoPinStore.set(!autoPinStore.get());
+  setAutoPin(!autoPinStore.get());
+}
+
+export function setShowArchivedOnly(enabled: boolean): void {
+  showArchivedOnlyStore.set(enabled);
+  writeStorageJson(STORAGE_KEY_ARCHIVED_ONLY, enabled);
 }
 
 export function toggleArchivedOnly(): void {
-  showArchivedOnlyStore.set(!showArchivedOnlyStore.get());
+  setShowArchivedOnly(!showArchivedOnlyStore.get());
+}
+
+export function archiveSession(id: string): void {
+  const currentArchived = archivedSessionIdsStore.get();
+  if (!currentArchived.includes(id)) {
+    const nextArchived = [...currentArchived, id];
+    archivedSessionIdsStore.set(nextArchived);
+    writeStorageJson(STORAGE_KEY_ARCHIVED_IDS, nextArchived);
+  }
+  sessionsStore.set(
+    sessionsStore.get().map((s) => (s.id === id ? { ...s, isArchived: true } : s)),
+  );
+  if (activeSessionIdStore.get() === id && !showArchivedOnlyStore.get()) {
+    const nextVisible = sessionsStore.get().find((s) => s.id !== id && !s.isArchived);
+    const nextId = nextVisible?.id ?? '';
+    activeSessionIdStore.set(nextId);
+    $activeSliceSessionId.set(nextId || null);
+  }
+}
+
+export function unarchiveSession(id: string): void {
+  const currentArchived = archivedSessionIdsStore.get();
+  if (currentArchived.includes(id)) {
+    const nextArchived = currentArchived.filter((item) => item !== id);
+    archivedSessionIdsStore.set(nextArchived);
+    writeStorageJson(STORAGE_KEY_ARCHIVED_IDS, nextArchived);
+  }
+  sessionsStore.set(
+    sessionsStore.get().map((s) => (s.id === id ? { ...s, isArchived: false } : s)),
+  );
 }
 
 export function markAllSessionsAsRead(): void {
+  for (const id of unreadSessionIdsStore.get()) {
+    ackSessionViewed(id);
+  }
   sessionsStore.set(
     sessionsStore.get().map((s) => ({
       ...s,
@@ -1028,6 +1435,9 @@ function setSessionStreaming(sessionId: string, streaming: boolean): void {
     streaming ? [...current, sessionId] : current.filter((id) => id !== sessionId),
   );
   patchSessionSlice(sessionId, { busy: streaming, awaitingResponse: streaming });
+  if (streaming) {
+    ensureAutoPinnedIfEnabled(sessionId);
+  }
 }
 
 function patchSession(
@@ -1061,8 +1471,15 @@ export function appendMessageToSession(sessionId: string, message: WorkspaceMess
   patchSession(sessionId, (session) => ({
     ...session,
     updatedAt: Date.now(),
+    lastPromptAt:
+      message.role === 'user'
+        ? Math.max(session.lastPromptAt ?? 0, message.timestamp)
+        : session.lastPromptAt,
     messages: [...session.messages, message],
   }));
+  if (message.role === 'assistant') {
+    ensureAutoPinnedIfEnabled(sessionId);
+  }
 }
 
 export function updateAssistantMessageInSession(
@@ -1503,6 +1920,28 @@ export function resetSessionBusForTests(): void {
   activeThinkingStore.set('');
   activeStreamingToolCallsStore.set([]);
   currentTurnTokensStore.set(0);
+  groupByStore.set('project');
+  sortOrderStore.set('updated');
+  projectSortOrderStore.set('updated');
+  customSessionOrderStore.set([]);
+  customProjectOrderStore.set([]);
+  sidebarFiltersStore.set(DEFAULT_SIDEBAR_FILTERS);
+  displayFlagsStore.set(DEFAULT_DISPLAY_FLAGS);
+  autoPinStore.set(false);
+  showArchivedOnlyStore.set(false);
+  archivedSessionIdsStore.set([]);
 }
 
-export type { BackgroundTask, ProjectRecord, CRON_IPC_CHANNELS };
+export type {
+  BackgroundTask,
+  ProjectRecord,
+  ProjectSortOrder,
+  SessionEnvironment,
+  SessionEnvironmentFilter,
+  SessionGroupByMode,
+  SessionSortOrder,
+  SessionSource,
+  SidebarDisplayFlags,
+  SidebarFilterState,
+  CRON_IPC_CHANNELS,
+};

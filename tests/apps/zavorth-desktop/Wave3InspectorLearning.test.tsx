@@ -73,9 +73,14 @@ describe('Wave 3 Inspector & Learning Surfaces Suite', () => {
   describe('WatchesPane & Zero-Token Watches Store', () => {
     it('renders honest empty state when no watches are active', () => {
       const html = renderWithI18n(<WatchesPane />);
-      expect(html).toContain('Auto-run Watchers');
-      expect(html).toContain('No filesystem or test watches active');
+      expect(html).toContain('Auto-run');
+      expect(html).toContain('0 tokens');
+      expect(html).toContain('Runs tests, typechecks, or watches a local port automatically when files change');
       expect(html).toContain('data-testid="watches-empty"');
+      expect(html).toContain('data-testid="watch-template-tests-on-save"');
+      expect(html).toContain('data-testid="watch-template-typecheck-on-save"');
+      expect(html).toContain('data-testid="watch-template-check-port-5173"');
+      expect(html).toContain('data-testid="watches-custom-btn"');
     });
 
     it('renders active zero-token watches with status badges and zero tokens spent', () => {
@@ -94,10 +99,11 @@ describe('Wave 3 Inspector & Learning Surfaces Suite', () => {
       setWatchesForTests([testWatch]);
 
       const html = renderWithI18n(<WatchesPane />);
+      expect(html).toContain('data-testid="watch-item-watch-unit-1"');
       expect(html).toContain('src/**/*.ts');
-      expect(html).toContain('$ bun test');
-      expect(html).toContain('Watching (0 tokens)');
-      expect(html).toContain('3 wakes');
+      expect(html).toContain('bun test');
+      expect(html).toContain('file');
+      expect(html).toContain('Idle');
       expect(html).toContain('0 tokens');
       expect(html).toContain('data-testid="pause-watch-watch-unit-1"');
     });

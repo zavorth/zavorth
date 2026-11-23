@@ -17,8 +17,12 @@ import {
   IconHistory,
   IconFileSearch,
   IconArrowLeft,
+  IconSearch,
 } from '@tabler/icons-react';
 import {
+  fileTreeStore,
+  isLoadingTreeStore,
+  loadWorkspaceFileTree,
   workspaceDiffStore,
   isLoadingDiffStore,
   loadWorkspaceDiff,
@@ -30,6 +34,7 @@ import { desktopBridge } from '@/core/bridge/DesktopBridge';
 import { FileTypeIcon } from './FileTypeIcon';
 import { useToast, useTranslator } from '@zavorth/ui';
 import type {
+  FileTreeNode,
   WorkspaceDiffItem,
   WorkspaceDiffHunk,
   WorkspaceGitCommit,
@@ -535,6 +540,30 @@ const CommitGraphCell: React.FC<CommitGraphCellProps> = ({ row, maxLanes, isSele
   );
 };
 
+/** Flattens a workspace file tree into relative file paths in natural top-down order. */
+function flattenFileTree(nodes: readonly FileTreeNode[]): readonly string[] {
+  const paths: string[] = [];
+  const stack: FileTreeNode[] = [...nodes].reverse();
+  while (stack.length > 0) {
+    const node = stack.pop();
+    if (!node) continue;
+    if (!node.isDirectory) {
+      const relative = node.relativePath || node.path;
+      if (relative) {
+        paths.push(relative);
+      }
+    } else if (node.children && node.children.length > 0) {
+      for (let i = node.children.length - 1; i >= 0; i--) {
+        const child = node.children[i];
+        if (child) {
+          stack.push(child);
+        }
+      }
+    }
+  }
+  return paths;
+}
+
 // ============================================================================
 // ChangesPane Main Component
 // ============================================================================
@@ -547,6 +576,8 @@ export const ChangesPane: React.FC = () => {
   const activeWorkspace = useStore(activeWorkspaceStore);
   const activeOpenFile = useStore(activeFileStore);
   const openFiles = useStore(openFilesStore);
+  const fileTree = useStore(fileTreeStore);
+  const isLoadingTree = useStore(isLoadingTreeStore);
 
   const [subView, setSubView] = useState<ChangesSubView>('working');
   const [collapsedFiles, setCollapsedFiles] = useState<Record<string, boolean>>({});
@@ -566,11 +597,15 @@ export const ChangesPane: React.FC = () => {
   const [collapsedCommitFiles, setCollapsedCommitFiles] = useState<Record<string, boolean>>({});
 
   // Blame state
-  const [blameFileInput, setBlameFileInput] = useState('');
   const [activeBlameFile, setActiveBlameFile] = useState<string | null>(null);
   const [blameLines, setBlameLines] = useState<readonly WorkspaceGitBlameLine[]>([]);
   const [isLoadingBlame, setIsLoadingBlame] = useState(false);
   const [blameError, setBlameError] = useState<string | null>(null);
+  const [isBlamePickerOpen, setIsBlamePickerOpen] = useState(false);
+  const [blameSearchQuery, setBlameSearchQuery] = useState('');
+  const blamePickerRef = useRef<HTMLDivElement | null>(null);
+  const blameSearchInputRef = useRef<HTMLInputElement | null>(null);
+  const hasRequestedTreeRef = useRef<string | null>(null);
 
   const clearArmedRevert = useCallback(() => {
     if (revertTimerRef.current) {
@@ -605,8 +640,12 @@ export const ChangesPane: React.FC = () => {
     setSelectedCommitSha(null);
     setCommitDetail(null);
     setHistoryError(null);
+    setActiveBlameFile(null);
     setBlameLines([]);
     setBlameError(null);
+    setIsBlamePickerOpen(false);
+    setBlameSearchQuery('');
+    hasRequestedTreeRef.current = null;
   }, [activeWorkspace.path]);
 
   // Auto-collapse when files > 25 or file hunks > 400
@@ -682,7 +721,6 @@ export const ChangesPane: React.FC = () => {
     async (targetFile: string) => {
       const normalized = targetFile.trim();
       if (!normalized) return;
-      setBlameFileInput(normalized);
       setActiveBlameFile(normalized);
       setIsLoadingBlame(true);
       setBlameError(null);
@@ -716,27 +754,49 @@ export const ChangesPane: React.FC = () => {
     }
   }, [subView, commits.length, isLoadingHistory, historyError, loadHistory]);
 
+  useEffect(() => {
+    const workspaceKey = activeWorkspace.path || '__default__';
+    if (
+      subView === 'blame' &&
+      fileTree.length === 0 &&
+      !isLoadingTree &&
+      hasRequestedTreeRef.current !== workspaceKey
+    ) {
+      hasRequestedTreeRef.current = workspaceKey;
+      void loadWorkspaceFileTree(activeWorkspace.path || undefined);
+    }
+  }, [subView, fileTree.length, isLoadingTree, activeWorkspace.path]);
+
+  const flattenedTreeFiles = useMemo(() => flattenFileTree(fileTree), [fileTree]);
+
   const candidateBlameFiles = useMemo(() => {
     const seen = new Set<string>();
     const list: string[] = [];
-    if (activeOpenFile?.relativePath && !seen.has(activeOpenFile.relativePath)) {
-      seen.add(activeOpenFile.relativePath);
-      list.push(activeOpenFile.relativePath);
-    }
-    for (const openDoc of openFiles) {
-      if (openDoc.relativePath && !seen.has(openDoc.relativePath)) {
-        seen.add(openDoc.relativePath);
-        list.push(openDoc.relativePath);
+    const pushUnique = (pathValue: string | undefined): void => {
+      if (pathValue && !seen.has(pathValue)) {
+        seen.add(pathValue);
+        list.push(pathValue);
       }
+    };
+
+    pushUnique(activeOpenFile?.relativePath);
+    for (const openDoc of openFiles) {
+      pushUnique(openDoc.relativePath);
     }
     for (const diffItem of diffState?.files ?? []) {
-      if (diffItem.file && !seen.has(diffItem.file)) {
-        seen.add(diffItem.file);
-        list.push(diffItem.file);
-      }
+      pushUnique(diffItem.file);
+    }
+    for (const treeFile of flattenedTreeFiles) {
+      pushUnique(treeFile);
     }
     return list;
-  }, [activeOpenFile, openFiles, diffState]);
+  }, [activeOpenFile, openFiles, diffState, flattenedTreeFiles]);
+
+  const filteredBlameFiles = useMemo(() => {
+    const query = blameSearchQuery.trim().toLowerCase();
+    if (!query) return candidateBlameFiles;
+    return candidateBlameFiles.filter((filePath) => filePath.toLowerCase().includes(query));
+  }, [candidateBlameFiles, blameSearchQuery]);
 
   useEffect(() => {
     if (subView === 'blame' && !activeBlameFile && candidateBlameFiles.length > 0) {
@@ -747,6 +807,29 @@ export const ChangesPane: React.FC = () => {
     }
   }, [subView, activeBlameFile, candidateBlameFiles, loadBlame]);
 
+  useEffect(() => {
+    if (!isBlamePickerOpen) return;
+    blameSearchInputRef.current?.focus();
+
+    const handlePointerDown = (event: MouseEvent) => {
+      if (blamePickerRef.current && !blamePickerRef.current.contains(event.target as Node)) {
+        setIsBlamePickerOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsBlamePickerOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isBlamePickerOpen]);
+
   const handleRefresh = () => {
     if (subView === 'working') {
       loadWorkspaceDiff(activeWorkspace.path || undefined);
@@ -755,8 +838,8 @@ export const ChangesPane: React.FC = () => {
       if (selectedCommitSha) {
         void loadCommitDetail(selectedCommitSha);
       }
-    } else if (subView === 'blame' && (activeBlameFile || blameFileInput.trim())) {
-      void loadBlame(activeBlameFile || blameFileInput.trim());
+    } else if (subView === 'blame' && activeBlameFile) {
+      void loadBlame(activeBlameFile);
     }
   };
 
@@ -864,6 +947,8 @@ export const ChangesPane: React.FC = () => {
 
   const handleInspectBlameForFile = (filePath: string) => {
     setSubView('blame');
+    setIsBlamePickerOpen(false);
+    setBlameSearchQuery('');
     void loadBlame(filePath);
   };
 
@@ -878,71 +963,18 @@ export const ChangesPane: React.FC = () => {
 
   return (
     <div className="flex-1 flex flex-col min-h-0 bg-zv-canvas overflow-hidden select-none">
-      {/* Top Status & 3-way Sub-View Switcher Header */}
-      <div className="h-9 px-3 bg-zv-canvas border-b border-zv-line flex items-center justify-between gap-2 text-[11px] shrink-0">
-        {/* Left: Branch badge + 3-way Switcher */}
-        <div className="flex items-center gap-2 min-w-0">
-          <div className="flex items-center gap-1 text-zv-secondary font-medium truncate max-w-[110px]">
-            <IconGitBranch size={13} className="text-zv-accent shrink-0" />
-            <span className="truncate">{diffState?.branch || 'main'}</span>
-          </div>
-
-          <div
-            role="tablist"
-            aria-label={t('changes.viewSwitcher')}
-            className="flex items-center bg-zv-sunken border border-zv-line rounded-md p-0.5 shrink-0"
-          >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={subView === 'working'}
-              data-testid="changes-tab-working"
-              onClick={() => setSubView('working')}
-              className={`px-2 py-0.5 rounded text-[10.5px] transition-colors cursor-pointer ${
-                subView === 'working'
-                  ? 'bg-zv-raised text-zv-primary font-medium'
-                  : 'text-zv-muted hover:text-zv-primary'
-              }`}
-            >
-              {t('changes.tabWorking')}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={subView === 'history'}
-              data-testid="changes-tab-history"
-              onClick={() => setSubView('history')}
-              className={`px-2 py-0.5 rounded text-[10.5px] transition-colors cursor-pointer ${
-                subView === 'history'
-                  ? 'bg-zv-raised text-zv-primary font-medium'
-                  : 'text-zv-muted hover:text-zv-primary'
-              }`}
-            >
-              {t('changes.tabHistory')}
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={subView === 'blame'}
-              data-testid="changes-tab-blame"
-              onClick={() => setSubView('blame')}
-              className={`px-2 py-0.5 rounded text-[10.5px] transition-colors cursor-pointer ${
-                subView === 'blame'
-                  ? 'bg-zv-raised text-zv-primary font-medium'
-                  : 'text-zv-muted hover:text-zv-primary'
-              }`}
-            >
-              {t('changes.tabBlame')}
-            </button>
-          </div>
+      {/* Tier 1: Branch Badge & Contextual Metrics */}
+      <div className="h-9 px-3 bg-zv-canvas flex items-center justify-between gap-2 text-[11px] shrink-0">
+        <div className="flex items-center gap-1.5 text-zv-secondary font-medium truncate min-w-0">
+          <IconGitBranch size={13} className="text-zv-muted shrink-0" />
+          <span className="font-mono text-[11.5px] truncate">{diffState?.branch || 'main'}</span>
         </div>
 
-        {/* Right: Contextual metrics + controls */}
-        <div className="flex items-center gap-1.5 text-zv-muted shrink-0">
+        <div className="flex items-center gap-2 text-zv-muted shrink-0">
           {subView === 'working' && (
             <>
               <span className="text-zv-muted hidden sm:inline">
-                {diffState?.files.length ?? 0} files
+                {t('common.filesCount', { count: diffState?.files.length ?? 0 })}
               </span>
               <div className="flex items-center gap-1 font-mono font-medium">
                 <span className="text-zv-success">+{diffState?.totalAdditions ?? 0}</span>
@@ -952,11 +984,8 @@ export const ChangesPane: React.FC = () => {
                 type="button"
                 onClick={toggleAll}
                 className="p-1 rounded hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
-                title={
-                  allCollapsed
-                    ? t('changes.expandAll')
-                    : t('changes.collapseAll')
-                }
+                title={allCollapsed ? t('changes.expandAll') : t('changes.collapseAll')}
+                aria-label={allCollapsed ? t('changes.expandAll') : t('changes.collapseAll')}
               >
                 {allCollapsed ? <IconChevronDown size={13} /> : <IconChevronUp size={13} />}
               </button>
@@ -980,10 +1009,61 @@ export const ChangesPane: React.FC = () => {
             onClick={handleRefresh}
             className="p-1 rounded hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
             title={t('workspace.changes.refresh')}
+            aria-label={t('workspace.changes.refresh')}
           >
             <IconRefresh size={13} className={isRefreshing ? 'animate-spin' : ''} />
           </button>
         </div>
+      </div>
+
+      {/* Tier 2: Minimalist Underline Sub-Tabs */}
+      <div
+        role="tablist"
+        aria-label={t('changes.viewSwitcher')}
+        className="h-8 px-3 bg-zv-canvas border-b border-zv-line flex items-center gap-4 shrink-0"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={subView === 'working'}
+          data-testid="changes-tab-working"
+          onClick={() => setSubView('working')}
+          className={`h-full flex items-center text-[11.5px] border-b-2 -mb-px transition-colors cursor-pointer ${
+            subView === 'working'
+              ? 'border-zv-primary text-zv-primary font-medium'
+              : 'border-transparent text-zv-muted hover:text-zv-secondary'
+          }`}
+        >
+          {t('changes.tabWorking')}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={subView === 'history'}
+          data-testid="changes-tab-history"
+          onClick={() => setSubView('history')}
+          className={`h-full flex items-center text-[11.5px] border-b-2 -mb-px transition-colors cursor-pointer ${
+            subView === 'history'
+              ? 'border-zv-primary text-zv-primary font-medium'
+              : 'border-transparent text-zv-muted hover:text-zv-secondary'
+          }`}
+        >
+          {t('changes.tabHistory')}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={subView === 'blame'}
+          data-testid="changes-tab-blame"
+          onClick={() => setSubView('blame')}
+          className={`h-full flex items-center text-[11.5px] border-b-2 -mb-px transition-colors cursor-pointer ${
+            subView === 'blame'
+              ? 'border-zv-primary text-zv-primary font-medium'
+              : 'border-transparent text-zv-muted hover:text-zv-secondary'
+          }`}
+        >
+          {t('changes.tabBlame')}
+        </button>
       </div>
 
       {/* ===================================================================== */}
@@ -996,7 +1076,7 @@ export const ChangesPane: React.FC = () => {
               data-testid="large-diff-banner"
               className="px-3 py-1.5 bg-zv-sunken border-b border-zv-line text-zv-secondary flex items-center gap-2 text-[11px] font-mono shrink-0"
             >
-              <IconAlertCircle size={13} className="text-zv-accent shrink-0" />
+              <IconAlertCircle size={13} className="text-zv-secondary shrink-0" />
               <span>
                 {t('changes.largeChunkBanner', { lines: totalDiffLines })}
               </span>
@@ -1016,13 +1096,13 @@ export const ChangesPane: React.FC = () => {
                 }
               }}
               placeholder={t('changes.commitPlaceholder')}
-              className="flex-1 bg-zv-canvas border border-zv-line rounded px-2 py-1 text-[11px] text-zv-primary placeholder-zv-muted outline-none focus:border-zv-line-accent"
+              className="flex-1 bg-zv-canvas border border-zv-line rounded px-2 py-1 text-[11px] text-zv-primary placeholder-zv-muted outline-none focus:border-zv-line-strong"
             />
             <button
               type="button"
               onClick={handleCommit}
               disabled={!commitMessage.trim() || isCommitting}
-              className="flex items-center gap-1 px-2.5 py-1 rounded bg-zv-accent-solid text-zv-accent-contrast font-medium text-[11px] transition-opacity cursor-pointer disabled:opacity-50"
+              className="flex items-center gap-1 px-2.5 py-1 rounded bg-zv-raised hover:bg-zv-hover border border-zv-line-strong text-zv-primary font-medium text-[11px] transition-colors cursor-pointer disabled:opacity-45"
               title={t('changes.commit')}
             >
               <IconSend size={11} className={isCommitting ? 'animate-spin' : ''} />
@@ -1039,7 +1119,7 @@ export const ChangesPane: React.FC = () => {
               </div>
             ) : !diffState || diffState.files.length === 0 ? (
               <div className="flex flex-col items-center justify-center p-12 text-center text-zv-muted">
-                <IconCheck size={32} className="text-zv-success mb-2" />
+                <IconCheck size={28} className="text-zv-muted mb-2" />
                 <p className="text-[12px] font-medium text-zv-primary">{t('workspace.changes.clean')}</p>
                 <p className="text-[11px] text-zv-disabled mt-0.5">{t('workspace.changes.cleanBody')}</p>
               </div>
@@ -1064,7 +1144,7 @@ export const ChangesPane: React.FC = () => {
       )}
 
       {/* ===================================================================== */}
-      {/* SUB-VIEW: HISTORY (Multi-lane SVG Graph + Commit Detail)              */}
+      {/* SUB-VIEW: HISTORY (Multi-lane Canvas Graph + Commit Detail)           */}
       {/* ===================================================================== */}
       {subView === 'history' && (
         <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
@@ -1085,7 +1165,7 @@ export const ChangesPane: React.FC = () => {
                   <IconArrowLeft size={12} />
                   <span>{t('changes.backToHistory')}</span>
                 </button>
-                <span className="font-mono text-[11px] text-zv-muted">
+                <span className="font-mono text-[11px] text-zv-secondary">
                   {selectedCommitSha.slice(0, 7)}
                 </span>
               </div>
@@ -1128,7 +1208,7 @@ export const ChangesPane: React.FC = () => {
                               key={refName}
                               className={`px-1.5 py-0.5 rounded text-[10px] font-mono border ${
                                 refName.includes('HEAD')
-                                  ? 'bg-zv-accent-soft text-zv-accent border-zv-line-accent'
+                                  ? 'bg-zv-raised text-zv-primary border-zv-line-strong'
                                   : 'bg-zv-sunken text-zv-secondary border-zv-line'
                               }`}
                             >
@@ -1160,79 +1240,89 @@ export const ChangesPane: React.FC = () => {
               </div>
             </div>
           ) : (
-            <div className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-zv-scrollbar">
-              {isLoadingHistory ? (
-                <div className="flex items-center justify-center p-12 text-zv-muted text-[11.5px] gap-2">
-                  <IconRefresh size={14} className="animate-spin" />
-                  <span>{t('changes.historyLoading')}</span>
-                </div>
-              ) : historyError ? (
-                <div className="flex flex-col items-center justify-center p-12 text-center text-zv-muted gap-2">
-                  <IconHistory size={28} className="text-zv-disabled" />
-                  <p className="text-[12px] font-medium text-zv-primary">
-                    {t('changes.historyUnavailable')}
-                  </p>
-                  <p className="text-[11px] text-zv-disabled max-w-xs">{historyError}</p>
-                </div>
-              ) : graphLayout.rows.length === 0 ? (
-                <div className="flex flex-col items-center justify-center p-12 text-center text-zv-muted gap-2">
-                  <IconGitCommit size={28} className="text-zv-disabled" />
-                  <p className="text-[12px] font-medium text-zv-primary">
-                    {t('changes.historyEmpty')}
-                  </p>
-                </div>
-              ) : (
-                <div className="divide-y divide-zv-line-subtle" data-testid="git-history-list">
-                  {graphLayout.rows.map((row) => {
-                    const isSelected = selectedCommitSha === row.commit.sha;
-                    return (
-                      <button
-                        key={row.commit.sha}
-                        type="button"
-                        data-testid={`git-history-row-${row.commit.shortSha}`}
-                        onClick={() => void loadCommitDetail(row.commit.sha)}
-                        className={`w-full flex items-center text-left px-2 hover:bg-zv-hover transition-colors cursor-pointer ${
-                          isSelected ? 'bg-zv-selected' : 'bg-transparent'
-                        }`}
-                        style={{ height: `${GRAPH_ROW_HEIGHT}px` }}
-                      >
-                        <CommitGraphCell
-                          row={row}
-                          maxLanes={graphLayout.maxLanes}
-                          isSelected={isSelected}
-                        />
-                        <div className="flex-1 min-w-0 pl-2 pr-1 flex flex-col justify-center">
-                          <div className="flex items-center gap-1.5 min-w-0">
-                            <span className="font-mono text-[10.5px] text-zv-muted shrink-0">
-                              {row.commit.shortSha}
-                            </span>
-                            {row.commit.refs.slice(0, 2).map((refName) => (
-                              <span
-                                key={refName}
-                                className={`px-1 py-0 rounded text-[9.5px] font-mono border shrink-0 truncate max-w-[90px] ${
-                                  refName.includes('HEAD')
-                                    ? 'bg-zv-accent-soft text-zv-accent border-zv-line-accent'
-                                    : 'bg-zv-sunken text-zv-secondary border-zv-line'
-                                }`}
-                              >
-                                {refName}
-                              </span>
-                            ))}
-                            <span className="text-[11.5px] text-zv-primary font-medium truncate">
-                              {row.commit.subject}
-                            </span>
-                          </div>
-                          <div className="flex items-center gap-1.5 text-[10px] text-zv-muted truncate">
-                            <span className="truncate">{row.commit.author}</span>
-                            <span>·</span>
-                            <span className="shrink-0">{row.commit.relativeDate}</span>
-                          </div>
-                        </div>
-                      </button>
-                    );
-                  })}
+            <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
+              {graphLayout.rows.length > 0 && (
+                <div className="px-3 py-1.5 border-b border-zv-line-subtle bg-zv-canvas text-[11px] text-zv-muted shrink-0">
+                  {t('changes.historySubtitle')}
                 </div>
               )}
+
+              <div className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-zv-scrollbar">
+                {isLoadingHistory ? (
+                  <div className="flex items-center justify-center p-12 text-zv-muted text-[11.5px] gap-2">
+                    <IconRefresh size={14} className="animate-spin" />
+                    <span>{t('changes.historyLoading')}</span>
+                  </div>
+                ) : historyError ? (
+                  <div className="flex flex-col items-center justify-center p-12 text-center text-zv-muted gap-2">
+                    <IconHistory size={28} className="text-zv-disabled" />
+                    <p className="text-[12px] font-medium text-zv-primary">
+                      {t('changes.historyUnavailable')}
+                    </p>
+                    <p className="text-[11px] text-zv-disabled max-w-xs">{historyError}</p>
+                  </div>
+                ) : graphLayout.rows.length === 0 ? (
+                  <div className="flex flex-col items-center justify-center p-12 text-center text-zv-muted gap-2">
+                    <IconGitCommit size={28} className="text-zv-disabled" />
+                    <p className="text-[12px] font-medium text-zv-primary">
+                      {t('changes.historyEmpty')}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="divide-y divide-zv-line-subtle" data-testid="git-history-list">
+                    {graphLayout.rows.map((row) => {
+                      const isSelected = selectedCommitSha === row.commit.sha;
+                      return (
+                        <button
+                          key={row.commit.sha}
+                          type="button"
+                          data-testid={`git-history-row-${row.commit.shortSha}`}
+                          onClick={() => void loadCommitDetail(row.commit.sha)}
+                          className={`w-full flex items-center text-left px-2 hover:bg-zv-hover transition-colors cursor-pointer border-l-2 ${
+                            isSelected
+                              ? 'bg-zv-raised border-zv-line-strong'
+                              : 'bg-transparent border-transparent'
+                          }`}
+                          style={{ height: `${GRAPH_ROW_HEIGHT}px` }}
+                        >
+                          <CommitGraphCell
+                            row={row}
+                            maxLanes={graphLayout.maxLanes}
+                            isSelected={isSelected}
+                          />
+                          <div className="flex-1 min-w-0 pl-2 pr-1 flex flex-col justify-center">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <span className="font-mono text-[10.5px] text-zv-secondary shrink-0">
+                                {row.commit.shortSha}
+                              </span>
+                              {row.commit.refs.slice(0, 2).map((refName) => (
+                                <span
+                                  key={refName}
+                                  className={`px-1 py-0 rounded text-[9.5px] font-mono border shrink-0 truncate max-w-[90px] ${
+                                    refName.includes('HEAD')
+                                      ? 'bg-zv-raised text-zv-primary border-zv-line-strong'
+                                      : 'bg-zv-sunken text-zv-secondary border-zv-line'
+                                  }`}
+                                >
+                                  {refName}
+                                </span>
+                              ))}
+                              <span className="text-[11.5px] text-zv-primary font-medium truncate">
+                                {row.commit.subject}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-1.5 text-[10px] text-zv-muted truncate">
+                              <span className="truncate">{row.commit.author}</span>
+                              <span>·</span>
+                              <span className="shrink-0">{row.commit.relativeDate}</span>
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </div>
           )}
         </div>
@@ -1243,53 +1333,107 @@ export const ChangesPane: React.FC = () => {
       {/* ===================================================================== */}
       {subView === 'blame' && (
         <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
-          {/* File Picker / Input Bar */}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void loadBlame(blameFileInput);
-            }}
-            className="px-3 py-1.5 bg-zv-raised/40 border-b border-zv-line flex items-center gap-2 shrink-0"
-          >
-            {candidateBlameFiles.length > 0 && (
-              <select
-                aria-label={t('changes.blameSelectFile')}
-                value={candidateBlameFiles.includes(activeBlameFile ?? '') ? (activeBlameFile ?? '') : ''}
-                onChange={(e) => {
-                  if (e.target.value) {
-                    void loadBlame(e.target.value);
-                  }
-                }}
-                className="max-w-[160px] bg-zv-canvas border border-zv-line rounded px-2 py-1 text-[11px] text-zv-secondary outline-none focus:border-zv-line-accent cursor-pointer"
+          {/* Interactive Searchable File Selector */}
+          <div className="px-3 py-1.5 bg-zv-canvas border-b border-zv-line shrink-0">
+            <div ref={blamePickerRef} className="relative">
+              <button
+                type="button"
+                data-testid="blame-file-selector"
+                aria-expanded={isBlamePickerOpen}
+                aria-haspopup="listbox"
+                onClick={() => setIsBlamePickerOpen((prev) => !prev)}
+                className="w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md bg-zv-raised/60 hover:bg-zv-hover border border-zv-line hover:border-zv-line-strong text-left transition-colors cursor-pointer"
               >
-                <option value="" disabled>
-                  {t('changes.blameSelectFile')}
-                </option>
-                {candidateBlameFiles.map((filePath) => (
-                  <option key={filePath} value={filePath}>
-                    {filePath}
-                  </option>
-                ))}
-              </select>
-            )}
+                <div className="flex items-center gap-2 min-w-0">
+                  {activeBlameFile ? (
+                    <>
+                      <FileTypeIcon fileName={activeBlameFile} size={13} />
+                      <span className="font-mono text-[11.5px] text-zv-primary truncate">
+                        {activeBlameFile}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <IconFileSearch size={13} className="text-zv-muted shrink-0" />
+                      <span className="text-[11.5px] text-zv-muted truncate">
+                        {t('changes.blameChooseFile')}
+                      </span>
+                    </>
+                  )}
+                </div>
+                <IconChevronDown
+                  size={13}
+                  className={`text-zv-muted shrink-0 transition-transform ${
+                    isBlamePickerOpen ? 'rotate-180' : ''
+                  }`}
+                />
+              </button>
 
-            <input
-              type="text"
-              data-testid="blame-file-input"
-              value={blameFileInput}
-              onChange={(e) => setBlameFileInput(e.target.value)}
-              placeholder={t('changes.blamePlaceholder')}
-              className="flex-1 min-w-0 bg-zv-canvas border border-zv-line rounded px-2 py-1 font-mono text-[11px] text-zv-primary placeholder-zv-muted outline-none focus:border-zv-line-accent"
-            />
+              {isBlamePickerOpen && (
+                <div className="absolute left-0 right-0 top-full mt-1 z-30 rounded-lg bg-zv-raised border border-zv-line-strong shadow-lg overflow-hidden flex flex-col max-h-64">
+                  <div className="p-1.5 border-b border-zv-line flex items-center gap-1.5 bg-zv-canvas/60">
+                    <IconSearch size={12} className="text-zv-muted shrink-0 ml-1" />
+                    <input
+                      ref={blameSearchInputRef}
+                      type="text"
+                      value={blameSearchQuery}
+                      onChange={(e) => setBlameSearchQuery(e.target.value)}
+                      placeholder={t('workspace.files.filter')}
+                      data-testid="blame-file-search"
+                      className="w-full bg-transparent text-[11.5px] text-zv-primary placeholder:text-zv-muted outline-none"
+                    />
+                    {blameSearchQuery && (
+                      <button
+                        type="button"
+                        onClick={() => setBlameSearchQuery('')}
+                        aria-label={t('action.clearSearch')}
+                        className="p-0.5 rounded text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                      >
+                        <IconX size={11} />
+                      </button>
+                    )}
+                  </div>
 
-            <button
-              type="submit"
-              disabled={!blameFileInput.trim() || isLoadingBlame}
-              className="px-2.5 py-1 rounded bg-zv-sunken hover:bg-zv-hover border border-zv-line text-zv-primary text-[11px] font-medium transition-colors cursor-pointer disabled:opacity-50"
-            >
-              {t('changes.blameLoad')}
-            </button>
-          </form>
+                  <div
+                    role="listbox"
+                    className="overflow-y-auto py-1 scrollbar-thin scrollbar-thumb-zv-scrollbar"
+                  >
+                    {filteredBlameFiles.length === 0 ? (
+                      <div className="px-3 py-4 text-center text-[11px] text-zv-muted">
+                        {t('workspace.files.empty')}
+                      </div>
+                    ) : (
+                      filteredBlameFiles.map((filePath) => {
+                        const isCurrent = activeBlameFile === filePath;
+                        return (
+                          <button
+                            key={filePath}
+                            type="button"
+                            role="option"
+                            aria-selected={isCurrent}
+                            onClick={() => {
+                              setIsBlamePickerOpen(false);
+                              setBlameSearchQuery('');
+                              void loadBlame(filePath);
+                            }}
+                            className={`w-full px-2.5 py-1.5 flex items-center gap-2 text-left transition-colors cursor-pointer ${
+                              isCurrent
+                                ? 'bg-zv-selected text-zv-primary font-medium'
+                                : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
+                            }`}
+                          >
+                            <FileTypeIcon fileName={filePath} size={13} />
+                            <span className="font-mono text-[11px] truncate flex-1">{filePath}</span>
+                            {isCurrent && <IconCheck size={12} className="text-zv-primary shrink-0" />}
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
 
           {/* Blame Table Content */}
           <div className="flex-1 overflow-auto scrollbar-thin scrollbar-thumb-zv-scrollbar bg-zv-code select-text">
@@ -1308,9 +1452,9 @@ export const ChangesPane: React.FC = () => {
               </div>
             ) : blameLines.length === 0 ? (
               <div className="flex flex-col items-center justify-center p-12 text-center text-zv-muted gap-2">
-                <IconFileSearch size={28} className="text-zv-disabled" />
-                <p className="text-[11.5px] text-zv-secondary max-w-xs">
-                  {t('changes.blameEmpty')}
+                <IconFileSearch size={24} className="text-zv-disabled" />
+                <p className="text-[11.5px] text-zv-secondary max-w-xs leading-relaxed">
+                  {t('changes.blameEmptyHint')}
                 </p>
               </div>
             ) : (
@@ -1327,7 +1471,7 @@ export const ChangesPane: React.FC = () => {
                           !isSameCommitAsPrev && index > 0 ? 'border-t border-zv-line-subtle' : ''
                         }`}
                       >
-                        <td className="px-2 py-0 text-zv-accent/90 whitespace-nowrap w-[64px] select-none bg-zv-canvas/60 border-r border-zv-line-subtle">
+                        <td className="px-2 py-0 text-zv-secondary whitespace-nowrap w-[64px] select-none bg-zv-canvas/60 border-r border-zv-line-subtle">
                           {isSameCommitAsPrev ? '' : line.shortSha}
                         </td>
                         <td className="px-2 py-0 text-zv-secondary whitespace-nowrap max-w-[110px] truncate select-none bg-zv-canvas/60 border-r border-zv-line-subtle">

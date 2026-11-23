@@ -57,13 +57,35 @@ export interface WorkspaceProjectWorktree {
   readonly isAgentWorktree?: boolean;
 }
 
+export type SessionEnvironment = 'local' | 'worktree' | 'remote';
+export type SessionSource = 'chat' | 'automation' | 'plugin';
+export type SessionGroupByMode = 'project' | 'repo' | 'environment' | 'status' | 'none';
+export type SessionSortOrder = 'updated' | 'last-prompt' | 'custom';
+export type ProjectSortOrder = 'updated' | 'last-prompt' | 'custom';
+export type SessionEnvironmentFilter = 'all' | 'local' | 'remote';
+
+export interface SidebarFilterState {
+  readonly last7Days: boolean;
+  readonly automationsOnly: boolean;
+  readonly pluginsOnly: boolean;
+  readonly environment: SessionEnvironmentFilter;
+}
+
+export interface SidebarDisplayFlags {
+  readonly showWorktree: boolean;
+  readonly showDecorations: boolean;
+}
+
 export interface WorkspaceProject {
   readonly id: string;
   readonly name: string;
   readonly path: string;
   readonly createdAt: number;
+  readonly repoName?: string;
   readonly branch?: string;
   readonly dirtyCount?: number;
+  readonly diffAdditions?: number;
+  readonly diffDeletions?: number;
   readonly worktrees?: readonly WorkspaceProjectWorktree[];
 }
 
@@ -78,6 +100,13 @@ export interface WorkspaceSession {
   readonly statusIndicator?: 'blue' | 'amber' | 'green' | 'none';
   readonly createdAt: number;
   readonly updatedAt: number;
+  readonly lastPromptAt?: number;
+  readonly cwd?: string;
+  readonly repoName?: string;
+  readonly worktreeBranch?: string;
+  readonly environment?: SessionEnvironment;
+  readonly source?: SessionSource;
+  readonly isArchived?: boolean;
   readonly messages: readonly WorkspaceMessage[];
   readonly subagents: readonly SubagentSession[];
   readonly activeTasks: readonly BackgroundTask[];

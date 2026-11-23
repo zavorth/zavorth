@@ -8,36 +8,33 @@ import {
   IconChevronRight,
   IconChevronLeft,
   IconSettings,
-  IconListDetails,
   IconMessageCircle,
   IconRobot,
   IconFolders,
   IconArrowLeft,
   IconClock,
 } from '@tabler/icons-react';
-import type {
-  SidebarTab,
-  SessionSummary,
-  BotSummary,
-  BotGroupSummary,
-  ProjectSummary,
-  SidebarGroupingMode,
-  SidebarSortOrder,
-  SessionTriageFilter,
-  TriagePillItem,
+import {
+  DISPLAY_OPTIONS_POPOVER_ID,
+  type SidebarTab,
+  type SessionSummary,
+  type BotSummary,
+  type BotGroupSummary,
+  type ProjectSummary,
+  type SidebarGroupingMode,
+  type SidebarSortOrder,
+  type ProjectSortOrder,
+  type SessionTriageFilter,
+  type TriagePillItem,
+  type SidebarDisplayFlags,
+  type SidebarActiveFilterChip,
 } from './types';
 import { SessionsSidebar } from './SessionsSidebar';
 import { BotsSidebar } from './BotsSidebar';
 import { useTranslator } from '../../i18n';
 import { ProjectsSidebar } from './ProjectsSidebar';
 
-/**
- * The id of the popover the conversation list options live in.
- *
- * The button that opens the options points at it, so the relationship between
- * the two is stated in the document and not only in the layout.
- */
-export const DISPLAY_OPTIONS_POPOVER_ID = 'zavorth-display-options';
+export { DISPLAY_OPTIONS_POPOVER_ID };
 
 export interface UnifiedSidebarProps {
   readonly activeTab?: SidebarTab | undefined;
@@ -51,9 +48,20 @@ export interface UnifiedSidebarProps {
   readonly onTogglePin: (id: string) => void;
   readonly onRenameSession?: ((id: string, newTitle: string) => void) | undefined;
   readonly onDeleteSession?: ((id: string) => void) | undefined;
+  readonly onArchiveSession?: ((id: string) => void) | undefined;
+  readonly onUnarchiveSession?: ((id: string) => void) | undefined;
   readonly onNewSession?: (() => void) | undefined;
   readonly sessionGroupingMode?: SidebarGroupingMode | undefined;
   readonly sessionSortOrder?: SidebarSortOrder | undefined;
+  readonly projectSortOrder?: ProjectSortOrder | undefined;
+  readonly customSessionOrder?: readonly string[] | undefined;
+  readonly customProjectOrder?: readonly string[] | undefined;
+  readonly onMoveSession?: ((id: string, direction: 'up' | 'down', visibleIds: readonly string[]) => void) | undefined;
+  readonly onMoveProject?: ((id: string, direction: 'up' | 'down', visibleIds: readonly string[]) => void) | undefined;
+  readonly archivedOnly?: boolean | undefined;
+  readonly displayFlags?: SidebarDisplayFlags | undefined;
+  readonly activeFilterChips?: readonly SidebarActiveFilterChip[] | undefined;
+  readonly hasActiveFilters?: boolean | undefined;
   readonly sessionReferenceNowMs?: number | undefined;
   readonly triagePills?: readonly TriagePillItem[] | undefined;
   readonly activeTriageFilter?: SessionTriageFilter | undefined;
@@ -127,9 +135,20 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
   onTogglePin,
   onRenameSession,
   onDeleteSession,
+  onArchiveSession,
+  onUnarchiveSession,
   onNewSession,
   sessionGroupingMode = 'project',
   sessionSortOrder,
+  projectSortOrder,
+  customSessionOrder,
+  customProjectOrder,
+  onMoveSession,
+  onMoveProject,
+  archivedOnly,
+  displayFlags,
+  activeFilterChips,
+  hasActiveFilters,
   sessionReferenceNowMs,
   triagePills,
   activeTriageFilter,
@@ -467,7 +486,22 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
             onTogglePin={onTogglePin}
             onRenameSession={onRenameSession}
             onDeleteSession={onDeleteSession}
+            onArchiveSession={onArchiveSession}
+            onUnarchiveSession={onUnarchiveSession}
             onNewSession={onNewSession}
+            groupingMode={sessionGroupingMode}
+            sortOrder={sessionSortOrder}
+            projectSortOrder={projectSortOrder}
+            customSessionOrder={customSessionOrder}
+            customProjectOrder={customProjectOrder}
+            onMoveSession={onMoveSession}
+            onMoveProject={onMoveProject}
+            archivedOnly={archivedOnly}
+            displayFlags={displayFlags}
+            activeFilterChips={activeFilterChips}
+            hasActiveFilters={hasActiveFilters}
+            onOpenDisplayOptions={onOpenDisplayOptions}
+            displayOptionsOpen={displayOptionsOpen}
             initialGroupingMode={sessionGroupingMode}
             initialSortOrder={sessionSortOrder}
             referenceNowMs={sessionReferenceNowMs}
@@ -515,29 +549,8 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
           </button>
         )}
 
-        <div className="flex items-center gap-1 ml-auto">
-          {onOpenDisplayOptions && (
-            <button
-              type="button"
-              onClick={(event) => onOpenDisplayOptions(event.currentTarget)}
-              className="relative p-1.5 text-zv-muted hover:text-zv-primary hover:bg-zv-hover rounded-md transition-colors cursor-pointer"
-              title={t('display.options')}
-              aria-label={t('display.options')}
-              aria-expanded={displayOptionsOpen}
-              aria-controls={DISPLAY_OPTIONS_POPOVER_ID}
-              data-testid="sidebar-display-options-button"
-            >
-              <IconListDetails size={15} stroke={1.5} aria-hidden="true" />
-              {activeTriageFilter && activeTriageFilter !== 'all' ? (
-                <span
-                  className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-zv-primary"
-                  aria-hidden="true"
-                />
-              ) : null}
-            </button>
-          )}
-
-          {userName ? (
+        {userName ? (
+          <div className="flex items-center gap-1 ml-auto">
             <button
               type="button"
               onClick={onOpenSettings}
@@ -548,8 +561,8 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
             >
               <IconSettings size={15} stroke={1.5} aria-hidden="true" />
             </button>
-          ) : null}
-        </div>
+          </div>
+        ) : null}
       </div>
     </aside>
   );
