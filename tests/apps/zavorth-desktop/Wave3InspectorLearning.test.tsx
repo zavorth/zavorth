@@ -73,7 +73,7 @@ describe('Wave 3 Inspector & Learning Surfaces Suite', () => {
   describe('WatchesPane & Zero-Token Watches Store', () => {
     it('renders honest empty state when no watches are active', () => {
       const html = renderWithI18n(<WatchesPane />);
-      expect(html).toContain('Zero-Token Watches');
+      expect(html).toContain('Auto-run Watchers');
       expect(html).toContain('No filesystem or test watches active');
       expect(html).toContain('data-testid="watches-empty"');
     });

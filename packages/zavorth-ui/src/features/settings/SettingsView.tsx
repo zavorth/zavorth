@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactElement, ReactNode, RefObject } from 'react';
 
 import { Icon } from '../../icons/Icon';
@@ -63,6 +63,12 @@ interface SettingsSearchEntry {
   readonly title: string;
   readonly description: string;
   readonly keywords: string;
+}
+
+interface SettingsSearchGroup {
+  readonly tabId: string;
+  readonly tabLabel: string;
+  readonly entries: readonly SettingsSearchEntry[];
 }
 
 function formatFallback(template: string, values?: MessageValues): string {
@@ -175,7 +181,6 @@ export function SettingsView({
   const [ownedTab, setOwnedTab] = useState<string>(activeTab ?? DEFAULT_SETTINGS_TAB);
   const [ownedSearchQuery, setOwnedSearchQuery] = useState<string>('');
   const localSearchInputRef = useRef<HTMLInputElement | null>(null);
-  const panelHostRef = useRef<HTMLDivElement | null>(null);
 
   const currentTab = activeTab ?? ownedTab;
   const searchQuery = controlledSearchQuery ?? ownedSearchQuery;
@@ -223,6 +228,24 @@ export function SettingsView({
       onTabChange?.(tab as SettingsTabId);
     },
     [activeTab, onTabChange],
+  );
+
+  const handleSelectSearchResult = useCallback(
+    (tabId: string): void => {
+      selectTab(tabId);
+      setSearchQuery('');
+    },
+    [selectTab, setSearchQuery],
+  );
+
+  const handleRailTabClick = useCallback(
+    (tabId: string): void => {
+      selectTab(tabId);
+      if (isSearching) {
+        setSearchQuery('');
+      }
+    },
+    [isSearching, selectTab, setSearchQuery],
   );
 
   const searchCatalog = useMemo<readonly SettingsSearchEntry[]>(() => {
@@ -294,6 +317,17 @@ export function SettingsView({
         description: t('settings.appearance.customPaletteDescription'),
         keywords: 'custom palette background foreground accent colors',
       },
+      ...(extraTabs ?? []).map<SettingsSearchEntry>((extra) => ({
+        id: `extra-${extra.id}`,
+        tabId: extra.id,
+        tabLabel: extra.label,
+        icon: extra.icon,
+        title: extra.label,
+        description: extra.description ?? extra.label,
+        keywords: [extra.id, ...(extra.keywords ?? []), EXTRA_TAB_KEYWORDS[extra.id] ?? '']
+          .filter(Boolean)
+          .join(' '),
+      })),
       {
         id: 'about-updates',
         tabId: 'about',
@@ -329,22 +363,6 @@ export function SettingsView({
       },
     ];
 
-    if (extraTabs) {
-      for (const extra of extraTabs) {
-        entries.push({
-          id: `extra-${extra.id}`,
-          tabId: extra.id,
-          tabLabel: extra.label,
-          icon: extra.icon,
-          title: extra.label,
-          description: extra.description ?? extra.label,
-          keywords: [extra.id, ...(extra.keywords ?? []), EXTRA_TAB_KEYWORDS[extra.id] ?? '']
-            .filter(Boolean)
-            .join(' '),
-        });
-      }
-    }
-
     return entries;
   }, [extraTabs, t, tr]);
 
@@ -359,6 +377,29 @@ export function SettingsView({
       ),
     );
   }, [isSearching, queryTokens, searchCatalog]);
+
+  const groupedMatchingEntries = useMemo<readonly SettingsSearchGroup[]>(() => {
+    if (matchingEntries.length === 0) {
+      return [];
+    }
+    const groupsByTab = new Map<string, { tabLabel: string; entries: SettingsSearchEntry[] }>();
+    for (const entry of matchingEntries) {
+      const existing = groupsByTab.get(entry.tabId);
+      if (existing) {
+        existing.entries.push(entry);
+      } else {
+        groupsByTab.set(entry.tabId, {
+          tabLabel: entry.tabLabel,
+          entries: [entry],
+        });
+      }
+    }
+    return Array.from(groupsByTab.entries()).map(([tabId, group]) => ({
+      tabId,
+      tabLabel: group.tabLabel,
+      entries: group.entries,
+    }));
+  }, [matchingEntries]);
 
   const matchingTabIds = useMemo(() => {
     const ids = new Set<string>();
@@ -388,58 +429,6 @@ export function SettingsView({
     return ids;
   }, [extraTabs, isSearching, matchingEntries, queryTokens, t]);
 
-  useLayoutEffect(() => {
-    const container = panelHostRef.current;
-    if (!container) return;
-
-    const rows = Array.from(container.querySelectorAll<HTMLElement>('.zv-settings__row'));
-    const groups = Array.from(
-      container.querySelectorAll<HTMLElement>('.zv-settings__section-group'),
-    );
-
-    const resetMarkers = (): void => {
-      for (const row of rows) {
-        row.classList.remove('is-search-match', 'is-search-hidden');
-      }
-      for (const group of groups) {
-        group.classList.remove('is-search-hidden');
-      }
-    };
-
-    resetMarkers();
-
-    if (!isSearching || rows.length === 0) {
-      return resetMarkers;
-    }
-
-    const matchedRows = new Set<HTMLElement>();
-    for (const row of rows) {
-      const text = row.textContent ?? '';
-      if (matchesAllTokens(text, queryTokens)) {
-        matchedRows.add(row);
-      }
-    }
-
-    if (matchedRows.size > 0) {
-      for (const row of rows) {
-        if (matchedRows.has(row)) {
-          row.classList.add('is-search-match');
-        } else {
-          row.classList.add('is-search-hidden');
-        }
-      }
-
-      for (const group of groups) {
-        const groupRows = Array.from(group.querySelectorAll<HTMLElement>('.zv-settings__row'));
-        if (groupRows.length > 0 && groupRows.every((row) => !matchedRows.has(row))) {
-          group.classList.add('is-search-hidden');
-        }
-      }
-    }
-
-    return resetMarkers;
-  }, [currentTab, isSearching, queryTokens]);
-
   const handleContainerKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'f') {
       event.preventDefault();
@@ -466,7 +455,6 @@ export function SettingsView({
   );
   const hasVisibleTabs =
     primaryTabs.length > 0 || visibleExtraTabs.length > 0 || aboutTabs.length > 0;
-  const shouldRenderActivePanel = !isSearching || matchingTabIds.has(currentTab);
 
   return (
     <div className={cx('zv-settings', className)} onKeyDown={handleContainerKeyDown}>
@@ -514,9 +502,9 @@ export function SettingsView({
             >
               <button
                 type="button"
-                className={cx('zv-settings__tab', currentTab === tab.id && 'is-active')}
-                aria-current={currentTab === tab.id ? 'page' : undefined}
-                onClick={() => selectTab(tab.id)}
+                className={cx('zv-settings__tab', !isSearching && currentTab === tab.id && 'is-active')}
+                aria-current={!isSearching && currentTab === tab.id ? 'page' : undefined}
+                onClick={() => handleRailTabClick(tab.id)}
                 data-testid={`settings-tab-${tab.id}`}
               >
                 <Icon name={tab.icon} size={15} className="zv-settings__tab-icon" />
@@ -534,9 +522,9 @@ export function SettingsView({
             >
               <button
                 type="button"
-                className={cx('zv-settings__tab', currentTab === extra.id && 'is-active')}
-                aria-current={currentTab === extra.id ? 'page' : undefined}
-                onClick={() => selectTab(extra.id)}
+                className={cx('zv-settings__tab', !isSearching && currentTab === extra.id && 'is-active')}
+                aria-current={!isSearching && currentTab === extra.id ? 'page' : undefined}
+                onClick={() => handleRailTabClick(extra.id)}
                 data-testid={`settings-tab-${extra.id}`}
               >
                 <Icon name={extra.icon} size={15} className="zv-settings__tab-icon" />
@@ -554,9 +542,9 @@ export function SettingsView({
             >
               <button
                 type="button"
-                className={cx('zv-settings__tab', currentTab === tab.id && 'is-active')}
-                aria-current={currentTab === tab.id ? 'page' : undefined}
-                onClick={() => selectTab(tab.id)}
+                className={cx('zv-settings__tab', !isSearching && currentTab === tab.id && 'is-active')}
+                aria-current={!isSearching && currentTab === tab.id ? 'page' : undefined}
+                onClick={() => handleRailTabClick(tab.id)}
                 data-testid={`settings-tab-${tab.id}`}
               >
                 <Icon name={tab.icon} size={15} className="zv-settings__tab-icon" />
@@ -601,12 +589,17 @@ export function SettingsView({
             aria-label={tr('settings.search.resultsLabel', 'Matching settings')}
             data-testid="settings-search-results"
           >
-            <div className="zv-settings__search-results-header">
-              <span className="zv-settings__search-results-count">
-                {tr('settings.search.resultsCount', '{count} matching settings', {
-                  count: matchingEntries.length,
-                })}
-              </span>
+            <div className="zv-settings__panel-header zv-settings__search-results-header">
+              <div className="zv-settings__search-results-heading">
+                <h2 className="zv-settings__panel-title">
+                  {tr('settings.search.resultsLabel', 'Matching settings')}
+                </h2>
+                <span className="zv-settings__search-results-count">
+                  {tr('settings.search.resultsCount', '{count} matching settings', {
+                    count: matchingEntries.length,
+                  })}
+                </span>
+              </div>
               <button
                 type="button"
                 className="zv-settings__search-reset-link"
@@ -616,31 +609,46 @@ export function SettingsView({
               </button>
             </div>
 
-            {matchingEntries.length > 0 ? (
-              <div className="zv-settings__search-results-list" role="list">
-                {matchingEntries.map((entry) => (
-                  <button
-                    key={entry.id}
-                    type="button"
-                    role="listitem"
-                    className={cx(
-                      'zv-settings__search-result-btn',
-                      currentTab === entry.tabId && 'is-current-tab',
-                    )}
-                    onClick={() => selectTab(entry.tabId)}
-                    data-testid={`settings-search-result-${entry.id}`}
+            {groupedMatchingEntries.length > 0 ? (
+              <div className="zv-settings__search-groups">
+                {groupedMatchingEntries.map((group) => (
+                  <div
+                    key={group.tabId}
+                    className="zv-settings__search-group"
+                    data-testid={`settings-search-group-${group.tabId}`}
                   >
-                    <Icon name={entry.icon} size={14} className="zv-settings__search-result-icon" />
-                    <span className="zv-settings__search-result-text">
-                      <span className="zv-settings__search-result-title">
-                        {highlightMatches(entry.title, queryTokens)}
-                      </span>
-                      <span className="zv-settings__search-result-desc">
-                        {highlightMatches(entry.description, queryTokens)}
-                      </span>
-                    </span>
-                    <span className="zv-settings__search-result-badge">{entry.tabLabel}</span>
-                  </button>
+                    <div className="zv-settings__search-group-header">
+                      <span className="zv-settings__search-group-title">{group.tabLabel}</span>
+                      <span className="zv-settings__search-group-section">{group.tabLabel}</span>
+                    </div>
+
+                    <div className="zv-settings__search-results-list" role="list">
+                      {group.entries.map((entry) => (
+                        <button
+                          key={entry.id}
+                          type="button"
+                          role="listitem"
+                          className={cx(
+                            'zv-settings__search-result-btn',
+                            currentTab === entry.tabId && 'is-current-tab',
+                          )}
+                          onClick={() => handleSelectSearchResult(entry.tabId)}
+                          data-testid={`settings-search-result-${entry.id}`}
+                        >
+                          <Icon name={entry.icon} size={14} className="zv-settings__search-result-icon" />
+                          <span className="zv-settings__search-result-text">
+                            <span className="zv-settings__search-result-title">
+                              {highlightMatches(entry.title, queryTokens)}
+                            </span>
+                            <span className="zv-settings__search-result-desc">
+                              {highlightMatches(entry.description, queryTokens)}
+                            </span>
+                          </span>
+                          <span className="zv-settings__search-result-badge">{entry.tabLabel}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 ))}
               </div>
             ) : (
@@ -653,10 +661,8 @@ export function SettingsView({
               </div>
             )}
           </section>
-        ) : null}
-
-        {shouldRenderActivePanel ? (
-          <div ref={panelHostRef} className="zv-settings__panel-host">
+        ) : (
+          <div className="zv-settings__panel-host">
             {currentTab === 'general' ? <GeneralPanel host={host} /> : null}
             {currentTab === 'appearance' ? <AppearancePanel /> : null}
             {currentTab === 'about' ? (
@@ -669,7 +675,7 @@ export function SettingsView({
             ) : null}
             {extraTabs?.find((extra) => extra.id === currentTab)?.render()}
           </div>
-        ) : null}
+        )}
       </main>
     </div>
   );

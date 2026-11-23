@@ -1,7 +1,9 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '@nanostores/react';
 import { DISPLAY_OPTIONS_POPOVER_ID, Icon, useTranslator } from '@zavorth/ui';
 import {
+  sessionsStore,
+  streamingSessionIdsStore,
   groupByStore,
   sortOrderStore,
   autoPinStore,
@@ -12,6 +14,15 @@ import {
   toggleArchivedOnly,
   markAllSessionsAsRead,
 } from '@/core/session/SessionBus';
+import {
+  triageFilterStore,
+  setTriageFilter,
+  getTriagePillCounts,
+  unreadSessionIdsStore,
+  type SessionTriageFilter,
+} from '@/core/session/sessionUnreadStore';
+import { approvalsStore } from '@/core/gateway/GatewayStores';
+import { serverRequestsStore } from '@/core/gateway/serverRequestsStore';
 
 export interface DisplayOptionsPopoverProps {
   /** The button that opened the options. */
@@ -46,6 +57,30 @@ export const DisplayOptionsPopover: React.FC<DisplayOptionsPopoverProps> = ({ tr
   const sortOrder = useStore(sortOrderStore);
   const autoPin = useStore(autoPinStore);
   const archivedOnly = useStore(showArchivedOnlyStore);
+  const triageFilter = useStore(triageFilterStore);
+  const sessions = useStore(sessionsStore);
+  const unreadIds = useStore(unreadSessionIdsStore);
+  const streamingIds = useStore(streamingSessionIdsStore);
+  const serverRequests = useStore(serverRequestsStore);
+  const approvals = useStore(approvalsStore);
+
+  const triageCounts = useMemo(
+    () => getTriagePillCounts(sessions.map((s) => s.id)),
+    [sessions, unreadIds, streamingIds, serverRequests, approvals],
+  );
+
+  const triageOptions: readonly {
+    readonly id: SessionTriageFilter;
+    readonly label: string;
+    readonly count: number;
+  }[] = [
+    { id: 'all', label: t('sidebar.triage.all'), count: triageCounts.all },
+    { id: 'needs-attention', label: t('sidebar.triage.needsAttention'), count: triageCounts.needsAttention },
+    { id: 'working', label: t('sidebar.triage.working'), count: triageCounts.working },
+    { id: 'unread', label: t('sidebar.triage.unread'), count: triageCounts.unread },
+  ];
+
+  const triageTitle = t('display.triageFilter');
 
   useLayoutEffect(() => {
     const menu = menuRef.current;
@@ -119,7 +154,7 @@ export const DisplayOptionsPopover: React.FC<DisplayOptionsPopoverProps> = ({ tr
       role="group"
       aria-label={t('display.options')}
       style={{ top: `${position.top}px`, left: `${position.left}px` }}
-      className="fixed w-[220px] bg-zv-canvas border border-zv-line rounded-xl shadow-zv-xl p-1 z-50 flex flex-col gap-0.5 text-[12px] select-none animate-in fade-in zoom-in-95 duration-100"
+      className="fixed w-[252px] bg-zv-canvas border border-zv-line rounded-xl shadow-zv-xl p-1 z-50 flex flex-col gap-0.5 text-[12px] select-none animate-in fade-in zoom-in-95 duration-100"
     >
       <button
         type="button"
@@ -143,6 +178,51 @@ export const DisplayOptionsPopover: React.FC<DisplayOptionsPopoverProps> = ({ tr
           {sortOrder === 'updated' ? t('display.sortUpdated') : t('display.sortTitle')}
         </span>
       </button>
+
+      <div className="border-t border-zv-line my-0.5" />
+
+      <div
+        className="px-2 py-1.5 flex flex-col gap-1.5"
+        role="group"
+        aria-label={triageTitle}
+        data-testid="display-options-triage-group"
+      >
+        <div className="flex items-center justify-between px-0.5">
+          <span className="text-[11px] font-medium text-zv-muted">{triageTitle}</span>
+          {triageFilter !== 'all' && (
+            <button
+              type="button"
+              onClick={() => setTriageFilter('all')}
+              className="text-[10.5px] text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
+              data-testid="display-options-triage-reset"
+            >
+              {t('sidebar.triage.all')}
+            </button>
+          )}
+        </div>
+        <div className="grid grid-cols-2 gap-1">
+          {triageOptions.map((option) => {
+            const isSelected = triageFilter === option.id;
+            return (
+              <button
+                key={option.id}
+                type="button"
+                aria-pressed={isSelected}
+                onClick={() => setTriageFilter(option.id)}
+                data-testid={`display-triage-${option.id}`}
+                className={`h-6 px-2 rounded-md border text-[11px] flex items-center justify-between gap-1 transition-colors cursor-pointer ${
+                  isSelected
+                    ? 'bg-zv-overlay text-zv-primary border-zv-line-strong font-medium'
+                    : 'bg-transparent text-zv-muted border-zv-line/60 hover:text-zv-primary hover:bg-zv-hover'
+                }`}
+              >
+                <span className="truncate">{option.label}</span>
+                <span className="text-[10px] font-mono text-zv-muted">{option.count}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
 
       <div className="border-t border-zv-line my-0.5" />
 

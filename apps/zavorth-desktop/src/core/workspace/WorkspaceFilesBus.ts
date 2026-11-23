@@ -3,7 +3,9 @@ import type {
   FileTreeNode,
   ReadFileResult,
   WorkspaceGetDiffResult,
+  WorkspaceSearchMatch,
 } from '../../../electron/bridge/IpcContracts.js';
+import { desktopBridge } from '../bridge/DesktopBridge.js';
 import {
   getWorkspaceGatewayPort,
   type WorkspaceWriteResult,
@@ -16,6 +18,15 @@ export interface WorkspaceFileDocument extends ReadFileResult {
   readonly isLargeFile?: boolean;
   readonly largeFileReason?: string;
   readonly isDirty?: boolean;
+  readonly diskModifiedExternally?: boolean;
+  readonly diskConflictContent?: string;
+}
+
+export interface SaveFileWithConflictResult extends WorkspaceWriteResult {
+  readonly conflict?: boolean;
+  readonly diskContent?: string;
+  readonly diskMtimeMs?: number;
+  readonly mtimeMs?: number;
 }
 
 export interface WorkspaceFileOpenTarget {
@@ -31,13 +42,16 @@ export const openFilesStore = atom<readonly WorkspaceFileDocument[]>([]);
 export const activeFileStore = atom<WorkspaceFileDocument | null>(null);
 export const fileFilterStore = atom<string>('');
 export const workspaceDiffStore = atom<WorkspaceGetDiffResult | null>(null);
+export const workspaceGrepResultsStore = atom<readonly WorkspaceSearchMatch[]>([]);
 export const isLoadingTreeStore = atom<boolean>(false);
 export const isLoadingDiffStore = atom<boolean>(false);
+export const isSearchingGrepStore = atom<boolean>(false);
 
 export const fileTreeErrorStore = atom<string | null>(null);
 export const fileOpenErrorStore = atom<string | null>(null);
 export const workspaceDiffErrorStore = atom<string | null>(null);
 export const fileSaveErrorStore = atom<string | null>(null);
+export const workspaceGrepErrorStore = atom<string | null>(null);
 
 /** Returns true when a file size exceeds the 1 MB renderer preview threshold. */
 export function isLargeWorkspaceFile(sizeBytes: number | undefined): boolean {
@@ -100,6 +114,34 @@ function upsertOpenFile(document: WorkspaceFileDocument): void {
   activeFileStore.set(document);
 }
 
+function updateMatchingDocument(
+  filePath: string,
+  updater: (doc: WorkspaceFileDocument) => WorkspaceFileDocument,
+): void {
+  const currentOpen = openFilesStore.get();
+  let updated: WorkspaceFileDocument | null = null;
+  const nextOpen = currentOpen.map((item) => {
+    if (item.path !== filePath) return item;
+    updated = updater(item);
+    return updated;
+  });
+  if (updated) {
+    openFilesStore.set(nextOpen);
+  }
+
+  const active = activeFileStore.get();
+  if (active && active.path === filePath) {
+    activeFileStore.set(updated ?? updater(active));
+  }
+}
+
+async function readFileFromDiskOrPort(filePath: string, rootPath?: string): Promise<ReadFileResult> {
+  if (desktopBridge.isElectron) {
+    return desktopBridge.readWorkspaceFile({ filePath, rootPath });
+  }
+  return getWorkspaceGatewayPort().readWorkspaceFile(filePath, rootPath);
+}
+
 /** Loads the real workspace file tree from the gateway port (zero hardcoded fallbacks). */
 export async function loadWorkspaceFileTree(rootPath?: string): Promise<void> {
   isLoadingTreeStore.set(true);
@@ -156,12 +198,81 @@ export async function openFileInEditor(
       ...loaded,
       isLargeFile: false,
       isDirty: false,
+      diskModifiedExternally: false,
+      diskConflictContent: undefined,
     };
     upsertOpenFile(doc);
     return doc;
   } catch (error) {
     const message = formatErrorMessage(error, `Failed to open ${file.path}`);
     console.error('[WorkspaceFilesBus] openFileInEditor failed:', error);
+    fileOpenErrorStore.set(message);
+    return null;
+  }
+}
+
+/** Updates an open file's in-memory content and marks it dirty in openFilesStore and activeFileStore. */
+export function updateOpenFileContent(filePath: string, nextContent: string): void {
+  const nextBytes = new TextEncoder().encode(nextContent).byteLength;
+  updateMatchingDocument(filePath, (doc) => ({
+    ...doc,
+    content: nextContent,
+    size: nextBytes,
+    isDirty: true,
+  }));
+}
+
+/** Reloads a file from disk, discarding local dirty state and clearing any disk conflict markers. */
+export async function reloadFileFromDisk(
+  filePath: string,
+  rootPath?: string,
+): Promise<WorkspaceFileDocument | null> {
+  fileOpenErrorStore.set(null);
+  fileSaveErrorStore.set(null);
+
+  if (!filePath.trim()) {
+    const error = 'Cannot reload file: empty file path';
+    fileOpenErrorStore.set(error);
+    return null;
+  }
+
+  try {
+    const loaded = await readFileFromDiskOrPort(filePath, rootPath);
+    if (isLargeWorkspaceFile(loaded.size)) {
+      const guarded = buildLargeFileDocument(
+        { path: loaded.path, relativePath: loaded.relativePath, size: loaded.size },
+        loaded.size,
+        loaded.language,
+      );
+      fileOpenErrorStore.set(guarded.largeFileReason ?? 'File exceeds 1 MB limit');
+      upsertOpenFile(guarded);
+      return guarded;
+    }
+
+    const doc: WorkspaceFileDocument = {
+      ...loaded,
+      isLargeFile: false,
+      isDirty: false,
+      diskModifiedExternally: false,
+      diskConflictContent: undefined,
+    };
+
+    const currentOpen = openFilesStore.get();
+    const existingIndex = currentOpen.findIndex((item) => item.path === filePath || item.path === doc.path);
+    if (existingIndex >= 0) {
+      openFilesStore.set(currentOpen.map((item, idx) => (idx === existingIndex ? doc : item)));
+      const active = activeFileStore.get();
+      if (active && (active.path === filePath || active.path === doc.path)) {
+        activeFileStore.set(doc);
+      }
+    } else {
+      upsertOpenFile(doc);
+    }
+
+    return doc;
+  } catch (error) {
+    const message = formatErrorMessage(error, `Failed to reload ${filePath}`);
+    console.error('[WorkspaceFilesBus] reloadFileFromDisk failed:', error);
     fileOpenErrorStore.set(message);
     return null;
   }
@@ -189,30 +300,133 @@ export async function saveFile(
   }
 
   const nextBytes = new TextEncoder().encode(content).byteLength;
-  const currentOpen = openFilesStore.get();
-  const nextOpen = currentOpen.map((item) =>
-    item.path === filePath
-      ? {
-          ...item,
-          content,
-          size: nextBytes,
-          isDirty: false,
-        }
-      : item,
-  );
-  openFilesStore.set(nextOpen);
-
-  const active = activeFileStore.get();
-  if (active && active.path === filePath) {
-    activeFileStore.set({
-      ...active,
-      content,
-      size: nextBytes,
-      isDirty: false,
-    });
-  }
+  updateMatchingDocument(filePath, (doc) => ({
+    ...doc,
+    content,
+    size: nextBytes,
+    isDirty: false,
+    diskModifiedExternally: false,
+    diskConflictContent: undefined,
+  }));
 
   return { ok: true };
+}
+
+/**
+ * Saves file content after verifying the on-disk mtimeMs matches `expectedMtimeMs`.
+ * Returns `{ ok: false, conflict: true, diskContent, diskMtimeMs }` without overwriting if changed externally.
+ */
+export async function saveFileWithConflictCheck(
+  filePath: string,
+  content: string,
+  expectedMtimeMs?: number,
+  rootPath?: string,
+): Promise<SaveFileWithConflictResult> {
+  fileSaveErrorStore.set(null);
+
+  if (!filePath.trim()) {
+    const error = 'Cannot save file: empty file path';
+    fileSaveErrorStore.set(error);
+    return { ok: false, error };
+  }
+
+  if (typeof expectedMtimeMs === 'number' && Number.isFinite(expectedMtimeMs)) {
+    let diskFile: ReadFileResult;
+    try {
+      diskFile = await readFileFromDiskOrPort(filePath, rootPath);
+    } catch (error) {
+      const message = formatErrorMessage(error, `Failed to verify ${filePath} before saving`);
+      console.error('[WorkspaceFilesBus] saveFileWithConflictCheck stat failed:', error);
+      fileSaveErrorStore.set(message);
+      return { ok: false, error: message };
+    }
+
+    if (typeof diskFile.mtimeMs === 'number' && diskFile.mtimeMs !== expectedMtimeMs) {
+      const conflictError = `File ${filePath} was modified externally on disk.`;
+      fileSaveErrorStore.set(conflictError);
+      updateMatchingDocument(filePath, (doc) => ({
+        ...doc,
+        diskModifiedExternally: true,
+        diskConflictContent: diskFile.content,
+      }));
+      return {
+        ok: false,
+        conflict: true,
+        diskContent: diskFile.content,
+        diskMtimeMs: diskFile.mtimeMs,
+        error: conflictError,
+      };
+    }
+  }
+
+  const writeResult = await saveFile(filePath, content, rootPath);
+  if (!writeResult.ok) {
+    return writeResult;
+  }
+
+  let refreshedMtimeMs: number | undefined;
+  if (desktopBridge.isElectron) {
+    try {
+      const refreshed = await desktopBridge.readWorkspaceFile({ filePath, rootPath });
+      refreshedMtimeMs = refreshed.mtimeMs;
+    } catch (error: unknown) {
+      console.warn('[WorkspaceFilesBus] Post-save mtime refresh failed:', error);
+    }
+  }
+
+  if (typeof refreshedMtimeMs === 'number') {
+    updateMatchingDocument(filePath, (doc) => ({
+      ...doc,
+      mtimeMs: refreshedMtimeMs,
+      diskModifiedExternally: false,
+      diskConflictContent: undefined,
+    }));
+  }
+
+  return {
+    ok: true,
+    ...(typeof refreshedMtimeMs === 'number' ? { mtimeMs: refreshedMtimeMs } : {}),
+  };
+}
+
+/** Searches workspace text files via Electron IPC (`workspace:search-content`), degrading cleanly outside Electron. */
+export async function searchWorkspaceGrep(
+  query: string,
+  rootPath?: string,
+): Promise<readonly WorkspaceSearchMatch[]> {
+  const trimmed = query.trim();
+  if (!trimmed) {
+    workspaceGrepResultsStore.set([]);
+    workspaceGrepErrorStore.set(null);
+    return [];
+  }
+
+  isSearchingGrepStore.set(true);
+  workspaceGrepErrorStore.set(null);
+
+  try {
+    if (!desktopBridge.isElectron) {
+      const offlineMsg = 'Workspace content search requires the desktop Electron bridge.';
+      workspaceGrepResultsStore.set([]);
+      workspaceGrepErrorStore.set(offlineMsg);
+      return [];
+    }
+
+    const matches = await desktopBridge.searchWorkspaceContent({
+      query: trimmed,
+      rootPath,
+    });
+    workspaceGrepResultsStore.set(matches);
+    return matches;
+  } catch (error) {
+    const message = formatErrorMessage(error, 'Failed to search workspace content');
+    console.error('[WorkspaceFilesBus] searchWorkspaceGrep failed:', error);
+    workspaceGrepResultsStore.set([]);
+    workspaceGrepErrorStore.set(message);
+    return [];
+  } finally {
+    isSearchingGrepStore.set(false);
+  }
 }
 
 export function closeFileTab(filePath: string): void {
@@ -258,10 +472,13 @@ export function resetWorkspaceFilesForTests(): void {
   activeFileStore.set(null);
   fileFilterStore.set('');
   workspaceDiffStore.set(null);
+  workspaceGrepResultsStore.set([]);
   isLoadingTreeStore.set(false);
   isLoadingDiffStore.set(false);
+  isSearchingGrepStore.set(false);
   fileTreeErrorStore.set(null);
   fileOpenErrorStore.set(null);
   workspaceDiffErrorStore.set(null);
   fileSaveErrorStore.set(null);
+  workspaceGrepErrorStore.set(null);
 }

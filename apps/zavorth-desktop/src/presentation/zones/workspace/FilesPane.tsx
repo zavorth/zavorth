@@ -20,6 +20,8 @@ import {
   IconFilePlus,
   IconFolderPlus,
   IconFolder,
+  IconPencil,
+  IconEye,
 } from '@tabler/icons-react';
 import type { RightRailTab } from './DevPreviewPane';
 import {
@@ -28,11 +30,18 @@ import {
   activeFileStore,
   fileFilterStore,
   isLoadingTreeStore,
+  workspaceGrepResultsStore,
+  isSearchingGrepStore,
+  workspaceGrepErrorStore,
   loadWorkspaceFileTree,
   openFileInEditor,
   closeFileTab,
   selectActiveTab,
   saveFile,
+  updateOpenFileContent,
+  reloadFileFromDisk,
+  saveFileWithConflictCheck,
+  searchWorkspaceGrep,
 } from '@/core/workspace/WorkspaceFilesBus';
 import { activeWorkspaceStore, promptOpenProjectFolder } from '@/core/session/SessionBus';
 import {
@@ -44,25 +53,84 @@ import {
 } from '@/core/workspace/workspaceLayoutStorage';
 import { FileTypeIcon } from './FileTypeIcon';
 import { CodeSyntaxView } from './CodeSyntaxView';
-import { useToast, useTranslator, type MessageKey } from '@zavorth/ui';
-import type { FileTreeNode } from '../../../../electron/bridge/IpcContracts';
+import { useToast, useTranslator } from '@zavorth/ui';
+import type { FileTreeNode, WorkspaceSearchMatch } from '../../../../electron/bridge/IpcContracts';
 import { openFileInStudio } from '@/core/studio/StudioStore';
 
-type SafeKey = MessageKey | (string & Record<never, never>);
-
-function tSafe(
-  t: (key: MessageKey, values?: Record<string, string | number>) => string,
-  key: SafeKey,
-  values?: Record<string, string | number>,
-  fallback?: string,
-): string {
-  try {
-    const res = (t as unknown as (k: string, v?: Record<string, string | number>) => string)(key, values);
-    return res || fallback || (key as string);
-  } catch {
-    return fallback || (key as string);
-  }
+interface InlineCodeEditorProps {
+  readonly content: string;
+  readonly isWrapped: boolean;
+  readonly onChange: (nextContent: string) => void;
+  readonly onSave: () => void;
 }
+
+const InlineCodeEditor: React.FC<InlineCodeEditorProps> = ({
+  content,
+  isWrapped,
+  onChange,
+  onSave,
+}) => {
+  const gutterRef = useRef<HTMLDivElement | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const lineCount = Math.max(1, content.split('\n').length);
+
+  const handleScroll = () => {
+    if (gutterRef.current && textareaRef.current) {
+      gutterRef.current.scrollTop = textareaRef.current.scrollTop;
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+      e.preventDefault();
+      onSave();
+      return;
+    }
+
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      const target = e.currentTarget;
+      const start = target.selectionStart;
+      const end = target.selectionEnd;
+      const nextValue = `${content.slice(0, start)}  ${content.slice(end)}`;
+      onChange(nextValue);
+      requestAnimationFrame(() => {
+        if (textareaRef.current) {
+          textareaRef.current.selectionStart = start + 2;
+          textareaRef.current.selectionEnd = start + 2;
+        }
+      });
+    }
+  };
+
+  return (
+    <div
+      className="flex-1 min-h-0 flex bg-zv-code font-mono text-[12px] overflow-hidden"
+      data-testid="files-inline-editor"
+    >
+      <div
+        ref={gutterRef}
+        aria-hidden="true"
+        className="w-10 shrink-0 overflow-hidden select-none py-2 pr-2 pl-2 text-right bg-zv-code-gutter-surface border-r border-zv-line-subtle text-zv-code-gutter text-[11px] leading-[20px]"
+      >
+        {Array.from({ length: lineCount }, (_, idx) => (
+          <div key={idx}>{idx + 1}</div>
+        ))}
+      </div>
+      <textarea
+        ref={textareaRef}
+        value={content}
+        onChange={(e) => onChange(e.target.value)}
+        onScroll={handleScroll}
+        onKeyDown={handleKeyDown}
+        wrap={isWrapped ? 'soft' : 'off'}
+        spellCheck={false}
+        data-testid="files-inline-textarea"
+        className="flex-1 min-w-0 h-full resize-none bg-zv-code text-zv-code-plain font-mono text-[12px] leading-[20px] py-2 px-3 outline-none border-0 overflow-auto select-text"
+      />
+    </div>
+  );
+};
 
 export interface FilesPaneProps {
   readonly onOpenFileInStudio?: (filePath: string) => void;
@@ -154,6 +222,9 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
   const activeFile = useStore(activeFileStore);
   const filter = useStore(fileFilterStore);
   const isLoading = useStore(isLoadingTreeStore);
+  const grepResults = useStore(workspaceGrepResultsStore);
+  const isSearchingGrep = useStore(isSearchingGrepStore);
+  const grepError = useStore(workspaceGrepErrorStore);
   const activeWorkspace = useStore(activeWorkspaceStore);
 
   const filterInputRef = useRef<HTMLInputElement>(null);
@@ -161,6 +232,7 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
   const [copied, setCopied] = useState(false);
   const [isWrapped, setIsWrapped] = useState(true);
   const [isTreeVisible, setIsTreeVisible] = useState(true);
+  const [editorMode, setEditorMode] = useState<'preview' | 'edit'>('preview');
   const [pinnedTabs, setPinnedTabs] = useState<ReadonlySet<string>>(new Set<string>());
   const [previewTabPath, setPreviewTabPath] = useState<string | null>(null);
   const layout = useStore($workspaceLayout);
@@ -260,15 +332,50 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
   const handleSaveActiveFile = useCallback(async () => {
     if (!activeFile) return;
     try {
-      const result = await saveFile(activeFile.path, activeFile.content, activeWorkspace.path);
+      const result = await saveFileWithConflictCheck(
+        activeFile.path,
+        activeFile.content,
+        activeFile.mtimeMs,
+        activeWorkspace.path || undefined,
+      );
       if (result.ok) {
         pinTab(activeFile.path);
-        toast.success(tSafe(t, 'files.saveSuccess', undefined, 'File saved'));
+        toast.success(t('files.saveSuccess'));
+      } else if (result.conflict) {
+        toast.warning(
+          t('files.diskConflictToast'),
+        );
       } else {
-        toast.error(tSafe(t, 'files.saveError', undefined, 'Could not save file'));
+        toast.error(result.error || t('files.saveError'));
       }
     } catch {
-      toast.error(tSafe(t, 'files.saveError', undefined, 'Could not save file'));
+      toast.error(t('files.saveError'));
+    }
+  }, [activeFile, activeWorkspace.path, pinTab, t, toast]);
+
+  const handleUseDiskVersion = useCallback(async () => {
+    if (!activeFile) return;
+    const reloaded = await reloadFileFromDisk(activeFile.path, activeWorkspace.path || undefined);
+    if (reloaded) {
+      toast.success(t('files.reloadedFromDisk'));
+    } else {
+      toast.error(t('files.reloadError'));
+    }
+  }, [activeFile, activeWorkspace.path, t, toast]);
+
+  const handleKeepMyChanges = useCallback(async () => {
+    if (!activeFile) return;
+    const result = await saveFileWithConflictCheck(
+      activeFile.path,
+      activeFile.content,
+      undefined,
+      activeWorkspace.path || undefined,
+    );
+    if (result.ok) {
+      pinTab(activeFile.path);
+      toast.success(t('files.saveSuccess'));
+    } else {
+      toast.error(result.error || t('files.saveError'));
     }
   }, [activeFile, activeWorkspace.path, pinTab, t, toast]);
 
@@ -308,34 +415,41 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
     await openFileInEditor(node);
   };
 
-  // Filter tree nodes with ?grep content support
+  // Filter tree nodes with real ?grep content support
   const isGrepQuery = filter.trim().startsWith('?grep ') || filter.trim().startsWith('?');
   const grepTerm = isGrepQuery
-    ? filter.trim().replace(/^\?grep\s*/, '').replace(/^\?/, '').trim().toLowerCase()
+    ? filter.trim().replace(/^\?grep\s*/i, '').replace(/^\?/, '').trim()
     : '';
 
-  const filterNodes = (nodes: readonly FileTreeNode[], query: string): readonly FileTreeNode[] => {
-    if (!query.trim()) return nodes;
-
-    if (isGrepQuery) {
-      if (!grepTerm) return nodes;
-      const matches: FileTreeNode[] = [];
-      for (const node of nodes) {
-        const nameMatches = node.name.toLowerCase().includes(grepTerm);
-        const openDoc = openFiles.find((f) => f.path === node.path);
-        const contentMatches = openDoc ? openDoc.content.toLowerCase().includes(grepTerm) : false;
-
-        if (nameMatches || contentMatches) {
-          matches.push(node);
-        } else if (node.isDirectory && node.children) {
-          const matchingChildren = filterNodes(node.children, query);
-          if (matchingChildren.length > 0) {
-            matches.push({ ...node, children: matchingChildren });
-          }
-        }
-      }
-      return matches;
+  useEffect(() => {
+    if (!isGrepQuery || !grepTerm) {
+      workspaceGrepResultsStore.set([]);
+      workspaceGrepErrorStore.set(null);
+      return;
     }
+
+    const timer = setTimeout(() => {
+      void searchWorkspaceGrep(grepTerm, activeWorkspace.path || undefined);
+    }, 220);
+
+    return () => clearTimeout(timer);
+  }, [isGrepQuery, grepTerm, activeWorkspace.path]);
+
+  const handleOpenGrepMatch = async (match: WorkspaceSearchMatch) => {
+    pinTab(match.path);
+    await openFileInEditor(
+      {
+        path: match.path,
+        relativePath: match.relativePath,
+        name: match.relativePath.split(/[\\/]/).pop() || match.relativePath,
+        isDirectory: false,
+      },
+      activeWorkspace.path || undefined,
+    );
+  };
+
+  const filterNodes = (nodes: readonly FileTreeNode[], query: string): readonly FileTreeNode[] => {
+    if (!query.trim() || isGrepQuery) return nodes;
 
     const lower = query.toLowerCase();
     const matches: FileTreeNode[] = [];
@@ -379,7 +493,7 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
           type="text"
           value={filter}
           onChange={(e) => fileFilterStore.set(e.target.value)}
-          placeholder={tSafe(t, 'workspace.files.filter', undefined, 'Filter files...')}
+          placeholder={t('files.searchContentPlaceholder')}
           className="w-full min-w-0 bg-transparent text-zv-primary placeholder-zv-muted/70 outline-none text-[11px]"
         />
         {filter ? (
@@ -391,7 +505,7 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
               filterInputRef.current?.focus();
             }}
             className="text-zv-muted hover:text-zv-primary shrink-0 p-0.5 rounded hover:bg-zv-hover cursor-pointer"
-            title={tSafe(t, 'workspace.files.clearFilter', undefined, 'Clear filter')}
+            title={t('workspace.files.clearFilter')}
           >
             <IconX size={11} stroke={1.5} />
           </button>
@@ -606,7 +720,56 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
                 </form>
               )}
 
-              {isLoading ? (
+              {isGrepQuery && grepTerm ? (
+                isSearchingGrep ? (
+                  <div className="flex items-center justify-center p-6 text-zv-muted text-[11.5px] gap-2" data-testid="files-grep-loading">
+                    <IconRefresh size={13} className="animate-spin" />
+                    <span>{t('files.grepSearching')}</span>
+                  </div>
+                ) : grepError ? (
+                  <div className="p-3 text-[11px] text-zv-secondary bg-zv-raised/70 border border-zv-line rounded-lg m-1" data-testid="files-grep-error">
+                    {grepError}
+                  </div>
+                ) : grepResults.length === 0 ? (
+                  <div className="p-4 flex flex-col items-center justify-center text-center gap-1.5 text-zv-muted text-[11px]" data-testid="files-grep-empty">
+                    <span>{t('files.grepEmpty')}</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        fileFilterStore.set('');
+                        filterInputRef.current?.focus();
+                      }}
+                      className="text-[10.5px] text-zv-primary hover:underline cursor-pointer"
+                    >
+                      {t('workspace.files.clearFilter')}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-0.5" data-testid="files-grep-results">
+                    {grepResults.map((match, idx) => (
+                      <button
+                        key={`${match.path}:${match.line}:${match.column}:${idx}`}
+                        type="button"
+                        onClick={() => void handleOpenGrepMatch(match)}
+                        data-testid="files-grep-match"
+                        className="w-full text-left px-2 py-1.5 rounded hover:bg-zv-hover transition-colors cursor-pointer group flex flex-col gap-0.5"
+                      >
+                        <div className="flex items-center justify-between gap-1.5 min-w-0">
+                          <span className="text-[11px] font-medium text-zv-primary truncate">
+                            {match.relativePath}
+                          </span>
+                          <span className="text-[10px] font-mono text-zv-muted shrink-0">
+                            :{match.line}
+                          </span>
+                        </div>
+                        <span className="text-[10.5px] font-mono text-zv-muted group-hover:text-zv-secondary truncate">
+                          {match.preview.trim()}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )
+              ) : isLoading ? (
                 <div className="flex items-center justify-center p-6 text-zv-muted text-[11.5px] gap-2">
                   <IconRefresh size={13} className="animate-spin" />
                   <span>{t('workspace.files.scanning')}</span>
@@ -683,6 +846,16 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
                   <span className={`truncate max-w-[140px] ${isPreview ? 'italic' : 'font-medium not-italic'}`}>
                     {fileName}
                   </span>
+                  {file.isDirty && (
+                    <span
+                      data-testid="file-tab-dirty-dot"
+                      className="text-[10px] leading-none text-zv-warning shrink-0"
+                      title={t('files.unsavedChanges')}
+                      aria-label={t('files.unsavedChanges')}
+                    >
+                      ●
+                    </span>
+                  )}
                   {isPreview && (
                     <button
                       type="button"
@@ -738,16 +911,59 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
                 )}
               </div>
 
-              {/* Actions: Soft Wrap Toggle, Save & Copy Path */}
+              {/* Actions: Preview/Edit Toggle, Soft Wrap Toggle, Save & Copy Path */}
               <div className="flex items-center gap-1 shrink-0">
+                {!isLargeFile && (
+                  <div
+                    role="group"
+                    aria-label={t('files.modeLabel')}
+                    className="inline-flex items-center p-0.5 rounded bg-zv-sunken border border-zv-line"
+                    data-testid="files-mode-toggle"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setEditorMode('preview')}
+                      aria-pressed={editorMode === 'preview'}
+                      data-testid="files-mode-preview-btn"
+                      className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium transition-colors cursor-pointer ${
+                        editorMode === 'preview'
+                          ? 'bg-zv-raised text-zv-primary'
+                          : 'text-zv-muted hover:text-zv-primary'
+                      }`}
+                    >
+                      <IconEye size={11} />
+                      <span>{t('files.modePreview')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditorMode('edit')}
+                      aria-pressed={editorMode === 'edit'}
+                      data-testid="files-mode-edit-btn"
+                      className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium transition-colors cursor-pointer ${
+                        editorMode === 'edit'
+                          ? 'bg-zv-raised text-zv-primary'
+                          : 'text-zv-muted hover:text-zv-primary'
+                      }`}
+                    >
+                      <IconPencil size={11} />
+                      <span>{t('files.modeEdit')}</span>
+                    </button>
+                  </div>
+                )}
+
                 <button
                   type="button"
                   onClick={handleSaveActiveFile}
-                  className="flex items-center gap-1 px-1.5 py-0.5 rounded text-[10.5px] bg-zv-sunken hover:bg-zv-hover border border-zv-line text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer"
-                  title={`${tSafe(t, 'files.saveFile', undefined, 'Save file')} (Ctrl+S)`}
+                  data-testid="files-save-btn"
+                  className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-[10.5px] border transition-colors cursor-pointer ${
+                    activeFile.isDirty
+                      ? 'bg-zv-raised border-zv-line-strong text-zv-primary font-medium hover:bg-zv-hover'
+                      : 'bg-zv-sunken hover:bg-zv-hover border-zv-line text-zv-secondary hover:text-zv-primary'
+                  }`}
+                  title={`${t('files.saveFile')} (Ctrl+S)`}
                 >
                   <IconDeviceFloppy size={12} />
-                  <span>{tSafe(t, 'files.saveFile', undefined, 'Save')}</span>
+                  <span>{t('files.saveFile')}</span>
                 </button>
 
                 <button
@@ -788,6 +1004,39 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
               </div>
             </div>
 
+            {/* External Disk Conflict Banner */}
+            {activeFile.diskModifiedExternally && (
+              <div
+                data-testid="file-disk-conflict-banner"
+                className="px-3 py-1.5 bg-zv-warning-soft border-b border-zv-line-warning/30 text-zv-warning flex flex-wrap items-center justify-between gap-2 text-[11px] shrink-0"
+              >
+                <div className="flex items-center gap-2 font-medium min-w-0">
+                  <IconAlertTriangle size={13} className="shrink-0" />
+                  <span className="truncate">
+                    {t('files.diskConflictBanner')}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => void handleUseDiskVersion()}
+                    data-testid="conflict-use-disk-btn"
+                    className="px-2 py-0.5 rounded bg-zv-canvas hover:bg-zv-hover border border-zv-line text-zv-primary text-[10.5px] font-medium transition-colors cursor-pointer"
+                  >
+                    {t('files.useDiskVersion')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleKeepMyChanges()}
+                    data-testid="conflict-keep-mine-btn"
+                    className="px-2 py-0.5 rounded bg-zv-raised hover:bg-zv-hover border border-zv-line-strong text-zv-primary text-[10.5px] font-medium transition-colors cursor-pointer"
+                  >
+                    {t('files.keepMyChanges')}
+                  </button>
+                </div>
+              </div>
+            )}
+
             {/* > 1 MB Protective Guard Banner */}
             {isLargeFile && (
               <div
@@ -796,23 +1045,30 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
               >
                 <IconAlertTriangle size={13} className="shrink-0" />
                 <span>
-                  {tSafe(
-                    t,
-                    'files.largeFileBanner',
-                    { size: sizeFormatted },
-                    `Large file (${sizeFormatted}) — syntax highlighting paused to keep UI fast`
-                  )}
+                  {t('files.largeFileBanner', { size: sizeFormatted })}
                 </span>
               </div>
             )}
 
-            {/* Code Content */}
-            <CodeSyntaxView
-              content={activeFile.content}
-              language={activeFile.language}
-              isWrapped={isWrapped}
-              isGuarded={isLargeFile}
-            />
+            {/* Code Content (Preview or Inline Editor) */}
+            {editorMode === 'edit' && !isLargeFile ? (
+              <InlineCodeEditor
+                content={activeFile.content}
+                isWrapped={isWrapped}
+                onChange={(next) => {
+                  pinTab(activeFile.path);
+                  updateOpenFileContent(activeFile.path, next);
+                }}
+                onSave={() => void handleSaveActiveFile()}
+              />
+            ) : (
+              <CodeSyntaxView
+                content={activeFile.content}
+                language={activeFile.language}
+                isWrapped={isWrapped}
+                isGuarded={isLargeFile}
+              />
+            )}
           </>
         ) : (
           renderEmptyViewer(false)

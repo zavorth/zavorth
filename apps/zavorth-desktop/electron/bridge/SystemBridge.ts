@@ -40,6 +40,8 @@ import {
   type ReadFileResult,
   type WorkspaceWriteFilePayload,
   type WriteFileResult,
+  type WorkspaceSearchContentPayload,
+  type WorkspaceSearchMatch,
   type FileTreeNode,
   type WorkspaceGetDiffPayload,
   type WorkspaceGetDiffResult,
@@ -49,6 +51,9 @@ import {
   type WorkspaceGitOpResult,
   type WorkspaceGitBranchInfo,
   type WorkspaceGitWorktreeInfo,
+  type WorkspaceGitCommit,
+  type WorkspaceGitCommitDetail,
+  type WorkspaceGitBlameLine,
   type StudioRollbackPayload,
   type StudioRollbackResult,
   type CronJob,
@@ -74,8 +79,12 @@ export const ZAVORTH_CONFIG_DIR = path.join(os.homedir(), '.zavorth');
 export const PROJECTS_FILE = path.join(ZAVORTH_CONFIG_DIR, 'desktop-projects.json');
 
 const MAX_WRITE_FILE_BYTES = 10 * 1024 * 1024;
+const MAX_SEARCH_FILE_BYTES = 512 * 1024;
+const MAX_SEARCH_MATCHES = 150;
+const MAX_SEARCH_PREVIEW_CHARS = 240;
 const GIT_TIMEOUT_MS = 30_000;
 const GIT_MAX_BUFFER_BYTES = 8 * 1024 * 1024;
+const GIT_COMMIT_LOG_FORMAT = '%H%x1f%h%x1f%P%x1f%s%x1f%an%x1f%ar%x1f%D%x1e';
 const DEFAULT_DEVSERVER_TIMEOUT_MS = 250;
 const MAX_DEVSERVER_PORTS = 32;
 const DEFAULT_DEVSERVER_PORTS: readonly number[] = [
@@ -737,6 +746,125 @@ function parseWorktreeList(porcelain: string): WorkspaceGitWorktreeInfo[] {
   return entries;
 }
 
+function sanitizeGitSha(rawSha: unknown): string {
+  if (typeof rawSha !== 'string') {
+    throw new Error('A valid git commit SHA is required.');
+  }
+  const trimmed = rawSha.trim();
+  if (!/^[0-9a-f]{4,64}$/i.test(trimmed)) {
+    throw new Error(`Invalid git commit SHA: ${trimmed || '<empty>'}`);
+  }
+  return trimmed;
+}
+
+function parseGitCommitRecord(rawRecord: string): WorkspaceGitCommit | null {
+  const trimmed = rawRecord.trim();
+  if (!trimmed) return null;
+  const [
+    sha = '',
+    shortSha = '',
+    parentsRaw = '',
+    subject = '',
+    author = '',
+    relativeDate = '',
+    refsRaw = '',
+  ] = trimmed.split('\x1f');
+  const cleanSha = sha.trim();
+  if (!cleanSha) return null;
+  const parents = parentsRaw.trim() ? parentsRaw.trim().split(/\s+/).filter(Boolean) : [];
+  const refs = refsRaw.trim()
+    ? refsRaw
+        .split(',')
+        .map((entry) => entry.trim())
+        .filter(Boolean)
+    : [];
+  return {
+    sha: cleanSha,
+    shortSha: shortSha.trim() || cleanSha.slice(0, 7),
+    parents,
+    subject,
+    author,
+    relativeDate,
+    refs,
+  };
+}
+
+function formatRelativeUnixTime(epochSeconds: number): string {
+  if (!Number.isFinite(epochSeconds) || epochSeconds <= 0) {
+    return 'unknown';
+  }
+  const deltaSeconds = Math.max(0, Math.floor(Date.now() / 1000) - epochSeconds);
+  if (deltaSeconds < 60) return 'just now';
+  const minutes = Math.floor(deltaSeconds / 60);
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 30) return `${days}d ago`;
+  const months = Math.floor(days / 30);
+  if (months < 12) return `${months}mo ago`;
+  const years = Math.floor(days / 365);
+  return `${years}y ago`;
+}
+
+function parseGitBlamePorcelain(porcelain: string): WorkspaceGitBlameLine[] {
+  const commitCache = new Map<string, { author: string; authorTime: number }>();
+  const lines: WorkspaceGitBlameLine[] = [];
+  const rawLines = porcelain.split('\n');
+
+  let currentSha = '';
+  let currentLineNum = 0;
+  let pendingAuthor: string | null = null;
+  let pendingAuthorTime: number | null = null;
+
+  for (const rawLine of rawLines) {
+    if (rawLine.startsWith('\t')) {
+      if (currentSha && currentLineNum > 0) {
+        const cached = commitCache.get(currentSha);
+        const author = pendingAuthor ?? cached?.author ?? 'Unknown';
+        const authorTime = pendingAuthorTime ?? cached?.authorTime ?? 0;
+        if (pendingAuthor !== null || pendingAuthorTime !== null) {
+          commitCache.set(currentSha, { author, authorTime });
+        }
+        const isUncommitted = /^0+$/.test(currentSha);
+        lines.push({
+          lineNumber: currentLineNum,
+          sha: currentSha,
+          shortSha: currentSha.slice(0, 7),
+          author: isUncommitted ? 'Uncommitted' : author,
+          relativeDate: isUncommitted ? 'uncommitted' : formatRelativeUnixTime(authorTime),
+          content: rawLine.slice(1).replace(/\r$/, ''),
+        });
+      }
+      currentSha = '';
+      currentLineNum = 0;
+      pendingAuthor = null;
+      pendingAuthorTime = null;
+      continue;
+    }
+
+    if (!currentSha) {
+      const headerMatch = rawLine.match(/^([0-9a-f]{40,64})\s+\d+\s+(\d+)(?:\s+\d+)?$/i);
+      if (headerMatch) {
+        currentSha = headerMatch[1];
+        currentLineNum = Number.parseInt(headerMatch[2], 10);
+      }
+      continue;
+    }
+
+    if (rawLine.startsWith('author ')) {
+      pendingAuthor = rawLine.slice('author '.length).trim();
+    } else if (rawLine.startsWith('author-time ')) {
+      const parsedTime = Number.parseInt(rawLine.slice('author-time '.length).trim(), 10);
+      if (Number.isFinite(parsedTime)) {
+        pendingAuthorTime = parsedTime;
+      }
+    }
+  }
+
+  return lines;
+}
+
 async function resolveDefaultBranchName(cwd: string, gitBin: string): Promise<string | null> {
   const remoteHead = await tryHardenedGit(
     ['symbolic-ref', '--quiet', '--short', 'refs/remotes/origin/HEAD'],
@@ -1082,31 +1210,59 @@ export function registerSystemBridge(
     _event: Electron.IpcMainInvokeEvent,
     payload: WorkspaceReadFilePayload,
   ): ReadFileResult => {
-    const targetPath = path.resolve(payload.filePath);
+    const cleanPath = rejectUnsafePathSyntax(payload?.filePath, 'Workspace read');
+    const resolvedBase = payload?.rootPath
+      ? path.resolve(rejectUnsafePathSyntax(payload.rootPath, 'Workspace read root'))
+      : path.resolve(workspaceRoot);
+    const targetPath = path.isAbsolute(cleanPath)
+      ? path.resolve(cleanPath)
+      : path.resolve(resolvedBase, cleanPath);
+
+    const sensitiveReason = sensitiveFileBlockReason(targetPath);
+    if (sensitiveReason) {
+      throw new Error(`Workspace read blocked: ${sensitiveReason}`);
+    }
+
     if (!fs.existsSync(targetPath)) {
       throw new Error(`File does not exist: ${targetPath}`);
     }
-    const stats = fs.statSync(targetPath);
-    const relativePath = payload.rootPath
-      ? path.relative(payload.rootPath, targetPath).replace(/\\/g, '/')
-      : path.basename(targetPath);
+
+    const lstat = fs.lstatSync(targetPath);
+    if (lstat.isSymbolicLink()) {
+      throw new Error('Workspace read blocked: symbolic links cannot be read directly.');
+    }
+
+    const realTarget = fs.realpathSync(targetPath);
+    if (payload?.rootPath || !path.isAbsolute(cleanPath)) {
+      const realBase = fs.existsSync(resolvedBase) ? fs.realpathSync(resolvedBase) : resolvedBase;
+      if (!isPathInsideRoot(realTarget, realBase)) {
+        throw new Error(`Workspace read blocked: path escapes root (${cleanPath}).`);
+      }
+    }
+
+    const stats = fs.statSync(realTarget);
+    const relativePath = payload?.rootPath
+      ? path.relative(resolvedBase, realTarget).replace(/\\/g, '/')
+      : path.basename(realTarget);
     if (stats.size > 2 * 1024 * 1024) {
       return {
-        path: targetPath,
+        path: realTarget,
         relativePath,
         content: '// [File exceeds 2MB preview limit]',
         language: 'plaintext',
         size: stats.size,
+        mtimeMs: stats.mtimeMs,
       };
     }
-    const content = fs.readFileSync(targetPath, 'utf-8');
-    const ext = path.extname(targetPath).replace(/^\./, '').toLowerCase();
+    const content = fs.readFileSync(realTarget, 'utf-8');
+    const ext = path.extname(realTarget).replace(/^\./, '').toLowerCase();
     return {
-      path: targetPath,
+      path: realTarget,
       relativePath,
       content,
       language: inferLanguage(ext),
       size: stats.size,
+      mtimeMs: stats.mtimeMs,
     };
   };
 
@@ -1146,12 +1302,121 @@ export function registerSystemBridge(
 
     await fs.promises.mkdir(path.dirname(resolvedPath), { recursive: true });
     await fs.promises.writeFile(resolvedPath, payload.content, 'utf8');
+    const stat = await fs.promises.stat(resolvedPath);
 
     return {
       path: resolvedPath,
       relativePath,
       size: byteLength,
+      mtimeMs: stat.mtimeMs,
     };
+  };
+
+  const handleWorkspaceSearchContent = async (
+    _event: Electron.IpcMainInvokeEvent,
+    payload: WorkspaceSearchContentPayload,
+  ): Promise<readonly WorkspaceSearchMatch[]> => {
+    const rawQuery = typeof payload?.query === 'string' ? payload.query : '';
+    if (!rawQuery.trim()) {
+      return [];
+    }
+
+    const searchRoot = resolveConfinedDirectory(
+      payload.rootPath,
+      workspaceRoot,
+      'Workspace search',
+    );
+    const maxMatches = Math.max(
+      1,
+      Math.min(MAX_SEARCH_MATCHES, Math.floor(Number(payload.maxResults ?? MAX_SEARCH_MATCHES) || MAX_SEARCH_MATCHES)),
+    );
+    const caseSensitive = Boolean(payload.caseSensitive);
+    const needle = caseSensitive ? rawQuery : rawQuery.toLowerCase();
+    const matches: WorkspaceSearchMatch[] = [];
+
+    const walkAndSearch = async (dirPath: string): Promise<void> => {
+      if (matches.length >= maxMatches) return;
+      let entries: fs.Dirent[];
+      try {
+        entries = await fs.promises.readdir(dirPath, { withFileTypes: true });
+      } catch (err: unknown) {
+        console.warn(`[SystemBridge] Skipping unreadable directory during search (${dirPath}):`, err);
+        return;
+      }
+
+      entries.sort((a, b) =>
+        a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }),
+      );
+
+      for (const entry of entries) {
+        if (matches.length >= maxMatches) break;
+        if (entry.isSymbolicLink()) continue;
+
+        const fullPath = path.join(dirPath, entry.name);
+        if (entry.isDirectory()) {
+          if (IGNORED_TREE_DIRS.has(entry.name)) continue;
+          await walkAndSearch(fullPath);
+          continue;
+        }
+
+        if (!entry.isFile()) continue;
+
+        let realFilePath: string;
+        try {
+          realFilePath = await fs.promises.realpath(fullPath);
+        } catch {
+          continue;
+        }
+        if (!isPathInsideRoot(realFilePath, searchRoot)) {
+          continue;
+        }
+        if (sensitiveFileBlockReason(realFilePath)) {
+          continue;
+        }
+
+        let stat: fs.Stats;
+        try {
+          stat = await fs.promises.stat(realFilePath);
+        } catch {
+          continue;
+        }
+        if (!stat.isFile() || stat.size === 0 || stat.size > MAX_SEARCH_FILE_BYTES) {
+          continue;
+        }
+
+        let buffer: Buffer;
+        try {
+          buffer = await fs.promises.readFile(realFilePath);
+        } catch {
+          continue;
+        }
+        if (buffer.includes(0)) {
+          continue;
+        }
+
+        const relativePath = path.relative(searchRoot, realFilePath).replace(/\\/g, '/');
+        const lines = buffer.toString('utf8').split(/\r?\n/);
+        for (let idx = 0; idx < lines.length; idx++) {
+          const lineText = lines[idx];
+          const haystack = caseSensitive ? lineText : lineText.toLowerCase();
+          const colIdx = haystack.indexOf(needle);
+          if (colIdx < 0) continue;
+
+          matches.push({
+            path: realFilePath,
+            relativePath,
+            line: idx + 1,
+            column: colIdx + 1,
+            preview: lineText.trim().slice(0, MAX_SEARCH_PREVIEW_CHARS),
+          });
+
+          if (matches.length >= maxMatches) break;
+        }
+      }
+    };
+
+    await walkAndSearch(searchRoot);
+    return matches;
   };
 
   const handleWorkspaceGetDiff = async (
@@ -1427,6 +1692,68 @@ export function registerSystemBridge(
     throw new Error(`Unsupported worktree action: ${String(payload.action)}`);
   };
 
+  const executeGitLog = async (
+    cwd: string,
+    payload: Extract<WorkspaceGitOpPayload, { op: 'log' }>,
+  ): Promise<WorkspaceGitOpResult> => {
+    if (!(await gitHeadExists(cwd, gitBin))) {
+      return { ok: true, op: 'log', commits: [] };
+    }
+    const limit = Math.max(1, Math.min(200, Math.floor(Number(payload.limit ?? 40) || 40)));
+    const rawOut = await runHardenedGit(
+      ['log', '-n', String(limit), '--topo-order', `--format=${GIT_COMMIT_LOG_FORMAT}`],
+      cwd,
+      gitBin,
+    );
+    const commits: WorkspaceGitCommit[] = [];
+    for (const rawRecord of rawOut.split('\x1e')) {
+      const parsed = parseGitCommitRecord(rawRecord);
+      if (parsed) {
+        commits.push(parsed);
+      }
+    }
+    return { ok: true, op: 'log', commits };
+  };
+
+  const executeGitCommitDetail = async (
+    cwd: string,
+    payload: Extract<WorkspaceGitOpPayload, { op: 'commit-detail' }>,
+  ): Promise<WorkspaceGitOpResult> => {
+    const sha = sanitizeGitSha(payload.sha);
+    const showOut = await runHardenedGit(
+      ['show', '-m', '--first-parent', `--format=${GIT_COMMIT_LOG_FORMAT}`, '--patch', '--unified=3', sha],
+      cwd,
+      gitBin,
+    );
+    const sepIdx = showOut.indexOf('\x1e');
+    const metaRaw = sepIdx >= 0 ? showOut.slice(0, sepIdx) : showOut;
+    const diffRaw = sepIdx >= 0 ? showOut.slice(sepIdx + 1) : '';
+    const commit = parseGitCommitRecord(metaRaw);
+    if (!commit) {
+      throw new Error(`Commit not found: ${sha}`);
+    }
+    const files = parseGitUnifiedDiff(diffRaw);
+    const commitDetail: WorkspaceGitCommitDetail = { commit, files };
+    return { ok: true, op: 'commit-detail', commitDetail };
+  };
+
+  const executeGitBlame = async (
+    cwd: string,
+    payload: Extract<WorkspaceGitOpPayload, { op: 'blame' }>,
+  ): Promise<WorkspaceGitOpResult> => {
+    if (!(await gitHeadExists(cwd, gitBin))) {
+      return { ok: true, op: 'blame', blameLines: [] };
+    }
+    const rel = resolveGitTargetRel(payload.filePath, cwd, 'blame');
+    const sensitiveReason = sensitiveFileBlockReason(path.join(cwd, rel));
+    if (sensitiveReason) {
+      throw new Error(`Git blame blocked: ${sensitiveReason}`);
+    }
+    const porcelain = await runHardenedGit(['blame', '--porcelain', '--', rel], cwd, gitBin);
+    const blameLines = parseGitBlamePorcelain(porcelain);
+    return { ok: true, op: 'blame', blameLines };
+  };
+
   const handleWorkspaceGitOp = async (
     _event: Electron.IpcMainInvokeEvent,
     payload: WorkspaceGitOpPayload,
@@ -1456,6 +1783,12 @@ export function registerSystemBridge(
         return executeGitBranches(cwd, payload);
       case 'worktree':
         return executeGitWorktree(cwd, payload);
+      case 'log':
+        return executeGitLog(cwd, payload);
+      case 'commit-detail':
+        return executeGitCommitDetail(cwd, payload);
+      case 'blame':
+        return executeGitBlame(cwd, payload);
     }
   };
 
@@ -2280,6 +2613,7 @@ export function registerSystemBridge(
   registerHandler(IPC_CHANNELS.WORKSPACE_READ_TREE, handleWorkspaceReadTree);
   registerHandler(IPC_CHANNELS.WORKSPACE_READ_FILE, handleWorkspaceReadFile);
   registerHandler(IPC_CHANNELS.WORKSPACE_WRITE_FILE, handleWorkspaceWriteFile);
+  registerHandler(IPC_CHANNELS.WORKSPACE_SEARCH_CONTENT, handleWorkspaceSearchContent);
   registerHandler(IPC_CHANNELS.WORKSPACE_GET_DIFF, handleWorkspaceGetDiff);
   registerHandler(IPC_CHANNELS.WORKSPACE_GIT_OP, handleWorkspaceGitOp);
   registerHandler(IPC_CHANNELS.STUDIO_ROLLBACK, handleStudioRollback);

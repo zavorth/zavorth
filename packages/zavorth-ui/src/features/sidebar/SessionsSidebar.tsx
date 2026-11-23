@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   IconSearch,
   IconPin,
@@ -13,8 +13,7 @@ import {
   IconFolderPlus,
   IconDotsVertical,
   IconPlus,
-  IconLayoutGrid,
-  IconClock,
+  IconFilter,
   IconLayoutColumns,
 } from '@tabler/icons-react';
 import { useTranslator, type MessageKey } from '../../i18n';
@@ -111,9 +110,31 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
   // Inline rename state
   const [renamingSessionId, setRenamingSessionId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState('');
+  const [isTriageMenuOpen, setIsTriageMenuOpen] = useState(false);
+  const triageMenuRef = useRef<HTMLDivElement | null>(null);
 
   // Two-step delete confirmation state (auto-resets after 3s)
   const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!isTriageMenuOpen) return;
+    const handleOutside = (event: MouseEvent): void => {
+      if (triageMenuRef.current && !triageMenuRef.current.contains(event.target as Node)) {
+        setIsTriageMenuOpen(false);
+      }
+    };
+    const handleKey = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') {
+        setIsTriageMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleKey);
+    };
+  }, [isTriageMenuOpen]);
 
   useEffect(() => {
     if (!confirmingDeleteId) return;
@@ -124,6 +145,19 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
       window.clearTimeout(timerId);
     };
   }, [confirmingDeleteId]);
+
+  const triageFilterLabel = t('display.triageFilter');
+  const clearTriageFilterLabel = t('display.clearTriageFilter');
+
+  const activeTriagePillLabel = useMemo(() => {
+    if (activeTriageFilter === 'all') return null;
+    const matched = triagePills?.find((pill) => pill.id === activeTriageFilter);
+    if (matched) return matched.label;
+    if (activeTriageFilter === 'needs-attention') return t('sidebar.triage.needsAttention');
+    if (activeTriageFilter === 'working') return t('sidebar.triage.working');
+    if (activeTriageFilter === 'unread') return t('sidebar.triage.unread');
+    return null;
+  }, [activeTriageFilter, t, triagePills]);
 
   const handleStartRename = (e: React.MouseEvent, session: SessionSummary) => {
     e.stopPropagation();
@@ -437,55 +471,26 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
         </div>
       )}
 
-      {/* Triage Filter Pills */}
-      {triagePills && triagePills.length > 0 && (
-        <div
-          className="px-2 pb-1.5 flex items-center gap-1 flex-wrap"
-          role="group"
-          aria-label={t('sidebar.sessions')}
-          data-testid="sidebar-triage-pills"
-        >
-          {triagePills.map((pill) => {
-            const isSelected = activeTriageFilter === pill.id;
-            const dotClass =
-              pill.id === 'needs-attention' && pill.count > 0
-                ? 'bg-zv-warning-solid'
-                : pill.id === 'working' && pill.count > 0
-                ? 'bg-zv-accent-solid'
-                : pill.id === 'unread' && pill.count > 0
-                ? 'bg-zv-success-solid'
-                : null;
-
-            return (
+      {/* Active Triage Filter Chip (shown ONLY when filtered away from 'all') */}
+      {activeTriageFilter !== 'all' && activeTriagePillLabel && (
+        <div className="px-2 pb-1.5 flex items-center" data-testid="sidebar-active-triage-chip">
+          <div className="inline-flex items-center gap-1.5 h-5 pl-2 pr-1 rounded-full bg-zv-raised border border-zv-line text-[11px] text-zv-secondary">
+            <span className="truncate">
+              {triageFilterLabel}: <span className="text-zv-primary font-medium">{activeTriagePillLabel}</span>
+            </span>
+            {onSelectTriageFilter && (
               <button
-                key={pill.id}
                 type="button"
-                onClick={() => onSelectTriageFilter?.(pill.id)}
-                aria-pressed={isSelected}
-                data-testid={pill.testId ?? `triage-pill-${pill.id}`}
-                className={`h-6 px-2 rounded-full border text-[11px] flex items-center gap-1.5 transition-colors cursor-pointer ${
-                  isSelected
-                    ? 'bg-zv-overlay text-zv-primary border-zv-line-strong font-medium'
-                    : 'bg-transparent text-zv-muted border-zv-line/60 hover:text-zv-primary hover:bg-zv-hover'
-                }`}
+                onClick={() => onSelectTriageFilter('all')}
+                className="p-0.5 rounded-full text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                aria-label={clearTriageFilterLabel}
+                title={clearTriageFilterLabel}
+                data-testid="sidebar-active-triage-clear"
               >
-                {dotClass && (
-                  <span
-                    className={`w-1.5 h-1.5 rounded-full ${dotClass} shrink-0`}
-                    aria-hidden="true"
-                  />
-                )}
-                <span>{pill.label}</span>
-                <span
-                  className={`px-1 rounded-full text-[10px] font-mono ${
-                    isSelected ? 'bg-zv-raised text-zv-primary' : 'bg-zv-raised/60 text-zv-disabled'
-                  }`}
-                >
-                  {pill.count}
-                </span>
+                <IconX size={10} />
               </button>
-            );
-          })}
+            )}
+          </div>
         </div>
       )}
 
@@ -584,16 +589,73 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
                 )}
               </button>
 
-              {onOpenFolderDialog && (
-                <button
-                  type="button"
-                  onClick={onOpenFolderDialog}
-                  className="p-1 text-zv-muted hover:text-zv-primary hover:bg-zv-hover rounded transition-colors"
-                  title={t('sidebar.openProjectFolder')}
-                >
-                  <IconFolderPlus size={13} />
-                </button>
-              )}
+              <div className="flex items-center gap-0.5 relative" ref={triageMenuRef}>
+                {triagePills && triagePills.length > 0 && onSelectTriageFilter && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setIsTriageMenuOpen((prev) => !prev)}
+                      className={`p-1 rounded transition-colors cursor-pointer ${
+                        activeTriageFilter !== 'all' || isTriageMenuOpen
+                          ? 'text-zv-primary bg-zv-hover'
+                          : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover'
+                      }`}
+                      title={triageFilterLabel}
+                      aria-label={triageFilterLabel}
+                      aria-expanded={isTriageMenuOpen}
+                      data-testid="sidebar-triage-filter-button"
+                    >
+                      <IconFilter size={12} />
+                    </button>
+
+                    {isTriageMenuOpen && (
+                      <div
+                        role="group"
+                        aria-label={triageFilterLabel}
+                        data-testid="sidebar-triage-menu"
+                        className="absolute right-0 top-full mt-1 w-44 rounded-lg bg-zv-canvas border border-zv-line shadow-zv-xl p-1 z-40 flex flex-col gap-0.5"
+                      >
+                        {triagePills.map((pill) => {
+                          const isSelected = activeTriageFilter === pill.id;
+                          return (
+                            <button
+                              key={pill.id}
+                              type="button"
+                              onClick={() => {
+                                onSelectTriageFilter(pill.id);
+                                setIsTriageMenuOpen(false);
+                              }}
+                              aria-pressed={isSelected}
+                              data-testid={pill.testId ?? `triage-option-${pill.id}`}
+                              className={`h-6 px-2 rounded-md text-[11.5px] flex items-center justify-between transition-colors cursor-pointer ${
+                                isSelected
+                                  ? 'bg-zv-overlay text-zv-primary font-medium'
+                                  : 'text-zv-secondary hover:text-zv-primary hover:bg-zv-hover'
+                              }`}
+                            >
+                              <span className="truncate">{pill.label}</span>
+                              <span className="text-[10px] font-mono text-zv-muted">
+                                {pill.count}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </>
+                )}
+
+                {onOpenFolderDialog && (
+                  <button
+                    type="button"
+                    onClick={onOpenFolderDialog}
+                    className="p-1 text-zv-muted hover:text-zv-primary hover:bg-zv-hover rounded transition-colors cursor-pointer"
+                    title={t('sidebar.openProjectFolder')}
+                  >
+                    <IconFolderPlus size={13} />
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* Workspaces & Nested Chats */}

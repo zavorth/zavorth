@@ -272,7 +272,7 @@ export const ZavorthStudioPane: React.FC = () => {
             </span>
 
             {activeTab.isDirty && (
-              <span className="size-1.5 rounded-full bg-zv-success-solid shrink-0 animate-pulse" title="Unsaved changes" />
+              <span className="size-1.5 rounded-full bg-zv-success-solid shrink-0 animate-pulse" title={t('files.unsavedChanges')} />
             )}
 
             <span className="rounded px-1.5 py-0.2 font-mono text-[9px] bg-zv-sunken/80 border border-zv-line text-zv-muted shrink-0">
@@ -609,7 +609,7 @@ export const ZavorthStudioPane: React.FC = () => {
               <FileTypeIcon fileName={tab.name} extension={tab.language} size={12} />
               <span className="truncate max-w-[130px]">{tab.name}</span>
               {tab.isDirty && (
-                <span className="size-1.5 rounded-full bg-zv-success-solid shrink-0" title="Unsaved changes" />
+                <span className="size-1.5 rounded-full bg-zv-success-solid shrink-0" title={t('files.unsavedChanges')} />
               )}
               {tabs.length > 1 && (
                 <button

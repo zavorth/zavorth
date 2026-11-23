@@ -28,8 +28,12 @@ import {
   type CronBudgetOverview,
   type DevServerCandidate,
   type DevServerListPayload,
+  type WorkspaceReadFilePayload,
+  type ReadFileResult,
   type WorkspaceWriteFilePayload,
   type WriteFileResult,
+  type WorkspaceSearchContentPayload,
+  type WorkspaceSearchMatch,
   type WorkspaceGitOpPayload,
   type WorkspaceGitOpResult,
   type StudioRollbackPayload,
@@ -92,7 +96,11 @@ export interface DesktopBridge {
   readonly onTerminalExit: (sessionId: string, callback: (exitCode: number) => void) => () => void;
 
   // Workspace OS & Git API
+  readonly readWorkspaceFile: (payload: WorkspaceReadFilePayload) => Promise<ReadFileResult>;
   readonly workspaceWriteFile: (payload: WorkspaceWriteFilePayload) => Promise<WriteFileResult>;
+  readonly searchWorkspaceContent: (
+    payload: WorkspaceSearchContentPayload,
+  ) => Promise<readonly WorkspaceSearchMatch[]>;
   readonly devServerList: (payload?: DevServerListPayload) => Promise<readonly DevServerCandidate[]>;
   readonly workspaceGitOp: (payload: WorkspaceGitOpPayload) => Promise<WorkspaceGitOpResult>;
   readonly studioRollback: (payload: StudioRollbackPayload) => Promise<StudioRollbackResult>;
@@ -314,11 +322,32 @@ class SovereignDesktopBridge implements DesktopBridge {
   }
 
   // Workspace OS & Git Methods
+  async readWorkspaceFile(payload: WorkspaceReadFilePayload): Promise<ReadFileResult> {
+    const result = await this.ipcInvoke<ReadFileResult | null, WorkspaceReadFilePayload>(
+      IPC_CHANNELS.WORKSPACE_READ_FILE,
+      payload,
+    );
+    if (!result) {
+      throw new Error(`Unable to read workspace file: ${payload.filePath}`);
+    }
+    return result;
+  }
+
   async workspaceWriteFile(payload: WorkspaceWriteFilePayload): Promise<WriteFileResult> {
     return this.ipcInvoke<WriteFileResult, WorkspaceWriteFilePayload>(
       IPC_CHANNELS.WORKSPACE_WRITE_FILE,
       payload,
     );
+  }
+
+  async searchWorkspaceContent(
+    payload: WorkspaceSearchContentPayload,
+  ): Promise<readonly WorkspaceSearchMatch[]> {
+    const result = await this.ipcInvoke<
+      readonly WorkspaceSearchMatch[],
+      WorkspaceSearchContentPayload
+    >(IPC_CHANNELS.WORKSPACE_SEARCH_CONTENT, payload);
+    return Array.isArray(result) ? result : [];
   }
 
   async devServerList(payload?: DevServerListPayload): Promise<readonly DevServerCandidate[]> {

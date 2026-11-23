@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useStore } from '@nanostores/react';
-import { Icon, useTranslator } from '@zavorth/ui';
+import { Icon, useTranslator, type MessageKey } from '@zavorth/ui';
 import {
   $watchesError,
   $watchesList,
@@ -13,6 +13,37 @@ import {
   type WatchStatus,
   type ZeroTokenWatchItem,
 } from '@/core/watches/watchesStore';
+
+interface WatchTemplate {
+  readonly id: string;
+  readonly labelKey: MessageKey;
+  readonly kind: WatchKind;
+  readonly target: string;
+  readonly command?: string;
+}
+
+const WATCH_TEMPLATES: readonly WatchTemplate[] = [
+  {
+    id: 'tests-on-save',
+    labelKey: 'watches.templateTestsOnSave',
+    kind: 'file',
+    target: 'src/**/*.{ts,tsx}',
+    command: 'bun test',
+  },
+  {
+    id: 'typecheck-on-save',
+    labelKey: 'watches.templateTypecheckOnSave',
+    kind: 'file',
+    target: '**/*.{ts,tsx}',
+    command: 'npx tsc --noEmit',
+  },
+  {
+    id: 'check-port-5173',
+    labelKey: 'watches.templateCheckPort5173',
+    kind: 'port',
+    target: '5173',
+  },
+];
 
 export interface WatchesPaneProps {
   readonly className?: string;
@@ -32,14 +63,33 @@ export const WatchesPane: React.FC<WatchesPaneProps> = ({ className = '' }) => {
     e.preventDefault();
     if (!target.trim()) return;
 
-    await addWatch({
+    const created = await addWatch({
       kind,
       target: target.trim(),
       command: command.trim() || undefined,
     });
 
-    setTarget('');
-    setCommand('');
+    if (created) {
+      setTarget('');
+      setCommand('');
+    }
+  };
+
+  const handleApplyTemplate = async (tpl: WatchTemplate) => {
+    setKind(tpl.kind);
+    setTarget(tpl.target);
+    setCommand(tpl.command ?? '');
+
+    const created = await addWatch({
+      kind: tpl.kind,
+      target: tpl.target,
+      command: tpl.command,
+    });
+
+    if (created) {
+      setTarget('');
+      setCommand('');
+    }
   };
 
   const getStatusLabel = (status: WatchStatus): string => {
@@ -55,20 +105,45 @@ export const WatchesPane: React.FC<WatchesPaneProps> = ({ className = '' }) => {
     }
   };
 
+  const kindOptions: readonly { readonly value: WatchKind; readonly label: string }[] = [
+    { value: 'file', label: t('watches.kindFiles') },
+    { value: 'port', label: t('watches.kindPort') },
+    { value: 'command', label: t('watches.kindCommand') },
+  ];
+
+  const targetPlaceholder =
+    kind === 'port'
+      ? t('watches.targetPlaceholderPort')
+      : kind === 'command'
+      ? t('watches.targetPlaceholderCommand')
+      : t('watches.pathPlaceholder');
+
+  const commandPlaceholder =
+    kind === 'port'
+      ? t('watches.commandPlaceholderOptional')
+      : t('watches.commandPlaceholder');
+
   return (
     <div
       className={`flex flex-col h-full bg-zv-canvas text-zv-primary font-sans p-4 overflow-y-auto ${className}`.trim()}
       data-testid="watches-pane"
     >
       {/* Header */}
-      <div className="flex items-center justify-between pb-3 mb-4 border-b border-zv-line">
-        <div className="flex items-center gap-2">
-          <Icon name="chrome.activity" size={16} className="text-zv-muted" />
-          <h2 className="text-sm font-semibold tracking-tight text-zv-primary">{t('watches.title')}</h2>
+      <div className="pb-3 mb-4 border-b border-zv-line">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <Icon name="chrome.activity" size={16} className="text-zv-muted shrink-0" />
+            <h2 className="text-sm font-semibold tracking-tight text-zv-primary truncate">
+              {t('watches.autoRunTitle')}
+            </h2>
+          </div>
+          <span className="text-xs px-2 py-0.5 rounded-full bg-zv-raised text-zv-muted border border-zv-line-subtle shrink-0">
+            {`0 ${t('common.tokens')}`}
+          </span>
         </div>
-        <span className="text-xs px-2 py-0.5 rounded-full bg-zv-raised text-zv-muted border border-zv-line-subtle">
-          {`0 ${t('common.tokens')}`}
-        </span>
+        <p className="mt-1.5 text-[11.5px] text-zv-muted leading-relaxed">
+          {t('watches.subtitle')}
+        </p>
       </div>
 
       {/* Error alert if any */}
@@ -85,37 +160,69 @@ export const WatchesPane: React.FC<WatchesPaneProps> = ({ className = '' }) => {
       {/* Inline Add Watch Form */}
       <form
         onSubmit={handleAddSubmit}
-        className="mb-6 p-3 rounded-xl bg-zv-raised border border-zv-line flex flex-col gap-2.5"
+        className="mb-5 p-3 rounded-xl bg-zv-raised border border-zv-line flex flex-col gap-2.5"
         data-testid="add-watch-form"
       >
-        <div className="flex items-center gap-2">
-          <select
-            value={kind}
-            onChange={(e) => setKind(e.target.value as WatchKind)}
-            className="text-xs rounded-md bg-zv-canvas text-zv-primary border border-zv-line px-2.5 py-1.5 focus:outline-none focus:border-zv-line-strong"
-            data-testid="watch-kind-select"
+        {/* Segmented Kind Pills + Quick Templates */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div
+            role="group"
+            aria-label={t('watches.kindLabel')}
+            className="inline-flex items-center p-0.5 rounded-lg bg-zv-canvas border border-zv-line"
+            data-testid="watch-kind-pills"
           >
-            <option value="file">file</option>
-            <option value="port">port</option>
-            <option value="command">command</option>
-          </select>
+            {kindOptions.map((opt) => {
+              const isSelected = kind === opt.value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setKind(opt.value)}
+                  aria-pressed={isSelected}
+                  data-testid={`watch-kind-${opt.value}`}
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors cursor-pointer ${
+                    isSelected
+                      ? 'bg-zv-raised text-zv-primary shadow-xs'
+                      : 'text-zv-muted hover:text-zv-primary'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
 
-          <input
-            type="text"
-            value={target}
-            onChange={(e) => setTarget(e.target.value)}
-            placeholder={t('watches.pathPlaceholder')}
-            className="flex-1 text-xs rounded-md bg-zv-canvas text-zv-primary border border-zv-line px-2.5 py-1.5 placeholder-zv-muted focus:outline-none focus:border-zv-line-strong"
-            data-testid="watch-target-input"
-          />
+          <div className="flex flex-wrap items-center gap-1" data-testid="watch-quick-templates">
+            {WATCH_TEMPLATES.map((tpl) => (
+              <button
+                key={tpl.id}
+                type="button"
+                disabled={loading}
+                onClick={() => void handleApplyTemplate(tpl)}
+                data-testid={`watch-template-${tpl.id}`}
+                className="px-2 py-0.5 rounded-full text-[10.5px] font-medium bg-zv-canvas hover:bg-zv-hover text-zv-secondary hover:text-zv-primary border border-zv-line-subtle transition-colors disabled:opacity-50 cursor-pointer"
+              >
+                {t(tpl.labelKey)}
+              </button>
+            ))}
+          </div>
         </div>
+
+        <input
+          type="text"
+          value={target}
+          onChange={(e) => setTarget(e.target.value)}
+          placeholder={targetPlaceholder}
+          className="w-full text-xs rounded-md bg-zv-canvas text-zv-primary border border-zv-line px-2.5 py-1.5 placeholder-zv-muted focus:outline-none focus:border-zv-line-strong"
+          data-testid="watch-target-input"
+        />
 
         <div className="flex items-center gap-2">
           <input
             type="text"
             value={command}
             onChange={(e) => setCommand(e.target.value)}
-            placeholder={t('watches.commandPlaceholder')}
+            placeholder={commandPlaceholder}
             className="flex-1 text-xs rounded-md bg-zv-canvas text-zv-primary border border-zv-line px-2.5 py-1.5 placeholder-zv-muted focus:outline-none focus:border-zv-line-strong"
             data-testid="watch-command-input"
           />
@@ -123,7 +230,7 @@ export const WatchesPane: React.FC<WatchesPaneProps> = ({ className = '' }) => {
           <button
             type="submit"
             disabled={loading || !target.trim()}
-            className="flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-md bg-zv-canvas text-zv-primary hover:bg-zv-hover border border-zv-line disabled:opacity-50 transition-colors focus:outline-none cursor-pointer"
+            className="flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-md bg-zv-canvas text-zv-primary hover:bg-zv-hover border border-zv-line disabled:opacity-50 transition-colors focus:outline-none cursor-pointer shrink-0"
             data-testid="add-watch-submit"
           >
             <Icon name="chrome.plus" size={13} />

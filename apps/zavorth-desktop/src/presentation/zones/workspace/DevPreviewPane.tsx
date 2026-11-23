@@ -16,11 +16,13 @@ import {
   IconLayoutRows,
   IconChevronDown,
   IconActivity,
+  IconTrash,
 } from '@tabler/icons-react';
 import { FilesPane } from './FilesPane';
 import { ChangesPane } from './ChangesPane';
 import { WatchesPane } from './WatchesPane';
-import { useTranslator, type MessageKey } from '@zavorth/ui';
+import { $watchesList } from '@/core/watches/watchesStore';
+import { useTranslator } from '@zavorth/ui';
 import { TerminalPane } from './TerminalPane';
 import { $activeRailWidgetId } from '@/core/prism/widgetsStore';
 import { DesktopPrismWidgetHost } from './prism/DesktopPrismWidgetHost';
@@ -40,25 +42,6 @@ export type RightRailTab =
   | 'session'
   | 'watches'
   | 'widget';
-
-type SafeKey = MessageKey | (string & Record<never, never>);
-
-function tSafe(
-  t: (key: MessageKey, values?: Record<string, string | number>) => string,
-  key: SafeKey,
-  values?: Record<string, string | number>,
-  fallback?: string,
-): string {
-  try {
-    const res = (t as unknown as (k: string, v?: Record<string, string | number>) => string)(key, values);
-    if (!res || (res === key && fallback)) {
-      return fallback ?? String(key);
-    }
-    return res;
-  } catch {
-    return fallback || (key as string);
-  }
-}
 
 export interface DevPreviewPaneProps {
   readonly activeTab?: RightRailTab;
@@ -99,6 +82,54 @@ function isLocalAddress(targetUrl: string): boolean {
   }
 }
 
+type BrowserConsoleLevel = 'info' | 'warn' | 'error';
+
+interface BrowserConsoleEntry {
+  readonly id: string;
+  readonly level: BrowserConsoleLevel;
+  readonly message: string;
+  readonly source?: string;
+  readonly line?: number;
+}
+
+interface WebviewConsoleMessageEvent extends Event {
+  readonly level: number;
+  readonly message: string;
+  readonly line: number;
+  readonly sourceId: string;
+}
+
+interface WebviewDidFailLoadEvent extends Event {
+  readonly errorCode: number;
+  readonly errorDescription: string;
+  readonly validatedURL: string;
+  readonly isMainFrame?: boolean;
+}
+
+interface ElectronWebviewElement extends HTMLElement {
+  src: string;
+  reload?: () => void;
+}
+
+const MAX_BROWSER_CONSOLE_LOGS = 200;
+
+function mapWebviewConsoleLevel(level: number): BrowserConsoleLevel {
+  if (level >= 3) return 'error';
+  if (level === 2) return 'warn';
+  return 'info';
+}
+
+function formatConsoleSource(sourceId: string | undefined): string | undefined {
+  if (!sourceId) return undefined;
+  try {
+    const parsed = new URL(sourceId);
+    const segment = parsed.pathname.split('/').filter(Boolean).pop();
+    return segment || parsed.pathname || sourceId;
+  } catch {
+    return sourceId.split('/').pop() || sourceId;
+  }
+}
+
 interface BrowserViewProps {
   readonly isActive: boolean;
   readonly isDraggingShield: boolean;
@@ -108,11 +139,25 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
   const t = useTranslator();
   const [url, setUrl] = useState('http://localhost:5173');
   const [activeUrl, setActiveUrl] = useState('http://localhost:5173');
+  const [reloadNonce, setReloadNonce] = useState(0);
   const [detectedServers, setDetectedServers] = useState<readonly DevServerCandidate[]>([]);
   const [isScanningServers, setIsScanningServers] = useState(false);
-  const [consoleLogs, setConsoleLogs] = useState<readonly string[]>([]);
+  const [consoleLogs, setConsoleLogs] = useState<readonly BrowserConsoleEntry[]>([]);
   const [isConsoleOpen, setIsConsoleOpen] = useState(false);
-  const webviewRef = useRef<HTMLDivElement | null>(null);
+  const webviewRef = useRef<ElectronWebviewElement | null>(null);
+  const logSeqRef = useRef(0);
+
+  const appendConsoleLog = useCallback(
+    (entry: Omit<BrowserConsoleEntry, 'id'>) => {
+      logSeqRef.current += 1;
+      const nextEntry: BrowserConsoleEntry = {
+        ...entry,
+        id: `log-${logSeqRef.current}`,
+      };
+      setConsoleLogs((prev) => [...prev.slice(-(MAX_BROWSER_CONSOLE_LOGS - 1)), nextEntry]);
+    },
+    [],
+  );
 
   const scanDevServers = useCallback(async () => {
     setIsScanningServers(true);
@@ -141,7 +186,47 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
     }
   }, [isActive, scanDevServers]);
 
+  useEffect(() => {
+    if (!isActive || !desktopBridge.isElectron) return;
+    const webview = webviewRef.current;
+    if (!webview) return;
+
+    const handleConsoleMessage: EventListener = (rawEvent) => {
+      const event = rawEvent as WebviewConsoleMessageEvent;
+      if (typeof event.message !== 'string') return;
+      appendConsoleLog({
+        level: mapWebviewConsoleLevel(typeof event.level === 'number' ? event.level : 1),
+        message: event.message,
+        source: event.sourceId || undefined,
+        line: typeof event.line === 'number' && event.line > 0 ? event.line : undefined,
+      });
+    };
+
+    const handleDidFailLoad: EventListener = (rawEvent) => {
+      const event = rawEvent as WebviewDidFailLoadEvent;
+      // Ignore ERR_ABORTED (-3) triggered by normal navigation cancellation/redirects.
+      if (event.errorCode === -3) return;
+      const targetUrl = event.validatedURL || activeUrl;
+      const desc = event.errorDescription || 'Failed to load URL';
+      appendConsoleLog({
+        level: 'error',
+        message: `Load failed (${event.errorCode}): ${desc}`,
+        source: targetUrl,
+      });
+    };
+
+    webview.addEventListener('console-message', handleConsoleMessage);
+    webview.addEventListener('did-fail-load', handleDidFailLoad);
+    return () => {
+      webview.removeEventListener('console-message', handleConsoleMessage);
+      webview.removeEventListener('did-fail-load', handleDidFailLoad);
+    };
+  }, [isActive, activeUrl, appendConsoleLog]);
+
   const isLocal = isLocalAddress(activeUrl);
+  const errorCount = consoleLogs.filter((entry) => entry.level === 'error').length;
+  const warnCount = consoleLogs.filter((entry) => entry.level === 'warn').length;
+  const issueCount = errorCount + warnCount;
 
   const handleNavigate = (e: React.FormEvent) => {
     e.preventDefault();
@@ -152,12 +237,24 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
     }
     setUrl(target);
     setActiveUrl(target);
-    setConsoleLogs((prev) => [...prev, `[Navigated] ${target}`]);
+    appendConsoleLog({
+      level: 'info',
+      message: `Navigated to ${target}`,
+      source: target,
+    });
   };
 
   const handleReload = () => {
-    setActiveUrl((prev) => `${prev.split('#')[0]}`);
-    setConsoleLogs((prev) => [...prev, `[Reload] ${activeUrl}`]);
+    if (desktopBridge.isElectron && webviewRef.current?.reload) {
+      webviewRef.current.reload();
+    } else {
+      setReloadNonce((prev) => prev + 1);
+    }
+    appendConsoleLog({
+      level: 'info',
+      message: `Reloaded ${activeUrl}`,
+      source: activeUrl,
+    });
   };
 
   if (!isActive) return null;
@@ -209,16 +306,29 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
 
         <button
           type="button"
+          data-testid="browser-console-toggle-btn"
           onClick={() => setIsConsoleOpen(!isConsoleOpen)}
           className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-[10.5px] border transition-colors cursor-pointer shrink-0 ${
             isConsoleOpen
               ? 'bg-zv-raised text-zv-primary border-zv-line'
               : 'bg-transparent text-zv-muted border-transparent hover:bg-zv-hover hover:text-zv-primary'
           }`}
-          title="Toggle browser console drawer"
+          title={t('preview.toggleConsole')}
         >
           <IconTerminal size={11} />
-          <span>Console</span>
+          <span>{t('preview.console')}</span>
+          {issueCount > 0 && (
+            <span
+              data-testid="browser-console-badge"
+              className={`px-1 rounded-full text-[9.5px] font-mono leading-tight ${
+                errorCount > 0
+                  ? 'bg-zv-danger-soft text-zv-danger border border-zv-line-danger'
+                  : 'bg-zv-warning-soft text-zv-warning border border-zv-line-warning'
+              }`}
+            >
+              {issueCount}
+            </span>
+          )}
         </button>
       </div>
 
@@ -239,6 +349,7 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
           })
         ) : (
           <iframe
+            key={reloadNonce}
             src={activeUrl}
             title="Dev Preview"
             sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
@@ -248,18 +359,99 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
       </div>
 
       {isConsoleOpen && (
-        <div className="h-32 border-t border-zv-line bg-zv-code flex flex-col overflow-hidden text-[11px] font-mono shrink-0">
-          <div className="h-6 px-2.5 bg-zv-canvas border-b border-zv-line flex items-center justify-between text-zv-muted shrink-0">
-            <span className="font-semibold text-zv-primary">Local Console Log</span>
-            <span className="text-[10px] text-zv-muted">
-              {isLocal ? 'Attached to localhost' : 'Console capture attaches only to localhost previews'}
-            </span>
+        <div
+          data-testid="browser-console-drawer"
+          className="h-36 border-t border-zv-line bg-zv-code flex flex-col overflow-hidden text-[11px] font-mono shrink-0"
+        >
+          <div className="h-6 px-2.5 bg-zv-canvas border-b border-zv-line flex items-center justify-between text-zv-muted shrink-0 gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="font-semibold text-zv-primary font-sans text-[10.5px]">
+                {t('preview.console')}
+              </span>
+              {errorCount > 0 && (
+                <span className="text-[10px] text-zv-danger">
+                  {errorCount} err
+                </span>
+              )}
+              {warnCount > 0 && (
+                <span className="text-[10px] text-zv-warning">
+                  {warnCount} warn
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="text-[10px] text-zv-muted font-sans truncate max-w-[200px]">
+                {isLocal
+                  ? t('preview.attachedLocal')
+                  : t('preview.localOnlyConsole')}
+              </span>
+              <button
+                type="button"
+                data-testid="browser-console-clear-btn"
+                onClick={() => setConsoleLogs([])}
+                disabled={consoleLogs.length === 0}
+                className="p-0.5 rounded text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-default"
+                title={t('preview.clearConsole')}
+                aria-label={t('preview.clearConsole')}
+              >
+                <IconTrash size={11} />
+              </button>
+            </div>
           </div>
-          <div className="flex-1 p-2 overflow-y-auto space-y-1 text-zv-secondary scrollbar-thin">
+          <div className="flex-1 p-1.5 overflow-y-auto space-y-0.5 text-zv-secondary scrollbar-thin select-text">
             {consoleLogs.length === 0 ? (
               <div className="text-zv-muted italic p-2">Ready. Listening on {activeUrl}...</div>
             ) : (
-              consoleLogs.map((log, idx) => <div key={idx}>{log}</div>)
+              consoleLogs.map((entry) => {
+                const shortSource = formatConsoleSource(entry.source);
+                const locationText = shortSource
+                  ? `${shortSource}${entry.line ? `:${entry.line}` : ''}`
+                  : entry.line
+                  ? `:${entry.line}`
+                  : '';
+
+                return (
+                  <div
+                    key={entry.id}
+                    className={`flex items-start justify-between gap-2 px-1.5 py-0.5 rounded ${
+                      entry.level === 'error'
+                        ? 'bg-zv-danger-soft text-zv-danger'
+                        : entry.level === 'warn'
+                        ? 'bg-zv-warning-soft text-zv-warning'
+                        : 'hover:bg-zv-hover/50 text-zv-secondary'
+                    }`}
+                  >
+                    <div className="flex items-start gap-1.5 min-w-0 flex-1">
+                      <span
+                        className={`uppercase text-[9px] font-semibold px-1 py-0.25 rounded shrink-0 mt-0.5 ${
+                          entry.level === 'error'
+                            ? 'bg-zv-danger-solid/20 text-zv-danger'
+                            : entry.level === 'warn'
+                            ? 'bg-zv-warning-solid/20 text-zv-warning'
+                            : 'bg-zv-sunken text-zv-muted'
+                        }`}
+                      >
+                        {entry.level}
+                      </span>
+                      <span className="break-words whitespace-pre-wrap min-w-0 flex-1">
+                        {entry.message}
+                      </span>
+                    </div>
+                    {locationText && (
+                      <span
+                        className="text-[10px] text-zv-muted shrink-0 truncate max-w-[120px]"
+                        title={
+                          entry.source
+                            ? `${entry.source}${entry.line ? `:${entry.line}` : ''}`
+                            : locationText
+                        }
+                      >
+                        {locationText}
+                      </span>
+                    )}
+                  </div>
+                );
+              })
             )}
           </div>
         </div>
@@ -281,6 +473,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
 }) => {
   const t = useTranslator();
   const activeRailWidgetId = useStore($activeRailWidgetId);
+  const watches = useStore($watchesList);
   const [isTabMenuOpen, setIsTabMenuOpen] = useState(false);
   const tabMenuRef = useRef<HTMLDivElement | null>(null);
 
@@ -296,6 +489,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
   }, [isTabMenuOpen]);
 
   const normalizedTab = normalizeTab(activeTab);
+  const showWatchesTab = watches.length > 0 || normalizedTab === 'watches';
 
   const getTabLabelAndIcon = () => {
     switch (normalizedTab) {
@@ -313,7 +507,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
         return { label: t('common.studio'), icon: <IconCode size={14} stroke={1.4} className="text-zv-secondary" /> };
       case 'watches':
         return {
-          label: tSafe(t, 'watches.tabLabel', undefined, 'Watches'),
+          label: t('watches.tabLabel'),
           icon: <IconActivity size={14} stroke={1.4} className="text-zv-secondary" />,
         };
       case 'widget':
@@ -330,11 +524,15 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
     { id: 'changes', label: 'Changes', icon: <IconGitBranch size={13} stroke={1.4} /> },
     { id: 'session', label: t('common.session'), icon: <IconLayoutSidebar size={13} stroke={1.4} /> },
     { id: 'studio', label: t('common.studio'), icon: <IconCode size={13} stroke={1.4} /> },
-    {
-      id: 'watches',
-      label: tSafe(t, 'watches.tabLabel', undefined, 'Watches'),
-      icon: <IconActivity size={13} stroke={1.4} />,
-    },
+    ...(showWatchesTab
+      ? [
+          {
+            id: 'watches' as const,
+            label: t('watches.tabLabel'),
+            icon: <IconActivity size={13} stroke={1.4} />,
+          },
+        ]
+      : []),
     { id: 'widget', label: 'Surface', icon: <IconPuzzle size={13} stroke={1.4} /> },
   ];
 

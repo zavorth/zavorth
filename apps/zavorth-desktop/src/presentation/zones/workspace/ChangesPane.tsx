@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { useStore } from '@nanostores/react';
 import {
   IconGitBranch,
+  IconGitCommit,
   IconChevronDown,
   IconChevronRight,
   IconChevronUp,
@@ -13,36 +14,28 @@ import {
   IconSend,
   IconAlertCircle,
   IconX,
+  IconHistory,
+  IconFileSearch,
+  IconArrowLeft,
 } from '@tabler/icons-react';
 import {
   workspaceDiffStore,
   isLoadingDiffStore,
   loadWorkspaceDiff,
+  activeFileStore,
+  openFilesStore,
 } from '@/core/workspace/WorkspaceFilesBus';
 import { activeWorkspaceStore } from '@/core/session/SessionBus';
 import { desktopBridge } from '@/core/bridge/DesktopBridge';
 import { FileTypeIcon } from './FileTypeIcon';
-import { useToast, useTranslator, type MessageKey } from '@zavorth/ui';
-import type { WorkspaceDiffItem, WorkspaceDiffHunk } from '../../../../electron/bridge/IpcContracts';
-
-type SafeKey = MessageKey | (string & Record<never, never>);
-
-function tSafe(
-  t: (key: MessageKey, values?: Record<string, string | number>) => string,
-  key: SafeKey,
-  values?: Record<string, string | number>,
-  fallback?: string,
-): string {
-  try {
-    const res = (t as unknown as (k: string, v?: Record<string, string | number>) => string)(key, values);
-    if (!res || (res === key && fallback)) {
-      return fallback ?? String(key);
-    }
-    return res;
-  } catch {
-    return fallback || (key as string);
-  }
-}
+import { useToast, useTranslator } from '@zavorth/ui';
+import type {
+  WorkspaceDiffItem,
+  WorkspaceDiffHunk,
+  WorkspaceGitCommit,
+  WorkspaceGitCommitDetail,
+  WorkspaceGitBlameLine,
+} from '../../../../electron/bridge/IpcContracts';
 
 export const DIFF_CHUNK_SIZE = 100;
 
@@ -131,11 +124,13 @@ interface FileDiffCardProps {
   readonly isCollapsed: boolean;
   readonly isRevertArmed: boolean;
   readonly onToggle: () => void;
-  readonly onStage: (file: string) => void;
-  readonly onUnstage: (file: string) => void;
-  readonly onArmRevert: (file: string) => void;
-  readonly onConfirmRevert: (file: string) => void;
-  readonly onCancelRevert: () => void;
+  readonly onStage?: (file: string) => void;
+  readonly onUnstage?: (file: string) => void;
+  readonly onArmRevert?: (file: string) => void;
+  readonly onConfirmRevert?: (file: string) => void;
+  readonly onCancelRevert?: () => void;
+  readonly onInspectBlame?: (file: string) => void;
+  readonly readOnly?: boolean;
 }
 
 const FileDiffCard: React.FC<FileDiffCardProps> = ({
@@ -148,6 +143,8 @@ const FileDiffCard: React.FC<FileDiffCardProps> = ({
   onArmRevert,
   onConfirmRevert,
   onCancelRevert,
+  onInspectBlame,
+  readOnly = false,
 }) => {
   const t = useTranslator();
   const ext = (diffItem.file.split('.').pop() || '').toLowerCase();
@@ -174,62 +171,75 @@ const FileDiffCard: React.FC<FileDiffCardProps> = ({
             <span className="text-zv-danger">-{diffItem.deletions}</span>
           </div>
 
-          <div className="flex items-center gap-1 border-l border-zv-line pl-1.5 ml-1" onClick={(e) => e.stopPropagation()}>
-            <button
-              type="button"
-              onClick={() => onStage(diffItem.file)}
-              className="px-1.5 py-0.5 rounded text-[10px] bg-zv-sunken hover:bg-zv-hover border border-zv-line text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer"
-              title={tSafe(t, 'changes.stage', undefined, 'Stage')}
-            >
-              <IconPlus size={11} className="inline mr-0.5" />
-              <span>{tSafe(t, 'changes.stage', undefined, 'Stage')}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => onUnstage(diffItem.file)}
-              className="px-1.5 py-0.5 rounded text-[10px] bg-zv-sunken hover:bg-zv-hover border border-zv-line text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer"
-              title={tSafe(t, 'changes.unstage', undefined, 'Unstage')}
-            >
-              <IconMinus size={11} className="inline mr-0.5" />
-              <span>{tSafe(t, 'changes.unstage', undefined, 'Unstage')}</span>
-            </button>
-
-            {isRevertArmed ? (
-              <div className="flex items-center gap-1" data-testid="revert-confirm-group">
-                <button
-                  type="button"
-                  onClick={() => onConfirmRevert(diffItem.file)}
-                  data-testid="confirm-revert-file-btn"
-                  className="px-1.5 py-0.5 rounded text-[10px] font-sans font-medium bg-zv-danger-soft text-zv-danger border border-zv-line-danger hover:bg-zv-danger-solid hover:text-zv-danger-contrast transition-colors cursor-pointer"
-                  title={tSafe(t, 'changes.confirmRevert', undefined, 'Confirm?')}
-                >
-                  {tSafe(t, 'changes.confirmRevert', undefined, 'Confirm?')}
-                </button>
-                <button
-                  type="button"
-                  onClick={onCancelRevert}
-                  data-testid="cancel-revert-file-btn"
-                  className="p-0.5 rounded text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
-                  title={t('action.cancel')}
-                  aria-label={t('action.cancel')}
-                >
-                  <IconX size={11} />
-                </button>
-              </div>
-            ) : (
+          {!readOnly && onStage && onUnstage && onArmRevert && onConfirmRevert && onCancelRevert ? (
+            <div className="flex items-center gap-1 border-l border-zv-line pl-1.5 ml-1" onClick={(e) => e.stopPropagation()}>
               <button
                 type="button"
-                onClick={() => onArmRevert(diffItem.file)}
-                data-testid="revert-file-btn"
-                className="p-1 rounded text-zv-muted hover:text-zv-danger hover:bg-zv-hover transition-colors cursor-pointer"
-                title={tSafe(t, 'changes.revert', undefined, 'Revert')}
-                aria-label={tSafe(t, 'changes.revert', undefined, 'Revert')}
+                onClick={() => onStage(diffItem.file)}
+                className="px-1.5 py-0.5 rounded text-[10px] bg-zv-sunken hover:bg-zv-hover border border-zv-line text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer"
+                title={t('changes.stage')}
               >
-                <IconRotateClockwise size={12} />
+                <IconPlus size={11} className="inline mr-0.5" />
+                <span>{t('changes.stage')}</span>
               </button>
-            )}
-          </div>
+
+              <button
+                type="button"
+                onClick={() => onUnstage(diffItem.file)}
+                className="px-1.5 py-0.5 rounded text-[10px] bg-zv-sunken hover:bg-zv-hover border border-zv-line text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer"
+                title={t('changes.unstage')}
+              >
+                <IconMinus size={11} className="inline mr-0.5" />
+                <span>{t('changes.unstage')}</span>
+              </button>
+
+              {isRevertArmed ? (
+                <div className="flex items-center gap-1" data-testid="revert-confirm-group">
+                  <button
+                    type="button"
+                    onClick={() => onConfirmRevert(diffItem.file)}
+                    data-testid="confirm-revert-file-btn"
+                    className="px-1.5 py-0.5 rounded text-[10px] font-sans font-medium bg-zv-danger-soft text-zv-danger border border-zv-line-danger hover:bg-zv-danger-solid hover:text-zv-danger-contrast transition-colors cursor-pointer"
+                    title={t('changes.confirmRevert')}
+                  >
+                    {t('changes.confirmRevert')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onCancelRevert}
+                    data-testid="cancel-revert-file-btn"
+                    className="p-0.5 rounded text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                    title={t('action.cancel')}
+                    aria-label={t('action.cancel')}
+                  >
+                    <IconX size={11} />
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onArmRevert(diffItem.file)}
+                  data-testid="revert-file-btn"
+                  className="p-1 rounded text-zv-muted hover:text-zv-danger hover:bg-zv-hover transition-colors cursor-pointer"
+                  title={t('changes.revert')}
+                  aria-label={t('changes.revert')}
+                >
+                  <IconRotateClockwise size={12} />
+                </button>
+              )}
+            </div>
+          ) : onInspectBlame ? (
+            <div className="flex items-center gap-1 border-l border-zv-line pl-1.5 ml-1" onClick={(e) => e.stopPropagation()}>
+              <button
+                type="button"
+                onClick={() => onInspectBlame(diffItem.file)}
+                className="px-1.5 py-0.5 rounded text-[10px] font-sans bg-zv-sunken hover:bg-zv-hover border border-zv-line text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer"
+                title={t('changes.tabBlame')}
+              >
+                {t('changes.tabBlame')}
+              </button>
+            </div>
+          ) : null}
         </div>
       </div>
 
@@ -239,18 +249,328 @@ const FileDiffCard: React.FC<FileDiffCardProps> = ({
   );
 };
 
+// ============================================================================
+// Pure TS Multi-Lane Git Commit Graph Layout
+// ============================================================================
+
+type ChangesSubView = 'working' | 'history' | 'blame';
+
+interface GraphEdge {
+  readonly fromLane: number;
+  readonly toLane: number;
+  readonly colorLane: number;
+}
+
+interface CommitGraphRow {
+  readonly commit: WorkspaceGitCommit;
+  readonly lane: number;
+  readonly hasIncomingFromAbove: boolean;
+  readonly passThroughLanes: readonly number[];
+  readonly convergingLanes: readonly number[];
+  readonly outgoingEdges: readonly GraphEdge[];
+  readonly laneSpan: number;
+}
+
+const GRAPH_SERIES_TOKENS: readonly string[] = [
+  '--zv-alias-series-1',
+  '--zv-alias-series-2',
+  '--zv-alias-series-3',
+  '--zv-alias-series-4',
+  '--zv-alias-series-5',
+  '--zv-alias-series-6',
+];
+
+const GRAPH_ROW_HEIGHT = 40;
+const GRAPH_LANE_WIDTH = 14;
+const GRAPH_PAD_X = 9;
+
+function resolveCssToken(styles: CSSStyleDeclaration | null, tokenName: string, fallback: string): string {
+  if (!styles) return fallback;
+  const value = styles.getPropertyValue(tokenName).trim();
+  return value || fallback;
+}
+
+function laneCenterX(lane: number): number {
+  return GRAPH_PAD_X + lane * GRAPH_LANE_WIDTH;
+}
+
+/** Computes multi-lane parent-child graph positions and edges for a chronological commit list. */
+function buildCommitGraphLayout(commits: readonly WorkspaceGitCommit[]): {
+  readonly rows: readonly CommitGraphRow[];
+  readonly maxLanes: number;
+} {
+  const activeLanes: (string | null)[] = [];
+  const rows: CommitGraphRow[] = [];
+  let maxLanes = 1;
+
+  for (const commit of commits) {
+    const matchingIndices: number[] = [];
+    for (let i = 0; i < activeLanes.length; i++) {
+      if (activeLanes[i] === commit.sha) {
+        matchingIndices.push(i);
+      }
+    }
+
+    let lane: number;
+    if (matchingIndices.length > 0) {
+      lane = matchingIndices[0] ?? 0;
+    } else {
+      const emptyIdx = activeLanes.indexOf(null);
+      if (emptyIdx >= 0) {
+        lane = emptyIdx;
+      } else {
+        lane = activeLanes.length;
+        activeLanes.push(null);
+      }
+    }
+
+    const convergingLanes = matchingIndices.slice(1);
+    const passThroughLanes: number[] = [];
+    for (let i = 0; i < activeLanes.length; i++) {
+      if (i !== lane && activeLanes[i] !== null && activeLanes[i] !== commit.sha) {
+        passThroughLanes.push(i);
+      }
+      if (activeLanes[i] === commit.sha) {
+        activeLanes[i] = null;
+      }
+    }
+
+    const outgoingEdges: GraphEdge[] = [];
+    commit.parents.forEach((parentSha, parentIdx) => {
+      const existingParentLane = activeLanes.indexOf(parentSha);
+      if (existingParentLane >= 0) {
+        outgoingEdges.push({
+          fromLane: lane,
+          toLane: existingParentLane,
+          colorLane: parentIdx === 0 ? lane : existingParentLane,
+        });
+        return;
+      }
+
+      if (parentIdx === 0 && activeLanes[lane] === null) {
+        activeLanes[lane] = parentSha;
+        outgoingEdges.push({
+          fromLane: lane,
+          toLane: lane,
+          colorLane: lane,
+        });
+        return;
+      }
+
+      let targetLane = activeLanes.indexOf(null);
+      if (targetLane < 0) {
+        targetLane = activeLanes.length;
+        activeLanes.push(parentSha);
+      } else {
+        activeLanes[targetLane] = parentSha;
+      }
+      outgoingEdges.push({
+        fromLane: lane,
+        toLane: targetLane,
+        colorLane: targetLane,
+      });
+    });
+
+    while (activeLanes.length > 0 && activeLanes[activeLanes.length - 1] === null) {
+      activeLanes.pop();
+    }
+
+    const rowMaxLane = Math.max(
+      lane + 1,
+      activeLanes.length,
+      ...passThroughLanes.map((l) => l + 1),
+      ...convergingLanes.map((l) => l + 1),
+      ...outgoingEdges.map((e) => Math.max(e.fromLane, e.toLane) + 1),
+    );
+    if (rowMaxLane > maxLanes) {
+      maxLanes = rowMaxLane;
+    }
+
+    rows.push({
+      commit,
+      lane,
+      hasIncomingFromAbove: matchingIndices.length > 0,
+      passThroughLanes,
+      convergingLanes,
+      outgoingEdges,
+      laneSpan: rowMaxLane,
+    });
+  }
+
+  return { rows, maxLanes };
+}
+
+interface CommitGraphCellProps {
+  readonly row: CommitGraphRow;
+  readonly maxLanes: number;
+  readonly isSelected: boolean;
+}
+
+const CommitGraphCell: React.FC<CommitGraphCellProps> = ({ row, maxLanes, isSelected }) => {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [themeRevision, setThemeRevision] = useState(0);
+  const width = Math.max(24, maxLanes * GRAPH_LANE_WIDTH + GRAPH_PAD_X * 2);
+
+  useEffect(() => {
+    if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return;
+    const observer = new MutationObserver(() => {
+      setThemeRevision((prev) => prev + 1);
+    });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class', 'data-theme', 'data-zv-mode', 'style'],
+    });
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(GRAPH_ROW_HEIGHT * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, width, GRAPH_ROW_HEIGHT);
+
+    const styles = typeof window !== 'undefined' ? window.getComputedStyle(canvas) : null;
+    const palette = GRAPH_SERIES_TOKENS.map((token) =>
+      resolveCssToken(styles, token, 'rgb(161, 161, 170)'),
+    );
+    const canvasSurface = resolveCssToken(styles, '--zv-alias-surface-canvas', 'rgb(24, 24, 27)');
+    const laneStroke = (lane: number): string =>
+      palette[Math.abs(lane) % palette.length] ?? 'rgb(161, 161, 170)';
+
+    const cy = GRAPH_ROW_HEIGHT / 2;
+    const nodeX = laneCenterX(row.lane);
+    const nodeColor = laneStroke(row.lane);
+    const isMerge = row.commit.parents.length > 1;
+
+    ctx.lineCap = 'round';
+
+    // Active pass-through vertical lanes
+    for (const lane of row.passThroughLanes) {
+      const x = laneCenterX(lane);
+      ctx.save();
+      ctx.globalAlpha = 0.7;
+      ctx.strokeStyle = laneStroke(lane);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, GRAPH_ROW_HEIGHT);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Incoming line from above into this commit's lane if a branch was already open
+    if (row.hasIncomingFromAbove) {
+      ctx.save();
+      ctx.globalAlpha = 0.75;
+      ctx.strokeStyle = nodeColor;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(nodeX, 0);
+      ctx.lineTo(nodeX, cy);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Converging duplicate lanes into this commit
+    for (const fromLane of row.convergingLanes) {
+      const fx = laneCenterX(fromLane);
+      ctx.save();
+      ctx.globalAlpha = 0.75;
+      ctx.strokeStyle = laneStroke(fromLane);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(fx, 0);
+      ctx.bezierCurveTo(fx, cy * 0.65, nodeX, cy * 0.35, nodeX, cy);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Outgoing edges to parent commits
+    for (const edge of row.outgoingEdges) {
+      const fx = laneCenterX(edge.fromLane);
+      const tx = laneCenterX(edge.toLane);
+      ctx.save();
+      ctx.globalAlpha = 0.85;
+      ctx.strokeStyle = laneStroke(edge.colorLane);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(fx, cy);
+      if (fx === tx) {
+        ctx.lineTo(tx, GRAPH_ROW_HEIGHT);
+      } else {
+        const midY1 = cy + (GRAPH_ROW_HEIGHT - cy) * 0.65;
+        const midY2 = cy + (GRAPH_ROW_HEIGHT - cy) * 0.35;
+        ctx.bezierCurveTo(fx, midY1, tx, midY2, tx, GRAPH_ROW_HEIGHT);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Commit node circle
+    const radius = isSelected ? 4.5 : isMerge ? 4 : 3.25;
+    ctx.beginPath();
+    ctx.arc(nodeX, cy, radius, 0, Math.PI * 2);
+    ctx.fillStyle = isMerge ? canvasSurface : nodeColor;
+    ctx.fill();
+    ctx.lineWidth = isMerge || isSelected ? 2 : 1.5;
+    ctx.strokeStyle = nodeColor;
+    ctx.stroke();
+  }, [row, maxLanes, isSelected, width, themeRevision]);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      width={width}
+      height={GRAPH_ROW_HEIGHT}
+      style={{ width: `${width}px`, height: `${GRAPH_ROW_HEIGHT}px` }}
+      className="shrink-0 block"
+      aria-hidden="true"
+    />
+  );
+};
+
+// ============================================================================
+// ChangesPane Main Component
+// ============================================================================
+
 export const ChangesPane: React.FC = () => {
   const t = useTranslator();
   const toast = useToast();
   const diffState = useStore(workspaceDiffStore);
   const isLoading = useStore(isLoadingDiffStore);
   const activeWorkspace = useStore(activeWorkspaceStore);
+  const activeOpenFile = useStore(activeFileStore);
+  const openFiles = useStore(openFilesStore);
 
+  const [subView, setSubView] = useState<ChangesSubView>('working');
   const [collapsedFiles, setCollapsedFiles] = useState<Record<string, boolean>>({});
   const [commitMessage, setCommitMessage] = useState('');
   const [isCommitting, setIsCommitting] = useState(false);
   const [armedRevertFile, setArmedRevertFile] = useState<string | null>(null);
   const revertTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // History state
+  const [commits, setCommits] = useState<readonly WorkspaceGitCommit[]>([]);
+  const [isLoadingHistory, setIsLoadingHistory] = useState(false);
+  const [historyError, setHistoryError] = useState<string | null>(null);
+  const [selectedCommitSha, setSelectedCommitSha] = useState<string | null>(null);
+  const [commitDetail, setCommitDetail] = useState<WorkspaceGitCommitDetail | null>(null);
+  const [isLoadingDetail, setIsLoadingDetail] = useState(false);
+  const [detailError, setDetailError] = useState<string | null>(null);
+  const [collapsedCommitFiles, setCollapsedCommitFiles] = useState<Record<string, boolean>>({});
+
+  // Blame state
+  const [blameFileInput, setBlameFileInput] = useState('');
+  const [activeBlameFile, setActiveBlameFile] = useState<string | null>(null);
+  const [blameLines, setBlameLines] = useState<readonly WorkspaceGitBlameLine[]>([]);
+  const [isLoadingBlame, setIsLoadingBlame] = useState(false);
+  const [blameError, setBlameError] = useState<string | null>(null);
 
   const clearArmedRevert = useCallback(() => {
     if (revertTimerRef.current) {
@@ -281,6 +601,12 @@ export const ChangesPane: React.FC = () => {
 
   useEffect(() => {
     loadWorkspaceDiff(activeWorkspace.path || undefined);
+    setCommits([]);
+    setSelectedCommitSha(null);
+    setCommitDetail(null);
+    setHistoryError(null);
+    setBlameLines([]);
+    setBlameError(null);
   }, [activeWorkspace.path]);
 
   // Auto-collapse when files > 25 or file hunks > 400
@@ -299,8 +625,139 @@ export const ChangesPane: React.FC = () => {
     }
   }, [diffState]);
 
+  const loadHistory = useCallback(async () => {
+    setIsLoadingHistory(true);
+    setHistoryError(null);
+    try {
+      const res = await desktopBridge.workspaceGitOp({
+        op: 'log',
+        cwd: activeWorkspace.path || undefined,
+        limit: 40,
+      });
+      if (res.ok && Array.isArray(res.commits)) {
+        setCommits(res.commits);
+      } else {
+        setCommits([]);
+        setHistoryError(
+          res.error || t('changes.historyUnavailable'),
+        );
+      }
+    } catch (err) {
+      setCommits([]);
+      setHistoryError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setIsLoadingHistory(false);
+    }
+  }, [activeWorkspace.path, t]);
+
+  const loadCommitDetail = useCallback(
+    async (sha: string) => {
+      setSelectedCommitSha(sha);
+      setIsLoadingDetail(true);
+      setDetailError(null);
+      setCollapsedCommitFiles({});
+      try {
+        const res = await desktopBridge.workspaceGitOp({
+          op: 'commit-detail',
+          cwd: activeWorkspace.path || undefined,
+          sha,
+        });
+        if (res.ok && res.commitDetail) {
+          setCommitDetail(res.commitDetail);
+        } else {
+          setCommitDetail(null);
+          setDetailError(res.error || 'Failed to load commit details');
+        }
+      } catch (err) {
+        setCommitDetail(null);
+        setDetailError(err instanceof Error ? err.message : String(err));
+      } finally {
+        setIsLoadingDetail(false);
+      }
+    },
+    [activeWorkspace.path],
+  );
+
+  const loadBlame = useCallback(
+    async (targetFile: string) => {
+      const normalized = targetFile.trim();
+      if (!normalized) return;
+      setBlameFileInput(normalized);
+      setActiveBlameFile(normalized);
+      setIsLoadingBlame(true);
+      setBlameError(null);
+      try {
+        const res = await desktopBridge.workspaceGitOp({
+          op: 'blame',
+          cwd: activeWorkspace.path || undefined,
+          filePath: normalized,
+        });
+        if (res.ok && Array.isArray(res.blameLines)) {
+          setBlameLines(res.blameLines);
+        } else {
+          setBlameLines([]);
+          setBlameError(
+            res.error || t('changes.blameUnavailable'),
+          );
+        }
+      } catch (err) {
+        setBlameLines([]);
+        setBlameError(err instanceof Error ? err.message : String(err));
+      } finally {
+        setIsLoadingBlame(false);
+      }
+    },
+    [activeWorkspace.path, t],
+  );
+
+  useEffect(() => {
+    if (subView === 'history' && commits.length === 0 && !isLoadingHistory && !historyError) {
+      void loadHistory();
+    }
+  }, [subView, commits.length, isLoadingHistory, historyError, loadHistory]);
+
+  const candidateBlameFiles = useMemo(() => {
+    const seen = new Set<string>();
+    const list: string[] = [];
+    if (activeOpenFile?.relativePath && !seen.has(activeOpenFile.relativePath)) {
+      seen.add(activeOpenFile.relativePath);
+      list.push(activeOpenFile.relativePath);
+    }
+    for (const openDoc of openFiles) {
+      if (openDoc.relativePath && !seen.has(openDoc.relativePath)) {
+        seen.add(openDoc.relativePath);
+        list.push(openDoc.relativePath);
+      }
+    }
+    for (const diffItem of diffState?.files ?? []) {
+      if (diffItem.file && !seen.has(diffItem.file)) {
+        seen.add(diffItem.file);
+        list.push(diffItem.file);
+      }
+    }
+    return list;
+  }, [activeOpenFile, openFiles, diffState]);
+
+  useEffect(() => {
+    if (subView === 'blame' && !activeBlameFile && candidateBlameFiles.length > 0) {
+      const firstCandidate = candidateBlameFiles[0];
+      if (firstCandidate) {
+        void loadBlame(firstCandidate);
+      }
+    }
+  }, [subView, activeBlameFile, candidateBlameFiles, loadBlame]);
+
   const handleRefresh = () => {
-    loadWorkspaceDiff(activeWorkspace.path || undefined);
+    if (subView === 'working') {
+      loadWorkspaceDiff(activeWorkspace.path || undefined);
+    } else if (subView === 'history') {
+      void loadHistory();
+      if (selectedCommitSha) {
+        void loadCommitDetail(selectedCommitSha);
+      }
+    } else if (subView === 'blame' && (activeBlameFile || blameFileInput.trim())) {
+      void loadBlame(activeBlameFile || blameFileInput.trim());
+    }
   };
 
   const allCollapsed =
@@ -333,7 +790,7 @@ export const ChangesPane: React.FC = () => {
         filePath: file,
       });
       if (res.ok) {
-        handleRefresh();
+        loadWorkspaceDiff(activeWorkspace.path || undefined);
       } else {
         toast.error(res.error || 'Failed to stage file');
       }
@@ -350,7 +807,7 @@ export const ChangesPane: React.FC = () => {
         filePath: file,
       });
       if (res.ok) {
-        handleRefresh();
+        loadWorkspaceDiff(activeWorkspace.path || undefined);
       } else {
         toast.error(res.error || 'Failed to unstage file');
       }
@@ -368,7 +825,7 @@ export const ChangesPane: React.FC = () => {
         filePath: file,
       });
       if (res.ok) {
-        handleRefresh();
+        loadWorkspaceDiff(activeWorkspace.path || undefined);
         toast.success(`Reverted ${file}`);
       } else {
         toast.error(res.error || 'Failed to revert file');
@@ -390,7 +847,10 @@ export const ChangesPane: React.FC = () => {
       });
       if (res.ok) {
         setCommitMessage('');
-        handleRefresh();
+        loadWorkspaceDiff(activeWorkspace.path || undefined);
+        if (commits.length > 0) {
+          void loadHistory();
+        }
         toast.success(`Committed: ${res.commitSha?.slice(0, 7) || 'ok'}`);
       } else {
         toast.error(res.error || 'Commit failed');
@@ -402,131 +862,495 @@ export const ChangesPane: React.FC = () => {
     }
   };
 
+  const handleInspectBlameForFile = (filePath: string) => {
+    setSubView('blame');
+    void loadBlame(filePath);
+  };
+
+  const graphLayout = useMemo(() => buildCommitGraphLayout(commits), [commits]);
+
   const totalDiffLines = diffState?.files.reduce((sum, f) => sum + f.hunks.length, 0) ?? 0;
   const isLargeDiff = totalDiffLines > 400 || (diffState?.files.length ?? 0) > 25;
+  const isRefreshing =
+    (subView === 'working' && isLoading) ||
+    (subView === 'history' && (isLoadingHistory || isLoadingDetail)) ||
+    (subView === 'blame' && isLoadingBlame);
 
   return (
     <div className="flex-1 flex flex-col min-h-0 bg-zv-canvas overflow-hidden select-none">
-      {/* Top Status & Controls Header */}
-      <div className="h-8 px-3 bg-zv-canvas border-b border-zv-line flex items-center justify-between text-[11px] shrink-0">
-        {/* Left: main -> working tree  3 files +4 -2 */}
-        <div className="flex items-center gap-2 truncate">
-          <div className="flex items-center gap-1 text-zv-secondary font-medium">
-            <IconGitBranch size={13} className="text-zv-accent" />
-            <span>{diffState?.branch || 'main'}</span>
+      {/* Top Status & 3-way Sub-View Switcher Header */}
+      <div className="h-9 px-3 bg-zv-canvas border-b border-zv-line flex items-center justify-between gap-2 text-[11px] shrink-0">
+        {/* Left: Branch badge + 3-way Switcher */}
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="flex items-center gap-1 text-zv-secondary font-medium truncate max-w-[110px]">
+            <IconGitBranch size={13} className="text-zv-accent shrink-0" />
+            <span className="truncate">{diffState?.branch || 'main'}</span>
           </div>
-          <span className="text-zv-disabled">→</span>
-          <span className="text-zv-secondary">{t('workspace.changes.workingTree')}</span>
 
-          <span className="text-zv-disabled mx-0.5">·</span>
-          <span className="text-zv-muted">{diffState?.files.length ?? 0} files</span>
-
-          <div className="flex items-center gap-1 ml-1 font-mono font-medium">
-            <span className="text-zv-success">+{diffState?.totalAdditions ?? 0}</span>
-            <span className="text-zv-danger">-{diffState?.totalDeletions ?? 0}</span>
+          <div
+            role="tablist"
+            aria-label={t('changes.viewSwitcher')}
+            className="flex items-center bg-zv-sunken border border-zv-line rounded-md p-0.5 shrink-0"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={subView === 'working'}
+              data-testid="changes-tab-working"
+              onClick={() => setSubView('working')}
+              className={`px-2 py-0.5 rounded text-[10.5px] transition-colors cursor-pointer ${
+                subView === 'working'
+                  ? 'bg-zv-raised text-zv-primary font-medium'
+                  : 'text-zv-muted hover:text-zv-primary'
+              }`}
+            >
+              {t('changes.tabWorking')}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={subView === 'history'}
+              data-testid="changes-tab-history"
+              onClick={() => setSubView('history')}
+              className={`px-2 py-0.5 rounded text-[10.5px] transition-colors cursor-pointer ${
+                subView === 'history'
+                  ? 'bg-zv-raised text-zv-primary font-medium'
+                  : 'text-zv-muted hover:text-zv-primary'
+              }`}
+            >
+              {t('changes.tabHistory')}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={subView === 'blame'}
+              data-testid="changes-tab-blame"
+              onClick={() => setSubView('blame')}
+              className={`px-2 py-0.5 rounded text-[10.5px] transition-colors cursor-pointer ${
+                subView === 'blame'
+                  ? 'bg-zv-raised text-zv-primary font-medium'
+                  : 'text-zv-muted hover:text-zv-primary'
+              }`}
+            >
+              {t('changes.tabBlame')}
+            </button>
           </div>
         </div>
 
-        {/* Right: Collapse/Expand All & Refresh */}
-        <div className="flex items-center gap-1 text-zv-muted">
-          <button
-            type="button"
-            onClick={toggleAll}
-            className="p-1 rounded hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
-            title={
-              allCollapsed
-                ? tSafe(t, 'changes.expandAll', undefined, 'Expand all')
-                : tSafe(t, 'changes.collapseAll', undefined, 'Collapse all')
-            }
-          >
-            {allCollapsed ? <IconChevronDown size={13} /> : <IconChevronUp size={13} />}
-          </button>
+        {/* Right: Contextual metrics + controls */}
+        <div className="flex items-center gap-1.5 text-zv-muted shrink-0">
+          {subView === 'working' && (
+            <>
+              <span className="text-zv-muted hidden sm:inline">
+                {diffState?.files.length ?? 0} files
+              </span>
+              <div className="flex items-center gap-1 font-mono font-medium">
+                <span className="text-zv-success">+{diffState?.totalAdditions ?? 0}</span>
+                <span className="text-zv-danger">-{diffState?.totalDeletions ?? 0}</span>
+              </div>
+              <button
+                type="button"
+                onClick={toggleAll}
+                className="p-1 rounded hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
+                title={
+                  allCollapsed
+                    ? t('changes.expandAll')
+                    : t('changes.collapseAll')
+                }
+              >
+                {allCollapsed ? <IconChevronDown size={13} /> : <IconChevronUp size={13} />}
+              </button>
+            </>
+          )}
+
+          {subView === 'history' && commits.length > 0 && (
+            <span className="text-[10.5px] text-zv-muted font-mono">
+              {t('changes.commitsCount', { count: commits.length })}
+            </span>
+          )}
+
+          {subView === 'blame' && blameLines.length > 0 && (
+            <span className="text-[10.5px] text-zv-muted font-mono">
+              {t('changes.blameLinesCount', { count: blameLines.length })}
+            </span>
+          )}
+
           <button
             type="button"
             onClick={handleRefresh}
             className="p-1 rounded hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
             title={t('workspace.changes.refresh')}
           >
-            <IconRefresh size={13} className={isLoading ? 'animate-spin' : ''} />
+            <IconRefresh size={13} className={isRefreshing ? 'animate-spin' : ''} />
           </button>
         </div>
       </div>
 
-      {/* Large diff protective notification banner */}
-      {isLargeDiff && (
-        <div
-          data-testid="large-diff-banner"
-          className="px-3 py-1.5 bg-zv-sunken border-b border-zv-line text-zv-secondary flex items-center gap-2 text-[11px] font-mono shrink-0"
-        >
-          <IconAlertCircle size={13} className="text-zv-accent shrink-0" />
-          <span>
-            {tSafe(
-              t,
-              'changes.largeChunkBanner',
-              { lines: totalDiffLines },
-              `Large diff (${totalDiffLines} lines) — rendered incrementally`
+      {/* ===================================================================== */}
+      {/* SUB-VIEW: WORKING                                                     */}
+      {/* ===================================================================== */}
+      {subView === 'working' && (
+        <>
+          {isLargeDiff && (
+            <div
+              data-testid="large-diff-banner"
+              className="px-3 py-1.5 bg-zv-sunken border-b border-zv-line text-zv-secondary flex items-center gap-2 text-[11px] font-mono shrink-0"
+            >
+              <IconAlertCircle size={13} className="text-zv-accent shrink-0" />
+              <span>
+                {t('changes.largeChunkBanner', { lines: totalDiffLines })}
+              </span>
+            </div>
+          )}
+
+          {/* Commit Input Bar */}
+          <div className="px-3 py-1.5 bg-zv-raised/40 border-b border-zv-line flex items-center gap-2 shrink-0">
+            <input
+              type="text"
+              value={commitMessage}
+              onChange={(e) => setCommitMessage(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  void handleCommit();
+                }
+              }}
+              placeholder={t('changes.commitPlaceholder')}
+              className="flex-1 bg-zv-canvas border border-zv-line rounded px-2 py-1 text-[11px] text-zv-primary placeholder-zv-muted outline-none focus:border-zv-line-accent"
+            />
+            <button
+              type="button"
+              onClick={handleCommit}
+              disabled={!commitMessage.trim() || isCommitting}
+              className="flex items-center gap-1 px-2.5 py-1 rounded bg-zv-accent-solid text-zv-accent-contrast font-medium text-[11px] transition-opacity cursor-pointer disabled:opacity-50"
+              title={t('changes.commit')}
+            >
+              <IconSend size={11} className={isCommitting ? 'animate-spin' : ''} />
+              <span>{t('changes.commit')}</span>
+            </button>
+          </div>
+
+          {/* Changed Files Cards Container */}
+          <div className="flex-1 overflow-y-auto p-3 space-y-3 scrollbar-thin scrollbar-thumb-zv-scrollbar">
+            {isLoading ? (
+              <div className="flex items-center justify-center p-12 text-zv-muted text-[11.5px] gap-2">
+                <IconRefresh size={14} className="animate-spin" />
+                <span>{t('workspace.changes.calculating')}</span>
+              </div>
+            ) : !diffState || diffState.files.length === 0 ? (
+              <div className="flex flex-col items-center justify-center p-12 text-center text-zv-muted">
+                <IconCheck size={32} className="text-zv-success mb-2" />
+                <p className="text-[12px] font-medium text-zv-primary">{t('workspace.changes.clean')}</p>
+                <p className="text-[11px] text-zv-disabled mt-0.5">{t('workspace.changes.cleanBody')}</p>
+              </div>
+            ) : (
+              diffState.files.map((item) => (
+                <FileDiffCard
+                  key={item.file}
+                  diffItem={item}
+                  isCollapsed={Boolean(collapsedFiles[item.file])}
+                  isRevertArmed={armedRevertFile === item.file}
+                  onToggle={() => toggleFile(item.file)}
+                  onStage={handleStage}
+                  onUnstage={handleUnstage}
+                  onArmRevert={handleArmRevert}
+                  onConfirmRevert={(file) => void handleRevert(file)}
+                  onCancelRevert={clearArmedRevert}
+                />
+              ))
             )}
-          </span>
+          </div>
+        </>
+      )}
+
+      {/* ===================================================================== */}
+      {/* SUB-VIEW: HISTORY (Multi-lane SVG Graph + Commit Detail)              */}
+      {/* ===================================================================== */}
+      {subView === 'history' && (
+        <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
+          {selectedCommitSha ? (
+            <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
+              {/* Commit Detail Header */}
+              <div className="px-3 py-2 bg-zv-raised/50 border-b border-zv-line flex items-center justify-between gap-2 shrink-0">
+                <button
+                  type="button"
+                  data-testid="history-back-btn"
+                  onClick={() => {
+                    setSelectedCommitSha(null);
+                    setCommitDetail(null);
+                    setDetailError(null);
+                  }}
+                  className="flex items-center gap-1 px-2 py-0.5 rounded bg-zv-sunken hover:bg-zv-hover border border-zv-line text-zv-secondary hover:text-zv-primary text-[11px] transition-colors cursor-pointer"
+                >
+                  <IconArrowLeft size={12} />
+                  <span>{t('changes.backToHistory')}</span>
+                </button>
+                <span className="font-mono text-[11px] text-zv-muted">
+                  {selectedCommitSha.slice(0, 7)}
+                </span>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-3 space-y-3 scrollbar-thin scrollbar-thumb-zv-scrollbar">
+                {isLoadingDetail ? (
+                  <div className="flex items-center justify-center p-10 text-zv-muted text-[11.5px] gap-2">
+                    <IconRefresh size={14} className="animate-spin" />
+                    <span>{t('changes.historyLoading')}</span>
+                  </div>
+                ) : detailError ? (
+                  <div className="p-4 rounded-lg bg-zv-raised border border-zv-line text-zv-secondary text-[11.5px] flex items-center gap-2">
+                    <IconAlertCircle size={14} className="text-zv-danger shrink-0" />
+                    <span>{detailError}</span>
+                  </div>
+                ) : commitDetail ? (
+                  <>
+                    <div className="p-3 rounded-lg bg-zv-raised border border-zv-line space-y-1.5 select-text">
+                      <div className="flex items-start justify-between gap-2">
+                        <h3 className="text-[12.5px] font-medium text-zv-primary leading-snug">
+                          {commitDetail.commit.subject}
+                        </h3>
+                        <span className="font-mono text-[10.5px] px-1.5 py-0.5 rounded bg-zv-sunken border border-zv-line text-zv-secondary shrink-0">
+                          {commitDetail.commit.shortSha}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2 text-[11px] text-zv-muted">
+                        <span>{commitDetail.commit.author}</span>
+                        <span>·</span>
+                        <span>{commitDetail.commit.relativeDate}</span>
+                        <span>·</span>
+                        <span>
+                          {t('changes.commitFiles', { count: commitDetail.files.length })}
+                        </span>
+                      </div>
+                      {commitDetail.commit.refs.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-1 pt-1">
+                          {commitDetail.commit.refs.map((refName) => (
+                            <span
+                              key={refName}
+                              className={`px-1.5 py-0.5 rounded text-[10px] font-mono border ${
+                                refName.includes('HEAD')
+                                  ? 'bg-zv-accent-soft text-zv-accent border-zv-line-accent'
+                                  : 'bg-zv-sunken text-zv-secondary border-zv-line'
+                              }`}
+                            >
+                              {refName}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {commitDetail.files.map((item) => (
+                      <FileDiffCard
+                        key={item.file}
+                        diffItem={item}
+                        isCollapsed={Boolean(collapsedCommitFiles[item.file])}
+                        isRevertArmed={false}
+                        readOnly={true}
+                        onToggle={() =>
+                          setCollapsedCommitFiles((prev) => ({
+                            ...prev,
+                            [item.file]: !prev[item.file],
+                          }))
+                        }
+                        onInspectBlame={handleInspectBlameForFile}
+                      />
+                    ))}
+                  </>
+                ) : null}
+              </div>
+            </div>
+          ) : (
+            <div className="flex-1 overflow-y-auto scrollbar-thin scrollbar-thumb-zv-scrollbar">
+              {isLoadingHistory ? (
+                <div className="flex items-center justify-center p-12 text-zv-muted text-[11.5px] gap-2">
+                  <IconRefresh size={14} className="animate-spin" />
+                  <span>{t('changes.historyLoading')}</span>
+                </div>
+              ) : historyError ? (
+                <div className="flex flex-col items-center justify-center p-12 text-center text-zv-muted gap-2">
+                  <IconHistory size={28} className="text-zv-disabled" />
+                  <p className="text-[12px] font-medium text-zv-primary">
+                    {t('changes.historyUnavailable')}
+                  </p>
+                  <p className="text-[11px] text-zv-disabled max-w-xs">{historyError}</p>
+                </div>
+              ) : graphLayout.rows.length === 0 ? (
+                <div className="flex flex-col items-center justify-center p-12 text-center text-zv-muted gap-2">
+                  <IconGitCommit size={28} className="text-zv-disabled" />
+                  <p className="text-[12px] font-medium text-zv-primary">
+                    {t('changes.historyEmpty')}
+                  </p>
+                </div>
+              ) : (
+                <div className="divide-y divide-zv-line-subtle" data-testid="git-history-list">
+                  {graphLayout.rows.map((row) => {
+                    const isSelected = selectedCommitSha === row.commit.sha;
+                    return (
+                      <button
+                        key={row.commit.sha}
+                        type="button"
+                        data-testid={`git-history-row-${row.commit.shortSha}`}
+                        onClick={() => void loadCommitDetail(row.commit.sha)}
+                        className={`w-full flex items-center text-left px-2 hover:bg-zv-hover transition-colors cursor-pointer ${
+                          isSelected ? 'bg-zv-selected' : 'bg-transparent'
+                        }`}
+                        style={{ height: `${GRAPH_ROW_HEIGHT}px` }}
+                      >
+                        <CommitGraphCell
+                          row={row}
+                          maxLanes={graphLayout.maxLanes}
+                          isSelected={isSelected}
+                        />
+                        <div className="flex-1 min-w-0 pl-2 pr-1 flex flex-col justify-center">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className="font-mono text-[10.5px] text-zv-muted shrink-0">
+                              {row.commit.shortSha}
+                            </span>
+                            {row.commit.refs.slice(0, 2).map((refName) => (
+                              <span
+                                key={refName}
+                                className={`px-1 py-0 rounded text-[9.5px] font-mono border shrink-0 truncate max-w-[90px] ${
+                                  refName.includes('HEAD')
+                                    ? 'bg-zv-accent-soft text-zv-accent border-zv-line-accent'
+                                    : 'bg-zv-sunken text-zv-secondary border-zv-line'
+                                }`}
+                              >
+                                {refName}
+                              </span>
+                            ))}
+                            <span className="text-[11.5px] text-zv-primary font-medium truncate">
+                              {row.commit.subject}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-1.5 text-[10px] text-zv-muted truncate">
+                            <span className="truncate">{row.commit.author}</span>
+                            <span>·</span>
+                            <span className="shrink-0">{row.commit.relativeDate}</span>
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
 
-      {/* Commit Input Bar */}
-      <div className="px-3 py-1.5 bg-zv-raised/40 border-b border-zv-line flex items-center gap-2 shrink-0">
-        <input
-          type="text"
-          value={commitMessage}
-          onChange={(e) => setCommitMessage(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
+      {/* ===================================================================== */}
+      {/* SUB-VIEW: BLAME                                                       */}
+      {/* ===================================================================== */}
+      {subView === 'blame' && (
+        <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
+          {/* File Picker / Input Bar */}
+          <form
+            onSubmit={(e) => {
               e.preventDefault();
-              void handleCommit();
-            }
-          }}
-          placeholder={tSafe(t, 'changes.commitPlaceholder', undefined, 'Commit message...')}
-          className="flex-1 bg-zv-canvas border border-zv-line rounded px-2 py-1 text-[11px] text-zv-primary placeholder-zv-muted outline-none focus:border-zv-line-accent"
-        />
-        <button
-          type="button"
-          onClick={handleCommit}
-          disabled={!commitMessage.trim() || isCommitting}
-          className="flex items-center gap-1 px-2.5 py-1 rounded bg-zv-accent-solid text-zv-accent-contrast font-medium text-[11px] transition-opacity cursor-pointer disabled:opacity-50"
-          title={tSafe(t, 'changes.commit', undefined, 'Commit')}
-        >
-          <IconSend size={11} className={isCommitting ? 'animate-spin' : ''} />
-          <span>{tSafe(t, 'changes.commit', undefined, 'Commit')}</span>
-        </button>
-      </div>
+              void loadBlame(blameFileInput);
+            }}
+            className="px-3 py-1.5 bg-zv-raised/40 border-b border-zv-line flex items-center gap-2 shrink-0"
+          >
+            {candidateBlameFiles.length > 0 && (
+              <select
+                aria-label={t('changes.blameSelectFile')}
+                value={candidateBlameFiles.includes(activeBlameFile ?? '') ? (activeBlameFile ?? '') : ''}
+                onChange={(e) => {
+                  if (e.target.value) {
+                    void loadBlame(e.target.value);
+                  }
+                }}
+                className="max-w-[160px] bg-zv-canvas border border-zv-line rounded px-2 py-1 text-[11px] text-zv-secondary outline-none focus:border-zv-line-accent cursor-pointer"
+              >
+                <option value="" disabled>
+                  {t('changes.blameSelectFile')}
+                </option>
+                {candidateBlameFiles.map((filePath) => (
+                  <option key={filePath} value={filePath}>
+                    {filePath}
+                  </option>
+                ))}
+              </select>
+            )}
 
-      {/* Changed Files Cards Container */}
-      <div className="flex-1 overflow-y-auto p-3 space-y-3 scrollbar-thin scrollbar-thumb-zv-scrollbar">
-        {isLoading ? (
-          <div className="flex items-center justify-center p-12 text-zv-muted text-[11.5px] gap-2">
-            <IconRefresh size={14} className="animate-spin" />
-            <span>{t('workspace.changes.calculating')}</span>
-          </div>
-        ) : !diffState || diffState.files.length === 0 ? (
-          <div className="flex flex-col items-center justify-center p-12 text-center text-zv-muted">
-            <IconCheck size={32} className="text-zv-success mb-2" />
-            <p className="text-[12px] font-medium text-zv-primary">{t('workspace.changes.clean')}</p>
-            <p className="text-[11px] text-zv-disabled mt-0.5">{t('workspace.changes.cleanBody')}</p>
-          </div>
-        ) : (
-          diffState.files.map((item) => (
-            <FileDiffCard
-              key={item.file}
-              diffItem={item}
-              isCollapsed={Boolean(collapsedFiles[item.file])}
-              isRevertArmed={armedRevertFile === item.file}
-              onToggle={() => toggleFile(item.file)}
-              onStage={handleStage}
-              onUnstage={handleUnstage}
-              onArmRevert={handleArmRevert}
-              onConfirmRevert={(file) => void handleRevert(file)}
-              onCancelRevert={clearArmedRevert}
+            <input
+              type="text"
+              data-testid="blame-file-input"
+              value={blameFileInput}
+              onChange={(e) => setBlameFileInput(e.target.value)}
+              placeholder={t('changes.blamePlaceholder')}
+              className="flex-1 min-w-0 bg-zv-canvas border border-zv-line rounded px-2 py-1 font-mono text-[11px] text-zv-primary placeholder-zv-muted outline-none focus:border-zv-line-accent"
             />
-          ))
-        )}
-      </div>
+
+            <button
+              type="submit"
+              disabled={!blameFileInput.trim() || isLoadingBlame}
+              className="px-2.5 py-1 rounded bg-zv-sunken hover:bg-zv-hover border border-zv-line text-zv-primary text-[11px] font-medium transition-colors cursor-pointer disabled:opacity-50"
+            >
+              {t('changes.blameLoad')}
+            </button>
+          </form>
+
+          {/* Blame Table Content */}
+          <div className="flex-1 overflow-auto scrollbar-thin scrollbar-thumb-zv-scrollbar bg-zv-code select-text">
+            {isLoadingBlame ? (
+              <div className="flex items-center justify-center p-12 text-zv-muted text-[11.5px] gap-2">
+                <IconRefresh size={14} className="animate-spin" />
+                <span>{t('changes.blameLoading')}</span>
+              </div>
+            ) : blameError ? (
+              <div className="flex flex-col items-center justify-center p-12 text-center text-zv-muted gap-2">
+                <IconFileSearch size={28} className="text-zv-disabled" />
+                <p className="text-[12px] font-medium text-zv-primary">
+                  {t('changes.blameUnavailable')}
+                </p>
+                <p className="text-[11px] text-zv-disabled max-w-xs">{blameError}</p>
+              </div>
+            ) : blameLines.length === 0 ? (
+              <div className="flex flex-col items-center justify-center p-12 text-center text-zv-muted gap-2">
+                <IconFileSearch size={28} className="text-zv-disabled" />
+                <p className="text-[11.5px] text-zv-secondary max-w-xs">
+                  {t('changes.blameEmpty')}
+                </p>
+              </div>
+            ) : (
+              <table className="w-full border-collapse font-mono text-[11px] leading-[19px]" data-testid="git-blame-table">
+                <tbody>
+                  {blameLines.map((line, index) => {
+                    const prevLine = index > 0 ? blameLines[index - 1] : null;
+                    const isSameCommitAsPrev = prevLine?.sha === line.sha;
+
+                    return (
+                      <tr
+                        key={line.lineNumber}
+                        className={`hover:bg-zv-hover/60 ${
+                          !isSameCommitAsPrev && index > 0 ? 'border-t border-zv-line-subtle' : ''
+                        }`}
+                      >
+                        <td className="px-2 py-0 text-zv-accent/90 whitespace-nowrap w-[64px] select-none bg-zv-canvas/60 border-r border-zv-line-subtle">
+                          {isSameCommitAsPrev ? '' : line.shortSha}
+                        </td>
+                        <td className="px-2 py-0 text-zv-secondary whitespace-nowrap max-w-[110px] truncate select-none bg-zv-canvas/60 border-r border-zv-line-subtle">
+                          {isSameCommitAsPrev ? '' : line.author}
+                        </td>
+                        <td className="px-2 py-0 text-zv-muted whitespace-nowrap w-[80px] select-none bg-zv-canvas/60 border-r border-zv-line">
+                          {isSameCommitAsPrev ? '' : line.relativeDate}
+                        </td>
+                        <td className="px-2 py-0 text-right text-zv-disabled select-none w-[40px] bg-zv-code border-r border-zv-line-subtle">
+                          {line.lineNumber}
+                        </td>
+                        <td className="px-2.5 py-0 text-zv-primary whitespace-pre">
+                          {line.content || ' '}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

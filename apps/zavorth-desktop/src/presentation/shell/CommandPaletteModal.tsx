@@ -25,8 +25,10 @@ import {
   IconZoomIn,
   IconZoomOut,
   IconZoomReset,
+  IconActivity,
 } from '@tabler/icons-react';
 import { useTranslator, type MessageKey, type BotSummary } from '@zavorth/ui';
+
 import {
   sessionsStore,
   botsStore,
@@ -259,6 +261,20 @@ export function buildPaletteItems(options: PaletteItemFactoryOptions): readonly 
       openRightPaneTab('changes');
     },
     keywords: ['changes', 'git', 'diff', 'modified', 'working tree', 'branch', 'vcs'],
+  });
+
+  items.push({
+    id: 'action-open-watches',
+    category: 'actions',
+    categoryLabel: actionCategoryLabel,
+    title: t('commandPalette.action.openWatches'),
+    subtitle: t('commandPalette.action.openWatchesDesc'),
+    icon: <IconActivity size={15} stroke={1.4} aria-hidden="true" />,
+    onSelect: () => {
+      openSurface('workspace');
+      openRightPaneTab('watches');
+    },
+    keywords: ['watches', 'auto-run', 'autorun', 'watcher', 'on save', 'zero token', 'port', 'test'],
   });
 
   items.push({

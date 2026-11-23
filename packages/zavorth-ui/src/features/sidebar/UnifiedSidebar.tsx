@@ -520,7 +520,7 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
             <button
               type="button"
               onClick={(event) => onOpenDisplayOptions(event.currentTarget)}
-              className="p-1.5 text-zv-muted hover:text-zv-primary hover:bg-zv-hover rounded-md transition-colors cursor-pointer"
+              className="relative p-1.5 text-zv-muted hover:text-zv-primary hover:bg-zv-hover rounded-md transition-colors cursor-pointer"
               title={t('display.options')}
               aria-label={t('display.options')}
               aria-expanded={displayOptionsOpen}
@@ -528,6 +528,12 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
               data-testid="sidebar-display-options-button"
             >
               <IconListDetails size={15} stroke={1.5} aria-hidden="true" />
+              {activeTriageFilter && activeTriageFilter !== 'all' ? (
+                <span
+                  className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-zv-primary"
+                  aria-hidden="true"
+                />
+              ) : null}
             </button>
           )}
 

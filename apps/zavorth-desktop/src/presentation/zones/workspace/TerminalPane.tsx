@@ -11,11 +11,13 @@ import {
   IconPlus,
   IconX,
   IconTerminal,
+  IconActivity,
 } from '@tabler/icons-react';
 import { useStore } from '@nanostores/react';
 import { ZAVORTH_PALETTE, resolveTokenColor, useTranslator } from '@zavorth/ui';
 import { activeWorkspaceStore } from '@/core/session/SessionBus';
 import { desktopBridge } from '@/core/bridge/DesktopBridge';
+import { openRightPaneTab } from '@/core/workspace/workspaceLayoutStorage';
 
 /**
  * The terminal's ANSI palette.
@@ -549,6 +551,18 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({ isVisible = true }) 
               </span>
             </div>
           )}
+
+          <button
+            type="button"
+            onClick={() => openRightPaneTab('watches')}
+            data-testid="terminal-open-watches-btn"
+            className="flex items-center gap-1 px-1.5 py-1 rounded-md hover:bg-zv-hover text-zv-muted hover:text-zv-primary transition-colors cursor-pointer text-[11px]"
+            title={t('terminal.openWatches')}
+            aria-label={t('terminal.openWatches')}
+          >
+            <IconActivity size={13} stroke={1.5} />
+            <span className="hidden sm:inline">{t('terminal.autoRunLabel')}</span>
+          </button>
 
           <button
             type="button"
