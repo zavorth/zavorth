@@ -77,6 +77,7 @@ import { ThinkingStep } from './thinking/ThinkingStepNode';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import { RewindPickerModal } from './RewindPickerModal';
 import { TurnNavigator, type TurnNavigatorItem } from './TurnNavigator';
+import { LiveStepsBanner } from './LiveStepsBanner';
 import { MediaLightbox, type MediaLightboxItem } from '@zavorth/ui/features/chat';
 
 export interface ChatStreamViewProps {
@@ -1368,6 +1369,16 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
 
       {/* Message stream canvas + TurnNavigator */}
       <div className="relative flex-1 min-h-0 flex flex-col">
+      {!isOpenRoom && !isLegacyGroup && currentSlice?.liveSteps && (
+        <LiveStepsBanner
+          liveSteps={currentSlice.liveSteps}
+          onDismiss={() => {
+            if (targetSessionId) {
+              patchSessionSlice(targetSessionId, { liveSteps: null });
+            }
+          }}
+        />
+      )}
       <div
         id="chat-messages-container"
         ref={containerRef}

@@ -1458,6 +1458,11 @@ export const EN_MESSAGES = {
   'roomsSurface.selectRoomPrompt': 'Select a room on the left to inspect its unified transcript.',
   'roomsSurface.activeBotsHeading': 'Active Bots',
   'roomsSurface.noMessages': 'No messages in this room yet.',
+  'chat.steps.workingFor': 'Working · {duration}',
+  'chat.steps.workedFor': 'Worked for {duration}',
+  'chat.steps.progressCount': '{completed}/{total} steps',
+  'chat.steps.toggleDetails': 'Toggle step details',
+  'chat.steps.dismiss': 'Dismiss step tracker',
 } as const;
 
 export type MessageKey = keyof typeof EN_MESSAGES;

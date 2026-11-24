@@ -21,6 +21,7 @@ import type {
 } from '@zavorth/gateway-client-core';
 import { upsertDesktopWidget } from '../prism/widgetsStore';
 import type { DesktopWidgetSpec } from '../prism/contracts';
+import { normalizeSessionLiveSteps } from '../session/liveStepsNormalizer';
 
 export type MessageCompletePayload = GatewayEventMap['message.complete'];
 export type MessageInterimPayload = GatewayEventMap['message.interim'];
@@ -1270,8 +1271,13 @@ function subscribeToolAndTelemetryEvents(
         args: event.args ?? {},
         status: 'running',
       };
+      const nextLiveSteps =
+        event.name === 'update_steps'
+          ? normalizeSessionLiveSteps(event.args, slice.liveSteps)
+          : slice.liveSteps;
       patchSessionSlice(event.sessionId, {
         toolCalls: [...slice.toolCalls.filter((t) => t.id !== event.callId), nextTool],
+        ...(event.name === 'update_steps' ? { liveSteps: nextLiveSteps } : {}),
       });
       if (event.sessionId === chatSessionIdStore.get()) {
         updateReasoningPhase('executing');
@@ -1319,9 +1325,18 @@ function subscribeToolAndTelemetryEvents(
               result: summary,
             },
           ];
-      patchSessionSlice(event.sessionId, { toolCalls: nextCalls });
-
       const resultRecord = tryParseJsonRecord(event.result) ?? {};
+      const nextLiveSteps =
+        event.name === 'update_steps'
+          ? normalizeSessionLiveSteps(
+              Array.isArray(resultRecord.steps) ? resultRecord : toolArgs,
+              slice.liveSteps,
+            )
+          : slice.liveSteps;
+      patchSessionSlice(event.sessionId, {
+        toolCalls: nextCalls,
+        ...(event.name === 'update_steps' ? { liveSteps: nextLiveSteps } : {}),
+      });
       const toolAttachments = normalizeIncomingAttachments(
         resultRecord.attachments ?? raw.attachments,
         resultRecord.mediaUrls ?? resultRecord.media_urls ?? raw.mediaUrls ?? raw.media_urls,
@@ -1489,6 +1504,14 @@ function subscribeToolAndTelemetryEvents(
         ...sessionStatusUpdatesStore.get(),
         [event.sessionId]: event,
       });
+    }),
+
+    client.on('todo.updated', (payload) => {
+      const event = payload as { readonly sessionId?: string; readonly todos?: readonly unknown[] };
+      if (!event?.sessionId) return;
+      const slice = ensureSessionSlice(event.sessionId);
+      const nextLiveSteps = normalizeSessionLiveSteps(event, slice.liveSteps);
+      patchSessionSlice(event.sessionId, { liveSteps: nextLiveSteps });
     }),
 
     client.on('session.info', (payload) => {

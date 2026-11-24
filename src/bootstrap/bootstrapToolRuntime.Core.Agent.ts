@@ -4,6 +4,7 @@ import { CapabilityDiscoveryTool } from '../domain/ecosystem/tools/CapabilityDis
 import { ActivateCapabilitiesTool } from '../domain/ecosystem/tools/ActivateCapabilitiesTool.js';
 import { AgentConsensusTool, ConsensusWithFallbackTool } from '../domain/ecosystem/tools/AgentConsensusTool.js';
 import { AskUserTool, ReceiptAuditTool, CapabilityUpdateTool } from '../shared/runtime/agent/tools/InquiryAgentTools.js';
+import { UpdateStepsTool } from '../domain/ecosystem/tools/UpdateStepsTool.js';
 import { OrgCommandTool } from '../domain/ecosystem/organization/application/services/OrgCommandTool.js';
 import { getRuntimeCompositionRoot } from '../domain/execution/infrastructure/agent/RuntimeCompositionRoot.js';
 import { NaturalCapabilityDiscoveryService } from '../domain/execution/infrastructure/agent/NaturalCapabilityDiscoveryService.js';
@@ -44,6 +45,7 @@ export function registerCoreAgentTools(toolRegistry: ToolRegistry): void {
   toolRegistry.register(new AskUserTool(), undefined);
   toolRegistry.register(new ReceiptAuditTool(), undefined);
   toolRegistry.register(new CapabilityUpdateTool(), undefined);
+  toolRegistry.register(new UpdateStepsTool(), undefined);
 
   // Register /org slash commands as an agentic meta-tool for LLM function calling
   toolRegistry.register(new OrgCommandTool(), undefined);

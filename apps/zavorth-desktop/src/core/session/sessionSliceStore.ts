@@ -13,6 +13,23 @@ export interface SessionUsageSnapshot {
   readonly estimatedCostUsd?: number;
 }
 
+export type SessionStepStatus = 'pending' | 'in_progress' | 'completed' | 'failed' | 'skipped';
+
+export interface SessionStepItem {
+  readonly id: string;
+  readonly title: string;
+  readonly status: SessionStepStatus;
+  readonly detail?: string;
+}
+
+export interface SessionLiveSteps {
+  readonly steps: readonly SessionStepItem[];
+  readonly summary?: string;
+  readonly startedAt: number;
+  readonly completedAt: number | null;
+  readonly updatedAt: number;
+}
+
 export interface SessionSliceState {
   readonly sessionId: string;
   readonly storedSessionId: string | null;
@@ -24,6 +41,7 @@ export interface SessionSliceState {
   readonly toolCalls: readonly ToolCallExecution[];
   readonly subagents: readonly SubagentSession[];
   readonly activeTasks: readonly BackgroundTask[];
+  readonly liveSteps: SessionLiveSteps | null;
   readonly statusMessage: string | null;
   readonly usage: SessionUsageSnapshot | null;
   readonly model: string;
@@ -47,6 +65,7 @@ export interface SessionSliceView {
   readonly $toolCalls: ReadableAtom<readonly ToolCallExecution[]>;
   readonly $subagents: ReadableAtom<readonly SubagentSession[]>;
   readonly $activeTasks: ReadableAtom<readonly BackgroundTask[]>;
+  readonly $liveSteps: ReadableAtom<SessionLiveSteps | null>;
   readonly $statusMessage: ReadableAtom<string | null>;
   readonly $usage: ReadableAtom<SessionUsageSnapshot | null>;
   readonly $turnStartedAt: ReadableAtom<number | null>;
@@ -67,6 +86,7 @@ export const $draftThinking = atom<string>('');
 export const $draftToolCalls = atom<readonly ToolCallExecution[]>([]);
 export const $draftSubagents = atom<readonly SubagentSession[]>([]);
 export const $draftActiveTasks = atom<readonly BackgroundTask[]>([]);
+export const $draftLiveSteps = atom<SessionLiveSteps | null>(null);
 export const $draftStatusMessage = atom<string | null>(null);
 export const $draftUsage = atom<SessionUsageSnapshot | null>(null);
 export const $draftTurnStartedAt = atom<number | null>(null);
@@ -124,6 +144,7 @@ export function createSessionSliceView(
     $toolCalls: selectSliceField($slice, (s) => s.toolCalls, $draftToolCalls),
     $subagents: selectSliceField($slice, (s) => s.subagents, $draftSubagents),
     $activeTasks: selectSliceField($slice, (s) => s.activeTasks, $draftActiveTasks),
+    $liveSteps: selectSliceField($slice, (s) => s.liveSteps, $draftLiveSteps),
     $statusMessage: selectSliceField($slice, (s) => s.statusMessage, $draftStatusMessage),
     $usage: selectSliceField($slice, (s) => s.usage, $draftUsage),
     $turnStartedAt: selectSliceField($slice, (s) => s.turnStartedAt, $draftTurnStartedAt),
@@ -156,6 +177,7 @@ export function createInitialSessionSlice(
     toolCalls: overrides.toolCalls ?? [],
     subagents: overrides.subagents ?? [],
     activeTasks: overrides.activeTasks ?? [],
+    liveSteps: overrides.liveSteps ?? null,
     statusMessage: overrides.statusMessage ?? null,
     usage: overrides.usage ?? null,
     model: overrides.model ?? '',
