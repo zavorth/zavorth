@@ -19,6 +19,33 @@ export type FinishReason =
   | 'content_filter'
   | 'error';
 
+/**
+ * Token measurement origin — where the count came from.
+ * - provider-reported: provider returned the count in its response
+ * - estimated: locally estimated from prompt/response text
+ * - unpriced: provider reported tokens but pricing is unavailable
+ */
+export type TokenMeasurementOrigin =
+  | 'provider-reported'
+  | 'estimated'
+  | 'unpriced';
+
+/**
+ * Canonical token usage with explicit origin per class.
+ * Each class is independently measured and may have different origins.
+ */
+export type CanonicalTokenUsage = {
+  input: { count: number; origin: TokenMeasurementOrigin };
+  output: { count: number; origin: TokenMeasurementOrigin };
+  cacheRead?: { count: number; origin: TokenMeasurementOrigin };
+  cacheWrite?: { count: number; origin: TokenMeasurementOrigin };
+  reasoning?: { count: number; origin: TokenMeasurementOrigin };
+};
+
+/**
+ * Legacy TokenUsage for backward compatibility — computed from canonical shape.
+ * @deprecated Use CanonicalTokenUsage with explicit origins.
+ */
 export type TokenUsage = {
   input: number;
   output: number;
@@ -41,6 +68,10 @@ export type RuntimeMetadata = {
   repaired: boolean;
   /** Provider-agnostic capability diagnostics (already sanitized). */
   diagnostics?: Record<string, unknown>;
+  /** Canonical provider event ID if captured (for correlation with usage ledger). */
+  canonicalEventId?: string;
+  /** Canonical provider event attempt kind. */
+  attemptKind?: 'live' | 'fallback' | 'retry' | 'repair' | 'multimodal-rollback' | 'key-rotation' | 'sdk-internal';
 };
 
 export type NormalizedModelResponse = {
@@ -48,7 +79,10 @@ export type NormalizedModelResponse = {
   reasoningContent?: string;
   toolCalls: ToolCall[];
   finishReason: FinishReason;
-  tokens?: TokenUsage;
+  /** Canonical token usage with explicit measurement origin per class. */
+  tokens?: CanonicalTokenUsage;
+  /** @deprecated Use tokens with CanonicalTokenUsage. Kept for backward compatibility during cutover. */
+  legacyTokens?: TokenUsage;
   providerId: string;
   modelId: string;
   metadata: RuntimeMetadata;

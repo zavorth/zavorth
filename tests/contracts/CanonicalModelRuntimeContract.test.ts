@@ -477,7 +477,10 @@ describe('CanonicalModelRuntime contracts (Phase 1)', () => {
       expect(normalized.metadata.repaired).toBe(false);
       expect(normalized.providerId).toBe('openai');
       expect(normalized.modelId).toBe('gpt-4o');
-      expect(normalized.tokens).toEqual({ input: 120, output: 12 });
+      expect(normalized.tokens).toEqual({
+        input: { count: 120, origin: 'estimated' },
+        output: { count: 12, origin: 'estimated' },
+      });
     });
 
     it('normalizes an emulated tool call response to the same internal shape', () => {

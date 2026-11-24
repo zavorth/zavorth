@@ -1,20 +1,24 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import Database from 'better-sqlite3';
 
 import { SessionModelRouteService } from '../../../../src/domain/sessions/application/SessionModelRouteService.js';
 
 describe('SessionModelRouteService', () => {
   let root: string;
+  let rawDb: ReturnType<typeof Database>;
   let service: SessionModelRouteService;
 
   beforeEach(() => {
     root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-session-model-'));
-    service = new SessionModelRouteService({ storageDir: root });
+    rawDb = new Database(':memory:');
+    service = new SessionModelRouteService({ storageDir: root, rawDb });
   });
 
   afterEach(() => {
     fs.rmSync(root, { recursive: true, force: true });
+    rawDb.close();
   });
 
   it('sets and reads mid-session model route', () => {
@@ -30,7 +34,7 @@ describe('SessionModelRouteService', () => {
     expect(route?.source).toBe('cli');
   });
 
-  it('records per-model usage ledger', () => {
+  it('records per-model usage ledger', async () => {
     service.setSessionModel({ sessionId: 'sess-2', modelName: 'gemini-2.5-flash', providerName: 'gemini' });
     service.recordUsage({
       sessionId: 'sess-2',
@@ -49,7 +53,7 @@ describe('SessionModelRouteService', () => {
       estimatedCostUsd: 0.02,
     });
 
-    const ledger = service.getLedger('sess-2');
+    const ledger = await service.getLedger('sess-2');
     expect(ledger.totalsByModel['gemini/gemini-2.5-flash'].calls).toBe(1);
     expect(ledger.totalsByModel['openai/gpt-4o'].outputTokens).toBe(80);
     expect(ledger.usage.length).toBe(2);

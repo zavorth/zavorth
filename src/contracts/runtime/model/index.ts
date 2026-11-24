@@ -11,6 +11,7 @@ export * from './ModelCapabilities.js';
 export * from './ResolvedModelRoute.js';
 export * from './NormalizedModelRequest.js';
 export * from './NormalizedModelResponse.js';
+export * from './CanonicalProviderEvent.js';
 export * from './CanonicalModelRuntime.js';
 export * from './RuntimeFailureTaxonomy.js';
 export * from './RuntimeFailureClassifier.js';

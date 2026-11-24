@@ -99,6 +99,7 @@ export const CONTRACTS = {
   NATURAL_SETUP_ASSISTANT: 'zavorth-natural-setup-assistant/v1',
   NORMALIZED_MODEL_REQUEST: 'normalized-model-request/v1',
   NORMALIZED_MODEL_RESPONSE: 'normalized-model-response/v1',
+  CANONICAL_PROVIDER_EVENT: 'canonical-provider-event/v1',
   PAYMENT_CONNECTOR: '1.0.0',
   PRACTICAL_AGENCY: 'zavorth-practical-agency/v1',
   PRODUCTIZATION_EVIDENCE: '2026-05-04.product-evidence',

@@ -48,6 +48,7 @@ import type {
   LlmRuntimeResult,
   LlmRuntimeServiceDeps,
   LlmRunOptions,
+  CanonicalEventCapturePort,
 } from './runtime-service/LlmRuntimeContracts.js';
 import { isNormalizedModelRequest } from './runtime-service/LlmRuntimeContracts.js';
 import {
@@ -115,6 +116,7 @@ export class LlmRuntimeService implements CanonicalModelRuntime {
       promptCacheOptimizer: this.promptCacheOptimizer,
       defaultAllowFallback: this.defaultAllowFallback,
       middlewareChain: this.middlewareChain,
+      canonicalEventCapture: deps.canonicalEventCapture,
       isProviderAvailable: (name: string) => this.isProviderAvailable(name),
       createProvider: (name: string) => this.createProvider(name),
       chatProvider: (input: LlmRuntimeProviderChatInput) => this.chatProvider(input),
