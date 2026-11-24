@@ -5,6 +5,7 @@ import { SidebarRail } from '@/presentation/zones/sidebar/SidebarRail';
 import { UnifiedWorkspace } from '@/presentation/zones/workspace/UnifiedWorkspace';
 import { BotCreatorView } from '@/presentation/zones/bots/BotCreatorView';
 import { ScheduleView } from '@/presentation/zones/schedule/ScheduleView';
+import { SwarmRoomsView } from '@/presentation/zones/rooms/SwarmRoomsView';
 import { SettingsModal } from '@/presentation/zones/settings/SettingsModal';
 import { ProvidersSettingsPanel } from '@/presentation/zones/settings/panels/ProvidersSettingsPanel';
 import { CommandPaletteModal } from './CommandPaletteModal';
@@ -232,6 +233,11 @@ export const WorkspaceShell: React.FC = () => {
             />
           ) : activeSurface === 'scheduled' ? (
             <ScheduleView
+              onNavigateBack={closeSurface}
+              className="flex-1"
+            />
+          ) : activeSurface === 'rooms' ? (
+            <SwarmRoomsView
               onNavigateBack={closeSurface}
               className="flex-1"
             />

@@ -710,6 +710,8 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
             isMarketplaceActive={activeSurface === 'marketplace'}
             onOpenScheduled={() => openSurface('scheduled')}
             isScheduledActive={activeSurface === 'scheduled'}
+            onOpenRooms={() => openSurface('rooms')}
+            isRoomsActive={activeSurface === 'rooms'}
             onOpenSettings={() => openSettings()}
             onOpenSearch={onOpenCommandPalette}
             onOpenDisplayOptions={(trigger) =>

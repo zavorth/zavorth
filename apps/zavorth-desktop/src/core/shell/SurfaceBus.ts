@@ -7,7 +7,7 @@ import { atom, computed } from 'nanostores';
  * because the shell owns it: the feature buses say what they are, the shell
  * decides which one is on screen.
  */
-export type DesktopSurface = 'workspace' | 'marketplace' | 'bots' | 'scheduled' | 'settings';
+export type DesktopSurface = 'workspace' | 'marketplace' | 'bots' | 'scheduled' | 'rooms' | 'settings';
 
 export interface NavigationEntry {
   readonly surface: DesktopSurface;

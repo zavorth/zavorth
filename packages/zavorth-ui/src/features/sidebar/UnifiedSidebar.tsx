@@ -13,6 +13,7 @@ import {
   IconFolders,
   IconArrowLeft,
   IconClock,
+  IconUsersGroup,
 } from '@tabler/icons-react';
 import {
   DISPLAY_OPTIONS_POPOVER_ID,
@@ -101,6 +102,8 @@ export interface UnifiedSidebarProps {
   readonly isMarketplaceActive?: boolean | undefined;
   readonly onOpenScheduled?: (() => void) | undefined;
   readonly isScheduledActive?: boolean | undefined;
+  readonly onOpenRooms?: (() => void) | undefined;
+  readonly isRoomsActive?: boolean | undefined;
   readonly onOpenSearch?: (() => void) | undefined;
   readonly onOpenSettings?: (() => void) | undefined;
   /**
@@ -185,6 +188,8 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
   isMarketplaceActive = false,
   onOpenScheduled,
   isScheduledActive = false,
+  onOpenRooms,
+  isRoomsActive = false,
   onOpenSearch,
   onOpenSettings,
   onOpenDisplayOptions,
@@ -393,6 +398,30 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
                 <div className="flex items-center gap-2">
                   <IconRobot size={14} className="text-zv-muted" aria-hidden="true" />
                   <span>{t('sidebar.tabs.bots')}</span>
+                </div>
+              </button>
+            )}
+
+            {/* Swarm Rooms Link */}
+            {onOpenRooms && (
+              <button
+                type="button"
+                onClick={onOpenRooms}
+                className={`h-7 px-2 rounded-md flex items-center justify-between transition-colors text-[12.5px] cursor-pointer ${
+                  isRoomsActive
+                    ? 'bg-zv-overlay text-zv-primary font-medium'
+                    : 'hover:bg-zv-hover hover:text-zv-primary text-zv-secondary'
+                }`}
+                title={t('sidebar.roomsHint')}
+                data-testid="nav-rooms"
+              >
+                <div className="flex items-center gap-2">
+                  <IconUsersGroup
+                    size={14}
+                    className={isRoomsActive ? 'text-zv-primary' : 'text-zv-muted'}
+                    aria-hidden="true"
+                  />
+                  <span>{t('sidebar.rooms')}</span>
                 </div>
               </button>
             )}

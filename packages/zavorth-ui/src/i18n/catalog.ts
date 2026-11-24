@@ -1446,6 +1446,18 @@ export const EN_MESSAGES = {
   'settings.shortcuts.action.toggleRightPanelDesc': 'Show or hide the right-side tool and inspector panel.',
   'settings.shortcuts.action.openSettings': 'Open Settings',
   'settings.shortcuts.action.openSettingsDesc': 'Open the application settings dialog.',
+  'sidebar.rooms': 'Rooms',
+  'sidebar.roomsHint': 'Open Swarm Rooms & Multi-Agent Hub',
+  'roomsSurface.title': 'Swarm Rooms',
+  'roomsSurface.subtitle': 'Inspect multi-agent rooms, rich transcripts, and active bots in one unified view.',
+  'roomsSurface.createRoom': 'New Room',
+  'roomsSurface.emptyTitle': 'No Swarm Rooms yet',
+  'roomsSurface.emptyBody': 'Create a room to coordinate bots and inspect multimodal transcripts together.',
+  'roomsSurface.membersLabel': '{count} members',
+  'roomsSurface.openInWorkspace': 'Open in Workspace',
+  'roomsSurface.selectRoomPrompt': 'Select a room on the left to inspect its unified transcript.',
+  'roomsSurface.activeBotsHeading': 'Active Bots',
+  'roomsSurface.noMessages': 'No messages in this room yet.',
 } as const;
 
 export type MessageKey = keyof typeof EN_MESSAGES;
