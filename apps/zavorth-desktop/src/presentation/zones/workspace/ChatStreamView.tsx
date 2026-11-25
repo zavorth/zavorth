@@ -77,7 +77,6 @@ import { ThinkingStep } from './thinking/ThinkingStepNode';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import { RewindPickerModal } from './RewindPickerModal';
 import { TurnNavigator, type TurnNavigatorItem } from './TurnNavigator';
-import { LiveStepsBanner } from './LiveStepsBanner';
 import { MediaLightbox, type MediaLightboxItem } from '@zavorth/ui/features/chat';
 
 export interface ChatStreamViewProps {
@@ -1369,16 +1368,6 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
 
       {/* Message stream canvas + TurnNavigator */}
       <div className="relative flex-1 min-h-0 flex flex-col">
-      {!isOpenRoom && !isLegacyGroup && currentSlice?.liveSteps && (
-        <LiveStepsBanner
-          liveSteps={currentSlice.liveSteps}
-          onDismiss={() => {
-            if (targetSessionId) {
-              patchSessionSlice(targetSessionId, { liveSteps: null });
-            }
-          }}
-        />
-      )}
       <div
         id="chat-messages-container"
         ref={containerRef}
@@ -1476,6 +1465,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
               const isLastAssistantMsg =
                 msg.role === 'assistant' && idx === visibleMessages.length - 1;
               const isActivelyStreaming = isStreaming && isLastAssistantMsg;
+              const msgLiveSteps = isLastAssistantMsg ? (currentSlice?.liveSteps ?? null) : null;
               const msgToolCalls = (msg as WorkspaceMessage).toolCalls ?? msg.toolCalls;
               const msgThoughts =
                 (msg as WorkspaceMessage).thoughts ??
@@ -1552,13 +1542,14 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                       )}
                       <div className="flex flex-col gap-2 flex-1 min-w-0">
                         {/* Thinking Process Timeline */}
-                        {(msgThoughts || (msgToolCalls && msgToolCalls.length > 0)) && (
+                        {(msgThoughts || (msgToolCalls && msgToolCalls.length > 0) || Boolean(msgLiveSteps)) && (
                           <ThinkingTimeline
                             elapsedSeconds={thinkingDuration}
                             isCompleted={!isActivelyStreaming}
                             activeStatusText={t('chat.thinking.active')}
                             thinkingText={msgThoughts}
                             steps={mapToolCallsToSteps(msgToolCalls)}
+                            liveSteps={msgLiveSteps}
                             onInspectToolCall={onInspectToolCall}
                           />
                         )}

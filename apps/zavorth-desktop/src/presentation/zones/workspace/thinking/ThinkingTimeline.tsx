@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
-import { IconChevronRight } from '@tabler/icons-react';
+import React, { useEffect, useState } from 'react';
+import { IconCheck, IconChevronRight, IconMinus, IconX } from '@tabler/icons-react';
 import { ReasoningWheelIcon } from './ReasoningWheelIcon';
 import { useTranslator } from '@zavorth/ui';
 import { ThinkingStepNode, ThinkingStep } from './ThinkingStepNode';
 import { extractStableReasoningSummary, summarizeActivitySteps } from './thinkingSummary';
+import type { SessionLiveSteps, SessionStepStatus } from '../../../../core/session/sessionSliceStore';
 
 export interface ThinkingTimelineProps {
   readonly thinkingText?: string;
@@ -11,8 +12,52 @@ export interface ThinkingTimelineProps {
   readonly isCompleted?: boolean;
   readonly activeStatusText?: string;
   readonly steps?: readonly ThinkingStep[];
+  readonly liveSteps?: SessionLiveSteps | null;
   readonly isDharmaPulse?: boolean;
   readonly onInspectToolCall?: (step: ThinkingStep) => void;
+}
+
+function LiveStepGlyph({ status }: { readonly status: SessionStepStatus }) {
+  if (status === 'completed') {
+    return (
+      <span className="inline-flex w-3.5 h-3.5 rounded-full border border-zv-muted/40 items-center justify-center shrink-0">
+        <IconCheck size={9} className="text-zv-muted stroke-[2.2]" aria-hidden="true" />
+      </span>
+    );
+  }
+  if (status === 'in_progress') {
+    return (
+      <span
+        className="inline-grid grid-cols-2 gap-[1.5px] w-3.5 h-3.5 p-[2px] items-center justify-items-center shrink-0 animate-pulse"
+        aria-hidden="true"
+      >
+        <span className="w-[3px] h-[3px] rounded-full bg-zv-primary" />
+        <span className="w-[3px] h-[3px] rounded-full bg-zv-primary" />
+        <span className="w-[3px] h-[3px] rounded-full bg-zv-primary" />
+        <span className="w-[3px] h-[3px] rounded-full bg-zv-primary" />
+      </span>
+    );
+  }
+  if (status === 'failed') {
+    return (
+      <span className="inline-flex w-3.5 h-3.5 rounded-full border border-zv-line-danger items-center justify-center shrink-0">
+        <IconX size={9} className="text-zv-danger stroke-[2.2]" aria-hidden="true" />
+      </span>
+    );
+  }
+  if (status === 'skipped') {
+    return (
+      <span className="inline-flex w-3.5 h-3.5 rounded-full border border-zv-line items-center justify-center shrink-0">
+        <IconMinus size={9} className="text-zv-muted/60" aria-hidden="true" />
+      </span>
+    );
+  }
+  return (
+    <span
+      className="inline-block w-3.5 h-3.5 rounded-full border border-zv-line-strong shrink-0"
+      aria-hidden="true"
+    />
+  );
 }
 
 export const ThinkingTimeline: React.FC<ThinkingTimelineProps> = ({
@@ -21,11 +66,26 @@ export const ThinkingTimeline: React.FC<ThinkingTimelineProps> = ({
   isCompleted = true,
   activeStatusText,
   steps = [],
+  liveSteps = null,
   isDharmaPulse = false,
   onInspectToolCall,
 }) => {
   const t = useTranslator();
   const [isThoughtOpen, setIsThoughtOpen] = useState(false);
+  const hasLiveSteps = Boolean(liveSteps && liveSteps.steps.length > 0);
+  const hasActiveLiveStep = Boolean(liveSteps?.steps.some((s) => s.status === 'in_progress'));
+  const [isStepsOpen, setIsStepsOpen] = useState(hasActiveLiveStep);
+
+  useEffect(() => {
+    if (hasActiveLiveStep) {
+      setIsStepsOpen(true);
+    }
+  }, [hasActiveLiveStep, liveSteps?.startedAt]);
+
+  const completedLiveCount = liveSteps
+    ? liveSteps.steps.filter((s) => s.status === 'completed').length
+    : 0;
+  const totalLiveCount = liveSteps ? liveSteps.steps.length : 0;
 
   // During streaming, only show the first line of the latest completed paragraph
   const stableReasoningSummary = !isCompleted && thinkingText
@@ -44,46 +104,103 @@ export const ThinkingTimeline: React.FC<ThinkingTimelineProps> = ({
 
   return (
     <div className="flex flex-col gap-0.5 select-none text-[12px] py-0.5" data-testid="thinking-timeline">
-      {/* Calm 1-line Trigger Row: quiet, borderless, rotating subtle chevron */}
-      <button
-        type="button"
-        onClick={() => setIsThoughtOpen(!isThoughtOpen)}
-        className="flex items-center gap-1.5 py-0.5 text-[12px] text-zv-muted hover:text-zv-secondary transition-colors cursor-pointer w-fit group border-none bg-transparent p-0 text-left"
-        aria-expanded={isThoughtOpen}
-      >
-        <IconChevronRight
-          size={12}
-          stroke={1.6}
-          className={`shrink-0 text-zv-muted group-hover:text-zv-secondary transition-transform duration-150 ${
-            isThoughtOpen ? 'rotate-90 text-zv-secondary' : ''
-          }`}
-        />
-
-        {!isCompleted && (
-          <ReasoningWheelIcon
-            isRunning={true}
-            isPulse={isDharmaPulse}
-            size={12}
-            className="shrink-0"
-          />
-        )}
-
-        <span
-          className={`transition-colors truncate ${
-            isCompleted
-              ? 'text-zv-muted group-hover:text-zv-secondary'
-              : 'thinking-shimmer font-medium text-zv-primary'
-          }`}
+      {/* Calm 1-line Trigger Row: quiet, borderless, rotating subtle chevron + inline steps button */}
+      <div className="flex items-center gap-2.5 flex-wrap">
+        <button
+          type="button"
+          onClick={() => setIsThoughtOpen(!isThoughtOpen)}
+          className="flex items-center gap-1.5 py-0.5 text-[12px] text-zv-muted hover:text-zv-secondary transition-colors cursor-pointer w-fit group border-none bg-transparent p-0 text-left"
+          aria-expanded={isThoughtOpen}
         >
-          {thinkingLabel}
-        </span>
+          <IconChevronRight
+            size={12}
+            stroke={1.6}
+            className={`shrink-0 text-zv-muted group-hover:text-zv-secondary transition-transform duration-150 ${
+              isThoughtOpen ? 'rotate-90 text-zv-secondary' : ''
+            }`}
+          />
 
-        {activitySummary && (
-          <span className="text-[11px] text-zv-muted/70 font-normal truncate">
-            · {activitySummary}
+          {!isCompleted && (
+            <ReasoningWheelIcon
+              isRunning={true}
+              isPulse={isDharmaPulse}
+              size={12}
+              className="shrink-0"
+            />
+          )}
+
+          <span
+            className={`transition-colors truncate ${
+              isCompleted
+                ? 'text-zv-muted group-hover:text-zv-secondary'
+                : 'thinking-shimmer font-medium text-zv-primary'
+            }`}
+          >
+            {thinkingLabel}
           </span>
+
+          {activitySummary && (
+            <span className="text-[11px] text-zv-muted/70 font-normal truncate">
+              · {activitySummary}
+            </span>
+          )}
+        </button>
+
+        {hasLiveSteps && liveSteps && (
+          <button
+            type="button"
+            onClick={() => setIsStepsOpen((prev) => !prev)}
+            className="flex items-center gap-1.5 py-0.5 text-[12px] text-zv-muted hover:text-zv-primary transition-colors cursor-pointer border-none bg-transparent p-0"
+            aria-expanded={isStepsOpen}
+            title={t('chat.steps.toggleDetails')}
+            data-testid="live-steps-toggle"
+          >
+            <span
+              className={`inline-block w-2.5 h-2.5 rounded-full border shrink-0 ${
+                hasActiveLiveStep
+                  ? 'border-zv-primary/70 bg-zv-primary/25 animate-pulse'
+                  : 'border-zv-muted/60 bg-transparent'
+              }`}
+              aria-hidden="true"
+            />
+            <span>
+              {t('chat.steps.progressCount', {
+                completed: completedLiveCount,
+                total: totalLiveCount,
+              })}
+            </span>
+          </button>
         )}
-      </button>
+      </div>
+
+      {/* Inline Minimalist Live Steps List (only when expanded) */}
+      {hasLiveSteps && liveSteps && isStepsOpen && (
+        <div
+          className="mt-1 mb-1 flex flex-col gap-1.5 py-0.5 select-none"
+          data-testid="live-steps-list"
+        >
+          {liveSteps.steps.map((step) => (
+            <div
+              key={step.id}
+              className="flex items-center gap-2 text-[12.5px] leading-snug"
+              data-testid={`live-step-${step.status}`}
+            >
+              <LiveStepGlyph status={step.status} />
+              <span
+                className={
+                  step.status === 'in_progress'
+                    ? 'text-zv-primary font-medium'
+                    : step.status === 'failed'
+                      ? 'text-zv-danger'
+                      : 'text-zv-muted'
+                }
+              >
+                {step.title}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Thought Content Drawer */}
       {isThoughtOpen && thinkingText && (

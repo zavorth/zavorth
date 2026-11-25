@@ -1409,9 +1409,6 @@ export const fr = defineLocale({
   'roomsSurface.selectRoomPrompt': 'Sélectionnez une salle à gauche pour inspecter sa transcription unifiée.',
   'roomsSurface.activeBotsHeading': 'Bots Actifs',
   'roomsSurface.noMessages': 'Aucun message dans cette salle pour le moment.',
-  'chat.steps.workingFor': 'En cours · {duration}',
-  'chat.steps.workedFor': 'A travaillé {duration}',
   'chat.steps.progressCount': '{completed}/{total} étapes',
   'chat.steps.toggleDetails': 'Afficher ou masquer les étapes',
-  'chat.steps.dismiss': 'Masquer le suivi des étapes',
 });

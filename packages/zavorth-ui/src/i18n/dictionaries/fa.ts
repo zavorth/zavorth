@@ -1409,9 +1409,6 @@ export const fa = defineLocale({
   'roomsSurface.selectRoomPrompt': 'Select a room on the left to inspect its unified transcript.',
   'roomsSurface.activeBotsHeading': 'Active Bots',
   'roomsSurface.noMessages': 'No messages in this room yet.',
-  'chat.steps.workingFor': 'Working · {duration}',
-  'chat.steps.workedFor': 'Worked for {duration}',
-  'chat.steps.progressCount': '{completed}/{total} steps',
-  'chat.steps.toggleDetails': 'Toggle step details',
-  'chat.steps.dismiss': 'Dismiss step tracker',
+  'chat.steps.progressCount': '{completed}/{total} مرحله',
+  'chat.steps.toggleDetails': 'تغییر نمایش جزئیات مراحل',
 });

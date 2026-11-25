@@ -1409,9 +1409,6 @@ export const de = defineLocale({
   'roomsSurface.selectRoomPrompt': 'Wählen Sie links einen Raum aus, um das einheitliche Transkript anzuzeigen.',
   'roomsSurface.activeBotsHeading': 'Aktive Bots',
   'roomsSurface.noMessages': 'Noch keine Nachrichten in diesem Raum.',
-  'chat.steps.workingFor': 'Läuft · {duration}',
-  'chat.steps.workedFor': 'Bearbeitet in {duration}',
   'chat.steps.progressCount': '{completed}/{total} Schritte',
   'chat.steps.toggleDetails': 'Schrittdetails umschalten',
-  'chat.steps.dismiss': 'Schrittübersicht ausblenden',
 });
