@@ -120,14 +120,12 @@ export const ThinkingTimeline: React.FC<ThinkingTimelineProps> = ({
             }`}
           />
 
-          {!isCompleted && (
-            <ReasoningWheelIcon
-              isRunning={true}
-              isPulse={isDharmaPulse}
-              size={12}
-              className="shrink-0"
-            />
-          )}
+          <ReasoningWheelIcon
+            isRunning={!isCompleted}
+            isPulse={isDharmaPulse}
+            size={14}
+            className="shrink-0"
+          />
 
           <span
             className={`transition-colors truncate ${
@@ -156,7 +154,7 @@ export const ThinkingTimeline: React.FC<ThinkingTimelineProps> = ({
             data-testid="live-steps-toggle"
           >
             <span
-              className={`inline-block w-2.5 h-2.5 rounded-full border shrink-0 ${
+              className={`inline-block w-2.5 h-2.5 rounded-full border shrink-0 transition-colors ${
                 hasActiveLiveStep
                   ? 'border-zv-primary/70 bg-zv-primary/25 animate-pulse'
                   : 'border-zv-muted/60 bg-transparent'
@@ -173,32 +171,38 @@ export const ThinkingTimeline: React.FC<ThinkingTimelineProps> = ({
         )}
       </div>
 
-      {/* Inline Minimalist Live Steps List (only when expanded) */}
-      {hasLiveSteps && liveSteps && isStepsOpen && (
+      {/* Inline Minimalist Live Steps List with fluid grid-rows + opacity transition */}
+      {hasLiveSteps && liveSteps && (
         <div
-          className="mt-1 mb-1 flex flex-col gap-1.5 py-0.5 select-none"
-          data-testid="live-steps-list"
+          className={`grid transition-all duration-200 ease-out ${
+            isStepsOpen ? 'grid-rows-[1fr] opacity-100 mt-1 mb-1' : 'grid-rows-[0fr] opacity-0 m-0'
+          }`}
+          aria-hidden={!isStepsOpen}
         >
-          {liveSteps.steps.map((step) => (
-            <div
-              key={step.id}
-              className="flex items-center gap-2 text-[12.5px] leading-snug"
-              data-testid={`live-step-${step.status}`}
-            >
-              <LiveStepGlyph status={step.status} />
-              <span
-                className={
-                  step.status === 'in_progress'
-                    ? 'text-zv-primary font-medium'
-                    : step.status === 'failed'
-                      ? 'text-zv-danger'
-                      : 'text-zv-muted'
-                }
-              >
-                {step.title}
-              </span>
+          <div className="overflow-hidden">
+            <div className="flex flex-col gap-1.5 py-0.5 select-none" data-testid="live-steps-list">
+              {liveSteps.steps.map((step) => (
+                <div
+                  key={step.id}
+                  className="flex items-center gap-2 text-[12.5px] leading-snug"
+                  data-testid={`live-step-${step.status}`}
+                >
+                  <LiveStepGlyph status={step.status} />
+                  <span
+                    className={
+                      step.status === 'in_progress'
+                        ? 'text-zv-primary font-medium'
+                        : step.status === 'failed'
+                          ? 'text-zv-danger'
+                          : 'text-zv-muted'
+                    }
+                  >
+                    {step.title}
+                  </span>
+                </div>
+              ))}
             </div>
-          ))}
+          </div>
         </div>
       )}
 
