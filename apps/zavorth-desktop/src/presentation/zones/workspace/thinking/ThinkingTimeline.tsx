@@ -20,7 +20,7 @@ export interface ThinkingTimelineProps {
 function LiveStepGlyph({ status }: { readonly status: SessionStepStatus }) {
   if (status === 'completed') {
     return (
-      <span className="inline-flex w-3.5 h-3.5 rounded-full border border-zv-muted/40 items-center justify-center shrink-0">
+      <span className="live-step-completed-pop inline-flex w-3.5 h-3.5 rounded-full border border-zv-muted/40 items-center justify-center shrink-0 transition-all duration-300">
         <IconCheck size={9} className="text-zv-muted stroke-[2.2]" aria-hidden="true" />
       </span>
     );
@@ -28,7 +28,7 @@ function LiveStepGlyph({ status }: { readonly status: SessionStepStatus }) {
   if (status === 'in_progress') {
     return (
       <span
-        className="inline-grid grid-cols-2 gap-[1.5px] w-3.5 h-3.5 p-[2px] items-center justify-items-center shrink-0 animate-pulse"
+        className="live-step-dots inline-grid grid-cols-2 gap-[1.5px] w-3.5 h-3.5 p-[2px] items-center justify-items-center shrink-0"
         aria-hidden="true"
       >
         <span className="w-[3px] h-[3px] rounded-full bg-zv-primary" />
@@ -184,18 +184,18 @@ export const ThinkingTimeline: React.FC<ThinkingTimelineProps> = ({
               {liveSteps.steps.map((step) => (
                 <div
                   key={step.id}
-                  className="flex items-center gap-2 text-[12.5px] leading-snug"
+                  className="flex items-center gap-2 text-[12.5px] leading-snug transition-all duration-300 ease-out"
                   data-testid={`live-step-${step.status}`}
                 >
                   <LiveStepGlyph status={step.status} />
                   <span
-                    className={
+                    className={`transition-colors duration-300 ${
                       step.status === 'in_progress'
                         ? 'text-zv-primary font-medium'
                         : step.status === 'failed'
                           ? 'text-zv-danger'
                           : 'text-zv-muted'
-                    }
+                    }`}
                   >
                     {step.title}
                   </span>
