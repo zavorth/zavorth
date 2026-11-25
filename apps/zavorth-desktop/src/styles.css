@@ -70,7 +70,7 @@
 }
 
 .reasoning-gear-running {
-  animation: devtool-spin 3.2s linear infinite;
+  animation: stepped-gear-turn 2.5s linear infinite;
   transform-origin: 50% 50%;
   will-change: transform;
 }

@@ -108,9 +108,16 @@ export const ThinkingTimeline: React.FC<ThinkingTimelineProps> = ({
       <div className="flex items-center gap-2.5 flex-wrap">
         <button
           type="button"
-          onClick={() => setIsThoughtOpen(!isThoughtOpen)}
+          onClick={() => {
+            setIsThoughtOpen((prev) => {
+              const next = !prev;
+              if (next) setIsStepsOpen(false);
+              return next;
+            });
+          }}
           className="flex items-center gap-1.5 py-0.5 text-[12px] text-zv-muted hover:text-zv-secondary transition-colors cursor-pointer w-fit group border-none bg-transparent p-0 text-left"
           aria-expanded={isThoughtOpen}
+          data-testid="thinking-toggle"
         >
           <IconChevronRight
             size={12}
@@ -147,7 +154,13 @@ export const ThinkingTimeline: React.FC<ThinkingTimelineProps> = ({
         {hasLiveSteps && liveSteps && (
           <button
             type="button"
-            onClick={() => setIsStepsOpen((prev) => !prev)}
+            onClick={() => {
+              setIsStepsOpen((prev) => {
+                const next = !prev;
+                if (next) setIsThoughtOpen(false);
+                return next;
+              });
+            }}
             className="flex items-center gap-1.5 py-0.5 text-[12px] text-zv-muted hover:text-zv-primary transition-colors cursor-pointer border-none bg-transparent p-0"
             aria-expanded={isStepsOpen}
             title={t('chat.steps.toggleDetails')}
