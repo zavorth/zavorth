@@ -3,6 +3,10 @@ import os from 'os';
 import path from 'path';
 import { config } from '../../../shared/config/index.js';
 import { PolicyEngine } from '../../security/PolicyEngine.js';
+import {
+  getCanonicalSecurityPolicyProvider,
+  type SecurityPolicyEngineProvider,
+} from '../../security/CanonicalSecurityPolicyProvider.js';
 import { safeParseInt } from '../../../ai-gateway/shared/utils/safeParseInt.js';
 import type {
   FileDeliveryPlan,
@@ -20,6 +24,16 @@ import { FileDeliverySearchSupport } from '../file-delivery/FileDeliverySearchSu
 export type { FileDeliveryPlan, FileDeliveryPrepareOptions, SearchRoot } from '../file-delivery/FileDeliveryTypes.js';
 export type { FileDeliveryEntry } from '../file-delivery/FileDeliveryTypes.js';
 
+export type FileDeliveryServiceOptions = {
+  userHomeDir?: string;
+  workspaceDir?: string;
+  workspaceRootDir?: string;
+  tmpDir?: string;
+  extraRoots?: Array<{ key: string; label: string; absolutePath: string }>;
+  policyEngine?: PolicyEngine;
+  policyProvider?: SecurityPolicyEngineProvider;
+};
+
 export class FileDeliveryService {
   private readonly pendingSelections = new Map<string, PendingSelection>();
   private readonly roots: SearchRoot[];
@@ -27,19 +41,26 @@ export class FileDeliveryService {
   private readonly parser: FileDeliveryRequestParser;
   private readonly searchSupport: FileDeliverySearchSupport;
   private readonly presentationSupport: FileDeliveryPresentationSupport;
+  private readonly policyEngine: PolicyEngine;
 
-  constructor(options?: { userHomeDir?: string; workspaceDir?: string; workspaceRootDir?: string; tmpDir?: string; extraRoots?: Array<{ key: string; label: string; absolutePath: string }> }) {
+  constructor(options?: FileDeliveryServiceOptions) {
     const homeDir = options?.userHomeDir || process.env.USERPROFILE || os.homedir();
     const workspaceDir = options?.workspaceDir || config.defaultWorkspace;
     const workspaceRootDir = options?.workspaceRootDir || config.workspaceRoot || path.dirname(workspaceDir);
     const tmpDir = options?.tmpDir || config.tmpDir;
     this.roots = this.createConfiguredRoots(homeDir, workspaceDir, workspaceRootDir, options?.extraRoots);
 
-    const policyEngine = new PolicyEngine();
-    this.pathSupport = new FileDeliveryPathSupport(this.roots, policyEngine);
+    this.policyEngine = options?.policyEngine
+      ?? options?.policyProvider?.getPolicyEngine()
+      ?? getCanonicalSecurityPolicyProvider().getPolicyEngine();
+    this.pathSupport = new FileDeliveryPathSupport(this.roots, this.policyEngine);
     this.parser = new FileDeliveryRequestParser();
     this.searchSupport = new FileDeliverySearchSupport(this.pathSupport);
     this.presentationSupport = new FileDeliveryPresentationSupport(this.pendingSelections, new FileDeliveryArchiveSupport(tmpDir));
+  }
+
+  public getPolicyEngine(): PolicyEngine {
+    return this.policyEngine;
   }
 
   public shouldHandleText(userId: string, text: string): boolean {

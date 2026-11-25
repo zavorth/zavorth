@@ -52,6 +52,19 @@ describe('ZavorthControlAuthService', () => {
     expect(service.validate('654321')).toBe(false);
   });
 
+  it('accepts an explicitly configured short custom token', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-control-auth-short-env-'));
+    tempDirs.push(root);
+    const customToken = 'local-custom';
+    config.zavorthWebAuthToken = customToken;
+    config.zavorthWebAuthTokenFile = path.join(root, 'web-token.txt');
+
+    const service = new ZavorthControlAuthService();
+
+    expect(service.getStatus().source).toBe('env');
+    expect(service.validate(customToken)).toBe(true);
+  });
+
   it('does not reuse the high-risk PIN as the web auth token', () => {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-control-auth-runtime-'));
     tempDirs.push(root);
@@ -158,9 +171,10 @@ describe('ZavorthControlAuthService', () => {
     config.zavorthWebAuthToken = ownerToken;
     config.zavorthWebAuthTokenFile = path.join(root, 'web-token.txt');
     config.trustedDeviceAccessStateFile = path.join(root, 'trusted-devices.json');
+    const now = () => new Date('2026-06-07T12:00:00.000Z');
     const trustedDevices = new TrustedDeviceAccessService({
       stateFilePath: config.trustedDeviceAccessStateFile,
-      now: () => new Date('2026-06-07T12:00:00.000Z'),
+      now,
       randomBytes: (size) => Buffer.alloc(size, 11),
       idFactory: (() => {
         let next = 0;
@@ -176,8 +190,11 @@ describe('ZavorthControlAuthService', () => {
       requestId: draft.requestId,
       approvedBy: 'local-owner',
     });
+    if (!approved.ok) {
+      throw new Error(`Expected pairing approval to succeed: ${approved.reason}`);
+    }
 
-    const service = new ZavorthControlAuthService();
+    const service = new ZavorthControlAuthService({ trustedDevices, now });
     const identity = service.resolveAuthenticatedIdentity({
       headers: { authorization: `Bearer ${approved.deviceToken}` },
     });
@@ -200,9 +217,10 @@ describe('ZavorthControlAuthService', () => {
     config.zavorthWebAuthToken = ownerToken;
     config.zavorthWebAuthTokenFile = path.join(root, 'web-token.txt');
     config.trustedDeviceAccessStateFile = path.join(root, 'trusted-devices.json');
+    const now = () => new Date('2026-06-07T12:00:00.000Z');
     const trustedDevices = new TrustedDeviceAccessService({
       stateFilePath: config.trustedDeviceAccessStateFile,
-      now: () => new Date('2026-06-07T12:00:00.000Z'),
+      now,
       randomBytes: (size) => Buffer.alloc(size, 12),
       idFactory: (() => {
         let next = 0;
@@ -218,13 +236,19 @@ describe('ZavorthControlAuthService', () => {
       requestId: draft.requestId,
       approvedBy: 'local-owner',
     });
+    if (!approved.ok) {
+      throw new Error(`Expected pairing approval to succeed: ${approved.reason}`);
+    }
 
-    const service = new ZavorthControlAuthService();
+    const service = new ZavorthControlAuthService({ trustedDevices, now });
     const identity = service.resolveAuthenticatedIdentity({
       headers: { authorization: `Bearer ${approved.deviceToken}` },
     });
 
     expect(approved.deviceToken).not.toBe(ownerToken);
+    expect(trustedDevices.validateBearerToken(approved.deviceToken, {
+      requiredScopes: ['runtime:control'],
+    })).toEqual({ ok: false, reason: 'missing-scope' });
     expect(identity).toBeNull();
   });
 });

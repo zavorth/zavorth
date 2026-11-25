@@ -1,9 +1,9 @@
+import type * as http from 'http';
 import { config } from '../../../../src/shared/config/index.js';
 import { ZavorthControlAuthService } from '../../../../src/domain/security/application/ZavorthControlAuthService.js';
-import { WebAppService } from '../../../../src/domain/surface/application/WebAppService.js';
 import { WebAppSecurityService } from '../../../../src/domain/security/application/WebAppSecurityService.js';
 
-describe('WebAppService security hardening', () => {
+describe('WebApp security service hardening', () => {
   const originalWebAuthToken = config.zavorthWebAuthToken;
   const originalPublicBaseUrl = config.zavorthPublicBaseUrl;
   const originalWebHost = config.zavorthWebHost;
@@ -16,39 +16,32 @@ describe('WebAppService security hardening', () => {
     config.zavorthWebPort = originalWebPort;
   });
 
-  function createSecurityOnlyWebAppService(): unknown {
-    const service = Object.create(WebAppService.prototype);
-    service.composition = {
-      webSecurity: new WebAppSecurityService(new ZavorthControlAuthService()),
+  function createSecurityService(): WebAppSecurityService {
+    return new WebAppSecurityService(new ZavorthControlAuthService());
+  }
+
+  function request(headers: http.IncomingHttpHeaders): http.IncomingMessage {
+    return { headers } as http.IncomingMessage;
+  }
+
+  function response(): {
+    response: http.ServerResponse;
+    setHeader: jest.Mock<void, [string, string | number | readonly string[]]>;
+  } {
+    const setHeader = jest.fn<void, [string, string | number | readonly string[]]>();
+    return {
+      response: { setHeader } as unknown as http.ServerResponse,
+      setHeader,
     };
-    return service;
   }
 
   it('requires header-based auth instead of accepting the token in the query string', () => {
     config.zavorthWebAuthToken = 'web-secret';
-    const service = createSecurityOnlyWebAppService();
-    const url = new URL('http://127.0.0.1:33333/api/web/state');
-    url.searchParams.set('sessionId', 'web-1');
-    url.searchParams.set('token', 'web-secret');
+    const service = createSecurityService();
 
-    expect(
-      service.isAuthorized(
-        { headers: {} },
-        url,
-      ),
-    ).toBe(false);
-    expect(
-      service.isAuthorized(
-        { headers: { authorization: 'Bearer web-secret' } },
-        url,
-      ),
-    ).toBe(true);
-    expect(
-      service.isAuthorized(
-        { headers: { 'x-zavorth-token': 'web-secret' } },
-        url,
-      ),
-    ).toBe(true);
+    expect(service.isAuthorized(request({}))).toBe(false);
+    expect(service.isAuthorized(request({ authorization: 'Bearer web-secret' }))).toBe(true);
+    expect(service.isAuthorized(request({ 'x-zavorth-token': 'web-secret' }))).toBe(true);
   });
 
   it('only reflects explicitly allowed origins in CORS headers', () => {
@@ -56,15 +49,13 @@ describe('WebAppService security hardening', () => {
     config.zavorthPublicBaseUrl = 'https://zavorth.example.com';
     config.zavorthWebHost = '127.0.0.1';
     config.zavorthWebPort = 33333;
-    const service = createSecurityOnlyWebAppService();
+    const service = createSecurityService();
 
-    const allowedResponse = {
-      setHeader: jest.fn(),
-    };
+    const allowedResponse = response();
     expect(
       service.applyCorsHeaders(
-        { headers: { origin: 'https://zavorth.example.com' } },
-        allowedResponse,
+        request({ origin: 'https://zavorth.example.com' }),
+        allowedResponse.response,
       ),
     ).toBe(true);
     expect(allowedResponse.setHeader).toHaveBeenCalledWith(
@@ -73,19 +64,17 @@ describe('WebAppService security hardening', () => {
     );
     expect(allowedResponse.setHeader).toHaveBeenCalledWith(
       'Access-Control-Allow-Headers',
-      'Authorization, Content-Type, X-Zavorth-Token, bypass-tunnel-reminder',
+      'Authorization, Content-Type, X-Zavorth-Token, X-Zavorth-Identity-Jwt, X-Zavorth-User-Id, X-Zavorth-Profile-Id, bypass-tunnel-reminder',
     );
     expect(allowedResponse.setHeader).toHaveBeenCalledWith('X-Content-Type-Options', 'nosniff');
     expect(allowedResponse.setHeader).toHaveBeenCalledWith('Referrer-Policy', 'no-referrer');
     expect(allowedResponse.setHeader).toHaveBeenCalledWith('Cache-Control', 'no-store');
 
-    const localhostResponse = {
-      setHeader: jest.fn(),
-    };
+    const localhostResponse = response();
     expect(
       service.applyCorsHeaders(
-        { headers: { origin: 'http://localhost:33333' } },
-        localhostResponse,
+        request({ origin: 'http://localhost:33333' }),
+        localhostResponse.response,
       ),
     ).toBe(true);
     expect(localhostResponse.setHeader).toHaveBeenCalledWith(
@@ -93,17 +82,15 @@ describe('WebAppService security hardening', () => {
       'http://localhost:33333',
     );
 
-    const blockedResponse = {
-      setHeader: jest.fn(),
-    };
+    const blockedResponse = response();
     expect(
       service.applyCorsHeaders(
-        { headers: { origin: 'https://evil.example.com' } },
-        blockedResponse,
+        request({ origin: 'https://evil.example.com' }),
+        blockedResponse.response,
       ),
     ).toBe(false);
     expect(
-      blockedResponse.setHeader.mock.calls.filter((entry: unknown[]) => entry[0] === 'Access-Control-Allow-Origin'),
+      blockedResponse.setHeader.mock.calls.filter((entry) => entry[0] === 'Access-Control-Allow-Origin'),
     ).toHaveLength(0);
   });
 });
