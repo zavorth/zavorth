@@ -161,10 +161,21 @@ const InlineDiffRow: React.FC<{ readonly entry: InlineDiffEntry }> = ({ entry })
 
   const handleOpenStudio = (e: React.MouseEvent): void => {
     e.stopPropagation();
+    const originalText = entry.lines
+      .filter((l) => l.type !== 'add')
+      .map((l) => l.code)
+      .join('\n');
+    const updatedText = entry.lines
+      .filter((l) => l.type !== 'del')
+      .map((l) => l.code)
+      .join('\n');
     openInStudio({
       filePath: entry.filePath,
-      action: 'edit',
+      action: 'diff',
       lineNumber: 1,
+      content: updatedText || undefined,
+      originalContent: originalText || undefined,
+      viewMode: 'diff',
     });
   };
 

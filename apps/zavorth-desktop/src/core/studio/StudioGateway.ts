@@ -1,5 +1,6 @@
 import { atom } from 'nanostores';
 import { StudioNavigationRequest, StudioState } from './StudioContracts.js';
+import { openFileInStudio } from './StudioStore.js';
 import {
   getWorkspaceGatewayPort,
   type WorkspaceRollbackResult,
@@ -15,12 +16,33 @@ const initialStudioState: StudioState = {
 export const studioStateStore = atom<StudioState>(initialStudioState);
 
 export const openInStudio = (req: StudioNavigationRequest): void => {
+  const targetMode = req.viewMode ?? (req.action === 'diff' ? 'diff' : undefined);
+  openFileInStudio(
+    req.filePath,
+    req.content,
+    req.language,
+    targetMode,
+    req.originalContent,
+  );
   studioStateStore.set({
     isOpen: true,
     activeFile: req.filePath,
     activeLine: req.lineNumber ?? 1,
     currentAction: req.action,
   });
+
+  if (req.content === undefined) {
+    void getWorkspaceGatewayPort()
+      .readWorkspaceFile(req.filePath)
+      .then((res) => {
+        if (res.ok && typeof res.content === 'string') {
+          openFileInStudio(req.filePath, res.content, req.language, targetMode, res.content);
+        }
+      })
+      .catch(() => {
+        // Gateway may be offline in standalone preview mode; keep opened tab intact.
+      });
+  }
 };
 
 export const closeStudio = (): void => {

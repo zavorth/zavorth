@@ -23,7 +23,14 @@ import {
   IconZoomOut,
   IconPin,
   IconGitBranch,
+  IconMessagePlus,
 } from '@tabler/icons-react';
+import { MarginaliaGutter } from './marginalia/MarginaliaGutter';
+import {
+  $activeDocumentHtml,
+  $marginaliaNotes,
+  registerStudioDocumentUpdater,
+} from '@/core/studio/marginalia/studioMarginaliaStore';
 import {
   $annotationMode,
   toggleAnnotationMode,
@@ -579,6 +586,8 @@ export const ZavorthStudioPane: React.FC = () => {
   const t = useTranslator();
   const tabs = useStore($studioOpenTabs);
   const activeTabId = useStore($studioActiveTabId);
+  const marginaliaNotes = useStore($marginaliaNotes);
+  const [isMarginaliaOpen, setIsMarginaliaOpen] = useState(false);
   const viewMode = useStore($studioViewMode);
   const viewport = useStore($studioViewport);
   const lastEditNotice = useStore($studioLastEditNotice);
@@ -637,6 +646,15 @@ export const ZavorthStudioPane: React.FC = () => {
     () => activeTab.content.split('\n').length,
     [activeTab.content],
   );
+
+  // Sync active Studio tab content with Marginalia coauthoring engine
+  useEffect(() => {
+    $activeDocumentHtml.set(activeTab.content);
+    registerStudioDocumentUpdater((newHtml) => {
+      updateStudioContent(activeTab.id, newHtml);
+    });
+    return () => registerStudioDocumentUpdater(null);
+  }, [activeTab.id, activeTab.content]);
 
   // Close export dropdown when clicking outside
   useEffect(() => {
@@ -961,6 +979,24 @@ export const ZavorthStudioPane: React.FC = () => {
             title={t('worktree.title')}
           >
             <IconGitBranch size={13} />
+          </button>
+
+          {/* Marginalia Toggle */}
+          <button
+            type="button"
+            data-testid="studio-marginalia-toggle"
+            onClick={() => setIsMarginaliaOpen((prev) => !prev)}
+            className={`flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium border transition-colors cursor-pointer ${
+              isMarginaliaOpen
+                ? 'bg-zv-info-soft text-zv-info border-zv-line-info/30'
+                : 'bg-transparent text-zv-muted border-transparent hover:bg-zv-hover hover:text-zv-primary'
+            }`}
+            title={t('studio.marginalia.title')}
+          >
+            <IconMessagePlus size={12} />
+            {marginaliaNotes.length > 0 && (
+              <span className="font-mono text-[10px]">{marginaliaNotes.length}</span>
+            )}
           </button>
 
           {/* Copy Button */}
@@ -1647,6 +1683,7 @@ export const ZavorthStudioPane: React.FC = () => {
             </div>
           )}
         </div>
+        {isMarginaliaOpen && <MarginaliaGutter />}
       </div>
       {/* Git Worktrees Dialog */}
       <WorktreeDialog />

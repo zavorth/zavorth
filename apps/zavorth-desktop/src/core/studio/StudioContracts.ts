@@ -1,3 +1,5 @@
+import type { StudioViewMode } from './StudioStore.js';
+
 export type StudioActionType = 'read' | 'create' | 'edit' | 'diff';
 
 export interface StudioNavigationRequest {
@@ -5,6 +7,9 @@ export interface StudioNavigationRequest {
   readonly language?: string;
   readonly action: StudioActionType;
   readonly lineNumber?: number;
+  readonly content?: string;
+  readonly originalContent?: string;
+  readonly viewMode?: StudioViewMode;
 }
 
 export interface StudioState {

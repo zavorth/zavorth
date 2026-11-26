@@ -77,11 +77,28 @@ export function openFileInStudio(
   content?: string,
   language?: string,
   viewMode?: StudioViewMode,
+  originalContent?: string,
 ): void {
   const currentTabs = $studioOpenTabs.get();
   const existingTab = currentTabs.find((t) => t.path === filePath || t.name === filePath);
 
   if (existingTab) {
+    if (content !== undefined || originalContent !== undefined) {
+      const nextContent = content ?? existingTab.content;
+      const nextOriginal = originalContent ?? existingTab.originalContent;
+      $studioOpenTabs.set(
+        currentTabs.map((t) =>
+          t.id === existingTab.id
+            ? {
+                ...t,
+                content: nextContent,
+                originalContent: nextOriginal,
+                isDirty: nextContent !== nextOriginal,
+              }
+            : t,
+        ),
+      );
+    }
     $studioActiveTabId.set(existingTab.id);
     $studioViewMode.set(viewMode ?? resolveViewModeForLanguage(existingTab.language));
     return;
@@ -90,6 +107,7 @@ export function openFileInStudio(
   const fileName = filePath.split(/[/\\]/).pop() || filePath;
   const resolvedLang = language || resolveLanguageFromFileName(fileName);
   const resolvedContent = content ?? '';
+  const resolvedOriginal = originalContent ?? resolvedContent;
   const newTabId = `tab-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 
   const newTab: StudioFileTab = {
@@ -98,8 +116,8 @@ export function openFileInStudio(
     name: fileName,
     language: resolvedLang,
     content: resolvedContent,
-    originalContent: resolvedContent,
-    isDirty: false,
+    originalContent: resolvedOriginal,
+    isDirty: resolvedContent !== resolvedOriginal,
     revision: 1,
   };
 
