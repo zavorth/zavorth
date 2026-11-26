@@ -5,7 +5,6 @@ import {
   IconArrowUp,
   IconChevronDown,
   IconMicrophone,
-  IconPlayerStop,
   IconCrosshair,
   IconX,
   IconFolder,
@@ -1330,11 +1329,12 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                   <button
                     type="button"
                     onClick={handleSend}
-                    className="w-7 h-7 rounded-full bg-zv-danger-solid text-zv-danger-contrast hover:bg-zv-danger-hover flex items-center justify-center transition-all cursor-pointer animate-pulse"
+                    data-testid="composer-stop-btn"
+                    className="w-7 h-7 rounded-full bg-zv-primary text-zv-canvas hover:opacity-85 active:scale-95 flex items-center justify-center transition-all duration-150 cursor-pointer shrink-0"
                     title={t('composer.stopStreaming')}
                     aria-label={t('composer.stopStreaming')}
                   >
-                    <IconPlayerStop size={12} className="fill-white" />
+                    <span className="block w-2.5 h-2.5 rounded-[3px] bg-current" aria-hidden="true" />
                   </button>
                 ) : (
                   <button
@@ -1345,11 +1345,12 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                       isLegacyGroup
                     }
                     onClick={handleSend}
-                    className={`w-7 h-7 rounded-full flex items-center justify-center transition-all ${
+                    data-testid="composer-send-btn"
+                    className={`w-7 h-7 rounded-full flex items-center justify-center transition-all duration-150 shrink-0 ${
                       (prompt.trim() || pickedElement || attachments.length > 0) && !isRoomSending
                         ? isBusy
-                          ? 'bg-zv-warning-solid text-zv-warning-contrast hover:opacity-90 cursor-pointer'
-                          : 'bg-zv-primary text-zv-canvas hover:opacity-90 cursor-pointer shadow-sm'
+                          ? 'bg-zv-warning-solid text-zv-warning-contrast hover:opacity-90 active:scale-95 cursor-pointer'
+                          : 'bg-zv-primary text-zv-canvas hover:opacity-90 active:scale-95 cursor-pointer'
                         : 'bg-zv-sunken/80 text-zv-disabled cursor-not-allowed'
                     }`}
                     title={

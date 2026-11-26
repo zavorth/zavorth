@@ -201,11 +201,11 @@ const UserMessageBubble: React.FC<UserMessageBubbleProps> = ({
 
   return (
     <div
-      className="group flex flex-col items-end w-fit max-w-[78%] ml-auto"
+      className="group chat-msg-enter flex flex-col items-end w-fit max-w-[74%] ml-auto"
       data-testid="user-message-row"
     >
       <div
-        className={`rounded-2xl bg-zv-raised border border-zv-line text-zv-primary transition-all shadow-zv-sm select-text text-[13px] leading-relaxed relative px-3.5 py-2 ${
+        className={`rounded-[18px] bg-zv-overlay/85 border border-zv-line/45 hover:border-zv-line/80 text-zv-primary transition-colors select-text text-[13.5px] leading-[21px] relative px-4 py-2.5 ${
           isBotSession ? 'rounded-tr-sm' : ''
         }`}
       >
@@ -223,7 +223,7 @@ const UserMessageBubble: React.FC<UserMessageBubbleProps> = ({
             onWidgetIntent={onWidgetIntent}
           />
           {isFoldable && !isExpanded && (
-            <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-zv-raised to-transparent pointer-events-none" />
+            <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-zv-overlay/90 to-transparent pointer-events-none" />
           )}
         </div>
 
