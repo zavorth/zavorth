@@ -2,7 +2,7 @@ import * as http from 'http';
 import { createDefaultDesignExportRendererRegistry } from '../../../../domain/ecosystem/application/services/design-export/DefaultDesignExportRendererRegistry.js';
 import { DesignConnectorsService } from '../../../../domain/ecosystem/application/services/design-export/DesignConnectorsService.js';
 import { ZavorthEvalControlPlaneService } from '../../../governance/application/ZavorthEvalControlPlaneService.js';
-import { ZavorthEvalHistoryFileService } from '../../../workspace/application/ZavorthEvalHistoryFileService.js';
+import { ZavorthEvalHistorySqliteService } from '../../../workspace/application/ZavorthEvalHistorySqliteService.js';
 import { ZavorthTelemetryLedgerService } from '../../../observability/application/ZavorthTelemetryLedgerService.js';
 import { ZavorthTrustPlaneActionService } from '../../../../domain/governance/infrastructure/control-planes/ZavorthTrustPlaneActionService.js';
 import { ZavorthTrustPlaneService } from '../../../security/application/ZavorthTrustPlaneService.js';
@@ -206,7 +206,7 @@ export class WebAppRouteDepsFactoryService {
               operatorBriefService: options.operations.operatorBrief || undefined,
               operationsHealthService: options.operations.operationsHealth || undefined,
               telemetryLedgerService: new ZavorthTelemetryLedgerService(),
-              evalHistoryService: new ZavorthEvalHistoryFileService(),
+              evalHistoryService: new ZavorthEvalHistorySqliteService(),
             })
           : undefined;
       },

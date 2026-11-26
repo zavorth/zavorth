@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import Database from "better-sqlite3";
 import { rowToCamel } from "../core";
 import type { QuotaSnapshotRow } from "@/shared/types/utilization";
+import { Database as CanonicalDatabase } from "@/shared/infrastructure/storage/Database.js";
 
 const MIGRATION_SQL = `
   CREATE TABLE IF NOT EXISTS quota_snapshots (
@@ -586,5 +587,210 @@ describe("quotaSnapshots DB module", () => {
       const deleted = cleanupOldSnapshotsForTest(testDb);
       expect(deleted).toBe(2);
     });
+  });
+});
+
+describe("eval_history_entries table schema", () => {
+  let testDb: Database.Database;
+
+  beforeEach(() => {
+    testDb = new Database(":memory:");
+    testDb.pragma("journal_mode = WAL");
+    // Create the eval_history_entries table as defined in Database.createTables()
+    testDb.exec(`
+      CREATE TABLE IF NOT EXISTS eval_history_entries (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        generated_at TEXT NOT NULL,
+        captured_at TEXT NOT NULL,
+        posture TEXT NOT NULL CHECK(posture IN ('healthy', 'attention', 'critical', 'unknown')),
+        scorecards INTEGER NOT NULL DEFAULT 0,
+        datasets INTEGER NOT NULL DEFAULT 0,
+        regressions INTEGER NOT NULL DEFAULT 0,
+        telemetry_signals INTEGER NOT NULL DEFAULT 0,
+        trace_count INTEGER NOT NULL DEFAULT 0,
+        failure_events INTEGER NOT NULL DEFAULT 0,
+        headline TEXT,
+        window_hours INTEGER NOT NULL DEFAULT 0,
+        manifest_hash TEXT NOT NULL
+      )
+    `);
+    testDb.exec(`CREATE INDEX IF NOT EXISTS idx_eval_history_entries_generated_at ON eval_history_entries(generated_at DESC)`);
+    testDb.exec(`CREATE INDEX IF NOT EXISTS idx_eval_history_entries_captured_at ON eval_history_entries(captured_at DESC)`);
+  });
+
+  afterEach(() => {
+    if (testDb) {
+      testDb.close();
+    }
+  });
+
+  it("should create eval_history_entries table with correct schema", () => {
+    const tableInfo = testDb.prepare("PRAGMA table_info(eval_history_entries)").all() as Array<{
+      name: string;
+      type: string;
+      notnull: number;
+      dflt_value: string | null;
+    }>;
+
+    const columns = new Map(tableInfo.map((col) => [col.name, col]));
+
+    expect(columns.has("id")).toBe(true);
+    expect(columns.get("id")?.type).toBe("INTEGER");
+    expect(columns.get("id")?.notnull).toBe(0); // Primary key autoincrement
+
+    expect(columns.has("generated_at")).toBe(true);
+    expect(columns.get("generated_at")?.notnull).toBe(1);
+
+    expect(columns.has("captured_at")).toBe(true);
+    expect(columns.get("captured_at")?.notnull).toBe(1);
+
+    expect(columns.has("posture")).toBe(true);
+    expect(columns.get("posture")?.notnull).toBe(1);
+
+    expect(columns.has("scorecards")).toBe(true);
+    expect(columns.get("scorecards")?.dflt_value).toBe("0");
+
+    expect(columns.has("datasets")).toBe(true);
+    expect(columns.get("datasets")?.dflt_value).toBe("0");
+
+    expect(columns.has("regressions")).toBe(true);
+    expect(columns.get("regressions")?.dflt_value).toBe("0");
+
+    expect(columns.has("telemetry_signals")).toBe(true);
+    expect(columns.get("telemetry_signals")?.dflt_value).toBe("0");
+
+    expect(columns.has("trace_count")).toBe(true);
+    expect(columns.get("trace_count")?.dflt_value).toBe("0");
+
+    expect(columns.has("failure_events")).toBe(true);
+    expect(columns.get("failure_events")?.dflt_value).toBe("0");
+
+    expect(columns.has("headline")).toBe(true);
+    expect(columns.get("headline")?.notnull).toBe(0); // nullable
+
+    expect(columns.has("window_hours")).toBe(true);
+    expect(columns.get("window_hours")?.dflt_value).toBe("0");
+
+    expect(columns.has("manifest_hash")).toBe(true);
+    expect(columns.get("manifest_hash")?.notnull).toBe(1);
+  });
+
+  it("should enforce posture check constraint", () => {
+    const insertStmt = testDb.prepare(`
+      INSERT INTO eval_history_entries (generated_at, captured_at, posture, manifest_hash)
+      VALUES (?, ?, ?, ?)
+    `);
+
+    // Valid postures should work
+    insertStmt.run("2024-01-01T00:00:00Z", "2024-01-01T00:00:00Z", "healthy", "hash1");
+    insertStmt.run("2024-01-01T01:00:00Z", "2024-01-01T01:00:00Z", "attention", "hash2");
+    insertStmt.run("2024-01-01T02:00:00Z", "2024-01-01T02:00:00Z", "critical", "hash3");
+    insertStmt.run("2024-01-01T03:00:00Z", "2024-01-01T03:00:00Z", "unknown", "hash4");
+
+    const count = testDb.prepare("SELECT COUNT(*) as count FROM eval_history_entries").get() as { count: number };
+    expect(count.count).toBe(4);
+
+    // Invalid posture should fail
+    expect(() => {
+      insertStmt.run("2024-01-01T04:00:00Z", "2024-01-01T04:00:00Z", "invalid", "hash5");
+    }).toThrow();
+  });
+
+  it("should create indexes on generated_at and captured_at", () => {
+    const indexes = testDb.prepare("PRAGMA index_list(eval_history_entries)").all() as Array<{
+      name: string;
+      unique: number;
+    }>;
+
+    const indexNames = new Set(indexes.map((idx) => idx.name));
+    expect(indexNames.has("idx_eval_history_entries_generated_at")).toBe(true);
+    expect(indexNames.has("idx_eval_history_entries_captured_at")).toBe(true);
+  });
+
+  it("should insert and query eval history entries", () => {
+    const insertStmt = testDb.prepare(`
+      INSERT INTO eval_history_entries (
+        generated_at, captured_at, posture, scorecards, datasets, regressions,
+        telemetry_signals, trace_count, failure_events, headline, window_hours, manifest_hash
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+
+    const now = new Date().toISOString();
+    insertStmt.run(
+      now,
+      now,
+      "healthy",
+      5,
+      3,
+      0,
+      10,
+      2,
+      0,
+      "All systems healthy",
+      1,
+      "manifest-hash-1"
+    );
+    insertStmt.run(
+      new Date(Date.now() + 3600000).toISOString(),
+      new Date(Date.now() + 3600000).toISOString(),
+      "attention",
+      5,
+      3,
+      1,
+      12,
+      3,
+      1,
+      "Regression detected",
+      1,
+      "manifest-hash-2"
+    );
+
+    const rows = testDb.prepare(`
+      SELECT * FROM eval_history_entries ORDER BY generated_at ASC
+    `).all() as Array<{
+      id: number;
+      generated_at: string;
+      captured_at: string;
+      posture: string;
+      scorecards: number;
+      datasets: number;
+      regressions: number;
+      telemetry_signals: number;
+      trace_count: number;
+      failure_events: number;
+      headline: string | null;
+      window_hours: number;
+      manifest_hash: string;
+    }>;
+
+    expect(rows).toHaveLength(2);
+    expect(rows[0].posture).toBe("healthy");
+    expect(rows[0].scorecards).toBe(5);
+    expect(rows[0].regressions).toBe(0);
+    expect(rows[0].headline).toBe("All systems healthy");
+    expect(rows[1].posture).toBe("attention");
+    expect(rows[1].regressions).toBe(1);
+    expect(rows[1].failure_events).toBe(1);
+  });
+
+  it("should query entries ordered by generated_at DESC using index", () => {
+    const insertStmt = testDb.prepare(`
+      INSERT INTO eval_history_entries (generated_at, captured_at, posture, manifest_hash)
+      VALUES (?, ?, ?, ?)
+    `);
+
+    const baseTime = Date.now();
+    insertStmt.run(new Date(baseTime).toISOString(), new Date(baseTime).toISOString(), "healthy", "hash1");
+    insertStmt.run(new Date(baseTime + 3600000).toISOString(), new Date(baseTime + 3600000).toISOString(), "attention", "hash2");
+    insertStmt.run(new Date(baseTime + 7200000).toISOString(), new Date(baseTime + 7200000).toISOString(), "critical", "hash3");
+
+    const rows = testDb.prepare(`
+      SELECT * FROM eval_history_entries ORDER BY generated_at DESC
+    `).all() as Array<{ posture: string }>;
+
+    expect(rows).toHaveLength(3);
+    expect(rows[0].posture).toBe("critical");
+    expect(rows[1].posture).toBe("attention");
+    expect(rows[2].posture).toBe("healthy");
   });
 });

@@ -71,7 +71,7 @@ import { ZavorthNaturalSetupControlPlaneService } from "../../../../infrastructu
 import { ZavorthAutomationControlPlaneService } from "../../../../../../src/domain/execution/infrastructure/action/ZavorthAutomationControlPlaneService.js";
 import { ZavorthAutomationActionService } from "../../../../../../src/domain/execution/infrastructure/action/ZavorthAutomationActionService.js";
 import { ZavorthEvalControlPlaneService } from "../../../../governance/application/ZavorthEvalControlPlaneService.js";
-import { ZavorthEvalHistoryFileService } from "../../../../workspace/application/ZavorthEvalHistoryFileService.js";
+import { ZavorthEvalHistorySqliteService } from "../../../../workspace/application/ZavorthEvalHistorySqliteService.js";
 import { ZavorthTelemetryLedgerService } from "../../../../observability/application/ZavorthTelemetryLedgerService.js";
 import { ZavorthWatchModeControlPlaneService } from "../../../../../application/services/ZavorthWatchModeControlPlaneService.js";
 import { ZavorthTrustPlaneService } from "../../../../security/application/ZavorthTrustPlaneService.js";
@@ -294,7 +294,7 @@ export function buildSharedSurfaceCommandServiceComposition(
         permissionService || undefined,
       ),
       telemetryLedgerService: new ZavorthTelemetryLedgerService(),
-      evalHistoryService: new ZavorthEvalHistoryFileService(),
+      evalHistoryService: new ZavorthEvalHistorySqliteService(),
     });
   const qaControlPlaneService =
     deps.qaControlPlaneService || new ZavorthQaControlPlaneService();
