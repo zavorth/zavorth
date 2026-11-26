@@ -102,19 +102,25 @@ export const ThinkingTimeline: React.FC<ThinkingTimelineProps> = ({
       : t('chat.bubble.thinking')
     : stableReasoningSummary || activeLabel;
 
+  const handleToggleThought = () => {
+    const next = !isThoughtOpen;
+    setIsThoughtOpen(next);
+    if (next) setIsStepsOpen(false);
+  };
+
+  const handleToggleSteps = () => {
+    const next = !isStepsOpen;
+    setIsStepsOpen(next);
+    if (next) setIsThoughtOpen(false);
+  };
+
   return (
-    <div className="flex flex-col gap-0.5 select-none text-[12px] py-0.5" data-testid="thinking-timeline">
+    <div className="flex flex-col select-none text-[12px] py-0.5" data-testid="thinking-timeline">
       {/* Calm 1-line Trigger Row: quiet, borderless, rotating subtle chevron + inline steps button */}
       <div className="flex items-center gap-2.5 flex-wrap">
         <button
           type="button"
-          onClick={() => {
-            setIsThoughtOpen((prev) => {
-              const next = !prev;
-              if (next) setIsStepsOpen(false);
-              return next;
-            });
-          }}
+          onClick={handleToggleThought}
           className="flex items-center gap-1.5 py-0.5 text-[12px] text-zv-muted hover:text-zv-secondary transition-colors cursor-pointer w-fit group border-none bg-transparent p-0 text-left"
           aria-expanded={isThoughtOpen}
           data-testid="thinking-toggle"
@@ -154,13 +160,7 @@ export const ThinkingTimeline: React.FC<ThinkingTimelineProps> = ({
         {hasLiveSteps && liveSteps && (
           <button
             type="button"
-            onClick={() => {
-              setIsStepsOpen((prev) => {
-                const next = !prev;
-                if (next) setIsThoughtOpen(false);
-                return next;
-              });
-            }}
+            onClick={handleToggleSteps}
             className="flex items-center gap-1.5 py-0.5 text-[12px] text-zv-muted hover:text-zv-primary transition-colors cursor-pointer border-none bg-transparent p-0"
             aria-expanded={isStepsOpen}
             title={t('chat.steps.toggleDetails')}
@@ -184,15 +184,17 @@ export const ThinkingTimeline: React.FC<ThinkingTimelineProps> = ({
         )}
       </div>
 
-      {/* Inline Minimalist Live Steps List with fluid grid-rows + opacity transition */}
+      {/* Inline Minimalist Live Steps List with fluid grid-rows + min-h-0 collapse */}
       {hasLiveSteps && liveSteps && (
         <div
           className={`grid transition-all duration-200 ease-out ${
-            isStepsOpen ? 'grid-rows-[1fr] opacity-100 mt-1 mb-1' : 'grid-rows-[0fr] opacity-0 m-0'
+            isStepsOpen
+              ? 'grid-rows-[1fr] opacity-100 mt-1.5 mb-1'
+              : 'grid-rows-[0fr] opacity-0 m-0 pointer-events-none'
           }`}
           aria-hidden={!isStepsOpen}
         >
-          <div className="overflow-hidden">
+          <div className="overflow-hidden min-h-0">
             <div className="flex flex-col gap-1.5 py-0.5 select-none" data-testid="live-steps-list">
               {liveSteps.steps.map((step) => (
                 <div
@@ -219,13 +221,24 @@ export const ThinkingTimeline: React.FC<ThinkingTimelineProps> = ({
         </div>
       )}
 
-      {/* Thought Content Drawer */}
-      {isThoughtOpen && thinkingText && (
+      {/* Thought Content Drawer with fluid collapse */}
+      {thinkingText && (
         <div
-          className="ml-3 pl-3 border-l border-zv-line/60 py-1 text-[11.5px] leading-relaxed text-zv-muted select-text max-w-xl whitespace-pre-wrap font-normal"
-          data-testid="thinking-content-drawer"
+          className={`grid transition-all duration-200 ease-out ${
+            isThoughtOpen
+              ? 'grid-rows-[1fr] opacity-100 mt-1 mb-1'
+              : 'grid-rows-[0fr] opacity-0 m-0 pointer-events-none'
+          }`}
+          aria-hidden={!isThoughtOpen}
         >
-          {thinkingText}
+          <div className="overflow-hidden min-h-0">
+            <div
+              className="ml-3 pl-3 border-l border-zv-line/60 py-1 text-[11.5px] leading-relaxed text-zv-muted select-text max-w-xl whitespace-pre-wrap font-normal"
+              data-testid="thinking-content-drawer"
+            >
+              {thinkingText}
+            </div>
+          </div>
         </div>
       )}
 
