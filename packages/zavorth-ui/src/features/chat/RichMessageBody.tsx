@@ -1521,10 +1521,6 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
         </div>
       )}
 
-      {isStreaming && (
-        <span className="inline-block w-1.5 h-3.5 bg-zv-accent-solid animate-pulse align-middle" />
-      )}
-
       {/* Self-contained Media Lightbox fallback when parent does not manage one */}
       {!onOpenLightbox && (
         <MediaLightbox

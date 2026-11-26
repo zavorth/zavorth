@@ -1161,6 +1161,7 @@ function subscribeMessageAndReasoningEvents(
         content: event.text,
         timestamp: Date.now(),
         ...(slice.thinking ? { thoughts: slice.thinking } : {}),
+        ...(role === 'assistant' && slice.liveSteps ? { liveSteps: slice.liveSteps } : {}),
         ...(mergedAttachments.length > 0 ? { attachments: mergedAttachments } : {}),
         ...(mergedWidgetIds.length > 0 ? { widgetIds: mergedWidgetIds } : {}),
       };

@@ -1,4 +1,5 @@
 import type { TurnTokenomics, ApprovalRequest, ChatAttachment } from '@zavorth/ui';
+import type { SessionLiveSteps } from './sessionSliceStore';
 
 export type MessageRole = 'user' | 'assistant' | 'system' | 'tool';
 export type MessageDeliveryStatus = 'sending' | 'sent' | 'read' | 'failed';
@@ -25,6 +26,7 @@ export interface WorkspaceMessage {
   readonly tokenomics?: TurnTokenomics;
   readonly approvalRequest?: ApprovalRequest;
   readonly toolCalls?: readonly ToolCallExecution[];
+  readonly liveSteps?: SessionLiveSteps;
   readonly attachments?: readonly ChatAttachment[];
   readonly widgetIds?: readonly string[];
   readonly codeCitations?: readonly {

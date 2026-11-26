@@ -55,6 +55,16 @@ export interface UpdateStepsReceipt {
 
 export type UpdateStepsListener = (receipt: UpdateStepsReceipt) => void;
 
+const stepUpdateListeners = new Set<UpdateStepsListener>();
+
+/** Subscribes a runtime or gateway listener to live `update_steps` receipts across sessions. */
+export function subscribeStepUpdates(listener: UpdateStepsListener): () => void {
+  stepUpdateListeners.add(listener);
+  return () => {
+    stepUpdateListeners.delete(listener);
+  };
+}
+
 export class UpdateStepsTool extends BaseTool {
   public readonly name = 'update_steps';
   public readonly description =
@@ -150,6 +160,14 @@ export class UpdateStepsTool extends BaseTool {
         this.onUpdate(receipt);
       } catch {
         // Listener failures must never break tool execution.
+      }
+    }
+
+    for (const listener of stepUpdateListeners) {
+      try {
+        listener(receipt);
+      } catch {
+        // Runtime subscriber failures must never break tool execution.
       }
     }
 

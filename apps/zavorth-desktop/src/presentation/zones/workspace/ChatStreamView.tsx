@@ -1465,7 +1465,9 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
               const isLastAssistantMsg =
                 msg.role === 'assistant' && idx === visibleMessages.length - 1;
               const isActivelyStreaming = isStreaming && isLastAssistantMsg;
-              const msgLiveSteps = isLastAssistantMsg ? (currentSlice?.liveSteps ?? null) : null;
+              const msgLiveSteps =
+                (msg as WorkspaceMessage).liveSteps ??
+                (isLastAssistantMsg ? (currentSlice?.liveSteps ?? null) : null);
               const msgToolCalls = (msg as WorkspaceMessage).toolCalls ?? msg.toolCalls;
               const msgThoughts =
                 (msg as WorkspaceMessage).thoughts ??
