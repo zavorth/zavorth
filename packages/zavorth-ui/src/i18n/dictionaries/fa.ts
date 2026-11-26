@@ -1411,4 +1411,8 @@ export const fa = defineLocale({
   'roomsSurface.noMessages': 'No messages in this room yet.',
   'chat.steps.progressCount': '{completed}/{total} مرحله',
   'chat.steps.toggleDetails': 'تغییر نمایش جزئیات مراحل',
+  'chat.diff.openInStudio': 'باز کردن در Studio',
+  'chat.diff.revert': 'بازگردانی',
+  'chat.diff.reverted': 'بازگردانی شد',
+  'composer.contextEstimate': '~{tokens} توکن',
 });

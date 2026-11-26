@@ -1411,4 +1411,8 @@ export const fil = defineLocale({
   'roomsSurface.noMessages': 'No messages in this room yet.',
   'chat.steps.progressCount': '{completed}/{total} hakbang',
   'chat.steps.toggleDetails': 'I-toggle ang detalye ng hakbang',
+  'chat.diff.openInStudio': 'Buksan sa Studio',
+  'chat.diff.revert': 'Ibalik',
+  'chat.diff.reverted': 'Naibalik',
+  'composer.contextEstimate': '~{tokens} tok',
 });

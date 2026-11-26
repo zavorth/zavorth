@@ -1411,4 +1411,8 @@ export const ru = defineLocale({
   'roomsSurface.noMessages': 'No messages in this room yet.',
   'chat.steps.progressCount': '{completed}/{total} шагов',
   'chat.steps.toggleDetails': 'Переключить детали шагов',
+  'chat.diff.openInStudio': 'Открыть в Studio',
+  'chat.diff.revert': 'Откатить',
+  'chat.diff.reverted': 'Откачено',
+  'composer.contextEstimate': '~{tokens} ток.',
 });

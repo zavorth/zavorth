@@ -1411,4 +1411,8 @@ export const hi = defineLocale({
   'roomsSurface.noMessages': 'No messages in this room yet.',
   'chat.steps.progressCount': '{completed}/{total} चरण',
   'chat.steps.toggleDetails': 'चरण विवरण टॉगल करें',
+  'chat.diff.openInStudio': 'Studio में खोलें',
+  'chat.diff.revert': 'पूर्ववत करें',
+  'chat.diff.reverted': 'पूर्ववत हुआ',
+  'composer.contextEstimate': '~{tokens} टोकन',
 });

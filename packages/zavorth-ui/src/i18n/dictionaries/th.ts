@@ -1412,4 +1412,8 @@ export const th = defineLocale({
   'roomsSurface.noMessages': 'No messages in this room yet.',
   'chat.steps.progressCount': '{completed}/{total} ขั้นตอน',
   'chat.steps.toggleDetails': 'สลับรายละเอียดขั้นตอน',
+  'chat.diff.openInStudio': 'เปิดใน Studio',
+  'chat.diff.revert': 'ย้อนกลับ',
+  'chat.diff.reverted': 'ย้อนกลับแล้ว',
+  'composer.contextEstimate': '~{tokens} โทเค็น',
 });

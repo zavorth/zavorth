@@ -1411,4 +1411,8 @@ export const hu = defineLocale({
   'roomsSurface.noMessages': 'No messages in this room yet.',
   'chat.steps.progressCount': '{completed}/{total} lépés',
   'chat.steps.toggleDetails': 'Lépések részleteinek váltása',
+  'chat.diff.openInStudio': 'Megnyitás a Studióban',
+  'chat.diff.revert': 'Visszaállítás',
+  'chat.diff.reverted': 'Visszaállítva',
+  'composer.contextEstimate': '~{tokens} tok',
 });

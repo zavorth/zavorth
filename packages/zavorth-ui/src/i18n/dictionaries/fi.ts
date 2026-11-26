@@ -1411,4 +1411,8 @@ export const fi = defineLocale({
   'roomsSurface.noMessages': 'No messages in this room yet.',
   'chat.steps.progressCount': '{completed}/{total} vaihetta',
   'chat.steps.toggleDetails': 'Vaihda vaiheiden tiedot',
+  'chat.diff.openInStudio': 'Avaa Studiossa',
+  'chat.diff.revert': 'Palauta',
+  'chat.diff.reverted': 'Palautettu',
+  'composer.contextEstimate': '~{tokens} tok',
 });

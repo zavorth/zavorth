@@ -1460,6 +1460,10 @@ export const EN_MESSAGES = {
   'roomsSurface.noMessages': 'No messages in this room yet.',
   'chat.steps.progressCount': '{completed}/{total} steps',
   'chat.steps.toggleDetails': 'Toggle step details',
+  'chat.diff.openInStudio': 'Open in Studio',
+  'chat.diff.revert': 'Revert',
+  'chat.diff.reverted': 'Reverted',
+  'composer.contextEstimate': '~{tokens} tok',
 } as const;
 
 export type MessageKey = keyof typeof EN_MESSAGES;

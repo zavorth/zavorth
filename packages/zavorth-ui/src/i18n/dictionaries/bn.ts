@@ -1411,4 +1411,8 @@ export const bn = defineLocale({
   'roomsSurface.noMessages': 'No messages in this room yet.',
   'chat.steps.progressCount': '{completed}/{total} ধাপ',
   'chat.steps.toggleDetails': 'ধাপের বিবরণ টগল করুন',
+  'chat.diff.openInStudio': 'Studio-তে খুলুন',
+  'chat.diff.revert': 'পূর্বাবস্থায় ফেরান',
+  'chat.diff.reverted': 'ফেরানো হয়েছে',
+  'composer.contextEstimate': '~{tokens} টোকেন',
 });

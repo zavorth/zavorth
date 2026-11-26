@@ -1412,4 +1412,8 @@ export const zhHant = defineLocale({
   'roomsSurface.noMessages': 'No messages in this room yet.',
   'chat.steps.progressCount': '{completed}/{total} 個步驟',
   'chat.steps.toggleDetails': '切換步驟詳情',
+  'chat.diff.openInStudio': '在 Studio 中開啟',
+  'chat.diff.revert': '還原',
+  'chat.diff.reverted': '已還原',
+  'composer.contextEstimate': '~{tokens} 符記',
 });

@@ -1411,4 +1411,8 @@ export const id = defineLocale({
   'roomsSurface.noMessages': 'No messages in this room yet.',
   'chat.steps.progressCount': '{completed}/{total} langkah',
   'chat.steps.toggleDetails': 'Alihkan detail langkah',
+  'chat.diff.openInStudio': 'Buka di Studio',
+  'chat.diff.revert': 'Kembalikan',
+  'chat.diff.reverted': 'Dikembalikan',
+  'composer.contextEstimate': '~{tokens} tok',
 });

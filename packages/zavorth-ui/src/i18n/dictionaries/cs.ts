@@ -1411,4 +1411,8 @@ export const cs = defineLocale({
   'roomsSurface.noMessages': 'No messages in this room yet.',
   'chat.steps.progressCount': '{completed}/{total} kroků',
   'chat.steps.toggleDetails': 'Přepnout podrobnosti kroků',
+  'chat.diff.openInStudio': 'Otevřít ve Studio',
+  'chat.diff.revert': 'Vrátit',
+  'chat.diff.reverted': 'Vráceno',
+  'composer.contextEstimate': '~{tokens} tok',
 });

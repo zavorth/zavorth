@@ -1412,4 +1412,8 @@ export const ro = defineLocale({
   'roomsSurface.noMessages': 'No messages in this room yet.',
   'chat.steps.progressCount': '{completed}/{total} pași',
   'chat.steps.toggleDetails': 'Comută detaliile pașilor',
+  'chat.diff.openInStudio': 'Deschide în Studio',
+  'chat.diff.revert': 'Anulează',
+  'chat.diff.reverted': 'Anulat',
+  'composer.contextEstimate': '~{tokens} tok',
 });

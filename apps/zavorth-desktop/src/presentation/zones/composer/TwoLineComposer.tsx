@@ -15,6 +15,8 @@ import {
   IconFileText,
   IconLockCheck,
   IconCpu,
+  IconGitBranch,
+  IconTerminal2,
 } from '@tabler/icons-react';
 import {
   getActiveSession,
@@ -446,6 +448,56 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     [mentionCandidates, mentionQuery],
   );
   const isMentionOpen = mentionQuery !== null && mentionMatches.length > 0;
+
+  const contextChips = useMemo(() => {
+    const seen = new Set<string>();
+    const chips: Array<{
+      readonly handle: string;
+      readonly kind: 'file' | 'git' | 'terminal';
+      readonly tokens: number;
+    }> = [];
+    const regex = /(?:^|\s)@([\w./-]+)/g;
+    let match: RegExpExecArray | null = regex.exec(prompt);
+    while (match !== null) {
+      const handle = match[1];
+      if (handle && !seen.has(handle)) {
+        seen.add(handle);
+        const lower = handle.toLowerCase();
+        const kind: 'file' | 'git' | 'terminal' =
+          lower === 'git' || lower.startsWith('git:')
+            ? 'git'
+            : lower === 'terminal' || lower.startsWith('term')
+              ? 'terminal'
+              : 'file';
+        const tokens =
+          kind === 'git'
+            ? 240
+            : kind === 'terminal'
+              ? 180
+              : Math.max(120, Math.min(2400, handle.length * 42));
+        chips.push({ handle, kind, tokens });
+      }
+      match = regex.exec(prompt);
+    }
+    return chips;
+  }, [prompt]);
+
+  const totalContextTokens = useMemo(
+    () => contextChips.reduce((sum, chip) => sum + chip.tokens, 0),
+    [contextChips],
+  );
+
+  const handleRemoveContextChip = useCallback(
+    (handle: string) => {
+      const escaped = handle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const next = prompt
+        .replace(new RegExp(`(^|\\s)@${escaped}(?=\\s|$)`, 'g'), '$1')
+        .replace(/\s{2,}/g, ' ')
+        .trimStart();
+      setPrompt(next);
+    },
+    [prompt],
+  );
 
   useEffect(() => {
     void initRuntimeSync();
@@ -1148,6 +1200,46 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
             >
               <IconX size={11} />
             </button>
+          </div>
+        )}
+
+        {/* Context Mention Chips (@file / @git / @terminal + Token Estimate) */}
+        {contextChips.length > 0 && (
+          <div
+            className="flex flex-wrap items-center gap-1.5"
+            data-testid="composer-context-chips"
+          >
+            {contextChips.map((chip) => (
+              <span
+                key={chip.handle}
+                data-testid="composer-context-chip"
+                className="inline-flex items-center gap-1.5 rounded-full border border-zv-line bg-zv-raised/85 px-2.5 py-0.5 text-[11px] font-medium text-zv-secondary"
+              >
+                {chip.kind === 'git' ? (
+                  <IconGitBranch size={11} className="text-zv-muted shrink-0" />
+                ) : chip.kind === 'terminal' ? (
+                  <IconTerminal2 size={11} className="text-zv-muted shrink-0" />
+                ) : (
+                  <IconFileText size={11} className="text-zv-muted shrink-0" />
+                )}
+                <span className="font-mono text-zv-primary">@{chip.handle}</span>
+                <button
+                  type="button"
+                  onClick={() => handleRemoveContextChip(chip.handle)}
+                  title={t('composer.removeAttachment')}
+                  aria-label={t('composer.removeAttachment')}
+                  className="p-0.5 text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
+                >
+                  <IconX size={10} />
+                </button>
+              </span>
+            ))}
+            <span
+              className="text-[10px] font-mono text-zv-muted tabular-nums px-1"
+              data-testid="composer-context-estimate"
+            >
+              {t('composer.contextEstimate', { tokens: totalContextTokens })}
+            </span>
           </div>
         )}
 

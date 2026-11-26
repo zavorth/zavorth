@@ -1411,4 +1411,8 @@ export const el = defineLocale({
   'roomsSurface.noMessages': 'No messages in this room yet.',
   'chat.steps.progressCount': '{completed}/{total} βήματα',
   'chat.steps.toggleDetails': 'Εναλλαγή λεπτομερειών βημάτων',
+  'chat.diff.openInStudio': 'Άνοιγμα στο Studio',
+  'chat.diff.revert': 'Επαναφορά',
+  'chat.diff.reverted': 'Επαναφέρθηκε',
+  'composer.contextEstimate': '~{tokens} tok',
 });

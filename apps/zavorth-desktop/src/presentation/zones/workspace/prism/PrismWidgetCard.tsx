@@ -21,8 +21,10 @@ import {
   IconChevronDown,
   IconChevronUp,
   IconCheck,
+  IconExternalLink,
 } from '@tabler/icons-react';
 import { useTranslator } from '@zavorth/ui';
+import { openInStudio } from '@/core/studio/StudioGateway';
 import {
   $desktopWidgets,
   openWidgetInRail,
@@ -121,8 +123,31 @@ export const PrismWidgetCard: React.FC<PrismWidgetCardProps> = ({
     if (!widgets[widget.id]) {
       upsertDesktopWidget({ ...spec, id: widget.id });
     }
+    if (widget.kind === 'expanded') {
+      const targetFile =
+        typeof widget.state?.filePath === 'string' && widget.state.filePath
+          ? widget.state.filePath
+          : `${widget.id}.prism.json`;
+      openInStudio({
+        filePath: targetFile,
+        action: 'preview',
+      });
+      return;
+    }
     openWidgetInRail(widget.id);
-  }, [widgets, spec, widget.id]);
+  }, [widgets, spec, widget.id, widget.kind, widget.state]);
+
+  const handleOpenInStudio = useCallback(() => {
+    const targetFile =
+      typeof widget.state?.filePath === 'string' && widget.state.filePath
+        ? widget.state.filePath
+        : `${widget.id}.prism.json`;
+    openInStudio({
+      filePath: targetFile,
+      action: 'preview',
+    });
+    setIsMenuOpen(false);
+  }, [widget.id, widget.state]);
 
   const handleCopyState = useCallback(async () => {
     const ok = await copyWidgetStateJson(widget.state ?? {});
@@ -281,6 +306,16 @@ export const PrismWidgetCard: React.FC<PrismWidgetCardProps> = ({
             >
               <IconRotateClockwise size={13} />
               <span>{t('prism.widget.resetState')}</span>
+            </button>
+
+            <button
+              type="button"
+              role="menuitem"
+              className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover cursor-pointer"
+              onClick={handleOpenInStudio}
+            >
+              <IconExternalLink size={13} />
+              <span>{t('chat.diff.openInStudio')}</span>
             </button>
 
             <button

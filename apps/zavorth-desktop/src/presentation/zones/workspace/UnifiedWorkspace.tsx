@@ -20,6 +20,7 @@ import {
   botSessionsStore,
 } from '@/core/session/SessionBus';
 import { onOpenWidgetInRail } from '@/core/prism/widgetsStore';
+import { studioStateStore } from '@/core/studio/StudioGateway';
 import {
   $workspaceLayout,
   toggleRightPane,
@@ -164,6 +165,13 @@ export const UnifiedWorkspace: React.FC = () => {
       openRightPaneTab('widget');
     });
   }, []);
+
+  const studioState = useStore(studioStateStore);
+  useEffect(() => {
+    if (studioState.isOpen) {
+      openRightPaneTab('studio');
+    }
+  }, [studioState.isOpen]);
 
   const handleToggleTool = (tab: RightRailTab) => {
     if (isRightPaneOpen && rightPanelTab === tab && !secondaryRightPanelTab) {

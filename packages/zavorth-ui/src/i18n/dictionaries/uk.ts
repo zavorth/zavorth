@@ -1412,4 +1412,8 @@ export const uk = defineLocale({
   'roomsSurface.noMessages': 'No messages in this room yet.',
   'chat.steps.progressCount': '{completed}/{total} кроків',
   'chat.steps.toggleDetails': 'Перемкнути деталі кроків',
+  'chat.diff.openInStudio': 'Відкрити в Studio',
+  'chat.diff.revert': 'Відкотити',
+  'chat.diff.reverted': 'Відкочено',
+  'composer.contextEstimate': '~{tokens} ток.',
 });

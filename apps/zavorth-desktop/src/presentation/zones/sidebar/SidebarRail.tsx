@@ -290,7 +290,8 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
 
       const hasPluginOrMcpToolCall = s.messages.some((m) =>
         m.toolCalls?.some((tc) => {
-          const name = tc.toolName.toLowerCase();
+          const rawName = tc.toolName ?? (tc as { readonly name?: string }).name ?? '';
+          const name = rawName.toLowerCase();
           return (
             name.startsWith('mcp.') ||
             name.startsWith('mcp:') ||

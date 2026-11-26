@@ -1412,4 +1412,8 @@ export const no = defineLocale({
   'roomsSurface.noMessages': 'No messages in this room yet.',
   'chat.steps.progressCount': '{completed}/{total} trinn',
   'chat.steps.toggleDetails': 'Veksle trinndetaljer',
+  'chat.diff.openInStudio': 'Åpne i Studio',
+  'chat.diff.revert': 'Tilbakestill',
+  'chat.diff.reverted': 'Tilbakestilt',
+  'composer.contextEstimate': '~{tokens} tok',
 });

@@ -1411,4 +1411,8 @@ export const ga = defineLocale({
   'roomsSurface.noMessages': 'No messages in this room yet.',
   'chat.steps.progressCount': '{completed}/{total} céim',
   'chat.steps.toggleDetails': 'Scoránaigh sonraí na gcéimeanna',
+  'chat.diff.openInStudio': 'Oscail i Studio',
+  'chat.diff.revert': 'Fill',
+  'chat.diff.reverted': 'Fillte',
+  'composer.contextEstimate': '~{tokens} tok',
 });

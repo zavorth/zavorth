@@ -22,6 +22,7 @@ import {
   IconRefresh,
 } from '@tabler/icons-react';
 import type { RightRailTab } from './DevPreviewPane';
+import { InlineDiffCard } from './InlineDiffCard';
 import {
   sessionsStore,
   botSessionsStore,
@@ -1575,6 +1576,10 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                               onWidgetIntent={onReplyText}
                             />
                           </div>
+                        ) : null}
+
+                        {msgToolCalls && msgToolCalls.length > 0 ? (
+                          <InlineDiffCard toolCalls={msgToolCalls} />
                         ) : null}
 
                         {/* Action Approval Card */}

@@ -1411,4 +1411,8 @@ export const af = defineLocale({
   'roomsSurface.noMessages': 'No messages in this room yet.',
   'chat.steps.progressCount': '{completed}/{total} stappe',
   'chat.steps.toggleDetails': 'Wissel stapbesonderhede',
+  'chat.diff.openInStudio': 'Maak oop in Studio',
+  'chat.diff.revert': 'Herstel',
+  'chat.diff.reverted': 'Herstel',
+  'composer.contextEstimate': '~{tokens} tok',
 });

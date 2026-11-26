@@ -1411,4 +1411,8 @@ export const ja = defineLocale({
   'roomsSurface.noMessages': 'No messages in this room yet.',
   'chat.steps.progressCount': '{completed}/{total} ステップ',
   'chat.steps.toggleDetails': 'ステップ詳細を切り替え',
+  'chat.diff.openInStudio': 'Studioで開く',
+  'chat.diff.revert': '元に戻す',
+  'chat.diff.reverted': '元に戻しました',
+  'composer.contextEstimate': '~{tokens} トークン',
 });

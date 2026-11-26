@@ -1411,4 +1411,8 @@ export const es = defineLocale({
   'roomsSurface.noMessages': 'Aún no hay mensajes en esta sala.',
   'chat.steps.progressCount': '{completed}/{total} pasos',
   'chat.steps.toggleDetails': 'Alternar detalles de los pasos',
+  'chat.diff.openInStudio': 'Abrir en Studio',
+  'chat.diff.revert': 'Revertir',
+  'chat.diff.reverted': 'Revertido',
+  'composer.contextEstimate': '~{tokens} tok',
 });

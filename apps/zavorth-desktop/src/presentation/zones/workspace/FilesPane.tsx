@@ -985,9 +985,9 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
                     onOpenFileInStudio?.(activeFile.relativePath || activeFile.path);
                   }}
                   className="flex items-center gap-1 px-1.5 py-0.5 rounded text-[10.5px] bg-zv-sunken/60 hover:bg-zv-hover border border-zv-line text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer mr-1"
-                  title="Open file in Zavorth Studio"
+                  title={t('chat.diff.openInStudio')}
                 >
-                  <span>Open in Studio</span>
+                  <span>{t('chat.diff.openInStudio')}</span>
                 </button>
                 <button
                   type="button"

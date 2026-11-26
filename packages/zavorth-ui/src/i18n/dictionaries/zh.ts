@@ -1411,4 +1411,8 @@ export const zh = defineLocale({
   'roomsSurface.noMessages': 'No messages in this room yet.',
   'chat.steps.progressCount': '{completed}/{total} 个步骤',
   'chat.steps.toggleDetails': '切换步骤详情',
+  'chat.diff.openInStudio': '在 Studio 中打开',
+  'chat.diff.revert': '还原',
+  'chat.diff.reverted': '已还原',
+  'composer.contextEstimate': '~{tokens} token',
 });

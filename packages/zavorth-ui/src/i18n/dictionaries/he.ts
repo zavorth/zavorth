@@ -1411,4 +1411,8 @@ export const he = defineLocale({
   'roomsSurface.noMessages': 'No messages in this room yet.',
   'chat.steps.progressCount': '{completed}/{total} שלבים',
   'chat.steps.toggleDetails': 'החלף תצוגת פרטי שלבים',
+  'chat.diff.openInStudio': 'פתח ב-Studio',
+  'chat.diff.revert': 'שחזר',
+  'chat.diff.reverted': 'שוחזר',
+  'composer.contextEstimate': '~{tokens} טוקנים',
 });

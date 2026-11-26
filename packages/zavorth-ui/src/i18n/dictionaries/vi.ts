@@ -1412,4 +1412,8 @@ export const vi = defineLocale({
   'roomsSurface.noMessages': 'No messages in this room yet.',
   'chat.steps.progressCount': '{completed}/{total} bước',
   'chat.steps.toggleDetails': 'Bật/tắt chi tiết các bước',
+  'chat.diff.openInStudio': 'Mở trong Studio',
+  'chat.diff.revert': 'Hoàn tác',
+  'chat.diff.reverted': 'Đã hoàn tác',
+  'composer.contextEstimate': '~{tokens} tok',
 });

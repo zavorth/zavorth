@@ -1412,4 +1412,8 @@ export const tr = defineLocale({
   'roomsSurface.noMessages': 'No messages in this room yet.',
   'chat.steps.progressCount': '{completed}/{total} adım',
   'chat.steps.toggleDetails': 'Adım ayrıntılarını aç/kapat',
+  'chat.diff.openInStudio': 'Studio’da Aç',
+  'chat.diff.revert': 'Geri Al',
+  'chat.diff.reverted': 'Geri Alındı',
+  'composer.contextEstimate': '~{tokens} tok',
 });

@@ -1411,4 +1411,8 @@ export const ko = defineLocale({
   'roomsSurface.noMessages': 'No messages in this room yet.',
   'chat.steps.progressCount': '{completed}/{total} 단계',
   'chat.steps.toggleDetails': '단계 세부 정보 전환',
+  'chat.diff.openInStudio': 'Studio에서 열기',
+  'chat.diff.revert': '되돌리기',
+  'chat.diff.reverted': '되돌림',
+  'composer.contextEstimate': '~{tokens} 토큰',
 });
