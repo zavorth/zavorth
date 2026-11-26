@@ -7,17 +7,27 @@ import type {
 import type { IsolationMountSpec } from '../../../domain/execution/isolation/IsolationMountSpec.js';
 import type { IsolatedExecutionReceipt } from '../../../domain/execution/isolation/IsolatedExecutionReceipt.js';
 import { parseIsolatedExecutionReceipt } from '../../../domain/execution/isolation/IsolatedExecutionReceipt.js';
+import type { IsolationEligibilityService, IsolationEligibilityInput, IsolationEligibilityResult } from '../../../domain/execution/isolation/IsolationEligibilityService.js';
+import type { IsolationProbeService, IsolationProbeResult } from '../../../domain/execution/isolation/IsolationProbeService.js';
 
 export interface IsolationPreparation {
   readonly handle: IsolationHandle;
   /** Set when a required mode was unavailable and policy allowed degradation. */
   readonly degradedFrom: IsolationPlaneKind | null;
   readonly reason: string;
+  /** Eligibility evaluation result if eligibility service was used. */
+  readonly eligibility?: IsolationEligibilityResult;
+  /** Probe results if probe service was used. */
+  readonly probes?: IsolationProbeResult[];
 }
 
 export interface IsolationPlaneManagerRuntime {
   /** Grace window before the hard kill during teardown (default 3s). */
   readonly gracefulTeardownTimeoutMs?: number;
+  /** Optional eligibility service for isolation kind evaluation. */
+  readonly eligibilityService?: IsolationEligibilityService;
+  /** Optional probe service for runtime validation. */
+  readonly probeService?: IsolationProbeService;
 }
 
 export interface PrepareOptions {
@@ -26,6 +36,10 @@ export interface PrepareOptions {
    * unavailable required mode is a loud error, never a silent downgrade.
    */
   readonly allowDegradationTo?: IsolationPlaneKind | null;
+  /** Eligibility input for evaluating isolation kind suitability. */
+  readonly eligibilityInput?: IsolationEligibilityInput;
+  /** Whether to run probes before preparation (default: false). */
+  readonly runProbes?: boolean;
 }
 
 /**
@@ -44,6 +58,7 @@ export class IsolationPlaneManagerService {
   private readonly adapters = new Map<IsolationPlaneKind, IIsolationRuntimeAdapter>();
   private readonly liveHandles = new Set<string>();
   private readonly gracefulTeardownTimeoutMs: number;
+  readonly runtime: IsolationPlaneManagerRuntime;
 
   constructor(runtime: IsolationPlaneManagerRuntime = {}) {
     if (
@@ -53,6 +68,7 @@ export class IsolationPlaneManagerService {
       throw new Error('isolation teardown grace window must be a positive number of milliseconds');
     }
     this.gracefulTeardownTimeoutMs = runtime.gracefulTeardownTimeoutMs ?? 3_000;
+    this.runtime = runtime;
   }
 
   /** Registers an adapter; a duplicate kind is rejected fail-closed. */
@@ -75,7 +91,7 @@ export class IsolationPlaneManagerService {
 
   /** Deterministic listing in registration order. */
   public listKinds(): IsolationPlaneKind[] {
-    return [...this.adapters.keys()];
+    return Array.from(this.adapters.keys());
   }
 
   public get size(): number {
@@ -86,33 +102,102 @@ export class IsolationPlaneManagerService {
    * Prepares an isolated runtime for the required kind. Fail-closed when
    * the required adapter is missing or unavailable — unless the caller's
    * policy explicitly allows degradation to a target that IS available.
+   *
+   * If eligibilityService is configured, evaluates eligibility before preparation.
+   * If probeService is configured and runProbes is true, runs runtime probes.
    */
   public async prepare(spec: IsolationMountSpec, options: PrepareOptions = {}): Promise<IsolationPreparation> {
-    const adapter = this.resolve(spec.requiredKind);
+    let eligibility: IsolationEligibilityResult | undefined;
+    let probes: IsolationProbeResult[] | undefined;
+
+    // Run eligibility evaluation if service is configured
+    if (this.runtime.eligibilityService && options.eligibilityInput) {
+      eligibility = this.runtime.eligibilityService.evaluate({
+        ...options.eligibilityInput,
+        requestedKind: options.eligibilityInput.requestedKind ?? spec.requiredKind,
+      });
+
+      if (!eligibility.eligible && !eligibility.effectiveKind) {
+        throw new Error(
+          `isolation eligibility failed for '${spec.requiredKind}': ${eligibility.blockers.join('; ')}; fail-closed`,
+        );
+      }
+
+      // If eligibility suggests a different effective kind, use it
+      if (eligibility.effectiveKind && eligibility.effectiveKind !== spec.requiredKind) {
+        spec = { ...spec, requiredKind: eligibility.effectiveKind };
+      }
+    }
+
+    // Run probes if service is configured and requested
+    if (this.runtime.probeService && options.runProbes) {
+      probes = await this.runtime.probeService.probeAll(this.adapters, spec);
+      const requiredProbeFailed = probes.some(
+        (p) => !p.healthy && this.runtime.probeService!.getProbeConfig(p.kind)?.required,
+      );
+      if (requiredProbeFailed) {
+        const failed = probes.filter((p) => !p.healthy).map((p) => `${p.kind}: ${p.status}`).join('; ');
+        throw new Error(`required isolation probes failed: ${failed}; fail-closed`);
+      }
+    }
+
+    // Use effective kind from eligibility or original spec
+    const targetKind = eligibility?.effectiveKind ?? spec.requiredKind;
+    const adapter = this.resolve(targetKind);
+
     if (adapter && (await adapter.isAvailable())) {
       const handle = await adapter.prepare(spec);
       this.liveHandles.add(handle.handleId);
-      return { handle, degradedFrom: null, reason: `prepared '${spec.requiredKind}' isolation runtime` };
+      // Update eligibility result with actual effective kind if it changed
+      let finalEligibility = eligibility;
+      if (eligibility && targetKind !== eligibility.evaluatedKind) {
+        finalEligibility = {
+          ...eligibility,
+          effectiveKind: targetKind,
+        };
+      }
+      return {
+        handle,
+        degradedFrom: eligibility?.degradationTarget ?? null,
+        reason: eligibility
+          ? `prepared '${targetKind}' isolation runtime (eligibility: ${eligibility.eligible ? 'eligible' : 'degraded'})`
+          : `prepared '${targetKind}' isolation runtime`,
+        eligibility: finalEligibility,
+        probes,
+      };
     }
 
-    const target = options.allowDegradationTo ?? null;
-    if (target && target !== spec.requiredKind) {
-      const degradeAdapter = this.resolve(target);
+    // Handle degradation
+    const degradationTarget = options.allowDegradationTo ?? eligibility?.degradationTarget ?? null;
+    if (degradationTarget && degradationTarget !== targetKind) {
+      const degradeAdapter = this.resolve(degradationTarget);
       if (degradeAdapter && (await degradeAdapter.isAvailable())) {
-        const handle = await degradeAdapter.prepare({ ...spec, requiredKind: target });
+        const handle = await degradeAdapter.prepare({ ...spec, requiredKind: degradationTarget });
         this.liveHandles.add(handle.handleId);
+        // Update eligibility result to reflect actual degradation
+        let finalEligibility = eligibility;
+        if (eligibility) {
+          finalEligibility = {
+            ...eligibility,
+            effectiveKind: degradationTarget,
+            degradationTarget,
+          };
+        }
         return {
           handle,
-          degradedFrom: spec.requiredKind,
-          reason: `required '${spec.requiredKind}' isolation unavailable; degraded to '${target}' per explicit policy`,
+          degradedFrom: targetKind,
+          reason: `required '${targetKind}' isolation unavailable; degraded to '${degradationTarget}' per explicit policy`,
+          eligibility: finalEligibility,
+          probes,
         };
       }
       throw new Error(
-        `isolation plane '${spec.requiredKind}' is unavailable and degradation target '${target}' is not available either; fail-closed`,
+        `isolation plane '${targetKind}' is unavailable and degradation target '${degradationTarget}' is not available either; fail-closed`,
       );
     }
+
     throw new Error(
-      `isolation plane '${spec.requiredKind}' is not available; fail-closed (no degradation allowed by policy)`,
+      `isolation plane '${targetKind}' is not available; fail-closed (no degradation allowed by policy)`,
     );
   }
 
