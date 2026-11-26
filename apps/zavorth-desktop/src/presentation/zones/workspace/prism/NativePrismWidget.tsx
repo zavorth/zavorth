@@ -5,6 +5,7 @@ import {
   IconCheck,
   IconChevronDown,
   IconChevronUp,
+  IconMapPin,
   IconMinus,
   IconSearch,
   IconX,
@@ -23,6 +24,7 @@ const NATIVE_PRISM_TEMPLATES = new Set<string>([
   'interactive-form',
   'chart-view',
   'streaming-chart',
+  'map-view',
 ]);
 
 export function isNativePrismTemplate(template?: string): boolean {
@@ -766,6 +768,140 @@ const ChartViewRenderer: React.FC<{ readonly widget: DesktopWidgetSpec }> = ({ w
   );
 };
 
+interface MapMarkerItem {
+  readonly id: string;
+  readonly label: string;
+  readonly lat: number;
+  readonly lng: number;
+  readonly description?: string;
+}
+
+function repairMapReport(report: Record<string, unknown>): {
+  readonly region: string;
+  readonly markers: readonly MapMarkerItem[];
+} {
+  const region =
+    typeof report.region === 'string' && report.region.trim()
+      ? report.region.trim()
+      : typeof report.location === 'string' && report.location.trim()
+        ? report.location.trim()
+        : '';
+
+  const rawList = Array.isArray(report.markers)
+    ? report.markers
+    : Array.isArray(report.locations)
+      ? report.locations
+      : Array.isArray(report.points)
+        ? report.points
+        : [];
+
+  const markers: MapMarkerItem[] = [];
+  for (let i = 0; i < rawList.length; i += 1) {
+    const item = rawList[i];
+    if (!item || typeof item !== 'object') continue;
+    const r = item as Record<string, unknown>;
+    const label =
+      typeof r.label === 'string' && r.label.trim()
+        ? r.label.trim()
+        : typeof r.title === 'string' && r.title.trim()
+          ? r.title.trim()
+          : typeof r.name === 'string' && r.name.trim()
+            ? r.name.trim()
+            : `Pin ${i + 1}`;
+    const lat = typeof r.lat === 'number' ? r.lat : typeof r.latitude === 'number' ? r.latitude : 0;
+    const lng = typeof r.lng === 'number' ? r.lng : typeof r.longitude === 'number' ? r.longitude : 0;
+    const description =
+      typeof r.description === 'string' && r.description.trim()
+        ? r.description.trim()
+        : typeof r.detail === 'string' && r.detail.trim()
+          ? r.detail.trim()
+          : undefined;
+    markers.push({
+      id: typeof r.id === 'string' && r.id.trim() ? r.id.trim() : `pin-${i + 1}`,
+      label,
+      lat,
+      lng,
+      ...(description ? { description } : {}),
+    });
+  }
+  return { region, markers };
+}
+
+const MapViewRenderer: React.FC<{
+  readonly widget: DesktopWidgetSpec;
+  readonly onSendIntent: (prompt: string) => void;
+}> = ({ widget, onSendIntent }) => {
+  const report = (widget.report ?? {}) as Record<string, unknown>;
+  const { region, markers } = useMemo(() => repairMapReport(report), [report]);
+  const initialId =
+    typeof widget.state?.selectedMarkerId === 'string'
+      ? widget.state.selectedMarkerId
+      : markers[0]?.id ?? null;
+  const [selectedId, setSelectedId] = useState<string | null>(initialId);
+
+  const selectedMarker = markers.find((m) => m.id === selectedId) ?? markers[0] ?? null;
+
+  const handleSelect = (marker: MapMarkerItem) => {
+    setSelectedId(marker.id);
+    setDesktopWidgetState(widget.id, { selectedMarkerId: marker.id });
+    onSendIntent(`${marker.label} (${marker.lat.toFixed(4)}, ${marker.lng.toFixed(4)})`);
+  };
+
+  return (
+    <div className="flex flex-col gap-3" data-testid="native-prism-map-view">
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <h4 className="text-[13.5px] font-semibold text-zv-primary truncate">{widget.title}</h4>
+          {region && <p className="text-[11.5px] text-zv-muted truncate">{region}</p>}
+        </div>
+        <span className="px-2 py-0.5 rounded-full bg-zv-sunken border border-zv-line text-[11px] text-zv-secondary shrink-0">
+          {markers.length}
+        </span>
+      </div>
+
+      {markers.length > 0 && (
+        <div className="grid grid-cols-1 gap-1.5">
+          {markers.map((marker) => {
+            const isSelected = selectedMarker?.id === marker.id;
+            return (
+              <button
+                key={marker.id}
+                type="button"
+                onClick={() => handleSelect(marker)}
+                className={`w-full text-left px-3 py-2 rounded-xl border transition-colors flex items-start gap-2.5 cursor-pointer ${
+                  isSelected
+                    ? 'bg-zv-overlay border-zv-primary/40 text-zv-primary'
+                    : 'bg-zv-sunken/50 border-zv-line/60 hover:bg-zv-hover text-zv-secondary'
+                }`}
+                data-testid={`map-marker-${marker.id}`}
+              >
+                <IconMapPin
+                  size={14}
+                  className={`mt-0.5 shrink-0 ${isSelected ? 'text-zv-primary' : 'text-zv-muted'}`}
+                  aria-hidden="true"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[12.5px] font-medium truncate">{marker.label}</span>
+                    <span className="text-[11px] font-mono text-zv-muted shrink-0">
+                      {marker.lat.toFixed(3)}, {marker.lng.toFixed(3)}
+                    </span>
+                  </div>
+                  {marker.description && (
+                    <p className="text-[11.5px] text-zv-muted mt-0.5 line-clamp-2">
+                      {marker.description}
+                    </p>
+                  )}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+};
+
 export const NativePrismWidget: React.FC<NativePrismWidgetProps> = ({ widget, onIntent }) => {
   const sendIntent = useCallback(
     (prompt: string) => {
@@ -794,6 +930,8 @@ export const NativePrismWidget: React.FC<NativePrismWidgetProps> = ({ widget, on
     case 'chart-view':
     case 'streaming-chart':
       return <ChartViewRenderer widget={widget} />;
+    case 'map-view':
+      return <MapViewRenderer widget={widget} onSendIntent={sendIntent} />;
     default:
       return null;
   }

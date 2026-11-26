@@ -19,7 +19,10 @@ import type {
   SessionSendResult,
   SessionSummary,
 } from '@zavorth/gateway-client-core';
-import { upsertDesktopWidget } from '../prism/widgetsStore';
+import {
+  registerWidgetStateSyncDispatcher,
+  upsertDesktopWidget,
+} from '../prism/widgetsStore';
 import type { DesktopWidgetSpec } from '../prism/contracts';
 import { normalizeSessionLiveSteps } from '../session/liveStepsNormalizer';
 
@@ -1262,6 +1265,10 @@ function subscribeToolAndTelemetryEvents(
   };
 
   return [
+    registerWidgetStateSyncDispatcher((syncEvent) => {
+      void client.notify('widget.state_changed', syncEvent).catch(() => {});
+    }),
+
     client.on('tool.start', (payload) => {
       const event = payload as ToolStartPayload;
       if (!event?.sessionId) return;

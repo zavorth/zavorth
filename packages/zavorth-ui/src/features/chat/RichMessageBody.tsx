@@ -178,6 +178,62 @@ export function tryParsePrismFence(language: string, code: string): RichWidgetSp
   }
 }
 
+function closePartialJson(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith('{')) return null;
+
+  const stack: string[] = [];
+  let inString = false;
+  let escaped = false;
+
+  for (let i = 0; i < trimmed.length; i += 1) {
+    const ch = trimmed[i]!;
+    if (inString) {
+      if (escaped) {
+        escaped = false;
+      } else if (ch === '\\') {
+        escaped = true;
+      } else if (ch === '"') {
+        inString = false;
+      }
+      continue;
+    }
+    if (ch === '"') {
+      inString = true;
+    } else if (ch === '{') {
+      stack.push('}');
+    } else if (ch === '[') {
+      stack.push(']');
+    } else if ((ch === '}' || ch === ']') && stack.length > 0) {
+      stack.pop();
+    }
+  }
+
+  let candidate = trimmed;
+  if (inString) {
+    if (escaped) candidate = candidate.slice(0, -1);
+    candidate += '"';
+  }
+  candidate = candidate.replace(/[,:\s]+$/, '');
+  while (stack.length > 0) {
+    candidate += stack.pop();
+  }
+  return candidate;
+}
+
+export function tryParsePartialPrismFence(
+  language: string,
+  code: string,
+): RichWidgetSpecPayload | null {
+  const exact = tryParsePrismFence(language, code);
+  if (exact) return exact;
+  const closed = closePartialJson(code);
+  if (!closed) return null;
+  const partial = tryParsePrismFence(language, closed);
+  if (!partial || !partial.template || partial.widgetCode) return null;
+  return partial;
+}
+
 interface RichCodeBlockProps {
   readonly language: string;
   readonly code: string;
@@ -1031,6 +1087,16 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
         const rawCode = codeLines.join('\n');
 
         if (isStreaming && !hasClosingFence && isPrismFenceLanguage(language)) {
+          const partialSpec = tryParsePartialPrismFence(language, rawCode);
+          if (partialSpec && renderWidget) {
+            const wKey = `${uniquePrefix}-prism-streaming-${blockKey++}`;
+            blocks.push(
+              <div key={wKey} className="my-2" data-testid="chat-inline-prism-fence">
+                {renderWidget(partialSpec, wKey)}
+              </div>,
+            );
+            continue;
+          }
           blocks.push(
             <div
               key={`${uniquePrefix}-prism-skeleton-${blockKey++}`}

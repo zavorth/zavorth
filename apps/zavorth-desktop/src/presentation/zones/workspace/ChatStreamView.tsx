@@ -205,7 +205,7 @@ const UserMessageBubble: React.FC<UserMessageBubbleProps> = ({
       data-testid="user-message-row"
     >
       <div
-        className={`rounded-[18px] bg-zv-overlay/85 border border-zv-line/45 hover:border-zv-line/80 text-zv-primary transition-colors select-text text-[13.5px] leading-[21px] relative px-4 py-2.5 ${
+        className={`rounded-[20px] bg-zv-sunken border border-transparent hover:border-zv-line/50 text-zv-primary transition-colors select-text text-[13.5px] leading-[22px] relative px-4 py-2.5 ${
           isBotSession ? 'rounded-tr-sm' : ''
         }`}
       >
@@ -223,7 +223,7 @@ const UserMessageBubble: React.FC<UserMessageBubbleProps> = ({
             onWidgetIntent={onWidgetIntent}
           />
           {isFoldable && !isExpanded && (
-            <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-zv-overlay/90 to-transparent pointer-events-none" />
+            <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-zv-sunken to-transparent pointer-events-none" />
           )}
         </div>
 
@@ -1442,7 +1442,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
           )
         ) : (
           /* Centered chat prose column matching unified composer width */
-          <div className="max-w-[768px] mx-auto w-full flex flex-col gap-6">
+          <div className="max-w-[768px] mx-auto w-full flex flex-col gap-6 chat-thread-enter">
             {/* Backward load button when hidden messages exist in huge transcripts */}
             {hiddenCount > 0 && (
               <div className="flex justify-center py-2 shrink-0">
