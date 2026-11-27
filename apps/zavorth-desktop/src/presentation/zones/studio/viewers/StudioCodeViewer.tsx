@@ -20,6 +20,7 @@ export const StudioCodeViewer: React.FC<StudioCodeViewerProps> = ({
   onChange,
   isReadOnly = false,
 }) => {
+  const t = useTranslator();
   const [isWrapped, setIsWrapped] = useState<boolean>(true);
   const [copied, setCopied] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState<string>('');

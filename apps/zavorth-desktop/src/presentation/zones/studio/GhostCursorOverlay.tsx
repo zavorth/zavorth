@@ -1,37 +1,72 @@
 import React from 'react';
-import { IconPencil } from '@tabler/icons-react';
+import { motion } from 'framer-motion';
+import { IconNavigation } from '@tabler/icons-react';
 import type { GhostStreamerState } from '@/core/workbench/GhostStreamerState';
 
 export interface GhostCursorOverlayProps {
   readonly streamerState: GhostStreamerState | null;
+  readonly lineHeight?: number;
+  readonly gutterWidth?: number;
+  readonly topOffset?: number;
 }
 
-export const GhostCursorOverlay: React.FC<GhostCursorOverlayProps> = ({ streamerState }) => {
+const DEFAULT_LINE_HEIGHT = 20;
+const DEFAULT_GUTTER_WIDTH = 48;
+const DEFAULT_TOP_OFFSET = 8;
+
+const RANGE_SPRING = {
+  type: 'spring' as const,
+  stiffness: 320,
+  damping: 30,
+  mass: 0.7,
+};
+
+export function GhostCursorOverlay({
+  gutterWidth = DEFAULT_GUTTER_WIDTH,
+  lineHeight = DEFAULT_LINE_HEIGHT,
+  streamerState,
+  topOffset = DEFAULT_TOP_OFFSET,
+}: GhostCursorOverlayProps) {
   if (!streamerState || !streamerState.isActive || !streamerState.range) {
     return null;
   }
 
+  const { startLine, endLine } = streamerState.range;
+  const topPx = (startLine - 1) * lineHeight + topOffset;
+  const heightPx = Math.max(lineHeight, (endLine - startLine + 1) * lineHeight);
+  const pillTopPx = Math.max(4, topPx - 24);
+
   return (
     <div
       data-testid="ghost-cursor-overlay"
-      className="pointer-events-none absolute bottom-4 right-4 z-20 flex flex-col gap-1.5 rounded-xl border border-zv-line bg-zv-raised/95 px-3 py-2 text-[11px] shadow-zv-lg backdrop-blur-md min-w-[210px]"
+      className="pointer-events-none absolute inset-0 z-20 overflow-hidden"
     >
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 min-w-0">
-          <IconPencil size={12} className="text-zv-primary shrink-0" />
-          <span className="truncate font-medium text-zv-primary">{streamerState.agentLabel}</span>
-        </div>
+      {/* Translucent active line-range highlight */}
+      <motion.div
+        data-testid="ghost-cursor-line-range"
+        initial={{ opacity: 0, left: gutterWidth, top: topPx, height: heightPx }}
+        animate={{ opacity: 1, left: gutterWidth, top: topPx, height: heightPx }}
+        transition={RANGE_SPRING}
+        className="absolute right-0 border-l-2 border-zv-info bg-zv-info-soft/45"
+      />
+
+      {/* Floating Ghost Cursor Pill anchored to target line range */}
+      <motion.div
+        data-testid="ghost-cursor-pill"
+        initial={{ opacity: 0, left: gutterWidth + 32, top: pillTopPx }}
+        animate={{ opacity: 1, left: gutterWidth + 32, top: pillTopPx }}
+        transition={RANGE_SPRING}
+        className="absolute flex items-center gap-1.5 rounded-full border border-zv-info/50 bg-zv-raised/95 px-3 py-0.5 font-mono text-[11px] font-semibold text-zv-info shadow-zv-lg backdrop-blur-md"
+      >
+        <IconNavigation size={12} className="fill-current text-zv-info -rotate-45 shrink-0" />
+        <span className="truncate max-w-64">{streamerState.agentLabel}</span>
+        <span className="text-zv-muted">·</span>
+        <span className="text-zv-secondary font-normal">{streamerState.actionText}</span>
+
         {streamerState.isStreaming && (
-          <span className="size-1.5 rounded-full bg-zv-primary animate-pulse shrink-0" />
+          <span className="ml-1 size-1.5 rounded-full bg-zv-info-solid animate-pulse" />
         )}
-      </div>
-      <div className="flex items-center justify-between gap-2 font-mono text-[10px] text-zv-muted">
-        <span className="truncate">{streamerState.actionText}</span>
-        <span className="tabular-nums shrink-0">{streamerState.progress}%</span>
-      </div>
-      <div className="h-0.5 w-full overflow-hidden rounded-full bg-zv-sunken">
-        <div className="h-full w-2/3 rounded-full bg-zv-primary/70 animate-pulse" />
-      </div>
+      </motion.div>
     </div>
   );
-};
+}

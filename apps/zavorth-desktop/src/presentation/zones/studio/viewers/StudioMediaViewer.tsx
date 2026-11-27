@@ -21,6 +21,7 @@ export const StudioMediaViewer: React.FC<StudioMediaViewerProps> = ({
   content = '',
   binaryData,
 }) => {
+  const t = useTranslator();
   const [zoom, setZoom] = useState<number>(100);
   const [showSvgSource, setShowSvgSource] = useState<boolean>(false);
 

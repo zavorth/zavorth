@@ -25,6 +25,7 @@ export const StudioPdfViewer: React.FC<StudioPdfViewerProps> = ({
   content = '',
   binaryData,
 }) => {
+  const t = useTranslator();
   const [currentPage, setCurrentPage] = useState<number>(1);
   const [zoom, setZoom] = useState<number>(1.0);
   const [searchQuery, setSearchQuery] = useState<string>('');

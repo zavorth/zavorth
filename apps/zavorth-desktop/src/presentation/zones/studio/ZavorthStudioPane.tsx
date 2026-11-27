@@ -32,6 +32,7 @@ import {
 } from '@tabler/icons-react';
 import { MarginaliaGutter } from './marginalia/MarginaliaGutter';
 import { GhostCursorOverlay } from './GhostCursorOverlay';
+import { ZavorthGhostCursor } from './ZavorthGhostCursor';
 import {
   $activeDocumentHtml,
   $marginaliaNotes,
@@ -57,6 +58,7 @@ import {
   $studioScale,
   $studioIsFileTreeOpen,
   $studioGhostStreamer,
+  $studioCanvasGhostCursor,
   selectStudioTab,
   closeStudioTab,
   updateStudioContent,
@@ -197,6 +199,7 @@ export const ZavorthStudioPane: React.FC = () => {
   const activeTabId = useStore($studioActiveTabId);
   const marginaliaNotes = useStore($marginaliaNotes);
   const ghostStreamer = useStore($studioGhostStreamer);
+  const canvasGhostCursor = useStore($studioCanvasGhostCursor);
   const viewMode = useStore($studioViewMode);
   const viewport = useStore($studioViewport);
   const artboardLayout = useStore($studioArtboardLayout);
@@ -823,7 +826,6 @@ export const ZavorthStudioPane: React.FC = () => {
 
         {/* Main Surface */}
         <div className="flex-1 flex flex-col min-w-0 bg-zv-canvas overflow-hidden relative">
-          <GhostCursorOverlay streamerState={ghostStreamer} />
           {/* A. CANVAS / PREVIEW MODE */}
           {(viewMode === 'canvas' || viewMode === 'pins') && (
             <div
@@ -839,6 +841,11 @@ export const ZavorthStudioPane: React.FC = () => {
                 pointerX={canvasPointer.x}
                 pointerY={canvasPointer.y}
                 isPointerActive={isCanvasPointerActive}
+              />
+
+              <ZavorthGhostCursor
+                state={canvasGhostCursor ?? undefined}
+                onRollback={() => rollbackStudioTab(activeTab.id)}
               />
 
               <div
@@ -946,19 +953,29 @@ export const ZavorthStudioPane: React.FC = () => {
 
           {/* B. CODE MODE */}
           {viewMode === 'code' && (
-            <StudioCodeViewer
-              content={activeTab.content}
-              language={activeTab.language}
-              onChange={(newContent) => updateStudioContent(activeTab.id, newContent)}
-            />
+            <div className="relative flex-1 flex flex-col min-h-0 overflow-hidden">
+              <GhostCursorOverlay streamerState={ghostStreamer} />
+              <StudioCodeViewer
+                content={activeTab.content}
+                language={activeTab.language}
+                onChange={(newContent) => updateStudioContent(activeTab.id, newContent)}
+              />
+            </div>
           )}
 
           {/* C. MARKDOWN DOCUMENT MODE */}
           {viewMode === 'document' && (
-            <StudioMarkdownViewer
-              content={activeTab.content}
-              onChange={(newContent) => updateStudioContent(activeTab.id, newContent)}
-            />
+            <div className="relative flex-1 flex flex-col min-h-0 overflow-hidden">
+              <GhostCursorOverlay streamerState={ghostStreamer} />
+              <ZavorthGhostCursor
+                state={canvasGhostCursor?.agentKind === 'doc' ? canvasGhostCursor : undefined}
+                onRollback={() => rollbackStudioTab(activeTab.id)}
+              />
+              <StudioMarkdownViewer
+                content={activeTab.content}
+                onChange={(newContent) => updateStudioContent(activeTab.id, newContent)}
+              />
+            </div>
           )}
 
           {/* D. PDF VIEWER MODE */}
@@ -998,12 +1015,15 @@ export const ZavorthStudioPane: React.FC = () => {
 
           {/* H. DIFF MODE */}
           {viewMode === 'diff' && (
-            <StudioDiffViewer
-              originalContent={activeTab.originalContent}
-              currentContent={activeTab.content}
-              revision={activeTab.revision}
-              onRollback={() => rollbackStudioTab(activeTab.id)}
-            />
+            <div className="relative flex-1 flex flex-col min-h-0 overflow-hidden">
+              <GhostCursorOverlay streamerState={ghostStreamer} topOffset={44} />
+              <StudioDiffViewer
+                originalContent={activeTab.originalContent}
+                currentContent={activeTab.content}
+                revision={activeTab.revision}
+                onRollback={() => rollbackStudioTab(activeTab.id)}
+              />
+            </div>
           )}
 
           {/* I. CRITIQUE (WCAG 2.2 AA) TAB */}

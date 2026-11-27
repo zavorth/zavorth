@@ -34,6 +34,12 @@
         "svg"
       ]
     },
+    "apps/zavorth-desktop/src/presentation/zones/studio/ZavorthGhostCursor.tsx": {
+      "reason": "Drawing canvas: the laser trail the operator's pointer paints across the Studio canvas. It is animated content, not an icon.",
+      "categories": [
+        "svg"
+      ]
+    },
     "src/ai-gateway/app/(zavorthControl)/control/ZavorthControlOverlays.tsx": {
       "reason": "Brand mark: the Zavorth logo drawn as the product's own artwork.",
       "categories": [

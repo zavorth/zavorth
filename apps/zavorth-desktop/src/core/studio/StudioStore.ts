@@ -2,6 +2,11 @@ import { atom } from 'nanostores';
 import { getWorkspaceGatewayPort } from '../gateway/IWorkspaceGatewayPort.js';
 import type { GhostStreamerState } from '../workbench/GhostStreamerState.js';
 import type {
+  GhostCursorAction,
+  ZavorthGhostCursorState,
+} from '../workbench/GhostStreamerTypes.js';
+import { $ghostStreamer } from '../workbench/ghostStreamerStore.js';
+import type {
   StudioViewMode,
   StudioViewportDevice,
   StudioDesignMode,
@@ -401,9 +406,19 @@ export const $studioLastEditNotice = atom<string | null>(null);
 export const $studioScale = atom<number>(100);
 export const $studioIsFileTreeOpen = atom<boolean>(false);
 export const $studioGhostStreamer = atom<GhostStreamerState | null>(null);
+export const $studioCanvasGhostCursor = atom<ZavorthGhostCursorState | null>(null);
+
+export type { GhostCursorAction, ZavorthGhostCursorState };
 
 export function setStudioGhostStreamer(state: GhostStreamerState | null): void {
   $studioGhostStreamer.set(state);
+  if (state) {
+    $ghostStreamer.set(state);
+  }
+}
+
+export function setStudioCanvasGhostCursor(state: ZavorthGhostCursorState | null): void {
+  $studioCanvasGhostCursor.set(state);
 }
 
 let noticeTimer: ReturnType<typeof setTimeout> | null = null;

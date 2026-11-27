@@ -22,6 +22,7 @@ export const StudioMarkdownViewer: React.FC<StudioMarkdownViewerProps> = ({
   content,
   onChange,
 }) => {
+  const t = useTranslator();
   const [layoutMode, setLayoutMode] = useState<'split' | 'preview' | 'edit'>('split');
   const [copiedCodeIdx, setCopiedCodeIdx] = useState<number | null>(null);
 

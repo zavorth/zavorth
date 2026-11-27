@@ -73,6 +73,7 @@ export const StudioVariantsTab: React.FC<StudioVariantsTabProps> = ({
   scale,
   onScaleChange,
 }) => {
+  const t = useTranslator();
   const activeDevice = DEVICE_CONFIGS.find((d) => d.id === viewport) || DEVICE_CONFIGS[0];
 
   const devicesToRender =

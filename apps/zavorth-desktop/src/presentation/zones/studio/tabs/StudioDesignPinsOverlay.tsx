@@ -27,6 +27,7 @@ export const StudioDesignPinsOverlay: React.FC<StudioDesignPinsOverlayProps> = (
   onResolvePin,
   onDeletePin,
 }) => {
+  const t = useTranslator();
   const [filterStatus, setFilterStatus] = useState<'all' | 'open' | 'resolved'>('all');
   const [pendingCoords, setPendingCoords] = useState<{ xPercent: number; yPercent: number } | null>(null);
   const [newComment, setNewComment] = useState<string>('');
