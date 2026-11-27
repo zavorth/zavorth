@@ -2,8 +2,7 @@
 // Development-only UI for toggling feature flags.
 
 import React, { useMemo } from 'react';
-import { useStore } from '@nanostores/react';
-import { IconCode, IconBug, IconCheck, IconX, IconRefresh } from '@tabler/icons-react';
+import { IconBug, IconCheck, IconX, IconRefresh } from '@tabler/icons-react';
 import {
   getAllFeatureFlags,
   setFeatureFlag,
@@ -84,11 +83,11 @@ export const FeatureFlagsPanel: React.FC<{ isOpen: boolean; onClose: () => void 
               >
                 {enabled ? (
                   <>
-                    <IconCheck size={14} /> Enabled
+                    <IconCheck size={14} /> {t('common.enabled')}
                   </>
                 ) : (
                   <>
-                    <IconX size={14} /> Disabled
+                    <IconX size={14} /> {t('common.disabled')}
                   </>
                 )}
               </button>

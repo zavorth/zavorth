@@ -26,15 +26,14 @@ describe('PluginMeshDiscoveryService', () => {
       plugins: [
         {
           pluginId: 'zavorth.channel.telegram',
-          installed: true,
-          enabled: true,
-          source: 'bundled',
+          state: { installed: true, enabled: true },
+          sourceKind: 'bundled',
           priority: 1,
           manifestPath: '/mock/telegram/plugin.json',
           directory: '/mock/telegram',
           manifest: {
             id: 'zavorth.channel.telegram',
-            name: 'Telegram Bot Connector',
+            label: 'Telegram Bot Connector',
             description: 'Bi-directional Telegram messaging channel for Zavorth',
             version: '1.0.0',
             entry: 'index.js',
@@ -43,15 +42,14 @@ describe('PluginMeshDiscoveryService', () => {
         },
         {
           pluginId: 'zavorth.tool.git-repo-map',
-          installed: true,
-          enabled: true,
-          source: 'bundled',
+          state: { installed: true, enabled: true },
+          sourceKind: 'bundled',
           priority: 2,
           manifestPath: '/mock/git/plugin.json',
           directory: '/mock/git',
           manifest: {
             id: 'zavorth.tool.git-repo-map',
-            name: 'Git Repository Mapper',
+            label: 'Git Repository Mapper',
             description: 'Developer tools to analyze git trees, diffs, and commits',
             version: '1.0.0',
             entry: 'index.js',
@@ -60,15 +58,14 @@ describe('PluginMeshDiscoveryService', () => {
         },
         {
           pluginId: 'zavorth.tool.web-crawler',
-          installed: false,
-          enabled: false,
-          source: 'bundled',
+          state: { installed: false, enabled: false },
+          sourceKind: 'bundled',
           priority: 3,
           manifestPath: '/mock/web/plugin.json',
           directory: '/mock/web',
           manifest: {
             id: 'zavorth.tool.web-crawler',
-            name: 'Web Browser and Scraper',
+            label: 'Web Browser and Scraper',
             description: 'Autonomous web search, scraping, and live page inspection',
             version: '1.0.0',
             entry: 'index.js',
@@ -76,15 +73,14 @@ describe('PluginMeshDiscoveryService', () => {
         },
         {
           pluginId: 'zavorth.tool.pdf-analyzer',
-          installed: true,
-          enabled: true,
-          source: 'bundled',
+          state: { installed: true, enabled: true },
+          sourceKind: 'bundled',
           priority: 4,
           manifestPath: '/mock/pdf/plugin.json',
           directory: '/mock/pdf',
           manifest: {
             id: 'zavorth.tool.pdf-analyzer',
-            name: 'PDF Reader',
+            label: 'PDF Reader',
             description: 'Extract and summarize document notes and contracts',
             version: '1.0.0',
             entry: 'index.js',
@@ -94,7 +90,7 @@ describe('PluginMeshDiscoveryService', () => {
     };
 
     const mockPluginDiscovery = {
-      buildSnapshot: () => mockSnapshot,
+      discover: () => mockSnapshot,
     } as unknown as PluginDiscoveryService;
 
     const service = new PluginMeshDiscoveryService({
@@ -125,7 +121,7 @@ describe('PluginMeshDiscoveryService', () => {
 
   it('recovers gracefully with empty array if discovery throws', async () => {
     const brokenPluginDiscovery = {
-      buildSnapshot: () => {
+      discover: () => {
         throw new Error('EACCES permission denied');
       },
     } as unknown as PluginDiscoveryService;

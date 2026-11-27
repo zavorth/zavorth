@@ -422,8 +422,7 @@ function checkGateway(projectRoot: string, env: Record<string, string>): Zavorth
 }
 
 function checkZavorthControl(projectRoot: string): ZavorthDoctorPremiumCheck {
-  const hasZavorthControl = fileExists(projectRoot, 'src/ai-gateway/app/(zavorthControl)/zavorthControl')
-    || fileExists(projectRoot, 'src/ai-gateway/app/(zavorthControl)/zavorthControl');
+  const hasZavorthControl = fileExists(projectRoot, 'src/ai-gateway/app/(zavorthControl)/control');
   return {
     id: 'zavorthControl',
     title: 'ZavorthControl',
@@ -493,8 +492,8 @@ function checkSandboxAndEffectBoundary(projectRoot: string): ZavorthDoctorPremiu
   const required = [
     'src/domain/security/EffectPolicyKernel.ts',
     'src/domain/ecosystem/tools/governance/ToolEffectMapper.ts',
-    'src/runtime/rehearsal/RehearsalRunner.ts',
-    'src/runtime/commit/CommitExecutor.ts',
+    'src/shared/runtime/rehearsal/RehearsalRunner.ts',
+    'src/shared/runtime/commit/CommitExecutor.ts',
     'scripts/effect-boundary-invariants-check.mjs',
   ];
   const missing = required.filter((entry) => !fileExists(projectRoot, entry));

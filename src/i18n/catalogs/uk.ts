@@ -28,7 +28,7 @@ export const uk: LocalizationCatalog = overlayOnEnglish({
     "qsProviders": "статус провайдера",
     "qsHome": "короткий статус і наступний крок",
     "qsCapabilities": "повний список команд",
-    "codeTui": "Code TUI:",
+    "codeTui": "TUI коду:",
     "codeShell": "оболонка для кодингу (інтерактивна)",
     "codeVersion": "версія Code TUI",
     "commands": "Команди:",
@@ -367,7 +367,8 @@ export const uk: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ Погодити назавжди"
         },
         "reject": "✗ Відхилити"
-      }
+      },
+      "queueTitle": "Очікують підтвердження ({count})"
     },
     "selfmod": {
       "apply": {

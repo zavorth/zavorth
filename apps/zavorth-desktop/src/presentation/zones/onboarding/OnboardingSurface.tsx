@@ -1,0 +1,615 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { useStore } from '@nanostores/react';
+import {
+  IconAlertCircle,
+  IconAlertTriangle,
+  IconArrowLeft,
+  IconChevronDown,
+  IconDots,
+  IconGlobe,
+  IconInfoCircle,
+  IconLoader2,
+  IconRefresh,
+  IconRotate2,
+  IconX,
+} from '@tabler/icons-react';
+import {
+  LOCALE_ENDONYMS,
+  SUPPORTED_LOCALES,
+  getOnboardingCopy,
+  isRtlOnboardingLocale,
+  resolveLocale,
+  resolveOnboardingLocale,
+  type SupportedLocale,
+} from '@/core/onboarding/onboardingI18n';
+import { localeOverridesStore, localeStore, setLocale } from '@/core/i18n/LocaleBus';
+import { useUnifiedOnboarding } from '@/core/onboarding/useUnifiedOnboarding';
+import { OnboardingStepRail } from './OnboardingStepRail';
+import { StatusPill } from './StatusPill';
+import { ChannelsStep } from './steps/ChannelsStep';
+import { FirstMissionStep } from './steps/FirstMissionStep';
+import { InstallationStep } from './steps/InstallationStep';
+import { PersonalizationChatStep } from './steps/PersonalizationChatStep';
+import { ProfileStep } from './steps/ProfileStep';
+import { ProviderStep } from './steps/ProviderStep';
+import { SecurityStep } from './steps/SecurityStep';
+import './onboarding.css';
+
+export interface OnboardingSurfaceProps {
+  readonly onNavigateBack?: () => void;
+  readonly className?: string;
+  readonly baseUrl?: string;
+}
+
+export const OnboardingSurface: React.FC<OnboardingSurfaceProps> = ({
+  onNavigateBack,
+  className = '',
+  baseUrl,
+}) => {
+  const {
+    snapshot,
+    catalog,
+    modelPicker,
+    activeStep,
+    selectedProfileId,
+    loading,
+    mutating,
+    error,
+    lastMutationOutcome,
+    pendingRetry,
+    setActiveStep,
+    refresh,
+    refreshCatalog,
+    startJourney,
+    selectProfile,
+    saveProviderDraft,
+    saveSecurityDraft,
+    saveChannelsDraft,
+    savePersonalizationDraft,
+    saveFirstMissionDraft,
+    applyStep,
+    executeFirstMission,
+    deferStep,
+    skipChannels,
+    resetJourney,
+    retryPendingMutation,
+    dismissError,
+  } = useUnifiedOnboarding({ baseUrl, defaultSurface: 'desktop' });
+
+  const desktopLocale = useStore(localeStore);
+  const localeOverrides = useStore(localeOverridesStore);
+
+  const [selectedLocale, setSelectedLocale] = useState<SupportedLocale>(() => {
+    if (desktopLocale) {
+      return resolveOnboardingLocale(desktopLocale);
+    }
+    if (typeof document !== 'undefined' && document.documentElement.lang) {
+      return resolveOnboardingLocale(document.documentElement.lang);
+    }
+    return 'en';
+  });
+  const [hasManualLocaleChoice, setHasManualLocaleChoice] = useState<boolean>(false);
+  const [optionsMenuOpen, setOptionsMenuOpen] = useState<boolean>(false);
+  const [resetDialogOpen, setResetDialogOpen] = useState<boolean>(false);
+  const resetCancelRef = useRef<HTMLButtonElement | null>(null);
+  const optionsMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!optionsMenuOpen) {
+      return;
+    }
+    const handlePointerDown = (event: MouseEvent) => {
+      if (optionsMenuRef.current && !optionsMenuRef.current.contains(event.target as Node)) {
+        setOptionsMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOptionsMenuOpen(false);
+      }
+    };
+    window.addEventListener('mousedown', handlePointerDown);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('mousedown', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [optionsMenuOpen]);
+
+  useEffect(() => {
+    if (!hasManualLocaleChoice) {
+      setSelectedLocale(resolveOnboardingLocale(desktopLocale));
+    }
+  }, [desktopLocale, hasManualLocaleChoice]);
+
+  useEffect(() => {
+    if (!hasManualLocaleChoice && snapshot?.startedAt && snapshot.locale) {
+      setSelectedLocale(resolveOnboardingLocale(snapshot.locale));
+    }
+  }, [hasManualLocaleChoice, snapshot?.locale, snapshot?.startedAt]);
+
+  const effectiveLocale = selectedLocale;
+  const activeLocaleOverrides = localeOverrides[resolveLocale(effectiveLocale)];
+  const copy = useMemo(
+    () => getOnboardingCopy(effectiveLocale, activeLocaleOverrides),
+    [effectiveLocale, activeLocaleOverrides],
+  );
+
+  useEffect(() => {
+    if (typeof document === 'undefined') {
+      return;
+    }
+    document.documentElement.lang = copy.locale;
+    document.documentElement.dir = copy.isRtl ? 'rtl' : 'ltr';
+  }, [copy.locale, copy.isRtl]);
+
+  useEffect(() => {
+    if (!resetDialogOpen) {
+      return;
+    }
+    resetCancelRef.current?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setResetDialogOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [resetDialogOpen]);
+
+  const handleLocaleChange = useCallback(
+    (rawLocale: string) => {
+      const canonical = resolveOnboardingLocale(rawLocale);
+      setHasManualLocaleChoice(true);
+      setSelectedLocale(canonical);
+      void setLocale(resolveLocale(canonical)).catch(() => {
+        // Locale persistence errors in headless or browser preview should not block the UI switch.
+      });
+      void refreshCatalog(false, canonical);
+      if (snapshot && snapshot.locale !== canonical && !mutating) {
+        dismissError();
+        void startJourney({
+          surface: snapshot.surface ?? 'desktop',
+          locale: canonical,
+        });
+      }
+    },
+    [dismissError, mutating, refreshCatalog, snapshot, startJourney],
+  );
+
+  const stepsById = useMemo(
+    () => new Map(snapshot?.steps.map((s) => [s.id, s]) ?? []),
+    [snapshot?.steps],
+  );
+  const selectedProfile = useMemo(
+    () => catalog?.profiles.find((p) => p.id === selectedProfileId) ?? null,
+    [catalog?.profiles, selectedProfileId],
+  );
+
+  const localeEndonyms: Record<string, string> = catalog?.locales.endonyms ?? LOCALE_ENDONYMS;
+  const supportedLocalesList = useMemo(() => {
+    const raw = catalog?.locales.supported ?? SUPPORTED_LOCALES;
+    return Array.from(new Set(raw.map((loc) => resolveOnboardingLocale(loc))));
+  }, [catalog?.locales.supported]);
+
+  const handleConfirmReset = async () => {
+    setResetDialogOpen(false);
+    await resetJourney();
+  };
+
+  return (
+    <div
+      lang={copy.locale}
+      dir={copy.isRtl ? 'rtl' : 'ltr'}
+      className={`flex flex-col min-h-0 overflow-y-auto bg-zv-canvas text-zv-primary select-text ${className}`}
+    >
+      {/* Slim Single-Row Sticky Header */}
+      <header className="sticky top-0 z-20 zv-onboarding-header-border bg-zv-canvas/95 backdrop-blur-sm">
+        <div className="mx-auto flex max-w-[580px] items-center justify-between gap-3 px-6 py-3">
+          <div className="flex items-center min-w-0">
+            {onNavigateBack && (
+              <button
+                type="button"
+                onClick={onNavigateBack}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-zv-raised hover:bg-zv-hover zv-onboarding-surface px-3 py-1.5 text-[12px] font-medium text-zv-primary zv-onboarding-transition cursor-pointer"
+              >
+                <IconArrowLeft
+                  size={14}
+                  className={copy.isRtl ? 'rotate-180' : ''}
+                  aria-hidden={true}
+                />
+                <span>{copy.shell.returnWorkspaceButton}</span>
+              </button>
+            )}
+          </div>
+
+          <div className="flex shrink-0 items-center justify-end gap-2">
+            <div className="relative inline-flex min-w-0 items-center rounded-xl bg-zv-raised hover:bg-zv-hover zv-onboarding-surface zv-onboarding-transition">
+              <IconGlobe
+                size={13}
+                className="pointer-events-none absolute start-2.5 text-zv-muted"
+                aria-hidden={true}
+              />
+              <select
+                aria-label={copy.shell.localeLabel}
+                value={copy.locale}
+                onChange={(event) => handleLocaleChange(event.target.value)}
+                className="w-[112px] min-w-0 max-w-[136px] appearance-none bg-transparent py-1.5 ps-7 pe-6 text-[12px] font-medium text-zv-primary cursor-pointer sm:w-auto focus:outline-none"
+              >
+                {supportedLocalesList.map((loc) => (
+                  <option key={loc} value={loc}>
+                    {LOCALE_ENDONYMS[loc] ?? localeEndonyms[loc] ?? loc}
+                    {isRtlOnboardingLocale(loc) ? ` (${copy.shell.rtlBadge})` : ''}
+                  </option>
+                ))}
+              </select>
+              <IconChevronDown
+                size={12}
+                className="pointer-events-none absolute end-2 text-zv-muted"
+                aria-hidden={true}
+              />
+            </div>
+
+            <div ref={optionsMenuRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setOptionsMenuOpen((prev) => !prev)}
+                aria-expanded={optionsMenuOpen}
+                aria-haspopup="menu"
+                aria-label={copy.shell.optionsMenuLabel}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-zv-raised hover:bg-zv-hover zv-onboarding-surface px-3 py-1.5 text-[12px] font-medium text-zv-primary zv-onboarding-transition cursor-pointer"
+              >
+                <IconDots size={14} aria-hidden={true} />
+                <span>{copy.shell.optionsMenuLabel}</span>
+              </button>
+
+              {optionsMenuOpen && (
+                <div
+                  role="menu"
+                  aria-label={copy.shell.optionsMenuLabel}
+                  className="zv-onboarding-bubble-enter absolute end-0 mt-1.5 w-48 rounded-2xl bg-zv-overlay zv-onboarding-surface p-1.5 shadow-zv-xl z-30 space-y-0.5"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setOptionsMenuOpen(false);
+                      void refresh();
+                    }}
+                    disabled={loading || mutating}
+                    className="w-full flex items-center gap-2 rounded-xl px-3 py-2 text-start text-[12px] text-zv-primary hover:bg-zv-hover disabled:opacity-40 zv-onboarding-transition cursor-pointer"
+                  >
+                    <IconRefresh
+                      size={14}
+                      className={loading ? 'animate-spin' : 'text-zv-secondary'}
+                      aria-hidden={true}
+                    />
+                    <span>{copy.shell.refreshButton}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setOptionsMenuOpen(false);
+                      setResetDialogOpen(true);
+                    }}
+                    disabled={loading || mutating}
+                    className="w-full flex items-center gap-2 rounded-xl px-3 py-2 text-start text-[12px] text-zv-danger hover:bg-zv-danger-soft disabled:opacity-40 zv-onboarding-transition cursor-pointer"
+                  >
+                    <IconRotate2 size={14} aria-hidden={true} />
+                    <span>{copy.shell.resetButton}</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Centered Single Focal Stage */}
+      <div className="mx-auto w-full max-w-[580px] flex-1 px-6 py-8 space-y-6">
+        {snapshot && (
+          <div className="sr-only">
+            <StatusPill variant="journey" status={snapshot.status} copy={copy} />
+          </div>
+        )}
+        {/* Inline Replay Strip */}
+        {lastMutationOutcome?.replayed && !error && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex items-center gap-2 rounded-lg border border-zv-line-info bg-zv-info-soft px-3 py-2 text-[12px] text-zv-info"
+          >
+            <IconInfoCircle size={14} className="shrink-0" aria-hidden={true} />
+            <span>
+              {copy.idempotentReplay.title} — {copy.idempotentReplay.message}
+            </span>
+          </div>
+        )}
+
+        {/* Inline Error Strip */}
+        {error && (
+          <div
+            role="alert"
+            className="flex items-start justify-between gap-3 rounded-lg border border-zv-line-danger bg-zv-danger-soft px-3.5 py-2.5 text-[12px]"
+          >
+            <div className="flex items-start gap-2 text-zv-danger">
+              <IconAlertCircle size={15} className="mt-0.5 shrink-0" aria-hidden={true} />
+              <div className="space-y-0.5">
+                <div className="font-medium">
+                  {error.kind === 'auth'
+                    ? error.status === 403
+                      ? copy.errors.auth.forbiddenTitle
+                      : copy.errors.auth.unauthenticatedTitle
+                    : error.kind === 'validation'
+                      ? copy.errors.validation.title
+                      : error.kind === 'conflict'
+                        ? error.code === 'ONBOARDING_IDEMPOTENCY_CONFLICT'
+                          ? copy.errors.conflict.idempotencyTitle
+                          : copy.errors.conflict.title
+                        : error.kind === 'network'
+                          ? copy.errors.network.title
+                          : copy.errors.internal.title}
+                </div>
+                <p className="text-zv-primary">
+                  {error.kind === 'auth'
+                    ? error.status === 403
+                      ? copy.errors.auth.forbiddenMessage
+                      : copy.errors.auth.unauthenticatedMessage
+                    : error.kind === 'conflict'
+                      ? error.code === 'ONBOARDING_IDEMPOTENCY_CONFLICT'
+                        ? copy.errors.conflict.idempotencyMessage
+                        : copy.errors.conflict.message
+                      : error.kind === 'network'
+                        ? copy.errors.network.message
+                        : error.kind === 'internal'
+                          ? copy.errors.internal.message
+                          : error.code === 'ONBOARDING_CREDENTIAL_REJECTED'
+                            ? copy.errors.validation.credentialRejectedMessage
+                            : copy.errors.validation.message}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              {(error.kind === 'network' || error.kind === 'internal') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (pendingRetry) {
+                      void retryPendingMutation();
+                    } else {
+                      void refresh();
+                    }
+                  }}
+                  disabled={mutating || loading}
+                  className="rounded-md border border-zv-line bg-zv-raised px-2.5 py-1 text-[11.5px] font-medium text-zv-primary hover:bg-zv-hover cursor-pointer"
+                >
+                  {error.kind === 'network'
+                    ? copy.errors.network.actionLabel
+                    : copy.errors.internal.actionLabel}
+                </button>
+              )}
+              {error.kind === 'conflict' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    void refresh();
+                  }}
+                  disabled={loading}
+                  className="rounded-md border border-zv-line bg-zv-raised px-2.5 py-1 text-[11.5px] font-medium text-zv-primary hover:bg-zv-hover cursor-pointer"
+                >
+                  {copy.errors.conflict.actionLabel}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={dismissError}
+                aria-label={copy.shell.dismissLabel}
+                className="rounded-md p-1 text-zv-muted hover:text-zv-primary cursor-pointer"
+              >
+                <IconX size={13} aria-hidden={true} />
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Loading State */}
+        {loading && !snapshot ? (
+          <div
+            role="status"
+            aria-live="polite"
+            className="flex flex-col items-center justify-center py-20 gap-3 text-[13px] text-zv-muted"
+          >
+            <IconLoader2 size={20} className="animate-spin text-zv-accent" aria-hidden={true} />
+            <span>{copy.shell.loading}</span>
+          </div>
+        ) : !catalog ? (
+          <div className="flex flex-col items-center justify-center py-16 text-center space-y-3">
+            <IconAlertTriangle size={22} className="text-zv-warning" aria-hidden={true} />
+            <div className="space-y-1">
+              <h2 className="text-[15px] font-medium text-zv-primary">
+                {copy.shell.emptyCatalogTitle}
+              </h2>
+              <p className="text-[13px] text-zv-muted">{copy.shell.emptyCatalogMessage}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                void refresh();
+              }}
+              className="rounded-lg bg-zv-accent-solid px-4 py-2 text-[12.5px] font-medium text-zv-on-brand hover:bg-zv-accent-hover cursor-pointer"
+            >
+              {copy.shell.refreshButton}
+            </button>
+          </div>
+        ) : (
+          <>
+            <OnboardingStepRail
+              activeStep={activeStep}
+              steps={snapshot?.steps ?? []}
+              copy={copy}
+              onSelectStep={setActiveStep}
+            />
+
+            <div key={activeStep} className="zv-onboarding-stage-enter pt-1">
+              {activeStep === 'installation' && (
+                <InstallationStep
+                  snapshot={snapshot}
+                  step={stepsById.get('installation')}
+                  copy={copy}
+                  mutating={mutating}
+                  onStartJourney={startJourney}
+                  onContinue={() => setActiveStep('profile')}
+                />
+              )}
+
+              {activeStep === 'profile' && (
+                <ProfileStep
+                  profiles={catalog.profiles}
+                  selectedProfileId={selectedProfileId}
+                  copy={copy}
+                  mutating={mutating}
+                  onSelectProfile={selectProfile}
+                  onContinue={() => setActiveStep('provider')}
+                />
+              )}
+
+              {activeStep === 'provider' && (
+                <ProviderStep
+                  providers={catalog.providers}
+                  snapshot={snapshot}
+                  modelPicker={modelPicker}
+                  modelCatalog={catalog.modelCatalog}
+                  copy={copy}
+                  mutating={mutating}
+                  onSaveProviderDraft={saveProviderDraft}
+                  onApplyStep={applyStep}
+                  onSyncCatalog={() => refreshCatalog(true)}
+                  onDefer={() => deferStep('provider')}
+                  onContinue={() => setActiveStep('security')}
+                />
+              )}
+
+              {activeStep === 'security' && (
+                <SecurityStep
+                  presets={catalog.securityPresets}
+                  snapshot={snapshot}
+                  copy={copy}
+                  mutating={mutating}
+                  onSaveSecurityDraft={saveSecurityDraft}
+                  onApplyStep={applyStep}
+                  onContinue={() => setActiveStep('channels')}
+                />
+              )}
+
+              {activeStep === 'channels' && (
+                <ChannelsStep
+                  channels={catalog.channels}
+                  selectedProfile={selectedProfile}
+                  snapshot={snapshot}
+                  step={stepsById.get('channels')}
+                  copy={copy}
+                  mutating={mutating}
+                  onSaveChannelsDraft={saveChannelsDraft}
+                  onApplyStep={applyStep}
+                  onDefer={() => deferStep('channels')}
+                  onSkip={skipChannels}
+                  onContinue={() => setActiveStep('personalization')}
+                />
+              )}
+
+              {activeStep === 'personalization' && (
+                <PersonalizationChatStep
+                  snapshot={snapshot}
+                  copy={copy}
+                  mutating={mutating}
+                  onSavePersonalizationDraft={savePersonalizationDraft}
+                  onApplyStep={applyStep}
+                  onContinue={() => setActiveStep('first-mission')}
+                />
+              )}
+
+              {activeStep === 'first-mission' && (
+                <FirstMissionStep
+                  templates={catalog.missionTemplates}
+                  selectedProfile={selectedProfile}
+                  snapshot={snapshot}
+                  step={stepsById.get('first-mission')}
+                  copy={copy}
+                  mutating={mutating}
+                  onSaveFirstMissionDraft={saveFirstMissionDraft}
+                  onExecuteFirstMission={executeFirstMission}
+                />
+              )}
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* Reset Confirmation Dialog */}
+      {resetDialogOpen &&
+        (() => {
+          const dialogNode = (
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="desktop-onboarding-reset-title"
+              aria-describedby="desktop-onboarding-reset-desc"
+              className="fixed inset-0 z-50 flex items-center justify-center bg-zv-scrim p-4 backdrop-blur-xs"
+            >
+              <div className="zv-onboarding-modal-in w-full max-w-sm rounded-2xl border border-zv-line-subtle bg-zv-overlay p-5 shadow-zv-xl space-y-4">
+                <div className="flex items-start gap-3">
+                  <IconAlertTriangle
+                    size={18}
+                    className="mt-0.5 shrink-0 text-zv-warning"
+                    aria-hidden={true}
+                  />
+                  <div className="space-y-1.5 text-start">
+                    <h2
+                      id="desktop-onboarding-reset-title"
+                      className="text-[14.5px] font-medium text-zv-primary"
+                    >
+                      {copy.resetDialog.title}
+                    </h2>
+                    <p
+                      id="desktop-onboarding-reset-desc"
+                      className="text-[12.5px] leading-relaxed text-zv-secondary"
+                    >
+                      {copy.resetDialog.description}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex justify-end gap-2 pt-1">
+                  <button
+                    ref={resetCancelRef}
+                    type="button"
+                    onClick={() => setResetDialogOpen(false)}
+                    className="rounded-lg border border-zv-line-subtle bg-zv-raised px-3.5 py-1.5 text-[12.5px] text-zv-primary hover:bg-zv-hover cursor-pointer"
+                  >
+                    {copy.resetDialog.cancelLabel}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void handleConfirmReset();
+                    }}
+                    disabled={mutating}
+                    className="rounded-lg bg-zv-danger-solid px-3.5 py-1.5 text-[12.5px] font-medium text-zv-on-brand hover:bg-zv-danger-hover disabled:opacity-50 cursor-pointer"
+                  >
+                    {copy.resetDialog.confirmLabel}
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+          return typeof document !== 'undefined' && document.body
+            ? createPortal(dialogNode, document.body)
+            : dialogNode;
+        })()}
+    </div>
+  );
+};

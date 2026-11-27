@@ -1,0 +1,331 @@
+import type {
+  ConversationId,
+  ConversationPersistencePort,
+  MessageId,
+  OrgId,
+  PresenceStatus,
+  UserId,
+} from '@zavorth/gateway-client-core';
+import type { OutboxRecoveryService } from '../conversation/OutboxRecoveryService.js';
+
+export interface RealtimeTransportEvent {
+  readonly id: string;
+  readonly seq: number;
+  readonly orgId: OrgId;
+  readonly conversationId?: ConversationId;
+  readonly type: string;
+  readonly payload: Readonly<Record<string, unknown>>;
+  readonly createdAt: number;
+}
+
+export interface RealtimeTransportPort {
+  connect(handlers: {
+    readonly onOpen: () => void;
+    readonly onClose: () => void;
+    readonly onReady?: (payload: { readonly orgId?: OrgId; readonly userId?: UserId }) => void;
+    readonly onEvent: (event: RealtimeTransportEvent) => void;
+    readonly onResume: (events: readonly RealtimeTransportEvent[], cursor: number) => void;
+  }): void;
+  disconnect(): void;
+  send(frame: Record<string, unknown>): void;
+}
+
+export interface RealtimeClientOptions {
+  readonly orgId: OrgId;
+  readonly userId: UserId;
+  readonly transport: RealtimeTransportPort;
+  readonly persistence?: Pick<
+    ConversationPersistencePort,
+    'upsertPresence' | 'upsertChannelReads' | 'upsertThreadReads'
+  >;
+  readonly outboxRecovery?: Pick<OutboxRecoveryService, 'recoverPending'>;
+}
+
+export interface RealtimeSnapshotState {
+  readonly connected: boolean;
+  readonly orgId: OrgId;
+  readonly userId: UserId;
+  readonly lastSeq: number;
+  readonly presenceBySubject: ReadonlyMap<string, { readonly status: PresenceStatus; readonly updatedAt: number }>;
+  readonly typingByConversation: ReadonlyMap<ConversationId, readonly string[]>;
+  readonly unreadByConversation: ReadonlyMap<ConversationId, number>;
+  readonly approvalEventsByConversation: ReadonlyMap<ConversationId, readonly Readonly<Record<string, unknown>>[]>;
+}
+
+/**
+ * Renderer/Desktop realtime client that deduplicates events by id/seq,
+ * prevents stale out-of-order overwrites, reconciles local cache with the
+ * authoritative server, and triggers outbox recovery on reconnect.
+ */
+export class RealtimeClient {
+  #orgId: OrgId;
+  #userId: UserId;
+  readonly #transport: RealtimeTransportPort;
+  readonly #persistence?: RealtimeClientOptions['persistence'];
+  readonly #outboxRecovery?: RealtimeClientOptions['outboxRecovery'];
+  readonly #seenEventIds = new Set<string>();
+  readonly #subscribedChannels = new Set<ConversationId>();
+  readonly #presenceBySubject = new Map<string, { status: PresenceStatus; updatedAt: number }>();
+  readonly #typingByConversation = new Map<ConversationId, Set<string>>();
+  readonly #unreadByConversation = new Map<ConversationId, number>();
+  readonly #approvalEventsByConversation = new Map<ConversationId, Map<string, Record<string, unknown>>>();
+  readonly #listeners = new Set<(state: RealtimeSnapshotState) => void>();
+  #connected = false;
+  #lastSeq = 0;
+
+  constructor(options: RealtimeClientOptions) {
+    this.#orgId = options.orgId;
+    this.#userId = options.userId;
+    this.#transport = options.transport;
+    this.#persistence = options.persistence;
+    this.#outboxRecovery = options.outboxRecovery;
+  }
+
+  get state(): RealtimeSnapshotState {
+    const typing = new Map<ConversationId, readonly string[]>();
+    for (const [id, set] of this.#typingByConversation.entries()) {
+      typing.set(id, [...set]);
+    }
+    const approvals = new Map<ConversationId, readonly Readonly<Record<string, unknown>>[]>();
+    for (const [id, byApprovalId] of this.#approvalEventsByConversation.entries()) {
+      approvals.set(id, [...byApprovalId.values()]);
+    }
+    return {
+      connected: this.#connected,
+      orgId: this.#orgId,
+      userId: this.#userId,
+      lastSeq: this.#lastSeq,
+      presenceBySubject: new Map(this.#presenceBySubject),
+      typingByConversation: typing,
+      unreadByConversation: new Map(this.#unreadByConversation),
+      approvalEventsByConversation: approvals,
+    };
+  }
+
+  subscribeListener(listener: (state: RealtimeSnapshotState) => void): () => void {
+    this.#listeners.add(listener);
+    return () => this.#listeners.delete(listener);
+  }
+
+  setIdentity(orgId?: OrgId, userId?: UserId): void {
+    const nextOrgId = orgId ?? this.#orgId;
+    const nextUserId = userId ?? this.#userId;
+    const orgChanged = nextOrgId !== this.#orgId;
+    if (!orgChanged && nextUserId === this.#userId) {
+      return;
+    }
+    this.#orgId = nextOrgId;
+    this.#userId = nextUserId;
+    if (orgChanged && this.#connected) {
+      void this.#outboxRecovery?.recoverPending(this.#orgId);
+    }
+    this.#emit();
+  }
+
+  connect(): void {
+    this.#transport.connect({
+      onOpen: () => {
+        this.#connected = true;
+        this.#transport.send({ type: 'resume', sinceSeq: this.#lastSeq });
+        for (const conversationId of this.#subscribedChannels) {
+          this.#transport.send({ type: 'subscribe', conversationId });
+        }
+        void this.#outboxRecovery?.recoverPending(this.#orgId);
+        this.#emit();
+      },
+      onClose: () => {
+        this.#connected = false;
+        this.#emit();
+      },
+      onReady: (payload) => {
+        this.setIdentity(payload.orgId, payload.userId);
+      },
+      onEvent: (event) => {
+        void this.applyEvent(event);
+      },
+      onResume: (events, cursor) => {
+        void this.#applyResume(events, cursor);
+      },
+    });
+  }
+
+  disconnect(): void {
+    this.#transport.disconnect();
+    this.#connected = false;
+    this.#emit();
+  }
+
+  subscribeChannel(conversationId: ConversationId): void {
+    this.#subscribedChannels.add(conversationId);
+    this.#transport.send({ type: 'subscribe', conversationId });
+  }
+
+  setUnreadCount(conversationId: ConversationId, count: number): void {
+    this.#unreadByConversation.set(conversationId, Math.max(0, count));
+    this.#emit();
+  }
+
+  async #applyResume(events: readonly RealtimeTransportEvent[], cursor: number): Promise<void> {
+    for (const event of events) {
+      await this.applyEvent(event);
+    }
+    if (cursor > this.#lastSeq) {
+      this.#lastSeq = cursor;
+      this.#transport.send({ type: 'ack', seq: cursor });
+    }
+  }
+
+  async applyEvent(event: RealtimeTransportEvent): Promise<boolean> {
+    if (event.orgId !== this.#orgId) return false;
+    if (this.#seenEventIds.has(event.id)) return false;
+    this.#seenEventIds.add(event.id);
+    if (event.seq > this.#lastSeq) {
+      this.#lastSeq = event.seq;
+    }
+
+    if (event.type === 'presence.changed') {
+      const subjectType = event.payload.subjectType === 'agent' ? 'agent' : 'person';
+      const subjectId = String(event.payload.subjectId ?? '');
+      const status = String(event.payload.status ?? 'offline') as PresenceStatus;
+      const lastSeenAt = Number(event.payload.lastSeenAt ?? event.createdAt);
+      const key = `${subjectType}:${subjectId}`;
+      const current = this.#presenceBySubject.get(key);
+      // Late events never overwrite newer presence state.
+      if (!current || event.createdAt >= current.updatedAt) {
+        this.#presenceBySubject.set(key, { status, updatedAt: event.createdAt });
+        await this.#persistence?.upsertPresence({
+          orgId: this.#orgId,
+          subject: { type: subjectType, id: subjectId },
+          status,
+          lastSeenAt,
+          updatedAt: event.createdAt,
+        });
+      }
+    } else if ((event.type === 'typing.start' || event.type === 'typing.stop') && event.conversationId) {
+      const subjectId = String(event.payload.subjectId ?? '');
+      const set = this.#typingByConversation.get(event.conversationId) ?? new Set<string>();
+      if (event.type === 'typing.start') set.add(subjectId);
+      else set.delete(subjectId);
+      this.#typingByConversation.set(event.conversationId, set);
+    } else if (event.type === 'message.read' && event.conversationId) {
+      const readUserId = String(event.payload.userId ?? '') as UserId;
+      if (readUserId === this.#userId) {
+        this.#unreadByConversation.set(event.conversationId, 0);
+      }
+      await this.#persistence?.upsertChannelReads({
+        orgId: this.#orgId,
+        channelId: event.conversationId,
+        userId: readUserId,
+        lastReadMessageId: (event.payload.lastReadMessageId as MessageId | null) ?? null,
+        lastReadAt: Number(event.payload.lastReadAt ?? event.createdAt),
+        muted: Boolean(event.payload.muted),
+        updatedAt: event.createdAt,
+      });
+    } else if (event.type === 'message.created' && event.conversationId) {
+      const authorId = String(event.payload.authorId ?? '');
+      const authorType = String(event.payload.authorType ?? 'person');
+      if (!(authorType === 'person' && authorId === this.#userId)) {
+        const current = this.#unreadByConversation.get(event.conversationId) ?? 0;
+        this.#unreadByConversation.set(event.conversationId, current + 1);
+      }
+    } else if (
+      (event.type === 'approval.requested' || event.type === 'approval.decided') &&
+      event.conversationId
+    ) {
+      const approvalId = String(event.payload.approvalId ?? event.payload.id ?? '');
+      if (approvalId) {
+        const byId = this.#approvalEventsByConversation.get(event.conversationId) ?? new Map();
+        const previous = byId.get(approvalId) ?? {};
+        byId.set(approvalId, {
+          ...previous,
+          ...event.payload,
+          id: approvalId,
+          orgId: event.orgId,
+          conversationId: event.conversationId,
+          status:
+            event.type === 'approval.requested'
+              ? (event.payload.status ?? 'pending')
+              : (event.payload.status ?? previous.status ?? 'approved'),
+          ...(event.type === 'approval.requested' && previous.requestedAt === undefined
+            ? { requestedAt: event.createdAt }
+            : {}),
+          ...(event.type === 'approval.decided' && previous.decidedAt === undefined
+            ? { decidedAt: event.createdAt }
+            : {}),
+        });
+        this.#approvalEventsByConversation.set(event.conversationId, byId);
+      }
+    } else if (
+      event.type.startsWith('decision.') &&
+      event.conversationId &&
+      event.payload.conversationApproval === true
+    ) {
+      const decisionId = String(event.payload.decisionId ?? event.payload.id ?? '');
+      if (decisionId) {
+        const byId = this.#approvalEventsByConversation.get(event.conversationId) ?? new Map();
+        const previous = byId.get(decisionId) ?? {};
+        const stateFromEvent =
+          event.type === 'decision.requested'
+            ? 'pending'
+            : event.type === 'decision.answered'
+              ? 'answered'
+              : event.type === 'decision.executing'
+                ? 'executing'
+                : event.type === 'decision.completed'
+                  ? 'completed'
+                  : event.type === 'decision.failed'
+                    ? 'failed'
+                    : event.type === 'decision.uncertain'
+                      ? 'uncertain'
+                      : event.type === 'decision.expired'
+                        ? 'expired'
+                        : event.type === 'decision.cancelled'
+                          ? 'cancelled'
+                          : String(event.payload.state ?? previous.decisionState ?? 'pending');
+        const status =
+          stateFromEvent === 'denied'
+            ? 'rejected'
+            : stateFromEvent === 'expired' || stateFromEvent === 'cancelled'
+              ? 'expired'
+              : stateFromEvent === 'pending' || stateFromEvent === 'draft'
+                ? 'pending'
+                : 'approved';
+        const executionStatus =
+          stateFromEvent === 'completed'
+            ? 'succeeded'
+            : stateFromEvent === 'failed'
+              ? 'failed'
+              : stateFromEvent === 'uncertain'
+                ? 'unknown'
+                : stateFromEvent === 'executing'
+                  ? 'executing'
+                  : previous.executionStatus;
+        byId.set(decisionId, {
+          ...previous,
+          ...event.payload,
+          id: decisionId,
+          orgId: event.orgId,
+          conversationId: event.conversationId,
+          status,
+          decisionState: stateFromEvent,
+          humanWaiting: stateFromEvent === 'pending',
+          ...(executionStatus ? { executionStatus } : {}),
+          ...(typeof event.payload.error === 'string'
+            ? { executionError: event.payload.error }
+            : {}),
+        });
+        this.#approvalEventsByConversation.set(event.conversationId, byId);
+      }
+    }
+
+    this.#emit();
+    return true;
+  }
+
+  #emit(): void {
+    const snapshot = this.state;
+    for (const listener of this.#listeners) {
+      listener(snapshot);
+    }
+  }
+}

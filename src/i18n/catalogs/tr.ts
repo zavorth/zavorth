@@ -28,7 +28,7 @@ export const tr: LocalizationCatalog = overlayOnEnglish({
     "qsProviders": "sağlayıcı durumu",
     "qsHome": "kısa durum ve sonraki adım",
     "qsCapabilities": "tam komut listesi",
-    "codeTui": "Code TUI:",
+    "codeTui": "Kod TUI:",
     "codeShell": "kodlama kabuğu (etkileşimli)",
     "codeVersion": "Code TUI sürümü",
     "commands": "Komutlar:",
@@ -246,7 +246,8 @@ export const tr: LocalizationCatalog = overlayOnEnglish({
   "approval": {
     "prompt": {
       "hint": "Etkileşimli kontrolleri kullanın, seçenek numarasıyla yanıt verin veya kararınızı kendi sözcüklerinizle açıklayın.",
-      "clarificationNeeded": "Kararınızı kesin olarak belirleyemedim. Lütfen bir seçenek numarası seçin veya düğmelerden birine tıklayın."
+      "clarificationNeeded": "Kararınızı kesin olarak belirleyemedim. Lütfen bir seçenek numarası seçin veya düğmelerden birine tıklayın.",
+      "entry": "{ordinal}[{risk}] {label} — ref. {ref}"
     },
     "choices": {
       "header": "Bu eylemin nasıl ele alınacağını seçin:",
@@ -365,7 +366,9 @@ export const tr: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ Kalıcı olarak onayla"
         },
         "reject": "✗ Reddet"
-      }
+      },
+      "queueTitle": "Bekleyen onaylar ({count})",
+      "ref": "Ref: {shortId}"
     },
     "selfmod": {
       "apply": {

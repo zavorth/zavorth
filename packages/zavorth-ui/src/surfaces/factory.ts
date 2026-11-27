@@ -20,21 +20,34 @@ export function createFloatingSurface(
 ): FloatingSurfaceInstance {
   const machine = new FloatingSurfaceStateMachine(config);
 
-  const unsubscribeMachine = machine.subscribe((from, to, event) => {
+  const unsubscribeMachine = machine.subscribe((from, to, _event) => {
     // Coordinate with host floating surface window controller if available
     if (host.capabilities.floatingSurfaces) {
-      if (to === 'entering' || to === 'visible') {
-        void host.capabilities.floatingSurfaces.openSurface({
-          id: config.id,
-          surfaceType: config.surfaceType,
-          width: 640,
-          height: 320,
-          alwaysOnTop: config.alwaysOnTop ?? true,
-          transparent: true,
-          frame: false,
-        });
-      } else if (to === 'hidden') {
-        void host.capabilities.floatingSurfaces.closeSurface(config.id);
+      if (to === 'entering' && (from === 'hidden' || from === 'leaving')) {
+        void host.capabilities.floatingSurfaces
+          .openSurface({
+            id: config.id,
+            surfaceType: config.surfaceType,
+            width: 640,
+            height: 320,
+            alwaysOnTop: config.alwaysOnTop ?? true,
+            transparent: true,
+            frame: false,
+          })
+          .then((res) => {
+            if (!res.ok) {
+              machine.fail(new Error(res.error ?? 'Native surface open rejected'));
+            }
+          })
+          .catch((err: unknown) => {
+            machine.fail(err instanceof Error ? err : new Error('Native surface open failed'));
+          });
+      } else if (to === 'hidden' && from !== 'hidden') {
+        if (host.capabilities.floatingSurfaces.hideSurface) {
+          void host.capabilities.floatingSurfaces.hideSurface(config.id).catch(() => {});
+        } else {
+          void host.capabilities.floatingSurfaces.closeSurface(config.id).catch(() => {});
+        }
       }
     }
 
@@ -57,9 +70,13 @@ export function createFloatingSurface(
     config,
     getState: (): FloatingSurfaceState => machine.state,
     show: (payload?: unknown) => machine.show(payload),
+    restore: (state) => machine.restore(state),
     hide: (reason?: string) => machine.hide(reason),
     destroy: () => {
       unsubscribeMachine();
+      if (host.capabilities.floatingSurfaces) {
+        void host.capabilities.floatingSurfaces.closeSurface(config.id).catch(() => {});
+      }
       machine.destroy();
     },
     subscribe: (listener: FloatingSurfaceTransitionListener) => machine.subscribe(listener),

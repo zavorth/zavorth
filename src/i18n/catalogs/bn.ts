@@ -28,7 +28,7 @@ export const bn: LocalizationCatalog = overlayOnEnglish({
     "qsProviders": "প্রোভাইডার স্ট্যাটাস",
     "qsHome": "সংক্ষিপ্ত স্ট্যাটাস ও পরের ধাপ",
     "qsCapabilities": "সম্পূর্ণ কমান্ড তালিকা",
-    "codeTui": "Code TUI:",
+    "codeTui": "কোড টিইউআই:",
     "codeShell": "কোডিং শেল (ইন্টারঅ্যাক্টিভ)",
     "codeVersion": "Code TUI ভার্সন",
     "commands": "কমান্ড:",
@@ -367,7 +367,8 @@ export const bn: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ স্থায়ীভাবে অনুমোদন করুন"
         },
         "reject": "✗ প্রত্যাখ্যান করুন"
-      }
+      },
+      "queueTitle": "অপেক্ষমাণ অনুমোদন ({count})"
     },
     "selfmod": {
       "apply": {

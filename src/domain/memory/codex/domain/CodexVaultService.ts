@@ -377,6 +377,7 @@ export class CodexVaultService {
       metadata: {
         totalDurationSeconds: overviewSpec.totalDurationSeconds,
         audioPath: overviewSpec.audioStoragePath,
+        ...(overviewSpec.audioMimeType ? { audioMimeType: overviewSpec.audioMimeType } : {}),
         segmentCount: overviewSpec.segments.length,
         speakerCount: overviewSpec.cast.length,
       },

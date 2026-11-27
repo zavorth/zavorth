@@ -4,6 +4,49 @@ export type StudioViewMode = 'code' | 'document' | 'canvas' | 'diff';
 export type StudioViewportDevice = 'desktop' | 'ipad-air' | 'iphone-17-pro';
 export type StudioDesignMode = 'draft' | 'review' | 'publish';
 
+/**
+ * A notice emitted by the Studio store.
+ *
+ * The store owns the semantic event and its tone, not a localized sentence.
+ * The pane resolves these descriptors against the typed translation catalog.
+ */
+export type StudioNoticeDescriptor =
+  | {
+      readonly tone: 'success';
+      readonly key: 'toast.success.fileRolledBack';
+      readonly values?: never;
+    }
+  | {
+      readonly tone: 'info';
+      readonly key: 'studio.notice.directEdit';
+      readonly values: { readonly text: string };
+    }
+  | {
+      readonly tone: 'info';
+      readonly key: 'studio.notice.fileCreated';
+      readonly values: { readonly name: string };
+    }
+  | {
+      readonly tone: 'success';
+      readonly key: 'studio.notice.exportRequested';
+      readonly values: Readonly<Record<string, never>>;
+    }
+  | {
+      readonly tone: 'error';
+      readonly key: 'studio.notice.exportUnavailable';
+      readonly values: { readonly error?: string };
+    }
+  | {
+      readonly tone: 'error';
+      readonly key: 'studio.notice.exportFailed';
+      readonly values: { readonly error: string };
+    }
+  | {
+      readonly tone: 'error';
+      readonly key: 'studio.notice.copyFailed';
+      readonly values: { readonly error: string };
+    };
+
 export interface StudioFileTab {
   id: string;
   path: string;
@@ -12,7 +55,6 @@ export interface StudioFileTab {
   content: string;
   originalContent: string;
   isDirty: boolean;
-  revision: number;
 }
 
 const DEFAULT_INDEX_HTML = `<!doctype html>
@@ -93,8 +135,8 @@ Zavorth Studio is the unified document, code, and live canvas environment built 
 
 - **Zero-Token Direct Editing**: Double-click any element in the live canvas to apply surgical text replacements without consuming LLM inference tokens.
 - **Multi-Format Document Support**: Native Markdown viewer & editor with live formatting, headings, checklists, and tables.
-- **Sovereign Code Buffer**: Monospaced code editor with line tracking, syntax highlighting, and atomic rollback capability.
-- **WCAG 2.2 AA Accessibility Audit**: Automated compliance scoring with 1-click Auto-Fix healing.
+- **Sovereign Code Buffer**: Monospaced code editor with line tracking, syntax highlighting, and local rollback capability.
+- **Local Draft Editing**: Studio keeps edits in an in-memory draft and compares them with the draft baseline.
 
 ### Architecture Invariant
 
@@ -129,7 +171,6 @@ const INITIAL_TABS: readonly StudioFileTab[] = [
     content: DEFAULT_INDEX_HTML,
     originalContent: DEFAULT_INDEX_HTML,
     isDirty: false,
-    revision: 1,
   },
   {
     id: 'tab-readme-md',
@@ -139,7 +180,6 @@ const INITIAL_TABS: readonly StudioFileTab[] = [
     content: DEFAULT_README_MD,
     originalContent: DEFAULT_README_MD,
     isDirty: false,
-    revision: 1,
   },
   {
     id: 'tab-styles-css',
@@ -149,7 +189,6 @@ const INITIAL_TABS: readonly StudioFileTab[] = [
     content: DEFAULT_STYLES_CSS,
     originalContent: DEFAULT_STYLES_CSS,
     isDirty: false,
-    revision: 1,
   },
   {
     id: 'tab-app-js',
@@ -159,7 +198,6 @@ const INITIAL_TABS: readonly StudioFileTab[] = [
     content: DEFAULT_APP_JS,
     originalContent: DEFAULT_APP_JS,
     isDirty: false,
-    revision: 1,
   },
 ];
 
@@ -168,28 +206,23 @@ export const $studioActiveTabId = atom<string>('tab-index-html');
 export const $studioViewMode = atom<StudioViewMode>('canvas');
 export const $studioViewport = atom<StudioViewportDevice>('desktop');
 export const $studioDesignMode = atom<StudioDesignMode>('draft');
-export const $studioA11yScore = atom<number>(98);
-export const $studioLastEditNotice = atom<string | null>(null);
+export const $studioLastEditNotice = atom<StudioNoticeDescriptor | null>(null);
 export const $studioScale = atom<number>(100);
-export const $studioIsFileTreeOpen = atom<boolean>(true);
 
 let noticeTimer: ReturnType<typeof setTimeout> | null = null;
 
-export function setStudioNotice(message: string, durationMs = 3500): void {
+export function setStudioNotice(descriptor: StudioNoticeDescriptor, durationMs = 3500): void {
   if (noticeTimer) clearTimeout(noticeTimer);
-  $studioLastEditNotice.set(message);
+  $studioLastEditNotice.set(descriptor);
   noticeTimer = setTimeout(() => {
     $studioLastEditNotice.set(null);
+    noticeTimer = null;
   }, durationMs);
 }
 
 export function setStudioScale(scale: number): void {
   const clamped = Math.max(50, Math.min(150, scale));
   $studioScale.set(clamped);
-}
-
-export function toggleStudioFileTree(): void {
-  $studioIsFileTreeOpen.set(!$studioIsFileTreeOpen.get());
 }
 
 export function openFileInStudio(
@@ -250,7 +283,6 @@ export function openFileInStudio(
     content: resolvedContent,
     originalContent: resolvedContent,
     isDirty: false,
-    revision: 1,
   };
 
   $studioOpenTabs.set([...currentTabs, newTab]);
@@ -309,25 +341,6 @@ export function updateStudioContent(tabId: string, newContent: string): void {
   );
 }
 
-export function saveStudioTab(tabId: string): void {
-  const currentTabs = $studioOpenTabs.get();
-  const tab = currentTabs.find((t) => t.id === tabId);
-  if (!tab) return;
-
-  $studioOpenTabs.set(
-    currentTabs.map((t) => {
-      if (t.id !== tabId) return t;
-      return {
-        ...t,
-        originalContent: t.content,
-        isDirty: false,
-        revision: t.revision + 1,
-      };
-    })
-  );
-  setStudioNotice(`Saved ${tab.name} · Revision #${tab.revision + 1}`);
-}
-
 export function rollbackStudioTab(tabId: string): void {
   const currentTabs = $studioOpenTabs.get();
   const tab = currentTabs.find((t) => t.id === tabId);
@@ -343,7 +356,10 @@ export function rollbackStudioTab(tabId: string): void {
       };
     })
   );
-  setStudioNotice(`Reverted changes in ${tab.name}`);
+  setStudioNotice({
+    tone: 'success',
+    key: 'toast.success.fileRolledBack',
+  });
 }
 
 export function applyDirectEdit(tabId: string, previousText: string, newText: string): void {
@@ -354,26 +370,12 @@ export function applyDirectEdit(tabId: string, previousText: string, newText: st
   if (tab.content.includes(previousText)) {
     const updatedContent = tab.content.replace(previousText, newText);
     updateStudioContent(tabId, updatedContent);
-    setStudioNotice(`Edited "${newText}" ($0.00 · 0 tokens)`);
+    setStudioNotice({
+      tone: 'info',
+      key: 'studio.notice.directEdit',
+      values: { text: newText },
+    });
   }
-}
-
-export function autoFixA11yAudit(): void {
-  $studioA11yScore.set(100);
-  const activeTabId = $studioActiveTabId.get();
-  const tabs = $studioOpenTabs.get();
-  const tab = tabs.find((t) => t.id === activeTabId);
-  if (tab && (tab.language === 'html' || tab.language === 'svg')) {
-    let fixed = tab.content;
-    if (!fixed.includes('aria-label=')) {
-      fixed = fixed.replace('<button class="btn"', '<button class="btn" aria-label="Action button"');
-    }
-    if (!fixed.includes('alt=')) {
-      fixed = fixed.replace('<img ', '<img alt="Visual graphic asset" ');
-    }
-    updateStudioContent(activeTabId, fixed);
-  }
-  setStudioNotice('Auto-Fix applied: WCAG 2.2 AA (100/100 · 0 tokens)');
 }
 
 export function createNewStudioFile(name: string, language: string): void {
@@ -393,7 +395,6 @@ export function createNewStudioFile(name: string, language: string): void {
     content: template,
     originalContent: template,
     isDirty: true,
-    revision: 1,
   };
 
   $studioOpenTabs.set([...$studioOpenTabs.get(), newTab]);
@@ -405,15 +406,9 @@ export function createNewStudioFile(name: string, language: string): void {
   } else {
     $studioViewMode.set('code');
   }
-  setStudioNotice(`Created ${name}`);
-}
-
-export function exportStudioDesign(format: 'html' | 'markdown' | 'json' | 'component'): void {
-  const activeTabId = $studioActiveTabId.get();
-  const tabs = $studioOpenTabs.get();
-  const tab = tabs.find((t) => t.id === activeTabId);
-  if (!tab) return;
-
-  const fileName = `${tab.name.replace(/\.[^/.]+$/, '')}.${format === 'component' ? 'tsx' : format}`;
-  setStudioNotice(`Exported ${fileName} to Downloads`);
+  setStudioNotice({
+    tone: 'info',
+    key: 'studio.notice.fileCreated',
+    values: { name },
+  });
 }

@@ -4,7 +4,7 @@
  * These render from capability facts alone, so a thread-pinned harness carrier
  * and the per-attempt prompt cannot drift apart.
  */
-import { normalizeStructuredPromptSection } from "@zavorth/ai/internal/shared";
+import { normalizeStructuredPromptSection } from "../../packages/ai/src/utils/prompt-cache-stability.js";
 import { buildCredentialSafetyPrompt } from "./credential-safety-prompt.js";
 
 export function normalizeProviderPromptBlock(value: unknown): string | undefined {
@@ -13,6 +13,15 @@ export function normalizeProviderPromptBlock(value: unknown): string | undefined
   }
   const normalized = normalizeStructuredPromptSection(value);
   return normalized || undefined;
+}
+
+export function buildResponseLanguageSection(): string[] {
+  return [
+    "## Response Language",
+    "For this response, an explicit language request in the current user message wins; otherwise use the current user message's language.",
+    "Workspace and profile language fields are human context, not fixed response-language overrides.",
+    "",
+  ];
 }
 
 export function buildExecutionBiasSection(): string[] {

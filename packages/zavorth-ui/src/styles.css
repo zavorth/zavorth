@@ -14,4 +14,5 @@
 @import './features/bots/avatar.css';
 @import './features/settings/settings.css';
 @import './features/command-palette/command-palette.css';
+@import './surfaces/surfaces.css';
 @import './base.css';

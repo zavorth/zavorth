@@ -47,8 +47,8 @@ export const ModelSelectorPopover: React.FC<ModelSelectorPopoverProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [isEffortExpanded, setIsEffortExpanded] = useState(false);
   // The gateway holds the thinking level; the desktop shows its own wording.
-  const effortLabel =
-    EFFORT_STEPS.find((step) => step.value === currentEffort)?.label ?? currentEffort;
+  const activeEffort = EFFORT_STEPS.find((step) => step.value === currentEffort);
+  const effortLabel = activeEffort ? t(activeEffort.labelKey) : currentEffort;
 
   // Intelligent filter matching model names and provider names
   const filteredModels = useMemo(() => {

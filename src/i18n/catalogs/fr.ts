@@ -58,7 +58,8 @@ export const fr: LocalizationCatalog = overlayOnEnglish({
     "details": "Détails",
     "error": "Erreur",
     "success": "Succès",
-    "none": "Aucun"
+    "none": "Aucun",
+    "actions": "Actions"
   },
   "app": {
     "tagline": "Suite de développement IA autonome",
@@ -71,7 +72,8 @@ export const fr: LocalizationCatalog = overlayOnEnglish({
     "settings": "Paramètres",
     "workboard": "Matrice Kanban",
     "automations": "Automatisations",
-    "analytics": "Analytique"
+    "analytics": "Analytique",
+    "title": "Zavorth Desktop"
   },
   "chat": {
     "placeholder": "Demandez n'importe quoi à Zavorth ou confiez une mission de codage...",
@@ -244,7 +246,8 @@ export const fr: LocalizationCatalog = overlayOnEnglish({
   "approval": {
     "prompt": {
       "hint": "Utilisez les commandes interactives, répondez avec le numéro de l'option ou décrivez votre décision avec vos propres mots.",
-      "clarificationNeeded": "Je n'ai pas pu déterminer votre décision avec certitude. Sélectionnez un numéro d'option ou cliquez sur l'un des boutons."
+      "clarificationNeeded": "Je n'ai pas pu déterminer votre décision avec certitude. Sélectionnez un numéro d'option ou cliquez sur l'un des boutons.",
+      "entry": "{ordinal}[{risk}] {label} — réf. {ref}"
     },
     "choices": {
       "header": "Choisissez comment gérer cette action :",
@@ -283,7 +286,6 @@ export const fr: LocalizationCatalog = overlayOnEnglish({
       "referencedNotFound": "Aucune approbation en attente trouvée pour les approbations référencées."
     }
   },
-
   "connections": {
     "title": "Sous-système de connexion universel",
     "connectedSuccess": "Connexion à **{target}** réussie !",
@@ -365,7 +367,8 @@ export const fr: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ Approuver définitivement"
         },
         "reject": "✗ Rejeter"
-      }
+      },
+      "queueTitle": "Approbations en attente ({count})"
     },
     "selfmod": {
       "apply": {
@@ -386,7 +389,6 @@ export const fr: LocalizationCatalog = overlayOnEnglish({
         "deep_validation_blocked": "La validation approfondie a bloqué la modification pour {path}.",
         "inform_goal": "Décrivez l'objectif que vous souhaitez que le selfmod atteigne.",
         "no_safe_files": "Aucun fichier sûr à modifier n'a été trouvé pour cet objectif.",
-
         "no_registry": "Aperçu enregistré. Ce runtime n'a pas de registre d'approbations central, il n'y a donc rien à décider ici."
       }
     }

@@ -25,18 +25,32 @@ import {
   setSettingsSearchQuery,
   KNOWN_SETTINGS,
   DESKTOP_SETTINGS_TABS,
-} from '../../../apps/zavorth-desktop/src/core/settings/SettingsBus';
+  providerSubViewStore,
+  setProviderSubView,
+  settingsMcpServerSelectionStore,
+  settingsPluginSelectionStore,
+  startSettingsLocationSync,
+} from '../src/core/settings/SettingsBus';
 import {
   customThemeStore,
   syncThemeWithUi,
-} from '../../../apps/zavorth-desktop/src/core/theme/CustomThemeBus';
-import { activeSurfaceStore } from '../../../apps/zavorth-desktop/src/core/shell/SurfaceBus';
-import type { ThemePaintState, ThemeSkin } from '@zavorth/ui';
+} from '../src/core/theme/CustomThemeBus';
+import { activeSurfaceStore } from '../src/core/shell/SurfaceBus';
+import {
+  createTranslator,
+  DICTIONARIES,
+  type ThemePaintState,
+  type ThemeSkin,
+  type TranslationKey,
+} from '@zavorth/ui';
 
 describe('SettingsBus', () => {
   beforeEach(() => {
     closeSettings();
     settingsTabStore.set('general');
+    providerSubViewStore.set('accounts');
+    settingsMcpServerSelectionStore.set(null);
+    settingsPluginSelectionStore.set(null);
     settingsNoticeStore.set(null);
     setSettingsSearchQuery('');
     setActiveProfileId('default');
@@ -66,6 +80,20 @@ describe('SettingsBus', () => {
       expect(parseDesktopSettingsTab('fake-card')).toBeNull();
     });
 
+    it('resolves only legacy aliases with real native destinations', () => {
+      expect(parseDesktopSettingsTab('billing')).toBe('usage');
+      expect(parseDesktopSettingsTab('keybinds')).toBe('shortcuts');
+      expect(parseDesktopSettingsTab('config:model')).toBe('model');
+      expect(parseDesktopSettingsTab('config:chat')).toBe('chat');
+      expect(parseDesktopSettingsTab('config:appearance')).toBe('appearance');
+      expect(parseDesktopSettingsTab('connections')).toBe('gateway');
+      expect(parseDesktopSettingsTab('keys')).toBeNull();
+      expect(parseDesktopSettingsTab('mcp')).toBe('toolset');
+      expect(parseDesktopSettingsTab('folders')).toBeNull();
+      expect(parseDesktopSettingsTab('radar')).toBeNull();
+      expect(parseDesktopSettingsTab('config:advanced')).toBeNull();
+    });
+
     it('includes all registered desktop tabs in DESKTOP_SETTINGS_TABS', () => {
       expect(DESKTOP_SETTINGS_TABS).toContain('general');
       expect(DESKTOP_SETTINGS_TABS).toContain('appearance');
@@ -73,6 +101,7 @@ describe('SettingsBus', () => {
       expect(DESKTOP_SETTINGS_TABS).toContain('shortcuts');
       expect(DESKTOP_SETTINGS_TABS).toContain('haptics');
       expect(DESKTOP_SETTINGS_TABS).toContain('about');
+      expect(DESKTOP_SETTINGS_TABS.length).toBe(27);
     });
   });
 
@@ -153,6 +182,7 @@ describe('SettingsBus', () => {
 
     it('uses activeProfileIdStore when profileId is not explicitly provided', () => {
       setActiveProfileId('developer-session');
+      expect(activeProfileIdStore.get()).toBe('developer-session');
       expect(buildSettingsStorageKey('locale', 'profile')).toBe(
         'zavorth.profile.developer-session.settings.locale',
       );
@@ -195,7 +225,6 @@ describe('SettingsBus', () => {
         }),
       ).toBe(true);
 
-      // Other profile gets fallback if not set
       expect(
         readScopedSetting('haptics.muted', false, {
           scope: 'profile',
@@ -254,35 +283,50 @@ describe('SettingsBus', () => {
   describe('Search filtering over settings panels', () => {
     it('returns all panels when query is empty', () => {
       const all = searchDesktopSettingsPanels('');
-      expect(all.length).toBe(6);
-      expect(all.map((p) => p.id)).toEqual([
-        'general',
-        'appearance',
-        'providers',
-        'shortcuts',
-        'haptics',
-        'about',
-      ]);
+      expect(all.length).toBe(27);
+      expect(all.map((p) => p.id)).toEqual(
+        expect.arrayContaining([
+          'general',
+          'appearance',
+          'providers',
+          'shortcuts',
+          'haptics',
+          'about',
+        ]),
+      );
     });
 
     it('filters panels matching keywords and names', () => {
       const hapticsMatch = searchDesktopSettingsPanels('haptic');
-      expect(hapticsMatch.map((p) => p.id)).toEqual(['haptics']);
+      expect(hapticsMatch.map((p) => p.id)).toContain('haptics');
 
       const vibrationMatch = searchDesktopSettingsPanels('vibration');
-      expect(vibrationMatch.map((p) => p.id)).toEqual(['haptics']);
+      expect(vibrationMatch.map((p) => p.id)).toContain('haptics');
 
       const shortcutsMatch = searchDesktopSettingsPanels('keyboard');
-      expect(shortcutsMatch.map((p) => p.id)).toEqual(['shortcuts']);
+      expect(shortcutsMatch.map((p) => p.id)).toContain('shortcuts');
 
       const providersMatch = searchDesktopSettingsPanels('anthropic');
-      expect(providersMatch.map((p) => p.id)).toEqual(['providers']);
+      expect(providersMatch.map((p) => p.id)).toContain('providers');
 
       const appearanceMatch = searchDesktopSettingsPanels('palette');
-      expect(appearanceMatch.map((p) => p.id)).toEqual(['appearance']);
+      expect(appearanceMatch.map((p) => p.id)).toContain('appearance');
 
       const generalMatch = searchDesktopSettingsPanels('language');
-      expect(generalMatch.map((p) => p.id)).toEqual(['general']);
+      expect(generalMatch.map((p) => p.id)).toContain('general');
+    });
+
+    it('filters panels by their localized titles', () => {
+      const translate = createTranslator('it', DICTIONARIES.it);
+      const general = searchDesktopSettingsPanels('').find((panel) => panel.id === 'general');
+      expect(general).toBeDefined();
+      if (!general) return;
+
+      const localizedTitle = translate(general.titleKey);
+      expect(localizedTitle).not.toBe('General');
+      expect(searchDesktopSettingsPanels(localizedTitle, translate).map((panel) => panel.id)).toContain(
+        'general',
+      );
     });
 
     it('returns empty array when no panels match query', () => {
@@ -295,6 +339,118 @@ describe('SettingsBus', () => {
       expect(settingsSearchQueryStore.get()).toBe('shortcuts');
     });
   });
+
+  describe('readSettingsTargetFromLocation and openSettingsFromLink', () => {
+    it('resolves valid location target or null', () => {
+      window.history.replaceState(null, '', '?tab=appearance');
+      expect(readSettingsTargetFromLocation()).toEqual({ requested: true, tab: 'appearance' });
+      window.history.replaceState(null, '', '?tab=unknown');
+      expect(readSettingsTargetFromLocation()).toEqual({ requested: true, tab: null });
+      window.history.replaceState(null, '', '?tab=shortcuts');
+      openSettingsFromLink();
+      expect(activeSurfaceStore.get()).toBe('settings');
+      expect(settingsTabStore.get()).toBe('shortcuts');
+    });
+
+    it('keeps subviews subordinate to their owning tab and falls back to model for unsupported destinations', () => {
+      window.history.replaceState(null, '', '?pview=local&kview=settings');
+      expect(readSettingsTargetFromLocation()).toEqual({ requested: false, tab: null });
+      openSettingsFromLink();
+      expect(activeSurfaceStore.get()).not.toBe('settings');
+
+      window.history.replaceState(null, '', '?tab=providers&pview=local&kview=settings');
+      openSettingsFromLink();
+      expect(settingsTabStore.get()).toBe('providers');
+      expect(providerSubViewStore.get()).toBe('local');
+
+      window.history.replaceState(null, '', '?tab=keys&kview=settings');
+      openSettingsFromLink();
+      expect(settingsTabStore.get()).toBe('model');
+      expect(settingsNoticeStore.get()).toBe('statusbar.state.unavailable');
+    });
+
+    it('moves legacy MCP and plugin links to their real panels with exact selection ids', () => {
+      window.history.replaceState(null, '', '?tab=mcp&server=Filesystem%20Primary&plugin=ignored');
+      expect(readSettingsTargetFromLocation()).toEqual({
+        requested: true,
+        tab: 'toolset',
+        server: 'Filesystem Primary',
+      });
+      openSettingsFromLink();
+      expect(settingsTabStore.get()).toBe('toolset');
+      expect(settingsMcpServerSelectionStore.get()).toBe('Filesystem Primary');
+      expect(settingsPluginSelectionStore.get()).toBeNull();
+      expect(settingsNoticeStore.get()).toBeNull();
+
+      window.history.replaceState(null, '', '?tab=plugins&plugin=org%2Fplugin&server=ignored');
+      openSettingsFromLink();
+      expect(settingsTabStore.get()).toBe('plugins');
+      expect(settingsPluginSelectionStore.get()).toBe('org/plugin');
+      expect(settingsMcpServerSelectionStore.get()).toBeNull();
+    });
+
+    it('uses accounts for a missing or invalid provider subview', () => {
+      window.history.replaceState(null, '', '?tab=providers&pview=radar');
+      openSettingsFromLink();
+      expect(providerSubViewStore.get()).toBe('accounts');
+      expect(window.location.search).toContain('pview=radar');
+
+      setProviderSubView('local');
+      setSettingsTab('chat');
+      setSettingsTab('providers');
+      expect(providerSubViewStore.get()).toBe('local');
+    });
+
+    it('synchronizes subview clicks and close/reopen without ghost links, preserving unrelated query and hash', () => {
+      window.history.replaceState(null, '', '/workspace?keep=1&tab=providers&pview=keys&kview=settings&key=OLD#anchor');
+      openSettingsFromLink();
+      setProviderSubView('custom-endpoints');
+
+      expect(window.location.pathname).toBe('/workspace');
+      expect(window.location.search).toContain('keep=1');
+      expect(window.location.search).toContain('tab=providers');
+      expect(window.location.search).toContain('pview=custom-endpoints');
+      expect(window.location.search).toContain('kview=settings');
+      expect(window.location.hash).toBe('#anchor');
+
+      setProviderSubView('accounts');
+      expect(window.location.search).not.toContain('pview=');
+      closeSettings();
+      expect(window.location.search).toBe('?keep=1');
+      expect(window.location.hash).toBe('#anchor');
+
+      openSettings();
+      expect(settingsTabStore.get()).toBe('providers');
+      expect(providerSubViewStore.get()).toBe('accounts');
+      expect(window.location.search).not.toContain('pview=');
+      expect(window.location.search).not.toContain('kview=');
+    });
+
+    it('applies genuine post-mount navigation and stops after cleanup', () => {
+      const stop = startSettingsLocationSync();
+      window.history.replaceState(null, '', '?tab=providers&pview=local#later');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+      expect(activeSurfaceStore.get()).toBe('settings');
+      expect(settingsTabStore.get()).toBe('providers');
+      expect(providerSubViewStore.get()).toBe('local');
+      expect(window.location.hash).toBe('#later');
+
+      window.history.replaceState(null, '', '?tab=chat');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+      expect(settingsTabStore.get()).toBe('chat');
+
+      window.history.replaceState(null, '', '/workspace?keep=1#back');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+      expect(activeSurfaceStore.get()).not.toBe('settings');
+      expect(window.location.search).toBe('?keep=1');
+      expect(window.location.hash).toBe('#back');
+      stop();
+
+      window.history.replaceState(null, '', '?tab=about');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+      expect(settingsTabStore.get()).toBe('chat');
+    });
+  });
 });
 
 describe('CustomThemeBus reactive synchronization', () => {
@@ -302,8 +458,8 @@ describe('CustomThemeBus reactive synchronization', () => {
     const mockSkin: ThemeSkin = {
       id: 'nord-frost',
       name: 'Nord Frost',
-      labelKey: 'theme.nord' as any,
-      descriptionKey: 'theme.nord.description' as any,
+      labelKey: 'theme.nord' as TranslationKey,
+      descriptionKey: 'theme.nord.description' as TranslationKey,
       light: {
         canvas: '#eceff4',
         raised: '#e5e9f0',

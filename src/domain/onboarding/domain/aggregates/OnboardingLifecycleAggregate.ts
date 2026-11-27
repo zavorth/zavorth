@@ -1,7 +1,9 @@
 import type {
   OnboardingDerivedPosture,
+  OnboardingLegacyPersistedState,
   OnboardingLinkedProvider,
   OnboardingPersistedState,
+  OnboardingPersistedStateV2,
   OnboardingProfileId,
   OnboardingSnapshotView,
   OnboardingStatus,
@@ -18,6 +20,15 @@ import {
 } from '../events/OnboardingDomainEvents.js';
 import { ExperienceProfileValue } from '../value-objects/ExperienceProfileValue.js';
 import { ProductModeDerivedValue } from '../value-objects/ProductModeDerivedValue.js';
+import { UnifiedOnboardingJourneyValue } from '../value-objects/UnifiedOnboardingJourneyValue.js';
+import { resolveLocaleTag } from '../../../../i18n/localization/localeContracts.js';
+import type {
+  OnboardingActionReceipt,
+  OnboardingJourneyDraft,
+  OnboardingJourneyState,
+  OnboardingJourneyStepId,
+  OnboardingScope,
+} from '../../contracts/OnboardingJourneyContracts.js';
 
 export class OnboardingLifecycleAggregate {
   private readonly id: string;
@@ -27,12 +38,16 @@ export class OnboardingLifecycleAggregate {
   private profile: ExperienceProfileValue | null;
   private posture: ProductModeDerivedValue | null;
   private linkedProvider: OnboardingLinkedProvider | null;
-  private language: string;
-  private surface: OnboardingSurface;
-  private allowLearning: boolean;
+  private language: string | null;
+  private surface: OnboardingSurface | null;
+  private allowLearning: boolean | null;
   private startedAt: string;
   private updatedAt: string;
   private completedAt: string | null;
+  private readonly scope: OnboardingScope;
+  private revision: number;
+  private journey: UnifiedOnboardingJourneyValue;
+  private receipts: OnboardingActionReceipt[];
   private readonly uncommittedEvents: OnboardingEvent[] = [];
 
   private constructor(params: {
@@ -42,12 +57,16 @@ export class OnboardingLifecycleAggregate {
     profile: ExperienceProfileValue | null;
     posture: ProductModeDerivedValue | null;
     linkedProvider: OnboardingLinkedProvider | null;
-    language: string;
-    surface: OnboardingSurface;
-    allowLearning: boolean;
+    language: string | null;
+    surface: OnboardingSurface | null;
+    allowLearning: boolean | null;
     startedAt: string;
     updatedAt: string;
     completedAt: string | null;
+    scope?: OnboardingScope;
+    revision?: number;
+    journey?: UnifiedOnboardingJourneyValue;
+    receipts?: OnboardingActionReceipt[];
     now?: () => Date;
   }) {
     this.id = params.id;
@@ -62,10 +81,21 @@ export class OnboardingLifecycleAggregate {
     this.startedAt = params.startedAt;
     this.updatedAt = params.updatedAt;
     this.completedAt = params.completedAt;
+    this.scope = params.scope || { subjectId: params.id, workspaceId: 'default' };
+    this.revision = params.revision || 0;
+    this.journey = params.journey || UnifiedOnboardingJourneyValue.createNew(
+      params.surface || 'desktop',
+      params.language || 'en',
+    );
+    this.receipts = [...(params.receipts || [])];
     this.now = params.now || (() => new Date());
   }
 
-  public static createNew(id: string, now?: () => Date): OnboardingLifecycleAggregate {
+  public static createNew(
+    id: string,
+    now?: () => Date,
+    workspaceId = 'default',
+  ): OnboardingLifecycleAggregate {
     const clock = now || (() => new Date());
     const isoNow = clock().toISOString();
     return new OnboardingLifecycleAggregate({
@@ -75,12 +105,13 @@ export class OnboardingLifecycleAggregate {
       profile: null,
       posture: null,
       linkedProvider: null,
-      language: 'en',
-      surface: 'desktop',
-      allowLearning: true,
+      language: null,
+      surface: null,
+      allowLearning: null,
       startedAt: isoNow,
       updatedAt: isoNow,
       completedAt: null,
+      scope: { subjectId: id, workspaceId },
       now: clock,
     });
   }
@@ -89,6 +120,7 @@ export class OnboardingLifecycleAggregate {
     persisted: OnboardingPersistedState,
     id = 'local-user',
     now?: () => Date,
+    workspaceId = 'default',
   ): OnboardingLifecycleAggregate {
     const profile = persisted.profileId ? ExperienceProfileValue.create(persisted.profileId) : null;
     const posture = persisted.posture
@@ -104,12 +136,20 @@ export class OnboardingLifecycleAggregate {
       profile,
       posture,
       linkedProvider: persisted.linkedProvider,
-      language: persisted.language || 'en',
-      surface: persisted.surface || 'desktop',
-      allowLearning: persisted.allowLearning ?? true,
+      language: persisted.language,
+      surface: persisted.surface,
+      allowLearning: persisted.allowLearning,
       startedAt: persisted.startedAt,
       updatedAt: persisted.updatedAt,
       completedAt: persisted.completedAt,
+      scope: persisted.version === 2
+        ? persisted.scope
+        : { subjectId: id, workspaceId },
+      revision: persisted.version === 2 ? persisted.revision : 0,
+      journey: persisted.version === 2
+        ? UnifiedOnboardingJourneyValue.restore(persisted.journey)
+        : restoreLegacyJourney(persisted),
+      receipts: persisted.version === 2 ? persisted.receipts : [],
       now,
     });
   }
@@ -139,15 +179,43 @@ export class OnboardingLifecycleAggregate {
   }
 
   public get Language(): string {
-    return this.language;
+    return this.language || 'en';
   }
 
   public get Surface(): OnboardingSurface {
-    return this.surface;
+    return this.surface || 'desktop';
   }
 
   public get AllowLearning(): boolean {
-    return this.allowLearning;
+    return this.allowLearning ?? true;
+  }
+
+  public get LegacyPreferences(): {
+    language: string | null;
+    surface: OnboardingSurface | null;
+    allowLearning: boolean | null;
+  } {
+    return {
+      language: this.language,
+      surface: this.surface,
+      allowLearning: this.allowLearning,
+    };
+  }
+
+  public get Scope(): OnboardingScope {
+    return { ...this.scope };
+  }
+
+  public get Revision(): number {
+    return this.revision;
+  }
+
+  public get UnifiedJourney(): OnboardingJourneyState {
+    return this.journey.State;
+  }
+
+  public get ActionReceipts(): OnboardingActionReceipt[] {
+    return structuredClone(this.receipts);
   }
 
   public isCompleted(): boolean {
@@ -168,7 +236,7 @@ export class OnboardingLifecycleAggregate {
       this.status = 'in_progress';
       this.step = 1;
       this.touch();
-      this.recordEvent(new OnboardingStartedDomainEvent(this.surface, this.language, this.updatedAt));
+      this.recordEvent(new OnboardingStartedDomainEvent(this.Surface, this.Language, this.updatedAt));
     }
   }
 
@@ -255,9 +323,9 @@ export class OnboardingLifecycleAggregate {
     this.recordEvent(
       new OnboardingCompletedDomainEvent(
         this.profile.Id,
-        this.surface,
-        this.language,
-        this.allowLearning,
+        this.Surface,
+        this.Language,
+        this.AllowLearning,
         safePosture,
         this.linkedProvider,
         isoNow,
@@ -276,6 +344,82 @@ export class OnboardingLifecycleAggregate {
     this.complete();
   }
 
+  public startUnified(input: { surface?: OnboardingSurface; locale?: string }): void {
+    if (input.surface) this.surface = input.surface;
+    const locale = this.journey.start({
+      surface: input.surface,
+      locale: input.locale,
+      now: this.now().toISOString(),
+    });
+    if (input.locale) this.language = locale;
+    this.touch();
+  }
+
+  public applyLegacyCompatibilityState(input: {
+    completed: boolean;
+    step: OnboardingStep;
+    language: string | null;
+    surface: OnboardingSurface | null;
+    allowLearning: boolean | null;
+    startedAt: string;
+    updatedAt: string;
+    completedAt: string | null;
+  }): void {
+    this.status = input.completed ? 'completed' : input.step > 1 ? 'in_progress' : 'pending';
+    this.step = input.step;
+    this.language = input.language;
+    this.surface = input.surface;
+    this.allowLearning = input.allowLearning;
+    this.startedAt = input.startedAt;
+    this.updatedAt = input.updatedAt;
+    this.completedAt = input.completedAt;
+    this.journey.synchronizeLegacy({
+      surface: input.surface || undefined,
+      locale: input.language ? resolveLocaleTag(input.language) || undefined : undefined,
+      startedAt: input.startedAt,
+    });
+  }
+
+  public selectUnifiedProfile(rawProfileId: unknown): void {
+    const profile = ExperienceProfileValue.create(rawProfileId);
+    this.profile = profile;
+    this.posture = profile.DerivedPosture;
+    this.touch();
+    this.recordEvent(new ProfileSelectedDomainEvent(profile.Id, this.posture.toSnapshot(), this.updatedAt));
+  }
+
+  public saveUnifiedDraft(draft: OnboardingJourneyDraft): void {
+    this.journey.saveDraft(draft);
+    this.touch();
+  }
+
+  public deferUnifiedStep(stepId: OnboardingJourneyStepId): void {
+    this.journey.defer(stepId);
+    this.touch();
+  }
+
+  public skipUnifiedStep(stepId: OnboardingJourneyStepId): void {
+    this.journey.skip(stepId);
+    this.touch();
+  }
+
+  public recordFirstMission(missionId: string, receiptId: string): void {
+    this.journey.recordFirstMission({
+      missionId,
+      receiptId,
+      recordedAt: this.now().toISOString(),
+    });
+    this.touch();
+  }
+
+  public appendActionReceipt(receipt: OnboardingActionReceipt): void {
+    this.receipts = [...this.receipts, receipt].slice(-500);
+  }
+
+  public markPersisted(revision: number): void {
+    this.revision = revision;
+  }
+
   public reset(): void {
     const isoNow = this.now().toISOString();
     this.status = 'pending';
@@ -284,6 +428,7 @@ export class OnboardingLifecycleAggregate {
     this.posture = null;
     this.linkedProvider = null;
     this.completedAt = null;
+    this.journey.reset();
     this.updatedAt = isoNow;
     this.recordEvent(new OnboardingResetDomainEvent(isoNow));
   }
@@ -294,9 +439,13 @@ export class OnboardingLifecycleAggregate {
     return events;
   }
 
-  public toPersistedState(): OnboardingPersistedState {
+  public toPersistedState(revision = this.revision): OnboardingPersistedStateV2 {
     return {
-      version: 1,
+      version: 2,
+      scope: { ...this.scope },
+      revision,
+      journey: this.journey.State,
+      receipts: this.ActionReceipts,
       status: this.status,
       completed: this.status === 'completed',
       step: this.step,
@@ -321,7 +470,7 @@ export class OnboardingLifecycleAggregate {
 
     if (isDone) {
       headline = 'Ready. Zavorth is configured and operational.';
-      summary = `Profile ${this.profile?.Id || 'personal'} | ${this.surface} | Language ${this.language}.`;
+      summary = `Profile ${this.profile?.Id || 'personal'} | ${this.Surface} | Language ${this.Language}.`;
     } else if (this.step === 1) {
       headline = 'Welcome to Zavorth. Choose your experience profile.';
       summary = 'Pick a profile to configure your default autonomy, channels, and posture.';
@@ -343,9 +492,9 @@ export class OnboardingLifecycleAggregate {
       profileId: this.profile ? this.profile.Id : null,
       posture: this.posture ? this.posture.toSnapshot() : null,
       linkedProvider: this.linkedProvider,
-      language: this.language,
-      surface: this.surface,
-      allowLearning: this.allowLearning,
+      language: this.Language,
+      surface: this.Surface,
+      allowLearning: this.AllowLearning,
       startedAt: this.startedAt,
       updatedAt: this.updatedAt,
       completedAt: this.completedAt,
@@ -360,4 +509,13 @@ export class OnboardingLifecycleAggregate {
   private recordEvent(event: OnboardingEvent): void {
     this.uncommittedEvents.push(event);
   }
+}
+
+function restoreLegacyJourney(persisted: OnboardingLegacyPersistedState): UnifiedOnboardingJourneyValue {
+  const journey = UnifiedOnboardingJourneyValue.createNew(
+    persisted.surface || 'desktop',
+    persisted.language || 'en',
+  );
+  journey.start({ now: persisted.startedAt });
+  return journey;
 }

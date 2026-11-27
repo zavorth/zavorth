@@ -18,19 +18,27 @@ const { version } = JSON.parse(fs.readFileSync(path.join(appDir, 'package.json')
 const external = ['electron', 'bufferutil', 'utf-8-validate'];
 
 const define = { __DESKTOP_VERSION__: JSON.stringify(version) };
+const nodeRequireBanner = [
+  "import { createRequire as __zavorthCreateRequire } from 'node:module';",
+  'const require = __zavorthCreateRequire(import.meta.url);',
+].join('\n');
 
 fs.rmSync(outDir, { recursive: true, force: true });
 
 await build({
-  entryPoints: { main: path.join(appDir, 'electron/main.ts') },
-  outfile: path.join(outDir, 'main.js'),
+  entryPoints: {
+    main: path.join(appDir, 'electron/main.ts'),
+    'profile-backend': path.join(appDir, 'electron/bridge/gateway/ProfileBackendWorker.ts'),
+  },
+  outdir: outDir,
   bundle: true,
   platform: 'node',
   format: 'esm',
-  target: 'node20',
+  target: 'node24',
   tsconfig,
   define,
   external,
+  banner: { js: nodeRequireBanner },
   logLevel: 'warning',
 });
 
@@ -41,7 +49,7 @@ await build({
   bundle: true,
   platform: 'node',
   format: 'cjs',
-  target: 'node20',
+  target: 'node24',
   tsconfig,
   define,
   external,

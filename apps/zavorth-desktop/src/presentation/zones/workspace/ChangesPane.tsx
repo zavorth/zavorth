@@ -11,6 +11,8 @@ import {
 } from '@tabler/icons-react';
 import {
   workspaceDiffStore,
+  workspaceDiffErrorStore,
+  workspaceDiffUnavailableStore,
   isLoadingDiffStore,
   loadWorkspaceDiff,
 } from '@/core/workspace/WorkspaceFilesBus';
@@ -118,6 +120,8 @@ const FileDiffCard: React.FC<FileDiffCardProps> = ({ diffItem, isCollapsed, onTo
 export const ChangesPane: React.FC = () => {
   const t = useTranslator();
   const diffState = useStore(workspaceDiffStore);
+  const diffError = useStore(workspaceDiffErrorStore);
+  const diffUnavailable = useStore(workspaceDiffUnavailableStore);
   const isLoading = useStore(isLoadingDiffStore);
   const activeWorkspace = useStore(activeWorkspaceStore);
 
@@ -205,12 +209,38 @@ export const ChangesPane: React.FC = () => {
       {/* Changed Files Cards Container */}
       <div className="flex-1 overflow-y-auto p-3 space-y-3 scrollbar-thin scrollbar-thumb-zv-scrollbar">
         {isLoading ? (
-          <div className="flex items-center justify-center p-12 text-zv-muted text-[11.5px] gap-2">
+          <div data-testid="changes-loading" className="flex items-center justify-center p-12 text-zv-muted text-[11.5px] gap-2">
             <IconRefresh size={14} className="animate-spin" />
             <span>{t('workspace.changes.calculating')}</span>
           </div>
-        ) : !diffState || diffState.files.length === 0 ? (
-          <div className="flex flex-col items-center justify-center p-12 text-center text-zv-muted">
+        ) : diffError ? (
+          <div data-testid="changes-error" className="flex flex-col items-center justify-center p-12 text-center text-zv-muted gap-2">
+            <IconFileDiff size={28} className="text-zv-danger mb-1" />
+            <p className="text-[12px] font-medium text-zv-danger">{diffError}</p>
+            <button
+              type="button"
+              data-testid="changes-retry-btn"
+              onClick={handleRefresh}
+              className="mt-1 px-3 py-1 rounded border border-zv-line bg-zv-raised text-[11px] text-zv-primary hover:bg-zv-hover cursor-pointer"
+            >
+              {t('action.retry')}
+            </button>
+          </div>
+        ) : diffUnavailable || !diffState ? (
+          <div data-testid="changes-unavailable" className="flex flex-col items-center justify-center p-12 text-center text-zv-muted gap-2">
+            <IconFileDiff size={28} className="text-zv-muted mb-1" />
+            <p className="text-[12px] font-medium text-zv-primary">{t('statusbar.state.unavailable')}</p>
+            <button
+              type="button"
+              data-testid="changes-retry-btn"
+              onClick={handleRefresh}
+              className="mt-1 px-3 py-1 rounded border border-zv-line bg-zv-raised text-[11px] text-zv-primary hover:bg-zv-hover cursor-pointer"
+            >
+              {t('action.retry')}
+            </button>
+          </div>
+        ) : diffState.files.length === 0 ? (
+          <div data-testid="changes-clean" className="flex flex-col items-center justify-center p-12 text-center text-zv-muted">
             <IconCheck size={32} className="text-zv-success mb-2" />
             <p className="text-[12px] font-medium text-zv-primary">{t('workspace.changes.clean')}</p>
             <p className="text-[11px] text-zv-disabled mt-0.5">{t('workspace.changes.cleanBody')}</p>

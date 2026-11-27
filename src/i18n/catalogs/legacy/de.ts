@@ -391,7 +391,7 @@ export const legacy_de: LegacyCatalogSection = {
     },
     existing_config: {
       channels: 'Kanäle: {value}',
-      home: 'Home: {value}',
+      home: 'Basisverzeichnis: {value}',
       model: 'Modell: {value}',
       provider: 'Anbieter: {value}',
       title: 'Vorhandene Konfiguration erkannt',
@@ -504,7 +504,7 @@ export const legacy_de: LegacyCatalogSection = {
       prompt: 'Wie sollte Zavorth importierte Skills verarbeiten...',
     },
     summary: {
-      backup: 'Backup: {value}',
+      backup: 'Sicherung: {value}',
       channels_label: 'Kanäle: {value}',
       env_updated: '.env aktualisiert ({count} Schlüssel)',
       governance: 'Skill-Governance: {value}',
@@ -549,7 +549,7 @@ export const legacy_de: LegacyCatalogSection = {
       webSearch: 'Websuche: {provider}',
       channels: 'Kanäle: {channels}',
       mnemos: 'Mnemos: {mode} / {scope}',
-      home: 'Home: {path} ({source}, {mode})',
+      home: 'Basisverzeichnis: {path} ({source}, {mode})',
       automationEnabled: 'Automatisierung: {count} Vorlage(n) vorbereitet und deaktiviert',
       automationSkip: 'Automatisierung: überspringen',
       envUpdatesNone: '.env-Änderungen: keine',
@@ -601,7 +601,7 @@ export const legacy_de: LegacyCatalogSection = {
       previewOnly: 'Nur Vorschau. Es wird keine Datei geändert.',
       guidedSetup: 'Geführte Einrichtung für Anbieter, Kanäle, Mnemos und Vertrauen.',
       path: 'Pfad: {path}',
-      home: 'Home: {path}',
+      home: 'Basisverzeichnis: {path}',
       homeMode: 'Home-Modus: {source} / {mode}',
       skillGovernance: 'Governance der Fähigkeiten: {mode}',
       mode: 'Modus: {mode}',
@@ -813,7 +813,7 @@ export const legacy_de: LegacyCatalogSection = {
               hint: 'später mehr Steuerelemente zeigen',
             },
             'blank-slate': {
-              label: 'Blank Slate',
+              label: 'Leere Konfiguration',
               hint: 'minimaler Agent; jede Funktion einzeln zuschalten',
             },
           },
@@ -931,7 +931,7 @@ export const legacy_de: LegacyCatalogSection = {
         panel: {
           existingConfig: {
             workspace: 'Arbeitsbereich: {value}',
-            home: 'Home: {root} ({source}, {mode})',
+            home: 'Basisverzeichnis: {root} ({source}, {mode})',
             gateway: 'Gateway: {state} über Loopback',
             localDetected: 'lokal erkannt',
             notInstalled: 'nicht installiert',

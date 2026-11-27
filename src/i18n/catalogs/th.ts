@@ -28,7 +28,7 @@ export const th: LocalizationCatalog = overlayOnEnglish({
     "qsProviders": "สถานะผู้ให้บริการ",
     "qsHome": "สถานะโดยย่อและขั้นตอนถัดไป",
     "qsCapabilities": "รายการคำสั่งฉบับเต็ม",
-    "codeTui": "Code TUI:",
+    "codeTui": "โค้ด TUI:",
     "codeShell": "เชลล์เขียนโค้ด (แบบโต้ตอบ)",
     "codeVersion": "เวอร์ชันของ Code TUI",
     "commands": "คำสั่ง:",
@@ -72,7 +72,8 @@ export const th: LocalizationCatalog = overlayOnEnglish({
     "settings": "การตั้งค่า",
     "workboard": "ตารางคัมบัง",
     "automations": "ระบบอัตโนมัติ",
-    "analytics": "การวิเคราะห์"
+    "analytics": "การวิเคราะห์",
+    "title": "Zavorth Desktop"
   },
   "chat": {
     "placeholder": "ถาม Zavorth อะไรก็ได้ หรือมอบหมายภารกิจการเขียนโค้ด...",
@@ -174,7 +175,8 @@ export const th: LocalizationCatalog = overlayOnEnglish({
           "delegate_agent_envelope": "ขอให้ Zavorth Agent เขียนอะแดปเตอร์แบบกำหนดเอง (ประตู 3)"
         }
       }
-    }
+    },
+    "title": "ตัวจัดการเส้นทางโมเดล LLM"
   },
   "mnemos": {
     "description": "ข้อเท็จจริงบริบท การเรียกคืนเวกเตอร์เชิงความหมาย และการจัดเก็บความรู้ cross-session",
@@ -182,7 +184,8 @@ export const th: LocalizationCatalog = overlayOnEnglish({
     "recall": "เรียกคืนความรู้",
     "forget": "ลืมข้อเท็จจริง",
     "totalFacts": "ข้อเท็จจริงทั้งหมด",
-    "noFactsRecorded": "ยังไม่มีการบันทึกข้อเท็จจริงความจำ"
+    "noFactsRecorded": "ยังไม่มีการบันทึกข้อเท็จจริงความจำ",
+    "title": "หน่วยความจำถาวร Mnemos"
   },
   "kanban": {
     "title": "เมทริกซ์คัมบัณสวาร์ม",
@@ -364,7 +367,8 @@ export const th: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ อนุมัติแบบถาวร"
         },
         "reject": "✗ ปฏิเสธ"
-      }
+      },
+      "queueTitle": "รออนุมัติ ({count})"
     },
     "selfmod": {
       "apply": {

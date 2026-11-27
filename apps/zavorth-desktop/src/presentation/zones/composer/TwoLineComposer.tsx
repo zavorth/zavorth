@@ -22,6 +22,7 @@ import {
   activeWorkspaceStore,
   projectsStore,
   attachPickedElement,
+  type PickedElement,
   updateSelectedModel,
   updateEffortLevel,
   updatePermissionMode,
@@ -29,8 +30,6 @@ import {
   promptOpenProjectFolder,
   initRuntimeSync,
   isStreamingStore,
-  dispatchPromptToAgent,
-  deliverPromptToBot,
   cancelActiveStream,
   botsStore,
 } from '@/core/session/SessionBus';
@@ -38,7 +37,6 @@ import {
   buildMentionCandidates,
   filterMentionCandidates,
   findMentionQuery,
-  resolveMentions,
   type MentionCandidate,
   type MentionQuery,
 } from '@/core/session/mentions';
@@ -49,6 +47,7 @@ import {
   type ParsedReferenceToken,
   type ReferenceCandidate,
   type ReferenceResolverPort,
+  type ComposerDraftAttachment,
 } from '@zavorth/core';
 import {
   CheckpointBadge,
@@ -72,14 +71,28 @@ import {
   statusStackGroupsStore,
   undoLastTurn,
 } from '@/core/shell/LayoutBus';
+import { systemInfoStore } from '@/core/settings/SettingsBus';
 import { desktopBridge } from '@/core/bridge/DesktopBridge';
-import { IPC_CHANNELS, type FileTreeNode, type DevServerCandidate } from '../../../../electron/bridge/IpcContracts.js';
+import {
+  IPC_CHANNELS,
+  type FileTreeNode,
+  type DevServerCandidate,
+  type NativePickedFile,
+} from '../../../../electron/bridge/IpcContracts.js';
+import { registerComposerFileAttachmentConsumer } from '@/core/composer/ComposerFileAttachments';
 import { CommandMenuPopover } from './CommandMenuPopover';
 import { ModelSelectorPopover, AVAILABLE_MODELS, ModelOption } from './ModelSelectorPopover';
 import { PermissionPopover } from './PermissionPopover';
 import { ConnectorsPopover } from './ConnectorsPopover';
 import { MentionPopover } from './MentionPopover';
 import { calculateUsageRatio, tokenBreakdownStore } from '@/core/tokens/TokenMeter';
+import {
+  activeGroupIdStore,
+  chatMessagesStore,
+  chatStreamingStore,
+} from '@/core/gateway/GatewayStores';
+import { sendConversationMessage } from '@/core/conversation/DesktopConversationService';
+import { selectedConversationStore } from '@/core/conversation/ConversationStore';
 
 export interface ComposerProps {
   readonly isRunning?: boolean;
@@ -97,9 +110,40 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const t = useTranslator();
   const toast = useToast();
   const activeSession = getActiveSession();
+  const lastAppliedPickedRef = useRef<ReturnType<typeof pickedElementStore.get>>(null);
+  const skipPickedAttachmentEffectRef = useRef(false);
+  const syncPickedFromAttachments = React.useCallback(
+    (nextAttachments: readonly ComposerDraftAttachment[]) => {
+      const elementAttachment = nextAttachments.find(
+        (item) => item.kind === 'element' && typeof item.selector === 'string',
+      );
+      if (elementAttachment && elementAttachment.selector) {
+        const currentPicked = pickedElementStore.get();
+        if (currentPicked?.selector !== elementAttachment.selector) {
+          const nextPicked: PickedElement = {
+            id: elementAttachment.elementId ?? elementAttachment.id,
+            selector: elementAttachment.selector,
+            tag: elementAttachment.tag ?? '',
+            text: elementAttachment.text ?? '',
+            summary: elementAttachment.summary ?? elementAttachment.text ?? '',
+          };
+          lastAppliedPickedRef.current = nextPicked;
+          skipPickedAttachmentEffectRef.current = true;
+          attachPickedElement(nextPicked);
+        }
+      } else if (pickedElementStore.get() !== null) {
+        lastAppliedPickedRef.current = null;
+        skipPickedAttachmentEffectRef.current = true;
+        attachPickedElement(null);
+      }
+    },
+    [],
+  );
   const {
     draft: prompt,
     setDraft: setPrompt,
+    attachments,
+    setAttachments,
     recordUndoPoint,
     withUndoPoint,
     undo: undoDraft,
@@ -111,6 +155,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   } = useComposerDraftUndo({
     initialText: initialPrompt,
     sessionId: activeSession?.id,
+    onAttachmentsChange: syncPickedFromAttachments,
   });
   const selectedModel = useStore(selectedModelStore);
   const effort = useStore(effortLevelStore);
@@ -118,8 +163,13 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const pickedElement = useStore(pickedElementStore);
   const activeWorkspace = useStore(activeWorkspaceStore);
   const projects = useStore(projectsStore);
-  const isStreaming = useStore(isStreamingStore);
+  const sessionIsStreaming = useStore(isStreamingStore);
+  const gatewayIsStreaming = useStore(chatStreamingStore);
+  const activeGroupId = useStore(activeGroupIdStore);
+  const groupMessages = useStore(chatMessagesStore);
   const bots = useStore(botsStore);
+  const isGroupSession = activeGroupId !== null;
+  const activeStreaming = isGroupSession ? gatewayIsStreaming : sessionIsStreaming || isRunning;
 
   // Popover toggle states
   const [isCommandMenuOpen, setIsCommandMenuOpen] = useState(false);
@@ -128,6 +178,17 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const [isConnectorsOpen, setIsConnectorsOpen] = useState(false);
   const [isWorkspaceMenuOpen, setIsWorkspaceMenuOpen] = useState(false);
   const [isEffortPanelOpen, setIsEffortPanelOpen] = useState(false);
+  const [groupDeliveryUnavailable, setGroupDeliveryUnavailable] = useState(false);
+
+  useEffect(() => {
+    setGroupDeliveryUnavailable(false);
+    setIsCommandMenuOpen(false);
+    setIsModelOpen(false);
+    setIsPermissionOpen(false);
+    setIsConnectorsOpen(false);
+    setIsWorkspaceMenuOpen(false);
+    setIsEffortPanelOpen(false);
+  }, [activeGroupId]);
 
   const commandRef = useRef<HTMLDivElement>(null);
   const modelRef = useRef<HTMLDivElement>(null);
@@ -137,11 +198,21 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const effortPanelRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const composerFileAttachmentHandlerRef = useRef<(files: readonly NativePickedFile[]) => boolean>(() => false);
 
   // Mention autocomplete
   const [mentionQuery, setMentionQuery] = useState<MentionQuery | null>(null);
   const [mentionIndex, setMentionIndex] = useState(0);
   const mentionCandidates = useMemo(() => buildMentionCandidates(bots ?? []), [bots]);
+  const mentionRouteCandidates = useMemo(
+    () => mentionCandidates.map((candidate) => ({
+      sessionId: candidate.id,
+      agentId: candidate.id,
+      name: candidate.name,
+      role: candidate.role,
+    })),
+    [mentionCandidates],
+  );
   const mentionMatches = useMemo(
     () => (mentionQuery ? filterMentionCandidates(mentionCandidates, mentionQuery.text) : []),
     [mentionCandidates, mentionQuery],
@@ -194,8 +265,21 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     setIsEffortPanelOpen(false);
   };
 
-  const handleSend = () => {
-    if (isStreaming || isRunning) {
+  const resetSubmittedComposer = () => {
+    resetDraft('');
+    setAttachments([]);
+    setMentionQuery(null);
+    attachPickedElement(null);
+    closeAllPopovers();
+  };
+
+  const handleSend = async (): Promise<void> => {
+    if (activeStreaming) {
+      if (isGroupSession) {
+        setGroupDeliveryUnavailable(true);
+        toast.error(t('statusbar.state.unavailable'));
+        return;
+      }
       triggerHaptic('cancel');
       cancelActiveStream();
       onStop?.();
@@ -203,64 +287,104 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     }
 
     const trimmed = prompt.trim();
-    if (!trimmed && !pickedElement) return;
+    const target = selectedConversationStore.get();
+    if (!target || (isGroupSession && (!trimmed || target.kind !== 'channel'))) {
+      if (isGroupSession) setGroupDeliveryUnavailable(true);
+      toast.error(t('statusbar.state.unavailable'));
+      return;
+    }
+    if (!isGroupSession && !trimmed && !pickedElement) return;
 
-    triggerHaptic('submit');
-    recordTurnSnapshot({
-      turnId: `turn-${Date.now()}`,
-      prompt: trimmed,
-      timestamp: Date.now(),
-    });
     const element = pickedElement;
-    resetDraft('');
-    setMentionQuery(null);
-    attachPickedElement(null);
-    closeAllPopovers();
+    const activeAgentId = getActiveSession()?.botId;
+    try {
+      const result = await sendConversationMessage({
+        target,
+        message: trimmed,
+        elementContext: !isGroupSession && element
+          ? {
+              selector: element.selector,
+              text: element.text,
+              outerHtml: element.summary,
+            }
+          : undefined,
+        mentionCandidates: isGroupSession ? [] : mentionRouteCandidates,
+        activeAgentId,
+      });
+      if (selectedConversationStore.get()?.id !== result.conversationId) return;
+      if (result.status === 'rejected') throw new Error('The conversation backend rejected the message.');
 
-    void dispatchPromptToAgent(
-      trimmed || 'Inspect and refactor attached element',
-      element
-        ? {
-            selector: element.selector,
-            text: element.text,
-            outerHtml: element.summary,
-          }
-        : undefined
-    );
+      triggerHaptic('submit');
+      recordTurnSnapshot({
+        turnId: `turn-${Date.now()}`,
+        prompt: trimmed,
+        timestamp: Date.now(),
+      });
+      resetSubmittedComposer();
+      if (isGroupSession) setGroupDeliveryUnavailable(false);
 
-    deliverToMentionedAgents(trimmed);
-  };
-
-  /**
-   * Hands the message to every agent the text addresses.
-   *
-   * The agent the user is already talking to is left alone; every other
-   * mentioned agent receives the message in its own session and answers
-   * there, without taking the foreground away.
-   */
-  const deliverToMentionedAgents = (message: string) => {
-    if (!message) return;
-
-    const activeBotId = getActiveSession()?.botId;
-    for (const mention of resolveMentions(message, mentionCandidates)) {
-      if (mention.botId === activeBotId) continue;
-
-      const agent = mentionCandidates.find((candidate) => candidate.id === mention.botId);
-      void deliverPromptToBot(mention.botId, message).catch((error: unknown) => {
+      for (const mention of result.mentionDeliveries.filter((delivery) => !delivery.ok)) {
+        const agent = mentionCandidates.find((candidate) => candidate.id === mention.agentId);
         toast.error(t('composer.mention.deliveryFailed'), {
-          description: agent?.name ?? mention.handle,
+          description: agent?.name ?? mention.agentId,
           duration: 8000,
         });
-        console.error('Failed to deliver a mention:', error);
-      });
+        console.error('Failed to deliver a mention:', mention.error);
+      }
+    } catch (error) {
+      if (selectedConversationStore.get()?.id !== target.id) return;
+      if (isGroupSession) setGroupDeliveryUnavailable(true);
+      toast.error(t('statusbar.state.unavailable'));
+      console.error('[TwoLineComposer] Failed to send conversation message:', error);
     }
+  };
+
+  const isComposingRef = useRef(false);
+  const lastKnownSelectionRef = useRef<{ start: number; end: number }>({ start: 0, end: 0 });
+
+  const syncSelectionRef = (el: HTMLInputElement | null) => {
+    if (!el) return;
+    lastKnownSelectionRef.current = {
+      start: el.selectionStart ?? prompt.length,
+      end: el.selectionEnd ?? prompt.length,
+    };
+  };
+
+  const handleCompositionStart = () => {
+    isComposingRef.current = true;
+    const sel = inputRef.current
+      ? {
+          start: inputRef.current.selectionStart ?? prompt.length,
+          end: inputRef.current.selectionEnd ?? prompt.length,
+        }
+      : lastKnownSelectionRef.current;
+    recordUndoPoint(prompt, sel, { forceNew: true });
+  };
+
+  const handleCompositionEnd = (e: React.CompositionEvent<HTMLInputElement>) => {
+    isComposingRef.current = false;
+    const value = e.currentTarget.value;
+    const caret = e.currentTarget.selectionStart ?? value.length;
+    setPrompt(value);
+    setMentionQuery(findMentionQuery(value, caret));
+    setMentionIndex(0);
+    setActiveRefToken(parseReferenceToken(value, caret));
+    lastKnownSelectionRef.current = { start: caret, end: caret };
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     const caret = e.target.selectionStart ?? value.length;
-    recordUndoPoint(value, { start: caret, end: caret });
+
+    if (!isComposingRef.current) {
+      const prevSel = lastKnownSelectionRef.current;
+      const hadSelection = prevSel.start !== prevSel.end;
+      const isSingleCharInsert = value.length === prompt.length + 1 && !hadSelection;
+      recordUndoPoint(prompt, prevSel, { forceNew: !isSingleCharInsert });
+    }
+
     setPrompt(value);
+    lastKnownSelectionRef.current = { start: caret, end: caret };
 
     setMentionQuery(findMentionQuery(value, caret));
     setMentionIndex(0);
@@ -322,27 +446,98 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
       e.preventDefault();
       handleSend();
     }
-    if (e.key === '/' && prompt === '') {
+    if (e.key === '/' && prompt === '' && !isGroupSession) {
       setIsCommandMenuOpen(true);
     }
+  };
+
+  const appendFilesToDraft = (
+    files: ReadonlyArray<{ readonly name: string; readonly path?: string }>,
+  ) => {
+    const names = files.map((file) => file.name).join(', ');
+    const nextAttachments: ComposerDraftAttachment[] = files.map((file, index) => ({
+      id: `file-${Date.now()}-${index}-${file.name}`,
+      name: file.name,
+      kind: 'file',
+      path: file.path,
+    }));
+    withUndoPoint(() => {
+      setAttachments((prev) => [...prev, ...nextAttachments]);
+      setPrompt((prev) => `${prev.trim()} @${names} `.trimStart());
+    });
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
-    const names = Array.from(files)
-      .map((f) => f.name)
-      .join(', ');
-    setPrompt((prev) => `${prev.trim()} @${names} `.trimStart());
+    appendFilesToDraft(Array.from(files));
     e.target.value = '';
   };
+
+  composerFileAttachmentHandlerRef.current = (files) => {
+    if (files.length === 0) return false;
+    appendFilesToDraft(files);
+    return true;
+  };
+
+  const activeSessionId = activeSession?.id;
+  useEffect(() => registerComposerFileAttachmentConsumer({
+    sessionId: activeSessionId,
+    attach: (files) => composerFileAttachmentHandlerRef.current(files),
+  }), [activeSessionId]);
+
+  const handleRemoveAttachment = (attachmentId: string) => {
+    const removed = attachments.find((item) => item.id === attachmentId);
+    withUndoPoint(() => {
+      setAttachments((prev) => prev.filter((item) => item.id !== attachmentId));
+    });
+    if (removed?.kind === 'element' && pickedElementStore.get()?.selector === removed.selector) {
+      lastAppliedPickedRef.current = null;
+      attachPickedElement(null);
+    }
+  };
+
+  const withUndoPointRef = useRef(withUndoPoint);
+  withUndoPointRef.current = withUndoPoint;
+
+  useEffect(() => {
+    if (skipPickedAttachmentEffectRef.current) {
+      skipPickedAttachmentEffectRef.current = false;
+      return;
+    }
+    if (!pickedElement) {
+      lastAppliedPickedRef.current = null;
+      return;
+    }
+    if (lastAppliedPickedRef.current === pickedElement) return;
+    lastAppliedPickedRef.current = pickedElement;
+    const elId = `el-${pickedElement.selector}`;
+    withUndoPointRef.current(() => {
+      setAttachments((prev) => {
+        if (prev.some((item) => item.id === elId)) return prev;
+        return [
+          ...prev,
+          {
+            id: elId,
+            name: pickedElement.selector,
+            kind: 'element',
+            selector: pickedElement.selector,
+            text: pickedElement.text,
+            elementId: pickedElement.id,
+            tag: pickedElement.tag,
+            summary: pickedElement.summary,
+          },
+        ];
+      });
+    });
+  }, [pickedElement, setAttachments]);
 
   const handleExportSession = () => {
     const session = getActiveSession();
     if (!session) return;
     const exportData = {
       app: 'Zavorth Desktop',
-      version: '2.0.0',
+      version: systemInfoStore.get()?.appVersion ?? 'unknown',
       exportedAt: new Date().toISOString(),
       session,
     };
@@ -382,6 +577,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
       inputRef.current?.focus();
     },
     'composer.modelPicker': () => {
+      if (isGroupSession) return;
       closeAllPopovers();
       setIsModelOpen((prev) => !prev);
     },
@@ -510,8 +706,11 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     });
   };
 
-  const turnCount = activeSession ? Math.ceil(activeSession.messages.length / 2) : 0;
-  const activeStreaming = isStreaming || isRunning;
+  const turnCount = isGroupSession
+    ? Math.ceil(groupMessages.length / 2)
+    : activeSession
+      ? Math.ceil(activeSession.messages.length / 2)
+      : 0;
   const isBotSession = activeSession?.workspaceId === 'bots';
   const composerPlaceholder = isBotSession
     ? `Mensagem para ${activeSession.workspaceName || 'Agente'}...`
@@ -524,15 +723,25 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
       className="relative px-6 pb-4 pt-1 shrink-0 bg-zv-canvas select-none"
     >
       {/* Hidden File Picker Input */}
-      <input
-        type="file"
-        ref={fileInputRef}
-        onChange={handleFileChange}
-        multiple
-        className="hidden"
-      />
+      {!isGroupSession && (
+        <input
+          type="file"
+          ref={fileInputRef}
+          onChange={handleFileChange}
+          multiple
+          className="hidden"
+        />
+      )}
 
       <div className="max-w-[700px] mx-auto flex flex-col gap-2 relative">
+        {isGroupSession && groupDeliveryUnavailable && (
+          <div
+            className="text-[11.5px] text-zv-warning px-1"
+            data-testid="group-composer-unavailable"
+          >
+            {t('statusbar.state.unavailable')}
+          </div>
+        )}
         {/* Status Stack (§7.1), Compaction Notice & Checkpoints */}
         <StatusStack groups={statusStackGroups} onDismissItem={dismissStatusStackItem} />
         <ContextCompactionNotice state={compactionNotice} />
@@ -591,7 +800,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         )}
 
         {/* Command Menu Popover (+ Button) */}
-        {isCommandMenuOpen && (
+        {!isGroupSession && isCommandMenuOpen && (
           <div ref={commandRef}>
             <CommandMenuPopover
               onSelectCommand={handleSelectCommand}
@@ -601,7 +810,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         )}
 
         {/* Model & effort selector popover (grouped by provider, search, effort slider) */}
-        {isModelOpen && (
+        {!isGroupSession && isModelOpen && (
           <div ref={modelRef}>
             <ModelSelectorPopover
               currentModelId={selectedModel.id}
@@ -618,7 +827,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         )}
 
         {/* Permission Presets Popover */}
-        {isPermissionOpen && (
+        {!isGroupSession && isPermissionOpen && (
           <div ref={permissionRef}>
             <PermissionPopover
               currentMode={mode}
@@ -638,14 +847,15 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         )}
 
         {/* Attached Picked Element Context Pill (Discreet Dark Charcoal) */}
-        {pickedElement && (
+        {!isGroupSession && pickedElement && (
           <div className="flex items-center gap-2 px-2.5 py-1 rounded-lg bg-zv-canvas border border-zv-line text-[11px] text-zv-primary w-fit shadow-zv-md transition-all animate-in fade-in duration-150">
             <IconCrosshair size={12} className="text-zv-secondary shrink-0" />
             <span className="font-mono text-zv-primary text-[11px] font-medium">{pickedElement.selector}</span>
             <span className="text-zv-muted text-[10.5px] truncate max-w-[240px]">({pickedElement.text})</span>
             <button
               type="button"
-              onClick={() => attachPickedElement(null)}
+              data-testid="composer-picked-remove"
+              onClick={() => handleRemoveAttachment(`el-${pickedElement.selector}`)}
               className="ml-1 p-0.5 text-zv-muted hover:text-zv-primary rounded cursor-pointer transition-colors"
               title={t('composer.removeAttachment')}
             >
@@ -655,7 +865,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         )}
 
         {/* Docked workspace tab emerging from composer top (Only in Workspace Sessions) */}
-        {!isBotSession && activeWorkspace && (
+        {!isBotSession && !isGroupSession && activeWorkspace && (
           <div className="relative z-10 -mb-[1px] ml-3 self-start">
             <button
               type="button"
@@ -724,22 +934,53 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
           </div>
         )}
 
+        {/* Attachments bar */}
+        {!isGroupSession && attachments.length > 0 && (
+          <div data-testid="composer-attachments" className="flex flex-wrap gap-1.5 pb-1.5">
+            {attachments.map((att) => (
+              <span
+                key={att.id}
+                data-testid={`composer-attachment-${att.id}`}
+                title={att.path ?? att.name}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] bg-zv-raised border border-zv-line text-zv-secondary"
+              >
+                <span className="truncate max-w-[160px]">{att.name}</span>
+                <button
+                  type="button"
+                  data-testid={`composer-attachment-remove-${att.id}`}
+                  onClick={() => handleRemoveAttachment(att.id)}
+                  className="text-zv-muted hover:text-zv-primary cursor-pointer"
+                  aria-label={att.name}
+                >
+                  <IconX size={11} />
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
+
         {/* Compact single-line uniform composer bar */}
         <div className="relative bg-zv-canvas border border-zv-line focus-within:border-zv-line-accent rounded-2xl px-2.5 py-1.5 shadow-zv-xl transition-all flex items-center gap-2">
           {/* Left: Plus Button */}
           <button
             type="button"
+            disabled={isGroupSession}
+            aria-disabled={isGroupSession}
             onClick={() => {
               const nextState = !isCommandMenuOpen;
               closeAllPopovers();
               setIsCommandMenuOpen(nextState);
             }}
-            className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
-              isCommandMenuOpen
-                ? 'bg-zv-raised text-zv-primary'
-                : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover'
+            className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors shrink-0 ${
+              isGroupSession
+                ? 'text-zv-disabled cursor-not-allowed'
+                : `cursor-pointer ${
+                    isCommandMenuOpen
+                      ? 'bg-zv-raised text-zv-primary'
+                      : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover'
+                  }`
             }`}
-            title={t('composer.attachHint')}
+            title={isGroupSession ? t('statusbar.state.unavailable') : t('composer.attachHint')}
           >
             <IconPlus size={14} />
           </button>
@@ -751,6 +992,9 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
             value={prompt}
             onChange={handleInputChange}
             onKeyDown={handleKeyDown}
+            onSelect={(e) => syncSelectionRef(e.currentTarget)}
+            onCompositionStart={handleCompositionStart}
+            onCompositionEnd={handleCompositionEnd}
             placeholder={composerPlaceholder}
             className="flex-1 bg-transparent border-0 outline-none text-[13px] leading-normal text-zv-primary placeholder-zv-muted font-normal"
             aria-autocomplete="list"
@@ -762,28 +1006,43 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
-              className="w-7 h-7 rounded-full flex items-center justify-center text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+              disabled
+              aria-disabled="true"
+              className="w-7 h-7 rounded-full flex items-center justify-center text-zv-disabled transition-colors cursor-not-allowed"
               title={t('composer.voice')}
             >
               <IconMicrophone size={14} />
             </button>
 
-            {isStreaming || isRunning ? (
-              <button
-                type="button"
-                onClick={handleSend}
-                className="w-7 h-7 rounded-full bg-zv-danger-solid text-zv-danger-contrast hover:bg-zv-danger-hover flex items-center justify-center shadow-zv-md transition-all cursor-pointer animate-pulse"
-                title={t('composer.stopStreaming')}
-              >
-                <IconPlayerStop size={12} className="fill-white" />
-              </button>
+            {activeStreaming ? (
+              isGroupSession ? (
+                <button
+                  type="button"
+                  disabled
+                  aria-disabled="true"
+                  className="w-7 h-7 rounded-full bg-zv-raised text-zv-disabled flex items-center justify-center cursor-not-allowed"
+                  title={t('statusbar.state.unavailable')}
+                >
+                  <IconArrowUp size={14} className="stroke-[2.5]" />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleSend}
+                  className="w-7 h-7 rounded-full bg-zv-danger-solid text-zv-danger-contrast hover:bg-zv-danger-hover flex items-center justify-center shadow-zv-md transition-all cursor-pointer animate-pulse"
+                  title={t('composer.stopStreaming')}
+                >
+                  <IconPlayerStop size={12} className="fill-white" />
+                </button>
+              )
             ) : (
               <button
                 type="button"
-                disabled={!prompt.trim() && !pickedElement}
+                data-testid="composer-send"
+                disabled={isGroupSession ? !prompt.trim() : !prompt.trim() && !pickedElement}
                 onClick={handleSend}
                 className={`w-7 h-7 rounded-full flex items-center justify-center transition-all ${
-                  prompt.trim() || pickedElement
+                  (isGroupSession ? prompt.trim() : prompt.trim() || pickedElement)
                     ? 'bg-zv-accent-solid text-zv-accent-contrast hover:bg-zv-accent-hover shadow-zv-md cursor-pointer'
                     : 'bg-zv-raised text-zv-disabled cursor-not-allowed'
                 }`}
@@ -806,7 +1065,11 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         </div>
 
         {/* Clean Sub-bar Below Composer (Directly on Background, No Clunky Card Border) */}
-        <div className="flex items-center justify-between text-[11px] text-zv-muted select-none px-1">
+        {!isGroupSession && (
+        <div
+          data-testid="composer-session-controls"
+          className="flex items-center justify-between text-[11px] text-zv-muted select-none px-1"
+        >
           {/* Left: Execution Permission Mode */}
           <button
             type="button"
@@ -904,6 +1167,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
             </div>
           </div>
         </div>
+        )}
       </div>
     </div>
   );

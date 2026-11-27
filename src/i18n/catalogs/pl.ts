@@ -28,7 +28,7 @@ export const pl: LocalizationCatalog = overlayOnEnglish({
     "qsProviders": "status dostawcy",
     "qsHome": "krótki status i następny krok",
     "qsCapabilities": "pełna lista poleceń",
-    "codeTui": "Code TUI:",
+    "codeTui": "Kod TUI:",
     "codeShell": "powłoka do kodowania (interaktywna)",
     "codeVersion": "wersja Code TUI",
     "commands": "Polecenia:",
@@ -58,7 +58,8 @@ export const pl: LocalizationCatalog = overlayOnEnglish({
     "details": "Szczegóły",
     "error": "Błąd",
     "success": "Sukces",
-    "none": "Brak"
+    "none": "Brak",
+    "status": "Stan"
   },
   "app": {
     "tagline": "Autonomiczny zestaw narzędzi do rozwoju AI",
@@ -71,7 +72,8 @@ export const pl: LocalizationCatalog = overlayOnEnglish({
     "settings": "Ustawienia",
     "workboard": "Macierz Kanban",
     "automations": "Automatyzacje",
-    "analytics": "Analityka"
+    "analytics": "Analityka",
+    "title": "Zavorth na pulpit"
   },
   "chat": {
     "placeholder": "Zadaj Zavorth dowolne pytanie lub przypisz misję programistyczną...",
@@ -244,7 +246,8 @@ export const pl: LocalizationCatalog = overlayOnEnglish({
   "approval": {
     "prompt": {
       "hint": "Użyj interaktywnych kontrolek, odpowiedz numerem opcji lub opisz swoją decyzję własnymi słowami.",
-      "clarificationNeeded": "Nie mogłem jednoznacznie ustalić Twojej decyzji. Wybierz numer opcji lub kliknij jeden z przycisków."
+      "clarificationNeeded": "Nie mogłem jednoznacznie ustalić Twojej decyzji. Wybierz numer opcji lub kliknij jeden z przycisków.",
+      "entry": "{ordinal}[{risk}] {label} — ref. {ref}"
     },
     "choices": {
       "header": "Wybierz, jak obsłużyć tę akcję:",
@@ -323,7 +326,8 @@ export const pl: LocalizationCatalog = overlayOnEnglish({
     "healthLabel": "Kondycja",
     "authLabel": "Uwierzytelnianie",
     "connectedAtLabel": "Połączono o",
-    "disconnectServiceHint": "• Rozłącz usługę: `/disconnect <target>`"
+    "disconnectServiceHint": "• Rozłącz usługę: `/disconnect <target>`",
+    "statusLabel": "Stan"
   },
   "bot": {
     "toneUpdated": "Nastawa persony zaktualizowana dla {id}.",
@@ -363,7 +367,8 @@ export const pl: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ Zatwierdź na stałe"
         },
         "reject": "✗ Odrzuć"
-      }
+      },
+      "queueTitle": "Oczekujące zatwierdzenia ({count})"
     },
     "selfmod": {
       "apply": {

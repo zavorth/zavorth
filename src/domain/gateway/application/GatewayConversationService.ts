@@ -1,0 +1,694 @@
+import crypto from 'node:crypto';
+import type {
+  Channel,
+  ChannelVisibility,
+  ClientId,
+  ConversationAuditAction,
+  ConversationAuditEvent,
+  ConversationId,
+  ConversationMember,
+  ConversationMemberRole,
+  ConversationMemberType,
+  HostSubmissionReconciliationResult,
+  OrgId,
+  SessionId,
+  UserId,
+} from '../../../../packages/gateway-client-core/src/protocol.js';
+import { SqliteGatewayConversationStore } from '../infrastructure/SqliteGatewayConversationStore.js';
+
+export type GatewayConversationErrorCode =
+  | 'invalid_params'
+  | 'not_found'
+  | 'forbidden'
+  | 'conflict'
+  | 'pending';
+
+export class GatewayConversationError extends Error {
+  readonly code: GatewayConversationErrorCode;
+
+  constructor(code: GatewayConversationErrorCode, message: string) {
+    super(message);
+    this.name = 'GatewayConversationError';
+    this.code = code;
+  }
+}
+
+/**
+ * Authenticated host-derived identity. Client-supplied orgId/userId values are
+ * never trusted as proof of identity.
+ */
+export interface ConversationAuthContext {
+  readonly userId: UserId;
+  readonly orgId: OrgId;
+  readonly orgRole: ConversationMemberRole;
+  readonly roles: readonly string[];
+}
+
+export interface DmParticipant {
+  readonly type: ConversationMemberType;
+  readonly id: string;
+}
+
+export interface CreateChannelInput {
+  readonly id?: ConversationId;
+  readonly name: string;
+  readonly visibility: ChannelVisibility;
+  readonly topic?: string;
+  readonly audienceRoleIds?: readonly string[];
+  readonly members?: readonly {
+    readonly memberType: ConversationMemberType;
+    readonly memberId: string;
+    readonly role?: ConversationMemberRole;
+    readonly autoReply?: boolean;
+  }[];
+}
+
+export interface CreateDmInput {
+  readonly id?: ConversationId;
+  readonly participants: readonly DmParticipant[];
+  readonly name?: string;
+}
+
+export interface AddMemberInput {
+  readonly memberType: ConversationMemberType;
+  readonly memberId: string;
+  readonly role?: ConversationMemberRole;
+  readonly autoReply?: boolean;
+}
+
+export interface SendAuthorizedMessageInput {
+  readonly conversationId: ConversationId;
+  readonly clientId: ClientId;
+  readonly body: string;
+  readonly threadId?: string | null;
+  readonly claimedOrgId?: OrgId;
+}
+
+export interface ConversationSendReceipt<Result = unknown> {
+  readonly conversationId: ConversationId;
+  readonly orgId: OrgId;
+  readonly clientId: ClientId;
+  readonly replayed: boolean;
+  readonly result: Result;
+}
+
+export function buildDmKey(participants: readonly DmParticipant[]): string {
+  const tokens = new Set<string>();
+  for (const participant of participants) {
+    const id = participant.id.trim();
+    if (!id) {
+      throw new GatewayConversationError('invalid_params', 'DM participant id must not be empty.');
+    }
+    const prefix = participant.type === 'agent' ? 'a' : 'u';
+    tokens.add(`${prefix}:${id}`);
+  }
+  if (tokens.size < 2) {
+    throw new GatewayConversationError(
+      'invalid_params',
+      'A direct message requires at least two distinct participants.',
+    );
+  }
+  return [...tokens].sort().join('|');
+}
+
+/**
+ * Server-side multi-tenant conversation, membership, authorization, audit,
+ * and durable idempotency service backed by node:sqlite.
+ */
+export class GatewayConversationService {
+  readonly #store: SqliteGatewayConversationStore;
+  readonly #now: () => number;
+
+  constructor(
+    nowOrOptions:
+      | (() => number)
+      | { readonly now?: () => number; readonly store?: SqliteGatewayConversationStore } = () => Date.now(),
+  ) {
+    if (typeof nowOrOptions === 'function') {
+      this.#now = nowOrOptions;
+      this.#store = new SqliteGatewayConversationStore(':memory:');
+    } else {
+      this.#now = nowOrOptions.now ?? (() => Date.now());
+      this.#store = nowOrOptions.store ?? new SqliteGatewayConversationStore(':memory:');
+    }
+  }
+
+  get store(): SqliteGatewayConversationStore {
+    return this.#store;
+  }
+
+  createChannel(ctx: ConversationAuthContext, input: CreateChannelInput): Channel {
+    const name = input.name.trim();
+    if (!name) {
+      throw new GatewayConversationError('invalid_params', 'Channel name must not be empty.');
+    }
+    const now = this.#now();
+    const id = (input.id?.trim() || `chan-${crypto.randomUUID()}`) as ConversationId;
+    if (this.#store.getChannel(ctx.orgId, id)) {
+      throw new GatewayConversationError('conflict', `Channel ${id} already exists.`);
+    }
+
+    const audienceRoleIds = input.visibility === 'role_restricted'
+      ? [...new Set((input.audienceRoleIds ?? []).map((r) => r.trim()).filter(Boolean))]
+      : [];
+
+    const members: ConversationMember[] = [{
+      conversationId: id,
+      orgId: ctx.orgId,
+      memberType: 'person',
+      memberId: ctx.userId,
+      role: 'owner',
+      joinedAt: now,
+      leftAt: null,
+    }];
+    const seen = new Set<string>([`person:${ctx.userId}`]);
+
+    for (const member of input.members ?? []) {
+      const mId = member.memberId.trim();
+      if (!mId) continue;
+      if (input.visibility === 'user_only' && (member.memberType !== 'person' || mId !== ctx.userId)) {
+        throw new GatewayConversationError(
+          'invalid_params',
+          'A user_only conversation cannot include other members.',
+        );
+      }
+      const mKey = `${member.memberType}:${mId}`;
+      if (seen.has(mKey)) continue;
+      seen.add(mKey);
+      members.push({
+        conversationId: id,
+        orgId: ctx.orgId,
+        memberType: member.memberType,
+        memberId: mId,
+        role: member.role ?? 'member',
+        ...(member.memberType === 'agent' ? { autoReply: member.autoReply ?? true } : {}),
+        joinedAt: now,
+        leftAt: null,
+      });
+    }
+
+    const channel: Channel = {
+      id,
+      orgId: ctx.orgId,
+      backend: 'gateway',
+      kind: 'channel',
+      name,
+      visibility: input.visibility,
+      audienceRoleIds,
+      memberSessionIds: members
+        .filter((m) => m.memberType === 'agent')
+        .map((m) => m.memberId as SessionId),
+      createdByUserId: ctx.userId,
+      createdAt: now,
+      updatedAt: now,
+      ...(input.topic?.trim() ? { topic: input.topic.trim() } : {}),
+    };
+
+    this.#store.saveChannel(channel);
+    for (const member of members) {
+      this.#store.saveMember(member);
+    }
+    this.#recordAudit(ctx.orgId, id, ctx.userId, 'conversation.created', {
+      kind: 'channel',
+      visibility: input.visibility,
+      name,
+    });
+    return channel;
+  }
+
+  createOrGetDm(ctx: ConversationAuthContext, input: CreateDmInput): Channel {
+    const includesActor = input.participants.some(
+      (p) => p.type === 'person' && p.id.trim() === ctx.userId,
+    );
+    if (!includesActor) {
+      throw new GatewayConversationError(
+        'forbidden',
+        'A user can only open direct messages in which they are a participant.',
+      );
+    }
+
+    const dmKey = buildDmKey(input.participants);
+    const existing = this.#store.getChannelByDmKey(ctx.orgId, dmKey);
+    if (existing) return existing;
+
+    const now = this.#now();
+    const id = (input.id?.trim() || `dm-${crypto.randomUUID()}`) as ConversationId;
+    const members: ConversationMember[] = [];
+    const seen = new Set<string>();
+    for (const participant of input.participants) {
+      const mId = participant.id.trim();
+      const mKey = `${participant.type}:${mId}`;
+      if (seen.has(mKey)) continue;
+      seen.add(mKey);
+      members.push({
+        conversationId: id,
+        orgId: ctx.orgId,
+        memberType: participant.type,
+        memberId: mId,
+        role: 'member',
+        ...(participant.type === 'agent' ? { autoReply: true } : {}),
+        joinedAt: now,
+        leftAt: null,
+      });
+    }
+
+    const channel: Channel = {
+      id,
+      orgId: ctx.orgId,
+      backend: 'gateway',
+      kind: 'dm',
+      name: input.name?.trim() || dmKey,
+      visibility: 'private',
+      audienceRoleIds: [],
+      dmKey,
+      memberSessionIds: members
+        .filter((m) => m.memberType === 'agent')
+        .map((m) => m.memberId as SessionId),
+      createdByUserId: ctx.userId,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    this.#store.saveChannel(channel);
+    for (const member of members) {
+      this.#store.saveMember(member);
+    }
+    this.#recordAudit(ctx.orgId, id, ctx.userId, 'conversation.created', {
+      kind: 'dm',
+      dmKey,
+    });
+    return channel;
+  }
+
+  listConversations(ctx: ConversationAuthContext): readonly Channel[] {
+    return this.#store
+      .listChannelsByOrg(ctx.orgId)
+      .filter((channel) => this.#canRead(ctx, channel));
+  }
+
+  getConversation(ctx: ConversationAuthContext, conversationId: ConversationId): Channel {
+    const channel = this.#requireChannel(ctx.orgId, conversationId);
+    if (!this.#canRead(ctx, channel)) {
+      throw new GatewayConversationError('forbidden', 'Access to this conversation is denied.');
+    }
+    return channel;
+  }
+
+  listMembers(ctx: ConversationAuthContext, conversationId: ConversationId): readonly ConversationMember[] {
+    const channel = this.getConversation(ctx, conversationId);
+    return this.#store.listMembers(channel.orgId, channel.id);
+  }
+
+  joinConversation(ctx: ConversationAuthContext, conversationId: ConversationId): ConversationMember {
+    const channel = this.#requireChannel(ctx.orgId, conversationId);
+    if (channel.kind === 'dm') {
+      throw new GatewayConversationError('forbidden', 'Cannot join a direct message.');
+    }
+    if (channel.visibility === 'private' || channel.visibility === 'user_only') {
+      throw new GatewayConversationError('forbidden', 'Cannot self-join a private or user-only channel.');
+    }
+    if (channel.visibility === 'role_restricted' && !this.#hasAllowedRole(ctx, channel)) {
+      throw new GatewayConversationError('forbidden', 'Missing required role to join this channel.');
+    }
+
+    const existing = this.#store.getMember(ctx.orgId, conversationId, 'person', ctx.userId);
+    if (existing && !existing.leftAt) return existing;
+
+    const joined: ConversationMember = {
+      conversationId,
+      orgId: ctx.orgId,
+      memberType: 'person',
+      memberId: ctx.userId,
+      role: 'member',
+      joinedAt: this.#now(),
+      leftAt: null,
+    };
+    this.#store.saveMember(joined);
+    this.#recordAudit(ctx.orgId, conversationId, ctx.userId, 'conversation.joined', {
+      memberType: 'person',
+      memberId: ctx.userId,
+    });
+    return joined;
+  }
+
+  leaveConversation(ctx: ConversationAuthContext, conversationId: ConversationId): void {
+    const channel = this.#requireChannel(ctx.orgId, conversationId);
+    if (channel.kind === 'dm') {
+      throw new GatewayConversationError('forbidden', 'Cannot leave a direct message.');
+    }
+    const existing = this.#store.getMember(ctx.orgId, conversationId, 'person', ctx.userId);
+    if (!existing || existing.leftAt) {
+      throw new GatewayConversationError('not_found', 'Actor is not an active member of this channel.');
+    }
+    this.#store.saveMember({ ...existing, leftAt: this.#now() });
+    this.#recordAudit(ctx.orgId, conversationId, ctx.userId, 'conversation.left', {
+      memberType: 'person',
+      memberId: ctx.userId,
+    });
+  }
+
+  addMember(
+    ctx: ConversationAuthContext,
+    conversationId: ConversationId,
+    input: AddMemberInput,
+  ): ConversationMember {
+    const channel = this.#requireChannel(ctx.orgId, conversationId);
+    this.#requireManageAccess(ctx, channel);
+    if (channel.kind === 'dm' || channel.visibility === 'user_only') {
+      throw new GatewayConversationError(
+        'forbidden',
+        'Membership cannot be modified for direct messages or user-only conversations.',
+      );
+    }
+    const memberId = input.memberId.trim();
+    if (!memberId) {
+      throw new GatewayConversationError('invalid_params', 'memberId must not be empty.');
+    }
+
+    const now = this.#now();
+    const member: ConversationMember = {
+      conversationId,
+      orgId: ctx.orgId,
+      memberType: input.memberType,
+      memberId,
+      role: input.role ?? 'member',
+      ...(input.memberType === 'agent' ? { autoReply: input.autoReply ?? true } : {}),
+      joinedAt: now,
+      leftAt: null,
+    };
+    this.#store.saveMember(member);
+    this.#syncChannelAgentSessions(channel, now);
+    this.#recordAudit(ctx.orgId, conversationId, ctx.userId, 'conversation.member_added', {
+      memberType: input.memberType,
+      memberId,
+      role: member.role,
+      ...(member.autoReply !== undefined ? { autoReply: member.autoReply } : {}),
+    });
+    return member;
+  }
+
+  removeMember(
+    ctx: ConversationAuthContext,
+    conversationId: ConversationId,
+    memberType: ConversationMemberType,
+    memberId: string,
+  ): void {
+    const channel = this.#requireChannel(ctx.orgId, conversationId);
+    this.#requireManageAccess(ctx, channel);
+    if (channel.kind === 'dm') {
+      throw new GatewayConversationError('forbidden', 'Cannot remove participants from a direct message.');
+    }
+    const existing = this.#store.getMember(ctx.orgId, conversationId, memberType, memberId.trim());
+    if (!existing || existing.leftAt) {
+      throw new GatewayConversationError('not_found', 'Member not found in this channel.');
+    }
+    const now = this.#now();
+    this.#store.saveMember({ ...existing, leftAt: now });
+    this.#syncChannelAgentSessions(channel, now);
+    this.#recordAudit(ctx.orgId, conversationId, ctx.userId, 'conversation.member_removed', {
+      memberType,
+      memberId: existing.memberId,
+    });
+  }
+
+  updateAgentAutoReply(
+    ctx: ConversationAuthContext,
+    conversationId: ConversationId,
+    agentId: string,
+    autoReply: boolean,
+  ): ConversationMember {
+    const channel = this.#requireChannel(ctx.orgId, conversationId);
+    this.#requireManageAccess(ctx, channel);
+    const existing = this.#store.getMember(ctx.orgId, conversationId, 'agent', agentId.trim());
+    if (!existing || existing.leftAt) {
+      throw new GatewayConversationError('not_found', 'Agent is not an active member of this conversation.');
+    }
+    const updated: ConversationMember = { ...existing, autoReply };
+    this.#store.saveMember(updated);
+    this.#recordAudit(ctx.orgId, conversationId, ctx.userId, 'conversation.member_updated', {
+      memberType: 'agent',
+      memberId: existing.memberId,
+      autoReply,
+    });
+    return updated;
+  }
+
+  eligibleAutoReplyAgents(orgId: OrgId, conversationId: ConversationId): readonly string[] {
+    return this.#store
+      .listMembers(orgId, conversationId)
+      .filter((m) => m.memberType === 'agent' && !m.leftAt && m.autoReply !== false)
+      .map((m) => m.memberId);
+  }
+
+  async sendMessage<Result>(
+    ctx: ConversationAuthContext,
+    input: SendAuthorizedMessageInput,
+    deliver: () => Promise<Result>,
+  ): Promise<ConversationSendReceipt<Result>> {
+    if (input.claimedOrgId && input.claimedOrgId !== ctx.orgId) {
+      throw new GatewayConversationError(
+        'forbidden',
+        'Claimed organization does not match authenticated organization context.',
+      );
+    }
+    const clientId = input.clientId.trim() as ClientId;
+    if (!clientId) {
+      throw new GatewayConversationError('invalid_params', 'clientId is required.');
+    }
+    const body = input.body.trim();
+    if (!body) {
+      throw new GatewayConversationError('invalid_params', 'Message body must not be empty.');
+    }
+
+    const channel = this.#requireChannel(ctx.orgId, input.conversationId);
+    if (!this.#canWrite(ctx, channel)) {
+      throw new GatewayConversationError('forbidden', 'Write access to this conversation is denied.');
+    }
+
+    const fingerprint = JSON.stringify({
+      conversationId: input.conversationId,
+      body,
+      threadId: input.threadId ?? null,
+    });
+
+    const outcome = await this.executeIdempotent(ctx, { clientId, fingerprint }, deliver);
+    this.#recordAudit(
+      ctx.orgId,
+      input.conversationId,
+      ctx.userId,
+      outcome.replayed ? 'message.replayed' : 'message.sent',
+      { clientId, ...(outcome.replayed ? {} : { threadId: input.threadId ?? null }) },
+    );
+    return {
+      conversationId: input.conversationId,
+      orgId: ctx.orgId,
+      clientId,
+      replayed: outcome.replayed,
+      result: outcome.result,
+    };
+  }
+
+  reconcileSubmission(
+    ctx: ConversationAuthContext,
+    clientId: ClientId,
+  ): HostSubmissionReconciliationResult {
+    const trimmed = clientId.trim() as ClientId;
+    if (!trimmed) {
+      throw new GatewayConversationError('invalid_params', 'clientId is required.');
+    }
+    try {
+      const existing = this.#store.getSubmission(ctx.orgId, ctx.userId, trimmed);
+      if (!existing) {
+        return { status: 'definitely_absent' };
+      }
+      if (existing.state === 'in_flight') {
+        return { status: 'indeterminate', reason: 'Submission is currently in flight on host.' };
+      }
+      if (existing.state === 'indeterminate') {
+        return {
+          status: 'indeterminate',
+          reason: existing.errorMessage || 'Previous delivery ended with an ambiguous error.',
+        };
+      }
+      return { status: 'found_completed', result: existing.result };
+    } catch (error: unknown) {
+      return {
+        status: 'indeterminate',
+        reason: error instanceof Error ? error.message : 'Host submission store unavailable.',
+      };
+    }
+  }
+
+  async executeIdempotent<Result>(
+    ctx: ConversationAuthContext,
+    input: {
+      readonly clientId: ClientId;
+      readonly fingerprint: string;
+    },
+    run: () => Promise<Result>,
+  ): Promise<{ readonly replayed: boolean; readonly result: Result }> {
+    const clientId = input.clientId.trim() as ClientId;
+    if (!clientId) {
+      throw new GatewayConversationError('invalid_params', 'clientId must not be empty.');
+    }
+    const existing = this.#store.getSubmission(ctx.orgId, ctx.userId, clientId);
+    if (existing) {
+      if (existing.fingerprint !== input.fingerprint) {
+        throw new GatewayConversationError(
+          'conflict',
+          'The clientId was already used with a different message payload.',
+        );
+      }
+      if (existing.state === 'in_flight' || existing.state === 'indeterminate') {
+        throw new GatewayConversationError(
+          'pending',
+          existing.state === 'indeterminate'
+            ? 'Previous delivery ended ambiguously and requires reconciliation rather than blind re-execution.'
+            : 'A submission with this clientId is currently in flight.',
+        );
+      }
+      return { replayed: true, result: existing.result as Result };
+    }
+
+    this.#store.saveSubmission({
+      orgId: ctx.orgId,
+      userId: ctx.userId,
+      clientId,
+      fingerprint: input.fingerprint,
+      state: 'in_flight',
+      updatedAt: this.#now(),
+    });
+    try {
+      const result = await run();
+      this.#store.saveSubmission({
+        orgId: ctx.orgId,
+        userId: ctx.userId,
+        clientId,
+        fingerprint: input.fingerprint,
+        state: 'completed',
+        result,
+        updatedAt: this.#now(),
+      });
+      return { replayed: false, result };
+    } catch (error: unknown) {
+      // Never delete the submission after entering delivery: an error may have occurred
+      // after a side effect, so future reconciliation must treat it as indeterminate.
+      this.#store.saveSubmission({
+        orgId: ctx.orgId,
+        userId: ctx.userId,
+        clientId,
+        fingerprint: input.fingerprint,
+        state: 'indeterminate',
+        errorMessage: error instanceof Error ? error.message : String(error),
+        updatedAt: this.#now(),
+      });
+      throw error;
+    }
+  }
+
+  listAuditEvents(
+    ctx: ConversationAuthContext,
+    conversationId: ConversationId,
+  ): readonly ConversationAuditEvent[] {
+    const channel = this.getConversation(ctx, conversationId);
+    return this.#store.listAudit(channel.orgId, channel.id);
+  }
+
+  #requireChannel(orgId: OrgId, conversationId: ConversationId): Channel {
+    const channel = this.#store.getChannel(orgId, conversationId);
+    if (!channel) {
+      throw new GatewayConversationError('not_found', `Conversation ${conversationId} not found.`);
+    }
+    return channel;
+  }
+
+  #canRead(ctx: ConversationAuthContext, channel: Channel): boolean {
+    if (channel.orgId !== ctx.orgId) return false;
+    const isActiveMember = this.#isActivePersonMember(channel, ctx.userId);
+
+    // Critical privacy rule: DMs and user_only conversations are NEVER readable by admins
+    // unless the admin is an actual participant / owner.
+    if (channel.kind === 'dm') {
+      return isActiveMember;
+    }
+    if (channel.visibility === 'user_only') {
+      return channel.createdByUserId === ctx.userId;
+    }
+
+    if (isActiveMember || channel.visibility === 'public') return true;
+    if (ctx.orgRole === 'admin' || ctx.orgRole === 'owner') return true;
+    if (channel.visibility === 'role_restricted') {
+      return this.#hasAllowedRole(ctx, channel);
+    }
+    return false;
+  }
+
+  #canWrite(ctx: ConversationAuthContext, channel: Channel): boolean {
+    if (channel.orgId !== ctx.orgId) return false;
+    const isActiveMember = this.#isActivePersonMember(channel, ctx.userId);
+    if (channel.kind === 'dm') {
+      return isActiveMember;
+    }
+    if (channel.visibility === 'user_only') {
+      return channel.createdByUserId === ctx.userId;
+    }
+    if (channel.visibility === 'public') return true;
+    if (channel.visibility === 'role_restricted') {
+      return isActiveMember || this.#hasAllowedRole(ctx, channel);
+    }
+    return isActiveMember;
+  }
+
+  #requireManageAccess(ctx: ConversationAuthContext, channel: Channel): void {
+    if (channel.orgId !== ctx.orgId) {
+      throw new GatewayConversationError('forbidden', 'Cross-organization access denied.');
+    }
+    if (channel.kind === 'dm') return;
+    if (ctx.orgRole === 'owner' || ctx.orgRole === 'admin') return;
+    const member = this.#store.getMember(channel.orgId, channel.id, 'person', ctx.userId);
+    if (member && !member.leftAt && (member.role === 'owner' || member.role === 'admin')) {
+      return;
+    }
+    throw new GatewayConversationError('forbidden', 'Insufficient permissions to manage channel.');
+  }
+
+  #isActivePersonMember(channel: Channel, userId: UserId): boolean {
+    const member = this.#store.getMember(channel.orgId, channel.id, 'person', userId);
+    return Boolean(member && !member.leftAt);
+  }
+
+  #hasAllowedRole(ctx: ConversationAuthContext, channel: Channel): boolean {
+    if (channel.audienceRoleIds.length === 0) return false;
+    return ctx.roles.some((role) => channel.audienceRoleIds.includes(role));
+  }
+
+  #syncChannelAgentSessions(channel: Channel, updatedAt: number): void {
+    const agentSessionIds = this.#store
+      .listMembers(channel.orgId, channel.id)
+      .filter((m) => m.memberType === 'agent' && !m.leftAt)
+      .map((m) => m.memberId as SessionId);
+    this.#store.saveChannel({
+      ...channel,
+      memberSessionIds: agentSessionIds,
+      updatedAt,
+    });
+  }
+
+  #recordAudit(
+    orgId: OrgId,
+    conversationId: ConversationId,
+    actorUserId: UserId,
+    action: ConversationAuditAction,
+    detail: Readonly<Record<string, unknown>>,
+  ): void {
+    this.#store.appendAudit({
+      id: `audit-${crypto.randomUUID()}`,
+      orgId,
+      conversationId,
+      actorUserId,
+      action,
+      detail,
+      createdAt: this.#now(),
+    });
+  }
+}

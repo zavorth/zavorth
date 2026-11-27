@@ -122,6 +122,42 @@ describe('F1 Dispatcher, FindBar, Haptics & Chrome Parity', () => {
       view.unmount();
     });
 
+    it('preserves native Enter activation on buttons while keeping composer focus elsewhere', async () => {
+      const focusComposer = vi.fn();
+
+      function ButtonActivationHarness(): React.ReactElement {
+        useKeybinding({ 'composer.focus': focusComposer });
+        return <button type="button">Approve</button>;
+      }
+
+      const view = await render(<ButtonActivationHarness />);
+      const button = view.container.querySelector('button');
+      expect(button).not.toBeNull();
+      if (!button) return;
+
+      const buttonEnter = new KeyboardEvent('keydown', {
+        key: 'Enter',
+        code: 'Enter',
+        bubbles: true,
+        cancelable: true,
+      });
+      button.dispatchEvent(buttonEnter);
+      expect(buttonEnter.defaultPrevented).toBe(false);
+      expect(focusComposer).not.toHaveBeenCalled();
+
+      const bodyEnter = new KeyboardEvent('keydown', {
+        key: 'Enter',
+        code: 'Enter',
+        bubbles: true,
+        cancelable: true,
+      });
+      document.body.dispatchEvent(bodyEnter);
+      expect(bodyEnter.defaultPrevented).toBe(true);
+      expect(focusComposer).toHaveBeenCalledTimes(1);
+
+      view.unmount();
+    });
+
     it('routes FindBar capture-phase keys deterministically', () => {
       const base = { ctrlKey: false, shiftKey: false, altKey: false, metaKey: false };
       expect(

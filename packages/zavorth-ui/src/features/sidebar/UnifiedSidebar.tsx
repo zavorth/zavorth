@@ -13,6 +13,8 @@ import {
   IconRobot,
   IconFolders,
   IconArrowLeft,
+  IconBook,
+  IconTrash,
 } from '@tabler/icons-react';
 import type {
   SidebarTab,
@@ -35,6 +37,12 @@ import { ProjectsSidebar } from './ProjectsSidebar';
  * the two is stated in the document and not only in the layout.
  */
 export const DISPLAY_OPTIONS_POPOVER_ID = 'zavorth-display-options';
+
+export interface CodexSidebarItem {
+  readonly id: string;
+  readonly title: string;
+  readonly sourceCount: number;
+}
 
 export interface UnifiedSidebarProps {
   readonly activeTab?: SidebarTab | undefined;
@@ -84,6 +92,13 @@ export interface UnifiedSidebarProps {
   readonly onOpenScheduled?: (() => void) | undefined;
   readonly onOpenSearch?: (() => void) | undefined;
   readonly onOpenSettings?: (() => void) | undefined;
+  // Codices shelf props
+  readonly codices?: readonly CodexSidebarItem[] | undefined;
+  readonly activeCodexId?: string | null | undefined;
+  readonly isCodexActive?: boolean | undefined;
+  readonly onCreateCodex?: (() => void) | undefined;
+  readonly onSelectCodex?: ((id: string) => void) | undefined;
+  readonly onDeleteCodex?: ((id: string) => void) | undefined;
   /**
    * Opens the options of the conversation list.
    *
@@ -149,6 +164,12 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
   onOpenScheduled,
   onOpenSearch,
   onOpenSettings,
+  codices,
+  activeCodexId,
+  isCodexActive = false,
+  onCreateCodex,
+  onSelectCodex,
+  onDeleteCodex,
   onOpenDisplayOptions,
   displayOptionsOpen = false,
   userName,
@@ -414,6 +435,74 @@ export const UnifiedSidebar: React.FC<UnifiedSidebarProps> = ({
           />
         )}
       </div>
+
+      {codices !== undefined && (onCreateCodex || onSelectCodex) && (
+        <div
+          className="shrink-0 border-t border-zv-line px-2.5 py-2 max-h-36 overflow-y-auto"
+          data-testid="sidebar-codex-section"
+        >
+          <div className="flex items-center justify-between px-1 pb-1">
+            <span className="text-[10.5px] font-semibold uppercase tracking-wider text-zv-muted">
+              {t('codex.sidebar.title')}
+            </span>
+          </div>
+          <div className="flex flex-col gap-0.5">
+            {onCreateCodex && (
+              <button
+                type="button"
+                onClick={onCreateCodex}
+                className="flex h-7 w-full items-center gap-2 rounded-md px-2 text-left text-[12px] font-medium text-zv-accent hover:bg-zv-hover transition-colors cursor-pointer"
+                data-testid="sidebar-new-codex"
+              >
+                <IconPlus size={13} className="shrink-0" aria-hidden="true" />
+                <span className="truncate">{t('codex.sidebar.newCodex')}</span>
+              </button>
+            )}
+            {codices.map((codex) => {
+              const selected = isCodexActive && codex.id === activeCodexId;
+              return (
+                <div key={codex.id} className="group relative flex items-center">
+                  <button
+                    type="button"
+                    onClick={() => onSelectCodex?.(codex.id)}
+                    className={`flex h-7 w-full items-center justify-start gap-2 rounded-md px-2 text-left text-[12px] transition-colors cursor-pointer ${
+                      selected
+                        ? 'bg-zv-overlay text-zv-primary font-medium border border-zv-line-accent'
+                        : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
+                    }`}
+                  >
+                    <IconBook
+                      size={13}
+                      className={`shrink-0 ${selected ? 'text-zv-accent' : 'text-zv-muted'}`}
+                      aria-hidden="true"
+                    />
+                    <span className="min-w-0 truncate">{codex.title}</span>
+                    {codex.sourceCount > 0 && (
+                      <span className="ml-auto rounded-sm px-1 text-[10px] font-mono text-zv-muted group-hover:opacity-0 transition-opacity">
+                        {codex.sourceCount}
+                      </span>
+                    )}
+                  </button>
+                  {onDeleteCodex && (
+                    <button
+                      type="button"
+                      title={t('codex.sidebar.deleteTooltip')}
+                      aria-label={t('codex.sidebar.deleteTooltip')}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onDeleteCodex(codex.id);
+                      }}
+                      className="absolute right-1 hidden group-hover:flex items-center justify-center rounded p-1 text-zv-muted hover:text-zv-danger hover:bg-zv-danger-soft cursor-pointer"
+                    >
+                      <IconTrash size={12} aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Bottom Profile Row */}
       <div className="p-3 border-t border-zv-line flex items-center justify-between gap-2 bg-zv-canvas">

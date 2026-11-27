@@ -38,12 +38,21 @@ export type GatewayRoomAssignment = {
   readonly error?: string;
 };
 
+export type GatewayRoomRoutingEvaluation = {
+  readonly sessionId: string;
+  readonly score: number;
+  readonly matchedTerms: readonly string[];
+  readonly rationale?: string;
+};
+
 export type GatewayRoomSendOutcome = {
   readonly groupId: string;
   readonly policy: GatewayRoomRoutingPolicy;
   readonly reason: string;
   readonly recipients: readonly string[];
   readonly assignments: readonly GatewayRoomAssignment[];
+  readonly strategy: GatewayRoomRoutingDecision['strategy'];
+  readonly evaluations: readonly GatewayRoomRoutingEvaluation[];
 };
 
 export type GatewayRoomEventSender = (type: string, payload: unknown) => void;
@@ -53,6 +62,7 @@ export async function handleRoomSend(input: {
   catalog: GatewaySessionGroupCatalogService;
   processChatSend: (body: Record<string, unknown>) => Promise<Record<string, unknown>>;
   sendEvent?: GatewayRoomEventSender;
+  routing?: GatewayRoomRoutingService;
 }): Promise<GatewayRoomSendOutcome> {
   const groupId = String(input.params.groupId ?? input.params.id ?? '').trim();
   if (!groupId) {
@@ -69,7 +79,8 @@ export async function handleRoomSend(input: {
     throw new GatewayRoomSendError('not_found', `Unknown session group: ${groupId}`);
   }
 
-  const decision = resolveRouting(group, message);
+  const decision = await resolveRouting(group, message, input.routing);
+  const evaluations = routingEvaluations(decision);
   const originSessionId = String(input.params.sessionId ?? '').trim() || null;
   const platform = String(input.params.platform ?? '').trim() || 'web';
 
@@ -79,6 +90,8 @@ export async function handleRoomSend(input: {
     reason: decision.reason,
     recipients: decision.recipientSessionIds,
     originSessionId,
+    strategy: decision.strategy,
+    evaluations,
     at: new Date().toISOString(),
   });
 
@@ -103,18 +116,22 @@ export async function handleRoomSend(input: {
     reason: decision.reason,
     recipients: decision.recipientSessionIds,
     assignments,
+    strategy: decision.strategy,
+    evaluations,
   };
 }
 
-function resolveRouting(
+async function resolveRouting(
   group: Parameters<GatewayRoomRoutingService['resolve']>[0],
   message: string,
-): GatewayRoomRoutingDecision {
+  routing = new GatewayRoomRoutingService(),
+): Promise<GatewayRoomRoutingDecision> {
   try {
-    return new GatewayRoomRoutingService().resolve(group, message);
+    return await routing.resolve(group, message);
   } catch (error: unknown) {
     if (error instanceof GatewayRoomRoutingError) {
-      throw new GatewayRoomSendError('invalid_params', error.message);
+      const code = error.code === 'evaluation_failed' ? 'request_failed' : 'invalid_params';
+      throw new GatewayRoomSendError(code, error.message);
     }
     throw error;
   }
@@ -145,6 +162,17 @@ async function deliverToMember(
       error: error instanceof Error ? error.message : String(error),
     };
   }
+}
+
+function routingEvaluations(
+  decision: GatewayRoomRoutingDecision,
+): readonly GatewayRoomRoutingEvaluation[] {
+  return decision.evaluations.map((evaluation) => ({
+    sessionId: evaluation.candidate.sessionId,
+    score: evaluation.score,
+    matchedTerms: evaluation.matchedTerms,
+    ...(evaluation.rationale === undefined ? {} : { rationale: evaluation.rationale }),
+  }));
 }
 
 function readMessage(params: Record<string, unknown>): string {

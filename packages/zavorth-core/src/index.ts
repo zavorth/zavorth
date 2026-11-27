@@ -254,6 +254,7 @@ export type {
   GatewayLifecycleSnapshot,
   TurnSnapshot,
   TurnUndoHistory,
+  ComposerDraftAttachment,
   ComposerDraftPoint,
   ComposerDraftUndoOptions,
   RecordUndoPointOptions,

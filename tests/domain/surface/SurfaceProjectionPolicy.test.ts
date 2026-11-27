@@ -60,6 +60,17 @@ describe('SurfaceProjectionPolicy / projectSemanticCard (F2)', () => {
     }
   });
 
+  it('strips callback payloads when the target profile does not declare callback support', () => {
+    const projected = projectSemanticCard(permissionCard(), CLI_SURFACE_PROFILE);
+
+    expect(projected.actions.length).toBeGreaterThan(0);
+    expect(projected.actions.every((action) => action.callbackData === null)).toBe(true);
+    expect(projected.actions.every((action) => action.kind === 'command')).toBe(true);
+    expect(projected.surfaceResponse.actions?.every((action) => action.callbackData === null)).toBe(
+      true,
+    );
+  });
+
   it('deny option never missing', () => {
     for (const profile of [
       TELEGRAM_SURFACE_PROFILE,
@@ -72,7 +83,11 @@ describe('SurfaceProjectionPolicy / projectSemanticCard (F2)', () => {
         (a) => a.id.includes('deny') || /deny/i.test(a.label),
       );
       expect(denyAction).toBeDefined();
-      expect(denyAction?.callbackData).toContain(':deny:');
+      if (denyAction?.callbackData) {
+        expect(denyAction.callbackData).toContain(':deny:');
+      } else {
+        expect(denyAction?.command).toBeTruthy();
+      }
       // Text path also keeps deny via slash or label somewhere when not pure native-only
       if (!projected.usedNativeButtons) {
         expect(
@@ -88,7 +103,7 @@ describe('SurfaceProjectionPolicy / projectSemanticCard (F2)', () => {
     const card: SemanticCard = {
       version: SEMANTIC_CARD_CONTRACT_VERSION,
       id: 'many-options',
-      intent: 'configuration',
+      intent: 'models',
       title: 'Pick a model',
       controls: [
         {
@@ -145,7 +160,7 @@ describe('SurfaceProjectionPolicy / projectSemanticCard (F2)', () => {
     expect(pickFirstEnabled(CLI_SURFACE_PROFILE, ['inline_buttons', 'select_menu'])).toBeNull();
   });
 
-  it('renderAgentPermissionApprovalForProfile / ForSurface keep callbacks stable', () => {
+  it('renderAgentPermissionApprovalForProfile / ForSurface keep callbacks only where declared', () => {
     const { projected, response, rendered } = renderAgentPermissionApprovalForProfile(
       TELEGRAM_SURFACE_PROFILE,
       { approvalId: taskId, title: 'Approval needed' },
@@ -161,9 +176,35 @@ describe('SurfaceProjectionPolicy / projectSemanticCard (F2)', () => {
     });
     expect(surface.projected.usedNativeButtons).toBe(false);
     expect(surface.rendered.text).toMatch(/\/approve/);
-    expect(surface.response.actions?.some((a) => a.callbackData?.includes('task:once:'))).toBe(
-      true,
-    );
+    expect(surface.response.actions?.every((a) => a.callbackData === null)).toBe(true);
+    expect(surface.response.actions?.some((a) => a.command?.includes('/approve'))).toBe(true);
+  });
+
+  it('uses declared fallback order instead of channel identity for choice groups', () => {
+    const control: SemanticCard['controls'][number] = {
+      kind: 'choice_group',
+      id: 'target',
+      purpose: 'configuration',
+      options: [
+        { id: 'approve', label: 'Approve' },
+        { id: 'reject', label: 'Reject' },
+      ],
+    };
+    const slashFirstSignal = {
+      id: 'signal',
+      channel: 'signal',
+      affordances: { text: true, slash_commands: true, inline_buttons: false },
+      fallbackOrder: ['slash_commands', 'text'],
+    };
+    const textFirstCustomChannel = {
+      id: 'custom-text-channel',
+      channel: 'custom-text-channel',
+      affordances: { text: true, slash_commands: true, inline_buttons: false },
+      fallbackOrder: ['text', 'slash_commands'],
+    };
+
+    expect(resolveProjectionMode(control, slashFirstSignal)).toBe('slash_commands');
+    expect(resolveProjectionMode(control, textFirstCustomChannel)).toBe('numbered_text');
   });
 
   it('resolveSurfaceProfileForChannel aliases work', () => {

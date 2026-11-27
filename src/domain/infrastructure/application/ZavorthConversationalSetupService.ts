@@ -140,7 +140,7 @@ export class ZavorthConversationalSetupService {
           },
           {
             file: 'USER.md',
-            purpose: 'Store the local user name, preferred conversation language and collaboration preferences.',
+            purpose: 'Store the local user name, UI language and collaboration preferences as human context.',
             action: 'upsert-markdown-fields',
           },
           {
@@ -211,7 +211,7 @@ export class ZavorthConversationalSetupService {
       ],
       invariants: [
         'The official product UI, docs and contracts are English-first.',
-        'The preferred conversation language is free text and may be followed by the LLM without becoming a UI locale.',
+        'The stored UI language is human context and never fixes the agent response language.',
         'The setup flow never stores API keys, bot tokens or raw credentials; use SecretRefs instead.',
         'Preview is the default. local profile files change only with --apply and --confirm-local-profile.',
         'Experience profile changes defaults and language, not Policy Broker authority.',
@@ -322,7 +322,7 @@ export class ZavorthConversationalSetupService {
       challengePreference:
         profile === 'business' || profile === 'developer' || profile === 'power'
           ? 'challenge weak plans early with evidence'
-          : 'gently point out risks and better options',
+          : 'point out risks and better options directly',
       externalActionPosture:
         'ask before writes, spending, public messages, installs, network-sensitive actions or irreversible changes',
       domain: answers.domain,
@@ -764,17 +764,19 @@ function redactSecret(value: string | null): string | null {
   return result;
 }
 
+const BASE_PERSONA_TONE = 'serious, direct and dryly ironic';
+
 function defaultTone(profile: ZavorthExperienceProfileId): string {
   if (profile === 'business') {
-    return 'professional, concise and audit-friendly';
+    return `${BASE_PERSONA_TONE}; professional, concise and audit-friendly`;
   }
   if (profile === 'developer' || profile === 'power') {
-    return 'technical, direct and collaborative';
+    return `${BASE_PERSONA_TONE}; technical and collaborative`;
   }
   if (profile === 'creator') {
-    return 'clear, creative and practical';
+    return `${BASE_PERSONA_TONE}; creative and practical`;
   }
-  return 'warm, simple and practical';
+  return `${BASE_PERSONA_TONE}; simple and practical`;
 }
 
 function clean(value: unknown): string | null {

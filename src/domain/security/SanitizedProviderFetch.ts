@@ -7,5 +7,16 @@ export async function sanitizedProviderFetch(
   options?: SafeFetchOptions,
 ): Promise<Response> {
   await assertProviderRequestTargetAllowed(url);
-  return safeFetch(url, init, { serviceName: 'Provider fetch', ...options });
+  const allowPrivateLoopback = process.env.ALLOW_PRIVATE_EGRESS_TARGETS === 'true';
+  return safeFetch(url, init, {
+    serviceName: 'Provider fetch',
+    ...(allowPrivateLoopback
+      ? {
+          allowPrivateEnvVar: 'ALLOW_PRIVATE_EGRESS_TARGETS',
+          allowLoopback: true,
+          forceHttps: false,
+        }
+      : {}),
+    ...options,
+  });
 }

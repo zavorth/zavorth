@@ -11,8 +11,24 @@ import {
 
 import type { DesktopResourceSnapshot } from '../../../contracts/external/DesktopResourceContract.js';
 import type { ZavorthGatewayRuntimeSnapshot } from '../application/ZavorthGatewayRuntimeService.js';
+import type { GatewayRoomRoutingService } from '../application/GatewayRoomRoutingService.js';
+import type {
+  ConversationAuthContext,
+  GatewayConversationService,
+} from '../application/GatewayConversationService.js';
+import type { GatewayConversationRealtimeService } from '../application/GatewayConversationRealtimeService.js';
+import type { GatewayThreadPinFollowService } from '../application/GatewayThreadPinFollowService.js';
+import type { GatewayConversationApprovalService } from '../application/GatewayConversationApprovalService.js';
 import type { WebRealtimeEvent } from '../../surface/infrastructure/session/WebRealtimeService.js';
 import { BrowserScreenService } from '../../ecosystem/tool-runtime/tools/browser/BrowserScreenService.js';
+
+export type GatewayCallerAuthContext = {
+  readonly deviceId: string | null;
+  readonly role: string;
+  readonly scopes: readonly string[];
+  readonly isAdmin: boolean;
+  readonly isDeviceTokenAuth: boolean;
+};
 
 export type GatewayControlReplayMode = 'none' | 'state' | 'full';
 
@@ -207,6 +223,14 @@ export interface BuildRuntimeParams {
   userId: string | null;
 }
 
+export type GatewayCodexControlOutcome =
+  | { ok: true; result: unknown }
+  | { ok: false; code: string; message: string };
+
+export interface GatewayCodexControlHandlerLike {
+  handle(method: string, params: Record<string, unknown>): Promise<GatewayCodexControlOutcome>;
+}
+
 export type GatewayControlSocketDeps = {
   path?: string;
   authorize?: (req: http.IncomingMessage, url: URL) => boolean;
@@ -274,9 +298,50 @@ export type GatewayControlSocketDeps = {
   }) => Promise<DesktopResourceSnapshot | null>;
   buildRuntime: (input: BuildRuntimeParams) => Promise<ZavorthGatewayRuntimeSnapshot>;
   processChatSend: (body: Record<string, unknown>) => Promise<Record<string, unknown>>;
+  roomRouting?: GatewayRoomRoutingService;
+  conversationService?: GatewayConversationService;
+  realtimeService?: GatewayConversationRealtimeService;
+  threadService?: GatewayThreadPinFollowService;
+  conversationApprovalService?: GatewayConversationApprovalService;
+  getAuthContext?: () => ConversationAuthContext;
+  localOwnerMode?: boolean;
   spawnSession: (body: Record<string, unknown>) => Promise<Record<string, unknown>>;
   /** Bot Screen service accessor (composition-owned). Optional — missing replies with typed error. */
   getScreenService?: () => BrowserScreenService | null | undefined;
+  /** Optional custom MCP control handler (for testing or scoped manifest overrides). */
+  mcpControl?: import('./controlSocketMcpManage.js').GatewayMcpControlHandler;
+  /** Optional custom OAuth control handler (for testing or scoped credential stores). */
+  oauthControl?: import('./controlSocketOAuthManage.js').GatewayOAuthControlHandler;
+  /** Optional custom Upload/Mail/Voice handler (for testing or custom adapters). */
+  opsControl?: import('./controlSocketOpsManage.js').GatewayOpsControlHandler;
+  /** Optional custom Cockpit parity handler (rewind, workboard, pairing, updates, meetings). */
+  cockpitControl?: import('./controlSocketCockpitManage.js').GatewayCockpitControlHandler;
+  /** Default Cockpit caller identity when not authenticated via per-device token. */
+  cockpitControlCaller?: import('./cockpit/CockpitDeviceRegistryAdapter.js').CockpitCallerContext | null;
+  /** Synchronizes canonical session messages into Cockpit branch DAG before rewind/branch RPCs. */
+  syncCockpitTranscript?: (sessionId: string) => void;
+  /** Verifies per-device token credentials for Gateway WebSocket upgrades and active calls. */
+  verifyDeviceToken?: (params: {
+    readonly deviceId: string;
+    readonly token: string;
+    readonly role: string;
+    readonly scopes: readonly string[];
+  }) =>
+    | {
+        readonly ok: true;
+        readonly deviceId: string;
+        readonly role: string;
+        readonly scopes: readonly string[];
+      }
+    | {
+        readonly ok: false;
+        readonly reason: string;
+      };
+  /** Optional Codex workspace/grounding/synthesis handler (`codex.*` methods). */
+  codexControl?: GatewayCodexControlHandlerLike;
+  /** Lifecycle-owned store/cleanup callbacks closed on socket service shutdown. */
+  conversationStore?: { close(): void };
+  onShutdown?: () => void;
   heartbeatIntervalMs?: number;
 };
 
@@ -286,6 +351,7 @@ export type GatewayConnectionState = {
   unsubscribe: (() => void) | null;
   /** Control plane captured at connect so `hello` never rebuilds the runtime snapshot. */
   controlPlane: ZavorthGatewayRuntimeSnapshot['controlPlane'] | null;
+  callerContext?: GatewayCallerAuthContext | null;
 };
 
 export type GatewayControlSocketSend = (payload: GatewayControlSocketEvent) => void;

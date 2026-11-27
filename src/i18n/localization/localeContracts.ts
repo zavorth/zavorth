@@ -190,11 +190,13 @@ export const RTL_LOCALES = new Set<SupportedLocale>(['ar', 'he', 'fa']);
 /**
  * Registry-owned endonym overrides. Codes CLDR does not know (phi) and
  * native names whose canonical long form is preferred over the CLDR
- * short display (zh, id, ms) stay declared here; every other endonym
+ * short display (zh, id, ms), or whose CLDR name differs between server
+ * and browser runtimes (ga), stay declared here; every other endonym
  * resolves from the runtime's Unicode CLDR data (Intl.DisplayNames).
  */
 const MANUAL_LOCALE_ENDONYMS: Partial<Record<SupportedLocale, string>> = {
   phi: 'Filipino',
+  ga: 'Gaeilge',
   zh: '简体中文',
   id: 'Bahasa Indonesia',
   ms: 'Bahasa Melayu',

@@ -1,9 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { useStore } from '@nanostores/react';
 import { useTranslator } from '@zavorth/ui';
+import { atom } from 'nanostores';
 import { ChatStreamView } from './ChatStreamView';
 import { TwoLineComposer } from '@/presentation/zones/composer/TwoLineComposer';
+import { WorkspaceConversationsView } from '@/presentation/zones/conversations/WorkspaceConversationsView';
+import { useConversationText } from '@/presentation/zones/conversations/conversationsI18n';
 import { DevPreviewPane, type RightRailTab } from './DevPreviewPane';
+
+export const workspaceConversationModeStore = atom<'classic' | 'conversations'>('classic');
 import {
   activeSessionIdStore,
   splitSessionIdStore,
@@ -36,6 +41,8 @@ export const UnifiedWorkspace: React.FC = () => {
   const [composerPrompt, setComposerPrompt] = useState('');
   const rightPaneWidth = useStore(rightRailWidthStore);
   const isMaximized = useStore(rightRailMaximizedStore);
+  const conversationMode = useStore(workspaceConversationModeStore);
+  const convT = useConversationText();
 
   const setIsRightPaneOpen = (open: boolean): void => setRightRailOpen(open);
   const setRightPanelTab = (tab: RightRailTab): void => rightRailTabStore.set(tab);
@@ -93,9 +100,28 @@ export const UnifiedWorkspace: React.FC = () => {
 
   return (
     <div className="flex-1 h-full flex overflow-hidden bg-zv-canvas">
-      {/* Central Area: Single Pane or Side-by-Side Dual Split Screen */}
+      {/* Central Area: Classic Split View or 3-Column Conversations View */}
       <div className="flex-1 h-full flex flex-col overflow-hidden min-w-[460px] relative">
-        <div className="flex-1 flex overflow-hidden">
+        <div className="flex items-center justify-end border-b border-zv-line bg-zv-canvas px-3 py-1">
+          <button
+            type="button"
+            data-testid="workspace-conversations-toggle"
+            aria-pressed={conversationMode === 'conversations'}
+            onClick={() =>
+              workspaceConversationModeStore.set(
+                conversationMode === 'conversations' ? 'classic' : 'conversations',
+              )
+            }
+            className="rounded border border-zv-line px-2 py-0.5 text-[11px] font-medium text-zv-secondary hover:bg-zv-raised hover:text-zv-primary"
+          >
+            {conversationMode === 'conversations' ? t('action.back') : convT('conversations.navLabel')}
+          </button>
+        </div>
+        {conversationMode === 'conversations' ? (
+          <WorkspaceConversationsView />
+        ) : (
+          <>
+            <div className="flex-1 flex overflow-hidden">
           {/* Primary Active Session Pane */}
           <div className="flex-1 h-full flex flex-col overflow-hidden">
             <ChatStreamView
@@ -145,6 +171,8 @@ export const UnifiedWorkspace: React.FC = () => {
           initialPrompt={composerPrompt}
           onTriggerPick={handleTriggerPick}
         />
+          </>
+        )}
       </div>
 
       {/* Right Side Panel: Multi-Tab Container with Drag Resize */}

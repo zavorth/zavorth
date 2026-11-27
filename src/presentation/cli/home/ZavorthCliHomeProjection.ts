@@ -29,7 +29,7 @@ export function buildZavorthCliHomeSnapshot(
     ? env.TELEGRAM_ALLOWED_USER_IDS ? 'ready' : 'needs-allowlist'
     : 'not-configured';
   const discord = env.DISCORD_BOT_TOKEN ? 'ready' : 'not-configured';
-  const effectBoundary = fs.existsSync(path.join(projectRoot, 'src', 'domain', 'undefined', 'EffectPolicyKernel.ts'))
+  const effectBoundary = fs.existsSync(path.join(projectRoot, 'src', 'domain', 'security', 'EffectPolicyKernel.ts'))
     && fs.existsSync(path.join(projectRoot, 'scripts', 'effect-boundary-invariants-check.mjs')) ? 'ready'
     : 'missing';
   const zavorthControl = fs.existsSync(path.join(projectRoot, 'src', 'ai-gateway', 'app', '(zavorthControl)', 'control')) ? 'available'

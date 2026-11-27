@@ -10,7 +10,7 @@ export function generateCodeVerifier() {
 /**
  * Generate PKCE code challenge from verifier (S256 method)
  */
-export function generateCodeChallenge(verifier) {
+export function generateCodeChallenge(verifier: string) {
   return crypto.createHash("sha256").update(verifier).digest("base64url");
 }
 

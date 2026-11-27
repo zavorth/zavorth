@@ -7,7 +7,9 @@ import {
   useKeybinding,
 } from '@zavorth/ui';
 import { SidebarRail } from '@/presentation/zones/sidebar/SidebarRail';
+import { CodexView } from '@/app/codex';
 import { UnifiedWorkspace } from '@/presentation/zones/workspace/UnifiedWorkspace';
+import { OnboardingSurface } from '@/presentation/zones/onboarding/OnboardingSurface';
 import { BotCreatorView } from '@/presentation/zones/bots/BotCreatorView';
 import { SettingsModal } from '@/presentation/zones/settings/SettingsModal';
 import { Titlebar } from '@/presentation/zones/chrome/Titlebar';
@@ -27,10 +29,17 @@ import {
   spawnBotSession,
   splitSessionIdStore,
 } from '@/core/session/SessionBus';
-import { activeSurfaceStore, closeSurface } from '@/core/shell/SurfaceBus';
+import {
+  activeSurfaceStore,
+  closeSurface,
+  openOnboardingFromLink,
+  openSurface,
+  type DesktopSurface,
+} from '@/core/shell/SurfaceBus';
 import {
   commandPaletteOpenStore,
   openFindBar,
+  refreshGatewayStatus,
   setRightRailOpen,
   setSidebarOpen,
   setSidebarWidth,
@@ -46,10 +55,50 @@ import {
   closeSettings,
   openSettings,
   openSettingsFromLink,
+  startSettingsLocationSync,
 } from '@/core/settings/SettingsBus';
 import { desktopMarketplaceOperations } from '@/core/marketplace/MarketplaceBus';
 import { initDesktopHaptics } from '@/core/motion/HapticsBus';
 import { initDesktopKeybinds } from '@/core/keybinds/DesktopKeybindsBus';
+import {
+  startReasoningDisplayPreferenceSync,
+  startTypographyPreferenceSync,
+} from '@/core/settings/DomainRuntimeConsumers';
+import { startDesktopOnboardingAutoOpen } from '@/core/shell/DesktopOnboardingAutoOpen';
+import { startQuickEntryBridge } from '@/core/surfaces/QuickEntryBridge';
+import { startDesktopShellOutboxRecovery } from '@/core/conversation/DesktopConversationRuntime';
+import { getRendererGatewayClient } from '@/core/gateway/RendererGatewayClient';
+import {
+  installIntroRevealBridgeListeners,
+  shouldPlayFirstRunIntro,
+  startIntroReveal,
+} from '@/app/intro-reveal/intro-state';
+
+/**
+ * Returns whether the current URL explicitly targets a desktop surface.
+ * Settings use `tab`, while the shell surface registry uses `surface`.
+ */
+export function hasExplicitDesktopSurfaceDeepLink(search: string): boolean {
+  const params = new URLSearchParams(search);
+  return (
+    params.has('surface') ||
+    params.has('settings') ||
+    params.has('tab') ||
+    params.has('onboarding')
+  );
+}
+
+export function shouldAutoOpenDesktopOnboarding(
+  search: string,
+  activeSurface: DesktopSurface,
+  openedFromLink: boolean,
+): boolean {
+  return (
+    !openedFromLink &&
+    !hasExplicitDesktopSurfaceDeepLink(search) &&
+    activeSurface === 'workspace'
+  );
+}
 
 export const WorkspaceShell: React.FC = () => {
   const isSidebarOpen = useStore(sidebarOpenStore);
@@ -59,10 +108,61 @@ export const WorkspaceShell: React.FC = () => {
   const editingBot = useStore(editingBotStore);
 
   useEffect(() => {
+    const initialSearch =
+      typeof window !== 'undefined' ? window.location.search : '';
+    const stopReasoningPreferenceSync = startReasoningDisplayPreferenceSync();
+    const stopTypographyPreferenceSync = startTypographyPreferenceSync();
     initDesktopHaptics();
     initDesktopKeybinds();
     void initRuntimeSync();
     openSettingsFromLink();
+    const stopSettingsLocationSync = startSettingsLocationSync();
+    const stopQuickEntryBridge = startQuickEntryBridge();
+    const stopIntroListeners = installIntroRevealBridgeListeners();
+    if (
+      typeof window !== 'undefined' &&
+      window.zavorthDesktop?.introReveal &&
+      shouldPlayFirstRunIntro(hasExplicitDesktopSurfaceDeepLink(initialSearch))
+    ) {
+      startIntroReveal();
+    }
+    const stopShellOutboxRecovery = startDesktopShellOutboxRecovery(
+      () => getRendererGatewayClient() as Parameters<typeof startDesktopShellOutboxRecovery>[0] extends () => infer R ? R : never,
+    );
+    void refreshGatewayStatus();
+    const offGatewayStatusState =
+      typeof window !== 'undefined' && window.zavorthDesktop?.ipcOn
+        ? window.zavorthDesktop.ipcOn('gateway:state-change', () => {
+            void refreshGatewayStatus();
+          })
+        : null;
+    const openedFromLink = openOnboardingFromLink();
+    if (openedFromLink) {
+      setSidebarOpen(false);
+    }
+
+    let stopOnboardingAutoOpen: (() => void) | null = null;
+    if (
+      typeof window !== 'undefined' &&
+      shouldAutoOpenDesktopOnboarding(
+        initialSearch,
+        activeSurfaceStore.get(),
+        openedFromLink,
+      )
+    ) {
+      stopOnboardingAutoOpen = startDesktopOnboardingAutoOpen();
+    }
+
+    return () => {
+      stopOnboardingAutoOpen?.();
+      stopReasoningPreferenceSync();
+      stopTypographyPreferenceSync();
+      stopSettingsLocationSync();
+      stopQuickEntryBridge();
+      stopIntroListeners();
+      stopShellOutboxRecovery();
+      offGatewayStatusState?.();
+    };
   }, []);
 
   const actionHandlers = useMemo(
@@ -90,6 +190,10 @@ export const WorkspaceShell: React.FC = () => {
         commandPaletteOpenStore.set(!commandPaletteOpenStore.get());
       },
       'nav.settings': () => openSettings(),
+      'nav.onboarding': () => {
+        setSidebarOpen(false);
+        openSurface('onboarding');
+      },
       'keybinds.openPanel': () => openSettings('shortcuts'),
       'session.new': () => {
         void createNewSession();
@@ -142,12 +246,12 @@ export const WorkspaceShell: React.FC = () => {
 
   return (
     <div className="flex flex-col h-screen w-screen bg-zv-canvas text-zv-primary overflow-hidden select-none">
-      {/* Top Native Titlebar */}
-      <Titlebar />
+      {/* Top Native Titlebar (hidden during full-screen onboarding) */}
+      {activeSurface !== 'onboarding' && <Titlebar />}
 
       {/* Middle Shell: Left Sidebar + Main Surface */}
       <div className="flex-1 min-h-0 flex overflow-hidden relative">
-        {isSidebarOpen && (
+        {isSidebarOpen && activeSurface !== 'onboarding' && (
           <div className="flex h-full shrink-0">
             <div style={{ width: `${sidebarWidth}px` }} className="h-full flex shrink-0 overflow-hidden">
               <SidebarRail onToggleCollapse={() => setSidebarOpen(false)} />
@@ -162,7 +266,9 @@ export const WorkspaceShell: React.FC = () => {
         )}
 
         <main id="workspace-main-content" className="flex-1 flex overflow-hidden min-w-0">
-          {activeSurface === 'marketplace' ? (
+          {activeSurface === 'onboarding' ? (
+            <OnboardingSurface onNavigateBack={closeSurface} className="flex-1" />
+          ) : activeSurface === 'marketplace' ? (
             <MarketplaceView
               operations={desktopMarketplaceOperations}
               onNavigateBack={closeSurface}
@@ -189,6 +295,8 @@ export const WorkspaceShell: React.FC = () => {
               }}
               className="flex-1"
             />
+          ) : activeSurface === 'codex' ? (
+            <CodexView onNavigateBack={closeSurface} />
           ) : (
             <UnifiedWorkspace />
           )}
@@ -198,8 +306,8 @@ export const WorkspaceShell: React.FC = () => {
         <FindBar />
       </div>
 
-      {/* Bottom Statusbar */}
-      <Statusbar />
+      {/* Bottom Statusbar (hidden during full-screen onboarding) */}
+      {activeSurface !== 'onboarding' && <Statusbar />}
 
       {/* Global Command Palette */}
       <CommandPalette

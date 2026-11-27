@@ -736,6 +736,7 @@ export function createWebAppServiceComposition(
     systemOverlordControl,
     screenService,
     desktopScreenService,
+    gatewayControlSockets,
     companions,
     workspaceRoot: process.cwd(),
     runtimeContext: runtimeContextBridge,

@@ -1,6 +1,8 @@
 
 import { normalizeGatewayControlReplayMode } from './controlSocketProtocol.js';
 import type {
+  GatewayCallerAuthContext,
+  GatewayCodexControlHandlerLike,
   GatewayConnectionState,
   GatewayControlReplayMode,
   GatewayControlSocketDeps,
@@ -14,13 +16,42 @@ import { DesktopSessionResumeCompactionService } from '../../surface/infrastruct
 import { DesktopConfigBridgeService } from '../../surface/infrastructure/adapters/desktop-bridge/DesktopConfigBridgeService.js';
 import { resolveGatewayAgentDirectory } from '../application/GatewayAgentDirectoryService.js';
 import { resolveGatewaySessionGroupCatalog } from '../application/GatewaySessionGroupCatalogService.js';
-import type { GatewayRoomRoutingPolicy } from '../application/GatewayRoomRoutingService.js';
+import type {
+  GatewayRoomMember,
+  GatewayRoomRoutingPolicy,
+} from '../application/GatewayRoomRoutingService.js';
+import path from 'node:path';
 import { handleCronManage } from './controlSocketCronManage.js';
+import { GatewayMcpControlHandler } from './controlSocketMcpManage.js';
+import { GatewayOAuthControlHandler } from './controlSocketOAuthManage.js';
+import { GatewayOpsControlHandler } from './controlSocketOpsManage.js';
+import { GatewayCockpitControlHandler } from './controlSocketCockpitManage.js';
 import { GatewayRoomSendError, handleRoomSend } from './controlSocketRoom.js';
-
-// Screen/Bot Screen imports
-import { BrowserScreenService } from '../../ecosystem/tool-runtime/tools/browser/BrowserScreenService.js';
-import type { ScreenFrameMessage } from '../../ecosystem/tool-runtime/tools/browser/BrowserScreenService.js';
+import {
+  GatewayConversationError,
+  GatewayConversationService,
+  type ConversationAuthContext,
+} from '../application/GatewayConversationService.js';
+import { GatewayConversationRealtimeService } from '../application/GatewayConversationRealtimeService.js';
+import { GatewayThreadPinFollowService } from '../application/GatewayThreadPinFollowService.js';
+import {
+  ApprovalPreExecutionError,
+  buildApprovalIdempotencyKey,
+  GatewayConversationApprovalService,
+  type ApprovalExecutionContext,
+  type ConversationApprovalRecord,
+} from '../application/GatewayConversationApprovalService.js';
+import { SqliteGatewayConversationStore } from '../infrastructure/SqliteGatewayConversationStore.js';
+import type {
+  ChannelVisibility,
+  ClientId,
+  ConversationId,
+  ConversationMemberRole,
+  ConversationMemberType,
+  MessageId,
+  OrgId,
+  UserId,
+} from '../../../../packages/gateway-client-core/src/protocol.js';
 
 function parseGatewayControlSocketRequest(rawMessage: string): GatewayControlSocketRequest {
   return JSON.parse(rawMessage);
@@ -69,6 +100,39 @@ function readOptionalSessionId(value: unknown, field: string): string | null | u
   throw new Error(`${field} must be a session id string or null.`);
 }
 
+function readRoomMembers(value: unknown): readonly GatewayRoomMember[] | undefined {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value)) throw new Error('members must be an array of room member profiles.');
+  return value.map((entry, index) => readRoomMember(entry, index));
+}
+
+function readRoomMember(value: unknown, index: number): GatewayRoomMember {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new Error(`members[${index}] must be an object.`);
+  }
+  const record = value as Record<string, unknown>;
+  if (typeof record.sessionId !== 'string') {
+    throw new Error(`members[${index}].sessionId must be a string.`);
+  }
+  return {
+    sessionId: record.sessionId,
+    ...readRoomMemberField(record, 'agentId', index),
+    ...readRoomMemberField(record, 'name', index),
+    ...readRoomMemberField(record, 'role', index),
+  };
+}
+
+function readRoomMemberField(
+  record: Record<string, unknown>,
+  field: 'agentId' | 'name' | 'role',
+  index: number,
+): Partial<Pick<GatewayRoomMember, 'agentId' | 'name' | 'role'>> {
+  const value = record[field];
+  if (value === undefined || value === null) return {};
+  if (typeof value !== 'string') throw new Error(`members[${index}].${field} must be a string.`);
+  return { [field]: value };
+}
+
 async function buildRuntimeForSession(
   deps: GatewayControlSocketDeps,
   sessionId: string,
@@ -101,6 +165,15 @@ export async function handleGatewayControlSocketMessage(input: {
   const params = getRequestParams(request);
   const requestId = request.id ? String(request.id) : null;
   const targetSessionId = getTargetSessionId(params, input.state);
+  const callerContext = input.state.callerContext ?? null;
+
+  if (callerContext?.isDeviceTokenAuth) {
+    const scopeError = checkDeviceCallerScope(method, params, callerContext);
+    if (scopeError) {
+      input.sendError(requestId, 'caller_missing_scope', scopeError);
+      return;
+    }
+  }
 
   try {
     if (method === 'hello') {
@@ -146,7 +219,10 @@ export async function handleGatewayControlSocketMessage(input: {
       });
       const newSessionId = String((payload as { sessionId?: string; spawn?: { sessionId?: string } }).sessionId || (payload as { sessionId?: string; spawn?: { sessionId?: string } }).spawn?.sessionId || '').trim();
       if (newSessionId) {
-        await input.activateSession(newSessionId, 'full');
+        const createReplayMode = params.replayMode !== undefined
+          ? normalizeGatewayControlReplayMode(params.replayMode)
+          : 'full';
+        await input.activateSession(newSessionId, createReplayMode);
       }
       input.sendResponse(requestId, payload);
       return;
@@ -169,7 +245,7 @@ export async function handleGatewayControlSocketMessage(input: {
       const payload = await input.deps.buildCanonicalHistory(targetSessionId);
       input.sendResponse(requestId, {
         sessionId: targetSessionId,
-        sessions: payload.sessions,
+        sessions: payload.sessions ?? payload.gatewaySessionTools?.sessions ?? [],
         sessionsSummary: payload.sessionsSummary,
         gatewaySessionTools: payload.gatewaySessionTools,
       });
@@ -195,11 +271,53 @@ export async function handleGatewayControlSocketMessage(input: {
     }
 
     if (method === 'chat.send') {
-      const payload = await input.deps.processChatSend({
-        ...params,
+      let dispatchParams: Record<string, unknown>;
+      try {
+        const opsHandler = input.deps.opsControl ?? resolveDefaultOpsControlHandler(input.sendEvent);
+        dispatchParams = enrichDispatchParamsWithUploads(params, opsHandler);
+      } catch (error: unknown) {
+        input.sendError(
+          requestId,
+          'invalid_params',
+          error instanceof Error ? error.message : 'Invalid attachment upload receipt.',
+        );
+        return;
+      }
+      const clientId = typeof params.clientId === 'string' && params.clientId.trim()
+        ? (params.clientId.trim() as ClientId)
+        : null;
+      const runChatSend = () => input.deps.processChatSend({
+        ...dispatchParams,
         sessionId: targetSessionId,
         platform: String(params.platform || '').trim() || 'web',
       });
+      let payload: Record<string, unknown>;
+      if (clientId) {
+        const authCtx = resolveConversationAuthContext(input.deps);
+        const svc = resolveConversationService(input.deps);
+        try {
+          const outcome = await svc.executeIdempotent(
+            authCtx,
+            {
+              clientId,
+              fingerprint: JSON.stringify({
+                method: 'chat.send',
+                sessionId: targetSessionId,
+                message: params.message ?? params.text ?? params.content ?? params.prompt ?? '',
+                attachments: attachmentFingerprint(params.attachments),
+              }),
+            },
+            runChatSend,
+          );
+          payload = outcome.result;
+        } catch (error: unknown) {
+          const code = error instanceof GatewayConversationError ? error.code : 'request_failed';
+          input.sendError(requestId, code, error instanceof Error ? error.message : 'chat.send failed.');
+          return;
+        }
+      } else {
+        payload = await runChatSend();
+      }
       const resultSessionId = String(payload.sessionId || '').trim() || targetSessionId;
       if (resultSessionId && resultSessionId !== input.state.sessionId) {
         await input.activateSession(resultSessionId, 'state');
@@ -640,6 +758,7 @@ export async function handleGatewayControlSocketMessage(input: {
             : [],
           leaderSessionId: typeof params.leaderSessionId === 'string' ? params.leaderSessionId : null,
           routing: readRoutingPolicy(params.routing),
+          members: readRoomMembers(params.members),
         });
         input.sendResponse(requestId, record);
       } catch (error: unknown) {
@@ -662,6 +781,7 @@ export async function handleGatewayControlSocketMessage(input: {
             : undefined,
           leaderSessionId: readOptionalSessionId(params.leaderSessionId, 'leaderSessionId'),
           routing: readRoutingPolicy(params.routing),
+          members: readRoomMembers(params.members),
         });
         if (!record) {
           input.sendError(
@@ -699,15 +819,43 @@ export async function handleGatewayControlSocketMessage(input: {
 
     if (method === 'room.send') {
       try {
-        const outcome = await handleRoomSend({
-          params,
+        const opsHandler = input.deps.opsControl ?? resolveDefaultOpsControlHandler(input.sendEvent);
+        const dispatchParams = enrichDispatchParamsWithUploads(params, opsHandler);
+        const clientId = typeof params.clientId === 'string' && params.clientId.trim()
+          ? (params.clientId.trim() as ClientId)
+          : null;
+        const runRoomSend = () => handleRoomSend({
+          params: dispatchParams,
           catalog: resolveGatewaySessionGroupCatalog(),
           processChatSend: input.deps.processChatSend,
           sendEvent: input.sendEvent,
+          routing: input.deps.roomRouting,
         });
+        if (clientId) {
+          const authCtx = resolveConversationAuthContext(input.deps);
+          const svc = resolveConversationService(input.deps);
+          const outcome = await svc.executeIdempotent(
+            authCtx,
+            {
+              clientId,
+              fingerprint: JSON.stringify({
+                method: 'room.send',
+                groupId: String(params.groupId ?? params.id ?? '').trim(),
+                message: params.message ?? params.text ?? params.content ?? params.prompt ?? '',
+                attachments: attachmentFingerprint(params.attachments),
+              }),
+            },
+            runRoomSend,
+          );
+          input.sendResponse(requestId, outcome.result);
+          return;
+        }
+        const outcome = await runRoomSend();
         input.sendResponse(requestId, outcome);
       } catch (error: unknown) {
-        const code = error instanceof GatewayRoomSendError ? error.code : 'request_failed';
+        const code = error instanceof GatewayRoomSendError || error instanceof GatewayConversationError
+          ? error.code
+          : 'request_failed';
         input.sendError(
           requestId,
           code,
@@ -715,6 +863,25 @@ export async function handleGatewayControlSocketMessage(input: {
         );
       }
       return;
+    }
+
+    if (
+      method.startsWith('conversation.')
+      || method.startsWith('thread.')
+      || method.startsWith('pin.')
+      || method.startsWith('follow.')
+      || method.startsWith('decision.')
+    ) {
+      const handled = await handleConversationRpc({
+        method,
+        params,
+        requestId,
+        deps: input.deps,
+        sendResponse: input.sendResponse,
+        sendError: input.sendError,
+        sendEvent: input.sendEvent,
+      });
+      if (handled) return;
     }
 
     if (method === 'cron.manage') {
@@ -805,6 +972,98 @@ export async function handleGatewayControlSocketMessage(input: {
       return;
     }
 
+    if (method.startsWith('mcp.')) {
+      const mcpHandler = input.deps.mcpControl ?? resolveDefaultMcpControlHandler(input.sendEvent);
+      const outcome = await mcpHandler.handle(method, params);
+      if (outcome.ok) {
+        input.sendResponse(requestId, outcome.result);
+      } else {
+        input.sendError(requestId, outcome.code, outcome.message);
+      }
+      return;
+    }
+
+    if (method.startsWith('oauth.') || method === 'models.auth.status') {
+      const oauthHandler = input.deps.oauthControl ?? resolveDefaultOAuthControlHandler(input.sendEvent);
+      const outcome = await oauthHandler.handle(method, params);
+      if (outcome.ok) {
+        input.sendResponse(requestId, outcome.result);
+      } else {
+        input.sendError(requestId, outcome.code, outcome.message);
+      }
+      return;
+    }
+
+    if (method.startsWith('upload.') || method.startsWith('mail.') || method.startsWith('voice.')) {
+      const opsHandler = input.deps.opsControl ?? resolveDefaultOpsControlHandler(input.sendEvent);
+      const outcome = await opsHandler.handle(method, params);
+      if (outcome.ok) {
+        input.sendResponse(requestId, outcome.result);
+      } else {
+        input.sendError(requestId, outcome.code, outcome.message);
+      }
+      return;
+    }
+
+    if (
+      method === 'session.rewind'
+      || method === 'sessions.rewind'
+      || method === 'session.fork'
+      || method === 'sessions.fork'
+      || method.startsWith('session.branches.')
+      || method.startsWith('sessions.branches.')
+      || method.startsWith('board.')
+      || method.startsWith('device.pair.')
+      || method.startsWith('device.token.')
+      || method.startsWith('update.')
+      || method.startsWith('meeting.')
+    ) {
+      if (
+        method === 'session.rewind'
+        || method === 'sessions.rewind'
+        || method === 'session.fork'
+        || method === 'sessions.fork'
+        || method.startsWith('session.branches.')
+        || method.startsWith('sessions.branches.')
+      ) {
+        const sessionToSync = String(params.sessionKey ?? params.sessionId ?? input.state.sessionId ?? '').trim();
+        if (sessionToSync) {
+          input.deps.syncCockpitTranscript?.(sessionToSync);
+        }
+      }
+      const cockpitHandler = input.deps.cockpitControl ?? resolveDefaultCockpitControlHandler(input.sendEvent);
+      const cockpitCaller = callerContext
+        ? {
+            deviceId: callerContext.deviceId ?? undefined,
+            role: callerContext.role,
+            scopes: [...callerContext.scopes],
+            isDeviceTokenAuth: callerContext.isDeviceTokenAuth,
+          }
+        : input.deps.cockpitControlCaller;
+      const outcome = await cockpitHandler.handle(method, params, cockpitCaller);
+      if (outcome.ok) {
+        input.sendResponse(requestId, outcome.result);
+      } else {
+        input.sendError(requestId, outcome.code, outcome.message);
+      }
+      return;
+    }
+
+    if (method.startsWith('codex.')) {
+      const codexHandler = input.deps.codexControl ?? (await resolveDefaultCodexControlHandler(input.sendEvent));
+      if (!codexHandler) {
+        input.sendError(requestId, 'codex_unavailable', 'Codex control handler is not available on this gateway.');
+        return;
+      }
+      const outcome = await codexHandler.handle(method, params);
+      if (outcome.ok) {
+        input.sendResponse(requestId, outcome.result);
+      } else {
+        input.sendError(requestId, outcome.code, outcome.message);
+      }
+      return;
+    }
+
     input.sendError(
       requestId,
       'unknown_method',
@@ -819,4 +1078,1099 @@ export async function handleGatewayControlSocketMessage(input: {
       message,
     );
   }
+}
+
+let defaultMcpControlHandler: GatewayMcpControlHandler | null = null;
+let defaultOAuthControlHandler: GatewayOAuthControlHandler | null = null;
+let defaultOpsControlHandler: GatewayOpsControlHandler | null = null;
+let defaultCockpitControlHandler: GatewayCockpitControlHandler | null = null;
+let defaultCodexControlHandler: GatewayCodexControlHandlerLike | null = null;
+const CODEX_CONTROL_MODULE_PATH = './controlSocketCodexManage.js';
+
+function resolveDefaultMcpControlHandler(
+  sendEvent?: (type: string, payload: unknown) => void,
+): GatewayMcpControlHandler {
+  if (!defaultMcpControlHandler) {
+    defaultMcpControlHandler = new GatewayMcpControlHandler({ sendEvent });
+  }
+  return defaultMcpControlHandler;
+}
+
+function resolveDefaultOAuthControlHandler(
+  sendEvent?: (type: string, payload: unknown) => void,
+): GatewayOAuthControlHandler {
+  if (!defaultOAuthControlHandler) {
+    defaultOAuthControlHandler = new GatewayOAuthControlHandler({ sendEvent });
+  }
+  return defaultOAuthControlHandler;
+}
+
+function resolveDefaultOpsControlHandler(
+  sendEvent?: (type: string, payload: unknown) => void,
+): GatewayOpsControlHandler {
+  if (!defaultOpsControlHandler) {
+    defaultOpsControlHandler = new GatewayOpsControlHandler({ sendEvent });
+  }
+  return defaultOpsControlHandler;
+}
+
+function resolveDefaultCockpitControlHandler(
+  sendEvent?: (type: string, payload: unknown) => void,
+): GatewayCockpitControlHandler {
+  if (!defaultCockpitControlHandler) {
+    defaultCockpitControlHandler = new GatewayCockpitControlHandler({ sendEvent });
+  }
+  return defaultCockpitControlHandler;
+}
+
+async function resolveDefaultCodexControlHandler(
+  sendEvent?: (type: string, payload: unknown) => void,
+): Promise<GatewayCodexControlHandlerLike | null> {
+  if (defaultCodexControlHandler) {
+    return defaultCodexControlHandler;
+  }
+  try {
+    const loaded = (await import(CODEX_CONTROL_MODULE_PATH)) as {
+      GatewayCodexControlHandler?: new (deps?: {
+        sendEvent?: (type: string, payload: unknown) => void;
+      }) => GatewayCodexControlHandlerLike;
+    };
+    if (typeof loaded.GatewayCodexControlHandler !== 'function') {
+      return null;
+    }
+    defaultCodexControlHandler = new loaded.GatewayCodexControlHandler({ sendEvent });
+    return defaultCodexControlHandler;
+  } catch {
+    return null;
+  }
+}
+
+function attachmentFingerprint(rawAttachments: unknown): unknown[] {
+  if (!Array.isArray(rawAttachments)) return [];
+  return rawAttachments.map((raw) => {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const item = raw as Record<string, unknown>;
+    const receipt =
+      item.uploadReceipt && typeof item.uploadReceipt === 'object' && !Array.isArray(item.uploadReceipt)
+        ? (item.uploadReceipt as Record<string, unknown>)
+        : null;
+    return [
+      String(item.name ?? ''),
+      String(item.uploadId ?? receipt?.uploadId ?? ''),
+      String(receipt?.sha256 ?? ''),
+    ];
+  });
+}
+
+function enrichDispatchParamsWithUploads(
+  params: Record<string, unknown>,
+  opsHandler: GatewayOpsControlHandler,
+): Record<string, unknown> {
+  if (!Array.isArray(params.attachments) || params.attachments.length === 0) {
+    return params;
+  }
+  const resolvedAttachments = opsHandler.resolveChatAttachments(params.attachments);
+  return {
+    ...params,
+    attachments: resolvedAttachments,
+  };
+}
+
+export type ApprovedConversationAction =
+  | {
+      readonly kind: 'surface_command';
+      readonly text: string;
+      readonly sessionId: string;
+      readonly requestedBy: string | null;
+    }
+  | {
+      readonly kind: 'selfmod_apply';
+      readonly previewId: string;
+      readonly sessionId: string;
+      readonly requestedBy: string | null;
+    }
+  | {
+      readonly kind: 'selfmod_rollback';
+      readonly changeId: string;
+      readonly requestedBy: string | null;
+    }
+  | {
+      readonly kind: 'capability_enable';
+      readonly capabilityId: string;
+      readonly sessionId: string;
+      readonly scope: string | null;
+      readonly reason: string | null;
+      readonly requestedBy: string | null;
+    }
+  | {
+      readonly kind: 'capability_disable';
+      readonly capabilityId: string;
+      readonly requestedBy: string | null;
+    }
+  | {
+      readonly kind: 'runtime_mode_set';
+      readonly mode: string;
+      readonly requestedBy: string | null;
+    }
+  | {
+      readonly kind: 'runtime_mode_escalation_resolve';
+      readonly requestId: string;
+      readonly decision: 'approve' | 'reject';
+      readonly scope: string | null;
+      readonly requestedBy: string | null;
+    }
+  | {
+      readonly kind: 'approval_resolve';
+      readonly approvalId: string;
+      readonly decision: 'approve' | 'reject';
+      readonly sessionId: string;
+      readonly scope: string | null;
+      readonly approvalCode: string | null;
+      readonly requestedBy: string | null;
+    }
+  | {
+      readonly kind: 'chat_send';
+      readonly sessionId: string;
+      readonly message: string;
+      readonly platform: string;
+      readonly payload: Record<string, unknown>;
+    }
+  | {
+      readonly kind: 'conversation_send';
+      readonly conversationId: ConversationId;
+      readonly body: string;
+      readonly threadId: string | null;
+      readonly platform: string;
+      readonly payload: Record<string, unknown>;
+    }
+  | {
+      readonly kind: 'room_send';
+      readonly groupId: string;
+      readonly message: string;
+      readonly payload: Record<string, unknown>;
+    }
+  | {
+      readonly kind: 'session_patch';
+      readonly sessionId: string;
+      readonly label?: string | null;
+      readonly workspaceHint?: string | null;
+      readonly pinned?: boolean;
+      readonly modelProfile?: string | null;
+    }
+  | {
+      readonly kind: 'chat_abort';
+      readonly sessionId: string;
+      readonly requestedBy: string | null;
+    }
+  | {
+      readonly kind: 'cron_manage';
+      readonly params: Record<string, unknown>;
+      readonly requestedBy: string | null;
+    };
+
+function readActionString(payload: Readonly<Record<string, unknown>>, ...keys: string[]): string | null {
+  for (const key of keys) {
+    const value = payload[key];
+    if (typeof value === 'string') {
+      const trimmed = value.trim();
+      if (trimmed) return trimmed;
+    }
+  }
+  return null;
+}
+
+function requireActionString(
+  action: string,
+  payload: Readonly<Record<string, unknown>>,
+  ...keys: string[]
+): string {
+  const value = readActionString(payload, ...keys);
+  if (!value) {
+    throw new ApprovalPreExecutionError(
+      `Approved action "${action}" requires ${keys.join(' or ')}.`,
+    );
+  }
+  return value;
+}
+
+function assertCanonicalActionOutcome(
+  action: string,
+  outcome: Record<string, unknown> | null | undefined,
+): void {
+  if (!outcome) {
+    return;
+  }
+  if (outcome.ok === false || outcome.status === 'blocked') {
+    const detail =
+      (typeof outcome.error === 'string' && outcome.error.trim())
+      || (typeof outcome.summary === 'string' && outcome.summary.trim())
+      || (typeof outcome.message === 'string' && outcome.message.trim())
+      || `Approved action "${action}" was rejected by canonical backend owner.`;
+    throw new ApprovalPreExecutionError(detail);
+  }
+}
+
+/**
+ * Parses a persisted approval record into a validated, discriminated action
+ * command so both the control socket fallback executor and the web-app deps
+ * factory dispatch actions uniformly without unchecked casts or synthetic prompts.
+ */
+export function parseApprovedConversationAction(
+  record: ConversationApprovalRecord,
+  execContext?: ApprovalExecutionContext,
+): ApprovedConversationAction {
+  const action = String(record.action || '').trim();
+  const payload: Record<string, unknown> = record.actionPayload && typeof record.actionPayload === 'object'
+    ? { ...record.actionPayload }
+    : {};
+  const sessionId = readActionString(payload, 'sessionId') ?? String(record.conversationId);
+  const requestedBy = execContext?.authContext.userId
+    || String(record.decidedBy || record.requestedBy || '').trim()
+    || null;
+
+  if (action.startsWith('/') || action === 'command.exec') {
+    const text = action.startsWith('/')
+      ? action
+      : requireActionString(action, payload, 'text', 'command');
+    if (!text.startsWith('/')) {
+      throw new ApprovalPreExecutionError(
+        'Approved command.exec action requires text starting with a slash command.',
+      );
+    }
+    return { kind: 'surface_command', text, sessionId, requestedBy };
+  }
+
+  switch (action) {
+    case 'selfmod.apply':
+      return {
+        kind: 'selfmod_apply',
+        previewId: requireActionString(action, payload, 'previewId'),
+        sessionId,
+        requestedBy,
+      };
+    case 'selfmod.rollback':
+      return {
+        kind: 'selfmod_rollback',
+        changeId: requireActionString(action, payload, 'changeId'),
+        requestedBy,
+      };
+    case 'capability.enable':
+      return {
+        kind: 'capability_enable',
+        capabilityId: requireActionString(action, payload, 'capabilityId'),
+        sessionId,
+        scope: readActionString(payload, 'scope'),
+        reason: readActionString(payload, 'reason'),
+        requestedBy,
+      };
+    case 'capability.disable':
+      return {
+        kind: 'capability_disable',
+        capabilityId: requireActionString(action, payload, 'capabilityId'),
+        requestedBy,
+      };
+    case 'runtime.mode.set':
+      return {
+        kind: 'runtime_mode_set',
+        mode: requireActionString(action, payload, 'mode'),
+        requestedBy,
+      };
+    case 'runtime.modeEscalation.resolve':
+      return {
+        kind: 'runtime_mode_escalation_resolve',
+        requestId: requireActionString(action, payload, 'requestId'),
+        decision: readActionString(payload, 'decision') === 'reject' ? 'reject' : 'approve',
+        scope: readActionString(payload, 'scope'),
+        requestedBy,
+      };
+    case 'approval.resolve':
+      return {
+        kind: 'approval_resolve',
+        approvalId: requireActionString(action, payload, 'approvalId'),
+        decision: readActionString(payload, 'decision') === 'reject' ? 'reject' : 'approve',
+        sessionId,
+        scope: readActionString(payload, 'scope', 'mode'),
+        approvalCode: readActionString(payload, 'approvalCode'),
+        requestedBy,
+      };
+    case 'session.patch':
+      return {
+        kind: 'session_patch',
+        sessionId,
+        ...(payload.label !== undefined ? { label: typeof payload.label === 'string' ? payload.label : null } : {}),
+        ...(payload.workspaceHint !== undefined
+          ? { workspaceHint: typeof payload.workspaceHint === 'string' ? payload.workspaceHint : null }
+          : {}),
+        ...(typeof payload.pinned === 'boolean' ? { pinned: payload.pinned } : {}),
+        ...(payload.modelProfile !== undefined
+          ? { modelProfile: typeof payload.modelProfile === 'string' ? payload.modelProfile : null }
+          : {}),
+      };
+    case 'chat.abort':
+    case 'session.interrupt':
+      return {
+        kind: 'chat_abort',
+        sessionId,
+        requestedBy,
+      };
+    case 'cron.manage':
+      return {
+        kind: 'cron_manage',
+        params: payload,
+        requestedBy,
+      };
+    case 'conversation.send':
+      return {
+        kind: 'conversation_send',
+        conversationId: (readActionString(payload, 'conversationId') ?? String(record.conversationId)) as ConversationId,
+        body: requireActionString(action, payload, 'body', 'message', 'text'),
+        threadId: readActionString(payload, 'threadId'),
+        platform: readActionString(payload, 'platform') ?? 'gateway',
+        payload,
+      };
+    case 'room.send':
+      return {
+        kind: 'room_send',
+        groupId: requireActionString(action, payload, 'groupId', 'id'),
+        message: requireActionString(action, payload, 'message', 'text', 'body', 'content'),
+        payload,
+      };
+    case 'chat.send':
+      return {
+        kind: 'chat_send',
+        sessionId,
+        message: requireActionString(action, payload, 'message', 'text', 'content', 'prompt'),
+        platform: readActionString(payload, 'platform') ?? 'gateway',
+        payload,
+      };
+    default:
+      throw new ApprovalPreExecutionError(
+        `Approved action "${action || '(empty)'}" has no registered canonical backend owner.`,
+      );
+  }
+}
+
+async function executeApprovedConversationActionWithDeps(
+  deps: GatewayControlSocketDeps,
+  record: ConversationApprovalRecord,
+  context?: ApprovalExecutionContext,
+): Promise<void> {
+  const command = parseApprovedConversationAction(record, context);
+  const idempotencyKey = context?.idempotencyKey ?? buildApprovalIdempotencyKey(record);
+  const authContext = context?.authContext ?? resolveConversationAuthContext(deps);
+
+  switch (command.kind) {
+    case 'surface_command': {
+      if (typeof deps.executeSurfaceCommand !== 'function') {
+        throw new ApprovalPreExecutionError('Surface command execution is unavailable on this control socket.');
+      }
+      const outcome = await deps.executeSurfaceCommand({
+        text: command.text,
+        sessionId: command.sessionId,
+        requestedBy: command.requestedBy,
+      });
+      assertCanonicalActionOutcome(record.action, outcome);
+      return;
+    }
+    case 'selfmod_apply': {
+      const outcome = await deps.applySelfmod({
+        previewId: command.previewId,
+        sessionId: command.sessionId,
+        requestedBy: command.requestedBy,
+      });
+      assertCanonicalActionOutcome(record.action, outcome);
+      return;
+    }
+    case 'selfmod_rollback': {
+      const outcome = await deps.rollbackSelfmod({
+        changeId: command.changeId,
+        requestedBy: command.requestedBy,
+      });
+      assertCanonicalActionOutcome(record.action, outcome);
+      return;
+    }
+    case 'capability_enable': {
+      const outcome = await deps.enableCapability({
+        capabilityId: command.capabilityId,
+        sessionId: command.sessionId,
+        scope: command.scope,
+        reason: command.reason,
+        requestedBy: command.requestedBy,
+        sourceSurface: 'gateway-approval',
+      });
+      assertCanonicalActionOutcome(record.action, outcome);
+      return;
+    }
+    case 'capability_disable': {
+      const outcome = await deps.disableCapability({
+        capabilityId: command.capabilityId,
+        requestedBy: command.requestedBy,
+      });
+      assertCanonicalActionOutcome(record.action, outcome);
+      return;
+    }
+    case 'runtime_mode_set': {
+      const outcome = await deps.setProductMode({
+        mode: command.mode,
+        requestedBy: command.requestedBy,
+      });
+      assertCanonicalActionOutcome(record.action, outcome);
+      return;
+    }
+    case 'runtime_mode_escalation_resolve': {
+      const outcome = await deps.resolveModeEscalation({
+        requestId: command.requestId,
+        decision: command.decision,
+        scope: command.scope,
+        requestedBy: command.requestedBy,
+      });
+      assertCanonicalActionOutcome(record.action, outcome);
+      return;
+    }
+    case 'approval_resolve': {
+      const outcome = await deps.resolveApproval({
+        approvalId: command.approvalId,
+        decision: command.decision,
+        sessionId: command.sessionId,
+        scope: command.scope,
+        approvalCode: command.approvalCode,
+        requestedBy: command.requestedBy,
+      });
+      assertCanonicalActionOutcome(record.action, outcome);
+      return;
+    }
+    case 'session_patch': {
+      const outcome = await deps.patchSession({
+        sessionId: command.sessionId,
+        label: command.label,
+        workspaceHint: command.workspaceHint,
+        pinned: command.pinned,
+        modelProfile: command.modelProfile,
+      });
+      assertCanonicalActionOutcome(record.action, outcome);
+      return;
+    }
+    case 'chat_abort': {
+      const outcome = await deps.abortChat({
+        sessionId: command.sessionId,
+        requestedBy: command.requestedBy,
+      });
+      assertCanonicalActionOutcome(record.action, outcome);
+      return;
+    }
+    case 'cron_manage': {
+      const outcome = await handleCronManage(command.params, {
+        getUserId: () => command.requestedBy || authContext.userId,
+      });
+      assertCanonicalActionOutcome(record.action, outcome);
+      return;
+    }
+    case 'conversation_send': {
+      const conversationService = resolveConversationService(deps);
+      await conversationService.sendMessage(
+        authContext,
+        {
+          conversationId: command.conversationId,
+          clientId: idempotencyKey as ClientId,
+          body: command.body,
+          threadId: command.threadId,
+        },
+        async () => deps.processChatSend({
+          ...command.payload,
+          sessionId: String(command.conversationId),
+          message: command.body,
+          text: command.body,
+          platform: command.platform,
+          idempotencyKey,
+        }),
+      );
+      return;
+    }
+    case 'room_send': {
+      const outcome = await handleRoomSend({
+        params: {
+          ...command.payload,
+          groupId: command.groupId,
+          message: command.message,
+          clientId: idempotencyKey,
+        },
+        catalog: resolveGatewaySessionGroupCatalog(),
+        processChatSend: deps.processChatSend,
+        routing: deps.roomRouting,
+      });
+      assertCanonicalActionOutcome(record.action, outcome as Record<string, unknown>);
+      return;
+    }
+    case 'chat_send': {
+      const outcome = await deps.processChatSend({
+        ...command.payload,
+        sessionId: command.sessionId,
+        message: command.message,
+        platform: command.platform,
+        clientId: idempotencyKey,
+        idempotencyKey,
+        requestedBy: authContext.userId,
+      });
+      assertCanonicalActionOutcome(record.action, outcome);
+      return;
+    }
+  }
+}
+
+let defaultGatewayConversationStore: SqliteGatewayConversationStore | null = null;
+let defaultGatewayConversationService: GatewayConversationService | null = null;
+let defaultGatewayRealtimeService: GatewayConversationRealtimeService | null = null;
+let defaultGatewayThreadService: GatewayThreadPinFollowService | null = null;
+const defaultGatewayApprovalServices = new WeakMap<
+  GatewayConversationService,
+  { service: GatewayConversationApprovalService; depsRef: { current: GatewayControlSocketDeps } }
+>();
+
+function resolveConversationStore(): SqliteGatewayConversationStore {
+  if (!defaultGatewayConversationStore) {
+    const dbPath = process.env.ZAVORTH_GATEWAY_CONVERSATIONS_DB?.trim()
+      || path.join(process.cwd(), 'data', 'runtime', 'gateway-conversations.sqlite');
+    defaultGatewayConversationStore = new SqliteGatewayConversationStore(dbPath);
+  }
+  return defaultGatewayConversationStore;
+}
+
+function resolveConversationService(deps: GatewayControlSocketDeps): GatewayConversationService {
+  if (deps.conversationService) return deps.conversationService;
+  if (!defaultGatewayConversationService) {
+    defaultGatewayConversationService = new GatewayConversationService({
+      store: resolveConversationStore(),
+    });
+  }
+  return defaultGatewayConversationService;
+}
+
+function resolveRealtimeService(deps: GatewayControlSocketDeps): GatewayConversationRealtimeService {
+  if (deps.realtimeService) return deps.realtimeService;
+  if (!defaultGatewayRealtimeService) {
+    defaultGatewayRealtimeService = new GatewayConversationRealtimeService(resolveConversationService(deps));
+  }
+  return defaultGatewayRealtimeService;
+}
+
+function resolveThreadService(deps: GatewayControlSocketDeps): GatewayThreadPinFollowService {
+  if (deps.threadService) return deps.threadService;
+  if (!defaultGatewayThreadService) {
+    defaultGatewayThreadService = new GatewayThreadPinFollowService(
+      resolveConversationService(deps),
+      resolveRealtimeService(deps),
+    );
+  }
+  return defaultGatewayThreadService;
+}
+
+function resolveApprovalService(deps: GatewayControlSocketDeps): GatewayConversationApprovalService {
+  if (deps.conversationApprovalService) return deps.conversationApprovalService;
+  const conversationService = resolveConversationService(deps);
+  const existing = defaultGatewayApprovalServices.get(conversationService);
+  if (existing) {
+    existing.depsRef.current = deps;
+    return existing.service;
+  }
+  const depsRef = { current: deps };
+  const service = new GatewayConversationApprovalService(
+    conversationService,
+    resolveRealtimeService(deps),
+    {
+      actionExecutor: {
+        execute: (record, context) =>
+          executeApprovedConversationActionWithDeps(depsRef.current, record, context),
+      },
+    },
+  );
+  defaultGatewayApprovalServices.set(conversationService, { service, depsRef });
+  return service;
+}
+
+function resolveConversationAuthContext(deps: GatewayControlSocketDeps): ConversationAuthContext {
+  if (deps.getAuthContext) {
+    return deps.getAuthContext();
+  }
+  const authenticatedUserId = deps.getUserId()?.trim();
+  if (deps.localOwnerMode === true && !authenticatedUserId) {
+    return {
+      userId: 'user-local' as UserId,
+      orgId: 'org-personal' as OrgId,
+      orgRole: 'owner',
+      roles: [],
+    };
+  }
+  if (!authenticatedUserId) {
+    throw new GatewayConversationError(
+      'forbidden',
+      'Authenticated host context is required for multi-tenant conversation operations.',
+    );
+  }
+  return {
+    userId: authenticatedUserId as UserId,
+    orgId: 'org-personal' as OrgId,
+    orgRole: 'member',
+    roles: [],
+  };
+}
+
+async function handleConversationRpc(input: {
+  method: string;
+  params: Record<string, unknown>;
+  requestId: string | null;
+  deps: GatewayControlSocketDeps;
+  sendResponse: GatewayControlSocketSendResponse;
+  sendError: GatewayControlSocketSendError;
+  sendEvent?: (type: string, payload: unknown) => void;
+}): Promise<boolean> {
+  const { method, params, requestId, deps } = input;
+
+  try {
+    const service = resolveConversationService(deps);
+    const ctx = resolveConversationAuthContext(deps);
+    if (method === 'conversation.list') {
+      input.sendResponse(requestId, { conversations: service.listConversations(ctx) });
+      return true;
+    }
+    if (method === 'conversation.get') {
+      const id = String(params.conversationId ?? '').trim() as ConversationId;
+      input.sendResponse(requestId, {
+        conversation: service.getConversation(ctx, id),
+        members: service.listMembers(ctx, id),
+      });
+      return true;
+    }
+    if (method === 'conversation.create') {
+      const visibility = String(params.visibility ?? 'public') as ChannelVisibility;
+      const channel = service.createChannel(ctx, {
+        ...(typeof params.id === 'string' && params.id.trim() ? { id: params.id.trim() as ConversationId } : {}),
+        name: String(params.name ?? ''),
+        visibility,
+        ...(typeof params.topic === 'string' ? { topic: params.topic } : {}),
+        ...(Array.isArray(params.audienceRoleIds)
+          ? { audienceRoleIds: params.audienceRoleIds.map((r) => String(r)) }
+          : {}),
+      });
+      input.sendResponse(requestId, { conversation: channel });
+      return true;
+    }
+    if (method === 'conversation.dm') {
+      const rawParticipants = Array.isArray(params.participants) ? params.participants : [];
+      const participants = rawParticipants.map((p) => {
+        const rec = p && typeof p === 'object' ? (p as Record<string, unknown>) : {};
+        return {
+          type: (rec.type === 'agent' ? 'agent' : 'person') as ConversationMemberType,
+          id: String(rec.id ?? ''),
+        };
+      });
+      const channel = service.createOrGetDm(ctx, {
+        participants,
+        ...(typeof params.name === 'string' ? { name: params.name } : {}),
+      });
+      input.sendResponse(requestId, { conversation: channel });
+      return true;
+    }
+    if (method === 'conversation.join') {
+      const id = String(params.conversationId ?? '').trim() as ConversationId;
+      input.sendResponse(requestId, { member: service.joinConversation(ctx, id) });
+      return true;
+    }
+    if (method === 'conversation.leave') {
+      const id = String(params.conversationId ?? '').trim() as ConversationId;
+      service.leaveConversation(ctx, id);
+      input.sendResponse(requestId, { ok: true, conversationId: id });
+      return true;
+    }
+    if (method === 'conversation.members.add') {
+      const id = String(params.conversationId ?? '').trim() as ConversationId;
+      const member = service.addMember(ctx, id, {
+        memberType: (params.memberType === 'agent' ? 'agent' : 'person') as ConversationMemberType,
+        memberId: String(params.memberId ?? ''),
+        ...(typeof params.role === 'string' ? { role: params.role as ConversationMemberRole } : {}),
+        ...(typeof params.autoReply === 'boolean' ? { autoReply: params.autoReply } : {}),
+      });
+      input.sendResponse(requestId, { member });
+      return true;
+    }
+    if (method === 'conversation.members.remove') {
+      const id = String(params.conversationId ?? '').trim() as ConversationId;
+      service.removeMember(
+        ctx,
+        id,
+        (params.memberType === 'agent' ? 'agent' : 'person') as ConversationMemberType,
+        String(params.memberId ?? ''),
+      );
+      input.sendResponse(requestId, { ok: true, conversationId: id });
+      return true;
+    }
+    if (method === 'conversation.send') {
+      const id = String(params.conversationId ?? '').trim() as ConversationId;
+      const clientId = String(params.clientId ?? '').trim() as ClientId;
+      const body = String(params.body ?? params.message ?? '').trim();
+      const claimedOrgId = typeof params.orgId === 'string' && params.orgId.trim()
+        ? (params.orgId.trim() as OrgId)
+        : undefined;
+      const opsHandler = input.deps.opsControl ?? resolveDefaultOpsControlHandler(input.sendEvent);
+      let dispatchParams: Record<string, unknown>;
+      try {
+        dispatchParams = enrichDispatchParamsWithUploads(params, opsHandler);
+      } catch (error: unknown) {
+        throw new GatewayConversationError(
+          'invalid_params',
+          error instanceof Error ? error.message : 'Invalid attachment upload receipt.',
+        );
+      }
+      const receipt = await service.sendMessage(
+        ctx,
+        { conversationId: id, clientId, body, ...(claimedOrgId ? { claimedOrgId } : {}) },
+        async () => deps.processChatSend({
+          ...dispatchParams,
+          sessionId: String(params.sessionId ?? id),
+          message: body,
+          text: body,
+          platform: String(params.platform ?? 'web'),
+        }),
+      );
+      input.sendResponse(requestId, receipt);
+      return true;
+    }
+    if (method === 'conversation.reconcile') {
+      const clientId = String(params.clientId ?? '').trim() as ClientId;
+      input.sendResponse(requestId, service.reconcileSubmission(ctx, clientId));
+      return true;
+    }
+    if (method === 'conversation.audit.list') {
+      const id = String(params.conversationId ?? '').trim() as ConversationId;
+      input.sendResponse(requestId, { events: service.listAuditEvents(ctx, id) });
+      return true;
+    }
+    if (method === 'thread.list') {
+      const id = String(params.conversationId ?? '').trim() as ConversationId;
+      const rootMessageId = String(params.rootMessageId ?? '').trim() as MessageId;
+      input.sendResponse(requestId, {
+        messages: resolveThreadService(deps).listThreadMessages(ctx, id, rootMessageId),
+      });
+      return true;
+    }
+    if (method === 'thread.reply') {
+      const id = String(params.conversationId ?? '').trim() as ConversationId;
+      const rootMessageId = String(params.rootMessageId ?? '').trim() as MessageId;
+      const messageId = (String(params.messageId ?? '').trim() || `msg-${Date.now()}`) as MessageId;
+      const body = String(params.body ?? '').trim();
+      const message = resolveThreadService(deps).registerMessage(ctx, {
+        id: messageId,
+        conversationId: id,
+        rootMessageId,
+        body,
+      });
+      input.sendResponse(requestId, { message });
+      return true;
+    }
+    if (method === 'pin.add') {
+      const id = String(params.conversationId ?? '').trim() as ConversationId;
+      const messageId = String(params.messageId ?? '').trim() as MessageId;
+      input.sendResponse(requestId, { pin: resolveThreadService(deps).pinMessage(ctx, id, messageId) });
+      return true;
+    }
+    if (method === 'pin.remove') {
+      const id = String(params.conversationId ?? '').trim() as ConversationId;
+      const messageId = String(params.messageId ?? '').trim() as MessageId;
+      input.sendResponse(requestId, { removed: resolveThreadService(deps).unpinMessage(ctx, id, messageId) });
+      return true;
+    }
+    if (method === 'pin.list') {
+      const id = String(params.conversationId ?? '').trim() as ConversationId;
+      input.sendResponse(requestId, { pins: resolveThreadService(deps).listPins(ctx, id) });
+      return true;
+    }
+    if (method === 'follow.set') {
+      const id = String(params.conversationId ?? '').trim() as ConversationId;
+      const threadId = typeof params.threadId === 'string' && params.threadId.trim()
+        ? (params.threadId.trim() as MessageId)
+        : null;
+      const follow = params.follow !== false;
+      const svc = resolveThreadService(deps);
+      if (follow) {
+        input.sendResponse(requestId, { follow: svc.follow(ctx, id, threadId) });
+      } else {
+        input.sendResponse(requestId, { unfollowed: svc.unfollow(ctx, id, threadId) });
+      }
+      return true;
+    }
+    if (method === 'follow.list') {
+      input.sendResponse(requestId, { threads: resolveThreadService(deps).listFollowedThreads(ctx) });
+      return true;
+    }
+    if (method === 'conversation.approval.list') {
+      const id = String(params.conversationId ?? '').trim() as ConversationId;
+      const surface = typeof params.surface === 'string' ? params.surface.trim() : '';
+      const approvalService = resolveApprovalService(deps);
+      input.sendResponse(
+        requestId,
+        surface
+          ? approvalService.listApprovalsForSurface(ctx, id, surface)
+          : { approvals: approvalService.listApprovals(ctx, id) },
+      );
+      return true;
+    }
+    if (method === 'conversation.approval.decide') {
+      const approvalId = String(params.approvalId ?? '').trim();
+      const decision = params.decision === 'reject' ? 'reject' : 'approve';
+      const idempotencyKey = typeof params.idempotencyKey === 'string' && params.idempotencyKey.trim()
+        ? params.idempotencyKey.trim()
+        : undefined;
+      const decided = await resolveApprovalService(deps).decideApproval(ctx, {
+        approvalId,
+        decision,
+        ...(idempotencyKey ? { idempotencyKey } : {}),
+        ...(params.retryUnknown === true ? { retryUnknown: true } : {}),
+      });
+      input.sendResponse(requestId, { approval: decided });
+      return true;
+    }
+    if (method === 'conversation.approval.reconcile') {
+      const approvalId = String(params.approvalId ?? '').trim();
+      const outcome = params.outcome === 'succeeded' ? 'succeeded' : 'failed';
+      const error = typeof params.error === 'string' ? params.error : undefined;
+      const reconciled = resolveApprovalService(deps).reconcileExecution(ctx, {
+        approvalId,
+        outcome,
+        ...(error ? { error } : {}),
+      });
+      input.sendResponse(requestId, { approval: reconciled });
+      return true;
+    }
+    if (method === 'decision.list') {
+      const decisions = resolveApprovalService(deps).decisions;
+      const conversationId =
+        typeof params.conversationId === 'string' && params.conversationId.trim()
+          ? (params.conversationId.trim() as ConversationId)
+          : undefined;
+      const groupKey =
+        typeof params.groupKey === 'string' && params.groupKey.trim()
+          ? params.groupKey.trim()
+          : undefined;
+      input.sendResponse(requestId, {
+        decisions: decisions.listRequests(
+          { orgId: ctx.orgId, userId: ctx.userId, orgRole: ctx.orgRole, roles: ctx.roles },
+          {
+            ...(conversationId ? { conversationId } : {}),
+            ...(groupKey ? { groupKey } : {}),
+          },
+        ),
+      });
+      return true;
+    }
+    if (method === 'decision.get') {
+      const decisionId = String(params.decisionId ?? '').trim();
+      const decision = resolveApprovalService(deps).decisions.getRequest(
+        { orgId: ctx.orgId, userId: ctx.userId, orgRole: ctx.orgRole, roles: ctx.roles },
+        decisionId,
+      );
+      input.sendResponse(requestId, { decision });
+      return true;
+    }
+    if (method === 'decision.answer') {
+      const decisionId = String(params.decisionId ?? '').trim();
+      const revision = Number(params.revision ?? 1);
+      const deny = params.deny === true;
+      const decisionCtx = {
+        orgId: ctx.orgId,
+        userId: ctx.userId,
+        orgRole: ctx.orgRole,
+        roles: ctx.roles,
+      };
+      const decisions = resolveApprovalService(deps).decisions;
+      const existing = decisions.getRequest(decisionCtx, decisionId);
+      if (existing.execution?.required) {
+        input.sendError(
+          requestId,
+          'invalid_params',
+          "Execution-backed decisions must be decided via 'conversation.approval.decide'.",
+        );
+        return true;
+      }
+      const rawAnswers = Array.isArray(params.answers) ? params.answers : [];
+      const answers = rawAnswers.map((item) => {
+        const rec = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
+        return {
+          questionId: String(rec.questionId ?? '').trim(),
+          selectedOptionIds: Array.isArray(rec.selectedOptionIds)
+            ? rec.selectedOptionIds.map((id) => String(id))
+            : [],
+          ...(typeof rec.writeInText === 'string' ? { writeInText: rec.writeInText } : {}),
+        };
+      });
+      const answered = await decisions.answer(
+        decisionCtx,
+        { decisionId, revision, answers, ...(deny ? { deny: true } : {}) },
+      );
+      input.sendResponse(requestId, { decision: answered });
+      return true;
+    }
+    if (method === 'decision.reconcile') {
+      const decisionId = String(params.decisionId ?? '').trim();
+      const outcome = params.outcome === 'completed' ? 'completed' : 'failed';
+      const evidence = String(params.evidence ?? '').trim() || `Reconciled as ${outcome}.`;
+      const reconciled = resolveApprovalService(deps).decisions.reconcile(
+        { orgId: ctx.orgId, userId: ctx.userId, orgRole: ctx.orgRole, roles: ctx.roles },
+        { decisionId, outcome, evidence },
+      );
+      input.sendResponse(requestId, { decision: reconciled });
+      return true;
+    }
+    if (method === 'decision.cancel') {
+      const decisionId = String(params.decisionId ?? '').trim();
+      const reason = String(params.reason ?? '').trim() || 'Cancelled via control socket.';
+      const cancelled = resolveApprovalService(deps).decisions.cancel(
+        { orgId: ctx.orgId, userId: ctx.userId, orgRole: ctx.orgRole, roles: ctx.roles },
+        decisionId,
+        reason,
+      );
+      input.sendResponse(requestId, { decision: cancelled });
+      return true;
+    }
+    return false;
+  } catch (error: unknown) {
+    if (error instanceof GatewayConversationError) {
+      input.sendError(requestId, error.code, error.message);
+      return true;
+    }
+    if (error instanceof Error && error.name === 'DecisionError' && 'code' in error) {
+      input.sendError(requestId, String((error as { code: unknown }).code), error.message);
+      return true;
+    }
+    throw error;
+  }
+}
+
+const READ_ONLY_GATEWAY_METHODS = new Set<string>([
+  'hello',
+  'ping',
+  'subscribe',
+  'session.state',
+  'session.list',
+  'session.branches.list',
+  'sessions.branches.list',
+  'chat.history',
+  'board.get',
+  'device.pair.list',
+  'device.pair.request',
+  'update.status',
+  'update.check',
+  'meeting.status',
+  'meeting.transcript',
+  'meeting.transcript.get',
+  'meeting.sessions.list',
+  'approvals.list',
+  'artifacts.list',
+  'artifacts.diff',
+  'memory.recall',
+  'memory.sources',
+  'mode.get',
+  'mode.escalation.list',
+  'capabilities.list',
+  'cron.list',
+  'sessions.groups.list',
+  'desktop.resources',
+  'room.status',
+  'codex.list',
+  'codex.get',
+  'codex.search',
+  'codex.query',
+  'codex.status',
+  'conversation.get',
+  'conversation.list',
+  'message.list',
+  'thread.list',
+  'pin.list',
+  'follow.list',
+  'conversation.approval.list',
+  'decision.list',
+  'decision.get',
+  'ops.status',
+  'mail.status',
+  'voice.status',
+  'mcp.list',
+  'oauth.list',
+]);
+
+const PAIRING_ADMIN_GATEWAY_METHODS = new Set<string>([
+  'device.pair.approve',
+  'device.pair.reject',
+  'device.pair.remove',
+  'device.pair.rename',
+  'device.token.revoke',
+]);
+
+const APPROVAL_RESOLVE_GATEWAY_METHODS = new Set<string>([
+  'approval.resolve',
+  'approvals.resolve',
+  'conversation.approval.decide',
+  'conversation.approval.reconcile',
+  'decision.answer',
+  'decision.reconcile',
+  'decision.cancel',
+]);
+
+const ADMIN_ONLY_GATEWAY_METHODS = new Set<string>([
+  'update.run',
+  'selfmod.preview',
+  'selfmod.apply',
+  'selfmod.rollback',
+  'capabilities.enable',
+  'capabilities.disable',
+]);
+
+function hasOperatorScope(scopes: readonly string[], required: string): boolean {
+  if (scopes.includes('operator.admin')) {
+    return true;
+  }
+  if (required === 'operator.read') {
+    return scopes.includes('operator.read') || scopes.includes('operator.write');
+  }
+  return scopes.includes(required);
+}
+
+function checkDeviceCallerScope(
+  method: string,
+  params: Record<string, unknown>,
+  caller: GatewayCallerAuthContext,
+): string | null {
+  if (method === 'hello' || method === 'ping' || method === 'subscribe') {
+    return null;
+  }
+  if (method === 'device.token.rotate') {
+    const targetDeviceId = String(params.deviceId || '').trim();
+    if (hasOperatorScope(caller.scopes, 'operator.pairing')) {
+      return null;
+    }
+    if (caller.deviceId && targetDeviceId === caller.deviceId && hasOperatorScope(caller.scopes, 'operator.read')) {
+      return null;
+    }
+    return `Caller device lacks required scope "operator.pairing" for method "${method}".`;
+  }
+  if (ADMIN_ONLY_GATEWAY_METHODS.has(method)) {
+    return hasOperatorScope(caller.scopes, 'operator.admin')
+      ? null
+      : `Caller device lacks required scope "operator.admin" for method "${method}".`;
+  }
+  if (PAIRING_ADMIN_GATEWAY_METHODS.has(method)) {
+    return hasOperatorScope(caller.scopes, 'operator.pairing')
+      ? null
+      : `Caller device lacks required scope "operator.pairing" for method "${method}".`;
+  }
+  if (APPROVAL_RESOLVE_GATEWAY_METHODS.has(method)) {
+    return hasOperatorScope(caller.scopes, 'operator.approvals')
+      ? null
+      : `Caller device lacks required scope "operator.approvals" for method "${method}".`;
+  }
+  if (READ_ONLY_GATEWAY_METHODS.has(method)) {
+    return hasOperatorScope(caller.scopes, 'operator.read')
+      ? null
+      : `Caller device lacks required scope "operator.read" for method "${method}".`;
+  }
+  return hasOperatorScope(caller.scopes, 'operator.write')
+    ? null
+    : `Caller device lacks required scope "operator.write" for method "${method}".`;
 }

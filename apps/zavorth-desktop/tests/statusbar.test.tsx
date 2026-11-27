@@ -17,6 +17,7 @@ import {
   statusbarVisibleStore,
 } from '../src/core/shell/LayoutBus';
 import { permissionModeStore } from '../src/core/session/SessionBus';
+import { systemInfoStatusStore, systemInfoStore } from '../src/core/settings/SettingsBus';
 
 function renderNode(ui: React.ReactElement): { container: HTMLElement; unmount: () => void } {
   const container = document.createElement('div');
@@ -41,6 +42,8 @@ describe('Statusbar F1-B Render, Order & i18n Integrity', () => {
     localStorage.clear();
     statusbarVisibleStore.set(true);
     statusbarHiddenIdsStore.set([]);
+    systemInfoStore.set(null);
+    systemInfoStatusStore.set('idle');
   });
 
   afterEach(() => {
@@ -151,7 +154,7 @@ describe('Statusbar F1-B Render, Order & i18n Integrity', () => {
       url: 'http://localhost:18888',
       activePort: 18888,
       mode: 'live-gateway',
-      ...({ tier: 'Enterprise Sovereign' } as Record<string, string>),
+      tier: 'Enterprise Sovereign',
     });
     const viewWithTier = renderNode(
       <I18nProvider locale="en">
@@ -165,19 +168,126 @@ describe('Statusbar F1-B Render, Order & i18n Integrity', () => {
     viewWithTier.unmount();
   });
 
-  it('R6: gateway-switcher and profile-switcher labels describe what will happen', () => {
+  it('R6: gateway-switcher and profile-switcher use real registry, dedicated switch IPC, rollback on failure, and open proper settings targets', async () => {
+    const {
+      gatewayEndpointsRegistryStore,
+      gatewaySwitchStateStore,
+      profilesRegistryStore,
+      registerGatewayEndpoint,
+      registerProfile,
+      statusbarHiddenIdsStore,
+      switchGatewayEndpoint,
+    } = await import('../src/core/shell/LayoutBus');
+    const { sessionUsageTelemetryStore } = await import('../src/core/gateway/GatewayStores');
+    const { activeProfileIdStore, settingsTabStore } = await import('../src/core/settings/SettingsBus');
+    const { IPC_CHANNELS } = await import('../electron/bridge/IpcContracts.js');
+
+    statusbarHiddenIdsStore.set([]);
+    gatewayEndpointsRegistryStore.set([]);
+    profilesRegistryStore.set([{ id: 'default', label: 'default', isDefault: true }]);
+    registerGatewayEndpoint({ id: 'reg-staging', label: 'Staging (:18790)', url: 'ws://127.0.0.1:18790', port: 18790 });
+    registerProfile({ id: 'work', label: 'work' });
+
+    const ipcCalls: Array<{ channel: string; payload: unknown }> = [];
+    const origDesktop = (window as unknown as { zavorthDesktop?: unknown }).zavorthDesktop;
+    (window as unknown as { zavorthDesktop: unknown }).zavorthDesktop = {
+      platform: 'win32',
+      ipcInvoke: async (channel: string, payload?: unknown) => {
+        ipcCalls.push({ channel, payload });
+        if (channel === IPC_CHANNELS.GATEWAY_SWITCH_ENDPOINT) {
+          const req = payload as { url: string; port?: number };
+          if (req.url.includes('19999')) {
+            return {
+              ok: false,
+              errorCode: 'gateway.switch_failed',
+              status: { connected: false, url: '', activePort: 0, mode: 'disconnected' },
+            };
+          }
+          return {
+            ok: true,
+            status: {
+              connected: true,
+              url: req.url,
+              activePort: req.port ?? 18790,
+              mode: 'live-gateway',
+              serverVersion: '3',
+            },
+          };
+        }
+        if (channel === IPC_CHANNELS.PROFILE_SWITCH) {
+          return { ok: true, profileId: (payload as { profileId: string }).profileId };
+        }
+        return [];
+      },
+      ipcSend: async () => {},
+      ipcOn: () => () => {},
+      ipcOff: () => {},
+    };
+
+    sessionUsageTelemetryStore.set({
+      inputTokens: 1000,
+      outputTokens: 250,
+      totalTokens: 1250,
+      estimatedCostUsd: 0.01,
+      tokensPerSecond: 42.5,
+      cacheHitRate: 78,
+    });
+
     const view = renderNode(
       <I18nProvider locale="en">
         <Statusbar />
       </I18nProvider>,
     );
-    const gatewaySwitcher = view.container.querySelector('[data-testid="statusbar-item-gateway-switcher"]');
-    expect(gatewaySwitcher?.getAttribute('title')).toBe('AI Providers');
-    expect(gatewaySwitcher?.getAttribute('aria-label')).toBe('AI Providers');
 
-    const profileSwitcher = view.container.querySelector('[data-testid="statusbar-item-profile-switcher"]');
-    expect(profileSwitcher?.getAttribute('title')).toBe('General');
-    expect(profileSwitcher?.getAttribute('aria-label')).toBe('General');
+    expect(view.container.querySelector('[data-testid="statusbar-item-cache-hit-rate"]')?.textContent).toContain('78%');
+    expect(view.container.querySelector('[data-testid="statusbar-item-tokens-per-second"]')?.textContent).toContain('42.5 tok/s');
+
+    const gatewaySwitcher = view.container.querySelector('[data-testid="statusbar-item-gateway-switcher"]') as HTMLButtonElement;
+    act(() => {
+      gatewaySwitcher.click();
+    });
+    const stagingOpt = view.container.querySelector('[data-testid="statusbar-gateway-option-reg-staging"]') as HTMLButtonElement;
+    expect(stagingOpt).not.toBeNull();
+    await act(async () => {
+      stagingOpt.click();
+    });
+    expect(ipcCalls.some((c) => c.channel === IPC_CHANNELS.GATEWAY_SWITCH_ENDPOINT)).toBe(true);
+    expect(ipcCalls.some((c) => c.channel === IPC_CHANNELS.GATEWAY_GET_STATUS && c.payload !== undefined)).toBe(false);
+    expect(gatewayStatusStore.get().activePort).toBe(18790);
+    expect(gatewaySwitchStateStore.get().status).toBe('success');
+
+    // Failure case -> disconnected + error state
+    await act(async () => {
+      await switchGatewayEndpoint('ws://127.0.0.1:19999', 19999);
+    });
+    expect(gatewayStatusStore.get().connected).toBe(false);
+    expect(gatewaySwitchStateStore.get().status).toBe('error');
+
+    const profileSwitcher = view.container.querySelector('[data-testid="statusbar-item-profile-switcher"]') as HTMLButtonElement;
+    act(() => {
+      profileSwitcher.click();
+    });
+    const workOpt = view.container.querySelector('[data-testid="statusbar-profile-option-work"]') as HTMLButtonElement;
+    expect(workOpt).not.toBeNull();
+    await act(async () => {
+      workOpt.click();
+    });
+    expect(ipcCalls.some((c) => c.channel === IPC_CHANNELS.PROFILE_SWITCH)).toBe(true);
+    expect(activeProfileIdStore.get()).toBe('work');
+    expect(gatewayStatusStore.get().profileName).toBe('work');
+
+    // Corrected settings destinations
+    act(() => {
+      (view.container.querySelector('[data-testid="statusbar-item-gateway-health"]') as HTMLButtonElement).click();
+    });
+    expect(settingsTabStore.get()).toBe('gateway');
+    act(() => {
+      (view.container.querySelector('[data-testid="statusbar-item-webhooks"]') as HTMLButtonElement).click();
+    });
+    expect(settingsTabStore.get()).toBe('connections');
+
+    sessionUsageTelemetryStore.set(null);
+    (window as unknown as { zavorthDesktop?: unknown }).zavorthDesktop = origDesktop;
     view.unmount();
   });
 });

@@ -105,3 +105,13 @@ A levantar em detalhe no próximo passo (listar `apps/`, `extensions/`, `package
 Classificar linha por linha as 43 telas + subsistemas em: **(A)** tem sucessor
 funcional no desktop novo → remover do cockpit; **(B)** lógica madura e única →
 portar; **(C)** remover com registro. Feito com o operador, uma linha por vez.
+
+## Classificação Consolidada & Execução (Fase 3 / F3)
+
+> Atualização de execução no repositório (`apps/zavorth-cockpit` mantido intacto para auditoria; lógica única portada ao desktop novo e ao gateway canônico).
+
+| Categoria | Itens do Cockpit (`ui/src/pages/` + `src/`) | Destino / Implementação no Desktop Novo |
+|---|---|---|
+| **(A) Sucessor funcional ativo no desktop** | `chat`, `sessions`, `new-session`, `terminal`, `agents`, `agents-home`, `config`, `connection`, `usage`, `logs`, `plugins`, `plugin`, `marketplace`, `skills`, `skill-workshop`, `approvals`, `approval`, `search`, `channels`, `model-providers`, `model-setup` | `WorkspaceShell`, `UnifiedSidebar`, `Bots`, `SettingsDrawer`, `ManagedDomainPanels`, `ProvidersSettingsPanel`, `FindBar`, `Toolbars` |
+| **(B) Lógica madura e única portada (F3)** | `rewind` (`sessions-rewind.ts`), `workboard` (`board.ts`), `devices` / `device` (`devices.ts`), `update` / `update-all` (`update.ts`, `update-status.ts`), `meetings` (`meeting-bot`, `transcripts.ts`), `cron` (`cron`), `secrets` (`secrets`), `codex` | Backend Gateway: `src/domain/gateway/zavorth-gateway-control-socket/controlSocketCockpitManage.ts` (`session.rewind`, `session.branches.{list,switch}`, `board.{get,update,action}`, `device.pair.*`, `device.token.*`, `update.{status,check,run}`, `meeting.{status,sessions.list,join,leave}`), `controlSocketCronManage.ts`, `SecretsVaultClient.ts`, `src/app/codex/` + `@zavorth/gateway-client-core` + `GatewayRpcRouter.ts` + `CockpitOpsSection.tsx` |
+| **(C) Aposentadas / Superadas pelo runtime novo** | `custodian`, `dashboards`, `portals`, `systems`, `cloud-workers`, `worktrees`, `templates`, `labs`, `apps`, `about`, `activity`, `debug`, `memory-import`, `profile`, `question` | Superfícies SPA Solid 2 redundantes ou específicas do Sovereign Dashboard registradas para retirada ao descomissionar `@zavorth/cockpit`; sem perda funcional de núcleo |

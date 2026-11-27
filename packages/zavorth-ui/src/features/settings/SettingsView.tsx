@@ -179,17 +179,17 @@ export function SettingsView({
             value={searchQuery !== undefined ? searchQuery : internalQuery}
             onChange={(e) => handleSearchChange(e.target.value)}
             onKeyDown={handleSearchKeyDown}
-            placeholder="Search panels..."
+            placeholder={t('settings.search.placeholder')}
             className="zv-settings__search-input"
             data-testid="settings-search-input"
-            aria-label="Search settings panels"
+            aria-label={t('settings.search.placeholder')}
           />
         </div>
 
         <ul className="zv-settings__tabs">
           {totalMatches === 0 && activeSearch !== '' ? (
             <li className="zv-settings__empty-search" data-testid="settings-empty-search">
-              No settings panels found
+              {t('settings.search.empty')}
             </li>
           ) : null}
 
@@ -256,10 +256,18 @@ export function SettingsView({
         <div className="zv-settings__nav-footer">
           <div className="zv-settings__gateway-status">
             <span className="zv-settings__gateway-dot" />
-            <span className="zv-settings__gateway-label">Gateway Active</span>
-            <span className="zv-settings__gateway-port">:18789</span>
+            <span className="zv-settings__gateway-label">
+              {host.gateway
+                ? t(host.gateway.connected ? 'settings.gateway.connected' : 'settings.gateway.disconnected')
+                : t('settings.gateway.unavailable')}
+            </span>
+            {host.gateway?.url ? <span className="zv-settings__gateway-port"> · {host.gateway.url}</span> : null}
           </div>
-          <span className="zv-settings__nav-version">Zavorth Desktop v2.0.0</span>
+          <span className="zv-settings__nav-version">
+            {host.systemInfo?.appVersion
+              ? t('settings.version', { version: host.systemInfo.appVersion })
+              : t('settings.version.unavailable')}
+          </span>
         </div>
       </nav>
 
@@ -270,8 +278,8 @@ export function SettingsView({
             type="button"
             className="zv-settings__close-btn"
             onClick={onNavigateBack}
-            aria-label={t('action.close') || 'Close'}
-            title="Close (Esc)"
+            aria-label={t('action.close')}
+            title={t('settings.closeWithShortcut')}
           >
             <Icon name="chrome.x" size={16} />
           </button>

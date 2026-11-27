@@ -104,6 +104,8 @@ type WebRealtimeRuntime = {
 
 export class WebRealtimeService {
   private readonly sessions = new Map<string, SessionState>();
+  private readonly transcriptListeners = new Set<(sessionId: string) => void>();
+  private readonly suppressTranscriptNotify = new Set<string>();
   private timer: ReturnType<typeof setInterval> | null = null;
   private sequence = 0;
   private readonly pollIntervalMs = 2_000;
@@ -307,6 +309,7 @@ export class WebRealtimeService {
       createdAt,
       payload: message,
     });
+    this.notifyTranscriptListeners(normalizedSessionId);
 
     return {
       message,
@@ -365,6 +368,101 @@ export class WebRealtimeService {
     return () => {
       session.listeners.delete(listener);
     };
+  }
+
+  public hasSession(sessionId: string): boolean {
+    const normalizedSessionId = String(sessionId || '').trim();
+    if (!normalizedSessionId) {
+      return false;
+    }
+    if (this.sessions.has(normalizedSessionId)) {
+      return true;
+    }
+    return (
+      this.sessionLedger.readTranscriptSync({
+        platform: 'web',
+        chatId: this.getChatId(normalizedSessionId),
+        sessionId: normalizedSessionId,
+        runtimeUserId: this.webUserId,
+        sourceUserId: normalizedSessionId,
+      }).length > 0
+    );
+  }
+
+  public getSessionMessages(sessionId: string): WebChatMessage[] {
+    const normalizedSessionId = String(sessionId || '').trim();
+    if (!normalizedSessionId) {
+      return [];
+    }
+    return [...this.getSession(normalizedSessionId).messages];
+  }
+
+  public subscribeTranscriptChanges(listener: (sessionId: string) => void): () => void {
+    this.transcriptListeners.add(listener);
+    return () => {
+      this.transcriptListeners.delete(listener);
+    };
+  }
+
+  public applyExternalTranscript(
+    sessionId: string,
+    messages: ReadonlyArray<WebChatMessage>,
+  ): void {
+    const normalizedSessionId = String(sessionId || '').trim();
+    if (!normalizedSessionId) {
+      return;
+    }
+    const session = this.getSession(normalizedSessionId);
+    const nextMessages: WebChatMessage[] = messages.map((entry) => ({
+      id: String(entry.id || '').trim() || randomUUID(),
+      role: entry.role === 'user' || entry.role === 'system' ? entry.role : 'assistant',
+      content: String(entry.content || ''),
+      createdAt: entry.createdAt || new Date().toISOString(),
+      taskId: entry.taskId ?? null,
+      kind: entry.kind ?? null,
+      mentions: Array.isArray(entry.mentions) && entry.mentions.length > 0 ? entry.mentions : undefined,
+    }));
+    session.messages = nextMessages;
+    session.lastSnapshot = null;
+    this.suppressTranscriptNotify.add(normalizedSessionId);
+    try {
+      this.sessionLedger.replaceTranscript(
+        {
+          platform: 'web',
+          chatId: this.getChatId(normalizedSessionId),
+          sessionId: normalizedSessionId,
+          runtimeUserId: this.webUserId,
+          sourceUserId: normalizedSessionId,
+        },
+        nextMessages.map((entry) => ({
+          id: entry.id,
+          role: entry.role,
+          content: entry.content,
+          createdAt: entry.createdAt,
+          taskId: entry.taskId || null,
+          kind: entry.kind || null,
+          mentions: entry.mentions,
+          surface: 'web',
+        })),
+      );
+      this.emit(normalizedSessionId, {
+        id: randomUUID(),
+        type: 'snapshot',
+        createdAt: new Date().toISOString(),
+        payload: this.getSnapshot(normalizedSessionId),
+      });
+    } finally {
+      this.suppressTranscriptNotify.delete(normalizedSessionId);
+    }
+  }
+
+  private notifyTranscriptListeners(sessionId: string): void {
+    if (this.suppressTranscriptNotify.has(sessionId)) {
+      return;
+    }
+    for (const listener of this.transcriptListeners) {
+      listener(sessionId);
+    }
   }
 
   public replaySince(sessionId: string, lastEventId: string | null): WebRealtimeReplay {
@@ -679,6 +777,7 @@ export class WebRealtimeService {
       createdAt: message.createdAt,
       payload: message,
     });
+    this.notifyTranscriptListeners(sessionId);
 
     return message;
   }

@@ -21,18 +21,33 @@ import {
   sessionsStore,
   updatePermissionMode,
 } from '@/core/session/SessionBus';
-import { openSettings, systemInfoStore } from '@/core/settings/SettingsBus';
+import {
+  activeProfileIdStore,
+  loadSystemInfo,
+  openSettings,
+  setActiveProfileId,
+  systemInfoStore,
+} from '@/core/settings/SettingsBus';
+import { sessionUsageTelemetryStore } from '@/core/gateway/GatewayStores';
 import { openSurface } from '@/core/shell/SurfaceBus';
 import {
   commandPaletteOpenStore,
+  gatewayEndpointsRegistryStore,
   gatewayStatusStore,
+  gatewaySwitchStateStore,
   isStatusbarLayoutDefault,
+  loadGatewayEndpointsRegistry,
+  loadProfilesRegistry,
+  profilesRegistryStore,
+  profileSwitchStateStore,
   refreshGatewayStatus,
   resetStatusbarLayout,
   rightRailOpenStore,
   rightRailTabStore,
   statusbarHiddenIdsStore,
   statusbarVisibleStore,
+  switchActiveProfile,
+  switchGatewayEndpoint,
   toggleRightRail,
   toggleStatusbarItemVisibility,
 } from '@/core/shell/LayoutBus';
@@ -121,8 +136,14 @@ export const Statusbar: React.FC = () => {
   const isStreaming = useStore(isStreamingStore);
   const permissionMode = useStore(permissionModeStore);
   const sysInfo = useStore(systemInfoStore);
+  const activeProfileId = useStore(activeProfileIdStore);
+  const usageTelemetry = useStore(sessionUsageTelemetryStore);
   const breakdown = useStore(tokenBreakdownStore);
   const gatewayStatus = useStore(gatewayStatusStore);
+  const gatewayEndpoints = useStore(gatewayEndpointsRegistryStore);
+  const profilesList = useStore(profilesRegistryStore);
+  const gatewaySwitchState = useStore(gatewaySwitchStateStore);
+  const profileSwitchState = useStore(profileSwitchStateStore);
   const isPaletteOpen = useStore(commandPaletteOpenStore);
   const isRightRailOpen = useStore(rightRailOpenStore);
   const rightRailTab = useStore(rightRailTabStore);
@@ -130,14 +151,27 @@ export const Statusbar: React.FC = () => {
   const [turnElapsedSec, setTurnElapsedSec] = useState(0);
   const [sessionElapsedSec, setSessionElapsedSec] = useState(0);
   const [cronCount, setCronCount] = useState<number | null>(null);
+  useEffect(() => {
+    void loadGatewayEndpointsRegistry();
+    void loadProfilesRegistry();
+  }, []);
+
+  const [gatewayMenuOpen, setGatewayMenuOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
 
   const activeSession = [...sessions, ...botSessions].find((s) => s.id === activeSessionId);
 
   useEffect(() => {
     if (!visible) return;
     void refreshGatewayStatus();
+    if (typeof window !== 'undefined' && Boolean(window.zavorthDesktop)) {
+      void loadSystemInfo();
+    }
     const timer = setInterval(() => {
       void refreshGatewayStatus();
+      if (typeof window !== 'undefined' && Boolean(window.zavorthDesktop)) {
+        void loadSystemInfo();
+      }
     }, 15000);
     return () => clearInterval(timer);
   }, [visible]);
@@ -243,44 +277,148 @@ export const Statusbar: React.FC = () => {
             <Icon name="chrome.terminal" size={12} />
           </button>
 
-          <button
-            type="button"
-            data-testid="statusbar-item-gateway-switcher"
-            onClick={() => openSettings('providers')}
-            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-[var(--zv-alias-surface-hover)] hover:text-[var(--zv-alias-text-primary)]"
-            title={t('settings.tab.providers')}
-            aria-label={t('settings.tab.providers')}
-          >
-            <span
-              className={`w-1.5 h-1.5 rounded-full ${
-                gatewayStatus.connected
-                  ? 'bg-[var(--zv-alias-success-solid)]'
-                  : 'bg-[var(--zv-alias-warning-solid)]'
-              }`}
-            />
-            <span>
-              {gatewayStatus.connected
-                ? t('statusbar.state.connected')
-                : t('statusbar.state.disconnected')}
-            </span>
-          </button>
+          <div className="relative">
+            <button
+              type="button"
+              data-testid="statusbar-item-gateway-switcher"
+              onClick={() => {
+                setProfileMenuOpen(false);
+                setGatewayMenuOpen((prev) => !prev);
+              }}
+              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-[var(--zv-alias-surface-hover)] hover:text-[var(--zv-alias-text-primary)]"
+              title={t('statusbar.item.gatewaySwitcher')}
+              aria-label={t('statusbar.item.gatewaySwitcher')}
+              aria-expanded={gatewayMenuOpen}
+            >
+              <span
+                className={`w-1.5 h-1.5 rounded-full ${
+                  gatewayStatus.connected
+                    ? 'bg-[var(--zv-alias-success-solid)]'
+                    : 'bg-[var(--zv-alias-warning-solid)]'
+                }`}
+              />
+              <span>
+                {gatewayStatus.connected
+                  ? `${t('statusbar.state.connected')}${gatewayStatus.activePort ? ` :${gatewayStatus.activePort}` : ''}`
+                  : t('statusbar.state.disconnected')}
+              </span>
+            </button>
+            {gatewayMenuOpen && (
+              <div
+                data-testid="statusbar-gateway-menu"
+                role="menu"
+                className="absolute bottom-7 left-0 z-50 min-w-[200px] rounded-md border border-[var(--zv-alias-border-subtle)] bg-[var(--zv-alias-surface-raised)] p-1 shadow-lg"
+              >
+                {gatewaySwitchState.status === 'pending' && (
+                  <div
+                    data-testid="statusbar-gateway-pending"
+                    className="px-2 py-1 text-[10px] text-[var(--zv-alias-text-muted)]"
+                  >
+                    {t('statusbar.item.gatewaySwitcher')}
+                  </div>
+                )}
+                {gatewaySwitchState.status === 'error' && (
+                  <div
+                    data-testid="statusbar-gateway-error"
+                    className="px-2 py-1 text-[10px] text-[var(--zv-alias-text-danger)]"
+                  >
+                    {gatewaySwitchState.rolledBack
+                      ? t('statusbar.error.rolledBack')
+                      : t('statusbar.state.disconnected')}
+                  </div>
+                )}
+                {gatewayEndpoints.length === 0 ? (
+                  <div
+                    data-testid="statusbar-gateway-empty"
+                    className="px-2 py-1 text-[11px] text-[var(--zv-alias-text-muted)]"
+                  >
+                    {t('statusbar.state.unavailable')}
+                  </div>
+                ) : (
+                  gatewayEndpoints.map((endpoint) => (
+                    <button
+                      key={endpoint.id}
+                      type="button"
+                      role="menuitem"
+                      data-testid={`statusbar-gateway-option-${endpoint.id}`}
+                      onClick={() => {
+                        void switchGatewayEndpoint(endpoint.url, endpoint.port);
+                        setGatewayMenuOpen(false);
+                      }}
+                      className={`w-full text-left px-2 py-1 rounded text-[11px] flex items-center justify-between hover:bg-[var(--zv-alias-surface-hover)] ${
+                        gatewayStatus.url === endpoint.url ? 'text-[var(--zv-alias-text-primary)] font-medium' : ''
+                      }`}
+                    >
+                      <span>{endpoint.label}</span>
+                      {gatewayStatus.url === endpoint.url && <Icon name="chrome.check" size={11} />}
+                    </button>
+                  ))
+                )}
+              </div>
+            )}
+          </div>
 
-          <button
-            type="button"
-            data-testid="statusbar-item-profile-switcher"
-            onClick={() => openSettings('general')}
-            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-[var(--zv-alias-surface-hover)] hover:text-[var(--zv-alias-text-primary)]"
-            title={t('settings.tab.general')}
-            aria-label={t('settings.tab.general')}
-          >
-            <span>{gatewayStatus.profileName || t('statusbar.item.profileSwitcher')}</span>
-          </button>
+          <div className="relative">
+            <button
+              type="button"
+              data-testid="statusbar-item-profile-switcher"
+              onClick={() => {
+                setGatewayMenuOpen(false);
+                setProfileMenuOpen((prev) => !prev);
+              }}
+              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-[var(--zv-alias-surface-hover)] hover:text-[var(--zv-alias-text-primary)]"
+              title={t('statusbar.item.profileSwitcher')}
+              aria-label={t('statusbar.item.profileSwitcher')}
+              aria-expanded={profileMenuOpen}
+            >
+              <span>{gatewayStatus.profileName || activeProfileId || t('statusbar.item.profileSwitcher')}</span>
+            </button>
+            {profileMenuOpen && (
+              <div
+                data-testid="statusbar-profile-menu"
+                role="menu"
+                className="absolute bottom-7 left-0 z-50 min-w-[160px] rounded-md border border-[var(--zv-alias-border-subtle)] bg-[var(--zv-alias-surface-raised)] p-1 shadow-lg"
+              >
+                {profileSwitchState.status === 'error' && (
+                  <div
+                    data-testid="statusbar-profile-error"
+                    className="px-2 py-1 text-[10px] text-[var(--zv-alias-text-danger)]"
+                  >
+                    {profileSwitchState.rolledBack
+                      ? t('statusbar.profile.rolledBack')
+                      : t('statusbar.state.unavailable')}
+                  </div>
+                )}
+                {profilesList.map((profile) => {
+                  const isCurrent = (gatewayStatus.profileName || activeProfileId) === profile.id;
+                  return (
+                    <button
+                      key={profile.id}
+                      type="button"
+                      role="menuitem"
+                      data-testid={`statusbar-profile-option-${profile.id}`}
+                      onClick={() => {
+                        void switchActiveProfile(profile.id);
+                        setProfileMenuOpen(false);
+                      }}
+                      className={`w-full text-left px-2 py-1 rounded text-[11px] flex items-center justify-between hover:bg-[var(--zv-alias-surface-hover)] ${
+                        isCurrent ? 'text-[var(--zv-alias-text-primary)] font-medium' : ''
+                      }`}
+                    >
+                      <span>{profile.label}</span>
+                      {isCurrent && <Icon name="chrome.check" size={11} />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
 
           {!isHidden('gateway-health') && (
             <button
               type="button"
               data-testid="statusbar-item-gateway-health"
-              onClick={() => openSettings('providers')}
+              onClick={() => openSettings('gateway')}
               className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-[var(--zv-alias-surface-hover)]"
               title={t('statusbar.item.gatewayHealth')}
             >
@@ -292,19 +430,15 @@ export const Statusbar: React.FC = () => {
             </button>
           )}
 
-          {(() => {
-            const tier = (gatewayStatus as unknown as { tier?: string }).tier;
-            if (isHidden('free-tier') || !tier) return null;
-            return (
-              <span
-                data-testid="statusbar-item-free-tier"
-                className="px-1.5 py-0.5 rounded text-[10px] bg-[var(--zv-alias-surface-sunken)] border border-[var(--zv-alias-border-subtle)]"
-                title={t('statusbar.item.freeTier')}
-              >
-                {tier}
-              </span>
-            );
-          })()}
+          {!isHidden('free-tier') && gatewayStatus.tier && (
+            <span
+              data-testid="statusbar-item-free-tier"
+              className="px-1.5 py-0.5 rounded text-[10px] bg-[var(--zv-alias-surface-sunken)] border border-[var(--zv-alias-border-subtle)]"
+              title={t('statusbar.item.freeTier')}
+            >
+              {gatewayStatus.tier}
+            </span>
+          )}
 
           {!isHidden('workspace-cwd') && activeWorkspace && (
             <button
@@ -335,7 +469,7 @@ export const Statusbar: React.FC = () => {
             <button
               type="button"
               data-testid="statusbar-item-cron"
-              onClick={() => openSettings('general')}
+              onClick={() => openSettings('sessions')}
               className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-[var(--zv-alias-surface-hover)]"
               title={t('statusbar.item.cron')}
             >
@@ -347,7 +481,7 @@ export const Statusbar: React.FC = () => {
             <button
               type="button"
               data-testid="statusbar-item-webhooks"
-              onClick={() => openSettings('general')}
+              onClick={() => openSettings('connections')}
               className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded hover:bg-[var(--zv-alias-surface-hover)]"
               title={t('statusbar.item.webhooks')}
             >
@@ -375,6 +509,30 @@ export const Statusbar: React.FC = () => {
               title={t('statusbar.item.contextUsage')}
             >
               {t('statusbar.label.contextPct', { pct: contextPct })}
+            </span>
+          )}
+
+          {!isHidden('cache-hit-rate') && (
+            <span
+              data-testid="statusbar-item-cache-hit-rate"
+              className="px-1.5 py-0.5 font-mono"
+              title={t('statusbar.item.cacheHitRate')}
+            >
+              {usageTelemetry?.cacheHitRate !== null && usageTelemetry?.cacheHitRate !== undefined
+                ? `${usageTelemetry.cacheHitRate}%`
+                : t('statusbar.state.unavailable')}
+            </span>
+          )}
+
+          {!isHidden('tokens-per-second') && (
+            <span
+              data-testid="statusbar-item-tokens-per-second"
+              className="px-1.5 py-0.5 font-mono"
+              title={t('statusbar.item.tokensPerSecond')}
+            >
+              {usageTelemetry?.tokensPerSecond !== null && usageTelemetry?.tokensPerSecond !== undefined
+                ? `${usageTelemetry.tokensPerSecond} tok/s`
+                : t('statusbar.state.unavailable')}
             </span>
           )}
 

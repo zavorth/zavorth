@@ -28,7 +28,7 @@ export const fa: LocalizationCatalog = overlayOnEnglish({
     "qsProviders": "وضعیت ارائه‌دهنده",
     "qsHome": "خلاصه وضعیت و گام بعدی",
     "qsCapabilities": "فهرست کامل فرمان‌ها",
-    "codeTui": "Code TUI:",
+    "codeTui": "رابط متنی کد (Code TUI):",
     "codeShell": "پوسته کدنویسی (تعاملی)",
     "codeVersion": "نسخه Code TUI",
     "commands": "فرمان‌ها:",
@@ -367,7 +367,8 @@ export const fa: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ تأیید دائمی"
         },
         "reject": "✗ رد"
-      }
+      },
+      "queueTitle": "تأییدهای در انتظار ({count})"
     },
     "selfmod": {
       "apply": {

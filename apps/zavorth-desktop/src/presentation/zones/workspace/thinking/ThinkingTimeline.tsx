@@ -14,15 +14,20 @@ export interface ThinkingTimelineProps {
 }
 
 export const ThinkingTimeline: React.FC<ThinkingTimelineProps> = ({
-  thinkingText = 'Evaluating AST imports and verifying zero-regression invariants for sovereign clean-room desktop architecture...',
-  elapsedSeconds = 3.4,
+  thinkingText,
+  elapsedSeconds,
   isCompleted = true,
-  activeStatusText = 'Thinking...',
+  activeStatusText,
   steps = [],
   isDharmaPulse = false,
 }) => {
   const t = useTranslator();
   const [isThoughtOpen, setIsThoughtOpen] = useState(false);
+  const hasElapsedSeconds =
+    typeof elapsedSeconds === 'number' && Number.isFinite(elapsedSeconds) && elapsedSeconds >= 0;
+  const statusLabel = isCompleted && hasElapsedSeconds
+    ? 'Thought for'
+    : activeStatusText ?? t('chat.bubble.thinking');
 
   return (
     <div className="flex flex-col gap-1 select-none text-[12.5px] py-0.5">
@@ -45,10 +50,13 @@ export const ThinkingTimeline: React.FC<ThinkingTimelineProps> = ({
                 : 'thinking-shimmer font-medium text-zv-primary'
             }`}
           >
-            {isCompleted ? 'Thought for' : activeStatusText}
+            {statusLabel}
           </span>
-          <span className="font-mono text-[11px] text-zv-disabled group-hover:text-zv-primary transition-colors">
-            {elapsedSeconds}{t('common.seconds')}</span>
+          {hasElapsedSeconds && (
+            <span className="font-mono text-[11px] text-zv-disabled group-hover:text-zv-primary transition-colors">
+              {elapsedSeconds}{t('common.seconds')}
+            </span>
+          )}
         </div>
 
         {isThoughtOpen ? (

@@ -1,9 +1,22 @@
 import { QWEN_CONFIG } from "../constants/oauth";
 import { decodeJwt } from "jose";
-import { logger } from '@/shared/utils/logger';export const qwen = {
+import type {
+  ZavorthOAuthTokenResponse,
+  ZavorthProviderAuthHandler,
+} from "../authPlane";
+import { logger } from "../../../shared/utils/logger";
+
+interface QwenTokenResponse extends ZavorthOAuthTokenResponse {
+  resource_url?: string;
+}
+
+export const qwen = {
   config: QWEN_CONFIG,
   flowType: "device_code",
   requestDeviceCode: async (config, codeChallenge) => {
+    if (!codeChallenge) {
+      throw new Error("Qwen OAuth requires a PKCE code challenge.");
+    }
     const response = await fetch(config.deviceCodeUrl, {
       method: "POST",
       headers: {
@@ -26,6 +39,9 @@ import { logger } from '@/shared/utils/logger';export const qwen = {
     return await response.json();
   },
   pollToken: async (config, deviceCode, codeVerifier) => {
+    if (!codeVerifier) {
+      throw new Error("Qwen OAuth requires a PKCE code verifier.");
+    }
     const response = await fetch(config.tokenUrl, {
       method: "POST",
       headers: {
@@ -78,4 +94,4 @@ import { logger } from '@/shared/utils/logger';export const qwen = {
       providerSpecificData: { resourceUrl: tokens.resource_url },
     };
   },
-};
+} satisfies ZavorthProviderAuthHandler<typeof QWEN_CONFIG, QwenTokenResponse>;

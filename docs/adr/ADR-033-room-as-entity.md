@@ -1,8 +1,12 @@
 # ADR: Rooms are entities that route their own messages
 
-- Status: accepted
+- Status: accepted; amended by ADR-037
 - Date: 2026-11-16
 - Author: unification phase (branch `feature/unified-surfaces-core-ui`)
+
+> Amendment (2026-11-23): ADR-037 replaces the original deterministic `auto`
+> heuristic with host-owned semantic evaluation and makes routing asynchronous.
+> The host remains the sole room authority and the client still does not fan out.
 
 ## Context
 
@@ -40,10 +44,10 @@ and `room.assignment` events.
    response shapes do not fit the same frame without making the caller
    guess which shape it got.
 3. **Let the model route the message from the start.**
-   Rejected for this phase: a model decision cannot be explained in one line
-   and costs money on every message. The deterministic policy is auditable
-   and free; content-based routing is the next phase, and it replaces the
-   `auto` heuristic rather than the whole mechanism.
+   Initially rejected: a model decision could not then be explained in one line
+   and costs money on every message. ADR-037 later supersedes this choice for
+   `auto` only, with an injected evaluator, strict output validation, explicit
+   thresholds, bounded inputs, audit rationales and honest model failures.
 4. **A separate `room.send` command plus a pure routing service.**
    Chosen.
 
@@ -55,15 +59,19 @@ and `room.assignment` events.
    exactly what those rooms did before (the client fanned out to every
    member). The migration rewrites the file in place, so the policy is
    explicit from then on.
-2. **One rule, pure and isolated.** `GatewayRoomRoutingService` turns a room
-   plus a message into the recipients and the reason. It has no I/O, no clock
-   and no gateway access: the same room and message always produce the same
-   decision, which is what makes the `room.routed` event worth auditing.
+2. **One routing policy behind an evaluator boundary.** `GatewayRoomRoutingService`
+   turns a room plus a message into recipients and an auditable reason. It has
+   no delivery or gateway access; after ADR-037, its injected semantic evaluator
+   may perform bounded model I/O, so resolution is asynchronous and identical
+   input no longer guarantees an identical decision across model versions.
    - `everyone` - every member answers.
    - `lead` - the leader answers alone. A room without a leader is an error,
      not a reason to answer with everyone.
-   - `auto` - an exact `@<sessionId>` mention wins; without a mention the
-     leader answers; without a leader every member answers.
+   - `auto` - an eligible explicit mention wins; otherwise a semantic evaluator
+     scores eligible candidates. A unique score of at least `0.5` with a `0.1`
+     margin selects one recipient. Valid inconclusive scores retain the
+     leader/everyone fallback; evaluator failure returns an error instead of a
+     lexical or provider fallback.
 3. **`room.send` is the only way to write to a room.** The control socket
    resolves the routing, delivers through the existing chat-send path (one
    member at a time), and answers with the decision plus one outcome per
@@ -84,10 +92,10 @@ and `room.assignment` events.
   desktop and the browser behave the same; the client's local fan-out is
   gone; the room is finally an entity the host can reason about.
 - Negative / honest limitations:
-  - `auto` mentions target member **session ids** (`@session-a`). Sessions
-    have no display name on the wire yet, so a human-friendly mention is not
-    possible without inventing a name mapping. Phase 2 replaces this
-    heuristic with a content-based decision.
+  - `auto` mentions can target an eligible session id, agent id or normalized
+    display name. Unmentioned messages require a configured semantic runtime;
+    model latency/cost and possible routing mistakes are now explicit concerns.
+    Evaluator unavailability fails the request without delivering to members.
   - The operator still cannot pick the policy in the UI. The desktop model
     carries it and the wire API sets it; the picker also needs a leader
     choice, which belongs to the surface-unification phase.
@@ -97,6 +105,6 @@ and `room.assignment` events.
   - The policy vocabulary is declared twice (host union and wire union). The
     wire contract is types only, by design (ADR-032), so the client does not
     validate it at runtime; the host rejects what it does not know.
-- Reversal cost: low to medium. The routing service is pure and isolated,
-  `room.send` is additive, and the old client fan-out could be restored with
-  one branch - but restoring it would bring back the divergence.
+- Reversal cost: low to medium for replacing the evaluator behind its port;
+  high for restoring client fan-out, which would bring back divergence.
+  ADR-037 records provider, transport and persistence replacement costs.

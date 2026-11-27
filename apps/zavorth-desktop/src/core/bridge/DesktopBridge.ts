@@ -75,20 +75,20 @@ export interface DesktopBridge {
 }
 
 class SovereignDesktopBridge implements DesktopBridge {
-  readonly isElectron: boolean;
-  readonly platform: string;
+  get isElectron(): boolean {
+    return typeof window !== 'undefined' && Boolean(window.zavorthDesktop);
+  }
 
-  constructor() {
-    this.isElectron = typeof window !== 'undefined' && Boolean(window.zavorthDesktop);
-    this.platform = typeof window !== 'undefined' ? (window.zavorthDesktop?.platform ?? 'web') : 'web';
+  get platform(): string {
+    return typeof window !== 'undefined' ? (window.zavorthDesktop?.platform ?? 'web') : 'web';
   }
 
   async sendIpc<TResult = unknown, TPayload = unknown>(
     channel: string,
     payload?: TPayload
   ): Promise<TResult> {
-    if (this.isElectron && window.zavorthDesktop) {
-      return (await window.zavorthDesktop.sendIpc(channel, payload)) as TResult;
+    if (this.isElectron && window.zavorthDesktop?.ipcInvoke) {
+      return (await window.zavorthDesktop.ipcInvoke(channel, payload)) as TResult;
     }
     return null as unknown as TResult;
   }
@@ -97,8 +97,8 @@ class SovereignDesktopBridge implements DesktopBridge {
     channel: string,
     callback: (payload: TPayload) => void
   ): () => void {
-    if (this.isElectron && window.zavorthDesktop) {
-      return window.zavorthDesktop.onIpc(channel, (data) => callback(data as TPayload));
+    if (this.isElectron && window.zavorthDesktop?.ipcOn) {
+      return window.zavorthDesktop.ipcOn(channel, (data) => callback(data as TPayload));
     }
     return () => {};
   }

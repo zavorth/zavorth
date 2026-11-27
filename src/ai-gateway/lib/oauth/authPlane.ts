@@ -3,19 +3,58 @@ import { ZAVORTH_OAUTH_LEGACY_ENV_ALIASES } from "./compat/legacyEnvAliases";
 export type ZavorthOAuthFlowType =
   | "authorization_code"
   | "authorization_code_pkce"
-  | "device_code";
+  | "device_code"
+  | "import_token";
 
-export interface ZavorthProviderAuthHandler {
-  config: Record<string, unknown>;
+export interface ZavorthOAuthTokenResponse extends Record<string, unknown> {
+  access_token?: string;
+  refresh_token?: string | null;
+  expires_in?: number | null;
+  scope?: string;
+  id_token?: string;
+  token_type?: string;
+  email?: string;
+  error?: string;
+  error_description?: string;
+  message?: string;
+}
+
+/**
+ * Canonical provider contract. The generic parameters keep each provider's
+ * configuration and token payload typed without weakening the registry-facing
+ * contract to untyped callback arguments.
+ */
+export interface ZavorthProviderAuthHandler<
+  Config extends Record<string, unknown> = Record<string, unknown>,
+  Tokens extends Record<string, unknown> = Record<string, unknown>,
+  Extra extends Record<string, unknown> = Record<string, unknown>,
+> {
+  config: Config;
   flowType: ZavorthOAuthFlowType | string;
   fixedPort?: number;
   callbackPath?: string;
-  buildAuthUrl?: (...args: unknown[]) => string;
-  exchangeToken?: (...args: unknown[]) => Promise<Record<string, unknown>>;
-  requestDeviceCode?: (...args: unknown[]) => Promise<Record<string, unknown>>;
-  pollToken?: (...args: unknown[]) => Promise<{ ok: boolean; data: Record<string, unknown> }>;
-  postExchange?: (...args: unknown[]) => Promise<Record<string, unknown>>;
-  mapTokens: (...args: unknown[]) => Record<string, unknown>;
+  buildAuthUrl?(
+    config: Config,
+    redirectUri: string,
+    state: string,
+    codeChallenge?: string,
+  ): string | null;
+  exchangeToken?(
+    config: Config,
+    code: string,
+    redirectUri: string,
+    codeVerifier?: string | null,
+    state?: string | null,
+  ): Promise<Tokens>;
+  requestDeviceCode?(config: Config, codeChallenge?: string): Promise<Record<string, unknown>>;
+  pollToken?(
+    config: Config,
+    deviceCode: string,
+    codeVerifier?: string | null,
+    extraData?: unknown,
+  ): Promise<{ ok: boolean; data: Tokens }>;
+  postExchange?(tokens: Tokens): Promise<Extra>;
+  mapTokens(tokens: Tokens, extra: Extra | null): Record<string, unknown>;
 }
 
 export interface ZavorthProviderAuthDescriptor {

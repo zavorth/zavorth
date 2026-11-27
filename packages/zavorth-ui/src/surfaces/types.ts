@@ -22,6 +22,7 @@ export type FloatingSurfaceState =
 /** Transition event dispatched to a surface state machine. */
 export type FloatingSurfaceEvent =
   | { readonly type: 'SHOW'; readonly payload?: unknown }
+  | { readonly type: 'RESTORE'; readonly state: 'visible' | 'hidden' }
   | { readonly type: 'ENTERED' }
   | { readonly type: 'HIDE'; readonly reason?: string }
   | { readonly type: 'LEFT' }
@@ -56,6 +57,8 @@ export interface FloatingSurfaceInstance {
   readonly config: FloatingSurfaceConfig;
   getState: () => FloatingSurfaceState;
   show: (payload?: unknown) => void;
+  /** Reconciles an existing native window without issuing window commands. */
+  restore: (state?: 'visible' | 'hidden') => void;
   hide: (reason?: string) => void;
   destroy: () => void;
   subscribe: (listener: FloatingSurfaceTransitionListener) => () => void;

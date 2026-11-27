@@ -26,7 +26,8 @@ export interface FloatingSurfaceWindowSpec {
 
 /** Host controller for floating surface windows (ADR-007: single window owner). */
 export interface FloatingSurfaceWindowController {
-  readonly openSurface: (spec: FloatingSurfaceWindowSpec) => Promise<{ id: string; ok: boolean }>;
+  readonly openSurface: (spec: FloatingSurfaceWindowSpec) => Promise<{ id: string; ok: boolean; error?: string }>;
+  readonly hideSurface?: (id: string) => Promise<void>;
   readonly closeSurface: (id: string) => Promise<void>;
   readonly updateGeometry: (id: string, geometry: { width?: number; height?: number; x?: number; y?: number }) => Promise<void>;
   readonly setAlwaysOnTop: (id: string, alwaysOnTop: boolean) => Promise<void>;

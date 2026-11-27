@@ -43,6 +43,8 @@ describe('Zavorth premium doctor', () => {
       'gateway-connectivity',
       'sqlite-integrity',
     ]));
+    expect(snapshot.checks.find((check) => check.id === 'effect-boundary')?.status).toBe('pass');
+    expect(snapshot.checks.find((check) => check.id === 'zavorthControl')?.status).toBe('pass');
     expect(JSON.stringify(snapshot)).toContain('OPENAI_API_KEY=[redacted]');
     expect(JSON.stringify(snapshot)).not.toContain('sk-secret-value');
     expect(JSON.stringify(snapshot)).not.toContain('telegram-secret');
@@ -61,35 +63,71 @@ describe('Zavorth premium doctor', () => {
 
   it('supports the fix and dry-run flags and reports repair steps', () => {
     const root = createWorkspace();
-    const resultDry = runZavorthDoctorPremium({ projectRoot: root, fix: true, dryRun: true });
+    const repairCalls: Array<boolean | undefined> = [];
+    const dependencies = {
+      bootstrapRepair: {
+        repair: (options: { dryRun?: boolean }) => {
+          repairCalls.push(options.dryRun);
+          const dryRun = options.dryRun === true;
+          return {
+            summary: dryRun ? 'Correction plan generated with 1 safe action(s).' : 'Safe corrections applied.',
+            steps: [{
+              title: 'Install dependencies',
+              status: dryRun ? 'skipped' : 'executed',
+              command: 'npm install',
+              output: dryRun ? 'Dry-run: the safe correction was planned, but not executed.' : 'Dependencies installed.',
+            }],
+          };
+        },
+      },
+      controlAccess: {
+        repair: () => ({
+          ok: true,
+          notes: ['The local token already exists.'],
+        }),
+      },
+    };
+
+    const resultDry = runZavorthDoctorPremium({
+      projectRoot: root,
+      fix: true,
+      dryRun: true,
+      dependencies,
+    });
     expect(resultDry.output).toContain('Starting Doctor Auto-Repair...');
     expect(resultDry.output).toContain('(Dry Run)');
     expect(resultDry.output).toContain('Bootstrap repair:');
-    expect(resultDry.output).toMatch(/Repair local|dashboard token|skipped|Doctor Auto-Repair/i);
+    expect(resultDry.output).toContain('Install dependencies | Status: skipped');
 
-    const resultReal = runZavorthDoctorPremium({ projectRoot: root, fix: true, dryRun: false });
+    const resultReal = runZavorthDoctorPremium({
+      projectRoot: root,
+      fix: true,
+      dryRun: false,
+      dependencies,
+    });
     expect(resultReal.output).toContain('Starting Doctor Auto-Repair...');
     expect(resultReal.output).not.toContain('(Dry Run)');
     expect(resultReal.output).toContain('Bootstrap repair:');
-    expect(resultReal.output).toMatch(/Repair local (?:dashboard|zavorthControl) token \| Status:/);
+    expect(resultReal.output).toContain('Install dependencies | Status: executed');
+    expect(repairCalls).toEqual([true, false]);
   });
 
   function createWorkspace(): string {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-doctor-'));
     tempDirs.push(root);
-    fs.mkdirSync(path.join(root, 'src', 'domain', 'undefined'), { recursive: true });
-    fs.mkdirSync(path.join(root, 'src', 'domain', 'undefined', 'governance'), { recursive: true });
-    fs.mkdirSync(path.join(root, 'src', 'runtime', 'rehearsal'), { recursive: true });
-    fs.mkdirSync(path.join(root, 'src', 'runtime', 'commit'), { recursive: true });
-    fs.mkdirSync(path.join(root, 'src', 'zavorth-control', 'app', '(dashboard)', 'control'), { recursive: true });
+    fs.mkdirSync(path.join(root, 'src', 'domain', 'security'), { recursive: true });
+    fs.mkdirSync(path.join(root, 'src', 'domain', 'ecosystem', 'tools', 'governance'), { recursive: true });
+    fs.mkdirSync(path.join(root, 'src', 'shared', 'runtime', 'rehearsal'), { recursive: true });
+    fs.mkdirSync(path.join(root, 'src', 'shared', 'runtime', 'commit'), { recursive: true });
+    fs.mkdirSync(path.join(root, 'src', 'ai-gateway', 'app', '(zavorthControl)', 'control'), { recursive: true });
     fs.mkdirSync(path.join(root, 'scripts'), { recursive: true });
     fs.mkdirSync(path.join(root, 'docs'), { recursive: true });
     fs.writeFileSync(path.join(root, 'package.json'), '{}', 'utf8');
     fs.writeFileSync(path.join(root, 'src', 'host.ts'), '', 'utf8');
-    fs.writeFileSync(path.join(root, 'src', 'domain', 'undefined', 'EffectPolicyKernel.ts'), '', 'utf8');
-    fs.writeFileSync(path.join(root, 'src', 'domain', 'undefined', 'governance', 'ToolEffectMapper.ts'), '', 'utf8');
-    fs.writeFileSync(path.join(root, 'src', 'runtime', 'rehearsal', 'RehearsalRunner.ts'), '', 'utf8');
-    fs.writeFileSync(path.join(root, 'src', 'runtime', 'commit', 'CommitExecutor.ts'), '', 'utf8');
+    fs.writeFileSync(path.join(root, 'src', 'domain', 'security', 'EffectPolicyKernel.ts'), '', 'utf8');
+    fs.writeFileSync(path.join(root, 'src', 'domain', 'ecosystem', 'tools', 'governance', 'ToolEffectMapper.ts'), '', 'utf8');
+    fs.writeFileSync(path.join(root, 'src', 'shared', 'runtime', 'rehearsal', 'RehearsalRunner.ts'), '', 'utf8');
+    fs.writeFileSync(path.join(root, 'src', 'shared', 'runtime', 'commit', 'CommitExecutor.ts'), '', 'utf8');
     fs.writeFileSync(path.join(root, 'scripts', 'effect-boundary-invariants-check.mjs'), '', 'utf8');
     fs.writeFileSync(path.join(root, 'docs', 'security.md'), '', 'utf8');
     return root;

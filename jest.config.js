@@ -47,6 +47,10 @@ module.exports = {
     '^@zavorth/shared/config/(.*)\\.js$': '<rootDir>/src/shared/config/$1',
     '^@zavorth/shared/config/(.*)$': '<rootDir>/src/shared/config/$1',
     '^@zavorth/shared/config$': '<rootDir>/src/shared/config/index',
+    '^@zavorth/session-url-contract$':
+      '<rootDir>/apps/zavorth-cockpit/packages/session-url-contract/src/index.ts',
+    '^@zavorth/session-url-contract/(.*)$':
+      '<rootDir>/apps/zavorth-cockpit/packages/session-url-contract/src/$1.ts',
     '^@zavorth/shared/(.*)\\.js$': '<rootDir>/apps/shared/src/$1',
     '^@zavorth/shared/(.*)$': '<rootDir>/apps/shared/src/$1',
     '^@zavorth/shared$': '<rootDir>/apps/shared/src/index',

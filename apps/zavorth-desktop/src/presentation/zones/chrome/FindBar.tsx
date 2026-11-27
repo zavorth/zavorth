@@ -4,7 +4,9 @@ import {
   createFindInPageController,
   findBarKeyAction,
   formatFindMatchLabel,
+  type FindInPageController,
   type FindInPagePort,
+  type FindInPageResult,
 } from '@zavorth/core';
 import { Icon, useTranslator } from '@zavorth/ui';
 import {
@@ -13,7 +15,6 @@ import {
   findBarQueryStore,
   setFindBarQuery,
 } from '@/core/shell/LayoutBus';
-import type { FindInPageResult } from '@zavorth/core';
 
 function createDesktopFindPort(): FindInPagePort {
   return {
@@ -36,6 +37,20 @@ export interface FindBarProps {
   readonly port?: FindInPagePort;
 }
 
+interface InertSnapshot {
+  readonly active: boolean;
+  readonly hadFocus: boolean;
+  readonly selectionStart: number | null;
+  readonly selectionEnd: number | null;
+}
+
+const INACTIVE_INERT: InertSnapshot = {
+  active: false,
+  hadFocus: false,
+  selectionStart: null,
+  selectionEnd: null,
+};
+
 export const FindBar: React.FC<FindBarProps> = ({ port }) => {
   const t = useTranslator();
   const isOpen = useStore(findBarOpenStore);
@@ -45,48 +60,117 @@ export const FindBar: React.FC<FindBarProps> = ({ port }) => {
     count: 0,
   });
   const inputRef = useRef<HTMLInputElement>(null);
+  const isOpenRef = useRef(isOpen);
+  isOpenRef.current = isOpen;
+  type FindInPageState = ReturnType<FindInPageController['getState']>;
+  const pendingOpenFocusRef = useRef(false);
+  const inertSnapshotRef = useRef<InertSnapshot>(INACTIVE_INERT);
+  const onStateChangeRef = useRef<(state: FindInPageState) => void>(() => {});
+  const canNavigate = Boolean(query.trim()) && match.count > 0;
 
   const controller = useMemo(
-    () => createFindInPageController(port ?? createDesktopFindPort()),
+    () =>
+      createFindInPageController(port ?? createDesktopFindPort(), {
+        onStateChange: (state) => onStateChangeRef.current(state),
+        scheduleTimeout: (callback, ms) => {
+          const timerId = window.setTimeout(callback, ms);
+          return () => window.clearTimeout(timerId);
+        },
+      }),
     [port],
   );
+
+  onStateChangeRef.current = (state: FindInPageState) => {
+    setMatch({ ordinal: state.ordinal, count: state.count });
+
+    const input = inputRef.current;
+    if (state.searching) {
+      if (!input) return;
+      const hadFocusNow = document.activeElement === input;
+      if (!inertSnapshotRef.current.active) {
+        inertSnapshotRef.current = {
+          active: true,
+          hadFocus: hadFocusNow,
+          selectionStart: input.selectionStart,
+          selectionEnd: input.selectionEnd,
+        };
+        input.inert = true;
+      } else if (hadFocusNow) {
+        inertSnapshotRef.current = {
+          active: true,
+          hadFocus: true,
+          selectionStart: input.selectionStart,
+          selectionEnd: input.selectionEnd,
+        };
+      }
+      return;
+    }
+
+    if (inertSnapshotRef.current.active) {
+      const snapshot = inertSnapshotRef.current;
+      inertSnapshotRef.current = INACTIVE_INERT;
+      if (input) {
+        input.inert = false;
+        if (
+          (snapshot.hadFocus || pendingOpenFocusRef.current) &&
+          input.isConnected &&
+          isOpenRef.current
+        ) {
+          input.focus({ preventScroll: true });
+          if (pendingOpenFocusRef.current) {
+            pendingOpenFocusRef.current = false;
+            input.select();
+          } else if (snapshot.selectionStart !== null && snapshot.selectionEnd !== null) {
+            input.setSelectionRange(snapshot.selectionStart, snapshot.selectionEnd);
+          }
+        }
+      }
+    }
+  };
 
   useEffect(() => {
     if (!isOpen) return;
     const unsubscribe = window.zavorthDesktop?.onFoundInPage?.((result: FindInPageResult) => {
-      setMatch({
-        ordinal: result.matches > 0 ? result.activeMatchOrdinal : 0,
-        count: result.matches,
-      });
+      controller.applyResult(result);
     });
     return () => {
       unsubscribe?.();
     };
-  }, [isOpen]);
+  }, [isOpen, controller]);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      pendingOpenFocusRef.current = false;
+      return;
+    }
+    pendingOpenFocusRef.current = true;
     const rafId = requestAnimationFrame(() => {
-      inputRef.current?.focus();
-      inputRef.current?.select();
+      const input = inputRef.current;
+      if (!input || input.inert) return;
+      pendingOpenFocusRef.current = false;
+      input.focus();
+      input.select();
     });
     return () => cancelAnimationFrame(rafId);
   }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) {
+      inertSnapshotRef.current = INACTIVE_INERT;
+      if (inputRef.current?.inert) inputRef.current.inert = false;
       setMatch({ ordinal: 0, count: 0 });
-      void controller.close();
+      void controller.close().catch(() => {});
       return;
     }
-    if (!query.trim()) {
-      setMatch({ ordinal: 0, count: 0 });
-    }
-    void controller.setQuery(query);
+    setMatch({ ordinal: 0, count: 0 });
+    void controller.setQuery(query).catch(() => {});
   }, [isOpen, query, controller]);
 
   const handleClose = (): void => {
-    void controller.close();
+    pendingOpenFocusRef.current = false;
+    inertSnapshotRef.current = INACTIVE_INERT;
+    if (inputRef.current?.inert) inputRef.current.inert = false;
+    void controller.close().catch(() => {});
     setMatch({ ordinal: 0, count: 0 });
     closeFindBar();
   };
@@ -108,10 +192,10 @@ export const FindBar: React.FC<FindBarProps> = ({ port }) => {
 
       if (action === 'close') {
         handleClose();
-      } else if (action === 'next') {
-        void controller.next();
-      } else if (action === 'previous') {
-        void controller.previous();
+      } else if (action === 'next' && canNavigate) {
+        void controller.next().catch(() => {});
+      } else if (action === 'previous' && canNavigate) {
+        void controller.previous().catch(() => {});
       }
     };
 
@@ -119,7 +203,7 @@ export const FindBar: React.FC<FindBarProps> = ({ port }) => {
     return () => {
       window.removeEventListener('keydown', handleCaptureKeyDown, { capture: true });
     };
-  }, [isOpen, controller]);
+  }, [isOpen, controller, canNavigate]);
 
   if (!isOpen) {
     return null;
@@ -146,15 +230,17 @@ export const FindBar: React.FC<FindBarProps> = ({ port }) => {
         data-testid="find-bar-count"
         className="text-[11px] font-mono text-[var(--zv-alias-text-muted)] min-w-[34px] text-center"
       >
-        {formatFindMatchLabel(match.ordinal, match.count)}
+        {query.trim() ? formatFindMatchLabel(match.ordinal, match.count) : ''}
       </span>
       <button
         type="button"
         data-testid="find-bar-prev"
         onClick={() => {
-          void controller.previous();
+          if (canNavigate) {
+            void controller.previous().catch(() => {});
+          }
         }}
-        disabled={match.count === 0}
+        disabled={!canNavigate}
         className="p-1 rounded text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)] hover:bg-[var(--zv-alias-surface-hover)] disabled:opacity-40"
         aria-label={t('findBar.previousMatch')}
       >
@@ -164,9 +250,11 @@ export const FindBar: React.FC<FindBarProps> = ({ port }) => {
         type="button"
         data-testid="find-bar-next"
         onClick={() => {
-          void controller.next();
+          if (canNavigate) {
+            void controller.next().catch(() => {});
+          }
         }}
-        disabled={match.count === 0}
+        disabled={!canNavigate}
         className="p-1 rounded text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)] hover:bg-[var(--zv-alias-surface-hover)] disabled:opacity-40"
         aria-label={t('findBar.nextMatch')}
       >

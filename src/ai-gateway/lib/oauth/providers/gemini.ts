@@ -1,6 +1,15 @@
 import { GEMINI_CONFIG } from "../constants/oauth";
+import type {
+  ZavorthOAuthTokenResponse,
+  ZavorthProviderAuthHandler,
+} from "../authPlane";
 import { asErrorLike } from '../../../../utils/errorLike';
-import { logger } from "@/shared/utils/logger";
+import { logger } from "../../../shared/utils/logger";
+
+interface GeminiPostExchange extends Record<string, unknown> {
+  userInfo: { email?: string };
+  projectId: string;
+}
 
 export const gemini = {
   config: GEMINI_CONFIG,
@@ -99,4 +108,8 @@ export const gemini = {
     email: extra?.userInfo?.email,
     projectId: extra?.projectId,
   }),
-};
+} satisfies ZavorthProviderAuthHandler<
+  typeof GEMINI_CONFIG,
+  ZavorthOAuthTokenResponse,
+  GeminiPostExchange
+>;

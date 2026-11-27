@@ -34,7 +34,6 @@ import {
   selectedGroupIdStore,
   pinnedBotIdsStore,
   togglePinBot,
-  spawnBotGroupSession,
   openProjectInTerminal,
   openProjectInExplorer,
   updateActiveWorkspace,
@@ -44,7 +43,19 @@ import {
   openSurface,
 } from '@/core/shell/SurfaceBus';
 import { openSettings } from '@/core/settings/SettingsBus';
-import { createGatewayGroup, openGroupChatSession } from '@/core/gateway/GatewayStores';
+import {
+  $activeCodexId,
+  $codices,
+  deleteCodex,
+  openCreateCodexView,
+  selectCodex,
+} from '@/store/codex';
+import {
+  activeGroupIdStore,
+  closeChatSession,
+  createGatewayGroup,
+  openGroupChatSession,
+} from '@/core/gateway/GatewayStores';
 import { ProjectContextMenu } from './ProjectContextMenu';
 import { DisplayOptionsPopover } from './DisplayOptionsPopover';
 import { BotForgeModal } from '@/presentation/zones/bots/BotForgeModal';
@@ -66,11 +77,29 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
   const botGroups = useStore(botGroupsStore);
   const selectedGroupId = useStore(selectedGroupIdStore);
   const pinnedBotIds = useStore(pinnedBotIdsStore);
+  const codices = useStore($codices);
+  const activeCodexId = useStore($activeCodexId);
 
   const [activeContextMenuProjectId, setActiveContextMenuProjectId] = useState<string | null>(null);
   const [contextMenuTop, setContextMenuTop] = useState(200);
   const [isForgeModalOpen, setIsForgeModalOpen] = useState(false);
   const [displayOptionsTrigger, setDisplayOptionsTrigger] = useState<HTMLButtonElement | null>(null);
+
+  const openGroupRoom = (groupId: string): void => {
+    const group = (botGroups ?? []).find((candidate) => candidate.id === groupId);
+    if (!group) return;
+
+    selectedGroupIdStore.set(group.id);
+    selectedBotIdStore.set(null);
+    openSurface('workspace');
+
+    // The room id is the group id. Member session ids are passed separately so
+    // no member can accidentally become the room's identity.
+    if (activeGroupIdStore.get() !== group.id) {
+      openGroupChatSession(group.id, group.memberIds);
+    }
+    activeSessionIdStore.set(group.id);
+  };
 
   const mappedSessions: readonly SessionSummary[] = useMemo(() => {
     return sessions.map((s) => {
@@ -168,12 +197,15 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
             openSurface('workspace');
             const currentActiveId = activeSessionIdStore.get();
             const isBot = botSessionsStore.get().some((b: { id: string }) => b.id === currentActiveId);
-            if (isBot) {
+            const isGroup = activeGroupIdStore.get() !== null;
+            if (isBot || isGroup) {
               const normalSessions = sessionsStore.get();
-              if (normalSessions.length > 0) {
-                activeSessionIdStore.set(normalSessions[0].id);
+              const nextSession = normalSessions[0];
+              if (nextSession) {
+                setActiveSession(nextSession.id);
               } else {
                 activeSessionIdStore.set('');
+                closeChatSession();
               }
             }
           } else if (tab === 'bots') {
@@ -205,24 +237,17 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
           void spawnBotSession(id);
         }}
         onSelectGroup={(groupId) => {
-          selectedGroupIdStore.set(groupId);
-          selectedBotIdStore.set(null);
-          openSurface('workspace');
-          const group = (botGroups ?? []).find((g) => g.id === groupId);
-          if (group && group.memberIds.length > 0) {
-            // Gateway group: open a real room whose messages reach every member.
-            openGroupChatSession(group.id, group.memberIds);
-          } else {
-            void spawnBotGroupSession(groupId);
-          }
+          openGroupRoom(groupId);
         }}
         onSpawnBotSession={(id) => {
-          if (id.startsWith('bot-group-') || botGroups.some((g) => g.id === id)) {
-            const grpId = id.replace(/^bot-group-/, '');
-            selectedGroupIdStore.set(grpId);
-            selectedBotIdStore.set(null);
-            openSurface('workspace');
-            void spawnBotGroupSession(grpId);
+          const exactGroup = botGroups.find((group) => group.id === id);
+          const legacyGroupId = id.startsWith('bot-group-') ? id.replace(/^bot-group-/, '') : null;
+          const legacyGroup = legacyGroupId
+            ? botGroups.find((group) => group.id === legacyGroupId)
+            : undefined;
+          const group = exactGroup ?? legacyGroup;
+          if (group) {
+            openGroupRoom(group.id);
           } else {
             setSelectedBotId(id);
             selectedGroupIdStore.set(null);
@@ -271,6 +296,18 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({ onToggleCollapse }) =>
         onOpenMarketplace={() => openSurface('marketplace')}
         isMarketplaceActive={activeSurface === 'marketplace'}
         onOpenSettings={() => openSettings()}
+        codices={codices}
+        activeCodexId={activeCodexId}
+        isCodexActive={activeSurface === 'codex'}
+        onCreateCodex={() => {
+          openCreateCodexView();
+          openSurface('codex');
+        }}
+        onSelectCodex={(id) => {
+          selectCodex(id);
+          openSurface('codex');
+        }}
+        onDeleteCodex={deleteCodex}
         onOpenDisplayOptions={(trigger) =>
           setDisplayOptionsTrigger((current) => (current === trigger ? null : trigger))
         }

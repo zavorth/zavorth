@@ -11,6 +11,13 @@ import {
   openFilesStore,
   activeFileStore,
   workspaceDiffStore,
+  fileTreeErrorStore,
+  fileOpenErrorStore,
+  fileSaveErrorStore,
+  workspaceDiffErrorStore,
+  workspaceDiffUnavailableStore,
+  openFileInEditor,
+  saveFileInEditor,
 } from '../src/core/workspace/WorkspaceFilesBus';
 import { ChangesPane } from '../src/presentation/zones/workspace/ChangesPane';
 import { FilesPane } from '../src/presentation/zones/workspace/FilesPane';
@@ -40,6 +47,11 @@ describe('R5: Honest Workspace Rail Empty States & Zero Fabricated Data', () => 
     openFilesStore.set([]);
     activeFileStore.set(null);
     workspaceDiffStore.set(null);
+    fileTreeErrorStore.set(null);
+    fileOpenErrorStore.set(null);
+    fileSaveErrorStore.set(null);
+    workspaceDiffErrorStore.set(null);
+    workspaceDiffUnavailableStore.set(false);
   });
 
   afterEach(() => {
@@ -53,17 +65,64 @@ describe('R5: Honest Workspace Rail Empty States & Zero Fabricated Data', () => 
     expect(workspaceDiffStore.get()).toBeNull();
   });
 
-  it('ChangesPane renders honest empty state via t() when diff is null or empty', () => {
+  it('ChangesPane never shows Working tree clean when diff is null or unavailable, and shows error + retry on failure', () => {
     const view = renderNode(
       <I18nProvider locale="en">
         <ChangesPane />
       </I18nProvider>,
     );
 
+    // Outside Electron, loadWorkspaceDiff marks unavailable -> must NOT say Working tree clean
+    expect(view.container.querySelector('[data-testid="changes-unavailable"]')).not.toBeNull();
+    expect(view.container.textContent).not.toContain('Working tree clean');
+
+    // Simulate real diff failure
+    act(() => {
+      workspaceDiffUnavailableStore.set(false);
+      workspaceDiffErrorStore.set('git diff exited with code 128');
+    });
+    expect(view.container.querySelector('[data-testid="changes-error"]')?.textContent).toContain(
+      'git diff exited with code 128',
+    );
+    expect(view.container.querySelector('[data-testid="changes-retry-btn"]')).not.toBeNull();
+    expect(view.container.textContent).not.toContain('Working tree clean');
+
+    // Legitimate empty diff shows Working tree clean
+    act(() => {
+      workspaceDiffErrorStore.set(null);
+      workspaceDiffStore.set({ branch: 'main', totalAdditions: 0, totalDeletions: 0, files: [] });
+    });
+    expect(view.container.querySelector('[data-testid="changes-clean"]')).not.toBeNull();
     expect(view.container.textContent).toContain('Working tree clean');
-    expect(view.container.textContent).toContain('Zero uncommitted changes detected');
     expect(view.container.textContent).not.toContain('README.md');
-    expect(view.container.textContent).not.toContain('styles.css');
+    view.unmount();
+  });
+
+  it('openFileInEditor and saveFileInEditor fail honestly without fabricating placeholder content', async () => {
+    await openFileInEditor({ path: '/missing/secret.bin', relativePath: 'secret.bin' });
+    expect(openFilesStore.get()).toEqual([]);
+    expect(activeFileStore.get()).toBeNull();
+    expect(fileOpenErrorStore.get()).toContain('secret.bin');
+
+    const saved = await saveFileInEditor('/missing/secret.bin', 'data');
+    expect(saved).toBe(false);
+    expect(fileSaveErrorStore.get()).toContain('secret.bin');
+
+    const view = renderNode(
+      <I18nProvider locale="en">
+        <FilesPane />
+      </I18nProvider>,
+    );
+    act(() => {
+      fileTreeErrorStore.set('Permission denied reading directory');
+    });
+    expect(view.container.querySelector('[data-testid="files-tree-error"]')?.textContent).toContain(
+      'Permission denied reading directory',
+    );
+    expect(view.container.querySelector('[data-testid="files-tree-retry"]')).not.toBeNull();
+    expect(view.container.querySelector('[data-testid="files-open-error"]')?.textContent).toContain(
+      'secret.bin',
+    );
     view.unmount();
   });
 

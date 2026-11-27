@@ -9,13 +9,15 @@ import {
 interface WindowFindSession {
   readonly cleanup: () => void;
   lastQuery: string;
+  latestRequestId: number;
 }
 
 const windowSessions = new Map<number, WindowFindSession>();
 
 /**
  * Attaches a `found-in-page` listener to a specific BrowserWindow and forwards
- * native match ordinals/counts back to that window's renderer.
+ * native match ordinals/counts back to that window's renderer, suppressing
+ * stale events after the session has been cleared/stopped.
  */
 export function registerFindInPageWindow(window: BrowserWindow): () => void {
   const webContents = window.webContents;
@@ -23,6 +25,13 @@ export function registerFindInPageWindow(window: BrowserWindow): () => void {
 
   const onFoundInPage = (_event: Electron.Event, result: Electron.Result): void => {
     if (window.isDestroyed() || webContents.isDestroyed()) return;
+    const session = windowSessions.get(webContentsId);
+    if (session && !session.lastQuery.trim()) {
+      return;
+    }
+    if (session && session.latestRequestId > 0 && result.requestId !== session.latestRequestId) {
+      return;
+    }
     const payload: FindInPageResult = {
       requestId: result.requestId,
       activeMatchOrdinal: result.activeMatchOrdinal,
@@ -42,7 +51,7 @@ export function registerFindInPageWindow(window: BrowserWindow): () => void {
   };
 
   window.once('closed', cleanup);
-  windowSessions.set(webContentsId, { cleanup, lastQuery: '' });
+  windowSessions.set(webContentsId, { cleanup, lastQuery: '', latestRequestId: 0 });
 
   return cleanup;
 }
@@ -53,6 +62,24 @@ function resolveSenderWindow(event: IpcMainInvokeEvent): BrowserWindow | null {
     return null;
   }
   return win;
+}
+
+function dispatchNativeFind(
+  win: BrowserWindow,
+  query: string,
+  nativeOptions: Electron.FindInPageOptions,
+): number {
+  const session = windowSessions.get(win.webContents.id);
+  if (session) {
+    session.lastQuery = query;
+    // Reset before invoking findInPage so a synchronous mock event is never filtered against an old ID.
+    session.latestRequestId = 0;
+  }
+  const requestId = win.webContents.findInPage(query, nativeOptions);
+  if (session && Number.isFinite(requestId) && requestId > 0) {
+    session.latestRequestId = requestId;
+  }
+  return requestId;
 }
 
 /**
@@ -68,17 +95,20 @@ export function registerFindInPageHandlers(): () => void {
       const query = typeof text === 'string' ? text : '';
       const session = windowSessions.get(win.webContents.id);
       if (!query.trim()) {
-        if (session) session.lastQuery = '';
+        if (session) {
+          session.lastQuery = '';
+          session.latestRequestId = 0;
+        }
         win.webContents.stopFindInPage('clearSelection');
         return 0;
       }
 
-      if (session) session.lastQuery = query;
-      return win.webContents.findInPage(query, {
+      const nativeOptions: Electron.FindInPageOptions = {
         forward: options?.forward ?? true,
-        findNext: options?.findNext ?? false,
         matchCase: options?.matchCase ?? false,
-      });
+        ...(options?.findNext ? { findNext: true } : {}),
+      };
+      return dispatchNativeFind(win, query, nativeOptions);
     },
   );
 
@@ -90,8 +120,7 @@ export function registerFindInPageHandlers(): () => void {
       const session = windowSessions.get(win.webContents.id);
       const query = typeof text === 'string' && text.length > 0 ? text : (session?.lastQuery ?? '');
       if (!query.trim()) return 0;
-      if (session) session.lastQuery = query;
-      return win.webContents.findInPage(query, { forward: true, findNext: true });
+      return dispatchNativeFind(win, query, { forward: true, findNext: true });
     },
   );
 
@@ -103,8 +132,7 @@ export function registerFindInPageHandlers(): () => void {
       const session = windowSessions.get(win.webContents.id);
       const query = typeof text === 'string' && text.length > 0 ? text : (session?.lastQuery ?? '');
       if (!query.trim()) return 0;
-      if (session) session.lastQuery = query;
-      return win.webContents.findInPage(query, { forward: false, findNext: true });
+      return dispatchNativeFind(win, query, { forward: false, findNext: true });
     },
   );
 
@@ -114,7 +142,10 @@ export function registerFindInPageHandlers(): () => void {
       const win = resolveSenderWindow(event);
       if (!win) return;
       const session = windowSessions.get(win.webContents.id);
-      if (session) session.lastQuery = '';
+      if (session) {
+        session.lastQuery = '';
+        session.latestRequestId = 0;
+      }
       win.webContents.stopFindInPage(action ?? 'clearSelection');
     },
   );

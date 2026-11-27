@@ -1,5 +1,37 @@
 import { ipcMain, IpcMainInvokeEvent, BrowserWindow } from 'electron';
 import { resolveGatewayConnectionProfile } from './ConnectionProfile.js';
+import { dispatchGatewayRpc, type GatewayRpcRequest } from './GatewayRpcRouter.js';
+import { issueGatewayRealtimeTicket } from './GatewayRealtimeTicket.js';
+import {
+  loadDesktopProfileRegistry,
+  saveDesktopProfileRegistry,
+  type DesktopGatewayProfile,
+  type DesktopProfileRegistry,
+} from './DesktopProfileRegistry.js';
+import {
+  ProfileBackendManager,
+  type ProfileBackendLauncher,
+} from './ProfileBackendManager.js';
+import {
+  createBackendPoolManager,
+  stopManagedPoolProcess,
+  waitForManagedPoolProcessExit,
+  type BackendPoolManager,
+  type ManagedPoolProcess,
+} from '../BackendPoolManager.js';
+import {
+  IPC_CHANNELS,
+  type GatewayEndpointDescriptor,
+  type GatewayEndpointProbeResult,
+  type GatewaySwitchRequest,
+  type GatewaySwitchResult,
+  type GatewayStatusPayload,
+  type ProfileDescriptor,
+  type ProfileEnsureBackendRequest,
+  type ProfileEnsureBackendResult,
+  type ProfileSwitchResult,
+  type ProfileUpsertRequest,
+} from '../IpcContracts.js';
 import {
   createGatewayClient,
   WsTransport,
@@ -64,6 +96,8 @@ const GATEWAY_IPC_CHANNELS = {
   GET_STATE: 'gateway:get-state',
   WAIT_UNTIL_READY: 'gateway:wait-until-ready',
   GET_CAPABILITIES: 'gateway:get-capabilities',
+  CALL: 'gateway:call',
+  REALTIME_TICKET: 'gateway:realtime-ticket',
 
   // Sessions
   SESSION_CREATE: 'gateway:session-create',
@@ -103,6 +137,7 @@ const GATEWAY_IPC_CHANNELS = {
   // Events (main -> renderer)
   EVENT: 'gateway:event',
   SERVER_REQUEST: 'gateway:server-request',
+  SERVER_RESPONSE: 'gateway:server-response',
   STATE_CHANGE: 'gateway:state-change',
 } as const;
 
@@ -114,204 +149,737 @@ let gatewayClient: GatewayClient | null = null;
 let isInitialized = false;
 let gatewayTransport: WsTransport | null = null;
 
-export function initializeGatewayIpcBridge(mainWindow: BrowserWindow): () => void {
+function normalizeTransportSessionId(payload: unknown): unknown {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    return payload;
+  }
+  const record = payload as Record<string, unknown>;
+  if (typeof record.sessionId !== 'string' && typeof record.session_id === 'string') {
+    const { session_id: sessionId, ...rest } = record;
+    return { ...rest, sessionId };
+  }
+  return payload;
+}
+
+export interface GatewayIpcBridgeOptions {
+  readonly backendPool?: BackendPoolManager<ManagedPoolProcess>;
+  readonly profileLauncher?: ProfileBackendLauncher;
+}
+
+export function initializeGatewayIpcBridge(
+  mainWindow: BrowserWindow,
+  options?: GatewayIpcBridgeOptions,
+): () => void {
   if (isInitialized) {
     return () => {};
   }
 
   isInitialized = true;
 
+  const ownsBackendPool = !options?.backendPool;
+  const backendPool =
+    options?.backendPool ??
+    createBackendPoolManager<ManagedPoolProcess>({
+      stopChild: stopManagedPoolProcess,
+      waitForExit: waitForManagedPoolProcessExit,
+    });
+  const profileBackendManager = new ProfileBackendManager(backendPool, options?.profileLauncher);
+
   // Create WebSocket transport to gateway.
   // The control WebSocket lives on the Gateway host (default port 18789), not
   // on the AI gateway web app — the environment, then the stored connection
   // file, then the default decide which one this desktop talks to.
   const connectionProfile = resolveGatewayConnectionProfile();
-  gatewayTransport = new WsTransport({
-    clientId: `zavorth-main-${Date.now()}`,
-    url: connectionProfile.url,
-    ...(connectionProfile.token ? { token: connectionProfile.token } : {}),
-    onStateChange: (state: ConnectionState) => {
-      // Forward state changes to renderer if needed
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send('gateway:state-change', { state });
-      }
-    },
-    onEvent: (name: string, payload: unknown) => {
-      // Forward events to renderer
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send('gateway:event', { name, payload });
-      }
-    },
-    onServerRequest: async (method: string, params: unknown): Promise<unknown> => {
-      // Handle server requests (approvals, etc.) by forwarding to renderer
-      // For now, return a default response
-      console.warn(`[GatewayIpcBridge] Server request ${method} not handled`);
-      return {};
-    },
+  let profileRegistry: DesktopProfileRegistry = loadDesktopProfileRegistry(connectionProfile);
+  let activeConnection = profileRegistry.profiles.find(
+    (profile) => profile.id === profileRegistry.activeProfileId,
+  ) ?? profileRegistry.profiles[0];
+  activeGatewayConnection = activeConnection;
+  let activeUrl = activeConnection.url;
+  let activeProfileId = activeConnection.id;
+  let serverRequestSequence = 0;
+  let connectionMutationSequence = 0;
+  const pendingServerRequests = new Map<string, {
+    resolve: (value: unknown) => void;
+    reject: (error: Error) => void;
+  }>();
+
+  ipcMain.handle(GATEWAY_IPC_CHANNELS.SERVER_RESPONSE, (_event, response: {
+    requestId: string;
+    result?: unknown;
+    error?: { message?: string };
+  }) => {
+    const pending = pendingServerRequests.get(response.requestId);
+    if (!pending) throw new Error('Unknown or expired gateway server request');
+    pendingServerRequests.delete(response.requestId);
+    if (response.error) pending.reject(new Error(response.error.message || 'Renderer rejected the request'));
+    else pending.resolve(response.result);
+    return { ok: true };
   });
 
-  // Create gateway client using WebSocket transport
-  gatewayClient = createGatewayClient(gatewayTransport);
+  const registeredEndpoints: GatewayEndpointDescriptor[] = profileRegistry.profiles.map((profile) => ({
+    id: `profile-${profile.id}`,
+    label: profile.label,
+    url: profile.url,
+    port: (() => {
+      try {
+        const parsed = new URL(profile.url);
+        return parsed.port ? Number(parsed.port) : 0;
+      } catch {
+        return 0;
+      }
+    })(),
+    isDefault: profile.isDefault,
+  }));
+
+  const registeredProfiles: ProfileDescriptor[] = profileRegistry.profiles.map((profile) => ({
+    id: profile.id,
+    label: profile.label,
+    url: profile.url,
+    ...(profile.kind ? { kind: profile.kind } : {}),
+    ...(profile.managedLocal ? { managedLocal: profile.managedLocal } : {}),
+    isDefault: profile.isDefault,
+  }));
+  profileBackendManager.syncRemoteProfiles(profileRegistry.profiles);
+
+  const buildTransport = (
+    profile: DesktopGatewayProfile,
+    options?: { readonly connectTimeoutMs?: number; readonly onState?: (state: ConnectionState) => void },
+  ) => {
+    const transport = new WsTransport({
+      clientId: `zavorth-main-${Date.now()}`,
+      url: profile.url,
+      ...(typeof options?.connectTimeoutMs === 'number' ? { connectTimeout: options.connectTimeoutMs } : {}),
+      ...(profile.token ? { token: profile.token } : {}),
+      onStateChange: (state: ConnectionState) => {
+        options?.onState?.(state);
+        if (state === 'connected') {
+          profileBackendManager.touchProfile(profile);
+        }
+        if (gatewayTransport === transport && mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send('gateway:state-change', { state });
+        }
+      },
+      onEvent: (name: string, payload: unknown) => {
+        profileBackendManager.touchProfile(profile);
+        if (gatewayTransport === transport && mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.webContents.send('gateway:event', {
+            name,
+            payload: normalizeTransportSessionId(payload),
+          });
+        }
+      },
+      onServerRequest: async (method: string, params: unknown): Promise<unknown> => {
+        profileBackendManager.touchProfile(profile);
+        if (gatewayTransport !== transport) {
+          throw new Error('The gateway connection is no longer active');
+        }
+        if (mainWindow.isDestroyed() || mainWindow.webContents.isDestroyed()) {
+          throw new Error('The main workspace cannot answer gateway server requests');
+        }
+        serverRequestSequence += 1;
+        const requestId = `main-server-request-${Date.now()}-${serverRequestSequence}`;
+        return new Promise((resolve, reject) => {
+          const timeout = setTimeout(() => {
+            pendingServerRequests.delete(requestId);
+            reject(new Error(`Renderer request timed out: ${method}`));
+          }, 60_000);
+          if (typeof (timeout as { unref?: () => void }).unref === 'function') {
+            (timeout as { unref: () => void }).unref();
+          }
+          pendingServerRequests.set(requestId, {
+            resolve: (value) => { clearTimeout(timeout); resolve(value); },
+            reject: (error) => { clearTimeout(timeout); reject(error); },
+          });
+          mainWindow.webContents.send(GATEWAY_IPC_CHANNELS.SERVER_REQUEST, {
+            requestId,
+            method,
+            params,
+          });
+        });
+      },
+    });
+    return { transport, client: createGatewayClient(transport) };
+  };
+
+  const initial = buildTransport(activeConnection);
+  gatewayTransport = initial.transport;
+  gatewayClient = initial.client;
+
+  const currentConnectionStatus = (ready?: GatewayReadyPayload): GatewayStatusPayload => {
+    const connected = gatewayClient?.state === 'connected';
+    let activePort = 0;
+    try {
+      activePort = Number(new URL(activeUrl).port) || 0;
+    } catch {
+      activePort = 0;
+    }
+    return {
+      connected,
+      url: activeUrl,
+      activePort,
+      mode: connected ? 'live-gateway' : 'disconnected',
+      profileName: activeProfileId,
+      ...(ready?.capabilities?.protocolVersion
+        ? { serverVersion: String(ready.capabilities.protocolVersion) }
+        : {}),
+    };
+  };
+
+  const rejectPendingServerRequests = (reason: string): void => {
+    for (const pending of pendingServerRequests.values()) {
+      pending.reject(new Error(reason));
+    }
+    pendingServerRequests.clear();
+  };
+
+  const activateConnection = async (
+    nextConnection: DesktopGatewayProfile,
+    nextRegistry: DesktopProfileRegistry,
+  ): Promise<GatewayReadyPayload> => {
+    const operation = ++connectionMutationSequence;
+    let rejectEarly: ((err: Error) => void) | null = null;
+    const candidate = buildTransport(nextConnection, {
+      connectTimeoutMs: 1800,
+      onState: (state) => {
+        if (rejectEarly && (state === 'reconnecting' || state === 'failed')) {
+          rejectEarly(new Error(`Gateway connection failed (${state})`));
+        }
+      },
+    });
+    let stepTimer: ReturnType<typeof setTimeout> | null = null;
+    const raceBounded = async <T>(promise: Promise<T>, label: string): Promise<T> => {
+      return Promise.race([
+        promise,
+        new Promise<never>((_, reject) => {
+          rejectEarly = reject;
+          stepTimer = setTimeout(() => reject(new Error(label)), 1800);
+          if (typeof (stepTimer as { unref?: () => void }).unref === 'function') {
+            stepTimer.unref();
+          }
+        }),
+      ]).finally(() => {
+        rejectEarly = null;
+        if (stepTimer) {
+          clearTimeout(stepTimer);
+          stepTimer = null;
+        }
+      });
+    };
+
+    try {
+      await raceBounded(candidate.transport.connect(), 'Gateway connect timed out');
+      const ready = await raceBounded(candidate.client.waitUntilReady(), 'Gateway readiness timed out');
+      if (!ready) throw new Error('Gateway readiness was not announced');
+      if (operation !== connectionMutationSequence) throw new Error('Connection switch was superseded');
+      saveDesktopProfileRegistry(nextRegistry);
+
+      const previousClient = gatewayClient;
+      gatewayTransport = candidate.transport;
+      gatewayClient = candidate.client;
+      activeConnection = nextConnection;
+      activeGatewayConnection = nextConnection;
+      activeUrl = nextConnection.url;
+      activeProfileId = nextConnection.id;
+      profileRegistry = nextRegistry;
+      rejectPendingServerRequests('The active gateway connection changed');
+      try {
+        await previousClient?.disconnect();
+      } catch (error) {
+        console.warn('[GatewayIpcBridge] Failed to close the previous gateway connection:', error);
+      }
+      return ready;
+    } catch (error) {
+      if (stepTimer) clearTimeout(stepTimer);
+      try {
+        await candidate.transport.disconnect();
+      } catch (disconnectError) {
+        console.warn('[GatewayIpcBridge] Failed to close a rejected gateway candidate:', disconnectError);
+      }
+      throw error;
+    }
+  };
 
   // Connect to gateway
-  gatewayTransport.connect().catch((error: unknown) => {
+  gatewayTransport?.connect().catch((error: unknown) => {
     console.error('[GatewayIpcBridge] Failed to connect to gateway:', error);
   });
 
   // Register IPC handlers
-  const ipcHandlers: Array<() => void> = [];
+  ipcMain.handle(GATEWAY_IPC_CHANNELS.CALL, async (_: IpcMainInvokeEvent, request: GatewayRpcRequest) => {
+    if (!gatewayClient) throw new Error('Gateway client not initialized');
+    if (!request || typeof request.method !== 'string' || !request.method.trim()) {
+      throw new Error('Invalid gateway RPC request');
+    }
+    profileBackendManager.touchProfile(activeConnection);
+    return dispatchGatewayRpc(gatewayClient, request);
+  });
+
+  ipcMain.handle(GATEWAY_IPC_CHANNELS.REALTIME_TICKET, async () => ({
+    ticket: await issueGatewayRealtimeTicket(activeConnection),
+  }));
 
   // Connection handlers
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.CONNECT, async () => {
+  ipcMain.handle(GATEWAY_IPC_CHANNELS.CONNECT, async () => {
     if (!gatewayClient) throw new Error('Gateway client not initialized');
     await gatewayClient.connect();
-  }) as unknown as () => void);
+  });
 
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.DISCONNECT, async () => {
+  ipcMain.handle(GATEWAY_IPC_CHANNELS.DISCONNECT, async () => {
     if (!gatewayClient) throw new Error('Gateway client not initialized');
     await gatewayClient.disconnect();
-  }) as unknown as () => void);
+  });
 
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.GET_STATE, async () => {
+  ipcMain.handle(GATEWAY_IPC_CHANNELS.GET_STATE, async () => {
     if (!gatewayClient) throw new Error('Gateway client not initialized');
     return gatewayClient.state;
-  }) as unknown as () => void);
+  });
 
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.WAIT_UNTIL_READY, async () => {
+  ipcMain.handle(GATEWAY_IPC_CHANNELS.WAIT_UNTIL_READY, async () => {
     if (!gatewayClient) throw new Error('Gateway client not initialized');
     return gatewayClient.waitUntilReady();
-  }) as unknown as () => void);
+  });
 
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.GET_CAPABILITIES, async () => {
+  ipcMain.handle(GATEWAY_IPC_CHANNELS.GET_CAPABILITIES, async () => {
     if (!gatewayClient) throw new Error('Gateway client not initialized');
     return gatewayClient.getCapabilities();
-  }) as unknown as () => void);
+  });
 
   // Session handlers
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.SESSION_CREATE, async (_: IpcMainInvokeEvent, params: SessionCreateParams) => {
+  ipcMain.handle(GATEWAY_IPC_CHANNELS.SESSION_CREATE, async (_: IpcMainInvokeEvent, params: SessionCreateParams) => {
     if (!gatewayClient) throw new Error('Gateway client not initialized');
     return gatewayClient.createSession(params);
-  }) as unknown as () => void);
+  });
 
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.SESSION_LIST, async (_: IpcMainInvokeEvent, params?: SessionListParams) => {
+  ipcMain.handle(GATEWAY_IPC_CHANNELS.SESSION_LIST, async (_: IpcMainInvokeEvent, params?: SessionListParams) => {
     if (!gatewayClient) throw new Error('Gateway client not initialized');
     return gatewayClient.listSessions(params);
-  }) as unknown as () => void);
+  });
 
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.SESSION_HISTORY, async (_: IpcMainInvokeEvent, params: SessionHistoryParams) => {
+  ipcMain.handle(GATEWAY_IPC_CHANNELS.SESSION_HISTORY, async (_: IpcMainInvokeEvent, params: SessionHistoryParams) => {
     if (!gatewayClient) throw new Error('Gateway client not initialized');
     return gatewayClient.getSessionHistory(params);
-  }) as unknown as () => void);
+  });
 
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.SESSION_SEND, async (_: IpcMainInvokeEvent, params: SessionSendParams) => {
+  ipcMain.handle(GATEWAY_IPC_CHANNELS.SESSION_SEND, async (_: IpcMainInvokeEvent, params: SessionSendParams) => {
     if (!gatewayClient) throw new Error('Gateway client not initialized');
     return gatewayClient.sendMessage(params);
-  }) as unknown as () => void);
+  });
 
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.SESSION_CLOSE, async (_: IpcMainInvokeEvent, sessionId: string) => {
+  ipcMain.handle(GATEWAY_IPC_CHANNELS.SESSION_CLOSE, async (_: IpcMainInvokeEvent, sessionId: string) => {
     if (!gatewayClient) throw new Error('Gateway client not initialized');
     await gatewayClient.closeSession(sessionId as SessionId);
-  }) as unknown as () => void);
+  });
 
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.SESSION_DELETE, async (_: IpcMainInvokeEvent, sessionId: string) => {
+  ipcMain.handle(GATEWAY_IPC_CHANNELS.SESSION_DELETE, async (_: IpcMainInvokeEvent, sessionId: string) => {
     if (!gatewayClient) throw new Error('Gateway client not initialized');
     await gatewayClient.deleteSession(sessionId as SessionId);
-  }) as unknown as () => void);
+  });
 
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.SESSION_REWIND, async (_: IpcMainInvokeEvent, params: SessionRewindParams) => {
+  ipcMain.handle(GATEWAY_IPC_CHANNELS.SESSION_REWIND, async (_: IpcMainInvokeEvent, params: SessionRewindParams) => {
     if (!gatewayClient) throw new Error('Gateway client not initialized');
     return gatewayClient.rewindSession(params);
-  }) as unknown as () => void);
+  });
 
   // Agent handlers
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.AGENTS_LIST, async (_: IpcMainInvokeEvent, params?: AgentListParams) => {
+  ipcMain.handle(GATEWAY_IPC_CHANNELS.AGENTS_LIST, async (_: IpcMainInvokeEvent, params?: AgentListParams) => {
     if (!gatewayClient) throw new Error('Gateway client not initialized');
     return gatewayClient.listAgents(params);
-  }) as unknown as () => void);
+  });
 
   // Group handlers
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.GROUP_CREATE, async (_: IpcMainInvokeEvent, params: GroupCreateParams) => {
+  ipcMain.handle(GATEWAY_IPC_CHANNELS.GROUP_CREATE, async (_: IpcMainInvokeEvent, params: GroupCreateParams) => {
     if (!gatewayClient) throw new Error('Gateway client not initialized');
     return gatewayClient.createGroup(params);
-  }) as unknown as () => void);
+  });
 
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.GROUP_LIST, async (_: IpcMainInvokeEvent, params?: GroupListParams) => {
+  ipcMain.handle(GATEWAY_IPC_CHANNELS.GROUP_LIST, async (_: IpcMainInvokeEvent, params?: GroupListParams) => {
     if (!gatewayClient) throw new Error('Gateway client not initialized');
     return gatewayClient.listGroups(params);
-  }) as unknown as () => void);
+  });
 
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.GROUP_UPDATE, async (_: IpcMainInvokeEvent, params: GroupUpdateParams) => {
+  ipcMain.handle(GATEWAY_IPC_CHANNELS.GROUP_UPDATE, async (_: IpcMainInvokeEvent, params: GroupUpdateParams) => {
     if (!gatewayClient) throw new Error('Gateway client not initialized');
     return gatewayClient.updateGroup(params);
-  }) as unknown as () => void);
+  });
 
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.GROUP_SET_LEADER, async (_: IpcMainInvokeEvent, params: GroupSetLeaderParams) => {
+  ipcMain.handle(GATEWAY_IPC_CHANNELS.GROUP_SET_LEADER, async (_: IpcMainInvokeEvent, params: GroupSetLeaderParams) => {
     if (!gatewayClient) throw new Error('Gateway client not initialized');
     return gatewayClient.setGroupLeader(params);
-  }) as unknown as () => void);
+  });
 
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.GROUP_DELETE, async (_: IpcMainInvokeEvent, params: GroupDeleteParams) => {
+  ipcMain.handle(GATEWAY_IPC_CHANNELS.GROUP_DELETE, async (_: IpcMainInvokeEvent, params: GroupDeleteParams) => {
     if (!gatewayClient) throw new Error('Gateway client not initialized');
     await gatewayClient.deleteGroup(params);
-  }) as unknown as () => void);
+  });
 
   // MCP handlers
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.MCP_CATALOG, async (_: IpcMainInvokeEvent, params?: McpCatalogParams) => {
+  ipcMain.handle(GATEWAY_IPC_CHANNELS.MCP_CATALOG, async (_: IpcMainInvokeEvent, params?: McpCatalogParams) => {
     if (!gatewayClient) throw new Error('Gateway client not initialized');
     return gatewayClient.getMcpCatalog(params);
-  }) as unknown as () => void);
+  });
 
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.MCP_ADD_SERVER, async (_: IpcMainInvokeEvent, params: McpServersAddParams) => {
+  ipcMain.handle(GATEWAY_IPC_CHANNELS.MCP_ADD_SERVER, async (_: IpcMainInvokeEvent, params: McpServersAddParams) => {
     if (!gatewayClient) throw new Error('Gateway client not initialized');
     return gatewayClient.addMcpServer(params);
-  }) as unknown as () => void);
+  });
 
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.MCP_TEST_SERVER, async (_: IpcMainInvokeEvent, params: McpServersTestParams) => {
+  ipcMain.handle(GATEWAY_IPC_CHANNELS.MCP_TEST_SERVER, async (_: IpcMainInvokeEvent, params: McpServersTestParams) => {
     if (!gatewayClient) throw new Error('Gateway client not initialized');
     return gatewayClient.testMcpServer(params);
-  }) as unknown as () => void);
+  });
 
   // Approval handlers
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.APPROVAL_PENDING, async (_: IpcMainInvokeEvent, params?: ApprovalListParams) => {
+  ipcMain.handle(GATEWAY_IPC_CHANNELS.APPROVAL_PENDING, async (_: IpcMainInvokeEvent, params?: ApprovalListParams) => {
     if (!gatewayClient) throw new Error('Gateway client not initialized');
     return gatewayClient.listApprovals(params);
-  }) as unknown as () => void);
+  });
 
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.APPROVAL_RESPOND, async (_: IpcMainInvokeEvent, params: ApprovalResolveParams) => {
+  ipcMain.handle(GATEWAY_IPC_CHANNELS.APPROVAL_RESPOND, async (_: IpcMainInvokeEvent, params: ApprovalResolveParams) => {
     if (!gatewayClient) throw new Error('Gateway client not initialized');
     return gatewayClient.resolveApproval(params);
-  }) as unknown as () => void);
+  });
 
   // Spend/Cost Approval handlers
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.SPEND_APPROVE, async (_: IpcMainInvokeEvent, request: SpendApprovalRequest) => {
+  ipcMain.handle(GATEWAY_IPC_CHANNELS.SPEND_APPROVE, async (_: IpcMainInvokeEvent, request: SpendApprovalRequest) => {
     if (!gatewayClient) throw new Error('Gateway client not initialized');
     return gatewayClient.requestSpendApproval(request);
-  }) as unknown as () => void);
+  });
 
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.SPEND_STATUS, async (_: IpcMainInvokeEvent, requestId: string) => {
+  ipcMain.handle(GATEWAY_IPC_CHANNELS.SPEND_STATUS, async (_: IpcMainInvokeEvent, requestId: string) => {
     if (!gatewayClient) throw new Error('Gateway client not initialized');
     return gatewayClient.getSpendApprovalStatus(requestId);
-  }) as unknown as () => void);
+  });
 
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.COST_CAP_GET, async () => {
+  ipcMain.handle(GATEWAY_IPC_CHANNELS.COST_CAP_GET, async () => {
     if (!gatewayClient) throw new Error('Gateway client not initialized');
     return gatewayClient.getCostCapLimits();
-  }) as unknown as () => void);
+  });
 
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.COST_CAP_SET, async (_: IpcMainInvokeEvent, limits: Partial<McpCostCapLimits>) => {
+  ipcMain.handle(GATEWAY_IPC_CHANNELS.COST_CAP_SET, async (_: IpcMainInvokeEvent, limits: Partial<McpCostCapLimits>) => {
     if (!gatewayClient) throw new Error('Gateway client not initialized');
     return gatewayClient.setCostCapLimits(limits);
-  }) as unknown as () => void);
+  });
 
-  ipcHandlers.push(ipcMain.handle(GATEWAY_IPC_CHANNELS.COST_ESTIMATE, async (_: IpcMainInvokeEvent, serverId: string, toolName: string, args: Record<string, unknown>) => {
+  ipcMain.handle(GATEWAY_IPC_CHANNELS.COST_ESTIMATE, async (_: IpcMainInvokeEvent, serverId: string, toolName: string, args: Record<string, unknown>) => {
     if (!gatewayClient) throw new Error('Gateway client not initialized');
     return gatewayClient.estimateToolCost(serverId, toolName, args);
-  }) as unknown as () => void);
+  });
+
+  ipcMain.handle(IPC_CHANNELS.GATEWAY_LIST_ENDPOINTS, (): readonly GatewayEndpointDescriptor[] => {
+    return registeredEndpoints;
+  });
+
+  ipcMain.handle(
+    IPC_CHANNELS.GATEWAY_SWITCH_ENDPOINT,
+    async (_: IpcMainInvokeEvent, req: GatewaySwitchRequest): Promise<GatewaySwitchResult> => {
+      const targetUrl = typeof req?.url === 'string' ? req.url.trim() : '';
+      if (!targetUrl.startsWith('ws://') && !targetUrl.startsWith('wss://')) {
+        return {
+          ok: false,
+          errorCode: 'gateway.invalid_endpoint',
+          status: currentConnectionStatus(),
+        };
+      }
+
+      const resolvedPort = req.port ?? (() => {
+        try {
+          const u = new URL(targetUrl);
+          return u.port ? Number(u.port) : 0;
+        } catch {
+          return 0;
+        }
+      })();
+
+      try {
+        const nextConnection: DesktopGatewayProfile = { ...activeConnection, url: targetUrl };
+        const nextRegistry: DesktopProfileRegistry = {
+          activeProfileId,
+          profiles: profileRegistry.profiles.map((profile) =>
+            profile.id === activeProfileId ? nextConnection : profile,
+          ),
+        };
+        const ready = await activateConnection(nextConnection, nextRegistry);
+        if (!registeredEndpoints.some((e) => e.url === targetUrl)) {
+          registeredEndpoints.push({
+            id: `endpoint-${registeredEndpoints.length + 1}`,
+            label: targetUrl,
+            url: targetUrl,
+            port: resolvedPort,
+          });
+        }
+        return {
+          ok: true,
+          status: {
+            ...currentConnectionStatus(ready),
+            activePort: resolvedPort,
+          },
+        };
+      } catch (err) {
+        console.error('[GatewayIpcBridge] Failed to switch gateway endpoint:', err);
+        const status = currentConnectionStatus();
+        return {
+          ok: false,
+          rolledBack: status.connected,
+          errorCode: 'gateway.switch_failed',
+          status,
+        };
+      }
+    },
+  );
+
+  ipcMain.handle(
+    IPC_CHANNELS.GATEWAY_PROBE_ENDPOINT,
+    async (_: IpcMainInvokeEvent, req: { url?: string }): Promise<GatewayEndpointProbeResult> => {
+      const targetUrl = typeof req?.url === 'string' ? req.url.trim() : '';
+      if (!targetUrl.startsWith('ws://') && !targetUrl.startsWith('wss://')) {
+        return { ok: false, url: targetUrl, errorCode: 'gateway.invalid_endpoint' };
+      }
+      const startedAt = Date.now();
+      let rejectProbe: ((err: Error) => void) | null = null;
+      const probeTransport = new WsTransport({
+        clientId: `zavorth-probe-${startedAt}`,
+        url: targetUrl,
+        connectTimeout: 1200,
+        reconnect: { maxAttempts: 1, baseDelay: 5000, maxDelay: 5000, jitter: 0 },
+        onStateChange: (state) => {
+          if (rejectProbe && (state === 'reconnecting' || state === 'failed')) {
+            rejectProbe(new Error('Probe socket failed'));
+          }
+        },
+      });
+      let probeTimer: ReturnType<typeof setTimeout> | null = null;
+      try {
+        await Promise.race([
+          probeTransport.connect(),
+          new Promise<never>((_, reject) => {
+            rejectProbe = reject;
+            probeTimer = setTimeout(() => reject(new Error('Probe timed out')), 1200);
+            if (typeof (probeTimer as { unref?: () => void }).unref === 'function') {
+              probeTimer.unref();
+            }
+          }),
+        ]);
+        if (probeTimer) clearTimeout(probeTimer);
+        const latencyMs = Math.max(1, Date.now() - startedAt);
+        await probeTransport.disconnect();
+        return { ok: true, url: targetUrl, latencyMs };
+      } catch {
+        if (probeTimer) clearTimeout(probeTimer);
+        await probeTransport.disconnect().catch(() => {});
+        return { ok: false, url: targetUrl, errorCode: 'gateway.probe_failed' };
+      }
+    },
+  );
+
+  ipcMain.handle(IPC_CHANNELS.PROFILE_LIST, (): readonly ProfileDescriptor[] => {
+    return registeredProfiles;
+  });
+
+  ipcMain.handle(
+    IPC_CHANNELS.PROFILE_UPSERT,
+    (_: IpcMainInvokeEvent, req: ProfileUpsertRequest): { readonly ok: boolean; readonly errorCode?: string; readonly profiles?: readonly ProfileDescriptor[]; readonly endpoints?: readonly GatewayEndpointDescriptor[] } => {
+      const id = typeof req?.id === 'string' ? req.id.trim() : '';
+      const label = typeof req?.label === 'string' ? req.label.trim() : '';
+      const url = typeof req?.url === 'string' ? req.url.trim() : '';
+      if (!id || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/.test(id) || !label) {
+        return { ok: false, errorCode: 'profile.invalid' };
+      }
+      if (!url.startsWith('ws://') && !url.startsWith('wss://')) {
+        return { ok: false, errorCode: 'gateway.invalid_endpoint' };
+      }
+      let port = 0;
+      try {
+        const parsed = new URL(url);
+        port = parsed.port ? Number(parsed.port) : 0;
+      } catch {
+        return { ok: false, errorCode: 'gateway.invalid_endpoint' };
+      }
+      const existing = profileRegistry.profiles.find((p) => p.id === id);
+      const nextKind = req.kind ?? existing?.kind;
+      const nextManagedLocal =
+        typeof req.managedLocal === 'boolean' ? req.managedLocal : existing?.managedLocal;
+      const nextProfile: DesktopGatewayProfile = {
+        ...(existing ?? {}),
+        id,
+        label,
+        url,
+        ...(nextKind ? { kind: nextKind } : {}),
+        ...(nextManagedLocal ? { managedLocal: true } : {}),
+      };
+      const nextProfiles = existing
+        ? profileRegistry.profiles.map((p) => (p.id === id ? nextProfile : p))
+        : [...profileRegistry.profiles, nextProfile];
+      const nextRegistry: DesktopProfileRegistry = {
+        activeProfileId,
+        profiles: nextProfiles,
+      };
+      try {
+        saveDesktopProfileRegistry(nextRegistry);
+      } catch {
+        return { ok: false, errorCode: 'profile.persist_failed' };
+      }
+      profileRegistry = nextRegistry;
+      profileBackendManager.syncRemoteProfiles([nextProfile]);
+      const descriptor: ProfileDescriptor = {
+        id,
+        label,
+        url,
+        ...(nextKind ? { kind: nextKind } : {}),
+        ...(nextManagedLocal ? { managedLocal: true } : {}),
+        isDefault: nextProfile.isDefault,
+      };
+      const idx = registeredProfiles.findIndex((p) => p.id === id);
+      if (idx >= 0) registeredProfiles[idx] = descriptor;
+      else registeredProfiles.push(descriptor);
+
+      const endpointDescriptor: GatewayEndpointDescriptor = {
+        id: `profile-${id}`,
+        label,
+        url,
+        port,
+        kind: nextKind ?? (url.includes('127.0.0.1') || url.includes('localhost') ? 'local' : 'remote'),
+        isDefault: nextProfile.isDefault,
+      };
+      const epIdx = registeredEndpoints.findIndex((e) => e.id === endpointDescriptor.id || e.url === url);
+      if (epIdx >= 0) registeredEndpoints[epIdx] = endpointDescriptor;
+      else registeredEndpoints.push(endpointDescriptor);
+
+      return { ok: true, profiles: registeredProfiles, endpoints: registeredEndpoints };
+    },
+  );
+
+  ipcMain.handle(
+    IPC_CHANNELS.PROFILE_ENSURE_BACKEND,
+    async (
+      _: IpcMainInvokeEvent,
+      payload: ProfileEnsureBackendRequest,
+    ): Promise<ProfileEnsureBackendResult> => {
+      const targetId = typeof payload?.profileId === 'string' ? payload.profileId.trim() : '';
+      if (!targetId) {
+        return { ok: false, profileId: '', errorCode: 'profile.invalid' };
+      }
+      const profile = profileRegistry.profiles.find((p) => p.id === targetId);
+      if (!profile) {
+        return { ok: false, profileId: targetId, errorCode: 'profile.not_found' };
+      }
+      const ensured = await profileBackendManager.ensureBackend(profile, {
+        priority: payload.priority === 'background' ? 'background' : 'foreground',
+        timeoutMs: payload.timeoutMs,
+      });
+      if (ensured.ok && ensured.url && ensured.url !== profile.url) {
+        const updatedProfile: DesktopGatewayProfile = { ...profile, url: ensured.url };
+        profileRegistry = {
+          activeProfileId,
+          profiles: profileRegistry.profiles.map((p) => (p.id === targetId ? updatedProfile : p)),
+        };
+        const regIdx = registeredProfiles.findIndex((p) => p.id === targetId);
+        if (regIdx >= 0) {
+          registeredProfiles[regIdx] = { ...registeredProfiles[regIdx], url: ensured.url };
+        }
+      }
+      return ensured;
+    },
+  );
+
+  ipcMain.handle(
+    IPC_CHANNELS.PROFILE_TOUCH,
+    (_: IpcMainInvokeEvent, payload?: { readonly scope?: string }): { readonly touched: number } => {
+      const scope = typeof payload?.scope === 'string' && payload.scope.trim()
+        ? payload.scope.trim()
+        : activeConnection.id;
+      const touched = backendPool.touch(scope) || profileBackendManager.touchProfile(activeConnection);
+      return { touched };
+    },
+  );
+
+  ipcMain.handle(
+    IPC_CHANNELS.PROFILE_STOP,
+    async (_: IpcMainInvokeEvent, payload?: { readonly profileId?: string }): Promise<{ readonly ok: boolean }> => {
+      const targetId = typeof payload?.profileId === 'string' ? payload.profileId.trim() : '';
+      if (!targetId) {
+        return { ok: false };
+      }
+      await profileBackendManager.stopProfile(targetId);
+      return { ok: true };
+    },
+  );
+
+  ipcMain.handle(
+    IPC_CHANNELS.PROFILE_SWITCH,
+    async (_: IpcMainInvokeEvent, payload: { profileId?: string }): Promise<ProfileSwitchResult> => {
+      const nextId = typeof payload?.profileId === 'string' ? payload.profileId.trim() : '';
+      if (!nextId) {
+        return { ok: false, profileId: activeProfileId, errorCode: 'profile.invalid' };
+      }
+      const foundConnection = profileRegistry.profiles.find((profile) => profile.id === nextId);
+      if (!foundConnection) {
+        return { ok: false, profileId: activeProfileId, errorCode: 'profile.not_found' };
+      }
+      let nextConnection = foundConnection;
+      if (nextConnection.managedLocal || (nextConnection.kind && nextConnection.kind !== 'local')) {
+        const ensured = await profileBackendManager.ensureBackend(nextConnection, {
+          priority: 'foreground',
+        });
+        if (!ensured.ok) {
+          const status = currentConnectionStatus();
+          return {
+            ok: false,
+            profileId: activeProfileId,
+            rolledBack: status.connected,
+            errorCode: ensured.errorCode ?? 'profile.backend_unavailable',
+            status,
+          };
+        }
+        if (ensured.url && ensured.url !== nextConnection.url) {
+          nextConnection = { ...nextConnection, url: ensured.url };
+        }
+      }
+      if (nextId === activeProfileId && gatewayClient?.state === 'connected' && nextConnection.url === activeUrl) {
+        profileBackendManager.touchProfile(nextConnection);
+        return { ok: true, profileId: activeProfileId, status: currentConnectionStatus() };
+      }
+      try {
+        const ready = await activateConnection(nextConnection, {
+          activeProfileId: nextId,
+          profiles: profileRegistry.profiles.map((p) => (p.id === nextId ? nextConnection : p)),
+        });
+        profileBackendManager.touchProfile(nextConnection);
+        return {
+          ok: true,
+          profileId: activeProfileId,
+          status: currentConnectionStatus(ready),
+        };
+      } catch (error) {
+        console.error('[GatewayIpcBridge] Failed to switch profile:', error);
+        const status = currentConnectionStatus();
+        return {
+          ok: false,
+          profileId: activeProfileId,
+          rolledBack: status.connected,
+          errorCode: 'profile.switch_failed',
+          status,
+        };
+      }
+    },
+  );
 
   // Cleanup function
   return () => {
-    for (const handler of ipcHandlers) {
-      handler();
+    connectionMutationSequence += 1;
+    rejectPendingServerRequests('The gateway IPC bridge is shutting down');
+    activeGatewayConnection = null;
+    ipcMain.removeHandler(IPC_CHANNELS.GATEWAY_LIST_ENDPOINTS);
+    ipcMain.removeHandler(IPC_CHANNELS.GATEWAY_SWITCH_ENDPOINT);
+    ipcMain.removeHandler(IPC_CHANNELS.GATEWAY_PROBE_ENDPOINT);
+    ipcMain.removeHandler(IPC_CHANNELS.PROFILE_LIST);
+    ipcMain.removeHandler(IPC_CHANNELS.PROFILE_UPSERT);
+    ipcMain.removeHandler(IPC_CHANNELS.PROFILE_ENSURE_BACKEND);
+    ipcMain.removeHandler(IPC_CHANNELS.PROFILE_TOUCH);
+    ipcMain.removeHandler(IPC_CHANNELS.PROFILE_STOP);
+    ipcMain.removeHandler(IPC_CHANNELS.PROFILE_SWITCH);
+    for (const channel of Object.values(GATEWAY_IPC_CHANNELS)) {
+      ipcMain.removeHandler(channel);
     }
     if (gatewayClient) {
       gatewayClient.disconnect();
@@ -321,10 +889,19 @@ export function initializeGatewayIpcBridge(mainWindow: BrowserWindow): () => voi
       gatewayTransport.disconnect();
       gatewayTransport = null;
     }
+    if (ownsBackendPool) {
+      void profileBackendManager.dispose();
+    }
     isInitialized = false;
   };
 }
 
 export function getGatewayClient(): GatewayClient | null {
   return gatewayClient;
+}
+
+let activeGatewayConnection: DesktopGatewayProfile | null = null;
+
+export function getActiveGatewayConnection(): DesktopGatewayProfile | null {
+  return activeGatewayConnection;
 }

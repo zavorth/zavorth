@@ -19,6 +19,15 @@ import type {
 import { IntegrationRegistryService } from './IntegrationRegistryService.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
+const SECRET_ENCRYPTION_UNAVAILABLE_ERROR =
+  'Integration Hub secret storage is unavailable because no encryption key is configured.';
+const SECRET_ENCRYPTION_FAILED_ERROR = 'Integration Hub secret could not be encrypted.';
+const SECRET_INVALID_CIPHERTEXT_ERROR =
+  'Integration Hub secret storage contains an invalid or missing encrypted ciphertext.';
+const SECRET_DECRYPTION_KEY_UNAVAILABLE_ERROR =
+  'Integration Hub secret could not be decrypted because the encryption key is unavailable.';
+const SECRET_DECRYPTION_FAILED_ERROR = 'Integration Hub secret could not be decrypted.';
+
 type InstallerRuntime = {
   now?: () => Date;
   stateFile?: string;
@@ -142,13 +151,12 @@ export class IntegrationInstallerService {
     }
 
     const secrets = this.readSecretsState();
-    const bucket = secrets.entries[normalizedIntegrationId] || {};
-    const storedValue = bucket[normalizedSecretId];
-    if (!storedValue) {
+    const bucket = secrets.entries?.[normalizedIntegrationId];
+    if (!bucket || !Object.prototype.hasOwnProperty.call(bucket, normalizedSecretId)) {
       return null;
     }
 
-    return this.secureStorageService.decryptString(storedValue) || null;
+    return this.decryptStoredSecretValue(bucket[normalizedSecretId]);
   }
 
   public recordHealthStatus(
@@ -423,7 +431,7 @@ export class IntegrationInstallerService {
         continue;
       }
 
-      bucket[secretId] = this.secureStorageService.encryptString(value.trim()) || value.trim();
+      bucket[secretId] = this.encryptSecretValue(value.trim());
       touched = true;
     }
 
@@ -434,6 +442,91 @@ export class IntegrationInstallerService {
     secretsState.entries[manifest.id] = bucket;
     secretsState.updatedAt = this.now().toISOString();
     this.writeJsonFile(this.secretsFile, secretsState);
+  }
+
+  /**
+   * Encrypts a secret for the Integration Hub without allowing the generic
+   * storage fallback (which returns plaintext when no key is available).
+   */
+  private encryptSecretValue(value: string): string {
+    if (!this.isEncryptionAvailable()) {
+      throw new Error(SECRET_ENCRYPTION_UNAVAILABLE_ERROR);
+    }
+
+    let encrypted: string | null;
+    try {
+      encrypted = this.secureStorageService.encryptString(value);
+    } catch {
+      throw new Error(SECRET_ENCRYPTION_FAILED_ERROR);
+    }
+
+    // encryptString intentionally has a plaintext fallback for callers that
+    // can operate without encryption. Integration Hub secrets cannot use that
+    // fallback: an encrypted marker is required before anything is persisted.
+    if (!encrypted || encrypted === value || !this.isEncryptedSecretValue(encrypted)) {
+      throw new Error(SECRET_ENCRYPTION_UNAVAILABLE_ERROR);
+    }
+
+    return encrypted;
+  }
+
+  /**
+   * Decrypts a stored Integration Hub secret. A present value is never
+   * treated as usable when it is plaintext or when the storage layer returns
+   * the ciphertext after a decryption failure.
+   */
+  private decryptStoredSecretValue(storedValue: unknown): string {
+    if (typeof storedValue !== 'string' || !storedValue || !this.isEncryptedSecretValue(storedValue)) {
+      throw new Error(SECRET_INVALID_CIPHERTEXT_ERROR);
+    }
+
+    if (!this.isEncryptionAvailable()) {
+      throw new Error(SECRET_DECRYPTION_KEY_UNAVAILABLE_ERROR);
+    }
+
+    let decrypted: string | null;
+    try {
+      decrypted = this.secureStorageService.decryptString(storedValue);
+    } catch {
+      throw new Error(SECRET_DECRYPTION_FAILED_ERROR);
+    }
+
+    if (
+      typeof decrypted !== 'string'
+      || !decrypted.trim()
+      || decrypted === storedValue
+      || this.isEncryptedSecretValue(decrypted)
+    ) {
+      throw new Error(SECRET_DECRYPTION_FAILED_ERROR);
+    }
+
+    return decrypted;
+  }
+
+  private isEncryptionAvailable(): boolean {
+    const storage = this.secureStorageService as Partial<SecureStorageService>;
+    if (typeof storage.isEnabled !== 'function') {
+      return true;
+    }
+
+    try {
+      return storage.isEnabled() !== false;
+    } catch {
+      return false;
+    }
+  }
+
+  private isEncryptedSecretValue(value: string): boolean {
+    const storage = this.secureStorageService as Partial<SecureStorageService>;
+    if (typeof storage.isEncrypted !== 'function') {
+      return value.startsWith('enc:v1:');
+    }
+
+    try {
+      return storage.isEncrypted(value) === true;
+    } catch {
+      return false;
+    }
   }
 
   private readSecretsState(): IntegrationSecretsState {

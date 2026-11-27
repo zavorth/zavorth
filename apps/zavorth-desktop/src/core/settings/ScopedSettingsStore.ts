@@ -7,6 +7,7 @@ export interface ScopedSettingOptions {
   readonly profileId?: string;
   readonly legacyKey?: string;
   readonly syncLegacyKey?: boolean;
+  readonly throwOnError?: boolean;
 }
 
 /** Prefix constants for scoped settings storage */
@@ -183,6 +184,9 @@ export function writeScopedSetting<T>(
     settingsVersionStore.set(settingsVersionStore.get() + 1);
   } catch (err: unknown) {
     console.warn(`[ScopedSettingsStore] Error writing setting ${canonicalKey}:`, err);
+    if (options?.throwOnError) {
+      throw err;
+    }
   }
 }
 

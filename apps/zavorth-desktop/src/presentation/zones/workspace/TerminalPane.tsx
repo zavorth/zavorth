@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import '@xterm/xterm/css/xterm.css';
@@ -11,10 +11,43 @@ import {
   IconFolder,
 } from '@tabler/icons-react';
 import { useStore } from '@nanostores/react';
-import { ZAVORTH_PALETTE, resolveTokenColor } from '@zavorth/ui';
-import { activeWorkspaceStore } from '@/core/session/SessionBus';
+import { ZAVORTH_PALETTE, resolveTokenColor, useTranslator } from '@zavorth/ui';
+import {
+  activeWorkspaceStore,
+  pendingTerminalCwdStore,
+} from '@/core/session/SessionBus';
 import { desktopBridge } from '@/core/bridge/DesktopBridge';
-import { useTranslator } from '@zavorth/ui';
+import {
+  resolveTerminalFontFamily,
+  terminalFontFamilyStore,
+} from '@/core/settings/DomainRuntimeConsumers';
+import type { TerminalStartResult } from '../../../../electron/bridge/IpcContracts.js';
+
+interface TerminalStartRuntimeDetails {
+  readonly sessionId: string;
+  readonly shell: string;
+  readonly cwd: string;
+  readonly degraded: boolean;
+  readonly transport: 'pty' | 'pipe';
+  readonly degradedReason?: string;
+}
+
+function readTerminalStartDetails(result: TerminalStartResult): TerminalStartRuntimeDetails {
+  const extended = result as TerminalStartResult & {
+    readonly degraded?: boolean;
+    readonly transport?: 'pty' | 'pipe';
+    readonly degradedReason?: string;
+  };
+  const transport: 'pty' | 'pipe' = extended.transport === 'pipe' ? 'pipe' : 'pty';
+  return {
+    sessionId: result.sessionId,
+    shell: result.shell,
+    cwd: result.cwd,
+    degraded: Boolean(extended.degraded) || transport === 'pipe',
+    transport,
+    degradedReason: extended.degradedReason,
+  };
+}
 
 /**
  * The terminal's ANSI palette.
@@ -83,25 +116,166 @@ export const TerminalPane: React.FC = () => {
   const termRef = useRef<Terminal | null>(null);
   const fitAddonRef = useRef<FitAddon | null>(null);
   const activeSessionIdRef = useRef<string | null>(null);
+  const activeTransportRef = useRef<'pty' | 'pipe'>('pty');
+  const cleanupDataRef = useRef<(() => void) | null>(null);
+  const cleanupExitRef = useRef<(() => void) | null>(null);
+  const termInputDisposableRef = useRef<{ dispose: () => void } | null>(null);
+  const mountedRef = useRef(false);
+  const generationRef = useRef(0);
+  const lastStartedWorkspaceRef = useRef<string | null>(null);
+  const activeTargetCwdRef = useRef<string | undefined>(undefined);
 
   const activeWorkspace = useStore(activeWorkspaceStore);
+  const pendingTerminalCwd = useStore(pendingTerminalCwdStore);
+  const terminalFontPreference = useStore(terminalFontFamilyStore);
+  const terminalFontFamily = resolveTerminalFontFamily(terminalFontPreference);
   const [shellName, setShellName] = useState<string>('terminal');
-  const [currentCwd, setCurrentCwd] = useState<string>(activeWorkspace.path || '');
+  const [currentCwd, setCurrentCwd] = useState<string>(pendingTerminalCwd || activeWorkspace.path || '');
   const [isCopied, setIsCopied] = useState(false);
   const [isReady, setIsReady] = useState(false);
+  const [isDegraded, setIsDegraded] = useState(false);
 
-  useEffect(() => {
-    if (!desktopBridge.isElectron) {
-      setIsReady(false);
-      return;
+  const teardownActiveSession = useCallback((): void => {
+    cleanupDataRef.current?.();
+    cleanupDataRef.current = null;
+    cleanupExitRef.current?.();
+    cleanupExitRef.current = null;
+    termInputDisposableRef.current?.dispose();
+    termInputDisposableRef.current = null;
+    if (activeSessionIdRef.current) {
+      const closingId = activeSessionIdRef.current;
+      activeSessionIdRef.current = null;
+      void desktopBridge.terminalClose({ sessionId: closingId });
     }
-    if (!containerRef.current) return;
+    activeTransportRef.current = 'pty';
+  }, []);
 
-    // Initialize xterm instance
+  const attachSessionListeners = useCallback(
+    (sessionId: string, term: Terminal, transport: 'pty' | 'pipe') => {
+      cleanupDataRef.current?.();
+      cleanupExitRef.current?.();
+      termInputDisposableRef.current?.dispose();
+
+      cleanupDataRef.current = desktopBridge.onTerminalData(sessionId, (data) => {
+        appendTerminalBuffer(data);
+        term.write(data);
+      });
+      cleanupExitRef.current = desktopBridge.onTerminalExit(sessionId, (code) => {
+        term.writeln(`\r\n\x1b[90m[Process exited with code ${code}]\x1b[0m\r\n`);
+        if (activeSessionIdRef.current === sessionId) {
+          activeSessionIdRef.current = null;
+          setIsReady(false);
+          setIsDegraded(false);
+        }
+      });
+      termInputDisposableRef.current = term.onData((data) => {
+        if (activeSessionIdRef.current === sessionId) {
+          void desktopBridge.terminalWrite({
+            sessionId,
+            data,
+          });
+        }
+      });
+      activeTransportRef.current = transport;
+    },
+    [],
+  );
+
+  const startSessionForCwd = useCallback(
+    async (requestedCwd: string | undefined, options?: { readonly clearBuffer?: boolean }): Promise<void> => {
+      const generation = ++generationRef.current;
+      teardownActiveSession();
+      activeTargetCwdRef.current = requestedCwd;
+      setIsReady(false);
+      setIsDegraded(false);
+
+      if (options?.clearBuffer) {
+        clearPersistedTerminalBuffer();
+        termRef.current?.clear();
+      }
+
+      if (!desktopBridge.isElectron || !mountedRef.current || !termRef.current) {
+        return;
+      }
+
+      const term = termRef.current;
+      const fitAddon = fitAddonRef.current;
+
+      try {
+        const rawResult = await desktopBridge.terminalStart({
+          cwd: requestedCwd,
+          cols: term.cols || 80,
+          rows: term.rows || 24,
+        });
+
+        const isStale =
+          generationRef.current !== generation || !mountedRef.current || termRef.current !== term;
+        if (isStale) {
+          if (rawResult?.sessionId) {
+            void desktopBridge.terminalClose({ sessionId: rawResult.sessionId });
+          }
+          return;
+        }
+
+        if (!rawResult?.sessionId) {
+          setIsReady(false);
+          setIsDegraded(false);
+          return;
+        }
+
+        const details = readTerminalStartDetails(rawResult);
+        activeSessionIdRef.current = details.sessionId;
+        setShellName(details.shell);
+        setCurrentCwd(details.cwd);
+        setIsReady(true);
+        setIsDegraded(details.degraded);
+        attachSessionListeners(details.sessionId, term, details.transport);
+
+        if (details.degraded) {
+          term.writeln(
+            '\r\n\x1b[33m[Degraded pipe mode: native PTY unavailable; resize disabled]\x1b[0m\r\n',
+          );
+        }
+
+        requestAnimationFrame(() => {
+          if (generationRef.current !== generation || !mountedRef.current) return;
+          try {
+            fitAddon?.fit();
+          } catch {
+            // Ignore measure timing errors during initial reveal.
+          }
+        });
+      } catch (err) {
+        if (generationRef.current !== generation || !mountedRef.current || termRef.current !== term) {
+          return;
+        }
+        setIsReady(false);
+        setIsDegraded(false);
+        term.writeln(`\r\n\x1b[31mFailed to start terminal PTY: ${String(err)}\x1b[0m\r\n`);
+      }
+    },
+    [attachSessionListeners, teardownActiveSession],
+  );
+
+  // Mount-owned xterm instance and ResizeObserver.
+  useEffect(() => {
+    mountedRef.current = true;
+    lastStartedWorkspaceRef.current = null;
+
+    if (!desktopBridge.isElectron || !containerRef.current) {
+      setIsReady(false);
+      return () => {
+        mountedRef.current = false;
+        generationRef.current += 1;
+        lastStartedWorkspaceRef.current = null;
+        teardownActiveSession();
+      };
+    }
+
     const term = new Terminal({
       cursorBlink: true,
       fontSize: 12,
-      fontFamily: "'Cascadia Code', 'Fira Code', 'Consolas', 'Menlo', monospace",
+      fontFamily: terminalFontFamily,
       lineHeight: 1.35,
       convertEol: true,
       theme: buildTerminalTheme(),
@@ -110,136 +284,98 @@ export const TerminalPane: React.FC = () => {
     const fitAddon = new FitAddon();
     term.loadAddon(fitAddon);
     term.open(containerRef.current);
-    fitAddon.fit();
+    try {
+      fitAddon.fit();
+    } catch {
+      // Initial container dimensions may be zero in headless/test DOMs.
+    }
 
     termRef.current = term;
     fitAddonRef.current = fitAddon;
+
     const savedBuffer = readTerminalBuffer();
     if (savedBuffer) {
       term.write(savedBuffer);
     }
 
-    let cleanupData: (() => void) | null = null;
-    let cleanupExit: (() => void) | null = null;
-
-    const startSession = async () => {
-      if (!desktopBridge.isElectron) {
-        setIsReady(false);
-        return;
-      }
-      try {
-        const result = await desktopBridge.terminalStart({
-          cwd: activeWorkspace.path || undefined,
-          cols: term.cols,
-          rows: term.rows,
-        });
-
-        if (result?.sessionId) {
-          activeSessionIdRef.current = result.sessionId;
-          setShellName(result.shell);
-          setCurrentCwd(result.cwd);
-          setIsReady(true);
-
-          cleanupData = desktopBridge.onTerminalData(result.sessionId, (data) => {
-            appendTerminalBuffer(data);
-            term.write(data);
-          });
-
-          cleanupExit = desktopBridge.onTerminalExit(result.sessionId, (code) => {
-            term.writeln(`\r\n\x1b[90m[Process exited with code ${code}]\x1b[0m\r\n`);
-            setIsReady(false);
-          });
-
-          // Send terminal input
-          term.onData((data) => {
-            if (activeSessionIdRef.current) {
-              void desktopBridge.terminalWrite({
-                sessionId: activeSessionIdRef.current,
-                data,
-              });
-            }
-          });
-        } else {
-          setIsReady(false);
-        }
-      } catch (err) {
-        setIsReady(false);
-        term.writeln(`\r\n\x1b[31mFailed to start terminal PTY: ${String(err)}\x1b[0m\r\n`);
-      }
-    };
-
-    void startSession();
-
-    // Resize observer
     const resizeObserver = new ResizeObserver(() => {
       try {
         fitAddon.fit();
-        if (activeSessionIdRef.current) {
+        if (activeSessionIdRef.current && activeTransportRef.current === 'pty') {
           void desktopBridge.terminalResize({
             sessionId: activeSessionIdRef.current,
             cols: term.cols,
             rows: term.rows,
           });
         }
-      } catch {}
+      } catch {
+        // Ignore transient ResizeObserver errors while hidden.
+      }
     });
 
     resizeObserver.observe(containerRef.current);
 
     return () => {
+      mountedRef.current = false;
+      generationRef.current += 1;
+      lastStartedWorkspaceRef.current = null;
       resizeObserver.disconnect();
-      if (cleanupData) cleanupData();
-      if (cleanupExit) cleanupExit();
-      if (activeSessionIdRef.current) {
-        void desktopBridge.terminalClose({ sessionId: activeSessionIdRef.current });
-        activeSessionIdRef.current = null;
-      }
+      teardownActiveSession();
       term.dispose();
       termRef.current = null;
       fitAddonRef.current = null;
     };
-  }, [activeWorkspace.path]);
+  }, [teardownActiveSession]);
 
-  const handleClear = () => {
-    clearPersistedTerminalBuffer();
-    termRef.current?.clear();
-  };
-
-  const handleRestart = async () => {
-    if (activeSessionIdRef.current) {
-      await desktopBridge.terminalClose({ sessionId: activeSessionIdRef.current });
-      activeSessionIdRef.current = null;
-    }
-    clearPersistedTerminalBuffer();
-    termRef.current?.clear();
-    setIsReady(false);
-
-    if (!desktopBridge.isElectron) {
+  // Single generation-owned start lifecycle for workspace switches and openProjectInTerminal.
+  useEffect(() => {
+    if (!desktopBridge.isElectron || !termRef.current) {
+      generationRef.current += 1;
+      teardownActiveSession();
+      setIsReady(false);
       return;
     }
 
+    const pendingCwd = pendingTerminalCwdStore.get();
+    const workspaceKey = activeWorkspace.path || '';
+
+    if (pendingCwd) {
+      pendingTerminalCwdStore.set(null);
+      lastStartedWorkspaceRef.current = workspaceKey;
+      void startSessionForCwd(pendingCwd);
+      return;
+    }
+
+    if (lastStartedWorkspaceRef.current === workspaceKey) {
+      return;
+    }
+
+    lastStartedWorkspaceRef.current = workspaceKey;
+    void startSessionForCwd(activeWorkspace.path || undefined);
+  }, [activeWorkspace.path, pendingTerminalCwd, startSessionForCwd, teardownActiveSession]);
+
+  useEffect(() => {
+    const term = termRef.current;
+    if (!term || term.options.fontFamily === terminalFontFamily) return;
+    term.options.fontFamily = terminalFontFamily;
     try {
-      const result = await desktopBridge.terminalStart({
-        cwd: activeWorkspace.path || undefined,
-        cols: termRef.current?.cols || 80,
-        rows: termRef.current?.rows || 24,
-      });
+      fitAddonRef.current?.fit();
+    } catch {
+      // The terminal keeps the new font even if its host cannot be measured yet.
+    }
+  }, [terminalFontFamily]);
 
-      if (result?.sessionId) {
-        activeSessionIdRef.current = result.sessionId;
-        setShellName(result.shell);
-        setCurrentCwd(result.cwd);
-        setIsReady(true);
-
-        desktopBridge.onTerminalData(result.sessionId, (data) => {
-          appendTerminalBuffer(data);
-          termRef.current?.write(data);
-        });
-      }
-    } catch {}
+  const handleClear = (): void => {
+    clearPersistedTerminalBuffer();
+    termRef.current?.clear();
   };
 
-  const handleCopyAll = () => {
+  const handleRestart = async (): Promise<void> => {
+    const targetCwd = activeTargetCwdRef.current || activeWorkspace.path || undefined;
+    await startSessionForCwd(targetCwd, { clearBuffer: true });
+  };
+
+  const handleCopyAll = (): void => {
     const term = termRef.current;
     if (!term) return;
     term.selectAll();
@@ -264,12 +400,22 @@ export const TerminalPane: React.FC = () => {
             <span
               className={`w-1.5 h-1.5 rounded-full ${
                 isReady
-                  ? 'bg-zv-success-solid shadow-[0_0_6px_var(--zv-alias-glow-success-strong)]'
+                  ? isDegraded
+                    ? 'bg-zv-warning-solid'
+                    : 'bg-zv-success-solid shadow-[0_0_6px_var(--zv-alias-glow-success-strong)]'
                   : 'bg-zv-warning-solid'
               }`}
             />
             <IconTerminal2 size={11} className="text-zv-accent" />
             <span className="font-semibold uppercase tracking-wider">{shellName}</span>
+            {isReady && isDegraded ? (
+              <span
+                data-testid="terminal-transport-badge"
+                className="px-1 rounded bg-zv-warning-soft text-zv-warning text-[9.5px] uppercase"
+              >
+                pipe
+              </span>
+            ) : null}
           </div>
 
           {currentCwd ? (
@@ -296,6 +442,7 @@ export const TerminalPane: React.FC = () => {
 
           <button
             type="button"
+            data-testid="terminal-clear-btn"
             onClick={handleClear}
             className="p-1 rounded hover:bg-zv-hover text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
             title="Clear terminal buffer"
@@ -305,7 +452,8 @@ export const TerminalPane: React.FC = () => {
 
           <button
             type="button"
-            onClick={handleRestart}
+            data-testid="terminal-restart-btn"
+            onClick={() => void handleRestart()}
             className="p-1 rounded hover:bg-zv-hover text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
             title="Restart shell process"
           >
@@ -315,7 +463,11 @@ export const TerminalPane: React.FC = () => {
       </div>
 
       {/* Real XTerm Canvas Container or Honest Empty State */}
-      <div className={`flex-1 min-h-0 p-2 overflow-hidden bg-zv-canvas ${!desktopBridge.isElectron || (!isReady && !activeSessionIdRef.current) ? 'hidden' : ''}`}>
+      <div
+        className={`flex-1 min-h-0 p-2 overflow-hidden bg-zv-canvas ${
+          !desktopBridge.isElectron || (!isReady && !activeSessionIdRef.current) ? 'hidden' : ''
+        }`}
+      >
         <div ref={containerRef} className="w-full h-full overflow-hidden select-text" />
       </div>
       {(!desktopBridge.isElectron || (!isReady && !activeSessionIdRef.current)) && (

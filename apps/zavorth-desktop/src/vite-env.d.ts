@@ -11,8 +11,10 @@ declare global {
     zavorthDesktop?: {
       platform: string;
       version: string;
-      sendIpc: (channel: string, payload: unknown) => Promise<unknown>;
-      onIpc: (channel: string, callback: (payload: unknown) => void) => () => void;
+      ipcInvoke: (channel: string, ...args: unknown[]) => Promise<unknown>;
+      ipcSend: (channel: string, ...args: unknown[]) => Promise<void>;
+      ipcOn: (channel: string, listener: (...args: unknown[]) => void) => () => void;
+      ipcOff: (channel: string, listener: (...args: unknown[]) => void) => void;
       findInPage?: (text: string, options?: FindInPageOptions) => Promise<number>;
       findNext?: (text?: string) => Promise<number>;
       findPrevious?: (text?: string) => Promise<number>;

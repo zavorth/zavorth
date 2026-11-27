@@ -1,9 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useStore } from '@nanostores/react';
-import { useTranslator, Icon, Button } from '@zavorth/ui';
+import { useTranslator, Icon } from '@zavorth/ui';
 import {
   hapticsMutedStore,
-  setDesktopHapticsMuted,
   physicalHapticChannel,
   toggleDesktopHapticsMuted,
 } from '@/core/motion/HapticsBus';
@@ -12,6 +11,7 @@ import {
   buildSettingsStorageKey,
   readScopedSetting,
   writeScopedSetting,
+  settingsVersionStore,
   KNOWN_SETTINGS,
   type SettingsScope,
 } from '@/core/settings/ScopedSettingsStore';
@@ -20,8 +20,10 @@ export const HapticsSettingsPanel: React.FC = () => {
   const t = useTranslator();
   const hapticsMuted = useStore(hapticsMutedStore);
   const activeProfile = useStore(activeProfileIdStore);
+  const settingsVersion = useStore(settingsVersionStore);
 
   const [scope, setScope] = useState<SettingsScope>('global');
+  const [mutationFailed, setMutationFailed] = useState(false);
 
   // Additional fine-grained sensory preferences
   const [soundEnabled, setSoundEnabled] = useState(() =>
@@ -31,16 +33,47 @@ export const HapticsSettingsPanel: React.FC = () => {
     readScopedSetting(KNOWN_SETTINGS.HAPTICS_VIBRATION, true, { scope }),
   );
 
+  useEffect(() => {
+    setSoundEnabled(readScopedSetting(KNOWN_SETTINGS.HAPTICS_SOUND, true, { scope }));
+    setVibrationEnabled(readScopedSetting(KNOWN_SETTINGS.HAPTICS_VIBRATION, true, { scope }));
+  }, [scope, activeProfile, settingsVersion]);
+
+  const handleToggleMuted = () => {
+    setMutationFailed(false);
+    try {
+      toggleDesktopHapticsMuted();
+    } catch (error: unknown) {
+      console.error('[HapticsSettingsPanel] Failed to persist master haptics preference:', error);
+      setMutationFailed(true);
+    }
+  };
+
   const handleToggleSound = () => {
-    const next = !soundEnabled;
+    const previous = soundEnabled;
+    const next = !previous;
+    setMutationFailed(false);
     setSoundEnabled(next);
-    writeScopedSetting(KNOWN_SETTINGS.HAPTICS_SOUND, next, { scope });
+    try {
+      writeScopedSetting(KNOWN_SETTINGS.HAPTICS_SOUND, next, { scope, throwOnError: true });
+    } catch (error: unknown) {
+      console.error('[HapticsSettingsPanel] Failed to persist sound preference:', error);
+      setSoundEnabled(previous);
+      setMutationFailed(true);
+    }
   };
 
   const handleToggleVibration = () => {
-    const next = !vibrationEnabled;
+    const previous = vibrationEnabled;
+    const next = !previous;
+    setMutationFailed(false);
     setVibrationEnabled(next);
-    writeScopedSetting(KNOWN_SETTINGS.HAPTICS_VIBRATION, next, { scope });
+    try {
+      writeScopedSetting(KNOWN_SETTINGS.HAPTICS_VIBRATION, next, { scope, throwOnError: true });
+    } catch (error: unknown) {
+      console.error('[HapticsSettingsPanel] Failed to persist vibration preference:', error);
+      setVibrationEnabled(previous);
+      setMutationFailed(true);
+    }
   };
 
   const triggerTestPulse = (intensity: number) => {
@@ -71,10 +104,10 @@ export const HapticsSettingsPanel: React.FC = () => {
       <div className="flex items-center justify-between pb-4 border-b border-[var(--zv-alias-border-subtle)]">
         <div>
           <h2 className="text-base font-semibold text-[var(--zv-alias-text-primary)]">
-            {t('settings.haptics.title') || 'Haptics & Sensory Feedback'}
+            {t('settings.haptics.title')}
           </h2>
           <p className="text-xs text-[var(--zv-alias-text-muted)] mt-0.5">
-            Configure physical tactile ticks, sound effects, and device vibration responses.
+            {t('settings.haptics.subtitle')}
           </p>
         </div>
 
@@ -90,7 +123,7 @@ export const HapticsSettingsPanel: React.FC = () => {
                 : 'text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)]'
             }`}
           >
-            Global
+            {t('settings.domain.globalScope')}
           </button>
           <button
             type="button"
@@ -102,7 +135,7 @@ export const HapticsSettingsPanel: React.FC = () => {
                 : 'text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)]'
             }`}
           >
-            Profile ({activeProfile})
+            {t('settings.haptics.profileScope', { profile: activeProfile })}
           </button>
         </div>
       </div>
@@ -110,8 +143,14 @@ export const HapticsSettingsPanel: React.FC = () => {
       {/* Storage key transparency indicator */}
       <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-[var(--zv-alias-surface-sunken)] border border-[var(--zv-alias-border-subtle)] text-[11px] text-[var(--zv-alias-text-muted)] font-mono">
         <Icon name="chrome.info-circle" size={14} className="shrink-0" />
-        <span className="truncate">Storage Key: {currentStorageKey}</span>
+        <span className="truncate">{t('settings.haptics.storageKey', { key: currentStorageKey })}</span>
       </div>
+
+      {mutationFailed && (
+        <p data-testid="haptics-mutation-error" role="alert" className="text-xs text-red-500">
+          {t('common.error')}
+        </p>
+      )}
 
       {/* Main Settings Rows */}
       <div className="flex flex-col divide-y divide-[var(--zv-alias-border-subtle)] border border-[var(--zv-alias-border-subtle)] rounded-xl bg-[var(--zv-alias-surface-canvas)] overflow-hidden">
@@ -119,10 +158,10 @@ export const HapticsSettingsPanel: React.FC = () => {
         <div className="flex items-center justify-between p-4 gap-4">
           <div className="flex flex-col gap-0.5">
             <span className="text-sm font-medium text-[var(--zv-alias-text-primary)]">
-              Master Sensory Haptics
+              {t('settings.haptics.master.title')}
             </span>
             <span className="text-xs text-[var(--zv-alias-text-muted)]">
-              Enable or mute all physical tactile pulses and audio feedback across the desktop.
+              {t('settings.haptics.master.description')}
             </span>
           </div>
 
@@ -131,14 +170,14 @@ export const HapticsSettingsPanel: React.FC = () => {
             role="switch"
             aria-checked={!hapticsMuted}
             data-testid="haptics-master-toggle"
-            onClick={toggleDesktopHapticsMuted}
+            onClick={handleToggleMuted}
             className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
               hapticsMuted
                 ? 'bg-[var(--zv-alias-surface-sunken)] text-[var(--zv-alias-text-muted)] border-[var(--zv-alias-border-default)]'
                 : 'bg-[var(--zv-alias-accent-soft)] text-[var(--zv-alias-accent-solid)] border-[var(--zv-alias-accent-solid)]'
             }`}
           >
-            {hapticsMuted ? t('settings.haptics.muted') || 'Muted' : t('settings.haptics.enabled') || 'Enabled'}
+            {hapticsMuted ? t('settings.haptics.muted') : t('settings.haptics.enabled')}
           </button>
         </div>
 
@@ -146,10 +185,10 @@ export const HapticsSettingsPanel: React.FC = () => {
         <div className="flex items-center justify-between p-4 gap-4">
           <div className="flex flex-col gap-0.5">
             <span className="text-sm font-medium text-[var(--zv-alias-text-primary)]">
-              Audio Micro-Ticks
+              {t('settings.haptics.sound.title')}
             </span>
             <span className="text-xs text-[var(--zv-alias-text-muted)]">
-              Play ultra-subtle mechanical frequency clicks on button triggers and mode changes.
+              {t('settings.haptics.sound.description')}
             </span>
           </div>
 
@@ -165,7 +204,7 @@ export const HapticsSettingsPanel: React.FC = () => {
                 : 'bg-[var(--zv-alias-surface-sunken)] text-[var(--zv-alias-text-muted)] border-[var(--zv-alias-border-default)]'
             }`}
           >
-            {soundEnabled ? 'Enabled' : 'Disabled'}
+            {soundEnabled ? t('settings.haptics.state.enabled') : t('settings.haptics.state.disabled')}
           </button>
         </div>
 
@@ -173,10 +212,10 @@ export const HapticsSettingsPanel: React.FC = () => {
         <div className="flex items-center justify-between p-4 gap-4">
           <div className="flex flex-col gap-0.5">
             <span className="text-sm font-medium text-[var(--zv-alias-text-primary)]">
-              Device Vibration
+              {t('settings.haptics.vibration.title')}
             </span>
             <span className="text-xs text-[var(--zv-alias-text-muted)]">
-              Transmit hardware haptic pulses through navigator.vibrate when available.
+              {t('settings.haptics.vibration.description')}
             </span>
           </div>
 
@@ -192,7 +231,7 @@ export const HapticsSettingsPanel: React.FC = () => {
                 : 'bg-[var(--zv-alias-surface-sunken)] text-[var(--zv-alias-text-muted)] border-[var(--zv-alias-border-default)]'
             }`}
           >
-            {vibrationEnabled ? 'Enabled' : 'Disabled'}
+            {vibrationEnabled ? t('settings.haptics.state.enabled') : t('settings.haptics.state.disabled')}
           </button>
         </div>
       </div>
@@ -200,10 +239,10 @@ export const HapticsSettingsPanel: React.FC = () => {
       {/* Interactive Calibration / Pulse Testing Section */}
       <div className="flex flex-col gap-3 p-4 border border-[var(--zv-alias-border-subtle)] rounded-xl bg-[var(--zv-alias-surface-canvas)]">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--zv-alias-text-muted)]">
-          Haptic Pulse Calibration
+          {t('settings.haptics.calibration.title')}
         </h3>
         <p className="text-xs text-[var(--zv-alias-text-muted)]">
-          Trigger live synthesized waveforms to verify audio and tactile resonance.
+          {t('settings.haptics.calibration.description')}
         </p>
 
         <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -213,7 +252,7 @@ export const HapticsSettingsPanel: React.FC = () => {
             onClick={() => triggerTestPulse(0.3)}
             className="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--zv-alias-surface-sunken)] border border-[var(--zv-alias-border-subtle)] hover:bg-[var(--zv-alias-surface-hover)] text-[var(--zv-alias-text-primary)] transition-colors cursor-pointer"
           >
-            Light Tick (30%)
+            {t('settings.haptics.calibration.light')}
           </button>
 
           <button
@@ -222,7 +261,7 @@ export const HapticsSettingsPanel: React.FC = () => {
             onClick={() => triggerTestPulse(0.7)}
             className="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--zv-alias-surface-sunken)] border border-[var(--zv-alias-border-subtle)] hover:bg-[var(--zv-alias-surface-hover)] text-[var(--zv-alias-text-primary)] transition-colors cursor-pointer"
           >
-            Medium Tick (70%)
+            {t('settings.haptics.calibration.medium')}
           </button>
 
           <button
@@ -231,7 +270,7 @@ export const HapticsSettingsPanel: React.FC = () => {
             onClick={triggerDoublePulse}
             className="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--zv-alias-surface-sunken)] border border-[var(--zv-alias-border-subtle)] hover:bg-[var(--zv-alias-surface-hover)] text-[var(--zv-alias-text-primary)] transition-colors cursor-pointer"
           >
-            Double Pulse
+            {t('settings.haptics.calibration.double')}
           </button>
         </div>
       </div>

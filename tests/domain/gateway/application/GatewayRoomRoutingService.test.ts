@@ -5,7 +5,14 @@ import {
 } from '../../../../src/domain/gateway/application/GatewayRoomRoutingService.js';
 
 describe('GatewayRoomRoutingService', () => {
-  const routing = new GatewayRoomRoutingService();
+  const routing = new GatewayRoomRoutingService({
+    evaluate: async ({ candidates }) => candidates.map((candidate) => ({
+      candidate,
+      score: 0,
+      matchedTerms: [],
+      rationale: 'No candidate is semantically relevant.',
+    })),
+  });
 
   const group = (overrides: Partial<GatewayRoomGroup> = {}): GatewayRoomGroup => ({
     id: 'group-1',
@@ -15,16 +22,16 @@ describe('GatewayRoomRoutingService', () => {
     ...overrides,
   });
 
-  it('routes to every member under the everyone policy', () => {
-    const decision = routing.resolve(group({ routing: 'everyone' }), 'hello room');
+  it('routes to every member under the everyone policy', async () => {
+    const decision = await routing.resolve(group({ routing: 'everyone' }), 'hello room');
 
     expect(decision.policy).toBe('everyone');
     expect(decision.recipientSessionIds).toEqual(['session-a', 'session-b']);
     expect(decision.reason).toBe('policy=everyone');
   });
 
-  it('routes only to the leader under the lead policy', () => {
-    const decision = routing.resolve(
+  it('routes only to the leader under the lead policy', async () => {
+    const decision = await routing.resolve(
       group({ routing: 'lead', leaderSessionId: 'session-b' }),
       'hello room',
     );
@@ -34,17 +41,17 @@ describe('GatewayRoomRoutingService', () => {
     expect(decision.leaderSessionId).toBe('session-b');
   });
 
-  it('fails honestly when the lead policy has no leader', () => {
-    expect(() => routing.resolve(group({ routing: 'lead' }), 'hello room')).toThrow(
+  it('fails honestly when the lead policy has no leader', async () => {
+    await expect(routing.resolve(group({ routing: 'lead' }), 'hello room')).rejects.toThrow(
       GatewayRoomRoutingError,
     );
-    expect(() => routing.resolve(group({ routing: 'lead' }), 'hello room')).toThrow(
+    await expect(routing.resolve(group({ routing: 'lead' }), 'hello room')).rejects.toThrow(
       /has no leader session/,
     );
   });
 
-  it('routes to the mentioned member under the auto policy', () => {
-    const decision = routing.resolve(
+  it('routes to the mentioned member under the auto policy', async () => {
+    const decision = await routing.resolve(
       group({ routing: 'auto' }),
       'ping @session-b about the deploy',
     );
@@ -55,8 +62,8 @@ describe('GatewayRoomRoutingService', () => {
     expect(decision.reason).toContain('mention=session-b');
   });
 
-  it('routes to every mentioned member under the auto policy', () => {
-    const decision = routing.resolve(
+  it('routes to every mentioned member under the auto policy', async () => {
+    const decision = await routing.resolve(
       group({ routing: 'auto' }),
       '@session-a and @session-b, compare notes',
     );
@@ -64,8 +71,8 @@ describe('GatewayRoomRoutingService', () => {
     expect(decision.recipientSessionIds).toEqual(['session-a', 'session-b']);
   });
 
-  it('falls back to the leader under the auto policy when nobody is mentioned', () => {
-    const decision = routing.resolve(
+  it('falls back to the leader under the auto policy when nobody is mentioned', async () => {
+    const decision = await routing.resolve(
       group({ routing: 'auto', leaderSessionId: 'session-a' }),
       'who owns the release?',
     );
@@ -74,15 +81,15 @@ describe('GatewayRoomRoutingService', () => {
     expect(decision.reason).toBe('policy=auto; fallback=leader');
   });
 
-  it('falls back to every member under the auto policy without mention nor leader', () => {
-    const decision = routing.resolve(group({ routing: 'auto' }), 'general question');
+  it('falls back to every member under the auto policy without mention nor leader', async () => {
+    const decision = await routing.resolve(group({ routing: 'auto' }), 'general question');
 
     expect(decision.recipientSessionIds).toEqual(['session-a', 'session-b']);
     expect(decision.reason).toBe('policy=auto; fallback=everyone');
   });
 
-  it('ignores mentions that do not match a member exactly', () => {
-    const decision = routing.resolve(
+  it('ignores mentions that do not match a member exactly', async () => {
+    const decision = await routing.resolve(
       group({ routing: 'auto', sessionIds: ['session-a'] }),
       '@session-alpha is not a member',
     );
@@ -91,8 +98,8 @@ describe('GatewayRoomRoutingService', () => {
     expect(decision.reason).toBe('policy=auto; fallback=everyone');
   });
 
-  it('ignores mentions of sessions that are not members', () => {
-    const decision = routing.resolve(
+  it('ignores mentions of sessions that are not members', async () => {
+    const decision = await routing.resolve(
       group({ routing: 'auto' }),
       'ask @session-zzz please',
     );
@@ -101,15 +108,13 @@ describe('GatewayRoomRoutingService', () => {
     expect(decision.recipientSessionIds).toEqual(['session-a', 'session-b']);
   });
 
-  it('refuses to route a room without members', () => {
-    expect(() => routing.resolve(group({ routing: 'everyone', sessionIds: [] }), 'hello')).toThrow(
-      /no member session/,
-    );
+  it('refuses to route a room without members', async () => {
+    await expect(routing.resolve(group({ routing: 'everyone', sessionIds: [] }), 'hello'))
+      .rejects.toThrow(/no member session/);
   });
 
-  it('refuses an unknown routing policy instead of guessing one', () => {
-    expect(() =>
-      routing.resolve(group({ routing: 'whatever' as GatewayRoomGroup['routing'] }), 'hello'),
-    ).toThrow(/Unknown room routing policy/);
+  it('refuses an unknown routing policy instead of guessing one', async () => {
+    await expect(routing.resolve(group({ routing: 'whatever' as GatewayRoomGroup['routing'] }), 'hello'))
+      .rejects.toThrow(/Unknown room routing policy/);
   });
 });

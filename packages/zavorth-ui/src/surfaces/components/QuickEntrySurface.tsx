@@ -4,13 +4,19 @@ import { useTranslator } from '../../i18n';
 import { QUICK_ENTRY_GEOMETRY } from '../geometry/QuickEntryGeometry';
 import type { FloatingSurfaceState } from '../types';
 
+export interface QuickEntrySessionOption {
+  readonly id: string;
+  readonly title: string;
+}
+
 export interface QuickEntrySurfaceProps {
   readonly state: FloatingSurfaceState;
   readonly defaultTarget?: string;
+  readonly sessions?: readonly QuickEntrySessionOption[];
   readonly isConnected?: boolean;
   readonly placeholder?: string;
   readonly reducedMotion?: boolean;
-  readonly onSubmit?: (payload: { text: string; target: string }) => void;
+  readonly onSubmit?: (payload: { text: string; target: string }) => Promise<boolean> | boolean;
   readonly onDismiss?: () => void;
   readonly className?: string;
 }
@@ -18,8 +24,9 @@ export interface QuickEntrySurfaceProps {
 export const QuickEntrySurface: React.FC<QuickEntrySurfaceProps> = ({
   state,
   defaultTarget = 'current',
+  sessions = [],
   isConnected = true,
-  placeholder = 'Ask Zavorth anything or type a prompt...',
+  placeholder,
   reducedMotion = false,
   onSubmit,
   onDismiss,
@@ -28,120 +35,196 @@ export const QuickEntrySurface: React.FC<QuickEntrySurfaceProps> = ({
   const t = useTranslator();
   const [draft, setDraft] = useState('');
   const [target, setTarget] = useState(defaultTarget);
+  const [isPending, setIsPending] = useState(false);
+  const [submitFailed, setSubmitFailed] = useState(false);
+  const resolvedPlaceholder = placeholder ?? t('quickEntry.placeholder');
 
   if (state === 'hidden') {
     return null;
   }
 
-  const handleSubmit = (e?: React.FormEvent) => {
+  const submitDraft = async (e?: React.FormEvent) => {
     e?.preventDefault();
     const text = draft.trim();
-    if (!text || !isConnected) return;
-    onSubmit?.({ text, target });
-    setDraft('');
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      onDismiss?.();
-    } else if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      handleSubmit();
+    if (!text || !isConnected || isPending) return;
+    setIsPending(true);
+    setSubmitFailed(false);
+    try {
+      const accepted = (await onSubmit?.({ text, target })) === true;
+      if (accepted) {
+        setDraft('');
+      } else {
+        setSubmitFailed(true);
+      }
+    } catch {
+      setSubmitFailed(true);
+    } finally {
+      setIsPending(false);
     }
   };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement | HTMLSelectElement>) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      if (!isPending) onDismiss?.();
+    }
+  };
+
+  const canSubmit = Boolean(draft.trim()) && isConnected && !isPending;
 
   return (
     <div
       data-testid="floating-surface-quick-entry"
       data-surface-state={state}
       data-connected={isConnected}
+      aria-busy={isPending}
       style={{
         width: `${QUICK_ENTRY_GEOMETRY.width}px`,
+        maxWidth: 'calc(100vw - 16px)',
         transition: reducedMotion ? 'none' : 'opacity 150ms ease, transform 150ms ease',
       }}
-      className={`relative mx-auto rounded-2xl bg-[var(--zv-alias-surface-canvas)]/95 backdrop-blur-xl border border-[var(--zv-alias-border-default)] shadow-2xl p-4 text-[var(--zv-alias-text-primary)] select-none ${className}`}
+      className={`zv-quick-entry-bar relative mx-auto select-none ${className}`}
     >
-      <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-        {/* Top Header: Target Picker + Dismiss */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold tracking-wide">Quick Entry</span>
-            <div className="inline-flex rounded-lg bg-[var(--zv-alias-surface-sunken)] p-0.5 border border-[var(--zv-alias-border-subtle)] text-[11px]">
-              <button
-                type="button"
-                onClick={() => setTarget('current')}
-                className={`px-2 py-0.5 rounded-md transition-colors ${
-                  target === 'current'
-                    ? 'bg-[var(--zv-alias-surface-selected)] text-[var(--zv-alias-text-primary)] font-medium shadow-xs'
-                    : 'text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)]'
-                }`}
-              >
-                Current Chat
-              </button>
-              <button
-                type="button"
-                onClick={() => setTarget('new')}
-                className={`px-2 py-0.5 rounded-md transition-colors ${
-                  target === 'new'
-                    ? 'bg-[var(--zv-alias-surface-selected)] text-[var(--zv-alias-text-primary)] font-medium shadow-xs'
-                    : 'text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)]'
-                }`}
-              >
-                {t('sidebar.newChat')}
-              </button>
-            </div>
-          </div>
+      <form onSubmit={submitDraft}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '10px',
+            padding: '12px 16px',
+          }}
+        >
+          <span
+            aria-hidden="true"
+            style={{
+              color: 'var(--zv-specific-capsule-muted)',
+              fontSize: '18px',
+              lineHeight: 1,
+              fontWeight: 500,
+              flexShrink: 0,
+            }}
+          >
+            ›
+          </span>
 
-          {onDismiss && (
-            <button
-              type="button"
-              onClick={onDismiss}
-              className="p-1 rounded text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)] hover:bg-[var(--zv-alias-surface-hover)]"
-              aria-label="Dismiss Quick Entry"
-            >
-              <Icon name="chrome.x" size={14} />
-            </button>
-          )}
-        </div>
-
-        {/* Text Area */}
-        <textarea
-          data-testid="quick-entry-input"
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={handleKeyDown}
-          placeholder={placeholder}
-          rows={3}
-          autoFocus
-          className="w-full resize-none rounded-xl bg-[var(--zv-alias-surface-sunken)]/70 border border-[var(--zv-alias-border-subtle)] p-3 text-xs text-[var(--zv-alias-text-primary)] placeholder-[var(--zv-alias-text-muted)] focus:outline-hidden focus:border-[var(--zv-alias-accent-solid)] focus:ring-1 focus:ring-[var(--zv-alias-accent-solid)] transition-all"
-        />
-
-        {/* Bottom Actions and Tips */}
-        <div className="flex items-center justify-between pt-1">
-          <div className="flex items-center gap-2 text-[10px] text-[var(--zv-alias-text-muted)] font-mono">
-            <span>
-              <kbd className="px-1 py-0.5 rounded bg-[var(--zv-alias-surface-sunken)] border border-[var(--zv-alias-border-subtle)]">
-                ↵
-              </kbd>{' '}
-              Submit
-            </span>
-            <span>
-              <kbd className="px-1 py-0.5 rounded bg-[var(--zv-alias-surface-sunken)] border border-[var(--zv-alias-border-subtle)]">
-                Esc
-              </kbd>{' '}
-              {t('common.dismiss')}
-            </span>
-          </div>
+          <input
+            type="text"
+            data-testid="quick-entry-input"
+            value={draft}
+            disabled={!isConnected || isPending}
+            onChange={(e) => {
+              setDraft(e.target.value);
+              setSubmitFailed(false);
+            }}
+            onKeyDown={handleKeyDown}
+            placeholder={isConnected ? resolvedPlaceholder : t('quickEntry.disconnected')}
+            autoFocus
+            className="zv-quick-entry-input"
+            style={{
+              flex: 1,
+              minWidth: 0,
+              fontSize: '14.5px',
+              lineHeight: 1.4,
+            }}
+          />
 
           <button
             type="submit"
-            disabled={!draft.trim() || !isConnected}
+            disabled={!canSubmit}
             data-testid="quick-entry-submit-button"
-            className="px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--zv-alias-accent-solid)] text-[var(--zv-alias-accent-contrast)] hover:opacity-90 active:scale-98 disabled:opacity-40 disabled:cursor-not-allowed transition-all shadow"
+            aria-label={t('island.send')}
+            className="zv-companion-send cursor-pointer"
+            style={{
+              width: '28px',
+              height: '28px',
+              borderRadius: '9999px',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+              opacity: canSubmit ? 1 : 0.32,
+              cursor: canSubmit ? 'pointer' : 'not-allowed',
+              border: 0,
+            }}
           >
-            Send Prompt
+            <Icon name="chrome.arrow-up" size={14} />
           </button>
+        </div>
+
+        {submitFailed && (
+          <p
+            role="alert"
+            data-testid="quick-entry-submit-error"
+            style={{
+              margin: 0,
+              padding: '0 16px 8px',
+              color: 'var(--zv-alias-text-danger)',
+              fontSize: '11px',
+            }}
+          >
+            {t('surface.error.promptRejected')}
+          </p>
+        )}
+
+        <div
+          className="zv-quick-entry-footer"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '12px',
+            padding: '7px 16px',
+            fontSize: '11px',
+            color: 'var(--zv-specific-capsule-muted)',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+            <label htmlFor="zv-quick-entry-target" style={{ flexShrink: 0 }}>
+              {t('quickEntry.sendTo')}
+            </label>
+            <select
+              id="zv-quick-entry-target"
+              data-testid="quick-entry-target-select"
+              disabled={!isConnected || isPending}
+              value={target}
+              onChange={(e) => setTarget(e.target.value)}
+              onKeyDown={handleKeyDown}
+              style={{
+                background: 'transparent',
+                color: 'var(--zv-specific-capsule-foreground)',
+                border: '1px solid var(--zv-specific-capsule-border)',
+                borderRadius: '6px',
+                padding: '2px 8px',
+                fontSize: '11px',
+                maxWidth: '240px',
+              }}
+            >
+              <option value="current" style={{ color: '#09090b' }}>
+                {t('quickEntry.targetCurrent')}
+              </option>
+              <option value="new" style={{ color: '#09090b' }}>
+                {t('workspace.newSession')}
+              </option>
+              {sessions.map((session) => (
+                <option key={session.id} value={session.id} style={{ color: '#09090b' }}>
+                  {session.title}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '10px',
+              fontSize: '10.5px',
+              flexShrink: 0,
+            }}
+          >
+            <span>{isPending ? t('common.loading') : `↵ ${t('quickEntry.submit')}`}</span>
+            <span>Esc {t('common.dismiss')}</span>
+          </div>
         </div>
       </form>
     </div>

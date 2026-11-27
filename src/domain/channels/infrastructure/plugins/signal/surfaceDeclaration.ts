@@ -11,6 +11,7 @@ export const SIGNAL_SURFACE: ChannelPluginSurfaceDeclaration = {
   preset: 'chat-basic',
   renderTarget: 'signal',
   nativeMode: 'structured_text_fallback',
+  fallbackOrder: ['text', 'slash_commands'],
   affordances: {
     attachment: true,
   },

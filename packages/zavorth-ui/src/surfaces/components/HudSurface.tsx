@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Icon } from '../../icons';
+import { useTranslator } from '../../i18n/react';
 import { HUD_GEOMETRY, hudTranscriptHeight } from '../geometry/HudGeometry';
 import type { FloatingSurfaceState } from '../types';
 
@@ -11,6 +12,7 @@ export interface HudSurfaceProps {
   readonly barHeight?: number;
   readonly contentHeight?: number;
   readonly reducedMotion?: boolean;
+  readonly onSubmitPrompt?: (text: string) => void;
   readonly onTogglePin?: (pinned: boolean) => void;
   readonly onDismiss?: () => void;
   readonly children?: React.ReactNode;
@@ -19,18 +21,22 @@ export interface HudSurfaceProps {
 
 export const HudSurface: React.FC<HudSurfaceProps> = ({
   state,
-  title = 'Zavorth HUD',
+  title,
   isPinned = false,
   viewportHeight = HUD_GEOMETRY.defaultHeight,
-  barHeight = 56,
-  contentHeight = 120,
+  barHeight = 52,
+  contentHeight = 140,
   reducedMotion = false,
+  onSubmitPrompt,
   onTogglePin,
   onDismiss,
   children,
   className = '',
 }) => {
+  const t = useTranslator();
   const [pinned, setPinned] = useState(isPinned);
+  const [draft, setDraft] = useState('');
+  const resolvedTitle = title ?? t('hud.title');
 
   if (state === 'hidden') {
     return null;
@@ -48,75 +54,160 @@ export const HudSurface: React.FC<HudSurfaceProps> = ({
     onTogglePin?.(next);
   };
 
+  const submitDraft = (e?: React.FormEvent) => {
+    e?.preventDefault();
+    const text = draft.trim();
+    if (!text) return;
+    onSubmitPrompt?.(text);
+    setDraft('');
+  };
+
   return (
     <div
       data-testid="floating-surface-hud"
       data-surface-state={state}
       data-pinned={pinned}
+      aria-label={resolvedTitle}
       style={{
         width: `${HUD_GEOMETRY.width}px`,
+        maxWidth: 'calc(100vw - 16px)',
         maxHeight: `${HUD_GEOMETRY.maxHeight}px`,
+        display: 'flex',
+        flexDirection: 'column',
         transition: reducedMotion ? 'none' : 'opacity 180ms ease, transform 180ms ease',
       }}
-      className={`relative flex flex-col rounded-xl bg-[var(--zv-alias-surface-canvas)]/95 backdrop-blur-md border border-[var(--zv-alias-border-subtle)] shadow-2xl overflow-hidden select-none text-[var(--zv-alias-text-primary)] ${className}`}
+      className={`relative select-none ${className}`}
     >
-      {/* HUD Header Bar */}
-      <div className="h-9 px-3 flex items-center justify-between border-b border-[var(--zv-alias-border-subtle)] bg-[var(--zv-alias-surface-sunken)]/60 cursor-grab active:cursor-grabbing">
-        <div className="flex items-center gap-2">
-          <div className="w-2 h-2 rounded-full bg-[var(--zv-alias-accent-solid)] animate-pulse" />
-          <span className="text-xs font-semibold tracking-wide">{title}</span>
-        </div>
+      {/* Top Spotlight Bar (legacy hud-shell anchors composer on top) */}
+      <form
+        onSubmit={submitDraft}
+        className="zv-hud-spotlight-bar"
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '8px',
+          padding: '8px 12px',
+          minHeight: '46px',
+        }}
+      >
+        <span
+          aria-hidden="true"
+          style={{
+            width: '7px',
+            height: '7px',
+            borderRadius: '9999px',
+            backgroundColor: 'var(--zv-specific-glass-bar)',
+            flexShrink: 0,
+          }}
+        />
 
-        <div className="flex items-center gap-1">
+        <input
+          type="text"
+          data-testid="hud-composer-input"
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              e.preventDefault();
+              onDismiss?.();
+            }
+          }}
+          placeholder={t('hud.composerPlaceholder')}
+          aria-label={resolvedTitle}
+          className="zv-hud-input"
+          style={{
+            flex: 1,
+            minWidth: 0,
+            background: 'transparent',
+            border: 0,
+            color: 'var(--zv-specific-capsule-foreground)',
+            fontSize: '13px',
+            lineHeight: 1.4,
+          }}
+        />
+
+        <button
+          type="submit"
+          disabled={!draft.trim()}
+          data-testid="hud-submit-button"
+          aria-label={t('island.send')}
+          className="zv-companion-send"
+          style={{
+            width: '24px',
+            height: '24px',
+            borderRadius: '9999px',
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            border: 0,
+            opacity: draft.trim() ? 1 : 0.3,
+            cursor: draft.trim() ? 'pointer' : 'default',
+            flexShrink: 0,
+          }}
+        >
+          <Icon name="chrome.arrow-up" size={12} />
+        </button>
+
+        <button
+          type="button"
+          onClick={handleTogglePin}
+          data-testid="hud-pin-button"
+          style={{
+            color: pinned ? 'var(--zv-specific-glass-bar)' : 'var(--zv-specific-capsule-muted)',
+            background: pinned ? 'var(--zv-specific-capsule-hover)' : 'transparent',
+            border: 0,
+            borderRadius: '6px',
+            padding: '4px',
+            cursor: 'pointer',
+            flexShrink: 0,
+          }}
+          title={pinned ? t('hud.unpin') : t('hud.pin')}
+          aria-label={pinned ? t('hud.unpin') : t('hud.pin')}
+          aria-pressed={pinned}
+        >
+          <Icon name="chrome.pin" size={13} />
+        </button>
+
+        {onDismiss && (
           <button
             type="button"
-            onClick={handleTogglePin}
-            data-testid="hud-pin-button"
-            className={`p-1 rounded text-xs transition-colors ${
-              pinned
-                ? 'text-[var(--zv-alias-accent-solid)] bg-[var(--zv-alias-surface-selected)]'
-                : 'text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)] hover:bg-[var(--zv-alias-surface-hover)]'
-            }`}
-            title={pinned ? 'Unpin HUD' : 'Always on top'}
-            aria-pressed={pinned}
+            onClick={onDismiss}
+            data-testid="hud-close-button"
+            style={{
+              color: 'var(--zv-specific-capsule-muted)',
+              background: 'transparent',
+              border: 0,
+              borderRadius: '6px',
+              padding: '4px',
+              cursor: 'pointer',
+              flexShrink: 0,
+            }}
+            aria-label={t('hud.closeTooltip')}
+            title={t('hud.closeTooltip')}
           >
-            <Icon name="chrome.pin" size={14} />
+            <Icon name="chrome.x" size={13} />
           </button>
+        )}
+      </form>
 
-          {onDismiss && (
-            <button
-              type="button"
-              onClick={onDismiss}
-              data-testid="hud-close-button"
-              className="p-1 rounded text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)] hover:bg-[var(--zv-alias-surface-hover)] transition-colors"
-              aria-label="Close HUD"
-            >
-              <Icon name="chrome.x" size={14} />
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Transcript Band */}
+      {/* Hanging Translucent Transcript Band Below */}
       <div
-        style={{ minHeight: `${Math.min(240, transcriptH)}px` }}
-        className="flex-1 p-3 overflow-y-auto space-y-2 text-xs text-[var(--zv-alias-text-secondary)]"
+        data-testid="hud-transcript-band"
+        className="zv-hud-transcript-band"
+        style={{
+          margin: '0 10px',
+          padding: children ? '10px 14px' : '12px 14px',
+          maxHeight: `${Math.min(240, Math.max(96, transcriptH))}px`,
+          overflowY: 'auto',
+          fontSize: '12.5px',
+          lineHeight: 1.5,
+        }}
       >
         {children ?? (
-          <div className="flex items-center justify-center h-full text-center text-[var(--zv-alias-text-muted)] py-6">
-            <p>HUD Conversation Stream Active</p>
+          <div style={{ color: 'var(--zv-specific-capsule-muted)', textAlign: 'center', fontSize: '12px' }}>
+            {t('hud.empty')}
           </div>
         )}
-      </div>
-
-      {/* Composer Bottom Anchor */}
-      <div className="p-2 border-t border-[var(--zv-alias-border-subtle)] bg-[var(--zv-alias-surface-canvas)]">
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[var(--zv-alias-surface-sunken)] border border-[var(--zv-alias-border-subtle)] text-xs text-[var(--zv-alias-text-muted)]">
-          <span className="flex-1">Send prompt to HUD...</span>
-          <kbd className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-[var(--zv-alias-surface-canvas)] border border-[var(--zv-alias-border-subtle)]">
-            ↵
-          </kbd>
-        </div>
       </div>
     </div>
   );

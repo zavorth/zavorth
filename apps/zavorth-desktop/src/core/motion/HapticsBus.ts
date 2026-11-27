@@ -21,11 +21,25 @@ function readStoredMuted(): boolean {
   });
 }
 
-function persistMuted(muted: boolean): void {
-  writeScopedSetting(KNOWN_SETTINGS.HAPTICS_MUTED, muted, {
+function persistMuted(muted: boolean, previous: boolean): void {
+  const options = {
     legacyKey: HAPTICS_MUTED_STORAGE_KEY,
     syncLegacyKey: true,
-  });
+    throwOnError: true,
+  } as const;
+  try {
+    writeScopedSetting(KNOWN_SETTINGS.HAPTICS_MUTED, muted, options);
+  } catch (error: unknown) {
+    try {
+      writeScopedSetting(KNOWN_SETTINGS.HAPTICS_MUTED, previous, options);
+    } catch (rollbackError: unknown) {
+      throw new AggregateError(
+        [error, rollbackError],
+        'Failed to save the haptics preference and restore its previous persisted value.',
+      );
+    }
+    throw error;
+  }
 }
 
 export const hapticsMutedStore = atom<boolean>(readStoredMuted());
@@ -33,11 +47,24 @@ export const hapticsMutedStore = atom<boolean>(readStoredMuted());
 let initialized = false;
 let warmupAttached = false;
 
-function dispatchPulse(pulse: HapticPulse): void {
-  const pitch = 0.85 + (pulse.intensity ?? 0.5) * 0.4;
-  playTick(pitch);
+function readChannelPreference(key: string): boolean {
+  const globalValue = readScopedSetting(key, true);
+  return readScopedSetting(key, globalValue, { scope: 'profile' }) === true;
+}
 
-  if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+function dispatchPulse(pulse: HapticPulse): void {
+  if (hapticsMutedStore.get()) return;
+
+  if (readChannelPreference(KNOWN_SETTINGS.HAPTICS_SOUND)) {
+    const pitch = 0.85 + (pulse.intensity ?? 0.5) * 0.4;
+    playTick(pitch);
+  }
+
+  if (
+    readChannelPreference(KNOWN_SETTINGS.HAPTICS_VIBRATION)
+    && typeof navigator !== 'undefined'
+    && typeof navigator.vibrate === 'function'
+  ) {
     navigator.vibrate(pulse.duration);
   }
 }
@@ -46,6 +73,8 @@ function dispatchPulse(pulse: HapticPulse): void {
  * Physical haptic channel backed by WebAudio micro-ticks and navigator.vibrate.
  */
 export function physicalHapticChannel(pattern: HapticPattern): void {
+  if (hapticsMutedStore.get()) return;
+
   let accumulatedDelay = 0;
   for (const pulse of pattern) {
     accumulatedDelay += pulse.delay ?? 0;
@@ -63,9 +92,10 @@ export function physicalHapticChannel(pattern: HapticPattern): void {
  * Updates haptics mute state and persists to zavorth.presentation.haptics_muted.
  */
 export function setDesktopHapticsMuted(muted: boolean): void {
+  const previous = hapticsMutedStore.get();
+  persistMuted(muted, previous);
   hapticsMutedStore.set(muted);
   setHapticsMuted(muted);
-  persistMuted(muted);
 }
 
 export function toggleDesktopHapticsMuted(): boolean {

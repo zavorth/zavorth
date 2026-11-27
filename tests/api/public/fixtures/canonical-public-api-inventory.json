@@ -487,5 +487,29 @@
     "pathPatternFlags": "",
     "access": "public",
     "capability": "commands.read"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/onboarding\\/unified\\/catalog$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/onboarding\\/model-picker$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/onboarding\\/unified$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "POST",
+    "pathPattern": "^\\/api\\/onboarding\\/unified$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
   }
 ]

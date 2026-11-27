@@ -20,6 +20,8 @@ import {
   activeFileStore,
   fileFilterStore,
   isLoadingTreeStore,
+  fileTreeErrorStore,
+  fileOpenErrorStore,
   loadWorkspaceFileTree,
   openFileInEditor,
   closeFileTab,
@@ -112,6 +114,8 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio }) => {
   const activeFile = useStore(activeFileStore);
   const filter = useStore(fileFilterStore);
   const isLoading = useStore(isLoadingTreeStore);
+  const treeError = useStore(fileTreeErrorStore);
+  const fileOpenError = useStore(fileOpenErrorStore);
   const activeWorkspace = useStore(activeWorkspaceStore);
 
   const [copied, setCopied] = useState(false);
@@ -193,6 +197,18 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio }) => {
               <div className="flex items-center justify-center p-6 text-zv-muted text-[11.5px] gap-2">
                 <IconRefresh size={13} className="animate-spin" />
                 <span>{t('workspace.files.scanning')}</span>
+              </div>
+            ) : treeError ? (
+              <div data-testid="files-tree-error" className="p-4 flex flex-col items-center text-center gap-2 text-[11px] text-zv-danger">
+                <span>{treeError}</span>
+                <button
+                  type="button"
+                  data-testid="files-tree-retry"
+                  onClick={() => void loadWorkspaceFileTree(activeWorkspace.path || undefined)}
+                  className="px-2.5 py-1 rounded border border-zv-line bg-zv-raised text-zv-primary hover:bg-zv-hover cursor-pointer"
+                >
+                  {t('action.retry')}
+                </button>
               </div>
             ) : displayedTree.length === 0 ? (
               <div className="p-4 text-center text-zv-muted text-[11px]">{filter.trim() ? t('workspace.files.empty') : t('common.empty')}</div>
@@ -314,6 +330,11 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio }) => {
             {/* Code Content */}
             <CodeSyntaxView content={activeFile.content} language={activeFile.language} isWrapped={isWrapped} />
           </>
+        ) : fileOpenError ? (
+          <div data-testid="files-open-error" className="flex-1 flex flex-col items-center justify-center p-8 text-center text-zv-muted gap-2">
+            <IconFileCode size={36} className="text-zv-danger mb-1" />
+            <p className="text-[12px] font-medium text-zv-danger">{fileOpenError}</p>
+          </div>
         ) : (
           <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-zv-muted">
             <IconFileCode size={36} className="text-zv-disabled mb-2" />

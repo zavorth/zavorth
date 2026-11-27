@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '@nanostores/react';
 import {
   Icon,
@@ -15,21 +15,30 @@ import {
   settingsTabStore,
   settingsNoticeStore,
   settingsSearchQueryStore,
+  setProviderSubView,
   setSettingsSearchQuery,
   systemInfoStore,
   systemInfoStatusStore,
   setSettingsTab,
   loadSystemInfo,
+  exportDesktopSettingsSnapshot,
+  importDesktopSettingsSnapshot,
+  resetDesktopSettings,
   type DesktopSettingsTabId,
 } from '@/core/settings/SettingsBus';
 import { activeWorkspaceStore } from '@/core/session/SessionBus';
-import {
-  hapticsMutedStore,
-  setDesktopHapticsMuted,
-} from '@/core/motion/HapticsBus';
+import { gatewayStatusStore, refreshGatewayStatus } from '@/core/shell/LayoutBus';
 import { ProvidersSettingsPanel } from './panels/ProvidersSettingsPanel';
 import { ShortcutsSettingsPanel } from './panels/ShortcutsSettingsPanel';
 import { HapticsSettingsPanel } from './panels/HapticsSettingsPanel';
+import { VaultSettingsPanel } from './panels/VaultSettingsPanel';
+import {
+  ADVANCED_PANEL_IDS,
+  AdvancedDomainPanel,
+  DOMAIN_PANEL_DEFINITIONS,
+  GROUPED_REDUNDANT_PANEL_IDS,
+  ManagedDomainPanel,
+} from './panels/ManagedDomainPanels';
 
 export interface SettingsModalProps {
   readonly isOpen: boolean;
@@ -48,6 +57,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 }) => {
   const t = useTranslator();
   const dialogRef = useRef<HTMLDivElement>(null);
+  const importInputRef = useRef<HTMLInputElement | null>(null);
+  const [footerNotice, setFooterNotice] = useState<string | null>(null);
 
   const activeTab = useStore(settingsTabStore);
   const noticeKey = useStore(settingsNoticeStore);
@@ -57,7 +68,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const sysInfo = useStore(systemInfoStore);
   const sysInfoStatus = useStore(systemInfoStatusStore);
   const activeWorkspace = useStore(activeWorkspaceStore);
-  const hapticsMuted = useStore(hapticsMutedStore);
+  const gatewayStatus = useStore(gatewayStatusStore);
 
   // Set initial tab if provided when modal opens
   useEffect(() => {
@@ -66,10 +77,27 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     }
   }, [isOpen, initialTab]);
 
+  // Synchronize grouped provider sub-views when deep-linked directly
+  useEffect(() => {
+    if (activeTab === 'endpoints') {
+      setProviderSubView('custom-endpoints');
+    } else if (activeTab === 'local-models') {
+      setProviderSubView('local');
+    }
+  }, [activeTab]);
+
+  const displayTab: string = useMemo(() => {
+    if (activeTab === 'endpoints' || activeTab === 'local-models') return 'providers';
+    if (activeTab === 'connections') return 'gateway';
+    if (ADVANCED_PANEL_IDS.includes(activeTab)) return 'advanced';
+    return activeTab;
+  }, [activeTab]);
+
   // Read machine system information when modal opens
   useEffect(() => {
     if (isOpen) {
       void loadSystemInfo();
+      void refreshGatewayStatus();
     }
   }, [isOpen]);
 
@@ -109,16 +137,81 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       onRetrySystemInfo: () => {
         void loadSystemInfo();
       },
+      gateway: {
+        connected: gatewayStatus.connected,
+        url: gatewayStatus.url,
+      },
     }),
-    [locale, localePreference, sysInfo, sysInfoStatus, activeWorkspace],
+    [locale, localePreference, sysInfo, sysInfoStatus, activeWorkspace, gatewayStatus],
   );
 
-  const extraTabs: readonly SettingsExtraTab[] = useMemo(
-    () => [
+  const extraTabs: readonly SettingsExtraTab[] = useMemo(() => {
+    const DOMAIN_ICONS: Readonly<Record<string, SettingsExtraTab['icon']>> = {
+      model: 'chrome.sparkles',
+      chat: 'chrome.message-circle',
+      workspace: 'chrome.folder',
+      safety: 'chrome.shield-check',
+      browser: 'chrome.world',
+      memory: 'chrome.database',
+      voice: 'chrome.microphone',
+      notifications: 'chrome.bell',
+      sessions: 'chrome.history',
+      gateway: 'chrome.antenna',
+      usage: 'chrome.chart-bar',
+    };
+
+    const makeDomainTab = (id: string): SettingsExtraTab | null => {
+      const def = DOMAIN_PANEL_DEFINITIONS.find(
+        (item) => item.id === id && !GROUPED_REDUNDANT_PANEL_IDS.includes(item.id),
+      );
+      if (!def) return null;
+      const localizedTitle = t(def.titleKey);
+      const companionDefs =
+        def.id === 'gateway'
+          ? DOMAIN_PANEL_DEFINITIONS.filter((item) => item.id === 'connections')
+          : [];
+      return {
+        id: def.id,
+        label: localizedTitle,
+        icon: DOMAIN_ICONS[def.id] ?? 'chrome.settings',
+        keywords: [
+          def.id,
+          localizedTitle.toLowerCase(),
+          ...def.fields.map((f) => t(f.labelKey).toLowerCase()),
+          ...companionDefs.flatMap((c) => [
+            c.id,
+            t(c.titleKey).toLowerCase(),
+            ...c.fields.map((f) => t(f.labelKey).toLowerCase()),
+          ]),
+        ],
+        render: () => <ManagedDomainPanel definition={def} />,
+      };
+    };
+
+    const primaryDomains = ['model', 'chat', 'workspace', 'safety', 'browser']
+      .map(makeDomainTab)
+      .filter((tab): tab is SettingsExtraTab => tab !== null);
+    const secondaryDomains = ['memory', 'voice', 'notifications', 'usage']
+      .map(makeDomainTab)
+      .filter((tab): tab is SettingsExtraTab => tab !== null);
+    const gatewayTab = makeDomainTab('gateway');
+    const sessionsTab = makeDomainTab('sessions');
+
+    return [
+      ...primaryDomains,
+      {
+        id: 'vault',
+        label: t('vault.tabTitle'),
+        icon: 'chrome.shield',
+        keywords: ['vault', 'secrets', 'credentials', 'keys', 'safestorage'],
+        render: () => <VaultSettingsPanel />,
+      },
+      ...secondaryDomains,
       {
         id: 'providers',
         label: t('settings.tab.providers') || 'AI Providers',
         icon: 'chrome.plug',
+        gapBefore: true,
         keywords: [
           'providers',
           'ai',
@@ -136,6 +229,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         ],
         render: () => <ProvidersSettingsPanel />,
       },
+      ...(gatewayTab ? [gatewayTab] : []),
       {
         id: 'shortcuts',
         label: t('settings.tab.shortcuts') || 'Shortcuts',
@@ -169,9 +263,32 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         ],
         render: () => <HapticsSettingsPanel />,
       },
-    ],
-    [t],
-  );
+      ...(sessionsTab ? [sessionsTab] : []),
+      {
+        id: 'advanced',
+        label: t('settings.panel.advanced.title'),
+        icon: 'chrome.terminal',
+        gapBefore: true,
+        keywords: [
+          'advanced',
+          t('settings.panel.advanced.title').toLowerCase(),
+          ...DOMAIN_PANEL_DEFINITIONS.filter((def) => ADVANCED_PANEL_IDS.includes(def.id)).flatMap(
+            (def) => [
+              def.id,
+              t(def.titleKey).toLowerCase(),
+              ...def.fields.map((f) => t(f.labelKey).toLowerCase()),
+            ],
+          ),
+        ],
+        render: () => (
+          <AdvancedDomainPanel
+            initialSection={activeTab}
+            onSelectSection={(id) => setSettingsTab(id as DesktopSettingsTabId)}
+          />
+        ),
+      },
+    ];
+  }, [activeTab, t]);
 
   if (!isOpen) {
     return null;
@@ -213,8 +330,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         <div className="flex-1 min-h-0 overflow-hidden">
           <SettingsView
             host={settingsHost}
-            activeTab={activeTab}
-            onTabChange={setSettingsTab}
+            activeTab={displayTab}
+            onTabChange={(nextTab: string) => {
+              if (nextTab === 'advanced') {
+                setSettingsTab(
+                  (ADVANCED_PANEL_IDS.includes(activeTab) ? activeTab : 'execution') as DesktopSettingsTabId,
+                );
+              } else {
+                setSettingsTab(nextTab as DesktopSettingsTabId);
+              }
+            }}
             noticeKey={noticeKey ?? undefined}
             extraTabs={extraTabs}
             searchQuery={searchQuery}
@@ -223,33 +348,63 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           />
         </div>
 
-        {/* Sensory Haptics Quick Toggle */}
-        <div className="shrink-0 flex items-center justify-between px-5 py-2.5 border-t border-[var(--zv-alias-border-subtle)] bg-[var(--zv-alias-surface-raised)] text-xs">
-          <div
-            className="flex items-center gap-2 text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)] cursor-pointer"
-            onClick={() => setSettingsTab('haptics')}
-            title="Open Haptics Settings Panel"
-          >
-            <Icon name="chrome.volume" size={14} />
-            <span>{t('settings.haptics.title') || 'Sensory Haptics'}</span>
-            <span className="font-mono text-[10px] opacity-75">
-              {`(zavorth.settings.haptics.muted=${String(hapticsMuted)})`}
-            </span>
+        {/* Clean configuration backup footer */}
+        <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-5 py-2 border-t border-[var(--zv-alias-border-subtle)] bg-[var(--zv-alias-surface-raised)] text-xs">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              data-testid="settings-export-btn"
+              onClick={() => {
+                const payload = exportDesktopSettingsSnapshot();
+                if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+                  void navigator.clipboard.writeText(payload);
+                }
+                setFooterNotice(t('settings.footer.exported'));
+              }}
+              className="px-2.5 py-1 rounded border border-[var(--zv-alias-border-subtle)] hover:bg-[var(--zv-alias-surface-hover)] cursor-pointer"
+            >
+              {t('settings.footer.export')}
+            </button>
+            <input
+              ref={importInputRef}
+              type="file"
+              accept="application/json"
+              data-testid="settings-import-input"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                void file.text().then((raw) => {
+                  const res = importDesktopSettingsSnapshot(raw);
+                  setFooterNotice(res.ok ? t('settings.footer.imported') : t('settings.footer.importInvalid'));
+                });
+              }}
+            />
+            <button
+              type="button"
+              data-testid="settings-import-btn"
+              onClick={() => importInputRef.current?.click()}
+              className="px-2.5 py-1 rounded border border-[var(--zv-alias-border-subtle)] hover:bg-[var(--zv-alias-surface-hover)] cursor-pointer"
+            >
+              {t('settings.footer.import')}
+            </button>
+            <button
+              type="button"
+              data-testid="settings-reset-btn"
+              onClick={() => {
+                resetDesktopSettings();
+                setFooterNotice(t('settings.footer.resetDone'));
+              }}
+              className="px-2.5 py-1 rounded border border-[var(--zv-alias-border-subtle)] text-[var(--zv-alias-text-danger)] hover:bg-[var(--zv-alias-danger-soft)] cursor-pointer"
+            >
+              {t('settings.footer.reset')}
+            </button>
+            {footerNotice && (
+              <span data-testid="settings-footer-notice" className="text-[11px] text-[var(--zv-alias-text-muted)]">
+                {footerNotice}
+              </span>
+            )}
           </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={!hapticsMuted}
-            data-testid="settings-haptics-toggle"
-            onClick={() => setDesktopHapticsMuted(!hapticsMuted)}
-            className={`px-3 py-1 rounded-md font-medium border transition-colors ${
-              hapticsMuted
-                ? 'bg-[var(--zv-alias-surface-sunken)] text-[var(--zv-alias-text-muted)] border-[var(--zv-alias-border-default)]'
-                : 'bg-[var(--zv-alias-accent-soft)] text-[var(--zv-alias-accent-solid)] border-[var(--zv-alias-accent-solid)]'
-            }`}
-          >
-            {hapticsMuted ? t('settings.haptics.muted') || 'Muted' : t('settings.haptics.enabled') || 'Enabled'}
-          </button>
         </div>
       </div>
     </div>

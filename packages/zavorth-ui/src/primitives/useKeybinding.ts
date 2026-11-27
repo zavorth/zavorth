@@ -12,6 +12,11 @@ export interface UseKeybindingOptions {
   readonly target?: HTMLElement | Window | undefined;
 }
 
+function isEnterActivationTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) return false;
+  return target.closest('button, a[href], summary, [role="button"], [role="link"]') !== null;
+}
+
 /**
  * Hook that registers active keyboard listener and dispatches hotkeys
  * to the centralized ActionRegistry.
@@ -38,6 +43,7 @@ export function useKeybinding(
       if (e.defaultPrevented) return;
       const combo = comboFromEvent(e);
       if (!combo) return;
+      if (combo === 'enter' && isEnterActivationTarget(e.target)) return;
 
       const action = defaultActionRegistry.findByCombo(combo);
       if (!action || !action.handler) return;

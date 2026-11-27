@@ -59,13 +59,21 @@ describe('FirstMessageIdentityOnboardingService', () => {
     expect(user.reply).toMatch(/Alex/);
     expect(user.reply).toMatch(/Casual|Professional|Friendly|Technical/i);
 
-    const done = service.handleTurn({ scopeKey, message: '3', surface: 'telegram' });
+    const done = service.handleTurn({ scopeKey, message: '', surface: 'telegram' });
     expect(done.handled).toBe(true);
     expect(done.finished).toBe(true);
     expect(done.reply).toMatch(/Identity set/i);
     expect(done.reply).toMatch(/Nova/);
     expect(done.reply).toMatch(/Alex/);
-    expect(done.reply).toMatch(/friendly/i);
+    expect(done.reply).toMatch(/professional/i);
+
+    const userContent = fs.readFileSync(path.join(root, 'USER.md'), 'utf8');
+    const soulContent = fs.readFileSync(path.join(root, 'SOUL.md'), 'utf8');
+    expect(userContent).toContain('- **UI language:** en');
+    expect(userContent).not.toContain('Primary language');
+    expect(userContent).not.toContain('Preferred tone from the agent');
+    expect(soulContent).toContain('- **Preferred tone:** professional');
+    expect(soulContent).not.toContain('friendly');
 
     expect(personalization.getStatus().pending).toBe(false);
     expect(fs.existsSync(path.join(root, 'BOOTSTRAP.md'))).toBe(false);
@@ -114,7 +122,9 @@ describe('FirstMessageIdentityOnboardingService', () => {
     expect(fs.existsSync(path.join(root, 'BOOTSTRAP.md'))).toBe(false);
 
     const userContent = fs.readFileSync(path.join(root, 'USER.md'), 'utf8');
-    expect(userContent).toContain('- **Primary language:** pt');
+    expect(userContent).toContain('- **UI language:** pt');
+    expect(userContent).not.toContain('Primary language');
+    expect(userContent).not.toContain('Preferred tone from the agent');
   });
 
   test('does not intercept when personalization already complete', () => {

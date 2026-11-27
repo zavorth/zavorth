@@ -1,56 +1,66 @@
-import React, { useState, useMemo } from 'react';
+import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '@nanostores/react';
 import {
   IconCopy,
+  IconCheck,
   IconShare,
   IconPencil,
   IconChevronDown,
-  IconTerminal2,
   IconWorld,
-  IconFolder,
-  IconDots,
-  IconCheck,
   IconLayoutColumns,
   IconLayoutSidebar,
   IconX,
-  IconArrowLeft,
-  IconArrowRight,
-  IconPlus,
 } from '@tabler/icons-react';
 import {
   sessionsStore,
   botSessionsStore,
   botsStore,
-  botGroupsStore,
   activeSessionIdStore,
-  setActiveSession,
   createNewSession,
   isStreamingStore,
   approvePendingRequest,
   rejectPendingRequest,
   deferPendingRequest,
-  feedbackPendingRequest,
   openBotEditor,
 } from '@/core/session/SessionBus';
+import {
+  activeGroupIdStore,
+  activeGroupMembersStore,
+  botsStore as gatewayBotsStore,
+  chatMessagesStore,
+  chatStreamingStore,
+  loadOlderGatewayMessages,
+  gatewayGroupsStore,
+  gatewaySessionsStore,
+  type ChatMessage,
+} from '@/core/gateway/GatewayStores';
+import { sendConversationMessage } from '@/core/conversation/DesktopConversationService';
+import { assertConversationAccepted } from '@/core/conversation/ConversationService';
+import {
+  createDirectConversationTarget,
+  selectedConversationStore,
+} from '@/core/conversation/ConversationStore';
+import {
+  conversationHistoryKey,
+  conversationHistoryStore,
+} from '@/core/conversation/ConversationHistoryStore';
+import {
+  conversationTargetForSession,
+  loadOlderSessionMessages,
+} from '@/core/conversation/SessionConversationHistory';
 import {
   ActionApprovalCard,
   TurnTokenomicsBadge,
   ChannelClusterAvatar,
   ProceduralAvatar,
   type BotSummary,
-  type BotGroupSummary,
 } from '@zavorth/ui';
-import type { ToolCallExecution } from '@/core/session/types';
-import { MultiAgentTeamChatView } from './MultiAgentTeamChatView';
+import type { ToolCallExecution, WorkspaceMessage } from '@/core/session/types';
 import { EmptySessionView } from './EmptySessionView';
-import { CollapsibleToolChip } from './CollapsibleToolChip';
-import { McpToolWidget } from './McpToolWidget';
-import { PrismWidgetCard } from './prism/PrismWidgetCard';
-import { TaskExecutionTracker, TaskItem } from './TaskExecutionTracker';
-import { ToolLoadingIndicator } from './ToolLoadingIndicator';
 import { SelectionToolbar } from './SelectionToolbar';
 import { ThinkingTimeline } from './thinking/ThinkingTimeline';
 import { ThinkingStep } from './thinking/ThinkingStepNode';
+import { reasoningDisplayStore } from '@/core/settings/DomainRuntimeConsumers';
 import { useTranslator } from '@zavorth/ui';
 
 export interface ChatStreamViewProps {
@@ -65,20 +75,42 @@ export interface ChatStreamViewProps {
   readonly onReplyText?: (text: string) => void;
 }
 
-const animationSimulatorWidgetSpec = {
-  id: 'widget_duck_animation_params',
-  title: 'Animation Frame & Latency Simulator',
-  template: 'simulator',
-  report: {
-    label: 'Frame Rate & Quality Tuning',
-    formulaDescription: 'Dynamic live formula: Bitrate = FPS x 420 kbps, Render Latency = 12ms + FPS x 1.8ms',
-    min: 12,
-    max: 60,
-    step: 6,
-    initialValue: 30,
-    unit: 'fps',
-  },
+interface StreamMessage extends WorkspaceMessage {
+  /** Session that authored a row in a group room. */
+  readonly author?: string;
+}
+
+interface ResolvedGroupMember {
+  readonly sessionId: string;
+  readonly agentId?: string;
+  readonly bot?: BotSummary;
+  readonly name: string;
+  readonly shape?: string;
+  readonly color?: string;
+}
+
+const toElapsedSeconds = (durationMs?: number): number | undefined =>
+  typeof durationMs === 'number' && Number.isFinite(durationMs) && durationMs >= 0
+    ? durationMs / 1000
+    : undefined;
+
+const isToolCallExecution = (value: unknown): value is ToolCallExecution => {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const candidate = value as Partial<ToolCallExecution>;
+  return typeof candidate.id === 'string' && typeof candidate.toolName === 'string';
 };
+
+const toStreamMessage = (message: ChatMessage): StreamMessage => ({
+  id: message.id,
+  role: message.role,
+  content: message.content,
+  timestamp: message.timestamp,
+  author: message.author,
+  thoughts: message.thoughts,
+  toolCalls: Array.isArray(message.toolCalls)
+    ? message.toolCalls.filter(isToolCallExecution)
+    : undefined,
+});
 
 const mapToolCallsToSteps = (toolCalls?: readonly ToolCallExecution[]): readonly ThinkingStep[] => {
   if (!toolCalls || toolCalls.length === 0) return [];
@@ -97,8 +129,8 @@ const mapToolCallsToSteps = (toolCalls?: readonly ToolCallExecution[]): readonly
       typeof tc.args?.path === 'string'
         ? tc.args.path
         : typeof tc.args?.file === 'string'
-        ? tc.args.file
-        : undefined;
+          ? tc.args.file
+          : undefined;
     const shortName = pathVal ? pathVal.split(/[/\\]/).pop() : tc.toolName;
 
     return {
@@ -132,52 +164,117 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   const globalActiveSessionId = useStore(activeSessionIdStore);
   const targetSessionId = sessionId || globalActiveSessionId;
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const isStreaming = useStore(isStreamingStore);
+  const sessionIsStreaming = useStore(isStreamingStore);
+  const gatewayIsStreaming = useStore(chatStreamingStore);
+  const showReasoning = useStore(reasoningDisplayStore);
 
   const bots = useStore(botsStore);
-  const botGroups = useStore(botGroupsStore);
-  const activeSession = allSessions.find((s) => s.id === targetSessionId);
+  const gatewayBots = useStore(gatewayBotsStore);
+  const gatewayGroups = useStore(gatewayGroupsStore);
+  const gatewaySessions = useStore(gatewaySessionsStore);
+  const activeGroupId = useStore(activeGroupIdStore);
+  const activeGroupMembers = useStore(activeGroupMembersStore);
+  const gatewayMessages = useStore(chatMessagesStore);
+  const selectedConversation = useStore(selectedConversationStore);
+  const histories = useStore(conversationHistoryStore);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
+  const prependScrollRef = useRef<{ key: string; scrollHeight: number } | null>(null);
 
-  const isGroupSession = Boolean(
-    activeSession?.workspaceId === 'group' ||
-    (activeSession?.id && activeSession.id.startsWith('bot-group-')) ||
-    botGroups.some((g: BotGroupSummary) => g.sessionId === targetSessionId || g.id === targetSessionId)
+  const activeSession = allSessions.find((session) => session.id === targetSessionId);
+  const groupContextId =
+    activeGroupId && (!sessionId || sessionId === activeGroupId) ? activeGroupId : null;
+  const isGroupSession = groupContextId !== null;
+  const historyTarget = isGroupSession
+    ? selectedConversation?.kind === 'channel' ? selectedConversation : null
+    : targetSessionId ? conversationTargetForSession(targetSessionId) : null;
+  const currentHistoryKey = historyTarget ? conversationHistoryKey(historyTarget) : null;
+  const historyState = currentHistoryKey ? histories[currentHistoryKey] : undefined;
+  const activeGroup = useMemo(
+    () =>
+      groupContextId
+        ? gatewayGroups.find((group) => group.id === groupContextId) ?? null
+        : null,
+    [gatewayGroups, groupContextId],
   );
 
-  const activeGroup = useMemo(() => {
-    if (!isGroupSession) return null;
-    return (
-      botGroups.find(
-        (g: BotGroupSummary) =>
-          g.sessionId === targetSessionId ||
-          g.id === targetSessionId ||
-          g.id === activeSession?.id?.replace(/^bot-group-/, '')
-      ) ?? null
-    );
-  }, [isGroupSession, botGroups, targetSessionId, activeSession]);
+  const resolveGroupBot = useMemo(() => {
+    return (sessionId: string): BotSummary | undefined => {
+      const session = gatewaySessions.find((candidate) => String(candidate.id) === sessionId);
+      const agentId = session?.agentId ? String(session.agentId) : undefined;
+      if (!agentId) return undefined;
+      return gatewayBots.find((bot) => bot.id === agentId);
+    };
+  }, [gatewayBots, gatewaySessions]);
 
-  const groupMembers = useMemo(() => {
-    const memberIds = activeGroup?.memberIds ?? ['atlas', 'pulse', 'scout'];
-    return memberIds.map((id) => {
-      const b = bots.find((bot: BotSummary) => bot.id === id);
+  const groupMembers = useMemo<readonly ResolvedGroupMember[]>(() => {
+    const memberSessionIds = activeGroupMembers ?? activeGroup?.memberIds ?? [];
+    return memberSessionIds.map((memberSessionId) => {
+      const session = gatewaySessions.find((candidate) => String(candidate.id) === memberSessionId);
+      const agentId = session?.agentId ? String(session.agentId) : undefined;
+      const bot = resolveGroupBot(memberSessionId);
       return {
-        id,
-        name: b?.name ?? id,
-        shape: b?.shape,
-        color: b?.color,
+        sessionId: memberSessionId,
+        agentId,
+        bot,
+        name: bot?.name ?? t('common.unknown'),
+        shape: bot?.shape,
+        color: bot?.color,
       };
     });
-  }, [activeGroup, bots]);
+  }, [activeGroup?.memberIds, activeGroupMembers, gatewaySessions, resolveGroupBot, t]);
+
+  const groupTitle = activeGroup?.title.trim() || t('common.unknown');
+  const groupMemberNames = groupMembers.length
+    ? groupMembers.map((member) => member.name).join(' · ')
+    : t('statusbar.state.unavailable');
+  const groupMetadataUnavailable =
+    !activeGroup ||
+    !activeGroup.title.trim() ||
+    groupMembers.some((member) => !member.bot);
 
   const activeBot = useMemo(() => {
     if (activeSession?.botId) {
-      return bots.find((b: BotSummary) => b.id === activeSession.botId);
+      return bots.find((bot: BotSummary) => bot.id === activeSession.botId);
     }
-    return bots.find((b: BotSummary) => b.id === targetSessionId || `bot-session-${b.id}` === targetSessionId);
+    return bots.find((bot: BotSummary) => bot.id === targetSessionId || `bot-session-${bot.id}` === targetSessionId);
   }, [bots, activeSession, targetSessionId]);
 
   const isBotSession = Boolean(activeBot || activeSession?.workspaceId === 'bots');
-  const messages = activeSession?.messages ?? [];
+  const messages = useMemo<readonly StreamMessage[]>(
+    () =>
+      isGroupSession
+        ? gatewayMessages.map(toStreamMessage)
+        : (activeSession?.messages ?? []),
+    [activeSession?.messages, gatewayMessages, isGroupSession],
+  );
+  const isStreaming = isGroupSession ? gatewayIsStreaming : sessionIsStreaming;
+
+  useLayoutEffect(() => {
+    const pending = prependScrollRef.current;
+    const container = messagesContainerRef.current;
+    if (!pending || !container || pending.key !== currentHistoryKey || historyState?.loading) return;
+    container.scrollTop += container.scrollHeight - pending.scrollHeight;
+    prependScrollRef.current = null;
+  }, [currentHistoryKey, historyState?.loading, messages.length]);
+
+  const handleLoadOlder = async (): Promise<void> => {
+    if (!historyTarget || !currentHistoryKey) return;
+    const container = messagesContainerRef.current;
+    if (container) {
+      prependScrollRef.current = { key: currentHistoryKey, scrollHeight: container.scrollHeight };
+    }
+    if (isGroupSession && selectedConversation?.kind === 'channel') {
+      await loadOlderGatewayMessages(selectedConversation);
+      return;
+    }
+    await loadOlderSessionMessages(historyTarget.id);
+  };
+
+  const resolveGroupAuthor = (author?: string): { readonly name: string; readonly bot?: BotSummary } => {
+    if (!author) return { name: t('common.unknown') };
+    const bot = resolveGroupBot(author) ?? gatewayBots.find((candidate) => candidate.id === author);
+    return { name: bot?.name ?? t('common.unknown'), bot };
+  };
 
   const handleCopy = (id: string, text: string) => {
     void navigator.clipboard.writeText(text);
@@ -185,72 +282,55 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
     setTimeout(() => setCopiedId(null), 1500);
   };
 
-  const duckTasks: TaskItem[] = [
-    { id: 'task-1', label: 'Generate duck GIF on Higgsfield', status: 'completed' },
-    { id: 'task-2', label: 'Wait for result and share it', status: 'in_progress' },
-  ];
-
-  const formatTime = (ts: number): string => {
-    return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const formatTime = (timestamp: number): string => {
+    return new Date(timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   };
 
-  const sampleThinkingSteps: readonly ThinkingStep[] = [
-    {
-      id: 'step-1',
-      type: 'search',
-      label: 'Searched',
-      query: 'higgsfield mcp models',
-      status: 'completed',
-      matches: [
-        { file: 'apps/zavorth-desktop/connectors/higgsfield.json', line: 12, snippet: 'models: ["GPT Image 2.6", "FLUX 3"]' },
-        { file: 'apps/zavorth-desktop/core/mcp/McpRegistry.ts', line: 45, snippet: 'registerProvider("higgsfield")' },
-      ],
-    },
-    {
-      id: 'step-2',
-      type: 'read',
-      label: 'Read',
-      shortName: 'StudioGateway.ts',
-      path: 'apps/zavorth-desktop/src/core/studio/StudioGateway.ts',
-      status: 'completed',
-      codeSnippet: 'export const studioStateStore = atom<StudioState>(initialStudioState);\nexport const openInStudio = (req: StudioNavigationRequest): void => {...};',
-    },
-    {
-      id: 'step-3',
-      type: 'edit',
-      label: 'Edited',
-      shortName: 'IpcContracts.ts',
-      path: 'apps/zavorth-desktop/electron/bridge/IpcContracts.ts',
-      addedLines: 8,
-      removedLines: 2,
-      status: 'completed',
-      diffLines: [
-        { num: 14, type: 'same', code: 'export interface SystemBridgeApi {' },
-        { num: 15, type: 'del', code: '-   readonly legacyChannel: any;' },
-        { num: 16, type: 'add', code: '+   readonly openStudioFile: (req: StudioNavigationRequest) => Promise<boolean>;' },
-        { num: 17, type: 'same', code: '}' },
-      ],
-    },
-  ];
+  const handleApprovalFeedback = (approvalId: string, feedback: string) => {
+    if (!targetSessionId) return;
+    rejectPendingRequest(targetSessionId, approvalId, feedback);
+    void sendConversationMessage({
+      message: feedback,
+      target: createDirectConversationTarget({ id: targetSessionId, backend: 'local' }),
+    })
+      .then(assertConversationAccepted)
+      .catch((error: unknown) => {
+        console.error('[ChatStreamView] Failed to send approval feedback:', error);
+      });
+  };
 
   return (
     <div className="flex-1 h-full flex flex-col bg-zv-canvas overflow-hidden select-none">
-      {/* Window header */}
       <header className="h-11 px-4 border-b border-zv-line flex items-center justify-between shrink-0 bg-zv-canvas">
-        {/* Title / Tabs Group */}
         {isGroupSession ? (
           <div className="flex items-center gap-3 min-w-0" data-testid="group-chat-header">
             <ChannelClusterAvatar
-              members={groupMembers}
+              members={groupMembers.map((member) => ({
+                id: member.sessionId,
+                name: member.name,
+                shape: member.shape,
+                color: member.color,
+              }))}
               size={28}
             />
             <div className="flex items-center gap-2 min-w-0">
-              <h2 className="text-[13.5px] font-semibold text-zv-primary tracking-tight truncate">
-                {activeGroup?.title ?? activeSession?.title ?? 'Team Channel'}
+              <h2
+                className="text-[13.5px] font-semibold text-zv-primary tracking-tight truncate"
+                data-testid="group-chat-title"
+              >
+                {groupTitle}
               </h2>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-zv-raised border border-zv-line text-zv-muted shrink-0">
-                {groupMembers.length} agents
+              <span
+                className="text-[10.5px] text-zv-muted truncate max-w-[300px]"
+                data-testid="group-chat-members"
+              >
+                {groupMemberNames}
               </span>
+              {groupMetadataUnavailable && (
+                <span className="text-[10.5px] text-zv-warning" data-testid="group-chat-unavailable">
+                  {t('statusbar.state.unavailable')}
+                </span>
+              )}
             </div>
           </div>
         ) : isBotSession && activeBot ? (
@@ -273,12 +353,12 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                 @{activeBot.id}
               </span>
               <span className="text-[11px] text-zv-muted truncate hidden sm:inline-block max-w-[280px]">
-                · {activeBot.role ?? 'Active Autonomous Agent'}
+                · {activeBot.role || t('common.unknown')}
               </span>
             </div>
           </div>
         ) : (
-          <div className="flex items-center gap-1.5 cursor-pointer hover:opacity-90 transition-opacity">
+          <div className="flex items-center gap-1.5">
             <h2 className="text-[12.5px] font-medium text-zv-primary truncate max-w-[380px]">
               {activeSession?.title ?? t('chat.thread.fallbackTitle')}
             </h2>
@@ -286,7 +366,6 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
           </div>
         )}
 
-        {/* Action icons group */}
         {isGroupSession ? (
           <div className="flex items-center gap-1.5 text-zv-muted">
             {onToggleSession && (
@@ -298,27 +377,22 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                     ? 'text-zv-accent bg-zv-overlay border border-zv-line'
                     : 'hover:text-zv-primary hover:bg-zv-hover'
                 }`}
-                title="Session Overview & Telemetry"
+                title={t('workspace.sessionDetails')}
                 data-testid="group-header-overview"
               >
                 <IconLayoutSidebar size={13} />
               </button>
             )}
-            <button
-              type="button"
-              onClick={onToggleSplit}
-              className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
-              title={t('workspace.splitEditorHint')}
-            >
-              <IconLayoutColumns size={13} />
-            </button>
-            <button
-              type="button"
-              className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
-              title={t('workspace.selection.more')}
-            >
-              <IconDots size={13} />
-            </button>
+            {onToggleSplit && (
+              <button
+                type="button"
+                onClick={onToggleSplit}
+                className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                title={t('workspace.splitEditorHint')}
+              >
+                <IconLayoutColumns size={13} />
+              </button>
+            )}
           </div>
         ) : isBotSession ? (
           <div className="flex items-center gap-1 text-zv-muted">
@@ -337,8 +411,8 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
             <button
               type="button"
               onClick={() => {
-                const text = activeBot ? `Agent: ${activeBot.name}` : `Group: ${activeGroup?.title}`;
-                void navigator.clipboard.writeText(text);
+                const text = activeBot ? `Agent: ${activeBot.name}` : '';
+                if (text) void navigator.clipboard.writeText(text);
               }}
               className="h-6 px-2 rounded-md text-[11.5px] font-medium text-zv-secondary hover:text-zv-primary hover:bg-zv-hover border border-zv-line transition-colors flex items-center gap-1 cursor-pointer"
               title={t('bots.chat.share')}
@@ -346,98 +420,231 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
               <IconShare size={11} />
               <span>{t('bots.chat.share')}</span>
             </button>
-            <button
-              type="button"
-              onClick={onToggleSplit}
-              className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
-              title={t('workspace.splitEditorHint')}
-            >
-              <IconLayoutColumns size={13} />
-            </button>
-            <button
-              type="button"
-              className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
-              title={t('workspace.selection.more')}
-            >
-              <IconDots size={13} />
-            </button>
-          </div>
-        ) : (
-          <div className="flex items-center gap-0.5 text-zv-muted">
-            {isSplitPane ? (
-              <button
-                type="button"
-                onClick={onCloseSplit}
-                className="p-1.5 rounded text-zv-danger hover:bg-zv-danger-solid/15 transition-colors"
-                title={t('workspace.closeSplitPane')}
-              >
-                <IconX size={13} />
-              </button>
-            ) : (
+            {onToggleSplit && (
               <button
                 type="button"
                 onClick={onToggleSplit}
-                className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors"
+                className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
                 title={t('workspace.splitEditorHint')}
               >
                 <IconLayoutColumns size={13} />
               </button>
             )}
-            <button
-              type="button"
-              onClick={onToggleSession}
-              className={`p-1.5 rounded transition-colors ${
-                isSessionOpen ? 'text-zv-accent bg-zv-raised' : 'hover:text-zv-primary hover:bg-zv-hover'
-              }`}
-              title={t('workspace.sessionDetails')}
-            >
-              <IconLayoutSidebar size={13} />
-            </button>
-            <button
-              type="button"
-              className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors"
-              title={t('common.terminal')}
-            >
-              <IconTerminal2 size={13} />
-            </button>
-            <button
-              type="button"
-              onClick={onToggleBrowser}
-              className={`p-1.5 rounded transition-colors ${
-                isBrowserOpen ? 'text-zv-accent bg-zv-raised' : 'hover:text-zv-primary hover:bg-zv-hover'
-              }`}
-              title={t('workspace.selection.devPreview')}
-            >
-              <IconWorld size={13} />
-            </button>
-            <button
-              type="button"
-              className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors"
-              title={t('workspace.selection.artifacts')}
-            >
-              <IconFolder size={13} />
-            </button>
-            <button
-              type="button"
-              className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors"
-              title={t('workspace.selection.more')}
-            >
-              <IconDots size={13} />
-            </button>
+          </div>
+        ) : (
+          <div className="flex items-center gap-0.5 text-zv-muted">
+            {isSplitPane ? (
+              onCloseSplit && (
+                <button
+                  type="button"
+                  onClick={onCloseSplit}
+                  className="p-1.5 rounded text-zv-danger hover:bg-zv-danger-solid/15 transition-colors"
+                  title={t('workspace.closeSplitPane')}
+                >
+                  <IconX size={13} />
+                </button>
+              )
+            ) : (
+              onToggleSplit && (
+                <button
+                  type="button"
+                  onClick={onToggleSplit}
+                  className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors"
+                  title={t('workspace.splitEditorHint')}
+                >
+                  <IconLayoutColumns size={13} />
+                </button>
+              )
+            )}
+            {onToggleSession && (
+              <button
+                type="button"
+                onClick={onToggleSession}
+                className={`p-1.5 rounded transition-colors ${
+                  isSessionOpen ? 'text-zv-accent bg-zv-raised' : 'hover:text-zv-primary hover:bg-zv-hover'
+                }`}
+                title={t('workspace.sessionDetails')}
+              >
+                <IconLayoutSidebar size={13} />
+              </button>
+            )}
+            {onToggleBrowser && (
+              <button
+                type="button"
+                onClick={onToggleBrowser}
+                className={`p-1.5 rounded transition-colors ${
+                  isBrowserOpen ? 'text-zv-accent bg-zv-raised' : 'hover:text-zv-primary hover:bg-zv-hover'
+                }`}
+                title={t('workspace.selection.devPreview')}
+              >
+                <IconWorld size={13} />
+              </button>
+            )}
           </div>
         )}
       </header>
 
-      {/* Message stream canvas */}
-      <div id="chat-messages-container" className="flex-1 overflow-y-auto px-6 py-5 scrollbar-none relative">
-        {/* Floating Contextual Selection Toolbar (Image 4 Parity) */}
+      <div
+        id="chat-messages-container"
+        ref={messagesContainerRef}
+        className="flex-1 overflow-y-auto px-6 py-5 scrollbar-none relative"
+      >
         <SelectionToolbar
           onReply={onReplyText}
           onStartSideChat={(text) => createNewSession(`Side chat: ${text.slice(0, 18)}...`)}
         />
 
+        {historyState && (historyState.hasMore || historyState.loading || historyState.error) && (
+          <div className="max-w-[768px] mx-auto mb-5 flex flex-col items-center gap-2">
+            {historyState.error && (
+              <p className="text-[12px] text-zv-danger text-center" role="alert" data-testid="history-load-error">
+                {t('chat.history.loadError')}
+              </p>
+            )}
+            {(historyState.hasMore || historyState.loading) && (
+              <button
+                type="button"
+                onClick={() => void handleLoadOlder()}
+                disabled={historyState.loading}
+                className="min-h-11 px-4 py-2 rounded-lg border border-zv-line bg-zv-raised/70 text-[12px] text-zv-secondary hover:text-zv-primary hover:bg-zv-hover disabled:opacity-60 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zv-accent"
+                data-testid="history-load-older"
+              >
+                {historyState.loading
+                  ? t('chat.history.loading')
+                  : historyState.error
+                    ? t('action.retry')
+                    : t('chat.history.loadOlder')}
+              </button>
+            )}
+          </div>
+        )}
+
         {isGroupSession ? (
-          <MultiAgentTeamChatView channelId={activeGroup?.id ?? 'launch'} onReply={onReplyText} />
+          messages.length === 0 ? (
+            <div
+              className="h-full flex items-center justify-center text-center text-zv-muted text-[12.5px]"
+              data-testid="group-chat-empty"
+            >
+              {t('common.empty')}
+            </div>
+          ) : (
+            <div className="max-w-[768px] mx-auto flex flex-col gap-6" data-testid="group-chat-message-stream">
+              {messages.map((msg, index) => {
+                const isLastAssistantMsg = msg.role === 'assistant' && index === messages.length - 1;
+                const isActivelyStreaming = isStreaming && isLastAssistantMsg;
+                const author = isGroupSession && msg.author ? resolveGroupAuthor(msg.author) : undefined;
+                const showAuthor = isGroupSession && msg.role !== 'user' && Boolean(author);
+                const useMessageBubble = isBotSession || isGroupSession;
+
+                return (
+                  <div key={msg.id} className="flex flex-col gap-2">
+                    {msg.role === 'user' ? (
+                      <div className={`flex flex-col ${useMessageBubble ? 'items-end ml-auto max-w-[80%]' : 'w-full'}`}>
+                        <div className={`rounded-2xl bg-zv-raised border border-zv-line text-zv-primary transition-all group shadow-zv-sm select-text text-[13px] leading-relaxed ${
+                          useMessageBubble ? 'rounded-tr-sm px-4 py-2.5' : 'p-3'
+                        }`}>
+                          {msg.content}
+                        </div>
+                        <div className="flex items-center gap-2 text-[10.5px] text-zv-muted pt-1 pr-1 select-none font-mono justify-end">
+                          <span>{formatTime(msg.timestamp)}</span>
+                          <button
+                            type="button"
+                            onClick={() => handleCopy(msg.id, msg.content)}
+                            className="p-0.5 hover:text-zv-primary transition-colors cursor-pointer"
+                            title={t('action.copy')}
+                          >
+                            {copiedId === msg.id ? (
+                              <IconCheck size={10} className="text-zv-primary" />
+                            ) : (
+                              <IconCopy size={10} />
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className={`flex items-start gap-3 mr-auto w-full select-text ${useMessageBubble ? 'max-w-[88%]' : ''}`}>
+                        {useMessageBubble && (author?.bot ?? (!isGroupSession ? activeBot : undefined)) && (
+                          <div className="shrink-0 mt-1">
+                            <ProceduralAvatar
+                              size={26}
+                              name={(author?.bot ?? activeBot)?.name ?? ''}
+                              shape={(author?.bot ?? activeBot)?.shape}
+                              color={(author?.bot ?? activeBot)?.color}
+                              motion="idle"
+                            />
+                          </div>
+                        )}
+                        <div className="flex flex-col gap-2 flex-1 min-w-0">
+                          {showAuthor && (
+                            <span
+                              className="text-[11.5px] font-semibold text-zv-secondary"
+                              data-testid="group-message-author"
+                            >
+                              {author?.name}
+                            </span>
+                          )}
+                          {((showReasoning && msg.thoughts) || (msg.toolCalls && msg.toolCalls.length > 0)) && (
+                            <ThinkingTimeline
+                              elapsedSeconds={toElapsedSeconds(msg.thinkingDurationMs)}
+                              isCompleted={!isActivelyStreaming}
+                              thinkingText={showReasoning ? msg.thoughts : undefined}
+                              steps={mapToolCallsToSteps(msg.toolCalls)}
+                            />
+                          )}
+                          {msg.content ? (
+                            <div className={`text-[13px] leading-[22px] text-zv-primary flex flex-col gap-2 font-normal whitespace-pre-wrap ${
+                              useMessageBubble
+                                ? 'rounded-2xl rounded-tl-sm bg-zv-raised/70 border border-zv-line px-4 py-3 shadow-zv-sm'
+                                : ''
+                            }`}>
+                              <span>
+                                {msg.content}
+                                {isActivelyStreaming && (
+                                  <span className="inline-block w-1.5 h-3.5 bg-zv-accent-solid animate-pulse ml-1 align-middle" />
+                                )}
+                              </span>
+                            </div>
+                          ) : null}
+
+                          {!isGroupSession && msg.approvalRequest && targetSessionId && (
+                            <ActionApprovalCard
+                              request={msg.approvalRequest}
+                              onApprove={(id) => approvePendingRequest(targetSessionId, id)}
+                              onReject={(id, reason) => rejectPendingRequest(targetSessionId, id, reason)}
+                              onDefer={(id) => deferPendingRequest(targetSessionId, id)}
+                              onFeedback={handleApprovalFeedback}
+                            />
+                          )}
+
+                          {msg.tokenomics ? (
+                            <div className="mt-1 pt-1 border-t border-zv-line flex items-center justify-between">
+                              <TurnTokenomicsBadge tokenomics={msg.tokenomics} />
+                            </div>
+                          ) : !isActivelyStreaming && msg.content ? (
+                            <div className="flex items-center gap-2.5 text-[10.5px] text-zv-disabled pt-1 select-none font-mono">
+                              <button
+                                type="button"
+                                onClick={() => handleCopy(msg.id, msg.content)}
+                                className="p-0.5 hover:text-zv-primary transition-colors"
+                                title={t('chat.bubble.copyResponse')}
+                              >
+                                {copiedId === msg.id ? (
+                                  <IconCheck size={11} className="text-zv-primary" />
+                                ) : (
+                                  <IconCopy size={11} />
+                                )}
+                              </button>
+                              <span>{formatTime(msg.timestamp)}</span>
+                            </div>
+                          ) : null}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )
         ) : messages.length === 0 ? (
           isBotSession && activeBot ? (
             <div className="h-full flex flex-col items-center justify-center text-center max-w-[480px] mx-auto py-12 select-none" data-testid="bot-persona-hero">
@@ -454,16 +661,16 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                 {activeBot.name}
               </h3>
               <p className="text-[12.5px] text-zv-muted leading-relaxed mb-6 max-w-[380px]">
-                {activeBot.role ?? t('bots.chat.howCanIHelp')}
+                {activeBot.role || t('bots.chat.howCanIHelp')}
               </p>
               <div className="flex flex-wrap items-center justify-center gap-2 max-w-[440px]">
                 {[
                   `Summarize latest activity for ${activeBot.name}`,
                   `Generate task breakdown`,
                   `Analyze dependencies`,
-                ].map((hint, idx) => (
+                ].map((hint) => (
                   <button
-                    key={idx}
+                    key={hint}
                     type="button"
                     onClick={() => onReplyText?.(hint)}
                     className="px-3 py-1.5 rounded-full bg-zv-raised/70 hover:bg-zv-hover border border-zv-line text-[11.5px] text-zv-secondary hover:text-zv-primary transition-all cursor-pointer shadow-zv-sm"
@@ -474,222 +681,12 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
               </div>
             </div>
           ) : (
-            <EmptySessionView
-              onSelectSuggestion={onReplyText}
-            />
+            <EmptySessionView onSelectSuggestion={onReplyText} />
           )
-        ) : targetSessionId === 'eng-400' ? (
-          <div className="max-w-[768px] mx-auto flex flex-col gap-7">
-            {/* ============================================================== */}
-            {/* TURN 1: Models Catalog Query (Screenshot 3 Parity) */}
-            {/* ============================================================== */}
-            <div className="flex flex-col gap-3.5">
-              {/* User Message 1 */}
-              <div className="flex flex-col items-end gap-1 ml-auto max-w-[85%]">
-                <div className="bg-zv-raised border border-zv-line rounded-2xl px-3.5 py-2 text-[13px] leading-relaxed text-zv-primary select-text shadow-zv-sm">
-                  Which image models do I have available in higgsfield?
-                </div>
-                <div className="flex items-center gap-1.5 text-[10.5px] text-zv-disabled pr-1">
-                  <span>13:57</span>
-                  <button
-                    onClick={() => handleCopy('user-turn1', 'Which image models do I have available in higgsfield?')}
-                    className="p-0.5 hover:text-zv-primary transition-colors"
-                    title={t('action.copy')}
-                  >
-                    {copiedId === 'user-turn1' ? (
-                      <IconCheck size={10} className="text-zv-success" />
-                    ) : (
-                      <IconCopy size={10} />
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              {/* Assistant Response 1 (Directly on Canvas) */}
-              <div className="flex flex-col gap-2 mr-auto w-full select-text group relative">
-                {/* Stepped Dharma Wheel Thinking Timeline */}
-                <ThinkingTimeline
-                  elapsedSeconds={3.4}
-                  isCompleted={true}
-                  thinkingText="Evaluating Higgsfield MCP registry tools, resolving local connector permissions, and formatting models catalog by workload categories..."
-                  steps={sampleThinkingSteps}
-                />
-
-                {/* Response Body Typography */}
-                <div className="text-[13px] leading-[22px] text-zv-primary flex flex-col gap-2.5 font-normal">
-                  <p>
-                    Your Higgsfield account has these image models, grouped by use:
-                  </p>
-
-                  <ul className="flex flex-col gap-1.5 pl-1">
-                    <li>
-                      <strong className="text-zv-primary font-medium">GPT Image 2.6 (OpenAI):</strong> the platform default. It reads text in the image well and generates up to 4K. It also exports GIF and SVG. There is also the 2.6 Flare variant.
-                    </li>
-                    <li>
-                      <strong className="text-zv-primary font-medium">OpenAI Hazel:</strong> the strongest from OpenAI for editing and writing text in images (logos, infographics).
-                    </li>
-                    <li>
-                      <strong className="text-zv-primary font-medium">Nano Banana 2.1, 2, 2 Lite, Pro and Nano Banana (Google):</strong> the Pro one has the best quality, good for diagrams and text. The 2.1 accepts video as a reference.
-                    </li>
-                    <li>
-                      <strong className="text-zv-primary font-medium">Seedream 5.0 Pro, 5.0 Flash, 5.0 Lite and 4.5 (ByteDance):</strong> editing from instructions. The 4.5 reaches about 8K in &apos;high&apos; mode.
-                    </li>
-                    <li>
-                      <strong className="text-zv-primary font-medium">FLUX 3 Image</strong> (up to 10 reference images), <strong className="text-zv-primary font-medium">FLUX.2</strong> and <strong className="text-zv-primary font-medium">Flux Kontext</strong>.
-                    </li>
-                    <li>
-                      <strong className="text-zv-primary font-medium">Grok Image 2.0 and Grok Image (xAI):</strong> expressive style, high contrast.
-                    </li>
-                    <li>
-                      <strong className="text-zv-primary font-medium">Ideogram 4.5:</strong> strong in typography.
-                    </li>
-                  </ul>
-
-                  {/* Sub-sections */}
-                  <div className="pt-1.5 flex flex-col gap-1">
-                    <h4 className="text-[12.5px] font-medium text-zv-primary">Vector, logos and brand</h4>
-                    <ul className="flex flex-col gap-1 pl-1 text-[12.5px]">
-                      <li>• <strong className="text-zv-primary">Ideogram Vector:</strong> generates SVG or vectorises an existing image.</li>
-                      <li>• <strong className="text-zv-primary">Recraft V4.1:</strong> standard, vector, utility and utility_vector.</li>
-                    </ul>
-                  </div>
-                </div>
-
-                {/* Turn 1 Footer (Discreet, Plain Typography, No Chunky Cards) */}
-                <div className="flex items-center gap-2.5 text-[10.5px] text-zv-disabled pt-1.5 select-none font-mono">
-                  <button
-                    onClick={() => handleCopy('assistant-turn1', 'Models list response')}
-                    className="p-0.5 hover:text-zv-primary transition-colors"
-                    title={t('chat.bubble.copyResponse')}
-                  >
-                    <IconCopy size={11} />
-                  </button>
-                  <button className="p-0.5 hover:text-zv-primary transition-colors" title={t('chat.bubble.share')}>
-                    <IconShare size={11} />
-                  </button>
-                  <span>Usage 454K tok</span>
-                  <span>·</span>
-                  <span>13:57</span>
-                </div>
-              </div>
-            </div>
-
-            {/* ============================================================== */}
-            {/* TURN 2: Generative Duck GIF MCP Workflow (Screenshots 5 & 7) */}
-            {/* ============================================================== */}
-            <div className="flex flex-col gap-3.5 border-t border-zv-line pt-5">
-              {/* User Message 2 */}
-              <div className="flex flex-col items-end gap-1 ml-auto max-w-[85%]">
-                <div className="bg-zv-raised border border-zv-line rounded-2xl px-3.5 py-2 text-[13px] leading-relaxed text-zv-primary select-text shadow-zv-sm">
-                  Please make a gif of a duck trying fly
-                </div>
-                <div className="flex items-center gap-1.5 text-[10.5px] text-zv-disabled pr-1">
-                  <span>13:58</span>
-                  <button
-                    onClick={() => handleCopy('user-turn2', 'Please make a gif of a duck trying fly')}
-                    className="p-0.5 hover:text-zv-primary transition-colors"
-                    title={t('action.copy')}
-                  >
-                    {copiedId === 'user-turn2' ? (
-                      <IconCheck size={10} className="text-zv-success" />
-                    ) : (
-                      <IconCopy size={10} />
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              {/* Assistant Response 2 with Integrated Clean MCP Widget & Tasks */}
-              <div className="flex flex-col gap-2 mr-auto w-full select-text">
-                {/* Primary Tool Invocation Chip */}
-                <CollapsibleToolChip
-                  label="Loaded tools 2 times, used Higgsfield"
-                  toolName="higgsfield_generate_image"
-                  params={{
-                    prompt: 'Animated loop of a chubby cartoon mallard duck standing on a grassy pond bank...',
-                    model: 'GPT Image 2.0',
-                    aspect_ratio: '1:1',
-                    frames: 60,
-                  }}
-                  latencyMs={512}
-                />
-
-                {/* Seamless Integrated MCP Widget */}
-                <McpToolWidget
-                  serverName="Higgsfield"
-                  toolName="Generate image"
-                  promptDescription="Animated loop of a chubby cartoon mallard duck standing on a grassy pond bank, flapping its wings frantically and hopping, trying hard to take off but only lifting a few inches before plopping."
-                  modelName="GPT Image 2.0"
-                  initialStatus="in_progress"
-                />
-
-                {/* Living Surface: PrismUI Interactive Simulator Widget */}
-                <PrismWidgetCard
-                  spec={animationSimulatorWidgetSpec}
-                  onIntent={onReplyText}
-                />
-
-                {/* Secondary Follow-up Tool Chip */}
-                <CollapsibleToolChip
-                  label="Used Higgsfield: Wait For Generation Jobs"
-                  toolName="higgsfield_poll_job"
-                  params={{ job_id: 'hg-90681604-3617-47a7-af8c', timeout_seconds: 60 }}
-                  latencyMs={120}
-                />
-
-                {/* Discreet Modern Task Execution Tracker */}
-                <TaskExecutionTracker tasks={duckTasks} />
-
-                {/* Minimal Tool Loading Indicator */}
-                <ToolLoadingIndicator
-                  toolId="90681604-3617-47a7-af8c-4cca4ab27c02"
-                  toolAction="generate image, 90681604-3617-47a7..."
-                />
-
-                {/* Turn 2 Footer (Discreet, Plain Typography) */}
-                <div className="flex items-center gap-2.5 text-[10.5px] text-zv-disabled pt-1.5 select-none font-mono">
-                  <button
-                    onClick={() => handleCopy('assistant-turn2', 'Duck GIF MCP generation workflow')}
-                    className="p-0.5 hover:text-zv-primary transition-colors"
-                    title={t('chat.bubble.copyResponse')}
-                  >
-                    <IconCopy size={11} />
-                  </button>
-                  <button className="p-0.5 hover:text-zv-primary transition-colors" title={t('chat.bubble.share')}>
-                    <IconShare size={11} />
-                  </button>
-                  <span>Usage 454K tok</span>
-                  <span>·</span>
-                  <span>13:58</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Dynamic Appended Messages to eng-400 */}
-            {messages.slice(3).map((msg) => (
-              <div
-                key={msg.id}
-                className={`flex flex-col ${
-                  msg.role === 'user' ? 'items-end ml-auto max-w-[85%]' : 'mr-auto w-full'
-                }`}
-              >
-                <div
-                  className={`text-[13px] leading-relaxed select-text ${
-                    msg.role === 'user'
-                      ? 'bg-zv-raised border border-zv-line rounded-2xl px-3.5 py-2 text-zv-primary shadow-zv-sm'
-                      : 'text-zv-primary'
-                  }`}
-                >
-                  {msg.content}
-                </div>
-              </div>
-            ))}
-          </div>
         ) : (
-          /* Dynamic Active Session Message Stream (For all other sessions in Pinned, Workspaces, Direct) */
           <div className="max-w-[768px] mx-auto flex flex-col gap-6">
-            {messages.map((msg, idx) => {
-              const isLastAssistantMsg = msg.role === 'assistant' && idx === messages.length - 1;
+            {messages.map((msg, index) => {
+              const isLastAssistantMsg = msg.role === 'assistant' && index === messages.length - 1;
               const isActivelyStreaming = isStreaming && isLastAssistantMsg;
 
               return (
@@ -731,18 +728,11 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                         </div>
                       )}
                       <div className="flex flex-col gap-2 flex-1 min-w-0">
-                        {(msg.thoughts || (msg.toolCalls && msg.toolCalls.length > 0)) && (
+                        {((showReasoning && msg.thoughts) || (msg.toolCalls && msg.toolCalls.length > 0)) && (
                           <ThinkingTimeline
-                            elapsedSeconds={
-                              isActivelyStreaming
-                                ? 1.2
-                                : msg.thinkingDurationMs
-                                ? msg.thinkingDurationMs / 1000
-                                : 1.8
-                            }
+                            elapsedSeconds={toElapsedSeconds(msg.thinkingDurationMs)}
                             isCompleted={!isActivelyStreaming}
-                            activeStatusText="Thinking..."
-                            thinkingText={msg.thoughts}
+                            thinkingText={showReasoning ? msg.thoughts : undefined}
                             steps={mapToolCallsToSteps(msg.toolCalls)}
                           />
                         )}
@@ -761,43 +751,37 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                           </div>
                         ) : null}
 
-                      {/* Calm Action Approval Card */}
-                      {msg.approvalRequest && targetSessionId && (
-                        <ActionApprovalCard
-                          request={msg.approvalRequest}
-                          onApprove={(id) => approvePendingRequest(targetSessionId, id)}
-                          onReject={(id, reason) => rejectPendingRequest(targetSessionId, id, reason)}
-                          onDefer={(id) => deferPendingRequest(targetSessionId, id)}
-                          onFeedback={(id, fb) => feedbackPendingRequest(targetSessionId, id, fb)}
-                        />
-                      )}
+                        {msg.approvalRequest && targetSessionId && (
+                          <ActionApprovalCard
+                            request={msg.approvalRequest}
+                            onApprove={(id) => approvePendingRequest(targetSessionId, id)}
+                            onReject={(id, reason) => rejectPendingRequest(targetSessionId, id, reason)}
+                            onDefer={(id) => deferPendingRequest(targetSessionId, id)}
+                            onFeedback={handleApprovalFeedback}
+                          />
+                        )}
 
-                      {/* Turn Tokenomics & Telemetry Footer */}
-                      {msg.tokenomics ? (
-                        <div className="mt-1 pt-1 border-t border-zv-line flex items-center justify-between">
-                          <TurnTokenomicsBadge tokenomics={msg.tokenomics} />
-                        </div>
-                      ) : !isActivelyStreaming && msg.content ? (
-                        <div className="flex items-center gap-2.5 text-[10.5px] text-zv-disabled pt-1 select-none font-mono">
-                          <button
-                            onClick={() => handleCopy(msg.id, msg.content)}
-                            className="p-0.5 hover:text-zv-primary transition-colors"
-                            title={t('chat.bubble.copyResponse')}
-                          >
-                            {copiedId === msg.id ? (
-                              <IconCheck size={11} className="text-zv-primary" />
-                            ) : (
-                              <IconCopy size={11} />
-                            )}
-                          </button>
-                          <button className="p-0.5 hover:text-zv-primary transition-colors" title={t('chat.bubble.share')}>
-                            <IconShare size={11} />
-                          </button>
-                          <span>Usage 185K tok</span>
-                          <span>·</span>
-                          <span>{formatTime(msg.timestamp)}</span>
-                        </div>
-                      ) : null}
+                        {msg.tokenomics ? (
+                          <div className="mt-1 pt-1 border-t border-zv-line flex items-center justify-between">
+                            <TurnTokenomicsBadge tokenomics={msg.tokenomics} />
+                          </div>
+                        ) : !isActivelyStreaming && msg.content ? (
+                          <div className="flex items-center gap-2.5 text-[10.5px] text-zv-disabled pt-1 select-none font-mono">
+                            <button
+                              type="button"
+                              onClick={() => handleCopy(msg.id, msg.content)}
+                              className="p-0.5 hover:text-zv-primary transition-colors"
+                              title={t('chat.bubble.copyResponse')}
+                            >
+                              {copiedId === msg.id ? (
+                                <IconCheck size={11} className="text-zv-primary" />
+                              ) : (
+                                <IconCopy size={11} />
+                              )}
+                            </button>
+                            <span>{formatTime(msg.timestamp)}</span>
+                          </div>
+                        ) : null}
                       </div>
                     </div>
                   )}

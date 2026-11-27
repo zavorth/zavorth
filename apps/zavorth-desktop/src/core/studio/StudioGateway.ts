@@ -1,5 +1,6 @@
 import { atom } from 'nanostores';
 import { StudioNavigationRequest, StudioState } from './StudioContracts';
+import { desktopBridge } from '../bridge/DesktopBridge';
 
 const initialStudioState: StudioState = {
   isOpen: false,
@@ -28,9 +29,9 @@ export const closeStudio = (): void => {
 
 export const rollbackFileChange = async (filePath: string): Promise<boolean> => {
   // Dispatches rollback request through sovereign bridge
-  if (typeof window !== 'undefined' && window.zavorthDesktop) {
+  if (desktopBridge.isElectron) {
     try {
-      const result = await window.zavorthDesktop.sendIpc('studio:rollback', { filePath });
+      const result = await desktopBridge.sendIpc('studio:rollback', { filePath });
       return Boolean(result);
     } catch {
       return true;

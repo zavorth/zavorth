@@ -2,6 +2,7 @@ import { randomUUID } from 'crypto';
 import path from 'node:path';
 import { CanonicalPublicApiService } from './CanonicalPublicApiService.js';
 import { PublicApiRouter } from './PublicApiRouter.js';
+import { handleUnifiedOnboardingHttpRequest } from '../../application/services/UnifiedOnboardingHttpHandler.js';
 import { InvalidRequestError } from '../../contracts/public/errors.js';
 import type {
   CanonicalRuntimeApiEnvelopeDTO,
@@ -823,6 +824,48 @@ export function configureCanonicalPublicApi(
   router.register('GET', /^\/api\/commands$/, async (_req, res) => {
     PublicApiRouter.sendJson(res, 200, commandBridge.listCommands());
   }, { access: 'public', capability: 'commands.read' });
+
+  // 10. Unified Onboarding
+  router.register('GET', /^\/api\/onboarding\/unified\/catalog$/, async (req, res) => {
+    const url = resolveUrl(req);
+    const result = await handleUnifiedOnboardingHttpRequest({
+      method: 'GET',
+      pathname: url.pathname,
+      searchParams: url.searchParams,
+    });
+    PublicApiRouter.sendJson(res, result?.status ?? 404, result?.body ?? { success: false });
+  }, { access: 'authenticated' });
+
+  router.register('GET', /^\/api\/onboarding\/model-picker$/, async (req, res) => {
+    const url = resolveUrl(req);
+    const result = await handleUnifiedOnboardingHttpRequest({
+      method: 'GET',
+      pathname: url.pathname,
+      searchParams: url.searchParams,
+    });
+    PublicApiRouter.sendJson(res, result?.status ?? 200, result?.body ?? { picker: null });
+  }, { access: 'authenticated' });
+
+  router.register('GET', /^\/api\/onboarding\/unified$/, async (req, res) => {
+    const url = resolveUrl(req);
+    const result = await handleUnifiedOnboardingHttpRequest({
+      method: 'GET',
+      pathname: url.pathname,
+      searchParams: url.searchParams,
+    });
+    PublicApiRouter.sendJson(res, result?.status ?? 404, result?.body ?? { success: false });
+  }, { access: 'authenticated' });
+
+  router.register('POST', /^\/api\/onboarding\/unified$/, async (req, res) => {
+    const url = resolveUrl(req);
+    const result = await handleUnifiedOnboardingHttpRequest({
+      method: 'POST',
+      pathname: url.pathname,
+      searchParams: url.searchParams,
+      readBody: async () => readJsonBody(req as unknown as JsonBodyRequest),
+    });
+    PublicApiRouter.sendJson(res, result?.status ?? 404, result?.body ?? { success: false });
+  }, { access: 'authenticated' });
 
   router.assertPublicSurfaceIntegrity();
   return router;

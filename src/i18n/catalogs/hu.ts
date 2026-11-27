@@ -28,7 +28,7 @@ export const hu: LocalizationCatalog = overlayOnEnglish({
     "qsProviders": "szolgáltató állapota",
     "qsHome": "rövid állapot és következő lépés",
     "qsCapabilities": "teljes parancslista",
-    "codeTui": "Code TUI:",
+    "codeTui": "Kód TUI:",
     "codeShell": "kódoló héj (interaktív)",
     "codeVersion": "Code TUI verzió",
     "commands": "Parancsok:",
@@ -367,7 +367,8 @@ export const hu: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ Végleges jóváhagyás"
         },
         "reject": "✗ Elutasítás"
-      }
+      },
+      "queueTitle": "Függőben lévő jóváhagyások ({count})"
     },
     "selfmod": {
       "apply": {

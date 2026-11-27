@@ -10,10 +10,23 @@
  * 6. Session change reset support.
  */
 
+export interface ComposerDraftAttachment {
+  readonly id: string;
+  readonly name: string;
+  readonly kind: 'file' | 'element';
+  readonly path?: string | undefined;
+  readonly selector?: string | undefined;
+  readonly text?: string | undefined;
+  readonly elementId?: string | undefined;
+  readonly tag?: string | undefined;
+  readonly summary?: string | undefined;
+}
+
 export interface ComposerDraftPoint {
   readonly text: string;
   readonly selectionStart?: number | undefined;
   readonly selectionEnd?: number | undefined;
+  readonly attachments?: readonly ComposerDraftAttachment[] | undefined;
   readonly timestamp: number;
 }
 
@@ -27,6 +40,7 @@ export interface ComposerDraftUndoOptions {
 export interface RecordUndoPointOptions {
   /** Forces creating a distinct undo point instead of coalescing. */
   readonly forceNew?: boolean | undefined;
+  readonly attachments?: readonly ComposerDraftAttachment[] | undefined;
 }
 
 export interface ComposerDraftUndoStack {
@@ -39,11 +53,20 @@ export interface ComposerDraftUndoStack {
     action: () => T,
     currentText: string,
     selection?: { start: number; end: number },
+    attachments?: readonly ComposerDraftAttachment[],
   ): T;
   canUndo(): boolean;
   canRedo(): boolean;
-  undo(currentText: string, selection?: { start: number; end: number }): ComposerDraftPoint | null;
-  redo(currentText: string, selection?: { start: number; end: number }): ComposerDraftPoint | null;
+  undo(
+    currentText: string,
+    selection?: { start: number; end: number },
+    attachments?: readonly ComposerDraftAttachment[],
+  ): ComposerDraftPoint | null;
+  redo(
+    currentText: string,
+    selection?: { start: number; end: number },
+    attachments?: readonly ComposerDraftAttachment[],
+  ): ComposerDraftPoint | null;
   reset(initialText?: string): void;
   listUndoStack(): readonly ComposerDraftPoint[];
   listRedoStack(): readonly ComposerDraftPoint[];
@@ -61,7 +84,39 @@ export function createComposerDraftUndoStack(
 
   const undoStack: ComposerDraftPoint[] = [];
   const redoStack: ComposerDraftPoint[] = [];
-  let lastRecordedPoint: ComposerDraftPoint | null = null;
+  let lastBurstTimestamp: number | null = null;
+  let lastBurstTextLength: number | null = null;
+
+  function cloneAttachments(
+    attachments?: readonly ComposerDraftAttachment[],
+  ): readonly ComposerDraftAttachment[] | undefined {
+    if (!attachments) return undefined;
+    return attachments.map((item) => ({ ...item }));
+  }
+
+  function attachmentsEqual(
+    a?: readonly ComposerDraftAttachment[],
+    b?: readonly ComposerDraftAttachment[],
+  ): boolean {
+    const left = a ?? [];
+    const right = b ?? [];
+    if (left.length !== right.length) return false;
+    for (let i = 0; i < left.length; i += 1) {
+      const l = left[i];
+      const r = right[i];
+      if (!l || !r) return false;
+      if (
+        l.id !== r.id ||
+        l.name !== r.name ||
+        l.kind !== r.kind ||
+        l.selector !== r.selector ||
+        l.text !== r.text
+      ) {
+        return false;
+      }
+    }
+    return true;
+  }
 
   function pushUndo(point: ComposerDraftPoint): void {
     undoStack.push(point);
@@ -79,43 +134,52 @@ export function createComposerDraftUndoStack(
 
   return {
     recordUndoPoint(
-      text: string,
+      preEditText: string,
       selection?: { start: number; end: number },
       recordOptions?: RecordUndoPointOptions,
     ): boolean {
       const now = Date.now();
-      const newPoint: ComposerDraftPoint = {
-        text,
-        selectionStart: selection?.start,
-        selectionEnd: selection?.end,
-        timestamp: now,
-      };
-
-      // Dirty edit guard: never record identical text back-to-back
-      if (lastRecordedPoint !== null && lastRecordedPoint.text === text) {
-        return false;
-      }
-
-      if (lastRecordedPoint === null) {
-        lastRecordedPoint = newPoint;
-        return true;
-      }
+      const top = undoStack[undoStack.length - 1];
 
       const isCoalescing =
         !recordOptions?.forceNew &&
-        now - lastRecordedPoint.timestamp <= coalesceWindowMs &&
-        Math.abs(text.length - lastRecordedPoint.text.length) <= 2;
+        undoStack.length > 0 &&
+        lastBurstTimestamp !== null &&
+        now - lastBurstTimestamp <= coalesceWindowMs &&
+        lastBurstTextLength !== null &&
+        Math.abs(preEditText.length - lastBurstTextLength) <= 2;
 
       if (isCoalescing) {
-        // Typing burst coalesces into current active working point
-        lastRecordedPoint = newPoint;
+        // Continue active typing burst while preserving the pre-burst baseline on top of undoStack
+        lastBurstTimestamp = now;
+        lastBurstTextLength = preEditText.length;
         redoStack.length = 0;
-        return true;
+        return false;
       }
 
-      // Commit previous baseline to undo stack before starting new point
-      pushUndo(lastRecordedPoint);
-      lastRecordedPoint = newPoint;
+      // Dirty edit guard: do not push identical baseline back-to-back unless forced
+      if (
+        !recordOptions?.forceNew &&
+        top !== undefined &&
+        top.text === preEditText &&
+        top.selectionStart === selection?.start &&
+        top.selectionEnd === selection?.end &&
+        attachmentsEqual(top.attachments, recordOptions?.attachments)
+      ) {
+        return false;
+      }
+
+      const baselinePoint: ComposerDraftPoint = {
+        text: preEditText,
+        selectionStart: selection?.start,
+        selectionEnd: selection?.end,
+        attachments: cloneAttachments(recordOptions?.attachments),
+        timestamp: now,
+      };
+
+      pushUndo(baselinePoint);
+      lastBurstTimestamp = recordOptions?.forceNew ? null : now;
+      lastBurstTextLength = recordOptions?.forceNew ? null : preEditText.length;
       redoStack.length = 0;
       return true;
     },
@@ -124,26 +188,10 @@ export function createComposerDraftUndoStack(
       action: () => T,
       currentText: string,
       selection?: { start: number; end: number },
+      attachments?: readonly ComposerDraftAttachment[],
     ): T {
-      const now = Date.now();
-      const checkpoint: ComposerDraftPoint = {
-        text: currentText,
-        selectionStart: selection?.start,
-        selectionEnd: selection?.end,
-        timestamp: now,
-      };
-
-      if (lastRecordedPoint !== null && lastRecordedPoint.text !== currentText) {
-        pushUndo(lastRecordedPoint);
-      } else if (lastRecordedPoint === null && currentText.length > 0) {
-        pushUndo(checkpoint);
-      }
-
-      lastRecordedPoint = checkpoint;
-      redoStack.length = 0;
-
-      const result = action();
-      return result;
+      this.recordUndoPoint(currentText, selection, { forceNew: true, attachments });
+      return action();
     },
 
     canUndo(): boolean {
@@ -154,7 +202,11 @@ export function createComposerDraftUndoStack(
       return redoStack.length > 0;
     },
 
-    undo(currentText: string, selection?: { start: number; end: number }): ComposerDraftPoint | null {
+    undo(
+      currentText: string,
+      selection?: { start: number; end: number },
+      attachments?: readonly ComposerDraftAttachment[],
+    ): ComposerDraftPoint | null {
       if (undoStack.length === 0) {
         return null;
       }
@@ -164,17 +216,22 @@ export function createComposerDraftUndoStack(
         text: currentText,
         selectionStart: selection?.start,
         selectionEnd: selection?.end,
+        attachments: cloneAttachments(attachments),
         timestamp: now,
       };
 
       pushRedo(currentPoint);
+      lastBurstTimestamp = null;
+      lastBurstTextLength = null;
 
-      const target = undoStack.pop() ?? null;
-      lastRecordedPoint = target;
-      return target;
+      return undoStack.pop() ?? null;
     },
 
-    redo(currentText: string, selection?: { start: number; end: number }): ComposerDraftPoint | null {
+    redo(
+      currentText: string,
+      selection?: { start: number; end: number },
+      attachments?: readonly ComposerDraftAttachment[],
+    ): ComposerDraftPoint | null {
       if (redoStack.length === 0) {
         return null;
       }
@@ -184,25 +241,22 @@ export function createComposerDraftUndoStack(
         text: currentText,
         selectionStart: selection?.start,
         selectionEnd: selection?.end,
+        attachments: cloneAttachments(attachments),
         timestamp: now,
       };
 
       pushUndo(currentPoint);
+      lastBurstTimestamp = null;
+      lastBurstTextLength = null;
 
-      const target = redoStack.pop() ?? null;
-      lastRecordedPoint = target;
-      return target;
+      return redoStack.pop() ?? null;
     },
 
-    reset(initialText = ''): void {
+    reset(_initialText = ''): void {
       undoStack.length = 0;
       redoStack.length = 0;
-      lastRecordedPoint = initialText.length > 0
-        ? {
-            text: initialText,
-            timestamp: Date.now(),
-          }
-        : null;
+      lastBurstTimestamp = null;
+      lastBurstTextLength = null;
     },
 
     listUndoStack(): readonly ComposerDraftPoint[] {

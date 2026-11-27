@@ -1,5 +1,6 @@
-import React from 'react';
-import { Icon } from '../../icons';
+import React, { useEffect } from 'react';
+import { useTranslator } from '../../i18n/react';
+import type { MessageKey } from '../../i18n/catalog';
 import { WAKE_INDICATOR_GEOMETRY } from '../geometry/WakeIndicatorGeometry';
 import type { FloatingSurfaceState } from '../types';
 
@@ -9,6 +10,14 @@ export type WakeIndicatorVoiceStatus =
   | 'thinking'
   | 'speaking'
   | 'detected';
+
+const VOICE_STATUS_KEYS: Readonly<Record<WakeIndicatorVoiceStatus, MessageKey>> = {
+  idle: 'wakeIndicator.idle',
+  listening: 'wakeIndicator.listening',
+  thinking: 'island.mood.thinking',
+  speaking: 'wakeIndicator.speaking',
+  detected: 'wakeIndicator.detected',
+};
 
 export interface WakeIndicatorSurfaceProps {
   readonly state: FloatingSurfaceState;
@@ -27,73 +36,51 @@ export const WakeIndicatorSurface: React.FC<WakeIndicatorSurfaceProps> = ({
   onDismiss,
   className = '',
 }) => {
+  const t = useTranslator();
+
+  useEffect(() => {
+    if (state === 'hidden' || !onDismiss) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        onDismiss();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [onDismiss, state]);
+
   if (state === 'hidden') {
     return null;
   }
 
-  const isCapturing = voiceStatus === 'listening';
-  const isThinking = voiceStatus === 'thinking';
-  const isSpeaking = voiceStatus === 'speaking';
+  const accessibleLabel = transcriptText ? transcriptText : t(VOICE_STATUS_KEYS[voiceStatus]);
+  const isBreathing = !reducedMotion && (voiceStatus === 'detected' || voiceStatus === 'listening');
 
   return (
     <div
       data-testid="floating-surface-wake-indicator"
       data-surface-state={state}
       data-voice-status={voiceStatus}
+      role="status"
+      aria-label={accessibleLabel}
       style={{
         width: `${WAKE_INDICATOR_GEOMETRY.width}px`,
         height: `${WAKE_INDICATOR_GEOMETRY.height}px`,
-        borderRadius: `${WAKE_INDICATOR_GEOMETRY.cornerRadius}px`,
-        transition: reducedMotion ? 'none' : 'opacity 150ms ease, transform 150ms ease',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        background: 'transparent',
       }}
-      className={`relative mx-auto px-4 flex items-center justify-between bg-[var(--zv-alias-surface-canvas)]/95 backdrop-blur-md border border-[var(--zv-alias-border-subtle)] shadow-2xl text-[var(--zv-alias-text-primary)] select-none ${className}`}
+      className={`relative mx-auto select-none ${className}`}
     >
-      {/* Microphone Indicator + Wave Pulse */}
-      <div className="flex items-center gap-2.5">
-        <div className="relative flex items-center justify-center">
-          <div
-            className={`w-3 h-3 rounded-full ${
-              isCapturing
-                ? 'bg-emerald-500 ring-4 ring-emerald-500/20'
-                : isThinking
-                  ? 'bg-indigo-500 ring-4 ring-indigo-500/20'
-                  : isSpeaking
-                    ? 'bg-amber-500 ring-4 ring-amber-500/20'
-                    : 'bg-emerald-400'
-            } ${!reducedMotion && (isCapturing || isThinking) ? 'animate-pulse' : ''}`}
-          />
-        </div>
-
-        <span className="text-xs font-semibold capitalize tracking-wide">
-          {transcriptText ? (
-            <span className="truncate max-w-[100px]">{transcriptText}</span>
-          ) : (
-            voiceStatus
-          )}
-        </span>
-      </div>
-
-      {/* Trailing Sound Bar or Dismiss */}
-      <div className="flex items-center gap-1.5">
-        {!reducedMotion && isCapturing && (
-          <div className="flex items-center gap-0.5 h-3">
-            <span className="w-0.5 h-3 bg-emerald-500/80 rounded-full animate-pulse" />
-            <span className="w-0.5 h-2 bg-emerald-500/60 rounded-full animate-pulse delay-75" />
-            <span className="w-0.5 h-3 bg-emerald-500/80 rounded-full animate-pulse delay-150" />
-          </div>
-        )}
-
-        {onDismiss && (
-          <button
-            type="button"
-            onClick={onDismiss}
-            className="p-1 rounded-full text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)] hover:bg-[var(--zv-alias-surface-hover)] transition-colors"
-            aria-label="Dismiss Wake Indicator"
-          >
-            <Icon name="chrome.x" size={12} />
-          </button>
-        )}
-      </div>
+      <div
+        aria-hidden="true"
+        className={`zv-wake-led-pill ${isBreathing ? 'is-breathing' : 'is-capturing'}`}
+        style={{
+          transition: reducedMotion ? 'none' : 'opacity 320ms cubic-bezier(0.16, 1, 0.3, 1), transform 320ms cubic-bezier(0.16, 1, 0.3, 1)',
+        }}
+      />
+      <span className="zv-surface-sr-only">{accessibleLabel}</span>
     </div>
   );
 };

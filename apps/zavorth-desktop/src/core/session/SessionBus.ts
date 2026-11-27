@@ -1,7 +1,20 @@
 import { atom, computed } from 'nanostores';
-import { type BotSummary, type BotGroupSummary, type SidebarTab } from '@zavorth/ui';
+import {
+  createTranslator,
+  DICTIONARIES,
+  type BotSummary,
+  type BotGroupSummary,
+  type SidebarTab,
+} from '@zavorth/ui';
 import type { WorkspaceSession, WorkspaceMessage, SubagentSession, WorkspaceProject, ToolCallExecution } from './types.js';
+import type { ClientId, ConversationId, OrgId, SessionSendResult } from '@zavorth/gateway-client-core';
 import { desktopBridge } from '../bridge/DesktopBridge.js';
+import { conversationMessageId } from '../conversation/ConversationRecordFactory.js';
+import {
+  flushWorkspaceMessagePersistence,
+  forgetWorkspaceSessionPersistence,
+  queueWorkspaceMessagePersistence,
+} from '../conversation/SessionConversationPersistence.js';
 import {
   IPC_CHANNELS,
   CRON_IPC_CHANNELS,
@@ -19,9 +32,29 @@ import {
   type CronBudgetOverview,
 } from '../../../electron/bridge/IpcContracts.js';
 import { isFeatureEnabled } from '../gateway/FeatureFlags.js';
-import { botsStore as gatewayBotsStore, gatewaySessionsStore, gatewayGroupsStore, loadBotsFromGateway, loadSessionsFromGateway } from '../gateway/GatewayStores.js';
+import {
+  botsStore as gatewayBotsStore,
+  gatewaySessionsStore,
+  gatewayGroupsStore,
+  loadBotsFromGateway,
+  loadSessionsFromGateway,
+  createGatewaySession as createRendererGatewaySession,
+  chatSessionIdStore,
+  openChatSession,
+  openGroupChatSession,
+  closeChatSession,
+} from '../gateway/GatewayStores.js';
 import { openSurface } from '../shell/SurfaceBus.js';
-import { resetSessionTelemetryAndLifecycle } from '../shell/LayoutBus.js';
+import {
+  resetSessionTelemetryAndLifecycle,
+  rightRailOpenStore,
+  rightRailTabStore,
+} from '../shell/LayoutBus.js';
+import { localeStore } from '../i18n/LocaleBus.js';
+import { activeSessionIdStore, selectedConversationStore } from '../conversation/ConversationStore.js';
+import { recordConversationHistoryPage } from '../conversation/ConversationHistoryStore.js';
+
+export { activeSessionIdStore } from '../conversation/ConversationStore.js';
 
 export interface ActiveModelConfig {
   readonly id: string;
@@ -98,7 +131,6 @@ export function setSelectedBotId(botId: string | null): void {
   selectedBotIdStore.set(botId);
 }
 
-export const activeSessionIdStore = atom<string>('');
 export const splitSessionIdStore = atom<string | null>(null);
 
 export interface PickedElement {
@@ -133,6 +165,16 @@ export function setActiveSession(id: string): void {
     resetSessionTelemetryAndLifecycle();
   }
   activeSessionIdStore.set(id);
+  if (!isFeatureEnabled('FEAT_REAL_CHAT')) return;
+
+  const group = gatewayGroupsStore.get().find((candidate) => candidate.id === id);
+  if (group) {
+    openGroupChatSession(group.id, group.memberIds);
+    return;
+  }
+  if (chatSessionIdStore.get() !== id) {
+    openChatSession(id);
+  }
 }
 
 export function setSplitSession(id: string | null): void {
@@ -147,6 +189,35 @@ export function attachPickedElement(element: PickedElement | null): void {
   pickedElementStore.set(element);
 }
 
+function parseSavedMessageMetadata(message: SavedMessageRecord): Partial<WorkspaceMessage> {
+  try {
+    const parsed: unknown = message.metadataJson
+      ? JSON.parse(message.metadataJson)
+      : message.toolCallsJson
+        ? { toolCalls: JSON.parse(message.toolCallsJson) }
+        : {};
+    return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
+      ? parsed as Partial<WorkspaceMessage>
+      : {};
+  } catch (error: unknown) {
+    console.warn(`Failed to parse metadata for message "${message.id}":`, error);
+    return {};
+  }
+}
+
+function recordSavedSessionHistory(records: readonly SavedSessionRecord[]): void {
+  for (const record of records) {
+    const oldest = record.messages[0];
+    recordConversationHistoryPage(
+      { orgId: record.orgId as OrgId, id: record.id as ConversationId },
+      record.history ?? {
+        hasMore: record.messages.length >= 1_000,
+        nextBefore: oldest ? { createdAt: oldest.timestamp, id: oldest.id } : null,
+      },
+    );
+  }
+}
+
 function mapRecordToSession(record: SavedSessionRecord): WorkspaceSession {
   return {
     id: record.id,
@@ -157,25 +228,59 @@ function mapRecordToSession(record: SavedSessionRecord): WorkspaceSession {
     statusIndicator: record.isPinned ? 'none' : 'blue',
     createdAt: record.createdAt,
     updatedAt: record.updatedAt,
-    messages: record.messages.map((m) => {
-      let parsedToolCalls = undefined;
-      if (m.toolCallsJson) {
-        try {
-          parsedToolCalls = JSON.parse(m.toolCallsJson);
-        } catch {}
-      }
+    messages: record.messages.map((message) => {
+      const metadata = parseSavedMessageMetadata(message);
       return {
-        id: m.id,
-        role: m.role,
-        content: m.content,
-        timestamp: m.timestamp,
-        thoughts: m.thoughts,
-        toolCalls: parsedToolCalls,
+        ...metadata,
+        id: message.id,
+        role: message.role,
+        content: message.content,
+        timestamp: message.timestamp,
+        thoughts: message.thoughts ?? metadata.thoughts,
+        toolCalls: metadata.toolCalls,
       };
     }),
     subagents: [],
     activeTasks: [],
   };
+}
+
+let gatewaySessionsUnsubscribe: (() => void) | null = null;
+
+function mapGatewaySessionsWithCache(
+  gatewaySessions: readonly {
+    readonly id: string;
+    readonly title?: string;
+    readonly status?: string;
+    readonly createdAt: number;
+    readonly updatedAt: number;
+  }[],
+  records: readonly SavedSessionRecord[],
+): WorkspaceSession[] {
+  const existingById = new Map(sessionsStore.get().map((session) => [session.id, session]));
+  const cached = new Map(records.map((record) => [record.id, record]));
+  return gatewaySessions.map((summary): WorkspaceSession => {
+    const id = summary.id as string;
+    const existing = existingById.get(id);
+    const record = cached.get(id);
+    return {
+      id,
+      title: summary.title || existing?.title || record?.title || 'Session',
+      isPinned: existing?.isPinned ?? record?.isPinned ?? false,
+      workspaceId: existing?.workspaceId ?? record?.projectId,
+      workspaceName: existing?.workspaceName,
+      statusIndicator: summary.status === 'active' ? 'blue' : 'none',
+      createdAt: summary.createdAt,
+      updatedAt: summary.updatedAt,
+      messages: existing?.messages.length
+        ? existing.messages
+        : record
+          ? mapRecordToSession(record).messages
+          : [],
+      subagents: existing?.subagents ?? [],
+      activeTasks: existing?.activeTasks ?? [],
+    };
+  });
 }
 
 /**
@@ -186,28 +291,21 @@ function mapRecordToSession(record: SavedSessionRecord): WorkspaceSession {
  * sessions exist.
  */
 export async function initializeSessionsFromDatabase(): Promise<void> {
-  // When FEAT_REAL_SESSIONS is enabled, use the gateway sessions store
   if (isFeatureEnabled('FEAT_REAL_SESSIONS')) {
-    await loadSessionsFromGateway();
-    // Sync the gateway sessions to the local sessionsStore for backward compatibility
-    const gatewaySessions = gatewaySessionsStore.get();
-    const mappedSessions = gatewaySessions.map((summary): WorkspaceSession => ({
-      id: summary.id as string,
-      title: summary.title,
-      isPinned: false,
-      workspaceId: undefined, // Gateway SessionSummary doesn't have workspaceId
-      statusIndicator: summary.status === 'active' ? 'blue' : 'none',
-      createdAt: summary.createdAt,
-      updatedAt: summary.updatedAt,
-      messages: [],
-      subagents: [],
-      activeTasks: [],
-    }));
+    const [records] = await Promise.all([
+      desktopBridge.sessionListAll(),
+      loadSessionsFromGateway(),
+    ]);
+    recordSavedSessionHistory(records);
+    const mappedSessions = mapGatewaySessionsWithCache(gatewaySessionsStore.get(), records);
     sessionsStore.set(mappedSessions);
-    const activeId = activeSessionIdStore.get();
-    const isBot = botSessionsStore.get().some((session) => session.id === activeId);
-    if (!isBot && !mappedSessions.some((session) => session.id === activeId)) {
-      activeSessionIdStore.set(mappedSessions[0]?.id ?? '');
+    selectAvailableSession(mappedSessions);
+    if (!gatewaySessionsUnsubscribe) {
+      gatewaySessionsUnsubscribe = gatewaySessionsStore.listen((nextGatewaySessions) => {
+        const reconciled = mapGatewaySessionsWithCache(nextGatewaySessions, records);
+        sessionsStore.set(reconciled);
+        selectAvailableSession(reconciled);
+      });
     }
     return;
   }
@@ -217,6 +315,7 @@ export async function initializeSessionsFromDatabase(): Promise<void> {
       desktopBridge.sessionListAll(),
       desktopBridge.sessionGatewayList(),
     ]);
+    recordSavedSessionHistory(records);
     const cached = new Map(records.map((record) => [record.id, record]));
     const sessions = gatewaySessions.map((summary): WorkspaceSession => {
       const record = cached.get(summary.key);
@@ -234,13 +333,23 @@ export async function initializeSessionsFromDatabase(): Promise<void> {
       };
     });
     sessionsStore.set(sessions);
-    const activeId = activeSessionIdStore.get();
-    const isBot = botSessionsStore.get().some((session) => session.id === activeId);
-    if (!isBot && !sessions.some((session) => session.id === activeId)) {
-      activeSessionIdStore.set(sessions[0]?.id ?? '');
-    }
+    selectAvailableSession(sessions);
   } catch (err) {
     console.warn('Failed to load the gateway sessions:', err);
+  }
+}
+
+function selectAvailableSession(sessions: readonly WorkspaceSession[]): void {
+  const activeId = activeSessionIdStore.get();
+  const isRoom = selectedConversationStore.get()?.kind === 'channel';
+  const isBot = botSessionsStore.get().some((session) => session.id === activeId);
+  if (!isRoom && !isBot && !sessions.some((session) => session.id === activeId)) {
+    const firstId = sessions[0]?.id;
+    if (firstId) {
+      setActiveSession(firstId);
+    } else {
+      activeSessionIdStore.set('');
+    }
   }
 }
 
@@ -274,6 +383,7 @@ export function deleteSession(id: string): void {
       activeSessionIdStore.set(firstRemaining.id);
     }
   }
+  forgetWorkspaceSessionPersistence(id);
   void desktopBridge.sessionDelete(id);
 }
 
@@ -498,8 +608,14 @@ export function ensureBotSession(botId: string): string {
 
 /** The opening line that tells an agent who it is. */
 function botIdentityMessage(bot: BotSummary): string {
+  const locale = localeStore.get();
+  const translate = createTranslator(locale, DICTIONARIES[locale]);
   const roleText = bot.mandate || bot.role;
-  return `Olá! Sou o **${bot.name}**.\n\n${roleText ? `${roleText}.\n\n` : ''}Como posso ajudar você hoje?`;
+  return [
+    translate('bots.chat.greeting', { name: bot.name }),
+    roleText ? `${roleText}.` : null,
+    translate('bots.chat.howCanIHelp'),
+  ].filter((part): part is string => part !== null).join('\n\n');
 }
 
 /** Bot currently being edited in BotCreatorView (null when forging a new bot) */
@@ -537,6 +653,8 @@ export function syncModelForBot(bot: BotSummary): void {
 export function spawnBotSession(botId: string): string {
   selectedBotIdStore.set(botId);
   const sessionId = ensureBotSession(botId);
+  // A direct agent conversation is not a room. Leave no room context behind.
+  closeChatSession();
   activeSessionIdStore.set(sessionId);
   const botList = botsStore.get() ?? INITIAL_BOTS;
   const bot = botList.find((b) => b.id === botId);
@@ -603,6 +721,10 @@ export function togglePinBot(id: string): void {
 }
 
 export function ensureBotGroupSession(group: BotGroupSummary): string {
+  // Gateway rooms have a group id, not a synthetic member session. Never put
+  // a placeholder transcript or a member session id into the persisted store.
+  if (isFeatureEnabled('FEAT_REAL_BOTS')) return group.id;
+
   const existing = botSessionsStore.get().find((session) => session.id === group.sessionId);
   if (existing) return existing.id;
 
@@ -618,14 +740,7 @@ export function ensureBotGroupSession(group: BotGroupSummary): string {
     statusIndicator: 'green',
     createdAt: now,
     updatedAt: now,
-    messages: [
-      {
-        id: `group-intro-${now}`,
-        role: 'assistant',
-        content: `**${group.title}** channel is active.\n\nCoordinating **${group.memberIds.length} agents** in autonomous loop.`,
-        timestamp: now,
-      },
-    ],
+    messages: [],
     subagents: [],
     activeTasks: [],
   };
@@ -639,6 +754,13 @@ export function spawnBotGroupSession(groupId: string): string {
   selectedBotIdStore.set(null);
   const group = botGroupsStore.get().find((g) => g.id === groupId);
   if (!group) throw new Error(`Unknown bot group: ${groupId}`);
+
+  if (isFeatureEnabled('FEAT_REAL_BOTS')) {
+    openGroupChatSession(group.id, group.memberIds);
+    activeSessionIdStore.set(group.id);
+    return group.id;
+  }
+
   const sessionId = ensureBotGroupSession(group);
   activeSessionIdStore.set(sessionId);
   return sessionId;
@@ -736,8 +858,12 @@ export function deleteBot(botId: string): void {
   legacyBotsStore.set(current.filter((b) => b.id !== botId));
 }
 
+export const pendingTerminalCwdStore = atom<string | null>(null);
+
 export function openProjectInTerminal(projectPath: string): void {
-  void desktopBridge.terminalStart({ cwd: projectPath });
+  pendingTerminalCwdStore.set(projectPath);
+  rightRailTabStore.set('terminal');
+  rightRailOpenStore.set(true);
 }
 
 export function openProjectInExplorer(projectPath: string): void {
@@ -819,19 +945,13 @@ export async function createNewSessionInWorkspace(
   return key;
 }
 
-/** Creates a session in the gateway and returns the key it owns. */
+/** Creates a session on the same Gateway connection used for message delivery. */
 async function createGatewaySession(title: string): Promise<string> {
-  const model = selectedModelStore.get();
-  const result = await desktopBridge.sessionGatewayCreate({
-    title,
-    ...(model.id ? { model: model.id } : {}),
-    ...(effortLevelStore.get() ? { thinkingLevel: effortLevelStore.get() } : {}),
-    ...(permissionModeStore.get() ? { permissionMode: permissionModeStore.get() } : {}),
-  });
-  if (!result.key) {
+  const key = await createRendererGatewaySession(title);
+  if (!key) {
     throw new Error('The gateway created no session.');
   }
-  return result.key;
+  return key;
 }
 
 export async function addWorkspaceProject(name: string, projectPath: string): Promise<WorkspaceProject> {
@@ -1049,27 +1169,39 @@ export async function updateSelectedModel(model: ActiveModelConfig): Promise<voi
   }
 }
 
-export async function updateEffortLevel(effort: string): Promise<void> {
+export async function updateEffortLevel(effort: string): Promise<boolean> {
+  const previous = effortLevelStore.get();
   effortLevelStore.set(effort);
   try {
-    await desktopBridge.sendIpc(IPC_CHANNELS.RUNTIME_SET_EFFORT, {
+    const applied = await desktopBridge.sendIpc<boolean>(IPC_CHANNELS.RUNTIME_SET_EFFORT, {
       level: effort,
       sessionKey: activeSessionIdStore.get(),
     });
+    if (applied === true) return true;
+    effortLevelStore.set(previous);
+    return false;
   } catch (err) {
+    effortLevelStore.set(previous);
     console.error('Failed to sync effort with backend:', err);
+    return false;
   }
 }
 
-export async function updatePermissionMode(mode: string): Promise<void> {
+export async function updatePermissionMode(mode: string): Promise<boolean> {
+  const previous = permissionModeStore.get();
   permissionModeStore.set(mode);
   try {
-    await desktopBridge.sendIpc(IPC_CHANNELS.RUNTIME_SET_PERMISSION, {
+    const applied = await desktopBridge.sendIpc<boolean>(IPC_CHANNELS.RUNTIME_SET_PERMISSION, {
       mode,
       sessionKey: activeSessionIdStore.get(),
     });
+    if (applied === true) return true;
+    permissionModeStore.set(previous);
+    return false;
   } catch (err) {
+    permissionModeStore.set(previous);
     console.error('Failed to sync permission with backend:', err);
+    return false;
   }
 }
 
@@ -1163,12 +1295,19 @@ function patchSession(
 }
 
 /** Appends a message to a session, wherever it lives. */
-export function appendMessageToSession(sessionId: string, message: WorkspaceMessage): void {
-  patchSession(sessionId, (session) => ({
+export function appendMessageToSession(
+  sessionId: string,
+  message: WorkspaceMessage,
+  clientId?: ClientId,
+): void {
+  const patched = patchSession(sessionId, (session) => ({
     ...session,
     updatedAt: Date.now(),
     messages: [...session.messages, message],
   }));
+  if (!patched) return;
+  const session = findWorkspaceSession(sessionId);
+  if (session) void queueWorkspaceMessagePersistence(session, message, clientId);
 }
 
 export function updateAssistantMessageInSession(
@@ -1176,11 +1315,20 @@ export function updateAssistantMessageInSession(
   messageId: string,
   updater: (msg: WorkspaceMessage) => WorkspaceMessage
 ): void {
-  patchSession(sessionId, (session) => ({
+  const patched = patchSession(sessionId, (session) => ({
     ...session,
     updatedAt: Date.now(),
     messages: session.messages.map((m) => (m.id === messageId ? updater(m) : m)),
   }));
+  if (!patched) return;
+  const session = findWorkspaceSession(sessionId);
+  const message = session?.messages.find((candidate) => candidate.id === messageId);
+  if (session && message) void queueWorkspaceMessagePersistence(session, message);
+}
+
+function findWorkspaceSession(sessionId: string): WorkspaceSession | undefined {
+  return sessionsStore.get().find((session) => session.id === sessionId)
+    ?? botSessionsStore.get().find((session) => session.id === sessionId);
 }
 
 function handleIncomingStreamChunk(chunk: AgentExecutionStreamChunk): void {
@@ -1291,21 +1439,25 @@ if (typeof window !== 'undefined') {
 export async function dispatchPromptToSession(
   sessionId: string,
   promptText: string,
-  elementContext?: { selector: string; text: string; outerHtml?: string }
-): Promise<void> {
+  elementContext?: { selector: string; text: string; outerHtml?: string },
+  clientId?: ClientId,
+): Promise<SessionSendResult> {
   const trimmed = promptText.trim();
-  if (!trimmed || !sessionId) return;
+  if (!trimmed || !sessionId) return { ok: false, sessionId, status: 'rejected' };
 
   const fullUserContent = elementContext
     ? `[Element Context: ${elementContext.selector} - ${elementContext.text}]\n${trimmed}`
     : trimmed;
+  const userMessageId = clientId
+    ? conversationMessageId(clientId)
+    : `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 
   appendMessageToSession(sessionId, {
-    id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    id: userMessageId,
     role: 'user',
     content: fullUserContent,
     timestamp: Date.now(),
-  });
+  }, clientId);
 
   const assistantId = `msg-asst-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
   streamingAssistantMessageIds.set(sessionId, assistantId);
@@ -1355,7 +1507,22 @@ export async function dispatchPromptToSession(
 
   if (desktopBridge.isElectron) {
     try {
-      await desktopBridge.sendIpc(IPC_CHANNELS.AGENT_DISPATCH_PROMPT, payload);
+      await flushWorkspaceMessagePersistence(sessionId);
+      const receipt = await desktopBridge.sendIpc<{ ok: boolean }>(IPC_CHANNELS.AGENT_DISPATCH_PROMPT, payload);
+      const accepted = receipt?.ok === true;
+      if (!accepted) {
+        handleIncomingStreamChunk({
+          sessionId,
+          type: 'error',
+          content: 'The desktop runtime rejected the prompt dispatch.',
+        });
+      }
+      return {
+        ok: accepted,
+        sessionId,
+        messageId: userMessageId,
+        status: accepted ? 'dispatched' : 'rejected',
+      };
     } catch (err) {
       console.error('Failed to dispatch prompt via IPC:', err);
       handleIncomingStreamChunk({
@@ -1363,16 +1530,16 @@ export async function dispatchPromptToSession(
         type: 'error',
         content: err instanceof Error ? err.message : String(err),
       });
+      return { ok: false, sessionId, messageId: userMessageId, status: 'rejected' };
     }
-    return;
   }
 
-  // Non-desktop environment: report honest status without mock simulation
   handleIncomingStreamChunk({
     sessionId,
     type: 'error',
     content: 'Desktop runtime bridge unavailable. Zavorth prompts require the Electron desktop environment.',
   });
+  return { ok: false, sessionId, messageId: userMessageId, status: 'rejected' };
 }
 
 /** Sends a prompt to the active session. */
@@ -1392,12 +1559,16 @@ export async function dispatchPromptToAgent(
  * keeps the focus: a message addressed to another agent never navigates away
  * from the conversation the user is reading.
  */
-export async function deliverPromptToBot(botId: string, promptText: string): Promise<void> {
+export async function deliverPromptToBot(
+  botId: string,
+  promptText: string,
+  clientId?: ClientId,
+): Promise<SessionSendResult> {
   const trimmed = promptText.trim();
-  if (!trimmed) return;
+  if (!trimmed) return { ok: false, sessionId: '', status: 'rejected' };
 
   const sessionId = await ensureBotSession(botId);
-  await dispatchPromptToSession(sessionId, trimmed);
+  return dispatchPromptToSession(sessionId, trimmed, undefined, clientId);
 }
 
 export function cancelActiveStream(): void {

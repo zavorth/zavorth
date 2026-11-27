@@ -11,9 +11,11 @@
 import path from 'node:path';
 import os from 'node:os';
 
-import { PersonaRegistryService, type Persona } from '../../execution/infrastructure/agent/roster/PersonaRegistryService.js';
-import { sanitizePersonaId } from '../../execution/infrastructure/agent/roster/PersonaContract.js';
-import { logger } from '../../../logger.js';
+import { PersonaRegistryService } from '../../execution/infrastructure/agent/roster/PersonaRegistryService.js';
+import {
+  type Persona,
+  sanitizePersonaId,
+} from '../../execution/infrastructure/agent/roster/PersonaContract.js';
 
 /** A persona as the control socket presents it. */
 export type GatewayAgentSummary = {
@@ -89,7 +91,7 @@ export class GatewayAgentDirectoryService {
       role: normalizeOptional(input.role) ?? name,
       systemPrompt: `You are ${name}. ${normalizeOptional(input.role) ?? ''}`.trim(),
       modelPreference: normalizeOptional(input.modelProfile),
-      isolationMode: normalizeOptional(input.isolationMode) ?? 'direct',
+      isolationMode: (normalizeOptional(input.isolationMode) ?? 'direct') as Persona['isolationMode'],
     });
     return mapPersona(persona);
   }

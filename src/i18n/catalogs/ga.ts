@@ -28,7 +28,7 @@ export const ga: LocalizationCatalog = overlayOnEnglish({
     "qsProviders": "stádas an tsoláthraithe",
     "qsHome": "stádas gairid agus an chéad chéim eile",
     "qsCapabilities": "liosta iomlán na n-orduithe",
-    "codeTui": "Code TUI:",
+    "codeTui": "TUI cód:",
     "codeShell": "blaosc chódaithe (idirghníomhach)",
     "codeVersion": "leagan Code TUI",
     "commands": "Orduithe:",
@@ -82,7 +82,8 @@ export const ga: LocalizationCatalog = overlayOnEnglish({
     "emptyState": "Níl aon theachtaireacht fós. Seol leid chun tosú.",
     "tokens": "comharthaí",
     "thinking": "Ag smaoineamh...",
-    "errorOccurred": "Tharla earráid agus an freagra á ghiniúint."
+    "errorOccurred": "Tharla earráid agus an freagra á ghiniúint.",
+    "stop": "Stad"
   },
   "channels": {
     "title": "Geata Ilchainéil",
@@ -245,7 +246,8 @@ export const ga: LocalizationCatalog = overlayOnEnglish({
   "approval": {
     "prompt": {
       "hint": "Bain úsáid as na rialuithe idirghníomhacha, freagair le huimhir an rogha, nó déan cur síos ar do chinneadh i d'fhocail féin.",
-      "clarificationNeeded": "Níorbh fhéidir liom do chinneadh a chinneadh go cinnte. Roghnaigh uimhir rogha nó cliceáil ar cheann de na cnaipí."
+      "clarificationNeeded": "Níorbh fhéidir liom do chinneadh a chinneadh go cinnte. Roghnaigh uimhir rogha nó cliceáil ar cheann de na cnaipí.",
+      "entry": "{ordinal}[{risk}] {label} — tag. {ref}"
     },
     "choices": {
       "header": "Roghnaigh conas an gníomh seo a láimhseáil:",
@@ -365,7 +367,8 @@ export const ga: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ Faomh go buan"
         },
         "reject": "✗ Diúltaigh"
-      }
+      },
+      "queueTitle": "Faomhadh ar feitheamh ({count})"
     },
     "selfmod": {
       "apply": {

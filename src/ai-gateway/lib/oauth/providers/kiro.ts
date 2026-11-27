@@ -1,5 +1,33 @@
 import { KIRO_CONFIG } from "../constants/oauth";
-import { logger } from '@/shared/utils/logger';export const kiro = {
+import type {
+  ZavorthOAuthTokenResponse,
+  ZavorthProviderAuthHandler,
+} from "../authPlane";
+import { logger } from "../../../shared/utils/logger";
+
+interface KiroTokenResponse extends ZavorthOAuthTokenResponse {
+  _clientId?: string;
+  _clientSecret?: string;
+}
+
+interface KiroDeviceRegistration {
+  _clientId?: string;
+  _clientSecret?: string;
+}
+
+function readKiroDeviceRegistration(value: unknown): KiroDeviceRegistration {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  return {
+    ...('_clientId' in value && typeof value._clientId === 'string'
+      ? { _clientId: value._clientId }
+      : {}),
+    ...('_clientSecret' in value && typeof value._clientSecret === 'string'
+      ? { _clientSecret: value._clientSecret }
+      : {}),
+  };
+}
+
+export const kiro = {
   config: KIRO_CONFIG,
   flowType: "device_code",
   requestDeviceCode: async (config) => {
@@ -59,6 +87,7 @@ import { logger } from '@/shared/utils/logger';export const kiro = {
     };
   },
   pollToken: async (config, deviceCode, codeVerifier, extraData) => {
+    const registration = readKiroDeviceRegistration(extraData);
     const response = await fetch(config.tokenUrl, {
       method: "POST",
       headers: {
@@ -66,8 +95,8 @@ import { logger } from '@/shared/utils/logger';export const kiro = {
         Accept: "application/json",
       },
       body: JSON.stringify({
-        clientId: extraData?._clientId,
-        clientSecret: extraData?._clientSecret,
+        clientId: registration._clientId,
+        clientSecret: registration._clientSecret,
         deviceCode: deviceCode,
         grantType: "urn:ietf:params:oauth:grant-type:device_code",
       }),
@@ -88,8 +117,8 @@ import { logger } from '@/shared/utils/logger';export const kiro = {
           access_token: data.accessToken,
           refresh_token: data.refreshToken,
           expires_in: data.expiresIn,
-          _clientId: extraData?._clientId,
-          _clientSecret: extraData?._clientSecret,
+          _clientId: registration._clientId,
+          _clientSecret: registration._clientSecret,
         },
       };
     }
@@ -111,4 +140,4 @@ import { logger } from '@/shared/utils/logger';export const kiro = {
       clientSecret: tokens._clientSecret,
     },
   }),
-};
+} satisfies ZavorthProviderAuthHandler<typeof KIRO_CONFIG, KiroTokenResponse>;

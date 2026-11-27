@@ -28,6 +28,7 @@ export {
   DEFAULT_TYPING_COALESCE_MS,
 } from './composerDraftUndo';
 export type {
+  ComposerDraftAttachment,
   ComposerDraftPoint,
   ComposerDraftUndoOptions,
   RecordUndoPointOptions,

@@ -1,0 +1,1586 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useStore } from '@nanostores/react';
+import { useTranslator } from '@zavorth/ui';
+import type {
+  Channel,
+  ConnectionState,
+  ConversationId,
+  ConversationMember,
+  GatewayClient,
+  Message,
+  MessageId,
+  OrgId,
+  PresenceStatus,
+  SessionId,
+  UserId,
+} from '@zavorth/gateway-client-core';
+import { desktopBridge } from '@/core/bridge/DesktopBridge';
+import { ConversationServiceError } from '@/core/conversation/ConversationService';
+import { desktopConversationService } from '@/core/conversation/DesktopConversationService';
+import {
+  createDesktopOutboxRecovery,
+  createDesktopOutboxRecoveryScheduler,
+  createDesktopRealtimeClient,
+} from '@/core/conversation/DesktopConversationRuntime';
+import type { OutboxRecoveryService } from '@/core/conversation/OutboxRecoveryService';
+import {
+  LOCAL_USER_ID,
+  PERSONAL_ORG_ID,
+  selectedConversationStore,
+} from '@/core/conversation/ConversationStore';
+import {
+  botsStore,
+  chatMessagesStore,
+  gatewayConnectionStateStore,
+  gatewayGroupsStore,
+  loadOlderGatewayMessages,
+} from '@/core/gateway/GatewayStores';
+import { getRendererGatewayClient } from '@/core/gateway/RendererGatewayClient';
+import {
+  botSessionsStore,
+  sessionsStore,
+} from '@/core/session/SessionBus';
+import { gatewayStatusStore, refreshGatewayStatus } from '@/core/shell/LayoutBus';
+import { loadOlderSessionMessages } from '@/core/conversation/SessionConversationHistory';
+import type {
+  ConversationApprovalItem,
+  ApprovalItemExecutionStatus,
+  ApprovalSurfaceProjection,
+} from '@/core/approval/ConversationApprovalContract';
+import type {
+  RealtimeClient,
+  RealtimeSnapshotState,
+  RealtimeTransportEvent,
+  RealtimeTransportPort,
+} from '@/core/realtime/RealtimeClient';
+import { ConversationsShell } from './ConversationsShell';
+import { useConversationText } from './conversationsI18n';
+
+const GATEWAY_POLL_INTERVAL_MS = 250;
+const MAX_GATEWAY_POLL_ATTEMPTS = 20;
+
+interface ConversationApprovalListResult {
+  readonly approvals: readonly Record<string, unknown>[];
+  readonly presentations?: readonly Record<string, unknown>[];
+}
+
+export interface ConversationHostRpcClient extends Pick<
+  GatewayClient,
+  | 'listThreadMessages'
+  | 'replyInThread'
+  | 'pinConversationMessage'
+  | 'unpinConversationMessage'
+  | 'setConversationFollow'
+  | 'decideConversationApproval'
+  | 'reconcileConversationSubmission'
+  | 'sendRoomMessage'
+  | 'sendMessage'
+> {
+  readonly state?: ConnectionState;
+  on?(name: 'gateway.ready', handler: (payload: unknown) => void): () => void;
+  listConversations?(): Promise<{ readonly conversations: readonly Channel[] }>;
+  createConversation?(params: {
+    readonly id?: string;
+    readonly name: string;
+    readonly visibility: 'public' | 'private' | 'role_restricted' | 'user_only';
+    readonly topic?: string;
+    readonly audienceRoleIds?: readonly string[];
+  }): Promise<{ readonly conversation: Channel }>;
+  createOrGetDm?(params: {
+    readonly participants: readonly { readonly type: 'person' | 'agent'; readonly id: string }[];
+    readonly name?: string;
+  }): Promise<{ readonly conversation: Channel }>;
+  listConversationApprovals?(params: {
+    readonly conversationId: string;
+    readonly surface?: 'desktop';
+  }): Promise<ConversationApprovalListResult>;
+  reconcileConversationApproval?(params: {
+    readonly approvalId: string;
+    readonly outcome: 'succeeded' | 'failed';
+    readonly error?: string;
+  }): Promise<{ readonly approval: Record<string, unknown> }>;
+  listPins?(params: {
+    readonly conversationId: string;
+  }): Promise<{ readonly pins: readonly Record<string, unknown>[] }>;
+  listFollows?(): Promise<{ readonly threads: readonly Record<string, unknown>[] }>;
+  call?<T = unknown>(method: string, params: Record<string, unknown>): Promise<T>;
+}
+
+export interface WorkspaceConversationsViewProps {
+  readonly rpcClient?: ConversationHostRpcClient | null;
+  readonly realtimeTransport?: RealtimeTransportPort;
+  readonly wsUrl?: string;
+  readonly outboxRecovery?: OutboxRecoveryService | null;
+}
+
+export type WorkspaceConversationErrorKind =
+  | 'disconnected'
+  | 'forbidden'
+  | 'conflict'
+  | 'pending'
+  | 'execution_failed'
+  | 'unknown';
+
+interface RealtimeConnectionConfig {
+  readonly wsUrl: string | null;
+  readonly token: string;
+}
+
+export function classifyWorkspaceConversationError(
+  error: unknown,
+): { readonly kind: WorkspaceConversationErrorKind; readonly detail: string } {
+  if (error instanceof ConversationServiceError) {
+    if (error.code === 'idempotency_conflict') {
+      return { kind: 'conflict', detail: error.message };
+    }
+    if (error.code === 'idempotency_pending' || error.code === 'idempotency_unresolved') {
+      return { kind: 'pending', detail: error.message };
+    }
+  }
+  const message = error instanceof Error ? error.message : String(error ?? '');
+  const lowered = message.toLowerCase();
+  if (lowered.includes('not connected') || lowered.includes('disconnected')) {
+    return { kind: 'disconnected', detail: message };
+  }
+  if (lowered.includes('forbidden') || lowered.includes('unauthorized') || lowered.includes('denied')) {
+    return { kind: 'forbidden', detail: message };
+  }
+  if (lowered.includes('conflict') || lowered.includes('already exists')) {
+    return { kind: 'conflict', detail: message };
+  }
+  if (lowered.includes('in flight') || lowered.includes('ambiguous') || lowered.includes('pending')) {
+    return { kind: 'pending', detail: message };
+  }
+  return { kind: 'unknown', detail: message };
+}
+
+/**
+ * Productive container connecting ConversationsShell to live Desktop stores,
+ * authoritative GatewayClient RPCs, token-authenticated realtime subscriptions,
+ * and the lifecycle-owned OutboxRecoveryScheduler.
+ */
+export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProps> = ({
+  rpcClient,
+  realtimeTransport,
+  wsUrl,
+  outboxRecovery,
+}) => {
+  const t = useConversationText();
+  const uiT = useTranslator();
+  const groups = useStore(gatewayGroupsStore);
+  const sessions = useStore(sessionsStore);
+  const botSessions = useStore(botSessionsStore);
+  const gatewayMessages = useStore(chatMessagesStore);
+  const bots = useStore(botsStore);
+  const selected = useStore(selectedConversationStore);
+  const gatewayConnectionState = useStore(gatewayConnectionStateStore);
+  const gatewayStatus = useStore(gatewayStatusStore);
+
+  const [pinnedIds, setPinnedIds] = useState<Set<MessageId>>(() => new Set());
+  const [activeThreadRoot, setActiveThreadRoot] = useState<Message | null>(null);
+  const [threadReplies, setThreadReplies] = useState<Message[]>([]);
+  const [followedThreads, setFollowedThreads] = useState<Set<MessageId>>(() => new Set());
+  const [hostApprovalsByConversation, setHostApprovalsByConversation] = useState<
+    ReadonlyMap<ConversationId, readonly ConversationApprovalItem[]>
+  >(() => new Map());
+  const [busyApprovals, setBusyApprovals] = useState<Set<string>>(() => new Set());
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [realtimeState, setRealtimeState] = useState<RealtimeSnapshotState | null>(null);
+  const [trackedGatewayClient, setTrackedGatewayClient] = useState<ConversationHostRpcClient | null>(
+    () => (rpcClient !== undefined ? rpcClient : (getRendererGatewayClient() as ConversationHostRpcClient | null)),
+  );
+  const [lastReadyClient, setLastReadyClient] = useState<ConversationHostRpcClient | null>(null);
+  const [gatewayEpoch, setGatewayEpoch] = useState(0);
+  const [actorOrgId, setActorOrgId] = useState<OrgId>(PERSONAL_ORG_ID);
+  const [actorUserId, setActorUserId] = useState<UserId>(LOCAL_USER_ID);
+  const [hostChannelMapVersion, setHostChannelMapVersion] = useState(0);
+
+  const realtimeRef = useRef<RealtimeClient | null>(null);
+  const realtimeTransportRef = useRef<RealtimeTransportPort | undefined>(realtimeTransport);
+  realtimeTransportRef.current = realtimeTransport;
+  const hostChannelIdsRef = useRef<Map<ConversationId, ConversationId>>(new Map());
+  const ensuringHostChannelRef = useRef<Map<ConversationId, Promise<ConversationId>>>(new Map());
+  const approvalDecisionsInFlightRef = useRef<Set<string>>(new Set());
+  const syncedKeysRef = useRef<Set<string>>(new Set());
+  const activeThreadRootRef = useRef<Message | null>(null);
+  activeThreadRootRef.current = activeThreadRoot;
+  const prevActiveChannelIdRef = useRef<ConversationId | null>(null);
+
+  useEffect(() => {
+    if (rpcClient !== undefined) {
+      setTrackedGatewayClient(rpcClient);
+      return;
+    }
+    const current = getRendererGatewayClient() as ConversationHostRpcClient | null;
+    setTrackedGatewayClient((prev) => (prev === current ? prev : current));
+  }, [rpcClient]);
+
+  useEffect(() => {
+    if (rpcClient !== undefined) return;
+    if (desktopBridge.isElectron && (!gatewayStatus.connected || !gatewayStatus.url)) {
+      void refreshGatewayStatus();
+    }
+
+    const unsubIpc = desktopBridge.onIpc<{ readonly state?: ConnectionState }>(
+      'gateway:state-change',
+      (payload) => {
+        const current = getRendererGatewayClient() as ConversationHostRpcClient | null;
+        setTrackedGatewayClient(current);
+        setGatewayEpoch((prev) => prev + 1);
+        if (desktopBridge.isElectron && payload?.state === 'connected') {
+          void refreshGatewayStatus();
+        }
+      },
+    );
+
+    return () => {
+      unsubIpc();
+    };
+  }, [gatewayStatus.connected, gatewayStatus.url, rpcClient]);
+
+  useEffect(() => {
+    const current =
+      rpcClient !== undefined
+        ? rpcClient
+        : (getRendererGatewayClient() as ConversationHostRpcClient | null);
+    if (current && current !== trackedGatewayClient) {
+      setTrackedGatewayClient(current);
+    }
+
+    const unsubReady =
+      current && typeof current.on === 'function'
+        ? current.on('gateway.ready', () => {
+            setLastReadyClient(current);
+            setGatewayEpoch((prev) => prev + 1);
+            if (desktopBridge.isElectron) {
+              void refreshGatewayStatus();
+            }
+          })
+        : () => {};
+
+    if (rpcClient !== undefined) {
+      return () => {
+        unsubReady();
+      };
+    }
+
+    const needsWatcher =
+      !current ||
+      (current.state !== 'connected' &&
+        lastReadyClient !== current &&
+        gatewayConnectionState !== 'connected' &&
+        !gatewayStatus.connected);
+
+    if (!needsWatcher) {
+      return () => {
+        unsubReady();
+      };
+    }
+
+    let attempts = 0;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let cancelled = false;
+
+    const pollForConnection = (): void => {
+      if (cancelled) return;
+      const found = getRendererGatewayClient() as ConversationHostRpcClient | null;
+      if (found && found !== trackedGatewayClient) {
+        setTrackedGatewayClient(found);
+        setGatewayEpoch((prev) => prev + 1);
+        return;
+      }
+      if (found && found.state === 'connected') {
+        setGatewayEpoch((prev) => prev + 1);
+        return;
+      }
+      attempts += 1;
+      if (attempts >= MAX_GATEWAY_POLL_ATTEMPTS) return;
+      timer = setTimeout(pollForConnection, GATEWAY_POLL_INTERVAL_MS);
+    };
+
+    timer = setTimeout(pollForConnection, GATEWAY_POLL_INTERVAL_MS);
+    return () => {
+      cancelled = true;
+      if (timer !== null) clearTimeout(timer);
+      unsubReady();
+    };
+  }, [
+    gatewayConnectionState,
+    gatewayStatus.connected,
+    lastReadyClient,
+    rpcClient,
+    trackedGatewayClient,
+  ]);
+
+  const activeRpcClient =
+    rpcClient !== undefined
+      ? rpcClient
+      : ((getRendererGatewayClient() as ConversationHostRpcClient | null) ?? trackedGatewayClient);
+
+  const isGatewayConnected = useMemo(() => {
+    if (!activeRpcClient) return false;
+    if (activeRpcClient.state === 'connected' || lastReadyClient === activeRpcClient) {
+      return true;
+    }
+    if (rpcClient !== undefined && activeRpcClient.state === undefined) {
+      return true;
+    }
+    if (activeRpcClient.state === 'disconnected' || activeRpcClient.state === 'failed') {
+      return false;
+    }
+    return gatewayConnectionState === 'connected' || gatewayStatus.connected;
+  }, [
+    activeRpcClient,
+    gatewayConnectionState,
+    gatewayStatus.connected,
+    lastReadyClient,
+    rpcClient,
+  ]);
+
+  const resolveClient = useCallback((): ConversationHostRpcClient | null => {
+    if (!isGatewayConnected) return null;
+    return activeRpcClient;
+  }, [activeRpcClient, isGatewayConnected]);
+
+  const realtimeConfig = useMemo<RealtimeConnectionConfig>(
+    () => resolveRealtimeConnectionConfig(wsUrl, gatewayStatus.url),
+    [gatewayStatus.url, wsUrl],
+  );
+
+  const ensureHostConversationId = useCallback(
+    async (channel: Channel, client: ConversationHostRpcClient): Promise<ConversationId> => {
+      const cached = hostChannelIdsRef.current.get(channel.id);
+      if (cached) return cached;
+
+      const existingPromise = ensuringHostChannelRef.current.get(channel.id);
+      if (existingPromise) return existingPromise;
+
+      const ensureOperation = (async (): Promise<ConversationId> => {
+        if (channel.kind === 'dm') {
+          const participants = [
+            { type: 'person' as const, id: actorUserId },
+            { type: 'agent' as const, id: String(channel.sessionId ?? channel.id) },
+          ];
+          if (client.createOrGetDm) {
+            const res = await client.createOrGetDm({ participants, name: channel.name });
+            hostChannelIdsRef.current.set(channel.id, res.conversation.id);
+            setHostChannelMapVersion((v) => v + 1);
+            return res.conversation.id;
+          }
+          if (client.call) {
+            const res = await client.call<{ readonly conversation: Channel }>('conversation.dm', {
+              participants,
+              name: channel.name,
+            });
+            hostChannelIdsRef.current.set(channel.id, res.conversation.id);
+            setHostChannelMapVersion((v) => v + 1);
+            return res.conversation.id;
+          }
+          return channel.id;
+        }
+
+        const createParams = {
+          id: channel.id,
+          name: channel.name,
+          visibility: channel.visibility,
+          ...(channel.topic ? { topic: channel.topic } : {}),
+          ...(channel.audienceRoleIds.length > 0 ? { audienceRoleIds: channel.audienceRoleIds } : {}),
+        };
+        if (client.createConversation) {
+          try {
+            const res = await client.createConversation(createParams);
+            hostChannelIdsRef.current.set(channel.id, res.conversation.id);
+            setHostChannelMapVersion((v) => v + 1);
+            return res.conversation.id;
+          } catch (error: unknown) {
+            if (isConflictError(error)) {
+              hostChannelIdsRef.current.set(channel.id, channel.id);
+              setHostChannelMapVersion((v) => v + 1);
+              return channel.id;
+            }
+            throw error;
+          }
+        }
+        if (client.call) {
+          try {
+            const res = await client.call<{ readonly conversation: Channel }>(
+              'conversation.create',
+              createParams,
+            );
+            hostChannelIdsRef.current.set(channel.id, res.conversation.id);
+            setHostChannelMapVersion((v) => v + 1);
+            return res.conversation.id;
+          } catch (error: unknown) {
+            if (isConflictError(error)) {
+              hostChannelIdsRef.current.set(channel.id, channel.id);
+              setHostChannelMapVersion((v) => v + 1);
+              return channel.id;
+            }
+            throw error;
+          }
+        }
+        return channel.id;
+      })();
+
+      ensuringHostChannelRef.current.set(channel.id, ensureOperation);
+      try {
+        return await ensureOperation;
+      } finally {
+        ensuringHostChannelRef.current.delete(channel.id);
+      }
+    },
+    [actorUserId],
+  );
+
+  const formatError = useCallback(
+    (error: unknown): string => {
+      const classified = classifyWorkspaceConversationError(error);
+      if (classified.kind === 'disconnected') return uiT('settings.gateway.disconnected');
+      if (classified.kind === 'forbidden') return uiT('onboarding.errors.auth.forbiddenMessage');
+      if (classified.kind === 'conflict') return t('conversations.statusConflict');
+      if (classified.kind === 'pending') return t('conversations.statusReconcile');
+      return uiT('island.actionFailed');
+    },
+    [t, uiT],
+  );
+  const formatErrorRef = useRef(formatError);
+  formatErrorRef.current = formatError;
+  const resolveClientRef = useRef(resolveClient);
+  resolveClientRef.current = resolveClient;
+
+  useEffect(() => {
+    const activeTransport = realtimeTransportRef.current;
+    const shouldRunRealtime =
+      isGatewayConnected || activeTransport !== undefined || outboxRecovery !== undefined;
+    if (!shouldRunRealtime) {
+      syncedKeysRef.current.clear();
+      hostChannelIdsRef.current.clear();
+      realtimeRef.current = null;
+      setRealtimeState(null);
+      return;
+    }
+
+    let disposed = false;
+    let rt: RealtimeClient | null = null;
+    let unsubscribe = () => {};
+
+    if (activeTransport || realtimeConfig.wsUrl) {
+      const transport =
+        activeTransport ??
+        new TokenAwareWebSocketRealtimeTransport(
+          realtimeConfig.wsUrl!,
+          realtimeConfig.token,
+          (readyPayload) => {
+            if (!disposed) {
+              if (readyPayload.orgId) {
+                setActorOrgId(readyPayload.orgId as OrgId);
+              }
+              if (readyPayload.userId) {
+                setActorUserId(readyPayload.userId as UserId);
+              }
+            }
+          },
+        );
+      rt = createDesktopRealtimeClient({
+        transport,
+        ...(realtimeConfig.wsUrl ? { wsUrl: realtimeConfig.wsUrl } : {}),
+        getRpcClient: () => resolveClientRef.current(),
+      });
+      realtimeRef.current = rt;
+      unsubscribe = rt.subscribeListener((snapshot) => {
+        if (!disposed) {
+          setRealtimeState(snapshot);
+          setActorOrgId((prev) => (prev === snapshot.orgId ? prev : snapshot.orgId));
+          setActorUserId((prev) => (prev === snapshot.userId ? prev : snapshot.userId));
+        }
+      });
+      rt.connect();
+    }
+
+    return () => {
+      disposed = true;
+      unsubscribe();
+      rt?.disconnect();
+      if (realtimeRef.current === rt) {
+        realtimeRef.current = null;
+      }
+    };
+  }, [
+    gatewayEpoch,
+    isGatewayConnected,
+    outboxRecovery,
+    realtimeConfig.token,
+    realtimeConfig.wsUrl,
+  ]);
+
+  useEffect(() => {
+    const activeTransport = realtimeTransportRef.current;
+    const shouldRunScheduler =
+      isGatewayConnected || activeTransport !== undefined || outboxRecovery !== undefined;
+    if (!shouldRunScheduler) return;
+
+    const effectiveRecovery =
+      outboxRecovery !== undefined
+        ? outboxRecovery
+        : createDesktopOutboxRecovery(() => resolveClientRef.current());
+
+    const scheduler = createDesktopOutboxRecoveryScheduler({
+      orgId: actorOrgId,
+      getClient: () => resolveClientRef.current(),
+      ...(realtimeRef.current ? { realtimeClient: realtimeRef.current } : {}),
+      recovery: effectiveRecovery,
+    });
+    scheduler?.start();
+
+    return () => {
+      scheduler?.stop();
+    };
+  }, [actorOrgId, isGatewayConnected, outboxRecovery, realtimeState?.connected]);
+
+  const channels = useMemo<Channel[]>(() => {
+    const now = Date.now();
+    const roomChannels: Channel[] = groups.map((group) => ({
+      id: group.id as unknown as ConversationId,
+      orgId: PERSONAL_ORG_ID,
+      backend: 'gateway',
+      kind: 'channel',
+      name: group.title,
+      visibility: 'public',
+      audienceRoleIds: [],
+      memberSessionIds: group.memberIds.map((id) => id as SessionId),
+      createdByUserId: actorUserId,
+      createdAt: now,
+      updatedAt: now,
+    }));
+
+    const dmChannels: Channel[] = [...sessions, ...botSessions].map((session) => ({
+      id: session.id as unknown as ConversationId,
+      orgId: PERSONAL_ORG_ID,
+      backend: 'local',
+      kind: 'dm',
+      name: session.title,
+      visibility: 'private',
+      audienceRoleIds: [],
+      sessionId: session.id as SessionId,
+      memberSessionIds: [session.id as SessionId],
+      createdByUserId: actorUserId,
+      createdAt: session.createdAt,
+      updatedAt: session.updatedAt,
+    }));
+
+    return [...roomChannels, ...dmChannels];
+  }, [actorUserId, botSessions, groups, sessions]);
+
+  useEffect(() => {
+    const client = resolveClient();
+    if (!client || channels.length === 0) return;
+
+    let cancelled = false;
+    void (async () => {
+      try {
+        const listed = client.listConversations
+          ? await client.listConversations()
+          : client.call
+            ? await client.call<{ readonly conversations?: readonly Channel[] }>(
+                'conversation.list',
+                {},
+              )
+            : null;
+        if (cancelled) return;
+
+        const hostChannels = listed?.conversations ?? [];
+        const hostById = new Map<string, Channel>();
+        const hostDmByAgent = new Map<string, Channel>();
+
+        for (const hostChannel of hostChannels) {
+          hostById.set(hostChannel.id, hostChannel);
+          if (hostChannel.kind === 'dm') {
+            for (const sid of hostChannel.memberSessionIds) {
+              hostDmByAgent.set(String(sid), hostChannel);
+            }
+          }
+        }
+
+        let mapUpdated = false;
+        for (const channel of channels) {
+          const syncKey = `${channel.kind}:${channel.id}:${channel.name}`;
+          const existing =
+            hostById.get(channel.id) ??
+            (channel.kind === 'dm'
+              ? hostDmByAgent.get(String(channel.sessionId ?? channel.id))
+              : undefined);
+
+          if (existing) {
+            if (hostChannelIdsRef.current.get(channel.id) !== existing.id) {
+              hostChannelIdsRef.current.set(channel.id, existing.id);
+              mapUpdated = true;
+            }
+            syncedKeysRef.current.add(syncKey);
+            continue;
+          }
+
+          if (syncedKeysRef.current.has(syncKey)) continue;
+          await ensureHostConversationId(channel, client);
+          syncedKeysRef.current.add(syncKey);
+        }
+
+        if (mapUpdated && !cancelled) {
+          setHostChannelMapVersion((v) => v + 1);
+        }
+      } catch (error: unknown) {
+        if (!cancelled) {
+          console.warn('[WorkspaceConversationsView] Host conversation sync failed:', error);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [channels, ensureHostConversationId, gatewayEpoch, isGatewayConnected, resolveClient]);
+
+  const activeChannel = channels.find((c) => c.id === selected?.id) ?? null;
+  const activeHostId = activeChannel
+    ? (hostChannelIdsRef.current.get(activeChannel.id) ?? activeChannel.id)
+    : null;
+  const approvalProjectionRefreshKey = activeHostId
+    ? (realtimeState?.approvalEventsByConversation.get(activeHostId) ?? [])
+        .map((raw) =>
+          [raw.id ?? raw.approvalId, raw.status, raw.executionStatus, raw.revision].join(':'),
+        )
+        .join('|')
+    : '';
+
+  useEffect(() => {
+    if (!realtimeRef.current?.state.connected || !selected?.id) return;
+    const hostId = hostChannelIdsRef.current.get(selected.id) ?? selected.id;
+    realtimeRef.current.subscribeChannel(hostId);
+  }, [hostChannelMapVersion, realtimeState?.connected, selected?.id]);
+
+  useEffect(() => {
+    const nextChannelId = activeChannel?.id ?? null;
+    if (prevActiveChannelIdRef.current !== nextChannelId) {
+      prevActiveChannelIdRef.current = nextChannelId;
+      setActiveThreadRoot(null);
+      setThreadReplies([]);
+      setPinnedIds(new Set());
+    }
+
+    if (!activeChannel) return;
+    const client = resolveClientRef.current();
+    if (!client) return;
+
+    let cancelled = false;
+    void (async () => {
+      try {
+        const hostId = await ensureHostConversationId(activeChannel, client);
+        if (cancelled) return;
+
+        if (realtimeRef.current?.state.connected) {
+          realtimeRef.current.subscribeChannel(hostId);
+        }
+
+        const pinsResult = client.listPins
+          ? await client.listPins({ conversationId: hostId })
+          : client.call
+            ? await client.call<{ readonly pins: readonly Record<string, unknown>[] }>('pin.list', {
+                conversationId: hostId,
+              })
+            : null;
+        if (!cancelled && pinsResult && Array.isArray(pinsResult.pins)) {
+          const nextPins = new Set<MessageId>();
+          for (const pin of pinsResult.pins) {
+            if (typeof pin.messageId === 'string' && pin.messageId) {
+              nextPins.add(pin.messageId as MessageId);
+            }
+          }
+          setPinnedIds(nextPins);
+        }
+
+        const followsResult = client.listFollows
+          ? await client.listFollows()
+          : client.call
+            ? await client.call<{ readonly threads: readonly Record<string, unknown>[] }>(
+                'follow.list',
+                {},
+              )
+            : null;
+        if (!cancelled && followsResult && Array.isArray(followsResult.threads)) {
+          const nextFollows = new Set<MessageId>();
+          for (const item of followsResult.threads) {
+            if (
+              String(item.conversationId ?? '') === hostId &&
+              typeof item.threadId === 'string' &&
+              item.threadId
+            ) {
+              nextFollows.add(item.threadId as MessageId);
+            }
+          }
+          setFollowedThreads(nextFollows);
+        }
+
+        const approvalsResult = client.listConversationApprovals
+          ? await client.listConversationApprovals({ conversationId: hostId, surface: 'desktop' })
+          : client.call
+            ? await client.call<ConversationApprovalListResult>(
+                'conversation.approval.list',
+                { conversationId: hostId, surface: 'desktop' },
+              )
+            : null;
+        if (!cancelled && approvalsResult && Array.isArray(approvalsResult.approvals)) {
+          const normalized = normalizeApprovalListResult(
+            approvalsResult,
+            activeChannel.orgId,
+            activeChannel.id,
+            actorUserId,
+          );
+          setHostApprovalsByConversation((prev) => {
+            const next = new Map(prev);
+            next.set(activeChannel.id, normalized);
+            return next;
+          });
+        }
+      } catch (error: unknown) {
+        console.warn('[WorkspaceConversationsView] Failed to load conversation context:', error);
+        if (!cancelled) {
+          setErrorMessage(formatErrorRef.current(error));
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    activeChannel,
+    actorUserId,
+    approvalProjectionRefreshKey,
+    ensureHostConversationId,
+    gatewayEpoch,
+    isGatewayConnected,
+    realtimeState?.connected,
+  ]);
+
+  const members = useMemo<ConversationMember[]>(() => {
+    if (!activeChannel) return [];
+    const base: ConversationMember[] = [
+      {
+        conversationId: activeChannel.id,
+        orgId: activeChannel.orgId,
+        memberType: 'person',
+        memberId: actorUserId,
+        role: 'owner',
+        joinedAt: activeChannel.createdAt,
+      },
+    ];
+    for (const sid of activeChannel.memberSessionIds) {
+      base.push({
+        conversationId: activeChannel.id,
+        orgId: activeChannel.orgId,
+        memberType: 'agent',
+        memberId: sid,
+        role: 'member',
+        autoReply: true,
+        joinedAt: activeChannel.createdAt,
+      });
+    }
+    return base;
+  }, [activeChannel, actorUserId]);
+
+  const messages = useMemo<Message[]>(() => {
+    if (!activeChannel) return [];
+    if (activeChannel.kind === 'channel') {
+      return gatewayMessages.map((msg) => ({
+        id: msg.id as MessageId,
+        orgId: activeChannel.orgId,
+        channelId: activeChannel.id,
+        author: {
+          type: msg.role === 'user' ? 'person' : msg.role === 'system' ? 'system' : 'agent',
+          id: msg.role === 'user' ? actorUserId : msg.author ?? 'agent',
+        },
+        role: msg.role,
+        body: msg.content,
+        createdAt: msg.timestamp,
+        updatedAt: msg.timestamp,
+      }));
+    }
+    const localSession = [...sessions, ...botSessions].find((s) => s.id === activeChannel.id);
+    return (localSession?.messages ?? []).map((msg) => ({
+      id: msg.id as MessageId,
+      orgId: activeChannel.orgId,
+      channelId: activeChannel.id,
+      author: {
+        type: msg.role === 'user' ? 'person' : msg.role === 'system' ? 'system' : 'agent',
+        id: msg.role === 'user' ? actorUserId : localSession?.botId ?? activeChannel.id,
+      },
+      role: msg.role,
+      body: msg.content,
+      createdAt: msg.timestamp,
+      updatedAt: msg.timestamp,
+    }));
+  }, [activeChannel, actorUserId, botSessions, gatewayMessages, sessions]);
+
+  const approvals = useMemo<ConversationApprovalItem[]>(() => {
+    if (!activeChannel) return [];
+    const hostId = hostChannelIdsRef.current.get(activeChannel.id) ?? activeChannel.id;
+    const hostItems = hostApprovalsByConversation.get(activeChannel.id) ?? [];
+    const hostById = new Map(hostItems.map((item) => [item.id, item]));
+    const realtimeEvents = realtimeState?.approvalEventsByConversation.get(hostId) ?? [];
+    const mergedById = new Map<string, ConversationApprovalItem>(hostById);
+
+    for (const raw of realtimeEvents) {
+      const id = String(raw.id ?? raw.approvalId ?? '');
+      if (!id) continue;
+      const prev = mergedById.get(id);
+      mergedById.set(
+        id,
+        normalizeApprovalRecord(
+          {
+            ...(prev
+              ? {
+                  action: prev.action,
+                  requestedBy: prev.requestedBy,
+                  requestedTo: prev.requestedTo,
+                  createdAt: prev.createdAt,
+                  messageId: prev.messageId,
+                  surfaceProjection: prev.surfaceProjection,
+                  surfaceProjectionDegraded: prev.surfaceProjectionDegraded,
+                }
+              : {}),
+            ...raw,
+            id,
+          },
+          activeChannel.orgId,
+          activeChannel.id,
+          actorUserId,
+        ),
+      );
+    }
+
+    return [...mergedById.values()].map((item) => {
+      const requester = bots.find((bot) => bot.id === item.requestedBy);
+      return requester ? { ...item, requestedByDisplayName: requester.name } : item;
+    });
+  }, [activeChannel, actorUserId, bots, hostApprovalsByConversation, hostChannelMapVersion, realtimeState]);
+
+  const presenceMap = useMemo<ReadonlyMap<string, PresenceStatus>>(() => {
+    const map = new Map<string, PresenceStatus>();
+    if (realtimeState) {
+      for (const [key, entry] of realtimeState.presenceBySubject.entries()) {
+        map.set(key, entry.status);
+      }
+    }
+    return map;
+  }, [realtimeState]);
+
+  const handleLoadOlder = (): void => {
+    if (!selected) return;
+    if (selected.kind === 'channel') {
+      void loadOlderGatewayMessages(selected);
+    } else {
+      void loadOlderSessionMessages(selected.id);
+    }
+  };
+
+  const handleDecision = async (approvalId: string, decision: 'approve' | 'reject'): Promise<void> => {
+    const client = resolveClient();
+    if (!client) {
+      setErrorMessage(uiT('settings.gateway.disconnected'));
+      return;
+    }
+    if (!activeChannel || approvalDecisionsInFlightRef.current.has(approvalId)) return;
+
+    const existingItem = approvals.find((item) => item.id === approvalId);
+    const idempotencyKey = `approval:${existingItem?.orgId ?? activeChannel.orgId}:${approvalId}`;
+    approvalDecisionsInFlightRef.current.add(approvalId);
+    setBusyApprovals((prev) => new Set(prev).add(approvalId));
+    setErrorMessage(null);
+    try {
+      const res = await client.decideConversationApproval({ approvalId, decision, idempotencyKey });
+      const rawApproval = res.approval;
+      const updated = normalizeApprovalRecord(
+        {
+          ...(existingItem
+            ? {
+                action: existingItem.action,
+                requestedBy: existingItem.requestedBy,
+                surfaceProjection: existingItem.surfaceProjection,
+                surfaceProjectionDegraded: existingItem.surfaceProjectionDegraded,
+              }
+            : {}),
+          ...rawApproval,
+          id: rawApproval.id ?? approvalId,
+          status:
+            rawApproval.status === 'approved' || rawApproval.status === 'rejected'
+              ? rawApproval.status
+              : decision === 'approve'
+                ? 'approved'
+                : 'rejected',
+          humanWaiting: false,
+        },
+        activeChannel.orgId,
+        activeChannel.id,
+        actorUserId,
+      );
+      setHostApprovalsByConversation((prev) => {
+        const next = new Map(prev);
+        const existingList = next.get(activeChannel.id) ?? [];
+        const found = existingList.some((item) => item.id === updated.id);
+        next.set(
+          activeChannel.id,
+          found
+            ? existingList.map((item) => (item.id === updated.id ? updated : item))
+            : [...existingList, updated],
+        );
+        return next;
+      });
+      const executionStatus = rawApproval.executionStatus;
+      if (executionStatus === 'failed') {
+        setErrorMessage(t('conversations.approvedExecutionFailed'));
+      } else if (executionStatus === 'indeterminate' || executionStatus === 'unknown') {
+        setErrorMessage(t('conversations.stateLabel.uncertain'));
+      }
+    } catch (error: unknown) {
+      console.warn('[WorkspaceConversationsView] Failed to decide approval:', error);
+      setErrorMessage(formatError(error));
+      const hostId = hostChannelIdsRef.current.get(activeChannel.id) ?? activeChannel.id;
+      try {
+        const refreshed = client.listConversationApprovals
+          ? await client.listConversationApprovals({ conversationId: hostId, surface: 'desktop' })
+          : client.call
+            ? await client.call<ConversationApprovalListResult>(
+                'conversation.approval.list',
+                { conversationId: hostId, surface: 'desktop' },
+              )
+            : null;
+        if (refreshed && Array.isArray(refreshed.approvals)) {
+          const normalized = normalizeApprovalListResult(
+            refreshed,
+            activeChannel.orgId,
+            activeChannel.id,
+            actorUserId,
+          );
+          setHostApprovalsByConversation((prev) => {
+            const next = new Map(prev);
+            next.set(activeChannel.id, normalized);
+            return next;
+          });
+        }
+      } catch (refreshError: unknown) {
+        console.warn('[WorkspaceConversationsView] Failed to reload approvals after decision error:', refreshError);
+      }
+    } finally {
+      approvalDecisionsInFlightRef.current.delete(approvalId);
+      setBusyApprovals((prev) => {
+        const next = new Set(prev);
+        next.delete(approvalId);
+        return next;
+      });
+    }
+  };
+
+  const handleReconcileApproval = async (
+    approvalId: string,
+    outcome: 'succeeded' | 'failed',
+  ): Promise<void> => {
+    const client = resolveClient();
+    if (!client) {
+      setErrorMessage(uiT('settings.gateway.disconnected'));
+      return;
+    }
+    if (!activeChannel) return;
+
+    setBusyApprovals((prev) => new Set(prev).add(approvalId));
+    setErrorMessage(null);
+    try {
+      const res = client.reconcileConversationApproval
+        ? await client.reconcileConversationApproval({ approvalId, outcome })
+        : client.call
+          ? await client.call<{ readonly approval: Record<string, unknown> }>(
+              'conversation.approval.reconcile',
+              { approvalId, outcome },
+            )
+          : null;
+      if (res?.approval) {
+        const existingItem = approvals.find((item) => item.id === approvalId);
+        const updated = normalizeApprovalRecord(
+          {
+            ...(existingItem
+              ? {
+                  action: existingItem.action,
+                  requestedBy: existingItem.requestedBy,
+                  surfaceProjection: existingItem.surfaceProjection,
+                  surfaceProjectionDegraded: existingItem.surfaceProjectionDegraded,
+                }
+              : {}),
+            ...res.approval,
+            id: res.approval.id ?? approvalId,
+          },
+          activeChannel.orgId,
+          activeChannel.id,
+          actorUserId,
+        );
+        setHostApprovalsByConversation((prev) => {
+          const next = new Map(prev);
+          const existingList = next.get(activeChannel.id) ?? [];
+          const found = existingList.some((item) => item.id === updated.id);
+          next.set(
+            activeChannel.id,
+            found
+              ? existingList.map((item) => (item.id === updated.id ? updated : item))
+              : [...existingList, updated],
+          );
+          return next;
+        });
+      }
+    } catch (error: unknown) {
+      console.warn('[WorkspaceConversationsView] Failed to reconcile approval:', error);
+      setErrorMessage(formatError(error));
+    } finally {
+      setBusyApprovals((prev) => {
+        const next = new Set(prev);
+        next.delete(approvalId);
+        return next;
+      });
+    }
+  };
+
+  const activeHostConversationId = selected
+    ? (hostChannelIdsRef.current.get(selected.id) ?? selected.id)
+    : null;
+
+  return (
+    <ConversationsShell
+      channels={channels}
+      members={members}
+      messages={messages}
+      pinnedMessageIds={pinnedIds}
+      approvals={approvals}
+      busyApprovalIds={busyApprovals}
+      unreadByConversation={realtimeState?.unreadByConversation}
+      presenceBySubject={presenceMap}
+      typers={
+        activeHostConversationId
+          ? (realtimeState?.typingByConversation.get(activeHostConversationId) ?? [])
+          : []
+      }
+      error={errorMessage}
+      reconnecting={realtimeState !== null && !realtimeState.connected}
+      activeThread={
+        activeThreadRoot
+          ? {
+              rootMessage: activeThreadRoot,
+              replies: threadReplies,
+              followed: followedThreads.has(activeThreadRoot.id),
+              unreadCount: 0,
+            }
+          : null
+      }
+      service={desktopConversationService}
+      onLoadOlder={handleLoadOlder}
+      onOpenThread={async (msg) => {
+        setActiveThreadRoot(msg);
+        setThreadReplies([]);
+        setErrorMessage(null);
+        const client = resolveClient();
+        if (!selected || !activeChannel || !client) {
+          setErrorMessage(uiT('settings.gateway.disconnected'));
+          return;
+        }
+        try {
+          const hostId = await ensureHostConversationId(activeChannel, client);
+          const res = await client.listThreadMessages({
+            conversationId: hostId,
+            rootMessageId: msg.id,
+          });
+          if (activeThreadRootRef.current?.id !== msg.id) return;
+          setThreadReplies(
+            res.messages.map((raw, idx) =>
+              mapThreadReplyMessage(raw, selected.orgId, selected.id, msg.id, actorUserId, `reply-${idx}`),
+            ),
+          );
+        } catch (error: unknown) {
+          setErrorMessage(formatError(error));
+        }
+      }}
+      onCloseThread={() => {
+        setActiveThreadRoot(null);
+        setThreadReplies([]);
+      }}
+      onReplyThread={async (threadId, body) => {
+        const client = resolveClient();
+        if (!selected || !activeChannel || !client) {
+          const message = uiT('settings.gateway.disconnected');
+          setErrorMessage(message);
+          throw new Error(message);
+        }
+        setErrorMessage(null);
+        try {
+          const hostId = await ensureHostConversationId(activeChannel, client);
+          const res = await client.replyInThread({
+            conversationId: hostId,
+            rootMessageId: threadId,
+            body,
+          });
+          const mapped = mapThreadReplyMessage(
+            res.message,
+            selected.orgId,
+            selected.id,
+            threadId,
+            actorUserId,
+            `reply-${Date.now()}`,
+          );
+          setThreadReplies((prev) =>
+            prev.some((existing) => existing.id === mapped.id) ? prev : [...prev, mapped],
+          );
+        } catch (error: unknown) {
+          const formatted = formatError(error);
+          setErrorMessage(formatted);
+          throw new Error(formatted);
+        }
+      }}
+      onTogglePin={async (id) => {
+        const client = resolveClient();
+        if (!selected || !activeChannel || !client) {
+          setErrorMessage(uiT('settings.gateway.disconnected'));
+          return;
+        }
+        setErrorMessage(null);
+        const wasPinned = pinnedIds.has(id);
+        try {
+          const hostId = await ensureHostConversationId(activeChannel, client);
+          if (wasPinned) {
+            await client.unpinConversationMessage({ conversationId: hostId, messageId: id });
+          } else {
+            await client.pinConversationMessage({ conversationId: hostId, messageId: id });
+          }
+          setPinnedIds((prev) => {
+            const next = new Set(prev);
+            if (wasPinned) next.delete(id);
+            else next.add(id);
+            return next;
+          });
+        } catch (error: unknown) {
+          setErrorMessage(formatError(error));
+        }
+      }}
+      onToggleFollowThread={async (id) => {
+        const client = resolveClient();
+        if (!selected || !activeChannel || !client) {
+          setErrorMessage(uiT('settings.gateway.disconnected'));
+          return;
+        }
+        setErrorMessage(null);
+        const wasFollowed = followedThreads.has(id);
+        try {
+          const hostId = await ensureHostConversationId(activeChannel, client);
+          await client.setConversationFollow({
+            conversationId: hostId,
+            threadId: id,
+            follow: !wasFollowed,
+          });
+          setFollowedThreads((prev) => {
+            const next = new Set(prev);
+            if (wasFollowed) next.delete(id);
+            else next.add(id);
+            return next;
+          });
+        } catch (error: unknown) {
+          setErrorMessage(formatError(error));
+        }
+      }}
+      onApprove={(id) => void handleDecision(id, 'approve')}
+      onReject={(id) => void handleDecision(id, 'reject')}
+      onReconcile={(id, outcome) => void handleReconcileApproval(id, outcome)}
+    />
+  );
+};
+
+const TOKEN_WS_RECONNECT_BASE_MS = 500;
+const TOKEN_WS_RECONNECT_MAX_MS = 15_000;
+
+export class TokenAwareWebSocketRealtimeTransport implements RealtimeTransportPort {
+  readonly #url: string;
+  readonly #token: string;
+  readonly #onReady?: (payload: { readonly orgId?: string; readonly userId?: string }) => void;
+  #socket: WebSocket | null = null;
+  #pendingFrames: Record<string, unknown>[] = [];
+  #disposed = false;
+  #connectSeq = 0;
+  #reconnectAttempt = 0;
+  #reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  #handlers: {
+    readonly onOpen: () => void;
+    readonly onClose: () => void;
+    readonly onReady?: (payload: { readonly orgId?: OrgId; readonly userId?: UserId }) => void;
+    readonly onEvent: (event: RealtimeTransportEvent) => void;
+    readonly onResume: (events: readonly RealtimeTransportEvent[], cursor: number) => void;
+  } | null = null;
+
+  constructor(
+    url: string,
+    token: string,
+    onReady?: (payload: { readonly orgId?: string; readonly userId?: string }) => void,
+  ) {
+    this.#url = url;
+    this.#token = token;
+    this.#onReady = onReady;
+  }
+
+  connect(handlers: {
+    readonly onOpen: () => void;
+    readonly onClose: () => void;
+    readonly onReady?: (payload: { readonly orgId?: OrgId; readonly userId?: UserId }) => void;
+    readonly onEvent: (event: RealtimeTransportEvent) => void;
+    readonly onResume: (events: readonly RealtimeTransportEvent[], cursor: number) => void;
+  }): void {
+    if (typeof WebSocket === 'undefined') return;
+    this.disconnect();
+    this.#disposed = false;
+    this.#handlers = handlers;
+    this.#openWithFreshTicket();
+  }
+
+  #openWithFreshTicket(): void {
+    const handlers = this.#handlers;
+    if (this.#disposed || !handlers || typeof WebSocket === 'undefined') return;
+    const seq = ++this.#connectSeq;
+
+    void resolveAuthenticatedRealtimeUrl(this.#url, this.#token).then((connectUrl) => {
+      if (this.#disposed || seq !== this.#connectSeq) return;
+      const ws = new WebSocket(connectUrl);
+      this.#socket = ws;
+      ws.addEventListener('open', () => {
+        if (this.#socket !== ws) return;
+        this.#reconnectAttempt = 0;
+        handlers.onOpen();
+        const queued = this.#pendingFrames.splice(0);
+        for (const frame of queued) {
+          if (ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify(frame));
+          }
+        }
+      });
+      ws.addEventListener('close', () => {
+        if (this.#socket === ws) {
+          this.#socket = null;
+        }
+        handlers.onClose();
+        if (!this.#disposed && seq === this.#connectSeq) {
+          this.#scheduleReconnect();
+        }
+      });
+      ws.addEventListener('error', (error) => {
+        console.warn('[WorkspaceConversationsView] Realtime WebSocket error:', error);
+      });
+      ws.addEventListener('message', (msg) => {
+        try {
+          const parsed = JSON.parse(String(msg.data)) as Record<string, unknown>;
+          if (parsed.type === 'ready') {
+            const payload = {
+              orgId: typeof parsed.orgId === 'string' ? (parsed.orgId as OrgId) : undefined,
+              userId: typeof parsed.userId === 'string' ? (parsed.userId as UserId) : undefined,
+            };
+            handlers.onReady?.(payload);
+            this.#onReady?.(payload);
+          } else if (parsed.type === 'event' && parsed.event && typeof parsed.event === 'object') {
+            handlers.onEvent(parsed.event as RealtimeTransportEvent);
+          } else if (parsed.type === 'resume' && Array.isArray(parsed.events)) {
+            handlers.onResume(
+              parsed.events as readonly RealtimeTransportEvent[],
+              Number(parsed.cursor ?? 0),
+            );
+          }
+        } catch (error: unknown) {
+          console.warn('[WorkspaceConversationsView] Ignored malformed realtime frame:', error);
+        }
+      });
+    }).catch(() => {
+      if (this.#disposed || seq !== this.#connectSeq) return;
+      handlers.onClose();
+      this.#scheduleReconnect();
+    });
+  }
+
+  #scheduleReconnect(): void {
+    if (this.#disposed || this.#reconnectTimer !== null) return;
+    const delay = Math.min(
+      TOKEN_WS_RECONNECT_MAX_MS,
+      TOKEN_WS_RECONNECT_BASE_MS * Math.pow(2, Math.min(this.#reconnectAttempt, 6)),
+    );
+    this.#reconnectAttempt += 1;
+    this.#reconnectTimer = setTimeout(() => {
+      this.#reconnectTimer = null;
+      this.#openWithFreshTicket();
+    }, delay);
+  }
+
+  disconnect(): void {
+    this.#disposed = true;
+    this.#connectSeq += 1;
+    this.#reconnectAttempt = 0;
+    if (this.#reconnectTimer !== null) {
+      clearTimeout(this.#reconnectTimer);
+      this.#reconnectTimer = null;
+    }
+    this.#pendingFrames = [];
+    if (!this.#socket) return;
+    const socket = this.#socket;
+    this.#socket = null;
+    socket.close();
+  }
+
+  send(frame: Record<string, unknown>): void {
+    if (this.#socket && this.#socket.readyState === WebSocket.OPEN) {
+      this.#socket.send(JSON.stringify(frame));
+      return;
+    }
+    if (this.#socket && this.#socket.readyState === WebSocket.CONNECTING) {
+      this.#pendingFrames.push(frame);
+    }
+  }
+}
+
+function appendRealtimeTicket(baseUrl: string, ticket: string): string {
+  const parsed = new URL(baseUrl);
+  parsed.searchParams.set('ticket', ticket);
+  return parsed.toString();
+}
+
+async function resolveAuthenticatedRealtimeUrl(baseUrl: string, token: string): Promise<string> {
+  if (desktopBridge.isElectron) {
+    try {
+      const result = await desktopBridge.sendIpc<{ readonly ticket?: unknown }>(
+        'gateway:realtime-ticket',
+      );
+      return typeof result.ticket === 'string' && result.ticket.trim()
+        ? appendRealtimeTicket(baseUrl, result.ticket)
+        : baseUrl;
+    } catch (error: unknown) {
+      console.warn('[WorkspaceConversationsView] Realtime upgrade ticket IPC failed:', error);
+      throw error;
+    }
+  }
+
+  if (!token || typeof fetch !== 'function') {
+    return baseUrl;
+  }
+  try {
+    const parsed = new URL(baseUrl);
+    const httpBase = `${parsed.protocol === 'wss:' ? 'https:' : 'http:'}//${parsed.host}`;
+    const response = await fetch(`${httpBase}/api/auth/ticket`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!response.ok) {
+      console.warn(
+        `[WorkspaceConversationsView] Realtime upgrade ticket rejected (${response.status})`,
+      );
+      return baseUrl;
+    }
+    const body = (await response.json()) as { readonly ticket?: string };
+    return body.ticket ? appendRealtimeTicket(baseUrl, body.ticket) : baseUrl;
+  } catch (error: unknown) {
+    console.warn('[WorkspaceConversationsView] Realtime upgrade ticket request failed:', error);
+    return baseUrl;
+  }
+}
+
+function readViteEnv(name: string): string {
+  const env = (import.meta as unknown as { readonly env?: Record<string, string | undefined> }).env;
+  return String(env?.[name] ?? '').trim();
+}
+
+function toConversationRealtimeWsUrl(gatewayUrl: string): string | null {
+  const trimmed = gatewayUrl.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'http:') parsed.protocol = 'ws:';
+    else if (parsed.protocol === 'https:') parsed.protocol = 'wss:';
+    else if (parsed.protocol !== 'ws:' && parsed.protocol !== 'wss:') return null;
+    parsed.pathname = '/api/web/conversations/ws';
+    parsed.search = '';
+    parsed.hash = '';
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
+function resolveRealtimeConnectionConfig(
+  explicitWsUrl: string | undefined,
+  statusUrl: string,
+): RealtimeConnectionConfig {
+  const token = desktopBridge.isElectron ? '' : readViteEnv('VITE_ZAVORTH_GATEWAY_TOKEN');
+
+  if (explicitWsUrl?.trim()) {
+    return {
+      wsUrl: toConversationRealtimeWsUrl(explicitWsUrl) ?? explicitWsUrl.trim(),
+      token,
+    };
+  }
+
+  const fromStatus = toConversationRealtimeWsUrl(statusUrl);
+  if (fromStatus) {
+    return { wsUrl: fromStatus, token };
+  }
+
+  const fromEnv = toConversationRealtimeWsUrl(readViteEnv('VITE_ZAVORTH_GATEWAY_URL'));
+  if (fromEnv) {
+    return { wsUrl: fromEnv, token };
+  }
+
+  if (typeof window !== 'undefined' && window.location) {
+    const { protocol, host, origin } = window.location;
+    if ((protocol === 'http:' || protocol === 'https:') && host) {
+      return { wsUrl: toConversationRealtimeWsUrl(origin), token };
+    }
+  }
+
+  return { wsUrl: null, token };
+}
+
+function normalizeApprovalListResult(
+  result: ConversationApprovalListResult,
+  fallbackOrgId: Channel['orgId'],
+  fallbackConversationId: ConversationId,
+  fallbackUserId: UserId,
+): ConversationApprovalItem[] {
+  const projections = new Map<string, unknown>();
+  for (const presentation of result.presentations ?? []) {
+    const approvalId = String(presentation.approvalId ?? '').trim();
+    if (approvalId) {
+      projections.set(approvalId, presentation.projection);
+    }
+  }
+
+  return result.approvals.flatMap((raw) => {
+    const approvalId = String(raw.id ?? raw.approvalId ?? '').trim();
+    if (!approvalId) return [];
+    const surfaceProjection = projections.get(approvalId);
+    return [normalizeApprovalRecord(
+      surfaceProjection === undefined ? raw : { ...raw, surfaceProjection },
+      fallbackOrgId,
+      fallbackConversationId,
+      fallbackUserId,
+    )];
+  });
+}
+
+function normalizeSurfaceProjection(value: unknown): ApprovalSurfaceProjection | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  const candidate = value as Record<string, unknown>;
+  if (
+    candidate.profileId !== 'desktop' ||
+    typeof candidate.usedNativeButtons !== 'boolean' ||
+    typeof candidate.text !== 'string'
+  ) {
+    return undefined;
+  }
+  return {
+    profileId: candidate.profileId,
+    usedNativeButtons: candidate.usedNativeButtons,
+    text: candidate.text,
+  };
+}
+
+function normalizeApprovalRecord(
+  raw: Record<string, unknown>,
+  fallbackOrgId: Channel['orgId'],
+  fallbackConversationId: ConversationId,
+  fallbackUserId: UserId,
+): ConversationApprovalItem {
+  const status =
+    raw.status === 'approved' || raw.status === 'rejected' || raw.status === 'expired'
+      ? raw.status
+      : 'pending';
+  const surfaceProjection = normalizeSurfaceProjection(raw.surfaceProjection);
+  const hasSurfaceProjection = raw.surfaceProjection !== undefined && raw.surfaceProjection !== null;
+  const surfaceProjectionDegraded =
+    raw.surfaceProjectionDegraded === true || (hasSurfaceProjection && !surfaceProjection);
+  const executionStatus =
+    raw.executionStatus === 'not_started' ||
+    raw.executionStatus === 'executing' ||
+    raw.executionStatus === 'succeeded' ||
+    raw.executionStatus === 'failed' ||
+    raw.executionStatus === 'unknown' ||
+    raw.executionStatus === 'indeterminate'
+      ? (raw.executionStatus as ApprovalItemExecutionStatus)
+      : undefined;
+  return {
+    id: String(raw.id ?? raw.approvalId ?? ''),
+    orgId: (typeof raw.orgId === 'string' && raw.orgId ? raw.orgId : fallbackOrgId) as Channel['orgId'],
+    conversationId: (
+      typeof raw.conversationId === 'string' && raw.conversationId
+        ? raw.conversationId
+        : fallbackConversationId
+    ) as ConversationId,
+    messageId: String(raw.messageId ?? 'root') as MessageId,
+    action: String(raw.action ?? raw.toolName ?? ''),
+    requestedBy: String(raw.requestedBy ?? ''),
+    requestedTo: (
+      typeof raw.requestedTo === 'string' && raw.requestedTo ? raw.requestedTo : fallbackUserId
+    ) as UserId,
+    ...(typeof raw.requestedByDisplayName === 'string' && raw.requestedByDisplayName.trim()
+      ? { requestedByDisplayName: raw.requestedByDisplayName.trim() }
+      : {}),
+    ...(typeof raw.requestedToDisplayName === 'string' && raw.requestedToDisplayName.trim()
+      ? { requestedToDisplayName: raw.requestedToDisplayName.trim() }
+      : {}),
+    status,
+    humanWaiting: typeof raw.humanWaiting === 'boolean' ? raw.humanWaiting : status === 'pending',
+    expiresAt: typeof raw.expiresAt === 'number' ? raw.expiresAt : null,
+    createdAt: Number(raw.createdAt ?? Date.now()),
+    decidedAt: typeof raw.decidedAt === 'number' ? raw.decidedAt : null,
+    decidedBy: typeof raw.decidedBy === 'string' ? (raw.decidedBy as UserId) : null,
+    ...(executionStatus ? { executionStatus } : {}),
+    ...(raw.executionError !== undefined
+      ? { executionError: typeof raw.executionError === 'string' ? raw.executionError : null }
+      : {}),
+    ...(raw.executedAt !== undefined
+      ? { executedAt: typeof raw.executedAt === 'number' ? raw.executedAt : null }
+      : {}),
+    ...(typeof raw.stateLabel === 'string' && raw.stateLabel.trim()
+      ? { stateLabel: raw.stateLabel.trim() }
+      : {}),
+    ...(surfaceProjection ? { surfaceProjection } : {}),
+    ...(surfaceProjectionDegraded ? { surfaceProjectionDegraded } : {}),
+  };
+}
+
+function mapThreadReplyMessage(
+  raw: Record<string, unknown>,
+  orgId: Channel['orgId'],
+  channelId: ConversationId,
+  rootMessageId: MessageId,
+  fallbackUserId: UserId,
+  fallbackId: string,
+): Message {
+  const createdAt = Number(raw.createdAt ?? Date.now());
+  const authorType =
+    raw.authorType === 'agent'
+      ? 'agent'
+      : raw.authorType === 'system'
+        ? 'system'
+        : 'person';
+  return {
+    id: String(raw.id ?? fallbackId) as MessageId,
+    orgId,
+    channelId,
+    threadId: rootMessageId,
+    author: {
+      type: authorType,
+      id: String(raw.authorId ?? fallbackUserId),
+    },
+    role: authorType === 'agent' ? 'assistant' : authorType === 'system' ? 'system' : 'user',
+    body: String(raw.body ?? ''),
+    createdAt,
+    updatedAt: Number(raw.updatedAt ?? createdAt),
+  };
+}
+
+function isConflictError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message.toLowerCase() : String(error).toLowerCase();
+  return message.includes('already exists') || message.includes('conflict');
+}

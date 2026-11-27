@@ -28,7 +28,7 @@ export const fi: LocalizationCatalog = overlayOnEnglish({
     "qsProviders": "tarjoajan tila",
     "qsHome": "lyhyt tila ja seuraava askel",
     "qsCapabilities": "komentoluettelo kokonaisuudessaan",
-    "codeTui": "Code TUI:",
+    "codeTui": "Koodi-TUI:",
     "codeShell": "koodauskuori (interaktiivinen)",
     "codeVersion": "Code TUI -versio",
     "commands": "Komennot:",
@@ -72,7 +72,8 @@ export const fi: LocalizationCatalog = overlayOnEnglish({
     "settings": "Asetukset",
     "workboard": "Kanban-matriisi",
     "automations": "Automaatiot",
-    "analytics": "Analytiikka"
+    "analytics": "Analytiikka",
+    "chat": "Keskustelu"
   },
   "chat": {
     "placeholder": "Kysy Zavorth:ltä mitä tahansa tai anna koodaustehtävä...",
@@ -245,7 +246,8 @@ export const fi: LocalizationCatalog = overlayOnEnglish({
   "approval": {
     "prompt": {
       "hint": "Käytä interaktiivisia säätimiä, vastaa vaihtoehdon numerolla tai kuvaile päätöksesi omin sanoin.",
-      "clarificationNeeded": "En pystynyt selvittämään päätöstäsi varmuudella. Valitse vaihtoehdon numero tai napsauta yhtä painikkeista."
+      "clarificationNeeded": "En pystynyt selvittämään päätöstäsi varmuudella. Valitse vaihtoehdon numero tai napsauta yhtä painikkeista.",
+      "entry": "{ordinal}[{risk}] {label} — viite {ref}"
     },
     "choices": {
       "header": "Valitse, miten tämä toiminto käsitellään:",
@@ -365,7 +367,8 @@ export const fi: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ Hyväksy pysyvästi"
         },
         "reject": "✗ Hylkää"
-      }
+      },
+      "queueTitle": "Odottavat hyväksynnät ({count})"
     },
     "selfmod": {
       "apply": {

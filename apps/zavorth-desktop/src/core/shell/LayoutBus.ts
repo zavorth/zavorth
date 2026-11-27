@@ -13,7 +13,17 @@ import {
 } from '@zavorth/core';
 import type { RightRailTab } from '@/presentation/zones/workspace/DevPreviewPane';
 import { desktopBridge } from '../bridge/DesktopBridge';
-import { IPC_CHANNELS, type GatewayStatusPayload } from '../../../electron/bridge/IpcContracts.js';
+import { setActiveProfileId } from '../settings/ScopedSettingsStore';
+import {
+  IPC_CHANNELS,
+  type GatewayEndpointDescriptor,
+  type GatewayEndpointProbeResult,
+  type GatewayStatusPayload,
+  type GatewaySwitchResult,
+  type ProfileDescriptor,
+  type ProfileSwitchResult,
+  type ProfileUpsertRequest,
+} from '../../../electron/bridge/IpcContracts.js';
 
 const SIDEBAR_OPEN_KEY = 'zavorth.presentation.sidebar_open';
 const SIDEBAR_WIDTH_KEY = 'zavorth.presentation.sidebar_width';
@@ -186,6 +196,330 @@ export function redoLastTurn(): TurnSnapshot | null {
   const reapplied = turnUndoHistory.redo();
   canUndoTurnStore.set(turnUndoHistory.canUndo());
   return reapplied;
+}
+
+export interface SwitchOperationState {
+  readonly status: 'idle' | 'pending' | 'success' | 'error';
+  readonly errorCode?: string;
+  readonly target?: string;
+  readonly rolledBack?: boolean;
+}
+
+export const gatewayEndpointsRegistryStore = atom<readonly GatewayEndpointDescriptor[]>([]);
+export const profilesRegistryStore = atom<readonly ProfileDescriptor[]>([
+  { id: 'default', label: 'default', isDefault: true },
+]);
+export const gatewaySwitchStateStore = atom<SwitchOperationState>({ status: 'idle' });
+export const profileSwitchStateStore = atom<SwitchOperationState>({ status: 'idle' });
+
+export function registerGatewayEndpoint(endpoint: GatewayEndpointDescriptor): void {
+  const current = gatewayEndpointsRegistryStore.get();
+  if (current.some((e) => e.url === endpoint.url)) {
+    gatewayEndpointsRegistryStore.set(
+      current.map((e) => (e.url === endpoint.url ? endpoint : e)),
+    );
+    return;
+  }
+  gatewayEndpointsRegistryStore.set([...current, endpoint]);
+}
+
+export function registerProfile(profile: ProfileDescriptor): void {
+  const current = profilesRegistryStore.get();
+  if (current.some((p) => p.id === profile.id)) return;
+  profilesRegistryStore.set([...current, profile]);
+}
+
+export async function loadGatewayEndpointsRegistry(): Promise<readonly GatewayEndpointDescriptor[]> {
+  if (!desktopBridge.isElectron) {
+    return gatewayEndpointsRegistryStore.get();
+  }
+  try {
+    const list = await desktopBridge.sendIpc<readonly GatewayEndpointDescriptor[]>(
+      IPC_CHANNELS.GATEWAY_LIST_ENDPOINTS,
+    );
+    if (Array.isArray(list)) {
+      gatewayEndpointsRegistryStore.set(list);
+      return list;
+    }
+  } catch (err) {
+    console.warn('[LayoutBus] Failed to load gateway endpoints registry:', err);
+  }
+  return gatewayEndpointsRegistryStore.get();
+}
+
+export async function loadProfilesRegistry(): Promise<readonly ProfileDescriptor[]> {
+  if (!desktopBridge.isElectron) {
+    return profilesRegistryStore.get();
+  }
+  try {
+    const list = await desktopBridge.sendIpc<readonly ProfileDescriptor[]>(
+      IPC_CHANNELS.PROFILE_LIST,
+    );
+    if (Array.isArray(list) && list.length > 0) {
+      profilesRegistryStore.set(list);
+      return list;
+    }
+  } catch (err) {
+    console.warn('[LayoutBus] Failed to load profiles registry:', err);
+  }
+  return profilesRegistryStore.get();
+}
+
+export async function probeGatewayEndpoint(
+  url: string,
+): Promise<GatewayEndpointProbeResult> {
+  if (!desktopBridge.isElectron) {
+    return { ok: false, url, errorCode: 'gateway.host_unavailable' };
+  }
+  try {
+    return await desktopBridge.sendIpc<GatewayEndpointProbeResult>(
+      IPC_CHANNELS.GATEWAY_PROBE_ENDPOINT,
+      { url },
+    );
+  } catch {
+    return { ok: false, url, errorCode: 'gateway.probe_failed' };
+  }
+}
+
+export async function upsertGatewayProfile(
+  request: ProfileUpsertRequest,
+): Promise<{ ok: boolean; errorCode?: string }> {
+  if (!desktopBridge.isElectron) {
+    return { ok: false, errorCode: 'profile.host_unavailable' };
+  }
+  try {
+    const result = await desktopBridge.sendIpc<{
+      ok: boolean;
+      profiles?: readonly ProfileDescriptor[];
+      endpoints?: readonly GatewayEndpointDescriptor[];
+      errorCode?: string;
+    }>(IPC_CHANNELS.PROFILE_UPSERT, request);
+    if (result.ok) {
+      if (Array.isArray(result.profiles)) {
+        profilesRegistryStore.set(result.profiles);
+      }
+      if (Array.isArray(result.endpoints)) {
+        gatewayEndpointsRegistryStore.set(result.endpoints);
+      }
+      return { ok: true };
+    }
+    return { ok: false, errorCode: result.errorCode ?? 'profile.persist_failed' };
+  } catch {
+    return { ok: false, errorCode: 'profile.persist_failed' };
+  }
+}
+
+async function reloadGatewayStoresAfterConnectionSwitch(): Promise<void> {
+  const { reloadGatewayBoundStoresForProfileSwitch } = await import('../gateway/GatewayStores');
+  await reloadGatewayBoundStoresForProfileSwitch();
+}
+
+let gatewaySwitchSequence = 0;
+
+export async function switchGatewayEndpoint(
+  url: string,
+  port?: number,
+): Promise<GatewaySwitchResult> {
+  const operation = ++gatewaySwitchSequence;
+  const previous = gatewayStatusStore.get();
+  const targetUrl = url.trim();
+  const resolvedPort = port ?? (() => {
+    try {
+      const parsed = new URL(targetUrl);
+      return parsed.port ? Number(parsed.port) : 0;
+    } catch {
+      return 0;
+    }
+  })();
+
+  if (!targetUrl.startsWith('ws://') && !targetUrl.startsWith('wss://')) {
+    const invalidResult: GatewaySwitchResult = {
+      ok: false,
+      errorCode: 'gateway.invalid_endpoint',
+      status: previous,
+    };
+    gatewaySwitchStateStore.set({
+      status: 'error',
+      errorCode: 'gateway.invalid_endpoint',
+      target: targetUrl,
+    });
+    return invalidResult;
+  }
+
+  gatewaySwitchStateStore.set({ status: 'pending', target: targetUrl });
+
+  if (!desktopBridge.isElectron) {
+    gatewaySwitchStateStore.set({
+      status: 'error',
+      errorCode: 'gateway.host_unavailable',
+      target: targetUrl,
+    });
+    return {
+      ok: false,
+      errorCode: 'gateway.host_unavailable',
+      status: previous,
+    };
+  }
+
+  try {
+    const result = await desktopBridge.sendIpc<GatewaySwitchResult>(
+      IPC_CHANNELS.GATEWAY_SWITCH_ENDPOINT,
+      { url: targetUrl, port: resolvedPort },
+    );
+    if (operation !== gatewaySwitchSequence) {
+      return {
+        ok: false,
+        errorCode: 'gateway.switch_superseded',
+        status: gatewayStatusStore.get(),
+      };
+    }
+    if (result?.ok) {
+      const nextStatus = result.status ?? previous;
+      gatewayStatusStore.set(nextStatus);
+      await reloadGatewayStoresAfterConnectionSwitch();
+      if (operation !== gatewaySwitchSequence) {
+        return {
+          ok: false,
+          errorCode: 'gateway.switch_superseded',
+          status: gatewayStatusStore.get(),
+        };
+      }
+      gatewaySwitchStateStore.set({ status: 'success', target: targetUrl });
+      return { ...result, status: nextStatus };
+    }
+    const rollbackStatus = result?.status ?? previous;
+    gatewayStatusStore.set(rollbackStatus);
+    gatewaySwitchStateStore.set({
+      status: 'error',
+      errorCode: result?.errorCode ?? 'gateway.switch_failed',
+      target: targetUrl,
+      rolledBack: result?.rolledBack ?? rollbackStatus.connected,
+    });
+    return {
+      ok: false,
+      errorCode: result?.errorCode ?? 'gateway.switch_failed',
+      rolledBack: result?.rolledBack ?? rollbackStatus.connected,
+      status: rollbackStatus,
+    };
+  } catch (err) {
+    console.error('[LayoutBus] Gateway endpoint switch failed:', err);
+    if (operation !== gatewaySwitchSequence) {
+      return {
+        ok: false,
+        errorCode: 'gateway.switch_superseded',
+        status: gatewayStatusStore.get(),
+      };
+    }
+    gatewayStatusStore.set(previous);
+    gatewaySwitchStateStore.set({
+      status: 'error',
+      errorCode: 'gateway.switch_failed',
+      target: targetUrl,
+    });
+    return {
+      ok: false,
+      errorCode: 'gateway.switch_failed',
+      status: previous,
+    };
+  }
+}
+
+let profileSwitchSequence = 0;
+
+export async function switchActiveProfile(profileId: string): Promise<ProfileSwitchResult> {
+  const operation = ++profileSwitchSequence;
+  const normalized = profileId.trim();
+  const previous = gatewayStatusStore.get();
+  const previousProfile = previous.profileName ?? 'default';
+  const superseded = (): ProfileSwitchResult => ({
+    ok: false,
+    profileId: gatewayStatusStore.get().profileName ?? previousProfile,
+    errorCode: 'profile.switch_superseded',
+    status: gatewayStatusStore.get(),
+  });
+
+  if (!normalized) {
+    profileSwitchStateStore.set({
+      status: 'error',
+      errorCode: 'profile.invalid',
+      target: profileId,
+    });
+    return { ok: false, profileId: previousProfile, errorCode: 'profile.invalid', status: previous };
+  }
+
+  profileSwitchStateStore.set({ status: 'pending', target: normalized });
+  if (!desktopBridge.isElectron) {
+    profileSwitchStateStore.set({
+      status: 'error',
+      errorCode: 'profile.host_unavailable',
+      target: normalized,
+    });
+    return { ok: false, profileId: previousProfile, errorCode: 'profile.host_unavailable', status: previous };
+  }
+
+  let result: ProfileSwitchResult | null;
+  try {
+    result = await desktopBridge.sendIpc<ProfileSwitchResult>(
+      IPC_CHANNELS.PROFILE_SWITCH,
+      { profileId: normalized },
+    );
+  } catch (error) {
+    console.error('[LayoutBus] Profile switch failed:', error);
+    if (operation !== profileSwitchSequence) return superseded();
+    gatewayStatusStore.set(previous);
+    profileSwitchStateStore.set({
+      status: 'error',
+      errorCode: 'profile.switch_failed',
+      target: normalized,
+    });
+    return { ok: false, profileId: previousProfile, errorCode: 'profile.switch_failed', status: previous };
+  }
+
+  if (operation !== profileSwitchSequence) return superseded();
+  if (!result?.ok) {
+    const rollbackStatus = result?.status ?? previous;
+    gatewayStatusStore.set(rollbackStatus);
+    profileSwitchStateStore.set({
+      status: 'error',
+      errorCode: result?.errorCode ?? 'profile.switch_failed',
+      target: normalized,
+      rolledBack: result?.rolledBack ?? rollbackStatus.connected,
+    });
+    return {
+      ok: false,
+      profileId: result?.profileId || previousProfile,
+      rolledBack: result?.rolledBack ?? rollbackStatus.connected,
+      errorCode: result?.errorCode ?? 'profile.switch_failed',
+      status: rollbackStatus,
+    };
+  }
+  if (result.profileId !== normalized) {
+    profileSwitchStateStore.set({
+      status: 'error',
+      errorCode: 'profile.switch_mismatch',
+      target: normalized,
+    });
+    return { ok: false, profileId: previousProfile, errorCode: 'profile.switch_mismatch', status: previous };
+  }
+
+  const nextStatus = result.status ?? { ...previous, profileName: result.profileId };
+  setActiveProfileId(result.profileId);
+  gatewayStatusStore.set(nextStatus);
+  try {
+    await reloadGatewayStoresAfterConnectionSwitch();
+  } catch (error) {
+    console.error('[LayoutBus] Profile stores could not be re-homed:', error);
+    if (operation !== profileSwitchSequence) return superseded();
+    profileSwitchStateStore.set({
+      status: 'error',
+      errorCode: 'profile.rehome_failed',
+      target: normalized,
+    });
+    return { ok: false, profileId: result.profileId, errorCode: 'profile.rehome_failed', status: nextStatus };
+  }
+  if (operation !== profileSwitchSequence) return superseded();
+  profileSwitchStateStore.set({ status: 'success', target: normalized });
+  return { ...result, status: nextStatus };
 }
 
 export async function refreshGatewayStatus(): Promise<void> {

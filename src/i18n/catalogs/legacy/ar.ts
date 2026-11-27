@@ -215,7 +215,7 @@ export const legacy_ar: LegacyCatalogSection = {
       webSearch: 'البحث على الويب: {provider}',
       channels: 'القنوات: {channels}',
       mnemos: 'Mnemos: {mode} / {scope}',
-      home: 'Home: {path} ({source}, {mode})',
+      home: 'المجلد الرئيسي: {path} ({source}، {mode})',
       automationEnabled: 'الأتمتة: {count} قالب جاهز ومعطّل',
       automationSkip: 'الأتمتة: تخطٍّ',
       envUpdatesNone: 'تحديثات .env: لا شيء',
@@ -254,8 +254,8 @@ export const legacy_ar: LegacyCatalogSection = {
       remoteSurfaces: 'الواجهات البعيدة تحتاج اقتراناً أو قوائم سماح قبل أن تصل الرسائل إلى الأدوات.',
       unknownSenders: 'يبقى المرسلون غير المعروفين خارج حدود الأدوات حتى توافق عليهم.',
       runtime: 'بيئة التشغيل: {runtime}',
-      gateway: 'Gateway: {state}',
-      control: 'ZavorthControl: {url}',
+      gateway: 'البوابة: {state}',
+      control: 'لوحة ZavorthControl: {url}',
       noAutoRestart: 'لا يعيد الإعداد تشغيل الخدمات الدائمة تلقائياً.',
       startLater: 'يمكن إنهاء الإعداد الآن؛ شغّل بيئة التشغيل لاحقاً عندما تكون جاهزاً.',
       providerDeferred: 'المزوّد: اضبطه لاحقاً',
@@ -267,7 +267,7 @@ export const legacy_ar: LegacyCatalogSection = {
       previewOnly: 'معاينة فقط. لن يتغيّر أي ملف.',
       guidedSetup: 'إعداد موجّه للمزوّد والقنوات وMnemos والثقة.',
       path: 'المسار: {path}',
-      home: 'Home: {path}',
+      home: 'المجلد الرئيسي: {path}',
       homeMode: 'وضع Home: {source} / {mode}',
       skillGovernance: 'حوكمة المهارات: {mode}',
       mode: 'الوضع: {mode}',
@@ -479,7 +479,7 @@ export const legacy_ar: LegacyCatalogSection = {
             hint: 'اعرض خيارات تحكم أكثر لاحقًا',
           },
           'blank-slate': {
-            label: 'Blank Slate',
+            label: 'بدء من الصفر',
             hint: 'وكيل بسيط؛ فعّل كل قدرة بالاشتراك',
           },
         },
@@ -586,7 +586,7 @@ export const legacy_ar: LegacyCatalogSection = {
           },
           'more-search': {
             label: 'مزوّدو بحث آخرون...',
-            hint: 'Kimi, MiniMax, Ollama, Perplexity, Tavily, Firecrawl',
+            hint: 'كيمي، ميني ماكس، أولاما، بيربليكستي، تافيلي، فايركرول',
           },
           skip: {
             label: 'التخطي الآن',
@@ -597,7 +597,7 @@ export const legacy_ar: LegacyCatalogSection = {
       panel: {
         existingConfig: {
           workspace: 'مساحة العمل: {value}',
-          home: 'Home: {root} ({source}, {mode})',
+          home: 'المجلد الرئيسي: {root} ({source}، {mode})',
           gateway: 'البوابة: {state} عبر loopback',
           localDetected: 'محلي مكتشف',
           notInstalled: 'غير مثبّت',

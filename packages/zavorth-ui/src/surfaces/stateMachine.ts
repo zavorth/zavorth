@@ -77,6 +77,13 @@ export class FloatingSurfaceStateMachine {
         break;
       }
 
+      case 'RESTORE': {
+        this.clearTimer();
+        this.currentError = null;
+        this.transitionTo(event.state, event);
+        break;
+      }
+
       case 'ENTERED': {
         if (from !== 'entering') {
           return;
@@ -152,6 +159,10 @@ export class FloatingSurfaceStateMachine {
 
   show(payload?: unknown): void {
     this.dispatch(payload !== undefined ? { type: 'SHOW', payload } : { type: 'SHOW' });
+  }
+
+  restore(state: 'visible' | 'hidden' = 'visible'): void {
+    this.dispatch({ type: 'RESTORE', state });
   }
 
   hide(reason?: string): void {

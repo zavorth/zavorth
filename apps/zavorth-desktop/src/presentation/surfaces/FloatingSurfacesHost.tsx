@@ -2,11 +2,23 @@ import React, { useEffect } from 'react';
 import { useStore } from '@nanostores/react';
 import { hudModeStore } from '../../core/shell/LayoutBus';
 import {
+  getOrCreateFloatingSurface,
   hideFloatingSurface,
   initReducedMotionListener,
+  nativeOwnedSurfacesStore,
+  setNativeOwnedSurface,
   showFloatingSurface,
+  startNativeSurfaceSynchronization,
+  surfaceActionLogStore,
   toggleFloatingSurface,
 } from '../../core/surfaces';
+import { desktopBridge } from '../../core/bridge/DesktopBridge';
+import {
+  IPC_CHANNELS,
+  SURFACE_IPC_CHANNELS,
+  type SurfaceActionDispatch,
+} from '../../../electron/bridge/IpcContracts.js';
+import { executeSurfaceAction } from '../../core/surfaces/SurfaceActionExecutor';
 import { DesktopIslandSurface } from './DesktopIslandSurface';
 import { DesktopHudSurface } from './DesktopHudSurface';
 import { DesktopCompanionSurface } from './DesktopCompanionSurface';
@@ -15,15 +27,58 @@ import { DesktopWakeIndicatorSurface } from './DesktopWakeIndicatorSurface';
 
 export const FloatingSurfacesHost: React.FC = () => {
   const isHudMode = useStore(hudModeStore);
+  const nativeOwnedSurfaces = useStore(nativeOwnedSurfacesStore);
 
   useEffect(() => {
     const cleanupReducedMotion = initReducedMotionListener();
+    const cleanupSurfaceSynchronization = startNativeSurfaceSynchronization();
 
-    // Hotkey listener for Quick Entry: Ctrl+Shift+Space
+    const cleanupActionEvents = desktopBridge.onIpc(
+      SURFACE_IPC_CHANNELS.ACTION_EVENT,
+      (raw: unknown) => {
+        const dispatch = raw as SurfaceActionDispatch | null;
+        if (!dispatch || !dispatch.action) return;
+        surfaceActionLogStore.set([...surfaceActionLogStore.get(), dispatch]);
+        void executeSurfaceAction(dispatch).then((result) => {
+          return desktopBridge.sendIpc(SURFACE_IPC_CHANNELS.ACTION_RESULT, {
+            requestId: dispatch.requestId,
+            result,
+          });
+        });
+      },
+    );
+    const cleanupQuickEntryActivation = desktopBridge.onIpc(
+      IPC_CHANNELS.SYSTEM_QUICK_ENTRY_ACTIVATED,
+      () => toggleFloatingSurface('quick-entry'),
+    );
+    const cleanupLifecycleEvents = desktopBridge.onIpc(
+      SURFACE_IPC_CHANNELS.LIFECYCLE,
+      (raw: unknown) => {
+        const evt = raw as { id?: string; phase?: string } | null;
+        if (!evt?.id) return;
+        const surfaceType = evt.id.replace(/^surface-/, '');
+        if (
+          surfaceType !== 'island' &&
+          surfaceType !== 'hud' &&
+          surfaceType !== 'companion' &&
+          surfaceType !== 'quick-entry' &&
+          surfaceType !== 'wake-indicator'
+        ) {
+          return;
+        }
+        if (evt.phase === 'opened' || evt.phase === 'shown') {
+          setNativeOwnedSurface(surfaceType, true);
+        } else if (evt.phase === 'closed') {
+          getOrCreateFloatingSurface(surfaceType).restore('hidden');
+          setNativeOwnedSurface(surfaceType, false);
+        }
+      },
+    );
+
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.code === 'Space') {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.code === 'KeyM') {
         e.preventDefault();
-        toggleFloatingSurface('quick-entry');
+        toggleFloatingSurface('companion');
       }
     };
 
@@ -31,6 +86,10 @@ export const FloatingSurfacesHost: React.FC = () => {
 
     return () => {
       cleanupReducedMotion();
+      cleanupSurfaceSynchronization();
+      cleanupActionEvents();
+      cleanupQuickEntryActivation();
+      cleanupLifecycleEvents();
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, []);
@@ -49,11 +108,11 @@ export const FloatingSurfacesHost: React.FC = () => {
       data-testid="desktop-floating-surfaces-host"
       className="pointer-events-none fixed inset-0 overflow-hidden z-40"
     >
-      <DesktopIslandSurface />
-      <DesktopHudSurface />
-      <DesktopCompanionSurface />
-      <DesktopQuickEntrySurface />
-      <DesktopWakeIndicatorSurface />
+      {!nativeOwnedSurfaces.includes('island') && <DesktopIslandSurface />}
+      {!nativeOwnedSurfaces.includes('hud') && <DesktopHudSurface />}
+      {!nativeOwnedSurfaces.includes('companion') && <DesktopCompanionSurface />}
+      {!nativeOwnedSurfaces.includes('quick-entry') && <DesktopQuickEntrySurface />}
+      {!nativeOwnedSurfaces.includes('wake-indicator') && <DesktopWakeIndicatorSurface />}
     </div>
   );
 };

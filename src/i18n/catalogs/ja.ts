@@ -28,7 +28,7 @@ export const ja: LocalizationCatalog = overlayOnEnglish({
     "qsProviders": "プロバイダー状態",
     "qsHome": "短縮ステータスと次のステップ",
     "qsCapabilities": "コマンド全一覧",
-    "codeTui": "Code TUI:",
+    "codeTui": "コード TUI:",
     "codeShell": "コーディングシェル(対話式)",
     "codeVersion": "Code TUIバージョン",
     "commands": "コマンド:",
@@ -367,7 +367,8 @@ export const ja: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ 永続的に承認"
         },
         "reject": "✗ 拒否"
-      }
+      },
+      "queueTitle": "承認待ち ({count})"
     },
     "selfmod": {
       "apply": {

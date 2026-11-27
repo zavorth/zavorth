@@ -1,0 +1,255 @@
+/* Zavorth Design System tokens (--zv-alias-*) for Unified Onboarding */
+:root {
+  --zv-alias-surface-canvas: #f7f9fc;
+  --zv-alias-surface-raised: #ffffff;
+  --zv-alias-surface-overlay: #ffffff;
+  --zv-alias-surface-sunken: #eff2f7;
+  --zv-alias-surface-hover: rgb(24 30 42 / 0.05);
+  --zv-alias-surface-selected: #e5ebfd;
+  --zv-alias-text-primary: #272d3a;
+  --zv-alias-text-secondary: #535c6d;
+  --zv-alias-text-muted: #5b6477;
+  --zv-alias-text-on-brand: #ffffff;
+  --zv-alias-text-accent: #4059bd;
+  --zv-alias-text-success: #1f6f40;
+  --zv-alias-text-warning: #87530b;
+  --zv-alias-text-danger: #b03a3a;
+  --zv-alias-text-info: #1c6276;
+  --zv-alias-border-subtle: rgb(83 92 109 / 0.12);
+  --zv-alias-border-default: rgb(83 92 109 / 0.2);
+  --zv-alias-border-accent: rgb(90 120 226 / 0.42);
+  --zv-alias-border-success: rgb(62 172 108 / 0.42);
+  --zv-alias-border-warning: rgb(213 149 51 / 0.42);
+  --zv-alias-border-danger: rgb(210 79 79 / 0.42);
+  --zv-alias-border-info: rgb(56 154 181 / 0.42);
+  --zv-alias-accent-solid: #435dc7;
+  --zv-alias-accent-hover: #34489c;
+  --zv-alias-accent-soft: rgb(90 120 226 / 0.1);
+  --zv-alias-success-soft: rgb(62 172 108 / 0.12);
+  --zv-alias-warning-soft: rgb(213 149 51 / 0.12);
+  --zv-alias-danger-solid: #b03a3a;
+  --zv-alias-danger-hover: #882c2c;
+  --zv-alias-danger-soft: rgb(210 79 79 / 0.12);
+  --zv-alias-info-soft: rgb(56 154 181 / 0.12);
+  --zv-alias-scrim: rgb(24 30 42 / 0.32);
+  --zv-alias-shadow-sm: 0 1px 2px rgb(39 45 58 / 0.08);
+  --zv-alias-shadow-xl: 0 12px 32px rgb(39 45 58 / 0.2);
+}
+
+.dark,
+:root[data-zv-mode='dark'] {
+  --zv-alias-surface-canvas: #1c212c;
+  --zv-alias-surface-raised: #272d3a;
+  --zv-alias-surface-overlay: #313746;
+  --zv-alias-surface-sunken: #0a0d12;
+  --zv-alias-surface-hover: rgb(255 255 255 / 0.06);
+  --zv-alias-surface-selected: #1f2b53;
+  --zv-alias-text-primary: #eff2f7;
+  --zv-alias-text-secondary: #a6aec0;
+  --zv-alias-text-muted: #98a2b7;
+  --zv-alias-text-on-brand: #12161e;
+  --zv-alias-text-accent: #a3b7f6;
+  --zv-alias-text-success: #96ddb2;
+  --zv-alias-text-warning: #f2cb80;
+  --zv-alias-text-danger: #ffc0c0;
+  --zv-alias-text-info: #8ecfe0;
+  --zv-alias-border-subtle: rgb(198 206 221 / 0.1);
+  --zv-alias-border-default: rgb(198 206 221 / 0.18);
+  --zv-alias-border-accent: rgb(163 183 246 / 0.4);
+  --zv-alias-border-success: rgb(99 199 140 / 0.38);
+  --zv-alias-border-warning: rgb(232 178 83 / 0.38);
+  --zv-alias-border-danger: rgb(241 160 160 / 0.38);
+  --zv-alias-border-info: rgb(91 182 205 / 0.38);
+  --zv-alias-accent-solid: #7c96ee;
+  --zv-alias-accent-hover: #a3b7f6;
+  --zv-alias-accent-soft: rgb(163 183 246 / 0.14);
+  --zv-alias-success-soft: rgb(99 199 140 / 0.14);
+  --zv-alias-warning-soft: rgb(232 178 83 / 0.14);
+  --zv-alias-danger-solid: #e47272;
+  --zv-alias-danger-hover: #f1a0a0;
+  --zv-alias-danger-soft: rgb(228 114 114 / 0.14);
+  --zv-alias-info-soft: rgb(91 182 205 / 0.14);
+  --zv-alias-scrim: rgb(0 0 0 / 0.4);
+  --zv-alias-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.35);
+  --zv-alias-shadow-xl: 0 12px 32px rgb(0 0 0 / 0.6);
+}
+
+@keyframes zvOnboardingStageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes zvOnboardingFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes zvOnboardingBubbleEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes zvOnboardingModalIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.zv-onboarding-stage-enter {
+  animation: zvOnboardingStageEnter 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.zv-onboarding-float,
+.zv-mascot-float {
+  animation: zvOnboardingFloat 3.6s ease-in-out infinite;
+}
+
+.zv-onboarding-bubble-enter {
+  animation: zvOnboardingBubbleEnter 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.zv-onboarding-modal-in {
+  animation: zvOnboardingModalIn 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.zv-onboarding-transition {
+  transition:
+    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.zv-onboarding-surface {
+  background-color: var(--zv-alias-surface-raised);
+  border: 1px solid color-mix(in srgb, var(--zv-alias-text-primary) 7%, transparent);
+  box-shadow: 0 2px 12px -2px color-mix(in srgb, var(--zv-alias-text-primary) 5%, transparent);
+}
+
+.zv-onboarding-surface-subtle {
+  background-color: color-mix(in srgb, var(--zv-alias-surface-raised) 84%, transparent);
+  border: 1px solid color-mix(in srgb, var(--zv-alias-text-primary) 6%, transparent);
+}
+
+.zv-onboarding-card-option {
+  background-color: var(--zv-alias-surface-raised);
+  border: 1px solid color-mix(in srgb, var(--zv-alias-text-primary) 7%, transparent);
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--zv-alias-text-primary) 3%, transparent);
+}
+
+.zv-onboarding-card-option:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--zv-alias-text-primary) 14%, transparent);
+  transform: translateY(-1px);
+}
+
+.zv-onboarding-card-option[aria-pressed='true'] {
+  background-color: var(--zv-alias-surface-raised);
+  border-color: color-mix(in srgb, var(--zv-alias-text-primary) 26%, transparent);
+  box-shadow: 0 2px 12px -2px color-mix(in srgb, var(--zv-alias-text-primary) 8%, transparent);
+}
+
+.zv-onboarding-primary-btn {
+  background-color: var(--zv-alias-text-primary);
+  color: var(--zv-alias-surface-canvas);
+  box-shadow: var(--zv-alias-shadow-sm);
+}
+
+.zv-onboarding-primary-btn:hover:not(:disabled) {
+  opacity: 0.88;
+}
+
+.zv-onboarding-divider > * + * {
+  border-top: 1px solid color-mix(in srgb, var(--zv-alias-text-primary) 6%, transparent);
+}
+
+.zv-onboarding-header-border {
+  border-bottom: 1px solid color-mix(in srgb, var(--zv-alias-text-primary) 6%, transparent);
+}
+
+.zv-onboarding-section-top {
+  border-top: 1px solid color-mix(in srgb, var(--zv-alias-text-primary) 6%, transparent);
+}
+
+.zv-onboarding-progress-track {
+  background-color: color-mix(in srgb, var(--zv-alias-text-primary) 8%, transparent);
+}
+
+.zv-onboarding-progress-fill {
+  height: 100%;
+  border-radius: 9999px;
+  background-color: var(--zv-alias-text-primary);
+  transition: width 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.zv-onboarding-pill-dot-active {
+  background-color: var(--zv-alias-text-primary);
+}
+
+.zv-onboarding-pill-dot-done {
+  background-color: color-mix(in srgb, var(--zv-alias-text-primary) 40%, transparent);
+}
+
+.zv-progress-step-1 {
+  width: 14.285%;
+}
+.zv-progress-step-2 {
+  width: 28.571%;
+}
+.zv-progress-step-3 {
+  width: 42.857%;
+}
+.zv-progress-step-4 {
+  width: 57.142%;
+}
+.zv-progress-step-5 {
+  width: 71.428%;
+}
+.zv-progress-step-6 {
+  width: 85.714%;
+}
+.zv-progress-step-7 {
+  width: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zv-onboarding-stage-enter,
+  .zv-onboarding-float,
+  .zv-mascot-float,
+  .zv-onboarding-bubble-enter,
+  .zv-onboarding-modal-in {
+    animation: none;
+  }
+
+  .zv-onboarding-transition,
+  .zv-onboarding-progress-fill {
+    transition: none;
+  }
+
+  .zv-onboarding-card-option:hover:not(:disabled) {
+    transform: none;
+  }
+}

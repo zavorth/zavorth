@@ -76,6 +76,18 @@ const getDesktopApi = (): ZavorthDesktopApi | null => {
 // IPC Transport for Renderer
 // ============================================================================
 
+function normalizeTransportEventPayload(payload: unknown): unknown {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    return payload;
+  }
+  const record = payload as Record<string, unknown>;
+  if (typeof record.sessionId !== 'string' && typeof record.session_id === 'string') {
+    const { session_id: sessionId, ...rest } = record;
+    return { ...rest, sessionId };
+  }
+  return payload;
+}
+
 class RendererIpcTransport implements Transport {
   readonly #config: TransportConfig;
   #state: ConnectionState = 'disconnected';
@@ -196,17 +208,28 @@ class RendererIpcTransport implements Transport {
       params,
     };
 
+    let timeout: ReturnType<typeof setTimeout> | undefined;
     return new Promise((resolve, reject) => {
       this.#pendingCalls.set(requestId, { resolve: resolve as (value: unknown) => void, reject });
-
-      api.ipcSend('gateway:call', request).catch(reject);
-
-      setTimeout(() => {
+      timeout = setTimeout(() => {
         if (this.#pendingCalls.has(requestId)) {
           this.#pendingCalls.delete(requestId);
           reject(new Error(`Request timeout: ${method}`));
         }
       }, 60_000);
+
+      api.ipcInvoke('gateway:call', request)
+        .then((result) => {
+          this.#pendingCalls.delete(requestId);
+          resolve(result as R);
+        })
+        .catch((error: unknown) => {
+          this.#pendingCalls.delete(requestId);
+          reject(error instanceof Error ? error : new Error(`Gateway request failed: ${method}`));
+        })
+        .finally(() => {
+          if (timeout) clearTimeout(timeout);
+        });
     });
   }
 
@@ -280,12 +303,13 @@ class RendererIpcTransport implements Transport {
 
   #handleEvent(message: unknown): void {
     const event = message as { name: GatewayEventName; payload: unknown };
+    const normalizedPayload = normalizeTransportEventPayload(event.payload);
     const handlers = this.#eventHandlers.get(event.name);
 
     if (handlers) {
       for (const handler of handlers) {
         try {
-          handler(event.payload);
+          handler(normalizedPayload);
         } catch (error) {
           console.error(`[RendererIpcTransport] Event handler error for ${event.name}:`, error);
         }
@@ -302,7 +326,10 @@ class RendererIpcTransport implements Transport {
       params: unknown;
     };
 
-    const handler = this.#serverRequestHandlers.get(request.method);
+    const handler = this.#serverRequestHandlers.get(request.method)
+      ?? (this.#config.onServerRequest
+        ? (params: unknown) => this.#config.onServerRequest!(request.method as ServerRequestMethod, params)
+        : undefined);
 
     if (!handler) {
       console.warn(`[RendererIpcTransport] No handler for server request: ${request.method}`);
@@ -314,12 +341,12 @@ class RendererIpcTransport implements Transport {
 
     try {
       const result = await handler(request.params);
-      await api.ipcSend('gateway:server-response', {
+      await api.ipcInvoke('gateway:server-response', {
         requestId: request.requestId,
         result,
       });
     } catch (error) {
-      await api.ipcSend('gateway:server-response', {
+      await api.ipcInvoke('gateway:server-response', {
         requestId: request.requestId,
         error: {
           code: -32603,
@@ -342,6 +369,10 @@ let rendererGatewayClient: GatewayClient | null = null;
 
 export function getRendererGatewayClient(): GatewayClient | null {
   return rendererGatewayClient;
+}
+
+export function setRendererGatewayClient(client: GatewayClient | null): void {
+  rendererGatewayClient = client;
 }
 
 export async function initializeRendererGatewayClient(config?: Partial<TransportConfig>): Promise<GatewayClient> {

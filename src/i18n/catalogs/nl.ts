@@ -28,7 +28,7 @@ export const nl: LocalizationCatalog = overlayOnEnglish({
     "qsProviders": "providerstatus",
     "qsHome": "korte status en volgende stap",
     "qsCapabilities": "volledige opdrachtenlijst",
-    "codeTui": "Code TUI:",
+    "codeTui": "Code-TUI:",
     "codeShell": "coderings-shell (interactief)",
     "codeVersion": "Code TUI-versie",
     "commands": "Opdrachten:",
@@ -57,7 +57,9 @@ export const nl: LocalizationCatalog = overlayOnEnglish({
     "actions": "Acties",
     "error": "Fout",
     "success": "Succes",
-    "none": "Geen"
+    "none": "Geen",
+    "status": "Status",
+    "details": "Details"
   },
   "app": {
     "tagline": "Autonome AI-ontwikkelingssuite",
@@ -68,7 +70,10 @@ export const nl: LocalizationCatalog = overlayOnEnglish({
     "settings": "Instellingen",
     "workboard": "Kanban-matrix",
     "automations": "Automatiseringen",
-    "analytics": "Analyse"
+    "analytics": "Analyse",
+    "title": "Zavorth Desktop",
+    "chat": "Chat",
+    "plugins": "Plug-ins"
   },
   "chat": {
     "placeholder": "Vraag Zavorth alles of wijs een codeermissie toe...",
@@ -77,7 +82,8 @@ export const nl: LocalizationCatalog = overlayOnEnglish({
     "clearHistory": "Geschiedenis wissen",
     "emptyState": "Nog geen berichten. Stuur een prompt om te beginnen.",
     "thinking": "Denken...",
-    "errorOccurred": "Er is een fout opgetreden bij het genereren van het antwoord."
+    "errorOccurred": "Er is een fout opgetreden bij het genereren van het antwoord.",
+    "tokens": "tokens"
   },
   "channels": {
     "title": "Multi-Kanaal Gateway",
@@ -86,7 +92,11 @@ export const nl: LocalizationCatalog = overlayOnEnglish({
     "web": "Webconsole",
     "notConfigured": "Niet geconfigureerd",
     "connected": "Verbonden",
-    "disconnected": "Verbinding verbroken"
+    "disconnected": "Verbinding verbroken",
+    "telegram": "Telegram-gateway",
+    "discord": "Discord-gateway",
+    "slack": "Slack-gateway",
+    "whatsapp": "WhatsApp-gateway"
   },
   "providers": {
     "title": "LLM Modelrouter",
@@ -186,7 +196,8 @@ export const nl: LocalizationCatalog = overlayOnEnglish({
     "done": "Klaar",
     "createTask": "Nieuwe Taak",
     "taskTitle": "Taaktitel",
-    "priority": "Prioriteit"
+    "priority": "Prioriteit",
+    "backlog": "Backlog"
   },
   "autoRepair": {
     "title": "Gesloten-lus Auto-Reparatie",
@@ -235,7 +246,8 @@ export const nl: LocalizationCatalog = overlayOnEnglish({
   "approval": {
     "prompt": {
       "hint": "Gebruik de interactieve bedieningselementen, antwoord met het nummer van de optie, of beschrijf je beslissing in je eigen woorden.",
-      "clarificationNeeded": "Ik kon je beslissing niet met zekerheid vaststellen. Kies een optienummer of klik op een van de knoppen."
+      "clarificationNeeded": "Ik kon je beslissing niet met zekerheid vaststellen. Kies een optienummer of klik op een van de knoppen.",
+      "entry": "{ordinal}[{risk}] {label} — ref {ref}"
     },
     "choices": {
       "header": "Kies hoe je met deze actie omgaat:",
@@ -313,7 +325,9 @@ export const nl: LocalizationCatalog = overlayOnEnglish({
     "catalogConnectHint": "Typ het volgende om verbinding te maken met een doel: `/connect <target>`",
     "healthLabel": "Gezondheid",
     "connectedAtLabel": "Verbonden op",
-    "disconnectServiceHint": "• Verbreek verbinding met een service: `/disconnect <target>`"
+    "disconnectServiceHint": "• Verbreek verbinding met een service: `/disconnect <target>`",
+    "statusLabel": "Status",
+    "authLabel": "Auth"
   },
   "bot": {
     "toneUpdated": "Persona-houding bijgewerkt voor {id}.",
@@ -352,7 +366,9 @@ export const nl: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ Permanent goedkeuren"
         },
         "reject": "✗ Afwijzen"
-      }
+      },
+      "queueTitle": "Openstaande goedkeuringen ({count})",
+      "item": "Item #{ordinal} · {subject}"
     },
     "selfmod": {
       "apply": {

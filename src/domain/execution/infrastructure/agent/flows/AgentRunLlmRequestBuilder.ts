@@ -530,7 +530,7 @@ export class AgentRunLlmRequestBuilder {
     if (metadataProvider) return metadataProvider;
 
     const profileProvider = normalizeText(request.modelProfile?.providerLabel);
-    if (profileProvider && !['zavorth', 'provider not configured'].includes(profileProvider.toLowerCase())) {
+    if (profileProvider && !['zavorth', 'provider not configured', 'provider not provided'].includes(profileProvider.toLowerCase())) {
       return profileProvider;
     }
 
@@ -559,7 +559,7 @@ export class AgentRunLlmRequestBuilder {
     if (metadataModel) return metadataModel;
 
     const profileModel = normalizeText(request.modelProfile?.modelLabel);
-    if (profileModel && !['current model', 'model not configured'].includes(profileModel.toLowerCase())) {
+    if (profileModel && !['current model', 'model not configured', 'current model not provided'].includes(profileModel.toLowerCase())) {
       return profileModel;
     }
 

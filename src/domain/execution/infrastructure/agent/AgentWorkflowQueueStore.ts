@@ -281,7 +281,11 @@ export class JsonAgentWorkflowQueueStore implements AgentWorkflowQueueStore {
   private readonly lockTimeoutMs: number;
 
   constructor(options: JsonAgentWorkflowQueueStoreOptions = {}) {
-    this.filePath = options.filePath || path.resolve(process.cwd(), 'data', 'runtime', 'universal-agent-workflow-jobs.json');
+    const zavorthHome = String(process.env.ZAVORTH_HOME || '').trim();
+    const defaultDir = zavorthHome
+      ? path.join(path.resolve(zavorthHome), 'runtime')
+      : path.resolve(process.cwd(), 'data', 'runtime');
+    this.filePath = options.filePath || path.join(defaultDir, 'universal-agent-workflow-jobs.json');
     this.maxJobs = Math.max(1, options.maxJobs || 200);
     this.lockTimeoutMs = Math.max(50, options.lockTimeoutMs || 2000);
   }

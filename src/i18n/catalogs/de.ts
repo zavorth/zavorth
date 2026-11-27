@@ -28,7 +28,7 @@ export const de: LocalizationCatalog = overlayOnEnglish({
     "qsProviders": "Anbieterstatus",
     "qsHome": "Kurzstatus und nächster Schritt",
     "qsCapabilities": "vollständige Befehlsliste",
-    "codeTui": "Code TUI:",
+    "codeTui": "Code-TUI:",
     "codeShell": "Coding-Shell (interaktiv)",
     "codeVersion": "Code-TUI-Version",
     "commands": "Befehle:",
@@ -57,7 +57,9 @@ export const de: LocalizationCatalog = overlayOnEnglish({
     "actions": "Aktionen",
     "error": "Fehler",
     "success": "Erfolg",
-    "none": "Keine"
+    "none": "Keine",
+    "status": "Status",
+    "details": "Details"
   },
   "app": {
     "tagline": "Autonome KI-Entwicklungssuite",
@@ -68,7 +70,10 @@ export const de: LocalizationCatalog = overlayOnEnglish({
     "settings": "Einstellungen",
     "workboard": "Kanban-Matrix",
     "automations": "Automatisierungen",
-    "analytics": "Analysen"
+    "analytics": "Analysen",
+    "title": "Zavorth Desktop",
+    "chat": "Chat",
+    "plugins": "Plugins"
   },
   "chat": {
     "placeholder": "Fragen Sie Zavorth etwas oder weisen Sie eine Programmiermission zu...",
@@ -191,7 +196,8 @@ export const de: LocalizationCatalog = overlayOnEnglish({
     "done": "Erledigt",
     "createTask": "Neue Aufgabe",
     "taskTitle": "Aufgabentitel",
-    "priority": "Priorität"
+    "priority": "Priorität",
+    "backlog": "Backlog"
   },
   "autoRepair": {
     "title": "Automatische Reparatur im geschlossenen Regelkreis",
@@ -320,7 +326,8 @@ export const de: LocalizationCatalog = overlayOnEnglish({
     "healthLabel": "Zustand",
     "authLabel": "Authentifizierung",
     "connectedAtLabel": "Verbunden am",
-    "disconnectServiceHint": "• Einen Dienst trennen: `/disconnect <target>`"
+    "disconnectServiceHint": "• Einen Dienst trennen: `/disconnect <target>`",
+    "statusLabel": "Status"
   },
   "bot": {
     "toneUpdated": "Persona-Haltung für {id} aktualisiert.",
@@ -359,7 +366,9 @@ export const de: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ Dauerhaft genehmigen"
         },
         "reject": "✗ Ablehnen"
-      }
+      },
+      "queueTitle": "Ausstehende Genehmigungen ({count})",
+      "ref": "Ref.: {shortId}"
     },
     "selfmod": {
       "apply": {

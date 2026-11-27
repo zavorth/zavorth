@@ -3,8 +3,8 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { GatewaySessionGroupCatalogService } from '../../../../src/domain/gateway/application/GatewaySessionGroupCatalogService.js';
+import { GatewayRoomRoutingService } from '../../../../src/domain/gateway/application/GatewayRoomRoutingService.js';
 import {
-  GatewayRoomSendError,
   handleRoomSend,
   type GatewayRoomEventSender,
 } from '../../../../src/domain/gateway/zavorth-gateway-control-socket/controlSocketRoom.js';
@@ -177,6 +177,27 @@ describe('handleRoomSend', () => {
         },
       }),
     ).rejects.toThrow(/has no leader session/);
+    expect(delivered).toBe(false);
+  });
+
+  it('reports semantic model failure as a request failure without delivering', async () => {
+    const room = createRoom({ routing: 'auto' });
+    const routing = new GatewayRoomRoutingService({
+      evaluate: async () => {
+        throw new Error('No semantic routing provider is configured.');
+      },
+    });
+    let delivered = false;
+
+    await expect(handleRoomSend({
+      params: { groupId: room.id, message: 'Who should answer?' },
+      catalog,
+      routing,
+      processChatSend: async () => {
+        delivered = true;
+        return {};
+      },
+    })).rejects.toMatchObject({ code: 'request_failed' });
     expect(delivered).toBe(false);
   });
 

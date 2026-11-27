@@ -28,7 +28,7 @@ type Runtime = {
 
 const REQUIRED_FIELDS: Record<'identity' | 'user' | 'soul', string[]> = {
   identity: ['Primary name', 'Role', 'Core promise'],
-  user: ['What to call them', 'Primary language', 'Preferred tone from the agent'],
+  user: ['What to call them', 'UI language'],
   soul: ['Baseline character'],
 };
 

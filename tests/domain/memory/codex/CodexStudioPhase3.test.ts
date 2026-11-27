@@ -4,7 +4,11 @@ import path from 'node:path';
 import { describe, it, expect, beforeEach, afterEach } from '@jest/globals';
 import { PodcastScriptGenerator } from '../../../../src/domain/memory/codex/domain/PodcastScriptGenerator.js';
 import {
+  AudioSynthesisUnavailableError,
+  decodeWavToMonoPcm16,
+  encodeWavPcm16Mono,
   PodcastAudioSynthesizer,
+  ZavorthDefaultPodcastAudioEngine,
   type IPodcastAudioEngine,
 } from '../../../../src/domain/memory/codex/domain/PodcastAudioSynthesizer.js';
 import { CodexStudioSynthesizer } from '../../../../src/domain/memory/codex/domain/CodexStudioSynthesizer.js';
@@ -17,10 +21,18 @@ import type {
 } from '../../../../src/contracts/codex/CodexStudioContracts.js';
 
 class MockPodcastAudioEngine implements IPodcastAudioEngine {
-  public readonly providerId = 'mock_piper_tts';
+  public readonly providerId = 'mock_wav_tts';
 
-  public async synthesizeSpeakerLine(text: string, speaker: PodcastVoiceProfile): Promise<Buffer> {
-    return Buffer.from(`MOCK_AUDIO[speaker=${speaker.name},voice=${speaker.voiceId}]: ${text}`);
+  public async synthesizeSpeakerLine(_text: string, speaker: PodcastVoiceProfile): Promise<Buffer> {
+    // Emit valid sine-wave mono PCM at distinct sample rates per speaker to test resampling & mixing.
+    const sampleRate = speaker.speakerId === 'spk_2' ? 22050 : 16000;
+    const freqHz = speaker.speakerId === 'spk_2' ? 440 : 293.66;
+    const frameCount = Math.round(sampleRate * 0.25);
+    const samples = new Int16Array(frameCount);
+    for (let i = 0; i < frameCount; i += 1) {
+      samples[i] = Math.round(Math.sin((2 * Math.PI * freqHz * i) / sampleRate) * 12000);
+    }
+    return encodeWavPcm16Mono(samples, sampleRate);
   }
 }
 
@@ -180,11 +192,63 @@ describe('MNEMOS Codex Phase 3 — Synthesis Studio & Pluggable Audio Engine', (
       expect(overview.artifactId).toBeDefined();
       expect(overview.cast.length).toBe(2);
       expect(overview.audioStoragePath).toContain('cas');
+      expect(overview.audioMimeType).toBe('audio/wav');
       expect(overview.waveformData?.length).toBe(100);
 
-      // Verify file written to CAS
+      // Verify single coherent RIFF/WAVE stream with resampled PCM and zero nested RIFF headers
       const absPath = path.join(tempDir, overview.audioStoragePath);
       expect(fs.existsSync(absPath)).toBe(true);
+      const rendered = fs.readFileSync(absPath);
+      expect(rendered.subarray(0, 4).toString('ascii')).toBe('RIFF');
+      expect(rendered.subarray(44).includes(Buffer.from('RIFF', 'ascii'))).toBe(false);
+      const decoded = decodeWavToMonoPcm16(rendered);
+      expect(decoded.sampleRate).toBe(16000);
+      // 250ms + 200ms silence + 250ms = 700ms at 16kHz = 11200 samples
+      expect(decoded.samples.length).toBe(11200);
+    });
+
+    it('preserves truthful audio/mpeg metadata and strips ID3 headers when combining MP3 segments', async () => {
+      const cas = new CasFileStore(tempDir);
+      const mp3Engine: IPodcastAudioEngine = {
+        providerId: 'mock_mp3_tts',
+        async synthesizeSpeakerLine() {
+          const id3 = Buffer.alloc(10, 0);
+          id3.write('ID3', 0, 3, 'ascii');
+          const frame = Buffer.from([0xff, 0xfb, 0x90, 0x64, 0x11, 0x22, 0x33, 0x44]);
+          return Buffer.concat([id3, frame]);
+        },
+      };
+      const synthesizer = new PodcastAudioSynthesizer(cas, mp3Engine);
+      const overview = await synthesizer.renderPodcast('codex_mp3', {
+        title: 'MP3 Podcast',
+        cast: [{ speakerId: 'spk_1', voiceId: 'v1', name: 'Host', role: 'moderator' }],
+        segments: [
+          { speakerId: 'spk_1', speakerRole: 'moderator', speakerName: 'Host', text: 'One', startTimestampMs: 0, endTimestampMs: 1000 },
+          { speakerId: 'spk_1', speakerRole: 'moderator', speakerName: 'Host', text: 'Two', startTimestampMs: 1000, endTimestampMs: 2000 },
+        ],
+        totalEstimatedDurationSeconds: 2,
+      });
+      expect(overview.audioMimeType).toBe('audio/mpeg');
+      const rendered = fs.readFileSync(path.join(tempDir, overview.audioStoragePath));
+      expect(rendered.includes(Buffer.from('ID3', 'ascii'))).toBe(false);
+      expect(rendered[0]).toBe(0xff);
+    });
+
+    it('fails honestly with AudioSynthesisUnavailableError when no real TTS or OS synthesizer is usable', async () => {
+      const brokenAudioService = {
+        synthesize: async () => {
+          throw new Error('No TTS backend available');
+        },
+      } as unknown as ConstructorParameters<typeof ZavorthDefaultPodcastAudioEngine>[0];
+      const engine = new ZavorthDefaultPodcastAudioEngine(brokenAudioService, null);
+      await expect(
+        engine.synthesizeSpeakerLine('Hello world', {
+          speakerId: 'spk_1',
+          voiceId: 'en-US-JennyNeural',
+          name: 'Elena',
+          role: 'moderator',
+        }),
+      ).rejects.toBeInstanceOf(AudioSynthesisUnavailableError);
     });
   });
 
