@@ -2,12 +2,19 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   IconArrowDownRight,
   IconArrowUpRight,
+  IconChartBar,
+  IconChartLine,
   IconCheck,
   IconChevronDown,
+  IconChevronLeft,
+  IconChevronRight,
   IconChevronUp,
+  IconCopy,
   IconMapPin,
   IconMinus,
+  IconRotateClockwise,
   IconSearch,
+  IconSelector,
   IconX,
 } from '@tabler/icons-react';
 import { useTranslator } from '@zavorth/ui';
@@ -18,6 +25,7 @@ const NATIVE_PRISM_TEMPLATES = new Set<string>([
   'interactive-choice',
   'single-choice',
   'multi-choice',
+  'quiz',
   'metric-card',
   'data-table',
   'timeline-view',
@@ -316,6 +324,49 @@ const ChoiceRenderer: React.FC<ChoiceRendererProps> = ({ widget, onSendIntent })
 
 const MetricCardRenderer: React.FC<{ readonly widget: DesktopWidgetSpec }> = ({ widget }) => {
   const report = isRecord(widget.report) ? widget.report : {};
+  const rawList = Array.isArray(report.metrics)
+    ? report.metrics
+    : Array.isArray(report.items)
+      ? report.items
+      : null;
+
+  if (rawList && rawList.length > 0) {
+    const items = rawList.filter(isRecord);
+    return (
+      <div className="flex flex-col gap-3 p-4" data-testid="native-prism-metric-grid">
+        <div className="pr-24 text-[13px] font-semibold text-zv-primary">{widget.title}</div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          {items.map((item, idx) => {
+            const val = item.value ?? item.metric ?? '—';
+            const lbl = typeof item.label === 'string' ? item.label : typeof item.title === 'string' ? item.title : '';
+            const dlt = typeof item.delta === 'string' ? item.delta : undefined;
+            const trd = typeof item.trend === 'string' ? item.trend.toLowerCase() : undefined;
+            const down = trd === 'down' || (dlt ? dlt.trim().startsWith('-') : false);
+            return (
+              <div
+                key={idx}
+                className="rounded-xl border border-zv-line-subtle bg-zv-sunken/50 px-3.5 py-3 flex flex-col gap-1"
+              >
+                {lbl && <span className="text-[11px] text-zv-muted truncate">{lbl}</span>}
+                <span className="font-mono text-xl font-bold text-zv-primary">{String(val)}</span>
+                {dlt && (
+                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-zv-secondary">
+                    {down ? (
+                      <IconArrowDownRight size={12} className="text-zv-warning" />
+                    ) : (
+                      <IconArrowUpRight size={12} className="text-zv-success" />
+                    )}
+                    <span>{dlt}</span>
+                  </span>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
   const rawValue = report.value ?? report.metric;
   const value =
     typeof rawValue === 'string' || typeof rawValue === 'number' ? String(rawValue) : '—';
@@ -327,9 +378,26 @@ const MetricCardRenderer: React.FC<{ readonly widget: DesktopWidgetSpec }> = ({ 
         : undefined;
   const delta = typeof report.delta === 'string' ? report.delta : undefined;
   const trend = typeof report.trend === 'string' ? report.trend.toLowerCase() : undefined;
+  const sparkline = Array.isArray(report.sparkline)
+    ? report.sparkline.filter((n): n is number => typeof n === 'number' && Number.isFinite(n))
+    : [];
 
   const isDown = trend === 'down' || (delta ? delta.trim().startsWith('-') : false);
   const isFlat = trend === 'flat';
+
+  const sparkPath = useMemo(() => {
+    if (sparkline.length < 2) return '';
+    const min = Math.min(...sparkline);
+    const max = Math.max(...sparkline);
+    const span = Math.max(1, max - min);
+    return sparkline
+      .map((v, i) => {
+        const x = (i / (sparkline.length - 1)) * 120;
+        const y = 26 - ((v - min) / span) * 22;
+        return `${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`;
+      })
+      .join(' ');
+  }, [sparkline]);
 
   return (
     <div className="flex flex-col items-center justify-center gap-1.5 px-5 py-6 text-center">
@@ -337,6 +405,18 @@ const MetricCardRenderer: React.FC<{ readonly widget: DesktopWidgetSpec }> = ({ 
         {widget.title}
       </div>
       <div className="font-mono text-3xl font-bold tracking-tight text-zv-primary">{value}</div>
+      {sparkPath && (
+        <svg viewBox="0 0 120 28" className="w-32 h-7 overflow-visible my-0.5" aria-hidden="true">
+          <path
+            d={sparkPath}
+            fill="none"
+            stroke="var(--color-zv-accent)"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      )}
       {delta && (
         <div className="inline-flex items-center gap-1 rounded-full border border-zv-line-subtle bg-zv-overlay px-2.5 py-0.5 text-[11px] font-medium text-zv-secondary">
           {isFlat ? (
@@ -373,6 +453,7 @@ const DataTableRenderer: React.FC<ChoiceRendererProps> = ({ widget, onSendIntent
   const [sortKey, setSortKey] = useState<string>('');
   const [sortAsc, setSortAsc] = useState(true);
   const [page, setPage] = useState(1);
+  const [copiedCsv, setCopiedCsv] = useState(false);
 
   const filteredRows = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -416,39 +497,65 @@ const DataTableRenderer: React.FC<ChoiceRendererProps> = ({ widget, onSendIntent
     onSendIntent(`Selected item: ${String(label)}`);
   };
 
+  const handleCopyCsv = () => {
+    const header = columns.map((c) => `"${c.label.replace(/"/g, '""')}"`).join(',');
+    const body = filteredRows
+      .map((r) => columns.map((c) => `"${String(r[c.key] ?? '').replace(/"/g, '""')}"`).join(','))
+      .join('\n');
+    void navigator.clipboard.writeText(`${header}\n${body}`);
+    setCopiedCsv(true);
+    setTimeout(() => setCopiedCsv(false), 1800);
+  };
+
   return (
     <div className="flex flex-col gap-2.5 p-4">
-      <div className="flex items-center justify-between gap-2 pr-20">
-        <div className="truncate text-[13px] font-semibold text-zv-primary">{widget.title}</div>
-        {searchable && (
-          <div className="flex items-center gap-1.5 rounded-lg border border-zv-line-subtle bg-zv-sunken/70 px-2.5 py-1">
-            <IconSearch size={12} className="shrink-0 text-zv-muted" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => {
-                setSearchQuery(e.target.value);
-                setPage(1);
-              }}
-              placeholder={t('common.search')}
-              aria-label={t('common.search')}
-              className="w-32 bg-transparent text-[12px] text-zv-primary placeholder:text-zv-muted focus:outline-none"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                aria-label={t('action.clearSearch')}
-                onClick={() => {
-                  setSearchQuery('');
+      <div className="flex items-center justify-between gap-2 pr-24">
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="truncate text-[13px] font-semibold text-zv-primary">{widget.title}</div>
+          <span className="rounded-full border border-zv-line-subtle bg-zv-sunken px-2 py-0.5 font-mono text-[10px] text-zv-muted shrink-0">
+            {filteredRows.length}
+          </span>
+        </div>
+        <div className="flex items-center gap-1.5 shrink-0">
+          {searchable && (
+            <div className="flex items-center gap-1.5 rounded-lg border border-zv-line-subtle bg-zv-sunken/70 px-2.5 py-1">
+              <IconSearch size={12} className="shrink-0 text-zv-muted" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
                   setPage(1);
                 }}
-                className="text-zv-muted hover:text-zv-primary cursor-pointer"
-              >
-                <IconX size={12} />
-              </button>
-            )}
-          </div>
-        )}
+                placeholder={t('common.search')}
+                aria-label={t('common.search')}
+                className="w-28 bg-transparent text-[12px] text-zv-primary placeholder:text-zv-muted focus:outline-none"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  aria-label={t('action.clearSearch')}
+                  onClick={() => {
+                    setSearchQuery('');
+                    setPage(1);
+                  }}
+                  className="text-zv-muted hover:text-zv-primary cursor-pointer"
+                >
+                  <IconX size={12} />
+                </button>
+              )}
+            </div>
+          )}
+          <button
+            type="button"
+            onClick={handleCopyCsv}
+            title="CSV"
+            className="flex items-center gap-1 rounded-lg border border-zv-line-subtle bg-zv-sunken/70 px-2 py-1 text-[11px] font-mono text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+          >
+            {copiedCsv ? <IconCheck size={12} className="text-zv-success" /> : <IconCopy size={12} />}
+            <span>CSV</span>
+          </button>
+        </div>
       </div>
 
       <div className="overflow-x-auto rounded-xl border border-zv-line-subtle bg-zv-sunken/40">
@@ -471,8 +578,11 @@ const DataTableRenderer: React.FC<ChoiceRendererProps> = ({ widget, onSendIntent
                   >
                     <span className="inline-flex items-center gap-1">
                       <span>{col.label}</span>
-                      {isSorted &&
-                        (sortAsc ? <IconChevronUp size={12} /> : <IconChevronDown size={12} />)}
+                      {isSorted ? (
+                        sortAsc ? <IconChevronUp size={12} className="text-zv-accent" /> : <IconChevronDown size={12} className="text-zv-accent" />
+                      ) : (
+                        <IconSelector size={11} className="text-zv-muted/50" />
+                      )}
                     </span>
                   </th>
                 );
@@ -725,45 +835,231 @@ const ChartViewRenderer: React.FC<{ readonly widget: DesktopWidgetSpec }> = ({ w
   const t = useTranslator();
   const report = isRecord(widget.report) ? widget.report : {};
   const data = useMemo(() => parseChartData(report), [report]);
+  const initialMode =
+    report.chartType === 'line' || report.type === 'line' || report.chartType === 'area' || report.type === 'area'
+      ? 'line'
+      : 'bar';
+  const [chartMode, setChartMode] = useState<'bar' | 'line'>(initialMode);
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+
   const maxVal = useMemo(() => Math.max(1, ...data.map((d) => d.value)), [data]);
+  const svgWidth = 440;
+  const svgHeight = 160;
+  const padLeft = 36;
+  const padRight = 16;
+  const padTop = 16;
+  const padBottom = 26;
+  const plotW = svgWidth - padLeft - padRight;
+  const plotH = svgHeight - padTop - padBottom;
+
+  const points = useMemo(() => {
+    if (data.length === 0) return [];
+    return data.map((d, idx) => {
+      const x =
+        data.length === 1
+          ? padLeft + plotW / 2
+          : chartMode === 'bar'
+            ? padLeft + ((idx + 0.5) / data.length) * plotW
+            : padLeft + (idx / (data.length - 1)) * plotW;
+      const y = padTop + plotH - (d.value / maxVal) * plotH;
+      return { x, y, label: d.label, value: d.value };
+    });
+  }, [data, maxVal, chartMode, plotW, plotH]);
+
+  const linePath = useMemo(() => {
+    if (points.length === 0) return '';
+    return points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+  }, [points]);
+
+  const areaPath = useMemo(() => {
+    if (points.length === 0) return '';
+    const baseline = padTop + plotH;
+    const first = points[0];
+    const last = points[points.length - 1];
+    return `${linePath} L ${last.x.toFixed(1)} ${baseline} L ${first.x.toFixed(1)} ${baseline} Z`;
+  }, [linePath, points, plotH]);
+
+  const activeDatum = hoveredIdx !== null ? points[hoveredIdx] : null;
+  const barWidth = data.length > 0 ? Math.min(38, (plotW / data.length) * 0.56) : 24;
 
   return (
-    <div className="flex flex-col gap-3 p-4">
+    <div className="flex flex-col gap-2.5 p-4" data-testid="native-prism-chart-view">
       <div className="flex items-center justify-between gap-2 pr-24">
-        <div className="truncate text-[13px] font-semibold text-zv-primary">{widget.title}</div>
-        <span className="rounded-full border border-zv-line-subtle bg-zv-overlay px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-zv-secondary">
-          {t('common.active')}
-        </span>
-      </div>
-
-      <div className="flex h-36 items-end gap-2 border-b border-zv-line-subtle px-1 pt-4 pb-1">
-        {data.map((bar, idx) => {
-          const heightPct = Math.max(6, Math.round((bar.value / maxVal) * 100));
-          return (
-            <div key={`${bar.label}-${idx}`} className="group flex h-full flex-1 flex-col items-center justify-end gap-1">
-              <span className="font-mono text-[10px] text-zv-muted opacity-0 transition-opacity group-hover:opacity-100">
-                {bar.value}
-              </span>
-              <div
-                style={{ height: `${heightPct}%` }}
-                title={`${bar.label}: ${bar.value}`}
-                className="w-full rounded-t-md bg-zv-primary/80 transition-all group-hover:bg-zv-primary"
-              />
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="flex items-center justify-between gap-2 px-1">
-        {data.map((bar, idx) => (
-          <span
-            key={`${bar.label}-lbl-${idx}`}
-            className="flex-1 truncate text-center text-[11px] text-zv-muted"
+        <div className="flex items-center gap-2 min-w-0">
+          <div className="truncate text-[13px] font-semibold text-zv-primary">{widget.title}</div>
+          {activeDatum && (
+            <span className="rounded-full border border-zv-line-accent/40 bg-zv-accent-soft px-2 py-0.5 font-mono text-[10.5px] font-medium text-zv-accent shrink-0">
+              {activeDatum.label}: {activeDatum.value}
+            </span>
+          )}
+        </div>
+        <div className="flex items-center gap-1 rounded-lg border border-zv-line-subtle bg-zv-sunken p-0.5 shrink-0">
+          <button
+            type="button"
+            data-testid="prism-chart-mode-bar"
+            onClick={() => setChartMode('bar')}
+            className={`rounded-md p-1 transition-colors cursor-pointer ${
+              chartMode === 'bar' ? 'bg-zv-raised text-zv-primary shadow-xs' : 'text-zv-muted hover:text-zv-primary'
+            }`}
+            title="Bar"
           >
-            {bar.label}
-          </span>
-        ))}
+            <IconChartBar size={12} />
+          </button>
+          <button
+            type="button"
+            data-testid="prism-chart-mode-line"
+            onClick={() => setChartMode('line')}
+            className={`rounded-md p-1 transition-colors cursor-pointer ${
+              chartMode === 'line' ? 'bg-zv-raised text-zv-primary shadow-xs' : 'text-zv-muted hover:text-zv-primary'
+            }`}
+            title="Line"
+          >
+            <IconChartLine size={12} />
+          </button>
+        </div>
       </div>
+
+      {data.length === 0 ? (
+        <div className="py-6 text-center text-[12px] text-zv-muted">{t('common.empty')}</div>
+      ) : (
+        <svg viewBox={`0 0 ${svgWidth} ${svgHeight}`} className="w-full h-44 select-none overflow-visible">
+          <defs>
+            <linearGradient id={`zvChartArea-${widget.id}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--color-zv-accent)" stopOpacity="0.34" />
+              <stop offset="100%" stopColor="var(--color-zv-accent)" stopOpacity="0.02" />
+            </linearGradient>
+            <linearGradient id={`zvChartBar-${widget.id}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--color-zv-accent)" stopOpacity="0.95" />
+              <stop offset="100%" stopColor="var(--color-zv-accent)" stopOpacity="0.45" />
+            </linearGradient>
+          </defs>
+
+          {[0, 0.5, 1].map((ratio) => {
+            const y = padTop + plotH - ratio * plotH;
+            const tickVal = Math.round(ratio * maxVal);
+            return (
+              <g key={ratio}>
+                <line
+                  x1={padLeft}
+                  y1={y}
+                  x2={svgWidth - padRight}
+                  y2={y}
+                  stroke="var(--color-zv-line)"
+                  strokeDasharray={ratio === 0 ? undefined : '3 3'}
+                  strokeWidth="1"
+                />
+                <text
+                  x={padLeft - 6}
+                  y={y + 3}
+                  textAnchor="end"
+                  fill="var(--color-zv-muted)"
+                  fontSize="9.5"
+                  fontFamily="monospace"
+                >
+                  {tickVal}
+                </text>
+              </g>
+            );
+          })}
+
+          {chartMode === 'bar' ? (
+            points.map((pt, idx) => {
+              const barH = Math.max(4, padTop + plotH - pt.y);
+              const isHover = hoveredIdx === idx;
+              return (
+                <g
+                  key={`${pt.label}-${idx}`}
+                  onMouseEnter={() => setHoveredIdx(idx)}
+                  onMouseLeave={() => setHoveredIdx(null)}
+                  className="cursor-pointer"
+                >
+                  <rect
+                    x={pt.x - barWidth / 2}
+                    y={pt.y}
+                    width={barWidth}
+                    height={barH}
+                    rx="5"
+                    fill={`url(#zvChartBar-${widget.id})`}
+                    opacity={hoveredIdx === null || isHover ? 1 : 0.48}
+                  />
+                  <text
+                    x={pt.x}
+                    y={Math.max(10, pt.y - 5)}
+                    textAnchor="middle"
+                    fill={isHover ? 'var(--color-zv-primary)' : 'var(--color-zv-muted)'}
+                    fontSize="9.5"
+                    fontFamily="monospace"
+                    fontWeight={isHover ? '700' : '500'}
+                  >
+                    {pt.value}
+                  </text>
+                  <text
+                    x={pt.x}
+                    y={svgHeight - 6}
+                    textAnchor="middle"
+                    fill={isHover ? 'var(--color-zv-primary)' : 'var(--color-zv-muted)'}
+                    fontSize="10"
+                  >
+                    {pt.label}
+                  </text>
+                </g>
+              );
+            })
+          ) : (
+            <g>
+              <path d={areaPath} fill={`url(#zvChartArea-${widget.id})`} />
+              <path
+                d={linePath}
+                fill="none"
+                stroke="var(--color-zv-accent)"
+                strokeWidth="2.25"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              {points.map((pt, idx) => {
+                const isHover = hoveredIdx === idx;
+                return (
+                  <g
+                    key={`${pt.label}-${idx}`}
+                    onMouseEnter={() => setHoveredIdx(idx)}
+                    onMouseLeave={() => setHoveredIdx(null)}
+                    className="cursor-pointer"
+                  >
+                    <circle
+                      cx={pt.x}
+                      cy={pt.y}
+                      r={isHover ? 5 : 3.5}
+                      fill="var(--color-zv-canvas)"
+                      stroke="var(--color-zv-accent)"
+                      strokeWidth="2"
+                    />
+                    <text
+                      x={pt.x}
+                      y={Math.max(10, pt.y - 8)}
+                      textAnchor="middle"
+                      fill={isHover ? 'var(--color-zv-primary)' : 'var(--color-zv-muted)'}
+                      fontSize="9.5"
+                      fontFamily="monospace"
+                      fontWeight={isHover ? '700' : '500'}
+                    >
+                      {pt.value}
+                    </text>
+                    <text
+                      x={pt.x}
+                      y={svgHeight - 6}
+                      textAnchor="middle"
+                      fill={isHover ? 'var(--color-zv-primary)' : 'var(--color-zv-muted)'}
+                      fontSize="10"
+                    >
+                      {pt.label}
+                    </text>
+                  </g>
+                );
+              })}
+            </g>
+          )}
+        </svg>
+      )}
     </div>
   );
 };
@@ -902,6 +1198,233 @@ const MapViewRenderer: React.FC<{
   );
 };
 
+interface QuizQuestionItem {
+  readonly id: string;
+  readonly question: string;
+  readonly options: readonly ChoiceOption[];
+  readonly correctId: string;
+  readonly explanation?: string;
+}
+
+function parseQuizQuestions(report: Record<string, unknown>, fallbackTitle: string): QuizQuestionItem[] {
+  const rawList = Array.isArray(report.questions) ? report.questions : [report];
+  const result: QuizQuestionItem[] = [];
+  for (let i = 0; i < rawList.length; i += 1) {
+    const q = rawList[i];
+    if (!isRecord(q)) continue;
+    const questionText =
+      typeof q.question === 'string' && q.question.trim()
+        ? q.question.trim()
+        : typeof q.title === 'string' && q.title.trim()
+          ? q.title.trim()
+          : fallbackTitle;
+    const rawOpts = Array.isArray(q.options) ? q.options : [];
+    const options: ChoiceOption[] = rawOpts.map((opt, optIdx) => {
+      if (typeof opt === 'string') {
+        return { id: String.fromCharCode(65 + optIdx), title: opt };
+      }
+      if (isRecord(opt)) {
+        return {
+          id: typeof opt.id === 'string' && opt.id.trim() ? opt.id : String.fromCharCode(65 + optIdx),
+          title: typeof opt.title === 'string' ? opt.title : typeof opt.label === 'string' ? opt.label : String(opt.text ?? ''),
+          sub: typeof opt.sub === 'string' ? opt.sub : undefined,
+        };
+      }
+      return { id: String.fromCharCode(65 + optIdx), title: String(opt) };
+    });
+    const correctRaw = q.correctId ?? q.answer ?? q.correct ?? options[0]?.id ?? 'A';
+    const correctId = String(correctRaw);
+    const explanation = typeof q.explanation === 'string' ? q.explanation : undefined;
+    if (options.length > 0) {
+      result.push({
+        id: typeof q.id === 'string' ? q.id : `q-${i + 1}`,
+        question: questionText,
+        options,
+        correctId,
+        explanation,
+      });
+    }
+  }
+  return result;
+}
+
+const QuizRenderer: React.FC<ChoiceRendererProps> = ({ widget, onSendIntent }) => {
+  const t = useTranslator();
+  const report = isRecord(widget.report) ? widget.report : {};
+  const questions = useMemo(() => parseQuizQuestions(report, widget.title), [report, widget.title]);
+  const [currentIdx, setCurrentIdx] = useState(0);
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [showSummary, setShowSummary] = useState(false);
+
+  const currentQ = questions[currentIdx];
+  const selectedId = currentQ ? answers[currentQ.id] : undefined;
+  const isAnswered = Boolean(selectedId);
+  const score = questions.filter((q) => answers[q.id] === q.correctId).length;
+
+  const handleSelectOption = (optionId: string) => {
+    if (!currentQ || answers[currentQ.id]) return;
+    const next = { ...answers, [currentQ.id]: optionId };
+    setAnswers(next);
+    setDesktopWidgetState(widget.id, { answers: next });
+  };
+
+  const handleFinish = () => {
+    setShowSummary(true);
+    onSendIntent(`Quiz "${widget.title}": ${score}/${questions.length}`);
+  };
+
+  const handleReset = () => {
+    setAnswers({});
+    setCurrentIdx(0);
+    setShowSummary(false);
+    setDesktopWidgetState(widget.id, { answers: {} });
+  };
+
+  if (questions.length === 0) {
+    return <div className="p-4 text-center text-[12px] text-zv-muted">{t('common.empty')}</div>;
+  }
+
+  return (
+    <div className="flex flex-col gap-3 p-4" data-testid="native-prism-quiz">
+      <div className="flex items-center justify-between gap-2 pr-24">
+        <div className="truncate text-[13px] font-semibold text-zv-primary">{widget.title}</div>
+        <div className="flex items-center gap-1.5 font-mono text-[10.5px] text-zv-muted shrink-0">
+          <span className="rounded-full border border-zv-line-subtle bg-zv-sunken px-2 py-0.5 text-zv-primary">
+            {currentIdx + 1} / {questions.length}
+          </span>
+          <span className="rounded-full border border-zv-line-success/30 bg-zv-success-soft px-2 py-0.5 text-zv-success">
+            {score}/{questions.length}
+          </span>
+        </div>
+      </div>
+
+      {/* Step progress dots */}
+      <div className="flex items-center gap-1">
+        {questions.map((q, idx) => {
+          const ans = answers[q.id];
+          const tone = !ans
+            ? idx === currentIdx
+              ? 'bg-zv-primary'
+              : 'bg-zv-line'
+            : ans === q.correctId
+              ? 'bg-zv-success-solid'
+              : 'bg-zv-danger-solid';
+          return <span key={q.id} className={`h-1 flex-1 rounded-full transition-colors ${tone}`} />;
+        })}
+      </div>
+
+      {showSummary ? (
+        <div className="rounded-xl border border-zv-line-subtle bg-zv-sunken/60 p-4 text-center flex flex-col items-center gap-2">
+          <div className="font-mono text-2xl font-bold text-zv-primary">
+            {score} / {questions.length}
+          </div>
+          <div className="text-[12px] text-zv-muted">
+            {Math.round((score / questions.length) * 100)}%
+          </div>
+          <button
+            type="button"
+            onClick={handleReset}
+            className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-zv-line bg-zv-raised px-3 py-1 text-[11.5px] font-medium text-zv-primary hover:bg-zv-hover cursor-pointer"
+          >
+            <IconRotateClockwise size={12} />
+            <span>{t('action.retry')}</span>
+          </button>
+        </div>
+      ) : currentQ ? (
+        <>
+          <div className="text-[13.5px] font-medium text-zv-primary leading-snug">
+            {currentQ.question}
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            {currentQ.options.map((opt) => {
+              const isThisSelected = selectedId === opt.id;
+              const isCorrectOption = opt.id === currentQ.correctId;
+              let cardClass =
+                'border-zv-line-subtle/70 bg-zv-sunken/30 text-zv-secondary hover:bg-zv-hover/70 hover:text-zv-primary';
+              let badgeClass = 'border border-zv-line-subtle bg-zv-sunken text-zv-muted';
+
+              if (isAnswered) {
+                if (isCorrectOption) {
+                  cardClass = 'border-zv-line-success/50 bg-zv-success-soft/60 text-zv-primary';
+                  badgeClass = 'bg-zv-success-solid text-white border-transparent';
+                } else if (isThisSelected) {
+                  cardClass = 'border-zv-line-danger/50 bg-zv-danger-soft/60 text-zv-primary';
+                  badgeClass = 'bg-zv-danger-solid text-white border-transparent';
+                }
+              }
+
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  disabled={isAnswered}
+                  onClick={() => handleSelectOption(opt.id)}
+                  className={`flex w-full items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition-colors ${
+                    isAnswered ? 'cursor-default' : 'cursor-pointer'
+                  } ${cardClass}`}
+                >
+                  <span
+                    className={`flex size-5 shrink-0 items-center justify-center rounded-md font-mono text-[10px] font-bold ${badgeClass}`}
+                  >
+                    {isAnswered && isCorrectOption ? (
+                      <IconCheck size={11} />
+                    ) : isAnswered && isThisSelected ? (
+                      <IconX size={11} />
+                    ) : (
+                      opt.id
+                    )}
+                  </span>
+                  <span className="min-w-0 flex-1 text-[12.5px] font-medium">{opt.title}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {isAnswered && currentQ.explanation && (
+            <div className="rounded-xl border border-zv-line-subtle bg-zv-sunken/60 px-3 py-2 text-[11.5px] text-zv-secondary leading-relaxed">
+              {currentQ.explanation}
+            </div>
+          )}
+
+          <div className="flex items-center justify-between pt-1">
+            <button
+              type="button"
+              disabled={currentIdx === 0}
+              onClick={() => setCurrentIdx((i) => Math.max(0, i - 1))}
+              className="inline-flex items-center gap-1 rounded-full border border-zv-line-subtle bg-zv-sunken px-2.5 py-1 text-[11px] text-zv-secondary disabled:opacity-40 hover:bg-zv-hover cursor-pointer"
+            >
+              <IconChevronLeft size={12} />
+              <span>{t('action.back')}</span>
+            </button>
+
+            {currentIdx < questions.length - 1 ? (
+              <button
+                type="button"
+                data-testid="prism-quiz-next"
+                onClick={() => setCurrentIdx((i) => Math.min(questions.length - 1, i + 1))}
+                className="inline-flex items-center gap-1 rounded-full bg-zv-primary px-3.5 py-1 text-[11.5px] font-semibold text-zv-canvas hover:opacity-90 cursor-pointer"
+              >
+                <span>{t('action.forward')}</span>
+                <IconChevronRight size={12} />
+              </button>
+            ) : (
+              <button
+                type="button"
+                data-testid="prism-quiz-finish"
+                onClick={handleFinish}
+                className="inline-flex items-center gap-1 rounded-full bg-zv-primary px-3.5 py-1 text-[11.5px] font-semibold text-zv-canvas hover:opacity-90 cursor-pointer"
+              >
+                <span>{t('action.done')}</span>
+              </button>
+            )}
+          </div>
+        </>
+      ) : null}
+    </div>
+  );
+};
+
 export const NativePrismWidget: React.FC<NativePrismWidgetProps> = ({ widget, onIntent }) => {
   const sendIntent = useCallback(
     (prompt: string) => {
@@ -919,6 +1442,8 @@ export const NativePrismWidget: React.FC<NativePrismWidgetProps> = ({ widget, on
     case 'single-choice':
     case 'multi-choice':
       return <ChoiceRenderer widget={widget} onSendIntent={sendIntent} />;
+    case 'quiz':
+      return <QuizRenderer widget={widget} onSendIntent={sendIntent} />;
     case 'metric-card':
       return <MetricCardRenderer widget={widget} />;
     case 'data-table':

@@ -40,6 +40,12 @@
         "svg"
       ]
     },
+    "apps/zavorth-desktop/src/presentation/zones/workspace/prism/NativePrismWidget.tsx": {
+      "reason": "Data visualization: SVG chart, area, line, and sparkline geometry rendered from runtime report data, not an icon.",
+      "categories": [
+        "svg"
+      ]
+    },
     "src/ai-gateway/app/(zavorthControl)/control/ZavorthControlOverlays.tsx": {
       "reason": "Brand mark: the Zavorth logo drawn as the product's own artwork.",
       "categories": [

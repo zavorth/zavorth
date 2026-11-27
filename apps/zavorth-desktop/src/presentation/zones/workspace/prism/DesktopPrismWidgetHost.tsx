@@ -934,6 +934,56 @@ function buildSandboxHtml(spec: DesktopWidgetSpec, mountToken: string, isFullVie
       --accent: #e4e4e7;
       --accent-contrast: #18181b;
     }
+    /* Zavorth Prism Design Kit for free-form widgetCode */
+    :root {
+      --prism-surface: rgba(0, 0, 0, 0.025);
+      --prism-surface-raised: rgba(0, 0, 0, 0.045);
+      --prism-border: rgba(0, 0, 0, 0.1);
+      --prism-success: #10b981;
+      --prism-warning: #f59e0b;
+      --prism-danger: #ef4444;
+      --prism-info: #3b82f6;
+    }
+    html.dark {
+      --prism-surface: rgba(255, 255, 255, 0.03);
+      --prism-surface-raised: rgba(255, 255, 255, 0.06);
+      --prism-border: rgba(255, 255, 255, 0.1);
+    }
+    .zv-card {
+      background: var(--prism-surface);
+      border: 1px solid var(--prism-border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .zv-row { display: flex; align-items: center; gap: 10px; }
+    .zv-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .zv-col { display: flex; flex-direction: column; gap: 10px; }
+    .zv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .zv-title { font-size: 13.5px; font-weight: 600; color: var(--text-heading); letter-spacing: -0.01em; }
+    .zv-muted { font-size: 11.5px; color: var(--text-muted); }
+    .zv-kpi { font-size: 22px; font-weight: 700; font-family: ui-monospace, monospace; color: var(--text-heading); }
+    .zv-badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 8px; border-radius: 9999px; font-size: 10.5px; font-weight: 600;
+      background: var(--prism-surface-raised); border: 1px solid var(--prism-border); color: var(--text-body);
+    }
+    .zv-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 6px 12px; border-radius: 10px; font-size: 12px; font-weight: 500;
+      background: var(--prism-surface-raised); border: 1px solid var(--prism-border);
+      color: var(--text-heading); cursor: pointer; transition: opacity 0.15s ease, background 0.15s ease;
+    }
+    .zv-btn:hover { opacity: 0.88; }
+    .zv-btn-primary {
+      background: var(--accent); color: var(--accent-contrast); border-color: transparent; font-weight: 600;
+    }
+    .zv-input {
+      width: 100%; padding: 7px 10px; border-radius: 10px; font-size: 12.5px;
+      background: var(--prism-surface); border: 1px solid var(--prism-border);
+      color: var(--text-heading); outline: none;
+    }
+    .zv-input:focus { border-color: var(--border-selected); }
+    .zv-slider { width: 100%; accent-color: var(--accent); cursor: pointer; }
     *, *::before, *::after { box-sizing: border-box; }
     html, body {
       margin: 0;
