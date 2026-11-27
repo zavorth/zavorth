@@ -22,6 +22,9 @@ import {
   IconPin,
   IconPalette,
   IconDeviceDesktop,
+  IconDeviceTablet,
+  IconDeviceMobile,
+  IconLayoutGrid,
   IconNetwork,
   IconTerminal2,
   IconMessagePlus,
@@ -211,10 +214,12 @@ export const ZavorthStudioPane: React.FC = () => {
   const [isCanvasPointerActive, setIsCanvasPointerActive] = useState<boolean>(false);
   const [copied, setCopied] = useState<boolean>(false);
   const [isExportMenuOpen, setIsExportMenuOpen] = useState<boolean>(false);
+  const [isToolsMenuOpen, setIsToolsMenuOpen] = useState<boolean>(false);
   const [fileFilter, setFileFilter] = useState<string>('');
 
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const exportRef = useRef<HTMLDivElement | null>(null);
+  const toolsRef = useRef<HTMLDivElement | null>(null);
 
   const activeTab = useMemo(() => {
     return tabs.find((tab) => tab.id === activeTabId) || tabs[0];
@@ -225,12 +230,15 @@ export const ZavorthStudioPane: React.FC = () => {
       if (exportRef.current && !exportRef.current.contains(e.target as Node)) {
         setIsExportMenuOpen(false);
       }
+      if (toolsRef.current && !toolsRef.current.contains(e.target as Node)) {
+        setIsToolsMenuOpen(false);
+      }
     };
-    if (isExportMenuOpen) {
+    if (isExportMenuOpen || isToolsMenuOpen) {
       document.addEventListener('mousedown', handleClickOutside);
     }
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [isExportMenuOpen]);
+  }, [isExportMenuOpen, isToolsMenuOpen]);
 
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
@@ -279,37 +287,32 @@ export const ZavorthStudioPane: React.FC = () => {
 
   return (
     <div data-testid="zavorth-studio-pane" className="flex-1 flex flex-col h-full bg-zv-canvas overflow-hidden select-none text-[12px]">
-      {/* 1. MASTER HEADER */}
-      <header className="h-11 px-3 bg-zv-canvas border-b border-zv-line flex items-center justify-between shrink-0 z-20">
-        <div className="flex items-center gap-2.5 min-w-0">
+      {/* 1. UNIFIED STUDIO TOOLBAR */}
+      <header className="h-10 px-3 bg-zv-canvas border-b border-zv-line flex items-center justify-between gap-2 shrink-0 z-20">
+        <div className="flex items-center gap-2 min-w-0">
           <button
             type="button"
             onClick={toggleStudioFileTree}
-            className="p-1.5 rounded-md hover:bg-zv-hover text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
+            className={`size-7 rounded-md flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
+              isFileTreeOpen
+                ? 'bg-zv-raised text-zv-primary border border-zv-line'
+                : 'text-zv-muted hover:bg-zv-hover hover:text-zv-primary'
+            }`}
             title={isFileTreeOpen ? 'Collapse File Tree' : 'Expand File Tree'}
           >
             {isFileTreeOpen ? <IconLayoutSidebarLeftCollapse size={15} /> : <IconLayoutSidebar size={15} />}
           </button>
-
-          <div className="flex items-center gap-1.5 font-semibold text-[13px] text-zv-primary tracking-tight shrink-0">
-            <span className="size-2 rounded-full bg-zv-success animate-pulse shadow-[0_0_8px_rgba(16,185,129,0.6)]" />
-            <span>Zavorth Studio</span>
-          </div>
-
-          <span className="text-zv-muted text-[11px] shrink-0">/</span>
 
           <div className="flex items-center gap-1.5 min-w-0 bg-zv-raised/70 px-2 py-0.5 rounded-md border border-zv-line">
             <FileTypeIcon fileName={activeTab.name} extension={activeTab.language} size={13} />
             <span className="font-medium text-[11.5px] text-zv-primary truncate max-w-[140px]">
               {activeTab.name}
             </span>
-
             {activeTab.isDirty && (
-              <span className="size-1.5 rounded-full bg-zv-success shrink-0 animate-pulse" title={t('files.unsavedChanges')} />
+              <span className="size-1.5 rounded-full bg-zv-success-solid shrink-0 animate-pulse" title={t('files.unsavedChanges')} />
             )}
-
-            <span className="rounded px-1.5 py-0.2 font-mono text-[9px] bg-zv-sunken/80 border border-zv-line text-zv-muted shrink-0">
-              Rev #{activeTab.revision}
+            <span className="rounded px-1 py-0.5 font-mono text-[9px] bg-zv-sunken text-zv-muted shrink-0">
+              {t('studio.revisionShort', { rev: activeTab.revision })}
             </span>
           </div>
         </div>
@@ -443,8 +446,194 @@ export const ZavorthStudioPane: React.FC = () => {
           </button>
         </div>
 
-        {/* Right: Actions (Copy, Save, Export) */}
+        {/* Right: Device Selector, Analytical Surfaces Menu, Marginalia, Save, Export */}
         <div className="flex items-center gap-1 shrink-0">
+          {(viewMode === 'canvas' || viewMode === 'pins') && (
+            <div className="flex items-center gap-0.5 bg-zv-sunken p-0.5 rounded-md border border-zv-line mr-1">
+              <button
+                type="button"
+                data-testid="studio-viewport-desktop"
+                onClick={() => setStudioViewport('desktop')}
+                className={`size-6 rounded flex items-center justify-center transition-colors cursor-pointer ${
+                  viewport === 'desktop'
+                    ? 'bg-zv-raised text-zv-primary shadow-xs'
+                    : 'text-zv-muted hover:text-zv-primary'
+                }`}
+                title="Desktop"
+              >
+                <IconDeviceDesktop size={13} />
+              </button>
+              <button
+                type="button"
+                data-testid="studio-viewport-ipad"
+                onClick={() => setStudioViewport('ipad-air')}
+                className={`size-6 rounded flex items-center justify-center transition-colors cursor-pointer ${
+                  viewport === 'ipad-air'
+                    ? 'bg-zv-raised text-zv-primary shadow-xs'
+                    : 'text-zv-muted hover:text-zv-primary'
+                }`}
+                title="iPad Air"
+              >
+                <IconDeviceTablet size={13} />
+              </button>
+              <button
+                type="button"
+                data-testid="studio-viewport-iphone"
+                onClick={() => setStudioViewport('iphone-17-pro')}
+                className={`size-6 rounded flex items-center justify-center transition-colors cursor-pointer ${
+                  viewport === 'iphone-17-pro'
+                    ? 'bg-zv-raised text-zv-primary shadow-xs'
+                    : 'text-zv-muted hover:text-zv-primary'
+                }`}
+                title="iPhone 17 Pro"
+              >
+                <IconDeviceMobile size={13} />
+              </button>
+              <button
+                type="button"
+                data-testid="studio-viewport-galaxy"
+                onClick={() => setStudioViewport('galaxy-s26-ultra')}
+                className={`px-1.5 h-6 rounded flex items-center justify-center font-mono text-[9.5px] transition-colors cursor-pointer ${
+                  viewport === 'galaxy-s26-ultra'
+                    ? 'bg-zv-raised text-zv-primary font-semibold shadow-xs'
+                    : 'text-zv-muted hover:text-zv-primary'
+                }`}
+                title="Galaxy S26 Ultra"
+              >
+                S26
+              </button>
+            </div>
+          )}
+
+          {/* Analytical Surfaces Popover Menu */}
+          <div className="relative" ref={toolsRef}>
+            <button
+              type="button"
+              data-testid="studio-tools-menu-btn"
+              onClick={() => setIsToolsMenuOpen((prev) => !prev)}
+              className={`size-7 rounded-md flex items-center justify-center transition-colors cursor-pointer ${
+                ['critique', 'pins', 'tokens', 'variants', 'nodemap', 'logs'].includes(viewMode) ||
+                isToolsMenuOpen
+                  ? 'bg-zv-raised text-zv-primary border border-zv-line'
+                  : 'text-zv-muted hover:bg-zv-hover hover:text-zv-primary'
+              }`}
+              title="Studio Surfaces & Diagnostics"
+            >
+              <IconLayoutGrid size={14} />
+            </button>
+
+            {isToolsMenuOpen && (
+              <div className="absolute right-0 top-8 z-50 flex w-56 flex-col rounded-xl border border-zv-line bg-zv-raised p-1.5 text-[11.5px] shadow-zv-lg backdrop-blur-xl animate-in fade-in zoom-in-95 duration-100">
+                <button
+                  type="button"
+                  data-testid="studio-mode-critique"
+                  onClick={() => {
+                    $studioViewMode.set('critique');
+                    setIsToolsMenuOpen(false);
+                  }}
+                  className="flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover cursor-pointer"
+                >
+                  <span className="flex items-center gap-2">
+                    <IconShieldCheck size={13} className="text-zv-success" />
+                    <span>WCAG 2.2 AA</span>
+                  </span>
+                  <span className="rounded bg-zv-success-soft text-zv-success px-1.5 py-0.5 font-mono text-[9.5px]">
+                    {a11yScore}%
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="studio-mode-pins"
+                  onClick={() => {
+                    $studioViewMode.set('pins');
+                    setIsToolsMenuOpen(false);
+                  }}
+                  className="flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover cursor-pointer"
+                >
+                  <span className="flex items-center gap-2">
+                    <IconPin size={13} className="text-zv-warning" />
+                    <span>Design Pins</span>
+                  </span>
+                  <span className="rounded bg-zv-warning-soft text-zv-warning px-1.5 py-0.5 font-mono text-[9.5px]">
+                    {pins.length}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="studio-mode-tokens"
+                  onClick={() => {
+                    $studioViewMode.set('tokens');
+                    setIsToolsMenuOpen(false);
+                  }}
+                  className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover cursor-pointer"
+                >
+                  <IconPalette size={13} className="text-zv-violet" />
+                  <span>{t('sidebar.sort.tokens')}</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="studio-mode-variants"
+                  onClick={() => {
+                    $studioViewMode.set('variants');
+                    setIsToolsMenuOpen(false);
+                  }}
+                  className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover cursor-pointer"
+                >
+                  <IconDeviceDesktop size={13} className="text-zv-info" />
+                  <span>Multi-Device Variants</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="studio-mode-nodemap"
+                  onClick={() => {
+                    $studioViewMode.set('nodemap');
+                    setIsToolsMenuOpen(false);
+                  }}
+                  className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover cursor-pointer"
+                >
+                  <IconNetwork size={13} className="text-zv-accent" />
+                  <span>2D Mesh</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="studio-mode-logs"
+                  onClick={() => {
+                    $studioViewMode.set('logs');
+                    setIsToolsMenuOpen(false);
+                  }}
+                  className="flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover cursor-pointer"
+                >
+                  <span className="flex items-center gap-2">
+                    <IconTerminal2 size={13} className="text-zv-success" />
+                    <span>Runtime Logs</span>
+                  </span>
+                  <span className="rounded bg-zv-sunken text-zv-muted px-1.5 py-0.5 font-mono text-[9.5px]">
+                    {logs.length}
+                  </span>
+                </button>
+              </div>
+            )}
+          </div>
+
+          <button
+            type="button"
+            data-testid="studio-marginalia-toggle"
+            onClick={() => setIsMarginaliaOpen((prev) => !prev)}
+            className={`size-7 rounded-md flex items-center justify-center relative transition-colors cursor-pointer ${
+              isMarginaliaOpen
+                ? 'bg-zv-info-soft text-zv-info'
+                : 'text-zv-muted hover:bg-zv-hover hover:text-zv-primary'
+            }`}
+            title={t('studio.marginalia.title')}
+          >
+            <IconMessagePlus size={14} />
+            {marginaliaNotes.length > 0 && (
+              <span className="absolute -top-0.5 -right-0.5 size-3.5 rounded-full bg-zv-info text-zv-canvas font-mono text-[8.5px] font-bold flex items-center justify-center">
+                {marginaliaNotes.length}
+              </span>
+            )}
+          </button>
+
           <button
             type="button"
             onClick={handleCopyCode}
@@ -461,7 +650,7 @@ export const ZavorthStudioPane: React.FC = () => {
             className={`flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium border transition-colors cursor-pointer ${
               activeTab.isDirty
                 ? 'bg-zv-accent text-white border-transparent hover:opacity-90 shadow-xs'
-                : 'bg-transparent text-zv-muted border-transparent opacity-60 cursor-default'
+                : 'bg-transparent text-zv-muted border-transparent opacity-50 cursor-default'
             }`}
             title={t('files.saveFile')}
           >
@@ -531,174 +720,7 @@ export const ZavorthStudioPane: React.FC = () => {
         </div>
       </header>
 
-      {/* 2. ANALYTICAL GOVERNANCE & MULTI-SURFACE SUB-BAR */}
-      <div className="h-9 px-3 bg-zv-sunken/40 border-b border-zv-line flex items-center justify-between shrink-0 text-[11px]">
-        <div className="flex items-center gap-1">
-          <span className="text-zv-muted text-[10.5px] font-semibold uppercase tracking-wider mr-1">
-            Surfaces:
-          </span>
-
-          <button
-            type="button"
-            data-testid="studio-mode-critique"
-            onClick={() => $studioViewMode.set('critique')}
-            className={`flex items-center gap-1.5 px-2 py-0.5 rounded-md transition-all cursor-pointer ${
-              viewMode === 'critique'
-                ? 'bg-zv-raised text-zv-primary font-semibold border border-zv-line shadow-xs'
-                : 'text-zv-muted hover:text-zv-primary'
-            }`}
-          >
-            <IconShieldCheck size={13} className="text-zv-success" />
-            <span>WCAG 2.2</span>
-            <span className="rounded bg-zv-success-soft text-zv-success border border-zv-line-success/20 px-1 font-mono text-[9.5px]">
-              {a11yScore}%
-            </span>
-          </button>
-
-          <button
-            type="button"
-            data-testid="studio-mode-pins"
-            onClick={() => $studioViewMode.set('pins')}
-            className={`flex items-center gap-1.5 px-2 py-0.5 rounded-md transition-all cursor-pointer ${
-              viewMode === 'pins'
-                ? 'bg-zv-raised text-zv-primary font-semibold border border-zv-line shadow-xs'
-                : 'text-zv-muted hover:text-zv-primary'
-            }`}
-          >
-            <IconPin size={13} className="text-zv-warning" />
-            <span>Pins</span>
-            <span className="rounded bg-zv-warning-soft text-zv-warning border border-zv-line-warning/20 px-1 font-mono text-[9.5px]">
-              {pins.length}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            data-testid="studio-mode-tokens"
-            onClick={() => $studioViewMode.set('tokens')}
-            className={`flex items-center gap-1.5 px-2 py-0.5 rounded-md transition-all cursor-pointer ${
-              viewMode === 'tokens'
-                ? 'bg-zv-raised text-zv-primary font-semibold border border-zv-line shadow-xs'
-                : 'text-zv-muted hover:text-zv-primary'
-            }`}
-          >
-            <IconPalette size={13} className="text-zv-violet" />
-            <span>{t('sidebar.sort.tokens')}</span>
-          </button>
-
-          <button
-            type="button"
-            data-testid="studio-mode-variants"
-            onClick={() => $studioViewMode.set('variants')}
-            className={`flex items-center gap-1.5 px-2 py-0.5 rounded-md transition-all cursor-pointer ${
-              viewMode === 'variants'
-                ? 'bg-zv-raised text-zv-primary font-semibold border border-zv-line shadow-xs'
-                : 'text-zv-muted hover:text-zv-primary'
-            }`}
-          >
-            <IconDeviceDesktop size={13} className="text-zv-info" />
-            <span>Variants</span>
-          </button>
-
-          <button
-            type="button"
-            data-testid="studio-mode-nodemap"
-            onClick={() => $studioViewMode.set('nodemap')}
-            className={`flex items-center gap-1.5 px-2 py-0.5 rounded-md transition-all cursor-pointer ${
-              viewMode === 'nodemap'
-                ? 'bg-zv-raised text-zv-primary font-semibold border border-zv-line shadow-xs'
-                : 'text-zv-muted hover:text-zv-primary'
-            }`}
-          >
-            <IconNetwork size={13} className="text-zv-accent" />
-            <span>2D Mesh</span>
-          </button>
-
-          <button
-            type="button"
-            data-testid="studio-mode-logs"
-            onClick={() => $studioViewMode.set('logs')}
-            className={`flex items-center gap-1.5 px-2 py-0.5 rounded-md transition-all cursor-pointer ${
-              viewMode === 'logs'
-                ? 'bg-zv-raised text-zv-primary font-semibold border border-zv-line shadow-xs'
-                : 'text-zv-muted hover:text-zv-primary'
-            }`}
-          >
-            <IconTerminal2 size={13} className="text-zv-success" />
-            <span>Logs</span>
-            <span className="rounded bg-zv-sunken text-zv-muted border border-zv-line px-1 font-mono text-[9.5px]">
-              {logs.length}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            data-testid="studio-marginalia-toggle"
-            onClick={() => setIsMarginaliaOpen((prev) => !prev)}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md transition-all cursor-pointer whitespace-nowrap ${
-              isMarginaliaOpen
-                ? 'bg-zv-info-soft text-zv-info font-semibold'
-                : 'text-zv-muted hover:text-zv-primary'
-            }`}
-            title={t('studio.marginalia.title')}
-          >
-            <IconMessagePlus size={13} />
-            {marginaliaNotes.length > 0 && (
-              <span className="rounded bg-zv-sunken text-zv-muted border border-zv-line px-1 font-mono text-[9.5px]">
-                {marginaliaNotes.length}
-              </span>
-            )}
-          </button>
-        </div>
-
-        {/* Right: Scale & Viewport indicators */}
-        <div className="flex items-center gap-2">
-          {viewMode === 'canvas' && (
-            <div className="flex items-center gap-1 bg-zv-sunken p-0.5 rounded border border-zv-line">
-              {(['iphone-17-pro', 'ipad-air', 'desktop'] as const).map((dev) => (
-                <button
-                  key={dev}
-                  type="button"
-                  onClick={() => setStudioViewport(dev)}
-                  className={`px-1.5 py-0.5 rounded text-[10px] font-mono capitalize transition-all cursor-pointer ${
-                    viewport === dev
-                      ? 'bg-zv-accent text-white font-semibold'
-                      : 'text-zv-muted hover:text-zv-primary'
-                  }`}
-                >
-                  {dev === 'iphone-17-pro' ? 'Mobile' : dev === 'ipad-air' ? 'Tablet' : 'Desktop'}
-                </button>
-              ))}
-            </div>
-          )}
-
-          <div className="flex items-center gap-1 bg-zv-sunken p-0.5 rounded border border-zv-line">
-            <button
-              type="button"
-              onClick={() => setStudioScale(scale - 10)}
-              disabled={scale <= 50}
-              className="p-0.5 rounded hover:bg-zv-hover text-zv-muted hover:text-zv-primary disabled:opacity-40"
-              title={t('commandPalette.action.zoomOut')}
-            >
-              <IconZoomOut size={12} />
-            </button>
-            <span className="text-[10px] font-mono px-1 min-w-[32px] text-center text-zv-primary">
-              {scale}%
-            </span>
-            <button
-              type="button"
-              onClick={() => setStudioScale(scale + 10)}
-              disabled={scale >= 150}
-              className="p-0.5 rounded hover:bg-zv-hover text-zv-muted hover:text-zv-primary disabled:opacity-40"
-              title={t('commandPalette.action.zoomIn')}
-            >
-              <IconZoomIn size={12} />
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* 3. ZERO-TOKEN NOTICE */}
+      {/* 2. ZERO-TOKEN NOTICE */}
       {lastEditNotice && (
         <div className="h-7 px-3 bg-zv-success-soft border-b border-zv-line-success/20 text-zv-success flex items-center justify-between text-[11px] font-mono animate-in slide-in-from-top-1 duration-200 shrink-0">
           <div className="flex items-center gap-2">
@@ -757,7 +779,7 @@ export const ZavorthStudioPane: React.FC = () => {
       </div>
 
       {/* 5. WORKBENCH BODY: COLLAPSIBLE FILE EXPLORER + MAIN SURFACE */}
-      <div className="flex-1 flex min-h-0 overflow-hidden">
+      <div className="relative flex-1 flex min-h-0 overflow-hidden">
         {/* Collapsible File Explorer */}
         {isFileTreeOpen && (
           <aside className="w-56 border-r border-zv-line bg-zv-raised/60 flex flex-col shrink-0">
@@ -833,9 +855,11 @@ export const ZavorthStudioPane: React.FC = () => {
                 className={`transition-all duration-300 overflow-hidden relative z-10 flex flex-col ${
                   viewport === 'iphone-17-pro'
                     ? 'w-[340px] h-[640px] rounded-[42px] bg-black border-[4px] border-zv-line p-3 shadow-2xl'
+                    : viewport === 'galaxy-s26-ultra'
+                    ? 'w-[356px] h-[660px] rounded-[24px] bg-black border-[3px] border-zv-line-strong p-2.5 shadow-2xl'
                     : viewport === 'ipad-air'
                     ? 'w-[520px] h-[640px] rounded-[26px] bg-black border-[4px] border-zv-line p-2.5 shadow-2xl'
-                    : 'w-full h-full rounded-xl bg-black border border-white/10 shadow-zv-lg'
+                    : 'w-full h-full rounded-xl bg-black border border-zv-line shadow-zv-lg'
                 }`}
                 style={{
                   transform: `scale(${scale / 100})`,
@@ -847,6 +871,12 @@ export const ZavorthStudioPane: React.FC = () => {
                     <div className="h-4 w-24 rounded-full bg-zv-sunken border border-zv-line flex items-center justify-end px-2">
                       <div className="size-2 rounded-full bg-zv-violet" />
                     </div>
+                  </div>
+                )}
+
+                {viewport === 'galaxy-s26-ultra' && (
+                  <div className="relative mb-1.5 flex h-4 items-center justify-center shrink-0">
+                    <div className="size-2.5 rounded-full bg-zv-sunken border border-zv-line" />
                   </div>
                 )}
 
@@ -1011,7 +1041,11 @@ export const ZavorthStudioPane: React.FC = () => {
             />
           )}
         </div>
-        {isMarginaliaOpen && <MarginaliaGutter />}
+        {isMarginaliaOpen && (
+          <div className="absolute right-0 top-0 bottom-0 z-30 flex shadow-zv-lg">
+            <MarginaliaGutter />
+          </div>
+        )}
       </div>
     </div>
   );

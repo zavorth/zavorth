@@ -397,7 +397,7 @@ export const $studioSpatialNodes = atom<readonly StudioSpatialNode[]>(INITIAL_SP
 export const $studioTokens = atom<readonly StudioTokenItem[]>(INITIAL_TOKENS);
 export const $studioLastEditNotice = atom<string | null>(null);
 export const $studioScale = atom<number>(100);
-export const $studioIsFileTreeOpen = atom<boolean>(true);
+export const $studioIsFileTreeOpen = atom<boolean>(false);
 
 let noticeTimer: ReturnType<typeof setTimeout> | null = null;
 

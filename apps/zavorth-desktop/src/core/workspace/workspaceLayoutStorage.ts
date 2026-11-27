@@ -16,7 +16,7 @@ export interface WorkspaceLayoutState {
 const STORAGE_KEY = 'zavorth:workspace:layout';
 
 export const MIN_PANE_WIDTH = 240;
-export const MAX_PANE_WIDTH = 920;
+export const MAX_PANE_WIDTH = 1040;
 
 export const MIN_SIDEBAR_WIDTH = 180;
 export const MAX_SIDEBAR_WIDTH = 420;
@@ -227,7 +227,17 @@ export function toggleRightPane(): void {
 }
 
 export function openRightPaneTab(tab: RightRailTab): void {
-  updateLayout({ rightPanelTab: validateTab(tab), isRightPaneOpen: true });
+  const validated = validateTab(tab);
+  const current = $workspaceLayout.get();
+  const nextWidth =
+    validated === 'studio' && current.rightPaneWidth < 720
+      ? 760
+      : current.rightPaneWidth;
+  updateLayout({
+    rightPanelTab: validated,
+    isRightPaneOpen: true,
+    rightPaneWidth: nextWidth,
+  });
 }
 
 export function closeRightPane(): void {
