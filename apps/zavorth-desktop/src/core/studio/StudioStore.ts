@@ -1,4 +1,6 @@
 import { atom } from 'nanostores';
+import { getWorkspaceGatewayPort } from '../gateway/IWorkspaceGatewayPort.js';
+import type { GhostStreamerState } from '../workbench/GhostStreamerState.js';
 import type {
   StudioViewMode,
   StudioViewportDevice,
@@ -398,6 +400,11 @@ export const $studioTokens = atom<readonly StudioTokenItem[]>(INITIAL_TOKENS);
 export const $studioLastEditNotice = atom<string | null>(null);
 export const $studioScale = atom<number>(100);
 export const $studioIsFileTreeOpen = atom<boolean>(false);
+export const $studioGhostStreamer = atom<GhostStreamerState | null>(null);
+
+export function setStudioGhostStreamer(state: GhostStreamerState | null): void {
+  $studioGhostStreamer.set(state);
+}
 
 let noticeTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -594,6 +601,12 @@ export function saveStudioTab(tabId: string): void {
   const currentTabs = $studioOpenTabs.get();
   const tab = currentTabs.find((t) => t.id === tabId);
   if (!tab) return;
+
+  void getWorkspaceGatewayPort()
+    .writeWorkspaceFile(tab.path, tab.content)
+    .catch(() => {
+      // Gateway may be offline in standalone preview mode; keep local revision state.
+    });
 
   $studioOpenTabs.set(
     currentTabs.map((t) => {

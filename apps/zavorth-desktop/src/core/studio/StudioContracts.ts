@@ -20,7 +20,8 @@ export type StudioViewMode =
   | 'tokens'
   | 'variants'
   | 'nodemap'
-  | 'logs';
+  | 'logs'
+  | 'marginalia';
 
 export type StudioViewportDevice = 'desktop' | 'ipad-air' | 'iphone-17-pro' | 'galaxy-s26-ultra';
 

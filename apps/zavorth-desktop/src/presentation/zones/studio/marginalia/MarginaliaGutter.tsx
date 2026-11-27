@@ -10,7 +10,11 @@ import {
 } from '@/core/studio/marginalia/studioMarginaliaStore';
 import { MarginaliaCard } from './MarginaliaCard';
 
-export const MarginaliaGutter: React.FC = () => {
+export interface MarginaliaGutterProps {
+  readonly fullWidth?: boolean;
+}
+
+export const MarginaliaGutter: React.FC<MarginaliaGutterProps> = ({ fullWidth = false }) => {
   const notes = useStore($marginaliaNotes);
   const activeAnchor = useStore($activeAnchor);
   const activeId = useStore($activeMarginaliaId);
@@ -36,7 +40,11 @@ export const MarginaliaGutter: React.FC = () => {
   return (
     <aside
       data-testid="marginalia-gutter"
-      className="flex flex-col w-72 shrink-0 border-l border-zv-line bg-zv-canvas p-3 overflow-hidden"
+      className={`flex flex-col bg-zv-canvas overflow-hidden ${
+        fullWidth
+          ? 'flex-1 w-full p-5 max-w-2xl mx-auto'
+          : 'w-72 shrink-0 border-l border-zv-line p-3'
+      }`}
     >
       <div className="flex items-center justify-between pb-3 border-b border-zv-line">
         <div className="flex items-center gap-2">
