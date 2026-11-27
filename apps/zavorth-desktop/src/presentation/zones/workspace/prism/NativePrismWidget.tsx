@@ -14,7 +14,6 @@ import {
   IconMinus,
   IconRotateClockwise,
   IconSearch,
-  IconSelector,
   IconX,
 } from '@tabler/icons-react';
 import { useTranslator } from '@zavorth/ui';
@@ -510,16 +509,11 @@ const DataTableRenderer: React.FC<ChoiceRendererProps> = ({ widget, onSendIntent
   return (
     <div className="flex flex-col gap-2.5 p-4">
       <div className="flex items-center justify-between gap-2 pr-24">
-        <div className="flex items-center gap-2 min-w-0">
-          <div className="truncate text-[13px] font-semibold text-zv-primary">{widget.title}</div>
-          <span className="rounded-full border border-zv-line-subtle bg-zv-sunken px-2 py-0.5 font-mono text-[10px] text-zv-muted shrink-0">
-            {filteredRows.length}
-          </span>
-        </div>
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="truncate text-[13px] font-medium text-zv-primary">{widget.title}</div>
+        <div className="flex items-center gap-1 shrink-0">
           {searchable && (
-            <div className="flex items-center gap-1.5 rounded-lg border border-zv-line-subtle bg-zv-sunken/70 px-2.5 py-1">
-              <IconSearch size={12} className="shrink-0 text-zv-muted" />
+            <div className="flex items-center gap-1.5 rounded-lg border border-zv-line-subtle/70 bg-zv-sunken/50 px-2 py-1">
+              <IconSearch size={11} className="shrink-0 text-zv-muted" />
               <input
                 type="text"
                 value={searchQuery}
@@ -529,7 +523,7 @@ const DataTableRenderer: React.FC<ChoiceRendererProps> = ({ widget, onSendIntent
                 }}
                 placeholder={t('common.search')}
                 aria-label={t('common.search')}
-                className="w-28 bg-transparent text-[12px] text-zv-primary placeholder:text-zv-muted focus:outline-none"
+                className="w-24 bg-transparent text-[11.5px] text-zv-primary placeholder:text-zv-muted focus:outline-none"
               />
               {searchQuery && (
                 <button
@@ -541,7 +535,7 @@ const DataTableRenderer: React.FC<ChoiceRendererProps> = ({ widget, onSendIntent
                   }}
                   className="text-zv-muted hover:text-zv-primary cursor-pointer"
                 >
-                  <IconX size={12} />
+                  <IconX size={11} />
                 </button>
               )}
             </div>
@@ -549,11 +543,11 @@ const DataTableRenderer: React.FC<ChoiceRendererProps> = ({ widget, onSendIntent
           <button
             type="button"
             onClick={handleCopyCsv}
-            title="CSV"
-            className="flex items-center gap-1 rounded-lg border border-zv-line-subtle bg-zv-sunken/70 px-2 py-1 text-[11px] font-mono text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+            title="Copy CSV"
+            aria-label="Copy CSV"
+            className="size-7 rounded-lg flex items-center justify-center text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
           >
             {copiedCsv ? <IconCheck size={12} className="text-zv-success" /> : <IconCopy size={12} />}
-            <span>CSV</span>
           </button>
         </div>
       </div>
@@ -578,11 +572,8 @@ const DataTableRenderer: React.FC<ChoiceRendererProps> = ({ widget, onSendIntent
                   >
                     <span className="inline-flex items-center gap-1">
                       <span>{col.label}</span>
-                      {isSorted ? (
-                        sortAsc ? <IconChevronUp size={12} className="text-zv-accent" /> : <IconChevronDown size={12} className="text-zv-accent" />
-                      ) : (
-                        <IconSelector size={11} className="text-zv-muted/50" />
-                      )}
+                      {isSorted &&
+                        (sortAsc ? <IconChevronUp size={11} className="text-zv-primary" /> : <IconChevronDown size={11} className="text-zv-primary" />)}
                     </span>
                   </th>
                 );
@@ -1286,36 +1277,31 @@ const QuizRenderer: React.FC<ChoiceRendererProps> = ({ widget, onSendIntent }) =
 
   return (
     <div className="flex flex-col gap-3 p-4" data-testid="native-prism-quiz">
-      <div className="flex items-center justify-between gap-2 pr-24">
-        <div className="truncate text-[13px] font-semibold text-zv-primary">{widget.title}</div>
-        <div className="flex items-center gap-1.5 font-mono text-[10.5px] text-zv-muted shrink-0">
-          <span className="rounded-full border border-zv-line-subtle bg-zv-sunken px-2 py-0.5 text-zv-primary">
-            {currentIdx + 1} / {questions.length}
-          </span>
-          <span className="rounded-full border border-zv-line-success/30 bg-zv-success-soft px-2 py-0.5 text-zv-success">
-            {score}/{questions.length}
-          </span>
-        </div>
+      <div className="flex items-center justify-between gap-3 pr-28">
+        <div className="truncate text-[12.5px] font-medium text-zv-secondary">{widget.title}</div>
+        <span className="font-mono text-[11px] text-zv-muted shrink-0">
+          {currentIdx + 1} / {questions.length}
+        </span>
       </div>
 
-      {/* Step progress dots */}
+      {/* Subtle hairline step progress */}
       <div className="flex items-center gap-1">
         {questions.map((q, idx) => {
           const ans = answers[q.id];
           const tone = !ans
-            ? idx === currentIdx
-              ? 'bg-zv-primary'
-              : 'bg-zv-line'
+            ? idx <= currentIdx
+              ? 'bg-zv-primary/70'
+              : 'bg-zv-line-subtle'
             : ans === q.correctId
-              ? 'bg-zv-success-solid'
-              : 'bg-zv-danger-solid';
-          return <span key={q.id} className={`h-1 flex-1 rounded-full transition-colors ${tone}`} />;
+              ? 'bg-zv-success-solid/80'
+              : 'bg-zv-danger-solid/80';
+          return <span key={q.id} className={`h-0.5 flex-1 rounded-full transition-colors ${tone}`} />;
         })}
       </div>
 
       {showSummary ? (
-        <div className="rounded-xl border border-zv-line-subtle bg-zv-sunken/60 p-4 text-center flex flex-col items-center gap-2">
-          <div className="font-mono text-2xl font-bold text-zv-primary">
+        <div className="py-4 text-center flex flex-col items-center gap-2">
+          <div className="font-mono text-2xl font-semibold text-zv-primary">
             {score} / {questions.length}
           </div>
           <div className="text-[12px] text-zv-muted">
@@ -1324,7 +1310,7 @@ const QuizRenderer: React.FC<ChoiceRendererProps> = ({ widget, onSendIntent }) =
           <button
             type="button"
             onClick={handleReset}
-            className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-zv-line bg-zv-raised px-3 py-1 text-[11.5px] font-medium text-zv-primary hover:bg-zv-hover cursor-pointer"
+            className="mt-1 inline-flex items-center gap-1.5 rounded-lg border border-zv-line bg-zv-sunken px-3 py-1 text-[11.5px] font-medium text-zv-primary hover:bg-zv-hover cursor-pointer"
           >
             <IconRotateClockwise size={12} />
             <span>{t('action.retry')}</span>
@@ -1332,7 +1318,7 @@ const QuizRenderer: React.FC<ChoiceRendererProps> = ({ widget, onSendIntent }) =
         </div>
       ) : currentQ ? (
         <>
-          <div className="text-[13.5px] font-medium text-zv-primary leading-snug">
+          <div className="text-[14px] font-medium text-zv-primary leading-snug">
             {currentQ.question}
           </div>
 
@@ -1341,16 +1327,16 @@ const QuizRenderer: React.FC<ChoiceRendererProps> = ({ widget, onSendIntent }) =
               const isThisSelected = selectedId === opt.id;
               const isCorrectOption = opt.id === currentQ.correctId;
               let cardClass =
-                'border-zv-line-subtle/70 bg-zv-sunken/30 text-zv-secondary hover:bg-zv-hover/70 hover:text-zv-primary';
-              let badgeClass = 'border border-zv-line-subtle bg-zv-sunken text-zv-muted';
+                'border-zv-line-subtle/60 bg-transparent text-zv-secondary hover:bg-zv-hover/50 hover:text-zv-primary';
+              let badgeClass = 'text-zv-muted';
 
               if (isAnswered) {
                 if (isCorrectOption) {
-                  cardClass = 'border-zv-line-success/50 bg-zv-success-soft/60 text-zv-primary';
-                  badgeClass = 'bg-zv-success-solid text-white border-transparent';
+                  cardClass = 'border-zv-line-success/40 bg-zv-success-soft/35 text-zv-primary';
+                  badgeClass = 'text-zv-success';
                 } else if (isThisSelected) {
-                  cardClass = 'border-zv-line-danger/50 bg-zv-danger-soft/60 text-zv-primary';
-                  badgeClass = 'bg-zv-danger-solid text-white border-transparent';
+                  cardClass = 'border-zv-line-danger/40 bg-zv-danger-soft/35 text-zv-primary';
+                  badgeClass = 'text-zv-danger';
                 }
               }
 
@@ -1360,29 +1346,29 @@ const QuizRenderer: React.FC<ChoiceRendererProps> = ({ widget, onSendIntent }) =
                   type="button"
                   disabled={isAnswered}
                   onClick={() => handleSelectOption(opt.id)}
-                  className={`flex w-full items-center gap-2.5 rounded-xl border px-3 py-2 text-left transition-colors ${
+                  className={`flex w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-left transition-colors ${
                     isAnswered ? 'cursor-default' : 'cursor-pointer'
                   } ${cardClass}`}
                 >
                   <span
-                    className={`flex size-5 shrink-0 items-center justify-center rounded-md font-mono text-[10px] font-bold ${badgeClass}`}
+                    className={`flex size-4 shrink-0 items-center justify-center font-mono text-[11px] font-medium ${badgeClass}`}
                   >
                     {isAnswered && isCorrectOption ? (
-                      <IconCheck size={11} />
+                      <IconCheck size={13} />
                     ) : isAnswered && isThisSelected ? (
-                      <IconX size={11} />
+                      <IconX size={13} />
                     ) : (
                       opt.id
                     )}
                   </span>
-                  <span className="min-w-0 flex-1 text-[12.5px] font-medium">{opt.title}</span>
+                  <span className="min-w-0 flex-1 text-[13px]">{opt.title}</span>
                 </button>
               );
             })}
           </div>
 
           {isAnswered && currentQ.explanation && (
-            <div className="rounded-xl border border-zv-line-subtle bg-zv-sunken/60 px-3 py-2 text-[11.5px] text-zv-secondary leading-relaxed">
+            <div className="text-[12px] text-zv-muted leading-relaxed pt-0.5">
               {currentQ.explanation}
             </div>
           )}
@@ -1392,7 +1378,7 @@ const QuizRenderer: React.FC<ChoiceRendererProps> = ({ widget, onSendIntent }) =
               type="button"
               disabled={currentIdx === 0}
               onClick={() => setCurrentIdx((i) => Math.max(0, i - 1))}
-              className="inline-flex items-center gap-1 rounded-full border border-zv-line-subtle bg-zv-sunken px-2.5 py-1 text-[11px] text-zv-secondary disabled:opacity-40 hover:bg-zv-hover cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11.5px] text-zv-muted disabled:opacity-35 hover:text-zv-primary hover:bg-zv-hover cursor-pointer"
             >
               <IconChevronLeft size={12} />
               <span>{t('action.back')}</span>
@@ -1403,7 +1389,7 @@ const QuizRenderer: React.FC<ChoiceRendererProps> = ({ widget, onSendIntent }) =
                 type="button"
                 data-testid="prism-quiz-next"
                 onClick={() => setCurrentIdx((i) => Math.min(questions.length - 1, i + 1))}
-                className="inline-flex items-center gap-1 rounded-full bg-zv-primary px-3.5 py-1 text-[11.5px] font-semibold text-zv-canvas hover:opacity-90 cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-lg border border-zv-line bg-zv-raised px-3 py-1 text-[11.5px] font-medium text-zv-primary hover:bg-zv-hover cursor-pointer"
               >
                 <span>{t('action.forward')}</span>
                 <IconChevronRight size={12} />
@@ -1413,7 +1399,7 @@ const QuizRenderer: React.FC<ChoiceRendererProps> = ({ widget, onSendIntent }) =
                 type="button"
                 data-testid="prism-quiz-finish"
                 onClick={handleFinish}
-                className="inline-flex items-center gap-1 rounded-full bg-zv-primary px-3.5 py-1 text-[11.5px] font-semibold text-zv-canvas hover:opacity-90 cursor-pointer"
+                className="inline-flex items-center gap-1 rounded-lg border border-zv-line bg-zv-raised px-3 py-1 text-[11.5px] font-medium text-zv-primary hover:bg-zv-hover cursor-pointer"
               >
                 <span>{t('action.done')}</span>
               </button>

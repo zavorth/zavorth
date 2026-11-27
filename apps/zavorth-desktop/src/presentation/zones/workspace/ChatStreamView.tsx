@@ -1674,21 +1674,22 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
           </div>
         )}
 
-        {/* Floating Scroll to Bottom Pill: centered above bottom edge */}
-        {showJumpToBottom && (
-          <div className="absolute bottom-4 inset-x-0 flex justify-center pointer-events-none z-20">
-            <button
-              type="button"
-              onClick={scrollToBottom}
-              className="pointer-events-auto px-3.5 py-1.5 rounded-full bg-zv-overlay/95 backdrop-blur-md hover:bg-zv-hover border border-zv-line text-[11.5px] font-medium text-zv-primary shadow-zv-md flex items-center gap-1.5 transition-all cursor-pointer"
-              data-testid="jump-to-bottom"
-            >
-              <IconArrowDown size={12} stroke={1.8} />
-              <span>{t('chat.streaming.jumpingToBottom')}</span>
-            </button>
-          </div>
-        )}
+        {/* Floating Scroll to Bottom Button: pinned cleanly above composer */}
       </div>
+      {showJumpToBottom && (
+        <div className="pointer-events-none absolute bottom-2.5 inset-x-0 flex justify-center z-20">
+          <button
+            type="button"
+            onClick={scrollToBottom}
+            title={t('chat.streaming.jumpingToBottom')}
+            aria-label={t('chat.streaming.jumpingToBottom')}
+            className="pointer-events-auto size-8 rounded-full bg-zv-raised/95 backdrop-blur-md hover:bg-zv-hover border border-zv-line text-zv-secondary hover:text-zv-primary shadow-zv-md flex items-center justify-center transition-all cursor-pointer"
+            data-testid="jump-to-bottom"
+          >
+            <IconArrowDown size={14} stroke={1.8} />
+          </button>
+        </div>
+      )}
       {!isOpenRoom && !isLegacyGroup && rawMessages.length > 0 && (
         <TurnNavigator
           turns={userTurns}
