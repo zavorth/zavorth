@@ -954,7 +954,7 @@ export const ZavorthStudioPane: React.FC = () => {
           {/* B. CODE MODE */}
           {viewMode === 'code' && (
             <div className="relative flex-1 flex flex-col min-h-0 overflow-hidden">
-              <GhostCursorOverlay streamerState={ghostStreamer} />
+              <GhostCursorOverlay streamerState={ghostStreamer} topOffset={36} />
               <StudioCodeViewer
                 content={activeTab.content}
                 language={activeTab.language}
@@ -966,7 +966,7 @@ export const ZavorthStudioPane: React.FC = () => {
           {/* C. MARKDOWN DOCUMENT MODE */}
           {viewMode === 'document' && (
             <div className="relative flex-1 flex flex-col min-h-0 overflow-hidden">
-              <GhostCursorOverlay streamerState={ghostStreamer} />
+              <GhostCursorOverlay streamerState={ghostStreamer} topOffset={40} />
               <ZavorthGhostCursor
                 state={canvasGhostCursor?.agentKind === 'doc' ? canvasGhostCursor : undefined}
                 onRollback={() => rollbackStudioTab(activeTab.id)}

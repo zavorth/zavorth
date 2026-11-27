@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState, useLayoutEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { IconPointer } from '@tabler/icons-react';
+import { IconLocationFilled } from '@tabler/icons-react';
 import type {
   GhostCursorAction,
   ZavorthGhostCursorState,
@@ -195,12 +195,11 @@ export function ZavorthGhostCursor({
         data-agent-kind={state?.agentKind ?? 'ui'}
         aria-hidden="true"
       >
-        {/* Minimalist Vector Pointer - Frame-Locked Tip aligned at (0, 0) */}
+        {/* Classic Vector Pointer Arrow - Frame-Locked Tip aligned at (0, 0) */}
         <div className="relative flex items-center justify-center -translate-x-[2px] -translate-y-[2px]">
-          <IconPointer
+          <IconLocationFilled
             size={18}
-            stroke={2}
-            className="fill-zv-raised text-zv-primary drop-shadow-md shrink-0"
+            className="text-zv-primary -rotate-90 drop-shadow-md shrink-0"
           />
         </div>
 
