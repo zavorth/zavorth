@@ -24,8 +24,9 @@ import { WatchesPane } from './WatchesPane';
 import { $watchesList } from '@/core/watches/watchesStore';
 import { useTranslator } from '@zavorth/ui';
 import { TerminalPane } from './TerminalPane';
-import { $activeRailWidgetId } from '@/core/prism/widgetsStore';
+import { $activeRailWidgetId, $desktopWidgets } from '@/core/prism/widgetsStore';
 import { DesktopPrismWidgetHost } from './prism/DesktopPrismWidgetHost';
+import { NativePrismWidget, isNativePrismTemplate } from './prism/NativePrismWidget';
 import { ZavorthStudioPane } from '../studio/ZavorthStudioPane';
 import { openFileInStudio } from '@/core/studio/StudioStore';
 import { SessionDetailsCard } from './SessionDetailsCard';
@@ -473,6 +474,8 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
 }) => {
   const t = useTranslator();
   const activeRailWidgetId = useStore($activeRailWidgetId);
+  const desktopWidgets = useStore($desktopWidgets);
+  const activeRailWidget = activeRailWidgetId ? desktopWidgets[activeRailWidgetId] : undefined;
   const watches = useStore($watchesList);
   const [isTabMenuOpen, setIsTabMenuOpen] = useState(false);
   const tabMenuRef = useRef<HTMLDivElement | null>(null);
@@ -562,8 +565,12 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
         return <WatchesPane />;
       case 'widget':
         return (
-          <div className="flex-1 h-full overflow-hidden p-3 bg-zv-canvas">
-            {activeRailWidgetId ? (
+          <div className="flex-1 h-full overflow-y-auto p-3 bg-zv-canvas">
+            {activeRailWidget && !activeRailWidget.widgetCode && isNativePrismTemplate(activeRailWidget.template) ? (
+              <div className="rounded-2xl border border-zv-line/70 bg-transparent">
+                <NativePrismWidget widget={activeRailWidget} />
+              </div>
+            ) : activeRailWidgetId ? (
               <DesktopPrismWidgetHost widgetId={activeRailWidgetId} fullView={true} />
             ) : (
               <div className="h-full flex items-center justify-center text-zv-muted text-[12px]">

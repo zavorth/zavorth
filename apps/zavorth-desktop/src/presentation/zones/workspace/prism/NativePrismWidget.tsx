@@ -2,14 +2,12 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   IconArrowDownRight,
   IconArrowUpRight,
+  IconArrowsMaximize,
   IconChartBar,
   IconChartLine,
   IconCheck,
   IconChevronDown,
-  IconChevronLeft,
-  IconChevronRight,
   IconChevronUp,
-  IconCopy,
   IconMapPin,
   IconMinus,
   IconRotateClockwise,
@@ -18,13 +16,15 @@ import {
 } from '@tabler/icons-react';
 import { useTranslator } from '@zavorth/ui';
 import type { DesktopWidgetSpec } from '@/core/prism/contracts';
-import { setDesktopWidgetState } from '@/core/prism/widgetsStore';
+import { openWidgetInRail, setDesktopWidgetState } from '@/core/prism/widgetsStore';
+import { PrismBlockRenderer } from './PrismBlockRenderer';
 
 const NATIVE_PRISM_TEMPLATES = new Set<string>([
   'interactive-choice',
   'single-choice',
   'multi-choice',
   'quiz',
+  'ui-tree',
   'metric-card',
   'data-table',
   'timeline-view',
@@ -441,18 +441,17 @@ const DataTableRenderer: React.FC<ChoiceRendererProps> = ({ widget, onSendIntent
     () => parseTableColumns(report.columns, rows),
     [report.columns, rows],
   );
-  const searchable = report.searchable !== false;
+  const searchable = report.searchable === true || rows.length > 8;
   const paginationConfig = isRecord(report.pagination) ? report.pagination : undefined;
   const pageSize =
     paginationConfig && typeof paginationConfig.pageSize === 'number' && paginationConfig.pageSize > 0
       ? Math.floor(paginationConfig.pageSize)
-      : 6;
+      : 8;
 
   const [searchQuery, setSearchQuery] = useState('');
   const [sortKey, setSortKey] = useState<string>('');
   const [sortAsc, setSortAsc] = useState(true);
   const [page, setPage] = useState(1);
-  const [copiedCsv, setCopiedCsv] = useState(false);
 
   const filteredRows = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -496,65 +495,44 @@ const DataTableRenderer: React.FC<ChoiceRendererProps> = ({ widget, onSendIntent
     onSendIntent(`Selected item: ${String(label)}`);
   };
 
-  const handleCopyCsv = () => {
-    const header = columns.map((c) => `"${c.label.replace(/"/g, '""')}"`).join(',');
-    const body = filteredRows
-      .map((r) => columns.map((c) => `"${String(r[c.key] ?? '').replace(/"/g, '""')}"`).join(','))
-      .join('\n');
-    void navigator.clipboard.writeText(`${header}\n${body}`);
-    setCopiedCsv(true);
-    setTimeout(() => setCopiedCsv(false), 1800);
-  };
-
   return (
-    <div className="flex flex-col gap-2.5 p-4">
+    <div className="flex flex-col gap-2 px-4 py-3.5" data-testid="native-prism-data-table">
       <div className="flex items-center justify-between gap-2 pr-24">
         <div className="truncate text-[13px] font-medium text-zv-primary">{widget.title}</div>
-        <div className="flex items-center gap-1 shrink-0">
-          {searchable && (
-            <div className="flex items-center gap-1.5 rounded-lg border border-zv-line-subtle/70 bg-zv-sunken/50 px-2 py-1">
-              <IconSearch size={11} className="shrink-0 text-zv-muted" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
+        {searchable && (
+          <div className="flex items-center gap-1.5 rounded-lg border border-zv-line-subtle/70 bg-transparent px-2 py-1">
+            <IconSearch size={11} className="shrink-0 text-zv-muted" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setPage(1);
+              }}
+              placeholder={t('common.search')}
+              aria-label={t('common.search')}
+              className="w-24 bg-transparent text-[11.5px] text-zv-primary placeholder:text-zv-muted focus:outline-none"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                aria-label={t('action.clearSearch')}
+                onClick={() => {
+                  setSearchQuery('');
                   setPage(1);
                 }}
-                placeholder={t('common.search')}
-                aria-label={t('common.search')}
-                className="w-24 bg-transparent text-[11.5px] text-zv-primary placeholder:text-zv-muted focus:outline-none"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  aria-label={t('action.clearSearch')}
-                  onClick={() => {
-                    setSearchQuery('');
-                    setPage(1);
-                  }}
-                  className="text-zv-muted hover:text-zv-primary cursor-pointer"
-                >
-                  <IconX size={11} />
-                </button>
-              )}
-            </div>
-          )}
-          <button
-            type="button"
-            onClick={handleCopyCsv}
-            title="Copy CSV"
-            aria-label="Copy CSV"
-            className="size-7 rounded-lg flex items-center justify-center text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
-          >
-            {copiedCsv ? <IconCheck size={12} className="text-zv-success" /> : <IconCopy size={12} />}
-          </button>
-        </div>
+                className="text-zv-muted hover:text-zv-primary cursor-pointer"
+              >
+                <IconX size={11} />
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-zv-line-subtle bg-zv-sunken/40">
-        <table className="w-full border-collapse text-left text-[12px]">
-          <thead className="border-b border-zv-line-subtle bg-zv-overlay/60">
+      <div className="overflow-x-auto">
+        <table className="w-full border-collapse text-left text-[12.5px]">
+          <thead className="border-b border-zv-line/70">
             <tr>
               {columns.map((col) => {
                 const isSorted = sortKey === col.key;
@@ -884,28 +862,40 @@ const ChartViewRenderer: React.FC<{ readonly widget: DesktopWidgetSpec }> = ({ w
             </span>
           )}
         </div>
-        <div className="flex items-center gap-1 rounded-lg border border-zv-line-subtle bg-zv-sunken p-0.5 shrink-0">
+        <div className="flex items-center gap-1 shrink-0">
+          <div className="flex items-center gap-0.5 rounded-lg border border-zv-line-subtle bg-zv-sunken/40 p-0.5">
+            <button
+              type="button"
+              data-testid="prism-chart-mode-bar"
+              onClick={() => setChartMode('bar')}
+              className={`rounded-md p-1 transition-colors cursor-pointer ${
+                chartMode === 'bar' ? 'bg-zv-raised text-zv-primary shadow-xs' : 'text-zv-muted hover:text-zv-primary'
+              }`}
+              title="Bar"
+            >
+              <IconChartBar size={12} />
+            </button>
+            <button
+              type="button"
+              data-testid="prism-chart-mode-line"
+              onClick={() => setChartMode('line')}
+              className={`rounded-md p-1 transition-colors cursor-pointer ${
+                chartMode === 'line' ? 'bg-zv-raised text-zv-primary shadow-xs' : 'text-zv-muted hover:text-zv-primary'
+              }`}
+              title="Line"
+            >
+              <IconChartLine size={12} />
+            </button>
+          </div>
           <button
             type="button"
-            data-testid="prism-chart-mode-bar"
-            onClick={() => setChartMode('bar')}
-            className={`rounded-md p-1 transition-colors cursor-pointer ${
-              chartMode === 'bar' ? 'bg-zv-raised text-zv-primary shadow-xs' : 'text-zv-muted hover:text-zv-primary'
-            }`}
-            title="Bar"
+            data-testid="prism-chart-expand"
+            onClick={() => openWidgetInRail(widget.id)}
+            title={t('prism.widget.openInSidePanel')}
+            aria-label={t('prism.widget.openInSidePanel')}
+            className="size-7 rounded-lg flex items-center justify-center text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
           >
-            <IconChartBar size={12} />
-          </button>
-          <button
-            type="button"
-            data-testid="prism-chart-mode-line"
-            onClick={() => setChartMode('line')}
-            className={`rounded-md p-1 transition-colors cursor-pointer ${
-              chartMode === 'line' ? 'bg-zv-raised text-zv-primary shadow-xs' : 'text-zv-muted hover:text-zv-primary'
-            }`}
-            title="Line"
-          >
-            <IconChartLine size={12} />
+            <IconArrowsMaximize size={13} />
           </button>
         </div>
       </div>
@@ -913,7 +903,11 @@ const ChartViewRenderer: React.FC<{ readonly widget: DesktopWidgetSpec }> = ({ w
       {data.length === 0 ? (
         <div className="py-6 text-center text-[12px] text-zv-muted">{t('common.empty')}</div>
       ) : (
-        <svg viewBox={`0 0 ${svgWidth} ${svgHeight}`} className="w-full h-44 select-none overflow-visible">
+        <svg
+          viewBox={`0 0 ${svgWidth} ${svgHeight}`}
+          onClick={() => openWidgetInRail(widget.id)}
+          className="w-full h-44 select-none overflow-visible cursor-pointer"
+        >
           <defs>
             <linearGradient id={`zvChartArea-${widget.id}`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="var(--color-zv-accent)" stopOpacity="0.34" />
@@ -1242,32 +1236,29 @@ function parseQuizQuestions(report: Record<string, unknown>, fallbackTitle: stri
 const QuizRenderer: React.FC<ChoiceRendererProps> = ({ widget, onSendIntent }) => {
   const t = useTranslator();
   const report = isRecord(widget.report) ? widget.report : {};
+  const subtitle = typeof report.subtitle === 'string' ? report.subtitle : typeof report.description === 'string' ? report.description : undefined;
   const questions = useMemo(() => parseQuizQuestions(report, widget.title), [report, widget.title]);
-  const [currentIdx, setCurrentIdx] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [showSummary, setShowSummary] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
 
-  const currentQ = questions[currentIdx];
-  const selectedId = currentQ ? answers[currentQ.id] : undefined;
-  const isAnswered = Boolean(selectedId);
+  const answeredCount = questions.filter((q) => Boolean(answers[q.id])).length;
   const score = questions.filter((q) => answers[q.id] === q.correctId).length;
 
-  const handleSelectOption = (optionId: string) => {
-    if (!currentQ || answers[currentQ.id]) return;
-    const next = { ...answers, [currentQ.id]: optionId };
+  const handleSelectOption = (questionId: string, optionId: string) => {
+    if (submitted) return;
+    const next = { ...answers, [questionId]: optionId };
     setAnswers(next);
     setDesktopWidgetState(widget.id, { answers: next });
   };
 
-  const handleFinish = () => {
-    setShowSummary(true);
+  const handleSubmit = () => {
+    setSubmitted(true);
     onSendIntent(`Quiz "${widget.title}": ${score}/${questions.length}`);
   };
 
   const handleReset = () => {
     setAnswers({});
-    setCurrentIdx(0);
-    setShowSummary(false);
+    setSubmitted(false);
     setDesktopWidgetState(widget.id, { answers: {} });
   };
 
@@ -1276,137 +1267,128 @@ const QuizRenderer: React.FC<ChoiceRendererProps> = ({ widget, onSendIntent }) =
   }
 
   return (
-    <div className="flex flex-col gap-3 p-4" data-testid="native-prism-quiz">
-      <div className="flex items-center justify-between gap-3 pr-28">
-        <div className="truncate text-[12.5px] font-medium text-zv-secondary">{widget.title}</div>
-        <span className="font-mono text-[11px] text-zv-muted shrink-0">
-          {currentIdx + 1} / {questions.length}
+    <div className="flex flex-col px-5 py-4" data-testid="native-prism-quiz">
+      <div className="flex items-start justify-between gap-3 pb-3 pr-24">
+        <div className="min-w-0 flex-1">
+          <div className="text-[14.5px] font-semibold text-zv-primary tracking-tight">
+            {widget.title}
+          </div>
+          {subtitle && (
+            <div className="mt-1 text-[12.5px] text-zv-muted">{subtitle}</div>
+          )}
+        </div>
+        <span className="rounded-md bg-zv-accent-soft px-2 py-0.5 font-mono text-[11px] font-medium text-zv-accent shrink-0">
+          {answeredCount}/{questions.length}
         </span>
       </div>
 
-      {/* Subtle hairline step progress */}
-      <div className="flex items-center gap-1">
-        {questions.map((q, idx) => {
-          const ans = answers[q.id];
-          const tone = !ans
-            ? idx <= currentIdx
-              ? 'bg-zv-primary/70'
-              : 'bg-zv-line-subtle'
-            : ans === q.correctId
-              ? 'bg-zv-success-solid/80'
-              : 'bg-zv-danger-solid/80';
-          return <span key={q.id} className={`h-0.5 flex-1 rounded-full transition-colors ${tone}`} />;
+      <div className="divide-y divide-zv-line-subtle/60">
+        {questions.map((q, qIdx) => {
+          const selectedId = answers[q.id];
+          const isInlineOptions =
+            q.options.length <= 2 && q.options.every((o) => o.title.length <= 16);
+
+          return (
+            <div key={q.id} className="py-3.5 first:pt-2 flex flex-col gap-2.5">
+              <div className="text-[13.5px] font-medium text-zv-primary leading-relaxed">
+                {qIdx + 1}. {q.question}
+              </div>
+
+              <div
+                className={
+                  isInlineOptions
+                    ? 'flex flex-wrap items-center gap-6'
+                    : 'flex flex-col gap-2'
+                }
+              >
+                {q.options.map((opt) => {
+                  const isChecked = selectedId === opt.id;
+                  const isCorrect = opt.id === q.correctId;
+
+                  let circleClass = isChecked
+                    ? 'border-zv-primary bg-zv-primary'
+                    : 'border-zv-line-strong bg-transparent';
+                  let labelClass = isChecked ? 'text-zv-primary font-medium' : 'text-zv-secondary';
+
+                  if (submitted) {
+                    if (isCorrect) {
+                      circleClass = 'border-zv-success-solid bg-zv-success-solid';
+                      labelClass = 'text-zv-success font-medium';
+                    } else if (isChecked) {
+                      circleClass = 'border-zv-danger-solid bg-zv-danger-solid';
+                      labelClass = 'text-zv-danger';
+                    }
+                  }
+
+                  return (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      disabled={submitted}
+                      onClick={() => handleSelectOption(q.id, opt.id)}
+                      className={`inline-flex items-center gap-2.5 text-left text-[13px] transition-colors ${
+                        submitted ? 'cursor-default' : 'cursor-pointer hover:text-zv-primary'
+                      }`}
+                    >
+                      <span
+                        className={`flex size-4 shrink-0 items-center justify-center rounded-full border transition-colors ${circleClass}`}
+                      >
+                        {submitted && isCorrect ? (
+                          <IconCheck size={10} className="text-white" />
+                        ) : submitted && isChecked ? (
+                          <IconX size={10} className="text-white" />
+                        ) : isChecked ? (
+                          <span className="size-1.5 rounded-full bg-zv-canvas" />
+                        ) : null}
+                      </span>
+                      <span className={labelClass}>{opt.title}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {submitted && q.explanation && (
+                <div className="text-[12px] text-zv-muted leading-relaxed pt-0.5">
+                  {q.explanation}
+                </div>
+              )}
+            </div>
+          );
         })}
       </div>
 
-      {showSummary ? (
-        <div className="py-4 text-center flex flex-col items-center gap-2">
-          <div className="font-mono text-2xl font-semibold text-zv-primary">
-            {score} / {questions.length}
-          </div>
-          <div className="text-[12px] text-zv-muted">
-            {Math.round((score / questions.length) * 100)}%
-          </div>
-          <button
-            type="button"
-            onClick={handleReset}
-            className="mt-1 inline-flex items-center gap-1.5 rounded-lg border border-zv-line bg-zv-sunken px-3 py-1 text-[11.5px] font-medium text-zv-primary hover:bg-zv-hover cursor-pointer"
-          >
-            <IconRotateClockwise size={12} />
-            <span>{t('action.retry')}</span>
-          </button>
-        </div>
-      ) : currentQ ? (
-        <>
-          <div className="text-[14px] font-medium text-zv-primary leading-snug">
-            {currentQ.question}
-          </div>
-
-          <div className="flex flex-col gap-1.5">
-            {currentQ.options.map((opt) => {
-              const isThisSelected = selectedId === opt.id;
-              const isCorrectOption = opt.id === currentQ.correctId;
-              let cardClass =
-                'border-zv-line-subtle/60 bg-transparent text-zv-secondary hover:bg-zv-hover/50 hover:text-zv-primary';
-              let badgeClass = 'text-zv-muted';
-
-              if (isAnswered) {
-                if (isCorrectOption) {
-                  cardClass = 'border-zv-line-success/40 bg-zv-success-soft/35 text-zv-primary';
-                  badgeClass = 'text-zv-success';
-                } else if (isThisSelected) {
-                  cardClass = 'border-zv-line-danger/40 bg-zv-danger-soft/35 text-zv-primary';
-                  badgeClass = 'text-zv-danger';
-                }
-              }
-
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  disabled={isAnswered}
-                  onClick={() => handleSelectOption(opt.id)}
-                  className={`flex w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-left transition-colors ${
-                    isAnswered ? 'cursor-default' : 'cursor-pointer'
-                  } ${cardClass}`}
-                >
-                  <span
-                    className={`flex size-4 shrink-0 items-center justify-center font-mono text-[11px] font-medium ${badgeClass}`}
-                  >
-                    {isAnswered && isCorrectOption ? (
-                      <IconCheck size={13} />
-                    ) : isAnswered && isThisSelected ? (
-                      <IconX size={13} />
-                    ) : (
-                      opt.id
-                    )}
-                  </span>
-                  <span className="min-w-0 flex-1 text-[13px]">{opt.title}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {isAnswered && currentQ.explanation && (
-            <div className="text-[12px] text-zv-muted leading-relaxed pt-0.5">
-              {currentQ.explanation}
-            </div>
-          )}
-
-          <div className="flex items-center justify-between pt-1">
+      <div className="flex items-center justify-between gap-2 border-t border-zv-line-subtle/60 pt-3 mt-1">
+        {submitted ? (
+          <>
+            <span className="font-mono text-[12px] text-zv-primary">
+              {score} / {questions.length} ({Math.round((score / questions.length) * 100)}%)
+            </span>
             <button
               type="button"
-              disabled={currentIdx === 0}
-              onClick={() => setCurrentIdx((i) => Math.max(0, i - 1))}
-              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11.5px] text-zv-muted disabled:opacity-35 hover:text-zv-primary hover:bg-zv-hover cursor-pointer"
+              onClick={handleReset}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-zv-line px-3 py-1 text-[12px] text-zv-secondary hover:text-zv-primary hover:bg-zv-hover cursor-pointer"
             >
-              <IconChevronLeft size={12} />
-              <span>{t('action.back')}</span>
+              <IconRotateClockwise size={12} />
+              <span>{t('action.retry')}</span>
             </button>
-
-            {currentIdx < questions.length - 1 ? (
-              <button
-                type="button"
-                data-testid="prism-quiz-next"
-                onClick={() => setCurrentIdx((i) => Math.min(questions.length - 1, i + 1))}
-                className="inline-flex items-center gap-1 rounded-lg border border-zv-line bg-zv-raised px-3 py-1 text-[11.5px] font-medium text-zv-primary hover:bg-zv-hover cursor-pointer"
-              >
-                <span>{t('action.forward')}</span>
-                <IconChevronRight size={12} />
-              </button>
-            ) : (
-              <button
-                type="button"
-                data-testid="prism-quiz-finish"
-                onClick={handleFinish}
-                className="inline-flex items-center gap-1 rounded-lg border border-zv-line bg-zv-raised px-3 py-1 text-[11.5px] font-medium text-zv-primary hover:bg-zv-hover cursor-pointer"
-              >
-                <span>{t('action.done')}</span>
-              </button>
-            )}
-          </div>
-        </>
-      ) : null}
+          </>
+        ) : (
+          <>
+            <span className="text-[11.5px] text-zv-muted">
+              {answeredCount}/{questions.length}
+            </span>
+            <button
+              type="button"
+              data-testid="prism-quiz-finish"
+              disabled={answeredCount === 0}
+              onClick={handleSubmit}
+              className="rounded-lg bg-zv-primary px-3.5 py-1.5 text-[12px] font-medium text-zv-canvas disabled:opacity-40 hover:opacity-90 cursor-pointer"
+            >
+              {t('action.done')}
+            </button>
+          </>
+        )}
+      </div>
     </div>
   );
 };
@@ -1430,6 +1412,8 @@ export const NativePrismWidget: React.FC<NativePrismWidgetProps> = ({ widget, on
       return <ChoiceRenderer widget={widget} onSendIntent={sendIntent} />;
     case 'quiz':
       return <QuizRenderer widget={widget} onSendIntent={sendIntent} />;
+    case 'ui-tree':
+      return <PrismBlockRenderer widget={widget} onSendIntent={sendIntent} />;
     case 'metric-card':
       return <MetricCardRenderer widget={widget} />;
     case 'data-table':
