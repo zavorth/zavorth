@@ -1,5 +1,6 @@
 import type { ToolRegistry } from '../domain/ecosystem/tools/ToolRegistry.js';
 import { AgentManagerTool } from '../domain/ecosystem/tools/AgentManagerTool.js';
+import { BotManageTool } from '../domain/ecosystem/tools/BotManageTool.js';
 import { CapabilityDiscoveryTool } from '../domain/ecosystem/tools/CapabilityDiscoveryTool.js';
 import { ActivateCapabilitiesTool } from '../domain/ecosystem/tools/ActivateCapabilitiesTool.js';
 import { AgentConsensusTool, ConsensusWithFallbackTool } from '../domain/ecosystem/tools/AgentConsensusTool.js';
@@ -16,6 +17,7 @@ import { config as runtimeConfig } from '../shared/config/index.js';
  */
 export function registerCoreAgentTools(toolRegistry: ToolRegistry): void {
   toolRegistry.register(new AgentManagerTool());
+  toolRegistry.register(new BotManageTool());
   toolRegistry.register(new CapabilityDiscoveryTool());
 
   // Mid-turn semantic capability activation meta-tool. The discovery service is
