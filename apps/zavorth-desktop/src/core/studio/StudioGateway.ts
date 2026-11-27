@@ -22,6 +22,7 @@ export const openInStudio = (req: StudioNavigationRequest): void => {
     req.content,
     req.language,
     targetMode,
+    undefined,
     req.originalContent,
   );
   studioStateStore.set({
@@ -36,7 +37,7 @@ export const openInStudio = (req: StudioNavigationRequest): void => {
       .readWorkspaceFile(req.filePath)
       .then((res) => {
         if (res.ok && typeof res.content === 'string') {
-          openFileInStudio(req.filePath, res.content, req.language, targetMode, res.content);
+          openFileInStudio(req.filePath, res.content, req.language, targetMode, undefined, res.content);
         }
       })
       .catch(() => {

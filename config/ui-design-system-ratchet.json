@@ -117,6 +117,12 @@
       "categories": [
         "tailwind"
       ]
+    },
+    "apps/zavorth-desktop/src/core/studio/StudioStore.ts": {
+      "reason": "Sample artwork: the default canvas illustration that Zavorth Studio opens with is hand-authored sample artwork, not an interface icon.",
+      "categories": [
+        "svg"
+      ]
     }
   },
   "scanDirs": [
