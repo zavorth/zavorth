@@ -212,125 +212,126 @@ export const PrismWidgetCard: React.FC<PrismWidgetCardProps> = ({
   const actionsLabel = t('prism.widget.actions');
 
   const renderActionButtons = () => (
-    <>
-      {/* Pin Toggle */}
+    <div className="relative" ref={menuRef}>
       <button
         type="button"
-        aria-label={pinLabel}
-        title={pinLabel}
-        data-testid="prism-widget-pin"
-        className={`size-6 rounded-md flex items-center justify-center transition-colors cursor-pointer ${
-          widget.pinned
-            ? 'bg-zv-success-soft text-zv-success hover:bg-zv-success-soft/80'
-            : 'text-zv-muted hover:bg-zv-hover hover:text-zv-primary'
-        }`}
-        onClick={handleTogglePin}
-      >
-        <IconPin size={12} className={widget.pinned ? 'fill-current' : ''} />
-      </button>
-
-      {/* Open in Right Rail */}
-      <button
-        type="button"
-        aria-label={openSidePanelLabel}
-        title={openSidePanelLabel}
-        data-testid="prism-widget-open-rail"
+        aria-label={actionsLabel}
+        title={actionsLabel}
+        data-testid="prism-widget-actions-trigger"
         className="size-6 rounded-md flex items-center justify-center text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary cursor-pointer"
-        onClick={handleOpenInRail}
+        onClick={() => setIsMenuOpen(!isMenuOpen)}
       >
-        <IconLayoutSidebarRight size={12} />
+        <IconDots size={14} />
       </button>
 
-      {/* Collapse / Expand Toggle */}
-      <button
-        type="button"
-        aria-label={collapseLabel}
-        title={collapseLabel}
-        data-testid="prism-widget-collapse"
-        className="size-6 rounded-md flex items-center justify-center text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary cursor-pointer"
-        onClick={() => setIsCollapsed(!isCollapsed)}
-      >
-        {isCollapsed ? <IconChevronDown size={12} /> : <IconChevronUp size={12} />}
-      </button>
-
-      {/* 3-Dots Action Menu */}
-      <div className="relative" ref={menuRef}>
-        <button
-          type="button"
-          aria-label={actionsLabel}
-          title={actionsLabel}
-          data-testid="prism-widget-actions-trigger"
-          className="size-6 rounded-md flex items-center justify-center text-zv-muted transition-colors hover:bg-zv-hover hover:text-zv-primary cursor-pointer"
-          onClick={() => setIsMenuOpen(!isMenuOpen)}
+      {isMenuOpen && (
+        <div
+          role="menu"
+          data-testid="prism-widget-actions-menu"
+          className="absolute right-0 top-7 z-50 flex w-52 flex-col rounded-xl border border-zv-line bg-zv-raised/95 p-1 text-[11.5px] shadow-zv-lg backdrop-blur-xl"
         >
-          <IconDots size={12} />
-        </button>
-
-        {isMenuOpen && (
-          <div
-            role="menu"
-            data-testid="prism-widget-actions-menu"
-            className="absolute right-0 top-7 z-50 flex w-48 flex-col rounded-xl border border-zv-line bg-zv-raised/95 p-1 text-[11.5px] shadow-zv-lg backdrop-blur-xl"
+          <button
+            type="button"
+            role="menuitem"
+            data-testid="prism-widget-open-rail"
+            className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover cursor-pointer"
+            onClick={() => {
+              handleOpenInRail();
+              setIsMenuOpen(false);
+            }}
           >
-            <button
-              type="button"
-              role="menuitem"
-              className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover cursor-pointer"
-              onClick={handleCopyState}
-            >
-              {copiedState ? (
-                <IconCheck size={13} className="text-zv-success" />
-              ) : (
-                <IconCopy size={13} />
-              )}
-              <span>
-                {copiedState ? t('prism.widget.stateCopied') : t('prism.widget.copyState')}
-              </span>
-            </button>
+            <IconLayoutSidebarRight size={13} />
+            <span>{openSidePanelLabel}</span>
+          </button>
 
-            <button
-              type="button"
-              role="menuitem"
-              className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover cursor-pointer"
-              onClick={handleDownloadBundle}
-            >
-              <IconDownload size={13} />
-              <span>{t('prism.widget.downloadHtml')}</span>
-            </button>
+          <button
+            type="button"
+            role="menuitem"
+            data-testid="prism-widget-pin"
+            className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover cursor-pointer"
+            onClick={() => {
+              handleTogglePin();
+              setIsMenuOpen(false);
+            }}
+          >
+            <IconPin size={13} className={widget.pinned ? 'text-zv-success fill-current' : ''} />
+            <span>{pinLabel}</span>
+          </button>
 
-            <button
-              type="button"
-              role="menuitem"
-              className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover cursor-pointer"
-              onClick={handleResetState}
-            >
-              <IconRotateClockwise size={13} />
-              <span>{t('prism.widget.resetState')}</span>
-            </button>
+          <button
+            type="button"
+            role="menuitem"
+            data-testid="prism-widget-collapse"
+            className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover cursor-pointer"
+            onClick={() => {
+              setIsCollapsed(!isCollapsed);
+              setIsMenuOpen(false);
+            }}
+          >
+            {isCollapsed ? <IconChevronDown size={13} /> : <IconChevronUp size={13} />}
+            <span>{collapseLabel}</span>
+          </button>
 
-            <button
-              type="button"
-              role="menuitem"
-              className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover cursor-pointer"
-              onClick={handleOpenInStudio}
-            >
-              <IconExternalLink size={13} />
-              <span>{t('chat.diff.openInStudio')}</span>
-            </button>
+          <div className="my-1 border-t border-zv-line-subtle" />
 
-            <button
-              type="button"
-              role="menuitem"
-              className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover cursor-pointer"
-              onClick={handleReload}
-            >
-              <IconRefresh size={13} />
-              <span>{t('prism.widget.reload')}</span>
-            </button>
-          </div>
-        )}
-      </div>
-    </>
+          <button
+            type="button"
+            role="menuitem"
+            className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover cursor-pointer"
+            onClick={handleCopyState}
+          >
+            {copiedState ? (
+              <IconCheck size={13} className="text-zv-success" />
+            ) : (
+              <IconCopy size={13} />
+            )}
+            <span>
+              {copiedState ? t('prism.widget.stateCopied') : t('prism.widget.copyState')}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            role="menuitem"
+            className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover cursor-pointer"
+            onClick={handleDownloadBundle}
+          >
+            <IconDownload size={13} />
+            <span>{t('prism.widget.downloadHtml')}</span>
+          </button>
+
+          <button
+            type="button"
+            role="menuitem"
+            className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover cursor-pointer"
+            onClick={handleResetState}
+          >
+            <IconRotateClockwise size={13} />
+            <span>{t('prism.widget.resetState')}</span>
+          </button>
+
+          <button
+            type="button"
+            role="menuitem"
+            className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover cursor-pointer"
+            onClick={handleOpenInStudio}
+          >
+            <IconExternalLink size={13} />
+            <span>{t('chat.diff.openInStudio')}</span>
+          </button>
+
+          <button
+            type="button"
+            role="menuitem"
+            className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-zv-primary hover:bg-zv-hover cursor-pointer"
+            onClick={handleReload}
+          >
+            <IconRefresh size={13} />
+            <span>{t('prism.widget.reload')}</span>
+          </button>
+        </div>
+      )}
+    </div>
   );
 
   if (variant === 'inline') {
@@ -341,13 +342,13 @@ export const PrismWidgetCard: React.FC<PrismWidgetCardProps> = ({
         data-variant="inline"
         data-testid="prism-widget-card"
       >
-        {/* Hover-only floating micro-toolbar */}
+        {/* Discrete single 3-dots trigger */}
         <div
           data-testid="prism-inline-toolbar"
-          className={`absolute top-2 right-2 z-20 flex items-center gap-0.5 rounded-lg border border-zv-line-subtle/80 bg-zv-overlay/90 px-1 py-0.5 shadow-zv-sm backdrop-blur-md transition-opacity ${
+          className={`absolute top-2.5 right-2.5 z-20 flex items-center transition-opacity ${
             isMenuOpen || isCollapsed
               ? 'opacity-100'
-              : 'opacity-0 group-hover/prism-widget:opacity-100 focus-within:opacity-100'
+              : 'opacity-50 group-hover/prism-widget:opacity-100 focus-within:opacity-100'
           }`}
         >
           {renderActionButtons()}
@@ -356,7 +357,7 @@ export const PrismWidgetCard: React.FC<PrismWidgetCardProps> = ({
         {isCollapsed ? (
           <div
             onClick={() => setIsCollapsed(false)}
-            className="flex h-9 items-center gap-2 px-3 pr-28 cursor-pointer select-none"
+            className="flex h-9 items-center gap-2 px-3 pr-10 cursor-pointer select-none"
           >
             <span className="grid size-5 shrink-0 place-items-center rounded bg-zv-overlay border border-zv-line-subtle">
               {renderIcon()}

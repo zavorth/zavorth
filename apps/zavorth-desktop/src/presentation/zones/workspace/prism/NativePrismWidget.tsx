@@ -497,7 +497,7 @@ const DataTableRenderer: React.FC<ChoiceRendererProps> = ({ widget, onSendIntent
 
   return (
     <div className="flex flex-col gap-2 px-4 py-3.5" data-testid="native-prism-data-table">
-      <div className="flex items-center justify-between gap-2 pr-24">
+      <div className="flex items-center justify-between gap-2 pr-8">
         <div className="truncate text-[13px] font-medium text-zv-primary">{widget.title}</div>
         {searchable && (
           <div className="flex items-center gap-1.5 rounded-lg border border-zv-line-subtle/70 bg-transparent px-2 py-1">
@@ -853,7 +853,7 @@ const ChartViewRenderer: React.FC<{ readonly widget: DesktopWidgetSpec }> = ({ w
 
   return (
     <div className="flex flex-col gap-2.5 p-4" data-testid="native-prism-chart-view">
-      <div className="flex items-center justify-between gap-2 pr-24">
+      <div className="flex items-center justify-between gap-2 pr-8">
         <div className="flex items-center gap-2 min-w-0">
           <div className="truncate text-[13px] font-semibold text-zv-primary">{widget.title}</div>
           {activeDatum && (
@@ -1268,7 +1268,7 @@ const QuizRenderer: React.FC<ChoiceRendererProps> = ({ widget, onSendIntent }) =
 
   return (
     <div className="flex flex-col px-5 py-4" data-testid="native-prism-quiz">
-      <div className="flex items-start justify-between gap-3 pb-3 pr-24">
+      <div className="flex items-start justify-between gap-3 pb-3 pr-8">
         <div className="min-w-0 flex-1">
           <div className="text-[14.5px] font-semibold text-zv-primary tracking-tight">
             {widget.title}

@@ -38,6 +38,16 @@ const WIDGET_RUNTIME_TYPES: ReadonlySet<string> = new Set([
   'mod-custom',
 ]);
 
+/** Declarative native client templates rendered directly by surface React runtimes. */
+const NATIVE_CLIENT_TEMPLATES: ReadonlySet<string> = new Set([
+  'quiz',
+  'ui-tree',
+  'interactive-choice',
+  'single-choice',
+  'multi-choice',
+  'streaming-chart',
+]);
+
 /** Well-known callable template ids advertised to the model. */
 const WIDGET_KNOWN_TEMPLATE_IDS: readonly string[] = [
   'html5-micro',
@@ -45,8 +55,14 @@ const WIDGET_KNOWN_TEMPLATE_IDS: readonly string[] = [
   'canvas-studio',
   'webgl',
   'mod-custom',
+  'ui-tree',
+  'quiz',
+  'interactive-choice',
+  'single-choice',
+  'multi-choice',
   'metric-card',
   'chart-view',
+  'streaming-chart',
   'data-table',
   'interactive-form',
   'timeline-view',
@@ -445,11 +461,13 @@ export class ShowWidgetTool extends BaseTool {
     const finalExternalScripts = [...externalScripts];
 
     const isPrismTemplate = Boolean(template && this.templateCatalog.hasTemplate(template));
+    const isNativeClientTemplate = NATIVE_CLIENT_TEMPLATES.has(template);
     const isRuntimeType = WIDGET_RUNTIME_TYPES.has(template);
-    if (!isPrismTemplate && !isRuntimeType) {
+    if (!isPrismTemplate && !isNativeClientTemplate && !isRuntimeType) {
       const available = this.templateCatalog
         .listTemplates()
         .map((entry) => entry.id)
+        .concat(Array.from(NATIVE_CLIENT_TEMPLATES))
         .concat(Array.from(WIDGET_RUNTIME_TYPES))
         .sort();
       return JSON.stringify({
@@ -618,12 +636,14 @@ export class ShowWidgetTool extends BaseTool {
       isMacroTemplate: isPrismTemplate,
     });
 
-    // 3. Return Output Payload to LLM
+    // 3. Return Output Payload to LLM & Surface Hydration
     const result = {
       status: 'success',
       widgetId,
       title,
       template,
+      ...(report ? { report } : {}),
+      ...(widgetCode ? { widgetCode } : {}),
       externalScripts: finalExternalScripts,
       size,
       pin,

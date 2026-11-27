@@ -57,7 +57,7 @@ export const PrismBlockRenderer: React.FC<PrismBlockRendererProps> = ({
     switch (node.type) {
       case 'heading':
         return (
-          <div key={idx} className="flex flex-col gap-0.5 pr-24">
+          <div key={idx} className="flex flex-col gap-0.5 pr-8">
             <div className="text-[14px] font-semibold text-zv-primary tracking-tight">
               {node.text}
             </div>

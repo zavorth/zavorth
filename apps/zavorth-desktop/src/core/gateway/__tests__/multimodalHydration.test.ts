@@ -226,6 +226,30 @@ describe('Multimodal Attachment & Inline PrismUI Hydration Pipeline', () => {
 
       expect(fromMarkerIds).toEqual(['widget-custom-table']);
       expect(getDesktopWidget('widget-custom-table')?.template).toBe('data-table');
+
+      const fromShowWidgetIds = extractAndRegisterPrismWidgets({
+        sessionId: 'sess-prism-1',
+        messageId: 'msg-prism-3',
+        toolName: 'zavorth_show_widget',
+        toolArgs: {
+          title: 'Interactive Quiz',
+          template: 'quiz',
+          report: {
+            questions: [
+              { id: 'q1', question: 'Ready?', options: ['Yes', 'No'], correctId: 'Yes' },
+            ],
+          },
+        },
+        toolResult: {
+          status: 'success',
+          widgetId: 'widget-show-quiz',
+          title: 'Interactive Quiz',
+          template: 'quiz',
+        },
+      });
+
+      expect(fromShowWidgetIds).toEqual(['widget-show-quiz']);
+      expect(getDesktopWidget('widget-show-quiz')?.template).toBe('quiz');
     });
   });
 

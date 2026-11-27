@@ -106,6 +106,8 @@ const PRISM_TOOL_NAMES = new Set([
   'create_widget',
   'render_widget',
   'living_surface',
+  'zavorth_show_widget',
+  'show_widget',
 ]);
 
 function isPrismToolName(toolName: string | undefined): boolean {
@@ -385,7 +387,8 @@ function extractPrismCandidateSpec(
       isNonEmptyRecord(record.state) ||
       (typeof record.widgetCode === 'string' && record.widgetCode.trim().length > 0));
   const hasWidgetCode =
-    typeof record.widgetCode === 'string' && record.widgetCode.trim().length > 0;
+    (typeof record.widgetCode === 'string' && record.widgetCode.trim().length > 0) ||
+    (typeof record.widget_code === 'string' && record.widget_code.trim().length > 0);
   const hasPrismToolShape =
     allowUnmarkedSpec &&
     ((typeof record.template === 'string' && record.template.trim().length > 0) ||
@@ -419,11 +422,13 @@ function registerCandidateWidgetSpec(
   const widgetCode =
     typeof candidate.widgetCode === 'string'
       ? candidate.widgetCode
-      : typeof candidate.code === 'string'
-        ? candidate.code
-        : typeof candidate.html === 'string'
-          ? candidate.html
-          : undefined;
+      : typeof candidate.widget_code === 'string'
+        ? candidate.widget_code
+        : typeof candidate.code === 'string'
+          ? candidate.code
+          : typeof candidate.html === 'string'
+            ? candidate.html
+            : undefined;
   const report = isNonEmptyRecord(candidate.report)
     ? candidate.report
     : isNonEmptyRecord(candidate.data)
