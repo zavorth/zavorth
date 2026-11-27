@@ -24,6 +24,7 @@ import {
   IconDeviceDesktop,
   IconDeviceTablet,
   IconDeviceMobile,
+  IconChevronDown,
   IconDotsVertical,
   IconNetwork,
   IconTerminal2,
@@ -217,11 +218,13 @@ export const ZavorthStudioPane: React.FC = () => {
   const [copied, setCopied] = useState<boolean>(false);
   const [isExportMenuOpen, setIsExportMenuOpen] = useState<boolean>(false);
   const [isToolsMenuOpen, setIsToolsMenuOpen] = useState<boolean>(false);
+  const [isDeviceMenuOpen, setIsDeviceMenuOpen] = useState<boolean>(false);
   const [fileFilter, setFileFilter] = useState<string>('');
 
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const exportRef = useRef<HTMLDivElement | null>(null);
   const toolsRef = useRef<HTMLDivElement | null>(null);
+  const deviceRef = useRef<HTMLDivElement | null>(null);
 
   const activeTab = useMemo(() => {
     return tabs.find((tab) => tab.id === activeTabId) || tabs[0];
@@ -235,12 +238,15 @@ export const ZavorthStudioPane: React.FC = () => {
       if (toolsRef.current && !toolsRef.current.contains(e.target as Node)) {
         setIsToolsMenuOpen(false);
       }
+      if (deviceRef.current && !deviceRef.current.contains(e.target as Node)) {
+        setIsDeviceMenuOpen(false);
+      }
     };
-    if (isExportMenuOpen || isToolsMenuOpen) {
+    if (isExportMenuOpen || isToolsMenuOpen || isDeviceMenuOpen) {
       document.addEventListener('mousedown', handleClickOutside);
     }
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [isExportMenuOpen, isToolsMenuOpen]);
+  }, [isExportMenuOpen, isToolsMenuOpen, isDeviceMenuOpen]);
 
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
@@ -461,75 +467,89 @@ export const ZavorthStudioPane: React.FC = () => {
               </button>
             )}
 
-            <button
-              type="button"
-              data-testid="studio-mode-diff"
-              onClick={() => $studioViewMode.set('diff')}
-              className={`px-2.5 py-0.5 rounded-md transition-colors cursor-pointer ${
-                viewMode === 'diff'
-                  ? 'bg-zv-raised text-zv-primary font-medium shadow-xs'
-                  : 'text-zv-muted hover:text-zv-primary'
-              }`}
-            >
-              {t('studio.modeDiff')}
-            </button>
-          </div>
-
-          {/* Monochrome Device Selector (only in Canvas/Preview mode) */}
-          {(viewMode === 'canvas' || viewMode === 'pins') && (
-            <div className="flex items-center gap-0.5 bg-zv-sunken p-0.5 rounded-lg border border-zv-line">
+            {(activeTab.isDirty || viewMode === 'diff') && (
               <button
                 type="button"
-                data-testid="studio-viewport-desktop"
-                onClick={() => setStudioViewport('desktop')}
-                className={`size-6 rounded-md flex items-center justify-center transition-colors cursor-pointer ${
-                  viewport === 'desktop'
-                    ? 'bg-zv-raised text-zv-primary shadow-xs'
-                    : 'text-zv-muted hover:text-zv-primary'
-                }`}
-                title="Desktop"
-              >
-                <IconDeviceDesktop size={13} />
-              </button>
-              <button
-                type="button"
-                data-testid="studio-viewport-ipad"
-                onClick={() => setStudioViewport('ipad-air')}
-                className={`size-6 rounded-md flex items-center justify-center transition-colors cursor-pointer ${
-                  viewport === 'ipad-air'
-                    ? 'bg-zv-raised text-zv-primary shadow-xs'
-                    : 'text-zv-muted hover:text-zv-primary'
-                }`}
-                title="iPad Air"
-              >
-                <IconDeviceTablet size={13} />
-              </button>
-              <button
-                type="button"
-                data-testid="studio-viewport-iphone"
-                onClick={() => setStudioViewport('iphone-17-pro')}
-                className={`size-6 rounded-md flex items-center justify-center transition-colors cursor-pointer ${
-                  viewport === 'iphone-17-pro'
-                    ? 'bg-zv-raised text-zv-primary shadow-xs'
-                    : 'text-zv-muted hover:text-zv-primary'
-                }`}
-                title="iPhone 17 Pro"
-              >
-                <IconDeviceMobile size={13} />
-              </button>
-              <button
-                type="button"
-                data-testid="studio-viewport-galaxy"
-                onClick={() => setStudioViewport('galaxy-s26-ultra')}
-                className={`px-1.5 h-6 rounded-md flex items-center justify-center font-mono text-[9.5px] transition-colors cursor-pointer ${
-                  viewport === 'galaxy-s26-ultra'
+                data-testid="studio-mode-diff"
+                onClick={() => $studioViewMode.set('diff')}
+                className={`px-2.5 py-0.5 rounded-md transition-colors cursor-pointer ${
+                  viewMode === 'diff'
                     ? 'bg-zv-raised text-zv-primary font-medium shadow-xs'
                     : 'text-zv-muted hover:text-zv-primary'
                 }`}
-                title="Galaxy S26 Ultra"
               >
-                S26
+                {t('studio.modeDiff')}
               </button>
+            )}
+          </div>
+
+          {/* Unified Device Viewport Dropdown (only in Canvas/Preview mode) */}
+          {(viewMode === 'canvas' || viewMode === 'pins') && (
+            <div className="relative" ref={deviceRef}>
+              <button
+                type="button"
+                data-testid="studio-device-dropdown-btn"
+                onClick={() => setIsDeviceMenuOpen((prev) => !prev)}
+                className="h-7 px-2.5 rounded-lg bg-zv-sunken border border-zv-line flex items-center gap-1.5 text-[11px] text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+              >
+                {viewport === 'desktop' ? (
+                  <IconDeviceDesktop size={13} className="text-zv-muted" />
+                ) : viewport === 'ipad-air' ? (
+                  <IconDeviceTablet size={13} className="text-zv-muted" />
+                ) : (
+                  <IconDeviceMobile size={13} className="text-zv-muted" />
+                )}
+                <span className="font-medium">
+                  {viewport === 'desktop'
+                    ? 'Desktop'
+                    : viewport === 'ipad-air'
+                      ? 'iPad Air'
+                      : viewport === 'iphone-17-pro'
+                        ? 'iPhone 17 Pro'
+                        : 'Galaxy S26 Ultra'}
+                </span>
+                <IconChevronDown size={11} className="text-zv-muted" />
+              </button>
+
+              {isDeviceMenuOpen && (
+                <div className="absolute right-0 top-8 z-50 flex w-52 flex-col rounded-xl border border-zv-line bg-zv-raised p-1 text-[11.5px] shadow-zv-lg backdrop-blur-xl">
+                  {(
+                    [
+                      { id: 'desktop', label: 'Desktop', size: 'Responsive', icon: 'desktop' },
+                      { id: 'ipad-air', label: 'iPad Air', size: '820x1180', icon: 'tablet' },
+                      { id: 'iphone-17-pro', label: 'iPhone 17 Pro', size: '393x852', icon: 'mobile' },
+                      { id: 'galaxy-s26-ultra', label: 'Galaxy S26 Ultra', size: '412x915', icon: 'mobile' },
+                    ] as const
+                  ).map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      data-testid={`studio-viewport-${item.id}`}
+                      onClick={() => {
+                        setStudioViewport(item.id);
+                        setIsDeviceMenuOpen(false);
+                      }}
+                      className={`flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left transition-colors cursor-pointer ${
+                        viewport === item.id
+                          ? 'bg-zv-hover text-zv-primary font-medium'
+                          : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2">
+                        {item.icon === 'desktop' ? (
+                          <IconDeviceDesktop size={13} className="text-zv-muted" />
+                        ) : item.icon === 'tablet' ? (
+                          <IconDeviceTablet size={13} className="text-zv-muted" />
+                        ) : (
+                          <IconDeviceMobile size={13} className="text-zv-muted" />
+                        )}
+                        <span>{item.label}</span>
+                      </span>
+                      <span className="font-mono text-[9.5px] text-zv-muted">{item.size}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
@@ -822,14 +842,14 @@ export const ZavorthStudioPane: React.FC = () => {
               />
 
               <div
-                className={`transition-all duration-300 overflow-hidden relative z-10 flex flex-col ${
+                className={`transition-all duration-300 relative z-10 flex flex-col ${
                   viewport === 'iphone-17-pro'
-                    ? 'w-[340px] h-[640px] rounded-[42px] bg-black border-[4px] border-zv-line p-3 shadow-2xl'
+                    ? 'w-[348px] h-[680px] rounded-[50px] bg-gradient-to-b from-zv-raised via-zv-sunken to-zv-raised p-[8px] ring-1 ring-zv-line-strong shadow-zv-lg'
                     : viewport === 'galaxy-s26-ultra'
-                    ? 'w-[356px] h-[660px] rounded-[24px] bg-black border-[3px] border-zv-line-strong p-2.5 shadow-2xl'
+                    ? 'w-[360px] h-[690px] rounded-[24px] bg-gradient-to-b from-zv-raised via-zv-sunken to-zv-raised p-[6px] ring-1 ring-zv-line-strong shadow-zv-lg'
                     : viewport === 'ipad-air'
-                    ? 'w-[520px] h-[640px] rounded-[26px] bg-black border-[4px] border-zv-line p-2.5 shadow-2xl'
-                    : 'w-full h-full rounded-xl bg-black border border-zv-line shadow-zv-lg'
+                    ? 'w-[540px] h-[680px] rounded-[28px] bg-gradient-to-b from-zv-raised via-zv-sunken to-zv-raised p-[9px] ring-1 ring-zv-line-strong shadow-zv-lg'
+                    : 'w-full h-full rounded-xl bg-zv-canvas border border-zv-line shadow-zv-lg overflow-hidden'
                 }`}
                 style={{
                   transform: `scale(${scale / 100})`,
@@ -837,34 +857,48 @@ export const ZavorthStudioPane: React.FC = () => {
                 }}
               >
                 {viewport === 'iphone-17-pro' && (
-                  <div className="relative mb-2 flex h-5 items-center justify-center shrink-0">
-                    <div className="h-4 w-24 rounded-full bg-zv-sunken border border-zv-line flex items-center justify-end px-2">
-                      <div className="size-2 rounded-full bg-zv-violet" />
-                    </div>
-                  </div>
-                )}
-
-                {viewport === 'galaxy-s26-ultra' && (
-                  <div className="relative mb-1.5 flex h-4 items-center justify-center shrink-0">
-                    <div className="size-2.5 rounded-full bg-zv-sunken border border-zv-line" />
-                  </div>
+                  <>
+                    <span className="pointer-events-none absolute -left-[2px] top-28 h-8 w-[2px] rounded-l bg-zv-line-strong" />
+                    <span className="pointer-events-none absolute -left-[2px] top-40 h-12 w-[2px] rounded-l bg-zv-line-strong" />
+                    <span className="pointer-events-none absolute -right-[2px] top-36 h-16 w-[2px] rounded-r bg-zv-line-strong" />
+                  </>
                 )}
 
                 {viewport === 'desktop' && (
-                  <div className="h-7 px-3 bg-zv-sunken border-b border-zv-line flex items-center justify-between text-[11px] text-zv-muted font-mono shrink-0">
+                  <div className="h-8 px-3 bg-zv-sunken border-b border-zv-line flex items-center justify-between text-[11px] text-zv-muted font-mono shrink-0">
                     <div className="flex items-center gap-1.5">
-                      <span className="size-2 rounded-full bg-zv-danger-solid" />
-                      <span className="size-2 rounded-full bg-zv-warning-solid" />
-                      <span className="size-2 rounded-full bg-zv-success-solid" />
+                      <span className="size-2.5 rounded-full bg-zv-line-strong" />
+                      <span className="size-2.5 rounded-full bg-zv-line-strong" />
+                      <span className="size-2.5 rounded-full bg-zv-line-strong" />
                     </div>
-                    <div className="px-3 py-0.5 rounded bg-zv-raised text-[10px] text-zv-secondary border border-zv-line">
-                      https://app.local/{activeTab.name}
+                    <div className="px-3 py-0.5 rounded-md bg-zv-canvas text-[10.5px] text-zv-secondary border border-zv-line">
+                      localhost/{activeTab.name}
                     </div>
-                    <span className="text-[10px] text-zv-success">● 200 OK</span>
+                    <span className="text-[10px] text-zv-muted">200</span>
                   </div>
                 )}
 
-                <div className="flex-1 w-full relative overflow-hidden">
+                <div
+                  className={`flex-1 w-full relative overflow-hidden flex flex-col ${
+                    viewport === 'iphone-17-pro'
+                      ? 'rounded-[42px] bg-black ring-1 ring-black/60'
+                      : viewport === 'galaxy-s26-ultra'
+                      ? 'rounded-[18px] bg-black ring-1 ring-black/60'
+                      : viewport === 'ipad-air'
+                      ? 'rounded-[20px] bg-black ring-1 ring-black/60'
+                      : ''
+                  }`}
+                >
+                  {viewport === 'iphone-17-pro' && (
+                    <div className="pointer-events-none absolute top-2.5 left-1/2 -translate-x-1/2 z-20 h-[22px] w-[92px] rounded-full bg-black ring-1 ring-white/10 flex items-center justify-end pr-2.5">
+                      <span className="size-2 rounded-full bg-zv-sunken/80 ring-1 ring-white/10" />
+                    </div>
+                  )}
+
+                  {viewport === 'galaxy-s26-ultra' && (
+                    <div className="pointer-events-none absolute top-2.5 left-1/2 -translate-x-1/2 z-20 size-2.5 rounded-full bg-black ring-1 ring-white/15" />
+                  )}
+
                   <iframe
                     ref={iframeRef}
                     title="Zavorth Studio Preview"
@@ -872,12 +906,20 @@ export const ZavorthStudioPane: React.FC = () => {
                     sandbox="allow-scripts allow-same-origin"
                     className={`size-full bg-zv-canvas border-none ${
                       viewport === 'iphone-17-pro'
-                        ? 'rounded-[28px]'
+                        ? 'rounded-[42px]'
+                        : viewport === 'galaxy-s26-ultra'
+                        ? 'rounded-[18px]'
                         : viewport === 'ipad-air'
-                        ? 'rounded-[16px]'
+                        ? 'rounded-[20px]'
                         : 'rounded-b-xl'
                     }`}
                   />
+
+                  {(viewport === 'iphone-17-pro' ||
+                    viewport === 'galaxy-s26-ultra' ||
+                    viewport === 'ipad-air') && (
+                    <div className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 z-20 h-1 w-28 rounded-full bg-white/30" />
+                  )}
 
                   {viewMode === 'pins' && (
                     <StudioDesignPinsOverlay

@@ -194,14 +194,14 @@ const InlineDiffRow: React.FC<{ readonly entry: InlineDiffEntry }> = ({ entry })
 
   return (
     <div
-      className="rounded-xl border border-zv-line/70 bg-zv-raised/50 overflow-hidden transition-colors"
+      className="rounded-lg border border-zv-line/60 bg-zv-raised/35 hover:bg-zv-raised/60 overflow-hidden transition-colors"
       data-testid="inline-diff-row"
     >
-      <div className="flex items-center justify-between gap-2 px-3 py-1.5 text-[12px]">
+      <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 text-[12px]">
         <button
           type="button"
           onClick={() => setIsOpen((prev) => !prev)}
-          className="flex-1 min-w-0 flex items-center gap-2 text-left cursor-pointer border-none bg-transparent p-0"
+          className="flex-1 min-w-0 flex items-center gap-1.5 text-left cursor-pointer border-none bg-transparent p-0"
           aria-expanded={isOpen}
           data-testid="inline-diff-toggle"
         >
@@ -213,11 +213,11 @@ const InlineDiffRow: React.FC<{ readonly entry: InlineDiffEntry }> = ({ entry })
             aria-hidden="true"
           />
           <IconFileDiff size={13} className="text-zv-muted shrink-0" aria-hidden="true" />
-          <span className="font-mono text-[12px] text-zv-primary truncate">
+          <span className="font-mono text-[11.5px] text-zv-primary truncate">
             {entry.fileName}
           </span>
           {(entry.addedLines > 0 || entry.removedLines > 0) && (
-            <span className="flex items-center gap-1.5 font-mono text-[11px] shrink-0">
+            <span className="flex items-center gap-1 font-mono text-[10.5px] tabular-nums shrink-0 ml-1">
               {entry.addedLines > 0 && (
                 <span className="text-zv-success">+{entry.addedLines}</span>
               )}
@@ -228,36 +228,31 @@ const InlineDiffRow: React.FC<{ readonly entry: InlineDiffEntry }> = ({ entry })
           )}
         </button>
 
-        <div className="flex items-center gap-1 shrink-0">
+        <div className="flex items-center gap-0.5 shrink-0">
           <button
             type="button"
             onClick={handleOpenStudio}
-            className="px-2 py-0.5 rounded-md text-[11px] text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors flex items-center gap-1 cursor-pointer"
+            className="size-6 rounded-md text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors flex items-center justify-center cursor-pointer"
             title={t('chat.diff.openInStudio')}
+            aria-label={t('chat.diff.openInStudio')}
             data-testid="inline-diff-studio-btn"
           >
-            <IconExternalLink size={11} aria-hidden="true" />
-            <span>{t('chat.diff.openInStudio')}</span>
+            <IconExternalLink size={12} aria-hidden="true" />
           </button>
 
           <button
             type="button"
             onClick={handleRevert}
             disabled={reverting || reverted}
-            className="px-2 py-0.5 rounded-md text-[11px] text-zv-muted hover:text-zv-primary hover:bg-zv-hover disabled:opacity-60 transition-colors flex items-center gap-1 cursor-pointer"
+            className="size-6 rounded-md text-zv-muted hover:text-zv-primary hover:bg-zv-hover disabled:opacity-50 transition-colors flex items-center justify-center cursor-pointer"
             title={reverted ? t('chat.diff.reverted') : t('chat.diff.revert')}
+            aria-label={reverted ? t('chat.diff.reverted') : t('chat.diff.revert')}
             data-testid="inline-diff-revert-btn"
           >
             {reverted ? (
-              <>
-                <IconCheck size={11} className="text-zv-success" aria-hidden="true" />
-                <span>{t('chat.diff.reverted')}</span>
-              </>
+              <IconCheck size={12} className="text-zv-success" aria-hidden="true" />
             ) : (
-              <>
-                <IconArrowBackUp size={11} aria-hidden="true" />
-                <span>{t('chat.diff.revert')}</span>
-              </>
+              <IconArrowBackUp size={12} aria-hidden="true" />
             )}
           </button>
         </div>

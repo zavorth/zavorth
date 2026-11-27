@@ -1,5 +1,5 @@
 import React from 'react';
-import { IconLocation } from '@tabler/icons-react';
+import { IconPencil } from '@tabler/icons-react';
 import type { GhostStreamerState } from '@/core/workbench/GhostStreamerState';
 
 export interface GhostCursorOverlayProps {
@@ -14,15 +14,24 @@ export const GhostCursorOverlay: React.FC<GhostCursorOverlayProps> = ({ streamer
   return (
     <div
       data-testid="ghost-cursor-overlay"
-      className="pointer-events-none absolute top-3 right-4 z-20 flex items-center gap-2 rounded-full border border-zv-line-info/40 bg-zv-raised/95 px-3 py-1 font-mono text-[11px] font-medium text-zv-info shadow-zv-md backdrop-blur-md"
+      className="pointer-events-none absolute bottom-4 right-4 z-20 flex flex-col gap-1.5 rounded-xl border border-zv-line bg-zv-raised/95 px-3 py-2 text-[11px] shadow-zv-lg backdrop-blur-md min-w-[210px]"
     >
-      <IconLocation size={12} className="text-zv-info shrink-0" />
-      <span className="truncate max-w-44 text-zv-primary">{streamerState.agentLabel}</span>
-      <span className="text-zv-muted">·</span>
-      <span className="text-zv-secondary font-normal">{streamerState.actionText}</span>
-      {streamerState.isStreaming && (
-        <span className="ml-0.5 size-1.5 rounded-full bg-zv-info animate-pulse" />
-      )}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <IconPencil size={12} className="text-zv-primary shrink-0" />
+          <span className="truncate font-medium text-zv-primary">{streamerState.agentLabel}</span>
+        </div>
+        {streamerState.isStreaming && (
+          <span className="size-1.5 rounded-full bg-zv-primary animate-pulse shrink-0" />
+        )}
+      </div>
+      <div className="flex items-center justify-between gap-2 font-mono text-[10px] text-zv-muted">
+        <span className="truncate">{streamerState.actionText}</span>
+        <span className="tabular-nums shrink-0">{streamerState.progress}%</span>
+      </div>
+      <div className="h-0.5 w-full overflow-hidden rounded-full bg-zv-sunken">
+        <div className="h-full w-2/3 rounded-full bg-zv-primary/70 animate-pulse" />
+      </div>
     </div>
   );
 };
