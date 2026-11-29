@@ -823,7 +823,7 @@ const InlineImageWithActions: React.FC<InlineImageWithActionsProps> = ({
           src={src}
           alt={alt}
           loading="lazy"
-          className="max-h-[380px] w-auto max-w-full rounded-xl object-contain block"
+          className="max-h-[260px] w-auto max-w-full rounded-xl object-contain block"
         />
       </button>
       {sourceUrl && sourceHost ? (
@@ -849,51 +849,53 @@ const InlineImageWithActions: React.FC<InlineImageWithActionsProps> = ({
           <Icon name="chrome.arrow-up-right" size={11} />
         </button>
       ) : null}
-      <span
-        className="absolute top-2 right-2 z-10 flex items-center gap-0.5 rounded-full border border-zv-line bg-zv-surface/90 backdrop-blur-sm px-1.5 py-0.5 shadow-zv-sm opacity-0 group-hover/media:opacity-100 focus-within:opacity-100 transition-opacity"
-        data-testid="chat-inline-image-actions"
-      >
-        <button
-          type="button"
-          onClick={handleCopyUrl}
-          title={copied ? t('action.copied') : t('chat.media.copyUrl')}
-          aria-label={copied ? t('action.copied') : t('chat.media.copyUrl')}
-          className="flex size-5 items-center justify-center rounded-full text-zv-muted hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
+      {!sourceUrl && (
+        <span
+          className="absolute top-2 right-2 z-10 flex items-center gap-0.5 rounded-full border border-zv-line bg-zv-surface/90 backdrop-blur-sm px-1.5 py-0.5 shadow-zv-sm opacity-0 group-hover/media:opacity-100 focus-within:opacity-100 transition-opacity"
+          data-testid="chat-inline-image-actions"
         >
-          {copied ? (
-            <Icon name="chrome.check" size={11} className="text-zv-success" />
-          ) : (
-            <Icon name="chrome.copy" size={11} />
-          )}
-        </button>
-        <a
-          href={src}
-          download={downloadName}
-          target="_blank"
-          rel="noopener noreferrer"
-          onClick={(event) => event.stopPropagation()}
-          title={t('chat.media.downloadFile')}
-          aria-label={t('chat.media.downloadFile')}
-          className="flex size-5 items-center justify-center rounded-full text-zv-muted hover:bg-zv-hover hover:text-zv-primary transition-colors"
-        >
-          <Icon name="chrome.download" size={11} />
-        </a>
-        {filePath && onOpenInFiles ? (
           <button
             type="button"
-            onClick={(event) => {
-              event.stopPropagation();
-              onOpenInFiles(filePath);
-            }}
-            title={t('chat.media.openInFiles')}
-            aria-label={t('chat.media.openInFiles')}
-            data-testid="chat-inline-image-open-files"
+            onClick={handleCopyUrl}
+            title={copied ? t('action.copied') : t('chat.media.copyUrl')}
+            aria-label={copied ? t('action.copied') : t('chat.media.copyUrl')}
             className="flex size-5 items-center justify-center rounded-full text-zv-muted hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
           >
-            <Icon name="chrome.folder-open" size={11} />
+            {copied ? (
+              <Icon name="chrome.check" size={11} className="text-zv-success" />
+            ) : (
+              <Icon name="chrome.copy" size={11} />
+            )}
           </button>
-        ) : null}
-      </span>
+          <a
+            href={src}
+            download={downloadName}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(event) => event.stopPropagation()}
+            title={t('chat.media.downloadFile')}
+            aria-label={t('chat.media.downloadFile')}
+            className="flex size-5 items-center justify-center rounded-full text-zv-muted hover:bg-zv-hover hover:text-zv-primary transition-colors"
+          >
+            <Icon name="chrome.download" size={11} />
+          </a>
+          {filePath && onOpenInFiles ? (
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                onOpenInFiles(filePath);
+              }}
+              title={t('chat.media.openInFiles')}
+              aria-label={t('chat.media.openInFiles')}
+              data-testid="chat-inline-image-open-files"
+              className="flex size-5 items-center justify-center rounded-full text-zv-muted hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
+            >
+              <Icon name="chrome.folder-open" size={11} />
+            </button>
+          ) : null}
+        </span>
+      )}
     </span>
   );
 };

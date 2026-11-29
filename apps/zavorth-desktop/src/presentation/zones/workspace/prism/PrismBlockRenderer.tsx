@@ -1,9 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   IconArrowUpRight,
-  IconExternalLink,
   IconLayoutSidebarRight,
-  IconMaximize,
   IconWorld,
 } from '@tabler/icons-react';
 import { useTranslator } from '@zavorth/ui';
@@ -20,7 +18,6 @@ import {
   openFileExternally,
   openFileInSidePanel,
   openMediaLightbox,
-  openUrlExternally,
   openUrlInEmbeddedBrowser,
   useFaviconUrl,
 } from '@/core/workspace/surfaceNavigationStore';
@@ -45,8 +42,7 @@ const PrismLinkBlock: React.FC<{
   readonly url: string;
   readonly description?: string;
   readonly external?: boolean;
-}> = ({ label, url, description, external }) => {
-  const t = useTranslator();
+}> = ({ label, url, external }) => {
   const faviconUrl = useFaviconUrl(url);
   const origin = getSiteOrigin(url);
   const hostLabel = origin ? origin.replace(/^https?:\/\//, '') : url;
@@ -60,40 +56,23 @@ const PrismLinkBlock: React.FC<{
   };
 
   return (
-    <div className="group/link flex items-center justify-between gap-2.5 rounded-xl border border-zv-line bg-zv-sunken/60 px-3 py-2 transition-colors hover:border-zv-line-strong hover:bg-zv-hover/60">
-      <button
-        type="button"
-        onClick={handleOpen}
-        className="flex min-w-0 flex-1 items-center gap-2.5 text-left cursor-pointer"
-      >
-        <span className="flex size-6 shrink-0 items-center justify-center rounded-md border border-zv-line bg-zv-canvas">
-          {faviconUrl ? (
-            <img src={faviconUrl} alt="" className="size-3.5 rounded-xs object-contain" />
-          ) : (
-            <IconWorld size={13} className="text-zv-muted" />
-          )}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-[12.5px] font-medium text-zv-primary group-hover/link:text-zv-accent transition-colors">
-            {label}
-          </span>
-          <span className="block truncate text-[11px] text-zv-muted">
-            {description ? `${description} · ${hostLabel}` : hostLabel}
-          </span>
-        </span>
-      </button>
-      <button
-        type="button"
-        onClick={() => {
-          void openUrlExternally(url);
-        }}
-        title={t('workspace.openInExternalBrowser')}
-        aria-label={t('workspace.openInExternalBrowser')}
-        className="flex size-7 shrink-0 items-center justify-center rounded-lg text-zv-muted hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
-      >
-        <IconExternalLink size={13} />
-      </button>
-    </div>
+    <button
+      type="button"
+      onClick={handleOpen}
+      data-testid="prism-link-chip"
+      className="group/link inline-flex max-w-full items-center gap-2 rounded-lg border border-zv-line bg-zv-sunken/50 px-2.5 py-1.5 text-left transition-colors hover:border-zv-line-strong hover:bg-zv-hover/70 cursor-pointer"
+    >
+      {faviconUrl ? (
+        <img src={faviconUrl} alt="" className="size-3.5 rounded-xs shrink-0 object-contain" />
+      ) : (
+        <IconWorld size={13} className="text-zv-muted shrink-0" />
+      )}
+      <span className="truncate text-[12.5px] font-medium text-zv-primary group-hover/link:text-zv-accent transition-colors">
+        {label}
+      </span>
+      <span className="truncate text-[11px] text-zv-muted shrink-0">{hostLabel}</span>
+      <IconArrowUpRight size={12} className="text-zv-muted group-hover/link:text-zv-primary shrink-0" />
+    </button>
   );
 };
 
@@ -127,43 +106,33 @@ const PrismImageBlock: React.FC<{
   };
 
   return (
-    <div className="overflow-hidden rounded-xl border border-zv-line bg-zv-sunken/40">
+    <div className="inline-flex flex-col items-start gap-1.5">
       <button
         type="button"
         onClick={handleOpen}
         title={t('chat.media.openPreview')}
-        className="group/img relative block w-full overflow-hidden cursor-pointer text-left"
+        className="group/img overflow-hidden rounded-xl border border-zv-line/80 bg-zv-sunken/30 cursor-zoom-in text-left"
       >
         <img
           src={src}
           alt={alt ?? title ?? 'Visual asset'}
-          className="max-h-72 w-full object-cover transition-transform duration-200 group-hover/img:scale-[1.01]"
+          className="max-h-64 w-auto max-w-full object-contain transition-opacity duration-150 group-hover/img:opacity-95"
         />
-        <span className="pointer-events-none absolute right-2 top-2 flex size-7 items-center justify-center rounded-lg bg-black/55 text-white opacity-0 backdrop-blur-sm transition-opacity group-hover/img:opacity-100">
-          <IconMaximize size={13} />
-        </span>
       </button>
-      {(title || sourceUrl) && (
-        <div className="flex items-center justify-between gap-2 border-t border-zv-line-subtle px-3 py-1.5 text-[11.5px]">
-          <span className="truncate font-medium text-zv-secondary">
-            {title ?? sourceTitle ?? displayOrigin}
-          </span>
-          {sourceUrl && (
-            <button
-              type="button"
-              onClick={() => openUrlInEmbeddedBrowser(sourceUrl)}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-zv-line bg-zv-canvas px-2 py-0.5 text-[11px] text-zv-secondary hover:border-zv-line-strong hover:text-zv-primary transition-colors cursor-pointer"
-            >
-              {faviconUrl ? (
-                <img src={faviconUrl} alt="" className="size-3 rounded-xs object-contain" />
-              ) : (
-                <IconWorld size={11} className="text-zv-muted" />
-              )}
-              <span className="truncate max-w-[140px]">{displayOrigin}</span>
-              <IconArrowUpRight size={11} />
-            </button>
+      {sourceUrl && (
+        <button
+          type="button"
+          onClick={() => openUrlInEmbeddedBrowser(sourceUrl)}
+          className="inline-flex items-center gap-1.5 rounded-full border border-zv-line bg-zv-sunken/50 px-2.5 py-0.5 text-[11px] text-zv-secondary hover:border-zv-line-strong hover:text-zv-primary transition-colors cursor-pointer"
+        >
+          {faviconUrl ? (
+            <img src={faviconUrl} alt="" className="size-3 rounded-xs object-contain" />
+          ) : (
+            <IconWorld size={11} className="text-zv-muted" />
           )}
-        </div>
+          <span className="truncate max-w-[180px]">{sourceTitle || displayOrigin}</span>
+          <IconArrowUpRight size={11} />
+        </button>
       )}
     </div>
   );
@@ -427,12 +396,12 @@ export const PrismBlockRenderer: React.FC<PrismBlockRendererProps> = ({
           <div
             key={idx}
             data-testid="prism-file-item"
-            className="flex flex-col gap-2 rounded-xl border border-zv-line bg-zv-sunken/50 px-3.5 py-3"
+            className="flex flex-col gap-1.5 py-1"
           >
-            <div className="flex items-start justify-between gap-2.5">
+            <div className="flex items-start justify-between gap-3">
               <div className="flex min-w-0 items-start gap-2.5">
-                <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg border border-zv-line bg-zv-canvas">
-                  <FileTypeIcon fileName={node.fileName ?? node.filePath} size={16} />
+                <span className="mt-0.5 shrink-0">
+                  <FileTypeIcon fileName={node.fileName ?? node.filePath} size={17} />
                 </span>
                 <div className="min-w-0">
                   <div className="truncate text-[13px] font-semibold text-zv-primary">
@@ -451,26 +420,26 @@ export const PrismBlockRenderer: React.FC<PrismBlockRendererProps> = ({
                 </span>
               )}
             </div>
-            <div className="flex flex-wrap items-center gap-3 pl-9 text-[12px]">
-              <button
-                type="button"
-                data-testid="prism-file-open-panel"
-                onClick={() => openFileInSidePanel(node.filePath)}
-                className="inline-flex items-center gap-1 font-medium text-zv-primary underline decoration-zv-line-strong underline-offset-4 hover:text-zv-accent transition-colors cursor-pointer"
-              >
-                <IconLayoutSidebarRight size={12} />
-                <span>{node.openLabel ?? t('chat.media.openInFiles')}</span>
-              </button>
+            <div className="flex flex-wrap items-center gap-3.5 pl-[27px] text-[12px]">
               <button
                 type="button"
                 data-testid="prism-file-open-external"
                 onClick={() => {
                   void openFileExternally(node.filePath);
                 }}
-                className="inline-flex items-center gap-1 font-medium text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1 font-medium text-zv-primary underline decoration-zv-line-strong underline-offset-4 hover:text-zv-accent transition-colors cursor-pointer"
               >
                 <span>{node.externalLabel ?? t('action.open')}</span>
                 <IconArrowUpRight size={12} />
+              </button>
+              <button
+                type="button"
+                data-testid="prism-file-open-panel"
+                onClick={() => openFileInSidePanel(node.filePath)}
+                className="inline-flex items-center gap-1 text-[11.5px] text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
+              >
+                <IconLayoutSidebarRight size={12} />
+                <span>{node.openLabel ?? t('chat.media.openInFiles')}</span>
               </button>
             </div>
           </div>

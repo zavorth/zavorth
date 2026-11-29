@@ -135,7 +135,7 @@ export const MediaLightbox: React.FC<MediaLightboxProps> = ({
         onClick={(e) => e.stopPropagation()}
         className="absolute top-5 right-5 left-5 flex items-center justify-between gap-3 pointer-events-none"
       >
-        <div className="pointer-events-auto flex min-w-0 max-w-xl items-center gap-2">
+        <div className="pointer-events-auto min-w-0 max-w-md">
           {caption ? (
             <span
               className="inline-block truncate rounded-full border border-zv-line bg-zv-overlay/95 px-3.5 py-1.5 text-[12px] font-medium text-zv-primary shadow-zv-md backdrop-blur-md"
@@ -143,23 +143,6 @@ export const MediaLightbox: React.FC<MediaLightboxProps> = ({
             >
               {caption}
             </span>
-          ) : null}
-          {safeSource ? (
-            <button
-              type="button"
-              onClick={handleOpenSourceInApp}
-              data-testid="media-lightbox-source-link"
-              title={safeSource.url}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-zv-line bg-zv-overlay/95 px-3 py-1.5 text-[11.5px] font-medium text-zv-secondary shadow-zv-md backdrop-blur-md hover:border-zv-line-strong hover:text-zv-primary transition-colors cursor-pointer"
-            >
-              {item.faviconUrl ? (
-                <img src={item.faviconUrl} alt="" className="size-3.5 rounded-xs object-contain" />
-              ) : (
-                <Icon name="chrome.world" size={12} className="text-zv-muted" />
-              )}
-              <span className="truncate max-w-[180px]">{item.sourceTitle || safeSource.host}</span>
-              <Icon name="chrome.arrow-up-right" size={12} />
-            </button>
           ) : null}
         </div>
 
@@ -217,13 +200,19 @@ export const MediaLightbox: React.FC<MediaLightboxProps> = ({
           {safeSource ? (
             <button
               type="button"
-              onClick={handleOpenSourceExternal}
-              title={t('workspace.openInExternalBrowser')}
-              aria-label={t('workspace.openInExternalBrowser')}
-              data-testid="media-lightbox-open-external"
-              className="flex size-7 items-center justify-center rounded-full text-zv-secondary hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
+              onClick={handleOpenSourceInApp}
+              title={safeSource.url}
+              aria-label={item.sourceTitle || safeSource.host}
+              data-testid="media-lightbox-source-link"
+              className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] font-medium text-zv-secondary hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
             >
-              <Icon name="chrome.external-link" size={14} />
+              {item.faviconUrl ? (
+                <img src={item.faviconUrl} alt="" className="size-3.5 rounded-xs object-contain" />
+              ) : (
+                <Icon name="chrome.world" size={12} className="text-zv-muted" />
+              )}
+              <span className="truncate max-w-[140px]">{item.sourceTitle || safeSource.host}</span>
+              <Icon name="chrome.arrow-up-right" size={12} />
             </button>
           ) : null}
 

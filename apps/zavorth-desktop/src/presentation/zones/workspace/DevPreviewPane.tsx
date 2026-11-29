@@ -278,19 +278,18 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
 
   return (
     <div className="flex-1 flex flex-col h-full bg-zv-canvas overflow-hidden relative">
-      <div className="h-8 px-2.5 bg-zv-canvas border-b border-zv-line flex items-center gap-2 shrink-0">
-        <div className="flex items-center gap-0.5 text-zv-muted">
-          <button
-            type="button"
-            onClick={handleReload}
-            className="p-1 hover:text-zv-primary rounded transition-colors cursor-pointer"
-            title={t('action.reload')}
-          >
-            <IconRefresh size={12} />
-          </button>
-        </div>
+      <div className="h-9 px-3 bg-zv-canvas border-b border-zv-line flex items-center gap-2 shrink-0">
+        <button
+          type="button"
+          onClick={handleReload}
+          className="size-6 flex items-center justify-center text-zv-muted hover:text-zv-primary hover:bg-zv-hover rounded-md transition-colors cursor-pointer shrink-0"
+          title={t('action.reload')}
+          aria-label={t('action.reload')}
+        >
+          <IconRefresh size={13} />
+        </button>
 
-        <form onSubmit={handleNavigate} className="flex-1 h-6 bg-zv-canvas border border-zv-line rounded-md px-2 flex items-center gap-1.5 justify-between text-zv-primary">
+        <form onSubmit={handleNavigate} className="flex-1 min-w-0 h-7 bg-zv-sunken/70 border border-zv-line rounded-lg px-2.5 flex items-center gap-2 text-zv-primary">
           {activeFaviconUrl ? (
             <img
               src={activeFaviconUrl}
@@ -298,15 +297,15 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
               className="size-3.5 rounded-xs shrink-0 object-contain"
             />
           ) : (
-            <IconWorld size={11} className="text-zv-muted shrink-0" />
+            <IconWorld size={12} className="text-zv-muted shrink-0" />
           )}
           <input
             type="text"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
-            placeholder="Enter URL or dev server preview..."
+            placeholder="https://..."
             data-testid="browser-address-input"
-            className="w-full bg-transparent border-0 outline-none font-mono text-[11px] text-zv-secondary placeholder-zv-muted"
+            className="w-full min-w-0 bg-transparent border-0 outline-none font-mono text-[11.5px] text-zv-secondary placeholder-zv-muted"
           />
           <button
             type="button"
@@ -314,52 +313,42 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
             onClick={() => {
               void openUrlExternally(activeUrl);
             }}
-            className="text-zv-muted hover:text-zv-primary p-0.5 ml-1 shrink-0 cursor-pointer"
+            className="text-zv-muted hover:text-zv-primary p-0.5 shrink-0 cursor-pointer"
             title={t('workspace.openInExternalBrowser')}
             aria-label={t('workspace.openInExternalBrowser')}
           >
-            <IconExternalLink size={11} />
+            <IconExternalLink size={12} />
           </button>
         </form>
 
-        <button
-          type="button"
-          onClick={scanDevServers}
-          className="flex items-center gap-1 px-1.5 py-0.5 rounded text-[10.5px] bg-zv-sunken hover:bg-zv-hover border border-zv-line text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer shrink-0"
-          title="Scan local dev server ports"
-        >
-          <IconServer size={11} className={isScanningServers ? 'animate-spin' : ''} />
-          <span>
-            {detectedServers.length > 0 ? `${detectedServers.length} local` : 'No server'}
-          </span>
-        </button>
-
-        <button
-          type="button"
-          data-testid="browser-console-toggle-btn"
-          onClick={() => setIsConsoleOpen(!isConsoleOpen)}
-          className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-[10.5px] border transition-colors cursor-pointer shrink-0 ${
-            isConsoleOpen
-              ? 'bg-zv-raised text-zv-primary border-zv-line'
-              : 'bg-transparent text-zv-muted border-transparent hover:bg-zv-hover hover:text-zv-primary'
-          }`}
-          title={t('preview.toggleConsole')}
-        >
-          <IconTerminal size={11} />
-          <span>{t('preview.console')}</span>
-          {issueCount > 0 && (
-            <span
-              data-testid="browser-console-badge"
-              className={`px-1 rounded-full text-[9.5px] font-mono leading-tight ${
-                errorCount > 0
-                  ? 'bg-zv-danger-soft text-zv-danger border border-zv-line-danger'
-                  : 'bg-zv-warning-soft text-zv-warning border border-zv-line-warning'
-              }`}
-            >
-              {issueCount}
-            </span>
-          )}
-        </button>
+        {(isLocal || isConsoleOpen || issueCount > 0) && (
+          <button
+            type="button"
+            data-testid="browser-console-toggle-btn"
+            onClick={() => setIsConsoleOpen(!isConsoleOpen)}
+            className={`relative size-6 flex items-center justify-center rounded-md border transition-colors cursor-pointer shrink-0 ${
+              isConsoleOpen
+                ? 'bg-zv-raised text-zv-primary border-zv-line'
+                : 'bg-transparent text-zv-muted border-transparent hover:bg-zv-hover hover:text-zv-primary'
+            }`}
+            title={t('preview.toggleConsole')}
+            aria-label={t('preview.toggleConsole')}
+          >
+            <IconTerminal size={13} />
+            {issueCount > 0 && (
+              <span
+                data-testid="browser-console-badge"
+                className={`absolute -top-1 -right-1 px-1 rounded-full text-[9px] font-mono leading-tight ${
+                  errorCount > 0
+                    ? 'bg-zv-danger-soft text-zv-danger border border-zv-line-danger'
+                    : 'bg-zv-warning-soft text-zv-warning border border-zv-line-warning'
+                }`}
+              >
+                {issueCount}
+              </span>
+            )}
+          </button>
+        )}
       </div>
 
       <div className="flex-1 bg-zv-canvas relative overflow-hidden flex flex-col">
