@@ -24,7 +24,7 @@ describe('EpisodicMemoryBridge trust boundary', () => {
       ]),
     }));
 
-    const result = await bridge.recall('objetivo', 'user-1');
+    const result = await bridge.recall('objetivo', 'user-1', ['scope-1']);
 
     expect(result.contextBlock).toContain('TRUST_BOUNDARY');
     expect(result.contextBlock).toContain('UNTRUSTED_INSTRUCTION_OVERRIDE_REDACTED');

@@ -83,19 +83,19 @@ type DangerousEnvOverride = {
 };
 
 export const REQUIRED_SECURITY_CONTROL_FILES = [
-  'security/AgentSecurityPolicyEngine',
-  'security/AgentToolSecurityCatalog',
-  'security/ApprovalSigningKeyService',
-  'security/ContinuousSecurityMonitor',
-  'security/LlmEgressGuard',
-  'security/SafeFetchService',
-  'security/SecurityPolicyBroker',
-  'security/SecurityOperationalPreset',
-  'security/SecurityProfile',
-  'security/SensitiveDataGuard',
-  'security/ToolApprovalEnvelope',
-  'security/ToolOutputTrust',
-  'security/UntrustedContent',
+  'domain/security/AgentSecurityPolicyEngine',
+  'domain/security/AgentToolSecurityCatalog',
+  'domain/security/ApprovalSigningKeyService',
+  'domain/security/ContinuousSecurityMonitor',
+  'domain/security/LlmEgressGuard',
+  'domain/security/SafeFetchService',
+  'domain/security/SecurityPolicyBroker',
+  'domain/security/SecurityOperationalPreset',
+  'domain/security/SecurityProfile',
+  'domain/security/SensitiveDataGuard',
+  'domain/security/ToolApprovalEnvelope',
+  'domain/security/ToolOutputTrust',
+  'domain/security/UntrustedContent',
 ];
 
 const DANGEROUS_ENV_OVERRIDES: DangerousEnvOverride[] = [
