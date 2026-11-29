@@ -1,5 +1,11 @@
 import { RELEASE_UX_PACKAGE_SCRIPTS } from '../../../../../src/contracts/release/ReleaseUxWizardContract';
-import { buildRuntimeShellHtml } from '../../../../../src/domain/surface/presentation/web-console/WebConsoleRuntimeShellHtml';
+import { ZavorthControlDashboardAssetReader } from '../../../../../src/domain/surface/presentation/zavorthControl/ZavorthControlDashboardAssetReader.js';
+
+/**
+ * The QA gates inspect the dashboard that actually ships at
+ * assets/zavorth-control; the retired web-console shell is gone.
+ */
+const DASHBOARD_HTML = new ZavorthControlDashboardAssetReader({}).read('html');
 import type { ZavorthReleasePresenceSnapshot } from '../../../../../src/domain/governance/infrastructure/release/ZavorthReleasePresenceControlPlaneService';
 import { ReleaseUxWizardService } from '../../../../../src/domain/governance/infrastructure/release/ReleaseUxWizardService';
 
@@ -20,7 +26,7 @@ describe('ReleaseUxWizardService', () => {
   it('builds preview-first wizard, human diff, rollback preview and changelog', async () => {
     const service = new ReleaseUxWizardService({
       packageJson: packageJsonFixture(),
-      html: buildRuntimeShellHtml('/zavorthControl'),
+      html: DASHBOARD_HTML,
       releasePresenceSnapshot: releasePresenceFixture(),
       now: () => new Date('2026-04-24T17:10:00.000Z'),
     });
@@ -43,7 +49,7 @@ describe('ReleaseUxWizardService', () => {
         'release:wizard': '',
         'qa:release-ux': '',
       }),
-      html: buildRuntimeShellHtml('/zavorthControl'),
+      html: DASHBOARD_HTML,
       releasePresenceSnapshot: releasePresenceFixture(),
     });
 
@@ -74,7 +80,7 @@ describe('ReleaseUxWizardService', () => {
   it('fails when rollback preview becomes executable or lacks confirmation', async () => {
     const service = new ReleaseUxWizardService({
       packageJson: packageJsonFixture(),
-      html: buildRuntimeShellHtml('/zavorthControl'),
+      html: DASHBOARD_HTML,
       releasePresenceSnapshot: releasePresenceFixture({
         rollback: {
           ...releasePresenceFixture().rollback,
@@ -100,7 +106,7 @@ describe('ReleaseUxWizardService', () => {
   it('fails when operational changelog exposes unsafe payload language', async () => {
     const service = new ReleaseUxWizardService({
       packageJson: packageJsonFixture(),
-      html: buildRuntimeShellHtml('/zavorthControl'),
+      html: DASHBOARD_HTML,
       releasePresenceSnapshot: releasePresenceFixture({
         changelog: {
           generatedFrom: 'publish-history+telemetry-ledger',
@@ -120,7 +126,7 @@ describe('ReleaseUxWizardService', () => {
   it('renders a human report with the next gate recommendation', async () => {
     const service = new ReleaseUxWizardService({
       packageJson: packageJsonFixture(),
-      html: buildRuntimeShellHtml('/zavorthControl'),
+      html: DASHBOARD_HTML,
       releasePresenceSnapshot: releasePresenceFixture(),
     });
 

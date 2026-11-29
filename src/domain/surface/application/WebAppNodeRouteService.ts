@@ -60,6 +60,12 @@ export type WebAppNodeRouteDeps = {
   readJsonBody: ReadJsonBody;
 };
 
+/**
+ * The HTTP web surface is mounted under /api/web: WebAppService only forwards
+ * requests whose pathname starts with that prefix. The route literals below
+ * are URLs, not file paths, so a source-tree reorganisation must not move
+ * them.
+ */
 export class WebAppNodeRouteService {
   private readonly transportRoutes = new NodeMeshTransportRouteService();
   private readonly onboarding = new NodeOnboardingService();
@@ -77,7 +83,7 @@ export class WebAppNodeRouteService {
   }
 
   private matchNodeScopedRoute(pathname: string, suffix: string): string | null {
-    const prefix = '/api/domain/surface/web/nodes/';
+    const prefix = '/api/web/nodes/';
     if (!pathname.startsWith(prefix) || !pathname.endsWith(suffix)) {
       return null;
     }
@@ -94,7 +100,7 @@ export class WebAppNodeRouteService {
     pathname: string,
     deps: WebAppNodeRouteDeps,
   ): Promise<boolean> {
-    if (pathname === '/api/domain/surface/web/nodes' && req.method === 'GET') {
+    if (pathname === '/api/web/nodes' && req.method === 'GET') {
       if (!deps.nodeMesh) {
         deps.writeJson(res, { ok: false, error: 'Node Mesh unavailable.' }, 503);
         return true;
@@ -119,7 +125,7 @@ export class WebAppNodeRouteService {
       return true;
     }
 
-    if (pathname === '/api/domain/surface/web/nodes/onboarding' && req.method === 'GET') {
+    if (pathname === '/api/web/nodes/onboarding' && req.method === 'GET') {
       if (!deps.nodeMesh) {
         deps.writeJson(res, { ok: false, error: 'Onboarding do Node Mesh unavailable.' }, 503);
         return true;
@@ -146,7 +152,7 @@ export class WebAppNodeRouteService {
       return true;
     }
 
-    if (pathname === '/api/domain/surface/web/domain/nodes/companion/manifest' && req.method === 'GET') {
+    if (pathname === '/api/web/domain/nodes/companion/manifest' && req.method === 'GET') {
       try {
         const bundle = this.companionDistribution.buildBundle();
         deps.writeJson(
@@ -171,7 +177,7 @@ export class WebAppNodeRouteService {
       return true;
     }
 
-    if (pathname === '/api/domain/surface/web/domain/nodes/companion/download' && req.method === 'GET') {
+    if (pathname === '/api/web/domain/nodes/companion/download' && req.method === 'GET') {
       try {
         const download = this.companionDistribution.buildLauncherDownload();
         res.writeHead(200, {
@@ -194,7 +200,7 @@ export class WebAppNodeRouteService {
       return true;
     }
 
-    if (pathname === '/api/domain/surface/web/nodes/doctor' && req.method === 'GET') {
+    if (pathname === '/api/web/nodes/doctor' && req.method === 'GET') {
       const recovery = this.buildRecoveryService(deps);
       if (!recovery) {
         deps.writeJson(res, { ok: false, error: 'Doctor do Node Mesh unavailable.' }, 503);
@@ -329,7 +335,7 @@ export class WebAppNodeRouteService {
       return true;
     }
 
-    if (pathname === '/api/domain/surface/web/nodes/invoke' && req.method === 'POST') {
+    if (pathname === '/api/web/nodes/invoke' && req.method === 'POST') {
       if (!deps.nodeInvoke || !deps.nodeMesh) {
         deps.writeJson(res, { ok: false, error: 'Invoke do Node Mesh unavailable.' }, 503);
         return true;
@@ -358,7 +364,7 @@ export class WebAppNodeRouteService {
       return true;
     }
 
-    if (pathname === '/api/domain/surface/web/nodes/pairing-draft' && req.method === 'POST') {
+    if (pathname === '/api/web/nodes/pairing-draft' && req.method === 'POST') {
       if (!deps.nodePairing || !deps.nodeMesh) {
         deps.writeJson(res, { ok: false, error: 'Pairing do Node Mesh unavailable.' }, 503);
         return true;
@@ -395,7 +401,7 @@ export class WebAppNodeRouteService {
       return true;
     }
 
-    if (pathname === '/api/domain/surface/web/nodes/recover' && req.method === 'POST') {
+    if (pathname === '/api/web/nodes/recover' && req.method === 'POST') {
       const recovery = this.buildRecoveryService(deps);
       if (!recovery) {
         deps.writeJson(res, { ok: false, error: 'Recover do Node Mesh unavailable.' }, 503);
@@ -424,7 +430,7 @@ export class WebAppNodeRouteService {
       return true;
     }
 
-    if (pathname === '/api/domain/surface/web/domain/nodes/pairing/approve' && req.method === 'POST') {
+    if (pathname === '/api/web/domain/nodes/pairing/approve' && req.method === 'POST') {
       if (!deps.nodePairing || !deps.nodeMesh) {
         deps.writeJson(res, { ok: false, error: 'Pairing do Node Mesh unavailable.' }, 503);
         return true;
@@ -455,7 +461,7 @@ export class WebAppNodeRouteService {
       return true;
     }
 
-    if (pathname === '/api/domain/surface/web/domain/nodes/pairing/revoke' && req.method === 'POST') {
+    if (pathname === '/api/web/domain/nodes/pairing/revoke' && req.method === 'POST') {
       if (!deps.nodePairing || !deps.nodeMesh) {
         deps.writeJson(res, { ok: false, error: 'Pairing do Node Mesh unavailable.' }, 503);
         return true;
@@ -483,7 +489,7 @@ export class WebAppNodeRouteService {
       return true;
     }
 
-    if (pathname === '/api/domain/surface/web/domain/nodes/pairing/claim' && req.method === 'POST') {
+    if (pathname === '/api/web/domain/nodes/pairing/claim' && req.method === 'POST') {
       if (!deps.nodeHeartbeat || !deps.nodeMesh) {
         deps.writeJson(res, { ok: false, error: 'Claim do Node Mesh unavailable.' }, 503);
         return true;
@@ -498,7 +504,7 @@ export class WebAppNodeRouteService {
       return true;
     }
 
-    if (pathname === '/api/domain/surface/web/nodes/heartbeat' && req.method === 'POST') {
+    if (pathname === '/api/web/nodes/heartbeat' && req.method === 'POST') {
       if (!deps.nodeHeartbeat || !deps.nodeMesh) {
         deps.writeJson(res, { ok: false, error: 'Heartbeat do Node Mesh unavailable.' }, 503);
         return true;

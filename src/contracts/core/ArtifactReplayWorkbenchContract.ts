@@ -97,15 +97,17 @@ export const ARTIFACT_REPLAY_WORKBENCH_PACKAGE_SCRIPTS = [
   'qa:artifact-replay',
 ] as const;
 
+/**
+ * Verified against the shipped dashboard at assets/zavorth-control. The old
+ * web-console workbench card ids were removed with that shell; the artifact pane
+ * and the receipt rail carry the same index/compare/export read.
+ */
 export const ARTIFACT_REPLAY_WORKBENCH_WEB_MARKERS = [
-  'id="artifact-replay-workbench-card"',
-  'id="artifact-workbench-index"',
-  'id="artifact-workbench-compare"',
-  'id="artifact-workbench-redaction"',
-  'id="artifact-workbench-learning"',
-  'id="artifact-workbench-export"',
-  'data-copy="npm run artifact:workbench"',
-  'data-copy="npm run ops:replay-learning -- --export-profile"',
+  'id="artifact-pane"',
+  'id="neural-feed"',
+  'id="trust-receipt-rail"',
+  'id="nexus-dock"',
+  'id="sector-sessions"',
 ] as const;
 
 export const ARTIFACT_REPLAY_WORKBENCH_REQUIRED_CARDS = [

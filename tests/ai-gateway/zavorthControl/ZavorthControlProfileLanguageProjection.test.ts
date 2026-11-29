@@ -26,7 +26,7 @@ describe('ZavorthControl profile language projection', () => {
     }));
     expect(business.profileLanguage).toEqual(expect.objectContaining({
       profile: 'business',
-      approvalLabel: 'Review com evidence',
+      approvalLabel: 'Evidence-based review',
       emptyGreeting: expect.stringContaining('evidence'),
     }));
   });

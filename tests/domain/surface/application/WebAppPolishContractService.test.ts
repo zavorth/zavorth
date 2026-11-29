@@ -1,7 +1,15 @@
 import { WebAppPolishContractService } from '../../../../src/domain/surface/application/WebAppPolishContractService.js';
-import { buildRuntimeShellHtml } from '../../../../src/domain/surface/presentation/web-console/WebConsoleRuntimeShellHtml';
-import { buildRuntimeShellScript } from '../../../../src/domain/surface/presentation/web-console/WebConsoleRuntimeShellScript';
-import { buildRuntimeShellStyles } from '../../../../src/domain/surface/presentation/web-console/WebConsoleRuntimeShellStyles';
+import { ZavorthControlDashboardAssetReader } from '../../../../src/domain/surface/presentation/zavorthControl/ZavorthControlDashboardAssetReader.js';
+
+/**
+ * The polish gate inspects the dashboard that actually ships at
+ * assets/zavorth-control; the retired web-console shell was never served and
+ * is gone.
+ */
+const dashboardReader = new ZavorthControlDashboardAssetReader({});
+const DASHBOARD_HTML = dashboardReader.read('html');
+const DASHBOARD_SCRIPT = dashboardReader.read('script');
+const DASHBOARD_STYLES = dashboardReader.read('styles');
 
 describe('WebAppPolishContractService', () => {
   it('passes against the current repository web/app polish contract', () => {
@@ -12,21 +20,40 @@ describe('WebAppPolishContractService', () => {
     expect(snapshot.surface).toBe('web-app-polish');
     expect(snapshot.summary.ok).toBe(true);
     expect(snapshot.status).toBe('ready');
-    expect(snapshot.requirements.map((requirement) => requirement.id)).toContain('product-command-rail');
+    expect(snapshot.requirements.map((requirement) => requirement.id)).toContain('control-session-lifecycle');
     expect(snapshot.nextRecommendedGate).toEqual(expect.objectContaining({
       stage: '43',
       title: 'Artifact And Replay Workbench',
     }));
   });
 
-  it('fails when the product command rail loses the canonical CLI journey', () => {
-    const html = buildRuntimeShellHtml('/zavorthControl')
-      .replace('id="product-command-chat"', 'id="product-command-chat-missing"')
-      .replace('zavorth doctor', 'zavorth diagnose');
+  it('exposes every shipped requirement against the served dashboard', () => {
+    const service = new WebAppPolishContractService({
+      html: DASHBOARD_HTML,
+      script: DASHBOARD_SCRIPT,
+      styles: DASHBOARD_STYLES,
+      packageJson: packageJsonFixture(),
+      existsSync: () => true,
+      readFileSync: () => '',
+    });
+
+    const snapshot = service.buildSnapshot();
+
+    expect(snapshot.checks).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: 'requirement:control-session-lifecycle', status: 'pass' }),
+      expect.objectContaining({ id: 'requirement:operator-terminal', status: 'pass' }),
+      expect.objectContaining({ id: 'requirement:operational-mesh-sectors', status: 'pass' }),
+    ]));
+  });
+
+  it('fails when the command palette loses its keyboard-first navigation', () => {
+    const html = DASHBOARD_HTML
+      .replace('id="cmd-input"', 'id="cmd-input-missing"')
+      .replace('id="search-trigger"', 'id="search-trigger-missing"');
     const service = new WebAppPolishContractService({
       html,
-      script: buildRuntimeShellScript(),
-      styles: buildRuntimeShellStyles(),
+      script: DASHBOARD_SCRIPT,
+      styles: DASHBOARD_STYLES,
       packageJson: packageJsonFixture(),
       existsSync: () => true,
       readFileSync: () => '',
@@ -37,7 +64,28 @@ describe('WebAppPolishContractService', () => {
     expect(snapshot.summary.ok).toBe(false);
     expect(snapshot.checks).toEqual(expect.arrayContaining([
       expect.objectContaining({
-        id: 'requirement:product-command-rail',
+        id: 'requirement:product-command-palette',
+        status: 'fail',
+      }),
+    ]));
+  });
+
+  it('fails when the control-session lifecycle disappears from the dashboard script', () => {
+    const service = new WebAppPolishContractService({
+      html: DASHBOARD_HTML,
+      script: DASHBOARD_SCRIPT.replaceAll('renewControlSession', 'renewSessionMissing'),
+      styles: DASHBOARD_STYLES,
+      packageJson: packageJsonFixture(),
+      existsSync: () => true,
+      readFileSync: () => '',
+    });
+
+    const snapshot = service.buildSnapshot();
+
+    expect(snapshot.summary.ok).toBe(false);
+    expect(snapshot.checks).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        id: 'requirement:control-session-lifecycle',
         status: 'fail',
       }),
     ]));
@@ -45,9 +93,9 @@ describe('WebAppPolishContractService', () => {
 
   it('fails when web polish package gates are not exposed', () => {
     const service = new WebAppPolishContractService({
-      html: buildRuntimeShellHtml('/zavorthControl'),
-      script: buildRuntimeShellScript(),
-      styles: buildRuntimeShellStyles(),
+      html: DASHBOARD_HTML,
+      script: DASHBOARD_SCRIPT,
+      styles: DASHBOARD_STYLES,
       packageJson: packageJsonFixture({
         'qa:web-app-polish': '',
       }),
@@ -68,9 +116,9 @@ describe('WebAppPolishContractService', () => {
 
   it('fails when the responsive layout contract disappears', () => {
     const service = new WebAppPolishContractService({
-      html: buildRuntimeShellHtml('/zavorthControl'),
-      script: buildRuntimeShellScript(),
-      styles: buildRuntimeShellStyles().replace('@media (max-width: 640px)', '@media (min-width: 641px)'),
+      html: DASHBOARD_HTML,
+      script: DASHBOARD_SCRIPT,
+      styles: DASHBOARD_STYLES.replaceAll('@media (max-width: 640px)', '@media (min-width: 641px)'),
       packageJson: packageJsonFixture(),
       existsSync: () => true,
       readFileSync: () => '',
@@ -89,9 +137,9 @@ describe('WebAppPolishContractService', () => {
 
   it('renders a human report with the next gate recommendation', () => {
     const service = new WebAppPolishContractService({
-      html: buildRuntimeShellHtml('/zavorthControl'),
-      script: buildRuntimeShellScript(),
-      styles: buildRuntimeShellStyles(),
+      html: DASHBOARD_HTML,
+      script: DASHBOARD_SCRIPT,
+      styles: DASHBOARD_STYLES,
       packageJson: packageJsonFixture(),
       existsSync: () => true,
       readFileSync: () => '',

@@ -1,8 +1,20 @@
 import { CanonicalPublicApiService } from '../../../../api/public/CanonicalPublicApiService.js';
 import { configureCanonicalPublicApi } from '../../../../api/public/endpoints.js';
+import {
+  getNativeHttpSecurityAuthority,
+  isLoopbackBindHost,
+  registerNativeHttpSessionRoutes,
+  resolveLocalPrincipalId,
+} from '../../../../api/public/NativeHttpSecurityAuthority.js';
 import { getUnifiedApprovalHarness } from '../../../../domain/governance/infrastructure/approvals/UnifiedApprovalHarnessService.js';
 import { PublicApiRouter } from '../../../../api/public/PublicApiRouter.js';
+import {
+  CONTROL_SESSION_COOKIE_NAME,
+  CONTROL_SESSION_COOKIE_ATTRIBUTES,
+  readPresentedControlSessionSecret,
+} from '../../../../api/public/controlSessionCredential.js';
 import { getDefaultCapabilityRegistry } from '../../../../capabilities/CapabilityRegistry.js';
+import { config } from '../../../../shared/config/index.js';
 import { ComputerUseAgent } from '../../../../domain/execution/agents/ComputerUseAgent.js';
 import { PtyWebSocketServer } from '../../../execution/infrastructure/sessions/v2/PtyWebSocketServer.js';
 import {
@@ -431,7 +443,56 @@ export function createWebAppServiceComposition(
     officialRemoteAccessService: officialRemoteAccess,
   });
   const surfaceConsistency = new SharedSurfaceConsistencyService();
-  const webSecurity = new WebAppSecurityService(options.auth);
+  const publicApiSecurityAuthority = getNativeHttpSecurityAuthority({
+    allowLocalSessionBootstrap: isLoopbackBindHost(),
+    localPrincipalIdProvider: () => options.getRuntime()?.webUserId || null,
+  });
+  const webSecurity = new WebAppSecurityService(
+    options.auth,
+    {
+    /**
+     * The browser presents an HttpOnly control-session cookie. The server maps
+     * it to a live principal; an expired, revoked, or unknown session throws
+     * and is denied, so the renderer never needs a reusable token.
+     */
+    resolvePresentedPrincipal: (req) => {
+      const secret = readPresentedControlSessionSecret(req);
+      if (!secret) {
+        return null;
+      }
+      return publicApiSecurityAuthority.controlSessionPort.resumePresentedSession(secret);
+    },
+  },
+    /**
+     * Exchanges a validated operator token for a renewable control session, so
+     * the renderer that authenticates once keeps no reusable secret afterwards.
+     * A runtime that is not bound to loopback offers no exchange at all.
+     */
+    publicApiSecurityAuthority.allowLocalSessionBootstrap
+      ? {
+          issueSessionForValidatedToken: (res) => {
+            try {
+              const issued = publicApiSecurityAuthority.sessionService.openSession({
+                tenantId: String(config.zavorthControlTenantId || '').trim() || 'local-operator',
+                principalId: resolveLocalPrincipalId(publicApiSecurityAuthority),
+                workspaceId: String(config.zavorthControlWorkspaceId || '').trim() || 'local-workspace',
+                scope: 'native-http-token-exchange',
+                authenticationStrength: 'legacy-scoped-token',
+                scopes: ['local-operator-surface'],
+              });
+              res.setHeader(
+                'Set-Cookie',
+                `${CONTROL_SESSION_COOKIE_NAME}=${issued.secret}; ${CONTROL_SESSION_COOKIE_ATTRIBUTES}`,
+              );
+              return true;
+            } catch (error: unknown) {
+              logger.warn('[Web App Composition] control session issuance failed', error);
+              return false;
+            }
+          },
+        }
+      : undefined,
+  );
   const consoleAssets = new WebConsoleAssetService();
   const satellitePwaRoutes = new SatellitePwaRouteService();
   const satelliteCapabilityRegistry = getDefaultCapabilityRegistry();
@@ -575,31 +636,6 @@ export function createWebAppServiceComposition(
       return ticket;
   };
 
-  // Thea Spark activation lifecycle — start/stop desktop session
-  // Thea is a Spark with isolationMode='desktop' managed by SparkRegistryService
-  // Desktop session is created lazily when a viewer connects; enabling swarm
-  // just ensures the desktop engine is available. Disabling stops the session.
-  let theaSparkWired = false;
-  const wireTheaSparkLifecycle = (sparkRegistry: any) => {
-    if (theaSparkWired) return;
-    const originalUpdateSpark = sparkRegistry.updateSpark.bind(sparkRegistry);
-    sparkRegistry.updateSpark = (id: string, input: any) => {
-      const result = originalUpdateSpark(id, input);
-      if (id === 'thea' && input.swarmEnabled !== undefined) {
-        if (input.swarmEnabled === true) {
-          // Ensure desktop engine is available (session starts lazily on viewer connect)
-          void desktopScreenService['ensureDesktopEngine']().catch(err =>
-            logger.warn('[WebApp] Desktop engine unavailable for Thea', { error: err }));
-        } else if (input.swarmEnabled === false) {
-          desktopScreenService.stopDesktopSession().catch(err =>
-            logger.warn('[WebApp] Failed to stop Thea desktop session', { error: err }));
-        }
-      }
-      return result;
-    };
-    theaSparkWired = true;
-  };
-
   // Wire the engine's change signal to the gateway broadcast: every task
   // mutation (create, update, pause, resume, remove, trigger) pushes a
   // cron.changed JSON-RPC notification to every connected desktop window.
@@ -643,6 +679,9 @@ export function createWebAppServiceComposition(
   const skillBridgeActivation = new UniversalSkillBridgeActivationService();
   const publicApiRouter = new PublicApiRouter({
     principalUserIdProvider: () => options.getRuntime()?.webUserId || null,
+    authorizationPort: publicApiSecurityAuthority.authorizationPort,
+    securityContextProvider: publicApiSecurityAuthority.securityContextProvider,
+    controlSessionPort: publicApiSecurityAuthority.controlSessionPort,
   });
   const publicApi = new CanonicalPublicApiService({
     getRuntime: options.getRuntime,
@@ -667,6 +706,7 @@ export function createWebAppServiceComposition(
     getSupervisedExecutionGateway: () => systemOverlordGateway,
   });
   configureCanonicalPublicApi(publicApiRouter, publicApi);
+  registerNativeHttpSessionRoutes(publicApiRouter, publicApiSecurityAuthority);
   const operationsAttachment = new WebAppOperationsAttachmentService();
   const sharedSurfaceFactory = new WebAppSharedSurfaceFactoryService();
   const runtimeContextBridge = new WebAppRuntimeContextBridge({

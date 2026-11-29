@@ -22,7 +22,7 @@ export class WebConsoleAssetService {
       'zavorthControl-browser-preview',
       'index.html',
     );
-    this.zavorthControlShellDir = path.resolve(workspaceRoot, 'assets', 'zavorthControl');
+    this.zavorthControlShellDir = path.resolve(workspaceRoot, 'assets', 'zavorth-control');
   }
 
   public handleStaticRoute(

@@ -2,11 +2,14 @@ import path from 'node:path';
 import { ProfileManifestService } from '../../../../src/domain/workspace/application/ProfileManifestService.js';
 import { SurfaceExperienceProjectionService } from '../../../../src/domain/surface/application/SurfaceExperienceProjectionService.js';
 
+// Profile manifests ship at the repository root, not under tests/.
+const PROFILE_MANIFEST_DIR = path.resolve(__dirname, '..', '..', '..', '..', 'config', 'profile-manifests');
+
 
 describe('SurfaceExperienceProjectionService', () => {
   it('projects a surface bundle into renderable hints', () => {
     const profiles = new ProfileManifestService({
-      profileDir: path.join(process.cwd(), 'config', 'profile-manifests'),
+      profileDir: PROFILE_MANIFEST_DIR,
     });
     const developer = profiles.compileProfileById('developer');
     const projection = new SurfaceExperienceProjectionService().build({
@@ -37,7 +40,7 @@ describe('SurfaceExperienceProjectionService', () => {
 
   it('marks a non-allowed surface clearly without changing runtime policy', () => {
     const profiles = new ProfileManifestService({
-      profileDir: path.join(process.cwd(), 'config', 'profile-manifests'),
+      profileDir: PROFILE_MANIFEST_DIR,
     });
     const operator = profiles.compileProfileById('operator');
     const projection = new SurfaceExperienceProjectionService().build({

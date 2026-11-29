@@ -12,7 +12,7 @@ describe('Zavorth Control daily capability flow cards', () => {
   it('projects the complete daily improvement loop from the empty chat state', () => {
     const source = read('src/ai-gateway/app/(zavorthControl)/control/TerminalInboxSector.tsx');
     const mirrorSource = read('src/ai-gateway/app/(zavorthControl)/control/TerminalInboxSector.tsx');
-    const appCss = read('apps/zavorth-control-vite-shell/public/styles/chat.css');
+    const appCss = read('assets/zavorth-control/styles/chat.css');
     const gatewayCss = read('src/presentation/zavorth-control//public/zavorth-control-vite-shell/styles/chat.css');
 
     for (const id of [

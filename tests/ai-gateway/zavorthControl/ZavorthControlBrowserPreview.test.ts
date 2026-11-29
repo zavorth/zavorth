@@ -1,4 +1,4 @@
-import { readFileSync, existsSync } from 'fs';
+import { readFileSync, existsSync, readdirSync } from 'fs';
 import { join, resolve } from 'path';
 
 
@@ -15,7 +15,12 @@ describe('ZavorthControlBrowserPreview', () => {
     expect(script).toContain('ZavorthControlZavorthControlViewModel');
     expect(script).toContain('LIVE_FIXTURE_ID');
     expect(script).toContain('buildLiveViewModelFromSnapshot');
-    expect(script).toContain('sessionStorage');
+
+    // The live fixture authenticates with the server-owned session cookie; the
+    // preview must never keep a reusable token in renderer storage.
+    expect(script).toContain('CONTROL_SESSION_OPEN_PATH');
+    expect(script).toContain('/api/session/renew');
+    expect(script).not.toContain('sessionStorage');
   });
 
   it('keeps the browser preview invocable with fixture selection', () => {
@@ -36,7 +41,7 @@ describe('ZavorthControlBrowserPreview', () => {
       'utf8',
     );
     const visualQa = readFileSync(
-      join(rootDir, 'src', 'services', 'ZavorthControlVisualQaService.ts'),
+      join(rootDir, 'src', 'application', 'services', 'ZavorthControlVisualQaService.ts'),
       'utf8',
     );
 
@@ -52,6 +57,7 @@ describe('ZavorthControlBrowserPreview', () => {
     const visualQaPath = join(
       rootDir,
       'src',
+      'application',
       'services',
       'ZavorthControlVisualQaService.ts',
     );
@@ -63,41 +69,28 @@ describe('ZavorthControlBrowserPreview', () => {
   });
 
   it('keeps the user-provided ZavorthControl visual wired to the runtime bridge', () => {
-    const shellPath = join(
-      rootDir,
-      'apps',
-      'zavorth-control-vite-shell',
-      'index.html',
-    );
-    const appScript = [
-      readFileSync(
-        join(rootDir, 'apps', 'zavorth-control-vite-shell', 'src', 'app.ts'),
-        'utf8',
-      ),
-      readFileSync(
-        join(rootDir, 'apps', 'zavorth-control-vite-shell', 'src', 'signal-transmitter.ts'),
-        'utf8',
-      ),
-    ].join('\n');
-    const runtimeBridge = [
-      readFileSync(
-        join(rootDir, 'apps', 'zavorth-control-vite-shell', 'src', 'runtime-bridge.ts'),
-        'utf8',
-      ),
-      readFileSync(
-        join(rootDir, 'apps', 'zavorth-control-vite-shell', 'src', 'runtime-refresh.ts'),
-        'utf8',
-      ),
-    ].join('\n');
-    const layoutCss = readFileSync(
-      join(rootDir, 'apps', 'zavorth-control-vite-shell', 'public', 'styles', 'layout.css'),
+    // The served dashboard is the operator surface, so the visual and the
+    // bridge it talks to are asserted where the browser actually loads them.
+    const dashboardDir = join(rootDir, 'assets', 'zavorth-control');
+    const shellPath = join(dashboardDir, 'index.html');
+    const appScript = readFileSync(join(dashboardDir, 'scripts', 'app.js'), 'utf8');
+    const runtimeBridge = readFileSync(
+      join(dashboardDir, 'scripts', 'runtime-bridge.js'),
       'utf8',
     );
-
+    const layoutCss = readFileSync(
+      join(dashboardDir, 'styles', 'layout.css'),
+      'utf8',
+    );
     const shell = readFileSync(shellPath, 'utf8');
+    const shippedRuntimeBundle = readdirSync(join(dashboardDir, 'assets'))
+      .filter((name) => name.startsWith('runtime-control-') && name.endsWith('.js'))
+      .map((name) => readFileSync(join(dashboardDir, 'assets', name), 'utf8'))
+      .join('\n');
 
     expect(shell).toContain('core-frame');
-    expect(shell).toContain('/src/runtime-bridge.ts');
+    expect(shell).toMatch(/<script type="module"[^>]+src="\.\/assets\/[^"]+"/);
+    expect(shippedRuntimeBundle).toContain('/api/auth/status');
     expect(runtimeBridge).toContain('/api/auth/status');
     expect(runtimeBridge).toContain('/api/web/zavorthControl');
     expect(runtimeBridge).toContain('Non-invasive data bridge');

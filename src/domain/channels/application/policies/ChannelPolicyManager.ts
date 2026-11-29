@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { CHANNEL_ACTOR_MINIMUM_ROLE } from '../../../../shared/config/configHelpers.js';
 import { resolveZavorthLocalStateFileViaPort } from '../../../../contracts/runtime/ChannelsRuntimePort.js';
 import { collapseWhitespace } from '../../../../i18n/caseInsensitiveReplace.js';
 import type {
@@ -341,8 +342,19 @@ export class ChannelPolicyManager {
     return (policy.allowedGroups || []).includes(normalizedChat);
   }
 
+  /**
+   * The role every channel actor receives unless a role is explicitly granted.
+   *
+   * An actor who is not in the role catalog is unknown to the policy, and an
+   * unknown actor must never inherit administrative authority: privilege is
+   * something a configuration grants, never something a lookup defaults to.
+   */
+  public static readonly MINIMUM_CHANNEL_ROLE = CHANNEL_ACTOR_MINIMUM_ROLE;
+
   public getUserRoles(userId: string): string[] {
-    return this.resolveUserRoles()[userId] || ['admin'];
+    const normalized = normalizeIdentifier(userId);
+    const granted = normalized ? this.resolveUserRoles()[normalized] || [] : [];
+    return granted.length > 0 ? granted : [ChannelPolicyManager.MINIMUM_CHANNEL_ROLE];
   }
 
   public isAdminUser(userId: string): boolean {

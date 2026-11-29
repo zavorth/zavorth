@@ -41,11 +41,22 @@ type SurfaceSpec = {
   templateReady?: boolean;
 };
 
+/**
+ * The Satellite/Web-Remote PWA ships under src/presentation/web-remote. The
+ * sources are not under src/satellite: that directory does not exist, so a
+ * stale path here made every surface read as "missing" instead of auditing
+ * the shipped shell.
+ */
+const SATELLITE_SOURCE_DIR = 'src/presentation/web-remote';
+
+/** The Satellite browser client, referenced from every targetFiles map. */
+const SATELLITE_SATELLITE_JS = `${SATELLITE_SOURCE_DIR}/satellite.js`;
+
 const SOURCE_FILE_NAMES: Record<SatelliteSourceFileKey, string> = {
-  indexHtml: 'src/satellite/index.html',
-  manifestJson: 'src/satellite/manifest.json',
-  satelliteJs: 'src/satellite/satellite.js',
-  serviceWorker: 'src/satellite/sw.js',
+  indexHtml: `${SATELLITE_SOURCE_DIR}/index.html`,
+  manifestJson: `${SATELLITE_SOURCE_DIR}/manifest.json`,
+  satelliteJs: `${SATELLITE_SOURCE_DIR}/satellite.js`,
+  serviceWorker: `${SATELLITE_SOURCE_DIR}/sw.js`,
 };
 
 const SPECS: SurfaceSpec[] = [
@@ -54,7 +65,7 @@ const SPECS: SurfaceSpec[] = [
     primitiveId: 'satellite.connect',
     nodeCapabilityId: null,
     summary: 'PWA shell, manifest, service worker, and installable route.',
-    targetFiles: baseTargets('src/satellite'),
+    targetFiles: baseTargets(SATELLITE_SOURCE_DIR),
     markers: [
       { file: 'manifestJson', marker: '"display": "standalone"' },
       { file: 'manifestJson', marker: '"start_url": "/satellite"' },
@@ -69,7 +80,7 @@ const SPECS: SurfaceSpec[] = [
     primitiveId: 'satellite.connect',
     nodeCapabilityId: null,
     summary: 'WebSocket transport, auth challenge, chat envelope, and streaming response support.',
-    targetFiles: baseTargets('src/satellite'),
+    targetFiles: baseTargets(SATELLITE_SOURCE_DIR),
     markers: [
       { file: 'satelliteJs', marker: 'new WebSocket' },
       { file: 'satelliteJs', marker: '/api/web/satellite/ws' },
@@ -87,7 +98,7 @@ const SPECS: SurfaceSpec[] = [
     targetFiles: {
       contract: 'src/contracts/NodeMeshContract.ts',
       service: 'src/services/NodePairingService.ts',
-      client: 'src/satellite/satellite.js',
+      client: SATELLITE_SATELLITE_JS,
       policy: 'src/domain/security',
     },
     markers: [
@@ -105,7 +116,7 @@ const SPECS: SurfaceSpec[] = [
     targetFiles: {
       contract: 'src/contracts/SatelliteContract.ts',
       service: 'src/services/NodeHeartbeatService.ts',
-      client: 'src/satellite/satellite.js',
+      client: SATELLITE_SATELLITE_JS,
       policy: 'src/domain/security',
     },
     markers: [
@@ -124,7 +135,7 @@ const SPECS: SurfaceSpec[] = [
     targetFiles: {
       contract: 'src/contracts/NodeMeshContract.ts',
       service: 'src/services/NodeInvokeService.ts',
-      client: 'src/satellite/satellite.js',
+      client: SATELLITE_SATELLITE_JS,
       policy: 'src/domain/security',
     },
     markers: [
@@ -142,7 +153,7 @@ const SPECS: SurfaceSpec[] = [
     targetFiles: {
       contract: 'src/contracts/NodeMeshContract.ts',
       service: 'src/services/NodeHostCapabilityService.ts',
-      client: 'src/satellite/satellite.js',
+      client: SATELLITE_SATELLITE_JS,
       policy: 'src/domain/security',
     },
     markers: [
@@ -160,7 +171,7 @@ const SPECS: SurfaceSpec[] = [
     targetFiles: {
       contract: 'src/contracts/NodeMeshContract.ts',
       service: 'src/services/NodeHostCapabilityService.ts',
-      client: 'src/satellite/satellite.js',
+      client: SATELLITE_SATELLITE_JS,
       policy: 'src/domain/security',
     },
     markers: [
@@ -178,7 +189,7 @@ const SPECS: SurfaceSpec[] = [
     targetFiles: {
       contract: 'src/contracts/NodeMeshContract.ts',
       service: 'src/services/NodeHostCapabilityService.ts',
-      client: 'src/satellite/satellite.js',
+      client: SATELLITE_SATELLITE_JS,
       policy: 'src/domain/security',
     },
     markers: [
@@ -196,7 +207,7 @@ const SPECS: SurfaceSpec[] = [
     targetFiles: {
       contract: 'src/contracts/SatelliteAppConsistencyContract.ts',
       service: 'src/services/SatelliteAppConsistencyService.ts',
-      client: 'src/satellite/satellite.js',
+      client: SATELLITE_SATELLITE_JS,
       policy: 'src/domain/security',
     },
     markers: [
@@ -215,7 +226,7 @@ const SPECS: SurfaceSpec[] = [
     targetFiles: {
       contract: 'src/contracts/SatelliteAppConsistencyContract.ts',
       service: 'src/services/SatelliteAppConsistencyService.ts',
-      client: 'src/satellite/satellite.js',
+      client: SATELLITE_SATELLITE_JS,
       policy: 'src/domain/security',
     },
     markers: [
@@ -233,7 +244,7 @@ const SPECS: SurfaceSpec[] = [
     targetFiles: {
       contract: 'src/contracts/SatelliteAppConsistencyContract.ts',
       service: 'src/services/SatelliteAppConsistencyService.ts',
-      client: 'src/satellite',
+      client: SATELLITE_SOURCE_DIR,
       policy: 'src/domain/security',
     },
     markers: [
@@ -252,7 +263,7 @@ const SPECS: SurfaceSpec[] = [
     targetFiles: {
       contract: 'src/contracts/SatelliteAppConsistencyContract.ts',
       service: 'src/services/SatelliteAppConsistencyService.ts',
-      client: 'src/satellite/satellite.js',
+      client: SATELLITE_SATELLITE_JS,
       policy: 'src/domain/security',
     },
     markers: [
@@ -557,26 +568,20 @@ export class WebRemoteAppConsistencyService {
     if (typeof runtime.files?.[key] === 'string') {
       return runtime.files[key] as string;
     }
+    // A missing source is an audit finding, not a crash: the entry reports
+    // "missing" and the gate says so. No second candidate path is consulted, so
+    // there is exactly one place where a source can come from.
     const rootDir = runtime.rootDir || process.cwd();
-    const primaryPath = path.join(rootDir, SOURCE_FILE_NAMES[key]);
-    if (fs.existsSync(primaryPath)) {
-      try {
-        return fs.readFileSync(primaryPath, 'utf8');
-      } catch (error: unknown) {
-        logger.warn('[Satellite App Consistency] filesystem operation failed', error);
-        return '';
-      }
+    const sourcePath = path.join(rootDir, SOURCE_FILE_NAMES[key]);
+    if (!fs.existsSync(sourcePath)) {
+      return '';
     }
-    const fallbackPath = path.join(rootDir, 'src', 'web-remote', path.basename(SOURCE_FILE_NAMES[key]));
-    if (fs.existsSync(fallbackPath)) {
-      try {
-        return fs.readFileSync(fallbackPath, 'utf8');
-      } catch (error: unknown) {
-        logger.warn('[Satellite App Consistency] filesystem operation failed', error);
-        return '';
-      }
+    try {
+      return fs.readFileSync(sourcePath, 'utf8');
+    } catch (error: unknown) {
+      logger.warn('[Satellite App Consistency] filesystem operation failed', error);
+      return '';
     }
-    return '';
   }
 }
 

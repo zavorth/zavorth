@@ -4,8 +4,16 @@ import * as http from 'http';
 import { config } from '../../shared/config/index.js';
 import { ApiResponse, ForbiddenError, NotFoundError, UnauthorizedError } from '../../contracts/public/errors.js';
 import type { PublicErrorDetail } from '../../contracts/public/errors.js';
+import type {
+  AuthorizationDecision,
+  AuthorizationEffect,
+  SecurityAuthorizationPort,
+  SecurityContext,
+} from '../../contracts/security/SecurityAuthorizationContracts.js';
+import { parseAuthorizationRequest } from '../../contracts/security/SecurityAuthorizationContracts.js';
 import { isWeakZavorthControlToken } from '../../application/services/ZavorthControlTokenService.js';
 import { logger } from '../../logger.js';
+import { readPresentedControlSessionSecret } from './controlSessionCredential.js';
 
 export type RequestHandler = (req: http.IncomingMessage, res: http.ServerResponse) => Promise<void>;
 export type PublicApiAccess = 'public' | 'authenticated' | 'admin';
@@ -15,19 +23,51 @@ export interface PublicCapability {
   readonly id: PublicCapabilityIdentifier;
 }
 
+export type PublicApiResourceOwner =
+  | 'authenticated-principal'
+  | 'tenant'
+  | 'runtime-instance'
+  | 'public-bootstrap';
+
+export interface PublicApiAuthorizationContract {
+  readonly action: string;
+  readonly effect: AuthorizationEffect;
+  readonly resource: {
+    readonly kind: string;
+    readonly owner: PublicApiResourceOwner;
+  };
+}
+
 export type PublicApiRegistrationOptions =
   | {
       readonly access: 'public';
       readonly capability: PublicCapabilityIdentifier;
+      readonly authorization: PublicApiAuthorizationContract;
     }
   | {
       readonly access: 'authenticated' | 'admin';
+      readonly authorization: PublicApiAuthorizationContract;
     };
 
 export interface PublicApiAuthContext {
   userId: string;
   role: 'admin';
-  source: 'bearer' | 'api-token-header';
+  source: 'bearer' | 'api-token-header' | 'control-session';
+}
+
+/**
+ * Minimal port the router uses to verify a presented control-session
+ * credential. The router never stores the session, never issues one, and never
+ * learns a reusable secret: it asks the authority whether the presented
+ * credential still belongs to a live principal.
+ */
+export interface PublicApiControlSessionPort {
+  resumePresentedSession(secret: string): { principalId: string };
+}
+
+export interface PublicApiAuthorizationRecord {
+  readonly decision: AuthorizationDecision;
+  readonly authorization: PublicApiAuthorizationContract;
 }
 
 export interface EndpointDefinition {
@@ -36,12 +76,14 @@ export interface EndpointDefinition {
   handler: RequestHandler;
   access: PublicApiAccess;
   capability?: PublicCapability;
+  authorization: PublicApiAuthorizationContract;
 }
 
 export type PublicSurfaceInventoryEntry = Readonly<{
   method: EndpointDefinition['method'];
   pathPattern: string;
   pathPatternFlags: string;
+  authorization: PublicApiAuthorizationContract;
 }> & (
   | Readonly<{
       access: 'public';
@@ -53,17 +95,27 @@ export type PublicSurfaceInventoryEntry = Readonly<{
     }>
 );
 
+export type PublicApiSecurityContextProvider = (
+  auth: PublicApiAuthContext,
+  request: http.IncomingMessage,
+  endpoint: EndpointDefinition,
+) => SecurityContext;
+
 export interface PublicApiRouterOptions {
   authToken?: string | null;
   authTokenProvider?: () => string | null | undefined;
   principalUserId?: string | null;
   principalUserIdProvider?: () => string | null | undefined;
   allowedOrigins?: string[] | '*';
+  authorizationPort?: SecurityAuthorizationPort;
+  securityContextProvider?: PublicApiSecurityContextProvider;
+  controlSessionPort?: PublicApiControlSessionPort;
 }
 
 declare module 'http' {
   interface IncomingMessage {
     publicApiAuth?: PublicApiAuthContext;
+    publicApiAuthorization?: PublicApiAuthorizationRecord;
   }
 }
 
@@ -81,12 +133,16 @@ export class PublicApiRouter {
   ): void {
     const classification = this.validateRegistrationOptions(options);
     this.assertUniqueRegistration(method, pathPattern);
+    if (classification.access !== 'public') {
+      this.assertProtectedAuthorityComposition(`${method} ${pathPattern.source}`);
+    }
 
     const endpoint: EndpointDefinition = {
       method,
       pathPattern,
       handler,
       access: classification.access,
+      authorization: classification.authorization,
       ...(classification.capability ? { capability: classification.capability } : {}),
     };
     this.endpoints.push(endpoint);
@@ -109,8 +165,12 @@ export class PublicApiRouter {
       if (entry.access !== 'public' && entry.access !== 'authenticated' && entry.access !== 'admin') {
         throw new Error(`Invalid public API access classification for ${entry.method} ${entry.pathPattern}.`);
       }
+      this.validateAuthorizationContract(`${entry.method} ${entry.pathPattern}`, entry.authorization);
       if (entry.access === 'public' && !this.isValidPublicCapability(entry.capability?.id)) {
         throw new Error(`Public API route ${entry.method} ${entry.pathPattern} requires a valid public capability.`);
+      }
+      if (entry.access !== 'public') {
+        this.assertProtectedAuthorityComposition(`${entry.method} ${entry.pathPattern}`);
       }
 
       const registrationKey = this.registrationKey(entry.method, entry.pathPattern, entry.pathPatternFlags);
@@ -121,27 +181,80 @@ export class PublicApiRouter {
     }
   }
 
+  private assertProtectedAuthorityComposition(route: string): void {
+    if (typeof this.options.authorizationPort?.authorize !== 'function') {
+      throw new Error(
+        `Protected API route ${route} requires a canonical authorization port.`,
+      );
+    }
+    if (typeof this.options.securityContextProvider !== 'function') {
+      throw new Error(
+        `Protected API route ${route} requires a server-derived security context provider.`,
+      );
+    }
+  }
+
+  /**
+   * Validates the authorization contract of a route and returns it unchanged.
+   *
+   * The contract is the only place where a route declares what it does and
+   * which owner its resource belongs to. A route without an explicit, valid
+   * contract is rejected instead of being registered with an implicit one.
+   */
+  private validateAuthorizationContract(
+    route: string,
+    authorization: PublicApiAuthorizationContract | undefined,
+  ): PublicApiAuthorizationContract {
+    if (!authorization) {
+      throw new Error(`Public API route ${route} requires an explicit action, effect, and typed resource owner.`);
+    }
+
+    const action = String(authorization.action || '').trim();
+    const effect = authorization.effect;
+    const resourceKind = String(authorization.resource?.kind || '').trim();
+    const resourceOwner = authorization.resource?.owner;
+    const validEffect = effect === 'read' || effect === 'write' || effect === 'execute' || effect === 'delete' || effect === 'send' || effect === 'configure';
+    const validOwner = resourceOwner === 'authenticated-principal'
+      || resourceOwner === 'tenant'
+      || resourceOwner === 'runtime-instance'
+      || resourceOwner === 'public-bootstrap';
+
+    if (!action || !validEffect || !resourceKind || !validOwner) {
+      throw new Error(`Public API route ${route} requires an explicit action, effect, and typed resource owner.`);
+    }
+
+    return authorization;
+  }
+
   private validateRegistrationOptions(options: PublicApiRegistrationOptions): {
     access: PublicApiAccess;
     capability?: PublicCapability;
+    authorization: PublicApiAuthorizationContract;
   } {
     if (!options || typeof options !== 'object') {
       throw new TypeError('Public API route registration requires an explicit access classification.');
     }
 
     const access = (options as { access?: unknown }).access;
+    const authorization = (options as { authorization?: PublicApiAuthorizationContract }).authorization;
     if (access === 'public') {
       const capability = (options as { capability?: unknown }).capability;
       if (!this.isValidPublicCapability(capability)) {
         throw new TypeError('Public API public route registration requires an explicit public capability.');
       }
+      const validAuthorization = this.validateAuthorizationContract('registration', authorization);
       return {
         access,
         capability: Object.freeze({ id: capability }),
+        authorization: Object.freeze({ ...validAuthorization, action: String(validAuthorization.action).trim() }),
       };
     }
     if (access === 'authenticated' || access === 'admin') {
-      return { access };
+      const validAuthorization = this.validateAuthorizationContract('registration', authorization);
+      return {
+        access,
+        authorization: Object.freeze({ ...validAuthorization, action: String(validAuthorization.action).trim() }),
+      };
     }
 
     throw new TypeError(`Invalid public API access classification: ${String(access)}.`);
@@ -167,6 +280,7 @@ export class PublicApiRouter {
       method: endpoint.method,
       pathPattern: endpoint.pathPattern.source,
       pathPatternFlags: endpoint.pathPattern.flags,
+      authorization: endpoint.authorization,
     });
 
     if (endpoint.access === 'public') {
@@ -213,10 +327,7 @@ export class PublicApiRouter {
       for (const endpoint of this.endpoints) {
         if (endpoint.method === method && endpoint.pathPattern.test(url.pathname)) {
           if (endpoint.access !== 'public') {
-            req.publicApiAuth = this.authenticate(req);
-            if (endpoint.access === 'admin' && req.publicApiAuth.role !== 'admin') {
-              throw new ForbiddenError('Public API admin authorization required.');
-            }
+            this.authorizeProtectedRequest(endpoint, req, url);
           }
           await endpoint.handler(req, res);
           return;
@@ -227,6 +338,71 @@ export class PublicApiRouter {
     } catch (error: unknown) {
       this.handleError(error, res);
     }
+  }
+
+  /**
+ * Authorizes a protected request through the canonical security authority.
+   *
+   * Authentication precedes authorization, and every denial — including an
+   * uncomposed authority — is raised as a public error before the route handler
+   * runs, so no protected effect is reachable without a verified decision.
+   */
+  private authorizeProtectedRequest(
+    endpoint: EndpointDefinition,
+    req: http.IncomingMessage,
+    url: URL,
+  ): void {
+    const authorizationPort = this.options.authorizationPort;
+    const securityContextProvider = this.options.securityContextProvider;
+    if (typeof authorizationPort?.authorize !== 'function' || typeof securityContextProvider !== 'function') {
+      throw new ForbiddenError('Protected API authority is not composed.');
+    }
+
+    const auth = this.authenticate(req);
+    req.publicApiAuth = auth;
+    if (endpoint.access === 'admin' && auth.role !== 'admin') {
+      throw new ForbiddenError('Public API admin authorization required.');
+    }
+
+    // A context that cannot be derived is not an internal accident to surface:
+    // an absent, closed, expired, or otherwise unusable control session must
+    // deny the request as unauthenticated without leaking the failure detail.
+    let context: SecurityContext;
+    try {
+      context = securityContextProvider(auth, req, endpoint);
+    } catch {
+      throw new UnauthorizedError('Control session could not be verified.');
+    }
+
+    const decision = authorizationPort.authorize(parseAuthorizationRequest({
+      surface: 'http',
+      context,
+      action: endpoint.authorization.action,
+      resource: {
+        kind: endpoint.authorization.resource.kind,
+        id: `${endpoint.method} ${url.pathname}`,
+      },
+      effect: endpoint.authorization.effect,
+    }));
+
+    if (decision.decision !== 'allow') {
+      throw this.toAuthorizationError(decision);
+    }
+
+    req.publicApiAuthorization = {
+      decision,
+      authorization: endpoint.authorization,
+    };
+  }
+
+  private toAuthorizationError(decision: AuthorizationDecision): ForbiddenError {
+    const denialMessage = decision.reasonCode === 'INVALID_REQUEST'
+      ? 'Public API session is no longer valid.'
+      : decision.reasonCode === 'AUTHORITY_UNAVAILABLE'
+        ? 'Public API security authority is unavailable.'
+        : 'Public API authorization denied.';
+
+    return new ForbiddenError(denialMessage);
   }
 
   static requireAuth(req: http.IncomingMessage): PublicApiAuthContext {
@@ -256,18 +432,61 @@ export class PublicApiRouter {
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
   }
 
+  /**
+   * Authenticates a protected request.
+   *
+   * Two presentations are accepted, and both are verified against the server:
+   * the operator token, and a live control session presented as an HttpOnly
+   * cookie or explicit header. A session authority, when composed, is consulted
+   * for the session presentation; a request presenting neither credential is
+   * denied. The router never mints a session here — the context provider owns
+   * that, so authentication cannot be used to create authority.
+   */
   private authenticate(req: http.IncomingMessage): PublicApiAuthContext {
     const expectedToken = this.resolveAuthToken();
     const provided = this.extractToken(req);
-    if (!expectedToken || !provided.token || !this.safeEquals(provided.token, expectedToken)) {
-      throw new UnauthorizedError('Public API authentication required.');
+    if (expectedToken && provided.token && this.safeEquals(provided.token, expectedToken)) {
+      return {
+        userId: this.resolvePrincipalUserId(),
+        role: 'admin',
+        source: provided.source,
+      };
     }
 
-    return {
-      userId: this.resolvePrincipalUserId(),
-      role: 'admin',
-      source: provided.source,
-    };
+    const presentedSession = this.resumePresentedControlSession(req);
+    if (presentedSession) {
+      return {
+        userId: presentedSession.principalId,
+        role: 'admin',
+        source: 'control-session',
+      };
+    }
+
+    throw new UnauthorizedError('Public API authentication required.');
+  }
+
+  /**
+   * Returns the principal a presented control session belongs to, or null when
+   * no session port is composed or no session is presented. An unusable session
+   * is treated exactly like an absent one: no session, no principal, deny.
+   */
+  private resumePresentedControlSession(req: http.IncomingMessage): { principalId: string } | null {
+    const port = this.options.controlSessionPort;
+    if (typeof port?.resumePresentedSession !== 'function') {
+      return null;
+    }
+
+    const secret = readPresentedControlSessionSecret(req);
+    if (!secret) {
+      return null;
+    }
+
+    try {
+      const session = port.resumePresentedSession(secret);
+      return session && String(session.principalId || '').trim() ? session : null;
+    } catch {
+      return null;
+    }
   }
 
   private extractToken(req: http.IncomingMessage): { token: string; source: PublicApiAuthContext['source'] } {

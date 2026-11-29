@@ -5,7 +5,7 @@ import http from "node:http";
 import https from "node:https";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium, type Page, type Page } from "playwright";
+import { chromium, type Page } from "playwright";
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const defaultOutDir = path.join(rootDir, ".tmp", "zavorth-control-provider-streaming-canary");
@@ -51,27 +51,25 @@ type Options = {
   url: string;
   apiBase: string;
   outDir: string;
-  token: string;
   runLive: boolean;
   requirePass: boolean;
   timeoutMs: number;
   providers: ProviderTarget[];
 };
 
+/**
+ * Tracks whether the live browser obtained a server-owned control session.
+ * The canary never holds a reusable token, so the session is the only way in.
+ */
+type LiveSessionState = {
+  attempted: boolean;
+  established: boolean;
+};
+
 function readCliValue(name: string): string {
   const prefix = `--${name}=`;
   const arg = process.argv.slice(2).find((entry) => entry.startsWith(prefix));
   return String(arg?.slice(prefix.length) || "").trim();
-}
-
-function readEnvTokenFromFile(filePath: string): string {
-  if (!fs.existsSync(filePath)) return "";
-  const raw = fs.readFileSync(filePath, "utf8");
-  for (const line of raw.split(/\r?\n/)) {
-    const match = line.match(/^\s*ZAVORTH_WEB_AUTH_TOKEN\s*=\s*(.+...)\s*$/);
-    if (match) return match[1].trim().replace(/^["']|["']$/g, "");
-  }
-  return "";
 }
 
 function readEnvValueFromFile(filePath: string, key: string): string {
@@ -83,12 +81,6 @@ function readEnvValueFromFile(filePath: string, key: string): string {
     if (match) return match[1].trim().replace(/^["']|["']$/g, "");
   }
   return "";
-}
-
-function readRuntimeTokenFile(): string {
-  const tokenFile = path.join(rootDir, "data", "runtime", "web-api-token.txt");
-  if (!fs.existsSync(tokenFile)) return "";
-  return fs.readFileSync(tokenFile, "utf8").trim();
 }
 
 const referenceProviderIds = [
@@ -334,16 +326,11 @@ function parseProviders(value: string, defaults: ProviderTarget[]): ProviderTarg
 }
 
 function readOptions(): Options {
-  const tokenArg = readCliValue("token");
-  const envToken = String(process.env.ZAVORTH_WEB_AUTH_TOKEN || "").trim();
   const envPath = path.join(rootDir, ".env");
-  const envFileToken = readEnvTokenFromFile(envPath);
-  const tokenFile = readRuntimeTokenFile();
   return {
     url: readCliValue("url") || "http://127.0.0.1:3000/zavorthControl",
     apiBase: readCliValue("api-base"),
     outDir: path.resolve(rootDir, readCliValue("out") || defaultOutDir),
-    token: tokenArg || envToken || envFileToken || tokenFile,
     runLive: process.argv.includes("--run-live") || process.argv.includes("--live"),
     requirePass: process.argv.includes("--require-pass"),
     timeoutMs: Number(readCliValue("timeout-ms") || 90_000) || 90_000,
@@ -408,9 +395,12 @@ function providerSessionId(providerName: string): string {
   return `provider-stream-${providerName.replace(/[^a-z0-9]+/gi, "-").toLowerCase()}-${Date.now()}`;
 }
 
-function buildUrl(baseUrl: string, token: string, sessionId: string): string {
+/**
+ * Builds the dashboard URL for one provider run. The control session travels as
+ * a same-origin cookie, so no credential is ever placed in the URL.
+ */
+function buildUrl(baseUrl: string, sessionId: string): string {
   const url = new URL(baseUrl);
-  if (token) url.searchParams.set("token", token);
   url.searchParams.set("sessionId", sessionId);
   url.searchParams.set("fresh", String(Date.now()));
   return url.toString();
@@ -505,12 +495,12 @@ function proxyApiRequest(
 }
 
 async function startDashboardProxy(apiBase: string): Promise<DashboardProxy> {
-  const staticDir = path.join(rootDir, "src", "zavorth-control", "public", "zavorth-control-vite-shell");
+  const staticDir = path.join(rootDir, "assets", "zavorth-control");
   const indexPath = path.join(staticDir, "index.html");
   if (!fs.existsSync(indexPath)) {
-    throw new Error(`Dashboard build not found at ${indexPath}. Run npm run zavorth-control-vite:build first.`);
+    throw new Error(`ZavorthControl dashboard assets not found at ${indexPath}. Run the dashboard asset sync before this canary.`);
   }
-  const sockets = new Set<import("ws").WebSocket>();
+  const sockets = new Set<import("node:net").Socket>();
   const server = http.createServer((request, response) => {
     const requestUrl = request.url || "/";
     if (requestUrl.startsWith("/api/")) {
@@ -608,6 +598,29 @@ async function forceRealtimeConnection(page: Page): Promise<void> {
   })()`);
 }
 
+/**
+ * Establishes the server-owned control session for this browser context.
+ * The renewal runs first so a live session is extended instead of replaced.
+ */
+async function ensureControlSession(page: Page): Promise<boolean> {
+  return await page.evaluate(`(async () => {
+    const request = async (path, method) => {
+      try {
+        const response = await fetch(path, {
+          method,
+          credentials: "same-origin",
+          headers: { Accept: "application/json" },
+        });
+        return response.ok;
+      } catch {
+        return false;
+      }
+    };
+    if (await request("/api/session/renew", "POST")) return true;
+    return await request("/api/session", "POST");
+  })()`);
+}
+
 async function sendProviderCanary(page: Page, target: ProviderTarget, timeoutMs: number): Promise<Record<string, unknown>> {
   await page.evaluate(`window.__zavorthProviderStreamingCanaryTarget = ${JSON.stringify(target)}`);
   await page.evaluate(`(() => {
@@ -618,14 +631,13 @@ async function sendProviderCanary(page: Page, target: ProviderTarget, timeoutMs:
     window.__zavorthProviderStreamingCanary = metrics;
     try {
       const url = new URL(window.location.href);
-      const token = sessionStorage.getItem("zavorth.zavorthControl.webToken") || url.searchParams.get("token") || "";
       const sessionId = url.searchParams.get("sessionId") || "provider-stream-session";
       metrics.sendStartedAt = Date.now();
       window.__zavorthProviderStreamingCanarySend = fetch("/api/web/chat/side", {
         method: "POST",
+        credentials: "same-origin",
         headers: {
           "Content-Type": "application/json",
-          ...(token ? { "X-Zavorth-Token": token } : {}),
         },
         body: JSON.stringify({
           message: [
@@ -720,9 +732,9 @@ async function sendProviderCanary(page: Page, target: ProviderTarget, timeoutMs:
 }
 
 
-async function runProvider(browser: unknown, options: Options, target: ProviderTarget): Promise<ProviderResult> {
+async function runProvider(browser: import("playwright").Browser, options: Options, target: ProviderTarget, sessionState: LiveSessionState): Promise<ProviderResult> {
   const sessionId = providerSessionId(target.providerName);
-  const url = buildUrl(options.url, options.token, sessionId);
+  const url = buildUrl(options.url, sessionId);
   const outName = target.providerName.replace(/[^a-z0-9]+/gi, "-").toLowerCase();
   if (target.runnable === false) {
     return {
@@ -782,6 +794,11 @@ async function runProvider(browser: unknown, options: Options, target: ProviderT
     await page.goto(url, { waitUntil: "domcontentloaded", timeout: 30_000 });
     await page.waitForSelector("#compose-input", { timeout: 20_000 });
     await page.waitForFunction(`Boolean(window.ZavorthRuntimeBridge && window.ZavorthControlChat)`, null, { timeout: 20_000 });
+    sessionState.attempted = true;
+    sessionState.established = await ensureControlSession(page);
+    if (!sessionState.established) {
+      throw new Error("The local server did not establish a control session for this browser.");
+    }
     await installObserver(page);
     await forceRealtimeConnection(page);
     const metrics = await sendProviderCanary(page, target, options.timeoutMs);
@@ -883,17 +900,11 @@ async function main(): Promise<Report> {
     return report;
   }
 
-  if (!options.token) {
-    addCheck(report, "runtime-token-present", "fail", "No Zavorth web token found. Pass --token=... or set ZAVORTH_WEB_AUTH_TOKEN.");
-    writeReport(report);
-    await dashboardProxy?.close();
-    return report;
-  }
-
   const browser = await chromium.launch({ headless: true });
+  const sessionState: LiveSessionState = { attempted: false, established: false };
   try {
     for (const target of options.providers) {
-      const result = await runProvider(browser, options, target);
+      const result = await runProvider(browser, options, target, sessionState);
       report.providers.push(result);
       addCheck(report, `provider-${target.providerName}`, result.status, result.detail);
       report.ok = report.checks.every((check) => check.status !== "fail");
@@ -902,6 +913,17 @@ async function main(): Promise<Report> {
   } finally {
     await browser.close().catch(() => undefined);
     await dashboardProxy?.close();
+  }
+
+  if (sessionState.attempted) {
+    addCheck(
+      report,
+      "control-session-established",
+      sessionState.established ? "pass" : "fail",
+      sessionState.established
+        ? "The local server established a control session for this browser."
+        : "The local server did not establish a control session for this browser.",
+    );
   }
 
   report.ok = report.checks.every((check) => check.status !== "fail");

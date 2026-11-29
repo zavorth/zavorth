@@ -1,13 +1,19 @@
 import { TENANT_TEAM_OPS_PACKAGE_SCRIPTS } from '../../../src/contracts/core/TenantTeamOpsContract';
-import { buildRuntimeShellHtml } from '../../../src/domain/surface/presentation/web-console/WebConsoleRuntimeShellHtml';
+import { ZavorthControlDashboardAssetReader } from '../../../src/domain/surface/presentation/zavorthControl/ZavorthControlDashboardAssetReader.js';
+
+/**
+ * The QA gates inspect the dashboard that actually ships at
+ * assets/zavorth-control; the retired web-console shell is gone.
+ */
+const DASHBOARD_HTML = new ZavorthControlDashboardAssetReader({}).read('html');
 import type { ZavorthGovernanceControlPlaneSnapshot } from '../../../src/domain/governance/application/ZavorthGovernanceControlPlaneService.js';
 import { TenantTeamOpsService } from '../../../src/application/services/TenantTeamOpsService.js';
 
 describe('TenantTeamOpsService', () => {
-  it('passes against the current repository tenant/team ops contract', () => {
+  it('passes against the current repository tenant/team ops contract', async () => {
     const service = new TenantTeamOpsService();
 
-    const snapshot = service.buildSnapshot();
+    const snapshot = await service.buildSnapshot();
 
     expect(snapshot.gate).toBe('tenant-team-ops');
     expect(snapshot.surface).toBe('tenant-team-ops');
@@ -18,15 +24,15 @@ describe('TenantTeamOpsService', () => {
     );
   });
 
-  it('builds identity scopes, policy scopes, permission readouts, project reports and isolation map', () => {
+  it('builds identity scopes, policy scopes, permission readouts, project reports and isolation map', async () => {
     const service = new TenantTeamOpsService({
       packageJson: packageJsonFixture(),
-      html: buildRuntimeShellHtml('/zavorthControl'),
+      html: DASHBOARD_HTML,
       governanceSnapshot: governanceFixture(),
       now: () => new Date('2026-04-24T18:30:00.000Z'),
     });
 
-    const snapshot = service.buildSnapshot();
+    const snapshot = await service.buildSnapshot();
 
     expect(snapshot.summary.ok).toBe(true);
     expect(snapshot.summary.tenants).toBe(3);
@@ -62,17 +68,17 @@ describe('TenantTeamOpsService', () => {
     ]));
   });
 
-  it('fails when package scripts for tenant/team ops are missing', () => {
+  it('fails when package scripts for tenant/team ops are missing', async () => {
     const service = new TenantTeamOpsService({
       packageJson: packageJsonFixture({
         'tenant:ops': '',
         'qa:tenant-team-ops': '',
       }),
-      html: buildRuntimeShellHtml('/zavorthControl'),
+      html: DASHBOARD_HTML,
       governanceSnapshot: governanceFixture(),
     });
 
-    const snapshot = service.buildSnapshot();
+    const snapshot = await service.buildSnapshot();
 
     expect(snapshot.summary.ok).toBe(false);
     expect(snapshot.checks).toEqual(expect.arrayContaining([
@@ -81,14 +87,14 @@ describe('TenantTeamOpsService', () => {
     ]));
   });
 
-  it('fails when the Dashboard tenant/team card disappears', () => {
+  it('fails when the Dashboard tenant/team card disappears', async () => {
     const service = new TenantTeamOpsService({
       packageJson: packageJsonFixture(),
       html: '<section id="governance-control-plane-card"></section>',
       governanceSnapshot: governanceFixture(),
     });
 
-    const snapshot = service.buildSnapshot();
+    const snapshot = await service.buildSnapshot();
 
     expect(snapshot.summary.ok).toBe(false);
     expect(snapshot.checks).toEqual(expect.arrayContaining([
@@ -96,17 +102,17 @@ describe('TenantTeamOpsService', () => {
     ]));
   });
 
-  it('fails when governance loses a required policy surface', () => {
+  it('fails when governance loses a required policy surface', async () => {
     const governance = governanceFixture({
       surfaces: governanceFixture().surfaces.filter((surface) => surface.id !== 'teams'),
     });
     const service = new TenantTeamOpsService({
       packageJson: packageJsonFixture(),
-      html: buildRuntimeShellHtml('/zavorthControl'),
+      html: DASHBOARD_HTML,
       governanceSnapshot: governance,
     });
 
-    const snapshot = service.buildSnapshot();
+    const snapshot = await service.buildSnapshot();
 
     expect(snapshot.summary.ok).toBe(false);
     expect(snapshot.checks).toEqual(expect.arrayContaining([
@@ -114,7 +120,7 @@ describe('TenantTeamOpsService', () => {
     ]));
   });
 
-  it('fails when a shared tenant has no guided permission action', () => {
+  it('fails when a shared tenant has no guided permission action', async () => {
     const governance = governanceFixture({
       sourceSnapshots: {
         ...governanceFixture().sourceSnapshots,
@@ -137,11 +143,11 @@ describe('TenantTeamOpsService', () => {
     });
     const service = new TenantTeamOpsService({
       packageJson: packageJsonFixture(),
-      html: buildRuntimeShellHtml('/zavorthControl'),
+      html: DASHBOARD_HTML,
       governanceSnapshot: governance,
     });
 
-    const snapshot = service.buildSnapshot();
+    const snapshot = await service.buildSnapshot();
 
     expect(snapshot.summary.ok).toBe(false);
     expect(snapshot.checks).toEqual(expect.arrayContaining([
@@ -149,14 +155,14 @@ describe('TenantTeamOpsService', () => {
     ]));
   });
 
-  it('renders a human report and closes the cycle', () => {
+  it('renders a human report and closes the cycle', async () => {
     const service = new TenantTeamOpsService({
       packageJson: packageJsonFixture(),
-      html: buildRuntimeShellHtml('/zavorthControl'),
+      html: DASHBOARD_HTML,
       governanceSnapshot: governanceFixture(),
     });
 
-    const report = service.renderReport();
+    const report = await service.renderReport();
 
     expect(report).toContain('[tenant-team-ops] Tenant/Team Ops');
     expect(report).toContain('Recommended next step: complete - Cycle 39-45 closed');

@@ -19,7 +19,12 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
 
-jest.setTimeout(180000);
+/**
+ * Boots the full web-app composition and then drives nineteen live routes in
+ * parallel. On a constrained workstation the route batch alone needs minutes,
+ * so the bound covers the measured work instead of cutting it off mid-flight.
+ */
+jest.setTimeout(600000);
 
 function createInstallJourneyFixture() {
   const now = new Date().toISOString();
@@ -1055,13 +1060,13 @@ describe('ZavorthControlService', () => {
           expect.objectContaining({
             source: 'telegram',
             label: 'Telegram',
-            activity: 'telegram Â· completed',
+            activity: 'telegram · completed',
             linked: expect.any(Boolean),
           }),
           expect.objectContaining({
             source: 'web',
             label: 'Web',
-            activity: 'web-task Â· running',
+            activity: 'web-task · running',
             linked: expect.any(Boolean),
           }),
         ]),

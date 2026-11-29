@@ -23,6 +23,9 @@ export const AuthorizationSurfaceSchema = z.enum([
   'skill',
   'provider',
   'local-write',
+  'http',
+  'websocket',
+  'channel',
 ]);
 
 export const AuthorizationEffectSchema = z.enum([
@@ -246,6 +249,8 @@ export type DeepReadonly<T> =
       : T extends object ? { readonly [Key in keyof T]: DeepReadonly<T[Key]> }
         : T;
 
+export type SecurityProfile = z.infer<typeof SecurityProfileSchema>;
+export type AuthorizationEffect = z.infer<typeof AuthorizationEffectSchema>;
 export type SecurityContext = DeepReadonly<z.infer<typeof SecurityContextSchema>>;
 export type AuthorizationRequest = DeepReadonly<z.infer<typeof AuthorizationRequestSchema>>;
 export type AuthorizationDecision = DeepReadonly<z.infer<typeof AuthorizationDecisionSchema>>;

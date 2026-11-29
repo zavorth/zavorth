@@ -14,7 +14,10 @@ import {
   NodePairingService,
 } from './ZavorthControlServiceDependencies.js';
 
-const assetRoot = path.resolve('C:/DEV WORKSPACE/Projetos/Zavorth', 'assets', 'zavorth-control');
+// Resolved from the active project root, never a machine-specific absolute path:
+// the operator shell is authored in this repository and must be served from the
+// checkout that is actually running.
+const assetRoot = path.resolve(config.projectRoot || process.cwd(), 'assets', 'zavorth-control');
 import { ZavorthControlOperationsRouteService, type ZavorthControlOperationsRouteDeps } from '../../../../gateway/application/ZavorthControlOperationsRouteService.js';
 import type { ZavorthControlPresentationDepsBridgeSource } from '../ZavorthControlPresentationDepsBridgeService.js';
 import { ZavorthControlPresentationDepsBridgeService } from '../ZavorthControlPresentationDepsBridgeService.js';
@@ -22,6 +25,7 @@ import type { ZavorthControlOperationsDepsBridgeSource } from '../ZavorthControl
 import { ZavorthControlOperationsDepsBridgeService } from '../ZavorthControlOperationsDepsBridgeService.js';
 import type { WebAppOperationsDepsBridgeSource } from '../../../application/WebAppOperationsDepsBridgeService.js';
 import type { SharedSurfaceRuntime } from '../../../../../domain/execution/orchestrator/SurfaceRuntime.js';
+import { isControlSessionRoutePath } from '../../../../../contracts/security/ControlSessionRouteContract.js';
 import { WebAppOperationsDepsBridgeService } from './ZavorthControlServiceDependencies.js';
 import { ZavorthControlCoreRouteService } from '../../../../gateway/application/ZavorthControlCoreRouteService.js';
 import { ZavorthControlLegacyRouteService } from '../../../../gateway/application/ZavorthControlLegacyRouteService.js';
@@ -66,7 +70,6 @@ import type { TaskManager } from '../../../../../domain/execution/orchestrator/T
 import type { PermissionService } from '../../../../../../src/domain/security/application/services/PermissionService.js';
 import type { LiveChannelGatewayContract } from '../../../../../contracts/core/PlatformContract.js';
 import type { ZavorthControlEchoRouteService, ZavorthControlEchoRouteDeps } from '../../../../execution/application/ZavorthControlToolRuntimeRouteService.js';
-import { providerKeys, auditKey, surfaceTokens, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 
 type RuntimeAwareChannelGateway = LiveChannelGatewayContract;
 export interface ZavorthControlFacadeCompat {
@@ -688,6 +691,7 @@ export function routeRequest(
       pathname === '/icons.svg' ||
       pathname.startsWith('/api/v1') ||
       pathname.startsWith('/api/auth') ||
+      isControlSessionRoutePath(pathname) ||
       (pathname.startsWith('/api/web') && !pathname.startsWith('/api/webhooks'))
     ) {
       const handled = await service.webApp.handleRequest(req, res, url, pathname);
@@ -749,8 +753,7 @@ export function routeRequest(
     // Desktop-level REST routes served by the ZavorthControl API bridge.
     // /api/profiles is used by the desktop refreshProfiles() at boot; it must
     // return 200 (with an empty list) so the app can leave the onboarding
-    // overlay. / is used by adoptServedDashboardToken to discover the session
-    // token served by the backend.
+    // overlay. / serves the token-free operator bootstrap page.
     if (pathname === '/api/profiles') {
       service.responseWriter.writeJson(
         res,
@@ -760,10 +763,12 @@ export function routeRequest(
       return;
     }
 
+    // Token-free operator bootstrap page. A reusable token must never be published
+    // in HTML: the operator surface opens a renewable control session through
+    // the canonical session routes instead.
     if (pathname === '/') {
-      const token = String(config.zavorthWebAuthToken || surfaceTokens.webAuthToken() || '').trim();
       const html =
-        `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Zavorth</title></head><body><script>window.__ZAVORTH_SESSION_TOKEN__="${token.replace(/"/g, '\\"')}";window.__ZAVORTH_BASE_PATH__=""</script></body></html>`;
+        `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Zavorth</title></head><body><script>window.__ZAVORTH_BASE_PATH__=""</script></body></html>`;
       service.responseWriter.writeText(res, html, 200);
       return;
     }

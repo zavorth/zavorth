@@ -6,7 +6,16 @@
  */
 
 import "server-only";
+import { isAuthRequired } from "../../../shared/utils/apiAuth";
+import { isTrustedLoopbackRequest } from "../../../shared/utils/loopbackRequest";
 import { ExperienceCoreService } from "../../../../domain/surface/experience/ExperienceCoreService.js";
+import {
+  resolveDeclaredActorId,
+  resolveMutationAuthority,
+  type RequestAuthorityDenial,
+  type RequestPrincipal,
+} from "../../../shared/utils/requestAuthority";
+import { createErrorResponse } from "../../../lib/api/errorResponse";
 
 export type ExperienceRouteContext = {
   route: 'home' | 'chat-v1' | 'actions' | string;
@@ -20,9 +29,34 @@ export function resolveExperienceRouteContext(input: Partial<ExperienceRouteCont
   };
 }
 
+/**
+ * Decides whether a request that presented no credential may still act as the
+ * local operator.
+ *
+ * The management proxy already grants this posture — `requireLogin === false`,
+ * or a password that was never set — but only for a request it can see is local
+ * loopback. Reusing that same decision here keeps the route layer and the proxy
+ * from disagreeing about who may act, which is what previously left a
+ * no-password operator with a page that rendered and buttons that all failed.
+ *
+ * Loopback is decided from the runtime's bind configuration plus the address the
+ * server actually observed on the socket, never from a request header, so a
+ * remote caller cannot talk its way into the local operator.
+ */
+async function isLocalOperatorAuthority(request: Request): Promise<boolean> {
+  if (await isAuthRequired()) {
+    return false;
+  }
+  return isTrustedLoopbackRequest(request);
+}
+
 export type ExperienceCommandInput = {
   text: string;
-  requestedBy?: string;
+  /**
+   * The principal this command runs as, resolved by the boundary from a
+   * verified credential. A route may not pass a value it read from the body.
+   */
+  actorId: string;
   responseProfile?: string;
   metadata?: Record<string, unknown> | null;
   intent?: string;
@@ -31,7 +65,7 @@ export type ExperienceCommandInput = {
 
 export type ExperienceCommand = {
   text: string;
-  requestedBy: string;
+  actorId: string;
   responseProfile: string | undefined;
   metadata: Record<string, unknown>;
 };
@@ -42,15 +76,12 @@ const ALLOWED_METADATA_KEYS = new Set([
   'effort',
   'profileConfig',
   'source',
-  'requestedBy',
   'responseProfile',
 ]);
 
-new Set(['source', 'requestedBy', 'responseProfile']);
-
 export function buildExperienceCommand(input: ExperienceCommandInput): ExperienceCommand {
   const text = String(input.text || '').trim();
-  const requestedBy = String(input.requestedBy || 'control-ui');
+  const actorId = String(input.actorId || '').trim();
   const responseProfile = input.responseProfile ? String(input.responseProfile) : undefined;
 
   const rawMetadata = input.metadata && typeof input.metadata === 'object' ? input.metadata : {};
@@ -63,17 +94,67 @@ export function buildExperienceCommand(input: ExperienceCommandInput): Experienc
   }
 
   filtered.source = 'api/experience';
-  filtered.requestedBy = requestedBy;
+  filtered.actorId = actorId;
   if (responseProfile !== undefined) {
     filtered.responseProfile = responseProfile;
   }
 
   return {
     text,
-    requestedBy,
+    actorId,
     responseProfile,
     metadata: filtered,
   };
+}
+
+/**
+ * Runs the state-change boundary for an Experience route and reports either the
+ * authenticated principal (with the body's actor claim already checked) or the
+ * response that denies the request.
+ *
+ * Every Experience route that mutates state — ask, approvals, learning, runtime
+ * action — goes through here so the actor is derived once, from a credential,
+ * and a body claiming a different actor never reaches the command layer.
+ */
+export async function authorizeExperienceMutation(
+  request: Request,
+  body: Record<string, unknown> | null | undefined,
+): Promise<
+  | { ok: true; principal: RequestPrincipal; actorId: string }
+  | { ok: false; response: Response }
+> {
+  const resolved = await resolveMutationAuthority(request, {
+    localOperatorAuthority: () => isLocalOperatorAuthority(request),
+  });
+  // The comparison is explicit because this package compiles without
+  // `strictNullChecks`, where narrowing a discriminated union by truthiness
+  // (`!resolved.ok`) does not narrow. `resolved.ok === false` narrows under
+  // every compiler configuration this repository uses.
+  if (resolved.ok === false) {
+    return { ok: false, response: authorityDenialResponse(resolved.denial) };
+  }
+
+  const actorId = resolveDeclaredActorId(body, resolved.principal);
+  if (!actorId) {
+    return {
+      ok: false,
+      response: authorityDenialResponse({
+        status: 403,
+        type: 'forbidden',
+        message: 'The declared actor is not the authenticated principal.',
+      }),
+    };
+  }
+
+  return { ok: true, principal: resolved.principal, actorId };
+}
+
+export function authorityDenialResponse(denial: RequestAuthorityDenial): Response {
+  return createErrorResponse({
+    status: denial.status,
+    message: denial.message,
+    type: denial.type,
+  });
 }
 
 let experienceCoreService: ExperienceCoreService | null = null;

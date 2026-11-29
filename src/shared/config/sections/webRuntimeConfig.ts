@@ -18,6 +18,14 @@ export function buildWebRuntimeConfig(projectRoot: string) {
     zavorthWebAuthTokenFile:
       process.env.ZAVORTH_WEB_AUTH_TOKEN_FILE ||
       path.resolve(projectRoot, 'data', 'runtime', 'web-api-token.txt'),
+    /** Tenant identifier stamped on server-derived control security contexts. */
+    zavorthControlTenantId: process.env.ZAVORTH_CONTROL_TENANT_ID || '',
+    /** Workspace identifier stamped on server-derived control security contexts. */
+    zavorthControlWorkspaceId: process.env.ZAVORTH_CONTROL_WORKSPACE_ID || '',
+    /** Idle lifetime of a local control session, in milliseconds. */
+    zavorthControlSessionIdleTtlMs: parseEnvInt(process.env.ZAVORTH_CONTROL_SESSION_IDLE_TTL_MS, 30 * 60 * 1000),
+    /** Absolute lifetime of a local control session, in milliseconds. */
+    zavorthControlSessionAbsoluteTtlMs: parseEnvInt(process.env.ZAVORTH_CONTROL_SESSION_ABSOLUTE_TTL_MS, 12 * 60 * 60 * 1000),
     trustedDeviceAccessStateFile:
       process.env.ZAVORTH_TRUSTED_DEVICE_ACCESS_STATE_FILE ||
       path.resolve(projectRoot, 'data', 'runtime', 'trusted-device-access.json'),

@@ -1,4 +1,3 @@
-import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import {
   getVoiceRealtimeDuplexSessionService,
 } from "../../../../../../domain/channels/voice/VoiceRealtimeDuplexSession.js";
@@ -12,6 +11,7 @@ import { createDuplexSpeechToSpeechHandler } from "../../../../../../domain/chan
 import { LocalSpeechToSpeechAdapter } from "../../../../../../domain/channels/voice/LocalSpeechToSpeechAdapter.js";
 import { getVoicePreferenceService } from "../../../../../../domain/channels/voice/VoicePreferenceService.js";
 import {
+  authorizeExperienceMutation,
   buildExperienceCommand,
   ensureExperienceAgentReady,
   getExperienceCoreService,
@@ -47,15 +47,17 @@ function buildDuplexS2sHandler(): ((input: Parameters<ReturnType<typeof createDu
  *   webrtc_create | webrtc_offer | webrtc_answer | webrtc_ice | webrtc_get | webrtc_close
  */
 export async function POST(request: Request) {
-  const authError = await requireManagementAuth(request);
-  if (authError) return authError;
-
   let body: Record<string, unknown> = {};
   try {
     body = (await request.json()) as Record<string, unknown>;
   } catch {
     body = {};
   }
+
+  // The duplex session is a long-lived media channel: it must run as the
+  // authenticated principal, so a body-supplied userId can only repeat it.
+  const authority = await authorizeExperienceMutation(request, body);
+  if (authority.ok === false) return authority.response;
 
   const action = String(body.action || "get").toLowerCase();
   const service = getVoiceRealtimeDuplexSessionService();
@@ -67,7 +69,7 @@ export async function POST(request: Request) {
   try {
     if (action === "start") {
       const surface = String(body.surface || "desktop");
-      const userId = String(body.userId || "desktop-user").trim() || "desktop-user";
+      const userId = authority.actorId;
       const sessionIdHint =
         typeof body.sessionId === "string" ? body.sessionId : null;
       const workspaceHint =

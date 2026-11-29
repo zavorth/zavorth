@@ -289,6 +289,7 @@ describe('ZavorthControlService', () => {
   const originalGeminiKeys = [...config.geminiApiKeys];
   const originalOpenAiKey = config.openaiApiKey;
   const originalAIGatewayBaseUrl = config.AIGatewayBaseUrl;
+  const originalOpenAiKeyEnv = process.env.OPENAI_API_KEY;
   const tempDirs: string[] = [];
 
   beforeEach(() => {
@@ -308,6 +309,11 @@ describe('ZavorthControlService', () => {
     (asPartial(config)).geminiApiKeys = [...originalGeminiKeys];
     (asPartial(config)).openaiApiKey = originalOpenAiKey;
     (asPartial(config)).AIGatewayBaseUrl = originalAIGatewayBaseUrl;
+    if (originalOpenAiKeyEnv === undefined) {
+      delete process.env.OPENAI_API_KEY;
+    } else {
+      process.env.OPENAI_API_KEY = originalOpenAiKeyEnv;
+    }
     while (tempDirs.length > 0) {
       const target = tempDirs.pop();
       if (target && fs.existsSync(target)) {
@@ -595,6 +601,11 @@ describe('ZavorthControlService', () => {
     (asPartial(config)).geminiApiKeys = ['gemini-key'];
     (asPartial(config)).openaiApiKey = 'openai-key';
     (asPartial(config)).AIGatewayBaseUrl = 'http://127.0.0.1:20128/v1';
+    // The provider access-route resolver reads credentials from the process
+    // environment, so the seam must exist there as well as on the config
+    // object: without it OpenAI stays `needs_config` and the profile falls
+    // back to the next ready provider instead of the expected OpenAI route.
+    process.env.OPENAI_API_KEY = 'openai-key';
 
     const providerControlPlane = new ProviderControlPlaneService({
       clearProviderCache: jest.fn(),

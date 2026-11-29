@@ -8,7 +8,7 @@ describe('experience route metadata binding', () => {
   it('preserves desktop metadata while protecting route-owned provenance', () => {
     const command = buildExperienceCommand({
       text: 'Analise este workspace',
-      requestedBy: 'desktop-user',
+      actorId: 'local-operator',
       responseProfile: 'dev',
       metadata: {
         client: 'zavorth-desktop',
@@ -27,16 +27,27 @@ describe('experience route metadata binding', () => {
       effort: 'high',
       profileConfig: { systemPrompt: 'Seja rigoroso.' },
       source: 'api/experience',
-      requestedBy: 'desktop-user',
+      actorId: 'local-operator',
       responseProfile: 'dev',
     });
+
+    // The command carries the boundary-resolved principal, never a value the
+    // request body claimed for itself. A body field can only *repeat* the
+    // authenticated principal, so the descriptor keeps `command.actorId` and
+    // drops any client-supplied `requestedBy` from the metadata envelope.
+    expect(command.actorId).toBe('local-operator');
+    expect(command.metadata).not.toHaveProperty('requestedBy');
   });
 
   it('ignores non-object metadata', () => {
-    const command = buildExperienceCommand({ text: 'Ola', metadata: ['invalid'] });
+    const command = buildExperienceCommand({
+      text: 'Ola',
+      actorId: 'local-operator',
+      metadata: ['invalid'] as unknown as Record<string, unknown>,
+    });
 
     expect(command.metadata).toEqual({
-      requestedBy: 'control-ui',
+      actorId: 'local-operator',
       source: 'api/experience',
       responseProfile: undefined,
     });

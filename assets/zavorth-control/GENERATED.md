@@ -1,4 +1,8 @@
 # Generated control shell
 
-This directory is produced by `npm run zavorth-control-vite:build`.
-Edit only: `apps/zavorth-control-vite-shell`.
+This directory is the source of truth for the operator dashboard served at
+`/zavorthControl` by the native HTTP asset service.
+
+Mirrors of this tree are produced by
+`node scripts/sync-zavorth-control-vite-assets.mjs`. Do not edit the mirrors by
+hand.

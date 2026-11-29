@@ -1,16 +1,30 @@
 /**
  * Zavorth Control Vite Shell Application
  *
- * Provides browser authentication token storage reading from
- * tab-scoped sessionStorage first with localStorage fallback.
+ * The renderer authenticates with a renewable session that the server owns and
+ * delivers as an HttpOnly cookie. It therefore holds no reusable token: there
+ * is no token in renderer storage, no token in the URL, and no credential
+ * header. The session lifecycle lives in `runtime-auth-session.ts`; this
+ * module is the shell-facing view of it.
  */
 
-export function resolveControlBearerToken(): string | null {
-  const sessionToken = sessionStorage.getItem('zavorth.zavorthControl.webToken');
-  if (sessionToken) return sessionToken;
-  return localStorage.getItem('zavorth.zavorthControl.webToken');
-}
+import {
+  closeControlSession,
+  ensureControlSession,
+  renewControlSession,
+  type ControlSessionOutcome,
+} from './runtime-auth-session';
 
-export function resolveControlSessionId(): string | null {
-  return sessionStorage.getItem('zavorth.zavorthControl.sessionId');
+export { closeControlSession, ensureControlSession, renewControlSession };
+export type { ControlSessionOutcome };
+
+/**
+ * Reports whether the renderer holds a usable session.
+ *
+ * The cookie is HttpOnly, so the renderer cannot inspect it. It asks the
+ * server instead: a successful renewal means the session is live, and a
+ * renewal failure means it is not.
+ */
+export async function resolveControlSessionStatus(): Promise<ControlSessionOutcome> {
+  return renewControlSession();
 }

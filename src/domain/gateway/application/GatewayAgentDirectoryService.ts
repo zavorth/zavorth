@@ -91,6 +91,9 @@ export class GatewayAgentDirectoryService {
       role: normalizeOptional(input.role) ?? name,
       systemPrompt: `You are ${name}. ${normalizeOptional(input.role) ?? ''}`.trim(),
       modelPreference: normalizeOptional(input.modelProfile),
+      // `registerPersona` validates this value against the isolation-mode
+      // allow-list and throws on an unknown mode, so the assertion cannot widen
+      // what the domain accepts.
       isolationMode: (normalizeOptional(input.isolationMode) ?? 'direct') as Persona['isolationMode'],
     });
     return mapPersona(persona);

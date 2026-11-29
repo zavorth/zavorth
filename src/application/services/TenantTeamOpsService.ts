@@ -1,4 +1,4 @@
-import { buildRuntimeShellHtml } from '../../domain/surface/presentation/web-console/WebConsoleRuntimeShellHtml.js';
+import { ZavorthControlDashboardAssetReader } from '../../domain/surface/presentation/zavorthControl/ZavorthControlDashboardAssetReader.js';
 import fs from 'fs';
 import path from 'path';
 import { config } from '../../shared/config/index.js';
@@ -318,7 +318,9 @@ export class TenantTeamOpsService {
   }
 
   private checkWebMarkers(): TenantTeamOpsCheck {
-    const html = this.html !== null ? this.html : buildRuntimeShellHtml('/zavorthControl');
+    const html = this.html !== null
+      ? this.html
+      : new ZavorthControlDashboardAssetReader({ projectRoot: this.projectRoot }).read('html');
     const missing = TENANT_TEAM_OPS_WEB_MARKERS.filter((marker) => !html.includes(marker));
     return this.check(
       'web:tenant-team-ops-card',

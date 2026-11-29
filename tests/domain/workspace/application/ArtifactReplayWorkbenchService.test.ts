@@ -1,5 +1,11 @@
 import { ArtifactReplayWorkbenchService } from '../../../../src/domain/workspace/application/ArtifactReplayWorkbenchService.js';
-import { buildRuntimeShellHtml } from '../../../../src/domain/surface/presentation/web-console/WebConsoleRuntimeShellHtml';
+import { ZavorthControlDashboardAssetReader } from '../../../../src/domain/surface/presentation/zavorthControl/ZavorthControlDashboardAssetReader.js';
+
+/**
+ * The QA gates inspect the dashboard that actually ships at
+ * assets/zavorth-control; the retired web-console shell is gone.
+ */
+const DASHBOARD_HTML = new ZavorthControlDashboardAssetReader({}).read('html');
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
@@ -27,7 +33,7 @@ describe('ArtifactReplayWorkbenchService', () => {
   it('builds artifact index, compare entries, learning marks and controlled evidence exports', async () => {
     const service = new ArtifactReplayWorkbenchService({
       packageJson: packageJsonFixture(),
-      html: buildRuntimeShellHtml('/zavorthControl'),
+      html: DASHBOARD_HTML,
       controlPlaneSnapshot: controlPlaneFixture(),
       replayLearningSnapshot: replayLearningFixture(),
       existsSync: () => true,
@@ -64,7 +70,7 @@ describe('ArtifactReplayWorkbenchService', () => {
   it('fails when replay learning redaction policy becomes unsafe', async () => {
     const service = new ArtifactReplayWorkbenchService({
       packageJson: packageJsonFixture(),
-      html: buildRuntimeShellHtml('/zavorthControl'),
+      html: DASHBOARD_HTML,
       controlPlaneSnapshot: controlPlaneFixture(),
       replayLearningSnapshot: replayLearningFixture({
         policy: {
@@ -96,7 +102,7 @@ describe('ArtifactReplayWorkbenchService', () => {
         'artifact:workbench': '',
         'qa:artifact-replay': '',
       }),
-      html: buildRuntimeShellHtml('/zavorthControl'),
+      html: DASHBOARD_HTML,
       controlPlaneSnapshot: controlPlaneFixture(),
       replayLearningSnapshot: replayLearningFixture(),
       existsSync: () => true,
@@ -115,7 +121,9 @@ describe('ArtifactReplayWorkbenchService', () => {
   it('fails when the Dashboard workbench card disappears', async () => {
     const service = new ArtifactReplayWorkbenchService({
       packageJson: packageJsonFixture(),
-      html: buildRuntimeShellHtml('/zavorthControl').replace('id="artifact-replay-workbench-card"', 'id="artifact-workbench-missing"'),
+      html: DASHBOARD_HTML
+        .replace('id="artifact-pane"', 'id="artifact-pane-missing"')
+        .replace('id="neural-feed"', 'id="neural-feed-missing"'),
       controlPlaneSnapshot: controlPlaneFixture(),
       replayLearningSnapshot: replayLearningFixture(),
       existsSync: () => true,
@@ -136,7 +144,7 @@ describe('ArtifactReplayWorkbenchService', () => {
   it('renders a human report with the next gate recommendation', async () => {
     const service = new ArtifactReplayWorkbenchService({
       packageJson: packageJsonFixture(),
-      html: buildRuntimeShellHtml('/zavorthControl'),
+      html: DASHBOARD_HTML,
       controlPlaneSnapshot: controlPlaneFixture(),
       replayLearningSnapshot: replayLearningFixture(),
       existsSync: () => true,

@@ -10,14 +10,43 @@ type UpgradeTicket = {
   consumed: boolean;
 };
 
+/**
+ * Resolves the principal behind a presented control session.
+ *
+ * The browser never holds a reusable token: it holds an HttpOnly cookie that
+ * the server maps to a live, renewable session. The port keeps credential
+ * translation at the composition boundary, so this service decides only whether
+ * the presented credential is still authoritative.
+ */
+export type ControlSessionAuthorizationPort = {
+  resolvePresentedPrincipal(req: http.IncomingMessage): { principalId: string } | null;
+};
+
+/**
+ * Mints a control session for a credential the operator has already proved.
+ *
+ * The browser pastes the local operator token once; the server validates it and
+ * answers with a renewable HttpOnly session cookie. The renderer therefore never
+ * keeps the token, never repeats it in a header, and never sees it again. The
+ * port owns the response because only the composition knows how the credential
+ * is carried, and it declines — the caller then continues unauthenticated —
+ * whenever issuance is unavailable.
+ */
+export type ControlSessionIssuancePort = {
+  issueSessionForValidatedToken(res: http.ServerResponse): boolean;
+};
+
 export class WebAppSecurityService {
   private readonly upgradeTickets = new Map<string, UpgradeTicket>();
 
-  constructor(private readonly auth: ZavorthControlAuthService) {}
+  constructor(
+    private readonly auth: ZavorthControlAuthService,
+    private readonly controlSessions?: ControlSessionAuthorizationPort,
+    private readonly controlSessionIssuance?: ControlSessionIssuancePort,
+  ) {}
 
   public isAuthorized(req: http.IncomingMessage): boolean {
-    const resolved = this.resolveRequestToken(req);
-    return this.auth.validate(resolved);
+    return this.isPresentedCredentialValid(req);
   }
 
   public isAuthorizedUpgrade(req: http.IncomingMessage, url: URL): boolean {
@@ -29,8 +58,7 @@ export class WebAppSecurityService {
     if (ticket && this.consumeUpgradeTicket(ticket)) {
       return true;
     }
-    const resolved = this.resolveRequestToken(req, url);
-    return this.auth.validate(resolved);
+    return this.isPresentedCredentialValid(req, url);
   }
 
   /**
@@ -47,8 +75,7 @@ export class WebAppSecurityService {
     ok: false;
     error: string;
   } {
-    const token = this.resolveRequestToken(req);
-    if (!this.auth.validate(token)) {
+    if (!this.isPresentedCredentialValid(req)) {
       return {
         ok: false,
         error: 'Unauthorized',
@@ -70,6 +97,38 @@ export class WebAppSecurityService {
     };
   }
 
+  /**
+   * Exchanges a validated operator token for a control session cookie.
+   *
+   * The token is validated first and only a valid one is exchanged, so a forged
+   * or expired token can never obtain a session. The result reports whether the
+   * server issued one: a decline is a normal answer when this runtime does not
+   * offer local session bootstrap, and the caller keeps working without a token.
+   */
+  public issueControlSessionForValidatedToken(
+    token: string,
+    res: http.ServerResponse,
+  ): boolean {
+    const presented = String(token || '').trim();
+    if (!presented || !this.auth.validate(presented)) {
+      return false;
+    }
+
+    const port = this.controlSessionIssuance;
+    if (!port || typeof port.issueSessionForValidatedToken !== 'function') {
+      return false;
+    }
+
+    try {
+      return port.issueSessionForValidatedToken(res) === true;
+    } catch (error: unknown) {
+      // Issuance is an addition to the authenticated answer, never a condition
+      // of it: a runtime that cannot issue a session still accepts the token.
+      logger.warn('[Web App Security] control session issuance failed', error);
+      return false;
+    }
+  }
+
   private resolveRequestToken(req: http.IncomingMessage, url?: URL): string {
     const authorization = String(req.headers.authorization || '').trim();
     const bearer = authorization.toLowerCase().startsWith('bearer ')
@@ -79,6 +138,41 @@ export class WebAppSecurityService {
     const allowQueryToken = String(envString('ZAVORTH_ALLOW_QUERY_AUTH_TOKEN') || '').trim().toLowerCase() === 'true';
     const queryToken = allowQueryToken && url ? String(url.searchParams.get('token') || '').trim() : '';
     return bearer || headerToken || queryToken;
+  }
+
+  /**
+   * Decides whether the credential a request presents is still authoritative.
+   *
+   * A presented operator token is validated as-is: an invalid token denies the
+   * request instead of falling back to another credential, so a stale or forged
+   * token can never be traded for a weaker one. A request that presents no
+   * token is authenticated by the control session it carries, which the server
+   * verifies for liveness and revocation before trusting it.
+   */
+  private isPresentedCredentialValid(req: http.IncomingMessage, url?: URL): boolean {
+    const token = this.resolveRequestToken(req, url);
+    if (token) {
+      return this.auth.validate(token);
+    }
+    return this.hasLiveControlSession(req);
+  }
+
+  /**
+   * Reports whether the request carries a control session the server still
+   * accepts. A missing session authority, an absent cookie, and an expired or
+   * revoked session are all the same answer: not authorized.
+   */
+  private hasLiveControlSession(req: http.IncomingMessage): boolean {
+    const port = this.controlSessions;
+    if (!port || typeof port.resolvePresentedPrincipal !== 'function') {
+      return false;
+    }
+    try {
+      const principal = port.resolvePresentedPrincipal(req);
+      return Boolean(principal && String(principal.principalId || '').trim());
+    } catch {
+      return false;
+    }
   }
 
   private consumeUpgradeTicket(ticket: string): boolean {
@@ -117,7 +211,7 @@ export class WebAppSecurityService {
     res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
     res.setHeader(
       'Access-Control-Allow-Headers',
-      'Authorization, Content-Type, X-Zavorth-Token, X-Zavorth-Identity-Jwt, X-Zavorth-User-Id, X-Zavorth-Profile-Id, bypass-tunnel-reminder',
+      'Authorization, Content-Type, X-Zavorth-Identity-Jwt, X-Zavorth-User-Id, X-Zavorth-Profile-Id, bypass-tunnel-reminder',
     );
     res.setHeader('Access-Control-Expose-Headers', 'Content-Type');
     return true;

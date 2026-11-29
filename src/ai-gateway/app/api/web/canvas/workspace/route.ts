@@ -5,14 +5,8 @@ import { SandboxExecutionService } from "../../../../../../domain/execution/appl
 import { getRuntimeEngineApiState } from "../../../../../../domain/gateway/application/RuntimeEngineApiStateService.js";
 import { DesignCritiqueService } from "../../../../../../domain/surface/design/DesignCritiqueService.js";
 import { DesignDirectEditService } from "../../../../../../domain/surface/design/DesignDirectEditService.js";
-import {
-  DesignCommentService,
-  getDefaultDesignCommentService,
-} from "../../../../../../domain/surface/design/DesignCommentService.js";
-import {
-  DesignSelectionBridge,
-  getDefaultDesignSelectionBridge,
-} from "../../../../../../domain/surface/design/DesignSelectionBridge.js";
+import { getDefaultDesignCommentService } from "../../../../../../domain/surface/design/DesignCommentService.js";
+import { getDefaultDesignSelectionBridge } from "../../../../../../domain/surface/design/DesignSelectionBridge.js";
 import { LlmCanvasCodeRepairAdapter } from "../../../../../../domain/surface/canvas/infrastructure/adapters/LlmCanvasCodeRepairAdapter.js";
 import {
   requestEditorCodeHeal,
@@ -144,6 +138,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: "cross-site mutation requests are blocked" }, { status: 403 });
   }
   const body = await readJsonBody(request);
+
   const action = typeof body.action === "string" ? body.action : "";
   const requestedBy = typeof body.requestedBy === "string" ? body.requestedBy : "canvas-operator";
   const { sessionService, critiqueService, directEditService, selectionBridge, commentService } = getCanvasServices();
@@ -330,6 +325,9 @@ export async function POST(request: Request) {
       }
       const xPercent = typeof rawPin.xPercent === "number" ? rawPin.xPercent : 50;
       const yPercent = typeof rawPin.yPercent === "number" ? rawPin.yPercent : 50;
+      // A pin's author is a display hint; the acting principal stays the
+      // route-level `requestedBy`, which this surface still derives from the
+      // request body (canvas is not one of the Phase 4 boundary routes).
       const author = typeof rawPin.author === "string" && rawPin.author ? rawPin.author : requestedBy;
 
       const selectionId = `sel_geo_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;

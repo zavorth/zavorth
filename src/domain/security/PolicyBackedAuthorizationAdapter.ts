@@ -26,8 +26,17 @@ export type PolicyBrokerAuthority = {
   decide(request: SecurityPolicyBrokerRequest): SecurityPolicyBrokerDecision;
 };
 
+export type SecurityRevocationAuthority = {
+  getRevocationVersion(input: {
+    tenantId: string;
+    sessionId: string;
+    principalId: string;
+  }): number;
+};
+
 export type PolicyBackedAuthorizationAdapterDependencies = {
   broker: PolicyBrokerAuthority;
+  revocationAuthority: SecurityRevocationAuthority;
   toolPolicyEngine?: Pick<AgentSecurityPolicyEngine, 'evaluateToolInvocation'>;
   approvalLeaseService?: Pick<ApprovalLeaseService, 'evaluateLease'>;
   now?: () => Date;
@@ -39,7 +48,19 @@ type LeaseEvaluationPort = {
 
 export type PolicyBackedAuthorizationAdapterErrorCode =
   | 'BROKER_AUTHORITY_REQUIRED'
+  | 'REVOCATION_AUTHORITY_REQUIRED'
   | 'BROKER_RECEIPT_INVALID';
+
+type SecurityContextViolation = {
+  rule: string;
+  message: string;
+  reasonCode: 'INVALID_REQUEST' | 'POLICY_DENIED' | 'AUTHORITY_UNAVAILABLE';
+};
+
+const CONTEXT_EXPIRED_RULE = 'AUTHORIZATION_CONTEXT_EXPIRED';
+const CONTEXT_REVOKED_RULE = 'AUTHORIZATION_CONTEXT_REVOKED';
+const CONTEXT_AUTHORITY_UNAVAILABLE_RULE = 'AUTHORIZATION_AUTHORITY_UNAVAILABLE';
+const RESOURCE_OWNER_MISMATCH_RULE = 'AUTHORIZATION_RESOURCE_OWNER_MISMATCH';
 
 export class PolicyBackedAuthorizationAdapterError extends Error {
   public readonly code: PolicyBackedAuthorizationAdapterErrorCode;
@@ -63,6 +84,7 @@ const TOOL_POLICY_AUTHORITY_UNAVAILABLE_REASON = 'A required authorization autho
 
 export class PolicyBackedAuthorizationAdapter implements SecurityAuthorizationPort {
   private readonly broker: PolicyBrokerAuthority;
+  private readonly revocationAuthority: SecurityRevocationAuthority;
   private readonly toolPolicyEngine?: Pick<AgentSecurityPolicyEngine, 'evaluateToolInvocation'>;
   private readonly approvalLeaseService?: LeaseEvaluationPort;
   private readonly now: () => Date;
@@ -75,7 +97,15 @@ export class PolicyBackedAuthorizationAdapter implements SecurityAuthorizationPo
       );
     }
 
+    if (typeof dependencies.revocationAuthority?.getRevocationVersion !== 'function') {
+      throw new PolicyBackedAuthorizationAdapterError(
+        'REVOCATION_AUTHORITY_REQUIRED',
+        'Security revocation authority is required.',
+      );
+    }
+
     this.broker = dependencies.broker;
+    this.revocationAuthority = dependencies.revocationAuthority;
     this.toolPolicyEngine = dependencies.toolPolicyEngine;
     this.approvalLeaseService = dependencies.approvalLeaseService;
     this.now = dependencies.now ?? (() => new Date());
@@ -83,12 +113,62 @@ export class PolicyBackedAuthorizationAdapter implements SecurityAuthorizationPo
 
   public authorize(input: AuthorizationRequest): AuthorizationDecision {
     const request = AuthorizationRequestSchema.parse(input);
-    const toolDecision = this.evaluateToolDecision(request);
-    const leaseId = this.resolveAuthorizedLeaseId(request, toolDecision);
+    const contextViolation = this.evaluateServerDerivedContext(request);
+    const toolDecision = contextViolation ? null : this.evaluateToolDecision(request);
+    const leaseId = contextViolation ? null : this.resolveAuthorizedLeaseId(request, toolDecision);
     const brokerDecision = this.decideWithBroker(
-      this.toBrokerRequest(request, toolDecision, leaseId),
+      this.toBrokerRequest(request, toolDecision, leaseId, contextViolation),
     );
     return this.toCanonicalDecision(request, brokerDecision, leaseId);
+  }
+
+  private evaluateServerDerivedContext(
+    request: AuthorizationRequest,
+  ): SecurityContextViolation | null {
+    const now = this.now().getTime();
+    const expiresAt = Date.parse(request.context.session.expiresAt);
+    if (!Number.isFinite(expiresAt) || expiresAt <= now) {
+      return {
+        rule: CONTEXT_EXPIRED_RULE,
+        message: 'The authenticated session has expired.',
+        reasonCode: 'INVALID_REQUEST',
+      };
+    }
+
+    try {
+      const activeRevocationVersion = this.revocationAuthority.getRevocationVersion({
+        tenantId: request.context.tenant.id,
+        sessionId: request.context.session.id,
+        principalId: request.context.principal.id,
+      });
+      if (
+        !Number.isInteger(activeRevocationVersion)
+        || activeRevocationVersion < 0
+        || activeRevocationVersion !== request.context.revocationVersion
+      ) {
+        return {
+          rule: CONTEXT_REVOKED_RULE,
+          message: 'The authenticated security context is stale or revoked.',
+          reasonCode: 'INVALID_REQUEST',
+        };
+      }
+    } catch {
+      return {
+        rule: CONTEXT_AUTHORITY_UNAVAILABLE_RULE,
+        message: 'Revocation authority is unavailable.',
+        reasonCode: 'AUTHORITY_UNAVAILABLE',
+      };
+    }
+
+    if (request.context.resourceBinding.ownerPrincipalId !== request.context.principal.id) {
+      return {
+        rule: RESOURCE_OWNER_MISMATCH_RULE,
+        message: 'The authenticated principal is not the typed resource owner.',
+        reasonCode: 'POLICY_DENIED',
+      };
+    }
+
+    return null;
   }
 
   private evaluateToolDecision(request: AuthorizationRequest): AgentPolicyDecision | null {
@@ -148,7 +228,23 @@ export class PolicyBackedAuthorizationAdapter implements SecurityAuthorizationPo
     request: AuthorizationRequest,
     toolDecision: AgentPolicyDecision | null,
     authorizedLeaseId: string | null,
+    contextViolation: SecurityContextViolation | null,
   ): SecurityPolicyBrokerRequest {
+    if (contextViolation) {
+      return {
+        surface: request.surface,
+        operation: request.action,
+        target: request.resource.id,
+        profile: request.context.profile,
+        workspace: request.context.resourceBinding.workspaceId,
+        sourceTrust: 'unknown',
+        blocked: true,
+        risk: 'forbidden',
+        rule: contextViolation.rule,
+        reasons: [contextViolation.message],
+      };
+    }
+
     const brokerRequest: SecurityPolicyBrokerRequest = {
       surface: request.surface,
       operation: request.action,
@@ -269,8 +365,17 @@ export class PolicyBackedAuthorizationAdapter implements SecurityAuthorizationPo
     if (brokerDecision.requiresAdminPolicy) {
       return 'ADMIN_POLICY_REQUIRED';
     }
-    if (brokerDecision.rule === TOOL_POLICY_AUTHORITY_UNAVAILABLE_RULE) {
+    if (
+      brokerDecision.rule === TOOL_POLICY_AUTHORITY_UNAVAILABLE_RULE
+      || brokerDecision.rule === CONTEXT_AUTHORITY_UNAVAILABLE_RULE
+    ) {
       return 'AUTHORITY_UNAVAILABLE';
+    }
+    if (
+      brokerDecision.rule === CONTEXT_EXPIRED_RULE
+      || brokerDecision.rule === CONTEXT_REVOKED_RULE
+    ) {
+      return 'INVALID_REQUEST';
     }
     return 'POLICY_DENIED';
   }

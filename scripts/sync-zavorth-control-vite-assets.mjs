@@ -2,93 +2,45 @@
 /**
  * Canonical Control shell asset sync.
  *
- * Source of truth: apps/zavorth-control-vite-shell
- * Runtime output:  src/zavorth-control/public/zavorth-control-vite-shell (vite outDir)
- * Legacy mirrors:  assets/zavorth-control, assets/command-center
- *                  (generated from source; do not hand-edit as primary)
+ * Source of truth: assets/zavorth-control
+ *                  (the single operator surface served by the native HTTP asset service)
+ * Mirror:          assets/command-center
+ *
+ * The retired `src/zavorth-control` and `src/ai-gateway/public` trees no longer
+ * exist. This script must never recreate them: the served dashboard is the one
+ * operator surface, and `assets/command-center` is a copy of it.
+ *
+ * `src/presentation/zavorth-control/public/zavorth-control-vite-shell` is NOT a
+ * mirror: it carries no GENERATED.md, it is not byte-identical to the served
+ * dashboard, and it has diverged (it still renders panels the served dashboard
+ * dropped). Syncing it would silently change that presentation surface, so it
+ * is deliberately left out of the mirror list.
  */
 import fs from 'node:fs';
 import path from 'node:path';
 
 const root = process.cwd();
-const sourceRoot = path.join(root, 'apps', 'zavorth-control-vite-shell');
-const staticShellRoot = path.join(root, 'src', 'zavorth-control', 'public', 'zavorth-control-vite-shell');
-const aiGatewayShellRoot = path.join(root, 'src', 'ai-gateway', 'public', 'zavorth-control-vite-shell');
-const legacyAssetRoots = [
-  path.join(root, 'assets', 'zavorth-control'),
+const sourceRoot = path.join(root, 'assets', 'zavorth-control');
+const mirrorRoots = [
   path.join(root, 'assets', 'command-center'),
 ];
-const normalizeOnly = process.argv.includes('--normalize-only');
-const afterBuild = process.argv.includes('--after-build');
 
 const requiredSourceFiles = [
   'index.html',
-  'src/app.ts',
-  'src/approval-artifact-cards.ts',
-  'src/chat-renderer.ts',
-  'src/chat-surface-renderers.ts',
-  'src/composer-attachments.ts',
-  'src/composer-event-wiring.ts',
-  'src/composer-settings.ts',
-  'src/conversation-export.ts',
-  'src/control-sheets.ts',
-  'src/dashboard-live-view.ts',
-  'src/dashboard-surface-registry.ts',
-  'src/diff-review-rail.ts',
-  'src/guided-flow-cards.ts',
-  'src/html-utils.ts',
-  'src/local-preview-responses.ts',
-  'src/neural-feed-interactions.ts',
-  'src/next-action-ui.ts',
-  'src/overlay-controller.ts',
-  'src/pages.ts',
-  'src/policy-simulator-ui.ts',
-  'src/runtime-artifact-utils.ts',
-  'src/runtime-auth-session.ts',
-  'src/runtime-bridge.ts',
-  'src/runtime-http.ts',
-  'src/runtime-model-profile.ts',
-  'src/runtime-operations-panels.ts',
-  'src/runtime-provider-panels.ts',
-  'src/runtime-refresh.ts',
-  'src/runtime-realtime.ts',
-  'src/runtime-run-replay.ts',
-  'src/runtime-session-ui.ts',
-  'src/session-trust-score.ts',
-  'src/shell-navigation.ts',
-  'src/signal-transmitter.ts',
-  'src/skills-popover.ts',
-  'src/text-utils.ts',
-  'src/theme.ts',
-  'src/trace-renderer.ts',
-  'src/trace-utils.ts',
-  'src/trust-rail-mobile.ts',
-  'src/voice-dictation.ts',
-  'src/workboard-lite.ts',
-  'src/stale-chunk-reload.ts',
-  'src/service-worker-registration.ts',
-  'src/components/companion/mascot-motion.ts',
-  'src/components/companion/mascot-art-pixelbot.ts',
-  'src/components/companion/mascot-palette.ts',
-  'src/components/companion/mascot-pose.ts',
-  'src/components/companion/mascot-renderer.ts',
-  'src/components/companion/zavorth-mascot.element.ts',
-  'src/components/approval/diff-text-utils.ts',
-  'src/components/approval/approval-diff-preview.ts',
-  'src/components/composer/composer-enhancements.ts',
-  'src/components/sessions/sessions-tree.ts',
-  'src/components/sessions/sessions-tree-view.ts',
-  'src/components/memory/memory-browser-model.ts',
-  'src/components/memory/memory-browser-view.ts',
-  'public/styles/base.css',
-  'public/styles/layout.css',
-  'public/styles/components.css',
-  'public/styles/chat.css',
-  'public/styles/pages.css',
-  'public/styles/overlays.css',
-  'public/sw.js',
-  'public/assets/zavorth-icon.svg',
+  'scripts/app.js',
+  'scripts/pages.js',
+  'scripts/runtime-bridge.js',
 ];
+
+const generatedStamp = [
+  '# Generated control shell',
+  '',
+  'This directory is a mirror of `assets/zavorth-control`, the dashboard served by',
+  'the native HTTP asset service. Do not edit it by hand.',
+  '',
+  'Regenerate with: `node scripts/sync-zavorth-control-vite-assets.mjs`.',
+  '',
+].join('\n');
 
 function assertSourceExists() {
   const missing = requiredSourceFiles.filter((file) => !fs.existsSync(path.join(sourceRoot, file)));
@@ -99,19 +51,14 @@ function assertSourceExists() {
   }
 }
 
-function isTextAsset(filePath) {
-  return ['.html', '.css', '.js', '.json', '.svg', '.txt', '.md', '.mjs', '.map'].includes(
-    path.extname(filePath).toLowerCase(),
-  );
-}
-
+/**
+ * Copies one asset verbatim.
+ *
+ * Byte-for-byte, on purpose: a mirror that re-encodes line endings is no
+ * longer a mirror, and the diff noise hides the dashboard changes that matter.
+ */
 function copyFile(source, target) {
   fs.mkdirSync(path.dirname(target), { recursive: true });
-  if (isTextAsset(source)) {
-    const text = fs.readFileSync(source, 'utf8').replace(/\r\n/g, '\n');
-    fs.writeFileSync(target, text, 'utf8');
-    return;
-  }
   fs.copyFileSync(source, target);
 }
 
@@ -141,84 +88,25 @@ function emptyDirectory(target) {
   }
 }
 
-function normalizeExistingTextFiles(targetRoot) {
-  if (!fs.existsSync(targetRoot)) return;
-  for (const entry of fs.readdirSync(targetRoot, { withFileTypes: true })) {
-    const entryPath = path.join(targetRoot, entry.name);
-    if (entry.isDirectory()) {
-      normalizeExistingTextFiles(entryPath);
-      continue;
-    }
-    if (!entry.isFile() || !isTextAsset(entryPath)) continue;
-    const text = fs.readFileSync(entryPath, 'utf8');
-    const normalized = text.replace(/\r\n/g, '\n');
-    if (normalized !== text) fs.writeFileSync(entryPath, normalized, 'utf8');
-  }
-}
-
-/** Pre-build: copy static public assets into Next public shell path for legacy readers. */
-function syncSourcePublicAssets(targetRoot) {
-  fs.mkdirSync(targetRoot, { recursive: true });
-  copyFile(path.join(sourceRoot, 'index.html'), path.join(targetRoot, 'index.html'));
-  copyDirectory(path.join(sourceRoot, 'public', 'styles'), path.join(targetRoot, 'styles'));
-  copyDirectory(path.join(sourceRoot, 'public', 'assets'), path.join(targetRoot, 'assets'));
-  // Keep public/scripts only if present (legacy plain JS fallback; vite TS is canonical)
-  const scriptsDir = path.join(sourceRoot, 'public', 'scripts');
-  if (fs.existsSync(scriptsDir)) {
-    copyDirectory(scriptsDir, path.join(targetRoot, 'scripts'));
-  }
-}
-
 /**
- * After vite build, mirror the built shell into legacy asset roots so runtime
- * and older checks share one compiled surface.
+ * Mirrors the served dashboard into every copy of it.
+ *
+ * A mirror is replaced wholesale: a stale bundle sitting next to a fresh one
+ * is exactly the drift this script exists to prevent. The source is never a
+ * target, so a sync cannot damage the dashboard that is actually served.
  */
-function mirrorBuiltShellToLegacyAssets() {
-  if (!fs.existsSync(staticShellRoot) || !fs.existsSync(path.join(staticShellRoot, 'index.html'))) {
-    console.warn('[zavorth-control-vite-sync] skip legacy mirror: built shell missing (run vite build first)');
-    return;
+function mirrorDashboardToMirrorRoots() {
+  for (const mirrorRoot of mirrorRoots) {
+    fs.mkdirSync(mirrorRoot, { recursive: true });
+    emptyDirectory(mirrorRoot);
+    copyDirectory(sourceRoot, mirrorRoot);
+    fs.writeFileSync(path.join(mirrorRoot, 'GENERATED.md'), generatedStamp, 'utf8');
+    console.log(`[zavorth-control-vite-sync] mirrored dashboard -> ${path.relative(root, mirrorRoot)}`);
   }
-
-  for (const legacyRoot of legacyAssetRoots) {
-    fs.mkdirSync(legacyRoot, { recursive: true });
-    // Preserve nothing hand-written: full replace with built shell
-    emptyDirectory(legacyRoot);
-    copyDirectory(staticShellRoot, legacyRoot);
-    const stamp = [
-      '# Generated control shell',
-      '',
-      'This directory is produced by `npm run zavorth-control-vite:build`.',
-      'Edit only: `apps/zavorth-control-vite-shell`.',
-      '',
-    ].join('\n');
-    fs.writeFileSync(path.join(legacyRoot, 'GENERATED.md'), stamp, 'utf8');
-    console.log(`[zavorth-control-vite-sync] mirrored build -> ${path.relative(root, legacyRoot)}`);
-  }
-
-  // Also publish under ai-gateway public if that tree exists
-  if (fs.existsSync(path.dirname(aiGatewayShellRoot))) {
-    emptyDirectory(aiGatewayShellRoot);
-    copyDirectory(staticShellRoot, aiGatewayShellRoot);
-    console.log('[zavorth-control-vite-sync] mirrored build -> src/ai-gateway/public/zavorth-control-vite-shell');
-  }
-}
-
-if (normalizeOnly) {
-  normalizeExistingTextFiles(staticShellRoot);
-  for (const legacyRoot of legacyAssetRoots) normalizeExistingTextFiles(legacyRoot);
-  console.log('[zavorth-control-vite-sync] normalized text assets');
-  process.exit(0);
-}
-
-if (afterBuild) {
-  mirrorBuiltShellToLegacyAssets();
-  normalizeExistingTextFiles(staticShellRoot);
-  process.exit(0);
 }
 
 assertSourceExists();
-syncSourcePublicAssets(staticShellRoot);
+mirrorDashboardToMirrorRoots();
 
-console.log('[zavorth-control-vite-sync] synced apps/zavorth-control-vite-shell public assets -> runtime shell path');
-console.log('[zavorth-control-vite-sync] source of truth: apps/zavorth-control-vite-shell');
-console.log('[zavorth-control-vite-sync] runtime outDir: src/zavorth-control/public/zavorth-control-vite-shell (via vite build)');
+console.log('[zavorth-control-vite-sync] source of truth: assets/zavorth-control');
+console.log('[zavorth-control-vite-sync] served dashboard: assets/zavorth-control');

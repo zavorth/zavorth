@@ -97,11 +97,20 @@ export function buildCloudflareAiGatewayBaseUrl(
   return `https://gateway.ai.cloudflare.com/v1/${normalizedAccountId}/${normalizedGatewayId}/google-ai-studio`;
 }
 
+/**
+ * The role a channel actor holds when no role is explicitly granted.
+ *
+ * Channel privilege is granted by naming a role, never by omission: an actor
+ * who is allowed to reach the runtime is not thereby an administrator, and an
+ * executable role must be declared through configuration.
+ */
+export const CHANNEL_ACTOR_MINIMUM_ROLE = 'member';
+
 export function parseTelegramUserRoles(rawValue: string, allowedUserIds: string[]): Record<string, string[]> {
   const assignments: Record<string, string[]> = {};
 
   for (const userId of allowedUserIds) {
-    assignments[userId] = ['admin'];
+    assignments[userId] = [CHANNEL_ACTOR_MINIMUM_ROLE];
   }
 
   for (const chunk of (rawValue || '').split(';')) {
@@ -121,7 +130,9 @@ export function parseTelegramUserRoles(rawValue: string, allowedUserIds: string[
       .map((role) => role.trim().toLowerCase())
       .filter(Boolean);
 
-    assignments[userId] = roles.length > 0 ? Array.from(new Set(roles)) : ['admin'];
+    assignments[userId] = roles.length > 0
+      ? Array.from(new Set(roles))
+      : [CHANNEL_ACTOR_MINIMUM_ROLE];
   }
 
   return assignments;

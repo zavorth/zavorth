@@ -43,15 +43,6 @@ function escapeScriptJson(value: unknown): string {
 }
 
 function buildPreviewHtml(defaultFixtureId: string): string {
-  const canvasCss = fs.readFileSync(
-    path.join(rootDir, "src/ai-gateway/app/(zavorthControl)/control/zavorth-control/styles/ZavorthControlCanvasPanel.css"),
-    "utf8",
-  );
-  const rawControlCss = fs.readFileSync(
-    path.join(rootDir, "src/ai-gateway/app/(zavorthControl)/control/zavorth-control/styles/zavorthControl.css"),
-    "utf8",
-  );
-  const css = canvasCss + "\n" + rawControlCss.replace("@import './ZavorthControlCanvasPanel.css';", "");
   const options = listZavorthControlZavorthControlFixturePreviewOptions();
   const fixtures: Record<string, BrowserPreviewFixturePayload> = Object.fromEntries(
     options.map((option) => [
@@ -482,45 +473,65 @@ function buildPreviewHtml(defaultFixtureId: string): string {
       label: "Runtime ao vivo",
       description: "Snapshot real do Zavorth Agent Gateway servido pelo /zavorthControl."
     };
-    const AUTH_STORAGE_KEY = "zavorth.zavorthControl.webToken";
+    const CONTROL_SESSION_OPEN_PATH = "/api/session";
+    const CONTROL_SESSION_RENEW_PATH = "/api/session/renew";
 
-    const readAuthTokenFromUrl = () => {
-      const url = new URL(window.location.href);
-      const token = String(url.searchParams.get("token") || "").trim();
-      if (!token) return "";
+    /**
+     * Removes a legacy token parameter from the address bar without ever
+     * reading its value into the renderer. The live surface authenticates
+     * with a server-owned session cookie, so no token may survive in the URL.
+     */
+    const scrubLegacyTokenFromLocation = () => {
       try {
-        sessionStorage.setItem(AUTH_STORAGE_KEY, token);
-        url.searchParams.delete("token");
-        history.replaceState(null, "", url);
+        const url = new URL(window.location.href);
+        let changed = false;
+        if (url.searchParams.has("token")) {
+          url.searchParams.delete("token");
+          changed = true;
+        }
+        const rawHash = url.hash.startsWith("#") ? url.hash.slice(1) : url.hash;
+        const hashParams = new URLSearchParams(rawHash);
+        if (hashParams.has("token")) {
+          hashParams.delete("token");
+          const nextHash = hashParams.toString();
+          url.hash = nextHash ? "#" + nextHash : "";
+          changed = true;
+        }
+        if (changed) window.history.replaceState(null, "", url.toString());
       } catch {}
-      return token;
     };
 
-    const readAuthToken = () => {
-      const fromUrl = readAuthTokenFromUrl();
-      if (fromUrl) return fromUrl;
+    const requestControlSession = async (path, method) => {
       try {
-        return String(sessionStorage.getItem(AUTH_STORAGE_KEY) || "").trim();
+        return await fetch(path, {
+          method,
+          credentials: "same-origin",
+          headers: { Accept: "application/json" },
+        });
       } catch {
-        return "";
+        return null;
       }
     };
 
-    const writeAuthToken = (token) => {
-      try {
-        sessionStorage.setItem(AUTH_STORAGE_KEY, String(token || "").trim());
-      } catch {}
+    /** Renews the live session; a successful renewal proves it is still valid. */
+    const renewControlSession = async () => {
+      const response = await requestControlSession(CONTROL_SESSION_RENEW_PATH, "POST");
+      return response ? response.ok : false;
     };
 
-    const clearAuthToken = () => {
-      try {
-        sessionStorage.removeItem(AUTH_STORAGE_KEY);
-      } catch {}
+    /** Opens a new session and receives it as an HttpOnly cookie. */
+    const openControlSession = async () => {
+      const response = await requestControlSession(CONTROL_SESSION_OPEN_PATH, "POST");
+      return response ? response.ok : false;
     };
 
-    const buildAuthHeaders = () => {
-      const token = readAuthToken();
-      return token ? { "X-Zavorth-Token": token } : {};
+    /**
+     * Renews first, then opens, so a live session is extended instead of
+     * replaced and a revoked session is detected before a new one is minted.
+     */
+    const ensureControlSession = async () => {
+      if (await renewControlSession()) return true;
+      return await openControlSession();
     };
 
     const normalizeZavorthControlCopy = (value) => {
@@ -618,14 +629,14 @@ function buildPreviewHtml(defaultFixtureId: string): string {
         ["Contract preview", "Contract preview"],
         ["Visual scenario", "Visual scenario"],
         ["Protected access", "Protected access"],
-        ["Unlock real runtime", "Unlock real runtime"],
-        ["The cockpit is loaded. To show real runs, approvals and history, enter the local Zavorth token for this session.", "The cockpit is loaded. To show real runs, approvals and history, enter the local Zavorth token for this session."],
-        ["Local Zavorth token", "Local Zavorth token"],
-        ["The token stays only in this tab sessionStorage.", "The token stays only in this tab sessionStorage."],
-        ["Unlock", "Unlock"],
+        ["Connect real runtime", "Connect real runtime"],
+        ["The cockpit is already loaded. To show real runs, approvals, and history, the local server must grant this browser a control session.", "The cockpit is already loaded. To show real runs, approvals, and history, the local server must grant this browser a control session."],
+        ["The session lives in a server-owned cookie; this tab stores no credential.", "The session lives in a server-owned cookie; this tab stores no credential."],
+        ["Reconnect session", "Reconnect session"],
         ["Protected runtime", "Protected runtime"],
-        ["token required", "token required"],
-        ["ZavorthControl opened, but real runtime data requires the local token for this installation.", "ZavorthControl opened, but real runtime data requires the local token for this installation."],
+        ["session required", "session required"],
+        ["ZavorthControl opened, but real runtime data requires an active control session for this browser.", "ZavorthControl opened, but real runtime data requires an active control session for this browser."],
+        ["The session is held by the server in an HttpOnly cookie; this tab stores no credential.", "The session is held by the server in an HttpOnly cookie; this tab stores no credential."],
         ["provider pending", "provider pending"],
         ["open gateway", "open gateway"],
         ["Channel", "Channel"],
@@ -1027,10 +1038,11 @@ function buildPreviewHtml(defaultFixtureId: string): string {
     };
 
     const fetchLiveViewModel = async () => {
+      await ensureControlSession();
       const response = await fetch("/api/web/zavorthControl", {
+        credentials: "same-origin",
         headers: {
-          Accept: "application/json",
-          ...buildAuthHeaders()
+          Accept: "application/json"
         }
       });
       if (!response.ok) throw new Error("Live snapshot unavailable: HTTP " + response.status);
@@ -1049,12 +1061,12 @@ function buildPreviewHtml(defaultFixtureId: string): string {
 
     const renderAuthUnlock = (vm) => {
       if (!vm.authRequired) return "";
-      return '<section class="bcc-fixture-preview" data-active="true" aria-label="Unlock live ZavorthControl"><div><span class="bcc-fixture-preview__label">Protected access</span><strong>Unlock real runtime</strong><p>The cockpit is already loaded. To show real runs, approvals, and history, enter the local Zavorth token for this session.</p></div><form id="zavorthControl-auth-form" class="bcc-compose__input-frame" autocomplete="off"><input id="zavorthControl-auth-token" type="password" inputmode="text" autocomplete="current-password" placeholder="Local Zavorth token" style="width:100%;box-sizing:border-box;background:transparent;border:0;color:#edf8f6;outline:0;padding:12px 4px;font:inherit" /><div class="bcc-compose__footer"><span id="zavorthControl-auth-message" class="bcc-empty-note">The token stays only in this tab sessionStorage.</span><button class="bcc-button bcc-compose__send" data-variant="primary" type="submit">Unlock</button></div></form></section>';
+      return '<section class="bcc-fixture-preview" data-active="true" aria-label="Connect live ZavorthControl"><div><span class="bcc-fixture-preview__label">Protected access</span><strong>Connect real runtime</strong><p>The cockpit is already loaded. To show real runs, approvals, and history, the local server must grant this browser a control session.</p></div><div class="bcc-compose__footer"><span id="zavorthControl-auth-message" class="bcc-empty-note">The session lives in a server-owned cookie; this tab stores no credential.</span><button class="bcc-button bcc-compose__send" data-variant="primary" type="button" id="zavorthControl-session-retry">Reconnect session</button></div></section>';
     };
 
     const renderOnboardingPanel = (vm) => {
       if (vm.authRequired) {
-        return '<section class="bcc-card"><p class="bcc-card__label">Access</p><h2 class="bcc-card__title">Protected runtime</h2><div class="bcc-card__body"><div class="bcc-access-card" data-state="protected"><div class="bcc-access-card__header">' + badge("token required", "warn") + '<span>Local-first</span></div><p class="bcc-access-card__copy">ZavorthControl opened, but real runtime data requires the local token for this installation.</p><div class="bcc-access-commands"><code>zavorth zavorthControl</code><code>zavorth zavorthControl repair</code><code>zavorth zavorthControl token</code></div><p class="bcc-access-card__feedback">The token stays only in this tab sessionStorage.</p></div></div></section>';
+        return '<section class="bcc-card"><p class="bcc-card__label">Access</p><h2 class="bcc-card__title">Protected runtime</h2><div class="bcc-card__body"><div class="bcc-access-card" data-state="protected"><div class="bcc-access-card__header">' + badge("session required", "warn") + '<span>Local-first</span></div><p class="bcc-access-card__copy">ZavorthControl opened, but real runtime data requires an active control session for this browser.</p><div class="bcc-access-commands"><code>zavorth zavorthControl</code><code>zavorth zavorthControl repair</code></div><p class="bcc-access-card__feedback">The session is held by the server in an HttpOnly cookie; this tab stores no credential.</p></div></div></section>';
       }
       const workspaceReady = Boolean(vm.runtime.activeSessionId || vm.sessions.length);
       const toolsReady = vm.toolExposure.tools.length > 0 || vm.counts.capabilities > 0;
@@ -1292,37 +1304,21 @@ function buildPreviewHtml(defaultFixtureId: string): string {
         render(nextId);
       });
 
-      const authForm = document.getElementById("zavorthControl-auth-form");
-      authForm?.addEventListener("submit", async (event) => {
-        event.preventDefault();
-        const input = document.getElementById("zavorthControl-auth-token");
+      const sessionRetry = document.getElementById("zavorthControl-session-retry");
+      sessionRetry?.addEventListener("click", async () => {
         const message = document.getElementById("zavorthControl-auth-message");
-        const token = String(input?.value || "").trim();
-        if (!token) {
-          if (message) message.textContent = "Enter local token to unlock.";
+        if (message) message.textContent = "Requesting a control session...";
+        const established = await ensureControlSession();
+        if (!established) {
+          if (message) message.textContent = "The local server did not grant a control session. Retry in a moment.";
           return;
         }
-        if (message) message.textContent = "Validating token in this tab...";
-        try {
-          const response = await fetch("/api/auth/validate", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ token })
-          });
-          if (!response.ok) {
-            clearAuthToken();
-            if (message) message.textContent = "Token rejected. Please check and retry.";
-            return;
-          }
-          writeAuthToken(token);
-          if (message) message.textContent = "Access granted. Updating cockpit...";
-          await render(LIVE_FIXTURE_ID);
-        } catch {
-          if (message) message.textContent = "Could not validate right now. Please try again shortly.";
-        }
+        if (message) message.textContent = "Session granted. Updating cockpit...";
+        await render(LIVE_FIXTURE_ID);
       });
     };
 
+    scrubLegacyTokenFromLocation();
     render(resolveInitialRenderId());
   </script>
 </body>
