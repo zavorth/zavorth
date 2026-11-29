@@ -269,7 +269,7 @@
     const realtime = state.realtime;
     realtime.connected = false;
     realtime.connecting = false;
-    realtime.lastError = error?.message || String(error || 'Realtime stream disconnected.');
+    realtime.lastError = operatorSafeFailureText(error, 'Realtime stream disconnected.');
     updatePulse();
   }
 
@@ -486,7 +486,7 @@
         type: parsed?.type || eventType,
       });
     } catch (error) {
-      state.realtime.lastError = error?.message || 'Invalid realtime event.';
+      state.realtime.lastError = operatorSafeFailureText(error, 'Invalid realtime event.');
     }
   }
 
@@ -572,7 +572,7 @@
             type: parsed?.type || type,
           });
         } catch (error) {
-          state.realtime.lastError = error?.message || 'Invalid realtime event.';
+          state.realtime.lastError = operatorSafeFailureText(error, 'Invalid realtime event.');
         }
       });
     });
@@ -636,6 +636,19 @@
         const nested = candidate.message || candidate.detail || candidate.reason || candidate.code;
         if (typeof nested === 'string' && nested.trim()) return nested.trim();
       }
+    }
+    return fallback;
+  }
+
+  function operatorSafeFailureText(error, fallback) {
+    // Transport errors can carry URLs, hostnames, or server-supplied detail.
+    // The operator chrome gets the stable fallback; the developer console gets
+    // only the error class and status, never the message.
+    if (error && typeof console !== 'undefined' && typeof console.debug === 'function') {
+      console.debug('[runtime-bridge] transport failure', {
+        name: error?.name || 'Error',
+        status: error?.status ?? null,
+      });
     }
     return fallback;
   }
@@ -3581,7 +3594,7 @@
         connectRealtime();
       }
     } catch (error) {
-      state.lastError = error?.message || String(error);
+      state.lastError = operatorSafeFailureText(error, 'Status refresh failed.');
       state.updatedAt = new Date().toISOString();
       updatePulse();
     }
