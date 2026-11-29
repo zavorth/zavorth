@@ -9,3 +9,8 @@ export * from './StatusStack';
 export * from './CheckpointBadge';
 export * from './ContextCompactionNotice';
 export * from './useComposerDraftUndo';
+export * from './SecretText';
+export * from './MediaLightbox';
+export * from './RichMessageBody';
+export * from './useStreamingReveal';
+export * from './SelectionActionsBar';

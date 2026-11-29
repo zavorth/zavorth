@@ -20,6 +20,7 @@
       "@/services/*": ["../services/*"],
       "@ZavorthGateway/open-sse/*": ["./open-sse/*"],
       "@zavorth/ai-gateway/*": ["./*"],
+      "@zavorth/config/*": ["../../src/shared/config/*"],
       "@zavorth/*": ["../../src/*"]
     },
     "plugins": [

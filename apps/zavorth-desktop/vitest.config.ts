@@ -24,5 +24,9 @@ export default defineConfig({
     include: ['tests/**/*.test.{ts,tsx}'],
     exclude: ['e2e/**', 'node_modules/**', 'dist/**', 'dist-electron/**', 'electron/**'],
     pool: 'threads',
+    // Suites that restart the sqlite conversation store take 8-24s per
+    // scenario on a loaded machine; vitest's 5s default fails them with
+    // plain timeouts. 30s still catches hangs.
+    testTimeout: 30_000,
   },
 });

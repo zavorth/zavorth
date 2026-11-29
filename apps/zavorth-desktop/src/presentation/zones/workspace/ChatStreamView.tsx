@@ -26,14 +26,17 @@ import {
 import {
   activeGroupIdStore,
   activeGroupMembersStore,
+  approvalsStore,
   botsStore as gatewayBotsStore,
   chatMessagesStore,
   chatStreamingStore,
   loadOlderGatewayMessages,
   gatewayGroupsStore,
   gatewaySessionsStore,
+  resolveGatewayApproval,
   type ChatMessage,
 } from '@/core/gateway/GatewayStores';
+import { getRendererGatewayClient } from '@/core/gateway/RendererGatewayClient';
 import { sendConversationMessage } from '@/core/conversation/DesktopConversationService';
 import { assertConversationAccepted } from '@/core/conversation/ConversationService';
 import {
@@ -52,9 +55,17 @@ import {
   ActionApprovalCard,
   TurnTokenomicsBadge,
   ChannelClusterAvatar,
+  MediaLightbox,
   ProceduralAvatar,
+  SelectionActionsBar,
+  useStreamingReveal,
+  type ApprovalRequest,
   type BotSummary,
+  type DecisionCardQuestion,
+  type MediaLightboxItem,
+  type SelectionActionSubmission,
 } from '@zavorth/ui';
+import { MarkdownRenderer } from './MarkdownRenderer';
 import type { ToolCallExecution, WorkspaceMessage } from '@/core/session/types';
 import { EmptySessionView } from './EmptySessionView';
 import { SelectionToolbar } from './SelectionToolbar';
@@ -146,6 +157,27 @@ const mapToolCallsToSteps = (toolCalls?: readonly ToolCallExecution[]): readonly
   });
 };
 
+interface StreamingAssistantBodyProps {
+  readonly content: string;
+  readonly isStreaming: boolean;
+  readonly onOpenLightbox: (item: MediaLightboxItem) => void;
+}
+
+const StreamingAssistantBody: React.FC<StreamingAssistantBodyProps> = ({
+  content,
+  isStreaming,
+  onOpenLightbox,
+}) => {
+  const revealed = useStreamingReveal(content, isStreaming);
+  return (
+    <MarkdownRenderer
+      content={revealed}
+      isStreaming={isStreaming}
+      onOpenLightbox={onOpenLightbox}
+    />
+  );
+};
+
 export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   sessionId,
   isSplitPane = false,
@@ -164,6 +196,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   const globalActiveSessionId = useStore(activeSessionIdStore);
   const targetSessionId = sessionId || globalActiveSessionId;
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [lightboxItem, setLightboxItem] = useState<MediaLightboxItem | null>(null);
   const sessionIsStreaming = useStore(isStreamingStore);
   const gatewayIsStreaming = useStore(chatStreamingStore);
   const showReasoning = useStore(reasoningDisplayStore);
@@ -244,10 +277,90 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
     () =>
       isGroupSession
         ? gatewayMessages.map(toStreamMessage)
-        : (activeSession?.messages ?? []),
+        : (activeSession?.messages && activeSession.messages.length > 0
+            ? activeSession.messages
+            : gatewayMessages.map(toStreamMessage)),
     [activeSession?.messages, gatewayMessages, isGroupSession],
   );
   const isStreaming = isGroupSession ? gatewayIsStreaming : sessionIsStreaming;
+
+  const gatewayApprovals = useStore(approvalsStore);
+  const [resolvedGatewayApprovals, setResolvedGatewayApprovals] = useState<
+    Readonly<Record<string, { readonly status: 'approved' | 'rejected'; readonly answers?: ApprovalRequest['answers'] }>>
+  >({});
+
+  const pendingGatewayApprovalRequests = useMemo<readonly ApprovalRequest[]>(() => {
+    const result: ApprovalRequest[] = [];
+    for (const raw of gatewayApprovals) {
+      const id = String(raw.id ?? raw.approvalId ?? '').trim();
+      if (!id) continue;
+      const itemSessionId = typeof raw.sessionId === 'string' ? raw.sessionId : undefined;
+      if (itemSessionId && targetSessionId && itemSessionId !== targetSessionId) continue;
+      const riskRaw = raw.riskLevel;
+      const riskLevel: ApprovalRequest['riskLevel'] =
+        riskRaw === 'low' || riskRaw === 'medium' || riskRaw === 'high' || riskRaw === 'critical'
+          ? riskRaw
+          : 'medium';
+      const localOverride = resolvedGatewayApprovals[id];
+      const status: ApprovalRequest['status'] =
+        localOverride?.status ??
+        (raw.status === 'approved' || raw.status === 'rejected' || raw.status === 'deferred'
+          ? raw.status
+          : 'pending');
+      const questions = Array.isArray(raw.questions)
+        ? (raw.questions as readonly DecisionCardQuestion[])
+        : undefined;
+      result.push({
+        id,
+        toolName: typeof raw.toolName === 'string' ? raw.toolName : '',
+        title: String(raw.title ?? raw.action ?? ''),
+        ...(typeof raw.description === 'string' && raw.description.trim()
+          ? { description: raw.description.trim() }
+          : {}),
+        commandOrDetails: typeof raw.commandOrDetails === 'string' ? raw.commandOrDetails : '',
+        ...(typeof raw.diff === 'string' ? { diff: raw.diff } : {}),
+        riskLevel,
+        blastRadius: typeof raw.blastRadius === 'string' ? raw.blastRadius : '',
+        status,
+        ...(questions && questions.length > 0 ? { questions } : {}),
+        ...(localOverride?.answers ? { answers: localOverride.answers } : {}),
+      });
+    }
+    return result;
+  }, [gatewayApprovals, resolvedGatewayApprovals, targetSessionId]);
+
+  const handleGatewayApprove = (approvalId: string): void => {
+    setResolvedGatewayApprovals((prev) => ({ ...prev, [approvalId]: { status: 'approved' } }));
+    void resolveGatewayApproval(approvalId, 'approve', targetSessionId ?? undefined).catch((err) => {
+      console.error('[ChatStreamView] Failed to approve gateway request:', err);
+    });
+  };
+
+  const handleGatewayReject = (approvalId: string): void => {
+    setResolvedGatewayApprovals((prev) => ({ ...prev, [approvalId]: { status: 'rejected' } }));
+    void resolveGatewayApproval(approvalId, 'reject', targetSessionId ?? undefined).catch((err) => {
+      console.error('[ChatStreamView] Failed to reject gateway request:', err);
+    });
+  };
+
+  const handleGatewayAnswer = (
+    approvalId: string,
+    answers: readonly { readonly questionId: string; readonly selectedOptionIds: readonly string[]; readonly writeInText?: string }[],
+  ): void => {
+    setResolvedGatewayApprovals((prev) => ({
+      ...prev,
+      [approvalId]: { status: 'approved', answers },
+    }));
+    const client = getRendererGatewayClient();
+    if (client?.answerDecision) {
+      void client
+        .answerDecision({ decisionId: approvalId, revision: 1, answers, deny: false })
+        .catch(() => resolveGatewayApproval(approvalId, 'approve', targetSessionId ?? undefined))
+        .catch((err) => {
+          console.error('[ChatStreamView] Failed to submit decision answer:', err);
+        });
+    }
+  };
 
   useLayoutEffect(() => {
     const pending = prependScrollRef.current;
@@ -296,6 +409,19 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
       .then(assertConversationAccepted)
       .catch((error: unknown) => {
         console.error('[ChatStreamView] Failed to send approval feedback:', error);
+      });
+  };
+
+  const handleSelectionInstruction = (submission: SelectionActionSubmission) => {
+    if (!targetSessionId) return;
+    const composed = `${submission.instruction}\n\n> ${submission.selectedText.replaceAll('\n', '\n> ')}`;
+    void sendConversationMessage({
+      message: composed,
+      target: createDirectConversationTarget({ id: targetSessionId, backend: 'local' }),
+    })
+      .then(assertConversationAccepted)
+      .catch((error: unknown) => {
+        console.error('[ChatStreamView] Failed to send selection instruction:', error);
       });
   };
 
@@ -592,17 +718,19 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                             />
                           )}
                           {msg.content ? (
-                            <div className={`text-[13px] leading-[22px] text-zv-primary flex flex-col gap-2 font-normal whitespace-pre-wrap ${
-                              useMessageBubble
-                                ? 'rounded-2xl rounded-tl-sm bg-zv-raised/70 border border-zv-line px-4 py-3 shadow-zv-sm'
-                                : ''
-                            }`}>
-                              <span>
-                                {msg.content}
-                                {isActivelyStreaming && (
-                                  <span className="inline-block w-1.5 h-3.5 bg-zv-accent-solid animate-pulse ml-1 align-middle" />
-                                )}
-                              </span>
+                            <div
+                              data-selection-message-id={msg.id}
+                              className={`text-[13px] leading-[22px] text-zv-primary flex flex-col gap-2 font-normal ${
+                                useMessageBubble
+                                  ? 'rounded-2xl rounded-tl-sm bg-zv-raised/70 border border-zv-line px-4 py-3 shadow-zv-sm'
+                                  : ''
+                              }`}
+                            >
+                              <StreamingAssistantBody
+                                content={msg.content}
+                                isStreaming={Boolean(isActivelyStreaming)}
+                                onOpenLightbox={setLightboxItem}
+                              />
                             </div>
                           ) : null}
 
@@ -654,6 +782,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                   name={activeBot.name}
                   shape={activeBot.shape}
                   color={activeBot.color}
+                  interactive
                   motion="stage"
                 />
               </div>
@@ -737,17 +866,19 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                           />
                         )}
                         {msg.content ? (
-                          <div className={`text-[13px] leading-[22px] text-zv-primary flex flex-col gap-2 font-normal whitespace-pre-wrap ${
-                            isBotSession
-                              ? 'rounded-2xl rounded-tl-sm bg-zv-raised/70 border border-zv-line px-4 py-3 shadow-zv-sm'
-                              : ''
-                          }`}>
-                            <span>
-                              {msg.content}
-                              {isActivelyStreaming && (
-                                <span className="inline-block w-1.5 h-3.5 bg-zv-accent-solid animate-pulse ml-1 align-middle" />
-                              )}
-                            </span>
+                          <div
+                            data-selection-message-id={msg.id}
+                            className={`text-[13px] leading-[22px] text-zv-primary flex flex-col gap-2 font-normal ${
+                              isBotSession
+                                ? 'rounded-2xl rounded-tl-sm bg-zv-raised/70 border border-zv-line px-4 py-3 shadow-zv-sm'
+                                : ''
+                            }`}
+                          >
+                            <StreamingAssistantBody
+                              content={msg.content}
+                              isStreaming={Boolean(isActivelyStreaming)}
+                              onOpenLightbox={setLightboxItem}
+                            />
                           </div>
                         ) : null}
 
@@ -788,9 +919,25 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                 </div>
               );
             })}
+            {pendingGatewayApprovalRequests.map((req) => (
+              <div key={req.id} className="w-full max-w-2xl">
+                <ActionApprovalCard
+                  request={req}
+                  onApprove={handleGatewayApprove}
+                  onReject={handleGatewayReject}
+                  onFeedback={handleApprovalFeedback}
+                  onAnswer={handleGatewayAnswer}
+                />
+              </div>
+            ))}
           </div>
         )}
       </div>
+      <SelectionActionsBar
+        containerRef={messagesContainerRef}
+        onSubmitInstruction={handleSelectionInstruction}
+      />
+      <MediaLightbox item={lightboxItem} onClose={() => setLightboxItem(null)} />
     </div>
   );
 };

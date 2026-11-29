@@ -478,6 +478,14 @@ export {
   CheckpointBadge,
   ContextCompactionNotice,
   useComposerDraftUndo,
+  SecretText,
+  MediaLightbox,
+  RichMessageBody,
+  useStreamingReveal,
+  computeNextRevealedLength,
+  snapToWordBoundary,
+  SelectionActionsBar,
+  computeSelectionBarPosition,
 } from './features/chat';
 export type {
   StatusStackProps,
@@ -485,8 +493,29 @@ export type {
   ContextCompactionNoticeProps,
   UseComposerDraftUndoOptions,
   UseComposerDraftUndoReturn,
+  ChatAttachment,
+  ChatAttachmentKind,
+  MediaLightboxItem,
+  MediaLightboxProps,
+  RichMessageBodyProps,
+  RichCodeBlockSlotProps,
+  RichWidgetSpecPayload,
+  SelectionActionsBarProps,
+  SelectionActionSubmission,
+  SelectionBarPosition,
+  SelectionPresetKind,
 } from './features/chat';
 
 export * from './surfaces';
+
+export { DecisionCard } from './features/decision';
+export type {
+  DecisionCardAnswerInput,
+  DecisionCardAnsweredSummary,
+  DecisionCardOption,
+  DecisionCardProps,
+  DecisionCardQuestion,
+  DecisionCardStatus,
+} from './features/decision';
 
 

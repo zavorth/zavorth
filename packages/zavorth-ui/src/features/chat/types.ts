@@ -12,6 +12,8 @@ export interface TurnTokenomics {
   readonly durationMs?: number;
 }
 
+import type { DecisionCardAnsweredSummary, DecisionCardQuestion } from '../decision/DecisionCard';
+
 export type ApprovalRiskLevel = 'low' | 'medium' | 'high' | 'critical';
 
 export type ApprovalStatus = 'pending' | 'approved' | 'rejected' | 'deferred';
@@ -20,12 +22,15 @@ export interface ApprovalRequest {
   readonly id: string;
   readonly toolName: string;
   readonly title: string;
+  readonly description?: string;
   readonly commandOrDetails: string;
   readonly diff?: string;
   readonly riskLevel: ApprovalRiskLevel;
   readonly blastRadius: string;
   readonly status: ApprovalStatus;
   readonly decisionReason?: string;
+  readonly questions?: readonly DecisionCardQuestion[];
+  readonly answers?: readonly DecisionCardAnsweredSummary[];
 }
 
 export interface ToolCallItem {
@@ -34,6 +39,25 @@ export interface ToolCallItem {
   readonly args?: Record<string, unknown>;
   readonly result?: string;
   readonly status: 'pending' | 'running' | 'completed' | 'error';
+}
+
+export type ChatAttachmentKind = 'image' | 'audio' | 'video' | 'file';
+
+export interface ChatAttachment {
+  readonly id: string;
+  readonly kind: ChatAttachmentKind;
+  readonly name: string;
+  readonly mimeType: string;
+  readonly url?: string;
+  readonly dataUrl?: string;
+  readonly filePath?: string;
+  readonly artifactId?: string;
+  readonly sizeBytes?: number;
+  readonly durationMs?: number;
+  readonly width?: number;
+  readonly height?: number;
+  readonly previewText?: string;
+  readonly origin?: 'upload' | 'paste' | 'agent' | 'artifact';
 }
 
 export interface ChatMessage {
@@ -47,6 +71,8 @@ export interface ChatMessage {
   readonly tokenomics?: TurnTokenomics;
   readonly approvalRequest?: ApprovalRequest;
   readonly toolCalls?: readonly ToolCallItem[];
+  readonly attachments?: readonly ChatAttachment[];
+  readonly widgetIds?: readonly string[];
 }
 
 export interface EffortConfig {
