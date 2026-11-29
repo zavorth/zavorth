@@ -64,9 +64,14 @@ function pathToFileUrl(target: string): string {
 async function main(): Promise<void> {
   const table = await buildTable();
 
+  // A Windows checkout with `core.autocrlf=true` stores this file with CRLF
+  // while the generator emits LF. Compare and write in the line ending the
+  // working copy already uses, so the gate reports catalog drift only.
+  const normalizeEol = (value: string): string => value.replace(/\r\n/g, '\n');
+
   if (process.argv.includes('--check')) {
     const current = fs.existsSync(TARGET) ? fs.readFileSync(TARGET, 'utf8') : null;
-    if (current !== table) {
+    if (current === null || normalizeEol(current) !== normalizeEol(table)) {
       console.error(
         '[bin-i18n-table] FAIL: bin/lib/i18n-strings.json is out of sync with the catalog native sections. ' +
           'Run: npx tsx scripts/generate-bin-i18n-table.ts',
@@ -77,7 +82,9 @@ async function main(): Promise<void> {
     process.exit(0);
   }
 
-  fs.writeFileSync(TARGET, table);
+  const existing = fs.existsSync(TARGET) ? fs.readFileSync(TARGET, 'utf8') : '';
+  const payload = existing.includes('\r\n') ? table.replace(/\n/g, '\r\n') : table;
+  fs.writeFileSync(TARGET, payload);
   console.log(`[bin-i18n-table] wrote ${path.relative(ROOT, TARGET)} (${Object.keys(table).length} keys).`);
 }
 
