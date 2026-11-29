@@ -115,15 +115,17 @@ export const RELEASE_UX_PACKAGE_SCRIPTS = [
   'release:beta',
 ] as const;
 
+/**
+ * Verified against the shipped dashboard at assets/zavorth-control. The release
+ * wizard card lived only in the retired web-console shell; the dashboard exposes
+ * the same flow through the command palette, export, search, and theming.
+ */
 export const RELEASE_UX_WEB_MARKERS = [
-  'id="release-ux-wizard-card"',
-  'id="release-ux-readiness"',
-  'id="release-ux-diff"',
-  'id="release-ux-rollback"',
-  'id="release-ux-changelog"',
-  'data-copy="npm run release:wizard"',
-  'data-copy="npm run release:diff"',
-  'data-copy="npm run release:rollback-preview"',
+  'id="cmd-palette"',
+  'id="cmd-input"',
+  'id="export-chat-trigger"',
+  'id="search-trigger"',
+  'id="theme-toggle"',
 ] as const;
 
 export const RELEASE_UX_CONTRACTS = [

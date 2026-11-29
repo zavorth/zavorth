@@ -12,8 +12,15 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 const queryTokenMarker = `?${new URLSearchParams({ token: '' }).toString()}`;
 
+/**
+ * The access service ignores weak environment tokens (anything shorter than
+ * 32 characters, or a known placeholder) and falls back to the runtime file,
+ * so the environment fixtures below must be strong enough to be honored.
+ */
+const STRONG_ENV_TOKEN = 'env-token-for-test-with-enough-length-0001';
+
 describe('ZavorthControlAccessService', () => {
-  it('opens the ZavorthControl with a fragment token without exposing query-token URLs', async () => {
+  it('opens the ZavorthControl without putting a reusable token in the URL', async () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-control-access-'));
     const tokenFile = path.join(tmp, 'web-api-token.txt');
     const spawn = asPartial(jest.fn(() => ({ unref: jest.fn() })));
@@ -34,8 +41,9 @@ describe('ZavorthControlAccessService', () => {
 
     expect(snapshot.opened).toBe(true);
     expect(snapshot.publicUrl).toBe('http://127.0.0.1:3000/control');
-    expect(snapshot.url).toContain('http://127.0.0.1:3000/control#token=');
+    expect(snapshot.url).toBe('http://127.0.0.1:3000/control');
     expect(snapshot.url).not.toContain(queryTokenMarker);
+    expect(snapshot.url).not.toContain('#token=');
     expect(snapshot.tokenSource).toBe('generated-runtime-file');
     expect(snapshot.token).toMatch(/^bsk_cc_[A-Za-z0-9_-]{40,}$/);
     expect(snapshot.token).not.toContain('zavorth-access');
@@ -46,7 +54,7 @@ describe('ZavorthControlAccessService', () => {
   it('prefers ZAVORTH_WEB_AUTH_TOKEN and only prints token when explicitly requested', async () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-control-env-'));
     const service = new ZavorthControlAccessService({
-      env: { ZAVORTH_WEB_AUTH_TOKEN: 'env-token-for-test' },
+      env: { ZAVORTH_WEB_AUTH_TOKEN: STRONG_ENV_TOKEN },
       spawn: asPartial(jest.fn(() => ({ unref: jest.fn() }))),
       config: {
         host: '127.0.0.1',
@@ -59,9 +67,9 @@ describe('ZavorthControlAccessService', () => {
 
     const snapshot = await service.run('token');
 
-    expect(snapshot.token).toBe('env-token-for-test');
+    expect(snapshot.token).toBe(STRONG_ENV_TOKEN);
     expect(snapshot.tokenSource).toBe('env');
-    expect(snapshot.url).toBe('http://127.0.0.1:3100/control#token=env-token-for-test');
+    expect(snapshot.url).toBe('http://127.0.0.1:3100/control');
   });
 
   it('ignores placeholder env tokens and generates a strong runtime token instead', async () => {
@@ -116,7 +124,7 @@ describe('ZavorthControlAccessService', () => {
     const before = service.doctor();
     expect(before.status).toBe('repairable');
     expect(before.tokenSource).toBe('missing');
-    expect(before.problems).toContain('Token local ausente.');
+    expect(before.problems).toContain('Local token missing.');
 
     const repaired = service.repair();
     expect(repaired.status).toBe('repaired');
@@ -135,7 +143,7 @@ describe('ZavorthControlAccessService', () => {
     const tokenFile = path.join(tmp, 'web-api-token.txt');
     fs.writeFileSync(tokenFile, 'file-token', 'utf8');
     const service = new ZavorthControlAccessService({
-      env: { ZAVORTH_WEB_AUTH_TOKEN: 'env-token' },
+      env: { ZAVORTH_WEB_AUTH_TOKEN: STRONG_ENV_TOKEN },
       config: {
         host: '127.0.0.1',
         port: 3000,

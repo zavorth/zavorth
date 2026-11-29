@@ -34,7 +34,7 @@ const baseRequest: AuthorizationRequest = {
       id: 'session-1',
       scope: 'workspace-a',
       channelId: 'cli',
-      expiresAt: '2026-11-24T12:00:00.000Z',
+      expiresAt: '2026-12-24T12:00:00.000Z',
     },
     scopes: ['workspace:write'],
     authenticationStrength: 'local-trusted-device',
@@ -77,6 +77,10 @@ const confirmationToolDecision: AgentPolicyDecision = {
   requiresConfirmation: true,
   reasons: ['Human confirmation is required before execution.'],
   rule: 'CONFIRMATION_REQUIRED',
+};
+
+const revocationAuthority = {
+  getRevocationVersion: () => 3,
 };
 
 function cloneRequest(overrides: Partial<AuthorizationRequest> = {}): AuthorizationRequest {
@@ -149,6 +153,7 @@ function createBrokerDenialDecision(): SecurityPolicyBrokerDecision {
 describe('PolicyBackedAuthorizationAdapter', () => {
   it('requires the broker authority at construction time', () => {
     const dependencies = {
+      revocationAuthority,
       toolPolicyEngine: createToolEngine(),
     } as unknown as PolicyBackedAuthorizationAdapterDependencies;
 
@@ -173,7 +178,7 @@ describe('PolicyBackedAuthorizationAdapter', () => {
         return brokerDecision;
       },
     };
-    const adapter = new PolicyBackedAuthorizationAdapter({ broker });
+    const adapter = new PolicyBackedAuthorizationAdapter({ broker, revocationAuthority });
 
     const decision = adapter.authorize(cloneRequest());
 
@@ -203,6 +208,7 @@ describe('PolicyBackedAuthorizationAdapter', () => {
     };
     const adapter = new PolicyBackedAuthorizationAdapter({
       broker,
+      revocationAuthority,
       toolPolicyEngine: {
         evaluateToolInvocation: () => {
           throw new Error('tool policy authority unavailable');
@@ -267,6 +273,7 @@ describe('PolicyBackedAuthorizationAdapter', () => {
     };
     const adapter = new PolicyBackedAuthorizationAdapter({
       broker,
+      revocationAuthority,
       toolPolicyEngine: createToolEngine(),
     });
 
@@ -285,6 +292,7 @@ describe('PolicyBackedAuthorizationAdapter', () => {
     };
     const adapter = new PolicyBackedAuthorizationAdapter({
       broker,
+      revocationAuthority,
       toolPolicyEngine: createToolEngine(),
     });
 
@@ -331,6 +339,7 @@ describe('PolicyBackedAuthorizationAdapter', () => {
     };
     const adapter = new PolicyBackedAuthorizationAdapter({
       broker,
+      revocationAuthority,
       toolPolicyEngine: createToolEngine(explicitDeny),
       approvalLeaseService: createLeaseService(evaluateLease),
       now: () => NOW,
@@ -388,6 +397,7 @@ describe('PolicyBackedAuthorizationAdapter', () => {
     };
     const adapter = new PolicyBackedAuthorizationAdapter({
       broker,
+      revocationAuthority,
       toolPolicyEngine: createToolEngine(),
       approvalLeaseService: leaseService,
       now: () => NOW,
@@ -453,6 +463,7 @@ describe('PolicyBackedAuthorizationAdapter', () => {
     };
     const adapter = new PolicyBackedAuthorizationAdapter({
       broker,
+      revocationAuthority,
       toolPolicyEngine: createToolEngine(),
       approvalLeaseService: leaseService,
       now: () => NOW,
@@ -530,6 +541,7 @@ describe('PolicyBackedAuthorizationAdapter', () => {
     };
     const adapter = new PolicyBackedAuthorizationAdapter({
       broker,
+      revocationAuthority,
       toolPolicyEngine: createToolEngine(),
       approvalLeaseService: leaseService,
       now: () => NOW,
@@ -584,5 +596,109 @@ describe('PolicyBackedAuthorizationAdapter', () => {
     expect(decision.approvalReference).toBeUndefined();
     expect(brokerRequests[0]?.authorizedLeaseId).toBeUndefined();
     expect(evaluatedQueries).toHaveLength(1);
+  });
+
+  it('requires the revocation authority at construction time', () => {
+    const broker: PolicyBrokerAuthority = {
+      decide: (request) => decideSecurityPolicy(request),
+    };
+
+    try {
+      new PolicyBackedAuthorizationAdapter({ broker } as unknown as PolicyBackedAuthorizationAdapterDependencies);
+    } catch (error) {
+      expect((error as PolicyBackedAuthorizationAdapterError).code).toBe('REVOCATION_AUTHORITY_REQUIRED');
+    }
+
+    expect(() => new PolicyBackedAuthorizationAdapter({
+      broker,
+    } as unknown as PolicyBackedAuthorizationAdapterDependencies)).toThrow(
+      PolicyBackedAuthorizationAdapterError,
+    );
+  });
+
+  it('denies an expired session before evaluating tool authority', () => {
+    const evaluateToolInvocation = jest.fn(() => confirmationToolDecision);
+    const brokerRequests: SecurityPolicyBrokerRequest[] = [];
+    const adapter = new PolicyBackedAuthorizationAdapter({
+      broker: {
+        decide: (request) => {
+          brokerRequests.push(request);
+          return decideSecurityPolicy(request);
+        },
+      },
+      revocationAuthority,
+      toolPolicyEngine: { evaluateToolInvocation },
+      now: () => new Date('2026-12-24T12:00:01.000Z'),
+    });
+
+    const decision = adapter.authorize(cloneRequest());
+
+    expect(evaluateToolInvocation).not.toHaveBeenCalled();
+    expect(brokerRequests[0]?.rule).toBe('AUTHORIZATION_CONTEXT_EXPIRED');
+    expect(brokerRequests[0]?.blocked).toBe(true);
+    expect(decision.decision).toBe('deny');
+    expect(decision.reasonCode).toBe('INVALID_REQUEST');
+    expect(decision.brokerReceipt?.rule).toBe('AUTHORIZATION_CONTEXT_EXPIRED');
+  });
+
+  it('denies a stale revocation version before evaluating tool authority', () => {
+    const evaluateToolInvocation = jest.fn(() => confirmationToolDecision);
+    const brokerRequests: SecurityPolicyBrokerRequest[] = [];
+    const adapter = new PolicyBackedAuthorizationAdapter({
+      broker: {
+        decide: (request) => {
+          brokerRequests.push(request);
+          return decideSecurityPolicy(request);
+        },
+      },
+      revocationAuthority: { getRevocationVersion: () => 4 },
+      toolPolicyEngine: { evaluateToolInvocation },
+    });
+
+    const decision = adapter.authorize(cloneRequest());
+
+    expect(evaluateToolInvocation).not.toHaveBeenCalled();
+    expect(brokerRequests[0]?.rule).toBe('AUTHORIZATION_CONTEXT_REVOKED');
+    expect(decision.decision).toBe('deny');
+    expect(decision.reasonCode).toBe('INVALID_REQUEST');
+  });
+
+  it('fails closed when the revocation authority is unavailable', () => {
+    const adapter = new PolicyBackedAuthorizationAdapter({
+      broker: { decide: (request) => decideSecurityPolicy(request) },
+      revocationAuthority: {
+        getRevocationVersion: () => {
+          throw new Error('authority unavailable');
+        },
+      },
+      toolPolicyEngine: createToolEngine(),
+    });
+
+    const decision = adapter.authorize(cloneRequest());
+
+    expect(decision.decision).toBe('deny');
+    expect(decision.reasonCode).toBe('AUTHORITY_UNAVAILABLE');
+  });
+
+  it('denies a resource whose typed owner is not the authenticated principal', () => {
+    const adapter = new PolicyBackedAuthorizationAdapter({
+      broker: { decide: (request) => decideSecurityPolicy(request) },
+      revocationAuthority,
+      toolPolicyEngine: createToolEngine(),
+    });
+
+    const decision = adapter.authorize(cloneRequest({
+      context: {
+        ...cloneRequest().context,
+        resourceBinding: {
+          ...cloneRequest().context.resourceBinding,
+          ownerPrincipalId: 'user-bob',
+        },
+      },
+    }));
+
+    expect(decision.decision).toBe('deny');
+    expect(decision.reasonCode).toBe('POLICY_DENIED');
+    expect(decision.brokerReceipt?.rule).toBe('AUTHORIZATION_RESOURCE_OWNER_MISMATCH');
   });
 });

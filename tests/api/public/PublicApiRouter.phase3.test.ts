@@ -1,13 +1,17 @@
 import { EventEmitter } from 'events';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { configureCanonicalPublicApi } from '../../../src/api/public/endpoints.js';
 import type { CanonicalPublicApiService } from '../../../src/api/public/CanonicalPublicApiService.js';
 import {
   PublicApiRouter,
+  type PublicApiAuthorizationContract,
   type RequestHandler,
 } from '../../../src/api/public/PublicApiRouter.js';
 import { generateZavorthControlToken } from '../../../src/application/services/ZavorthControlTokenService.js';
+import { createNativeHttpSecurityAuthority } from '../../../src/api/public/NativeHttpSecurityAuthority.js';
+import { SecurityRevocationAuthorityService } from '../../../src/domain/security/SecurityRevocationAuthorityService.js';
 
 type AnyAsPartial = {
   <T>(input: unknown): T;
@@ -74,6 +78,14 @@ function registerUntyped(router: PublicApiRouter): UntypedRegister {
   return router.register.bind(router) as unknown as UntypedRegister;
 }
 
+function readAuthorization(): PublicApiAuthorizationContract {
+  return {
+    action: 'phase3.public.read',
+    effect: 'read',
+    resource: { kind: 'phase3-fixture', owner: 'public-bootstrap' },
+  };
+}
+
 async function route(router: PublicApiRouter, headers: Record<string, string> = {}): Promise<MockResponse> {
   const response = new MockResponse();
   await router.route(asPartial(buildRequest(headers)), asPartial(response));
@@ -115,6 +127,22 @@ function countByAccess(
   return counts;
 }
 
+function isolatedAuthority(rootDir: string) {
+  return createNativeHttpSecurityAuthority({
+    revocationAuthority: new SecurityRevocationAuthorityService({ rootDir: rootDir }),
+  });
+}
+
+let revocationRoot: string;
+
+beforeAll(() => {
+  revocationRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-phase3-revocation-'));
+});
+
+afterAll(() => {
+  fs.rmSync(revocationRoot, { recursive: true, force: true });
+});
+
 describe('PublicApiRouter Phase 3 classification', () => {
   it('rejects registration without an explicit access classification', () => {
     const router = new PublicApiRouter();
@@ -149,6 +177,7 @@ describe('PublicApiRouter Phase 3 classification', () => {
     router.register('GET', /^\/phase3$/, handler, {
       access: 'public',
       capability: 'phase3.public.read',
+      authorization: readAuthorization(),
     });
 
     const response = await route(router);
@@ -159,10 +188,15 @@ describe('PublicApiRouter Phase 3 classification', () => {
 
   it.each(['authenticated', 'admin'] as const)('requires authentication for an explicit %s route', async (access) => {
     const authToken = generateZavorthControlToken();
-    const router = new PublicApiRouter({ authToken });
+    const authority = isolatedAuthority(revocationRoot);
+    const router = new PublicApiRouter({
+      authToken,
+      authorizationPort: authority.authorizationPort,
+      securityContextProvider: authority.securityContextProvider,
+    });
     router.register('GET', /^\/phase3$/, async (_req, res) => {
       PublicApiRouter.sendJson(res, 200, { ok: true });
-    }, { access });
+    }, { access, authorization: readAuthorization() });
 
     const denied = await route(router);
     const allowed = await route(router, { authorization: `Bearer ${authToken}` });
@@ -172,20 +206,34 @@ describe('PublicApiRouter Phase 3 classification', () => {
   });
 
   it('rejects duplicate method and pattern registrations', () => {
-    const router = new PublicApiRouter();
+    const authority = isolatedAuthority(revocationRoot);
+    const router = new PublicApiRouter({
+      authorizationPort: authority.authorizationPort,
+      securityContextProvider: authority.securityContextProvider,
+    });
     const handler: RequestHandler = async (_req, res) => {
       PublicApiRouter.sendJson(res, 200, { ok: true });
     };
 
-    router.register('GET', /^\/duplicate$/, handler, { access: 'authenticated' });
+    router.register('GET', /^\/duplicate$/, handler, {
+      access: 'authenticated',
+      authorization: readAuthorization(),
+    });
 
-    expect(() => router.register('GET', /^\/duplicate$/, handler, { access: 'admin' })).toThrow(/duplicate public api route registration/i);
+    expect(() => router.register('GET', /^\/duplicate$/, handler, {
+      access: 'admin',
+      authorization: readAuthorization(),
+    })).toThrow(/duplicate public api route registration/i);
     expect(router.getPublicSurfaceInventory()).toHaveLength(1);
   });
 
   it('publishes a closed immutable canonical surface inventory', () => {
+    const authority = isolatedAuthority(revocationRoot);
     const router = configureCanonicalPublicApi(
-      new PublicApiRouter(),
+      new PublicApiRouter({
+        authorizationPort: authority.authorizationPort,
+        securityContextProvider: authority.securityContextProvider,
+      }),
       {} as unknown as CanonicalPublicApiService,
     );
     const inventory = router.getPublicSurfaceInventory();

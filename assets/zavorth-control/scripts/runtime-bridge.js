@@ -8,7 +8,6 @@
 (function () {
   'use strict';
 
-  const AUTH_STORAGE_KEY = 'zavorth.zavorthControl.webToken';
   const SESSION_STORAGE_KEY = 'zavorth.zavorthControl.sessionId';
   const RUN_STORAGE_KEY = 'zavorth.zavorthControl.runId';
   const state = {
@@ -45,40 +44,78 @@
     transcriptRenderSuppressedUntil: 0,
   };
 
-  function readToken() {
+  const CONTROL_SESSION_OPEN_PATH = '/api/session';
+  const CONTROL_SESSION_RENEW_PATH = '/api/session/renew';
+  const SESSION_RENEWAL_INTERVAL_MS = 5 * 60 * 1000;
+
+  let sessionRenewalTimer = null;
+
+  /**
+   * Removes a legacy token parameter from the address bar without reading its
+   * value. The renderer never holds a reusable credential: the local server
+   * issues an HttpOnly control-session cookie and renews it on demand.
+   */
+  function scrubLegacyTokenFromLocation() {
     try {
       const url = new URL(window.location.href);
-      const hashParams = new URLSearchParams(url.hash.startsWith('#') ? url.hash.slice(1) : url.hash);
-      const tokenFromUrl = String(hashParams.get('token') || url.searchParams.get('token') || '').trim();
-      if (tokenFromUrl) {
-        sessionStorage.setItem(AUTH_STORAGE_KEY, tokenFromUrl);
-        hashParams.delete('token');
+      let changed = false;
+      if (url.searchParams.has('token')) {
         url.searchParams.delete('token');
-        url.hash = hashParams.toString() ? `#${hashParams.toString()}` : '';
-        history.replaceState(null, '', url);
-        return tokenFromUrl;
+        changed = true;
       }
-      return String(sessionStorage.getItem(AUTH_STORAGE_KEY) || '').trim();
+      const rawHash = url.hash.startsWith('#') ? url.hash.slice(1) : url.hash;
+      const hashParams = new URLSearchParams(rawHash);
+      if (hashParams.has('token')) {
+        hashParams.delete('token');
+        const nextHash = hashParams.toString();
+        url.hash = nextHash ? `#${nextHash}` : '';
+        changed = true;
+      }
+      if (changed) {
+        history.replaceState(null, '', url.toString());
+      }
     } catch {
-      return '';
+      // A malformed location cannot be scrubbed; the session flow still runs.
     }
   }
 
-  function authHeaders() {
-    const token = readToken();
-    return token ? { 'X-Zavorth-Token': token } : {};
-  }
-
-  function hasStoredToken() {
-    return Boolean(readToken());
-  }
-
-  function clearStoredToken() {
+  async function requestControlSession(path, method) {
     try {
-      sessionStorage.removeItem(AUTH_STORAGE_KEY);
+      const response = await fetch(path, {
+        method,
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json' },
+      });
+      return response.ok;
     } catch {
-      // Token storage is best-effort in restricted browsers.
+      return false;
     }
+  }
+
+  async function openControlSession() {
+    return requestControlSession(CONTROL_SESSION_OPEN_PATH, 'POST');
+  }
+
+  async function renewControlSession() {
+    return requestControlSession(CONTROL_SESSION_RENEW_PATH, 'POST');
+  }
+
+  async function closeControlSession() {
+    return requestControlSession(CONTROL_SESSION_OPEN_PATH, 'DELETE');
+  }
+
+  /**
+   * Establishes an authenticated session when the renderer has none. The
+   * renewal is attempted first so a live session is extended instead of
+   * replaced and a revoked session is detected before a new one is minted.
+   */
+  async function ensureControlSession() {
+    if (await renewControlSession()) return true;
+    return openControlSession();
+  }
+
+  function hasLiveControlSession() {
+    return Boolean(state.auth?.authenticated);
   }
 
   function readSessionId() {
@@ -346,9 +383,7 @@
     if (String(query.status || '').trim()) params.set('status', String(query.status).trim());
     if (String(query.limit || '').trim()) params.set('limit', String(query.limit).trim());
     const path = `/api/web/dashboard/events?${params.toString()}`;
-    const payload = await readJson(path, {
-      headers: authHeaders(),
-    });
+    const payload = await readJson(path);
     if (typeof ui.ingestRuntimeEvents === 'function') {
       ui.ingestRuntimeEvents(payload?.events || [], {
         source: 'persistent-session-history',
@@ -474,7 +509,6 @@
       const response = await fetch(realtimePath(sessionId), {
         headers: {
           Accept: 'text/event-stream',
-          ...authHeaders(),
         },
         signal: controller.signal,
       });
@@ -620,6 +654,7 @@
     };
     const response = await fetch(path, {
       ...options,
+      credentials: 'same-origin',
       headers: requestHeaders,
     });
     const payload = await response.json().catch(() => null);
@@ -1088,11 +1123,11 @@
 
     if (command?.authRequired) {
       label.textContent = 'Core Protected';
-      pulse.title = hasStoredToken()
-        ? 'Token saved in this tab, but the runtime still requires validation. Click to review.'
-        : 'The dashboard is protected. Live data requires the local token. Click to unlock.';
+      pulse.title = hasLiveControlSession()
+        ? 'A control session is active, but the runtime still requires authorization. Click to review.'
+        : 'The dashboard is protected. Live data requires a control session in this browser. Click to connect.';
       setPulseAccessState('protected');
-      updateLiveStripFromRuntime('Token required', hasStoredToken() ? 'Saved token needs validation' : 'Unlock to send live messages', 'Gateway protected', 'Local token required');
+      updateLiveStripFromRuntime('Session required', hasLiveControlSession() ? 'Session active, authorization pending' : 'Connect to send live messages', 'Gateway protected', 'Control session required');
       wireUnlockPulse(true);
       return;
     }
@@ -1129,7 +1164,7 @@
     pulse.dataset.unlockWired = 'true';
     pulse.addEventListener('click', () => {
       if (state.zavorthControl?.authRequired) {
-        openUnlockModal('Enter the local token to read live runs and send messages to Zavorth.');
+        openUnlockModal('Connect this browser to read live runs and send messages to Zavorth.');
         return;
       }
       openAccessStatusModal();
@@ -1323,7 +1358,7 @@
       const value = row.querySelector('.info-row__value');
       if (!value) return;
       if (label === 'endpoint') value.textContent = `${location.origin}/api`;
-      if (label === 'auth') value.textContent = state.zavorthControl?.authRequired ? 'Local token required' : 'Local session';
+      if (label === 'auth') value.textContent = state.zavorthControl?.authRequired ? 'Control session required' : 'Local session';
       if (label === 'status') value.innerHTML = statusBadge(state.auth?.webReady ? 'ready' : 'degraded', state.auth?.webReady ? 'Connected' : 'Local');
       if (label === 'chat') value.textContent = modelProfile.modelLabel;
       if (label === 'agents') value.textContent = modelProfile.modelLabel;
@@ -1727,7 +1762,7 @@
         id: 'web:/dashboard',
         status: state.zavorthControl?.live ? 'Online' : state.zavorthControl?.authRequired ? 'Protected' : 'Local',
         detail: state.zavorthControl?.authRequired
-          ? 'Live data requires the local token before it appears here.'
+          ? 'Live data requires an active control session before it appears here.'
           : 'Dashboard connected to the local web surface.',
       }),
       entityCardHtml({
@@ -1847,7 +1882,7 @@
         id: getCurrentModelLabel(),
         status: state.zavorthControl?.authRequired ? 'Protected' : 'Waiting',
         detail: state.zavorthControl?.authRequired
-          ? 'Unlock with the local token to list live runs.'
+          ? 'Connect a control session to list live runs.'
           : 'No live run has been registered yet. When you talk to Zavorth, executions appear here.',
         meta: `<span class="badge badge--muted">${escapeHtml(getCurrentModelLabel())}</span>`,
       }));
@@ -2565,9 +2600,7 @@
       if (artifact.toolRunId) {
         const sessionId = artifact.sessionId || readSessionId();
         const suffix = artifact.path ? `&path=${encodeURIComponent(artifact.path)}` : '';
-        const payload = await readJson(`/api/web/tool-runs/${encodeURIComponent(artifact.toolRunId)}/diff?sessionId=${encodeURIComponent(sessionId)}${suffix}`, {
-          headers: authHeaders(),
-        });
+        const payload = await readJson(`/api/web/tool-runs/${encodeURIComponent(artifact.toolRunId)}/diff?sessionId=${encodeURIComponent(sessionId)}${suffix}`);
         diffPayload = payload?.diff || diffPayload;
       }
       const consolidated = String(
@@ -2585,9 +2618,7 @@
     }
 
     if (artifact.path && isTextArtifact(artifact)) {
-      const payload = await readJson(`/api/web/file-preview?path=${encodeURIComponent(artifact.path)}`, {
-        headers: authHeaders(),
-      });
+      const payload = await readJson(`/api/web/file-preview?path=${encodeURIComponent(artifact.path)}`);
       const content = String(payload?.preview?.content || payload?.content || '').trim();
       return [
         artifactMetadataHtml(artifact),
@@ -2597,9 +2628,7 @@
     }
 
     if (artifact.path && isVisualAsset(artifact)) {
-      const blob = await readBlob(`/api/web/file-asset?path=${encodeURIComponent(artifact.path)}`, {
-        headers: authHeaders(),
-      });
+      const blob = await readBlob(`/api/web/file-asset?path=${encodeURIComponent(artifact.path)}`);
       const objectUrl = URL.createObjectURL(blob);
       const extension = extensionOf(artifact.path);
       const visual = extension === 'pdf'
@@ -2627,9 +2656,7 @@
       renderArtifactsFromPayload(state.zavorthControl || {}, ui, { display: false, reason: 'state-sync' });
       return null;
     }
-    const payload = await readJson(`/api/web/artifacts?sessionId=${encodeURIComponent(sessionId)}`, {
-      headers: authHeaders(),
-    });
+    const payload = await readJson(`/api/web/artifacts?sessionId=${encodeURIComponent(sessionId)}`);
     renderArtifactsFromPayload(payload, ui, { display: false, reason: 'state-sync' });
     return payload;
   }
@@ -2769,9 +2796,9 @@
     const statusLabel = unlocked ? 'Unlocked' : protectedMode ? 'Protected' : 'Local';
     const statusTone = unlocked ? 'ok' : protectedMode ? 'warn' : 'info';
     const detail = unlocked
-      ? 'This tab is authorized to read live runs, send messages and track Zavorth approvals.'
+      ? 'This browser is authorized to read live runs, send messages and track Zavorth approvals.'
       : protectedMode
-        ? 'The dashboard gateway is protected. Live data requires this installation local token.'
+        ? 'The dashboard gateway is protected. Live data requires an active control session in this browser.'
         : 'The dashboard is connected locally, but has not received an unlocked live runtime yet.';
     const content = `
       <div class="config-form">
@@ -2783,11 +2810,11 @@
               <span class="info-row__value">${statusBadge(statusTone, statusLabel)}</span>
             </div>
             <div class="info-row">
-              <span class="info-row__label">Token</span>
-              <span class="info-row__value mono">${hasStoredToken() ? 'saved in this tab' : 'not saved'}</span>
+              <span class="info-row__label">Control session</span>
+              <span class="info-row__value mono">${hasLiveControlSession() ? 'active in this browser' : 'not established'}</span>
             </div>
             <div class="info-row">
-              <span class="info-row__label">Session</span>
+              <span class="info-row__label">Runtime session</span>
               <span class="info-row__value mono">${escapeHtml(readSessionId() || 'no active session')}</span>
             </div>
             <div class="info-row">
@@ -2810,19 +2837,25 @@
       cancel.onclick = closeCoreModal;
     }
     if (confirm) {
-      confirm.textContent = unlocked || hasStoredToken() ? 'Lock this tab' : 'Unlock';
+      confirm.textContent = unlocked || hasLiveControlSession() ? 'Close session' : 'Connect';
       confirm.disabled = false;
-      confirm.onclick = unlocked || hasStoredToken()
+      confirm.onclick = unlocked || hasLiveControlSession()
         ? lockZavorthControlTab
-        : () => openUnlockModal('Enter the local token to read live runs and send messages to Zavorth.');
+        : () => openUnlockModal('Connect this browser to read live runs and send messages to Zavorth.');
     }
   }
 
   async function lockZavorthControlTab() {
-    clearStoredToken();
+    const closed = await closeControlSession();
     disconnectRealtime('locked');
     closeCoreModal();
-    window.emitSignal?.('info', 'Tab locked', 'The local token was removed from this tab.');
+    window.emitSignal?.(
+      'info',
+      'Session closed',
+      closed
+        ? 'The control session was closed and the browser cookie cleared.'
+        : 'The local server did not confirm the session closure.',
+    );
     await refresh({ skipRealtime: true }).catch(() => undefined);
   }
 
@@ -2835,44 +2868,34 @@
             <span class="zavorth-unlock-card__eyebrow">Local access</span>
             <h4>Connect to Zavorth runtime</h4>
           </div>
-          ${statusBadge('warn', hasStoredToken() ? 'Revalidate token' : 'Token required')}
+          ${statusBadge('warn', hasLiveControlSession() ? 'Session active' : 'Session required')}
         </div>
         <p class="zavorth-unlock-card__reason">
-          ${text(reason, 'Paste the local token to unlock live conversations, runs, approvals, and artifacts in this tab.')}
+          ${text(reason, 'Connect this browser to unlock live conversations, runs, approvals, and artifacts.')}
         </p>
         <div class="zavorth-unlock-status-grid" aria-label="Connection requirements">
           <span><strong>Runtime</strong><small>${state.auth?.webReady || state.auth?.gatewayReady ? 'Local server reachable' : 'Checking local server'}</small></span>
-          <span><strong>Auth</strong><small>${hasStoredToken() ? 'Token saved in this tab' : 'Token required'}</small></span>
-          <span><strong>Session</strong><small>${readSessionId() ? 'Existing session found' : 'New session ready'}</small></span>
+          <span><strong>Control session</strong><small>${hasLiveControlSession() ? 'Active in this browser' : 'Not established'}</small></span>
+          <span><strong>Runtime session</strong><small>${readSessionId() ? 'Existing session found' : 'New session ready'}</small></span>
         </div>
-        <label class="zavorth-secret-field">
-          <span>Dashboard token</span>
-          <div class="zavorth-secret-field__row">
-            <input id="zavorth-unlock-token" type="password" placeholder="Paste the Zavorth token" autocomplete="off" spellcheck="false" />
-            <button id="zavorth-unlock-token-toggle" type="button" aria-label="Show token" aria-pressed="false">
-              Show
-            </button>
-          </div>
-        </label>
         <div class="zavorth-unlock-help">
-          <strong>Quick fix</strong>
+          <strong>How it works</strong>
           <ol>
-            <li>Open the dashboard with <span class="mono">zavorth dashboard</span> to receive an authenticated URL.</li>
-            <li>To copy manually, run <span class="mono">zavorth dashboard token</span> in the local terminal.</li>
-            <li>If the token fails, generate a new one and do not reuse an old token from another tab.</li>
+            <li>The local server issues a short-lived session cookie to this browser.</li>
+            <li>The cookie stays in the browser and is renewed while this tab stays open.</li>
+            <li>Closing the session from access status revokes it immediately.</li>
           </ol>
           <div class="zavorth-unlock-help__path">
             <span>Current route</span>
             <code>${escapeHtml(window.location.origin)}</code>
           </div>
           <div class="zavorth-unlock-actions">
-            <button id="zavorth-copy-token-command" type="button">Copy token command</button>
             <button id="zavorth-refresh-access" type="button">Refresh status</button>
             <button id="zavorth-reconnect-runtime" type="button">Reconnect</button>
           </div>
         </div>
         <p id="zavorth-unlock-feedback" class="zavorth-unlock-feedback">
-          The token is stored only in this tab sessionStorage. After validation, the top status changes to Core Unlocked.
+          The session credential never reaches the page: the browser receives an HttpOnly cookie from the local server.
         </p>
       </form>
     `;
@@ -2884,41 +2907,17 @@
       return;
     }
 
-    const input = document.getElementById('zavorth-unlock-token');
-    const toggle = document.getElementById('zavorth-unlock-token-toggle');
     const form = document.getElementById('zavorth-unlock-form');
     const cancel = document.getElementById('core-modal-cancel');
     const confirm = document.getElementById('core-modal-confirm');
-    const copyCommand = document.getElementById('zavorth-copy-token-command');
     const refreshStatus = document.getElementById('zavorth-refresh-access');
     const reconnectRuntime = document.getElementById('zavorth-reconnect-runtime');
 
-    if (toggle && input) {
-      toggle.onclick = () => {
-        const willShow = input.type === 'password';
-        input.type = willShow ? 'text' : 'password';
-        toggle.textContent = willShow ? 'Hide' : 'Show';
-        toggle.setAttribute('aria-label', willShow ? 'Hide token' : 'Show token');
-        toggle.setAttribute('aria-pressed', willShow ? 'true' : 'false');
-      };
-    }
-
-    if (copyCommand) {
-      copyCommand.onclick = async () => {
-        const command = 'zavorth dashboard token';
-        try {
-          await navigator.clipboard?.writeText(command);
-          setUnlockFeedback(`Copied: ${command}`);
-        } catch {
-          setUnlockFeedback(`Run this command: ${command}`);
-        }
-      };
-    }
     if (refreshStatus) {
       refreshStatus.onclick = async () => {
         setUnlockFeedback('Refreshing local gateway status...');
         await refresh({ skipRealtime: true }).catch((error) => setUnlockFeedback(messageFromCaughtError(error, 'Refresh failed.'), 'danger'));
-        setUnlockFeedback(state.lastError ? `Still checking: ${state.lastError}` : 'Status refreshed. Paste the token if live access is still protected.');
+        setUnlockFeedback(state.lastError ? `Still checking: ${state.lastError}` : 'Status refreshed. Connect if live access is still protected.');
       };
     }
     if (reconnectRuntime) {
@@ -2926,7 +2925,7 @@
         setUnlockFeedback('Reconnecting live runtime stream...');
         disconnectRealtime('manual-reconnect');
         await refresh().catch((error) => setUnlockFeedback(messageFromCaughtError(error, 'Reconnect failed.'), 'danger'));
-        setUnlockFeedback(state.realtime.connected ? 'Realtime stream connected.' : 'Reconnect requested. If protected, paste a fresh token.');
+        setUnlockFeedback(state.realtime.connected ? 'Realtime stream connected.' : 'Reconnect requested. If protected, connect a control session.');
       };
     }
 
@@ -2937,58 +2936,43 @@
     if (confirm) {
       confirm.textContent = 'Connect';
       confirm.disabled = false;
-      confirm.onclick = () => validateUnlockToken(String(input?.value || '').trim());
+      confirm.onclick = () => establishControlSession();
     }
     if (form) {
       form.addEventListener('submit', (event) => {
         event.preventDefault();
-        validateUnlockToken(String(input?.value || '').trim());
+        establishControlSession();
       });
     }
-    setTimeout(() => input?.focus(), 0);
   }
 
-  async function validateUnlockToken(token) {
-    if (!token) {
-      setUnlockFeedback('Paste the local token before connecting.', 'danger');
-      return false;
-    }
-
+  async function establishControlSession() {
     const confirm = document.getElementById('core-modal-confirm');
     if (confirm) {
       confirm.disabled = true;
-      confirm.textContent = 'Validating...';
+      confirm.textContent = 'Connecting...';
     }
 
-    try {
-      await readJson('/api/auth/validate', {
-        method: 'POST',
-        body: JSON.stringify({ token }),
-      });
-      try {
-        sessionStorage.setItem(AUTH_STORAGE_KEY, token);
-      } catch {
-        // If sessionStorage is unavailable, the current validation still succeeded.
-      }
-      closeCoreModal();
-      window.emitSignal?.('success', 'Runtime unlocked', 'This tab can now read and send live data.');
-      await refresh();
-      await hydrateCurrentSession().catch(() => undefined);
-      await fetchCurrentApprovals().catch(() => undefined);
-      await fetchCurrentArtifacts().catch(() => undefined);
-      return true;
-    } catch (error) {
-      const recovery = error?.recovery?.primaryCommand || 'zavorth dashboard';
+    const connected = await ensureControlSession();
+    if (!connected) {
       setUnlockFeedback(
-        `${messageFromCaughtError(error, 'Invalid or expired token.')} Open a fresh dashboard URL with ${recovery}, then paste the new token here.`,
+        'The local runtime did not issue a session. Make sure the local server is running on this origin.',
         'danger',
       );
       if (confirm) {
         confirm.disabled = false;
-        confirm.textContent = 'Connect';
+        confirm.textContent = 'Retry';
       }
       return false;
     }
+
+    closeCoreModal();
+    window.emitSignal?.('success', 'Runtime connected', 'This browser can now read and send live data.');
+    await refresh();
+    await hydrateCurrentSession().catch(() => undefined);
+    await fetchCurrentApprovals().catch(() => undefined);
+    await fetchCurrentArtifacts().catch(() => undefined);
+    return true;
   }
 
   function applyRuntimeData() {
@@ -3264,9 +3248,7 @@
   async function fetchCurrentApprovals(ui = window.ZavorthControlChat || {}) {
     const sessionId = readSessionId();
     if (!sessionId) return null;
-    const payload = await readJson(`/api/web/permissions?sessionId=${encodeURIComponent(sessionId)}`, {
-      headers: authHeaders(),
-    });
+    const payload = await readJson(`/api/web/permissions?sessionId=${encodeURIComponent(sessionId)}`);
     renderApprovalsFromPayload(payload, ui);
     return payload;
   }
@@ -3277,9 +3259,7 @@
       return null;
     }
 
-    const payload = await readJson(`/api/web/gateway/sessions/history?sessionId=${encodeURIComponent(sessionId)}`, {
-      headers: authHeaders(),
-    });
+    const payload = await readJson(`/api/web/gateway/sessions/history?sessionId=${encodeURIComponent(sessionId)}`);
     writeSessionId(payload?.session?.sessionId || payload?.snapshot?.sessionId || sessionId);
     const rendered = renderMessagesFromPayload(payload, ui, options);
     renderApprovalsFromPayload(payload, ui);
@@ -3323,7 +3303,7 @@
       return [
         'The dashboard is protected.',
         '',
-        'To talk to the live runtime, unlock this tab with the local Zavorth token.',
+        'To talk to the live runtime, connect this browser to the local control session.',
         'Meanwhile, I kept the dashboard safe and did not send your request for execution.',
       ].join('\n');
     }
@@ -3353,7 +3333,6 @@
     try {
       const payload = await readJson('/api/web/chat/send', {
         method: 'POST',
-        headers: authHeaders(),
         body: JSON.stringify({
           message: text,
           sessionId: readSessionId() || undefined,
@@ -3387,7 +3366,7 @@
       ui.appendEcho?.('core', protectedRuntimeReply(error));
       error.uiHandled = Boolean(ui.appendEcho);
       if (error?.status === 401) {
-        openUnlockModal('To send live messages, unlock this tab with the local Zavorth token.');
+        openUnlockModal('To send live messages, connect this browser to the local control session.');
       }
       if (error?.status !== 401) {
         ui.emitSignal?.('error', 'Runtime unavailable', messageFromCaughtError(error, 'Try again.'));
@@ -3421,7 +3400,6 @@
 
     const payload = await readJson(path, {
       method: 'POST',
-      headers: authHeaders(),
       body: JSON.stringify(body),
     });
     if (decision === 'approve') {
@@ -3447,7 +3425,6 @@
     const providerMessageId = `sales-demo-${Date.now()}`;
     const payload = await readJson('/api/v2/sales-pack/channel-io/inbound', {
       method: 'POST',
-      headers: authHeaders(),
       body: JSON.stringify({
         provider: 'stub',
         platform: 'whatsapp',
@@ -3478,7 +3455,6 @@
 
     const payload = await readJson('/api/web/remote-mesh/notebook/mcp', {
       method: 'POST',
-      headers: authHeaders(),
       body: JSON.stringify({
         toolName: card.applyToolName,
         arguments: card.applyArguments,
@@ -3517,7 +3493,6 @@
     const runId = String(input?.runId || readRunId() || '').trim();
     const payload = await readJson('/api/web/agent-runs/apply-draft', {
       method: 'POST',
-      headers: authHeaders(),
       body: JSON.stringify({
         planId,
         runId: runId || undefined,
@@ -3554,18 +3529,18 @@
   async function refresh(options = {}) {
     try {
       const queryString = buildZavorthControlQueryString();
-      const readZavorthControlSnapshot = () => readJson(`/api/web/zavorthControl${queryString}`, { headers: authHeaders() })
+      const readZavorthControlSnapshot = () => readJson(`/api/web/zavorthControl${queryString}`)
         .catch((error) => {
           if (error?.status === 404) {
-            return readJson(`/api/web/dashboard${queryString}`, { headers: authHeaders() });
+            return readJson(`/api/web/dashboard${queryString}`);
           }
           throw error;
         });
       const [auth, zavorthControl, providerModelCatalog, providerActivation, salesPack, salesPackChannelIo] = await Promise.all([
         readJson('/api/auth/status'),
         readZavorthControlSnapshot(),
-        readJson('/api/providers/model-catalog', { headers: authHeaders() }).catch(() => null),
-        readJson('/api/providers/activation', { headers: authHeaders() }).catch(() => null),
+        readJson('/api/providers/model-catalog').catch(() => null),
+        readJson('/api/providers/activation').catch(() => null),
         readJson('/api/v2/sales-pack/snapshot').catch(() => null),
         readJson('/api/v2/sales-pack/channel-io/snapshot').catch(() => null),
       ]);
@@ -3580,9 +3555,9 @@
         const sessionId = readSessionId();
         const sessionQuery = sessionId ? `?sessionId=${encodeURIComponent(sessionId)}` : '';
         const [catalog, companions, gatewayRuntime] = await Promise.all([
-          readJson(`/api/web/catalog${sessionQuery}`, { headers: authHeaders() }).catch(() => null),
-          readJson('/api/web/runtime/companions', { headers: authHeaders() }).catch(() => null),
-          readJson(`/api/web/gateway/runtime${sessionQuery}`, { headers: authHeaders() }).catch(() => null),
+          readJson(`/api/web/catalog${sessionQuery}`).catch(() => null),
+          readJson('/api/web/runtime/companions').catch(() => null),
+          readJson(`/api/web/gateway/runtime${sessionQuery}`).catch(() => null),
         ]);
         state.catalog = catalog;
         state.companions = companions;
@@ -3695,17 +3670,36 @@
     });
   });
 
+  /**
+   * Prepares the renderer for the session flow: scrubs a legacy token from
+   * the address bar, establishes a session, and keeps that session renewed
+   * while the tab stays open.
+   */
+  async function initializeRuntimeSession() {
+    scrubLegacyTokenFromLocation();
+    await ensureControlSession();
+    await refresh();
+    if (sessionRenewalTimer) clearInterval(sessionRenewalTimer);
+    sessionRenewalTimer = setInterval(() => {
+      void ensureControlSession();
+    }, SESSION_RENEWAL_INTERVAL_MS);
+  }
+
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
       wireRunReplayRows();
-      refresh();
+      initializeRuntimeSession();
     }, { once: true });
   } else {
     wireRunReplayRows();
-    refresh();
+    initializeRuntimeSession();
   }
 
   window.addEventListener('beforeunload', () => {
     disconnectRealtime('unload');
+    if (sessionRenewalTimer) {
+      clearInterval(sessionRenewalTimer);
+      sessionRenewalTimer = null;
+    }
   });
 })();

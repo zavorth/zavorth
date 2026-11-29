@@ -4,11 +4,18 @@ import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium, type Page, type Page } from "playwright";
+import { chromium, type Page } from "playwright";
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const staticDir = path.join(rootDir, "src", "zavorth-control", "public", "zavorth-control-vite-shell");
+const staticDir = path.join(rootDir, "assets", "zavorth-control");
 const defaultOutDir = path.join(rootDir, ".tmp", "zavorth-control-streaming-e2e");
+
+/**
+ * The operator surface authenticates with a server-owned session cookie. The
+ * harness mirrors that contract so the dashboard never needs a reusable token.
+ */
+const CONTROL_SESSION_COOKIE_NAME = "zavorth_control_session";
+const CONTROL_SESSION_COOKIE_ATTRIBUTES = "Path=/; HttpOnly; SameSite=Strict";
 
 type CheckStatus = "pass" | "fail";
 
@@ -46,6 +53,7 @@ type HarnessState = {
   steeringAssimilated: boolean;
   startedAt: string;
   completedAt: string | null;
+  controlSessionSecret: string | null;
 };
 
 function readCliValue(name: string): string {
@@ -150,6 +158,24 @@ function readRequestJson(request: http.IncomingMessage): Promise<unknown> {
   });
 }
 
+/** The harness session is short-lived; the dashboard only needs a valid shape. */
+function controlSessionExpiry(): string {
+  return new Date(Date.now() + 3_600_000).toISOString();
+}
+
+/** Reads the control-session cookie the browser presents to the harness. */
+function readControlSessionCookie(request: http.IncomingMessage): string {
+  const raw = request.headers.cookie;
+  if (!raw) return "";
+  for (const part of String(raw).split(";")) {
+    const separator = part.indexOf("=");
+    if (separator < 0) continue;
+    if (part.slice(0, separator).trim() !== CONTROL_SESSION_COOKIE_NAME) continue;
+    return decodeURIComponent(part.slice(separator + 1).trim());
+  }
+  return "";
+}
+
 function createHarnessState(): HarnessState {
   return {
     sessionId: "stream-e2e-session",
@@ -164,6 +190,7 @@ function createHarnessState(): HarnessState {
     steeringAssimilated: false,
     startedAt: new Date().toISOString(),
     completedAt: null,
+    controlSessionSecret: null,
   };
 }
 
@@ -243,7 +270,7 @@ function broadcastAgentStream(state: HarnessState, streamStatus: string, payload
   };
   state.streamEvents.push({
     streamStatus,
-    accumulated: String(event.payload.accumulated || event.payload.delta || ""),
+    accumulated: String(payload.accumulated || payload.delta || ""),
     at: Date.now(),
   });
   broadcast(state, "agent-stream", event);
@@ -341,7 +368,7 @@ async function handleApi(request: http.IncomingMessage, response: http.ServerRes
   if (request.method === "OPTIONS") {
     response.writeHead(204, {
       "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Headers": "Content-Type, X-Zavorth-Token",
+      "Access-Control-Allow-Headers": "Content-Type",
       "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
     });
     response.end();
@@ -370,8 +397,37 @@ async function handleApi(request: http.IncomingMessage, response: http.ServerRes
     return;
   }
 
-  if (request.method === "POST" && url.pathname === "/api/auth/validate") {
-    json(response, { ok: true, authenticated: true, authRequired: false });
+  if (request.method === "POST" && url.pathname === "/api/session") {
+    state.controlSessionSecret = `stream-e2e-control-session-${Date.now()}`;
+    response.setHeader(
+      "Set-Cookie",
+      `${CONTROL_SESSION_COOKIE_NAME}=${state.controlSessionSecret}; ${CONTROL_SESSION_COOKIE_ATTRIBUTES}`,
+    );
+    json(response, { ok: true, data: { sessionId: "stream-e2e-control-session", expiresAt: controlSessionExpiry() } }, 201);
+    return;
+  }
+
+  if (request.method === "POST" && url.pathname === "/api/session/renew") {
+    const presented = readControlSessionCookie(request);
+    if (!presented || presented !== state.controlSessionSecret) {
+      json(response, { ok: false, error: "Public API session is no longer valid." }, 401);
+      return;
+    }
+    response.setHeader(
+      "Set-Cookie",
+      `${CONTROL_SESSION_COOKIE_NAME}=${presented}; ${CONTROL_SESSION_COOKIE_ATTRIBUTES}`,
+    );
+    json(response, { ok: true, data: { sessionId: "stream-e2e-control-session", expiresAt: controlSessionExpiry() } });
+    return;
+  }
+
+  if (request.method === "DELETE" && url.pathname === "/api/session") {
+    state.controlSessionSecret = null;
+    response.setHeader(
+      "Set-Cookie",
+      `${CONTROL_SESSION_COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0`,
+    );
+    json(response, { ok: true, data: { closed: true } });
     return;
   }
 
@@ -490,7 +546,7 @@ function acceptSteering(state: HarnessState, body: unknown): void {
 
 function startServer(state: HarnessState): Promise<{ server: http.Server; url: string }> {
   if (!fs.existsSync(path.join(staticDir, "index.html"))) {
-    throw new Error(`Built ZavorthControl shell not found at ${staticDir}. Run npm run zavorth-control-vite:build first.`);
+    throw new Error(`ZavorthControl dashboard assets not found at ${staticDir}. Run the dashboard asset sync before this harness.`);
   }
 
   const server = http.createServer((request, response) => {
@@ -548,7 +604,7 @@ async function run(): Promise<Report> {
 
   const state = createHarnessState();
   const { server, url } = await startServer(state);
-  report.url = `${url}?sessionId=${encodeURIComponent(state.sessionId)}&fresh=${Date.now()}#token=stream-e2e-token`;
+  report.url = `${url}?sessionId=${encodeURIComponent(state.sessionId)}&fresh=${Date.now()}`;
 
   const browser = await chromium.launch({ headless: true });
   const page = await browser.newPage({ viewport: { width: 1440, height: 980 }, deviceScaleFactor: 1 });

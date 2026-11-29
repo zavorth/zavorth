@@ -1,6 +1,8 @@
 import { config } from '../../../../src/shared/config/index.js';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import { ZavorthControlAuthService } from '../../../../src/domain/security/application/ZavorthControlAuthService.js';
 import { WebAppSecurityService } from '../../../../src/domain/security/application/WebAppSecurityService.js';
+import { CONTROL_SESSION_COOKIE_NAME } from '../../../../src/api/public/controlSessionCredential.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
@@ -103,6 +105,134 @@ describe('WebAppSecurityService', () => {
     expect(service.isAuthorizedUpgrade(request, url)).toBe(false);
   });
 
+  it('authorizes a request that presents only a live control session', () => {
+    config.zavorthWebAuthToken = 'web-secret-token-for-tests-32chars!!';
+    const service = new WebAppSecurityService(new ZavorthControlAuthService(), {
+      resolvePresentedPrincipal: () => ({ principalId: 'local-operator' }),
+    });
+
+    expect(service.isAuthorized(asPartial<IncomingMessage>({
+      headers: { cookie: `${CONTROL_SESSION_COOKIE_NAME}=opaque-session-secret` },
+    }))).toBe(true);
+  });
+
+  it('denies an expired, revoked, or unknown session instead of issuing another', () => {
+    config.zavorthWebAuthToken = 'web-secret-token-for-tests-32chars!!';
+    const service = new WebAppSecurityService(new ZavorthControlAuthService(), {
+      resolvePresentedPrincipal: () => {
+        throw new Error('session-expired');
+      },
+    });
+
+    expect(service.isAuthorized(asPartial<IncomingMessage>({
+      headers: { cookie: `${CONTROL_SESSION_COOKIE_NAME}=stale-session-secret` },
+    }))).toBe(false);
+  });
+
+  it('never lets a presented but invalid token fall back to the control session', () => {
+    config.zavorthWebAuthToken = 'web-secret-token-for-tests-32chars!!';
+    const service = new WebAppSecurityService(new ZavorthControlAuthService(), {
+      resolvePresentedPrincipal: () => ({ principalId: 'local-operator' }),
+    });
+
+    expect(service.isAuthorized(asPartial<IncomingMessage>({
+      headers: {
+        authorization: 'Bearer forged-token',
+        cookie: `${CONTROL_SESSION_COOKIE_NAME}=live-session-secret`,
+      },
+    }))).toBe(false);
+  });
+
+  it('exchanges a validated token for an HttpOnly control-session cookie', () => {
+    config.zavorthWebAuthToken = 'web-secret-token-for-tests-32chars!!';
+    const issued: string[] = [];
+    const service = new WebAppSecurityService(new ZavorthControlAuthService(), undefined, {
+      issueSessionForValidatedToken: (res) => {
+        issued.push('issued');
+        res.setHeader(
+          'Set-Cookie',
+          `${CONTROL_SESSION_COOKIE_NAME}=fresh-secret; Path=/; HttpOnly; SameSite=Strict`,
+        );
+        return true;
+      },
+    });
+    const cookies: string[] = [];
+    const res = asPartial<ServerResponse>({
+      setHeader: (name: string, value: string) => {
+        if (name.toLowerCase() === 'set-cookie') {
+          cookies.push(value);
+        }
+      },
+    });
+
+    expect(service.issueControlSessionForValidatedToken(config.zavorthWebAuthToken, res)).toBe(true);
+    expect(issued).toEqual(['issued']);
+    expect(cookies[0]).toContain(CONTROL_SESSION_COOKIE_NAME);
+    expect(cookies[0]).toContain('HttpOnly');
+  });
+
+  it('refuses to exchange an invalid or empty token', () => {
+    config.zavorthWebAuthToken = 'web-secret-token-for-tests-32chars!!';
+    const issued: string[] = [];
+    const service = new WebAppSecurityService(new ZavorthControlAuthService(), undefined, {
+      issueSessionForValidatedToken: () => {
+        issued.push('issued');
+        return true;
+      },
+    });
+    const cookies: string[] = [];
+    const res = asPartial<ServerResponse>({
+      setHeader: (name: string, value: string) => {
+        if (name.toLowerCase() === 'set-cookie') {
+          cookies.push(value);
+        }
+      },
+    });
+
+    expect(service.issueControlSessionForValidatedToken('not-the-token', res)).toBe(false);
+    expect(service.issueControlSessionForValidatedToken('   ', res)).toBe(false);
+    expect(issued).toEqual([]);
+    expect(cookies).toEqual([]);
+  });
+
+  it('declines the exchange when this runtime offers no session bootstrap', () => {
+    config.zavorthWebAuthToken = 'web-secret-token-for-tests-32chars!!';
+    const service = new WebAppSecurityService(new ZavorthControlAuthService());
+    const cookies: string[] = [];
+    const res = asPartial<ServerResponse>({
+      setHeader: (name: string, value: string) => {
+        if (name.toLowerCase() === 'set-cookie') {
+          cookies.push(value);
+        }
+      },
+    });
+
+    expect(service.issueControlSessionForValidatedToken(config.zavorthWebAuthToken, res)).toBe(false);
+    expect(cookies).toEqual([]);
+  });
+
+  it('reports no issuance when the port throws instead of failing the request', () => {
+    config.zavorthWebAuthToken = 'web-secret-token-for-tests-32chars!!';
+    const service = new WebAppSecurityService(new ZavorthControlAuthService(), undefined, {
+      issueSessionForValidatedToken: () => {
+        throw new Error('session-store-unavailable');
+      },
+    });
+    const cookies: string[] = [];
+    const res = asPartial<ServerResponse>({
+      setHeader: (name: string, value: string) => {
+        if (name.toLowerCase() === 'set-cookie') {
+          cookies.push(value);
+        }
+      },
+    });
+
+    // The exchange is best-effort: a runtime that cannot issue a session still
+    // authenticates the token, so the operator is never locked out by it.
+    expect(service.issueControlSessionForValidatedToken(config.zavorthWebAuthToken, res)).toBe(false);
+    expect(cookies).toEqual([]);
+  });
+
   it('reflects only allowed origins and advertises explicit auth headers', () => {
     config.zavorthWebAuthToken = 'web-secret-token-for-tests-32chars!!';
     config.zavorthPublicBaseUrl = 'https://zavorth.example.com';
@@ -123,9 +253,16 @@ describe('WebAppSecurityService', () => {
       'Access-Control-Allow-Origin',
       'https://zavorth.example.com',
     );
+    // The reusable-token header is deliberately absent: the browser authenticates
+    // with the control-session cookie it never reads, so the preflight contract
+    // advertises no credential channel a renderer could carry.
     expect(allowedResponse.setHeader).toHaveBeenCalledWith(
       'Access-Control-Allow-Headers',
-      'Authorization, Content-Type, X-Zavorth-Token, X-Zavorth-Identity-Jwt, X-Zavorth-User-Id, X-Zavorth-Profile-Id, bypass-tunnel-reminder',
+      'Authorization, Content-Type, X-Zavorth-Identity-Jwt, X-Zavorth-User-Id, X-Zavorth-Profile-Id, bypass-tunnel-reminder',
+    );
+    expect(allowedResponse.setHeader).not.toHaveBeenCalledWith(
+      'Access-Control-Allow-Headers',
+      expect.stringContaining('X-Zavorth-Token'),
     );
     expect(allowedResponse.setHeader).toHaveBeenCalledWith('X-Content-Type-Options', 'nosniff');
     expect(allowedResponse.setHeader).toHaveBeenCalledWith('Referrer-Policy', 'no-referrer');

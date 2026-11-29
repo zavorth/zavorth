@@ -1,5 +1,5 @@
-import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import {
+  authorizeExperienceMutation,
   buildExperienceCommand,
   getExperienceCoreService,
   readJsonBody,
@@ -7,10 +7,12 @@ import {
 } from "../../../experienceRouteSupport";
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
-  const authError = await requireManagementAuth(request);
-  if (authError) return authError;
   const { id } = await resolveRouteParams(context.params);
   const body = await readJsonBody(request);
+
+  const authority = await authorizeExperienceMutation(request, body);
+  if (authority.ok === false) return authority.response;
+
   const rawDecision = String(body.decision || body.action || "").trim().toLowerCase();
   const decision = rawDecision === "reject" || rawDecision === "rejected" ? "reject" : "approve";
   const service = getExperienceCoreService();
@@ -19,6 +21,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   return Response.json(await service.executeCommand({
     ...buildExperienceCommand({
       ...body,
+      actorId: authority.actorId,
       text: `${decision} ${id}`,
       intent: decision,
       metadata: {
@@ -27,7 +30,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
         source: "experience-approvals-api",
         ...(operatorReason ? { operatorReason } : {}),
       },
-    }),
+    } as unknown as Parameters<typeof buildExperienceCommand>[0]),
     approval: {
       id,
       decision,

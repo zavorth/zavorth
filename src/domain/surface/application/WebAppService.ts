@@ -26,6 +26,7 @@ import { resolveProofLedgerOnce } from '../../execution/infrastructure/proof/Pro
 import { GlassBoxTraceService } from '../../observability/application/GlassBoxTraceService.js';
 import { TrustedWorkspacePolicyService } from '../../governance/infrastructure/policy/TrustedWorkspacePolicyService.js';
 import { errorMessage } from '../../../utils/errorLike.js';
+import { isControlSessionRoutePath } from '../../../contracts/security/ControlSessionRouteContract.js';
 import { loadComputerUseYaml, resolveComputerUseAllowed } from '../../../shared/config/computerUseGate.js';
 export type WebAppRuntime = SharedSurfaceRuntime;
 export type { WebAppOperationsDeps } from '../presentation/web-app/WebAppServiceState.js';
@@ -313,6 +314,7 @@ export class WebAppService {
         res,
         {
           ok: true,
+          authenticated: this.composition.webSecurity.isAuthorized(req),
           authRequired: status.enabled,
           tokenSource: status.source,
           webReady: Boolean(this.runtime),
@@ -353,7 +355,15 @@ export class WebAppService {
         return true;
       }
 
-      this.composition.runtimeContextBridge.writeJson(res, { ok: true }, 200);
+      // A validated token is exchanged for a renewable HttpOnly control
+      // session, so the renderer that proved the token once keeps no reusable
+      // secret afterwards. A runtime that offers no exchange answers with the
+      // same success and leaves the credential where it was.
+      const sessionIssued = this.composition.webSecurity.issueControlSessionForValidatedToken(
+        token,
+        res,
+      );
+      this.composition.runtimeContextBridge.writeJson(res, { ok: true, sessionIssued }, 200);
       return true;
     }
 
@@ -375,7 +385,7 @@ export class WebAppService {
       return true;
     }
 
-    if (pathname.startsWith('/api/v1')) {
+    if (pathname.startsWith('/api/v1') || isControlSessionRoutePath(pathname)) {
       await this.composition.publicApiRouter.route(req, res);
       return true;
     }
@@ -385,11 +395,11 @@ export class WebAppService {
     }
 
     const isNodeMeshPublicRoute =
-      (pathname === '/api/domain/surface/web/domain/nodes/pairing/claim' && req.method === 'POST')
-      || (pathname === '/api/domain/surface/web/nodes/heartbeat' && req.method === 'POST');
+      (pathname === '/api/web/domain/nodes/pairing/claim' && req.method === 'POST')
+      || (pathname === '/api/web/nodes/heartbeat' && req.method === 'POST');
 
     if (
-      (pathname === '/api/domain/surface/web/zavorthControl' || pathname === '/api/web/zavorthControl')
+      pathname === '/api/web/zavorthControl'
       && req.method === 'GET'
       && !this.isAuthorized(req, url)
     ) {

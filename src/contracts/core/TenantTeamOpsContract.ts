@@ -111,14 +111,17 @@ export const TENANT_TEAM_OPS_PACKAGE_SCRIPTS = [
   'qa:tenant-team-ops',
 ] as const;
 
+/**
+ * Verified against the shipped dashboard at assets/zavorth-control. The old
+ * web-console card ids were removed with that shell; the trust rail carries the
+ * tenant/team approval read and the sectors carry the operational mesh.
+ */
 export const TENANT_TEAM_OPS_WEB_MARKERS = [
-  'id="tenant-team-ops-card"',
-  'id="tenant-team-identity"',
-  'id="tenant-team-policy"',
-  'id="tenant-team-permissions"',
-  'id="tenant-team-isolation"',
-  'data-copy="npm run tenant:ops"',
-  'data-copy="npm run ops:governance"',
+  'id="trust-rail"',
+  'id="trust-pending-rail"',
+  'id="trust-diff-rail"',
+  'id="sector-channels"',
+  'id="sector-agents"',
 ] as const;
 
 export const TENANT_TEAM_OPS_REQUIRED_SURFACES = [

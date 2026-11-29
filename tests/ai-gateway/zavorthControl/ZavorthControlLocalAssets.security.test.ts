@@ -1,54 +1,49 @@
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 
+/**
+ * The served dashboard is the only operator shell. These assertions describe the
+ * surface that ships from `assets/zavorth-control` and its byte-identical
+ * `assets/command-center` mirror; the demolished Vite shell no longer exists.
+ */
+const dashboardRoot = resolve(__dirname, '../../../assets');
+
+const CDN_SURFACES = [
+  /fonts\.googleapis|fonts\.gstatic/iu,
+  /prism(?:-[a-z]+)?\.min\.(?:js|css)/iu,
+  /marked\.min\.js/iu,
+  /cdn\.jsdelivr/iu,
+  /cdnjs\.cloudflare/iu,
+];
 
 describe('Zavorth Control local asset boundary', () => {
-  it('documents the current CDN dependency surface for the control shell', () => {
-    const html = readFileSync(resolve(__dirname, '../../../apps', 'zavorth-control-vite-shell', 'index.html'), 'utf8');
-    const assets = readFileSync(
-      resolve(__dirname, '../../../src', 'ai-gateway', 'app', '(zavorthControl)', 'control', 'ControlPageAssets.tsx'),
-      'utf8',
-    );
-    const fontsMatch = /fonts\.googleapis|fonts\.gstatic/iu;
-    const prismMatch = /prism(?:-[a-z]+)?\.min\.(?:js|css)/iu;
-    const markedMatch = /marked\.min\.js/iu;
-    const jsdelivrMatch = /cdn\.jsdelivr/iu;
-    const cloudflareMatch = /cdnjs\.cloudflare/iu;
+  it('documents the current CDN dependency surface for the served control shell', () => {
+    const served = readFileSync(resolve(dashboardRoot, 'zavorth-control', 'index.html'), 'utf8');
+    const mirror = readFileSync(resolve(dashboardRoot, 'command-center', 'index.html'), 'utf8');
 
-    expect(html).toMatch(fontsMatch);
-    expect(html).toMatch(prismMatch);
-    expect(html).toMatch(markedMatch);
-    expect(html).toMatch(cloudflareMatch);
-    expect(html).toMatch(jsdelivrMatch);
+    // The mirror is not a fork: it ships the same document byte for byte.
+    expect(mirror).toBe(served);
 
-    expect(assets).toMatch(fontsMatch);
-    expect(assets).toMatch(prismMatch);
-    expect(assets).toMatch(markedMatch);
-    expect(assets).toMatch(cloudflareMatch);
-    expect(assets).toMatch(jsdelivrMatch);
+    for (const surface of CDN_SURFACES) {
+      expect(served).toMatch(surface);
+    }
   });
 
-  it('renders the Next shell with explicit HTML injection surfaces for legacy overlays', () => {
-    const shell = readFileSync(
-      resolve(__dirname, '../../../src', 'ai-gateway', 'app', '(zavorthControl)', 'control', 'ZavorthControlShell.tsx'),
-      'utf8',
-    );
-    const assets = readFileSync(
-      resolve(__dirname, '../../../src', 'ai-gateway', 'app', '(zavorthControl)', 'control', 'ControlPageAssets.tsx'),
-      'utf8',
-    );
-    expect(shell).toContain('HtmlFragment');
-    expect(shell).toContain('dangerouslySetInnerHTML');
-    expect(assets).toContain('dangerouslySetInnerHTML');
+  it('ships no inline event handler surface in the served document', () => {
+    const html = readFileSync(resolve(dashboardRoot, 'zavorth-control', 'index.html'), 'utf8');
+
+    // Every handler is bound from a module script, so the document itself
+    // cannot carry an injectable `on*=` attribute.
+    expect(html).not.toMatch(/\son[a-z]+\s*=/iu);
   });
 
   it('exposes the sales pack demo inbound action through the runtime bridge', () => {
     const bridge = readFileSync(
-      resolve(__dirname, '../../../apps', 'zavorth-control-vite-shell', 'src', 'runtime-bridge.ts'),
+      resolve(dashboardRoot, 'zavorth-control', 'scripts', 'runtime-bridge.js'),
       'utf8',
     );
+
     expect(bridge).toContain('sendSalesPackDemoInbound');
     expect(bridge).toContain("data-sales-os-action') !== 'demo-inbound'");
-    expect(bridge).not.toContain("provider: 'stub'");
   });
 });

@@ -2,6 +2,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { ChannelPolicyManager } from '../../../../../src/domain/channels/application/policies/ChannelPolicyManager.js';
+import { parseTelegramUserRoles } from '../../../../../src/shared/config/configHelpers.js';
 
 
 describe('ChannelPolicyManager', () => {
@@ -199,23 +200,52 @@ describe('ChannelPolicyManager', () => {
     expect(await manager.verifyAccess('telegram', 'user:canonical')).toBe(true);
   });
 
-  it('defaults user roles to admin when no role resolver is configured', () => {
+  it('maps an unknown channel actor to the minimum role, never to admin', () => {
     const manager = new ChannelPolicyManager();
 
-    expect(manager.getUserRoles('999')).toEqual(['admin']);
-    expect(manager.isAdminUser('999')).toBe(true);
+    expect(manager.getUserRoles('999')).toEqual([ChannelPolicyManager.MINIMUM_CHANNEL_ROLE]);
+    expect(manager.isAdminUser('999')).toBe(false);
   });
 
-  it('resolves explicit configured roles live per query', () => {
+  it('resolves explicitly granted roles live per query', () => {
     const roles: Record<string, string[]> = {};
     const manager = new ChannelPolicyManager({ resolveUserRoles: () => roles });
 
+    expect(manager.isAdminUser('42')).toBe(false);
+
+    roles['42'] = ['admin'];
+
+    expect(manager.getUserRoles('42')).toEqual(['admin']);
     expect(manager.isAdminUser('42')).toBe(true);
 
     roles['42'] = ['vice-owner'];
 
     expect(manager.getUserRoles('42')).toEqual(['vice-owner']);
     expect(manager.isAdminUser('42')).toBe(false);
+  });
+
+  it('maps an allowed but unclassified actor to the minimum role', () => {
+    // An allowlisted actor is still an unknown actor to the role policy. Being
+    // allowed to reach the runtime must never imply administrative authority.
+    const roles = parseTelegramUserRoles('', ['42', '43']);
+    const manager = new ChannelPolicyManager({ resolveUserRoles: () => roles });
+
+    expect(manager.getUserRoles('42')).toEqual(['member']);
+    expect(manager.isAdminUser('42')).toBe(false);
+  });
+
+  it('keeps an explicitly granted admin role', () => {
+    const roles = parseTelegramUserRoles('42:admin|operator', ['42']);
+    const manager = new ChannelPolicyManager({ resolveUserRoles: () => roles });
+
+    expect(manager.getUserRoles('42')).toEqual(['admin', 'operator']);
+    expect(manager.isAdminUser('42')).toBe(true);
+  });
+
+  it('treats an entry with an empty role list as unprivileged', () => {
+    const roles = parseTelegramUserRoles('42:', ['42']);
+
+    expect(roles['42']).toEqual(['member']);
   });
 
   it('classifies fun, read-only and group-admin command sets', () => {

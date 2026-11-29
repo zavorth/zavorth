@@ -62,9 +62,15 @@ describe('WebApp security service hardening', () => {
       'Access-Control-Allow-Origin',
       'https://zavorth.example.com',
     );
+    // The reusable-token header is deliberately absent from the preflight
+    // contract: the browser authenticates with a cookie it never reads.
     expect(allowedResponse.setHeader).toHaveBeenCalledWith(
       'Access-Control-Allow-Headers',
-      'Authorization, Content-Type, X-Zavorth-Token, X-Zavorth-Identity-Jwt, X-Zavorth-User-Id, X-Zavorth-Profile-Id, bypass-tunnel-reminder',
+      'Authorization, Content-Type, X-Zavorth-Identity-Jwt, X-Zavorth-User-Id, X-Zavorth-Profile-Id, bypass-tunnel-reminder',
+    );
+    expect(allowedResponse.setHeader).not.toHaveBeenCalledWith(
+      'Access-Control-Allow-Headers',
+      expect.stringContaining('X-Zavorth-Token'),
     );
     expect(allowedResponse.setHeader).toHaveBeenCalledWith('X-Content-Type-Options', 'nosniff');
     expect(allowedResponse.setHeader).toHaveBeenCalledWith('Referrer-Policy', 'no-referrer');

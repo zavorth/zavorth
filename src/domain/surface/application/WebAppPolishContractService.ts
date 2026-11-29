@@ -1,4 +1,4 @@
-import { buildRuntimeShellHtml } from '../presentation/web-console/WebConsoleRuntimeShellHtml.js';
+import { ZavorthControlDashboardAssetReader } from '../presentation/zavorthControl/ZavorthControlDashboardAssetReader.js';
 import fs from 'fs';
 import path from 'path';
 import { config } from '../../../shared/config/index.js';
@@ -13,8 +13,6 @@ import {
   type WebAppPolishSnapshot,
 } from '../../../contracts/ui/WebAppPolishContract.js';
 
-import { buildRuntimeShellScript } from '../presentation/web-console/WebConsoleRuntimeShellScript.js';
-import { buildRuntimeShellStyles } from '../presentation/web-console/WebConsoleRuntimeShellStyles.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 
 type PackageLike = {
@@ -147,16 +145,15 @@ export class WebAppPolishContractService {
   }
 
   private readAsset(asset: WebAppPolishAsset): string {
-    if (asset === 'html') {
-      return this.html !== null ? this.html : buildRuntimeShellHtml('/zavorthControl');
+    if (asset === 'package') {
+      return JSON.stringify(this.readPackageJson() || {});
     }
-    if (asset === 'script') {
-      return this.script !== null ? this.script : buildRuntimeShellScript();
+    const injected = asset === 'html' ? this.html : asset === 'script' ? this.script : this.styles;
+    if (injected !== null) {
+      return injected;
     }
-    if (asset === 'styles') {
-      return this.styles !== null ? this.styles : buildRuntimeShellStyles();
-    }
-    return JSON.stringify(this.readPackageJson() || {});
+    const reader = new ZavorthControlDashboardAssetReader({ projectRoot: this.projectRoot });
+    return reader.read(asset);
   }
 
   private readPackageJson(): PackageLike | null {

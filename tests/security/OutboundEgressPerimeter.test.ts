@@ -29,7 +29,6 @@ const EXCLUDED_FILES = [
 ];
 
 const EXCLUDED_SEGMENTS = [
-  `${path.sep}web-console-runtime-shell-script${path.sep}`,
   `${path.sep}connection${path.sep}`,
   // Adaptadores e serviços que precisam de fetch para funcionalidade externa
   // (busca, RSS, fontes de seeds, queries de serviço, OAuth handshake)

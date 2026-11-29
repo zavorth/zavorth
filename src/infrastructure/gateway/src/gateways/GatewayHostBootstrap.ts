@@ -1,6 +1,11 @@
 import { CanonicalPublicApiService } from '../../../../api/public/CanonicalPublicApiService.js';
 import { PublicApiRouter } from '../../../../api/public/PublicApiRouter.js';
 import { configureCanonicalPublicApi } from '../../../../api/public/endpoints.js';
+import {
+  getNativeHttpSecurityAuthority,
+  isLoopbackBindHost,
+  registerNativeHttpSessionRoutes,
+} from '../../../../api/public/NativeHttpSecurityAuthority.js';
 import { CliChannelAdapter } from '../../../../domain/channels/infrastructure/adapters/CliChannelAdapter.js';
 import { WebChannelAdapter } from '../../../../domain/channels/infrastructure/adapters/WebChannelAdapter.js';
 import { TelegramGateway } from '../../../../domain/channels/infrastructure/plugins/telegram/TelegramGateway.js';
@@ -17,7 +22,14 @@ export type GatewayCoreBundle = {
 
 export async function buildGatewayCore(env: NodeJS.ProcessEnv): Promise<GatewayCoreBundle> {
   const runtime = new GatewayRuntime();
-  const apiRouter = new PublicApiRouter();
+  const securityAuthority = getNativeHttpSecurityAuthority({
+    allowLocalSessionBootstrap: isLoopbackBindHost(env.ZAVORTH_GATEWAY_HOST),
+  });
+  const apiRouter = new PublicApiRouter({
+    authorizationPort: securityAuthority.authorizationPort,
+    securityContextProvider: securityAuthority.securityContextProvider,
+    controlSessionPort: securityAuthority.controlSessionPort,
+  });
   configureCanonicalPublicApi(
     apiRouter,
     new CanonicalPublicApiService({
@@ -32,6 +44,7 @@ export async function buildGatewayCore(env: NodeJS.ProcessEnv): Promise<GatewayC
       getLayeredMemory: () => null,
     }),
   );
+  registerNativeHttpSessionRoutes(apiRouter, securityAuthority);
   const webAdapter = new WebChannelAdapter(runtime.events, apiRouter);
   const telegramAdapter = new TelegramGateway({ eventBus: runtime.events });
 

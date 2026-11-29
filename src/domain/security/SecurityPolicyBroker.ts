@@ -30,7 +30,10 @@ export type SecurityPolicyBrokerSurface =
   | 'plugin'
   | 'skill'
   | 'provider'
-  | 'local-write';
+  | 'local-write'
+  | 'http'
+  | 'websocket'
+  | 'channel';
 
 export type SecurityPolicyBrokerProfile = {
   id: SecurityProfileId;

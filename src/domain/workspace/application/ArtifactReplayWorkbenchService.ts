@@ -1,4 +1,4 @@
-import { buildRuntimeShellHtml } from '../../surface/presentation/web-console/WebConsoleRuntimeShellHtml.js';
+import { ZavorthControlDashboardAssetReader } from '../../surface/presentation/zavorthControl/ZavorthControlDashboardAssetReader.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
 import fs from 'fs';
 import path from 'path';
@@ -308,7 +308,9 @@ export class ArtifactReplayWorkbenchService {
   }
 
   private checkWebMarkers(): ArtifactReplayWorkbenchCheck {
-    const html = this.html !== null ? this.html : buildRuntimeShellHtml('/zavorthControl');
+    const html = this.html !== null
+      ? this.html
+      : new ZavorthControlDashboardAssetReader({ projectRoot: this.projectRoot }).read('html');
     const missing = ARTIFACT_REPLAY_WORKBENCH_WEB_MARKERS.filter((marker) => !html.includes(marker));
     return this.check(
       'web:artifact-workbench-card',

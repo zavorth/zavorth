@@ -118,7 +118,11 @@ export class ZavorthControlAccessService {
     }
     const resolved = this.resolveToken();
     const publicUrl = this.buildPublicUrl();
-    const url = `${publicUrl}#token=${encodeURIComponent(resolved.token)}`;
+    // The operator surface never receives a reusable token through the URL:
+    // the browser opens a control session over the same origin and carries it
+    // as an HttpOnly cookie. The token stays on the local filesystem and in
+    // non-browser clients.
+    const url = publicUrl;
     const snapshot: ZavorthControlAccessSnapshot = {
       url,
       publicUrl,

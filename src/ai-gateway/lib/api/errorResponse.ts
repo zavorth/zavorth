@@ -1,6 +1,14 @@
 import { randomUUID } from "crypto";
 
-export type ApiErrorType = "invalid_request" | "not_found" | "conflict" | "server_error";
+export type ApiErrorType =
+  | "invalid_request"
+  | "not_found"
+  | "conflict"
+  | "server_error"
+  /** The caller presented no verifiable credential. */
+  | "unauthorized"
+  /** The caller is known but not permitted to perform this effect. */
+  | "forbidden";
 
 interface ApiErrorPayload {
   status: number;

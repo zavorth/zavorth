@@ -31,8 +31,7 @@
     "method": "GET",
     "pathPattern": "^\\/metrics$",
     "pathPatternFlags": "",
-    "access": "public",
-    "capability": "runtime.metrics.read"
+    "access": "authenticated"
   },
   {
     "method": "GET",
@@ -247,15 +246,13 @@
     "method": "GET",
     "pathPattern": "^\\/api\\/config$",
     "pathPatternFlags": "",
-    "access": "public",
-    "capability": "config.read"
+    "access": "authenticated"
   },
   {
     "method": "PUT",
     "pathPattern": "^\\/api\\/config$",
     "pathPatternFlags": "",
-    "access": "public",
-    "capability": "config.write"
+    "access": "authenticated"
   },
   {
     "method": "GET",
@@ -275,15 +272,13 @@
     "method": "GET",
     "pathPattern": "^\\/api\\/env$",
     "pathPatternFlags": "",
-    "access": "public",
-    "capability": "environment.read"
+    "access": "authenticated"
   },
   {
     "method": "POST",
     "pathPattern": "^\\/api\\/env$",
     "pathPatternFlags": "",
-    "access": "public",
-    "capability": "environment.write"
+    "access": "authenticated"
   },
   {
     "method": "GET",
@@ -317,8 +312,7 @@
     "method": "POST",
     "pathPattern": "^\\/api\\/model\\/set$",
     "pathPatternFlags": "",
-    "access": "public",
-    "capability": "model.write"
+    "access": "authenticated"
   },
   {
     "method": "GET",
@@ -331,8 +325,7 @@
     "method": "PUT",
     "pathPattern": "^\\/api\\/tools\\/toolsets\\/([^/]+)$",
     "pathPatternFlags": "",
-    "access": "public",
-    "capability": "toolsets.write"
+    "access": "authenticated"
   },
   {
     "method": "GET",
@@ -345,29 +338,25 @@
     "method": "GET",
     "pathPattern": "^\\/api\\/mcp\\/servers$",
     "pathPatternFlags": "",
-    "access": "public",
-    "capability": "mcp.servers.read"
+    "access": "authenticated"
   },
   {
     "method": "PUT",
     "pathPattern": "^\\/api\\/mcp\\/servers\\/([^/]+)\\/enabled$",
     "pathPatternFlags": "",
-    "access": "public",
-    "capability": "mcp.server.write"
+    "access": "authenticated"
   },
   {
     "method": "POST",
     "pathPattern": "^\\/api\\/mcp\\/servers\\/([^/]+)\\/test$",
     "pathPatternFlags": "",
-    "access": "public",
-    "capability": "mcp.server.test"
+    "access": "authenticated"
   },
   {
     "method": "DELETE",
     "pathPattern": "^\\/api\\/mcp\\/servers\\/([^/]+)$",
     "pathPatternFlags": "",
-    "access": "public",
-    "capability": "mcp.server.delete"
+    "access": "authenticated"
   },
   {
     "method": "GET",
@@ -380,22 +369,19 @@
     "method": "POST",
     "pathPattern": "^\\/api\\/mcp\\/catalog\\/install$",
     "pathPatternFlags": "",
-    "access": "public",
-    "capability": "mcp.catalog.install"
+    "access": "authenticated"
   },
   {
     "method": "GET",
     "pathPattern": "^\\/api\\/memory$",
     "pathPatternFlags": "",
-    "access": "public",
-    "capability": "memory.status.read"
+    "access": "authenticated"
   },
   {
     "method": "POST",
     "pathPattern": "^\\/api\\/memory\\/reset$",
     "pathPatternFlags": "",
-    "access": "public",
-    "capability": "memory.reset"
+    "access": "authenticated"
   },
   {
     "method": "GET",
@@ -408,22 +394,19 @@
     "method": "POST",
     "pathPattern": "^\\/api\\/kanban\\/tasks$",
     "pathPatternFlags": "",
-    "access": "public",
-    "capability": "kanban.task.create"
+    "access": "authenticated"
   },
   {
     "method": "POST",
     "pathPattern": "^\\/api\\/kanban\\/tasks\\/([^/]+)\\/move$",
     "pathPatternFlags": "",
-    "access": "public",
-    "capability": "kanban.task.move"
+    "access": "authenticated"
   },
   {
     "method": "POST",
     "pathPattern": "^\\/api\\/kanban\\/tasks\\/([^/]+)\\/assign$",
     "pathPatternFlags": "",
-    "access": "public",
-    "capability": "kanban.task.assign"
+    "access": "authenticated"
   },
   {
     "method": "GET",
@@ -436,50 +419,43 @@
     "method": "POST",
     "pathPattern": "^\\/api\\/audio\\/session\\/start$",
     "pathPatternFlags": "",
-    "access": "public",
-    "capability": "audio.session.start"
+    "access": "authenticated"
   },
   {
     "method": "POST",
     "pathPattern": "^\\/api\\/audio\\/session\\/([^/]+)\\/end$",
     "pathPatternFlags": "",
-    "access": "public",
-    "capability": "audio.session.end"
+    "access": "authenticated"
   },
   {
     "method": "GET",
     "pathPattern": "^\\/api\\/analytics\\/usage$",
     "pathPatternFlags": "",
-    "access": "public",
-    "capability": "analytics.usage.read"
+    "access": "authenticated"
   },
   {
     "method": "GET",
     "pathPattern": "^\\/api\\/billing$",
     "pathPatternFlags": "",
-    "access": "public",
-    "capability": "billing.read"
+    "access": "authenticated"
   },
   {
     "method": "GET",
     "pathPattern": "^\\/(?:api\\/v1\\/analytics\\/usage-activity|api\\/analytics\\/usage-activity)$",
     "pathPatternFlags": "",
-    "access": "public",
-    "capability": "analytics.activity.read"
+    "access": "authenticated"
   },
   {
     "method": "GET",
     "pathPattern": "^\\/(?:api\\/v1\\/lifecycle\\/activity|api\\/lifecycle\\/activity)$",
     "pathPatternFlags": "",
-    "access": "public",
-    "capability": "lifecycle.activity.read"
+    "access": "authenticated"
   },
   {
     "method": "GET",
     "pathPattern": "^\\/(?:api\\/v1\\/lifecycle\\/stream|api\\/lifecycle\\/stream)$",
     "pathPatternFlags": "",
-    "access": "public",
-    "capability": "lifecycle.stream.read"
+    "access": "authenticated"
   },
   {
     "method": "GET",

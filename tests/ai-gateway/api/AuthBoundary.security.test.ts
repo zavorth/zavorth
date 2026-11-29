@@ -134,7 +134,12 @@ describe('auth boundary hardening', () => {
     expect(apiKeyPolicy).toContain('isTrustedLoopbackRequest');
     expect(loopbackPolicy).toContain('isLoopbackOnlyWebBinding');
     expect(loopbackPolicy).toContain("env.ZAVORTH_WEB_HOST || (env.PORT ? '0.0.0.0' : '127.0.0.1')");
-    expect(loopbackPolicy).toContain("header(request, 'x-forwarded-host')");
+    // Locality must come from the bind configuration and, when available, from
+    // the peer the server observed. A client-controlled host header is never
+    // treated as evidence, so the policy must not read one for locality.
+    expect(loopbackPolicy).not.toContain("header(request, 'host')");
+    expect(loopbackPolicy).not.toContain("header(request, 'x-forwarded-host')");
+    expect(loopbackPolicy).toContain('peerAddress');
     expect(loopbackPolicy).toContain("header(request, 'x-forwarded-for')");
     expect(apiKeyPolicy).toContain('Missing API key for non-loopback gateway request');
     expect(apiKeyPolicy).toContain('Invalid API key');
@@ -181,13 +186,20 @@ describe('auth boundary hardening', () => {
     }
   });
 
-  it('persists runtime auth tokens from hash or query then strips them from the URL', () => {
+  it('never persists a runtime auth token in renderer storage or reads one from the URL', () => {
     const runtimeAuthSession = readProjectFile('apps', 'zavorth-control-vite-shell', 'src', 'runtime-auth-session.ts');
 
-    expect(runtimeAuthSession).toContain("const tokenFromHash = String(hashParams.get('token') || '').trim();");
-    expect(runtimeAuthSession).toContain("const tokenFromQuery = String(url.searchParams.get('token') || '').trim();");
-    expect(runtimeAuthSession).toContain('const tokenFromUrl = tokenFromHash || tokenFromQuery;');
-    expect(runtimeAuthSession).toContain('sessionStorage.setItem(authStorageKey, tokenFromUrl)');
+    // The renderer holds no reusable token at all: it receives a renewable
+    // HttpOnly session cookie it cannot read, so there is nothing to extract
+    // from the address bar and nothing to persist.
+    expect(runtimeAuthSession).toContain('credentials: \'same-origin\'');
+    expect(runtimeAuthSession).not.toContain("sessionStorage.setItem(authStorageKey");
+    expect(runtimeAuthSession).not.toContain("sessionStorage.getItem(authStorageKey");
+    expect(runtimeAuthSession).not.toContain("localStorage.getItem(authStorageKey");
+    expect(runtimeAuthSession).not.toContain('const tokenFromUrl');
+    expect(runtimeAuthSession).not.toContain("hashParams.get('token') || '').trim()");
+    // A legacy token still present in a URL is removed, never adopted.
+    expect(runtimeAuthSession).toContain('scrubLegacyTokenFromLocation');
     expect(runtimeAuthSession).toContain("url.searchParams.delete('token');");
     expect(runtimeAuthSession).toContain("hashParams.delete('token')");
   });
