@@ -129,8 +129,8 @@ module.exports = {
     '^\\.\\./\\.\\./\\.\\./\\.\\./governance/infrastructure/sandbox/(.*)\\.js$': '<rootDir>/src/domain/governance/infrastructure/sandbox/$1',
     '^\\.\\./\\.\\./domain/governance/infrastructure/transaction/ZavorthWebActionConnector\\.js$': '<rootDir>/src/domain/governance/infrastructure/transaction/ZavorthWebActionConnector.ts',
     '^(\\..*/.*?)\\.js$': '$1', // Mapeamento para imports relativos com extensao .js no TypeScript
-    '^server-only$': '<rootDir>/tests/mocks/serverOnlyEmpty.js',
-    '^jose$': '<rootDir>/tests/mocks/jose.cjs.mock.js',
+    '^server-only$': '<rootDir>/tests/mocks/serverOnlyEmpty.cjs',
+    '^jose$': '<rootDir>/tests/mocks/jose.cjs',
     '^nanostores$': '<rootDir>/tests/mocks/nanostores.cjs.js',
     '^@nanostores/react$': '<rootDir>/tests/mocks/nanostores-react.cjs.js',
     // `@iconify-icons/*` is ESM-only and cannot run under Jest's CommonJS runtime.
