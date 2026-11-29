@@ -106,35 +106,18 @@ const PrismImageBlock: React.FC<{
   };
 
   return (
-    <div className="inline-flex flex-col items-start gap-1.5">
-      <button
-        type="button"
-        onClick={handleOpen}
-        title={t('chat.media.openPreview')}
-        className="group/img overflow-hidden rounded-xl border border-zv-line/80 bg-zv-sunken/30 cursor-zoom-in text-left"
-      >
-        <img
-          src={src}
-          alt={alt ?? title ?? 'Visual asset'}
-          className="max-h-64 w-auto max-w-full object-contain transition-opacity duration-150 group-hover/img:opacity-95"
-        />
-      </button>
-      {sourceUrl && (
-        <button
-          type="button"
-          onClick={() => openUrlInEmbeddedBrowser(sourceUrl)}
-          className="inline-flex items-center gap-1.5 rounded-full border border-zv-line bg-zv-sunken/50 px-2.5 py-0.5 text-[11px] text-zv-secondary hover:border-zv-line-strong hover:text-zv-primary transition-colors cursor-pointer"
-        >
-          {faviconUrl ? (
-            <img src={faviconUrl} alt="" className="size-3 rounded-xs object-contain" />
-          ) : (
-            <IconWorld size={11} className="text-zv-muted" />
-          )}
-          <span className="truncate max-w-[180px]">{sourceTitle || displayOrigin}</span>
-          <IconArrowUpRight size={11} />
-        </button>
-      )}
-    </div>
+    <button
+      type="button"
+      onClick={handleOpen}
+      title={t('chat.media.openPreview')}
+      className="group/img overflow-hidden rounded-xl border border-zv-line/80 bg-zv-sunken/30 cursor-zoom-in text-left"
+    >
+      <img
+        src={src}
+        alt={alt ?? title ?? 'Visual asset'}
+        className="max-h-64 w-auto max-w-full object-contain transition-opacity duration-150 group-hover/img:opacity-95"
+      />
+    </button>
   );
 };
 

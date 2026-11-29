@@ -731,7 +731,6 @@ interface InlineImageWithActionsProps {
   readonly openPreviewLabel: string;
   readonly onOpenImage: (item: MediaLightboxItem) => void;
   readonly onOpenInFiles?: ((filePath: string) => void) | undefined;
-  readonly onOpenUrl?: ((url: string) => void) | undefined;
   readonly resolveFaviconUrl?: ((url: string) => Promise<string | null>) | undefined;
 }
 
@@ -761,7 +760,6 @@ const InlineImageWithActions: React.FC<InlineImageWithActionsProps> = ({
   openPreviewLabel,
   onOpenImage,
   onOpenInFiles,
-  onOpenUrl,
   resolveFaviconUrl,
 }) => {
   const t = useTranslator();
@@ -826,29 +824,6 @@ const InlineImageWithActions: React.FC<InlineImageWithActionsProps> = ({
           className="max-h-[260px] w-auto max-w-full rounded-xl object-contain block"
         />
       </button>
-      {sourceUrl && sourceHost ? (
-        <button
-          type="button"
-          onClick={(event) => {
-            event.stopPropagation();
-            if (onOpenUrl) {
-              onOpenUrl(sourceUrl);
-            } else if (typeof window !== 'undefined') {
-              window.open(sourceUrl, '_blank', 'noopener,noreferrer');
-            }
-          }}
-          data-testid="chat-inline-image-source"
-          className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-zv-line bg-zv-raised/80 px-2.5 py-0.5 text-[11px] text-zv-secondary hover:border-zv-line-strong hover:text-zv-primary transition-colors cursor-pointer"
-        >
-          {faviconUrl ? (
-            <img src={faviconUrl} alt="" className="size-3 rounded-xs object-contain" />
-          ) : (
-            <Icon name="chrome.world" size={11} className="text-zv-muted" />
-          )}
-          <span className="truncate max-w-[180px]">{sourceTitle || sourceHost}</span>
-          <Icon name="chrome.arrow-up-right" size={11} />
-        </button>
-      ) : null}
       {!sourceUrl && (
         <span
           className="absolute top-2 right-2 z-10 flex items-center gap-0.5 rounded-full border border-zv-line bg-zv-surface/90 backdrop-blur-sm px-1.5 py-0.5 shadow-zv-sm opacity-0 group-hover/media:opacity-100 focus-within:opacity-100 transition-opacity"
@@ -1077,7 +1052,6 @@ function renderInlineContent(
             openPreviewLabel={ctx.openPreviewLabel}
             onOpenImage={ctx.onOpenImage}
             onOpenInFiles={ctx.onOpenInFiles}
-            onOpenUrl={ctx.onOpenUrl}
             resolveFaviconUrl={ctx.resolveFaviconUrl}
           />,
         );
