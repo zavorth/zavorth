@@ -1432,4 +1432,8 @@ export const fi = defineLocale({
   'composer.contextEstimate': '~{tokens} tok',
   'chat.sources.label': "Lähteet",
   'chat.sources.title': "Viitatut lähteet",
+  'preview.readerMode': "Lukunäkymä",
+  'preview.liveView': "Live-sivu",
+  'preview.frameRestrictedNote': "Tämä sivusto estää upotetut kehykset; näytetään lukunäkymä.",
+  'sources.empty': "Tässä viestissä ei ole vielä lainattuja lähteitä.",
 });

@@ -1432,4 +1432,8 @@ export const af = defineLocale({
   'composer.contextEstimate': '~{tokens} tok',
   'chat.sources.label': "Bronne",
   'chat.sources.title': "Geraadpleegde bronne",
+  'preview.readerMode': "Leser-aansig",
+  'preview.liveView': "Lewendige bladsy",
+  'preview.frameRestrictedNote': "Hierdie werf blokkeer ingebedde rame; lees-aansig word vertoon.",
+  'sources.empty': "Geen aangehaalde bronne in die huidige boodskap nie.",
 });

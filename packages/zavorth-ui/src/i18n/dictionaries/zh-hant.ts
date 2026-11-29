@@ -1433,4 +1433,8 @@ export const zhHant = defineLocale({
   'composer.contextEstimate': '~{tokens} 符記',
   'chat.sources.label': "來源",
   'chat.sources.title': "參考來源",
+  'preview.readerMode': "閱讀檢視",
+  'preview.liveView': "即時頁面",
+  'preview.frameRestrictedNote': "此網站封鎖內嵌框架；目前顯示擷取的閱讀檢視。",
+  'sources.empty': "目前訊息中尚無引用來源。",
 });

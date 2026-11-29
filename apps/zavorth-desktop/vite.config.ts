@@ -8,6 +8,38 @@ import path from 'path'
 // deliberate: the workspace link is not installed, so the package name cannot
 // be resolved from the config file at build time.
 import { ZAVORTH_THEME_BOOT_SCRIPT } from '../../packages/zavorth-ui/src/themes/storage'
+import { fetchBrowserReaderPage } from './electron/bridge/WebReaderExtractor'
+
+function browserReaderMiddlewarePlugin(): Plugin {
+  const attachMiddleware = (middlewares: {
+    use: (path: string, handler: (req: { url?: string }, res: { statusCode: number; setHeader: (k: string, v: string) => void; end: (body: string) => void }) => void) => void
+  }) => {
+    middlewares.use('/api/browser/reader', async (req, res) => {
+      try {
+        const parsedReq = new URL(req.url || '/', 'http://127.0.0.1');
+        const target = parsedReq.searchParams.get('url') || '';
+        const result = await fetchBrowserReaderPage(target);
+        res.statusCode = 200;
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.end(JSON.stringify(result));
+      } catch (err: unknown) {
+        res.statusCode = 500;
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.end(JSON.stringify({ ok: false, error: err instanceof Error ? err.message : String(err) }));
+      }
+    });
+  };
+
+  return {
+    name: 'zavorth-browser-reader-api',
+    configureServer(server) {
+      attachMiddleware(server.middlewares);
+    },
+    configurePreviewServer(server) {
+      attachMiddleware(server.middlewares);
+    },
+  };
+}
 
 /**
  * Paints the chosen theme on the very first frame.
@@ -42,6 +74,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     themeBootPlugin(),
+    browserReaderMiddlewarePlugin(),
   ],
   resolve: {
     alias: {

@@ -550,6 +550,7 @@ export const IPC_CHANNELS = {
   SHELL_OPEN_PATH: 'zavorth:shell:open-path',
   SHELL_OPEN_EXTERNAL: 'zavorth:shell:open-external',
   FAVICON_RESOLVE: 'zavorth:favicon:resolve',
+  BROWSER_FETCH_READER: 'zavorth:browser:fetch-reader',
 } as const;
 
 export interface ShellOpenPathResult {
@@ -561,6 +562,28 @@ export interface FaviconResolveResult {
   readonly ok: boolean;
   readonly origin: string;
   readonly dataUrl: string | null;
+}
+
+export interface BrowserReaderOutgoingLink {
+  readonly title: string;
+  readonly url: string;
+}
+
+export interface BrowserReaderResult {
+  readonly ok: boolean;
+  readonly url: string;
+  readonly finalUrl: string;
+  readonly host: string;
+  readonly statusCode: number;
+  readonly frameBlocked: boolean;
+  readonly frameBlockReason?: string;
+  readonly title: string;
+  readonly description?: string;
+  readonly faviconUrl?: string;
+  readonly heroImageUrl?: string;
+  readonly paragraphs: readonly string[];
+  readonly links: readonly BrowserReaderOutgoingLink[];
+  readonly error?: string;
 }
 
 /** The locale the operator chose, or `null` when the system decides. */

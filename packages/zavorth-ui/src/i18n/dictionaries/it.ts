@@ -1432,4 +1432,8 @@ export const it = defineLocale({
   'composer.contextEstimate': '~{tokens} tok',
   'chat.sources.label': "Fonti",
   'chat.sources.title': "Fonti consultate",
+  'preview.readerMode': "Vista lettura",
+  'preview.liveView': "Pagina live",
+  'preview.frameRestrictedNote': "Questo sito blocca i frame incorporati; visualizzazione in modalità lettura.",
+  'sources.empty': "Nessuna fonte citata in questo messaggio.",
 });

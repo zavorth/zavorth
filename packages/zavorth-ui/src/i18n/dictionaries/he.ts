@@ -1432,4 +1432,8 @@ export const he = defineLocale({
   'composer.contextEstimate': '~{tokens} טוקנים',
   'chat.sources.label': "מקורות",
   'chat.sources.title': "מקורות שהוזכרו",
+  'preview.readerMode': "תצוגת קריאה",
+  'preview.liveView': "דף חי",
+  'preview.frameRestrictedNote': "אתר זה חוסם הטמעה במסגרת; מוצגת תצוגת קריאה מחולצת.",
+  'sources.empty': "אין מקורות מצוטטים בהודעה זו עדיין.",
 });

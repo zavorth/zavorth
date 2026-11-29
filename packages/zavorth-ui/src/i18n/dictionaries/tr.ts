@@ -1433,4 +1433,8 @@ export const tr = defineLocale({
   'composer.contextEstimate': '~{tokens} tok',
   'chat.sources.label': "Kaynaklar",
   'chat.sources.title': "Başvurulan kaynaklar",
+  'preview.readerMode': "Okuma görünümü",
+  'preview.liveView': "Canlı sayfa",
+  'preview.frameRestrictedNote': "Bu site gömülü çerçeveleri engelliyor; çıkarılmış okuma görünümü gösteriliyor.",
+  'sources.empty': "Bu mesajda henüz alıntılanan kaynak yok.",
 });

@@ -1432,4 +1432,8 @@ export const el = defineLocale({
   'composer.contextEstimate': '~{tokens} tok',
   'chat.sources.label': "Πηγές",
   'chat.sources.title': "Αναφερόμενες πηγές",
+  'preview.readerMode': "Προβολή ανάγνωσης",
+  'preview.liveView': "Ζωντανή σελίδα",
+  'preview.frameRestrictedNote': "Αυτός ο ιστότοπος αποκλείει ενσωματωμένα πλαίσια· εμφανίζεται προβολή ανάγνωσης.",
+  'sources.empty': "Δεν υπάρχουν ακόμη παρατιθέμενες πηγές στο τρέχον μήνυμα.",
 });

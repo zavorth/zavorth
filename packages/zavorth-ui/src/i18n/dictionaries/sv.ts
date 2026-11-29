@@ -1433,4 +1433,8 @@ export const sv = defineLocale({
   'composer.contextEstimate': '~{tokens} tok',
   'chat.sources.label': "Källor",
   'chat.sources.title': "Refererade källor",
+  'preview.readerMode': "Läsläge",
+  'preview.liveView': "Live-sida",
+  'preview.frameRestrictedNote': "Den här webbplatsen blockerar inbäddade ramar; visar läsläge.",
+  'sources.empty': "Inga citerade källor i det här meddelandet ännu.",
 });

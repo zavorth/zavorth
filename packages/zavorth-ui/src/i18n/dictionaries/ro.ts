@@ -1433,4 +1433,8 @@ export const ro = defineLocale({
   'composer.contextEstimate': '~{tokens} tok',
   'chat.sources.label': "Surse",
   'chat.sources.title': "Surse consultate",
+  'preview.readerMode': "Mod citire",
+  'preview.liveView': "Pagină live",
+  'preview.frameRestrictedNote': "Acest site blochează cadrele încorporate; se afișează modul citire.",
+  'sources.empty': "Nu există încă surse citate în acest mesaj.",
 });

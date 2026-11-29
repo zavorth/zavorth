@@ -1433,4 +1433,8 @@ export const pl = defineLocale({
   'composer.contextEstimate': '~{tokens} tok',
   'chat.sources.label': "Źródła",
   'chat.sources.title': "Przywołane źródła",
+  'preview.readerMode': "Widok czytnika",
+  'preview.liveView': "Strona na żywo",
+  'preview.frameRestrictedNote': "Ta witryna blokuje osadzone ramki; wyświetlany jest widok czytnika.",
+  'sources.empty': "Brak cytowanych źródeł w bieżącej wiadomości.",
 });

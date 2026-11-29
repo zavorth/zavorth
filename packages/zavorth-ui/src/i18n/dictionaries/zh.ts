@@ -1432,4 +1432,8 @@ export const zh = defineLocale({
   'composer.contextEstimate': '~{tokens} token',
   'chat.sources.label': "来源",
   'chat.sources.title': "参考来源",
+  'preview.readerMode': "阅读视图",
+  'preview.liveView': "实时页面",
+  'preview.frameRestrictedNote': "该网站禁止内嵌框架；正在显示提取的阅读视图。",
+  'sources.empty': "当前消息暂无引用来源。",
 });

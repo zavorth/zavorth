@@ -1433,4 +1433,8 @@ export const sk = defineLocale({
   'composer.contextEstimate': '~{tokens} tok',
   'chat.sources.label': "Zdroje",
   'chat.sources.title': "Použité zdroje",
+  'preview.readerMode': "Režim čítania",
+  'preview.liveView': "Živá stránka",
+  'preview.frameRestrictedNote': "Táto lokalita blokuje vložené rámce; zobrazuje sa režim čítania.",
+  'sources.empty': "V aktuálnej správe zatiaľ nie sú citované žiadne zdroje.",
 });

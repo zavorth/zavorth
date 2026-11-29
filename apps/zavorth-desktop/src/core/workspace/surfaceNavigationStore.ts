@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { atom } from 'nanostores';
-import type { MediaLightboxItem } from '@zavorth/ui/features/chat';
+import type { MediaLightboxItem, ParsedCitation } from '@zavorth/ui/features/chat';
 import { desktopBridge } from '@/core/bridge/DesktopBridge';
 import { openRightPaneTab } from '@/core/workspace/workspaceLayoutStorage';
 
@@ -12,6 +12,12 @@ export const $browserTargetUrl = atom<string | null>(null);
 export const $browserNavigationNonce = atom<number>(0);
 export const $pendingOpenFilePath = atom<string | null>(null);
 export const $lightboxRequest = atom<MediaLightboxItem | null>(null);
+export const $sourcesPanelList = atom<readonly ParsedCitation[]>([]);
+
+export function openSourcesInRightRail(sources: readonly ParsedCitation[]): void {
+  $sourcesPanelList.set(sources);
+  openRightPaneTab('sources');
+}
 
 export function openMediaLightbox(item: MediaLightboxItem | null): void {
   $lightboxRequest.set(item);

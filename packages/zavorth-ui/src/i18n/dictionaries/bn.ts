@@ -1432,4 +1432,8 @@ export const bn = defineLocale({
   'composer.contextEstimate': '~{tokens} টোকেন',
   'chat.sources.label': "উৎস",
   'chat.sources.title': "উল্লিখিত উৎস",
+  'preview.readerMode': "রিডার ভিউ",
+  'preview.liveView': "লাইভ পেজ",
+  'preview.frameRestrictedNote': "এই সাইটটি এম্বেডেড ফ্রেম ব্লক করে; পাঠযোগ্য সংস্করণ দেখানো হচ্ছে।",
+  'sources.empty': "বর্তমান বার্তায় এখনো কোনো উদ্ধৃত উৎস নেই।",
 });

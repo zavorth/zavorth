@@ -1433,4 +1433,8 @@ export const ms = defineLocale({
   'composer.contextEstimate': '~{tokens} tok',
   'chat.sources.label': "Sumber",
   'chat.sources.title': "Sumber rujukan",
+  'preview.readerMode': "Paparan baca",
+  'preview.liveView': "Halaman langsung",
+  'preview.frameRestrictedNote': "Tapak ini menyekat bingkai terbenam; memaparkan paparan baca.",
+  'sources.empty': "Tiada sumber dipetik dalam mesej ini lagi.",
 });

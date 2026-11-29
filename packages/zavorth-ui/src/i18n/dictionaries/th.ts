@@ -1433,4 +1433,8 @@ export const th = defineLocale({
   'composer.contextEstimate': '~{tokens} โทเค็น',
   'chat.sources.label': "แหล่งที่มา",
   'chat.sources.title': "แหล่งอ้างอิง",
+  'preview.readerMode': "มุมมองการอ่าน",
+  'preview.liveView': "หน้าเว็บจริง",
+  'preview.frameRestrictedNote': "เว็บไซต์นี้บล็อกการฝังเฟรม กำลังแสดงมุมมองการอ่านแทน",
+  'sources.empty': "ยังไม่มีแหล่งอ้างอิงในข้อความนี้",
 });

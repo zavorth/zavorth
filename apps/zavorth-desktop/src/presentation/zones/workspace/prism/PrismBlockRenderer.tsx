@@ -440,6 +440,111 @@ export const PrismBlockRenderer: React.FC<PrismBlockRendererProps> = ({
             onOpenLightbox={onOpenLightbox}
           />
         );
+
+      case 'media-row': {
+        const origin = getSiteOrigin(node.sourceUrl);
+        const displayOrigin = origin ? origin.replace(/^https?:\/\//, '') : undefined;
+        const item: MediaLightboxItem = {
+          src: node.src,
+          alt: node.alt ?? node.title,
+          name: node.title,
+          sourceUrl: node.sourceUrl,
+          sourceTitle: node.sourceTitle ?? displayOrigin,
+        };
+        return (
+          <div key={idx} data-testid="prism-media-row" className="flex items-start gap-3 py-1">
+            <button
+              type="button"
+              onClick={() => (onOpenLightbox ? onOpenLightbox(item) : openMediaLightbox(item))}
+              title={t('chat.media.openPreview')}
+              className="size-[72px] shrink-0 overflow-hidden rounded-xl border border-zv-line-subtle/70 bg-zv-sunken/40 cursor-zoom-in"
+            >
+              <img
+                src={node.src}
+                alt={node.alt ?? node.title}
+                loading="lazy"
+                className="size-full object-cover block"
+              />
+            </button>
+            <div className="min-w-0 flex-1 flex flex-col gap-0.5">
+              <div className="text-[13px] font-semibold text-zv-primary leading-snug">
+                {node.title}
+              </div>
+              {node.subtitle && (
+                <div className="text-[12px] text-zv-secondary leading-relaxed">
+                  {node.subtitle}
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      }
+
+      case 'media-gallery': {
+        const visible = node.items.slice(0, 3);
+        const isBento = visible.length >= 3;
+        const extra = node.items.length > 3 ? node.items.length - 3 : 0;
+        const galleryItems: MediaLightboxItem[] = node.items.map((entry) => {
+          const origin = getSiteOrigin(entry.sourceUrl);
+          return {
+            src: entry.src,
+            alt: entry.alt ?? entry.title,
+            name: entry.title ?? entry.alt,
+            sourceUrl: entry.sourceUrl,
+            sourceTitle: entry.sourceTitle ?? (origin ? origin.replace(/^https?:\/\//, '') : undefined),
+          };
+        });
+        const gridClass = isBento
+          ? 'grid-cols-[1.35fr_1fr] max-w-[540px]'
+          : visible.length === 2
+          ? 'grid-cols-2 max-w-[440px]'
+          : 'grid-cols-1 max-w-[320px]';
+        return (
+          <div
+            key={idx}
+            data-testid="prism-media-gallery"
+            className={`grid ${gridClass} gap-1.5 rounded-2xl overflow-hidden`}
+          >
+            {visible.map((entry, tileIdx) => {
+              const item = galleryItems[tileIdx]!;
+              const spanClass =
+                isBento && tileIdx === 0
+                  ? 'row-span-2 h-[208px]'
+                  : isBento
+                  ? 'h-[101px]'
+                  : 'h-[148px]';
+              return (
+                <button
+                  key={`${entry.src}-${tileIdx}`}
+                  type="button"
+                  onClick={() => {
+                    const payload: MediaLightboxItem = { ...item, galleryItems };
+                    if (onOpenLightbox) {
+                      onOpenLightbox(payload);
+                    } else {
+                      openMediaLightbox(payload);
+                    }
+                  }}
+                  title={t('chat.media.openPreview')}
+                  className={`group/tile relative ${spanClass} w-full overflow-hidden rounded-xl border border-zv-line-subtle/60 bg-zv-sunken/40 cursor-zoom-in`}
+                >
+                  <img
+                    src={entry.src}
+                    alt={entry.alt ?? entry.title ?? 'Visual asset'}
+                    loading="lazy"
+                    className="size-full object-cover transition-transform duration-200 group-hover/tile:scale-[1.03] block"
+                  />
+                  {tileIdx === visible.length - 1 && extra > 0 && (
+                    <span className="absolute bottom-2 right-2 rounded-full border border-zv-line-subtle bg-zv-surface/85 px-2 py-0.5 text-[11px] font-semibold text-zv-primary backdrop-blur-sm">
+                      {`+${extra}`}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        );
+      }
     }
   };
 

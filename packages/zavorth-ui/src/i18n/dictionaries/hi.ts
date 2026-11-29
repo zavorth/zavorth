@@ -1432,4 +1432,8 @@ export const hi = defineLocale({
   'composer.contextEstimate': '~{tokens} टोकन',
   'chat.sources.label': "स्रोत",
   'chat.sources.title': "संदर्भित स्रोत",
+  'preview.readerMode': "रीडर व्यू",
+  'preview.liveView': "लाइव पेज",
+  'preview.frameRestrictedNote': "यह साइट एम्बेडेड फ़्रेम को ब्लॉक करती है; रीडर व्यू दिखाया जा रहा है।",
+  'sources.empty': "इस संदेश में अभी तक कोई उद्धृत स्रोत नहीं है।",
 });

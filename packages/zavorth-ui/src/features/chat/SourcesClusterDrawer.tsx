@@ -1,7 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Icon } from '../../icons';
 import { useTranslator } from '../../i18n';
-import { extractCitationsFromText, type ParsedCitation } from './citationDirectives';
+import {
+  extractCitationsFromText,
+  getDomainBadgeDescriptor,
+  type ParsedCitation,
+} from './citationDirectives';
 
 function deriveOriginFaviconUrl(url: string): string | null {
   try {
@@ -48,10 +52,11 @@ function useResolvedFavicon(
 
 const SourceFaviconGlyph: React.FC<{
   readonly url: string;
+  readonly domain?: string | undefined;
   readonly faviconUrl?: string | undefined;
   readonly resolveFaviconUrl?: ((url: string) => Promise<string | null>) | undefined;
   readonly sizeClass?: string;
-}> = ({ url, faviconUrl, resolveFaviconUrl, sizeClass = 'size-3' }) => {
+}> = ({ url, domain, faviconUrl, resolveFaviconUrl, sizeClass = 'size-3' }) => {
   const resolved = useResolvedFavicon(url, faviconUrl, resolveFaviconUrl);
   const [failed, setFailed] = useState(false);
 
@@ -63,12 +68,28 @@ const SourceFaviconGlyph: React.FC<{
         aria-hidden="true"
         loading="lazy"
         onError={() => setFailed(true)}
-        className={`${sizeClass} rounded-xs object-contain shrink-0`}
+        className={`${sizeClass} rounded-full object-contain shrink-0`}
       />
     );
   }
 
-  return <Icon name="chrome.world" size={11} className="text-zv-muted shrink-0" />;
+  let safeDomain = domain;
+  if (!safeDomain) {
+    try {
+      safeDomain = new URL(url).hostname;
+    } catch {
+      safeDomain = 'web';
+    }
+  }
+  const badge = getDomainBadgeDescriptor(safeDomain);
+  return (
+    <span
+      aria-hidden="true"
+      className={`grid ${sizeClass} place-items-center rounded-full border text-[8px] font-bold leading-none shrink-0 ${badge.toneClass}`}
+    >
+      {badge.initials}
+    </span>
+  );
 };
 
 export interface InlineCitationPillGroupProps {
@@ -121,9 +142,10 @@ export const InlineCitationPillGroup: React.FC<InlineCitationPillGroupProps> = (
       >
         <SourceFaviconGlyph
           url={primary.url}
+          domain={primary.domain}
           faviconUrl={primary.faviconUrl}
           resolveFaviconUrl={resolveFaviconUrl}
-          sizeClass="size-3"
+          sizeClass="size-3.5"
         />
         <span className="max-w-[140px] truncate">{primary.title}</span>
         {extraCount > 0 && (
@@ -149,9 +171,10 @@ export const InlineCitationPillGroup: React.FC<InlineCitationPillGroupProps> = (
             >
               <SourceFaviconGlyph
                 url={item.url}
+                domain={item.domain}
                 faviconUrl={item.faviconUrl}
                 resolveFaviconUrl={resolveFaviconUrl}
-                sizeClass="size-3.5"
+                sizeClass="size-4"
               />
               <span className="min-w-0 flex-1 flex flex-col">
                 <span className="text-[11.5px] font-medium text-zv-primary truncate">
@@ -171,17 +194,19 @@ export const InlineCitationPillGroup: React.FC<InlineCitationPillGroupProps> = (
 export interface SourcesClusterDrawerProps {
   readonly content: string;
   readonly onOpenUrl?: ((url: string) => void) | undefined;
+  readonly onOpenSources?: ((sources: readonly ParsedCitation[]) => void) | undefined;
   readonly resolveFaviconUrl?: ((url: string) => Promise<string | null>) | undefined;
 }
 
 /**
- * Expandable Sources cluster pill with stacked favicons at the bottom of an
- * assistant message, ported from legacy desktop and unified with the new
- * embedded browser surface.
+ * Compact ChatGPT-style Sources cluster pill (`Sources (N)`) that opens the
+ * dedicated right-rail Sources drawer when available, or falls back to a
+ * minimal upward-floating list cleanly clear of the composer bar.
  */
 export const SourcesClusterDrawer: React.FC<SourcesClusterDrawerProps> = ({
   content,
   onOpenUrl,
+  onOpenSources,
   resolveFaviconUrl,
 }) => {
   const t = useTranslator();
@@ -193,6 +218,7 @@ export const SourcesClusterDrawer: React.FC<SourcesClusterDrawerProps> = ({
   const previewSources = sources.slice(0, 3);
 
   const handleOpen = (targetUrl: string) => {
+    setIsOpen(false);
     if (onOpenUrl) {
       onOpenUrl(targetUrl);
     } else if (typeof window !== 'undefined') {
@@ -200,13 +226,21 @@ export const SourcesClusterDrawer: React.FC<SourcesClusterDrawerProps> = ({
     }
   };
 
+  const handleTriggerClick = () => {
+    if (onOpenSources) {
+      onOpenSources(sources);
+      return;
+    }
+    setIsOpen((prev) => !prev);
+  };
+
   return (
-    <div data-testid="chat-sources-cluster" className="mt-2.5 flex flex-col items-start">
+    <div data-testid="chat-sources-cluster" className="relative mt-2 inline-flex flex-col items-start">
       <button
         type="button"
-        aria-expanded={isOpen}
+        aria-expanded={onOpenSources ? undefined : isOpen}
         data-testid="chat-sources-cluster-trigger"
-        onClick={() => setIsOpen((prev) => !prev)}
+        onClick={handleTriggerClick}
         className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] font-medium transition-colors cursor-pointer ${
           isOpen
             ? 'border-zv-line bg-zv-hover text-zv-primary'
@@ -221,83 +255,51 @@ export const SourcesClusterDrawer: React.FC<SourcesClusterDrawerProps> = ({
             >
               <SourceFaviconGlyph
                 url={source.url}
+                domain={source.domain}
                 faviconUrl={source.faviconUrl}
                 resolveFaviconUrl={resolveFaviconUrl}
-                sizeClass="size-2.5"
+                sizeClass="size-3"
               />
             </span>
           ))}
         </span>
         <span>{t('chat.sources.label')}</span>
-        <span className="text-[10.5px] text-zv-muted tabular-nums">({sources.length})</span>
-        <Icon
-          name={isOpen ? 'chrome.chevron-up' : 'chrome.chevron-down'}
-          size={11}
-          className="text-zv-muted"
-        />
+        <span className="text-[10.5px] text-zv-muted tabular-nums">{sources.length}</span>
       </button>
 
-      {isOpen && (
+      {!onOpenSources && isOpen && (
         <div
           data-testid="chat-sources-cluster-tray"
-          className="mt-2 w-full max-w-md rounded-xl border border-zv-line bg-zv-overlay/95 p-2.5 shadow-zv-lg"
+          className="absolute bottom-full left-0 mb-1.5 z-30 w-80 max-w-[85vw] rounded-xl border border-zv-line bg-zv-overlay/95 p-1.5 shadow-zv-lg backdrop-blur-md flex flex-col gap-0.5 max-h-60 overflow-y-auto"
         >
-          <div className="flex items-center justify-between border-b border-zv-line-subtle pb-1.5 mb-1.5">
-            <div className="flex items-center gap-1.5">
-              <Icon name="chrome.world" size={12} className="text-zv-muted" />
-              <span className="text-[11.5px] font-semibold text-zv-primary">
-                {t('chat.sources.title')}
-              </span>
-              <span className="rounded-full bg-zv-raised px-1.5 py-0.5 text-[10px] font-medium text-zv-muted tabular-nums">
-                {sources.length}
-              </span>
-            </div>
+          {sources.map((source) => (
             <button
+              key={source.url}
               type="button"
-              onClick={() => setIsOpen(false)}
-              aria-label={t('action.close')}
-              className="rounded-md p-0.5 text-zv-muted hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
+              data-testid="chat-sources-cluster-item"
+              onClick={() => handleOpen(source.url)}
+              className="group/src flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-left hover:bg-zv-hover transition-colors cursor-pointer"
             >
-              <Icon name="chrome.x" size={12} />
+              <SourceFaviconGlyph
+                url={source.url}
+                domain={source.domain}
+                faviconUrl={source.faviconUrl}
+                resolveFaviconUrl={resolveFaviconUrl}
+                sizeClass="size-4"
+              />
+              <span className="min-w-0 flex-1 flex flex-col">
+                <span className="text-[12px] font-medium text-zv-primary truncate group-hover/src:text-zv-accent transition-colors">
+                  {source.title}
+                </span>
+                <span className="text-[10.5px] text-zv-muted truncate">{source.domain}</span>
+              </span>
+              <Icon
+                name="chrome.arrow-up-right"
+                size={11}
+                className="text-zv-muted opacity-0 group-hover/src:opacity-80 transition-opacity shrink-0"
+              />
             </button>
-          </div>
-
-          <div className="flex flex-col gap-1 max-h-56 overflow-y-auto">
-            {sources.map((source) => (
-              <button
-                key={source.url}
-                type="button"
-                data-testid="chat-sources-cluster-item"
-                onClick={() => handleOpen(source.url)}
-                className="group/src flex items-start gap-2.5 rounded-lg px-2 py-1.5 text-left hover:bg-zv-hover transition-colors cursor-pointer"
-              >
-                <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-md border border-zv-line-subtle bg-zv-raised overflow-hidden">
-                  <SourceFaviconGlyph
-                    url={source.url}
-                    faviconUrl={source.faviconUrl}
-                    resolveFaviconUrl={resolveFaviconUrl}
-                    sizeClass="size-3"
-                  />
-                </span>
-                <span className="min-w-0 flex-1 flex flex-col">
-                  <span className="text-[12px] font-medium text-zv-primary truncate group-hover/src:text-zv-accent transition-colors">
-                    {source.title}
-                  </span>
-                  <span className="text-[10.5px] text-zv-muted truncate">{source.domain}</span>
-                  {source.snippet && (
-                    <span className="mt-0.5 text-[11px] text-zv-secondary line-clamp-2">
-                      {source.snippet}
-                    </span>
-                  )}
-                </span>
-                <Icon
-                  name="chrome.arrow-up-right"
-                  size={12}
-                  className="mt-1 text-zv-muted opacity-60 group-hover/src:opacity-100 shrink-0"
-                />
-              </button>
-            ))}
-          </div>
+          ))}
         </div>
       )}
     </div>

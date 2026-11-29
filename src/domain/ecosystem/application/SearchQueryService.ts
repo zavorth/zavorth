@@ -596,12 +596,13 @@ export class SearchQueryService {
       const raw = await response.text();
       const title = this.extractHtmlTitle(raw);
       const publishedAt = this.extractPublishedDate(raw);
-      const imageUrl = this.extractHtmlImageUrl(raw, url);
+      const imageUrls = this.extractHtmlImages(raw, url, 3);
+      const imageUrl = imageUrls[0] ?? null;
       const faviconUrl = this.extractHtmlFaviconUrl(raw, url);
       const excerpt = this.htmlToText(raw).slice(0, 1400).trim();
 
       if (!excerpt) {
-        return { title, publishedAt, imageUrl, faviconUrl, error: 'empty extracted text' };
+        return { title, publishedAt, imageUrl, imageUrls, faviconUrl, error: 'empty extracted text' };
       }
 
       return {
@@ -609,6 +610,7 @@ export class SearchQueryService {
         excerpt: this.wrapUntrustedWebEvidence(excerpt, url, 'page_excerpt'),
         publishedAt,
         imageUrl,
+        imageUrls,
         faviconUrl,
       };
     } catch (error: unknown) {
@@ -668,20 +670,36 @@ export class SearchQueryService {
     return undefined;
   }
 
-  private extractHtmlImageUrl(raw: string, pageUrl: string): string | null {
-    const candidates: Array<string | undefined> = [
-      this.extractMetaTagContent(raw, 'og:image:secure_url'),
-      this.extractMetaTagContent(raw, 'og:image'),
-      this.extractMetaTagContent(raw, 'twitter:image:src'),
-      this.extractMetaTagContent(raw, 'twitter:image'),
-      this.extractMetaTagContent(raw, 'image'),
-    ];
+  private extractHtmlImages(raw: string, pageUrl: string, maxImages = 3): string[] {
+    const scoredCandidates: Array<{ url: string; score: number }> = [];
+    const seen = new Set<string>();
+
+    const pushCandidate = (candidate: string | undefined, baseScore: number) => {
+      const safe = this.resolveSafeMediaAssetUrl(candidate, pageUrl);
+      if (!safe || seen.has(safe)) return;
+      if (/1x1|spacer|pixel|\.svg(?:\?|$)/i.test(safe)) return;
+      if (/(?:logo|icon|avatar|sprite|badge|favicon|emoji|blank|spinner|loader|author|profile)/i.test(safe)) {
+        return;
+      }
+      seen.add(safe);
+      let score = baseScore;
+      if (/(?:stock|pixabay|istock|shutterstock|getty|dreamstime|123rf|placeholder)/i.test(safe)) {
+        score -= 25;
+      }
+      scoredCandidates.push({ url: safe, score });
+    };
+
+    pushCandidate(this.extractMetaTagContent(raw, 'og:image:secure_url'), 40);
+    pushCandidate(this.extractMetaTagContent(raw, 'og:image'), 38);
+    pushCandidate(this.extractMetaTagContent(raw, 'twitter:image:src'), 34);
+    pushCandidate(this.extractMetaTagContent(raw, 'twitter:image'), 32);
+    pushCandidate(this.extractMetaTagContent(raw, 'image'), 28);
 
     const linkImageMatch =
       raw.match(/<link\b[^>]*rel=["'][^"']*\bimage_src\b[^"']*["'][^>]*href=["']([^"']+)["'][^>]*>/i) ||
       raw.match(/<link\b[^>]*href=["']([^"']+)["'][^>]*rel=["'][^"']*\bimage_src\b[^"']*["'][^>]*>/i);
     if (linkImageMatch?.[1]) {
-      candidates.push(linkImageMatch[1]);
+      pushCandidate(linkImageMatch[1], 30);
     }
 
     const jsonLdMatches = raw.matchAll(
@@ -691,29 +709,30 @@ export class SearchQueryService {
       const body = block[1] || '';
       const imageFieldMatch = body.match(/"image"\s*:\s*(?:\[\s*)?"(https?:\/\/[^"]+)"/i);
       if (imageFieldMatch?.[1]) {
-        candidates.push(imageFieldMatch[1]);
+        pushCandidate(imageFieldMatch[1], 30);
       }
     }
 
-    const imgMatches = raw.matchAll(/<img\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi);
+    const imgMatches = raw.matchAll(/<img\b([^>]*)>/gi);
     let imgChecked = 0;
     for (const imgMatch of imgMatches) {
-      if (imgChecked >= 24) break;
+      if (imgChecked >= 30) break;
       imgChecked += 1;
-      const src = imgMatch[1]?.trim();
+      const attrs = imgMatch[1] || '';
+      const srcMatch = attrs.match(/\b(?:src|data-src)=["']([^"']+)["']/i);
+      const src = srcMatch?.[1]?.trim();
       if (!src || src.startsWith('data:')) continue;
-      if (/\.(?:jpe?g|png|webp)(?:\?|$)/i.test(src) && !/(?:logo|icon|avatar|sprite|badge|favicon|emoji|blank|spinner|loader)/i.test(src)) {
-        candidates.push(src);
-      }
+      if (!/\.(?:jpe?g|png|webp)(?:\?|$)/i.test(src)) continue;
+      const widthMatch = attrs.match(/\bwidth=["']?(\d+)/i);
+      const width = widthMatch ? Number(widthMatch[1]) : 0;
+      if (width > 0 && width < 180) continue;
+      const altMatch = attrs.match(/\balt=["']([^"']*)["']/i);
+      const bonus = altMatch?.[1] && altMatch[1].trim().length >= 8 ? 6 : 0;
+      pushCandidate(src, 20 + bonus);
     }
 
-    for (const candidate of candidates) {
-      const safe = this.resolveSafeMediaAssetUrl(candidate, pageUrl);
-      if (safe && !/1x1|spacer|pixel|\.svg(?:\?|$)/i.test(safe)) {
-        return safe;
-      }
-    }
-    return null;
+    scoredCandidates.sort((a, b) => b.score - a.score);
+    return scoredCandidates.slice(0, maxImages).map((c) => c.url);
   }
 
   private extractHtmlFaviconUrl(raw: string, pageUrl: string): string | null {
@@ -748,16 +767,26 @@ export class SearchQueryService {
       faviconUrl?: string | null;
     }> = [];
     for (const item of items) {
-      const imageUrl = item.extractedContent?.imageUrl;
-      if (!imageUrl || seenImages.has(imageUrl)) continue;
-      seenImages.add(imageUrl);
-      media.push({
-        imageUrl,
-        sourceUrl: item.url,
-        sourceHost: item.host,
-        title: item.extractedContent?.title || item.title,
-        faviconUrl: item.extractedContent?.faviconUrl ?? null,
-      });
+      const candidates =
+        item.extractedContent?.imageUrls && item.extractedContent.imageUrls.length > 0
+          ? item.extractedContent.imageUrls
+          : item.extractedContent?.imageUrl
+          ? [item.extractedContent.imageUrl]
+          : [];
+      for (const imageUrl of candidates) {
+        if (!imageUrl || seenImages.has(imageUrl)) continue;
+        seenImages.add(imageUrl);
+        media.push({
+          imageUrl,
+          sourceUrl: item.url,
+          sourceHost: item.host,
+          title: item.extractedContent?.title || item.title,
+          faviconUrl: item.extractedContent?.faviconUrl ?? null,
+        });
+        if (media.length >= 6) {
+          return media;
+        }
+      }
     }
     return media;
   }

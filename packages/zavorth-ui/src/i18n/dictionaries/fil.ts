@@ -1432,4 +1432,8 @@ export const fil = defineLocale({
   'composer.contextEstimate': '~{tokens} tok',
   'chat.sources.label': "Mga Pinagmulan",
   'chat.sources.title': "Mga sangguniang pinagmulan",
+  'preview.readerMode': "Reader view",
+  'preview.liveView': "Live na pahina",
+  'preview.frameRestrictedNote': "Hinaharangan ng site na ito ang naka-embed na frame; ipinapakita ang reader view.",
+  'sources.empty': "Wala pang nabanggit na source sa mensaheng ito.",
 });

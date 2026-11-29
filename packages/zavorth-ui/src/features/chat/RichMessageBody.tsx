@@ -3,7 +3,12 @@ import { Icon, describeFileType, type FileTypeTone } from '../../icons';
 import { useTranslator } from '../../i18n';
 import type { ChatAttachment } from './types';
 import { MediaLightbox, type MediaLightboxItem } from './MediaLightbox';
-import { matchLeadingCitationGroup } from './citationDirectives';
+import {
+  matchLeadingCitationGroup,
+  normalizeCitationPunctuation,
+  stripRedundantSourcesFooter,
+  type ParsedCitation,
+} from './citationDirectives';
 import { InlineCitationPillGroup, SourcesClusterDrawer } from './SourcesClusterDrawer';
 import { SecretText } from './SecretText';
 
@@ -33,6 +38,7 @@ export interface RichMessageBodyProps {
   readonly onOpenInFiles?: ((filePath: string) => void) | undefined;
   readonly onOpenFileExternal?: ((filePath: string) => void) | undefined;
   readonly onOpenUrl?: ((url: string) => void) | undefined;
+  readonly onOpenSources?: ((sources: readonly ParsedCitation[]) => void) | undefined;
   readonly onOpenExternalUrl?: ((url: string) => void) | undefined;
   readonly resolveFaviconUrl?: ((url: string) => Promise<string | null>) | undefined;
   readonly renderCodeContent?: ((props: RichCodeBlockSlotProps) => React.ReactNode) | undefined;
@@ -893,6 +899,7 @@ const CompactWebMediaGallery: React.FC<{
   readonly onOpenImage: (item: MediaLightboxItem) => void;
 }> = ({ entries, openPreviewLabel, onOpenImage }) => {
   const visible = entries.slice(0, 3);
+  const isBento = visible.length >= 3;
   const extraCount = entries.length > 3 ? entries.length - 3 : 0;
 
   const lightboxGallery: MediaLightboxItem[] = entries.map((entry) => ({
@@ -902,10 +909,9 @@ const CompactWebMediaGallery: React.FC<{
     sourceTitle: safeHttpHost(entry.sourceUrl),
   }));
 
-  const gridClass =
-    visible.length === 2
-      ? 'grid-cols-2 max-w-[440px]'
-      : 'grid-cols-3 max-w-[520px]';
+  const gridClass = isBento
+    ? 'grid-cols-[1.35fr_1fr] max-w-[540px]'
+    : 'grid-cols-2 max-w-[440px]';
 
   return (
     <div
@@ -914,6 +920,7 @@ const CompactWebMediaGallery: React.FC<{
     >
       {visible.map((entry, idx) => {
         const isLastWithMore = idx === visible.length - 1 && extraCount > 0;
+        const tileSpanClass = isBento && idx === 0 ? 'row-span-2 h-[218px]' : isBento ? 'h-[106px]' : 'h-[148px]';
         const item = lightboxGallery[idx]!;
         return (
           <button
@@ -928,7 +935,7 @@ const CompactWebMediaGallery: React.FC<{
             }
             title={entry.alt || openPreviewLabel}
             aria-label={entry.alt || openPreviewLabel}
-            className="group/tile relative h-[132px] w-full overflow-hidden rounded-xl border border-zv-line-subtle/60 bg-zv-sunken/40 cursor-zoom-in"
+            className={`group/tile relative ${tileSpanClass} w-full overflow-hidden rounded-xl border border-zv-line-subtle/60 bg-zv-sunken/40 cursor-zoom-in`}
           >
             <img
               src={entry.src}
@@ -963,6 +970,7 @@ interface InlineRenderContext {
   readonly onOpenInFiles?: ((filePath: string) => void) | undefined;
   readonly onOpenFileExternal?: ((filePath: string) => void) | undefined;
   readonly onOpenUrl?: ((url: string) => void) | undefined;
+  readonly onOpenSources?: ((sources: readonly ParsedCitation[]) => void) | undefined;
   readonly onOpenExternalUrl?: ((url: string) => void) | undefined;
   readonly resolveFaviconUrl?: ((url: string) => Promise<string | null>) | undefined;
   readonly renderWidget?:
@@ -1323,6 +1331,7 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
   onOpenInFiles,
   onOpenFileExternal,
   onOpenUrl,
+  onOpenSources,
   onOpenExternalUrl,
   resolveFaviconUrl,
   renderCodeContent,
@@ -1376,8 +1385,12 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
   };
   const blocks: React.ReactNode[] = [];
 
+  const normalizedContent = hasContent
+    ? stripRedundantSourcesFooter(normalizeCitationPunctuation(content.replace(/\r\n/g, '\n')))
+    : '';
+
   if (hasContent) {
-    const lines = content.replace(/\r\n/g, '\n').split('\n');
+    const lines = normalizedContent.split('\n');
     let i = 0;
     let blockKey = 0;
 
@@ -1772,15 +1785,101 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
           }
         }
 
+        const renderListItemNode = (text: string, itemKey: string) => {
+          const leadingLinked = matchLeadingLinkedMarkdownImage(text.trimStart());
+          if (
+            leadingLinked &&
+            isSafeMediaUrl(leadingLinked.imageUrl) &&
+            isSafeLinkUrl(leadingLinked.sourceUrl)
+          ) {
+            const rest = text.trimStart().slice(leadingLinked.rawLength).trimStart();
+            return (
+              <div className="flex items-start gap-3 my-1">
+                <button
+                  type="button"
+                  data-testid="chat-media-row-thumb"
+                  onClick={() =>
+                    handleOpenImage({
+                      src: leadingLinked.imageUrl,
+                      alt: leadingLinked.alt,
+                      sourceUrl: leadingLinked.sourceUrl,
+                      sourceTitle: safeHttpHost(leadingLinked.sourceUrl),
+                    })
+                  }
+                  title={leadingLinked.alt || openPreviewLabel}
+                  aria-label={leadingLinked.alt || openPreviewLabel}
+                  className="size-[68px] shrink-0 overflow-hidden rounded-xl border border-zv-line-subtle/60 bg-zv-sunken/40 cursor-zoom-in"
+                >
+                  <img
+                    src={leadingLinked.imageUrl}
+                    alt={leadingLinked.alt}
+                    loading="lazy"
+                    className="size-full object-cover block"
+                  />
+                </button>
+                <div className="min-w-0 flex-1">
+                  {renderInlineContent(rest, itemKey, inlineCtx)}
+                </div>
+              </div>
+            );
+          }
+
+          const leadingPlain = matchLeadingMarkdownImage(text.trimStart());
+          if (
+            leadingPlain &&
+            !leadingPlain.url.trim().toLowerCase().startsWith('attachment:') &&
+            isSafeMediaUrl(leadingPlain.url) &&
+            inferMediaKindFromUrl(leadingPlain.url) === 'image'
+          ) {
+            const rest = text.trimStart().slice(leadingPlain.rawLength).trimStart();
+            return (
+              <div className="flex items-start gap-3 my-1">
+                <button
+                  type="button"
+                  data-testid="chat-media-row-thumb"
+                  onClick={() =>
+                    handleOpenImage({
+                      src: leadingPlain.url,
+                      alt: leadingPlain.alt,
+                    })
+                  }
+                  title={leadingPlain.alt || openPreviewLabel}
+                  aria-label={leadingPlain.alt || openPreviewLabel}
+                  className="size-[68px] shrink-0 overflow-hidden rounded-xl border border-zv-line-subtle/60 bg-zv-sunken/40 cursor-zoom-in"
+                >
+                  <img
+                    src={leadingPlain.url}
+                    alt={leadingPlain.alt}
+                    loading="lazy"
+                    className="size-full object-cover block"
+                  />
+                </button>
+                <div className="min-w-0 flex-1">
+                  {renderInlineContent(rest, itemKey, inlineCtx)}
+                </div>
+              </div>
+            );
+          }
+
+          return renderInlineContent(text, itemKey, inlineCtx);
+        };
+
+        const hasMediaRows = listItems.some((item) => {
+          const trimmed = item.text.trimStart();
+          return Boolean(
+            matchLeadingLinkedMarkdownImage(trimmed) || matchLeadingMarkdownImage(trimmed),
+          );
+        });
+
         if (isListOrdered) {
           blocks.push(
             <ol
               key={`${uniquePrefix}-block-${blockKey++}`}
-              className="list-decimal pl-5 my-2 flex flex-col gap-1 text-[13px] leading-relaxed text-zv-primary"
+              className={`${hasMediaRows ? 'list-none pl-0 gap-2.5' : 'list-decimal pl-5 gap-1'} my-2 flex flex-col text-[13px] leading-relaxed text-zv-primary`}
             >
               {listItems.map((item, itemIdx) => (
                 <li key={itemIdx}>
-                  {renderInlineContent(item.text, `${uniquePrefix}-oli-${itemIdx}`, inlineCtx)}
+                  {renderListItemNode(item.text, `${uniquePrefix}-oli-${itemIdx}`)}
                 </li>
               ))}
             </ol>,
@@ -1789,11 +1888,11 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
           blocks.push(
             <ul
               key={`${uniquePrefix}-block-${blockKey++}`}
-              className="list-disc pl-5 my-2 flex flex-col gap-1 text-[13px] leading-relaxed text-zv-primary"
+              className={`${hasMediaRows ? 'list-none pl-0 gap-2.5' : 'list-disc pl-5 gap-1'} my-2 flex flex-col text-[13px] leading-relaxed text-zv-primary`}
             >
               {listItems.map((item, itemIdx) => (
                 <li key={itemIdx}>
-                  {renderInlineContent(item.text, `${uniquePrefix}-uli-${itemIdx}`, inlineCtx)}
+                  {renderListItemNode(item.text, `${uniquePrefix}-uli-${itemIdx}`)}
                 </li>
               ))}
             </ul>,
@@ -1866,8 +1965,9 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
 
       {hasContent && (
         <SourcesClusterDrawer
-          content={content}
+          content={normalizedContent}
           onOpenUrl={onOpenUrl}
+          onOpenSources={onOpenSources}
           resolveFaviconUrl={resolveFaviconUrl}
         />
       )}

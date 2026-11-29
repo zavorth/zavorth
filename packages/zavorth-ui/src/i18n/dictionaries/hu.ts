@@ -1432,4 +1432,8 @@ export const hu = defineLocale({
   'composer.contextEstimate': '~{tokens} tok',
   'chat.sources.label': "Források",
   'chat.sources.title': "Hivatkozott források",
+  'preview.readerMode': "Olvasónézet",
+  'preview.liveView': "Élő oldal",
+  'preview.frameRestrictedNote': "Ez az oldal tiltja a beágyazást; kinyert olvasónézet látható.",
+  'sources.empty': "Még nincs hivatkozott forrás ebben az üzenetben.",
 });

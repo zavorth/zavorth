@@ -17,10 +17,14 @@ import {
   IconChevronDown,
   IconActivity,
   IconTrash,
+  IconFileText,
+  IconBook,
 } from '@tabler/icons-react';
 import { FilesPane } from './FilesPane';
 import { ChangesPane } from './ChangesPane';
 import { WatchesPane } from './WatchesPane';
+import { BrowserReaderView } from './BrowserReaderView';
+import { SourcesRightPane } from './SourcesRightPane';
 import { $watchesList } from '@/core/watches/watchesStore';
 import { useTranslator } from '@zavorth/ui';
 import { TerminalPane } from './TerminalPane';
@@ -37,11 +41,15 @@ import {
   openUrlExternally,
   useFaviconUrl,
 } from '@/core/workspace/surfaceNavigationStore';
-import type { DevServerCandidate } from '../../../../electron/bridge/IpcContracts';
+import type {
+  BrowserReaderResult,
+  DevServerCandidate,
+} from '../../../../electron/bridge/IpcContracts';
 
 export type RightRailTab =
   | 'feed'
   | 'browser'
+  | 'sources'
   | 'files'
   | 'changes'
   | 'terminal'
@@ -66,7 +74,16 @@ export interface DevPreviewPaneProps {
 
 function normalizeTab(
   tab: RightRailTab,
-): 'browser' | 'files' | 'changes' | 'terminal' | 'studio' | 'session' | 'watches' | 'widget' {
+):
+  | 'browser'
+  | 'sources'
+  | 'files'
+  | 'changes'
+  | 'terminal'
+  | 'studio'
+  | 'session'
+  | 'watches'
+  | 'widget' {
   if (tab === 'feed') return 'browser';
   return tab;
 }
@@ -153,6 +170,10 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
   const [isScanningServers, setIsScanningServers] = useState(false);
   const [consoleLogs, setConsoleLogs] = useState<readonly BrowserConsoleEntry[]>([]);
   const [isConsoleOpen, setIsConsoleOpen] = useState(false);
+  const [browserMode, setBrowserMode] = useState<'auto' | 'reader' | 'live'>('auto');
+  const [readerData, setReaderData] = useState<BrowserReaderResult | null>(null);
+  const [isLoadingReader, setIsLoadingReader] = useState(false);
+  const [webviewLoadFailed, setWebviewLoadFailed] = useState(false);
   const activeFaviconUrl = useFaviconUrl(activeUrl);
   const webviewRef = useRef<ElectronWebviewElement | null>(null);
   const logSeqRef = useRef(0);
@@ -161,6 +182,8 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
     if (!requestedTargetUrl) return;
     setUrl(requestedTargetUrl);
     setActiveUrl(requestedTargetUrl);
+    setBrowserMode('auto');
+    setWebviewLoadFailed(false);
     setReloadNonce((prev) => prev + 1);
   }, [requestedTargetUrl, requestedNavigationNonce]);
 
@@ -225,6 +248,9 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
       if (event.errorCode === -3) return;
       const targetUrl = event.validatedURL || activeUrl;
       const desc = event.errorDescription || 'Failed to load URL';
+      if (event.isMainFrame !== false) {
+        setWebviewLoadFailed(true);
+      }
       appendConsoleLog({
         level: 'error',
         message: `Load failed (${event.errorCode}): ${desc}`,
@@ -232,15 +258,51 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
       });
     };
 
+    const handleDidStartLoading: EventListener = () => {
+      setWebviewLoadFailed(false);
+    };
+
     webview.addEventListener('console-message', handleConsoleMessage);
     webview.addEventListener('did-fail-load', handleDidFailLoad);
+    webview.addEventListener('did-start-loading', handleDidStartLoading);
     return () => {
       webview.removeEventListener('console-message', handleConsoleMessage);
       webview.removeEventListener('did-fail-load', handleDidFailLoad);
+      webview.removeEventListener('did-start-loading', handleDidStartLoading);
     };
   }, [isActive, activeUrl, appendConsoleLog]);
 
   const isLocal = isLocalAddress(activeUrl);
+
+  useEffect(() => {
+    if (!isActive || isLocal) {
+      setReaderData(null);
+      setIsLoadingReader(false);
+      return;
+    }
+    let cancelled = false;
+    setIsLoadingReader(true);
+    void desktopBridge
+      .fetchBrowserReader(activeUrl)
+      .then((result) => {
+        if (!cancelled) {
+          setReaderData(result);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setReaderData(null);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsLoadingReader(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isActive, isLocal, activeUrl, reloadNonce]);
   const errorCount = consoleLogs.filter((entry) => entry.level === 'error').length;
   const warnCount = consoleLogs.filter((entry) => entry.level === 'warn').length;
   const issueCount = errorCount + warnCount;
@@ -254,12 +316,29 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
     }
     setUrl(target);
     setActiveUrl(target);
+    setBrowserMode('auto');
+    setWebviewLoadFailed(false);
     appendConsoleLog({
       level: 'info',
       message: `Navigated to ${target}`,
       source: target,
     });
   };
+
+  const navigateReaderLink = (nextUrl: string) => {
+    setUrl(nextUrl);
+    setActiveUrl(nextUrl);
+    setBrowserMode('auto');
+    setWebviewLoadFailed(false);
+  };
+
+  const shouldRenderReader =
+    !isLocal &&
+    (browserMode === 'reader' ||
+      (browserMode === 'auto' &&
+        (desktopBridge.isElectron
+          ? webviewLoadFailed
+          : Boolean(readerData && (readerData.frameBlocked || !readerData.ok)))));
 
   const handleReload = () => {
     if (desktopBridge.isElectron && webviewRef.current?.reload) {
@@ -321,6 +400,27 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
           </button>
         </form>
 
+        {!isLocal && (
+          <button
+            type="button"
+            data-testid="browser-reader-toggle-btn"
+            onClick={() =>
+              setBrowserMode((prev) =>
+                prev === 'reader' || shouldRenderReader ? 'live' : 'reader',
+              )
+            }
+            className={`size-6 flex items-center justify-center rounded-md border transition-colors cursor-pointer shrink-0 ${
+              shouldRenderReader
+                ? 'bg-zv-raised text-zv-primary border-zv-line'
+                : 'bg-transparent text-zv-muted border-transparent hover:bg-zv-hover hover:text-zv-primary'
+            }`}
+            title={shouldRenderReader ? t('preview.liveView') : t('preview.readerMode')}
+            aria-label={shouldRenderReader ? t('preview.liveView') : t('preview.readerMode')}
+          >
+            <IconFileText size={13} />
+          </button>
+        )}
+
         {(isLocal || isConsoleOpen || issueCount > 0) && (
           <button
             type="button"
@@ -359,41 +459,42 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
           />
         )}
 
-        {desktopBridge.isElectron ? (
+        {shouldRenderReader ? (
+          <BrowserReaderView
+            url={activeUrl}
+            readerData={readerData}
+            isLoading={isLoadingReader}
+            canRetryLive={desktopBridge.isElectron || !readerData?.frameBlocked}
+            onNavigateUrl={navigateReaderLink}
+            onSwitchToLive={() => {
+              setWebviewLoadFailed(false);
+              setBrowserMode('live');
+            }}
+          />
+        ) : desktopBridge.isElectron ? (
           React.createElement('webview', {
             ref: webviewRef,
             src: activeUrl,
             style: { width: '100%', height: '100%', border: 'none' },
             allowpopups: 'true',
           })
+        ) : !isLocal && isLoadingReader && browserMode === 'auto' ? (
+          <BrowserReaderView
+            url={activeUrl}
+            readerData={null}
+            isLoading={true}
+            canRetryLive={false}
+            onNavigateUrl={navigateReaderLink}
+            onSwitchToLive={() => setBrowserMode('live')}
+          />
         ) : (
-          <div className="flex-1 flex flex-col min-h-0 bg-zv-canvas">
-            {!isLocal && (
-              <div
-                data-testid="browser-web-embed-notice"
-                className="px-3 py-1.5 bg-zv-sunken/70 border-b border-zv-line-subtle flex items-center justify-between gap-2 text-[11px] text-zv-muted shrink-0"
-              >
-                <span className="truncate font-mono">{activeUrl}</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    void openUrlExternally(activeUrl);
-                  }}
-                  className="inline-flex items-center gap-1 rounded-md border border-zv-line bg-zv-raised px-2 py-0.5 text-[11px] text-zv-primary hover:bg-zv-hover transition-colors shrink-0 cursor-pointer"
-                >
-                  <span>{t('workspace.openInExternalBrowser')}</span>
-                  <IconExternalLink size={11} />
-                </button>
-              </div>
-            )}
-            <iframe
-              key={reloadNonce}
-              src={activeUrl}
-              title="Dev Preview"
-              sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
-              className="w-full flex-1 border-none bg-zv-canvas"
-            />
-          </div>
+          <iframe
+            key={reloadNonce}
+            src={activeUrl}
+            title="Dev Preview"
+            sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+            className="w-full h-full border-none bg-zv-canvas"
+          />
         )}
       </div>
 
@@ -540,6 +641,8 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
         return { label: t('common.files'), icon: <IconFolder size={14} stroke={1.4} className="text-zv-secondary" /> };
       case 'browser':
         return { label: 'Browser', icon: <IconWorld size={14} stroke={1.4} className="text-zv-secondary" /> };
+      case 'sources':
+        return { label: t('chat.sources.label'), icon: <IconBook size={14} stroke={1.4} className="text-zv-secondary" /> };
       case 'changes':
         return { label: 'Changes', icon: <IconGitBranch size={14} stroke={1.4} className="text-zv-secondary" /> };
       case 'session':
@@ -562,6 +665,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
     { id: 'terminal', label: t('common.terminal'), icon: <IconTerminal size={13} stroke={1.4} /> },
     { id: 'files', label: t('common.files'), icon: <IconFolder size={13} stroke={1.4} /> },
     { id: 'browser', label: 'Browser', icon: <IconWorld size={13} stroke={1.4} /> },
+    { id: 'sources', label: t('chat.sources.label'), icon: <IconBook size={13} stroke={1.4} /> },
     { id: 'changes', label: 'Changes', icon: <IconGitBranch size={13} stroke={1.4} /> },
     { id: 'session', label: t('common.session'), icon: <IconLayoutSidebar size={13} stroke={1.4} /> },
     { id: 'studio', label: t('common.studio'), icon: <IconCode size={13} stroke={1.4} /> },
@@ -593,6 +697,8 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
         return <ChangesPane />;
       case 'browser':
         return <RealBrowserView isActive={true} isDraggingShield={isDraggingParent} />;
+      case 'sources':
+        return <SourcesRightPane />;
       case 'terminal':
         return <TerminalPane isVisible={true} />;
       case 'studio':

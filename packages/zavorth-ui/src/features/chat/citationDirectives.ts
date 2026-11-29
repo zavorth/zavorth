@@ -7,6 +7,42 @@ export interface ParsedCitation {
   readonly snippet?: string | undefined;
 }
 
+export interface DomainBadgeDescriptor {
+  readonly initials: string;
+  readonly toneClass: string;
+}
+
+const DOMAIN_BADGE_TONES: readonly string[] = [
+  'bg-zv-accent-soft text-zv-accent border-zv-line-subtle',
+  'bg-zv-success-soft text-zv-success border-zv-line-subtle',
+  'bg-zv-warning-soft text-zv-warning border-zv-line-subtle',
+  'bg-zv-info-soft text-zv-info border-zv-line-subtle',
+  'bg-zv-raised text-zv-primary border-zv-line-subtle',
+];
+
+/**
+ * Computes a deterministic initials monogram and semantic theme-token badge
+ * class for any domain so source icons never fall back to a plain gray globe.
+ */
+export function getDomainBadgeDescriptor(domainOrHost: string): DomainBadgeDescriptor {
+  const clean =
+    String(domainOrHost || 'web')
+      .trim()
+      .toLowerCase()
+      .replace(/^www\./, '') || 'web';
+
+  let hash = 0;
+  for (let i = 0; i < clean.length; i += 1) {
+    hash = (hash << 5) - hash + clean.charCodeAt(i);
+    hash |= 0;
+  }
+
+  const root = clean.split('.')[0] || 'w';
+  const initials = root.slice(0, 1).toUpperCase();
+  const toneClass = DOMAIN_BADGE_TONES[Math.abs(hash) % DOMAIN_BADGE_TONES.length]!;
+  return { initials, toneClass };
+}
+
 const CITATION_DIRECTIVE_GLOBAL_RE = /::citation\{([^}]+)\}/gi;
 const LEADING_CITATION_RE = /^::citation\{([^}]+)\}/i;
 const ATTR_PAIR_RE = /([a-zA-Z0-9_-]+)=(?:"([^"]*)"|'([^']*)'|(\S+))/g;
@@ -126,4 +162,46 @@ export function extractCitationsFromText(text: string): ParsedCitation[] {
   }
 
   return Array.from(byUrl.values());
+}
+
+/**
+ * Normalizes LLM-emitted spaces and trailing punctuation around citation pills
+ * (`text ::citation{...}.` -> `text. ::citation{...}`) so prose punctuation
+ * stays attached cleanly to the sentence instead of floating after the pill.
+ */
+export function normalizeCitationPunctuation(text: string): string {
+  if (!text || !text.includes('::citation{')) {
+    return text;
+  }
+  return text.replace(
+    /[ \t]+((?:::citation\{[^}]+\}(?:[ \t,;]*))+)([.,;:!?])/g,
+    (_m, group: string, punct: string) => `${punct} ${group.trimEnd()}`,
+  );
+}
+
+const MANUAL_SOURCES_FOOTER_RE =
+  /^\s*(?:\*\*|__)?(?:fontes|sources|refer[êe]ncias|references)(?:\*\*|__)?\s*:\s*(?:\*\*|__)?\s*(?:\[[^\]]+\]\(https?:\/\/[^)]+\)(?:\s*[·•,|/]\s*)?)+\s*$/i;
+
+/**
+ * Strips redundant trailing `Sources: [A](...) · [B](...)` lines when inline
+ * `::citation{...}` directives already populate `SourcesClusterDrawer`.
+ */
+export function stripRedundantSourcesFooter(text: string): string {
+  if (!text || !text.includes('::citation{')) {
+    return text;
+  }
+  const lines = text.replace(/\r\n/g, '\n').split('\n');
+  while (lines.length > 0) {
+    const last = (lines[lines.length - 1] ?? '').trim();
+    if (!last) {
+      lines.pop();
+      continue;
+    }
+    if (MANUAL_SOURCES_FOOTER_RE.test(last)) {
+      lines.pop();
+      continue;
+    }
+    break;
+  }
+  return lines.join('\n');
 }

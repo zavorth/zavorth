@@ -1432,4 +1432,8 @@ export const cs = defineLocale({
   'composer.contextEstimate': '~{tokens} tok',
   'chat.sources.label': "Zdroje",
   'chat.sources.title': "Použité zdroje",
+  'preview.readerMode': "Režim čtečky",
+  'preview.liveView': "Živá stránka",
+  'preview.frameRestrictedNote': "Tento web blokuje vnořené rámy; zobrazuje se extrahovaná čtečka.",
+  'sources.empty': "V aktuální zprávě zatím nejsou žádné citované zdroje.",
 });

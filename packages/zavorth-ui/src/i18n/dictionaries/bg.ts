@@ -1432,4 +1432,8 @@ export const bg = defineLocale({
   'composer.contextEstimate': '~{tokens} ток.',
   'chat.sources.label': "Източници",
   'chat.sources.title': "Цитирани източници",
+  'preview.readerMode': "Изглед за четене",
+  'preview.liveView': "Жива страница",
+  'preview.frameRestrictedNote': "Този сайт блокира вградени рамки; показва се изглед за четене.",
+  'sources.empty': "Все още няма цитирани източници в текущото съобщение.",
 });

@@ -1433,4 +1433,8 @@ export const vi = defineLocale({
   'composer.contextEstimate': '~{tokens} tok',
   'chat.sources.label': "Nguồn",
   'chat.sources.title': "Nguồn tham khảo",
+  'preview.readerMode': "Chế độ đọc",
+  'preview.liveView': "Trang trực tiếp",
+  'preview.frameRestrictedNote': "Trang này chặn nhúng khung; đang hiển thị chế độ đọc trích xuất.",
+  'sources.empty': "Chưa có nguồn trích dẫn nào trong tin nhắn này.",
 });

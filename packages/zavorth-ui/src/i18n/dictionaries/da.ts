@@ -1432,4 +1432,8 @@ export const da = defineLocale({
   'composer.contextEstimate': '~{tokens} tok',
   'chat.sources.label': "Kilder",
   'chat.sources.title': "Refererede kilder",
+  'preview.readerMode': "Læsevisning",
+  'preview.liveView': "Liveside",
+  'preview.frameRestrictedNote': "Dette websted blokerer indlejrede rammer; viser læsevisning.",
+  'sources.empty': "Ingen citerede kilder i denne besked endnu.",
 });

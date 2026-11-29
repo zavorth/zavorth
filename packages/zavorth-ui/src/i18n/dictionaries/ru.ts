@@ -1432,4 +1432,8 @@ export const ru = defineLocale({
   'composer.contextEstimate': '~{tokens} ток.',
   'chat.sources.label': "Источники",
   'chat.sources.title': "Использованные источники",
+  'preview.readerMode': "Режим чтения",
+  'preview.liveView': "Живая страница",
+  'preview.frameRestrictedNote': "Сайт запрещает встраивание во фрейм; показан режим чтения.",
+  'sources.empty': "В этом сообщении пока нет цитируемых источников.",
 });

@@ -1433,4 +1433,8 @@ export const uk = defineLocale({
   'composer.contextEstimate': '~{tokens} ток.',
   'chat.sources.label': "Джерела",
   'chat.sources.title': "Використані джерела",
+  'preview.readerMode': "Режим читання",
+  'preview.liveView': "Жива сторінка",
+  'preview.frameRestrictedNote': "Цей сайт блокує вбудовані фрейми; показано режим читання.",
+  'sources.empty': "У цьому повідомленні ще немає цитованих джерел.",
 });

@@ -1432,4 +1432,8 @@ export const fa = defineLocale({
   'composer.contextEstimate': '~{tokens} توکن',
   'chat.sources.label': "منابع",
   'chat.sources.title': "منابع ارجاع‌شده",
+  'preview.readerMode': "نمای مطالعه",
+  'preview.liveView': "صفحه زنده",
+  'preview.frameRestrictedNote': "این سایت نمایش در فریم را مسدود کرده است؛ نمای مطالعه نمایش داده می‌شود.",
+  'sources.empty': "هنوز منبعی در این پیام ذکر نشده است.",
 });

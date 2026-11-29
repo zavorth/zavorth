@@ -43,6 +43,7 @@ import {
   type WindowActiveTasksPayload,
   type ShellOpenPathResult,
   type FaviconResolveResult,
+  type BrowserReaderResult,
 } from '../../../electron/bridge/IpcContracts.js';
 
 /** Raised when renderer code invokes an Electron IPC operation outside Electron. */
@@ -171,6 +172,7 @@ export interface DesktopBridge {
   readonly openFileExternal: (filePath: string) => Promise<ShellOpenPathResult>;
   readonly openExternalUrl: (url: string) => Promise<ShellOpenPathResult>;
   readonly resolveFavicon: (urlOrOrigin: string) => Promise<FaviconResolveResult>;
+  readonly fetchBrowserReader: (url: string) => Promise<BrowserReaderResult>;
 }
 
 function getPreloadApi(): DesktopPreloadApi | null {
@@ -806,6 +808,67 @@ class SovereignDesktopBridge implements DesktopBridge {
       return result ?? { ok: false, origin: parsed.origin, dataUrl: null };
     }
     return { ok: false, origin: parsed.origin, dataUrl: null };
+  }
+
+  async fetchBrowserReader(url: string): Promise<BrowserReaderResult> {
+    const trimmed = String(url ?? '').trim();
+    if (!trimmed) {
+      return {
+        ok: false,
+        url: trimmed,
+        finalUrl: trimmed,
+        host: '',
+        statusCode: 0,
+        frameBlocked: false,
+        title: 'Invalid URL',
+        paragraphs: [],
+        links: [],
+        error: 'Empty URL',
+      };
+    }
+
+    if (this.isElectron) {
+      const result = await this.ipcInvoke<BrowserReaderResult, { url: string }>(
+        IPC_CHANNELS.BROWSER_FETCH_READER,
+        { url: trimmed },
+      );
+      if (result) return result;
+    }
+
+    if (typeof fetch === 'function') {
+      try {
+        const res = await fetch(`/api/browser/reader?url=${encodeURIComponent(trimmed)}`);
+        if (res.ok) {
+          return (await res.json()) as BrowserReaderResult;
+        }
+      } catch (err: unknown) {
+        return {
+          ok: false,
+          url: trimmed,
+          finalUrl: trimmed,
+          host: '',
+          statusCode: 0,
+          frameBlocked: false,
+          title: trimmed,
+          paragraphs: [],
+          links: [],
+          error: err instanceof Error ? err.message : String(err),
+        };
+      }
+    }
+
+    return {
+      ok: false,
+      url: trimmed,
+      finalUrl: trimmed,
+      host: '',
+      statusCode: 0,
+      frameBlocked: false,
+      title: trimmed,
+      paragraphs: [],
+      links: [],
+      error: 'Reader service unavailable',
+    };
   }
 }
 

@@ -1432,4 +1432,8 @@ export const id = defineLocale({
   'composer.contextEstimate': '~{tokens} tok',
   'chat.sources.label': "Sumber",
   'chat.sources.title': "Sumber rujukan",
+  'preview.readerMode': "Tampilan baca",
+  'preview.liveView': "Halaman langsung",
+  'preview.frameRestrictedNote': "Situs ini memblokir frame sematan; menampilkan tampilan baca.",
+  'sources.empty': "Belum ada sumber yang dikutip di pesan ini.",
 });

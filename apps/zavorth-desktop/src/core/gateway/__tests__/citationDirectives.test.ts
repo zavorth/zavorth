@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   extractCitationsFromText,
+  getDomainBadgeDescriptor,
   matchLeadingCitationGroup,
+  normalizeCitationPunctuation,
+  stripRedundantSourcesFooter,
 } from '../../../../../../packages/zavorth-ui/src/features/chat/citationDirectives';
 
 describe('citationDirectives', () => {
@@ -31,5 +34,26 @@ describe('citationDirectives', () => {
     const sources = extractCitationsFromText(text);
     expect(sources).toHaveLength(2);
     expect(sources.map((s) => s.title)).toEqual(['Apple Support', 'GSMArena']);
+  });
+
+  it('pulls sentence punctuation before ::citation pills and strips redundant Fontes footers', () => {
+    const raw = [
+      'Baseado no Android ::citation{url="https://gadgets360.com/a" title="Gadgets 360"} ::citation{url="https://cape.co/b" title="Cape"}.',
+      '',
+      '**Fontes:** [Gadgets 360](https://gadgets360.com/a) · [Cape](https://cape.co/b)',
+    ].join('\n');
+
+    const normalized = stripRedundantSourcesFooter(normalizeCitationPunctuation(raw));
+    expect(normalized).toBe(
+      'Baseado no Android. ::citation{url="https://gadgets360.com/a" title="Gadgets 360"} ::citation{url="https://cape.co/b" title="Cape"}',
+    );
+  });
+
+  it('builds deterministic monogram badges for domains', () => {
+    const apple = getDomainBadgeDescriptor('www.apple.com');
+    const cape = getDomainBadgeDescriptor('cape.co');
+    expect(apple.initials).toBe('A');
+    expect(cape.initials).toBe('C');
+    expect(apple.toneClass).toContain('border-zv-line-subtle');
   });
 });

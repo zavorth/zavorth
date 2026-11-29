@@ -1432,4 +1432,8 @@ export const ko = defineLocale({
   'composer.contextEstimate': '~{tokens} 토큰',
   'chat.sources.label': "출처",
   'chat.sources.title': "참조된 출처",
+  'preview.readerMode': "읽기 모드",
+  'preview.liveView': "실시간 페이지",
+  'preview.frameRestrictedNote': "이 사이트는 프레임 임베드를 차단하여 추출된 읽기 보기를 표시합니다.",
+  'sources.empty': "현재 메시지에 인용된 출처가 아직 없습니다.",
 });

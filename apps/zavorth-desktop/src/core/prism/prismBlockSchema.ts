@@ -8,6 +8,14 @@ export interface PrismRadioOption {
   readonly label: string;
 }
 
+export interface PrismMediaImageItem {
+  readonly src: string;
+  readonly alt?: string;
+  readonly title?: string;
+  readonly sourceUrl?: string;
+  readonly sourceTitle?: string;
+}
+
 export type PrismBlockNode =
   | { readonly type: 'heading'; readonly text: string; readonly subtitle?: string }
   | { readonly type: 'text'; readonly content: string; readonly tone?: 'primary' | 'muted' }
@@ -83,6 +91,19 @@ export type PrismBlockNode =
       readonly title?: string;
       readonly sourceUrl?: string;
       readonly sourceTitle?: string;
+    }
+  | {
+      readonly type: 'media-row';
+      readonly src: string;
+      readonly alt?: string;
+      readonly title: string;
+      readonly subtitle?: string;
+      readonly sourceUrl?: string;
+      readonly sourceTitle?: string;
+    }
+  | {
+      readonly type: 'media-gallery';
+      readonly items: readonly PrismMediaImageItem[];
     };
 
 export interface PrismBlockTreeDocument {
@@ -319,6 +340,63 @@ function parseBlockNode(
         sourceUrl: validatedSourceUrl,
         sourceTitle: asTrimmedString(raw.sourceTitle) ?? asTrimmedString(raw.source_title),
       };
+    }
+    case 'media-row': {
+      const src = asTrimmedString(raw.src) ?? asTrimmedString(raw.imageUrl) ?? asTrimmedString(raw.url);
+      const title = asTrimmedString(raw.title) ?? asTrimmedString(raw.label);
+      if (!src || !title) return null;
+      const sourceUrl = asTrimmedString(raw.sourceUrl) ?? asTrimmedString(raw.source_url);
+      let validatedSourceUrl: string | undefined;
+      if (sourceUrl) {
+        try {
+          const parsed = new URL(sourceUrl);
+          if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+            validatedSourceUrl = parsed.toString();
+          }
+        } catch {
+          validatedSourceUrl = undefined;
+        }
+      }
+      return {
+        type: 'media-row',
+        src,
+        alt: asTrimmedString(raw.alt) ?? title,
+        title,
+        subtitle: asTrimmedString(raw.subtitle) ?? asTrimmedString(raw.description),
+        sourceUrl: validatedSourceUrl,
+        sourceTitle: asTrimmedString(raw.sourceTitle) ?? asTrimmedString(raw.source_title),
+      };
+    }
+    case 'media-gallery': {
+      const rawItems = Array.isArray(raw.items) ? raw.items : [];
+      const items: PrismMediaImageItem[] = [];
+      for (const entry of rawItems) {
+        if (!isRecord(entry)) continue;
+        const src = asTrimmedString(entry.src) ?? asTrimmedString(entry.imageUrl) ?? asTrimmedString(entry.url);
+        if (!src) continue;
+        const sourceUrl = asTrimmedString(entry.sourceUrl) ?? asTrimmedString(entry.source_url);
+        let validatedSourceUrl: string | undefined;
+        if (sourceUrl) {
+          try {
+            const parsed = new URL(sourceUrl);
+            if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+              validatedSourceUrl = parsed.toString();
+            }
+          } catch {
+            validatedSourceUrl = undefined;
+          }
+        }
+        items.push({
+          src,
+          alt: asTrimmedString(entry.alt) ?? asTrimmedString(entry.title),
+          title: asTrimmedString(entry.title) ?? asTrimmedString(entry.caption),
+          sourceUrl: validatedSourceUrl,
+          sourceTitle: asTrimmedString(entry.sourceTitle) ?? asTrimmedString(entry.source_title),
+        });
+        if (items.length >= 12) break;
+      }
+      if (items.length === 0) return null;
+      return { type: 'media-gallery', items };
     }
     default:
       return null;

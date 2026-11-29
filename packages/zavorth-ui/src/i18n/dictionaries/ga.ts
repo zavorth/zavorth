@@ -1432,4 +1432,8 @@ export const ga = defineLocale({
   'composer.contextEstimate': '~{tokens} tok',
   'chat.sources.label': "Foinsí",
   'chat.sources.title': "Foinsí tagartha",
+  'preview.readerMode': "Amharc léitheora",
+  'preview.liveView': "Leathanach beo",
+  'preview.frameRestrictedNote': "Cuireann an suíomh seo cosc ar fhrámaí leabaithe; amharc léitheora á thaispeáint.",
+  'sources.empty': "Gan aon fhoinsí luaite sa teachtaireacht seo fós.",
 });

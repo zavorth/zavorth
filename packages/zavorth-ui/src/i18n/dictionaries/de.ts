@@ -1432,4 +1432,8 @@ export const de = defineLocale({
   'composer.contextEstimate': '~{tokens} Tok',
   'chat.sources.label': "Quellen",
   'chat.sources.title': "Referenzierte Quellen",
+  'preview.readerMode': "Leseansicht",
+  'preview.liveView': "Live-Seite",
+  'preview.frameRestrictedNote': "Diese Website blockiert eingebettete Frames; Leseansicht wird angezeigt.",
+  'sources.empty': "Noch keine zitierten Quellen in dieser Nachricht.",
 });

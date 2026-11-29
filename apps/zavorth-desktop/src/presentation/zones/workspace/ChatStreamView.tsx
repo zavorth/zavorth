@@ -86,6 +86,7 @@ import {
   openMediaLightbox,
   openUrlExternally,
   openUrlInEmbeddedBrowser,
+  openSourcesInRightRail,
   resolveFaviconDataUrl,
 } from '../../../core/workspace/surfaceNavigationStore';
 
@@ -1613,6 +1614,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                               onOpenInFiles={handleOpenInFiles}
                               onOpenFileExternal={handleOpenFileExternal}
                               onOpenUrl={handleOpenUrlInApp}
+                              onOpenSources={openSourcesInRightRail}
                               onOpenExternalUrl={handleOpenUrlExternal}
                               resolveFaviconUrl={resolveFaviconDataUrl}
                               onWidgetIntent={onReplyText}

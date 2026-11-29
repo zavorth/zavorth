@@ -4,6 +4,7 @@ import {
   RichMessageBody,
   type ChatAttachment,
   type MediaLightboxItem,
+  type ParsedCitation,
   type RichCodeBlockSlotProps,
   type RichWidgetSpecPayload,
 } from '@zavorth/ui/features/chat';
@@ -21,6 +22,7 @@ export interface MarkdownRendererProps {
   readonly onOpenInFiles?: ((filePath: string) => void) | undefined;
   readonly onOpenFileExternal?: ((filePath: string) => void) | undefined;
   readonly onOpenUrl?: ((url: string) => void) | undefined;
+  readonly onOpenSources?: ((sources: readonly ParsedCitation[]) => void) | undefined;
   readonly onOpenExternalUrl?: ((url: string) => void) | undefined;
   readonly resolveFaviconUrl?: ((url: string) => Promise<string | null>) | undefined;
   readonly onWidgetIntent?: ((prompt: string) => void) | undefined;
@@ -36,6 +38,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
   onOpenInFiles,
   onOpenFileExternal,
   onOpenUrl,
+  onOpenSources,
   onOpenExternalUrl,
   resolveFaviconUrl,
   onWidgetIntent,
@@ -96,6 +99,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
       onOpenInFiles={onOpenInFiles}
       onOpenFileExternal={onOpenFileExternal}
       onOpenUrl={onOpenUrl}
+      onOpenSources={onOpenSources}
       onOpenExternalUrl={onOpenExternalUrl}
       resolveFaviconUrl={resolveFaviconUrl}
       renderCodeContent={handleRenderCodeContent}

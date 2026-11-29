@@ -1432,4 +1432,8 @@ export const ja = defineLocale({
   'composer.contextEstimate': '~{tokens} トークン',
   'chat.sources.label': "ソース",
   'chat.sources.title': "参照されたソース",
+  'preview.readerMode': "リーダー表示",
+  'preview.liveView': "ライブページ",
+  'preview.frameRestrictedNote': "このサイトは埋め込み表示をブロックしているため、リーダー表示に切り替えています。",
+  'sources.empty': "このメッセージにはまだ引用ソースがありません。",
 });

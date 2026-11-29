@@ -73,7 +73,9 @@ import {
   type HarnessProviderSummary,
   type HarnessProviderSavePayload,
   type HarnessProviderTestResult,
+  type BrowserReaderResult,
 } from './IpcContracts.js';
+import { fetchBrowserReaderPage } from './WebReaderExtractor.js';
 import { getGatewayClient, getGatewayConnectionMetadata } from './gateway/GatewayIpcBridge.js';
 import { resolveGatewayConnectionProfile, gatewayHttpBaseUrl } from './gateway/ConnectionProfile.js';
 import { usesWindowControlsOverlay } from './WindowChrome.js';
@@ -1288,6 +1290,13 @@ export function registerSystemBridge(
     } finally {
       clearTimeout(timeout);
     }
+  };
+
+  const handleBrowserFetchReader = async (
+    _event: Electron.IpcMainInvokeEvent,
+    payload: { url?: string },
+  ): Promise<BrowserReaderResult> => {
+    return fetchBrowserReaderPage(String(payload?.url ?? '').trim());
   };
 
   const IGNORED_TREE_DIRS = new Set([
@@ -2895,6 +2904,7 @@ export function registerSystemBridge(
   registerHandler(IPC_CHANNELS.SHELL_OPEN_PATH, handleShellOpenPath);
   registerHandler(IPC_CHANNELS.SHELL_OPEN_EXTERNAL, handleShellOpenExternal);
   registerHandler(IPC_CHANNELS.FAVICON_RESOLVE, handleFaviconResolve);
+  registerHandler(IPC_CHANNELS.BROWSER_FETCH_READER, handleBrowserFetchReader);
 
   return () => {
     windowActiveTasksMap.delete(mainWindow);

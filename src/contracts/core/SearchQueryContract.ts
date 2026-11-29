@@ -54,6 +54,7 @@ export interface SearchExtractedContent {
   excerpt?: string | null;
   publishedAt?: string | null;
   imageUrl?: string | null;
+  imageUrls?: string[] | null;
   faviconUrl?: string | null;
   error?: string | null;
 }

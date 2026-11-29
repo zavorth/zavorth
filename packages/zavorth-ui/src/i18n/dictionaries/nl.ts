@@ -1433,4 +1433,8 @@ export const nl = defineLocale({
   'composer.contextEstimate': '~{tokens} tok',
   'chat.sources.label': "Bronnen",
   'chat.sources.title': "Geraadpleegde bronnen",
+  'preview.readerMode': "Leesweergave",
+  'preview.liveView': "Live pagina",
+  'preview.frameRestrictedNote': "Deze site blokkeert ingesloten frames; leesweergave wordt getoond.",
+  'sources.empty': "Nog geen geciteerde bronnen in dit bericht.",
 });

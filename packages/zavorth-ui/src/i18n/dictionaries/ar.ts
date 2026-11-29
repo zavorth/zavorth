@@ -1432,4 +1432,8 @@ export const ar = defineLocale({
   'composer.contextEstimate': '~{tokens} رمز',
   'chat.sources.label': "المصادر",
   'chat.sources.title': "المصادر المرجعية",
+  'preview.readerMode': "وضع القراءة",
+  'preview.liveView': "الصفحة الحية",
+  'preview.frameRestrictedNote': "يحظر هذا الموقع التضمين في المتصفح؛ يتم عرض نسخة القراءة المستخرجة.",
+  'sources.empty': "لا توجد مصادر مستشهد بها في هذه الرسالة بعد.",
 });

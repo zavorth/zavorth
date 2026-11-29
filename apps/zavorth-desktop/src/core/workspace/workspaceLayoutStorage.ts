@@ -38,6 +38,7 @@ const VALID_TABS: readonly RightRailTab[] = [
   'terminal',
   'files',
   'browser',
+  'sources',
   'changes',
   'session',
   'studio',
