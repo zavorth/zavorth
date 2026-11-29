@@ -10,7 +10,6 @@ import type {
 import {
   PolicyBackedAuthorizationAdapter,
   PolicyBackedAuthorizationAdapterError,
-  createDefaultPolicyBrokerAuthority,
   type PolicyBackedAuthorizationAdapterDependencies,
   type PolicyBrokerAuthority,
 } from '../../../src/domain/security/PolicyBackedAuthorizationAdapter.js';

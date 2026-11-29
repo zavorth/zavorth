@@ -70,7 +70,6 @@ import type { TaskManager } from '../../../../../domain/execution/orchestrator/T
 import type { PermissionService } from '../../../../../../src/domain/security/application/services/PermissionService.js';
 import type { LiveChannelGatewayContract } from '../../../../../contracts/core/PlatformContract.js';
 import type { ZavorthControlEchoRouteService, ZavorthControlEchoRouteDeps } from '../../../../execution/application/ZavorthControlToolRuntimeRouteService.js';
-import { providerKeys, auditKey, toolKeys, connectorCredentials, vaultKey, secrets } from '@zavorth/config/credentials';
 
 type RuntimeAwareChannelGateway = LiveChannelGatewayContract;
 export interface ZavorthControlFacadeCompat {

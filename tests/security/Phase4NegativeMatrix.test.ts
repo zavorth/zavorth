@@ -7,7 +7,6 @@ import type { PublicApiAuthorizationContract } from '../../src/api/public/Public
 import { config } from '../../src/shared/config/index';
 import { generateZavorthControlToken } from '../../src/application/services/ZavorthControlTokenService';
 import { parseSecurityContext, type SecurityProfile } from '../../src/contracts/security/SecurityAuthorizationContracts';
-import { LocalControlSessionService } from '../../src/domain/security/LocalControlSessionService';
 import { SecurityRevocationAuthorityService } from '../../src/domain/security/SecurityRevocationAuthorityService';
 import {
   createNativeHttpSecurityAuthority,
@@ -87,7 +86,6 @@ class MockResponse extends EventEmitter {
 describe('Phase 4 negative matrix', () => {
   const originalWebAuthToken = config.zavorthWebAuthToken;
   let root: string;
-  let sessionService: LocalControlSessionService;
 
   /**
    * Every authority this suite builds resolves the process-wide canonical
@@ -103,9 +101,6 @@ describe('Phase 4 negative matrix', () => {
 
   beforeEach(() => {
     root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-phase4-matrix-'));
-    sessionService = new LocalControlSessionService({
-      revocationAuthority: new SecurityRevocationAuthorityService({ rootDir: root }),
-    });
   });
 
   afterEach(() => {

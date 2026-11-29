@@ -5,14 +5,8 @@ import { SandboxExecutionService } from "../../../../../../domain/execution/appl
 import { getRuntimeEngineApiState } from "../../../../../../domain/gateway/application/RuntimeEngineApiStateService.js";
 import { DesignCritiqueService } from "../../../../../../domain/surface/design/DesignCritiqueService.js";
 import { DesignDirectEditService } from "../../../../../../domain/surface/design/DesignDirectEditService.js";
-import {
-  DesignCommentService,
-  getDefaultDesignCommentService,
-} from "../../../../../../domain/surface/design/DesignCommentService.js";
-import {
-  DesignSelectionBridge,
-  getDefaultDesignSelectionBridge,
-} from "../../../../../../domain/surface/design/DesignSelectionBridge.js";
+import { getDefaultDesignCommentService } from "../../../../../../domain/surface/design/DesignCommentService.js";
+import { getDefaultDesignSelectionBridge } from "../../../../../../domain/surface/design/DesignSelectionBridge.js";
 import { LlmCanvasCodeRepairAdapter } from "../../../../../../domain/surface/canvas/infrastructure/adapters/LlmCanvasCodeRepairAdapter.js";
 import {
   requestEditorCodeHeal,

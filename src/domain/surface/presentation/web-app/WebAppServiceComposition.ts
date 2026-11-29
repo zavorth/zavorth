@@ -636,31 +636,6 @@ export function createWebAppServiceComposition(
       return ticket;
   };
 
-  // Thea Spark activation lifecycle — start/stop desktop session
-  // Thea is a Spark with isolationMode='desktop' managed by SparkRegistryService
-  // Desktop session is created lazily when a viewer connects; enabling swarm
-  // just ensures the desktop engine is available. Disabling stops the session.
-  let theaSparkWired = false;
-  const wireTheaSparkLifecycle = (sparkRegistry: any) => {
-    if (theaSparkWired) return;
-    const originalUpdateSpark = sparkRegistry.updateSpark.bind(sparkRegistry);
-    sparkRegistry.updateSpark = (id: string, input: any) => {
-      const result = originalUpdateSpark(id, input);
-      if (id === 'thea' && input.swarmEnabled !== undefined) {
-        if (input.swarmEnabled === true) {
-          // Ensure desktop engine is available (session starts lazily on viewer connect)
-          void desktopScreenService['ensureDesktopEngine']().catch(err =>
-            logger.warn('[WebApp] Desktop engine unavailable for Thea', { error: err }));
-        } else if (input.swarmEnabled === false) {
-          desktopScreenService.stopDesktopSession().catch(err =>
-            logger.warn('[WebApp] Failed to stop Thea desktop session', { error: err }));
-        }
-      }
-      return result;
-    };
-    theaSparkWired = true;
-  };
-
   // Wire the engine's change signal to the gateway broadcast: every task
   // mutation (create, update, pause, resume, remove, trigger) pushes a
   // cron.changed JSON-RPC notification to every connected desktop window.

@@ -1,4 +1,3 @@
-import fs from 'fs';
 import path from 'path';
 
 import { ZavorthControlDashboardAssetReader } from '../../src/domain/surface/presentation/zavorthControl/ZavorthControlDashboardAssetReader.js';

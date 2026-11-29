@@ -43,15 +43,6 @@ function escapeScriptJson(value: unknown): string {
 }
 
 function buildPreviewHtml(defaultFixtureId: string): string {
-  const canvasCss = fs.readFileSync(
-    path.join(rootDir, "src/ai-gateway/app/(zavorthControl)/control/zavorth-control/styles/ZavorthControlCanvasPanel.css"),
-    "utf8",
-  );
-  const rawControlCss = fs.readFileSync(
-    path.join(rootDir, "src/ai-gateway/app/(zavorthControl)/control/zavorth-control/styles/zavorthControl.css"),
-    "utf8",
-  );
-  const css = canvasCss + "\n" + rawControlCss.replace("@import './ZavorthControlCanvasPanel.css';", "");
   const options = listZavorthControlZavorthControlFixturePreviewOptions();
   const fixtures: Record<string, BrowserPreviewFixturePayload> = Object.fromEntries(
     options.map((option) => [

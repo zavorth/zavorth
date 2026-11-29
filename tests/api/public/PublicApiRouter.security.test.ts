@@ -133,7 +133,6 @@ describe('PublicApiRouter security', () => {
   });
 
   it('rejects weak dashboard placeholder tokens for public API auth', async () => {
-    const strongToken = generateZavorthControlToken();
     const authority = isolatedAuthority();
     const issued = sessionService.openSession(AUTHORIZED_SESSION);
     const router = new PublicApiRouter({
