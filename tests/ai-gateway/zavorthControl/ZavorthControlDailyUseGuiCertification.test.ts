@@ -31,7 +31,7 @@ describe('ZavorthControl daily-use GUI certification wiring', () => {
 
     // The certification suites run as part of the jest test matrix (testMatch
     // **/*.test.ts); the retired npm script wiring was removed from package.json.
-    expect(fs.existsSync(path.join(root, 'tests/services/ZavorthDailyUseGuiCertificationService.test.ts'))).toBe(true);
+    expect(fs.existsSync(path.join(root, 'tests/application/services/ZavorthDailyUseGuiCertificationService.test.ts'))).toBe(true);
     expect(fs.existsSync(path.join(root, 'tests/ai-gateway/zavorthControl/ZavorthControlDailyUseGuiCertification.test.ts'))).toBe(true);
   });
 });

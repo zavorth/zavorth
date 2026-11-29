@@ -14,14 +14,15 @@ describe('ZavorthControl Provider & Model Catalog Implementation', () => {
         'utf8',
       ),
     ].join('\n');
-    const pagesSource = [
-      readFileSync(resolve(__dirname, '../../../apps/zavorth-control-vite-shell/src/pages.ts'), 'utf8'),
-      readFileSync(resolve(__dirname, '../../../apps/zavorth-control-vite-shell/src/app.ts'), 'utf8'),
-    ].join('\n');
-    const runtimeBridgeSource = [
-      readFileSync(resolve(__dirname, '../../../apps/zavorth-control-vite-shell/src/runtime-refresh.ts'), 'utf8'),
-      readFileSync(resolve(__dirname, '../../../apps/zavorth-control-vite-shell/src/runtime-provider-panels.ts'), 'utf8'),
-    ].join('\n');
+    // The panel ships from the served dashboard, which is the only operator surface.
+    const pagesSource = readFileSync(
+      resolve(__dirname, '../../../assets/zavorth-control/scripts/pages.js'),
+      'utf8',
+    );
+    const runtimeBridgeSource = readFileSync(
+      resolve(__dirname, '../../../assets/zavorth-control/scripts/runtime-bridge.js'),
+      'utf8',
+    );
     // The catalog gate scripts run directly through tsx / node; the retired npm
     // wiring was removed from package.json.
     const catalogScript = readFileSync(resolve(__dirname, '../../../scripts/zavorth-provider-model-catalog.ts'), 'utf8');

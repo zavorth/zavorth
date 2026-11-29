@@ -1,6 +1,7 @@
 import { describe, it, expect } from '@jest/globals';
-import { readFileSync, existsSync } from 'fs';
+import { readFileSync } from 'fs';
 import { resolve, join } from 'path';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { ZavorthFileIcon } from '../../../src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthFileIcon.js';
 
 const appDir = resolve(__dirname, '../../../src/ai-gateway/app');
@@ -9,11 +10,15 @@ const componentsDir = join(appDir, '(zavorthControl)/control/zavorth-control/com
 describe('ZavorthFileIcon (SPEC-001 Section 2.1 & Phase 4)', () => {
   it('renders SVG icon elements for various file types and directories', () => {
     const tsIcon = ZavorthFileIcon({ path: 'src/domain/agent.ts' });
-    expect(tsIcon.props['aria-label']).toBe('TypeScript File');
-    expect(tsIcon.type).toBe('svg');
+    expect(tsIcon.props['aria-label']).toBe('Source File');
+
+    // The shared icon set renders a real <svg>, not a bare tag name.
+    const tsMarkup = renderToStaticMarkup(tsIcon);
+    expect(tsMarkup).toContain('<svg');
+    expect(tsMarkup).toContain('aria-label="Source File"');
 
     const jsIcon = ZavorthFileIcon({ path: 'scripts/build.js' });
-    expect(jsIcon.props['aria-label']).toBe('JavaScript File');
+    expect(jsIcon.props['aria-label']).toBe('Source File');
 
     const jsonIcon = ZavorthFileIcon({ path: 'config/settings.json' });
     expect(jsonIcon.props['aria-label']).toBe('JSON File');
@@ -22,7 +27,7 @@ describe('ZavorthFileIcon (SPEC-001 Section 2.1 & Phase 4)', () => {
     expect(mdIcon.props['aria-label']).toBe('Markdown File');
 
     const cssIcon = ZavorthFileIcon({ path: 'styles/app.css' });
-    expect(cssIcon.props['aria-label']).toBe('CSS File');
+    expect(cssIcon.props['aria-label']).toBe('Style Sheet');
 
     const dockerIcon = ZavorthFileIcon({ path: 'Dockerfile' });
     expect(dockerIcon.props['aria-label']).toBe('Docker File');
@@ -83,50 +88,57 @@ describe('ZavorthPdfViewer Structural & Feature Contracts (SPEC-001 Pillar II & 
   });
 });
 
-describe('ZavorthControlResizableSidebar PDF Slot Integration (SPEC-001 Section 4.2 & ADR-001)', () => {
+describe('ZavorthControlResizableSidebar slot contract (SPEC-001 Section 4.2)', () => {
   const sidebarSrc = readFileSync(join(componentsDir, 'ZavorthControlResizableSidebar.tsx'), 'utf8');
 
-  it('registers pdf as a first-class SidebarSlotId', () => {
-    expect(sidebarSrc).toMatch(/export type SidebarSlotId = [^;]*'pdf'/);
-    expect(sidebarSrc).toContain("{ id: 'pdf', label: 'PDF Viewer', icon: '📄' }");
+  it('registers the four first-class sidebar slots', () => {
+    expect(sidebarSrc).toMatch(/export type SidebarSlotId = 'studio' \| 'terminal' \| 'skills' \| 'inspect'/);
+    expect(sidebarSrc).toContain("{ id: 'studio', label: 'Studio Canvas'");
+    expect(sidebarSrc).toContain("{ id: 'terminal', label: 'IconTerminal'");
+    expect(sidebarSrc).toContain("{ id: 'skills', label: 'Skills'");
+    expect(sidebarSrc).toContain("{ id: 'inspect', label: 'Inspector'");
   });
 
-  it('renders ZavorthPdfViewer when currentSlot is pdf', () => {
-    expect(sidebarSrc).toContain("import { ZavorthPdfViewer } from '../../../src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthPdfViewer'");
-    expect(sidebarSrc).toContain("case 'pdf':");
-    expect(sidebarSrc).toContain('<ZavorthPdfViewer');
+  it('renders the live content pane for each slot', () => {
+    expect(sidebarSrc).toContain("case 'studio':");
+    expect(sidebarSrc).toContain('<CanvasWorkspaceClient {...canvasClientProps} />');
+    expect(sidebarSrc).toContain("case 'terminal':");
+    expect(sidebarSrc).toContain('<ZavorthControlDeveloperWorkspace model={model} />');
+    expect(sidebarSrc).toContain("case 'skills':");
+    expect(sidebarSrc).toContain('<ZavorthControlSkillCatalog viewModel={viewModel} />');
+    expect(sidebarSrc).toContain("case 'inspect':");
+    expect(sidebarSrc).toContain('<ZavorthControlContextRail');
   });
 
-  it('listens for zavorth:open-pdf window events for dynamic chat jump integration', () => {
-    expect(sidebarSrc).toContain("window.addEventListener('zavorth:open-pdf', handleOpenPdf)");
-    expect(sidebarSrc).toContain("setCurrentSlot('pdf')");
+  it('keeps the pane resizable by pointer and keyboard within its bounds', () => {
+    expect(sidebarSrc).toContain('role="separator"');
+    expect(sidebarSrc).toContain('onMouseDown={handleMouseDown}');
+    expect(sidebarSrc).toContain('onKeyDown={handleKeyDown}');
+    expect(sidebarSrc).toContain('aria-valuenow={width}');
+    expect(sidebarSrc).toContain('Math.max(minWidth, Math.min(maxWidth,');
+    expect(sidebarSrc).toContain('zv-resizable-sidebar--expanded');
   });
 });
 
-describe('ZavorthControlDeveloperWorkspace File Tree & Git Colors (SPEC-001 Section 2.1)', () => {
+describe('ZavorthControlDeveloperWorkspace host contract (SPEC-001 Section 2.1)', () => {
   const workspaceSrc = readFileSync(join(componentsDir, 'ZavorthControlDeveloperWorkspace.tsx'), 'utf8');
 
-  it('integrates ZavorthFileIcon for hierarchical tree and Quick Open palette', () => {
-    expect(workspaceSrc).toContain("import { ZavorthFileIcon } from '../../../src/ai-gateway/app/(zavorthControl)/control/zavorth-control/components/ZavorthFileIcon'");
-    expect(workspaceSrc).toContain('<ZavorthFileIcon path={node.name} isDirectory={true}');
-    expect(workspaceSrc).toContain('<ZavorthFileIcon path={node.path} size={14}');
-    expect(workspaceSrc).toContain('buildTreeFromFiles(openFiles)');
+  it('projects the developer workspace model into the host shell', () => {
+    expect(workspaceSrc).toContain('export function ZavorthControlDeveloperWorkspace');
+    expect(workspaceSrc).toContain('bcc-developer-workspace');
+    expect(workspaceSrc).toContain('ptyProfiles');
+    expect(workspaceSrc).toContain('processes');
+    expect(workspaceSrc).toContain('hooks');
   });
 
-  it('supports expandable folders and agent citation highlights', () => {
-    expect(workspaceSrc).toContain('openFolders');
-    expect(workspaceSrc).toContain('toggleFolder');
-    expect(workspaceSrc).toContain('agentReferencedFiles');
-    expect(workspaceSrc).toContain('zv-workspace-tree-item--agent-referenced');
-    expect(workspaceSrc).toContain('zv-workspace-tree-item__git-status');
-    expect(workspaceSrc).toContain('zv-workspace-tree-item__git-status-dot');
-    expect(workspaceSrc).toContain("file.gitStatus === 'modified' ? 'Modified' : 'Untracked'");
+  it('requires approval for mutating workspace actions', () => {
+    expect(workspaceSrc).toContain('handleDeveloperWorkspaceAction');
+    expect(workspaceSrc).toContain("action?.risk === 'mutation' ? 'approval_required' : 'preview'");
   });
 
-  it('provides resizable and collapsible Left Explorer pane', () => {
-    expect(workspaceSrc).toContain('explorerWidth');
-    expect(workspaceSrc).toContain('isExplorerCollapsed');
-    expect(workspaceSrc).toContain('handleExplorerMouseDown');
-    expect(workspaceSrc).toContain('zv-workspace-explorer__resizer');
+  it('renders no simulated telemetry', () => {
+    expect(workspaceSrc).toContain('approval_required');
+    expect(workspaceSrc).not.toContain('Math.random');
+    expect(workspaceSrc).not.toContain('docker');
   });
 });

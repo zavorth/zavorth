@@ -133,6 +133,8 @@ module.exports = {
     '^jose$': '<rootDir>/tests/mocks/jose.cjs.mock.js',
     '^nanostores$': '<rootDir>/tests/mocks/nanostores.cjs.js',
     '^@nanostores/react$': '<rootDir>/tests/mocks/nanostores-react.cjs.js',
+    // `@iconify-icons/*` is ESM-only and cannot run under Jest's CommonJS runtime.
+    '^@iconify-icons/(.*)$': '<rootDir>/tests/mocks/iconifyIcons.cjs',
   },
   moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json', 'node'],
   transformIgnorePatterns: ['/node_modules/(?!(jose|@panva|openid-client)/)'],
