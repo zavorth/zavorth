@@ -14,6 +14,7 @@ import {
   IconSearch,
   IconX,
 } from '@tabler/icons-react';
+import type { MediaLightboxItem } from '@zavorth/ui/features/chat';
 import { useTranslator } from '@zavorth/ui';
 import type { DesktopWidgetSpec } from '@/core/prism/contracts';
 import { openWidgetInRail, setDesktopWidgetState } from '@/core/prism/widgetsStore';
@@ -42,6 +43,7 @@ export function isNativePrismTemplate(template?: string): boolean {
 export interface NativePrismWidgetProps {
   readonly widget: DesktopWidgetSpec;
   readonly onIntent?: (prompt: string) => void;
+  readonly onOpenLightbox?: ((item: MediaLightboxItem) => void) | undefined;
 }
 
 interface ChoiceOption {
@@ -1393,7 +1395,11 @@ const QuizRenderer: React.FC<ChoiceRendererProps> = ({ widget, onSendIntent }) =
   );
 };
 
-export const NativePrismWidget: React.FC<NativePrismWidgetProps> = ({ widget, onIntent }) => {
+export const NativePrismWidget: React.FC<NativePrismWidgetProps> = ({
+  widget,
+  onIntent,
+  onOpenLightbox,
+}) => {
   const sendIntent = useCallback(
     (prompt: string) => {
       if (onIntent) {
@@ -1413,7 +1419,7 @@ export const NativePrismWidget: React.FC<NativePrismWidgetProps> = ({ widget, on
     case 'quiz':
       return <QuizRenderer widget={widget} onSendIntent={sendIntent} />;
     case 'ui-tree':
-      return <PrismBlockRenderer widget={widget} onSendIntent={sendIntent} />;
+      return <PrismBlockRenderer widget={widget} onSendIntent={sendIntent} onOpenLightbox={onOpenLightbox} />;
     case 'metric-card':
       return <MetricCardRenderer widget={widget} />;
     case 'data-table':

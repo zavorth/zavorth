@@ -53,6 +53,36 @@ export type PrismBlockNode =
       readonly label: string;
       readonly variant?: 'primary' | 'secondary';
       readonly intentPrompt?: string;
+    }
+  | {
+      readonly type: 'badge';
+      readonly text: string;
+      readonly tone?: 'neutral' | 'accent' | 'success' | 'warning' | 'danger';
+    }
+  | {
+      readonly type: 'link';
+      readonly label: string;
+      readonly url: string;
+      readonly description?: string;
+      readonly external?: boolean;
+    }
+  | {
+      readonly type: 'file-item';
+      readonly title: string;
+      readonly subtitle?: string;
+      readonly filePath: string;
+      readonly fileName?: string;
+      readonly badge?: string;
+      readonly openLabel?: string;
+      readonly externalLabel?: string;
+    }
+  | {
+      readonly type: 'image';
+      readonly src: string;
+      readonly alt?: string;
+      readonly title?: string;
+      readonly sourceUrl?: string;
+      readonly sourceTitle?: string;
     };
 
 export interface PrismBlockTreeDocument {
@@ -209,6 +239,85 @@ function parseBlockNode(
         label,
         variant,
         intentPrompt: asTrimmedString(raw.intentPrompt) ?? asTrimmedString(raw.prompt),
+      };
+    }
+    case 'badge': {
+      const text = asTrimmedString(raw.text) ?? asTrimmedString(raw.label);
+      if (!text) return null;
+      const tone =
+        raw.tone === 'accent' ||
+        raw.tone === 'success' ||
+        raw.tone === 'warning' ||
+        raw.tone === 'danger'
+          ? raw.tone
+          : 'neutral';
+      return {
+        type: 'badge',
+        text,
+        tone,
+      };
+    }
+    case 'link': {
+      const url = asTrimmedString(raw.url) ?? asTrimmedString(raw.href);
+      if (!url) return null;
+      try {
+        const parsed = new URL(url);
+        if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+          return null;
+        }
+      } catch {
+        return null;
+      }
+      const label = asTrimmedString(raw.label) ?? asTrimmedString(raw.text) ?? url;
+      return {
+        type: 'link',
+        label,
+        url,
+        description: asTrimmedString(raw.description) ?? asTrimmedString(raw.subtitle),
+        external: raw.external === true,
+      };
+    }
+    case 'file-item': {
+      const filePath = asTrimmedString(raw.filePath) ?? asTrimmedString(raw.path);
+      if (!filePath) return null;
+      const title =
+        asTrimmedString(raw.title) ??
+        asTrimmedString(raw.label) ??
+        filePath.split(/[\\/]/).pop() ??
+        filePath;
+      return {
+        type: 'file-item',
+        title,
+        subtitle: asTrimmedString(raw.subtitle) ?? asTrimmedString(raw.description),
+        filePath,
+        fileName: asTrimmedString(raw.fileName) ?? filePath.split(/[\\/]/).pop(),
+        badge: asTrimmedString(raw.badge) ?? asTrimmedString(raw.status),
+        openLabel: asTrimmedString(raw.openLabel),
+        externalLabel: asTrimmedString(raw.externalLabel),
+      };
+    }
+    case 'image': {
+      const src = asTrimmedString(raw.src) ?? asTrimmedString(raw.url);
+      if (!src) return null;
+      const sourceUrl = asTrimmedString(raw.sourceUrl) ?? asTrimmedString(raw.source_url);
+      let validatedSourceUrl: string | undefined;
+      if (sourceUrl) {
+        try {
+          const parsed = new URL(sourceUrl);
+          if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+            validatedSourceUrl = parsed.toString();
+          }
+        } catch {
+          validatedSourceUrl = undefined;
+        }
+      }
+      return {
+        type: 'image',
+        src,
+        alt: asTrimmedString(raw.alt) ?? asTrimmedString(raw.title),
+        title: asTrimmedString(raw.title) ?? asTrimmedString(raw.caption),
+        sourceUrl: validatedSourceUrl,
+        sourceTitle: asTrimmedString(raw.sourceTitle) ?? asTrimmedString(raw.source_title),
       };
     }
     default:

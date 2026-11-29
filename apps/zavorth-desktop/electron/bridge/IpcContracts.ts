@@ -547,7 +547,21 @@ export const IPC_CHANNELS = {
   LOCALE_GET: 'zavorth:locale:get',
   LOCALE_SET: 'zavorth:locale:set',
   LOCALE_TRANSLATE: 'zavorth:locale:translate',
+  SHELL_OPEN_PATH: 'zavorth:shell:open-path',
+  SHELL_OPEN_EXTERNAL: 'zavorth:shell:open-external',
+  FAVICON_RESOLVE: 'zavorth:favicon:resolve',
 } as const;
+
+export interface ShellOpenPathResult {
+  readonly ok: boolean;
+  readonly error?: string;
+}
+
+export interface FaviconResolveResult {
+  readonly ok: boolean;
+  readonly origin: string;
+  readonly dataUrl: string | null;
+}
 
 /** The locale the operator chose, or `null` when the system decides. */
 export type LocalePreferencePayload = string | null;

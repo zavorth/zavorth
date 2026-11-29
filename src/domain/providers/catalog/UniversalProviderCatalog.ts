@@ -196,15 +196,38 @@ export function resolveProviderDefaultModel(providerIdentifier: string): string 
     return process.env[envModelKey]!;
   }
 
-  const selected = selectModel({ task: 'default', providerId: normalized, strategy: 'cheapest' });
+  const toolCapable = selectModel({
+    task: 'default',
+    providerId: normalized,
+    strategy: 'cheapest',
+    require: { outputText: true, minContextLength: 1, toolCall: true },
+  });
+  if (toolCapable.winner?.modelId) {
+    return toolCapable.winner.modelId;
+  }
+
+  const selected = selectModel({
+    task: 'default',
+    providerId: normalized,
+    strategy: 'cheapest',
+    require: { outputText: true, minContextLength: 1 },
+  });
   if (selected.winner?.modelId) {
     return selected.winner.modelId;
   }
 
   const dynamicProvider = DynamicModelCatalogService.getProvider(normalized);
   if (dynamicProvider && dynamicProvider.models) {
-    const firstModel = Object.keys(dynamicProvider.models)[0];
-    if (firstModel) return firstModel;
+    const entries = Object.entries(dynamicProvider.models);
+    const conversational = entries.find(([, model]) => {
+      const outputs = model.modalities?.output;
+      const outputsText = !outputs || outputs.includes('text');
+      const ctxOk = typeof model.limit?.context !== 'number' || model.limit.context > 0;
+      return outputsText && ctxOk;
+    });
+    if (conversational?.[0]) {
+      return conversational[0];
+    }
   }
 
   return '';

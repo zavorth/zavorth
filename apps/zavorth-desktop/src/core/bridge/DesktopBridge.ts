@@ -41,6 +41,8 @@ import {
   type WindowMaterial,
   type DesktopNotificationPayload,
   type WindowActiveTasksPayload,
+  type ShellOpenPathResult,
+  type FaviconResolveResult,
 } from '../../../electron/bridge/IpcContracts.js';
 
 /** Raised when renderer code invokes an Electron IPC operation outside Electron. */
@@ -166,6 +168,9 @@ export interface DesktopBridge {
   readonly setWindowMaterial: (material: WindowMaterial) => Promise<void>;
   readonly showDesktopNotification: (payload: DesktopNotificationPayload) => Promise<void>;
   readonly syncCloseGuard: (payload: WindowActiveTasksPayload) => Promise<void>;
+  readonly openFileExternal: (filePath: string) => Promise<ShellOpenPathResult>;
+  readonly openExternalUrl: (url: string) => Promise<ShellOpenPathResult>;
+  readonly resolveFavicon: (urlOrOrigin: string) => Promise<FaviconResolveResult>;
 }
 
 function getPreloadApi(): DesktopPreloadApi | null {
@@ -739,6 +744,68 @@ class SovereignDesktopBridge implements DesktopBridge {
       IPC_CHANNELS.WINDOW_SET_ACTIVE_TASKS,
       payload,
     );
+  }
+
+  async openFileExternal(filePath: string): Promise<ShellOpenPathResult> {
+    const trimmed = String(filePath ?? '').trim();
+    if (!trimmed) {
+      return { ok: false, error: 'Missing file path' };
+    }
+    if (this.isElectron) {
+      const result = await this.ipcInvoke<ShellOpenPathResult, { path: string }>(
+        IPC_CHANNELS.SHELL_OPEN_PATH,
+        { path: trimmed },
+      );
+      return result ?? { ok: false, error: 'IPC call failed' };
+    }
+    return { ok: false, error: 'External file open requires the desktop runtime' };
+  }
+
+  async openExternalUrl(url: string): Promise<ShellOpenPathResult> {
+    let parsed: URL;
+    try {
+      parsed = new URL(String(url ?? '').trim());
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+        return { ok: false, error: `Unsupported URL protocol: ${parsed.protocol}` };
+      }
+    } catch {
+      return { ok: false, error: 'Invalid URL' };
+    }
+
+    if (this.isElectron) {
+      const result = await this.ipcInvoke<ShellOpenPathResult, { url: string }>(
+        IPC_CHANNELS.SHELL_OPEN_EXTERNAL,
+        { url: parsed.toString() },
+      );
+      return result ?? { ok: false, error: 'IPC call failed' };
+    }
+
+    if (typeof window !== 'undefined') {
+      window.open(parsed.toString(), '_blank', 'noopener,noreferrer');
+      return { ok: true };
+    }
+    return { ok: false, error: 'No window available' };
+  }
+
+  async resolveFavicon(urlOrOrigin: string): Promise<FaviconResolveResult> {
+    let parsed: URL;
+    try {
+      parsed = new URL(String(urlOrOrigin ?? '').trim());
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+        return { ok: false, origin: '', dataUrl: null };
+      }
+    } catch {
+      return { ok: false, origin: '', dataUrl: null };
+    }
+
+    if (this.isElectron) {
+      const result = await this.ipcInvoke<FaviconResolveResult, { url: string }>(
+        IPC_CHANNELS.FAVICON_RESOLVE,
+        { url: parsed.origin },
+      );
+      return result ?? { ok: false, origin: parsed.origin, dataUrl: null };
+    }
+    return { ok: false, origin: parsed.origin, dataUrl: null };
   }
 }
 

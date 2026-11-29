@@ -11,6 +11,9 @@ export function loadCatalogCandidates(): CandidateModel[] {
     for (const [key, model] of Object.entries(provider.models ?? {})) {
       const modelId = model.id || key;
       const tags = curatedModalityTags(model);
+      const outputModalities = model.modalities?.output;
+      const outputText = !outputModalities || outputModalities.includes('text');
+      const contextLength = typeof model.limit?.context === 'number' ? model.limit.context : undefined;
       candidates.push({
         providerId: provider.id,
         modelId,
@@ -26,6 +29,8 @@ export function loadCatalogCandidates(): CandidateModel[] {
           reasoning: model.reasoning === true,
           toolCall: model.tool_call === true,
           tags,
+          outputText,
+          ...(contextLength !== undefined ? { contextLength } : {}),
         },
         apiKeyEnvs,
       });

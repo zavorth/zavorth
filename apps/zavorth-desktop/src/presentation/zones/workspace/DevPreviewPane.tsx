@@ -31,6 +31,12 @@ import { ZavorthStudioPane } from '../studio/ZavorthStudioPane';
 import { openFileInStudio } from '@/core/studio/StudioStore';
 import { SessionDetailsCard } from './SessionDetailsCard';
 import { desktopBridge } from '@/core/bridge/DesktopBridge';
+import {
+  $browserTargetUrl,
+  $browserNavigationNonce,
+  openUrlExternally,
+  useFaviconUrl,
+} from '@/core/workspace/surfaceNavigationStore';
 import type { DevServerCandidate } from '../../../../electron/bridge/IpcContracts';
 
 export type RightRailTab =
@@ -138,15 +144,25 @@ interface BrowserViewProps {
 
 const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShield }) => {
   const t = useTranslator();
-  const [url, setUrl] = useState('http://localhost:5173');
-  const [activeUrl, setActiveUrl] = useState('http://localhost:5173');
+  const requestedTargetUrl = useStore($browserTargetUrl);
+  const requestedNavigationNonce = useStore($browserNavigationNonce);
+  const [url, setUrl] = useState(() => requestedTargetUrl ?? 'http://localhost:5173');
+  const [activeUrl, setActiveUrl] = useState(() => requestedTargetUrl ?? 'http://localhost:5173');
   const [reloadNonce, setReloadNonce] = useState(0);
   const [detectedServers, setDetectedServers] = useState<readonly DevServerCandidate[]>([]);
   const [isScanningServers, setIsScanningServers] = useState(false);
   const [consoleLogs, setConsoleLogs] = useState<readonly BrowserConsoleEntry[]>([]);
   const [isConsoleOpen, setIsConsoleOpen] = useState(false);
+  const activeFaviconUrl = useFaviconUrl(activeUrl);
   const webviewRef = useRef<ElectronWebviewElement | null>(null);
   const logSeqRef = useRef(0);
+
+  useEffect(() => {
+    if (!requestedTargetUrl) return;
+    setUrl(requestedTargetUrl);
+    setActiveUrl(requestedTargetUrl);
+    setReloadNonce((prev) => prev + 1);
+  }, [requestedTargetUrl, requestedNavigationNonce]);
 
   const appendConsoleLog = useCallback(
     (entry: Omit<BrowserConsoleEntry, 'id'>) => {
@@ -167,7 +183,7 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
         ports: [3000, 4321, 5173, 5174, 8000, 8080],
       });
       setDetectedServers(servers);
-      if (servers.length > 0) {
+      if (servers.length > 0 && !$browserTargetUrl.get()) {
         const firstActive = servers.find((s) => s.status === 'active') ?? servers[0];
         if (firstActive) {
           setUrl(firstActive.url);
@@ -274,23 +290,36 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
           </button>
         </div>
 
-        <form onSubmit={handleNavigate} className="flex-1 h-6 bg-zv-canvas border border-zv-line rounded-md px-2 flex items-center justify-between text-zv-primary">
+        <form onSubmit={handleNavigate} className="flex-1 h-6 bg-zv-canvas border border-zv-line rounded-md px-2 flex items-center gap-1.5 justify-between text-zv-primary">
+          {activeFaviconUrl ? (
+            <img
+              src={activeFaviconUrl}
+              alt=""
+              className="size-3.5 rounded-xs shrink-0 object-contain"
+            />
+          ) : (
+            <IconWorld size={11} className="text-zv-muted shrink-0" />
+          )}
           <input
             type="text"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             placeholder="Enter URL or dev server preview..."
+            data-testid="browser-address-input"
             className="w-full bg-transparent border-0 outline-none font-mono text-[11px] text-zv-secondary placeholder-zv-muted"
           />
-          <a
-            href={activeUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="text-zv-muted hover:text-zv-primary p-0.5 ml-1 shrink-0"
+          <button
+            type="button"
+            data-testid="browser-open-external-btn"
+            onClick={() => {
+              void openUrlExternally(activeUrl);
+            }}
+            className="text-zv-muted hover:text-zv-primary p-0.5 ml-1 shrink-0 cursor-pointer"
             title={t('workspace.openInExternalBrowser')}
+            aria-label={t('workspace.openInExternalBrowser')}
           >
             <IconExternalLink size={11} />
-          </a>
+          </button>
         </form>
 
         <button

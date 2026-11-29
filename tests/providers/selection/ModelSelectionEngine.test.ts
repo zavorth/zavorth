@@ -306,4 +306,30 @@ describe('ModelSelectionEngine', () => {
     const result = engine.select({ task: 'default', strategy: 'cheapest', env: {} });
     expect(result.winner?.providerId).toBe('ollama');
   });
+
+  it('filters out non-chat image/embedding models when outputText or minContextLength is required', () => {
+    const engine = engineWith([
+      candidate({
+        providerId: 'nvidia',
+        modelId: 'black-forest-labs/flux.1-dev',
+        costInput: 0,
+        capabilities: { attachment: false, reasoning: false, toolCall: false, outputText: false, contextLength: 0, tags: ['image-gen'] },
+      }),
+      candidate({
+        providerId: 'nvidia',
+        modelId: 'minimax/minimax-m3.1-flash',
+        costInput: 0.2,
+        capabilities: { attachment: true, reasoning: true, toolCall: true, outputText: true, contextLength: 128000, tags: [] },
+      }),
+    ]);
+    const result = engine.select({
+      task: 'default',
+      strategy: 'cheapest',
+      require: { outputText: true, minContextLength: 1 },
+      env: {},
+    });
+    expect(result.source).toBe('engine');
+    expect(result.winner?.modelId).toBe('minimax/minimax-m3.1-flash');
+    expect(result.ranked.some((c) => c.modelId.includes('flux.1-dev'))).toBe(false);
+  });
 });

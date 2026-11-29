@@ -1,0 +1,156 @@
+import { useEffect, useState } from 'react';
+import { atom } from 'nanostores';
+import type { MediaLightboxItem } from '@zavorth/ui/features/chat';
+import { desktopBridge } from '@/core/bridge/DesktopBridge';
+import { openRightPaneTab } from '@/core/workspace/workspaceLayoutStorage';
+
+/**
+ * Target URL currently requested by chat links, Prism widgets, or Lightbox source buttons
+ * for rendering inside the right-rail embedded browser.
+ */
+export const $browserTargetUrl = atom<string | null>(null);
+export const $browserNavigationNonce = atom<number>(0);
+export const $pendingOpenFilePath = atom<string | null>(null);
+export const $lightboxRequest = atom<MediaLightboxItem | null>(null);
+
+export function openMediaLightbox(item: MediaLightboxItem | null): void {
+  $lightboxRequest.set(item);
+}
+
+export function parseSafeHttpUrl(rawUrl: string | undefined | null): URL | null {
+  const trimmed = String(rawUrl ?? '').trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function getSiteOrigin(rawUrl: string | undefined | null): string | null {
+  const parsed = parseSafeHttpUrl(rawUrl);
+  return parsed ? parsed.origin : null;
+}
+
+export function openUrlInEmbeddedBrowser(rawUrl: string): boolean {
+  const parsed = parseSafeHttpUrl(rawUrl);
+  if (!parsed) return false;
+  $browserTargetUrl.set(parsed.toString());
+  $browserNavigationNonce.set($browserNavigationNonce.get() + 1);
+  openRightPaneTab('browser');
+  return true;
+}
+
+export async function openUrlExternally(rawUrl: string): Promise<boolean> {
+  const parsed = parseSafeHttpUrl(rawUrl);
+  if (!parsed) return false;
+  try {
+    const result = await desktopBridge.openExternalUrl(parsed.toString());
+    return result.ok;
+  } catch (error: unknown) {
+    console.warn('[SurfaceNavigation] External URL open failed:', error);
+    return false;
+  }
+}
+
+export function openFileInSidePanel(filePath: string): boolean {
+  const trimmed = String(filePath ?? '').trim();
+  if (!trimmed) return false;
+  $pendingOpenFilePath.set(trimmed);
+  openRightPaneTab('files');
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('zavorth:open-file', { detail: { filePath: trimmed } }));
+  }
+  return true;
+}
+
+export function consumePendingOpenFilePath(): string | null {
+  const current = $pendingOpenFilePath.get();
+  if (!current) return null;
+  $pendingOpenFilePath.set(null);
+  return current;
+}
+
+export async function openFileExternally(filePath: string): Promise<boolean> {
+  const trimmed = String(filePath ?? '').trim();
+  if (!trimmed) return false;
+  try {
+    const result = await desktopBridge.openFileExternal(trimmed);
+    if (!result.ok) {
+      openFileInSidePanel(trimmed);
+    }
+    return result.ok;
+  } catch (error: unknown) {
+    console.warn('[SurfaceNavigation] External file open failed:', error);
+    openFileInSidePanel(trimmed);
+    return false;
+  }
+}
+
+const resolvedFaviconMemoryCache = new Map<string, string | null>();
+const inflightFaviconRequests = new Map<string, Promise<string | null>>();
+
+export async function resolveFaviconDataUrl(rawUrl: string): Promise<string | null> {
+  const origin = getSiteOrigin(rawUrl);
+  if (!origin) return null;
+  if (resolvedFaviconMemoryCache.has(origin)) {
+    return resolvedFaviconMemoryCache.get(origin) ?? null;
+  }
+  const existingRequest = inflightFaviconRequests.get(origin);
+  if (existingRequest) {
+    return existingRequest;
+  }
+
+  const request = (async (): Promise<string | null> => {
+    try {
+      const response = await desktopBridge.resolveFavicon(origin);
+      const dataUrl = response.ok ? response.dataUrl : null;
+      resolvedFaviconMemoryCache.set(origin, dataUrl);
+      return dataUrl;
+    } catch {
+      resolvedFaviconMemoryCache.set(origin, null);
+      return null;
+    } finally {
+      inflightFaviconRequests.delete(origin);
+    }
+  })();
+
+  inflightFaviconRequests.set(origin, request);
+  return request;
+}
+
+/**
+ * Resolves a cached per-origin favicon asynchronously, returning `null` while loading or offline.
+ */
+export function useFaviconUrl(rawUrl: string | undefined | null): string | null {
+  const origin = getSiteOrigin(rawUrl);
+  const [faviconUrl, setFaviconUrl] = useState<string | null>(() =>
+    origin ? resolvedFaviconMemoryCache.get(origin) ?? null : null,
+  );
+
+  useEffect(() => {
+    if (!origin) {
+      setFaviconUrl(null);
+      return;
+    }
+    if (resolvedFaviconMemoryCache.has(origin)) {
+      setFaviconUrl(resolvedFaviconMemoryCache.get(origin) ?? null);
+      return;
+    }
+    let cancelled = false;
+    void resolveFaviconDataUrl(origin).then((resolved) => {
+      if (!cancelled) {
+        setFaviconUrl(resolved);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [origin]);
+
+  return faviconUrl;
+}

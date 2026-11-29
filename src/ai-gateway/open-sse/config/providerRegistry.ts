@@ -44,6 +44,7 @@ export const REGISTRY: Record<string, ProviderRegistryEntry> = {
   runway: { id: "runway", name: "Runway", enabled: true, type: "openai", baseUrl: "https://api.runwayml.com/v1" },
   elevenlabs: { id: "elevenlabs", name: "ElevenLabs", enabled: true, type: "openai", baseUrl: "https://api.elevenlabs.io/v1" },
   chutes: { id: "chutes", name: "Chutes", enabled: true, type: "openai", baseUrl: "https://chutes.ai/v1" },
+  nvidia: { id: "nvidia", name: "NVIDIA", enabled: true, type: "openai", baseUrl: "https://integrate.api.nvidia.com/v1" },
 };
 
 export function getPassthroughProviders(): Set<string> {

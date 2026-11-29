@@ -13,10 +13,10 @@ export interface FileTypeIconProps {
 
 const TONE_CLASS: Readonly<Record<FileTypeTone, string>> = {
   neutral: 'text-zv-muted',
-  accent: 'text-zv-secondary',
-  success: 'text-zv-secondary',
-  warning: 'text-zv-secondary',
-  danger: 'text-zv-secondary',
+  accent: 'text-zv-accent',
+  success: 'text-zv-success',
+  warning: 'text-zv-warning',
+  danger: 'text-zv-danger',
 };
 
 /**

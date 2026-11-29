@@ -1,4 +1,5 @@
 import { sanitizedProviderFetch } from '../../../../domain/security/SanitizedProviderFetch.js';
+import { ProviderConfigService } from './ProviderConfigService.js';
 import { LocalEncryptedProviderSecretStore } from './ProviderSecretStore.js';
 import type { ResolvedProviderRuntime } from './ModelSelectionService.js';
 import type {
@@ -53,10 +54,12 @@ export class ProviderRuntimeClientFactory {
   public async createInvoker(resolved: ResolvedProviderRuntime): Promise<ProviderRuntimeInvoker> {
     let rawKey: string | null = null;
 
-    // Safely resolve the secret inside the backend boundary
+    // Safely resolve the secret inside the backend boundary using the stored secretRef
     if (resolved.providerId) {
+      const providerConfig = await ProviderConfigService.getInstance().getProvider(resolved.providerId);
+      const lookupRef = providerConfig?.secretRef || resolved.providerId;
       const store = loadLocalEncryptedProviderSecretStore().getInstance();
-      rawKey = await store.getSecret(resolved.providerId);
+      rawKey = await store.getSecret(lookupRef);
     }
 
     // Return an opaque invoker that keeps the key safely in its closure

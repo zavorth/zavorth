@@ -245,6 +245,20 @@ export class UnifiedSearchTool extends BaseTool {
       lines.push('');
     });
 
+    if (result.media && result.media.length > 0) {
+      lines.push('--- Verified Web Media (embed with [![title](imageUrl)](sourceUrl) or ui-tree "image" blocks) ---');
+      result.media.forEach((asset, idx) => {
+        lines.push(`${idx + 1}. Title: ${asset.title || asset.sourceHost}`);
+        lines.push(`   Image URL: ${asset.imageUrl}`);
+        lines.push(`   Source URL: ${asset.sourceUrl}`);
+        lines.push(`   Host: ${asset.sourceHost}`);
+        if (asset.faviconUrl) {
+          lines.push(`   Favicon URL: ${asset.faviconUrl}`);
+        }
+      });
+      lines.push('');
+    }
+
     return lines.join('\n').trim();
   }
 

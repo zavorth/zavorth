@@ -24,6 +24,7 @@ import {
   IconExternalLink,
 } from '@tabler/icons-react';
 import { useTranslator } from '@zavorth/ui';
+import type { MediaLightboxItem } from '@zavorth/ui/features/chat';
 import { openInStudio } from '@/core/studio/StudioGateway';
 import {
   $desktopWidgets,
@@ -42,6 +43,7 @@ export interface PrismWidgetCardProps {
   readonly variant?: 'inline' | 'panel';
   readonly className?: string;
   readonly onIntent?: (prompt: string) => void;
+  readonly onOpenLightbox?: ((item: MediaLightboxItem) => void) | undefined;
 }
 
 function buildDeterministicWidgetId(spec: Partial<DesktopWidgetSpec> & { title: string }): string {
@@ -61,6 +63,7 @@ export const PrismWidgetCard: React.FC<PrismWidgetCardProps> = ({
   variant = 'inline',
   className = '',
   onIntent,
+  onOpenLightbox,
 }) => {
   const t = useTranslator();
   const widgets = useStore($desktopWidgets);
@@ -373,6 +376,7 @@ export const PrismWidgetCard: React.FC<PrismWidgetCardProps> = ({
                 key={remountKey}
                 widget={widget}
                 onIntent={onIntent}
+                onOpenLightbox={onOpenLightbox}
               />
             ) : (
               <DesktopPrismWidgetHost
@@ -418,6 +422,7 @@ export const PrismWidgetCard: React.FC<PrismWidgetCardProps> = ({
               key={remountKey}
               widget={widget}
               onIntent={onIntent}
+              onOpenLightbox={onOpenLightbox}
             />
           ) : (
             <DesktopPrismWidgetHost

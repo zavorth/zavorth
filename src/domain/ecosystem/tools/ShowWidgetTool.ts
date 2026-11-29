@@ -17,6 +17,7 @@ import { PrismStateService } from '../../surface/application/services/PrismState
 import { GenerativeUIReliabilityService } from '../../surface/application/services/GenerativeUIReliabilityService.js';
 import { ServiceRegistry } from '../../../bootstrap/ServiceRegistry.js';
 import { ServiceTokens } from '../../../bootstrap/ServiceTokens.js';
+import { TOOL_DECLARATIVE_METADATA_KEY, type ToolDeclarativeMetadata } from './ToolDeclarativeMetadata.js';
 
 export interface AstSyntaxCheckResult {
   readonly valid: boolean;
@@ -126,6 +127,15 @@ export interface ShowWidgetToolCapabilities {
 
 export class ShowWidgetTool extends BaseTool {
   public readonly name = 'zavorth_show_widget';
+
+  public readonly metadata = {
+    [TOOL_DECLARATIVE_METADATA_KEY]: {
+      category: 'surface-ui',
+      requiredTrustLevel: 'read_only',
+      tags: ['prism', 'widget', 'surface-ui'],
+      exposure: 'on-demand',
+    } satisfies ToolDeclarativeMetadata,
+  };
 
   public readonly description =
     'Renders an interactive, sandboxed visual widget inline in the chat or pinned to the dashboard. ' +

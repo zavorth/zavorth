@@ -327,6 +327,22 @@ const CANONICAL_PROVIDER_MODELS: Record<string, ProviderModelItem[]> = {
       modalities: ['text', 'tools'],
     },
   ],
+  nvidia: [
+    {
+      id: 'nvidia/nemotron-3.5-super-vl-120b-a12b',
+      name: 'Nemotron 3.5 Super VL 120B',
+      contextLength: 1_048_576,
+      reasoning: true,
+      modalities: ['text', 'image', 'video', 'tools'],
+    },
+    {
+      id: 'minimaxai/minimax-m3.1-flash',
+      name: 'MiniMax M3.1 Flash',
+      contextLength: 262_144,
+      reasoning: true,
+      modalities: ['text', 'image', 'video', 'tools'],
+    },
+  ],
 };
 
 /** Initial built-in providers derived canonically from central REGISTRY. */
@@ -379,6 +395,7 @@ function buildInitialCanonicalProviders(): Record<string, ProviderRecord> {
       runway: 62,
       elevenlabs: 64,
       chutes: 66,
+      nvidia: 32,
     };
     const priority = priorityMap[entry.id] ?? priorityMap[key] ?? 50;
 

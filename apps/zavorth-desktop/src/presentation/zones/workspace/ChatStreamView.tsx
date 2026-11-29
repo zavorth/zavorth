@@ -79,6 +79,15 @@ import { MarkdownRenderer } from './MarkdownRenderer';
 import { RewindPickerModal } from './RewindPickerModal';
 import { TurnNavigator, type TurnNavigatorItem } from './TurnNavigator';
 import { MediaLightbox, type MediaLightboxItem } from '@zavorth/ui/features/chat';
+import {
+  $lightboxRequest,
+  openFileExternally,
+  openFileInSidePanel,
+  openMediaLightbox,
+  openUrlExternally,
+  openUrlInEmbeddedBrowser,
+  resolveFaviconDataUrl,
+} from '../../../core/workspace/surfaceNavigationStore';
 
 export interface ChatStreamViewProps {
   readonly sessionId?: string;
@@ -171,6 +180,10 @@ interface UserMessageBubbleProps {
   readonly onFork: (index: number) => void;
   readonly onOpenLightbox: (item: MediaLightboxItem) => void;
   readonly onOpenInFiles?: (filePath: string) => void;
+  readonly onOpenFileExternal?: (filePath: string) => void;
+  readonly onOpenUrl?: (url: string) => void;
+  readonly onOpenExternalUrl?: (url: string) => void;
+  readonly resolveFaviconUrl?: (url: string) => Promise<string | null>;
   readonly onWidgetIntent?: (prompt: string) => void;
   readonly onRetry?: (messageId: string) => void;
   readonly isCopied: boolean;
@@ -187,6 +200,10 @@ const UserMessageBubble: React.FC<UserMessageBubbleProps> = ({
   onFork,
   onOpenLightbox,
   onOpenInFiles,
+  onOpenFileExternal,
+  onOpenUrl,
+  onOpenExternalUrl,
+  resolveFaviconUrl,
   onWidgetIntent,
   onRetry,
   isCopied,
@@ -221,6 +238,10 @@ const UserMessageBubble: React.FC<UserMessageBubbleProps> = ({
             widgetIds={msgWidgetIds}
             onOpenLightbox={onOpenLightbox}
             onOpenInFiles={onOpenInFiles}
+            onOpenFileExternal={onOpenFileExternal}
+            onOpenUrl={onOpenUrl}
+            onOpenExternalUrl={onOpenExternalUrl}
+            resolveFaviconUrl={resolveFaviconUrl}
             onWidgetIntent={onWidgetIntent}
           />
           {isFoldable && !isExpanded && (
@@ -359,6 +380,8 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
     messageIndex: number | null;
   }>({ isOpen: false, messageIndex: null });
   const [lightboxItem, setLightboxItem] = useState<MediaLightboxItem | null>(null);
+  const globalLightboxItem = useStore($lightboxRequest);
+  const activeLightboxItem = lightboxItem ?? globalLightboxItem;
 
   // Unified Chat Hook (routes through gateway when live)
   const unifiedChat = useUnifiedChat(targetSessionId);
@@ -484,15 +507,26 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
 
   const handleOpenInFiles = useCallback(
     (filePath: string) => {
-      onOpenFiles?.();
-      if (typeof window !== 'undefined' && filePath) {
-        window.dispatchEvent(
-          new CustomEvent('zavorth:open-file', { detail: { filePath } }),
-        );
+      if (filePath) {
+        openFileInSidePanel(filePath);
+        return;
       }
+      onOpenFiles?.();
     },
     [onOpenFiles],
   );
+
+  const handleOpenUrlInApp = useCallback((url: string) => {
+    openUrlInEmbeddedBrowser(url);
+  }, []);
+
+  const handleOpenUrlExternal = useCallback((url: string) => {
+    void openUrlExternally(url);
+  }, []);
+
+  const handleOpenFileExternal = useCallback((filePath: string) => {
+    void openFileExternally(filePath);
+  }, []);
 
   const handleRetryTurn = useCallback(
     (failedMessageId: string) => {
@@ -1520,7 +1554,11 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                       onRewind={(i) => setRewindTarget({ isOpen: true, messageIndex: i })}
                       onFork={(i) => void handleForkSession(i)}
                       onOpenLightbox={setLightboxItem}
-                      onOpenInFiles={onOpenFiles ? handleOpenInFiles : undefined}
+                      onOpenInFiles={handleOpenInFiles}
+                      onOpenFileExternal={handleOpenFileExternal}
+                      onOpenUrl={handleOpenUrlInApp}
+                      onOpenExternalUrl={handleOpenUrlExternal}
+                      resolveFaviconUrl={resolveFaviconDataUrl}
                       onWidgetIntent={onReplyText}
                       onRetry={handleRetryTurn}
                       isCopied={copiedId === msg.id}
@@ -1572,7 +1610,11 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                               widgetIds={msgWidgetIds}
                               isStreaming={isActivelyStreaming}
                               onOpenLightbox={setLightboxItem}
-                              onOpenInFiles={onOpenFiles ? handleOpenInFiles : undefined}
+                              onOpenInFiles={handleOpenInFiles}
+                              onOpenFileExternal={handleOpenFileExternal}
+                              onOpenUrl={handleOpenUrlInApp}
+                              onOpenExternalUrl={handleOpenUrlExternal}
+                              resolveFaviconUrl={resolveFaviconDataUrl}
                               onWidgetIntent={onReplyText}
                             />
                           </div>
@@ -1708,7 +1750,15 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
       />
 
       {/* Media Lightbox Overlay */}
-      <MediaLightbox item={lightboxItem} onClose={() => setLightboxItem(null)} />
+      <MediaLightbox
+        item={activeLightboxItem}
+        onClose={() => {
+          setLightboxItem(null);
+          openMediaLightbox(null);
+        }}
+        onOpenUrl={handleOpenUrlInApp}
+        onOpenExternalUrl={handleOpenUrlExternal}
+      />
     </div>
   );
 };

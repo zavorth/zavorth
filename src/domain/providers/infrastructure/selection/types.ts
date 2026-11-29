@@ -5,6 +5,8 @@ export interface CandidateCapabilities {
   readonly reasoning: boolean;
   readonly toolCall: boolean;
   readonly tags: readonly string[];
+  readonly outputText?: boolean;
+  readonly contextLength?: number;
 }
 
 export interface CandidateModel {
@@ -24,6 +26,8 @@ export interface CapabilityFilter {
   readonly reasoning?: boolean;
   readonly toolCall?: boolean;
   readonly tags?: readonly string[];
+  readonly outputText?: boolean;
+  readonly minContextLength?: number;
 }
 
 export interface ModelPin {

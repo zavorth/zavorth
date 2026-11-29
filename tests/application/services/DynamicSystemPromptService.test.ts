@@ -147,12 +147,12 @@ describe('DynamicSystemPromptService', () => {
     expect(result.prompt).toContain(customFull);
   });
 
-  it('suggests the generative UI path instead of forcing it on the full tier', async () => {
+  it('guides proactive generative UI when enabled on the full tier', async () => {
     const service = new DynamicSystemPromptService();
     const result = await service.getPrompt('execution', '');
 
     expect(result.tier).toBe('full');
-    expect(result.prompt).toContain('offer the visual path to the user as a suggestion');
+    expect(result.prompt).toContain('render it directly and fluidly');
   });
 
   it('prefers the light macro-template path for structured data on the full tier', async () => {
@@ -170,11 +170,41 @@ describe('DynamicSystemPromptService', () => {
     expect(result.prompt).toContain('reveal-stagger');
   });
 
-  it('offers the widget tool on the standard tier', async () => {
+  it('exposes the proactive widget path on the standard tier', async () => {
     const service = new DynamicSystemPromptService();
     const result = await service.getPrompt('information', FULL_PROMPT);
 
     expect(result.tier).toBe('standard');
-    expect(result.prompt).toContain('as a suggestion');
+    expect(result.prompt).toContain('zavorth_show_widget');
+  });
+
+  it('omits PrismUI instructions to save tokens when surface preference disables PrismUI', async () => {
+    const os = await import('node:os');
+    const fs = await import('node:fs');
+    const path = await import('node:path');
+    const tmpFile = path.join(os.tmpdir(), `surface-prefs-test-${Date.now()}.json`);
+    const prevEnv = process.env.ZAVORTH_SURFACE_PREFERENCES_FILE;
+    process.env.ZAVORTH_SURFACE_PREFERENCES_FILE = tmpFile;
+    try {
+      const { setPrismUiEnabled } = await import(
+        '../../../src/domain/surface/application/services/SurfacePreferencesStore.js'
+      );
+      setPrismUiEnabled(false);
+      const service = new DynamicSystemPromptService();
+      const fullDisabled = await service.getPrompt('execution', '');
+      expect(fullDisabled.prompt).not.toContain('Intelligent UI & Generative UI');
+      expect(fullDisabled.prompt).toContain('system_config');
+
+      setPrismUiEnabled(true);
+      const fullEnabled = await service.getPrompt('execution', '');
+      expect(fullEnabled.prompt).toContain('Intelligent UI & Generative UI');
+    } finally {
+      if (prevEnv === undefined) {
+        delete process.env.ZAVORTH_SURFACE_PREFERENCES_FILE;
+      } else {
+        process.env.ZAVORTH_SURFACE_PREFERENCES_FILE = prevEnv;
+      }
+      if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile);
+    }
   });
 });

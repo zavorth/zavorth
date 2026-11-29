@@ -19,6 +19,10 @@ export interface MarkdownRendererProps {
   readonly className?: string | undefined;
   readonly onOpenLightbox?: ((item: MediaLightboxItem) => void) | undefined;
   readonly onOpenInFiles?: ((filePath: string) => void) | undefined;
+  readonly onOpenFileExternal?: ((filePath: string) => void) | undefined;
+  readonly onOpenUrl?: ((url: string) => void) | undefined;
+  readonly onOpenExternalUrl?: ((url: string) => void) | undefined;
+  readonly resolveFaviconUrl?: ((url: string) => Promise<string | null>) | undefined;
   readonly onWidgetIntent?: ((prompt: string) => void) | undefined;
 }
 
@@ -30,6 +34,10 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
   className = '',
   onOpenLightbox,
   onOpenInFiles,
+  onOpenFileExternal,
+  onOpenUrl,
+  onOpenExternalUrl,
+  resolveFaviconUrl,
   onWidgetIntent,
 }) => {
   const widgets = useStore($desktopWidgets);
@@ -53,6 +61,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
             spec={stored}
             variant="inline"
             onIntent={onWidgetIntent}
+            onOpenLightbox={onOpenLightbox}
           />
         );
       }
@@ -69,10 +78,11 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
           }}
           variant="inline"
           onIntent={onWidgetIntent}
+          onOpenLightbox={onOpenLightbox}
         />
       );
     },
-    [widgets, onWidgetIntent],
+    [widgets, onWidgetIntent, onOpenLightbox],
   );
 
   return (
@@ -84,6 +94,10 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
       className={className}
       onOpenLightbox={onOpenLightbox}
       onOpenInFiles={onOpenInFiles}
+      onOpenFileExternal={onOpenFileExternal}
+      onOpenUrl={onOpenUrl}
+      onOpenExternalUrl={onOpenExternalUrl}
+      resolveFaviconUrl={resolveFaviconUrl}
       renderCodeContent={handleRenderCodeContent}
       renderWidget={handleRenderWidget}
     />

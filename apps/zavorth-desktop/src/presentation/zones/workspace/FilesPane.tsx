@@ -45,6 +45,10 @@ import {
 } from '@/core/workspace/WorkspaceFilesBus';
 import { activeWorkspaceStore, promptOpenProjectFolder } from '@/core/session/SessionBus';
 import {
+  $pendingOpenFilePath,
+  consumePendingOpenFilePath,
+} from '@/core/workspace/surfaceNavigationStore';
+import {
   $workspaceLayout,
   setFilesTreeWidthAction,
   startHorizontalDrag,
@@ -281,6 +285,54 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
   useEffect(() => {
     loadWorkspaceFileTree(activeWorkspace.path || undefined);
   }, [activeWorkspace.path]);
+
+  const pendingOpenFile = useStore($pendingOpenFilePath);
+
+  const openTargetPathInEditor = useCallback(
+    async (rawPath: string) => {
+      const cleaned = String(rawPath || '').trim();
+      if (!cleaned) return;
+      const workspaceRoot = activeWorkspace.path || '';
+      const normalizedRoot = workspaceRoot.replace(/[\\/]+$/, '');
+      const relativePath =
+        normalizedRoot && cleaned.toLowerCase().startsWith(`${normalizedRoot.toLowerCase()}`)
+          ? cleaned.slice(normalizedRoot.length).replace(/^[\\/]+/, '') || cleaned
+          : cleaned;
+      const fileName = cleaned.split(/[\\/]/).pop() || cleaned;
+      pinTab(cleaned);
+      await openFileInEditor(
+        {
+          path: cleaned,
+          relativePath,
+          name: fileName,
+          isDirectory: false,
+        },
+        workspaceRoot || undefined,
+      );
+    },
+    [activeWorkspace.path, pinTab],
+  );
+
+  useEffect(() => {
+    if (!pendingOpenFile) return;
+    const target = consumePendingOpenFilePath();
+    if (target) {
+      void openTargetPathInEditor(target);
+    }
+  }, [pendingOpenFile, openTargetPathInEditor]);
+
+  useEffect(() => {
+    const handleOpenFileEvent = (rawEvent: Event) => {
+      const custom = rawEvent as CustomEvent<{ readonly filePath?: string }>;
+      const target = custom.detail?.filePath;
+      if (target) {
+        consumePendingOpenFilePath();
+        void openTargetPathInEditor(target);
+      }
+    };
+    window.addEventListener('zavorth:open-file', handleOpenFileEvent);
+    return () => window.removeEventListener('zavorth:open-file', handleOpenFileEvent);
+  }, [openTargetPathInEditor]);
 
   const handleCreateItem = async (e: React.FormEvent) => {
     e.preventDefault();

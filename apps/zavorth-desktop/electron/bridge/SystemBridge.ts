@@ -1112,6 +1112,184 @@ export function registerSystemBridge(
     }
   };
 
+  const resolveUserFilePath = (rawPath: string): string => {
+    const trimmed = String(rawPath || '').trim();
+    if (!trimmed) return '';
+    if (trimmed === '~' || trimmed.startsWith('~/') || trimmed.startsWith('~\\')) {
+      return path.resolve(os.homedir(), trimmed.slice(2));
+    }
+    return path.isAbsolute(trimmed) ? path.resolve(trimmed) : path.resolve(workspaceRoot, trimmed);
+  };
+
+  const handleShellOpenPath = async (
+    _event: Electron.IpcMainInvokeEvent,
+    payload: { path?: string },
+  ): Promise<{ ok: boolean; error?: string }> => {
+    const targetPath = resolveUserFilePath(payload?.path ?? '');
+    if (!targetPath || !fs.existsSync(targetPath)) {
+      return { ok: false, error: 'Target path does not exist' };
+    }
+    try {
+      const openError = await shell.openPath(targetPath);
+      if (openError && openError.trim().length > 0) {
+        shell.showItemInFolder(targetPath);
+        return { ok: true, error: openError };
+      }
+      return { ok: true };
+    } catch (error: unknown) {
+      const msg = error instanceof Error ? error.message : String(error);
+      console.warn('[SystemBridge] shell.openPath failed, revealing in folder:', msg);
+      try {
+        shell.showItemInFolder(targetPath);
+        return { ok: true };
+      } catch (revealErr: unknown) {
+        return {
+          ok: false,
+          error: revealErr instanceof Error ? revealErr.message : msg,
+        };
+      }
+    }
+  };
+
+  const handleShellOpenExternal = async (
+    _event: Electron.IpcMainInvokeEvent,
+    payload: { url?: string },
+  ): Promise<{ ok: boolean; error?: string }> => {
+    try {
+      const parsed = new URL(String(payload?.url ?? '').trim());
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+        return { ok: false, error: `Unsupported URL scheme: ${parsed.protocol}` };
+      }
+      await shell.openExternal(parsed.toString());
+      return { ok: true };
+    } catch (error: unknown) {
+      return { ok: false, error: error instanceof Error ? error.message : String(error) };
+    }
+  };
+
+  const isPrivateHostForFavicon = (hostname: string): boolean => {
+    const host = hostname.trim().toLowerCase().replace(/^\[|\]$/g, '');
+    if (!host || host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal')) {
+      return true;
+    }
+    if (net.isIP(host) === 0) return false;
+    if (host === '::1' || host.startsWith('fe80:') || host.startsWith('fc') || host.startsWith('fd')) {
+      return true;
+    }
+    const octets = host.split('.').map(Number);
+    if (octets.length !== 4 || octets.some((n) => !Number.isInteger(n))) return false;
+    const [a, b] = octets;
+    return (
+      a === 10 ||
+      a === 127 ||
+      a === 0 ||
+      (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168)
+    );
+  };
+
+  const FAVICON_CACHE_FILE = path.join(os.homedir(), '.zavorth', 'favicon-cache.json');
+  const FAVICON_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+  const faviconMemCache = new Map<string, { dataUrl: string | null; cachedAt: number }>();
+
+  const loadFaviconCacheFromDisk = (): void => {
+    if (faviconMemCache.size > 0) return;
+    try {
+      if (!fs.existsSync(FAVICON_CACHE_FILE)) return;
+      const parsed = JSON.parse(fs.readFileSync(FAVICON_CACHE_FILE, 'utf8')) as Record<
+        string,
+        { dataUrl?: string | null; cachedAt?: number }
+      >;
+      const now = Date.now();
+      for (const [origin, entry] of Object.entries(parsed)) {
+        if (
+          entry &&
+          typeof entry.cachedAt === 'number' &&
+          now - entry.cachedAt < FAVICON_CACHE_TTL_MS &&
+          (typeof entry.dataUrl === 'string' || entry.dataUrl === null)
+        ) {
+          faviconMemCache.set(origin, { dataUrl: entry.dataUrl, cachedAt: entry.cachedAt });
+        }
+      }
+    } catch (error: unknown) {
+      console.warn('[SystemBridge] Favicon cache load failed:', error);
+    }
+  };
+
+  const saveFaviconCacheToDisk = (): void => {
+    try {
+      fs.mkdirSync(path.dirname(FAVICON_CACHE_FILE), { recursive: true });
+      const entries = [...faviconMemCache.entries()].slice(-300);
+      fs.writeFileSync(
+        FAVICON_CACHE_FILE,
+        JSON.stringify(Object.fromEntries(entries)),
+        'utf8',
+      );
+    } catch (error: unknown) {
+      console.warn('[SystemBridge] Favicon cache save failed:', error);
+    }
+  };
+
+  const handleFaviconResolve = async (
+    _event: Electron.IpcMainInvokeEvent,
+    payload: { url?: string },
+  ): Promise<{ ok: boolean; origin: string; dataUrl: string | null }> => {
+    let parsed: URL;
+    try {
+      parsed = new URL(String(payload?.url ?? '').trim());
+    } catch {
+      return { ok: false, origin: '', dataUrl: null };
+    }
+    if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || isPrivateHostForFavicon(parsed.hostname)) {
+      return { ok: false, origin: parsed.origin, dataUrl: null };
+    }
+
+    loadFaviconCacheFromDisk();
+    const cached = faviconMemCache.get(parsed.origin);
+    if (cached && Date.now() - cached.cachedAt < FAVICON_CACHE_TTL_MS) {
+      return { ok: cached.dataUrl !== null, origin: parsed.origin, dataUrl: cached.dataUrl };
+    }
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 3500);
+    try {
+      const target = `${parsed.origin}/favicon.ico`;
+      const response = await fetch(target, {
+        signal: controller.signal,
+        headers: { accept: 'image/*,*/*;q=0.1' },
+      });
+      if (!response.ok) {
+        faviconMemCache.set(parsed.origin, { dataUrl: null, cachedAt: Date.now() });
+        saveFaviconCacheToDisk();
+        return { ok: false, origin: parsed.origin, dataUrl: null };
+      }
+      const contentType = String(response.headers.get('content-type') || 'image/x-icon').split(';')[0].trim().toLowerCase();
+      if (!contentType.startsWith('image/')) {
+        faviconMemCache.set(parsed.origin, { dataUrl: null, cachedAt: Date.now() });
+        saveFaviconCacheToDisk();
+        return { ok: false, origin: parsed.origin, dataUrl: null };
+      }
+      const buffer = Buffer.from(await response.arrayBuffer());
+      if (buffer.byteLength === 0 || buffer.byteLength > 150 * 1024) {
+        faviconMemCache.set(parsed.origin, { dataUrl: null, cachedAt: Date.now() });
+        saveFaviconCacheToDisk();
+        return { ok: false, origin: parsed.origin, dataUrl: null };
+      }
+      const dataUrl = `data:${contentType};base64,${buffer.toString('base64')}`;
+      faviconMemCache.set(parsed.origin, { dataUrl, cachedAt: Date.now() });
+      saveFaviconCacheToDisk();
+      return { ok: true, origin: parsed.origin, dataUrl };
+    } catch (error: unknown) {
+      console.warn(`[SystemBridge] Favicon resolve failed for ${parsed.origin}:`, error);
+      faviconMemCache.set(parsed.origin, { dataUrl: null, cachedAt: Date.now() });
+      saveFaviconCacheToDisk();
+      return { ok: false, origin: parsed.origin, dataUrl: null };
+    } finally {
+      clearTimeout(timeout);
+    }
+  };
+
   const IGNORED_TREE_DIRS = new Set([
     'node_modules',
     '.git',
@@ -2714,6 +2892,9 @@ export function registerSystemBridge(
   registerHandler(IPC_CHANNELS.PROVIDERS_SAVE, handleProvidersSave);
   registerHandler(IPC_CHANNELS.PROVIDERS_DELETE, handleProvidersDelete);
   registerHandler(IPC_CHANNELS.PROVIDERS_TEST, handleProvidersTest);
+  registerHandler(IPC_CHANNELS.SHELL_OPEN_PATH, handleShellOpenPath);
+  registerHandler(IPC_CHANNELS.SHELL_OPEN_EXTERNAL, handleShellOpenExternal);
+  registerHandler(IPC_CHANNELS.FAVICON_RESOLVE, handleFaviconResolve);
 
   return () => {
     windowActiveTasksMap.delete(mainWindow);

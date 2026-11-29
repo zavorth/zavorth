@@ -324,20 +324,24 @@ function completeProviderSelection(
   env: NodeJS.ProcessEnv,
 ): UserProviderSelection {
   const preference = readProviderPreference(projectRoot);
+  const matchingPreference =
+    preference && normalizeId(preference.providerId) === normalizeId(providerId)
+      ? preference
+      : null;
   return {
     providerId,
-    modelId: resolveModelIdWithEnvShadowWarn(preference, env),
-    routeId: normalizeId(preference?.routeId)
+    modelId: resolveModelIdWithEnvShadowWarn(matchingPreference, env),
+    routeId: normalizeId(matchingPreference?.routeId)
       || envFirst(env, 'ZAVORTH_MODEL_ROUTE_ID', 'ZAVORTH_MODEL_ROUTE')
       || null,
-    familyId: normalizeId(preference?.familyId)
+    familyId: normalizeId(matchingPreference?.familyId)
       || envFirst(env, 'ZAVORTH_MODEL_FAMILY_ID', 'ZAVORTH_MODEL_FAMILY')
       || null,
-    secondaryModelId: normalizeId(preference?.secondaryModelId)
+    secondaryModelId: normalizeId(matchingPreference?.secondaryModelId)
       || envFirst(env, 'ZAVORTH_SECONDARY_MODEL_ID', 'ZAVORTH_SECONDARY_MODEL')
       || null,
-    fallbackProviderIds: Array.isArray(preference?.fallbackProviderIds)
-      ? (preference!.fallbackProviderIds!.map(normalizeId).filter(Boolean) as string[])
+    fallbackProviderIds: Array.isArray(matchingPreference?.fallbackProviderIds)
+      ? (matchingPreference!.fallbackProviderIds!.map(normalizeId).filter(Boolean) as string[])
       : parseFallbackList(env.ZAVORTH_ECHO_LLM_FALLBACK_ORDER || env.ZAVORTH_PROVIDER_FALLBACK_ORDER),
     source,
     configured: true,
