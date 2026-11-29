@@ -11,6 +11,7 @@
   },
   "unrestricted": [
     "feature/unified-surfaces-core-ui",
+    "feature/security-phase-4",
     "feat/*",
     "wip/f1-*",
     "wip/f3-*",
