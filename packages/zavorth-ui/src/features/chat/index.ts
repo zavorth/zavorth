@@ -14,3 +14,4 @@ export * from './MediaLightbox';
 export * from './RichMessageBody';
 export * from './useStreamingReveal';
 export * from './SelectionActionsBar';
+export * from './ConversationTabStrip';

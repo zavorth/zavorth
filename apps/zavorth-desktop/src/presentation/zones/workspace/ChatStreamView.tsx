@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '@nanostores/react';
 import {
   IconCopy,
@@ -17,6 +17,7 @@ import {
   botsStore,
   activeSessionIdStore,
   createNewSession,
+  setActiveSession,
   isStreamingStore,
   approvePendingRequest,
   rejectPendingRequest,
@@ -55,12 +56,16 @@ import {
   ActionApprovalCard,
   TurnTokenomicsBadge,
   ChannelClusterAvatar,
+  ConversationTabStrip,
+  ensureTabOpen,
+  closeConversationTab,
   MediaLightbox,
   ProceduralAvatar,
   SelectionActionsBar,
   useStreamingReveal,
   type ApprovalRequest,
   type BotSummary,
+  type ConversationTabItem,
   type DecisionCardQuestion,
   type MediaLightboxItem,
   type SelectionActionSubmission,
@@ -163,20 +168,19 @@ interface StreamingAssistantBodyProps {
   readonly onOpenLightbox: (item: MediaLightboxItem) => void;
 }
 
-const StreamingAssistantBody: React.FC<StreamingAssistantBodyProps> = ({
-  content,
-  isStreaming,
-  onOpenLightbox,
-}) => {
-  const revealed = useStreamingReveal(content, isStreaming);
-  return (
-    <MarkdownRenderer
-      content={revealed}
-      isStreaming={isStreaming}
-      onOpenLightbox={onOpenLightbox}
-    />
-  );
-};
+const StreamingAssistantBody: React.FC<StreamingAssistantBodyProps> = React.memo(
+  ({ content, isStreaming, onOpenLightbox }) => {
+    const revealed = useStreamingReveal(content, isStreaming);
+    return (
+      <MarkdownRenderer
+        content={revealed}
+        isStreaming={isStreaming}
+        onOpenLightbox={onOpenLightbox}
+      />
+    );
+  },
+);
+StreamingAssistantBody.displayName = 'StreamingAssistantBody';
 
 export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   sessionId,
@@ -192,11 +196,12 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   const t = useTranslator();
   const sessions = useStore(sessionsStore);
   const botSessions = useStore(botSessionsStore);
-  const allSessions = [...sessions, ...botSessions];
+  const allSessions = useMemo(() => [...sessions, ...botSessions], [sessions, botSessions]);
   const globalActiveSessionId = useStore(activeSessionIdStore);
   const targetSessionId = sessionId || globalActiveSessionId;
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [lightboxItem, setLightboxItem] = useState<MediaLightboxItem | null>(null);
+  const [openTabs, setOpenTabs] = useState<readonly ConversationTabItem[]>([]);
   const sessionIsStreaming = useStore(isStreamingStore);
   const gatewayIsStreaming = useStore(chatStreamingStore);
   const showReasoning = useStore(reasoningDisplayStore);
@@ -425,8 +430,36 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
       });
   };
 
+  useEffect(() => {
+    if (isSplitPane || !activeSession) return;
+    setOpenTabs((prev) =>
+      ensureTabOpen(prev, {
+        id: activeSession.id,
+        title: activeSession.title || t('sidebar.newChat'),
+        isStreaming: Boolean(isStreaming),
+      }),
+    );
+  }, [isSplitPane, activeSession, isStreaming, t]);
+
+  const handleCloseTab = (tabId: string) => {
+    const result = closeConversationTab(openTabs, targetSessionId ?? null, tabId);
+    setOpenTabs(result.tabs);
+    if (result.nextActiveId && result.nextActiveId !== targetSessionId) {
+      setActiveSession(result.nextActiveId);
+    }
+  };
+
   return (
     <div className="flex-1 h-full flex flex-col bg-zv-canvas overflow-hidden select-none">
+      {!isSplitPane && openTabs.length > 0 && (
+        <ConversationTabStrip
+          tabs={openTabs}
+          activeTabId={targetSessionId ?? null}
+          onSelectTab={setActiveSession}
+          onCloseTab={handleCloseTab}
+          onNewTab={() => createNewSession()}
+        />
+      )}
       <header className="h-11 px-4 border-b border-zv-line flex items-center justify-between shrink-0 bg-zv-canvas">
         {isGroupSession ? (
           <div className="flex items-center gap-3 min-w-0" data-testid="group-chat-header">

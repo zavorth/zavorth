@@ -80,13 +80,13 @@ export function CodexView({ onNavigateBack }: CodexViewProps) {
 
   if (!activeCodex) {
     return (
-      <div className="codex-surface flex h-full min-h-0 flex-1 flex-col items-center justify-center bg-(--ui-background) px-6 py-12 select-none">
+      <div className="codex-surface flex h-full min-h-0 flex-1 flex-col items-center justify-center bg-zv-canvas px-6 py-12 select-none zv-animate-enter">
         {onNavigateBack && (
           <div className="absolute top-4 left-5">
             <button
               type="button"
               onClick={onNavigateBack}
-              className="flex items-center gap-1.5 rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-control-background) px-3 py-1.5 text-xs font-medium text-(--ui-text-secondary) transition-colors hover:bg-(--ui-control-hover-background) hover:text-foreground"
+              className="flex items-center gap-1.5 rounded-xl border border-zv-line bg-zv-raised px-3 py-1.5 text-xs font-medium text-zv-secondary transition-colors hover:bg-zv-hover hover:text-zv-primary"
             >
               <IconArrowLeft className="size-3.5" stroke={2} />
               <span>{t('codex.view.backToChat')}</span>
@@ -95,13 +95,13 @@ export function CodexView({ onNavigateBack }: CodexViewProps) {
         )}
 
         <div className="flex w-full max-w-md flex-col items-center text-center gap-4">
-          <div className="flex size-14 items-center justify-center rounded-2xl border border-(--ui-stroke-tertiary) bg-(--ui-control-background) text-foreground">
+          <div className="flex size-14 items-center justify-center rounded-2xl border border-zv-line bg-zv-raised text-zv-primary shadow-zv-sm">
             <IconBook className="size-7" stroke={1.6} />
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <h2 className="text-lg font-semibold text-foreground">{t('codex.view.emptyTitle')}</h2>
-            <p className="text-xs leading-relaxed text-(--ui-text-secondary)">
+            <h2 className="text-lg font-semibold text-zv-primary">{t('codex.view.emptyTitle')}</h2>
+            <p className="text-xs leading-relaxed text-zv-secondary">
               {t('codex.view.emptySubtitle')}
             </p>
           </div>
@@ -109,7 +109,7 @@ export function CodexView({ onNavigateBack }: CodexViewProps) {
           {codexError && (
             <div
               role="alert"
-              className="flex w-full items-start justify-between gap-2 rounded-xl border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-left text-xs text-destructive"
+              className="flex w-full items-start justify-between gap-2 rounded-xl border border-zv-danger/30 bg-zv-danger/10 px-3.5 py-2.5 text-left text-xs text-zv-danger"
             >
               <div className="flex items-start gap-2">
                 <IconAlertTriangle className="mt-0.5 size-4 shrink-0" stroke={2} />
@@ -121,7 +121,7 @@ export function CodexView({ onNavigateBack }: CodexViewProps) {
                   clearCodexError();
                   void loadCodicesFromGateway().catch(() => {});
                 }}
-                className="shrink-0 rounded-lg border border-destructive/30 px-2 py-0.5 text-[11px] font-medium hover:bg-destructive/15"
+                className="shrink-0 rounded-lg border border-zv-danger/30 px-2 py-0.5 text-[11px] font-medium hover:bg-zv-danger/15"
               >
                 <span className="flex items-center gap-1">
                   <IconRefresh className="size-3" stroke={2} />
@@ -135,7 +135,7 @@ export function CodexView({ onNavigateBack }: CodexViewProps) {
             type="button"
             disabled={isBusy}
             onClick={() => openCreateCodexView()}
-            className="flex items-center gap-2 rounded-xl bg-foreground px-5 py-2.5 text-xs font-semibold text-background shadow-xs transition-opacity hover:opacity-90 disabled:opacity-50"
+            className="flex items-center gap-2 rounded-xl bg-zv-accent-solid px-5 py-2.5 text-xs font-semibold text-white shadow-zv-sm transition-opacity hover:opacity-90 disabled:opacity-50"
           >
             <IconPlus className="size-4" stroke={2.2} />
             <span>{isBusy ? t('common.loading') : t('codex.view.createFirst')}</span>

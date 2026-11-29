@@ -124,6 +124,53 @@ function formatDuration(seconds: number): string {
   return mins > 0 ? `${mins}m ${secs}s` : `${secs}s`;
 }
 
+const RunningTurnTimer: React.FC<{ readonly title: string }> = React.memo(({ title }) => {
+  const [elapsedSec, setElapsedSec] = useState(0);
+
+  useEffect(() => {
+    const startedAt = Date.now();
+    const timer = setInterval(() => {
+      setElapsedSec(Math.floor((Date.now() - startedAt) / 1000));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  return (
+    <span
+      data-testid="statusbar-item-running-timer"
+      className="px-1.5 py-0.5 font-mono text-[var(--zv-alias-accent-solid)]"
+      title={title}
+    >
+      {formatDuration(elapsedSec)}
+    </span>
+  );
+});
+RunningTurnTimer.displayName = 'RunningTurnTimer';
+
+const SessionElapsedTimer: React.FC<{ readonly startedAt: number; readonly title: string }> = React.memo(
+  ({ startedAt, title }) => {
+    const [elapsedSec, setElapsedSec] = useState(() =>
+      Math.max(0, Math.floor((Date.now() - startedAt) / 1000)),
+    );
+
+    useEffect(() => {
+      const update = (): void => {
+        setElapsedSec(Math.max(0, Math.floor((Date.now() - startedAt) / 1000)));
+      };
+      update();
+      const timer = setInterval(update, 1000);
+      return () => clearInterval(timer);
+    }, [startedAt]);
+
+    return (
+      <span data-testid="statusbar-item-session-timer" className="px-1.5 py-0.5 font-mono" title={title}>
+        {formatDuration(elapsedSec)}
+      </span>
+    );
+  },
+);
+SessionElapsedTimer.displayName = 'SessionElapsedTimer';
+
 export const Statusbar: React.FC = () => {
   const t = useTranslator();
   const visible = useStore(statusbarVisibleStore);
@@ -148,8 +195,6 @@ export const Statusbar: React.FC = () => {
   const isRightRailOpen = useStore(rightRailOpenStore);
   const rightRailTab = useStore(rightRailTabStore);
 
-  const [turnElapsedSec, setTurnElapsedSec] = useState(0);
-  const [sessionElapsedSec, setSessionElapsedSec] = useState(0);
   const [cronCount, setCronCount] = useState<number | null>(null);
   useEffect(() => {
     void loadGatewayEndpointsRegistry();
@@ -186,32 +231,6 @@ export const Statusbar: React.FC = () => {
       active = false;
     };
   }, [visible, hiddenIds]);
-
-  useEffect(() => {
-    if (!isStreaming) {
-      setTurnElapsedSec(0);
-      return;
-    }
-    const startedAt = Date.now();
-    const timer = setInterval(() => {
-      setTurnElapsedSec(Math.floor((Date.now() - startedAt) / 1000));
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [isStreaming]);
-
-  useEffect(() => {
-    if (!activeSession) {
-      setSessionElapsedSec(0);
-      return;
-    }
-    const startedAt = activeSession.createdAt ?? Date.now();
-    const update = (): void => {
-      setSessionElapsedSec(Math.max(0, Math.floor((Date.now() - startedAt) / 1000)));
-    };
-    update();
-    const timer = setInterval(update, 1000);
-    return () => clearInterval(timer);
-  }, [activeSession]);
 
   if (!visible) {
     return null;
@@ -493,13 +512,7 @@ export const Statusbar: React.FC = () => {
         {/* Right Statusbar Items (10 ordered IDs) */}
         <div className="flex items-center gap-1.5 shrink-0">
           {!isHidden('running-timer') && isStreaming && (
-            <span
-              data-testid="statusbar-item-running-timer"
-              className="px-1.5 py-0.5 font-mono text-[var(--zv-alias-accent-solid)]"
-              title={t('statusbar.item.runningTimer')}
-            >
-              {formatDuration(turnElapsedSec)}
-            </span>
+            <RunningTurnTimer title={t('statusbar.item.runningTimer')} />
           )}
 
           {!isHidden('context-usage') && (
@@ -537,13 +550,10 @@ export const Statusbar: React.FC = () => {
           )}
 
           {!isHidden('session-timer') && activeSession && (
-            <span
-              data-testid="statusbar-item-session-timer"
-              className="px-1.5 py-0.5 font-mono"
+            <SessionElapsedTimer
+              startedAt={activeSession.createdAt ?? Date.now()}
               title={t('statusbar.item.sessionTimer')}
-            >
-              {formatDuration(sessionElapsedSec)}
-            </span>
+            />
           )}
 
           {!isHidden('system-resources') && sysInfo?.cpuPercent !== undefined && sysInfo?.memoryUsedMb !== undefined && (

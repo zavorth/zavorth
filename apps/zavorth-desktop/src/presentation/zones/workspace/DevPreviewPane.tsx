@@ -185,122 +185,43 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
 
       {/* Top tab bar */}
       <div className="h-8 px-2 bg-zv-canvas border-b border-zv-line flex items-center justify-between shrink-0">
-        {/* Tab Group */}
-        <div className="flex items-center gap-1 overflow-x-auto scrollbar-none">
-          {/* Tab 1: Files */}
-          <button
-            type="button"
-            onClick={() => setTab('files')}
-            className={`flex items-center gap-1.5 px-2 py-1 rounded-t-md text-[11px] font-medium transition-colors cursor-pointer shrink-0 ${
-              currentTab === 'files'
-                ? 'bg-zv-raised text-zv-primary border-t border-x border-zv-line'
-                : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
-            }`}
-          >
-            <IconFolder size={12} className={currentTab === 'files' ? 'text-zv-accent' : 'text-zv-muted'} />
-            <span>{t('common.files')}</span>
-          </button>
-
-          {/* Tab 2: Changes */}
-          <button
-            type="button"
-            onClick={() => setTab('changes')}
-            className={`flex items-center gap-1.5 px-2 py-1 rounded-t-md text-[11px] font-medium transition-colors cursor-pointer shrink-0 ${
-              currentTab === 'changes'
-                ? 'bg-zv-raised text-zv-primary border-t border-x border-zv-line'
-                : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
-            }`}
-          >
-            <IconGitBranch size={12} className={currentTab === 'changes' ? 'text-zv-accent' : 'text-zv-muted'} />
-            <span>Changes</span>
-          </button>
-
-          {/* Tab 3: Browser */}
-          <button
-            type="button"
-            onClick={() => setTab('feed')}
-            className={`flex items-center gap-1.5 px-2 py-1 rounded-t-md text-[11px] font-medium transition-colors cursor-pointer shrink-0 ${
-              currentTab === 'feed'
-                ? 'bg-zv-raised text-zv-primary border-t border-x border-zv-line'
-                : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
-            }`}
-          >
-            <IconWorld size={12} className={currentTab === 'feed' ? 'text-zv-accent' : 'text-zv-muted'} />
-            <span>Browser</span>
-          </button>
-
-          {/* Tab 4: Terminal */}
-          <button
-            type="button"
-            onClick={() => setTab('terminal')}
-            className={`flex items-center gap-1.5 px-2 py-1 rounded-t-md text-[11px] font-medium transition-colors cursor-pointer shrink-0 ${
-              currentTab === 'terminal'
-                ? 'bg-zv-raised text-zv-primary border-t border-x border-zv-line'
-                : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
-            }`}
-          >
-            <IconTerminal2 size={12} className={currentTab === 'terminal' ? 'text-zv-accent' : 'text-zv-muted'} />
-            <span>{t('common.terminal')}</span>
-          </button>
-
-          {/* Tab: Marginalia */}
-          <button
-            type="button"
-            data-testid="right-rail-tab-marginalia"
-            onClick={() => setTab('marginalia')}
-            className={`flex items-center gap-1.5 px-2 py-1 rounded-t-md text-[11px] font-medium transition-colors cursor-pointer shrink-0 ${
-              currentTab === 'marginalia'
-                ? 'bg-zv-raised text-zv-primary border-t border-x border-zv-line'
-                : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
-            }`}
-          >
-            <IconFileDiff size={12} className={currentTab === 'marginalia' ? 'text-zv-accent' : 'text-zv-muted'} />
-            <span>Marginalia</span>
-          </button>
-
-          {/* Tab 5: Zavorth Studio */}
-          <button
-            type="button"
-            onClick={() => setTab('studio')}
-            className={`flex items-center gap-1.5 px-2 py-1 rounded-t-md text-[11px] font-medium transition-colors cursor-pointer shrink-0 ${
-              currentTab === 'studio'
-                ? 'bg-zv-raised text-zv-primary border-t border-x border-zv-line'
-                : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
-            }`}
-          >
-            <IconCode size={12} className={currentTab === 'studio' ? 'text-zv-accent' : 'text-zv-muted'} />
-            <span>{t('common.studio')}</span>
-          </button>
-
-          {/* Tab 6: Session */}
-          <button
-            type="button"
-            onClick={() => setTab('session')}
-            className={`flex items-center gap-1.5 px-2 py-1 rounded-t-md text-[11px] font-medium transition-colors cursor-pointer shrink-0 ${
-              currentTab === 'session'
-                ? 'bg-zv-raised text-zv-primary border-t border-x border-zv-line'
-                : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
-            }`}
-          >
-            <IconLayoutSidebar size={12} className={currentTab === 'session' ? 'text-zv-accent' : 'text-zv-muted'} />
-            <span>{t('common.session')}</span>
-          </button>
-
-          {/* Tab 7: Living Surface / Widget */}
-          {(activeRailWidgetId || currentTab === 'widget') && (
-            <button
-              type="button"
-              onClick={() => setTab('widget')}
-              className={`flex items-center gap-1.5 px-2 py-1 rounded-t-md text-[11px] font-medium transition-colors cursor-pointer shrink-0 ${
-                currentTab === 'widget'
-                  ? 'bg-zv-raised text-zv-primary border-t border-x border-zv-line'
-                  : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
-              }`}
-            >
-              <IconPuzzle size={12} className={currentTab === 'widget' ? 'text-zv-accent' : 'text-zv-muted'} />
-              <span>Living Surface</span>
-            </button>
-          )}
+        {/* Tab Group: active tab shows icon + label; inactive tabs show compact icon + tooltip to prevent clipping */}
+        <div className="flex items-center gap-1 min-w-0 overflow-x-auto scrollbar-none">
+          {(
+            [
+              { id: 'files', label: t('common.files'), icon: IconFolder },
+              { id: 'changes', label: 'Changes', icon: IconGitBranch },
+              { id: 'feed', label: 'Browser', icon: IconWorld },
+              { id: 'terminal', label: t('common.terminal'), icon: IconTerminal2 },
+              { id: 'marginalia', label: 'Marginalia', icon: IconFileDiff, testId: 'right-rail-tab-marginalia' },
+              { id: 'studio', label: t('common.studio'), icon: IconCode },
+              { id: 'session', label: t('common.session'), icon: IconLayoutSidebar },
+              ...(activeRailWidgetId || currentTab === 'widget'
+                ? [{ id: 'widget' as const, label: 'Living Surface', icon: IconPuzzle }]
+                : []),
+            ] as const
+          ).map((tab) => {
+            const TabIcon = tab.icon;
+            const isActive = currentTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                title={tab.label}
+                aria-label={tab.label}
+                data-testid={'testId' in tab ? tab.testId : undefined}
+                onClick={() => setTab(tab.id)}
+                className={`flex items-center gap-1.5 py-1 rounded-t-md text-[11px] font-medium transition-colors cursor-pointer shrink-0 ${
+                  isActive
+                    ? 'px-2.5 bg-zv-raised text-zv-primary border-t border-x border-zv-line'
+                    : 'px-1.5 text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
+                }`}
+              >
+                <TabIcon size={13} className={isActive ? 'text-zv-accent' : 'text-zv-muted'} />
+                {isActive && <span className="whitespace-nowrap">{tab.label}</span>}
+              </button>
+            );
+          })}
         </div>
 
         {/* Tab Controls */}

@@ -486,6 +486,10 @@ export {
   snapToWordBoundary,
   SelectionActionsBar,
   computeSelectionBarPosition,
+  ConversationTabStrip,
+  ensureTabOpen,
+  closeConversationTab,
+  reorderConversationTab,
 } from './features/chat';
 export type {
   StatusStackProps,
@@ -504,6 +508,8 @@ export type {
   SelectionActionSubmission,
   SelectionBarPosition,
   SelectionPresetKind,
+  ConversationTabItem,
+  ConversationTabStripProps,
 } from './features/chat';
 
 export * from './surfaces';
