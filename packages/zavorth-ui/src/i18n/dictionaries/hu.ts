@@ -1430,4 +1430,6 @@ export const hu = defineLocale({
   'chat.diff.revert': 'Visszaállítás',
   'chat.diff.reverted': 'Visszaállítva',
   'composer.contextEstimate': '~{tokens} tok',
+  'chat.sources.label': "Források",
+  'chat.sources.title': "Hivatkozott források",
 });

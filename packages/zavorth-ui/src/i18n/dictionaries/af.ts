@@ -1430,4 +1430,6 @@ export const af = defineLocale({
   'chat.diff.revert': 'Herstel',
   'chat.diff.reverted': 'Herstel',
   'composer.contextEstimate': '~{tokens} tok',
+  'chat.sources.label': "Bronne",
+  'chat.sources.title': "Geraadpleegde bronne",
 });

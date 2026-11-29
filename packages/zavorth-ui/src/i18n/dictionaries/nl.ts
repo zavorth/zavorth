@@ -1431,4 +1431,6 @@ export const nl = defineLocale({
   'chat.diff.revert': 'Terugdraaien',
   'chat.diff.reverted': 'Teruggedraaid',
   'composer.contextEstimate': '~{tokens} tok',
+  'chat.sources.label': "Bronnen",
+  'chat.sources.title': "Geraadpleegde bronnen",
 });

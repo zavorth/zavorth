@@ -1431,4 +1431,6 @@ export const sv = defineLocale({
   'chat.diff.revert': 'Återställ',
   'chat.diff.reverted': 'Återställd',
   'composer.contextEstimate': '~{tokens} tok',
+  'chat.sources.label': "Källor",
+  'chat.sources.title': "Refererade källor",
 });

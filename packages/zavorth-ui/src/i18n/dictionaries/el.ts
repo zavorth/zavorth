@@ -1430,4 +1430,6 @@ export const el = defineLocale({
   'chat.diff.revert': 'Επαναφορά',
   'chat.diff.reverted': 'Επαναφέρθηκε',
   'composer.contextEstimate': '~{tokens} tok',
+  'chat.sources.label': "Πηγές",
+  'chat.sources.title': "Αναφερόμενες πηγές",
 });

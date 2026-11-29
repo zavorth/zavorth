@@ -1430,4 +1430,6 @@ export const fa = defineLocale({
   'chat.diff.revert': 'بازگردانی',
   'chat.diff.reverted': 'بازگردانی شد',
   'composer.contextEstimate': '~{tokens} توکن',
+  'chat.sources.label': "منابع",
+  'chat.sources.title': "منابع ارجاع‌شده",
 });

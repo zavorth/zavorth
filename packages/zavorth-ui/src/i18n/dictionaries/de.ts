@@ -1430,4 +1430,6 @@ export const de = defineLocale({
   'chat.diff.revert': 'Rückgängig',
   'chat.diff.reverted': 'Zurückgesetzt',
   'composer.contextEstimate': '~{tokens} Tok',
+  'chat.sources.label': "Quellen",
+  'chat.sources.title': "Referenzierte Quellen",
 });

@@ -1431,4 +1431,6 @@ export const no = defineLocale({
   'chat.diff.revert': 'Tilbakestill',
   'chat.diff.reverted': 'Tilbakestilt',
   'composer.contextEstimate': '~{tokens} tok',
+  'chat.sources.label': "Kilder",
+  'chat.sources.title': "Refererte kilder",
 });

@@ -1431,4 +1431,6 @@ export const zhHant = defineLocale({
   'chat.diff.revert': '還原',
   'chat.diff.reverted': '已還原',
   'composer.contextEstimate': '~{tokens} 符記',
+  'chat.sources.label': "來源",
+  'chat.sources.title': "參考來源",
 });

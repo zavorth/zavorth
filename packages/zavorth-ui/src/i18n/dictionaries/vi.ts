@@ -1431,4 +1431,6 @@ export const vi = defineLocale({
   'chat.diff.revert': 'Hoàn tác',
   'chat.diff.reverted': 'Đã hoàn tác',
   'composer.contextEstimate': '~{tokens} tok',
+  'chat.sources.label': "Nguồn",
+  'chat.sources.title': "Nguồn tham khảo",
 });

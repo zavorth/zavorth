@@ -1430,4 +1430,6 @@ export const ko = defineLocale({
   'chat.diff.revert': '되돌리기',
   'chat.diff.reverted': '되돌림',
   'composer.contextEstimate': '~{tokens} 토큰',
+  'chat.sources.label': "출처",
+  'chat.sources.title': "참조된 출처",
 });

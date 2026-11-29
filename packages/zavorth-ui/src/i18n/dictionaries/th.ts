@@ -1431,4 +1431,6 @@ export const th = defineLocale({
   'chat.diff.revert': 'ย้อนกลับ',
   'chat.diff.reverted': 'ย้อนกลับแล้ว',
   'composer.contextEstimate': '~{tokens} โทเค็น',
+  'chat.sources.label': "แหล่งที่มา",
+  'chat.sources.title': "แหล่งอ้างอิง",
 });

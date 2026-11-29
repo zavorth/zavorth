@@ -246,7 +246,7 @@ export class UnifiedSearchTool extends BaseTool {
     });
 
     if (result.media && result.media.length > 0) {
-      lines.push('--- Verified Web Media (embed with [![title](imageUrl)](sourceUrl) or ui-tree "image" blocks) ---');
+      lines.push('--- Verified Web Media (embed compactly with [![title](imageUrl)](sourceUrl); consecutive images auto-group into a gallery) ---');
       result.media.forEach((asset, idx) => {
         lines.push(`${idx + 1}. Title: ${asset.title || asset.sourceHost}`);
         lines.push(`   Image URL: ${asset.imageUrl}`);
@@ -259,6 +259,7 @@ export class UnifiedSearchTool extends BaseTool {
       lines.push('');
     }
 
+    lines.push('Citation format: cite sources inline at the end of claims using ::citation{url="SOURCE_URL" title="SHORT_SOURCE_NAME"} (rendered as compact clickable source pills and grouped in the Sources drawer).');
     return lines.join('\n').trim();
   }
 

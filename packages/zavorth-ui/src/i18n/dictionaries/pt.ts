@@ -1443,4 +1443,6 @@ export const pt = defineLocale({
   'chat.diff.revert': 'Reverter',
   'chat.diff.reverted': 'Revertido',
   'composer.contextEstimate': '~{tokens} tok',
+  'chat.sources.label': "Fontes",
+  'chat.sources.title': "Fontes consultadas",
 });

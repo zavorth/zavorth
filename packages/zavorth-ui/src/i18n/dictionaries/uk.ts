@@ -1431,4 +1431,6 @@ export const uk = defineLocale({
   'chat.diff.revert': 'Відкотити',
   'chat.diff.reverted': 'Відкочено',
   'composer.contextEstimate': '~{tokens} ток.',
+  'chat.sources.label': "Джерела",
+  'chat.sources.title': "Використані джерела",
 });

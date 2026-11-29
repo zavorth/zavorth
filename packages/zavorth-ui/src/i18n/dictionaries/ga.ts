@@ -1430,4 +1430,6 @@ export const ga = defineLocale({
   'chat.diff.revert': 'Fill',
   'chat.diff.reverted': 'Fillte',
   'composer.contextEstimate': '~{tokens} tok',
+  'chat.sources.label': "Foinsí",
+  'chat.sources.title': "Foinsí tagartha",
 });

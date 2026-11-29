@@ -1430,4 +1430,6 @@ export const fi = defineLocale({
   'chat.diff.revert': 'Palauta',
   'chat.diff.reverted': 'Palautettu',
   'composer.contextEstimate': '~{tokens} tok',
+  'chat.sources.label': "Lähteet",
+  'chat.sources.title': "Viitatut lähteet",
 });

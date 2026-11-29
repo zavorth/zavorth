@@ -1136,6 +1136,8 @@ export const EN_MESSAGES = {
   'terminal.remoteDisconnected': 'Gateway shell disconnected',
   'chat.export.button': 'Export conversation',
   'chat.export.markdown': 'Export as Markdown (.md)',
+  'chat.sources.label': 'Sources',
+  'chat.sources.title': 'Referenced sources',
   'chat.export.json': 'Export as JSON (.json)',
   'chat.export.copyMarkdown': 'Copy as Markdown',
   'chat.export.copiedSuccess': 'Conversation copied to clipboard',

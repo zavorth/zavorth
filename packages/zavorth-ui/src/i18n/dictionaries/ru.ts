@@ -1430,4 +1430,6 @@ export const ru = defineLocale({
   'chat.diff.revert': 'Откатить',
   'chat.diff.reverted': 'Откачено',
   'composer.contextEstimate': '~{tokens} ток.',
+  'chat.sources.label': "Источники",
+  'chat.sources.title': "Использованные источники",
 });

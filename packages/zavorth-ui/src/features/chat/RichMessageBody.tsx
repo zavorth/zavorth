@@ -3,6 +3,8 @@ import { Icon, describeFileType, type FileTypeTone } from '../../icons';
 import { useTranslator } from '../../i18n';
 import type { ChatAttachment } from './types';
 import { MediaLightbox, type MediaLightboxItem } from './MediaLightbox';
+import { matchLeadingCitationGroup } from './citationDirectives';
+import { InlineCitationPillGroup, SourcesClusterDrawer } from './SourcesClusterDrawer';
 import { SecretText } from './SecretText';
 
 export interface RichWidgetSpecPayload {
@@ -821,7 +823,11 @@ const InlineImageWithActions: React.FC<InlineImageWithActionsProps> = ({
           src={src}
           alt={alt}
           loading="lazy"
-          className="max-h-[260px] w-auto max-w-full rounded-xl object-contain block"
+          className={
+            sourceUrl
+              ? 'max-h-[172px] max-w-[290px] sm:max-w-[336px] w-auto rounded-xl border border-zv-line-subtle/60 object-cover block shadow-zv-sm'
+              : 'max-h-[220px] w-auto max-w-full rounded-xl object-contain block'
+          }
         />
       </button>
       {!sourceUrl && (
@@ -872,6 +878,76 @@ const InlineImageWithActions: React.FC<InlineImageWithActionsProps> = ({
         </span>
       )}
     </span>
+  );
+};
+
+interface CompactGalleryEntry {
+  readonly src: string;
+  readonly alt: string;
+  readonly sourceUrl?: string | undefined;
+}
+
+const CompactWebMediaGallery: React.FC<{
+  readonly entries: readonly CompactGalleryEntry[];
+  readonly openPreviewLabel: string;
+  readonly onOpenImage: (item: MediaLightboxItem) => void;
+}> = ({ entries, openPreviewLabel, onOpenImage }) => {
+  const visible = entries.slice(0, 3);
+  const extraCount = entries.length > 3 ? entries.length - 3 : 0;
+
+  const lightboxGallery: MediaLightboxItem[] = entries.map((entry) => ({
+    src: entry.src,
+    alt: entry.alt,
+    sourceUrl: entry.sourceUrl,
+    sourceTitle: safeHttpHost(entry.sourceUrl),
+  }));
+
+  const gridClass =
+    visible.length === 2
+      ? 'grid-cols-2 max-w-[440px]'
+      : 'grid-cols-3 max-w-[520px]';
+
+  return (
+    <div
+      data-testid="chat-media-gallery"
+      className={`my-2 grid ${gridClass} gap-1.5 rounded-2xl overflow-hidden`}
+    >
+      {visible.map((entry, idx) => {
+        const isLastWithMore = idx === visible.length - 1 && extraCount > 0;
+        const item = lightboxGallery[idx]!;
+        return (
+          <button
+            key={`${entry.src}-${idx}`}
+            type="button"
+            data-testid="chat-inline-image"
+            onClick={() =>
+              onOpenImage({
+                ...item,
+                galleryItems: lightboxGallery,
+              })
+            }
+            title={entry.alt || openPreviewLabel}
+            aria-label={entry.alt || openPreviewLabel}
+            className="group/tile relative h-[132px] w-full overflow-hidden rounded-xl border border-zv-line-subtle/60 bg-zv-sunken/40 cursor-zoom-in"
+          >
+            <img
+              src={entry.src}
+              alt={entry.alt}
+              loading="lazy"
+              className="size-full object-cover transition-transform duration-200 group-hover/tile:scale-[1.03] block"
+            />
+            {isLastWithMore && (
+              <span
+                data-testid="chat-media-gallery-more"
+                className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-zv-surface/85 backdrop-blur-sm border border-zv-line-subtle px-2 py-0.5 text-[11px] font-semibold text-zv-primary shadow-zv-sm"
+              >
+                {`+${extraCount}`}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
   );
 };
 
@@ -1036,6 +1112,21 @@ function renderInlineContent(
       }
     }
 
+    // 1d. Inline citation pill(s): ::citation{url="..." title="..."}
+    const citationGroup = matchLeadingCitationGroup(remaining);
+    if (citationGroup) {
+      elements.push(
+        <InlineCitationPillGroup
+          key={`${baseKey}-cite-${keyIndex++}`}
+          citations={citationGroup.citations}
+          onOpenUrl={ctx.onOpenUrl}
+          resolveFaviconUrl={ctx.resolveFaviconUrl}
+        />,
+      );
+      remaining = remaining.slice(citationGroup.rawLength);
+      continue;
+    }
+
     // 2. Inline linked image: [![alt](imgUrl)](sourceUrl)
     const linkedImageMatch = matchLeadingLinkedMarkdownImage(remaining);
     if (linkedImageMatch) {
@@ -1198,7 +1289,7 @@ function renderInlineContent(
       continue;
     }
 
-    const nextSpecialIndex = remaining.search(/[`![*_~]/);
+    const nextSpecialIndex = remaining.search(/[`![*_~]|::citation\{/);
     if (nextSpecialIndex === -1) {
       elements.push(
         <span key={`${baseKey}-txt-${keyIndex++}`}>
@@ -1387,34 +1478,75 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
         }
       }
 
-      // 2. Standalone linked image: [![alt](imageUrl)](sourceUrl)
-      const standaloneLinkedImageMatch = matchStandaloneLinkedMarkdownImage(line);
-      if (
-        standaloneLinkedImageMatch &&
-        isSafeMediaUrl(standaloneLinkedImageMatch.imageUrl) &&
-        isSafeLinkUrl(standaloneLinkedImageMatch.sourceUrl)
-      ) {
-        blocks.push(
-          <div key={`${uniquePrefix}-block-${blockKey++}`} className="my-2">
-            <InlineImageWithActions
-              src={standaloneLinkedImageMatch.imageUrl}
-              alt={standaloneLinkedImageMatch.alt}
-              sourceUrl={standaloneLinkedImageMatch.sourceUrl}
-              sourceTitle={safeHttpHost(standaloneLinkedImageMatch.sourceUrl)}
-              filePath={inferLocalFilePath(standaloneLinkedImageMatch.imageUrl)}
+      // 2. Standalone image / gallery group: [![alt](imageUrl)](sourceUrl) or ![alt](imageUrl)
+      const parseStandaloneImageLine = (rawLine: string): CompactGalleryEntry | null => {
+        const linked = matchStandaloneLinkedMarkdownImage(rawLine);
+        if (linked && isSafeMediaUrl(linked.imageUrl) && isSafeLinkUrl(linked.sourceUrl)) {
+          return { src: linked.imageUrl, alt: linked.alt, sourceUrl: linked.sourceUrl };
+        }
+        const plain = matchStandaloneMarkdownImage(rawLine);
+        if (plain && !plain.url.trim().toLowerCase().startsWith('attachment:') && isSafeMediaUrl(plain.url)) {
+          const mediaKind = inferMediaKindFromUrl(plain.url);
+          if (mediaKind !== 'video' && mediaKind !== 'audio') {
+            return { src: plain.url, alt: plain.alt };
+          }
+        }
+        return null;
+      };
+
+      const firstGalleryEntry = parseStandaloneImageLine(line);
+      if (firstGalleryEntry) {
+        const galleryEntries: CompactGalleryEntry[] = [firstGalleryEntry];
+        let cursor = i + 1;
+        while (cursor < lines.length) {
+          const candidateLine = lines[cursor] ?? '';
+          if (candidateLine.trim() === '') {
+            const nextNonBlank = lines[cursor + 1] ?? '';
+            const nextEntry = parseStandaloneImageLine(nextNonBlank);
+            if (nextEntry) {
+              galleryEntries.push(nextEntry);
+              cursor += 2;
+              continue;
+            }
+            break;
+          }
+          const directEntry = parseStandaloneImageLine(candidateLine);
+          if (!directEntry) break;
+          galleryEntries.push(directEntry);
+          cursor += 1;
+        }
+
+        if (galleryEntries.length >= 2) {
+          blocks.push(
+            <CompactWebMediaGallery
+              key={`${uniquePrefix}-gallery-${blockKey++}`}
+              entries={galleryEntries}
               openPreviewLabel={openPreviewLabel}
               onOpenImage={handleOpenImage}
-              onOpenInFiles={onOpenInFiles}
-              onOpenUrl={onOpenUrl}
-              resolveFaviconUrl={resolveFaviconUrl}
-            />
-          </div>,
-        );
-        i += 1;
+            />,
+          );
+        } else {
+          blocks.push(
+            <div key={`${uniquePrefix}-block-${blockKey++}`} className="my-2">
+              <InlineImageWithActions
+                src={firstGalleryEntry.src}
+                alt={firstGalleryEntry.alt}
+                sourceUrl={firstGalleryEntry.sourceUrl}
+                sourceTitle={safeHttpHost(firstGalleryEntry.sourceUrl)}
+                filePath={inferLocalFilePath(firstGalleryEntry.src)}
+                openPreviewLabel={openPreviewLabel}
+                onOpenImage={handleOpenImage}
+                onOpenInFiles={onOpenInFiles}
+                resolveFaviconUrl={resolveFaviconUrl}
+              />
+            </div>,
+          );
+        }
+        i = cursor;
         continue;
       }
 
-      // 2b. Standalone image / media line: ![alt](url) or ![alt](attachment:<idOrName>)
+      // 2b. Standalone attachment / audio / video line: ![alt](url) or ![alt](attachment:<idOrName>)
       const standaloneImageMatch = matchStandaloneMarkdownImage(line);
       if (standaloneImageMatch) {
         const { alt, url } = standaloneImageMatch;
@@ -1451,19 +1583,6 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
             blocks.push(
               <div key={`${uniquePrefix}-block-${blockKey++}`} className="my-1.5">
                 <InlineAudioPill src={url} name={alt || undefined} />
-              </div>,
-            );
-          } else {
-            blocks.push(
-              <div key={`${uniquePrefix}-block-${blockKey++}`} className="my-2">
-                <InlineImageWithActions
-                  src={url}
-                  alt={alt}
-                  filePath={inferLocalFilePath(url)}
-                  openPreviewLabel={openPreviewLabel}
-                  onOpenImage={handleOpenImage}
-                  onOpenInFiles={onOpenInFiles}
-                />
               </div>,
             );
           }
@@ -1744,6 +1863,14 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
   return (
     <div className={`markdown-body select-text flex flex-col gap-1.5 ${className}`}>
       {blocks.length > 0 && <div>{blocks}</div>}
+
+      {hasContent && (
+        <SourcesClusterDrawer
+          content={content}
+          onOpenUrl={onOpenUrl}
+          resolveFaviconUrl={resolveFaviconUrl}
+        />
+      )}
 
       {hasFooterAttachments && (
         <div className="mt-1 flex flex-col gap-1.5" data-testid="chat-attachments-footer">

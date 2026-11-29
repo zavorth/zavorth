@@ -1431,4 +1431,6 @@ export const pl = defineLocale({
   'chat.diff.revert': 'Przywróć',
   'chat.diff.reverted': 'Przywrócono',
   'composer.contextEstimate': '~{tokens} tok',
+  'chat.sources.label': "Źródła",
+  'chat.sources.title': "Przywołane źródła",
 });

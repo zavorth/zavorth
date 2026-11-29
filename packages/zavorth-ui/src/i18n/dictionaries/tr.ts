@@ -1431,4 +1431,6 @@ export const tr = defineLocale({
   'chat.diff.revert': 'Geri Al',
   'chat.diff.reverted': 'Geri Alındı',
   'composer.contextEstimate': '~{tokens} tok',
+  'chat.sources.label': "Kaynaklar",
+  'chat.sources.title': "Başvurulan kaynaklar",
 });

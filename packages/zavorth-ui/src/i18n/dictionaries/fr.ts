@@ -1430,4 +1430,6 @@ export const fr = defineLocale({
   'chat.diff.revert': 'Rétablir',
   'chat.diff.reverted': 'Rétabli',
   'composer.contextEstimate': '~{tokens} tok',
+  'chat.sources.label': "Sources",
+  'chat.sources.title': "Sources consultées",
 });

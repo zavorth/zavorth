@@ -1431,4 +1431,6 @@ export const sk = defineLocale({
   'chat.diff.revert': 'Vrátiť',
   'chat.diff.reverted': 'Vrátené',
   'composer.contextEstimate': '~{tokens} tok',
+  'chat.sources.label': "Zdroje",
+  'chat.sources.title': "Použité zdroje",
 });

@@ -1430,4 +1430,6 @@ export const bg = defineLocale({
   'chat.diff.revert': 'Върни',
   'chat.diff.reverted': 'Върнато',
   'composer.contextEstimate': '~{tokens} ток.',
+  'chat.sources.label': "Източници",
+  'chat.sources.title': "Цитирани източници",
 });

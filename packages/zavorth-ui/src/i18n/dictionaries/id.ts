@@ -1430,4 +1430,6 @@ export const id = defineLocale({
   'chat.diff.revert': 'Kembalikan',
   'chat.diff.reverted': 'Dikembalikan',
   'composer.contextEstimate': '~{tokens} tok',
+  'chat.sources.label': "Sumber",
+  'chat.sources.title': "Sumber rujukan",
 });

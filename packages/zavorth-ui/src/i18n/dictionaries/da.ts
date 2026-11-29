@@ -1430,4 +1430,6 @@ export const da = defineLocale({
   'chat.diff.revert': 'Fortryd',
   'chat.diff.reverted': 'Fortrudt',
   'composer.contextEstimate': '~{tokens} tok',
+  'chat.sources.label': "Kilder",
+  'chat.sources.title': "Refererede kilder",
 });

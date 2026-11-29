@@ -1430,4 +1430,6 @@ export const ar = defineLocale({
   'chat.diff.revert': 'تراجع',
   'chat.diff.reverted': 'تم التراجع',
   'composer.contextEstimate': '~{tokens} رمز',
+  'chat.sources.label': "المصادر",
+  'chat.sources.title': "المصادر المرجعية",
 });

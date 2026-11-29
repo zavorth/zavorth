@@ -1430,4 +1430,6 @@ export const fil = defineLocale({
   'chat.diff.revert': 'Ibalik',
   'chat.diff.reverted': 'Naibalik',
   'composer.contextEstimate': '~{tokens} tok',
+  'chat.sources.label': "Mga Pinagmulan",
+  'chat.sources.title': "Mga sangguniang pinagmulan",
 });

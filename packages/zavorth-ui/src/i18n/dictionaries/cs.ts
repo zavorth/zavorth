@@ -1430,4 +1430,6 @@ export const cs = defineLocale({
   'chat.diff.revert': 'Vrátit',
   'chat.diff.reverted': 'Vráceno',
   'composer.contextEstimate': '~{tokens} tok',
+  'chat.sources.label': "Zdroje",
+  'chat.sources.title': "Použité zdroje",
 });

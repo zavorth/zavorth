@@ -1430,4 +1430,6 @@ export const ja = defineLocale({
   'chat.diff.revert': '元に戻す',
   'chat.diff.reverted': '元に戻しました',
   'composer.contextEstimate': '~{tokens} トークン',
+  'chat.sources.label': "ソース",
+  'chat.sources.title': "参照されたソース",
 });

@@ -1431,4 +1431,6 @@ export const ro = defineLocale({
   'chat.diff.revert': 'Anulează',
   'chat.diff.reverted': 'Anulat',
   'composer.contextEstimate': '~{tokens} tok',
+  'chat.sources.label': "Surse",
+  'chat.sources.title': "Surse consultate",
 });

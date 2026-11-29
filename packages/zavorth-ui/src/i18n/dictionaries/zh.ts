@@ -1430,4 +1430,6 @@ export const zh = defineLocale({
   'chat.diff.revert': '还原',
   'chat.diff.reverted': '已还原',
   'composer.contextEstimate': '~{tokens} token',
+  'chat.sources.label': "来源",
+  'chat.sources.title': "参考来源",
 });

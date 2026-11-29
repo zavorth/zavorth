@@ -367,13 +367,33 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
             allowpopups: 'true',
           })
         ) : (
-          <iframe
-            key={reloadNonce}
-            src={activeUrl}
-            title="Dev Preview"
-            sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
-            className="w-full h-full border-none bg-zv-canvas"
-          />
+          <div className="flex-1 flex flex-col min-h-0 bg-zv-canvas">
+            {!isLocal && (
+              <div
+                data-testid="browser-web-embed-notice"
+                className="px-3 py-1.5 bg-zv-sunken/70 border-b border-zv-line-subtle flex items-center justify-between gap-2 text-[11px] text-zv-muted shrink-0"
+              >
+                <span className="truncate font-mono">{activeUrl}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void openUrlExternally(activeUrl);
+                  }}
+                  className="inline-flex items-center gap-1 rounded-md border border-zv-line bg-zv-raised px-2 py-0.5 text-[11px] text-zv-primary hover:bg-zv-hover transition-colors shrink-0 cursor-pointer"
+                >
+                  <span>{t('workspace.openInExternalBrowser')}</span>
+                  <IconExternalLink size={11} />
+                </button>
+              </div>
+            )}
+            <iframe
+              key={reloadNonce}
+              src={activeUrl}
+              title="Dev Preview"
+              sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+              className="w-full flex-1 border-none bg-zv-canvas"
+            />
+          </div>
         )}
       </div>
 

@@ -1430,4 +1430,6 @@ export const hi = defineLocale({
   'chat.diff.revert': 'पूर्ववत करें',
   'chat.diff.reverted': 'पूर्ववत हुआ',
   'composer.contextEstimate': '~{tokens} टोकन',
+  'chat.sources.label': "स्रोत",
+  'chat.sources.title': "संदर्भित स्रोत",
 });

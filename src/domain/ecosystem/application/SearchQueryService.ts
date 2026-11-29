@@ -676,6 +676,37 @@ export class SearchQueryService {
       this.extractMetaTagContent(raw, 'twitter:image'),
       this.extractMetaTagContent(raw, 'image'),
     ];
+
+    const linkImageMatch =
+      raw.match(/<link\b[^>]*rel=["'][^"']*\bimage_src\b[^"']*["'][^>]*href=["']([^"']+)["'][^>]*>/i) ||
+      raw.match(/<link\b[^>]*href=["']([^"']+)["'][^>]*rel=["'][^"']*\bimage_src\b[^"']*["'][^>]*>/i);
+    if (linkImageMatch?.[1]) {
+      candidates.push(linkImageMatch[1]);
+    }
+
+    const jsonLdMatches = raw.matchAll(
+      /<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi,
+    );
+    for (const block of jsonLdMatches) {
+      const body = block[1] || '';
+      const imageFieldMatch = body.match(/"image"\s*:\s*(?:\[\s*)?"(https?:\/\/[^"]+)"/i);
+      if (imageFieldMatch?.[1]) {
+        candidates.push(imageFieldMatch[1]);
+      }
+    }
+
+    const imgMatches = raw.matchAll(/<img\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi);
+    let imgChecked = 0;
+    for (const imgMatch of imgMatches) {
+      if (imgChecked >= 24) break;
+      imgChecked += 1;
+      const src = imgMatch[1]?.trim();
+      if (!src || src.startsWith('data:')) continue;
+      if (/\.(?:jpe?g|png|webp)(?:\?|$)/i.test(src) && !/(?:logo|icon|avatar|sprite|badge|favicon|emoji|blank|spinner|loader)/i.test(src)) {
+        candidates.push(src);
+      }
+    }
+
     for (const candidate of candidates) {
       const safe = this.resolveSafeMediaAssetUrl(candidate, pageUrl);
       if (safe && !/1x1|spacer|pixel|\.svg(?:\?|$)/i.test(safe)) {

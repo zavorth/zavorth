@@ -1431,4 +1431,6 @@ export const ms = defineLocale({
   'chat.diff.revert': 'Pulihkan',
   'chat.diff.reverted': 'Dipulihkan',
   'composer.contextEstimate': '~{tokens} tok',
+  'chat.sources.label': "Sumber",
+  'chat.sources.title': "Sumber rujukan",
 });

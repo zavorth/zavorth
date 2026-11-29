@@ -1430,4 +1430,6 @@ export const he = defineLocale({
   'chat.diff.revert': 'שחזר',
   'chat.diff.reverted': 'שוחזר',
   'composer.contextEstimate': '~{tokens} טוקנים',
+  'chat.sources.label': "מקורות",
+  'chat.sources.title': "מקורות שהוזכרו",
 });
