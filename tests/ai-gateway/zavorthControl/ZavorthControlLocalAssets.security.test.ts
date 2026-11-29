@@ -46,4 +46,31 @@ describe('Zavorth Control local asset boundary', () => {
     expect(bridge).toContain('sendSalesPackDemoInbound');
     expect(bridge).toContain("data-sales-os-action') !== 'demo-inbound'");
   });
+
+  it('keeps raw transport messages out of the operator chrome', () => {
+    const served = readFileSync(
+      resolve(dashboardRoot, 'zavorth-control', 'scripts', 'runtime-bridge.js'),
+      'utf8',
+    );
+    const mirror = readFileSync(
+      resolve(dashboardRoot, 'command-center', 'scripts', 'runtime-bridge.js'),
+      'utf8',
+    );
+
+    // The mirror must stay byte-identical, or the fix would ship to only one shell.
+    expect(mirror).toBe(served);
+
+    // A transport error can carry a URL, hostname, or server detail. The chrome
+    // only ever renders the sanitized value produced by the helper.
+    expect(served).toContain('function operatorSafeFailureText(error, fallback)');
+    expect(served).not.toMatch(/lastError\s*=\s*error\?\.message/u);
+    expect(served).not.toMatch(/lastError\s*=\s*String\(\s*error/u);
+
+    // Every `lastError` write is a reset, a fixed operator string, or the helper.
+    const assignments = served.match(/lastError\s*=\s*[^;\n]+/gu) ?? [];
+    expect(assignments.length).toBeGreaterThan(0);
+    for (const assignment of assignments) {
+      expect(assignment).toMatch(/lastError\s*=\s*(?:null|'[^']*'|operatorSafeFailureText\()/u);
+    }
+  });
 });
