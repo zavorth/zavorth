@@ -1036,10 +1036,12 @@ export const ZavorthStudioPane: React.FC = () => {
             />
           )}
 
-          {/* D3. OFFICE VIEWER MODE (DOCX / PPTX) */}
+          {/* D3. OFFICE VIEWER MODE (DOCX / ODT / RTF / PPTX / ODP) */}
           {viewMode === 'office' && (
             <StudioOfficeViewer
               fileName={activeTab.name}
+              filePath={activeTab.path}
+              content={activeTab.content}
               binaryData={activeTab.binaryData}
             />
           )}

@@ -552,6 +552,7 @@ export const IPC_CHANNELS = {
   FAVICON_RESOLVE: 'zavorth:favicon:resolve',
   BROWSER_FETCH_READER: 'zavorth:browser:fetch-reader',
   ATTACHMENT_SAVE_SESSION_FILE: 'zavorth:attachment:save-session-file',
+  STUDIO_CONVERT_OFFICE_PDF: 'zavorth:studio:convert-office-pdf',
 } as const;
 
 export interface SessionAttachmentSavePayload {

@@ -76,6 +76,7 @@ import {
   type BrowserReaderResult,
 } from './IpcContracts.js';
 import { fetchBrowserReaderPage } from './WebReaderExtractor.js';
+import { convertOfficeFileToPdf } from './OfficePdfConverter.js';
 import { getGatewayClient, getGatewayConnectionMetadata } from './gateway/GatewayIpcBridge.js';
 import { resolveGatewayConnectionProfile, gatewayHttpBaseUrl } from './gateway/ConnectionProfile.js';
 import { usesWindowControlsOverlay } from './WindowChrome.js';
@@ -2967,9 +2968,20 @@ export function registerSystemBridge(
   registerHandler(IPC_CHANNELS.PROVIDERS_TEST, handleProvidersTest);
   registerHandler(IPC_CHANNELS.SHELL_OPEN_PATH, handleShellOpenPath);
   registerHandler(IPC_CHANNELS.SHELL_OPEN_EXTERNAL, handleShellOpenExternal);
+  const handleConvertOfficePdf = async (
+    _event: Electron.IpcMainInvokeEvent,
+    payload: { filePath?: string },
+  ) => {
+    return convertOfficeFileToPdf({
+      filePath: String(payload?.filePath ?? '').trim(),
+      cacheRootDir: app.getPath('userData'),
+    });
+  };
+
   registerHandler(IPC_CHANNELS.FAVICON_RESOLVE, handleFaviconResolve);
   registerHandler(IPC_CHANNELS.BROWSER_FETCH_READER, handleBrowserFetchReader);
   registerHandler(IPC_CHANNELS.ATTACHMENT_SAVE_SESSION_FILE, handleSaveSessionAttachment);
+  registerHandler(IPC_CHANNELS.STUDIO_CONVERT_OFFICE_PDF, handleConvertOfficePdf);
 
   return () => {
     windowActiveTasksMap.delete(mainWindow);

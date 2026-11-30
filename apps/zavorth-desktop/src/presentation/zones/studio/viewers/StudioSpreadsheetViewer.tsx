@@ -9,6 +9,7 @@ import {
 } from '@tabler/icons-react';
 import {
   parseCsvRows,
+  parseOdsBinary,
   parseXlsxBinary,
   type ParsedSpreadsheetSheet,
 } from '@/core/studio/ooxmlParser';
@@ -44,16 +45,19 @@ export const StudioSpreadsheetViewer: React.FC<StudioSpreadsheetViewerProps> = (
     setActiveSheetIndex(0);
     setSortCol(null);
 
-    const isXlsx = fileName.toLowerCase().endsWith('.xlsx');
-    if (isXlsx && binaryData && binaryData.length > 0) {
-      void parseXlsxBinary(binaryData)
+    const lower = fileName.toLowerCase();
+    const isXlsx = lower.endsWith('.xlsx');
+    const isOds = lower.endsWith('.ods');
+    if ((isXlsx || isOds) && binaryData && binaryData.length > 0) {
+      const parser = isOds ? parseOdsBinary(binaryData) : parseXlsxBinary(binaryData);
+      void parser
         .then((workbook) => {
           if (!cancelled) setSheets(workbook.sheets);
         })
         .catch((err: unknown) => {
           if (!cancelled) {
             setSheets([]);
-            setErrorMessage(err instanceof Error ? err.message : 'Unable to parse XLSX workbook.');
+            setErrorMessage(err instanceof Error ? err.message : 'Unable to parse spreadsheet workbook.');
           }
         });
       return () => {
@@ -62,7 +66,7 @@ export const StudioSpreadsheetViewer: React.FC<StudioSpreadsheetViewerProps> = (
     }
 
     const rows = parseCsvRows(content);
-    setSheets([{ name: fileName.replace(/\.(csv|tsv|xlsx)$/i, '') || 'Sheet 1', rows }]);
+    setSheets([{ name: fileName.replace(/\.(csv|tsv|xlsx|ods)$/i, '') || 'Sheet 1', rows }]);
     return () => {
       cancelled = true;
     };

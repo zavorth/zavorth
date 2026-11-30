@@ -178,6 +178,13 @@ export interface DesktopBridge {
     readonly filename: string;
     readonly content: string;
   }) => Promise<{ readonly ok: boolean; readonly filePath?: string; readonly error?: string }>;
+  readonly convertOfficeToPdf: (filePath: string) => Promise<{
+    readonly ok: boolean;
+    readonly pdfBase64?: string;
+    readonly engine?: 'libreoffice';
+    readonly cached?: boolean;
+    readonly reason?: string;
+  }>;
 }
 
 function getPreloadApi(): DesktopPreloadApi | null {
@@ -893,6 +900,23 @@ class SovereignDesktopBridge implements DesktopBridge {
       content: payload.content,
     });
     return result ?? { ok: false, error: 'IPC call returned empty result' };
+  }
+
+  async convertOfficeToPdf(filePath: string): Promise<{
+    readonly ok: boolean;
+    readonly pdfBase64?: string;
+    readonly engine?: 'libreoffice';
+    readonly cached?: boolean;
+    readonly reason?: string;
+  }> {
+    if (!this.isElectron || !filePath.trim()) {
+      return { ok: false, reason: 'Electron IPC unavailable' };
+    }
+    const result = await this.ipcInvoke<
+      { ok: boolean; pdfBase64?: string; engine?: 'libreoffice'; cached?: boolean; reason?: string },
+      { filePath: string }
+    >(IPC_CHANNELS.STUDIO_CONVERT_OFFICE_PDF, { filePath: filePath.trim() });
+    return result ?? { ok: false, reason: 'IPC call returned empty result' };
   }
 }
 
