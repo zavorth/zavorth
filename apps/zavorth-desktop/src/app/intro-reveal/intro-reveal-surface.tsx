@@ -4,6 +4,8 @@ import type { Ref } from 'react'
 
 import { cn } from '@/lib/utils'
 
+import { IconArrowUp, IconCheck, IconMicrophone, IconPlus } from '@tabler/icons-react'
+
 import { BrandClose } from './scenes/brand'
 import { SideAgents } from './scenes/side-agents'
 import { BLUE, BLUE_DIM, EASE, ZAVORTH_SHADOW } from './scenes/style'
@@ -160,7 +162,7 @@ function HeroChat({ frame, viewportRef }: HeroChatProps) {
                 className={cn('w-4 text-center font-mono text-[0.95rem]', !done && 'text-white/55')}
                 style={{ color: done ? BLUE : undefined, fontFamily: "'JetBrains Mono', monospace" }}
               >
-                {done ? '✓' : SPINNER[frame.tick % SPINNER.length]}
+                {done ? <IconCheck className="size-3" aria-hidden="true" /> : SPINNER[frame.tick % SPINNER.length]}
               </span>
               <span
                 className="text-[0.66rem] font-bold uppercase tracking-[0.18em] text-white/55"
@@ -237,54 +239,21 @@ function HeroChat({ frame, viewportRef }: HeroChatProps) {
           </div>
           <div className="mt-1.5 flex items-center gap-1.5">
             <span className="grid size-6 place-items-center rounded-full text-white/45">
-              <svg
-                fill="none"
-                height="13"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeWidth="1.6"
-                viewBox="0 0 16 16"
-                width="13"
-              >
-                <path d="M8 3.5v9M3.5 8h9" />
-              </svg>
+              <IconPlus size={13} strokeWidth={1.6} aria-hidden="true" />
             </span>
             <span className="ml-auto grid size-6 place-items-center rounded-full text-white/45">
-              <svg
-                fill="none"
-                height="13"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="1.6"
-                viewBox="0 0 24 24"
-                width="13"
-              >
-                <rect height="12" rx="3" width="6" x="9" y="3" />
-                <path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
-              </svg>
+              <IconMicrophone size={13} strokeWidth={1.6} aria-hidden="true" />
             </span>
             <span
               className="grid size-[1.65rem] shrink-0 place-items-center rounded-full"
               style={{
                 background: sent ? 'rgba(255,255,255,0.3)' : 'rgba(255,255,255,0.92)',
-                color: '#0a0b0e',
+                color: 'var(--zv-alias-text-inverse)',
                 transform: !sent && frame.typed >= INTRO_PROMPT.length ? 'scale(1.08)' : 'scale(1)',
                 transition: `transform 300ms ${EASE}, background 400ms ${EASE}`
               }}
             >
-              <svg
-                fill="none"
-                height="13"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="2.4"
-                viewBox="0 0 24 24"
-                width="13"
-              >
-                <path d="M12 19V5M5 12l7-7 7 7" />
-              </svg>
+              <IconArrowUp size={13} strokeWidth={2.4} aria-hidden="true" />
             </span>
           </div>
         </div>

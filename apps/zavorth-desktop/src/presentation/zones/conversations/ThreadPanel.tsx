@@ -88,7 +88,7 @@ export const ThreadPanel: React.FC<ThreadPanelProps> = ({
         <div
           role="alert"
           data-testid="thread-panel-error"
-          className="border-b border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs text-rose-300"
+          className="border-b border-zv-line-danger bg-zv-danger-soft px-3 py-1.5 text-xs text-zv-danger"
         >
           {t('conversations.errorPrefix')} {visibleError}
         </div>
@@ -131,7 +131,7 @@ export const ThreadPanel: React.FC<ThreadPanelProps> = ({
             type="button"
             disabled={sending || !draft.trim()}
             onClick={() => void submitReply()}
-            className="rounded bg-indigo-600 px-2.5 py-1 text-xs font-medium text-white disabled:opacity-50"
+            className="rounded bg-zv-accent-solid px-2.5 py-1 text-xs font-medium text-white disabled:opacity-50"
           >
             {t('conversations.send')}
           </button>

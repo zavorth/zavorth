@@ -123,6 +123,42 @@
       "categories": [
         "tailwind"
       ]
+    },
+    "packages/zavorth-ui/src/surfaces/components/QuickEntrySurface.tsx": {
+      "reason": "Native dropdown: the operating system paints the option list and no theme token reaches it. The colour keeps the text legible on the system dropdown, which is the same rationale that exempts the terminal marks.",
+      "categories": [
+        "style"
+      ]
+    },
+    "apps/zavorth-desktop/src/app/island/domain/DockStateStore.ts": {
+      "reason": "Identity data: the agent colour is parsed as a literal (parseColorLiteral) and drawn into canvas fills and engine body colours, where a CSS custom property cannot resolve. This is the same rationale that exempts SessionBus and BotCreatorView.",
+      "categories": [
+        "style"
+      ]
+    },
+    "apps/zavorth-desktop/src/app/island/presentation/view-registry/DockDropZoneView.ts": {
+      "reason": "Terminal-style dock: this surface is built with createElement and has no icon set, so the check is a character that means one thing. The same rationale that exempts the CLI status marks.",
+      "categories": [
+        "emoji"
+      ]
+    },
+    "apps/zavorth-desktop/src/app/island/presentation/view-registry/DockPromptView.ts": {
+      "reason": "Terminal-style dock: this surface is built with createElement and has no icon set, so the check is a character that means one thing. The same rationale that exempts the CLI status marks.",
+      "categories": [
+        "emoji"
+      ]
+    },
+    "apps/zavorth-desktop/src/app/intro-reveal/intro-reveal-surface.tsx": {
+      "reason": "Artwork: the bezier trail the send animation draws across the hero scene is a drawing, not an icon. The same rationale that exempts the ghost cursor and the mascot.",
+      "categories": [
+        "svg"
+      ]
+    },
+    "apps/zavorth-desktop/src/app/pet-overlay/PetHearts.tsx": {
+      "reason": "Pixel art: the heart sprite is painted with crispEdges, so the data is the picture. The same rationale that exempts AvatarForge and the avatar identity paths.",
+      "categories": [
+        "svg"
+      ]
     }
   },
   "scanDirs": [
@@ -136,9 +172,9 @@
   "ceilings": {
     "emoji": 0,
     "svg": 0,
-    "style": 3,
-    "tailwind": 30
+    "style": 0,
+    "tailwind": 0
   },
   "metric": "occurrences",
-  "updatedAt": "2026-11-17T03:54:47.005Z"
+  "updatedAt": "2026-11-28T18:55:35.803Z"
 }

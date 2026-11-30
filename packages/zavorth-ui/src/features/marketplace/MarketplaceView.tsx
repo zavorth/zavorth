@@ -226,7 +226,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
         <div className="flex items-center gap-3 shrink-0">
           {item.installed ? (
             <span className="flex items-center gap-1.5 text-[11px] text-zv-muted">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+              <span className="w-1.5 h-1.5 rounded-full bg-zv-success-solid" />
               <span>{t('marketplace.installed')}</span>
             </span>
           ) : (
@@ -477,7 +477,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
         {/* Governance Notice */}
         <div className="mt-auto p-3 rounded-lg bg-zv-surface/50 border border-zv-line flex flex-col gap-1.5">
           <div className="flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+            <span className="w-1.5 h-1.5 rounded-full bg-zv-success-solid" />
             <span className="text-[11px] font-medium text-zv-primary">{t('marketplace.governanceTitle')}</span>
           </div>
           <span className="text-[10.5px] text-zv-muted leading-relaxed">
