@@ -208,6 +208,8 @@ export const ar = defineLocale({
   'chat.media.downloadFile': 'تنزيل الملف',
   'chat.media.openInFiles': 'فتح في الملفات',
   'chat.media.openPreview': 'فتح المعاينة',
+  'chat.media.pause': 'إيقاف مؤقت',
+  'chat.media.play': 'تشغيل',
   'chat.secret.hide': 'إخفاء السر',
   'chat.secret.reveal': 'إظهار السر',
   'chat.selection.describe': 'اسأل عن التحديد…',

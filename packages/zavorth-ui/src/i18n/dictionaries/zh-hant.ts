@@ -208,6 +208,8 @@ export const zhHant = defineLocale({
   'chat.media.downloadFile': '下載檔案',
   'chat.media.openInFiles': '在檔案中開啟',
   'chat.media.openPreview': '開啟預覽',
+  'chat.media.pause': '暫停',
+  'chat.media.play': '播放',
   'chat.secret.hide': '隱藏密鑰',
   'chat.secret.reveal': '顯示密鑰',
   'chat.selection.describe': '針對選取內容提問…',

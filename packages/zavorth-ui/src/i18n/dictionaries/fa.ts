@@ -208,6 +208,8 @@ export const fa = defineLocale({
   'chat.media.downloadFile': 'دانلود فایل',
   'chat.media.openInFiles': 'باز کردن در فایل‌ها',
   'chat.media.openPreview': 'باز کردن پیش‌نمایش',
+  'chat.media.pause': 'توقف موقت',
+  'chat.media.play': 'پخش',
   'chat.secret.hide': 'پنهان کردن مقدار محرمانه',
   'chat.secret.reveal': 'نمایش مقدار محرمانه',
   'chat.selection.describe': 'پرسیدن درباره انتخاب…',

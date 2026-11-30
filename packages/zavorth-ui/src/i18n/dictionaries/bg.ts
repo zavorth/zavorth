@@ -208,6 +208,8 @@ export const bg = defineLocale({
   'chat.media.downloadFile': 'Изтегляне на файла',
   'chat.media.openInFiles': 'Отваряне в файлове',
   'chat.media.openPreview': 'Отваряне на предварителен преглед',
+  'chat.media.pause': 'Пауза',
+  'chat.media.play': 'Пускане',
   'chat.secret.hide': 'Скриване на тайната',
   'chat.secret.reveal': 'Показване на тайната',
   'chat.selection.describe': 'Запитване за избраното…',

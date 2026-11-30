@@ -225,6 +225,8 @@ export const EN_MESSAGES = {
   'chat.media.downloadFile': 'Download file',
   'chat.media.openInFiles': 'Open in Files',
   'chat.media.openPreview': 'Open preview',
+  'chat.media.pause': 'Pause',
+  'chat.media.play': 'Play',
   'chat.secret.hide': 'Hide secret',
   'chat.secret.reveal': 'Reveal secret',
   'chat.selection.describe': 'Ask about selection…',

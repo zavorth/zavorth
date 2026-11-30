@@ -208,6 +208,8 @@ export const he = defineLocale({
   'chat.media.downloadFile': 'הורד קובץ',
   'chat.media.openInFiles': 'פתח בקבצים',
   'chat.media.openPreview': 'פתח תצוגה מקדימה',
+  'chat.media.pause': 'השהיה',
+  'chat.media.play': 'ניגון',
   'chat.secret.hide': 'הסתר סוד',
   'chat.secret.reveal': 'חשוף סוד',
   'chat.selection.describe': 'שאל על הבחירה…',

@@ -208,6 +208,8 @@ export const ms = defineLocale({
   'chat.media.downloadFile': 'Muat turun fail',
   'chat.media.openInFiles': 'Buka dalam Fail',
   'chat.media.openPreview': 'Buka pratonton',
+  'chat.media.pause': 'Jeda',
+  'chat.media.play': 'Main',
   'chat.secret.hide': 'Sembunyikan rahsia',
   'chat.secret.reveal': 'Dedahkan rahsia',
   'chat.selection.describe': 'Tanya tentang teks yang dipilih…',

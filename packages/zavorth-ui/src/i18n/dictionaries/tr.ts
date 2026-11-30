@@ -208,6 +208,8 @@ export const tr = defineLocale({
   'chat.media.downloadFile': 'Dosyayı indir',
   'chat.media.openInFiles': 'Dosyalar\'da aç',
   'chat.media.openPreview': 'Önizlemeyi aç',
+  'chat.media.pause': 'Duraklat',
+  'chat.media.play': 'Oynat',
   'chat.secret.hide': 'Gizli bilgiyi gizle',
   'chat.secret.reveal': 'Gizli bilgiyi göster',
   'chat.selection.describe': 'Seçim hakkında sor…',

@@ -208,6 +208,8 @@ export const ru = defineLocale({
   'chat.media.downloadFile': 'Скачать файл',
   'chat.media.openInFiles': 'Открыть в Файлах',
   'chat.media.openPreview': 'Открыть предпросмотр',
+  'chat.media.pause': 'Пауза',
+  'chat.media.play': 'Воспроизвести',
   'chat.secret.hide': 'Скрыть секрет',
   'chat.secret.reveal': 'Показать секрет',
   'chat.selection.describe': 'Спросить о выделенном…',

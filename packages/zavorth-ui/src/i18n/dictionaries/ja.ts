@@ -208,6 +208,8 @@ export const ja = defineLocale({
   'chat.media.downloadFile': 'ファイルをダウンロード',
   'chat.media.openInFiles': 'ファイルで開く',
   'chat.media.openPreview': 'プレビューを開く',
+  'chat.media.pause': '一時停止',
+  'chat.media.play': '再生',
   'chat.secret.hide': 'シークレットを非表示',
   'chat.secret.reveal': 'シークレットを表示',
   'chat.selection.describe': '選択内容について質問…',

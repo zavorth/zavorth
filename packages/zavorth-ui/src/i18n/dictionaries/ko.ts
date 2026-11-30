@@ -208,6 +208,8 @@ export const ko = defineLocale({
   'chat.media.downloadFile': '파일 다운로드',
   'chat.media.openInFiles': 'Files에서 열기',
   'chat.media.openPreview': '미리보기 열기',
+  'chat.media.pause': '일시 중지',
+  'chat.media.play': '재생',
   'chat.secret.hide': '비밀값 숨기기',
   'chat.secret.reveal': '비밀값 표시하기',
   'chat.selection.describe': '선택 내용에 대해 물어보기…',

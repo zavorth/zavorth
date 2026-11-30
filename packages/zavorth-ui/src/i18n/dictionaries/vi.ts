@@ -208,6 +208,8 @@ export const vi = defineLocale({
   'chat.media.downloadFile': 'Tải tệp xuống',
   'chat.media.openInFiles': 'Mở trong trình quản lý tệp',
   'chat.media.openPreview': 'Mở bản xem trước',
+  'chat.media.pause': 'Tạm dừng',
+  'chat.media.play': 'Phát',
   'chat.secret.hide': 'Ẩn thông tin bí mật',
   'chat.secret.reveal': 'Hiện thông tin bí mật',
   'chat.selection.describe': 'Hỏi về vùng chọn…',

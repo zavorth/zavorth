@@ -208,6 +208,8 @@ export const fi = defineLocale({
   'chat.media.downloadFile': 'Lataa tiedosto',
   'chat.media.openInFiles': 'Avaa tiedostoissa',
   'chat.media.openPreview': 'Avaa esikatselu',
+  'chat.media.pause': 'Keskeytä',
+  'chat.media.play': 'Toista',
   'chat.secret.hide': 'Piilota salaisuus',
   'chat.secret.reveal': 'Näytä salaisuus',
   'chat.selection.describe': 'Kysy valinnasta…',

@@ -208,6 +208,8 @@ export const th = defineLocale({
   'chat.media.downloadFile': 'ดาวน์โหลดไฟล์',
   'chat.media.openInFiles': 'เปิดในแอปไฟล์',
   'chat.media.openPreview': 'เปิดตัวอย่าง',
+  'chat.media.pause': 'หยุดชั่วคราว',
+  'chat.media.play': 'เล่น',
   'chat.secret.hide': 'ซ่อนข้อมูลลับ',
   'chat.secret.reveal': 'แสดงข้อมูลลับ',
   'chat.selection.describe': 'ถามเกี่ยวกับข้อความที่เลือก…',

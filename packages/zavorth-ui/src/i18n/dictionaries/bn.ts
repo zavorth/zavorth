@@ -208,6 +208,8 @@ export const bn = defineLocale({
   'chat.media.downloadFile': 'ফাইল ডাউনলোড করুন',
   'chat.media.openInFiles': 'ফাইলস অ্যাপে খুলুন',
   'chat.media.openPreview': 'প্রিভিউ খুলুন',
+  'chat.media.pause': 'বিরতি',
+  'chat.media.play': 'চালান',
   'chat.secret.hide': 'সিক্রেট লুকান',
   'chat.secret.reveal': 'সিক্রেট দেখান',
   'chat.selection.describe': 'নির্বাচিত অংশ নিয়ে জিজ্ঞাসা করুন…',

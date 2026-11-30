@@ -208,6 +208,8 @@ export const uk = defineLocale({
   'chat.media.downloadFile': 'Завантажити файл',
   'chat.media.openInFiles': 'Відкрити у Файлах',
   'chat.media.openPreview': 'Відкрити попередній перегляд',
+  'chat.media.pause': 'Пауза',
+  'chat.media.play': 'Відтворити',
   'chat.secret.hide': 'Приховати секрет',
   'chat.secret.reveal': 'Показати секрет',
   'chat.selection.describe': 'Запитати про вибраний текст…',

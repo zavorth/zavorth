@@ -208,6 +208,8 @@ export const hi = defineLocale({
   'chat.media.downloadFile': 'फ़ाइल डाउनलोड करें',
   'chat.media.openInFiles': 'फ़ाइलों में खोलें',
   'chat.media.openPreview': 'पूर्वावलोक खोलें',
+  'chat.media.pause': 'रोकें',
+  'chat.media.play': 'चलाएँ',
   'chat.secret.hide': 'सीक्रेट छिपाएँ',
   'chat.secret.reveal': 'सीक्रेट दिखाएँ',
   'chat.selection.describe': 'चयनित पाठ के बारे में पूछें…',

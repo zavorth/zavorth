@@ -208,6 +208,8 @@ export const el = defineLocale({
   'chat.media.downloadFile': 'Λήψη αρχείου',
   'chat.media.openInFiles': 'Άνοιγμα στα Αρχεία',
   'chat.media.openPreview': 'Άνοιγμα προεπισκόπησης',
+  'chat.media.pause': 'Παύση',
+  'chat.media.play': 'Αναπαραγωγή',
   'chat.secret.hide': 'Απόκρυψη μυστικού',
   'chat.secret.reveal': 'Εμφάνιση μυστικού',
   'chat.selection.describe': 'Ερώτηση για το επιλεγμένο κείμενο…',

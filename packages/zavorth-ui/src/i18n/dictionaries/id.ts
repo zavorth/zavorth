@@ -208,6 +208,8 @@ export const id = defineLocale({
   'chat.media.downloadFile': 'Unduh file',
   'chat.media.openInFiles': 'Buka di pengelola file',
   'chat.media.openPreview': 'Buka pratinjau',
+  'chat.media.pause': 'Jeda',
+  'chat.media.play': 'Putar',
   'chat.secret.hide': 'Sembunyikan rahasia',
   'chat.secret.reveal': 'Tampilkan rahasia',
   'chat.selection.describe': 'Tanyakan tentang teks yang dipilih…',

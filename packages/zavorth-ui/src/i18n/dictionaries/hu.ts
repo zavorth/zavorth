@@ -208,6 +208,8 @@ export const hu = defineLocale({
   'chat.media.downloadFile': 'Fájl letöltése',
   'chat.media.openInFiles': 'Megnyitás a Fájlokban',
   'chat.media.openPreview': 'Előnézet megnyitása',
+  'chat.media.pause': 'Szünet',
+  'chat.media.play': 'Lejátszás',
   'chat.secret.hide': 'Titok elrejtése',
   'chat.secret.reveal': 'Titok felfedezése',
   'chat.selection.describe': 'Kérdés a kijelölésről…',

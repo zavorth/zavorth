@@ -208,6 +208,8 @@ export const zh = defineLocale({
   'chat.media.downloadFile': '下载文件',
   'chat.media.openInFiles': '在“文件”中打开',
   'chat.media.openPreview': '打开预览',
+  'chat.media.pause': '暂停',
+  'chat.media.play': '播放',
   'chat.secret.hide': '隐藏机密',
   'chat.secret.reveal': '显示机密',
   'chat.selection.describe': '询问所选内容…',

@@ -208,6 +208,8 @@ export const ga = defineLocale({
   'chat.media.downloadFile': 'Íoslódáil an comhad',
   'chat.media.openInFiles': 'Oscail i gComhaid',
   'chat.media.openPreview': 'Oscail an réamhamh',
+  'chat.media.pause': 'Sos',
+  'chat.media.play': 'Seinn',
   'chat.secret.hide': 'Folaigh an rún',
   'chat.secret.reveal': 'Taispeáin an rún',
   'chat.selection.describe': 'Iarr faoin roghnú…',

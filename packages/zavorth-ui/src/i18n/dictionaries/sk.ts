@@ -208,6 +208,8 @@ export const sk = defineLocale({
   'chat.media.downloadFile': 'Stiahnuť súbor',
   'chat.media.openInFiles': 'Otvoriť v súboroch',
   'chat.media.openPreview': 'Otvoriť náhľad',
+  'chat.media.pause': 'Pozastaviť',
+  'chat.media.play': 'Prehrať',
   'chat.secret.hide': 'Skryť tajný údaj',
   'chat.secret.reveal': 'Zobraziť tajný údaj',
   'chat.selection.describe': 'Spýtať sa na výber…',

@@ -208,6 +208,8 @@ export const no = defineLocale({
   'chat.media.downloadFile': 'Last ned fil',
   'chat.media.openInFiles': 'Åpne i filer',
   'chat.media.openPreview': 'Åpne forhåndsvisning',
+  'chat.media.pause': 'Sett på pause',
+  'chat.media.play': 'Spill av',
   'chat.secret.hide': 'Skjul hemmelighet',
   'chat.secret.reveal': 'Vis hemmelighet',
   'chat.selection.describe': 'Spør om markeringen…',

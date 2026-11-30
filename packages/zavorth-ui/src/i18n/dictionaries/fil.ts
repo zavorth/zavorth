@@ -208,6 +208,8 @@ export const fil = defineLocale({
   'chat.media.downloadFile': 'I-download ang file',
   'chat.media.openInFiles': 'Buksan sa Files',
   'chat.media.openPreview': 'Buksan ang preview',
+  'chat.media.pause': 'I-pause',
+  'chat.media.play': 'I-play',
   'chat.secret.hide': 'Itago ang lihim',
   'chat.secret.reveal': 'Ipakita ang lihim',
   'chat.selection.describe': 'Magtanong tungkol sa napiling teksto…',

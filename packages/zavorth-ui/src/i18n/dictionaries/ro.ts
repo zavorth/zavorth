@@ -208,6 +208,8 @@ export const ro = defineLocale({
   'chat.media.downloadFile': 'Descarcă fișierul',
   'chat.media.openInFiles': 'Deschide în Fișiere',
   'chat.media.openPreview': 'Deschide previzualizarea',
+  'chat.media.pause': 'Pauză',
+  'chat.media.play': 'Redă',
   'chat.secret.hide': 'Ascunde secretul',
   'chat.secret.reveal': 'Afișează secretul',
   'chat.selection.describe': 'Întreabă despre textul selectat…',
