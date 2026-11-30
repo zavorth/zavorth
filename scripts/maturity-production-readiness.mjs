@@ -18,14 +18,14 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const CONTRACT_VERSION = 'maturity-production-readiness/1';
 
 const REQUIRED_DESKTOP_UPDATER = [
- 'apps/zavorth-desktop/electron/updater-process.ts',
- 'apps/zavorth-desktop/electron/update-gate.ts',
- 'apps/zavorth-desktop/electron/update-api-check.ts',
+ 'apps/zavorth-desktop-legacy/electron/updater-process.ts',
+ 'apps/zavorth-desktop-legacy/electron/update-gate.ts',
+ 'apps/zavorth-desktop-legacy/electron/update-api-check.ts',
 ];
 
 const REQUIRED_MEMORY_V2 = [
   'src/domain/memory/domain/ports/IMemoryBackend.ts',
-  'src/domain/memory/domain/services/MemoryBackendCompat.ts',
+  'src/domain/memory/domain/services/ScopedMemoryBackendAdapter.ts',
 ];
 
 const GATE_SCRIPT_KEYS = [
@@ -101,7 +101,7 @@ export function runMaturityProductionReadiness(options = {}) {
  id: 'memory-backend-v2',
  required: true,
  files: REQUIRED_MEMORY_V2,
- passSummary: 'Memory backend v2 files present (IMemoryBackend + compat)',
+ passSummary: 'Memory backend v2 files present (IMemoryBackend + scoped adapter)',
  failSummary: 'Missing memory backend v2 file(s)',
  }),
  );
