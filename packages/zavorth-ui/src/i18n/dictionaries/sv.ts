@@ -1437,4 +1437,7 @@ export const sv = defineLocale({
   'preview.liveView': "Live-sida",
   'preview.frameRestrictedNote': "Den här webbplatsen blockerar inbäddade ramar; visar läsläge.",
   'sources.empty': "Inga citerade källor i det här meddelandet ännu.",
+  'preview.back': "Tillbaka",
+  'preview.forward': "Framåt",
+  'preview.askAboutPage': "Fråga om den här sidan",
 });

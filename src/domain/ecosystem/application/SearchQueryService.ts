@@ -83,6 +83,8 @@ import type {
 import type {
   ISearchAdapter,
 } from '../../../contracts/search/SearchAdapterContract.js';
+import type { IImageSearchAdapter } from '../../../contracts/search/ImageSearchAdapterContract.js';
+import { OpenWebImageSearchAdapter } from '../../providers/infrastructure/adapters/OpenWebImageSearchAdapter.js';
 import { StructuralIntentClassifier } from '../search/search/StructuralIntentClassifier.js';
 import { StructuralRelevanceScorer } from '../search/search/StructuralRelevanceScorer.js';
 
@@ -98,6 +100,7 @@ const NEWS_INTENT_TOPICS: ReadonlyArray<SemanticIntent['topic']> = [
 
 export interface SearchQueryServiceOptions {
   readonly adapters?: ReadonlyArray<ISearchQueryAdapter | ISearchAdapter>;
+  readonly imageSearchAdapters?: ReadonlyArray<IImageSearchAdapter>;
   readonly intentClassifier?: ISemanticIntentClassifier;
   readonly relevanceScorer?: IRelevanceScorer;
   readonly relevanceMinScore?: number;
@@ -105,6 +108,7 @@ export interface SearchQueryServiceOptions {
 
 export class SearchQueryService {
   private readonly adapters: Map<string, ISearchQueryAdapter | ISearchAdapter>;
+  private readonly imageSearchAdapters: ReadonlyArray<IImageSearchAdapter>;
   private readonly intentClassifier: ISemanticIntentClassifier;
   private readonly relevanceScorer: IRelevanceScorer;
   private readonly relevanceMinScore: number;
@@ -116,6 +120,8 @@ export class SearchQueryService {
     for (const adapter of adapterList) {
       this.adapters.set(adapter.adapterId, adapter as ISearchQueryAdapter | ISearchAdapter);
     }
+    this.imageSearchAdapters =
+      options.imageSearchAdapters ?? (options.adapters ? [] : [new OpenWebImageSearchAdapter()]);
     this.intentClassifier = options.intentClassifier ?? new StructuralIntentClassifier();
     this.relevanceScorer = options.relevanceScorer ?? new StructuralRelevanceScorer();
     this.relevanceMinScore = options.relevanceMinScore ?? 0.35;
@@ -199,6 +205,9 @@ export class SearchQueryService {
     const isNewsQuery = this.isNewsIntent(intent);
     const qualityGate = this.buildQualityGate(diversified, profile, isNewsQuery, limit);
     const media = this.collectVerifiedMedia(diversified);
+    if (shouldExtract && !isRssResult && media.length < 4 && this.imageSearchAdapters.length > 0) {
+      await this.enrichVerifiedMediaWithImageAdapters(effectiveQuery, media);
+    }
 
     // 9. Final result.
     return {
@@ -789,6 +798,46 @@ export class SearchQueryService {
       }
     }
     return media;
+  }
+
+  private async enrichVerifiedMediaWithImageAdapters(
+    query: string,
+    media: Array<{
+      imageUrl: string;
+      sourceUrl: string;
+      sourceHost: string;
+      title?: string;
+      faviconUrl?: string | null;
+    }>,
+  ): Promise<void> {
+    const seen = new Set(media.map((entry) => entry.imageUrl));
+    const maxTotal = 6;
+    for (const adapter of this.imageSearchAdapters) {
+      const remaining = maxTotal - media.length;
+      if (remaining <= 0) break;
+      try {
+        const found = await adapter.searchImages({
+          query,
+          limit: remaining,
+          minWidth: 220,
+          timeoutMs: 4000,
+        });
+        for (const img of found) {
+          if (!img.imageUrl || seen.has(img.imageUrl)) continue;
+          seen.add(img.imageUrl);
+          media.push({
+            imageUrl: img.imageUrl,
+            sourceUrl: img.sourceUrl,
+            sourceHost: img.sourceHost,
+            title: img.title,
+            faviconUrl: img.faviconUrl ?? null,
+          });
+          if (media.length >= maxTotal) return;
+        }
+      } catch (err) {
+        logger.debug(`[Search Query] image adapter ${adapter.adapterId} skipped`, err);
+      }
+    }
   }
 
   private htmlToText(raw: string): string {

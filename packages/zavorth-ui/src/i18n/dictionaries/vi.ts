@@ -1437,4 +1437,7 @@ export const vi = defineLocale({
   'preview.liveView': "Trang trực tiếp",
   'preview.frameRestrictedNote': "Trang này chặn nhúng khung; đang hiển thị chế độ đọc trích xuất.",
   'sources.empty': "Chưa có nguồn trích dẫn nào trong tin nhắn này.",
+  'preview.back': "Quay lại",
+  'preview.forward': "Tiến tới",
+  'preview.askAboutPage': "Hỏi về trang này",
 });

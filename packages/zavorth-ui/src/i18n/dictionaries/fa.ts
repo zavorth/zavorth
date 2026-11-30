@@ -1436,4 +1436,7 @@ export const fa = defineLocale({
   'preview.liveView': "صفحه زنده",
   'preview.frameRestrictedNote': "این سایت نمایش در فریم را مسدود کرده است؛ نمای مطالعه نمایش داده می‌شود.",
   'sources.empty': "هنوز منبعی در این پیام ذکر نشده است.",
+  'preview.back': "عقب",
+  'preview.forward': "جلو",
+  'preview.askAboutPage': "درباره این صفحه بپرسید",
 });

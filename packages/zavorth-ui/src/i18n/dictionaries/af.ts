@@ -1436,4 +1436,7 @@ export const af = defineLocale({
   'preview.liveView': "Lewendige bladsy",
   'preview.frameRestrictedNote': "Hierdie werf blokkeer ingebedde rame; lees-aansig word vertoon.",
   'sources.empty': "Geen aangehaalde bronne in die huidige boodskap nie.",
+  'preview.back': "Terug",
+  'preview.forward': "Vorentoe",
+  'preview.askAboutPage': "Vra oor hierdie bladsy",
 });

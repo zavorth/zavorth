@@ -1436,4 +1436,7 @@ export const el = defineLocale({
   'preview.liveView': "Ζωντανή σελίδα",
   'preview.frameRestrictedNote': "Αυτός ο ιστότοπος αποκλείει ενσωματωμένα πλαίσια· εμφανίζεται προβολή ανάγνωσης.",
   'sources.empty': "Δεν υπάρχουν ακόμη παρατιθέμενες πηγές στο τρέχον μήνυμα.",
+  'preview.back': "Πίσω",
+  'preview.forward': "Μπροστά",
+  'preview.askAboutPage': "Ρώτησε για αυτή τη σελίδα",
 });

@@ -1436,4 +1436,7 @@ export const he = defineLocale({
   'preview.liveView': "דף חי",
   'preview.frameRestrictedNote': "אתר זה חוסם הטמעה במסגרת; מוצגת תצוגת קריאה מחולצת.",
   'sources.empty': "אין מקורות מצוטטים בהודעה זו עדיין.",
+  'preview.back': "הקודם",
+  'preview.forward': "הבא",
+  'preview.askAboutPage': "שאל על דף זה",
 });

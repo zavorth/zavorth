@@ -1437,4 +1437,7 @@ export const ms = defineLocale({
   'preview.liveView': "Halaman langsung",
   'preview.frameRestrictedNote': "Tapak ini menyekat bingkai terbenam; memaparkan paparan baca.",
   'sources.empty': "Tiada sumber dipetik dalam mesej ini lagi.",
+  'preview.back': "Kembali",
+  'preview.forward': "Ke hadapan",
+  'preview.askAboutPage': "Tanya tentang halaman ini",
 });

@@ -1436,4 +1436,7 @@ export const zh = defineLocale({
   'preview.liveView': "实时页面",
   'preview.frameRestrictedNote': "该网站禁止内嵌框架；正在显示提取的阅读视图。",
   'sources.empty': "当前消息暂无引用来源。",
+  'preview.back': "后退",
+  'preview.forward': "前进",
+  'preview.askAboutPage': "询问此页面",
 });

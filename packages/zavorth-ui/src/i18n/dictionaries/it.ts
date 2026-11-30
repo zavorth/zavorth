@@ -1436,4 +1436,7 @@ export const it = defineLocale({
   'preview.liveView': "Pagina live",
   'preview.frameRestrictedNote': "Questo sito blocca i frame incorporati; visualizzazione in modalità lettura.",
   'sources.empty': "Nessuna fonte citata in questo messaggio.",
+  'preview.back': "Indietro",
+  'preview.forward': "Avanti",
+  'preview.askAboutPage': "Chiedi informazioni su questa pagina",
 });

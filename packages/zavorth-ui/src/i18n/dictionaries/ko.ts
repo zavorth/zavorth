@@ -1436,4 +1436,7 @@ export const ko = defineLocale({
   'preview.liveView': "실시간 페이지",
   'preview.frameRestrictedNote': "이 사이트는 프레임 임베드를 차단하여 추출된 읽기 보기를 표시합니다.",
   'sources.empty': "현재 메시지에 인용된 출처가 아직 없습니다.",
+  'preview.back': "뒤로",
+  'preview.forward': "앞으로",
+  'preview.askAboutPage': "이 페이지에 대해 질문하기",
 });

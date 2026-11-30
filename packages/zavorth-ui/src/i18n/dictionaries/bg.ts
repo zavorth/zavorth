@@ -1436,4 +1436,7 @@ export const bg = defineLocale({
   'preview.liveView': "Жива страница",
   'preview.frameRestrictedNote': "Този сайт блокира вградени рамки; показва се изглед за четене.",
   'sources.empty': "Все още няма цитирани източници в текущото съобщение.",
+  'preview.back': "Назад",
+  'preview.forward': "Напред",
+  'preview.askAboutPage': "Попитай за тази страница",
 });

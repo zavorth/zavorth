@@ -15,10 +15,13 @@ import {
   IconTerminal,
   IconLayoutRows,
   IconChevronDown,
+  IconChevronLeft,
+  IconChevronRight,
   IconActivity,
   IconTrash,
   IconFileText,
   IconBook,
+  IconMessagePlus,
 } from '@tabler/icons-react';
 import { FilesPane } from './FilesPane';
 import { ChangesPane } from './ChangesPane';
@@ -38,6 +41,7 @@ import { desktopBridge } from '@/core/bridge/DesktopBridge';
 import {
   $browserTargetUrl,
   $browserNavigationNonce,
+  injectComposerContext,
   openUrlExternally,
   useFaviconUrl,
 } from '@/core/workspace/surfaceNavigationStore';
@@ -130,9 +134,20 @@ interface WebviewDidFailLoadEvent extends Event {
   readonly isMainFrame?: boolean;
 }
 
+interface WebviewDidNavigateEvent extends Event {
+  readonly url: string;
+}
+
 interface ElectronWebviewElement extends HTMLElement {
   src: string;
   reload?: () => void;
+  canGoBack?: () => boolean;
+  canGoForward?: () => boolean;
+  goBack?: () => void;
+  goForward?: () => void;
+  getURL?: () => string;
+  getTitle?: () => string;
+  executeJavaScript?: <T = unknown>(code: string, userGesture?: boolean) => Promise<T>;
 }
 
 const MAX_BROWSER_CONSOLE_LOGS = 200;
@@ -174,18 +189,41 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
   const [readerData, setReaderData] = useState<BrowserReaderResult | null>(null);
   const [isLoadingReader, setIsLoadingReader] = useState(false);
   const [webviewLoadFailed, setWebviewLoadFailed] = useState(false);
+  const [historyState, setHistoryState] = useState<{
+    readonly entries: readonly string[];
+    readonly index: number;
+  }>(() => ({
+    entries: [requestedTargetUrl ?? 'http://localhost:5173'],
+    index: 0,
+  }));
+  const [webviewCanGoBack, setWebviewCanGoBack] = useState(false);
+  const [webviewCanGoForward, setWebviewCanGoForward] = useState(false);
+  const [isAskingPage, setIsAskingPage] = useState(false);
   const activeFaviconUrl = useFaviconUrl(activeUrl);
   const webviewRef = useRef<ElectronWebviewElement | null>(null);
   const logSeqRef = useRef(0);
+
+  const pushHistory = useCallback((nextUrl: string) => {
+    setHistoryState((prev) => {
+      const clampedIndex = Math.min(prev.index, prev.entries.length - 1);
+      if (prev.entries[clampedIndex] === nextUrl) return prev;
+      const nextEntries = [...prev.entries.slice(0, clampedIndex + 1), nextUrl];
+      return {
+        entries: nextEntries,
+        index: nextEntries.length - 1,
+      };
+    });
+  }, []);
 
   useEffect(() => {
     if (!requestedTargetUrl) return;
     setUrl(requestedTargetUrl);
     setActiveUrl(requestedTargetUrl);
+    pushHistory(requestedTargetUrl);
     setBrowserMode('auto');
     setWebviewLoadFailed(false);
     setReloadNonce((prev) => prev + 1);
-  }, [requestedTargetUrl, requestedNavigationNonce]);
+  }, [requestedTargetUrl, requestedNavigationNonce, pushHistory]);
 
   const appendConsoleLog = useCallback(
     (entry: Omit<BrowserConsoleEntry, 'id'>) => {
@@ -262,13 +300,36 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
       setWebviewLoadFailed(false);
     };
 
+    const syncWebviewNavigation = (navigatedUrl?: string) => {
+      if (navigatedUrl && navigatedUrl.trim()) {
+        setUrl(navigatedUrl);
+        setActiveUrl(navigatedUrl);
+      }
+      try {
+        setWebviewCanGoBack(Boolean(webview.canGoBack?.()));
+        setWebviewCanGoForward(Boolean(webview.canGoForward?.()));
+      } catch {
+        setWebviewCanGoBack(false);
+        setWebviewCanGoForward(false);
+      }
+    };
+
+    const handleDidNavigate: EventListener = (rawEvent) => {
+      const event = rawEvent as WebviewDidNavigateEvent;
+      syncWebviewNavigation(event.url);
+    };
+
     webview.addEventListener('console-message', handleConsoleMessage);
     webview.addEventListener('did-fail-load', handleDidFailLoad);
     webview.addEventListener('did-start-loading', handleDidStartLoading);
+    webview.addEventListener('did-navigate', handleDidNavigate);
+    webview.addEventListener('did-navigate-in-page', handleDidNavigate);
     return () => {
       webview.removeEventListener('console-message', handleConsoleMessage);
       webview.removeEventListener('did-fail-load', handleDidFailLoad);
       webview.removeEventListener('did-start-loading', handleDidStartLoading);
+      webview.removeEventListener('did-navigate', handleDidNavigate);
+      webview.removeEventListener('did-navigate-in-page', handleDidNavigate);
     };
   }, [isActive, activeUrl, appendConsoleLog]);
 
@@ -316,6 +377,7 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
     }
     setUrl(target);
     setActiveUrl(target);
+    pushHistory(target);
     setBrowserMode('auto');
     setWebviewLoadFailed(false);
     appendConsoleLog({
@@ -328,6 +390,7 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
   const navigateReaderLink = (nextUrl: string) => {
     setUrl(nextUrl);
     setActiveUrl(nextUrl);
+    pushHistory(nextUrl);
     setBrowserMode('auto');
     setWebviewLoadFailed(false);
   };
@@ -339,6 +402,101 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
         (desktopBridge.isElectron
           ? webviewLoadFailed
           : Boolean(readerData && (readerData.frameBlocked || !readerData.ok)))));
+
+  const isLiveElectronWebview = desktopBridge.isElectron && !shouldRenderReader;
+  const canGoBack = isLiveElectronWebview
+    ? webviewCanGoBack || historyState.index > 0
+    : historyState.index > 0;
+  const canGoForward = isLiveElectronWebview
+    ? webviewCanGoForward || historyState.index < historyState.entries.length - 1
+    : historyState.index < historyState.entries.length - 1;
+
+  const handleGoBack = () => {
+    if (isLiveElectronWebview && webviewCanGoBack && webviewRef.current?.goBack) {
+      webviewRef.current.goBack();
+      return;
+    }
+    if (historyState.index <= 0) return;
+    const nextIndex = historyState.index - 1;
+    const prevUrl = historyState.entries[nextIndex];
+    if (!prevUrl) return;
+    setHistoryState((prev) => ({ ...prev, index: nextIndex }));
+    setUrl(prevUrl);
+    setActiveUrl(prevUrl);
+    setBrowserMode('auto');
+    setWebviewLoadFailed(false);
+  };
+
+  const handleGoForward = () => {
+    if (isLiveElectronWebview && webviewCanGoForward && webviewRef.current?.goForward) {
+      webviewRef.current.goForward();
+      return;
+    }
+    if (historyState.index >= historyState.entries.length - 1) return;
+    const nextIndex = historyState.index + 1;
+    const nextUrl = historyState.entries[nextIndex];
+    if (!nextUrl) return;
+    setHistoryState((prev) => ({ ...prev, index: nextIndex }));
+    setUrl(nextUrl);
+    setActiveUrl(nextUrl);
+    setBrowserMode('auto');
+    setWebviewLoadFailed(false);
+  };
+
+  const handleAskAboutPage = async () => {
+    if (isAskingPage || !activeUrl.trim()) return;
+    setIsAskingPage(true);
+    try {
+      let pageTitle = readerData?.title?.trim() || '';
+      let pageUrl = activeUrl.trim();
+      let excerpt = '';
+
+      if (isLiveElectronWebview && webviewRef.current?.executeJavaScript) {
+        try {
+          const snapshot = await webviewRef.current.executeJavaScript<{
+            title?: string;
+            url?: string;
+            text?: string;
+          }>(`(() => ({
+            title: document.title || '',
+            url: location.href || '',
+            text: (document.body?.innerText || '').replace(/\\s+/g, ' ').trim().slice(0, 900)
+          }))()`);
+          if (snapshot?.title) pageTitle = snapshot.title.trim();
+          if (snapshot?.url) pageUrl = snapshot.url.trim();
+          if (snapshot?.text) excerpt = snapshot.text.trim();
+        } catch {
+          // Fall back to reader extraction below when webview JS is unavailable.
+        }
+      }
+
+      if (!excerpt && readerData?.paragraphs?.length) {
+        excerpt = readerData.paragraphs.slice(0, 3).join(' ').slice(0, 900);
+      }
+
+      if (!excerpt && !isLocal) {
+        try {
+          const fetched = await desktopBridge.fetchBrowserReader(pageUrl);
+          if (fetched.title && !pageTitle) pageTitle = fetched.title.trim();
+          if (fetched.paragraphs?.length) {
+            excerpt = fetched.paragraphs.slice(0, 3).join(' ').slice(0, 900);
+          } else if (fetched.description) {
+            excerpt = fetched.description.trim().slice(0, 450);
+          }
+        } catch {
+          // Inject URL & title even when page body cannot be fetched.
+        }
+      }
+
+      const headerLine = pageTitle ? `[Page: ${pageTitle}](${pageUrl})` : `[Page](${pageUrl})`;
+      const formattedContext = excerpt
+        ? `${headerLine}\n> ${excerpt}\n\n`
+        : `${headerLine}\n\n`;
+      injectComposerContext(formattedContext);
+    } finally {
+      setIsAskingPage(false);
+    }
+  };
 
   const handleReload = () => {
     if (desktopBridge.isElectron && webviewRef.current?.reload) {
@@ -357,16 +515,40 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
 
   return (
     <div className="flex-1 flex flex-col h-full bg-zv-canvas overflow-hidden relative">
-      <div className="h-9 px-3 bg-zv-canvas border-b border-zv-line flex items-center gap-2 shrink-0">
-        <button
-          type="button"
-          onClick={handleReload}
-          className="size-6 flex items-center justify-center text-zv-muted hover:text-zv-primary hover:bg-zv-hover rounded-md transition-colors cursor-pointer shrink-0"
-          title={t('action.reload')}
-          aria-label={t('action.reload')}
-        >
-          <IconRefresh size={13} />
-        </button>
+      <div className="h-9 px-2.5 bg-zv-canvas border-b border-zv-line flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-0.5 shrink-0">
+          <button
+            type="button"
+            data-testid="browser-back-btn"
+            onClick={handleGoBack}
+            disabled={!canGoBack}
+            className="size-6 flex items-center justify-center text-zv-muted hover:text-zv-primary hover:bg-zv-hover rounded-md transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-default disabled:hover:bg-transparent disabled:hover:text-zv-muted"
+            title={t('preview.back')}
+            aria-label={t('preview.back')}
+          >
+            <IconChevronLeft size={14} />
+          </button>
+          <button
+            type="button"
+            data-testid="browser-forward-btn"
+            onClick={handleGoForward}
+            disabled={!canGoForward}
+            className="size-6 flex items-center justify-center text-zv-muted hover:text-zv-primary hover:bg-zv-hover rounded-md transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-default disabled:hover:bg-transparent disabled:hover:text-zv-muted"
+            title={t('preview.forward')}
+            aria-label={t('preview.forward')}
+          >
+            <IconChevronRight size={14} />
+          </button>
+          <button
+            type="button"
+            onClick={handleReload}
+            className="size-6 flex items-center justify-center text-zv-muted hover:text-zv-primary hover:bg-zv-hover rounded-md transition-colors cursor-pointer shrink-0"
+            title={t('action.reload')}
+            aria-label={t('action.reload')}
+          >
+            <IconRefresh size={13} />
+          </button>
+        </div>
 
         <form onSubmit={handleNavigate} className="flex-1 min-w-0 h-7 bg-zv-sunken/70 border border-zv-line rounded-lg px-2.5 flex items-center gap-2 text-zv-primary">
           {activeFaviconUrl ? (
@@ -399,6 +581,21 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
             <IconExternalLink size={12} />
           </button>
         </form>
+
+        <button
+          type="button"
+          data-testid="browser-ask-page-btn"
+          onClick={() => {
+            void handleAskAboutPage();
+          }}
+          disabled={isAskingPage}
+          className="h-6 px-2 flex items-center gap-1 rounded-md border border-zv-line bg-zv-raised/70 text-[11px] font-medium text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+          title={t('preview.askAboutPage')}
+          aria-label={t('preview.askAboutPage')}
+        >
+          <IconMessagePlus size={12.5} className="shrink-0" />
+          <span className="hidden sm:inline max-w-[110px] truncate">{t('preview.askAboutPage')}</span>
+        </button>
 
         {!isLocal && (
           <button

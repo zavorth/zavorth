@@ -2282,6 +2282,16 @@ export function registerSystemBridge(
     }
   };
 
+  const normalizeEffortForGateway = (raw: string): string => {
+    const lower = String(raw || '').trim().toLowerCase();
+    if (lower === 'off' || lower === 'none' || lower === 'minimal') return 'none';
+    if (lower === 'low' || lower === 'light') return 'low';
+    if (lower === 'medium' || lower === 'standard' || lower === 'mid') return 'medium';
+    if (lower === 'high' || lower === 'deep') return 'high';
+    if (lower === 'max' || lower === 'xhigh' || lower === 'ultra') return 'xhigh';
+    return 'adaptive';
+  };
+
   const handleSetEffort = async (
     _event: Electron.IpcMainInvokeEvent,
     payload: SetEffortPayload,
@@ -2291,7 +2301,7 @@ export function registerSystemBridge(
     try {
       await client.setRuntimeConfig({
         key: 'reasoning',
-        value: payload.level,
+        value: normalizeEffortForGateway(payload.level),
       });
       return true;
     } catch (err: unknown) {

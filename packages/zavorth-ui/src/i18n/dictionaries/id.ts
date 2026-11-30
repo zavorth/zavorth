@@ -1436,4 +1436,7 @@ export const id = defineLocale({
   'preview.liveView': "Halaman langsung",
   'preview.frameRestrictedNote': "Situs ini memblokir frame sematan; menampilkan tampilan baca.",
   'sources.empty': "Belum ada sumber yang dikutip di pesan ini.",
+  'preview.back': "Kembali",
+  'preview.forward': "Maju",
+  'preview.askAboutPage': "Tanya tentang halaman ini",
 });

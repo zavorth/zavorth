@@ -1437,4 +1437,7 @@ export const ro = defineLocale({
   'preview.liveView': "Pagină live",
   'preview.frameRestrictedNote': "Acest site blochează cadrele încorporate; se afișează modul citire.",
   'sources.empty': "Nu există încă surse citate în acest mesaj.",
+  'preview.back': "Înapoi",
+  'preview.forward': "Înainte",
+  'preview.askAboutPage': "Întreabă despre această pagină",
 });

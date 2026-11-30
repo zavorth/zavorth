@@ -1436,4 +1436,7 @@ export const ja = defineLocale({
   'preview.liveView': "ライブページ",
   'preview.frameRestrictedNote': "このサイトは埋め込み表示をブロックしているため、リーダー表示に切り替えています。",
   'sources.empty': "このメッセージにはまだ引用ソースがありません。",
+  'preview.back': "戻る",
+  'preview.forward': "進む",
+  'preview.askAboutPage': "このページについて質問する",
 });

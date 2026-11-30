@@ -1437,4 +1437,7 @@ export const tr = defineLocale({
   'preview.liveView': "Canlı sayfa",
   'preview.frameRestrictedNote': "Bu site gömülü çerçeveleri engelliyor; çıkarılmış okuma görünümü gösteriliyor.",
   'sources.empty': "Bu mesajda henüz alıntılanan kaynak yok.",
+  'preview.back': "Geri",
+  'preview.forward': "İleri",
+  'preview.askAboutPage': "Bu sayfa hakkında sor",
 });

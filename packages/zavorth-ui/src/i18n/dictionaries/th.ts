@@ -1437,4 +1437,7 @@ export const th = defineLocale({
   'preview.liveView': "หน้าเว็บจริง",
   'preview.frameRestrictedNote': "เว็บไซต์นี้บล็อกการฝังเฟรม กำลังแสดงมุมมองการอ่านแทน",
   'sources.empty': "ยังไม่มีแหล่งอ้างอิงในข้อความนี้",
+  'preview.back': "ย้อนกลับ",
+  'preview.forward': "ไปข้างหน้า",
+  'preview.askAboutPage': "ถามเกี่ยวกับหน้านี้",
 });

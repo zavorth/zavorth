@@ -1436,4 +1436,7 @@ export const da = defineLocale({
   'preview.liveView': "Liveside",
   'preview.frameRestrictedNote': "Dette websted blokerer indlejrede rammer; viser læsevisning.",
   'sources.empty': "Ingen citerede kilder i denne besked endnu.",
+  'preview.back': "Tilbage",
+  'preview.forward': "Frem",
+  'preview.askAboutPage': "Spørg om denne side",
 });

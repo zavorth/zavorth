@@ -1449,4 +1449,7 @@ export const pt = defineLocale({
   'preview.liveView': "Página ao vivo",
   'preview.frameRestrictedNote': "Este site bloqueia incorporação em iframe; exibindo leitura extraída.",
   'sources.empty': "Nenhuma fonte citada nesta mensagem ainda.",
+  'preview.back': "Voltar",
+  'preview.forward': "Avançar",
+  'preview.askAboutPage': "Perguntar sobre esta página",
 });

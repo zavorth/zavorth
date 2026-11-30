@@ -1436,4 +1436,7 @@ export const hi = defineLocale({
   'preview.liveView': "लाइव पेज",
   'preview.frameRestrictedNote': "यह साइट एम्बेडेड फ़्रेम को ब्लॉक करती है; रीडर व्यू दिखाया जा रहा है।",
   'sources.empty': "इस संदेश में अभी तक कोई उद्धृत स्रोत नहीं है।",
+  'preview.back': "पीछे",
+  'preview.forward': "आगे",
+  'preview.askAboutPage': "इस पृष्ठ के बारे में पूछें",
 });

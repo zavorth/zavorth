@@ -1436,4 +1436,7 @@ export const bn = defineLocale({
   'preview.liveView': "লাইভ পেজ",
   'preview.frameRestrictedNote': "এই সাইটটি এম্বেডেড ফ্রেম ব্লক করে; পাঠযোগ্য সংস্করণ দেখানো হচ্ছে।",
   'sources.empty': "বর্তমান বার্তায় এখনো কোনো উদ্ধৃত উৎস নেই।",
+  'preview.back': "পেছনে",
+  'preview.forward': "সামনে",
+  'preview.askAboutPage': "এই পৃষ্ঠা সম্পর্কে জিজ্ঞাসা করুন",
 });

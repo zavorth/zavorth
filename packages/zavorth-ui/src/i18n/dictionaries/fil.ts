@@ -1436,4 +1436,7 @@ export const fil = defineLocale({
   'preview.liveView': "Live na pahina",
   'preview.frameRestrictedNote': "Hinaharangan ng site na ito ang naka-embed na frame; ipinapakita ang reader view.",
   'sources.empty': "Wala pang nabanggit na source sa mensaheng ito.",
+  'preview.back': "Bumalik",
+  'preview.forward': "Pasulong",
+  'preview.askAboutPage': "Magtanong tungkol sa pahinang ito",
 });

@@ -1437,4 +1437,7 @@ export const uk = defineLocale({
   'preview.liveView': "Жива сторінка",
   'preview.frameRestrictedNote': "Цей сайт блокує вбудовані фрейми; показано режим читання.",
   'sources.empty': "У цьому повідомленні ще немає цитованих джерел.",
+  'preview.back': "Назад",
+  'preview.forward': "Вперед",
+  'preview.askAboutPage': "Запитати про цю сторінку",
 });

@@ -1436,4 +1436,7 @@ export const es = defineLocale({
   'preview.liveView': "Página en vivo",
   'preview.frameRestrictedNote': "Este sitio bloquea marcos incrustados; mostrando vista de lectura.",
   'sources.empty': "Aún no hay fuentes citadas en este mensaje.",
+  'preview.back': "Atrás",
+  'preview.forward': "Adelante",
+  'preview.askAboutPage': "Preguntar sobre esta página",
 });

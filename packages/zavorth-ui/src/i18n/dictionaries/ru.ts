@@ -1436,4 +1436,7 @@ export const ru = defineLocale({
   'preview.liveView': "Живая страница",
   'preview.frameRestrictedNote': "Сайт запрещает встраивание во фрейм; показан режим чтения.",
   'sources.empty': "В этом сообщении пока нет цитируемых источников.",
+  'preview.back': "Назад",
+  'preview.forward': "Вперёд",
+  'preview.askAboutPage': "Спросить об этой странице",
 });

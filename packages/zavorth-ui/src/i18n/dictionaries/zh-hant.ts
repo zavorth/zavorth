@@ -1437,4 +1437,7 @@ export const zhHant = defineLocale({
   'preview.liveView': "即時頁面",
   'preview.frameRestrictedNote': "此網站封鎖內嵌框架；目前顯示擷取的閱讀檢視。",
   'sources.empty': "目前訊息中尚無引用來源。",
+  'preview.back': "上一頁",
+  'preview.forward': "下一頁",
+  'preview.askAboutPage': "詢問此頁面",
 });

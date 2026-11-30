@@ -13,10 +13,18 @@ export const $browserNavigationNonce = atom<number>(0);
 export const $pendingOpenFilePath = atom<string | null>(null);
 export const $lightboxRequest = atom<MediaLightboxItem | null>(null);
 export const $sourcesPanelList = atom<readonly ParsedCitation[]>([]);
+export const $composerContextInjection = atom<{ readonly text: string; readonly nonce: number } | null>(null);
 
 export function openSourcesInRightRail(sources: readonly ParsedCitation[]): void {
   $sourcesPanelList.set(sources);
   openRightPaneTab('sources');
+}
+
+export function injectComposerContext(text: string): void {
+  const trimmed = String(text ?? '').trim();
+  if (!trimmed) return;
+  const prevNonce = $composerContextInjection.get()?.nonce ?? 0;
+  $composerContextInjection.set({ text: trimmed, nonce: prevNonce + 1 });
 }
 
 export function openMediaLightbox(item: MediaLightboxItem | null): void {

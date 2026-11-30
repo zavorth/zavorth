@@ -1436,4 +1436,7 @@ export const ga = defineLocale({
   'preview.liveView': "Leathanach beo",
   'preview.frameRestrictedNote': "Cuireann an suíomh seo cosc ar fhrámaí leabaithe; amharc léitheora á thaispeáint.",
   'sources.empty': "Gan aon fhoinsí luaite sa teachtaireacht seo fós.",
+  'preview.back': "Siar",
+  'preview.forward': "Ar aghaidh",
+  'preview.askAboutPage': "Fiafraigh faoin leathanach seo",
 });

@@ -1436,4 +1436,7 @@ export const de = defineLocale({
   'preview.liveView': "Live-Seite",
   'preview.frameRestrictedNote': "Diese Website blockiert eingebettete Frames; Leseansicht wird angezeigt.",
   'sources.empty': "Noch keine zitierten Quellen in dieser Nachricht.",
+  'preview.back': "Zurück",
+  'preview.forward': "Vorwärts",
+  'preview.askAboutPage': "Zu dieser Seite fragen",
 });

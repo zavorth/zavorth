@@ -1437,4 +1437,7 @@ export const nl = defineLocale({
   'preview.liveView': "Live pagina",
   'preview.frameRestrictedNote': "Deze site blokkeert ingesloten frames; leesweergave wordt getoond.",
   'sources.empty': "Nog geen geciteerde bronnen in dit bericht.",
+  'preview.back': "Terug",
+  'preview.forward': "Vooruit",
+  'preview.askAboutPage': "Vraag over deze pagina",
 });

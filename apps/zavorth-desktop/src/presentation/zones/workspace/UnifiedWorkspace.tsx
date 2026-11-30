@@ -21,6 +21,7 @@ import {
 } from '@/core/session/SessionBus';
 import { onOpenWidgetInRail } from '@/core/prism/widgetsStore';
 import { studioStateStore } from '@/core/studio/StudioGateway';
+import { $composerContextInjection } from '@/core/workspace/surfaceNavigationStore';
 import {
   $workspaceLayout,
   toggleRightPane,
@@ -172,6 +173,19 @@ export const UnifiedWorkspace: React.FC = () => {
       openRightPaneTab('studio');
     }
   }, [studioState.isOpen]);
+
+  const composerInjection = useStore($composerContextInjection);
+  useEffect(() => {
+    if (!composerInjection) return;
+    setComposerPrompt((prev) => {
+      const base = prev.trim();
+      return base ? `${composerInjection.text}\n\n${base}` : `${composerInjection.text}\n\n`;
+    });
+    const input = document.querySelector('[data-testid="composer-input"]');
+    if (input instanceof HTMLElement) {
+      input.focus();
+    }
+  }, [composerInjection]);
 
   const handleToggleTool = (tab: RightRailTab) => {
     if (isRightPaneOpen && rightPanelTab === tab && !secondaryRightPanelTab) {

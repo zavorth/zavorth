@@ -69,4 +69,70 @@ describe('UniversalCitationFormatterService', () => {
     expect(result.presentationMode).toBe('footnote_text');
     expect(result.text).toContain('[1] Account Help: https://support.google.com/accounts');
   });
+
+  describe('enrichCitationsFromSearchResults', () => {
+    const searchItems = [
+      {
+        url: 'https://grapheneos.org/features',
+        title: 'GrapheneOS Features',
+        faviconUrl: 'https://grapheneos.org/favicon.ico',
+        snippet: 'Privacy and security mobile OS with Android app compatibility.',
+      },
+      {
+        url: 'https://developer.nvidia.com/nim/',
+        title: 'NVIDIA NIM',
+        snippet: 'Inference microservices for foundation models.',
+      },
+    ];
+
+    it('promotes plain Markdown links matching exact searched URLs into ::citation directives', () => {
+      const input = 'Learn more on [GrapheneOS](https://grapheneos.org/features) and [NIM Docs](https://developer.nvidia.com/nim).';
+      const output = service.enrichCitationsFromSearchResults(input, searchItems);
+
+      expect(output).toContain(
+        '::citation{url="https://grapheneos.org/features" title="GrapheneOS" favicon="https://grapheneos.org/favicon.ico" snippet="Privacy and security mobile OS with Android app compatibility."}',
+      );
+      expect(output).toContain(
+        '::citation{url="https://developer.nvidia.com/nim" title="NIM Docs"',
+      );
+      expect(output).toContain('snippet="Inference microservices for foundation models."');
+    });
+
+    it('enriches existing ::citation directives with missing favicon and snippet without overwriting existing attrs', () => {
+      const input = 'Verified ::citation{url="https://grapheneos.org/features" title="Custom Title"} here.';
+      const output = service.enrichCitationsFromSearchResults(input, searchItems);
+
+      expect(output).toContain('title="Custom Title"');
+      expect(output).toContain('favicon="https://grapheneos.org/favicon.ico"');
+      expect(output).toContain('snippet="Privacy and security mobile OS with Android app compatibility."');
+    });
+
+    it('never alters links or citations inside fenced code blocks or inline code spans', () => {
+      const input = [
+        'Use `[GrapheneOS](https://grapheneos.org/features)` in markdown.',
+        '```md',
+        '[GrapheneOS](https://grapheneos.org/features)',
+        '::citation{url="https://grapheneos.org/features"}',
+        '```',
+        'Outside prose: [GrapheneOS](https://grapheneos.org/features).',
+      ].join('\n');
+
+      const output = service.enrichCitationsFromSearchResults(input, searchItems);
+
+      expect(output).toContain('`[GrapheneOS](https://grapheneos.org/features)`');
+      expect(output).toContain('```md\n[GrapheneOS](https://grapheneos.org/features)\n::citation{url="https://grapheneos.org/features"}\n```');
+      expect(output).toContain('Outside prose: ::citation{url="https://grapheneos.org/features"');
+    });
+
+    it('never mutates Markdown images or unrelated URLs', () => {
+      const input = [
+        '![Photo](https://grapheneos.org/features)',
+        '[![Thumb](https://example.com/pic.jpg)](https://grapheneos.org/features)',
+        '[Unsearched](https://example.com/other)',
+      ].join('\n');
+
+      const output = service.enrichCitationsFromSearchResults(input, searchItems);
+      expect(output).toBe(input);
+    });
+  });
 });

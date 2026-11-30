@@ -1437,4 +1437,7 @@ export const pl = defineLocale({
   'preview.liveView': "Strona na żywo",
   'preview.frameRestrictedNote': "Ta witryna blokuje osadzone ramki; wyświetlany jest widok czytnika.",
   'sources.empty': "Brak cytowanych źródeł w bieżącej wiadomości.",
+  'preview.back': "Wstecz",
+  'preview.forward': "Dalej",
+  'preview.askAboutPage': "Zapytaj o tę stronę",
 });

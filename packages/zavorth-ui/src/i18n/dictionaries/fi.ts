@@ -1436,4 +1436,7 @@ export const fi = defineLocale({
   'preview.liveView': "Live-sivu",
   'preview.frameRestrictedNote': "Tämä sivusto estää upotetut kehykset; näytetään lukunäkymä.",
   'sources.empty': "Tässä viestissä ei ole vielä lainattuja lähteitä.",
+  'preview.back': "Takaisin",
+  'preview.forward': "Eteenpäin",
+  'preview.askAboutPage': "Kysy tästä sivusta",
 });

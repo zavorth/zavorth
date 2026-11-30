@@ -1437,4 +1437,7 @@ export const no = defineLocale({
   'preview.liveView': "Direkteside",
   'preview.frameRestrictedNote': "Dette nettstedet blokkerer innebygde rammer; viser lesevisning.",
   'sources.empty': "Ingen siterte kilder i denne meldingen ennå.",
+  'preview.back': "Tilbake",
+  'preview.forward': "Frem",
+  'preview.askAboutPage': "Spør om denne siden",
 });

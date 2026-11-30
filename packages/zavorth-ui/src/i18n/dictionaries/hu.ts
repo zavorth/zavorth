@@ -1436,4 +1436,7 @@ export const hu = defineLocale({
   'preview.liveView': "Élő oldal",
   'preview.frameRestrictedNote': "Ez az oldal tiltja a beágyazást; kinyert olvasónézet látható.",
   'sources.empty': "Még nincs hivatkozott forrás ebben az üzenetben.",
+  'preview.back': "Vissza",
+  'preview.forward': "Előre",
+  'preview.askAboutPage': "Kérdezés erről az oldalról",
 });

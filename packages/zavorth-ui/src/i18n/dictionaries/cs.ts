@@ -1436,4 +1436,7 @@ export const cs = defineLocale({
   'preview.liveView': "Živá stránka",
   'preview.frameRestrictedNote': "Tento web blokuje vnořené rámy; zobrazuje se extrahovaná čtečka.",
   'sources.empty': "V aktuální zprávě zatím nejsou žádné citované zdroje.",
+  'preview.back': "Zpět",
+  'preview.forward': "Vpřed",
+  'preview.askAboutPage': "Zeptat se na tuto stránku",
 });

@@ -1437,4 +1437,7 @@ export const sk = defineLocale({
   'preview.liveView': "Živá stránka",
   'preview.frameRestrictedNote': "Táto lokalita blokuje vložené rámce; zobrazuje sa režim čítania.",
   'sources.empty': "V aktuálnej správe zatiaľ nie sú citované žiadne zdroje.",
+  'preview.back': "Späť",
+  'preview.forward': "Dopredu",
+  'preview.askAboutPage': "Opýtať sa na túto stránku",
 });

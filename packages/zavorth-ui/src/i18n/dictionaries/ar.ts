@@ -1436,4 +1436,7 @@ export const ar = defineLocale({
   'preview.liveView': "الصفحة الحية",
   'preview.frameRestrictedNote': "يحظر هذا الموقع التضمين في المتصفح؛ يتم عرض نسخة القراءة المستخرجة.",
   'sources.empty': "لا توجد مصادر مستشهد بها في هذه الرسالة بعد.",
+  'preview.back': "رجوع",
+  'preview.forward': "تقدم",
+  'preview.askAboutPage': "اسأل عن هذه الصفحة",
 });
