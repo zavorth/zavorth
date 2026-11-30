@@ -443,7 +443,7 @@ export class GatewayMcpControlHandler {
       };
 
       const written = this.writer.writeEntry(candidate);
-      if (!written.ok) {
+      if ('error' in written) {
         return { ok: false, code: 'invalid_params', message: written.error };
       }
       const saved = this.management.get(id);
@@ -523,9 +523,9 @@ export class GatewayMcpControlHandler {
       const maxToolCallsPerSession = typeof params.maxToolCallsPerSession === 'number'
         ? params.maxToolCallsPerSession
         : undefined;
-      const maxEstimatedCostUsdPerSession = params.maxEstimatedCostUsdPerSession === null
-        || typeof params.maxEstimatedCostUsdPerSession === 'number'
-        ? params.maxEstimatedCostUsdPerSession
+      const rawEstimatedCostUsd = params.maxEstimatedCostUsdPerSession;
+      const maxEstimatedCostUsdPerSession = typeof rawEstimatedCostUsd === 'number'
+        ? rawEstimatedCostUsd
         : undefined;
       const currency = typeof params.currency === 'string' ? params.currency : undefined;
       const usdRate = typeof params.usdRate === 'number' ? params.usdRate : undefined;

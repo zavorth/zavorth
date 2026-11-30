@@ -975,7 +975,7 @@ export async function handleGatewayControlSocketMessage(input: {
     if (method.startsWith('mcp.')) {
       const mcpHandler = input.deps.mcpControl ?? resolveDefaultMcpControlHandler(input.sendEvent);
       const outcome = await mcpHandler.handle(method, params);
-      if (outcome.ok) {
+      if ('result' in outcome) {
         input.sendResponse(requestId, outcome.result);
       } else {
         input.sendError(requestId, outcome.code, outcome.message);
@@ -986,7 +986,7 @@ export async function handleGatewayControlSocketMessage(input: {
     if (method.startsWith('oauth.') || method === 'models.auth.status') {
       const oauthHandler = input.deps.oauthControl ?? resolveDefaultOAuthControlHandler(input.sendEvent);
       const outcome = await oauthHandler.handle(method, params);
-      if (outcome.ok) {
+      if ('result' in outcome) {
         input.sendResponse(requestId, outcome.result);
       } else {
         input.sendError(requestId, outcome.code, outcome.message);
@@ -997,7 +997,7 @@ export async function handleGatewayControlSocketMessage(input: {
     if (method.startsWith('upload.') || method.startsWith('mail.') || method.startsWith('voice.')) {
       const opsHandler = input.deps.opsControl ?? resolveDefaultOpsControlHandler(input.sendEvent);
       const outcome = await opsHandler.handle(method, params);
-      if (outcome.ok) {
+      if ('result' in outcome) {
         input.sendResponse(requestId, outcome.result);
       } else {
         input.sendError(requestId, outcome.code, outcome.message);
@@ -1041,7 +1041,7 @@ export async function handleGatewayControlSocketMessage(input: {
           }
         : input.deps.cockpitControlCaller;
       const outcome = await cockpitHandler.handle(method, params, cockpitCaller);
-      if (outcome.ok) {
+      if ('result' in outcome) {
         input.sendResponse(requestId, outcome.result);
       } else {
         input.sendError(requestId, outcome.code, outcome.message);
@@ -1056,7 +1056,7 @@ export async function handleGatewayControlSocketMessage(input: {
         return;
       }
       const outcome = await codexHandler.handle(method, params);
-      if (outcome.ok) {
+      if ('result' in outcome) {
         input.sendResponse(requestId, outcome.result);
       } else {
         input.sendError(requestId, outcome.code, outcome.message);

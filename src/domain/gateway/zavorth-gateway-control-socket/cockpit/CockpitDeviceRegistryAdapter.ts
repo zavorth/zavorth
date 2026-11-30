@@ -1002,7 +1002,8 @@ export class CockpitDeviceRegistryAdapter {
     readonly scopes: readonly string[];
   }): { readonly ok: boolean; readonly reason?: string } {
     const verified = this.verifyAndResolveDeviceToken(params);
-    return verified.ok ? { ok: true } : { ok: false, reason: verified.reason };
+    if ('reason' in verified) return { ok: false, reason: verified.reason };
+    return { ok: true };
   }
 
   verifyAndResolveDeviceToken(params: {
