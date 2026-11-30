@@ -1,6 +1,6 @@
 # ADR-041: Layered System Prompt Composition with One Observability Spine
 
-- **Status:** Accepted; Phases 0-2 implemented, Phase 3 observability active in the working tree, relocated from the frozen cockpit to the official surfaces, and not yet complete
+- **Status:** Accepted; Phases 0-2 implemented. Phase 3's read side is implemented, relocated from the frozen cockpit to the official surfaces and verified on 2026-11-30 (§11.5). Its producer still lives in the frozen cockpit (§13), so Phase 3 is not complete.
 - **Date:** 2026-11-26
 - **Author:** Zavorth architecture audit
 - **Evidence:** [System Prompt Phase 0 Inventory](../architecture/system-prompt-phase-0-inventory.md)
@@ -589,4 +589,60 @@ harm. Reversal does not invalidate any recorded report or any other surface.
 18. What would make this dishonest? — Filling an unknown size with zero, deriving
     `usedTokens` from a `session.usage` event no code emits, or assuming a default
     context window.
+
+## 13. Producer status: the read side is proven, the producer is still elsewhere
+
+This section records a gap the relocation exposed. It is deliberately written
+before anything is built for it, so the gap is documented rather than papered
+over.
+
+### 13.1 What was verified
+
+- `sessions.usage` is implemented **only** by
+  `apps/zavorth-cockpit/src/gateway/server-methods/`. That handler fills the row
+  from the session entry:
+  `usage-session-selection.ts` line 588 does
+  `row.contextWeight = entry.systemPromptReport`, and `usage.ts` decides whether
+  to expose it from `includeContextWeight`.
+- The canonical runtime under `src/` contains **zero** references to
+  `systemPromptReport` and **zero** occurrences of the literal `sessions.usage`
+  (exact searches run on 2026-11-30). `src/runtime/agent/` is five small files and
+  assembles no such report.
+- So the same desktop build behaves differently depending on which Gateway
+  `ConnectionProfile` points at. Against the cockpit Gateway, the rail renders a
+  measured breakdown. Against the canonical runtime, `sessions.usage` is not a
+  known method and the rail renders the `failed` state with the Gateway's
+  message.
+
+### 13.2 Why nothing was faked to hide it
+
+- **A. Derive the categories from the conversation client-side.** Rejected. That
+  is a second measurement, it would disagree with the recorded report by
+  construction, and it would silently reintroduce the invented numbers this slice
+  removed.
+- **B. Estimate from the provider catalogue in the desktop.** Rejected for the
+  same reason: the catalogue knows a window size, not what was injected into it.
+- **C. Make the runtime record the report.** Accepted as the only honest path.
+  Deferred to its own slice because it changes the prompt-build path of the
+  runtime that actually assembles prompts, and that path is currently being
+  modified by other work in this tree.
+
+### 13.3 Consequence, stated plainly
+
+The panel is **correct but inert** against the canonical runtime today: it shows
+`Context usage unavailable`, never a fabricated number. That is the intended
+degradation, not a completed feature. Phase 3 is not finished until slice 4
+lands, and no surface should claim otherwise.
+
+Two consequences follow from the inventory above.
+
+1. The panel is fed by real data today only because the frozen cockpit is also
+   the Gateway process this desktop connects to. The cockpit is therefore a
+   *producer dependency of a shipped surface*, not merely a retired UI.
+2. Retiring the cockpit without moving the producer would leave `sessions.usage`
+   with no `contextWeight`, and the rail would show its honest "unavailable"
+   state forever: truthful, and inert.
+
+`apps/zavorth-cockpit` and `apps/zavorth-desktop-legacy` were not modified by
+this slice or by the relocation.
 
