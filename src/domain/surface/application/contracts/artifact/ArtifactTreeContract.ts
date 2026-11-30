@@ -6,7 +6,6 @@
  * Strictly typed (Zero any), English-First, and Linear-grade resilience.
  */
 
-import crypto from 'node:crypto';
 import { z } from 'zod';
 
 export const ArtifactKindSchema = z.enum([
@@ -178,30 +177,6 @@ export const ArtifactTreeSchema = z.object({
   revision: ArtifactRevisionSchema,
 });
 export type ArtifactTree = z.infer<typeof ArtifactTreeSchema>;
-
-/**
- * Computes deterministic composite nodeId:
- * n_{hierarchicalPath}_{relativeIndex}_{sha256(originSeed).slice(0, 6)}
- */
-export function computeCompositeNodeId(
-  hierarchicalPath: string,
-  relativeIndex: number,
-  originSeed = 'default_seed',
-): string {
-  const sanitizedPath = (hierarchicalPath || 'root')
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, '_')
-    .replace(/_+/g, '_')
-    .slice(0, 32);
-
-  const hash = crypto
-    .createHash('sha256')
-    .update(`${sanitizedPath}:${relativeIndex}:${originSeed}`)
-    .digest('hex')
-    .slice(0, 6);
-
-  return `n_${sanitizedPath}_${relativeIndex}_${hash}`;
-}
 
 /**
  * Recursively searches for an ArtifactNode by nodeId in a node list.
