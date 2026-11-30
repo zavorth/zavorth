@@ -10,10 +10,8 @@ import {
   IconCheck,
   IconChevronRight,
   IconChevronDown,
-  IconArrowBackUp,
 } from '@tabler/icons-react';
 import { useTranslator } from '@zavorth/ui';
-import { openInStudio, rollbackFileChange } from '@/core/studio/StudioGateway';
 
 export interface DiffLine {
   readonly num: number;
@@ -54,30 +52,11 @@ export const ThinkingStepNode: React.FC<ThinkingStepNodeProps> = ({ step }) => {
   const t = useTranslator();
   const [isOpen, setIsOpen] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [isRollbackDone, setIsRollbackDone] = useState(false);
 
   const handleCopy = (text: string) => {
     void navigator.clipboard.writeText(text);
     setCopied(true);
     setTimeout(() => setCopied(false), 1200);
-  };
-
-  const handleRollback = async (e: React.MouseEvent, filePath: string) => {
-    e.stopPropagation();
-    const ok = await rollbackFileChange(filePath);
-    if (ok) {
-      setIsRollbackDone(true);
-      setTimeout(() => setIsRollbackDone(false), 2000);
-    }
-  };
-
-  const handleOpenStudio = (e: React.MouseEvent, filePath: string, action: 'read' | 'create' | 'edit') => {
-    e.stopPropagation();
-    openInStudio({
-      filePath,
-      action,
-      lineNumber: 1,
-    });
   };
 
   const renderIcon = () => {
@@ -154,30 +133,6 @@ export const ThinkingStepNode: React.FC<ThinkingStepNodeProps> = ({ step }) => {
                 >
                   {copied ? <IconCheck size={11} className="text-zv-success" /> : <IconCopy size={11} />}
                 </button>
-
-                {step.type === 'edit' && (
-                  <button
-                    onClick={(e) => handleRollback(e, step.path ?? '')}
-                    className="flex items-center gap-1 px-1.5 py-0.5 rounded border border-zv-line text-zv-secondary hover:text-zv-danger hover:border-zv-line-danger transition-colors"
-                    title={t('workspace.rollbackChange')}
-                  >
-                    <IconArrowBackUp size={10} />
-                    <span>{isRollbackDone ? 'Reverted' : 'Rollback'}</span>
-                  </button>
-                )}
-
-                <button
-                  onClick={(e) =>
-                    handleOpenStudio(
-                      e,
-                      step.path ?? '',
-                      step.type === 'create' ? 'create' : step.type === 'edit' ? 'edit' : 'read'
-                    )
-                  }
-                  className="px-1.5 py-0.5 rounded border border-zv-line text-zv-secondary hover:text-zv-primary hover:border-zv-line-strong transition-colors"
-                  title={t('workspace.openInStudio')}
-                >
-                  {t('common.studio')}</button>
               </div>
             </div>
           )}

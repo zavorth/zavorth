@@ -50,7 +50,6 @@ import { MarginaliaPane } from './MarginaliaPane';
 import { $activeRailWidgetId, onOpenWidgetInRail } from '@/core/prism/widgetsStore';
 import { DesktopPrismWidgetHost } from './prism/DesktopPrismWidgetHost';
 import { ZavorthStudioPane } from '../studio/ZavorthStudioPane';
-import { openFileInStudio } from '@/core/studio/StudioStore';
 
 export type RightRailTab = 'feed' | 'files' | 'changes' | 'terminal' | 'marginalia' | 'studio' | 'session' | 'widget';
 
@@ -261,14 +260,7 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
       {/* TAB: FILES & STUDIO (Zavorth Studio Workspace & Claude Design)       */}
       {/* ===================================================================== */}
             {/* TAB: FILES (Workspace File Explorer & Code Preview) */}
-      {currentTab === 'files' && (
-        <FilesPane
-          onOpenFileInStudio={(filePath) => {
-            openFileInStudio(filePath);
-            setTab('studio');
-          }}
-        />
-      )}
+      {currentTab === 'files' && <FilesPane />}
 
       {/* TAB: STUDIO (Zavorth Studio Workbench & Claude Design) */}
       {currentTab === 'studio' && <ZavorthStudioPane />}

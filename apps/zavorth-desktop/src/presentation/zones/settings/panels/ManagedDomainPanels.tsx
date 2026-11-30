@@ -63,6 +63,23 @@ export interface DomainPanelDefinition {
   readonly fields: readonly DomainSettingField[];
 }
 
+export const USAGE_PANEL_DEFINITION: DomainPanelDefinition = {
+  id: 'usage',
+  titleKey: 'settings.panel.usage.title',
+  descriptionKey: 'settings.panel.usage.description',
+  defaultScope: 'profile',
+  fields: [
+    {
+      key: 'usage.cost_alert_usd',
+      labelKey: 'settings.field.usage.cost_alert_usd.label',
+      descriptionKey: 'settings.field.usage.cost_alert_usd.description',
+      type: 'number',
+      defaultValue: 5,
+      onApply: (v) => syncGatewayConfigValue('usage.costAlertUsd', v),
+    },
+  ],
+};
+
 export const DOMAIN_PANEL_DEFINITIONS: readonly DomainPanelDefinition[] = [
   {
     id: 'model',
@@ -508,22 +525,7 @@ export const DOMAIN_PANEL_DEFINITIONS: readonly DomainPanelDefinition[] = [
       },
     ],
   },
-  {
-    id: 'usage',
-    titleKey: 'settings.panel.usage.title',
-    descriptionKey: 'settings.panel.usage.description',
-    defaultScope: 'profile',
-    fields: [
-      {
-        key: 'usage.cost_alert_usd',
-        labelKey: 'settings.field.usage.cost_alert_usd.label',
-        descriptionKey: 'settings.field.usage.cost_alert_usd.description',
-        type: 'number',
-        defaultValue: 5,
-        onApply: (v) => syncGatewayConfigValue('usage.costAlertUsd', v),
-      },
-    ],
-  },
+  USAGE_PANEL_DEFINITION,
   {
     id: 'toolset',
     titleKey: 'settings.panel.toolset.title',
@@ -941,7 +943,9 @@ export const ManagedDomainPanel: React.FC<ManagedDomainPanelProps> = ({ definiti
 
         {definition.id === 'usage' && (
           <div className="text-[11px] text-[var(--zv-alias-text-muted)] pt-2 border-t border-[var(--zv-alias-border-subtle)]">
-            {t('settings.usage.activeTokens', { count: usageTelemetry?.totalTokens ?? 0 })}
+            {usageTelemetry
+              ? t('settings.usage.activeTokens', { count: usageTelemetry.totalTokens })
+              : t('statusbar.state.unavailable')}
           </div>
         )}
         {definition.id === 'gateway' && (

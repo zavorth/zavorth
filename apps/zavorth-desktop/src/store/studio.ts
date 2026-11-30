@@ -1,21 +1,25 @@
 import { atom } from 'nanostores';
-import { Codecs, persistentAtom } from '@/lib/persisted';
-import { openFileInStudio } from '@/core/studio/StudioStore';
-import { openInStudio } from '@/core/studio/StudioGateway';
-import type { CodexStudioArtifactItem } from '@/store/codex';
+import { persistentAtom } from '@/lib/persisted';
+import {
+  rightRailTabStore,
+  setRightRailOpen,
+  toggleRightRail,
+} from '@/core/shell/LayoutBus';
 
 export const STUDIO_PANE_ID = 'studio';
 
-const STUDIO_OPEN_KEY = 'zavorth.studio.open';
 const STUDIO_VIEWPORT_KEY = 'zavorth.studio.viewport';
-const STUDIO_DESIGN_MODE_KEY = 'zavorth.studio.design_mode';
 
 export type StudioViewportDevice = 'iphone-17-pro' | 'ipad-air' | 'desktop';
-export type StudioDesignMode = 'draft' | 'review' | 'publish';
-export type StudioTab = 'preview' | 'activity' | 'variants' | 'inspector' | 'review';
+export type StudioTab = 'preview' | 'activity' | 'audit';
 
-export const $studioOpen = persistentAtom(STUDIO_OPEN_KEY, false, Codecs.bool);
-
+/**
+ * The preview viewport the operator last chose.
+ *
+ * It belongs to this window's presentation, so it is persisted here and
+ * decoded back to a known device; an unfamiliar stored value falls back to the
+ * phone viewport instead of producing a broken frame.
+ */
 export const $studioViewport = persistentAtom<StudioViewportDevice>(
   STUDIO_VIEWPORT_KEY,
   'iphone-17-pro',
@@ -25,57 +29,20 @@ export const $studioViewport = persistentAtom<StudioViewportDevice>(
   },
 );
 
-export const $studioDesignMode = persistentAtom<StudioDesignMode>(
-  STUDIO_DESIGN_MODE_KEY,
-  'draft',
-  {
-    decode: (raw) => (raw === 'review' || raw === 'publish' ? raw : 'draft'),
-    encode: (value) => value,
-  },
-);
-
 export const $studioActiveTab = atom<StudioTab>('preview');
-export const $studioActiveSessionId = atom<string | null>(null);
-export const $studioActiveAttemptId = atom<string | null>(null);
-export const $studioScale = atom<number>(100);
-export const $studioLoadedDocument = atom<CodexStudioArtifactItem | null>(null);
 
-export function openStudio(
-  sessionId?: string | null,
-  artifact?: CodexStudioArtifactItem | null,
-): void {
-  if (sessionId) {
-    $studioActiveSessionId.set(sessionId);
-  }
-  if (artifact) {
-    $studioLoadedDocument.set(artifact);
-    const ext =
-      artifact.format === 'mermaid'
-        ? 'mmd'
-        : artifact.format === 'json'
-          ? 'json'
-          : 'md';
-    const fileName = `${artifact.title.toLowerCase().replace(/[^a-z0-9-_]+/gi, '-')}.${ext}`;
-    openFileInStudio(
-      `codex/${artifact.codexId}/${fileName}`,
-      artifact.content,
-      artifact.format === 'mermaid' ? 'markdown' : artifact.format,
-    );
-    openInStudio({
-      filePath: `codex/${artifact.codexId}/${fileName}`,
-      action: 'read',
-    });
-  }
-  $studioOpen.set(true);
+/** Studio is a tab of the right rail; opening it is a re-home, not a new overlay. */
+export function openStudio(): void {
+  rightRailTabStore.set(STUDIO_PANE_ID);
+  setRightRailOpen(true);
 }
 
 export function closeStudio(): void {
-  $studioOpen.set(false);
+  if (rightRailTabStore.get() === STUDIO_PANE_ID) {
+    setRightRailOpen(false);
+  }
 }
 
-export function toggleStudio(sessionId?: string | null): void {
-  if (sessionId) {
-    $studioActiveSessionId.set(sessionId);
-  }
-  $studioOpen.set(!$studioOpen.get());
+export function toggleStudio(): void {
+  toggleRightRail(STUDIO_PANE_ID);
 }
