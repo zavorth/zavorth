@@ -18,14 +18,11 @@
  * Exits 0 on success, non-zero on failure.
  */
 
-import { exec as execCallback, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { promisify } from 'node:util';
-
-const exec = promisify(execCallback);
 
 const root = process.cwd();
 const failures = [];
@@ -80,11 +77,11 @@ async function main() {
   if (isTarball) {
     extractDir = path.join(os.tmpdir(), `zavorth-smoke-${Date.now()}`);
     fs.mkdirSync(extractDir, { recursive: true });
-    try {
-      await exec(`tar -xzf '${inputPath}' -C '${extractDir}'`);
+    const extraction = spawnSync('tar', ['-xzf', inputPath, '-C', extractDir], { encoding: 'utf8' });
+    if (extraction.status === 0) {
       ok(`tarball extracted to ${extractDir}`);
-    } catch (error) {
-      fail('extract', error instanceof Error ? error.message : String(error));
+    } else {
+      fail('extract', extraction.stderr || extraction.error?.message || `tar exited with ${extraction.status}`);
       console.error('Extraction failed; cannot continue.');
       process.exitCode = 1;
       return;

@@ -60,7 +60,6 @@ jobs:
       - name: Package tarball
         shell: bash
         run: |
-          VERSION="${GITHUB_REF_NAME:-dev}"
           ARCHIVE="zavorth-${{ matrix.platform }}-smoke.tar.gz"
           cd dist-standalone
           if [ -d native ]; then
@@ -72,4 +71,4 @@ jobs:
           echo "Size: $(du -h "../${ARCHIVE}" | cut -f1)"
 
       - name: Run multi-OS smoke test
-        run: node scripts/multi-so-smoke.mjs "../zavorth-${{ matrix.platform }}-smoke.tar.gz"
+        run: node scripts/multi-so-smoke.mjs "zavorth-${{ matrix.platform }}-smoke.tar.gz"
