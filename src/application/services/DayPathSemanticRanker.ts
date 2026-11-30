@@ -1,4 +1,5 @@
 import type { ILlmProvider } from '../../domain/providers/domain/ports/ILanguageModelProvider.js';
+import { envEntry } from '@zavorth/config/processEnvironment.js';
 
 export type DayPathRankEntry = {
   id: string;
@@ -60,7 +61,7 @@ export async function rankDayPathCommands(input: {
   const userIntent = String(input.userIntent || '').trim();
   const candidates = Array.isArray(input.candidates) ? input.candidates : [];
 
-  if (process.env.ZAVORTH_DAYPATH_SEMANTIC === '0') {
+  if (envEntry('ZAVORTH_DAYPATH_SEMANTIC') === '0') {
     return { source: 'fallback', ranked: [] };
   }
   if (input.allowLlm !== true || !input.provider) {

@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { PROVIDER_IDS } from '../../domain/providers/catalog/ProviderIdentifiers.js';
 import { PROVIDER_ID_TO_ALIAS, PROVIDER_MODELS } from '../../ai-gateway/open-sse/config/providerModels.js';
 import { ONBOARDING_JOURNEY_CONTRACT_VERSION } from '../../domain/onboarding/contracts/OnboardingJourneyContracts.js';
 import { ExperienceProfileValue } from '../../domain/onboarding/domain/value-objects/ExperienceProfileValue.js';
@@ -96,8 +97,8 @@ const CHANNEL_LABEL_OVERRIDES: Readonly<Record<string, string>> = {
 };
 
 const DYNAMIC_CATALOG_PROVIDER_ALIASES: Readonly<Record<string, readonly string[]>> = {
-  'anthropic-direct': ['anthropic'],
-  'anthropic-vertex': ['google-vertex-anthropic', 'anthropic'],
+  'anthropic-direct': [PROVIDER_IDS.anthropic],
+  'anthropic-vertex': ['google-vertex-anthropic', PROVIDER_IDS.anthropic],
   'bedrock-claude': ['amazon-bedrock'],
   'google-genai': ['google'],
   vertex: ['google-vertex', 'google'],

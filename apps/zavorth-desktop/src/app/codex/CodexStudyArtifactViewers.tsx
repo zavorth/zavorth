@@ -118,7 +118,7 @@ export function CodexQuizViewer({ content }: ArtifactContentProps) {
                   className={cn(
                     'flex cursor-pointer items-start gap-3 rounded-xl border px-3 py-2.5 text-sm leading-relaxed transition-colors',
                     isCorrect
-                      ? 'border-emerald-500/50 bg-emerald-500/10 text-foreground'
+                      ? 'border-zv-line-success bg-zv-success-soft text-foreground'
                       : isIncorrect
                         ? 'border-destructive/50 bg-destructive/10 text-foreground'
                         : isSelected
@@ -139,7 +139,7 @@ export function CodexQuizViewer({ content }: ArtifactContentProps) {
                   />
                   <span className="font-mono text-xs font-semibold">{option.letter}</span>
                   <span className="flex-1">{option.text}</span>
-                  {isCorrect && <IconCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-emerald-500" />}
+                  {isCorrect && <IconCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-zv-success" />}
                   {isIncorrect && <IconX aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-destructive" />}
                 </label>
               );

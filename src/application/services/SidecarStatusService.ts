@@ -6,6 +6,7 @@ import type { AIGatewaySidecarSnapshot } from '../../domain/gateway/application/
 import type { AIGatewayProxyStatus } from '../../domain/gateway/application/AIGatewayProxyService.js';
 import { logger } from '../../ai-gateway/shared/utils/logger.js';
 import { asErrorLike } from '../../utils/errorLike.js';
+import { envEntry } from '@zavorth/config/processEnvironment.js';
 export type SidecarStatusCard = {
   id: 'AIGateway' | 'zavorth-terminal' | 'runtime-shell-sidecar' | 'browser-sidecar';
   name: string;
@@ -201,7 +202,7 @@ export class SidecarStatusService {
 
   private readBrowserSidecarStatus(): SidecarStatusCard {
     const statusFile = path.resolve(config.projectRoot, 'data', 'runtime', 'browser-sidecar.json');
-    const baseUrl = String(process.env.ZAVORTH_BROWSER_SIDECAR_URL || '').trim().replace(/\/+$/u, '');
+    const baseUrl = String(envEntry('ZAVORTH_BROWSER_SIDECAR_URL') || '').trim().replace(/\/+$/u, '');
     const fallback = {
       enabled: baseUrl.length > 0,
       running: false,

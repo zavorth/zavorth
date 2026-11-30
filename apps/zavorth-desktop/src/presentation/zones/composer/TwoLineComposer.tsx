@@ -81,11 +81,11 @@ import {
 } from '../../../../electron/bridge/IpcContracts.js';
 import { registerComposerFileAttachmentConsumer } from '@/core/composer/ComposerFileAttachments';
 import { CommandMenuPopover } from './CommandMenuPopover';
-import { ModelSelectorPopover, AVAILABLE_MODELS, ModelOption } from './ModelSelectorPopover';
+import { ModelSelectorPopover, type ModelOption } from './ModelSelectorPopover';
 import { PermissionPopover } from './PermissionPopover';
 import { ConnectorsPopover } from './ConnectorsPopover';
 import { MentionPopover } from './MentionPopover';
-import { calculateUsageRatio, tokenBreakdownStore } from '@/core/tokens/TokenMeter';
+import { contextWindowStore } from '@/core/context/ContextWindowStore';
 import {
   activeGroupIdStore,
   chatMessagesStore,
@@ -583,8 +583,8 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     },
   });
 
-  const tokenBreakdown = useStore(tokenBreakdownStore);
-  const contextUsedPercent = calculateUsageRatio(tokenBreakdown).percentUsed;
+  const contextWindow = useStore(contextWindowStore);
+  const contextUsedPercent = contextWindow.breakdown?.percentUsed ?? null;
   const statusStackGroups = useStore(statusStackGroupsStore);
   const compactionNotice = useStore(compactionNoticeStore);
   const checkpoints = useStore(checkpointsStore);
@@ -1151,19 +1151,23 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
             {/* Radial Context Token Gauge with Percent */}
             <div
               className="flex items-center gap-1 text-zv-muted text-[10.5px]"
-              title="Session context token consumption"
+              title={t('context.window')}
             >
               <span
                 className="size-3 rounded-full shrink-0"
                 role="img"
-                aria-label={`Context ${contextUsedPercent}%`}
+                aria-label={
+                  contextUsedPercent === null
+                    ? t('context.unavailable')
+                    : t('context.usageAria', { pct: String(contextUsedPercent) })
+                }
                 style={{
-                  background: `conic-gradient(var(--zv-alias-text-secondary) ${contextUsedPercent * 3.6}deg, var(--zv-alias-border-default) 0)`,
+                  background: `conic-gradient(var(--zv-alias-text-secondary) ${(contextUsedPercent ?? 0) * 3.6}deg, var(--zv-alias-border-default) 0)`,
                   WebkitMaskImage: 'radial-gradient(circle, transparent 0 55%, #000 57%)',
                   maskImage: 'radial-gradient(circle, transparent 0 55%, #000 57%)',
                 }}
               />
-              <span>{contextUsedPercent}%</span>
+              <span>{contextUsedPercent === null ? '—' : `${contextUsedPercent}%`}</span>
             </div>
           </div>
         </div>

@@ -15,6 +15,7 @@
     "./domain/failure": "./src/domain/failure/index.ts",
     "./domain/actions": "./src/domain/actions/index.ts",
     "./domain/keybinds": "./src/domain/keybinds/index.ts",
+    "./domain/system-prompt": "./src/domain/system-prompt/index.ts",
     "./infrastructure/gateway": "./src/infrastructure/gateway/index.ts"
   },
   "scripts": {

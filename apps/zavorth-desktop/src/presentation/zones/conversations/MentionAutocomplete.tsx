@@ -34,7 +34,7 @@ export const MentionAutocomplete: React.FC<MentionAutocompleteProps> = ({
             role="option"
             aria-selected={selected}
             className={`flex cursor-pointer items-center justify-between rounded px-2 py-1 text-xs ${
-              selected ? 'bg-indigo-600 text-white' : 'text-zinc-200 hover:bg-zinc-800'
+              selected ? 'bg-zv-accent-solid text-white' : 'text-zinc-200 hover:bg-zinc-800'
             }`}
             onMouseDown={(event) => {
               event.preventDefault();

@@ -437,6 +437,9 @@ export interface GatewayClient {
   listSessions(params?: SessionListParams): Promise<SessionListResult>;
   subscribeSession(params: { sessionId: SessionId; replayMode?: 'none' | 'state' | 'full' }): Promise<{ sessionId: string; replayMode: string }>;
   getSessionHistory(params: SessionHistoryParams): Promise<SessionHistoryResult>;
+  getSessionsUsage(
+    params: import('./protocol.js').SessionsUsageParams,
+  ): Promise<import('./protocol.js').SessionsUsageResult>;
   sendMessage(params: SessionSendParams): Promise<SessionSendResult>;
   closeSession(sessionId: SessionId): Promise<void>;
   deleteSession(sessionId: SessionId): Promise<void>;
@@ -588,6 +591,7 @@ export interface GatewayClient {
   runUpdate(params?: { channel?: 'stable' | 'extended-stable' | 'beta' | 'dev'; targetVersion?: string }): Promise<import('./protocol.js').UpdateStatusResult>;
   getMeetingStatus(): Promise<import('./protocol.js').MeetingStatusResult>;
   listMeetingSessions(): Promise<{ sessions: readonly import('./protocol.js').MeetingSessionSummary[] }>;
+  setupMeetingProvider(params: import('./protocol.js').MeetingSetupParams): Promise<import('./protocol.js').MeetingProviderSetupResult>;
   joinMeeting(params: import('./protocol.js').MeetingJoinParams): Promise<{ ok: boolean; session: import('./protocol.js').MeetingSessionSummary }>;
   leaveMeeting(sessionId: string): Promise<{ ok: boolean; session: import('./protocol.js').MeetingSessionSummary }>;
 

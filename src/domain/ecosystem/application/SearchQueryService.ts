@@ -14,6 +14,8 @@ import {
   SearchProviderLiveAdapter,
 } from '../../execution/infrastructure/adapters/WebResearchLiveAdapters.js';
 import { safeFetch } from '../../security/SafeFetchService.js';
+import { PROVIDER_LABELS } from '../../providers/catalog/ProviderIdentifiers.js';
+import { envEntry } from '@zavorth/config/processEnvironment.js';
 /**
  * SearchQueryService - Zavorth-native unified web search orchestration service.
  *
@@ -271,10 +273,10 @@ export class SearchQueryService {
 
   private sanitizeQuery(query: string): string {
     return collapseWhitespace(String(query || '')
-      .replace(/\bopen\s+eye\b/gi, 'OpenAI')
-      .replace(/\bopeneye\b/gi, 'OpenAI')
-      .replace(/\banttropic\b/gi, 'Anthropic')
-      .replace(/\banthropi[ck]\b/gi, 'Anthropic')
+      .replace(/\bopen\s+eye\b/gi, PROVIDER_LABELS.openai)
+      .replace(/\bopeneye\b/gi, PROVIDER_LABELS.openai)
+      .replace(/\banttropic\b/gi, PROVIDER_LABELS.anthropic)
+      .replace(/\banthropi[ck]\b/gi, PROVIDER_LABELS.anthropic)
       .replace(/\bmeta\s+al\b/gi, 'Meta AI')
       .replace(/\bgoogle\s+deep\s+mind\b/gi, 'Google DeepMind'))
       .trim();
@@ -466,7 +468,7 @@ export class SearchQueryService {
     const value = hints.providerId
       || hints.searchProvider
       || hints.preferredProvider
-      || process.env.ZAVORTH_SEARCH_PROVIDER;
+      || envEntry('ZAVORTH_SEARCH_PROVIDER');
     const normalized = String(value || '').trim();
     return normalized
       && normalized !== 'local'
@@ -983,7 +985,7 @@ class ChatCompletionsSearchAdapter implements ISearchQueryAdapter {
 }
 
 function envValue(name: string): string {
-  return String(process.env[name] || '').trim();
+  return String(envEntry(name) || '').trim();
 }
 
 function collectCitationUrls(payload: unknown, text: string): string[] {

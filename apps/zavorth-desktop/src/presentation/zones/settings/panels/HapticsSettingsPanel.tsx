@@ -147,7 +147,7 @@ export const HapticsSettingsPanel: React.FC = () => {
       </div>
 
       {mutationFailed && (
-        <p data-testid="haptics-mutation-error" role="alert" className="text-xs text-red-500">
+        <p data-testid="haptics-mutation-error" role="alert" className="text-xs text-zv-danger">
           {t('common.error')}
         </p>
       )}

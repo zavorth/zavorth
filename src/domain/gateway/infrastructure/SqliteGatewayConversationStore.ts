@@ -234,7 +234,7 @@ export class SqliteGatewayConversationStore {
   }
 
   #readUserVersion(): number {
-    const row = this.#db.prepare('PRAGMA user_version;').get() as SqliteUserVersionRow | undefined;
+    const row = this.#db.prepare('PRAGMA user_version;').get() as unknown as SqliteUserVersionRow | undefined;
     return Number(row?.user_version ?? 0);
   }
 
@@ -248,7 +248,7 @@ export class SqliteGatewayConversationStore {
   #readTableSql(tableName: MigratableTableName): string {
     const row = this.#db
       .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?;")
-      .get(tableName) as SqliteMasterRow | undefined;
+      .get(tableName) as unknown as SqliteMasterRow | undefined;
     return String(row?.sql ?? '');
   }
 

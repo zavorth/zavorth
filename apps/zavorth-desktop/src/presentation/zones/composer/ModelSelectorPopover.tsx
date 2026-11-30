@@ -15,24 +15,6 @@ export interface ModelSelectorPopoverProps {
   readonly onClose: () => void;
 }
 
-export const CATALOG_MODELS: readonly ModelOption[] = [
-  // Anthropic
-  { id: 'claude-37-sonnet', name: 'Claude 3.7 Sonnet', provider: 'Anthropic' },
-  { id: 'claude-opus-35', name: 'Opus 3.5', provider: 'Anthropic' },
-  { id: 'claude-35-haiku', name: 'Claude 3.5 Haiku', provider: 'Anthropic' },
-  // DeepSeek
-  { id: 'deepseek-v4', name: 'DeepSeek-V4.1-Flash', provider: 'DeepSeek' },
-  { id: 'deepseek-r1', name: 'DeepSeek-R1', provider: 'DeepSeek' },
-  // OpenAI
-  { id: 'openai-gpt4o', name: 'GPT-4o', provider: 'OpenAI' },
-  { id: 'openai-o3-mini', name: 'o3-mini', provider: 'OpenAI' },
-  // Local / Ollama
-  { id: 'ollama-qwen32b', name: 'Qwen 2.5 Coder 32B', provider: 'Local (Ollama)' },
-  { id: 'ollama-llama33', name: 'Llama 3.3 70B', provider: 'Local (Ollama)' },
-];
-
-export const AVAILABLE_MODELS = CATALOG_MODELS;
-
 export const ModelSelectorPopover: React.FC<ModelSelectorPopoverProps> = ({
   currentModelId,
   currentEffort,
@@ -41,8 +23,9 @@ export const ModelSelectorPopover: React.FC<ModelSelectorPopoverProps> = ({
   onClose,
 }) => {
   const t = useTranslator();
+  // The Gateway's catalog is the only source: an empty pool is an honest empty
+  // state, never a stand-in list of models nobody configured.
   const dynamicModels = useStore($allAvailableModels);
-  const activeModelPool = dynamicModels.length > 0 ? dynamicModels : CATALOG_MODELS;
 
   const [searchQuery, setSearchQuery] = useState('');
   const [isEffortExpanded, setIsEffortExpanded] = useState(false);
@@ -53,11 +36,11 @@ export const ModelSelectorPopover: React.FC<ModelSelectorPopoverProps> = ({
   // Intelligent filter matching model names and provider names
   const filteredModels = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return activeModelPool;
-    return activeModelPool.filter(
+    if (!q) return dynamicModels;
+    return dynamicModels.filter(
       (m) => m.name.toLowerCase().includes(q) || m.provider.toLowerCase().includes(q)
     );
-  }, [searchQuery, activeModelPool]);
+  }, [searchQuery, dynamicModels]);
 
   // Group by provider
   const groupedByProvider = useMemo(() => {

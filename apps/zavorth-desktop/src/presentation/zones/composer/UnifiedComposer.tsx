@@ -480,7 +480,7 @@ export const UnifiedComposer: React.FC<UnifiedComposerProps> = ({
                 type="button"
                 disabled={sending}
                 onClick={() => void submitCurrentIntent()}
-                className="rounded bg-amber-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-amber-500 disabled:opacity-50"
+                className="rounded bg-zv-warning-solid px-2.5 py-1 text-xs font-medium text-white hover:brightness-110 disabled:opacity-50"
               >
                 {t('conversations.retrySameIntent')}
               </button>
@@ -489,7 +489,7 @@ export const UnifiedComposer: React.FC<UnifiedComposerProps> = ({
               type="button"
               disabled={!target || disabled || sending}
               onClick={() => void submitCurrentIntent()}
-              className="rounded-lg bg-indigo-600 px-3 py-1 text-xs font-semibold text-white hover:bg-indigo-500 disabled:opacity-50"
+              className="rounded-lg bg-zv-accent-solid px-3 py-1 text-xs font-semibold text-white hover:bg-zv-accent-hover disabled:opacity-50"
             >
               {t('conversations.send')}
             </button>
@@ -503,7 +503,7 @@ export const UnifiedComposer: React.FC<UnifiedComposerProps> = ({
         </div>
       ) : null}
       {statusError ? (
-        <div role="alert" className="mt-1 text-xs text-rose-400">
+        <div role="alert" className="mt-1 text-xs text-zv-danger">
           {t('conversations.errorPrefix')} {statusError}
         </div>
       ) : null}

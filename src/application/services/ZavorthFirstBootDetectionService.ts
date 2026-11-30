@@ -4,7 +4,7 @@ import fs from 'fs';
 import type { ProviderDoctorService } from '../../domain/providers/application/services/ProviderDoctorService.js';
 import { config } from '../../shared/config/index.js';
 import { logger } from '../../ai-gateway/shared/utils/logger.js';
-import { PROVIDER_IDS } from '../../domain/providers/catalog/ProviderIdentifiers.js';
+import { PROVIDER_LABELS, PROVIDER_IDS } from '../../domain/providers/catalog/ProviderIdentifiers.js';
 
 export type FirstBootStatus = 'ready' | 'env_detected' | 'needs_provider' | 'fresh';
 
@@ -40,13 +40,13 @@ type EnvProviderMapping = {
 };
 
 const ENV_PROVIDER_MAP: EnvProviderMapping[] = [
-  { envVar: 'OPENAI_API_KEY', id: PROVIDER_IDS.openai, name: 'OpenAI', type: PROVIDER_IDS.openai },
-  { envVar: 'ANTHROPIC_API_KEY', id: PROVIDER_IDS.anthropic, name: 'Anthropic', type: PROVIDER_IDS.anthropic },
+  { envVar: 'OPENAI_API_KEY', id: PROVIDER_IDS.openai, name: PROVIDER_LABELS.openai, type: PROVIDER_IDS.openai },
+  { envVar: 'ANTHROPIC_API_KEY', id: PROVIDER_IDS.anthropic, name: PROVIDER_LABELS.anthropic, type: PROVIDER_IDS.anthropic },
   { envVar: 'GOOGLE_API_KEY', id: 'google', name: 'Google AI', type: 'google' },
   { envVar: 'GOOGLE_GENERATIVE_AI_API_KEY', id: 'google-genai', name: 'Google Generative AI', type: 'google' },
-  { envVar: 'GROQ_API_KEY', id: 'groq', name: 'Groq', type: 'openai-compatible' },
+  { envVar: 'GROQ_API_KEY', id: 'groq', name: PROVIDER_LABELS.groq, type: 'openai-compatible' },
   { envVar: 'MISTRAL_API_KEY', id: 'mistral', name: 'Mistral', type: 'openai-compatible' },
-  { envVar: 'OPENROUTER_API_KEY', id: 'openrouter', name: 'OpenRouter', type: 'openrouter' },
+  { envVar: 'OPENROUTER_API_KEY', id: 'openrouter', name: PROVIDER_LABELS.openrouter, type: 'openrouter' },
 ];
 
 type FirstBootRuntime = {

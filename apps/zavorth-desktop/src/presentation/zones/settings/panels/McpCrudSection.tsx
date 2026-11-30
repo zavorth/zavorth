@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useTranslator } from '@zavorth/ui';
 import type { McpServerSummary } from '@zavorth/gateway-client-core';
+import { IconX } from '@tabler/icons-react';
 import {
   addGatewayMcpServer,
   removeGatewayMcpServer,
@@ -241,9 +242,7 @@ export const McpCrudSection: React.FC<McpCrudSectionProps> = ({
                     className="px-1.5 py-0.5 rounded border border-[var(--zv-alias-border-subtle)] cursor-pointer text-[11px]"
                     aria-label={t('action.close')}
                   >
-                    <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-                      <path d="M2 2L8 8M8 2L2 8" />
-                    </svg>
+                    <IconX size={10} strokeWidth={1.5} aria-hidden="true" />
                   </button>
                 </div>
               </div>

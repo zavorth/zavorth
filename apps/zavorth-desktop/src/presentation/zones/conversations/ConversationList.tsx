@@ -55,7 +55,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                   aria-current={active ? 'page' : undefined}
                   onClick={() => onSelectConversation(channel)}
                   className={`flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-xs ${
-                    active ? 'bg-indigo-600/25 text-white' : 'hover:bg-zinc-900'
+                    active ? 'bg-zv-accent-soft text-white' : 'hover:bg-zinc-900'
                   }`}
                 >
                   <span className="truncate"># {channel.name}</span>
@@ -84,7 +84,7 @@ export const ConversationList: React.FC<ConversationListProps> = ({
                   aria-current={active ? 'page' : undefined}
                   onClick={() => onSelectConversation(dm)}
                   className={`flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-xs ${
-                    active ? 'bg-indigo-600/25 text-white' : 'hover:bg-zinc-900'
+                    active ? 'bg-zv-accent-soft text-white' : 'hover:bg-zinc-900'
                   }`}
                 >
                   <span className="flex items-center gap-2 truncate">

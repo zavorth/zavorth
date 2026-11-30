@@ -200,6 +200,12 @@ export class GatewayClientImpl implements GatewayClient {
     return this.#transport.call('chat.history', params);
   }
 
+  async getSessionsUsage(
+    params: import('./protocol.js').SessionsUsageParams,
+  ): Promise<import('./protocol.js').SessionsUsageResult> {
+    return this.#transport.call('sessions.usage', params);
+  }
+
   async sendMessage(params: SessionSendParams): Promise<SessionSendResult> {
     return this.#transport.call('chat.send', params);
   }
@@ -732,6 +738,12 @@ export class GatewayClientImpl implements GatewayClient {
     sessions: readonly import('./protocol.js').MeetingSessionSummary[];
   }> {
     return this.#transport.call('meeting.sessions.list', {});
+  }
+
+  async setupMeetingProvider(
+    params: import('./protocol.js').MeetingSetupParams,
+  ): Promise<import('./protocol.js').MeetingProviderSetupResult> {
+    return this.#transport.call('meeting.setup', params);
   }
 
   async joinMeeting(

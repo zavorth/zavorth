@@ -16,10 +16,10 @@ import type { ZavorthGhostCursorState } from './ZavorthGhostCursor.js';
 import { useCanvasDynamicLocale } from './useCanvasDynamicLocale.js';
 import {
   CanvasRuntimeTelemetryBridge,
-} from '../../../../../../domain/surface/canvas/index.js';
+} from '../../../../../../domain/surface/canvas/infrastructure/telemetry/CanvasRuntimeTelemetryBridge.js';
 import type {
   CanvasTelemetryEventTargetLike,
-} from '../../../../../../domain/surface/canvas/index.js';
+} from '../../../../../../domain/surface/canvas/infrastructure/telemetry/CanvasRuntimeTelemetryBridge.js';
 import { CanvasStudioWorkspace } from '../../../../../../domain/surface/canvas/presentation/CanvasStudioWorkspace.js';
 import type { ICanvasGenerationProviderPort } from '../../../../../../domain/surface/canvas/domain/ICanvasGenerationProviderPort.js';
 import type { CanvasGenerationRequest } from '../../../../../../domain/surface/canvas/domain/ICanvasGenerationProviderPort.js';

@@ -42,13 +42,13 @@
     "src/i18n/"
   ],
   "ceilings": {
-    "gemini": 12,
+    "gemini": 10,
     "telegram": 33,
-    "openai": 19,
+    "openai": 9,
     "discord": 24,
-    "anthropic": 11,
+    "anthropic": 1,
     "claude": 1
   },
   "metric": "files",
-  "updatedAt": "2026-11-14T05:31:30.726Z"
+  "updatedAt": "2026-11-28T08:41:17.449Z"
 }

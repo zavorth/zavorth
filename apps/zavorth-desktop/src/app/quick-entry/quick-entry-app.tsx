@@ -239,7 +239,7 @@ export function QuickEntryApp(props: QuickEntryAppProps = {}) {
               background: 'var(--accent-primary, #6366f1)',
               border: 'none',
               borderRadius: 6,
-              color: '#ffffff',
+              color: 'var(--zv-alias-text-on-brand)',
               cursor: isConnected && state.draft.trim() && !isSubmitting ? 'pointer' : 'not-allowed',
               fontSize: 12,
               fontWeight: 500,
@@ -306,7 +306,7 @@ export function QuickEntryApp(props: QuickEntryAppProps = {}) {
             data-testid="quick-entry-submit-error"
             role="alert"
             style={{
-              color: '#f87171',
+              color: 'var(--zv-alias-danger-solid)',
               fontSize: 11,
               paddingLeft: 18,
             }}

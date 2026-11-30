@@ -1,10 +1,10 @@
 import {
   ArtifactTreeSchema,
-  computeCompositeNodeId,
   validateArtifactTreeDepthAndCycles,
   type ArtifactTree,
   type ArtifactNode,
 } from '../../../src/domain/surface/application/contracts/artifact/ArtifactTreeContract.js';
+import { computeCompositeNodeId } from '../../../src/domain/surface/application/contracts/artifact/ArtifactTreeNodeId.js';
 import {
   applyArtifactMutation,
   computeNodeContentHash,

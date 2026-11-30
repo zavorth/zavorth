@@ -68,6 +68,7 @@ import { startDesktopOnboardingAutoOpen } from '@/core/shell/DesktopOnboardingAu
 import { startQuickEntryBridge } from '@/core/surfaces/QuickEntryBridge';
 import { startDesktopShellOutboxRecovery } from '@/core/conversation/DesktopConversationRuntime';
 import { getRendererGatewayClient } from '@/core/gateway/RendererGatewayClient';
+import { ContextWindowSync } from '@/core/context/ContextWindowSync';
 import {
   installIntroRevealBridgeListeners,
   shouldPlayFirstRunIntro,
@@ -246,6 +247,7 @@ export const WorkspaceShell: React.FC = () => {
 
   return (
     <div className="flex flex-col h-screen w-screen bg-zv-canvas text-zv-primary overflow-hidden select-none">
+      <ContextWindowSync />
       {/* Top Native Titlebar (hidden during full-screen onboarding) */}
       {activeSurface !== 'onboarding' && <Titlebar />}
 

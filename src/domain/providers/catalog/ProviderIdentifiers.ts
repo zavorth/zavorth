@@ -38,6 +38,36 @@ export const PROVIDER_IDS = {
 /** The value of a provider identifier — the string the rest of the system speaks. */
 export type ProviderIdValue = (typeof PROVIDER_IDS)[keyof typeof PROVIDER_IDS];
 
+/**
+ * Canonical human-readable names, keyed by the same identifiers as above.
+ *
+ * A display name is data owned by the provider catalog for the same reason an
+ * identifier is: a layer that spells "Anthropic" out again is a layer that has
+ * to be edited every time the vendor rebrands. Ask this module instead.
+ */
+export const PROVIDER_LABELS = {
+  gemini: 'Gemini',
+  openai: 'OpenAI',
+  anthropic: 'Anthropic',
+  claude: 'Claude',
+  deepseek: 'DeepSeek',
+  minimax: 'MiniMax',
+  qwen: 'Qwen',
+  openrouter: 'OpenRouter',
+  aigateway: 'AI Gateway',
+  ollama: 'Ollama',
+  puter: 'Puter',
+  groq: 'Groq',
+  huggingface: 'Hugging Face',
+  elevenlabs: 'ElevenLabs',
+  deepgram: 'Deepgram',
+  assemblyai: 'AssemblyAI',
+  cartesia: 'Cartesia',
+  playht: 'PlayHT',
+  'custom-openai-compatible': 'Custom OpenAI-compatible',
+  'vercel-ai-gateway': 'Vercel AI Gateway',
+} as const satisfies Record<ProviderIdValue, string>;
+
 /** True when the given text names a provider the catalog knows. */
 export function isKnownProviderId(value: string): value is ProviderIdValue {
   return Object.prototype.hasOwnProperty.call(PROVIDER_IDS, value);

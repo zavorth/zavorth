@@ -258,10 +258,10 @@ export const CompanionApp: FC<CompanionAppProps> = ({
         >
           <div className="flex items-center gap-2.5">
             <div className="flex items-center gap-[2.5px] h-3 px-0.5 shrink-0">
-              <span className="w-[2px] bg-emerald-400 rounded-full v-bar-2" />
-              <span className="w-[2px] bg-emerald-400 rounded-full v-bar-4" />
+              <span className="w-[2px] bg-zv-success-solid rounded-full v-bar-2" />
+              <span className="w-[2px] bg-zv-success-solid rounded-full v-bar-4" />
             </div>
-            <span className="text-[12.5px] leading-none font-medium text-emerald-400">
+            <span className="text-[12.5px] leading-none font-medium text-zv-success">
               {t('companion.thinking')}
             </span>
           </div>
@@ -337,7 +337,7 @@ export const CompanionApp: FC<CompanionAppProps> = ({
               title={t('action.copy')}
               type="button"
             >
-              {isCopied ? <IconCheck size={12} className="text-emerald-400" /> : <IconCopy size={12} />}
+              {isCopied ? <IconCheck size={12} className="text-zv-success" /> : <IconCopy size={12} />}
             </button>
           </div>
         </div>

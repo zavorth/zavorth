@@ -244,7 +244,7 @@ export class CockpitWorkboardAdapter {
         this.#persistBoardSnapshot(nextSnapshot);
         return { ok: true, result: nextSnapshot };
       });
-      if (!grantedOutcome.ok) return grantedOutcome;
+      if ('code' in grantedOutcome) return grantedOutcome;
       this.#emitBoardEvents(key, grantedOutcome.result.revision, action);
       return { ok: true, result: { ok: true, action, board: grantedOutcome.result } };
     }
@@ -281,7 +281,7 @@ export class CockpitWorkboardAdapter {
         this.#persistBoardSnapshot(nextSnapshot);
         return { ok: true, result: nextSnapshot };
       });
-      if (!itemOutcome.ok) return itemOutcome;
+      if ('code' in itemOutcome) return itemOutcome;
       this.#emitBoardEvents(key, itemOutcome.result.revision, action);
       return { ok: true, result: { ok: true, action, board: itemOutcome.result } };
     }
@@ -334,7 +334,7 @@ export class CockpitWorkboardAdapter {
       this.#persistBoardSnapshot(nextSnapshot);
       return { ok: true, result: nextSnapshot };
     });
-    if (!afterOutcome.ok) return afterOutcome;
+    if ('code' in afterOutcome) return afterOutcome;
     this.#emitBoardEvents(key, afterOutcome.result.revision, action);
     return {
       ok: true,
