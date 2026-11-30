@@ -47,6 +47,11 @@ import {
 } from '@/core/workspace/surfaceNavigationStore';
 import { activeWorkspaceStore } from '@/core/session/SessionBus';
 import { buildSmartPasteAttachment } from '@/core/composer/smartPasteAttachment';
+import {
+  buildAmbientFingerprint,
+  registerAmbientSurfaceProvider,
+  updateAmbientSurfaceIndicator,
+} from '@/core/workspace/ambientPanelContext';
 import type {
   BrowserReaderResult,
   DevServerCandidate,
@@ -406,6 +411,59 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
           : Boolean(readerData && (readerData.frameBlocked || !readerData.ok)))));
 
   const isLiveElectronWebview = desktopBridge.isElectron && !shouldRenderReader;
+
+  useEffect(() => {
+    if (!isActive || !activeUrl.trim()) return;
+    const displayTitle = readerData?.title?.trim() || (() => {
+      try {
+        return new URL(activeUrl).hostname.replace(/^www\./, '');
+      } catch {
+        return activeUrl;
+      }
+    })();
+    updateAmbientSurfaceIndicator({
+      surfaceKind: 'browser',
+      title: displayTitle,
+      uri: activeUrl,
+    });
+    return registerAmbientSurfaceProvider('browser', async () => {
+      let title = readerData?.title?.trim() || displayTitle;
+      let uri = activeUrl;
+      let excerpt = readerData?.paragraphs?.slice(0, 3).join(' ') || readerData?.description || '';
+
+      if (isLiveElectronWebview && webviewRef.current?.executeJavaScript) {
+        try {
+          const snap = await webviewRef.current.executeJavaScript<{
+            title?: string;
+            url?: string;
+            text?: string;
+          }>(`(() => ({
+            title: document.title || '',
+            url: location.href || '',
+            text: (document.body?.innerText || '').replace(/\\s+/g, ' ').trim().slice(0, 1200)
+          }))()`);
+          if (snap?.title) title = snap.title.trim();
+          if (snap?.url) uri = snap.url.trim();
+          if (snap?.text) excerpt = snap.text.trim();
+        } catch {
+          // Keep readerData fallback when webview DOM is unavailable.
+        }
+      }
+
+      return {
+        surfaceKind: 'browser',
+        title,
+        uri,
+        excerpt,
+        fingerprint: buildAmbientFingerprint({
+          surfaceKind: 'browser',
+          title,
+          uri,
+          excerpt,
+        }),
+      };
+    });
+  }, [isActive, activeUrl, readerData, isLiveElectronWebview]);
   const canGoBack = isLiveElectronWebview
     ? webviewCanGoBack || historyState.index > 0
     : historyState.index > 0;

@@ -19,6 +19,7 @@ import type {
 } from './types.js';
 import { ackSessionViewed, setTriageFilter, unreadSessionIdsStore } from './sessionUnreadStore.js';
 import { desktopBridge } from '../bridge/DesktopBridge.js';
+import { buildAmbientContextPreambleIfChanged } from '../workspace/ambientPanelContext.js';
 import {
   CRON_IPC_CHANNELS,
   IPC_CHANNELS,
@@ -1720,7 +1721,11 @@ export async function dispatchPromptToSession(
     const dispatchedMessageId = userMessage.id;
     setSessionStreaming(sessionId, true);
     try {
-      await sendMessageToGateway(sessionId, fullUserContent, attachments);
+      const ambientPreamble = await buildAmbientContextPreambleIfChanged(sessionId);
+      const gatewayPayloadContent = ambientPreamble
+        ? `${ambientPreamble}\n\n${fullUserContent}`
+        : fullUserContent;
+      await sendMessageToGateway(sessionId, gatewayPayloadContent, attachments);
       markUserMessageDeliveryStatus(sessionId, 'sent', dispatchedMessageId);
     } catch (err) {
       console.error('[SessionBus] Gateway sendSessionMessage failed:', err);

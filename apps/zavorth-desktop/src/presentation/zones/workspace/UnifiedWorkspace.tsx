@@ -23,6 +23,10 @@ import { onOpenWidgetInRail } from '@/core/prism/widgetsStore';
 import { studioStateStore } from '@/core/studio/StudioGateway';
 import { $composerContextInjection } from '@/core/workspace/surfaceNavigationStore';
 import {
+  setActiveSidePanelState,
+  type AmbientSurfaceKind,
+} from '@/core/workspace/ambientPanelContext';
+import {
   $workspaceLayout,
   toggleRightPane,
   openRightPaneTab,
@@ -143,6 +147,25 @@ export const UnifiedWorkspace: React.FC = () => {
   const rightPaneContainerRef = useRef<HTMLDivElement | null>(null);
   const splitContainerRef = useRef<HTMLDivElement | null>(null);
   const dragCleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    const normalized: AmbientSurfaceKind | null =
+      rightPanelTab === 'feed'
+        ? 'browser'
+        : rightPanelTab === 'browser' ||
+            rightPanelTab === 'studio' ||
+            rightPanelTab === 'files' ||
+            rightPanelTab === 'changes' ||
+            rightPanelTab === 'terminal' ||
+            rightPanelTab === 'sources' ||
+            rightPanelTab === 'widget'
+          ? rightPanelTab
+          : null;
+    setActiveSidePanelState({
+      isOpen: isRightPaneOpen,
+      activeTab: isRightPaneOpen ? normalized : null,
+    });
+  }, [isRightPaneOpen, rightPanelTab]);
 
   useEffect(() => {
     return () => {

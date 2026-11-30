@@ -8,6 +8,11 @@ import {
   openUrlInEmbeddedBrowser,
   resolveFaviconDataUrl,
 } from '@/core/workspace/surfaceNavigationStore';
+import {
+  buildAmbientFingerprint,
+  registerAmbientSurfaceProvider,
+  updateAmbientSurfaceIndicator,
+} from '@/core/workspace/ambientPanelContext';
 
 const SourceDomainIcon: React.FC<{
   readonly url: string;
@@ -60,6 +65,30 @@ const SourceDomainIcon: React.FC<{
 export const SourcesRightPane: React.FC = () => {
   const t = useTranslator();
   const sources = useStore($sourcesPanelList);
+
+  useEffect(() => {
+    const title = `${sources.length} web sources`;
+    updateAmbientSurfaceIndicator(
+      sources.length > 0 ? { surfaceKind: 'sources', title } : null,
+    );
+    return registerAmbientSurfaceProvider('sources', () => {
+      if (sources.length === 0) return null;
+      const excerpt = sources
+        .slice(0, 8)
+        .map((s, idx) => `${idx + 1}. ${s.title || s.domain} (${s.url})`)
+        .join('\n');
+      return {
+        surfaceKind: 'sources',
+        title,
+        excerpt,
+        fingerprint: buildAmbientFingerprint({
+          surfaceKind: 'sources',
+          title,
+          excerpt,
+        }),
+      };
+    });
+  }, [sources]);
 
   if (sources.length === 0) {
     return (

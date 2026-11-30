@@ -88,6 +88,11 @@ import { StudioLivingCanvasBackground } from './StudioLivingCanvasBackground';
 
 import { StudioPdfViewer } from './viewers/StudioPdfViewer';
 import { StudioMarkdownViewer } from './viewers/StudioMarkdownViewer';
+import {
+  buildAmbientFingerprint,
+  registerAmbientSurfaceProvider,
+  updateAmbientSurfaceIndicator,
+} from '@/core/workspace/ambientPanelContext';
 import { StudioCodeViewer } from './viewers/StudioCodeViewer';
 import { StudioMediaViewer } from './viewers/StudioMediaViewer';
 import { StudioJsonViewer } from './viewers/StudioJsonViewer';
@@ -232,6 +237,33 @@ export const ZavorthStudioPane: React.FC = () => {
   const activeTab = useMemo(() => {
     return tabs.find((tab) => tab.id === activeTabId) || tabs[0];
   }, [tabs, activeTabId]);
+
+  useEffect(() => {
+    if (!activeTab) {
+      updateAmbientSurfaceIndicator(null);
+      return;
+    }
+    updateAmbientSurfaceIndicator({
+      surfaceKind: 'studio',
+      title: activeTab.fileName,
+      uri: activeTab.filePath,
+    });
+    return registerAmbientSurfaceProvider('studio', () => {
+      const excerpt = (activeTab.content || '').slice(0, 1200);
+      return {
+        surfaceKind: 'studio',
+        title: activeTab.fileName,
+        uri: activeTab.filePath,
+        excerpt,
+        fingerprint: buildAmbientFingerprint({
+          surfaceKind: 'studio',
+          title: activeTab.fileName,
+          uri: activeTab.filePath,
+          excerpt,
+        }),
+      };
+    });
+  }, [activeTab]);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {

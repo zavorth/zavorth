@@ -18,12 +18,14 @@ import {
   IconGitBranch,
   IconTerminal2,
   IconWorld,
+  IconUpload,
 } from '@tabler/icons-react';
 import {
   buildSmartPasteAttachment,
   shouldConvertPasteToAttachment,
 } from '../../../core/composer/smartPasteAttachment';
 import { $composerAttachmentInjection } from '../../../core/workspace/surfaceNavigationStore';
+import { $ambientSurfaceIndicator } from '../../../core/workspace/ambientPanelContext';
 import {
   getActiveSession,
   selectedModelStore,
@@ -398,7 +400,9 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const rawPasteMetaRef = useRef<Map<string, { readonly rawText: string; readonly lineCount: number }>>(
     new Map(),
   );
+  const dragDepthRef = useRef(0);
   const injectedAttachment = useStore($composerAttachmentInjection);
+  const ambientIndicator = useStore($ambientSurfaceIndicator);
   const lastAttachmentNonceRef = useRef(0);
 
   useEffect(() => {
@@ -941,26 +945,66 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     e.target.value = '';
   };
 
-  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
-    if (!e.dataTransfer.types.includes('Files')) return;
+  const hasSupportedDragPayload = (dt: DataTransfer): boolean =>
+    dt.types.includes('Files') || dt.types.includes('text/plain') || dt.types.includes('text/uri-list');
+
+  const handleDragEnter = (e: React.DragEvent<HTMLDivElement>) => {
+    if (!hasSupportedDragPayload(e.dataTransfer)) return;
     e.preventDefault();
     e.stopPropagation();
+    dragDepthRef.current += 1;
     setIsDragOver(true);
   };
 
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    if (!hasSupportedDragPayload(e.dataTransfer)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.dataTransfer.dropEffect = 'copy';
+    if (!isDragOver) setIsDragOver(true);
+  };
+
   const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
-    if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
-    setIsDragOver(false);
+    if (!hasSupportedDragPayload(e.dataTransfer)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+    if (dragDepthRef.current === 0) {
+      setIsDragOver(false);
+    }
   };
 
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     e.stopPropagation();
+    dragDepthRef.current = 0;
     setIsDragOver(false);
 
     const files = Array.from(e.dataTransfer.files);
-    if (files.length === 0) return;
-    ingestFiles(files, 'upload');
+    if (files.length > 0) {
+      ingestFiles(files, 'upload');
+      return;
+    }
+
+    const droppedText =
+      e.dataTransfer.getData('text/plain') || e.dataTransfer.getData('text/uri-list');
+    if (!droppedText.trim()) return;
+
+    if (shouldConvertPasteToAttachment(droppedText)) {
+      void buildSmartPasteAttachment({
+        text: droppedText,
+        workspacePath: activeWorkspace?.path,
+      }).then(({ attachment, rawText, lineCount }) => {
+        rawPasteMetaRef.current.set(attachment.id, { rawText, lineCount });
+        setAttachments((prev) => [...prev, attachment]);
+        const kbSize = Math.max(1, Math.round(rawText.length / 1024));
+        toast.info(t('composer.paste.largeConverted', { size: `${kbSize} KB` }));
+      });
+      return;
+    }
+
+    setPrompt((prev) => (prev.trim() ? `${prev}\n${droppedText.trim()}` : droppedText.trim()));
+    requestAnimationFrame(() => textareaRef.current?.focus());
   };
 
   const handleSaveEdit = () => {
@@ -1130,14 +1174,21 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   return (
     <div
       className="relative px-5 pb-3 pt-1 shrink-0 bg-zv-canvas select-none"
+      onDragEnter={handleDragEnter}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
     >
       {isDragOver && (
-        <div className="absolute inset-0 z-50 flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-zv-line-strong bg-zv-canvas/90 pointer-events-none animate-in fade-in duration-100">
+        <div
+          data-testid="composer-drop-overlay"
+          className="absolute inset-x-4 inset-y-0 z-50 flex flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-zv-accent/70 bg-zv-overlay/90 backdrop-blur-md pointer-events-none shadow-zv-xl animate-in fade-in zoom-in-95 duration-150"
+        >
+          <div className="size-9 rounded-xl bg-zv-accent-soft text-zv-accent flex items-center justify-center border border-zv-line-accent/40">
+            <IconUpload size={18} stroke={1.7} />
+          </div>
           <span className="text-[13px] font-medium text-zv-primary">{t('composer.dropzone.title')}</span>
-          <span className="text-[11px] text-zv-secondary mt-1">{t('composer.dropzone.hint')}</span>
+          <span className="text-[11px] text-zv-muted">{t('composer.dropzone.hint')}</span>
         </div>
       )}
       <input
@@ -1211,157 +1262,6 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
           </div>
         )}
 
-        {/* Picked Element Context Pill */}
-        {pickedElement && (
-          <div className="flex items-center gap-2 px-2.5 py-1 rounded-lg bg-zv-canvas border border-zv-line text-[11px] text-zv-primary w-fit shadow-zv-md transition-all animate-in fade-in duration-150">
-            <IconCrosshair size={12} className="text-zv-secondary shrink-0" />
-            <span className="font-mono text-zv-primary text-[11px] font-medium">{pickedElement.selector}</span>
-            <span className="text-zv-muted text-[10.5px] truncate max-w-[240px]">({pickedElement.text})</span>
-            <button
-              type="button"
-              onClick={() => attachPickedElement(null)}
-              className="ml-1 p-0.5 text-zv-muted hover:text-zv-primary rounded cursor-pointer transition-colors"
-              title={t('composer.removeAttachment')}
-            >
-              <IconX size={11} />
-            </button>
-          </div>
-        )}
-
-        {/* Context Mention Chips (@file / @git / @terminal + Token Estimate) */}
-        {contextChips.length > 0 && (
-          <div
-            className="flex flex-wrap items-center gap-1.5"
-            data-testid="composer-context-chips"
-          >
-            {contextChips.map((chip) => (
-              <span
-                key={chip.handle}
-                data-testid="composer-context-chip"
-                className="inline-flex items-center gap-1.5 rounded-full border border-zv-line bg-zv-raised/85 px-2.5 py-0.5 text-[11px] font-medium text-zv-secondary"
-              >
-                {chip.kind === 'git' ? (
-                  <IconGitBranch size={11} className="text-zv-muted shrink-0" />
-                ) : chip.kind === 'terminal' ? (
-                  <IconTerminal2 size={11} className="text-zv-muted shrink-0" />
-                ) : (
-                  <IconFileText size={11} className="text-zv-muted shrink-0" />
-                )}
-                <span className="font-mono text-zv-primary">@{chip.handle}</span>
-                <button
-                  type="button"
-                  onClick={() => handleRemoveContextChip(chip.handle)}
-                  title={t('composer.removeAttachment')}
-                  aria-label={t('composer.removeAttachment')}
-                  className="p-0.5 text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
-                >
-                  <IconX size={10} />
-                </button>
-              </span>
-            ))}
-            <span
-              className="text-[10px] font-mono text-zv-muted tabular-nums px-1"
-              data-testid="composer-context-estimate"
-            >
-              {t('composer.contextEstimate', { tokens: totalContextTokens })}
-            </span>
-          </div>
-        )}
-
-        {/* Multimodal Attachments Tray (Images, Audio, Video, PDF, Files & Large Pastes) */}
-        {attachments.length > 0 && (
-          <div
-            className="flex flex-wrap items-center gap-1.5"
-            data-testid="composer-attachment-tray"
-          >
-            {attachments.map((att) => {
-              const previewSrc = att.dataUrl ?? att.url;
-              const kbSize =
-                typeof att.sizeBytes === 'number'
-                  ? Math.max(1, Math.round(att.sizeBytes / 1024))
-                  : null;
-              const pasteMeta = rawPasteMetaRef.current.get(att.id);
-              const isWebPageContext = att.kind === 'file' && Boolean(att.url);
-              const hostLabel = (() => {
-                if (!att.url) return null;
-                try {
-                  return new URL(att.url).hostname.replace(/^www\./, '');
-                } catch {
-                  return null;
-                }
-              })();
-              return (
-                <div
-                  key={att.id}
-                  data-testid="composer-attachment-item"
-                  className="flex items-center gap-2 px-2.5 py-1 rounded-xl bg-zv-raised border border-zv-line text-[11px] text-zv-secondary"
-                >
-                  {att.kind === 'image' && previewSrc ? (
-                    <img
-                      src={previewSrc}
-                      alt={att.name}
-                      className="size-8 rounded-lg object-cover border border-zv-line-subtle shrink-0"
-                    />
-                  ) : isWebPageContext ? (
-                    <IconWorld size={13} className="text-zv-accent shrink-0" />
-                  ) : (
-                    <IconFileText size={13} className="text-zv-muted shrink-0" />
-                  )}
-                  <div className="flex flex-col min-w-0">
-                    <span className="truncate max-w-[190px] text-zv-primary font-medium leading-tight">
-                      {att.name}
-                    </span>
-                    <span className="text-[10px] text-zv-muted font-mono leading-tight">
-                      {isWebPageContext && hostLabel
-                        ? hostLabel
-                        : att.kind === 'image'
-                          ? t('modality.image')
-                          : att.kind === 'audio'
-                            ? t('modality.audio')
-                            : att.kind === 'video'
-                              ? t('modality.video')
-                              : t('common.files')}
-                      {pasteMeta && !isWebPageContext ? ` · ${pasteMeta.lineCount}L` : ''}
-                      {kbSize !== null ? ` · ${kbSize}KB` : ''}
-                    </span>
-                  </div>
-                  {pasteMeta && (
-                    <button
-                      type="button"
-                      data-testid="composer-attachment-inline-btn"
-                      onClick={() => {
-                        setPrompt((prev) =>
-                          prev.trim().length > 0 ? `${prev}\n\n${pasteMeta.rawText}` : pasteMeta.rawText,
-                        );
-                        rawPasteMetaRef.current.delete(att.id);
-                        setAttachments((prev) => prev.filter((item) => item.id !== att.id));
-                        requestAnimationFrame(() => textareaRef.current?.focus());
-                      }}
-                      title={t('composer.pasteAsText')}
-                      aria-label={t('composer.pasteAsText')}
-                      className="p-0.5 text-zv-muted hover:text-zv-primary transition-colors cursor-pointer shrink-0"
-                    >
-                      <IconArrowBackUp size={11.5} />
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      rawPasteMetaRef.current.delete(att.id);
-                      setAttachments((prev) => prev.filter((item) => item.id !== att.id));
-                    }}
-                    title={t('composer.removeAttachment')}
-                    aria-label={t('composer.removeAttachment')}
-                    className="p-0.5 text-zv-muted hover:text-zv-primary transition-colors cursor-pointer shrink-0"
-                  >
-                    <IconX size={11} />
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        )}
-
         {/* Morph in place: Active Server Request / Approval / Clarify / Sudo / Secret */}
         {pendingServerApproval || pendingRpcApproval ? (
           <ApprovalDock
@@ -1395,8 +1295,197 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
           />
         ) : (
           <>
-            {/* Slim & Thin Composer Card: ONLY + (left), <textarea>, and Mic + Send/Stop (right) */}
-            <div className="relative bg-zv-raised border border-zv-line/90 focus-within:border-zv-line-strong rounded-2xl px-2.5 py-1.5 shadow-[0_4px_16px_-4px_rgba(0,0,0,0.3)] transition-colors flex items-end gap-1.5">
+            {/* Unified Composer Card: Integrated Attachments & Context Rail INSIDE the border */}
+            <div className="relative bg-zv-raised border border-zv-line/90 focus-within:border-zv-line-strong rounded-2xl shadow-[0_4px_16px_-4px_rgba(0,0,0,0.3)] transition-all duration-150 flex flex-col">
+              {(pickedElement || contextChips.length > 0 || attachments.length > 0) && (
+                <div className="px-2.5 pt-2.5 pb-1 flex flex-col gap-1.5 border-b border-zv-line/50">
+                  {pickedElement && (
+                    <div className="flex items-center gap-2 px-2.5 py-1 rounded-lg bg-zv-canvas/80 border border-zv-line text-[11px] text-zv-primary w-fit">
+                      <IconCrosshair size={12} className="text-zv-secondary shrink-0" />
+                      <span className="font-mono text-zv-primary text-[11px] font-medium">{pickedElement.selector}</span>
+                      <span className="text-zv-muted text-[10.5px] truncate max-w-[240px]">({pickedElement.text})</span>
+                      <button
+                        type="button"
+                        onClick={() => attachPickedElement(null)}
+                        className="ml-1 p-0.5 text-zv-muted hover:text-zv-primary rounded cursor-pointer transition-colors"
+                        title={t('composer.removeAttachment')}
+                      >
+                        <IconX size={11} />
+                      </button>
+                    </div>
+                  )}
+
+                  {contextChips.length > 0 && (
+                    <div
+                      className="flex flex-wrap items-center gap-1.5"
+                      data-testid="composer-context-chips"
+                    >
+                      {contextChips.map((chip) => (
+                        <span
+                          key={chip.handle}
+                          data-testid="composer-context-chip"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-zv-line bg-zv-canvas/80 px-2 py-0.5 text-[11px] font-medium text-zv-secondary"
+                        >
+                          {chip.kind === 'git' ? (
+                            <IconGitBranch size={11} className="text-zv-muted shrink-0" />
+                          ) : chip.kind === 'terminal' ? (
+                            <IconTerminal2 size={11} className="text-zv-muted shrink-0" />
+                          ) : (
+                            <IconFileText size={11} className="text-zv-muted shrink-0" />
+                          )}
+                          <span className="font-mono text-zv-primary">@{chip.handle}</span>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveContextChip(chip.handle)}
+                            title={t('composer.removeAttachment')}
+                            aria-label={t('composer.removeAttachment')}
+                            className="p-0.5 text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
+                          >
+                            <IconX size={10} />
+                          </button>
+                        </span>
+                      ))}
+                      <span
+                        className="text-[10px] font-mono text-zv-muted tabular-nums px-1"
+                        data-testid="composer-context-estimate"
+                      >
+                        {t('composer.contextEstimate', { tokens: totalContextTokens })}
+                      </span>
+                    </div>
+                  )}
+
+                  {attachments.length > 0 && (
+                    <div
+                      className="flex items-stretch gap-2 overflow-x-auto pb-0.5 scrollbar-none"
+                      data-testid="composer-attachment-tray"
+                    >
+                      {attachments.map((att) => {
+                        const previewSrc = att.dataUrl ?? att.url;
+                        const kbSize =
+                          typeof att.sizeBytes === 'number'
+                            ? Math.max(1, Math.round(att.sizeBytes / 1024))
+                            : null;
+                        const pasteMeta = rawPasteMetaRef.current.get(att.id);
+                        const isWebPageContext = att.kind === 'file' && Boolean(att.url);
+                        const hostLabel = (() => {
+                          if (!att.url) return null;
+                          try {
+                            return new URL(att.url).hostname.replace(/^www\./, '');
+                          } catch {
+                            return null;
+                          }
+                        })();
+                        const extBadge = (() => {
+                          if (isWebPageContext) return 'WEB';
+                          const match = att.name.match(/\.([a-zA-Z0-9]{1,5})$/);
+                          if (match?.[1]) return match[1].toUpperCase();
+                          if (att.kind === 'audio') return 'AUDIO';
+                          if (att.kind === 'video') return 'VIDEO';
+                          return 'DOC';
+                        })();
+
+                        if (att.kind === 'image' && previewSrc) {
+                          return (
+                            <div
+                              key={att.id}
+                              data-testid="composer-attachment-item"
+                              className="relative group size-[54px] rounded-xl overflow-hidden border border-zv-line bg-zv-canvas shrink-0"
+                            >
+                              <img
+                                src={previewSrc}
+                                alt={att.name}
+                                className="size-full object-cover"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  rawPasteMetaRef.current.delete(att.id);
+                                  setAttachments((prev) => prev.filter((item) => item.id !== att.id));
+                                }}
+                                title={t('composer.removeAttachment')}
+                                aria-label={t('composer.removeAttachment')}
+                                className="absolute top-1 right-1 size-4 rounded-full bg-zv-canvas/85 border border-zv-line text-zv-secondary hover:text-zv-primary flex items-center justify-center opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer"
+                              >
+                                <IconX size={10} />
+                              </button>
+                            </div>
+                          );
+                        }
+
+                        return (
+                          <div
+                            key={att.id}
+                            data-testid="composer-attachment-item"
+                            className="relative group h-[54px] min-w-[168px] max-w-[232px] px-2.5 rounded-xl bg-zv-canvas/85 border border-zv-line hover:border-zv-line-strong transition-colors flex items-center gap-2.5 shrink-0"
+                          >
+                            <div
+                              className={`size-9 rounded-lg flex items-center justify-center shrink-0 border ${
+                                isWebPageContext
+                                  ? 'bg-zv-accent-soft text-zv-accent border-zv-line-accent/30'
+                                  : 'bg-zv-raised text-zv-secondary border-zv-line/70'
+                              }`}
+                            >
+                              {isWebPageContext ? (
+                                <IconWorld size={17} stroke={1.6} />
+                              ) : (
+                                <IconFileText size={17} stroke={1.6} />
+                              )}
+                            </div>
+
+                            <div className="flex flex-col min-w-0 flex-1 pr-3">
+                              <span className="truncate text-[12.5px] font-medium text-zv-primary leading-snug">
+                                {att.name}
+                              </span>
+                              <span className="truncate text-[10.5px] text-zv-muted font-mono leading-tight mt-0.5">
+                                {isWebPageContext && hostLabel
+                                  ? `${extBadge} · ${hostLabel}`
+                                  : `${extBadge}${pasteMeta ? ` · ${pasteMeta.lineCount}L` : ''}${kbSize !== null ? ` · ${kbSize} KB` : ''}`}
+                              </span>
+                            </div>
+
+                            <div className="absolute top-1 right-1 flex items-center gap-0.5 opacity-80 group-hover:opacity-100 transition-opacity">
+                              {pasteMeta && (
+                                <button
+                                  type="button"
+                                  data-testid="composer-attachment-inline-btn"
+                                  onClick={() => {
+                                    setPrompt((prev) =>
+                                      prev.trim().length > 0 ? `${prev}\n\n${pasteMeta.rawText}` : pasteMeta.rawText,
+                                    );
+                                    rawPasteMetaRef.current.delete(att.id);
+                                    setAttachments((prev) => prev.filter((item) => item.id !== att.id));
+                                    requestAnimationFrame(() => textareaRef.current?.focus());
+                                  }}
+                                  title={t('composer.pasteAsText')}
+                                  aria-label={t('composer.pasteAsText')}
+                                  className="size-4.5 rounded-full bg-zv-raised border border-zv-line text-zv-muted hover:text-zv-primary flex items-center justify-center cursor-pointer transition-colors"
+                                >
+                                  <IconArrowBackUp size={10} />
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  rawPasteMetaRef.current.delete(att.id);
+                                  setAttachments((prev) => prev.filter((item) => item.id !== att.id));
+                                }}
+                                title={t('composer.removeAttachment')}
+                                aria-label={t('composer.removeAttachment')}
+                                className="size-4.5 rounded-full bg-zv-raised border border-zv-line text-zv-muted hover:text-zv-primary flex items-center justify-center cursor-pointer transition-colors"
+                              >
+                                <IconX size={10} />
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Input Row: + (left), <textarea>, and Mic + Send/Stop (right) */}
+              <div className="px-2.5 py-2 flex items-end gap-1.5">
               {/* Left: Plus (+) Attach / Command button */}
               <div className="relative shrink-0 flex items-center mb-0.5" ref={commandRef}>
                 <button
@@ -1436,7 +1525,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                 )}
               </div>
 
-              {/* Center: Auto-growing Textarea starting at single-line rows={1} */}
+              {/* Center: Auto-growing Textarea with crisp, balanced typography */}
               <textarea
                 ref={textareaRef}
                 rows={1}
@@ -1445,7 +1534,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                 onKeyDown={handleKeyDown}
                 onPaste={handlePaste}
                 placeholder={composerPlaceholder}
-                className="flex-1 bg-transparent border-0 outline-none font-sans antialiased text-[13.5px] leading-[1.5] tracking-[-0.005em] text-zv-primary placeholder-zv-muted/70 font-normal resize-none py-1 custom-scrollbar min-h-[24px]"
+                className="flex-1 bg-transparent border-0 outline-none font-sans text-[14px] leading-[1.55] text-zv-primary placeholder:text-zv-muted/75 font-normal resize-none py-0.5 custom-scrollbar min-h-[24px]"
                 aria-autocomplete="list"
                 aria-expanded={isMentionOpen}
                 data-testid="composer-input"
@@ -1528,6 +1617,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                     )}
                   </button>
                 )}
+              </div>
               </div>
 
               {isMentionOpen && (
@@ -1734,8 +1824,18 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                 )}
               </div>
 
-              {/* Right subtle readout: Turns · (tok/s) · Context % */}
+              {/* Right subtle readout: Live Side-Panel Context · Turns · (tok/s) · Context % */}
               <div className="flex items-center gap-2.5 text-[11px] font-mono text-zv-muted/70 tabular-nums shrink-0 ml-auto">
+                {ambientIndicator && (
+                  <span
+                    data-testid="composer-ambient-context-pill"
+                    title={`${ambientIndicator.surfaceKind}: ${ambientIndicator.title}${ambientIndicator.uri ? ` (${ambientIndicator.uri})` : ''}`}
+                    className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-zv-raised/70 border border-zv-line/70 font-sans text-[10.5px] text-zv-secondary max-w-[170px]"
+                  >
+                    <span className="size-1.5 rounded-full bg-zv-success-solid shrink-0" aria-hidden="true" />
+                    <span className="truncate">{ambientIndicator.title}</span>
+                  </span>
+                )}
                 <span>
                   {turnsCount === 1
                     ? t('common.turnsSingle', { count: turnsCount })
