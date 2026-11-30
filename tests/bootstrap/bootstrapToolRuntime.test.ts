@@ -1,4 +1,5 @@
 import { createBootstrapToolRuntime } from '../../src/bootstrap/bootstrapToolRuntime.js';
+import { DynamicModelCatalogService } from '../../src/domain/providers/catalog/DynamicModelCatalogService.js';
 
 type AnyAsPartial = {
   /** Wraps a structural mock that satisfies a subset of a service contract. */
@@ -8,6 +9,16 @@ const asPartial = ((input: unknown) => input) as AnyAsPartial;
 
 
 describe('bootstrapToolRuntime & ToolRegistry integration', () => {
+  beforeAll(() => {
+    // The bootstrap verifies tool registration, not catalog contents. Keep it
+    // independent from the host's ~/.cache/zavorth/models.json.
+    jest.spyOn(DynamicModelCatalogService, 'loadCatalog').mockReturnValue(new Map());
+  });
+
+  afterAll(() => {
+    jest.restoreAllMocks();
+  });
+
   it('should register all new dynamic tools into ToolRegistry during runtime bootstrap', () => {
     const mockLogRepo = {
       save: jest.fn(),

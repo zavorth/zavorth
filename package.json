@@ -249,7 +249,7 @@
         "maturity:production-readiness:strict": "node scripts/maturity-production-readiness.mjs --strict",
         "module-sdk-export:check": "node scripts/module-sdk-export-check.mjs",
         "postinstall": "node scripts/ensure-code-runtime.mjs || true && node scripts/ensure-native-deps.mjs || true",
-        "product:launchers:build": "npx tsc -p tsconfig.ops.json",
+        "product:launchers:build": "node --max-old-space-size=4096 node_modules/typescript/bin/tsc -p tsconfig.ops.json",
         "qa:module-sdk-export": "node scripts/module-sdk-export-check.mjs",
         "qa:zavorth-capability-usage-docs": "node --experimental-vm-modules node_modules/jest/bin/jest.js tests/domain/ecosystem/application/ZavorthCapabilityUsageDocsService.test.ts tests/domain/surface/application/ZavorthCapabilityActionSurfaceService.test.ts --runInBand && node scripts/zavorth-capability-usage-docs-check.mjs",
         "qa:zavorth-natural-action-harness": "node --experimental-vm-modules node_modules/jest/bin/jest.js tests/runtime/actions/ZavorthActionHarness.test.ts tests/cli/ZavorthActionHarnessCommand.test.ts tests/cli/ZavorthSkillsGovernanceCommand.test.ts tests/domain/channels/application/policies/ChannelGovernanceEnvelopeService.test.ts tests/bootstrap/bootstrapToolRuntime.test.ts tests/cognitive-firewall/ToolGatekeeper.test.ts tests/runtime/agent/ToolGroupCatalog.test.ts --runInBand --forceExit",

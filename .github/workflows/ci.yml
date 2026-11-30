@@ -45,7 +45,7 @@ jobs:
       - name: Verify build output
         run: |
           test -d dist || (echo "dist/ directory not found after build" && exit 1)
-          test -f dist/index.js || (echo "dist/index.js not found after build" && exit 1)
+          test -f dist/src/index.js || (echo "dist/src/index.js not found after build" && exit 1)
 
   test-core:
     name: Core Tests
