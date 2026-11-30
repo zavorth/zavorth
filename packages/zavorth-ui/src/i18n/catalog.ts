@@ -1488,6 +1488,8 @@ export const EN_MESSAGES = {
   'chat.diff.revert': 'Revert',
   'chat.diff.reverted': 'Reverted',
   'composer.contextEstimate': '~{tokens} tok',
+  'preview.askShort': 'Ask',
+  'composer.pasteAsText': 'Paste as plain text',
 } as const;
 
 export type MessageKey = keyof typeof EN_MESSAGES;

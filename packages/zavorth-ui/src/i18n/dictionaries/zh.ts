@@ -1439,4 +1439,6 @@ export const zh = defineLocale({
   'preview.back': "后退",
   'preview.forward': "前进",
   'preview.askAboutPage': "询问此页面",
+  'preview.askShort': '提问',
+  'composer.pasteAsText': '粘贴为纯文本',
 });

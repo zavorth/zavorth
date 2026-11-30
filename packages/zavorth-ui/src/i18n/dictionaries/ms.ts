@@ -1440,4 +1440,6 @@ export const ms = defineLocale({
   'preview.back': "Kembali",
   'preview.forward': "Ke hadapan",
   'preview.askAboutPage': "Tanya tentang halaman ini",
+  'preview.askShort': 'Ask',
+  'composer.pasteAsText': 'Paste as plain text',
 });

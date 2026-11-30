@@ -1439,4 +1439,6 @@ export const ga = defineLocale({
   'preview.back': "Siar",
   'preview.forward': "Ar aghaidh",
   'preview.askAboutPage': "Fiafraigh faoin leathanach seo",
+  'preview.askShort': 'Ask',
+  'composer.pasteAsText': 'Paste as plain text',
 });

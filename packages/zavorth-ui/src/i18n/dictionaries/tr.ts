@@ -1440,4 +1440,6 @@ export const tr = defineLocale({
   'preview.back': "Geri",
   'preview.forward': "İleri",
   'preview.askAboutPage': "Bu sayfa hakkında sor",
+  'preview.askShort': 'Ask',
+  'composer.pasteAsText': 'Paste as plain text',
 });

@@ -1439,4 +1439,6 @@ export const ar = defineLocale({
   'preview.back': "رجوع",
   'preview.forward': "تقدم",
   'preview.askAboutPage': "اسأل عن هذه الصفحة",
+  'preview.askShort': 'Ask',
+  'composer.pasteAsText': 'Paste as plain text',
 });

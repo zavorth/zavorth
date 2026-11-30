@@ -1439,4 +1439,6 @@ export const bn = defineLocale({
   'preview.back': "পেছনে",
   'preview.forward': "সামনে",
   'preview.askAboutPage': "এই পৃষ্ঠা সম্পর্কে জিজ্ঞাসা করুন",
+  'preview.askShort': 'Ask',
+  'composer.pasteAsText': 'Paste as plain text',
 });

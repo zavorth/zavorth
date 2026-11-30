@@ -1439,4 +1439,6 @@ export const ja = defineLocale({
   'preview.back': "戻る",
   'preview.forward': "進む",
   'preview.askAboutPage': "このページについて質問する",
+  'preview.askShort': '質問',
+  'composer.pasteAsText': 'テキストとして貼り付け',
 });

@@ -1439,4 +1439,6 @@ export const fa = defineLocale({
   'preview.back': "عقب",
   'preview.forward': "جلو",
   'preview.askAboutPage': "درباره این صفحه بپرسید",
+  'preview.askShort': 'Ask',
+  'composer.pasteAsText': 'Paste as plain text',
 });

@@ -1439,4 +1439,6 @@ export const id = defineLocale({
   'preview.back': "Kembali",
   'preview.forward': "Maju",
   'preview.askAboutPage': "Tanya tentang halaman ini",
+  'preview.askShort': 'Ask',
+  'composer.pasteAsText': 'Paste as plain text',
 });

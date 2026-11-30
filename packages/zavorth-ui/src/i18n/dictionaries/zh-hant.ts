@@ -1440,4 +1440,6 @@ export const zhHant = defineLocale({
   'preview.back': "上一頁",
   'preview.forward': "下一頁",
   'preview.askAboutPage': "詢問此頁面",
+  'preview.askShort': '提問',
+  'composer.pasteAsText': '貼上為純文字',
 });

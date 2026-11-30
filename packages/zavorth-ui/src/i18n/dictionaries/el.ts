@@ -1439,4 +1439,6 @@ export const el = defineLocale({
   'preview.back': "Πίσω",
   'preview.forward': "Μπροστά",
   'preview.askAboutPage': "Ρώτησε για αυτή τη σελίδα",
+  'preview.askShort': 'Ask',
+  'composer.pasteAsText': 'Paste as plain text',
 });

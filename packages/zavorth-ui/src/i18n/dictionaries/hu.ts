@@ -1439,4 +1439,6 @@ export const hu = defineLocale({
   'preview.back': "Vissza",
   'preview.forward': "Előre",
   'preview.askAboutPage': "Kérdezés erről az oldalról",
+  'preview.askShort': 'Ask',
+  'composer.pasteAsText': 'Paste as plain text',
 });

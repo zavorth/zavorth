@@ -1439,4 +1439,6 @@ export const fi = defineLocale({
   'preview.back': "Takaisin",
   'preview.forward': "Eteenpäin",
   'preview.askAboutPage': "Kysy tästä sivusta",
+  'preview.askShort': 'Ask',
+  'composer.pasteAsText': 'Paste as plain text',
 });

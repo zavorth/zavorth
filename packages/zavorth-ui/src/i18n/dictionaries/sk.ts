@@ -1440,4 +1440,6 @@ export const sk = defineLocale({
   'preview.back': "Späť",
   'preview.forward': "Dopredu",
   'preview.askAboutPage': "Opýtať sa na túto stránku",
+  'preview.askShort': 'Ask',
+  'composer.pasteAsText': 'Paste as plain text',
 });

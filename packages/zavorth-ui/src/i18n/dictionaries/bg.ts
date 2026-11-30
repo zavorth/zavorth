@@ -1439,4 +1439,6 @@ export const bg = defineLocale({
   'preview.back': "Назад",
   'preview.forward': "Напред",
   'preview.askAboutPage': "Попитай за тази страница",
+  'preview.askShort': 'Ask',
+  'composer.pasteAsText': 'Paste as plain text',
 });

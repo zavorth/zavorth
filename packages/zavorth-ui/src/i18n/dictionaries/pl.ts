@@ -1440,4 +1440,6 @@ export const pl = defineLocale({
   'preview.back': "Wstecz",
   'preview.forward': "Dalej",
   'preview.askAboutPage': "Zapytaj o tę stronę",
+  'preview.askShort': 'Ask',
+  'composer.pasteAsText': 'Paste as plain text',
 });

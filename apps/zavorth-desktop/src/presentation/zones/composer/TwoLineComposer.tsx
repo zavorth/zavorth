@@ -17,7 +17,13 @@ import {
   IconCpu,
   IconGitBranch,
   IconTerminal2,
+  IconWorld,
 } from '@tabler/icons-react';
+import {
+  buildSmartPasteAttachment,
+  shouldConvertPasteToAttachment,
+} from '../../../core/composer/smartPasteAttachment';
+import { $composerAttachmentInjection } from '../../../core/workspace/surfaceNavigationStore';
 import {
   getActiveSession,
   selectedModelStore,
@@ -389,6 +395,28 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
   const lastEscTimeRef = useRef<number>(0);
   const steerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const rawPasteMetaRef = useRef<Map<string, { readonly rawText: string; readonly lineCount: number }>>(
+    new Map(),
+  );
+  const injectedAttachment = useStore($composerAttachmentInjection);
+  const lastAttachmentNonceRef = useRef(0);
+
+  useEffect(() => {
+    if (!injectedAttachment || injectedAttachment.nonce <= lastAttachmentNonceRef.current) return;
+    lastAttachmentNonceRef.current = injectedAttachment.nonce;
+    const { attachment, rawText, lineCount } = injectedAttachment;
+    rawPasteMetaRef.current.set(attachment.id, { rawText, lineCount });
+    setAttachments((prev) => {
+      if (attachment.url) {
+        const filtered = prev.filter((item) => item.url !== attachment.url);
+        return [...filtered, attachment];
+      }
+      return [...prev, attachment];
+    });
+    requestAnimationFrame(() => {
+      textareaRef.current?.focus();
+    });
+  }, [injectedAttachment]);
 
   const isBusy = isStreaming || isRunning;
 
@@ -786,20 +814,17 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     }
 
     const pasted = e.clipboardData.getData('text/plain');
-    if (pasted && pasted.length > MAX_DIRECT_PASTE_BYTES) {
+    if (pasted && shouldConvertPasteToAttachment(pasted)) {
       e.preventDefault();
-      const kbSize = Math.max(1, Math.round(pasted.length / 1024));
-      const newAttachment: ChatAttachment = {
-        id: `paste-${Date.now()}`,
-        kind: 'file',
-        name: `pasted-text-${Date.now()}.txt`,
-        mimeType: 'text/plain',
-        sizeBytes: pasted.length,
-        previewText: pasted,
-        origin: 'paste',
-      };
-      setAttachments((prev) => [...prev, newAttachment]);
-      toast.info(t('composer.paste.largeConverted', { size: `${kbSize} KB` }));
+      void buildSmartPasteAttachment({
+        text: pasted,
+        workspacePath: activeWorkspace?.path,
+      }).then(({ attachment, rawText, lineCount }) => {
+        rawPasteMetaRef.current.set(attachment.id, { rawText, lineCount });
+        setAttachments((prev) => [...prev, attachment]);
+        const kbSize = Math.max(1, Math.round(rawText.length / 1024));
+        toast.info(t('composer.paste.largeConverted', { size: `${kbSize} KB` }));
+      });
     }
   };
 
@@ -1255,11 +1280,21 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                 typeof att.sizeBytes === 'number'
                   ? Math.max(1, Math.round(att.sizeBytes / 1024))
                   : null;
+              const pasteMeta = rawPasteMetaRef.current.get(att.id);
+              const isWebPageContext = att.kind === 'file' && Boolean(att.url);
+              const hostLabel = (() => {
+                if (!att.url) return null;
+                try {
+                  return new URL(att.url).hostname.replace(/^www\./, '');
+                } catch {
+                  return null;
+                }
+              })();
               return (
                 <div
                   key={att.id}
                   data-testid="composer-attachment-item"
-                  className="flex items-center gap-2 px-2 py-1 rounded-xl bg-zv-raised border border-zv-line text-[11px] text-zv-secondary"
+                  className="flex items-center gap-2 px-2.5 py-1 rounded-xl bg-zv-raised border border-zv-line text-[11px] text-zv-secondary"
                 >
                   {att.kind === 'image' && previewSrc ? (
                     <img
@@ -1267,29 +1302,54 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                       alt={att.name}
                       className="size-8 rounded-lg object-cover border border-zv-line-subtle shrink-0"
                     />
+                  ) : isWebPageContext ? (
+                    <IconWorld size={13} className="text-zv-accent shrink-0" />
                   ) : (
                     <IconFileText size={13} className="text-zv-muted shrink-0" />
                   )}
                   <div className="flex flex-col min-w-0">
-                    <span className="truncate max-w-[160px] text-zv-primary font-medium leading-tight">
+                    <span className="truncate max-w-[190px] text-zv-primary font-medium leading-tight">
                       {att.name}
                     </span>
                     <span className="text-[10px] text-zv-muted font-mono leading-tight">
-                      {att.kind === 'image'
-                        ? t('modality.image')
-                        : att.kind === 'audio'
-                          ? t('modality.audio')
-                          : att.kind === 'video'
-                            ? t('modality.video')
-                            : t('common.files')}
+                      {isWebPageContext && hostLabel
+                        ? hostLabel
+                        : att.kind === 'image'
+                          ? t('modality.image')
+                          : att.kind === 'audio'
+                            ? t('modality.audio')
+                            : att.kind === 'video'
+                              ? t('modality.video')
+                              : t('common.files')}
+                      {pasteMeta && !isWebPageContext ? ` · ${pasteMeta.lineCount}L` : ''}
                       {kbSize !== null ? ` · ${kbSize}KB` : ''}
                     </span>
                   </div>
+                  {pasteMeta && (
+                    <button
+                      type="button"
+                      data-testid="composer-attachment-inline-btn"
+                      onClick={() => {
+                        setPrompt((prev) =>
+                          prev.trim().length > 0 ? `${prev}\n\n${pasteMeta.rawText}` : pasteMeta.rawText,
+                        );
+                        rawPasteMetaRef.current.delete(att.id);
+                        setAttachments((prev) => prev.filter((item) => item.id !== att.id));
+                        requestAnimationFrame(() => textareaRef.current?.focus());
+                      }}
+                      title={t('composer.pasteAsText')}
+                      aria-label={t('composer.pasteAsText')}
+                      className="p-0.5 text-zv-muted hover:text-zv-primary transition-colors cursor-pointer shrink-0"
+                    >
+                      <IconArrowBackUp size={11.5} />
+                    </button>
+                  )}
                   <button
                     type="button"
-                    onClick={() =>
-                      setAttachments((prev) => prev.filter((item) => item.id !== att.id))
-                    }
+                    onClick={() => {
+                      rawPasteMetaRef.current.delete(att.id);
+                      setAttachments((prev) => prev.filter((item) => item.id !== att.id));
+                    }}
                     title={t('composer.removeAttachment')}
                     aria-label={t('composer.removeAttachment')}
                     className="p-0.5 text-zv-muted hover:text-zv-primary transition-colors cursor-pointer shrink-0"

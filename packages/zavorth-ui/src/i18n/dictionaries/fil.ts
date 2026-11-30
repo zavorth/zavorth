@@ -1439,4 +1439,6 @@ export const fil = defineLocale({
   'preview.back': "Bumalik",
   'preview.forward': "Pasulong",
   'preview.askAboutPage': "Magtanong tungkol sa pahinang ito",
+  'preview.askShort': 'Ask',
+  'composer.pasteAsText': 'Paste as plain text',
 });

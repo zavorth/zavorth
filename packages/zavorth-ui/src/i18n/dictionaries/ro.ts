@@ -1440,4 +1440,6 @@ export const ro = defineLocale({
   'preview.back': "Înapoi",
   'preview.forward': "Înainte",
   'preview.askAboutPage': "Întreabă despre această pagină",
+  'preview.askShort': 'Ask',
+  'composer.pasteAsText': 'Paste as plain text',
 });

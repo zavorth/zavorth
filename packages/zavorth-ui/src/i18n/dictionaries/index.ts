@@ -82,4 +82,6 @@ export const DICTIONARIES: Readonly<Record<ZavorthLocale, LocaleDictionary>> = {
   vi: mergeDictionary(en, vi),
   zh: mergeDictionary(en, zh),
   'zh-hant': mergeDictionary(en, zhHant),
+  'preview.askShort': 'Ask',
+  'composer.pasteAsText': 'Paste as plain text',
 };

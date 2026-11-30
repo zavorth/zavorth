@@ -1439,4 +1439,6 @@ export const ko = defineLocale({
   'preview.back': "뒤로",
   'preview.forward': "앞으로",
   'preview.askAboutPage': "이 페이지에 대해 질문하기",
+  'preview.askShort': '질문',
+  'composer.pasteAsText': '일반 텍스트로 붙여넣기',
 });

@@ -1439,4 +1439,6 @@ export const de = defineLocale({
   'preview.back': "Zurück",
   'preview.forward': "Vorwärts",
   'preview.askAboutPage': "Zu dieser Seite fragen",
+  'preview.askShort': 'Fragen',
+  'composer.pasteAsText': 'Als Klartext einfügen',
 });

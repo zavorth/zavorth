@@ -1440,4 +1440,6 @@ export const uk = defineLocale({
   'preview.back': "Назад",
   'preview.forward': "Вперед",
   'preview.askAboutPage': "Запитати про цю сторінку",
+  'preview.askShort': 'Ask',
+  'composer.pasteAsText': 'Paste as plain text',
 });

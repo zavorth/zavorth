@@ -1439,4 +1439,6 @@ export const hi = defineLocale({
   'preview.back': "पीछे",
   'preview.forward': "आगे",
   'preview.askAboutPage': "इस पृष्ठ के बारे में पूछें",
+  'preview.askShort': 'Ask',
+  'composer.pasteAsText': 'Paste as plain text',
 });

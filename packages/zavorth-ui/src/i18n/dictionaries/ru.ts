@@ -1439,4 +1439,6 @@ export const ru = defineLocale({
   'preview.back': "Назад",
   'preview.forward': "Вперёд",
   'preview.askAboutPage': "Спросить об этой странице",
+  'preview.askShort': 'Ask',
+  'composer.pasteAsText': 'Paste as plain text',
 });

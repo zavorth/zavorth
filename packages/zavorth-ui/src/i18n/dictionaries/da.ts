@@ -1439,4 +1439,6 @@ export const da = defineLocale({
   'preview.back': "Tilbage",
   'preview.forward': "Frem",
   'preview.askAboutPage': "Spørg om denne side",
+  'preview.askShort': 'Ask',
+  'composer.pasteAsText': 'Paste as plain text',
 });

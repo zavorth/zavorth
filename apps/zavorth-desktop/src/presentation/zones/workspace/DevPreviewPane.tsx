@@ -41,10 +41,12 @@ import { desktopBridge } from '@/core/bridge/DesktopBridge';
 import {
   $browserTargetUrl,
   $browserNavigationNonce,
-  injectComposerContext,
+  injectComposerAttachment,
   openUrlExternally,
   useFaviconUrl,
 } from '@/core/workspace/surfaceNavigationStore';
+import { activeWorkspaceStore } from '@/core/session/SessionBus';
+import { buildSmartPasteAttachment } from '@/core/composer/smartPasteAttachment';
 import type {
   BrowserReaderResult,
   DevServerCandidate,
@@ -488,11 +490,32 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
         }
       }
 
-      const headerLine = pageTitle ? `[Page: ${pageTitle}](${pageUrl})` : `[Page](${pageUrl})`;
-      const formattedContext = excerpt
-        ? `${headerLine}\n> ${excerpt}\n\n`
-        : `${headerLine}\n\n`;
-      injectComposerContext(formattedContext);
+      const cleanTitle = pageTitle || (() => {
+        try {
+          return new URL(pageUrl).hostname.replace(/^www\./, '');
+        } catch {
+          return pageUrl;
+        }
+      })();
+      const formattedMarkdown = [
+        `# ${cleanTitle}`,
+        `Source: ${pageUrl}`,
+        '',
+        excerpt || '(No readable text excerpt extracted from page.)',
+      ].join('\n');
+
+      const built = await buildSmartPasteAttachment({
+        text: formattedMarkdown,
+        workspacePath: activeWorkspaceStore.get()?.path,
+        preferredTitle: cleanTitle,
+        sourceUrl: pageUrl,
+      });
+
+      injectComposerAttachment({
+        attachment: built.attachment,
+        rawText: built.rawText,
+        lineCount: built.lineCount,
+      });
     } finally {
       setIsAskingPage(false);
     }
@@ -589,12 +612,12 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
             void handleAskAboutPage();
           }}
           disabled={isAskingPage}
-          className="h-6 px-2 flex items-center gap-1 rounded-md border border-zv-line bg-zv-raised/70 text-[11px] font-medium text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer shrink-0 disabled:opacity-50"
+          className="h-6 px-2 flex items-center gap-1 rounded-md border border-zv-line bg-zv-raised/70 text-[11px] font-medium text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer shrink-0 whitespace-nowrap disabled:opacity-50"
           title={t('preview.askAboutPage')}
           aria-label={t('preview.askAboutPage')}
         >
           <IconMessagePlus size={12.5} className="shrink-0" />
-          <span className="hidden sm:inline max-w-[110px] truncate">{t('preview.askAboutPage')}</span>
+          <span>{t('preview.askShort')}</span>
         </button>
 
         {!isLocal && (

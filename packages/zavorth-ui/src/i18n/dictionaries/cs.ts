@@ -1439,4 +1439,6 @@ export const cs = defineLocale({
   'preview.back': "Zpět",
   'preview.forward': "Vpřed",
   'preview.askAboutPage': "Zeptat se na tuto stránku",
+  'preview.askShort': 'Ask',
+  'composer.pasteAsText': 'Paste as plain text',
 });

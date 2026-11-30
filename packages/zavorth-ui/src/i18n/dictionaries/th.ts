@@ -1440,4 +1440,6 @@ export const th = defineLocale({
   'preview.back': "ย้อนกลับ",
   'preview.forward': "ไปข้างหน้า",
   'preview.askAboutPage': "ถามเกี่ยวกับหน้านี้",
+  'preview.askShort': 'Ask',
+  'composer.pasteAsText': 'Paste as plain text',
 });

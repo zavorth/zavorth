@@ -1440,4 +1440,6 @@ export const vi = defineLocale({
   'preview.back': "Quay lại",
   'preview.forward': "Tiến tới",
   'preview.askAboutPage': "Hỏi về trang này",
+  'preview.askShort': 'Ask',
+  'composer.pasteAsText': 'Paste as plain text',
 });

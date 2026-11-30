@@ -1439,4 +1439,6 @@ export const af = defineLocale({
   'preview.back': "Terug",
   'preview.forward': "Vorentoe",
   'preview.askAboutPage': "Vra oor hierdie bladsy",
+  'preview.askShort': 'Ask',
+  'composer.pasteAsText': 'Paste as plain text',
 });

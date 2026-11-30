@@ -1439,4 +1439,6 @@ export const he = defineLocale({
   'preview.back': "הקודם",
   'preview.forward': "הבא",
   'preview.askAboutPage': "שאל על דף זה",
+  'preview.askShort': 'Ask',
+  'composer.pasteAsText': 'Paste as plain text',
 });

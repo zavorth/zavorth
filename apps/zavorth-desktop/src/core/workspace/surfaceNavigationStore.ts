@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { atom } from 'nanostores';
-import type { MediaLightboxItem, ParsedCitation } from '@zavorth/ui/features/chat';
+import type { ChatAttachment, MediaLightboxItem, ParsedCitation } from '@zavorth/ui/features/chat';
 import { desktopBridge } from '@/core/bridge/DesktopBridge';
 import { openRightPaneTab } from '@/core/workspace/workspaceLayoutStorage';
 
@@ -14,6 +14,12 @@ export const $pendingOpenFilePath = atom<string | null>(null);
 export const $lightboxRequest = atom<MediaLightboxItem | null>(null);
 export const $sourcesPanelList = atom<readonly ParsedCitation[]>([]);
 export const $composerContextInjection = atom<{ readonly text: string; readonly nonce: number } | null>(null);
+export const $composerAttachmentInjection = atom<{
+  readonly attachment: ChatAttachment;
+  readonly rawText: string;
+  readonly lineCount: number;
+  readonly nonce: number;
+} | null>(null);
 
 export function openSourcesInRightRail(sources: readonly ParsedCitation[]): void {
   $sourcesPanelList.set(sources);
@@ -25,6 +31,18 @@ export function injectComposerContext(text: string): void {
   if (!trimmed) return;
   const prevNonce = $composerContextInjection.get()?.nonce ?? 0;
   $composerContextInjection.set({ text: trimmed, nonce: prevNonce + 1 });
+}
+
+export function injectComposerAttachment(payload: {
+  readonly attachment: ChatAttachment;
+  readonly rawText: string;
+  readonly lineCount: number;
+}): void {
+  const prevNonce = $composerAttachmentInjection.get()?.nonce ?? 0;
+  $composerAttachmentInjection.set({
+    ...payload,
+    nonce: prevNonce + 1,
+  });
 }
 
 export function openMediaLightbox(item: MediaLightboxItem | null): void {

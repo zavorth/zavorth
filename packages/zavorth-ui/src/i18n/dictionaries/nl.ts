@@ -1440,4 +1440,6 @@ export const nl = defineLocale({
   'preview.back': "Terug",
   'preview.forward': "Vooruit",
   'preview.askAboutPage': "Vraag over deze pagina",
+  'preview.askShort': 'Ask',
+  'composer.pasteAsText': 'Paste as plain text',
 });
