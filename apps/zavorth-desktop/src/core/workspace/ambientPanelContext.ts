@@ -14,7 +14,19 @@ export interface AmbientSurfaceSnapshot {
   readonly title: string;
   readonly uri?: string;
   readonly excerpt: string;
+  readonly fullText?: string;
   readonly fingerprint: string;
+}
+
+export interface AmbientSurfaceWindowResult {
+  readonly surfaceKind: AmbientSurfaceKind;
+  readonly title: string;
+  readonly uri?: string;
+  readonly totalChars: number;
+  readonly offset: number;
+  readonly length: number;
+  readonly hasMore: boolean;
+  readonly content: string;
 }
 
 export interface AmbientSurfaceIndicator {
@@ -29,6 +41,8 @@ export type IAmbientSurfaceProvider = () =>
   | null;
 
 const MAX_EXCERPT_CHARS = 1200;
+const MAX_WINDOW_CHARS = 24_000;
+const DEFAULT_WINDOW_CHARS = 8_000;
 
 const surfaceProviders = new Map<AmbientSurfaceKind, IAmbientSurfaceProvider>();
 const lastFingerprintBySession = new Map<string, string>();
@@ -157,10 +171,43 @@ export async function buildAmbientContextPreambleIfChanged(
     lines.push(`Visible excerpt: ${snapshot.excerpt}`);
   }
   lines.push(
-    'Note: This reflects what the user currently has open in the side panel. Use workspace or browser tools if deeper inspection is required.',
+    'Note: This reflects what the user currently has open in the side panel. Use workspace, browser, or windowed surface reader tools if deeper inspection is required.',
   );
 
   return lines.join('\n');
+}
+
+/**
+ * Windowed on-demand reader for the currently active side-panel surface.
+ * Allows agents to paginate through long pages, documents, or logs without
+ * bloating the automatic pre-turn summary.
+ */
+export async function readActiveSurfaceWindow(options?: {
+  readonly offset?: number;
+  readonly limit?: number;
+}): Promise<AmbientSurfaceWindowResult | null> {
+  const snapshot = await captureActiveAmbientSnapshot();
+  if (!snapshot) return null;
+
+  const sourceText = snapshot.fullText ?? snapshot.excerpt;
+  const totalChars = sourceText.length;
+  const safeOffset = Math.max(0, Math.min(Math.floor(options?.offset ?? 0), totalChars));
+  const safeLimit = Math.max(
+    1,
+    Math.min(Math.floor(options?.limit ?? DEFAULT_WINDOW_CHARS), MAX_WINDOW_CHARS),
+  );
+  const content = sourceText.slice(safeOffset, safeOffset + safeLimit);
+
+  return {
+    surfaceKind: snapshot.surfaceKind,
+    title: snapshot.title,
+    ...(snapshot.uri ? { uri: snapshot.uri } : {}),
+    totalChars,
+    offset: safeOffset,
+    length: content.length,
+    hasMore: safeOffset + content.length < totalChars,
+    content,
+  };
 }
 
 export function resetAmbientContextState(sessionId?: string): void {

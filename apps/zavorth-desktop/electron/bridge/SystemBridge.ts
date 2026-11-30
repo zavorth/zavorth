@@ -1299,6 +1299,60 @@ export function registerSystemBridge(
     return fetchBrowserReaderPage(String(payload?.url ?? '').trim());
   };
 
+  const ATTACHMENT_TTL_MS = 48 * 60 * 60 * 1000;
+  const MAX_SESSION_ATTACHMENT_BYTES = 5 * 1024 * 1024;
+
+  const handleSaveSessionAttachment = async (
+    _event: Electron.IpcMainInvokeEvent,
+    payload: { sessionId?: string; filename?: string; content?: string },
+  ): Promise<{ ok: boolean; filePath?: string; error?: string }> => {
+    try {
+      const content = String(payload?.content ?? '');
+      if (!content) {
+        return { ok: false, error: 'Empty attachment content' };
+      }
+      if (Buffer.byteLength(content, 'utf8') > MAX_SESSION_ATTACHMENT_BYTES) {
+        return { ok: false, error: 'Attachment exceeds 5 MB limit' };
+      }
+
+      const safeSession =
+        String(payload?.sessionId || 'default')
+          .replace(/[^a-zA-Z0-9_-]/g, '_')
+          .slice(0, 48) || 'default';
+      const baseName = path
+        .basename(String(payload?.filename || 'pasted-context.md'))
+        .replace(/[^a-zA-Z0-9._-]/g, '_')
+        .slice(0, 80);
+      const uniqueName = `${Date.now().toString(36).slice(-5)}-${baseName || 'attachment.md'}`;
+
+      const rootDir = path.join(app.getPath('userData'), 'session-attachments');
+      const sessionDir = path.join(rootDir, safeSession);
+      fs.mkdirSync(sessionDir, { recursive: true });
+
+      const targetPath = path.join(sessionDir, uniqueName);
+      fs.writeFileSync(targetPath, content, 'utf8');
+
+      // Opportunistic TTL cleanup of stale scratch files in this session folder
+      const cutoff = Date.now() - ATTACHMENT_TTL_MS;
+      try {
+        for (const entry of fs.readdirSync(sessionDir)) {
+          const entryPath = path.join(sessionDir, entry);
+          if (entryPath === targetPath) continue;
+          const stat = fs.statSync(entryPath);
+          if (stat.isFile() && stat.mtimeMs < cutoff) {
+            fs.unlinkSync(entryPath);
+          }
+        }
+      } catch {
+        // Non-critical cleanup failure; keep saved file.
+      }
+
+      return { ok: true, filePath: targetPath };
+    } catch (err: unknown) {
+      return { ok: false, error: err instanceof Error ? err.message : String(err) };
+    }
+  };
+
   const IGNORED_TREE_DIRS = new Set([
     'node_modules',
     '.git',
@@ -2915,6 +2969,7 @@ export function registerSystemBridge(
   registerHandler(IPC_CHANNELS.SHELL_OPEN_EXTERNAL, handleShellOpenExternal);
   registerHandler(IPC_CHANNELS.FAVICON_RESOLVE, handleFaviconResolve);
   registerHandler(IPC_CHANNELS.BROWSER_FETCH_READER, handleBrowserFetchReader);
+  registerHandler(IPC_CHANNELS.ATTACHMENT_SAVE_SESSION_FILE, handleSaveSessionAttachment);
 
   return () => {
     windowActiveTasksMap.delete(mainWindow);

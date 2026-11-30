@@ -551,7 +551,20 @@ export const IPC_CHANNELS = {
   SHELL_OPEN_EXTERNAL: 'zavorth:shell:open-external',
   FAVICON_RESOLVE: 'zavorth:favicon:resolve',
   BROWSER_FETCH_READER: 'zavorth:browser:fetch-reader',
+  ATTACHMENT_SAVE_SESSION_FILE: 'zavorth:attachment:save-session-file',
 } as const;
+
+export interface SessionAttachmentSavePayload {
+  readonly sessionId?: string;
+  readonly filename: string;
+  readonly content: string;
+}
+
+export interface SessionAttachmentSaveResult {
+  readonly ok: boolean;
+  readonly filePath?: string;
+  readonly error?: string;
+}
 
 export interface ShellOpenPathResult {
   readonly ok: boolean;

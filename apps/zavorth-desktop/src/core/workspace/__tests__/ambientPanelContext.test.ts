@@ -2,6 +2,7 @@ import { describe, expect, it, beforeEach } from 'vitest';
 import {
   buildAmbientContextPreambleIfChanged,
   buildAmbientFingerprint,
+  readActiveSurfaceWindow,
   registerAmbientSurfaceProvider,
   resetAmbientContextState,
   setActiveSidePanelState,
@@ -87,5 +88,33 @@ describe('ambientPanelContext', () => {
 
     const result = await buildAmbientContextPreambleIfChanged('sess-err');
     expect(result).toBeNull();
+  });
+
+  it('paginates full surface content on demand via readActiveSurfaceWindow', async () => {
+    const fullText = 'A'.repeat(2000) + 'B'.repeat(2000) + 'C'.repeat(500);
+    registerAmbientSurfaceProvider('studio', () => ({
+      surfaceKind: 'studio',
+      title: 'spec.md',
+      uri: '/repo/spec.md',
+      excerpt: fullText.slice(0, 1200),
+      fullText,
+      fingerprint: 'fp-window',
+    }));
+    setActiveSidePanelState({ isOpen: true, activeTab: 'studio' });
+
+    const page1 = await readActiveSurfaceWindow({ offset: 0, limit: 2000 });
+    expect(page1).not.toBeNull();
+    expect(page1?.totalChars).toBe(4500);
+    expect(page1?.length).toBe(2000);
+    expect(page1?.hasMore).toBe(true);
+    expect(page1?.content).toBe('A'.repeat(2000));
+
+    const page2 = await readActiveSurfaceWindow({ offset: 2000, limit: 2000 });
+    expect(page2?.content).toBe('B'.repeat(2000));
+    expect(page2?.hasMore).toBe(true);
+
+    const page3 = await readActiveSurfaceWindow({ offset: 4000, limit: 2000 });
+    expect(page3?.content).toBe('C'.repeat(500));
+    expect(page3?.hasMore).toBe(false);
   });
 });

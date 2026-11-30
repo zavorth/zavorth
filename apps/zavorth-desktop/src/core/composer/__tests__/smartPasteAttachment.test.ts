@@ -75,7 +75,24 @@ describe('smartPasteAttachment', () => {
     expect((result.attachment.previewText ?? '').length).toBeLessThan(700);
   });
 
-  it('degrades gracefully to inline previewText when no workspace is available', async () => {
+  it('persists large pastes to Electron session-attachments when no workspace is open', async () => {
+    vi.spyOn(desktopBridge, 'saveSessionAttachment').mockResolvedValue({
+      ok: true,
+      filePath: 'C:\\Users\\demo\\AppData\\Roaming\\Zavorth\\session-attachments\\s1\\notes.md',
+    });
+    const text = '# Notes\n' + 'hello '.repeat(500);
+    const result = await buildSmartPasteAttachment({ text, sessionId: 's1' });
+
+    expect(result.savedToWorkspace).toBe(true);
+    expect(result.attachment.filePath).toContain('session-attachments');
+    expect(result.attachment.previewText).toContain('read on demand with file tools');
+  });
+
+  it('degrades gracefully to inline previewText when neither workspace nor Electron IPC is available', async () => {
+    vi.spyOn(desktopBridge, 'saveSessionAttachment').mockResolvedValue({
+      ok: false,
+      error: 'Electron IPC unavailable',
+    });
     const text = 'hello '.repeat(500);
     const result = await buildSmartPasteAttachment({ text });
 

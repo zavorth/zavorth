@@ -173,6 +173,11 @@ export interface DesktopBridge {
   readonly openExternalUrl: (url: string) => Promise<ShellOpenPathResult>;
   readonly resolveFavicon: (urlOrOrigin: string) => Promise<FaviconResolveResult>;
   readonly fetchBrowserReader: (url: string) => Promise<BrowserReaderResult>;
+  readonly saveSessionAttachment: (payload: {
+    readonly sessionId?: string;
+    readonly filename: string;
+    readonly content: string;
+  }) => Promise<{ readonly ok: boolean; readonly filePath?: string; readonly error?: string }>;
 }
 
 function getPreloadApi(): DesktopPreloadApi | null {
@@ -869,6 +874,25 @@ class SovereignDesktopBridge implements DesktopBridge {
       links: [],
       error: 'Reader service unavailable',
     };
+  }
+
+  async saveSessionAttachment(payload: {
+    readonly sessionId?: string;
+    readonly filename: string;
+    readonly content: string;
+  }): Promise<{ readonly ok: boolean; readonly filePath?: string; readonly error?: string }> {
+    if (!this.isElectron) {
+      return { ok: false, error: 'Electron IPC unavailable' };
+    }
+    const result = await this.ipcInvoke<
+      { ok: boolean; filePath?: string; error?: string },
+      { sessionId?: string; filename: string; content: string }
+    >(IPC_CHANNELS.ATTACHMENT_SAVE_SESSION_FILE, {
+      sessionId: payload.sessionId,
+      filename: payload.filename,
+      content: payload.content,
+    });
+    return result ?? { ok: false, error: 'IPC call returned empty result' };
   }
 }
 

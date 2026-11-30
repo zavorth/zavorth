@@ -429,7 +429,8 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
     return registerAmbientSurfaceProvider('browser', async () => {
       let title = readerData?.title?.trim() || displayTitle;
       let uri = activeUrl;
-      let excerpt = readerData?.paragraphs?.slice(0, 3).join(' ') || readerData?.description || '';
+      let fullText = readerData?.paragraphs?.join('\n\n') || readerData?.description || '';
+      let excerpt = fullText.slice(0, 1200);
 
       if (isLiveElectronWebview && webviewRef.current?.executeJavaScript) {
         try {
@@ -440,11 +441,14 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
           }>(`(() => ({
             title: document.title || '',
             url: location.href || '',
-            text: (document.body?.innerText || '').replace(/\\s+/g, ' ').trim().slice(0, 1200)
+            text: (document.body?.innerText || '').replace(/\\s+/g, ' ').trim().slice(0, 60000)
           }))()`);
           if (snap?.title) title = snap.title.trim();
           if (snap?.url) uri = snap.url.trim();
-          if (snap?.text) excerpt = snap.text.trim();
+          if (snap?.text) {
+            fullText = snap.text.trim();
+            excerpt = fullText.slice(0, 1200);
+          }
         } catch {
           // Keep readerData fallback when webview DOM is unavailable.
         }
@@ -455,6 +459,7 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
         title,
         uri,
         excerpt,
+        fullText,
         fingerprint: buildAmbientFingerprint({
           surfaceKind: 'browser',
           title,

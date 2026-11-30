@@ -132,6 +132,7 @@ function joinWorkspaceAttachmentPath(workspacePath: string, filename: string): s
 export async function buildSmartPasteAttachment(params: {
   readonly text: string;
   readonly workspacePath?: string | null;
+  readonly sessionId?: string | null;
   readonly preferredTitle?: string;
   readonly sourceUrl?: string;
 }): Promise<SmartPasteBuildResult> {
@@ -149,6 +150,21 @@ export async function buildSmartPasteAttachment(params: {
       const ok = await desktopBridge.workspaceWriteFile(candidatePath, rawText);
       if (ok) {
         savedFilePath = candidatePath;
+      }
+    } catch {
+      savedFilePath = undefined;
+    }
+  }
+
+  if (!savedFilePath) {
+    try {
+      const saved = await desktopBridge.saveSessionAttachment({
+        sessionId: params.sessionId ?? undefined,
+        filename,
+        content: rawText,
+      });
+      if (saved.ok && saved.filePath) {
+        savedFilePath = saved.filePath;
       }
     } catch {
       savedFilePath = undefined;

@@ -88,6 +88,8 @@ import { StudioLivingCanvasBackground } from './StudioLivingCanvasBackground';
 
 import { StudioPdfViewer } from './viewers/StudioPdfViewer';
 import { StudioMarkdownViewer } from './viewers/StudioMarkdownViewer';
+import { StudioSpreadsheetViewer } from './viewers/StudioSpreadsheetViewer';
+import { StudioOfficeViewer } from './viewers/StudioOfficeViewer';
 import {
   buildAmbientFingerprint,
   registerAmbientSurfaceProvider,
@@ -250,12 +252,14 @@ export const ZavorthStudioPane: React.FC = () => {
       uri: activeTab.filePath,
     });
     return registerAmbientSurfaceProvider('studio', () => {
-      const excerpt = (activeTab.content || '').slice(0, 1200);
+      const fullText = activeTab.content || '';
+      const excerpt = fullText.slice(0, 1200);
       return {
         surfaceKind: 'studio',
         title: tabTitle,
         uri: activeTab.filePath,
         excerpt,
+        fullText,
         fingerprint: buildAmbientFingerprint({
           surfaceKind: 'studio',
           title: tabTitle,
@@ -1019,6 +1023,23 @@ export const ZavorthStudioPane: React.FC = () => {
             <StudioPdfViewer
               fileName={activeTab.name}
               content={activeTab.content}
+              binaryData={activeTab.binaryData}
+            />
+          )}
+
+          {/* D2. SPREADSHEET VIEWER MODE (CSV / TSV / XLSX) */}
+          {viewMode === 'spreadsheet' && (
+            <StudioSpreadsheetViewer
+              fileName={activeTab.name}
+              content={activeTab.content}
+              binaryData={activeTab.binaryData}
+            />
+          )}
+
+          {/* D3. OFFICE VIEWER MODE (DOCX / PPTX) */}
+          {viewMode === 'office' && (
+            <StudioOfficeViewer
+              fileName={activeTab.name}
               binaryData={activeTab.binaryData}
             />
           )}
