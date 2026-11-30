@@ -6,6 +6,7 @@ import { config } from '../../shared/config/index.js';
 import { ProviderFactory } from '../../domain/providers/infrastructure/adapters/ProviderFactory.js';
 import { ChatMessage, ILlmProvider } from '../../domain/providers/domain/ports/ILanguageModelProvider.js';
 import { logger } from '../../ai-gateway/shared/utils/logger.js';
+import { envEntry } from '@zavorth/config/processEnvironment.js';
 
 type CaptureScriptResult = {
   ok: boolean;
@@ -241,7 +242,7 @@ export class ZavorthBridgeUiCaptureService {
     errorMessage: string | null;
   }> {
     const providerNames: string[] = [];
-    const configuredProvider = process.env.ZAVORTH_BRIDGE_UI_VISION_PROVIDER?.trim();
+    const configuredProvider = envEntry('ZAVORTH_BRIDGE_UI_VISION_PROVIDER')?.trim();
 
     if (configuredProvider) {
       providerNames.push(configuredProvider);

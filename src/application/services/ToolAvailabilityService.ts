@@ -3,6 +3,7 @@ import fs from "fs";
 import os from "os";
 import path from "path";
 import { logger } from "../../ai-gateway/shared/utils/logger.js";
+import { envEntry } from "@zavorth/config/processEnvironment.js";
 
 export type AvailabilityExpression =
   | { always: boolean }
@@ -51,9 +52,9 @@ interface CheckCacheEntry {
 const checkCache = new Map<string, CheckCacheEntry>();
 
 function getAvailabilityRegistryPath(): string {
-  const override = String(process.env.ZAVORTH_TOOL_AVAILABILITY_PATH || "").trim();
+  const override = String(envEntry('ZAVORTH_TOOL_AVAILABILITY_PATH') || "").trim();
   if (override && path.isAbsolute(override)) return override;
-  const zavorthHome = String(process.env.ZAVORTH_HOME || "").trim();
+  const zavorthHome = String(envEntry('ZAVORTH_HOME') || "").trim();
   if (zavorthHome && path.isAbsolute(zavorthHome)) {
     return path.join(zavorthHome, "config", "tool-availability.json");
   }
@@ -88,7 +89,7 @@ function loadRegistry(): ToolAvailabilityRegistry {
 }
 
 function isEnvSet(name: string): boolean {
-  return String(process.env[name] || "").trim().length > 0;
+  return String(envEntry(name) || "").trim().length > 0;
 }
 
 function getConfigValueByPath(obj: Record<string, unknown>, dotPath: string): unknown {
@@ -102,7 +103,7 @@ function getConfigValueByPath(obj: Record<string, unknown>, dotPath: string): un
 }
 
 function resolvePluginRegistryStatePaths(): string[] {
-  const override = String(process.env.ZAVORTH_PLUGIN_REGISTRY_STATE_FILE || "").trim();
+  const override = String(envEntry('ZAVORTH_PLUGIN_REGISTRY_STATE_FILE') || "").trim();
   const paths: string[] = [];
   if (override && path.isAbsolute(override)) paths.push(override);
   paths.push(path.join(process.cwd(), "data", "runtime", "plugin-registry-state.json"));

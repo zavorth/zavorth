@@ -5,6 +5,7 @@ import { ChatMessage, ILlmProvider } from '../../domain/providers/domain/ports/I
 import { ProviderRegistry } from '../../domain/providers/infrastructure/adapters/ProviderRegistry.js';
 import { logger } from '../../ai-gateway/shared/utils/logger.js';
 import { PROVIDER_IDS } from '../../domain/providers/catalog/ProviderIdentifiers.js';
+import { envEntry } from '@zavorth/config/processEnvironment.js';
 
 export type ExternalAiRelayTask = 'chat' | 'youtube_transcription';
 type NormalizedRelayProvider = string;
@@ -129,7 +130,7 @@ export class ExternalAiRelayService {
   private getModelName(providerName: NormalizedRelayProvider): string {
     switch (providerName) {
       case PROVIDER_IDS.gemini:
-        return String(process.env.GEMINI_MODEL || '') || getModelForProvider(PROVIDER_IDS.gemini);
+        return String(envEntry('GEMINI_MODEL') || '') || getModelForProvider(PROVIDER_IDS.gemini);
       case PROVIDER_IDS.openai:
         return config.openaiModel || getModelForProvider(PROVIDER_IDS.openai);
       case 'deepseek':

@@ -20,6 +20,7 @@ ComputerUseWatchModeState,
   WatchModeRunSnapshot,
   WatchModeSnapshot,
 } from '../../domain/execution/computer-use-watch-mode/ComputerUseWatchModeSharedTypes.js';
+import { envEntry } from '@zavorth/config/processEnvironment.js';
 
 export type {
   ComputerUseWatchModeState,
@@ -293,7 +294,7 @@ export class ComputerUseWatchModeService {
 
   private readListEnv(...keys: string[]): string[] {
     for (const key of keys) {
-      const raw = String(process.env[key] || '').trim();
+      const raw = String(envEntry(key) || '').trim();
       if (!raw) {
         continue;
       }
@@ -306,7 +307,7 @@ export class ComputerUseWatchModeService {
   }
 
   private readStrictApprovalDefault(): boolean {
-    const raw = String(process.env.ZAVORTH_WATCH_STRICT_APPROVAL || '').trim().toLowerCase();
+    const raw = String(envEntry('ZAVORTH_WATCH_STRICT_APPROVAL') || '').trim().toLowerCase();
     if (raw === 'false' || raw === '0' || raw === 'off') {
       return false;
     }
