@@ -1891,7 +1891,7 @@ export interface MeetingSessionSummary {
   readonly meetingUrl: string;
   readonly host: string;
   readonly title: string;
-  readonly mode: 'observe' | 'assist' | 'transcribe';
+  readonly mode: 'observe' | 'assist' | 'transcribe' | 'agent' | 'bidi';
   readonly status: 'active' | 'ended';
   readonly joinedAt: number;
   readonly endedAt: number | null;
@@ -1907,7 +1907,42 @@ export interface MeetingStatusResult {
 export interface MeetingJoinParams {
   readonly meetingUrl: string;
   readonly title?: string;
-  readonly mode?: 'observe' | 'assist' | 'transcribe';
+  readonly mode?: 'observe' | 'assist' | 'transcribe' | 'agent' | 'bidi';
+}
+
+export type MeetingProviderId = 'google-meet' | 'zoom-meetings' | 'teams-meetings' | 'slack-huddles';
+export type MeetingSetupCheckState = 'ready' | 'configuration_required' | 'unavailable' | 'unknown';
+
+export interface MeetingSetupCheck {
+  readonly id: 'runtime' | 'browser' | 'login' | 'microphone' | 'transcription' | 'realtime' | 'audio_bridge';
+  readonly state: MeetingSetupCheckState;
+  readonly message: string;
+}
+
+export interface MeetingModeReadiness {
+  readonly mode: 'agent' | 'bidi' | 'transcribe';
+  readonly installationReady: boolean;
+  readonly userReady: boolean;
+  readonly checks: readonly MeetingSetupCheck[];
+}
+
+export interface MeetingProviderSetupResult {
+  readonly providerId: MeetingProviderId;
+  readonly providerLabel: string;
+  readonly installed: true;
+  readonly installationReady: boolean;
+  readonly userReady: boolean;
+  readonly checks: readonly MeetingSetupCheck[];
+  readonly modes: readonly MeetingModeReadiness[];
+  readonly openedLogin?: boolean;
+  readonly tested?: boolean;
+  readonly retainedPage?: boolean;
+}
+
+export interface MeetingSetupParams {
+  readonly providerId: MeetingProviderId;
+  readonly action?: 'status' | 'open-login' | 'test';
+  readonly mode?: MeetingJoinParams['mode'];
 }
 
 // ============================================================================
@@ -2090,6 +2125,58 @@ export interface CodexSynthesizeResult {
   readonly artifact: CodexArtifactRecord;
   readonly overviewSpec?: Readonly<Record<string, unknown>>;
   readonly llmWarning?: string;
+}
+
+// ============================================================================
+// Sessions Usage Wire Contracts
+// ============================================================================
+
+/**
+ * Params for `sessions.usage`, shaped after `SessionsUsageParamsSchema`.
+ *
+ * Only the fields a caller needs to read one session's context weight are
+ * declared; the Gateway accepts more, and this contract never has to grow to
+ * keep that read working.
+ */
+export interface SessionsUsageParams {
+  /** Specific session key to analyze. */
+  readonly key?: string;
+  readonly agentId?: string;
+  readonly startDate?: string;
+  readonly endDate?: string;
+  readonly mode?: 'utc' | 'gateway' | 'specific';
+  /** Preset window, for when no explicit start/end date is supplied. */
+  readonly range?: '7d' | '30d' | '90d' | '1y' | 'all';
+  readonly groupBy?: 'instance' | 'family';
+  /** Maximum rows returned; one session needs no more than one. */
+  readonly limit?: number;
+  /** Ask the Gateway to attach the recorded system-prompt report per row. */
+  readonly includeContextWeight?: boolean;
+}
+
+/**
+ * The subset of one returned usage row a context panel reads.
+ *
+ * `contextWeight` stays unvalidated wire data: the surface parses it once at
+ * the boundary instead of trusting a shape the protocol does not type.
+ */
+export interface SessionsUsageRow {
+  readonly key: string;
+  readonly sessionId?: string;
+  readonly agentId?: string;
+  readonly model?: string;
+  readonly provider?: string;
+  /** Cheap availability flag: the row may carry a report without sending it. */
+  readonly hasContextWeight?: boolean;
+  readonly contextWeight?: unknown;
+}
+
+/** Result subset of `sessions.usage` that the context read consumes. */
+export interface SessionsUsageResult {
+  readonly updatedAt: number;
+  readonly startDate: string;
+  readonly endDate: string;
+  readonly sessions: readonly SessionsUsageRow[];
 }
 
 // ============================================================================

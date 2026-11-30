@@ -1,6 +1,6 @@
 # ADR-041: Layered System Prompt Composition with One Observability Spine
 
-- **Status:** Accepted; Phase 0 complete and Phase 1 persona/language plus Phase 2 delegation behavior implemented in the working tree
+- **Status:** Accepted; Phases 0-2 implemented, Phase 3 observability active in the working tree, relocated from the frozen cockpit to the official surfaces, and not yet complete
 - **Date:** 2026-11-26
 - **Author:** Zavorth architecture audit
 - **Evidence:** [System Prompt Phase 0 Inventory](../architecture/system-prompt-phase-0-inventory.md)
@@ -319,7 +319,8 @@ only delegation-policy path:
   tests.
 
 No spawn, session-routing, completion, or observability mechanism was added or
-replaced. Phase 3 remains pending.
+replaced. Phase 3 remains a separate observability phase; its active
+working-tree status and evidence limits are recorded in section 10.
 
 ## 9. Verification strategy
 
@@ -334,3 +335,258 @@ replaced. Phase 3 remains pending.
   projections without raw prompt persistence.
 - Run focused checks during each phase and repository typecheck, lint, relevant
   tests, and scoped diff audit before its commit.
+
+## 10. Phase 3 working-tree implementation record
+
+Phase 3 is **active, not complete**. The current working tree extends the
+existing `SessionSystemPromptReport` with optional version-1 composition
+lineage. Entries and stages share one monotonic sequence, retain bounded
+omission counters, and use the declared dispositions without persisting prompt
+text. Missing, malformed, and unsupported lineage remains unknown.
+
+- The canonical renderer publishes declared provider/core source facts directly
+  to the existing report builder. Bootstrap entries preserve measured
+  injected/missing/truncated/dropped/excluded/unknown states and declared
+  persona/personal-preference conflicts. There is no second renderer or prompt
+  compiler.
+- Prompt-build hooks are observed individually through the hook runner's
+  existing `onHandlerResult` boundary, including empty results. Their opaque
+  identities, sizes, dispositions, and declared system-prompt conflicts contain
+  no plugin prompt text or raw plugin path.
+- Embedded lineage records actual post-render refresh, prompt-build, model
+  identity, dispatch, post-`onPayload` provider-request-payload, and encoded
+  provider-wire-body observations; the encoder branch retains both identities in
+  one worker preparation. CLI lineage records the finalized prompt and
+  the real argv/file/plugin/node delivery only after the corresponding dispatch;
+  resume without delivery creates no submission receipt.
+- `/context` projects the lineage in its existing detail/deep surfaces and labels
+  provider payload/wire sizes as bytes while logical prompts remain characters.
+  Chat and Usage have a statically reviewed shared disclosure inside their
+  existing breakdowns, fed by the pure projection over the same normalizer.
+  Legacy reports remain unchanged; unreadable lineage is unknown. Conflict facts
+  have explicit visual and accessible separators. Component tests are written
+  but unrun, and no build or visual proof has completed. No parallel inspector
+  has been introduced.
+
+The reconciled tree has isolated green runs for all nine executable Phase 3 Jest
+suites, totaling **49 tests**. This includes the corrected delegation
+characterization, the 12/12 report/normalization suite with a red/green sequence-
+collision regression, the 1/1 dual-identity encoder serialization test, and the
+10/10 `/context` suite with a red/green provider-byte-unit regression. The
+single-process integrated rerun remains pending memory headroom. Pure UI
+projection and Chat/Usage component tests have not executed: the canonical UI
+runner cannot start without Cockpit `node_modules`, and this checkout has no
+Cockpit workspace/lockfile or Solid prerequisites. No frozen installation was
+attempted in the dirty working tree. Generated boot/i18n checks, build, visual
+proof, integrated typecheck/lint, and final review remain pending. Scoped diff
+hygiene and phase-scope JSON parsing passed. Provider-side retention and native
+injection remain unverified where no real receipt exists.
+
+## 11. Phase 3 relocation to the official surfaces (working tree)
+
+The Phase 3 read model was being observed from `apps/zavorth-cockpit`. That
+surface is frozen, consumes an external project's conventions, and is not a
+product surface this repository can ship. The observability spine therefore
+moved to the official surfaces — `packages/zavorth-ui` and
+`apps/zavorth-desktop` — without touching the cockpit or the legacy desktop.
+
+### 11.1 Alternatives considered for the relocation
+
+- **A. Embed the frozen cockpit panel and keep it as the source.** Rejected.
+  It would make a retired application the only readable context view, keep its
+  hardcoded numbers, and couple the product to a runtime (Solid 2) the official
+  surfaces do not use.
+- **B. Port the cockpit component into the desktop mechanically.** Rejected.
+  A literal port brings its state ownership, its mocks, and a second copy of the
+  breakdown mathematics into the renderer; the cockpit's data plumbing has no
+  direct equivalent in the React shell.
+- **C. Re-express the contract once and render it natively.** Accepted. The
+  vocabulary, the defensive parse and the category projection live in
+  `@zavorth/core`; the desktop owns the read lifecycle, and the panel is a plain
+  React component over shared state.
+
+### 11.2 Decision
+
+- **Contract and read model live in `@zavorth/core`.** ADR-025 already made that
+  package the canonical, framework-free home for cross-surface vocabulary.
+  `buildSessionContextWeight` parses the recorded `contextWeight` once at the
+  boundary and returns `undefined` when it cannot be trusted;
+  `buildContextBreakdown` projects five categories with one documented ratio
+  (`CONTEXT_CHARS_PER_TOKEN = 4`) and the 70/90 presentation thresholds. Sizes
+  the producer did not prove stay `null`, including
+  `injectionStatus: 'native_unverified'`; an unknown size never becomes zero.
+- **The wire contract lives in `@zavorth/gateway-client-core`.**
+  `sessions.usage` already accepts `includeContextWeight`
+  (`SessionsUsageParamsSchema`), so the client gained the typed subset it needs
+  (`SessionsUsageParams`, `SessionsUsageRow`, `SessionsUsageResult`) and a
+  `getSessionsUsage` method. `contextWeight` is typed `unknown` on purpose: the
+  protocol does not describe its shape, and the surface parses it once.
+- **One owner of the read lifecycle.**
+  `core/context/ContextWindowSync.tsx` is mounted once by `WorkspaceShell` and is
+  the only caller of `loadContextWindow`; the rail and the statusbar read the same
+  settled snapshot. The read is idempotent per session and reloads only when a
+  finished turn changes the last prompt measurement (`{ reload: true }`).
+- **Live inputs come from real records.** `usedTokens` is the `promptTokens` of
+  the newest completed turn (`message.tokenomics`), not the `session.usage`
+  event, which no code in this repository emits. The window size comes from the
+  provider catalogue (`ProviderModelItem.contextLength`) for the model and
+  provider named in the report; an unknown model leaves the limit `null` rather
+  than assuming a default window.
+- **The panel explains, it does not decorate.** `ContextRail` renders the
+  measured breakdown with a proportional bar, expandable file/tool/skill rows,
+  explicit loading, unavailable and failed states with a retry, and a connector
+  card fed by the Gateway's MCP catalogue (`getMcpCatalog`). The statusbar and
+  the composer gauge read the same snapshot and show an unknown value as an
+  unknown value.
+- **The mock that fed the old panel is gone.** `core/tokens/TokenMeter.ts` and
+  `core/tokens/types.ts` were deleted; the hardcoded `24,400 / 200,000` sample and
+  the four invented category sizes no longer exist anywhere. The composer's
+  `CATALOG_MODELS`/`AVAILABLE_MODELS` fallback list was also removed:
+  `ModelSelectorPopover` now shows only the Gateway/provider catalogue and an
+  honest empty state.
+- **Copy is catalogue-owned.** Ten keys were added to the English catalogue
+  (`context.messages`, `context.files`, `context.skills`, `context.remaining`,
+  `context.notMeasured`, `context.toolCount`, `context.noConnectors`,
+  `context.unavailable`, `context.loading`, `context.usageAria`) and to the 36
+  non-English dictionaries; the four dead keys of the retired rail
+  (`context.chromeBridge`, `context.localFilesystem`, `context.projectMemory`,
+  `context.conversationHistory`) were removed. `en` derives from the catalogue,
+  so all 37 declared locales carry the new keys.
+
+### 11.3 Consequences
+
+**Positive**
+
+- Every official surface explains the same numbers from the same parse, and any
+  surface added later gets the same honesty rules for free.
+- The breakdown cannot drift from the recorded report: it is a pure projection,
+  not a second measurement.
+- A missing, malformed or stale report degrades to an explicit state instead of
+  plausible-looking zeros.
+- The cockpit and `apps/zavorth-desktop-legacy` were not modified at all.
+
+**Negative**
+
+- The panel is only as precise as the `SessionSystemPromptReport` the runtime
+  recorded; when the Gateway omits a size, the corresponding category stays
+  unknown.
+- `usedTokens` depends on a completed turn. A session with no recorded tokenomics
+  shows an unknown window even when the limit is known.
+- The window size depends on the provider catalogue containing the model; a
+  catalogue miss shows an unknown percentage rather than a value.
+- The same contract is still duplicated between the frozen cockpit and
+  `@zavorth/core` until the cockpit is retired; retiring that copy is the exit
+  gate, not a task of this phase.
+- One small `sessions.usage` read is issued per finished turn.
+
+### 11.4 Cost of reversal
+
+Low. The change is additive to the read side: no protocol version, persisted
+schema or runtime dispatch path changed. Reverting means deleting the core
+modules, the three desktop context files, the two test files and restoring the
+previous rail/statusbar/composer bindings; the catalogue keys can stay without
+harm. Reversal does not invalidate any recorded report or any other surface.
+
+### 11.5 Verification status (honest)
+
+- The i18n migration **was executed**: a structural check over all 37 catalogue
+  and dictionary files confirmed ten new keys per file, zero dead keys, no BOM,
+  no CRLF and preserved non-ASCII (for example `de` still reads
+  `Bestätigen`).
+- The four suites named above **were executed on 2026-11-30** under a 1 GiB heap
+  cap (`--max-old-space-size=1024`), one heavy process at a time:
+  `@zavorth/core` reports **32/32** across `system-prompt-report`,
+  `system-prompt-breakdown` and `system-prompt-composition`; the desktop store
+  suite reports **12/12**; the rail suite reports **3/3**; and
+  `gateway-client-sessions-usage` reports 1/1. The first attempt at the desktop
+  run failed before any test executed — the pool never started its worker
+  because the machine was down to 8 MB free while a parallel session ran its own
+  suite — so those numbers come from runs that reached the test bodies.
+- Type checking **was executed and is clean**: `@zavorth/core`
+  (`tsc --noEmit`), `packages/zavorth-ui` (`tsc -p tsconfig.json --noEmit`), and
+  the desktop's `tsconfig.json` and `tsconfig.electron.json`, all exit 0. The
+  strict-null errors the new core tests first produced (`noUncheckedIndexedAccess`
+  on `categories[0]` and `entries[0]`) were fixed in the tests, not silenced.
+- The i18n parity suite in `packages/zavorth-ui` **passes 31/31**, which proves
+  all 37 declared locales carry the ten new `context.*` keys and none of the four
+  retired ones.
+- The full desktop suite **passes: 75 files, 547 tests, exit 0**, so mounting
+  `ContextWindowSync` in `WorkspaceShell` and rewiring the statusbar, composer
+  gauge and rail did not regress an existing surface.
+- Not executed, and therefore not proven: the production build (`vite build`
+  plus `build-electron.mjs`), any lint target (the root `lint` script's scope is
+  `src scripts tests`, and no package script covers these paths), and a visual
+  run against a live Gateway. The panel's real appearance and its behaviour
+  against a real `contextWeight` payload remain unverified.
+- Remaining mocks in the desktop are inventoried, not fixed:
+  `selectedModelStore` still starts from a hardcoded model in `SessionBus.ts`,
+  `INITIAL_PROJECTS` still hardcodes a workspace, and `INITIAL_BOTS` is still a
+  fallback. They are outside this slice and need their own decision, because
+  changing them touches message dispatch and session bootstrap.
+
+## 12. Mandatory challenge questions for the relocation
+
+### A. Purpose and necessity
+
+1. Why does the official surface need its own read model instead of reading the
+   cockpit's projection? — Because the cockpit is frozen and not shipped; a
+   product surface must not depend on a retired application.
+2. What breaks if this is not done? — The only real context panel remains in an
+   application nobody ships, and the shipped surfaces keep showing invented
+   numbers.
+3. Is a new panel necessary, or would a link to the cockpit do? — The cockpit does
+   not run against this Gateway build, and its numbers are hardcoded; a link would
+   expose unmeasured data.
+
+### B. Use cases from light to extreme
+
+4. **Light — brand-new session with no completed turn.** The report may exist but
+   `usedTokens` is `null`; the limit is known. Expected: categories render where
+   measured, percentage shows "—". Nothing becomes 0%.
+5. **Light — Gateway disconnected.** Expected: `unavailable`, no stale numbers
+   from a previous session.
+6. **Extreme — a report with more than 512 files, skills or tools.** Expected: the
+   oversized list is dropped whole (`[]`) rather than truncated silently; the
+   category then shows unknown, which is honest about the missing detail. A
+   partial list would look complete.
+7. **Extreme — a report whose `usedTokens` is smaller than the measured
+   system+tools cost.** Expected: the messages category is `null` (the report and
+   the runtime disagree), never a negative and never zero.
+8. **Boundary — `native_unverified` file injection.** Expected: `injectedChars`
+   stays `null`; the file is listed, the files category and the system scaffold
+   stay unknown, and no silent zero is produced.
+9. **Boundary — the operator switches sessions while a read is in flight.**
+   Expected: the late answer for the old session is discarded by the version
+   guard; the new session owns the snapshot.
+10. **Boundary — the same effect runs twice (React StrictMode, a retry).**
+    Expected: the second call reuses the settled read unless it explicitly asks
+    for a reload.
+11. **Boundary — the provider catalogue has no entry for the reported model.**
+    Expected: limit `null`, percentage `null`, used tokens still shown. The panel
+    never invents a 200k window.
+
+### C. Coupling and component replacement
+
+12. Can the core read model be replaced without touching the renderer? — Yes; the
+    renderer consumes types and two pure functions.
+13. Can the panel be replaced without touching the Gateway? — Yes; it consumes one
+    snapshot.
+14. What happens when the cockpit is retired? — Delete its copy of the contract;
+    `@zavorth/core` remains the only definition.
+
+### D. Simplicity for the user
+
+15. Does the operator see fewer numbers than before? — Fewer, but each one is
+    measured; unknowns are labelled as unknowns.
+16. Does the panel require configuration? — No; it reads the recorded report and
+    the provider catalogue.
+
+### E. Honesty and limitations
+
+17. What is still not proven? — That the suites pass, that the build compiles,
+    that the Gateway actually returns `contextWeight` under every query shape,
+    and that a real provider reports `contextLength` for the configured model.
+18. What would make this dishonest? — Filling an unknown size with zero, deriving
+    `usedTokens` from a `session.usage` event no code emits, or assuming a default
+    context window.
+

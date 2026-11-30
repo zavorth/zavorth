@@ -51,7 +51,7 @@ import {
   toggleRightRail,
   toggleStatusbarItemVisibility,
 } from '@/core/shell/LayoutBus';
-import { calculateUsageRatio, tokenBreakdownStore } from '@/core/tokens/TokenMeter';
+import { contextWindowStore } from '@/core/context/ContextWindowStore';
 
 export const STATUSBAR_LEFT_ITEM_IDS = [
   'command-center',
@@ -185,7 +185,7 @@ export const Statusbar: React.FC = () => {
   const sysInfo = useStore(systemInfoStore);
   const activeProfileId = useStore(activeProfileIdStore);
   const usageTelemetry = useStore(sessionUsageTelemetryStore);
-  const breakdown = useStore(tokenBreakdownStore);
+  const contextWindow = useStore(contextWindowStore);
   const gatewayStatus = useStore(gatewayStatusStore);
   const gatewayEndpoints = useStore(gatewayEndpointsRegistryStore);
   const profilesList = useStore(profilesRegistryStore);
@@ -237,7 +237,7 @@ export const Statusbar: React.FC = () => {
   }
 
   const isHidden = (id: StatusbarItemId): boolean => hiddenIds.includes(id);
-  const contextPct = calculateUsageRatio(breakdown).percentUsed;
+  const contextPct = contextWindow.breakdown?.percentUsed ?? null;
   const terminalActive = isRightRailOpen && rightRailTab === 'terminal';
   const layoutIsDefault = isStatusbarLayoutDefault(hiddenIds);
 
@@ -521,7 +521,9 @@ export const Statusbar: React.FC = () => {
               className="px-1.5 py-0.5 font-mono"
               title={t('statusbar.item.contextUsage')}
             >
-              {t('statusbar.label.contextPct', { pct: contextPct })}
+              {contextPct === null
+                ? t('statusbar.state.unavailable')
+                : t('statusbar.label.contextPct', { pct: contextPct })}
             </span>
           )}
 
