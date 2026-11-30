@@ -1,7 +1,12 @@
 import { EventEmitter } from 'events';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { configureCanonicalPublicApi } from '../../../src/api/public/endpoints';
 import { PublicApiRouter } from '../../../src/api/public/PublicApiRouter';
 import { CanonicalPublicApiService } from '../../../src/api/public/CanonicalPublicApiService';
+import { createNativeHttpSecurityAuthority } from '../../../src/api/public/NativeHttpSecurityAuthority.js';
+import { SecurityRevocationAuthorityService } from '../../../src/domain/security/SecurityRevocationAuthorityService.js';
 import { PublicRuntimeEventService } from '../../../src/domain/infrastructure/application/PublicRuntimeEventService.js';
 import type { WebRealtimeEvent } from '../../../src/domain/surface/infrastructure/session/WebRealtimeService';
 
@@ -220,10 +225,29 @@ async function call(router: PublicApiRouter, method: string, url: string, body?:
 }
 
 describe('Runtime API v1 GUI readiness certification', () => {
+  let revocationRoot: string;
+  let authority: ReturnType<typeof createNativeHttpSecurityAuthority>;
+
+  beforeAll(() => {
+    revocationRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-runtime-api-revocation-'));
+    authority = createNativeHttpSecurityAuthority({
+      revocationAuthority: new SecurityRevocationAuthorityService({ rootDir: revocationRoot }),
+    });
+  });
+
+  afterAll(() => {
+    fs.rmSync(revocationRoot, { recursive: true, force: true });
+  });
+
   it('serves every canonical GUI v1 endpoint through stable envelopes', async () => {
     const { service } = buildService();
     const router = configureCanonicalPublicApi(
-      new PublicApiRouter({ authToken: AUTH_TOKEN, principalUserId: 'user-gui' }),
+      new PublicApiRouter({
+        authToken: AUTH_TOKEN,
+        principalUserId: 'user-gui',
+        authorizationPort: authority.authorizationPort,
+        securityContextProvider: authority.securityContextProvider,
+      }),
       service,
     );
 

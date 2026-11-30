@@ -24,7 +24,7 @@ import { cursor } from "./cursor";
 import { kilocode } from "./kilocode";
 import { cline } from "./cline";
 
-export const PROVIDERS = {
+export const PROVIDERS: Record<string, ZavorthProviderAuthHandler> = {
   claude,
   codex,
   "gemini-cli": gemini,
@@ -37,6 +37,6 @@ export const PROVIDERS = {
   cursor,
   kilocode,
   cline,
-} satisfies Record<string, ZavorthProviderAuthHandler>;
+};
 
 export default PROVIDERS;

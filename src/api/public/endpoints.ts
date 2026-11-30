@@ -832,7 +832,7 @@ export function configureCanonicalPublicApi(
       searchParams: url.searchParams,
     });
     PublicApiRouter.sendJson(res, result?.status ?? 404, result?.body ?? { success: false });
-  }, { access: 'authenticated' });
+  }, { access: 'authenticated', authorization: { action: 'onboarding.catalog.read', effect: 'read', resource: { kind: 'onboarding-catalog', owner: 'authenticated-principal' } } });
 
   router.register('GET', /^\/api\/onboarding\/model-picker$/, async (req, res) => {
     const url = resolveUrl(req);
@@ -842,7 +842,7 @@ export function configureCanonicalPublicApi(
       searchParams: url.searchParams,
     });
     PublicApiRouter.sendJson(res, result?.status ?? 200, result?.body ?? { picker: null });
-  }, { access: 'authenticated' });
+  }, { access: 'authenticated', authorization: { action: 'onboarding.model-picker.read', effect: 'read', resource: { kind: 'onboarding-model-picker', owner: 'authenticated-principal' } } });
 
   router.register('GET', /^\/api\/onboarding\/unified$/, async (req, res) => {
     const url = resolveUrl(req);
@@ -852,7 +852,7 @@ export function configureCanonicalPublicApi(
       searchParams: url.searchParams,
     });
     PublicApiRouter.sendJson(res, result?.status ?? 404, result?.body ?? { success: false });
-  }, { access: 'authenticated' });
+  }, { access: 'authenticated', authorization: { action: 'onboarding.unified.read', effect: 'read', resource: { kind: 'onboarding-unified', owner: 'authenticated-principal' } } });
 
   router.register('POST', /^\/api\/onboarding\/unified$/, async (req, res) => {
     const url = resolveUrl(req);
@@ -863,7 +863,7 @@ export function configureCanonicalPublicApi(
       readBody: async () => readJsonBody(req as unknown as JsonBodyRequest),
     });
     PublicApiRouter.sendJson(res, result?.status ?? 404, result?.body ?? { success: false });
-  }, { access: 'authenticated' });
+  }, { access: 'authenticated', authorization: { action: 'onboarding.unified.write', effect: 'write', resource: { kind: 'onboarding-unified', owner: 'authenticated-principal' } } });
 
   router.assertPublicSurfaceIntegrity();
   return router;

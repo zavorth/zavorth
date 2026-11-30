@@ -122,6 +122,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     needs: pre-release
+    env:
+      # secrets are not available in step-level if; resolve availability once here
+      DOCKERHUB_CONFIGURED: ${{ secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_TOKEN != '' }}
 
     steps:
       - name: Checkout
@@ -147,13 +150,11 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Login to Docker Hub
-        if: ${{ env.RELEASE_DRY_RUN != 'true' && startsWith(github.ref, 'refs/tags/v') && secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_TOKEN != '' }}
+        if: env.RELEASE_DRY_RUN != 'true' && startsWith(github.ref, 'refs/tags/v') && env.DOCKERHUB_CONFIGURED == 'true'
         uses: docker/login-action@v3
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
-        env:
-          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
 
       - name: Build Docker image (dry-run / always)
         if: env.RELEASE_DRY_RUN == 'true' || !startsWith(github.ref, 'refs/tags/v')
@@ -181,7 +182,7 @@ jobs:
         run: |
           set -euo pipefail
           docker build -t zavorth:smoke .
-          # Start briefly; healthcheck may fail without full runtime — only prove image starts
+          # Start briefly; healthcheck may fail without full runtime - only prove image starts
           cid=$(docker run -d -p 33333:33333 zavorth:smoke || true)
           sleep 3
           if [ -n "${cid:-}" ]; then
