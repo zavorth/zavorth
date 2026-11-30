@@ -92,13 +92,13 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
       </header>
 
       {reconnecting ? (
-        <div role="status" className="border-b border-amber-500/30 bg-amber-500/10 px-4 py-1 text-xs text-amber-200">
+        <div role="status" className="border-b border-zv-line-warning bg-zv-warning-soft px-4 py-1 text-xs text-zv-warning">
           {t('conversations.reconnecting')}
         </div>
       ) : null}
 
       {error ? (
-        <div role="alert" className="border-b border-rose-500/30 bg-rose-500/10 px-4 py-1.5 text-xs text-rose-300">
+        <div role="alert" className="border-b border-zv-line-danger bg-zv-danger-soft px-4 py-1.5 text-xs text-zv-danger">
           {t('conversations.errorPrefix')} {error}
         </div>
       ) : null}
@@ -133,7 +133,7 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
               key={msg.id}
               data-author-type={msg.author.type}
               className={`rounded-lg border p-3 text-sm ${
-                isAgent ? 'border-indigo-500/30 bg-indigo-950/20' : 'border-zinc-800 bg-zinc-900/60'
+                isAgent ? 'border-zv-line-accent bg-zv-accent-soft' : 'border-zinc-800 bg-zinc-900/60'
               }`}
             >
               <div className="flex items-center justify-between gap-2 text-xs">
@@ -141,7 +141,7 @@ export const ActiveConversation: React.FC<ActiveConversationProps> = ({
                   <span className="font-semibold text-zinc-100">{msg.author.id}</span>
                   <span
                     className={`rounded px-1.5 py-0.5 text-[10px] font-medium uppercase ${
-                      isAgent ? 'bg-indigo-600/30 text-indigo-200' : 'bg-zinc-800 text-zinc-300'
+                      isAgent ? 'bg-zv-accent-solid/20 text-zv-accent' : 'bg-zinc-800 text-zinc-300'
                     }`}
                   >
                     {isAgent ? t('conversations.authorAgent') : t('conversations.authorHuman')}

@@ -77,10 +77,10 @@ export const ApprovalCard: React.FC<ApprovalCardProps> = ({
       dir={localeDirection(locale)}
       aria-label={t('conversations.approvalAriaLabel', { action: approval.action })}
       data-testid={`approval-card-${approval.id}`}
-      className="rounded-lg border border-amber-500/30 bg-zinc-900/90 p-3 text-xs text-zinc-100"
+      className="rounded-lg border border-zv-line-warning bg-zinc-900/90 p-3 text-xs text-zinc-100"
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="font-semibold text-amber-200">{approval.action}</span>
+        <span className="font-semibold text-zv-warning">{approval.action}</span>
         <span
           ref={statusRef}
           role="status"
@@ -88,7 +88,7 @@ export const ApprovalCard: React.FC<ApprovalCardProps> = ({
           aria-atomic="true"
           tabIndex={-1}
           data-testid={`approval-status-${approval.id}`}
-          className="rounded bg-zinc-800 px-2 py-0.5 text-[11px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-300"
+          className="rounded bg-zinc-800 px-2 py-0.5 text-[11px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-zv-warning"
         >
           {statusLabel}
         </span>
@@ -103,13 +103,13 @@ export const ApprovalCard: React.FC<ApprovalCardProps> = ({
         <div
           role="status"
           data-testid={`approval-execution-warning-${approval.id}`}
-          className="mt-2 rounded bg-amber-500/15 px-2 py-1 text-amber-200"
+          className="mt-2 rounded bg-zv-warning-soft px-2 py-1 text-zv-warning"
         >
           {executionMessage}
         </div>
       ) : null}
       {error ? (
-        <div role="alert" className="mt-2 text-rose-400">
+        <div role="alert" className="mt-2 text-zv-danger">
           {t('conversations.errorPrefix')} {error}
         </div>
       ) : null}
@@ -131,7 +131,7 @@ export const ApprovalCard: React.FC<ApprovalCardProps> = ({
             type="button"
             disabled={busy}
             onClick={() => runDecision(onApprove)}
-            className="rounded bg-emerald-600 px-2.5 py-1 font-medium text-white hover:bg-emerald-500 disabled:opacity-50"
+            className="rounded bg-zv-success-solid px-2.5 py-1 font-medium text-zv-success-contrast hover:bg-zv-success-bright disabled:opacity-50"
           >
             {t('conversations.approve')}
           </button>
@@ -139,7 +139,7 @@ export const ApprovalCard: React.FC<ApprovalCardProps> = ({
             type="button"
             disabled={busy}
             onClick={() => runDecision(onReject)}
-            className="rounded bg-rose-600 px-2.5 py-1 font-medium text-white hover:bg-rose-500 disabled:opacity-50"
+            className="rounded bg-zv-danger-solid px-2.5 py-1 font-medium text-zv-danger-contrast hover:bg-zv-danger-hover disabled:opacity-50"
           >
             {t('conversations.reject')}
           </button>
@@ -152,7 +152,7 @@ export const ApprovalCard: React.FC<ApprovalCardProps> = ({
             disabled={busy}
             data-testid={`approval-reconcile-succeeded-${approval.id}`}
             onClick={() => onReconcile(approval.id, 'succeeded')}
-            className="rounded bg-emerald-700 px-2.5 py-1 font-medium text-white hover:bg-emerald-600 disabled:opacity-50"
+            className="rounded bg-zv-success-deep px-2.5 py-1 font-medium text-zv-success-contrast hover:bg-zv-success-solid disabled:opacity-50"
           >
             {t('conversations.reconcileConfirmSucceeded')}
           </button>
@@ -161,7 +161,7 @@ export const ApprovalCard: React.FC<ApprovalCardProps> = ({
             disabled={busy}
             data-testid={`approval-reconcile-failed-${approval.id}`}
             onClick={() => onReconcile(approval.id, 'failed')}
-            className="rounded bg-amber-700 px-2.5 py-1 font-medium text-white hover:bg-amber-600 disabled:opacity-50"
+            className="rounded bg-zv-warning-solid px-2.5 py-1 font-medium text-zv-warning-contrast hover:brightness-110 disabled:opacity-50"
           >
             {t('conversations.reconcileMarkFailed')}
           </button>
