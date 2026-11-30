@@ -243,21 +243,22 @@ export const ZavorthStudioPane: React.FC = () => {
       updateAmbientSurfaceIndicator(null);
       return;
     }
+    const tabTitle = activeTab.name || activeTab.filePath?.split(/[\\/]/).pop() || 'Untitled';
     updateAmbientSurfaceIndicator({
       surfaceKind: 'studio',
-      title: activeTab.fileName,
+      title: tabTitle,
       uri: activeTab.filePath,
     });
     return registerAmbientSurfaceProvider('studio', () => {
       const excerpt = (activeTab.content || '').slice(0, 1200);
       return {
         surfaceKind: 'studio',
-        title: activeTab.fileName,
+        title: tabTitle,
         uri: activeTab.filePath,
         excerpt,
         fingerprint: buildAmbientFingerprint({
           surfaceKind: 'studio',
-          title: activeTab.fileName,
+          title: tabTitle,
           uri: activeTab.filePath,
           excerpt,
         }),
@@ -337,19 +338,22 @@ export const ZavorthStudioPane: React.FC = () => {
       >
         {tabs.map((tab) => {
           const isActive = tab.id === activeTab.id;
+          const displayName = tab.name || tab.filePath?.split(/[\\/]/).pop() || 'Untitled';
           return (
             <div
               key={tab.id}
-              data-testid={`studio-tab-${tab.name}`}
+              data-testid={`studio-tab-${displayName}`}
               onClick={() => selectStudioTab(tab.id)}
-              className={`group flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] cursor-pointer transition-colors shrink-0 border ${
+              className={`group h-7 inline-flex items-center justify-center gap-1.5 px-2.5 rounded-lg text-[12px] leading-none cursor-pointer transition-colors shrink-0 border ${
                 isActive
                   ? 'bg-zv-raised text-zv-primary font-medium border-zv-line shadow-xs'
                   : 'bg-transparent text-zv-muted border-transparent hover:bg-zv-hover/60 hover:text-zv-primary'
               }`}
             >
-              <FileTypeIcon fileName={tab.name} extension={tab.language} size={13} />
-              <span className="truncate max-w-[150px]">{tab.name}</span>
+              <span className="inline-flex items-center justify-center shrink-0">
+                <FileTypeIcon fileName={displayName} extension={tab.language} size={13} />
+              </span>
+              <span className="truncate max-w-[160px] leading-none">{displayName}</span>
               {tab.isDirty && (
                 <span
                   className="size-1.5 rounded-full bg-zv-muted shrink-0"
@@ -363,7 +367,7 @@ export const ZavorthStudioPane: React.FC = () => {
                     e.stopPropagation();
                     closeStudioTab(tab.id);
                   }}
-                  className={`p-0.5 rounded-full hover:bg-zv-hover text-zv-muted hover:text-zv-primary transition-opacity cursor-pointer ${
+                  className={`size-4 inline-flex items-center justify-center rounded-full hover:bg-zv-hover text-zv-muted hover:text-zv-primary transition-opacity cursor-pointer ${
                     isActive ? 'opacity-70 hover:opacity-100' : 'opacity-0 group-hover:opacity-100'
                   }`}
                   title={t('workspace.files.closeTab')}

@@ -25,7 +25,6 @@ import {
   shouldConvertPasteToAttachment,
 } from '../../../core/composer/smartPasteAttachment';
 import { $composerAttachmentInjection } from '../../../core/workspace/surfaceNavigationStore';
-import { $ambientSurfaceIndicator } from '../../../core/workspace/ambientPanelContext';
 import {
   getActiveSession,
   selectedModelStore,
@@ -402,7 +401,6 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   );
   const dragDepthRef = useRef(0);
   const injectedAttachment = useStore($composerAttachmentInjection);
-  const ambientIndicator = useStore($ambientSurfaceIndicator);
   const lastAttachmentNonceRef = useRef(0);
 
   useEffect(() => {
@@ -826,8 +824,6 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
       }).then(({ attachment, rawText, lineCount }) => {
         rawPasteMetaRef.current.set(attachment.id, { rawText, lineCount });
         setAttachments((prev) => [...prev, attachment]);
-        const kbSize = Math.max(1, Math.round(rawText.length / 1024));
-        toast.info(t('composer.paste.largeConverted', { size: `${kbSize} KB` }));
       });
     }
   };
@@ -997,8 +993,6 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
       }).then(({ attachment, rawText, lineCount }) => {
         rawPasteMetaRef.current.set(attachment.id, { rawText, lineCount });
         setAttachments((prev) => [...prev, attachment]);
-        const kbSize = Math.max(1, Math.round(rawText.length / 1024));
-        toast.info(t('composer.paste.largeConverted', { size: `${kbSize} KB` }));
       });
       return;
     }
@@ -1182,13 +1176,21 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
       {isDragOver && (
         <div
           data-testid="composer-drop-overlay"
-          className="absolute inset-x-4 inset-y-0 z-50 flex flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-zv-accent/70 bg-zv-overlay/90 backdrop-blur-md pointer-events-none shadow-zv-xl animate-in fade-in zoom-in-95 duration-150"
+          className="absolute inset-0 z-50 flex items-center justify-center bg-zv-canvas/70 backdrop-blur-md pointer-events-none animate-in fade-in duration-150"
         >
-          <div className="size-9 rounded-xl bg-zv-accent-soft text-zv-accent flex items-center justify-center border border-zv-line-accent/40">
-            <IconUpload size={18} stroke={1.7} />
+          <div className="flex items-center gap-3 px-4 py-2.5 rounded-2xl bg-zv-overlay/95 border border-zv-line-accent/50 shadow-zv-xl animate-in zoom-in-95 duration-200">
+            <div className="size-8 rounded-xl bg-zv-accent-soft text-zv-accent flex items-center justify-center border border-zv-line-accent/30 animate-pulse shrink-0">
+              <IconUpload size={16} stroke={1.8} />
+            </div>
+            <div className="flex flex-col">
+              <span className="text-[12.5px] font-medium text-zv-primary leading-tight">
+                {t('composer.dropzone.title')}
+              </span>
+              <span className="text-[10.5px] text-zv-muted leading-tight mt-0.5">
+                {t('composer.dropzone.hint')}
+              </span>
+            </div>
           </div>
-          <span className="text-[13px] font-medium text-zv-primary">{t('composer.dropzone.title')}</span>
-          <span className="text-[11px] text-zv-muted">{t('composer.dropzone.hint')}</span>
         </div>
       )}
       <input
@@ -1356,31 +1358,19 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
 
                   {attachments.length > 0 && (
                     <div
-                      className="flex items-stretch gap-2 overflow-x-auto pb-0.5 scrollbar-none"
+                      className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none"
                       data-testid="composer-attachment-tray"
                     >
                       {attachments.map((att) => {
                         const previewSrc = att.dataUrl ?? att.url;
-                        const kbSize =
-                          typeof att.sizeBytes === 'number'
-                            ? Math.max(1, Math.round(att.sizeBytes / 1024))
-                            : null;
                         const pasteMeta = rawPasteMetaRef.current.get(att.id);
                         const isWebPageContext = att.kind === 'file' && Boolean(att.url);
-                        const hostLabel = (() => {
-                          if (!att.url) return null;
-                          try {
-                            return new URL(att.url).hostname.replace(/^www\./, '');
-                          } catch {
-                            return null;
-                          }
-                        })();
                         const extBadge = (() => {
                           if (isWebPageContext) return 'WEB';
-                          const match = att.name.match(/\.([a-zA-Z0-9]{1,5})$/);
+                          const match = att.name.match(/\.([a-zA-Z0-9]{1,4})$/);
                           if (match?.[1]) return match[1].toUpperCase();
-                          if (att.kind === 'audio') return 'AUDIO';
-                          if (att.kind === 'video') return 'VIDEO';
+                          if (att.kind === 'audio') return 'AUD';
+                          if (att.kind === 'video') return 'VID';
                           return 'DOC';
                         })();
 
@@ -1389,7 +1379,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                             <div
                               key={att.id}
                               data-testid="composer-attachment-item"
-                              className="relative group size-[54px] rounded-xl overflow-hidden border border-zv-line bg-zv-canvas shrink-0"
+                              className="relative group size-8 rounded-lg overflow-hidden border border-zv-line bg-zv-canvas shrink-0"
                             >
                               <img
                                 src={previewSrc}
@@ -1404,9 +1394,9 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                                 }}
                                 title={t('composer.removeAttachment')}
                                 aria-label={t('composer.removeAttachment')}
-                                className="absolute top-1 right-1 size-4 rounded-full bg-zv-canvas/85 border border-zv-line text-zv-secondary hover:text-zv-primary flex items-center justify-center opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer"
+                                className="absolute inset-0 bg-zv-canvas/75 text-zv-primary flex items-center justify-center opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer"
                               >
-                                <IconX size={10} />
+                                <IconX size={12} />
                               </button>
                             </div>
                           );
@@ -1416,66 +1406,54 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                           <div
                             key={att.id}
                             data-testid="composer-attachment-item"
-                            className="relative group h-[54px] min-w-[168px] max-w-[232px] px-2.5 rounded-xl bg-zv-canvas/85 border border-zv-line hover:border-zv-line-strong transition-colors flex items-center gap-2.5 shrink-0"
+                            className="group h-8 max-w-[205px] px-2 rounded-lg bg-zv-canvas/85 border border-zv-line/80 hover:border-zv-line-strong transition-colors inline-flex items-center gap-1.5 shrink-0"
                           >
-                            <div
-                              className={`size-9 rounded-lg flex items-center justify-center shrink-0 border ${
-                                isWebPageContext
-                                  ? 'bg-zv-accent-soft text-zv-accent border-zv-line-accent/30'
-                                  : 'bg-zv-raised text-zv-secondary border-zv-line/70'
-                              }`}
-                            >
-                              {isWebPageContext ? (
-                                <IconWorld size={17} stroke={1.6} />
-                              ) : (
-                                <IconFileText size={17} stroke={1.6} />
-                              )}
-                            </div>
+                            {isWebPageContext ? (
+                              <IconWorld size={13.5} stroke={1.6} className="text-zv-accent shrink-0" />
+                            ) : (
+                              <IconFileText size={13.5} stroke={1.6} className="text-zv-muted shrink-0" />
+                            )}
 
-                            <div className="flex flex-col min-w-0 flex-1 pr-3">
-                              <span className="truncate text-[12.5px] font-medium text-zv-primary leading-snug">
-                                {att.name}
-                              </span>
-                              <span className="truncate text-[10.5px] text-zv-muted font-mono leading-tight mt-0.5">
-                                {isWebPageContext && hostLabel
-                                  ? `${extBadge} · ${hostLabel}`
-                                  : `${extBadge}${pasteMeta ? ` · ${pasteMeta.lineCount}L` : ''}${kbSize !== null ? ` · ${kbSize} KB` : ''}`}
-                              </span>
-                            </div>
+                            <span className="truncate text-[12px] font-medium text-zv-primary leading-none">
+                              {att.name}
+                            </span>
 
-                            <div className="absolute top-1 right-1 flex items-center gap-0.5 opacity-80 group-hover:opacity-100 transition-opacity">
-                              {pasteMeta && (
-                                <button
-                                  type="button"
-                                  data-testid="composer-attachment-inline-btn"
-                                  onClick={() => {
-                                    setPrompt((prev) =>
-                                      prev.trim().length > 0 ? `${prev}\n\n${pasteMeta.rawText}` : pasteMeta.rawText,
-                                    );
-                                    rawPasteMetaRef.current.delete(att.id);
-                                    setAttachments((prev) => prev.filter((item) => item.id !== att.id));
-                                    requestAnimationFrame(() => textareaRef.current?.focus());
-                                  }}
-                                  title={t('composer.pasteAsText')}
-                                  aria-label={t('composer.pasteAsText')}
-                                  className="size-4.5 rounded-full bg-zv-raised border border-zv-line text-zv-muted hover:text-zv-primary flex items-center justify-center cursor-pointer transition-colors"
-                                >
-                                  <IconArrowBackUp size={10} />
-                                </button>
-                              )}
+                            <span className="text-[9.5px] font-mono text-zv-muted uppercase shrink-0">
+                              {extBadge}
+                            </span>
+
+                            {pasteMeta && (
                               <button
                                 type="button"
+                                data-testid="composer-attachment-inline-btn"
                                 onClick={() => {
+                                  setPrompt((prev) =>
+                                    prev.trim().length > 0 ? `${prev}\n\n${pasteMeta.rawText}` : pasteMeta.rawText,
+                                  );
                                   rawPasteMetaRef.current.delete(att.id);
                                   setAttachments((prev) => prev.filter((item) => item.id !== att.id));
+                                  requestAnimationFrame(() => textareaRef.current?.focus());
                                 }}
-                                title={t('composer.removeAttachment')}
-                                aria-label={t('composer.removeAttachment')}
-                                className="size-4.5 rounded-full bg-zv-raised border border-zv-line text-zv-muted hover:text-zv-primary flex items-center justify-center cursor-pointer transition-colors"
+                                title={t('composer.pasteAsText')}
+                                aria-label={t('composer.pasteAsText')}
+                                className="p-0.5 rounded text-zv-muted hover:text-zv-primary transition-colors cursor-pointer shrink-0"
                               >
-                                <IconX size={10} />
+                                <IconArrowBackUp size={11} />
                               </button>
-                            </div>
+                            )}
+
+                            <button
+                              type="button"
+                              onClick={() => {
+                                rawPasteMetaRef.current.delete(att.id);
+                                setAttachments((prev) => prev.filter((item) => item.id !== att.id));
+                              }}
+                              title={t('composer.removeAttachment')}
+                              aria-label={t('composer.removeAttachment')}
+                              className="p-0.5 rounded text-zv-muted hover:text-zv-primary transition-colors cursor-pointer shrink-0"
+                            >
+                              <IconX size={11} />
+                            </button>
                           </div>
                         );
                       })}
@@ -1630,12 +1608,12 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
               )}
             </div>
 
-            {/* Single Simplified Controls Row DIRECTLY BELOW the composer box */}
-            <div className="px-1.5 pt-1.5 flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-zv-muted select-none">
+            {/* Single Simplified Controls Row DIRECTLY BELOW the composer box — stays single-line & centered at any width */}
+            <div className="px-1 pt-1.5 flex items-center justify-between gap-1.5 flex-nowrap min-w-0 text-[11px] text-zv-muted select-none">
               {/* Left Controls: Workspace, Mode, Model, Effort */}
-              <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+              <div className="flex items-center gap-0.5 min-w-0 overflow-hidden">
                 {!isBotSession && activeWorkspace && (
-                  <div className="relative shrink-0" ref={workspaceMenuRef}>
+                  <div className="relative min-w-0 shrink" ref={workspaceMenuRef}>
                     <button
                       type="button"
                       onClick={() => {
@@ -1643,11 +1621,11 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                         closeAllPopovers();
                         setIsWorkspaceMenuOpen(nextState);
                       }}
-                      className="flex items-center gap-1.5 text-[11.5px] text-zv-secondary hover:text-zv-primary py-0.5 px-2 rounded-md hover:bg-zv-hover transition-colors cursor-pointer select-none whitespace-nowrap shrink-0"
+                      className="flex items-center gap-1 text-[11px] text-zv-secondary hover:text-zv-primary py-0.5 px-1.5 rounded-md hover:bg-zv-hover transition-colors cursor-pointer select-none whitespace-nowrap max-w-full"
                       title={`${t('composer.projectHint')}: ${workspaceLabel}`}
                     >
                       <IconFolder size={12} stroke={1.4} className="text-zv-muted shrink-0" />
-                      <span className="font-medium truncate max-w-[130px]">{workspaceLabel}</span>
+                      <span className="font-medium truncate max-w-[110px]">{workspaceLabel}</span>
                       <IconChevronDown size={10} stroke={1.5} className="text-zv-muted shrink-0" />
                     </button>
 
@@ -1706,7 +1684,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                   </div>
                 )}
 
-                <div className="relative shrink-0" ref={permissionRef}>
+                <div className="relative min-w-0 shrink" ref={permissionRef}>
                   <button
                     type="button"
                     onClick={() => {
@@ -1714,11 +1692,11 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                       closeAllPopovers();
                       setIsPermissionOpen(nextState);
                     }}
-                    className="flex items-center gap-1.5 text-[11.5px] font-medium text-zv-secondary hover:text-zv-primary px-2 py-0.5 rounded-md hover:bg-zv-hover transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                    className="flex items-center gap-1 text-[11px] font-medium text-zv-secondary hover:text-zv-primary px-1.5 py-0.5 rounded-md hover:bg-zv-hover transition-colors cursor-pointer whitespace-nowrap max-w-full"
                     title={`${t('composer.permissionHint')} (${mode})`}
                   >
                     <IconLockCheck size={12} stroke={1.5} className="text-zv-muted shrink-0" />
-                    <span>{formatCompactModeLabel(mode, t)}</span>
+                    <span className="truncate max-w-[96px]">{formatCompactModeLabel(mode, t)}</span>
                     <IconChevronDown size={10} stroke={1.5} className="text-zv-muted shrink-0" />
                   </button>
 
@@ -1735,7 +1713,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                   )}
                 </div>
 
-                <div className="relative shrink-0" ref={modelRef}>
+                <div className="relative min-w-0 shrink" ref={modelRef}>
                   <button
                     type="button"
                     onClick={() => {
@@ -1743,7 +1721,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                       closeAllPopovers();
                       setIsModelOpen(nextState);
                     }}
-                    className="flex items-center gap-1.5 text-[11.5px] font-medium text-zv-secondary hover:text-zv-primary px-2 py-0.5 rounded-md hover:bg-zv-hover transition-colors cursor-pointer shrink-0"
+                    className="flex items-center gap-1 text-[11px] font-medium text-zv-secondary hover:text-zv-primary px-1.5 py-0.5 rounded-md hover:bg-zv-hover transition-colors cursor-pointer max-w-full"
                     title={t('composer.modelHint')}
                   >
                     {selectedModel.id.toLowerCase() === 'auto' ? (
@@ -1824,18 +1802,8 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                 )}
               </div>
 
-              {/* Right subtle readout: Live Side-Panel Context · Turns · (tok/s) · Context % */}
-              <div className="flex items-center gap-2.5 text-[11px] font-mono text-zv-muted/70 tabular-nums shrink-0 ml-auto">
-                {ambientIndicator && (
-                  <span
-                    data-testid="composer-ambient-context-pill"
-                    title={`${ambientIndicator.surfaceKind}: ${ambientIndicator.title}${ambientIndicator.uri ? ` (${ambientIndicator.uri})` : ''}`}
-                    className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-zv-raised/70 border border-zv-line/70 font-sans text-[10.5px] text-zv-secondary max-w-[170px]"
-                  >
-                    <span className="size-1.5 rounded-full bg-zv-success-solid shrink-0" aria-hidden="true" />
-                    <span className="truncate">{ambientIndicator.title}</span>
-                  </span>
-                )}
+              {/* Right subtle readout: Turns · (tok/s) · Context % */}
+              <div className="flex items-center gap-2 text-[10.5px] font-mono text-zv-muted/70 tabular-nums shrink-0 ml-auto whitespace-nowrap">
                 <span>
                   {turnsCount === 1
                     ? t('common.turnsSingle', { count: turnsCount })
