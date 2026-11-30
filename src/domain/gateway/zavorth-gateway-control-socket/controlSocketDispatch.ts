@@ -21,6 +21,7 @@ import type {
   GatewayRoomRoutingPolicy,
 } from '../application/GatewayRoomRoutingService.js';
 import path from 'node:path';
+import { envEntry } from '@zavorth/config/processEnvironment.js';
 import { handleCronManage } from './controlSocketCronManage.js';
 import { GatewayMcpControlHandler } from './controlSocketMcpManage.js';
 import { GatewayOAuthControlHandler } from './controlSocketOAuthManage.js';
@@ -1628,7 +1629,7 @@ const defaultGatewayApprovalServices = new WeakMap<
 
 function resolveConversationStore(): SqliteGatewayConversationStore {
   if (!defaultGatewayConversationStore) {
-    const dbPath = process.env.ZAVORTH_GATEWAY_CONVERSATIONS_DB?.trim()
+    const dbPath = envEntry('ZAVORTH_GATEWAY_CONVERSATIONS_DB')?.trim()
       || path.join(process.cwd(), 'data', 'runtime', 'gateway-conversations.sqlite');
     defaultGatewayConversationStore = new SqliteGatewayConversationStore(dbPath);
   }
