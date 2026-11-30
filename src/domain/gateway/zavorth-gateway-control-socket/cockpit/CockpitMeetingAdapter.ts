@@ -217,7 +217,7 @@ export class CockpitMeetingAdapter {
     readonly mode: MeetingBotMode;
   }): Promise<CockpitAdapterResult<{ readonly ok: true; readonly session: MeetingBotSession; readonly reused?: boolean }>> {
     const urlCheck = validateMeetingUrl(params.meetingUrl);
-    if (!urlCheck.ok) {
+    if ('message' in urlCheck) {
       return { ok: false, code: 'ssrf_blocked', message: urlCheck.message };
     }
 
