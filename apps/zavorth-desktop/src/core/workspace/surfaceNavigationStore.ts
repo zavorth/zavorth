@@ -3,6 +3,7 @@ import { atom } from 'nanostores';
 import type { ChatAttachment, MediaLightboxItem, ParsedCitation } from '@zavorth/ui/features/chat';
 import { desktopBridge } from '@/core/bridge/DesktopBridge';
 import { openRightPaneTab } from '@/core/workspace/workspaceLayoutStorage';
+import { openFileInStudio } from '@/core/studio/StudioStore';
 
 /**
  * Target URL currently requested by chat links, Prism widgets, or Lightbox source buttons
@@ -92,10 +93,25 @@ export async function openUrlExternally(rawUrl: string): Promise<boolean> {
 export function openFileInSidePanel(filePath: string): boolean {
   const trimmed = String(filePath ?? '').trim();
   if (!trimmed) return false;
-  $pendingOpenFilePath.set(trimmed);
-  openRightPaneTab('files');
+
+  const cleanPath = trimmed.replace(/#L\d+(?:-L?\d+)?$/i, '').trim();
+  $pendingOpenFilePath.set(cleanPath);
+  openFileInStudio(cleanPath);
+  openRightPaneTab('studio');
+
+  void desktopBridge
+    .workspaceReadFile(cleanPath)
+    .then((content) => {
+      if (typeof content === 'string') {
+        openFileInStudio(cleanPath, content, undefined, undefined, undefined, content);
+      }
+    })
+    .catch(() => {
+      // Keep Studio tab open even if file cannot be read over IPC (e.g. web preview).
+    });
+
   if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('zavorth:open-file', { detail: { filePath: trimmed } }));
+    window.dispatchEvent(new CustomEvent('zavorth:open-file', { detail: { filePath: cleanPath } }));
   }
   return true;
 }

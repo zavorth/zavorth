@@ -742,20 +742,151 @@ interface InlineImageWithActionsProps {
   readonly resolveFaviconUrl?: ((url: string) => Promise<string | null>) | undefined;
 }
 
-function inferLocalFilePath(url: string): string | undefined {
+interface ParsedLocalFileRef {
+  readonly filePath: string;
+  readonly lineRange?: string;
+}
+
+export function parseLocalFileReference(url: string): ParsedLocalFileRef | undefined {
   const trimmed = url.trim();
   if (!trimmed) return undefined;
   const lower = trimmed.toLowerCase();
   if (
     lower.startsWith('http://') ||
     lower.startsWith('https://') ||
+    lower.startsWith('mailto:') ||
     lower.startsWith('data:') ||
     lower.startsWith('blob:')
   ) {
     return undefined;
   }
-  return trimmed.startsWith('file://') ? trimmed.slice(7) : trimmed;
+
+  let body = trimmed.startsWith('file://') ? trimmed.slice(7) : trimmed;
+  let lineRange: string | undefined;
+  const hashIdx = body.indexOf('#');
+  if (hashIdx >= 0) {
+    const hash = body.slice(hashIdx + 1).trim();
+    if (/^L\d+(?:-L?\d+)?$/i.test(hash)) {
+      lineRange = hash;
+    }
+    body = body.slice(0, hashIdx);
+  }
+
+  try {
+    body = decodeURIComponent(body);
+  } catch {
+    // Keep raw path if percent-encoding is malformed.
+  }
+
+  // Normalize Windows file:///C:/... -> C:/...
+  if (/^\/[a-zA-Z]:[\\/]/.test(body)) {
+    body = body.slice(1);
+  }
+
+  if (!body.trim()) return undefined;
+  return {
+    filePath: body.trim(),
+    ...(lineRange ? { lineRange } : {}),
+  };
 }
+
+function inferLocalFilePath(url: string): string | undefined {
+  return parseLocalFileReference(url)?.filePath;
+}
+
+interface InlineFileBadgeSpec {
+  readonly tag: string;
+  readonly toneClass: string;
+}
+
+function resolveInlineFileBadge(filePathOrLabel: string): InlineFileBadgeSpec {
+  const clean = filePathOrLabel.split(/[?#]/)[0] ?? filePathOrLabel;
+  const ext = (clean.split('.').pop() || '').toLowerCase();
+  switch (ext) {
+    case 'ts':
+      return { tag: 'TS', toneClass: 'bg-zv-accent-soft text-zv-accent border-zv-line-accent/35' };
+    case 'tsx':
+      return { tag: 'TSX', toneClass: 'bg-zv-accent-soft text-zv-accent border-zv-line-accent/35' };
+    case 'js':
+    case 'mjs':
+    case 'cjs':
+      return { tag: 'JS', toneClass: 'bg-zv-warning-soft text-zv-warning border-zv-line-warning/35' };
+    case 'jsx':
+      return { tag: 'JSX', toneClass: 'bg-zv-warning-soft text-zv-warning border-zv-line-warning/35' };
+    case 'py':
+      return { tag: 'PY', toneClass: 'bg-zv-warning-soft text-zv-warning border-zv-line-warning/35' };
+    case 'rs':
+      return { tag: 'RS', toneClass: 'bg-zv-danger-soft text-zv-danger border-zv-line-danger/35' };
+    case 'json':
+    case 'yaml':
+    case 'yml':
+    case 'toml':
+      return { tag: ext.toUpperCase(), toneClass: 'bg-zv-warning-soft text-zv-warning border-zv-line-warning/35' };
+    case 'md':
+    case 'mdx':
+      return { tag: 'MD', toneClass: 'bg-zv-raised text-zv-secondary border-zv-line' };
+    case 'pdf':
+      return { tag: 'PDF', toneClass: 'bg-zv-danger-soft text-zv-danger border-zv-line-danger/35' };
+    case 'docx':
+    case 'doc':
+    case 'odt':
+    case 'rtf':
+      return { tag: ext.toUpperCase().slice(0, 4), toneClass: 'bg-zv-accent-soft text-zv-accent border-zv-line-accent/35' };
+    case 'pptx':
+    case 'ppt':
+    case 'odp':
+      return { tag: ext.toUpperCase().slice(0, 4), toneClass: 'bg-zv-warning-soft text-zv-warning border-zv-line-warning/35' };
+    case 'xlsx':
+    case 'xls':
+    case 'ods':
+    case 'csv':
+    case 'tsv':
+      return { tag: ext.toUpperCase().slice(0, 4), toneClass: 'bg-zv-success-soft text-zv-success border-zv-line-success/35' };
+    case 'png':
+    case 'jpg':
+    case 'jpeg':
+    case 'webp':
+    case 'gif':
+    case 'svg':
+      return { tag: 'IMG', toneClass: 'bg-zv-violet-soft text-zv-violet border-zv-line-violet/35' };
+    case 'html':
+    case 'htm':
+    case 'css':
+      return { tag: ext.toUpperCase(), toneClass: 'bg-zv-accent-soft text-zv-accent border-zv-line-accent/35' };
+    default:
+      return { tag: 'FILE', toneClass: 'bg-zv-raised text-zv-muted border-zv-line' };
+  }
+}
+
+const InlineFileLinkChip: React.FC<{
+  readonly label: string;
+  readonly filePath: string;
+  readonly lineRange?: string | undefined;
+  readonly onOpenInFiles?: ((filePath: string) => void) | undefined;
+}> = ({ label, filePath, lineRange, onOpenInFiles }) => {
+  const badge = resolveInlineFileBadge(filePath || label);
+  const fullTarget = lineRange ? `${filePath}#${lineRange}` : filePath;
+
+  return (
+    <button
+      type="button"
+      data-testid="inline-file-link"
+      onClick={() => onOpenInFiles?.(filePath)}
+      title={fullTarget}
+      className="inline-flex items-center gap-1 align-baseline px-1.5 py-0.5 mx-0.5 rounded-md bg-zv-raised/60 hover:bg-zv-accent-soft/60 border border-zv-line/60 hover:border-zv-line-accent/40 text-zv-accent transition-colors cursor-pointer leading-snug"
+    >
+      <span
+        className={`px-1 py-0.25 rounded text-[9px] font-mono font-bold leading-none border shrink-0 ${badge.toneClass}`}
+      >
+        {badge.tag}
+      </span>
+      <span className="font-medium hover:underline underline-offset-2">{label}</span>
+      {lineRange && (
+        <span className="text-[10px] font-mono text-zv-muted leading-none">{lineRange}</span>
+      )}
+    </button>
+  );
+};
 
 const InlineImageWithActions: React.FC<InlineImageWithActionsProps> = ({
   src,
@@ -1230,17 +1361,16 @@ function renderInlineContent(
             />,
           );
         } else {
-          const localPath = inferLocalFilePath(url);
-          if (localPath && ctx.onOpenInFiles) {
+          const parsedFile = parseLocalFileReference(url);
+          if (parsedFile && ctx.onOpenInFiles) {
             elements.push(
-              <button
+              <InlineFileLinkChip
                 key={`${baseKey}-filelink-${keyIndex++}`}
-                type="button"
-                onClick={() => ctx.onOpenInFiles!(localPath)}
-                className="text-zv-accent hover:underline underline-offset-2 cursor-pointer"
-              >
-                {label}
-              </button>,
+                label={label}
+                filePath={parsedFile.filePath}
+                lineRange={parsedFile.lineRange}
+                onOpenInFiles={ctx.onOpenInFiles}
+              />,
             );
           } else {
             elements.push(
