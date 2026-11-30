@@ -26,7 +26,10 @@ export default defineConfig({
     pool: 'threads',
     // Suites that restart the sqlite conversation store take 8-24s per
     // scenario on a loaded machine; vitest's 5s default fails them with
-    // plain timeouts. 30s still catches hangs.
+    // plain timeouts. The same load makes afterEach cleanup (close the
+    // repository, remove temporary directories) exceed the 10s hook
+    // default even when the test body finished. 30s still catches hangs.
     testTimeout: 30_000,
+    hookTimeout: 30_000,
   },
 });
