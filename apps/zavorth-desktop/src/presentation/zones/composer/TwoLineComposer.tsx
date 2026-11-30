@@ -595,6 +595,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const [refNotFound, setRefNotFound] = useState(false);
 
   const refResolverPort = useMemo<ReferenceResolverPort>(() => {
+    const workspacePath = activeWorkspace?.path;
     const flattenFiles = (nodes: readonly FileTreeNode[], acc: ReferenceCandidate[] = []): ReferenceCandidate[] => {
       for (const n of nodes) {
         if (!n.isDirectory) {
@@ -614,9 +615,10 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
 
     return {
       async searchFiles(q: string) {
+        if (!workspacePath) return [];
         try {
           const nodes = await desktopBridge.sendIpc<readonly FileTreeNode[]>(IPC_CHANNELS.WORKSPACE_READ_TREE, {
-            workspacePath: activeWorkspace.path,
+            workspacePath,
             maxDepth: 2,
           });
           const all = Array.isArray(nodes) ? flattenFiles(nodes) : [];
@@ -626,9 +628,10 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         }
       },
       async searchPaths(q: string) {
+        if (!workspacePath) return [];
         try {
           const nodes = await desktopBridge.sendIpc<readonly FileTreeNode[]>(IPC_CHANNELS.WORKSPACE_READ_TREE, {
-            workspacePath: activeWorkspace.path,
+            workspacePath,
             maxDepth: 2,
           });
           const dirs = Array.isArray(nodes)
@@ -677,7 +680,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         }
       },
     };
-  }, [activeWorkspace.path]);
+  }, [activeWorkspace?.path]);
 
   useEffect(() => {
     if (!activeRefToken) {
@@ -813,8 +816,8 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         {!isGroupSession && isModelOpen && (
           <div ref={modelRef}>
             <ModelSelectorPopover
-              currentModelId={selectedModel.id}
-              currentEffort={effort}
+              currentModelId={selectedModel?.id ?? ''}
+              currentEffort={effort ?? ''}
               onSelectModel={(m) => {
                 void updateSelectedModel(m);
               }}
@@ -830,7 +833,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         {!isGroupSession && isPermissionOpen && (
           <div ref={permissionRef}>
             <PermissionPopover
-              currentMode={mode}
+              currentMode={mode ?? ''}
               onSelectMode={(m) => {
                 void updatePermissionMode(m);
               }}
@@ -1081,7 +1084,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
             className="flex items-center gap-1 text-[11.5px] font-medium text-zv-muted hover:text-zv-primary px-1 py-0.5 rounded transition-colors cursor-pointer"
             title={t('composer.permissionHint')}
           >
-            <span>{mode}</span>
+            <span>{mode ?? t('common.unknown')}</span>
             <IconChevronDown size={10} className="text-zv-disabled" />
           </button>
 
@@ -1110,7 +1113,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
               className="flex items-center gap-1.5 text-[11px] font-sans font-medium text-zv-secondary hover:text-zv-primary px-1 py-0.5 rounded transition-colors cursor-pointer"
               title={t('composer.modelHint')}
             >
-              <span>{selectedModel.name}</span>
+              <span>{selectedModel?.name ?? t('common.unknown')}</span>
               <IconChevronDown size={10} className="text-zv-disabled" />
             </button>
 
@@ -1130,11 +1133,11 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                 }`}
                 title={t('effort.selector.hint')}
               >
-                <span>{effort}</span>
+                <span>{effort ?? t('common.unknown')}</span>
                 <IconChevronDown size={9} className="text-zv-muted" />
               </button>
 
-              {isEffortPanelOpen && (
+              {isEffortPanelOpen && effort !== null && (
                 <div className="absolute bottom-full right-0 mb-2 w-[340px] z-50 animate-in fade-in zoom-in-95 duration-100">
                   <EffortPanel
                     currentLevel={normalizeEffortAlias(effort)}

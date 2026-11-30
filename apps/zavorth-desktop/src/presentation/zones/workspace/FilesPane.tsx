@@ -123,8 +123,8 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio }) => {
   const [isTreeVisible, setIsTreeVisible] = useState(true);
 
   useEffect(() => {
-    loadWorkspaceFileTree(activeWorkspace.path || undefined);
-  }, [activeWorkspace.path]);
+    loadWorkspaceFileTree(activeWorkspace?.path || undefined);
+  }, [activeWorkspace?.path]);
 
   const handleCopyPath = () => {
     if (!activeFile) return;
@@ -204,7 +204,7 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio }) => {
                 <button
                   type="button"
                   data-testid="files-tree-retry"
-                  onClick={() => void loadWorkspaceFileTree(activeWorkspace.path || undefined)}
+                  onClick={() => void loadWorkspaceFileTree(activeWorkspace?.path || undefined)}
                   className="px-2.5 py-1 rounded border border-zv-line bg-zv-raised text-zv-primary hover:bg-zv-hover cursor-pointer"
                 >
                   {t('action.retry')}

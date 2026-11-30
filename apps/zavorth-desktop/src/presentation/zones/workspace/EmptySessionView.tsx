@@ -29,7 +29,9 @@ export const EmptySessionView: React.FC<EmptySessionViewProps> = ({
 
         <div className="flex flex-col gap-1.5">
           <h1 className="text-[20px] font-medium text-zv-primary tracking-tight">
-            {t('chat.empty.headline', { workspace: activeWorkspace.name })}
+            {activeWorkspace
+              ? t('chat.empty.headline', { workspace: activeWorkspace.name })
+              : t('chat.thread.emptyTitle')}
           </h1>
           <p className="text-[13px] text-zv-muted leading-normal font-normal">
             {t('chat.empty.subtitle')}

@@ -7,6 +7,7 @@ import {
   type SidebarTab,
 } from '@zavorth/ui';
 import type { WorkspaceSession, WorkspaceMessage, SubagentSession, WorkspaceProject, ToolCallExecution } from './types.js';
+import { mapProjectRecord, mapProjectRecords, normalizeWorkspacePath } from './ProjectCatalog.js';
 import type { ClientId, ConversationId, OrgId, SessionSendResult } from '@zavorth/gateway-client-core';
 import { desktopBridge } from '../bridge/DesktopBridge.js';
 import { conversationMessageId } from '../conversation/ConversationRecordFactory.js';
@@ -62,65 +63,65 @@ export interface ActiveModelConfig {
   readonly provider: string;
 }
 
-export const INITIAL_PROJECTS: readonly WorkspaceProject[] = [
-  {
-    id: 'dev-workspace',
-    name: 'DEV WORKSPACE',
-    path: 'c:\\DEV WORKSPACE',
-    createdAt: Date.now() - 86400000 * 30,
-    branch: 'main',
-    dirtyCount: 0,
-    worktrees: [
-      {
-        id: 'wt-dev-main',
-        path: 'c:\\DEV WORKSPACE',
-        branch: 'main',
-        isPrimary: true,
-      },
-    ],
-  },
-  {
-    id: 'zavorth',
-    name: 'Zavorth Monorepo',
-    path: 'C:\\DEV WORKSPACE\\Projetos\\Zavorth',
-    createdAt: Date.now() - 86400000 * 20,
-    branch: 'feature/unified-surfaces-core-ui',
-    dirtyCount: 0,
-    worktrees: [
-      {
-        id: 'wt-zv-primary',
-        path: 'C:\\DEV WORKSPACE\\Projetos\\Zavorth',
-        branch: 'feature/unified-surfaces-core-ui',
-        isPrimary: true,
-      },
-      {
-        id: 'wt-zv-agent',
-        path: 'C:\\DEV WORKSPACE\\Projetos\\Zavorth\\.worktrees\\agent-review',
-        branch: 'agent/audit-surface-unification',
-        isPrimary: false,
-        isAgentWorktree: true,
-      },
-    ],
-  },
-  {
-    id: 'quantbrasil',
-    name: 'QuantBrasil Redesign',
-    path: 'c:\\DEV WORKSPACE\\Projetos\\QuantBrasil',
-    createdAt: Date.now() - 86400000 * 14,
-    branch: 'master',
-    dirtyCount: 2,
-  },
-  {
-    id: 'app-mobile',
-    name: 'app',
-    path: 'c:\\DEV WORKSPACE\\Projetos\\Zavorth\\apps\\android',
-    createdAt: Date.now() - 86400000 * 7,
-    branch: 'develop',
-    dirtyCount: 0,
-  },
-];
+/**
+ * The projects the operator actually has.
+ *
+ * Starts empty: the list lives in `~/.zavorth/desktop-projects.json` and is
+ * read through `WORKSPACE_LIST_PROJECTS`. Until that read answers, the shell
+ * has no projects to show, which is the truth — not a reason to invent four.
+ */
+export const projectsStore = atom<readonly WorkspaceProject[]>([]);
 
-export const projectsStore = atom<readonly WorkspaceProject[]>(INITIAL_PROJECTS);
+/**
+ * Applies a project list that the host actually returned.
+ *
+ * The active workspace survives a reload when it is still listed; otherwise
+ * the first listed project becomes active; otherwise there is no active
+ * workspace. No branch of this function invents one.
+ */
+function applyProjectList(projects: readonly WorkspaceProject[]): void {
+  projectsStore.set(projects);
+
+  const current = activeWorkspaceStore.get();
+  const stillListed = current
+    ? projects.find(
+        (project) =>
+          project.id === current.id ||
+          normalizeWorkspacePath(project.path) === normalizeWorkspacePath(current.path),
+      )
+    : undefined;
+  const next = stillListed ?? projects[0] ?? null;
+
+  if (next?.id !== current?.id || next?.path !== current?.path) {
+    activeWorkspaceStore.set(next);
+  }
+}
+
+/**
+ * Reads the operator's project list from the host.
+ *
+ * A call that answers with something other than an array is not an empty list:
+ * it is no answer, and the previously loaded list stays on screen. An empty
+ * array is a real answer — the operator has no projects — and clears it.
+ */
+export async function loadProjects(): Promise<void> {
+  try {
+    const records = await desktopBridge.sendIpc<readonly ProjectRecord[]>(
+      IPC_CHANNELS.WORKSPACE_LIST_PROJECTS,
+    );
+    if (!Array.isArray(records)) return;
+
+    const projects = mapProjectRecords(records);
+    if (projects.length !== records.length) {
+      console.warn(
+        `Dropped ${records.length - projects.length} workspace project record(s) that did not name an absolute directory.`,
+      );
+    }
+    applyProjectList(projects);
+  } catch (err) {
+    console.warn('Failed to load the workspace projects:', err);
+  }
+}
 
 export const sessionsStore = atom<readonly WorkspaceSession[]>([]);
 
@@ -387,163 +388,17 @@ export function deleteSession(id: string): void {
   void desktopBridge.sessionDelete(id);
 }
 
-export const INITIAL_BOTS: readonly BotSummary[] = [
-  {
-    id: 'atlas',
-    name: 'Atlas',
-    role: 'Team lead orchestrating the launch roadmap and channels',
-    avatar: 'sparkles',
-    composition: 'swarm',
-    isolationMode: 'direct',
-    presence: 'busy',
-    modelPreference: 'Claude-3.7-Sonnet',
-    allowedTools: ['swarm_dispatch', 'delegate_task', 'synthesize_results'],
-    mandate: 'Orchestrate team delivery across parallel workstreams',
-    look: 'face',
-    shape: 'diamond',
-    color: '#f97316',
-    group: 'Launch',
-  },
-  {
-    id: 'pulse',
-    name: 'Pulse',
-    role: 'Market and social sentiment tracking on launch day',
-    avatar: 'cloud',
-    composition: 'specialist',
-    isolationMode: 'direct',
-    presence: 'active',
-    modelPreference: 'DeepSeek-V4.1-Flash',
-    allowedTools: ['search_web', 'read_doc'],
-    mandate: 'Monitor mentions of agent teams and user feedback loops',
-    look: 'face',
-    shape: 'cloud',
-    color: '#8b5cf6',
-    group: 'Launch',
-  },
-  {
-    id: 'forge',
-    name: 'Forge',
-    role: 'Full-stack implementation, pricing PR and assets',
-    avatar: 'terminal',
-    composition: 'specialist',
-    isolationMode: 'temp-worktree',
-    presence: 'active',
-    modelPreference: 'DeepSeek-V4.1-Flash',
-    allowedTools: ['write_file', 'edit_file', 'run_command'],
-    mandate: 'Ship production-ready code with clean typing and zero dead code',
-    look: 'face',
-    shape: 'squircle',
-    color: '#10b981',
-    group: 'Launch',
-  },
-  {
-    id: 'scout',
-    name: 'Scout',
-    role: 'Competitive intelligence and launch timing analysis',
-    avatar: 'globe',
-    composition: 'researcher',
-    isolationMode: 'direct',
-    presence: 'idle',
-    modelPreference: 'Gemini-2.0-Flash',
-    allowedTools: ['search_web', 'read_file'],
-    mandate: 'Survey market landscape and competitor release schedules',
-    look: 'face',
-    shape: 'crystal',
-    color: '#0ea5e9',
-    group: 'Launch',
-  },
-  {
-    id: 'sentinel',
-    name: 'Sentinel Guard',
-    role: 'Autonomous security scanner, permission boundary and risk auditor',
-    avatar: 'shield',
-    composition: 'verifier',
-    isolationMode: 'direct',
-    presence: 'active',
-    modelPreference: 'DeepSeek-V4.1-Flash',
-    allowedTools: ['security_audit', 'inspect_permissions', 'read_file'],
-    mandate: 'Enforce AGENTS.md 4-authority boundaries and verify blast radius',
-    look: 'face',
-    shape: 'hexagon',
-    color: '#f59e0b',
-    group: 'Security & Audit Pod',
-  },
-  {
-    id: 'orchestrator',
-    name: 'Swarm Orchestrator',
-    role: 'Unified cognitive director, multi-agent dispatch and synthesis loop',
-    avatar: 'sparkles',
-    composition: 'swarm',
-    isolationMode: 'direct',
-    presence: 'idle',
-    modelPreference: 'Claude-3.7-Sonnet',
-    allowedTools: ['swarm_dispatch', 'delegate_task', 'synthesize_results'],
-    mandate: 'Coordinate parallel workers and enforce verification ratchet',
-    look: 'face',
-    shape: 'circle',
-    color: '#6366f1',
-    group: 'Core Mesh Pod',
-  },
-  {
-    id: 'executor-m1',
-    name: 'Core Code Engineer',
-    role: 'Clean Architecture implementation, strict typing and DDD contracts',
-    avatar: 'terminal',
-    composition: 'specialist',
-    isolationMode: 'temp-worktree',
-    presence: 'busy',
-    modelPreference: 'DeepSeek-V4.1-Flash',
-    allowedTools: ['write_file', 'edit_file', 'run_command', 'typecheck'],
-    mandate: 'Write complete, zero-placeholder code adhering to /ub-mode',
-    look: 'face',
-    shape: 'squircle',
-    color: '#10b981',
-    group: 'Core Mesh Pod',
-  },
-  {
-    id: 'auditor-p0',
-    name: 'Quality & Test Verifier',
-    role: 'Unit & integration test generator, test runner and regression guard',
-    avatar: 'database',
-    composition: 'verifier',
-    isolationMode: 'temp-worktree',
-    presence: 'idle',
-    modelPreference: 'Gemini-2.0-Flash',
-    allowedTools: ['vitest_runner', 'read_file', 'lint_check'],
-    mandate: 'Guarantee 100% test passing gates prior to milestone sign-off',
-    look: 'face',
-    shape: 'squircle',
-    color: '#06b6d4',
-    group: 'Delivery & QA Pod',
-  },
-  {
-    id: 'explorer-mesh',
-    name: 'Sovereign Explorer',
-    role: 'Repository and web asset scout, documentation miner and indexer',
-    avatar: 'globe',
-    composition: 'researcher',
-    isolationMode: 'direct',
-    presence: 'idle',
-    modelPreference: 'Gemini-2.0-Flash',
-    allowedTools: ['search_web', 'read_doc', 'index_symbols'],
-    mandate: 'Explore codebase topologies and summarize architectural blueprints',
-    look: 'face',
-    shape: 'crystal',
-    color: '#0ea5e9',
-    group: 'Core Mesh Pod',
-  },
-];
-
-// Legacy bots store (fallback when FEAT_REAL_BOTS is disabled)
-export const legacyBotsStore = atom<readonly BotSummary[]>(INITIAL_BOTS);
+// The local agent list. It starts empty and only grows from an explicit
+// operator action; the gateway list is what the shell renders by default.
+export const legacyBotsStore = atom<readonly BotSummary[]>([]);
 
 // Unified bots store — gateway data when FEAT_REAL_BOTS is enabled (real bots
-// or an honest empty list, never the seeds), local data otherwise.
+// or an honest empty list), local data otherwise.
 export const botsStore = computed([legacyBotsStore, gatewayBotsStore], (legacy: readonly BotSummary[], gateway: readonly BotSummary[]): readonly BotSummary[] => {
   if (isFeatureEnabled('FEAT_REAL_BOTS')) {
     return gateway;
   }
-  return legacy ?? INITIAL_BOTS;
+  return legacy;
 });
 
 export const activeSidebarTabStore = atom<SidebarTab>('sessions');
@@ -574,7 +429,7 @@ export function ensureBotSession(botId: string): string {
   const existing = botSessionsStore.get().find((session) => session.botId === botId);
   if (existing) return existing.id;
 
-  const botList = botsStore.get() ?? INITIAL_BOTS;
+  const botList = botsStore.get();
   const bot = botList.find((entry) => entry.id === botId);
   if (!bot) throw new Error(`Unknown agent: ${botId}`);
 
@@ -631,36 +486,20 @@ export function openBotCreator(): void {
   openSurface('bots');
 }
 
-/** Synchronizes the active composer model with the bot's configured model preference */
-export function syncModelForBot(bot: BotSummary): void {
-  if (!bot.modelPreference) return;
-  const pref = bot.modelPreference;
-  let provider = 'Anthropic';
-  const lower = pref.toLowerCase();
-  if (lower.includes('deepseek')) provider = 'DeepSeek';
-  else if (lower.includes('gemini')) provider = 'Google';
-  else if (lower.includes('gpt')) provider = 'OpenAI';
-  else if (lower.includes('claude')) provider = 'Anthropic';
-
-  selectedModelStore.set({
-    id: lower.replace(/[^a-z0-9]+/g, '-'),
-    name: pref,
-    provider,
-  });
-}
-
-/** Opens the conversation with an agent and brings it to the foreground. */
+/**
+ * Opens the conversation with an agent and brings it to the foreground.
+ *
+ * The agent's model preference travels with the dispatch, where the gateway
+ * resolves it against its catalogue. It is not written into the composer's
+ * selection: a free-text preference is not a model id, and guessing one from
+ * its name would put a model the operator never chose on screen.
+ */
 export function spawnBotSession(botId: string): string {
   selectedBotIdStore.set(botId);
   const sessionId = ensureBotSession(botId);
   // A direct agent conversation is not a room. Leave no room context behind.
   closeChatSession();
   activeSessionIdStore.set(sessionId);
-  const botList = botsStore.get() ?? INITIAL_BOTS;
-  const bot = botList.find((b) => b.id === botId);
-  if (bot) {
-    syncModelForBot(bot);
-  }
   return sessionId;
 }
 
@@ -668,37 +507,7 @@ export function spawnBotSession(botId: string): string {
 // MULTI-AGENT GROUPS & CHANNELS (Real Collaborative Pods)
 // =============================================================================
 
-export const INITIAL_BOT_GROUPS: readonly BotGroupSummary[] = [
-  {
-    id: 'launch-team',
-    title: 'Launch Team',
-    memberIds: ['atlas', 'pulse', 'scout', 'forge'],
-    leaderId: 'atlas',
-    sessionId: 'bot-group-launch-team',
-    description: 'Coordinating research, signals and shipping',
-    isPinned: true,
-  },
-  {
-    id: 'core-mesh',
-    title: 'Core Mesh Pod',
-    memberIds: ['orchestrator', 'code-engineer', 'explorer'],
-    leaderId: 'orchestrator',
-    sessionId: 'bot-group-core-mesh',
-    description: 'Autonomous core architecture & code delivery',
-    isPinned: false,
-  },
-  {
-    id: 'security-audit',
-    title: 'Security & Audit Pod',
-    memberIds: ['sentinel'],
-    leaderId: 'sentinel',
-    sessionId: 'bot-group-security-audit',
-    description: 'Boundary inspection and compliance scanning',
-    isPinned: false,
-  },
-];
-
-export const localGroupsStore = atom<readonly BotGroupSummary[]>(INITIAL_BOT_GROUPS);
+export const localGroupsStore = atom<readonly BotGroupSummary[]>([]);
 
 // Unified groups store — gateway session groups when FEAT_REAL_BOTS is
 // enabled (real groups or an honest empty list), local data otherwise.
@@ -709,7 +518,7 @@ export const botGroupsStore = computed([localGroupsStore, gatewayGroupsStore], (
   return local;
 });
 export const selectedGroupIdStore = atom<string | null>(null);
-export const pinnedBotIdsStore = atom<readonly string[]>(['launch-team', 'atlas']);
+export const pinnedBotIdsStore = atom<readonly string[]>([]);
 
 export function togglePinBot(id: string): void {
   const current = pinnedBotIdsStore.get();
@@ -800,7 +609,7 @@ if (typeof window !== 'undefined') {
 }
 
 export function addBotToSwarm(botId: string): void {
-  const botList = botsStore.get() ?? INITIAL_BOTS;
+  const botList = botsStore.get();
   const bot = botList.find((b) => b.id === botId);
   if (!bot) return;
 
@@ -954,40 +763,54 @@ async function createGatewaySession(title: string): Promise<string> {
   return key;
 }
 
-export async function addWorkspaceProject(name: string, projectPath: string): Promise<WorkspaceProject> {
-  const newProject: WorkspaceProject = {
-    id: `proj-${Date.now()}`,
-    name,
-    path: projectPath,
-    createdAt: Date.now(),
-  };
-
-  projectsStore.set([newProject, ...projectsStore.get()]);
-
-  // Persist to Electron backend
-  try {
-    await desktopBridge.sendIpc(IPC_CHANNELS.WORKSPACE_ADD_PROJECT, { name, path: projectPath });
-  } catch (err) {
-    console.error('Failed to persist project via IPC:', err);
+/**
+ * Adds a project through the host, then re-reads the list.
+ *
+ * The record the store holds is the record the host persisted, not a copy the
+ * renderer made up: the id the operator will see in the next run is the one the
+ * host returned now.
+ */
+export async function addWorkspaceProject(
+  name: string,
+  projectPath: string,
+): Promise<WorkspaceProject> {
+  const record = await desktopBridge.sendIpc<ProjectRecord | null>(
+    IPC_CHANNELS.WORKSPACE_ADD_PROJECT,
+    { name, path: projectPath },
+  );
+  const project = mapProjectRecord(record);
+  if (!project) {
+    throw new Error('The host did not return a usable project record.');
   }
 
-  // Create an initial session in this workspace
-  createNewSessionInWorkspace(newProject.id, newProject.name, `Initial work in ${newProject.name}`);
-  return newProject;
+  await loadProjects();
+  activeWorkspaceStore.set(project);
+
+  // Create an initial session in this workspace.
+  void createNewSessionInWorkspace(
+    project.id,
+    project.name,
+    `Initial work in ${project.name}`,
+  );
+  return project;
 }
 
 export async function deleteWorkspaceProject(id: string): Promise<void> {
-  projectsStore.set(projectsStore.get().filter((p) => p.id !== id));
-  // Keep sessions or dissociate them
-  sessionsStore.set(
-    sessionsStore.get().map((s) => (s.workspaceId === id ? { ...s, workspaceId: undefined, workspaceName: undefined } : s))
-  );
-
   try {
     await desktopBridge.sendIpc(IPC_CHANNELS.WORKSPACE_DELETE_PROJECT, { id });
   } catch (err) {
+    // A failed delete is reported, not hidden behind a local removal that the
+    // next read would undo.
     console.error('Failed to delete project via IPC:', err);
+    return;
   }
+
+  // The list is whatever the host now holds.
+  await loadProjects();
+
+  sessionsStore.set(
+    sessionsStore.get().map((s) => (s.workspaceId === id ? { ...s, workspaceId: undefined, workspaceName: undefined } : s))
+  );
 }
 
 export function copyProjectNameToClipboard(name: string): void {
@@ -1040,8 +863,17 @@ export interface TerminalRunOutput {
 }
 
 export async function executeTerminalCommand(command: string, cwd?: string): Promise<TerminalRunOutput> {
+  const targetCwd = cwd ?? activeWorkspaceStore.get()?.path;
+  if (!targetCwd) {
+    return {
+      exitCode: 1,
+      stdout: '',
+      stderr: 'No workspace is selected. Open a project before running a command.',
+      durationMs: 0,
+    };
+  }
+
   try {
-    const targetCwd = cwd || activeWorkspaceStore.get().path;
     const res = await desktopBridge.sendIpc<TerminalRunOutput>(IPC_CHANNELS.TERMINAL_EXECUTE, {
       command,
       cwd: targetCwd,
@@ -1068,23 +900,22 @@ export async function executeTerminalCommand(command: string, cwd?: string): Pro
 // The Gateway owns every value below; the desktop mirrors what it published.
 // =============================================================================
 
-export const selectedModelStore = atom<ActiveModelConfig>({
-  id: 'deepseek-v4',
-  name: 'DeepSeek-V4.1-Flash',
-  provider: 'DeepSeek',
-});
+/** The model the gateway published for the active session, when it published one. */
+export const selectedModelStore = atom<ActiveModelConfig | null>(null);
 
 /**
  * The thinking level the gateway holds for the active session.
  *
  * The value belongs to the gateway's canonical vocabulary; the composer shows
- * its own wording for it.
+ * its own wording for it. `null` means the gateway has not answered yet.
  */
-export const effortLevelStore = atom<string>('high');
+export const effortLevelStore = atom<string | null>(null);
 
-export const permissionModeStore = atom<string>('Workspace Auto');
+/** The permission mode the gateway published, when it published one. */
+export const permissionModeStore = atom<string | null>(null);
 
-export const activeWorkspaceStore = atom<WorkspaceProject>(INITIAL_PROJECTS[0]);
+/** The project the operator is working in, when one was loaded and selected. */
+export const activeWorkspaceStore = atom<WorkspaceProject | null>(null);
 
 export const groupByStore = atom<'project' | 'none'>('project');
 export const sortOrderStore = atom<'updated' | 'title'>('updated');
@@ -1118,6 +949,10 @@ export function markAllSessionsAsRead(): void {
 
 export async function initRuntimeSync(): Promise<void> {
   try {
+    // The gateway's workspace is resolved against the real list, so the list
+    // must exist before the snapshot is applied.
+    await loadProjects();
+
     const state = await desktopBridge.sendIpc<RuntimeStateSnapshotPayload>(
       IPC_CHANNELS.RUNTIME_GET_STATE,
       { sessionKey: activeSessionIdStore.get() },
@@ -1137,10 +972,22 @@ export async function initRuntimeSync(): Promise<void> {
       if (state.permissionsMode) {
         permissionModeStore.set(state.permissionsMode);
       }
-      if (state.workspace) {
-        const found = projectsStore.get().find((p) => p.id === state.workspace.id || p.path === state.workspace.path);
+      if (state.workspace?.path) {
+        const workspacePath = state.workspace.path;
+        const found = projectsStore
+          .get()
+          .find(
+            (project) =>
+              project.id === state.workspace.id ||
+              normalizeWorkspacePath(project.path) === normalizeWorkspacePath(workspacePath),
+          );
         if (found) {
           activeWorkspaceStore.set(found);
+        } else {
+          console.warn(
+            `The gateway named a workspace that is not in the project list: ${workspacePath}`,
+          );
+          activeWorkspaceStore.set(null);
         }
       }
     }
@@ -1478,17 +1325,17 @@ export async function dispatchPromptToSession(
   });
 
   const selectedModel = selectedModelStore.get();
-  const effort = effortLevelStore.get();
-  const mode = permissionModeStore.get();
+  const effort = effortLevelStore.get() ?? undefined;
+  const mode = permissionModeStore.get() ?? undefined;
   const activeWorkspace = activeWorkspaceStore.get();
 
   // If this session belongs to an agent, enforce that agent's model preference
   const allSessions = [...sessionsStore.get(), ...botSessionsStore.get()];
   const currentSession = allSessions.find((s) => s.id === sessionId);
-  let effectiveModelId = selectedModel.name || selectedModel.id;
+  let effectiveModelId = selectedModel?.name || selectedModel?.id;
 
   if (currentSession?.botId) {
-    const botList = botsStore.get() ?? INITIAL_BOTS;
+    const botList = botsStore.get();
     const bot = botList.find((b) => b.id === currentSession.botId);
     if (bot?.modelPreference) {
       effectiveModelId = bot.modelPreference;
@@ -1501,7 +1348,7 @@ export async function dispatchPromptToSession(
     modelId: effectiveModelId,
     effort,
     permissionsMode: mode,
-    workspacePath: activeWorkspace.path,
+    workspacePath: activeWorkspace?.path,
     elementContext,
   };
 

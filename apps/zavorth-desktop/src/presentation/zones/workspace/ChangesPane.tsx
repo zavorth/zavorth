@@ -128,11 +128,11 @@ export const ChangesPane: React.FC = () => {
   const [collapsedFiles, setCollapsedFiles] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
-    loadWorkspaceDiff(activeWorkspace.path || undefined);
-  }, [activeWorkspace.path]);
+    loadWorkspaceDiff(activeWorkspace?.path || undefined);
+  }, [activeWorkspace?.path]);
 
   const handleRefresh = () => {
-    loadWorkspaceDiff(activeWorkspace.path || undefined);
+    loadWorkspaceDiff(activeWorkspace?.path || undefined);
   };
 
   const allCollapsed =

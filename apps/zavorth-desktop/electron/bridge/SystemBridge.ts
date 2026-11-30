@@ -59,6 +59,7 @@ import {
   type HostRuntimePreferences,
 } from './IpcContracts.js';
 import { registerTerminalPtyBridge } from './TerminalPtyBridge.js';
+import { dropFabricatedProjectRecords } from './ProjectRecords.js';
 import {
   POOL_LIMITS_DEFAULTS,
   clampPoolLimits,
@@ -119,44 +120,57 @@ function ensureConfigDir(): void {
   }
 }
 
+/**
+ * Reads the operator's project list.
+ *
+ * The file is the list. A file that parses to an array is returned as-is,
+ * including an empty array, because "the operator has no projects" is a real
+ * answer. Only a missing file is a fresh profile, and a fresh profile gets the
+ * one directory the host can prove: the workspace root it was started in. That
+ * root is not written to disk — persistence begins with the operator's first
+ * explicit add.
+ */
 function loadSavedProjects(defaultWorkspaceRoot: string): ProjectRecord[] {
   ensureConfigDir();
-  try {
-    if (fs.existsSync(PROJECTS_FILE)) {
-      const content = fs.readFileSync(PROJECTS_FILE, 'utf-8');
-      const parsed = JSON.parse(content);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        return parsed as ProjectRecord[];
+  if (fs.existsSync(PROJECTS_FILE)) {
+    try {
+      const parsed: unknown = JSON.parse(fs.readFileSync(PROJECTS_FILE, 'utf-8'));
+      if (Array.isArray(parsed)) {
+        const records = parsed as ProjectRecord[];
+        const kept = dropFabricatedProjectRecords(records);
+        if (kept.length !== records.length) {
+          console.warn(
+            `Removed ${records.length - kept.length} project record(s) created by the previous demo seed.`,
+          );
+          saveProjects(kept);
+        }
+        return kept;
       }
+      console.error('The desktop projects file does not contain a list.');
+    } catch (err) {
+      console.error('Failed to read desktop projects:', err);
     }
-  } catch (err) {
-    console.error('Failed to read desktop projects:', err);
+    return [];
   }
 
-  // Default initial projects
-  const initial: ProjectRecord[] = [
+  const root = path.resolve(defaultWorkspaceRoot);
+  return [
     {
       id: 'dev-workspace',
-      name: 'DEV WORKSPACE',
-      path: path.resolve(defaultWorkspaceRoot),
-      createdAt: Date.now() - 86400000 * 30,
-    },
-    {
-      id: 'quantbrasil',
-      name: 'QuantBrasil Redesign',
-      path: path.join(defaultWorkspaceRoot, 'Projetos', 'QuantBrasil'),
-      createdAt: Date.now() - 86400000 * 14,
-    },
-    {
-      id: 'app-mobile',
-      name: 'app',
-      path: path.join(defaultWorkspaceRoot, 'Projetos', 'Zavorth', 'apps', 'android'),
-      createdAt: Date.now() - 86400000 * 7,
+      name: path.basename(root) || root,
+      path: root,
+      createdAt: projectDirectoryBirthday(root),
     },
   ];
+}
 
-  saveProjects(initial);
-  return initial;
+/** The directory's own creation time, when the filesystem can report it. */
+function projectDirectoryBirthday(directory: string): number {
+  try {
+    return fs.statSync(directory).birthtimeMs;
+  } catch {
+    return Date.now();
+  }
 }
 
 function saveProjects(projects: readonly ProjectRecord[]): void {

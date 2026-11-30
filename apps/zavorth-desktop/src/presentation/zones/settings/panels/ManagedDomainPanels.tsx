@@ -708,6 +708,22 @@ export const ManagedDomainPanel: React.FC<ManagedDomainPanelProps> = ({ definiti
   const gatewayStatus = useStore(gatewayStatusStore);
   const currentEffort = useStore(effortLevelStore);
   const currentPermission = useStore(permissionModeStore);
+  const effortLabelKey = currentEffort
+    ? EFFORT_RUNTIME_LABEL_KEYS[currentEffort.toLowerCase()]
+    : undefined;
+  const effortLabel = currentEffort
+    ? effortLabelKey
+      ? t(effortLabelKey)
+      : currentEffort
+    : t('common.unknown');
+  const permissionLabelKey = currentPermission
+    ? APPROVAL_RUNTIME_LABEL_KEYS[currentPermission]
+    : undefined;
+  const permissionLabel = currentPermission
+    ? permissionLabelKey
+      ? t(permissionLabelKey)
+      : currentPermission
+    : t('common.unknown');
 
   const [scope, setScope] = useState<SettingsScope>(definition.defaultScope);
   const [values, setValues] = useState<Record<string, boolean | string | number>>({});
@@ -941,18 +957,12 @@ export const ManagedDomainPanel: React.FC<ManagedDomainPanelProps> = ({ definiti
         )}
         {definition.id === 'chat' && (
           <div className="text-[11px] text-[var(--zv-alias-text-muted)] pt-2 border-t border-[var(--zv-alias-border-subtle)]">
-            {t('settings.chat.activeEffort', {
-              effort: EFFORT_RUNTIME_LABEL_KEYS[currentEffort.toLowerCase()]
-                ? t(EFFORT_RUNTIME_LABEL_KEYS[currentEffort.toLowerCase()])
-                : currentEffort,
-            })}
+            {t('settings.chat.activeEffort', { effort: effortLabel })}
           </div>
         )}
         {definition.id === 'safety' && (
           <div className="text-[11px] text-[var(--zv-alias-text-muted)] pt-2 border-t border-[var(--zv-alias-border-subtle)]">
-            {t('statusbar.item.approvalMode')}: {APPROVAL_RUNTIME_LABEL_KEYS[currentPermission]
-              ? t(APPROVAL_RUNTIME_LABEL_KEYS[currentPermission])
-              : currentPermission}
+            {t('statusbar.item.approvalMode')}: {permissionLabel}
           </div>
         )}
         <DomainInteractiveWidgets

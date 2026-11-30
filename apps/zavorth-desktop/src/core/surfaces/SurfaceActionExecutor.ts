@@ -457,8 +457,12 @@ export async function executeSurfaceAction(dispatch: SurfaceActionDispatch): Pro
     }
 
     if (action === 'action-note') {
+      const targetPath = stringValue(data, 'path') || activeWorkspaceStore.get()?.path;
+      if (!targetPath) {
+        return rejected(id, 'surface.workspace_open_failed', dispatch);
+      }
       const opened = await desktopBridge.sendIpc<boolean>(IPC_CHANNELS.WORKSPACE_OPEN_EXPLORER, {
-        path: stringValue(data, 'path') || activeWorkspaceStore.get().path,
+        path: targetPath,
       });
       return opened ? completeIslandAction(id) : rejected(id, 'surface.workspace_open_failed', dispatch);
     }

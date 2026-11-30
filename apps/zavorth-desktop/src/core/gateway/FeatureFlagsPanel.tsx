@@ -22,7 +22,7 @@ const FLAG_LABELS: Record<FeatureFlag, string> = {
 };
 
 const FLAG_DESCRIPTIONS: Record<FeatureFlag, string> = {
-  FEAT_REAL_BOTS: 'Load bots/agents from gateway instead of hardcoded list',
+  FEAT_REAL_BOTS: 'Load agents from the gateway; when off, only agents created in this session are listed',
   FEAT_REAL_SESSIONS: 'Load sessions from gateway instead of local DB',
   FEAT_REAL_CHAT: 'Use gateway events for real-time chat streaming',
   FEAT_REAL_MCP: 'Load MCP servers/tools from gateway catalog',

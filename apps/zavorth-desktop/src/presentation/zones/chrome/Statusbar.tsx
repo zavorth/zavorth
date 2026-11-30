@@ -581,10 +581,12 @@ export const Statusbar: React.FC = () => {
             >
               <Icon name="chrome.shield" size={11} />
               <span>
-                {t(
-                  APPROVAL_MODE_KEYS[permissionMode as (typeof APPROVAL_MODES)[number]] ??
-                    'statusbar.approvalMode.workspaceAuto',
-                )}
+                {permissionMode
+                  ? t(
+                      APPROVAL_MODE_KEYS[permissionMode as (typeof APPROVAL_MODES)[number]] ??
+                        'common.unknown',
+                    )
+                  : t('common.unknown')}
               </span>
             </button>
           )}

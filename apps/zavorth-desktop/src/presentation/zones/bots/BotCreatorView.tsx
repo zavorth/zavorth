@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { useStore } from '@nanostores/react';
 import { IconDice, IconSparkles, IconChevronDown, IconArrowLeft } from '@tabler/icons-react';
 import type { BotSummary, MessageKey } from '@zavorth/ui';
 import {
@@ -9,6 +10,7 @@ import {
   useTranslator,
   type AvatarShapeId,
 } from '@zavorth/ui';
+import { $allAvailableModels } from '../../../core/providers/ProvidersBus';
 
 export interface BotCreatorViewProps {
   readonly editingBot?: BotSummary | null | undefined;
@@ -24,7 +26,6 @@ export interface SuggestionPreset {
   readonly purposeKey: MessageKey;
   readonly shape: AvatarShapeId;
   readonly color: string;
-  readonly model: string;
 }
 
 const COLOR_PRESETS: readonly { id: string; hex: string; labelKey: MessageKey }[] = [
@@ -54,7 +55,6 @@ const SUGGESTIONS: readonly SuggestionPreset[] = [
     purposeKey: 'bots.creator.suggestion.inboxHelper.purpose',
     shape: 'squircle',
     color: '#d946ef',
-    model: 'Claude-3.7-Sonnet',
   },
   {
     id: 'trip-planner',
@@ -62,7 +62,6 @@ const SUGGESTIONS: readonly SuggestionPreset[] = [
     purposeKey: 'bots.creator.suggestion.tripPlanner.purpose',
     shape: 'teardrop',
     color: '#007aff',
-    model: 'GPT-4o',
   },
   {
     id: 'personal-organizer',
@@ -70,7 +69,6 @@ const SUGGESTIONS: readonly SuggestionPreset[] = [
     purposeKey: 'bots.creator.suggestion.personalOrganizer.purpose',
     shape: 'hexagon',
     color: '#f5a623',
-    model: 'DeepSeek-V4.1-Flash',
   },
   {
     id: 'shopping-scout',
@@ -78,7 +76,6 @@ const SUGGESTIONS: readonly SuggestionPreset[] = [
     purposeKey: 'bots.creator.suggestion.shoppingScout.purpose',
     shape: 'squircle',
     color: '#34c759',
-    model: 'Gemini-2.0-Flash',
   },
   {
     id: 'code-engineer',
@@ -86,7 +83,6 @@ const SUGGESTIONS: readonly SuggestionPreset[] = [
     purposeKey: 'bots.creator.suggestion.codeEngineer.purpose',
     shape: 'hexagon',
     color: '#5d67ee',
-    model: 'DeepSeek-V4.1-Flash',
   },
   {
     id: 'researcher',
@@ -94,18 +90,8 @@ const SUGGESTIONS: readonly SuggestionPreset[] = [
     purposeKey: 'bots.creator.suggestion.researcher.purpose',
     shape: 'pebble',
     color: '#f36c21',
-    model: 'Claude-3.7-Sonnet',
   },
 ];
-
-const MODEL_CHOICES = [
-  { id: 'auto', label: 'Default (Inherit workspace model)', badge: 'Auto' },
-  { id: 'Claude-3.7-Sonnet', label: 'Claude 3.7 Sonnet', badge: 'Superior' },
-  { id: 'GPT-4o', label: 'GPT-4o', badge: 'Fast' },
-  { id: 'DeepSeek-V4.1-Flash', label: 'DeepSeek V4.1', badge: 'Efficient' },
-  { id: 'Gemini-2.5-Pro', label: 'Gemini 2.5 Pro', badge: 'General' },
-  { id: 'Gemini-2.0-Flash', label: 'Gemini 2.0 Flash', badge: 'Flash' },
-] as const;
 
 export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
   editingBot,
@@ -116,13 +102,14 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
 }) => {
   const t = useTranslator();
   const toast = useToast();
+  const availableModels = useStore($allAvailableModels);
 
   const isEditing = Boolean(editingBot);
   const [name, setName] = useState(editingBot?.name ?? '');
   const [purpose, setPurpose] = useState(editingBot?.mandate ?? editingBot?.role ?? '');
   const [color, setColor] = useState<string | undefined>(editingBot?.color);
   const [shape, setShape] = useState<AvatarShapeId | undefined>(editingBot?.shape as AvatarShapeId | undefined);
-  const [model, setModel] = useState<string>(editingBot?.modelPreference ?? 'Claude-3.7-Sonnet');
+  const [model, setModel] = useState<string>(editingBot?.modelPreference ?? '');
   const [activeSuggestionId, setActiveSuggestionId] = useState<string | null>(null);
   const [isPopActive, setIsPopActive] = useState(false);
   const [diceNonce, setDiceNonce] = useState(1);
@@ -146,7 +133,6 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
     setPurpose(t(suggestion.purposeKey));
     setShape(suggestion.shape);
     setColor(suggestion.color);
-    setModel(suggestion.model);
     triggerPop();
   };
 
@@ -174,7 +160,7 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
         mandate: purpose.trim() || editingBot.mandate,
         color,
         shape,
-        modelPreference: model === 'auto' ? undefined : model,
+        modelPreference: model.trim() ? model : undefined,
       };
       toast.success(t('bots.creator.updatedToast'), { description: updatedBot.name });
       if (onBotUpdated) {
@@ -385,9 +371,21 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
                   onChange={(e) => setModel(e.target.value)}
                   className="w-full h-8 pl-3 pr-8 rounded-lg bg-zv-raised/70 border border-zv-line focus:border-zv-line-accent text-[12.5px] text-zv-primary outline-none transition-colors appearance-none cursor-pointer"
                 >
-                  {MODEL_CHOICES.map((m) => (
-                    <option key={m.id} value={m.id} className="bg-zv-canvas text-zv-primary">
-                      {m.label} ({m.badge})
+                  <option value="" className="bg-zv-canvas text-zv-primary">
+                    {t('bots.creator.modelAuto')}
+                  </option>
+                  {model !== '' && !availableModels.some((option) => option.id === model) && (
+                    <option value={model} className="bg-zv-canvas text-zv-primary">
+                      {model}
+                    </option>
+                  )}
+                  {availableModels.map((option) => (
+                    <option
+                      key={`${option.provider}:${option.id}`}
+                      value={option.id}
+                      className="bg-zv-canvas text-zv-primary"
+                    >
+                      {option.name} ({option.provider})
                     </option>
                   ))}
                 </select>
@@ -447,9 +445,6 @@ export const BotCreatorView: React.FC<BotCreatorViewProps> = ({
                           {t(s.nameKey)}
                         </strong>
                       </div>
-                      <span className="text-[9.5px] font-mono px-1.5 py-0.5 rounded-full bg-zv-overlay border border-zv-line text-zv-secondary shrink-0">
-                        {s.model.split('-')[0]}
-                      </span>
                     </div>
                     <span className="text-[11.5px] text-zv-muted line-clamp-2 leading-relaxed">
                       {t(s.purposeKey)}

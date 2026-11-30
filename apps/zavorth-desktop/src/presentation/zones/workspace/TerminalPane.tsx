@@ -130,7 +130,7 @@ export const TerminalPane: React.FC = () => {
   const terminalFontPreference = useStore(terminalFontFamilyStore);
   const terminalFontFamily = resolveTerminalFontFamily(terminalFontPreference);
   const [shellName, setShellName] = useState<string>('terminal');
-  const [currentCwd, setCurrentCwd] = useState<string>(pendingTerminalCwd || activeWorkspace.path || '');
+  const [currentCwd, setCurrentCwd] = useState<string>(pendingTerminalCwd || activeWorkspace?.path || '');
   const [isCopied, setIsCopied] = useState(false);
   const [isReady, setIsReady] = useState(false);
   const [isDegraded, setIsDegraded] = useState(false);
@@ -337,7 +337,7 @@ export const TerminalPane: React.FC = () => {
     }
 
     const pendingCwd = pendingTerminalCwdStore.get();
-    const workspaceKey = activeWorkspace.path || '';
+    const workspaceKey = activeWorkspace?.path ?? '';
 
     if (pendingCwd) {
       pendingTerminalCwdStore.set(null);
@@ -351,8 +351,8 @@ export const TerminalPane: React.FC = () => {
     }
 
     lastStartedWorkspaceRef.current = workspaceKey;
-    void startSessionForCwd(activeWorkspace.path || undefined);
-  }, [activeWorkspace.path, pendingTerminalCwd, startSessionForCwd, teardownActiveSession]);
+    void startSessionForCwd(activeWorkspace?.path || undefined);
+  }, [activeWorkspace?.path, pendingTerminalCwd, startSessionForCwd, teardownActiveSession]);
 
   useEffect(() => {
     const term = termRef.current;
@@ -371,7 +371,7 @@ export const TerminalPane: React.FC = () => {
   };
 
   const handleRestart = async (): Promise<void> => {
-    const targetCwd = activeTargetCwdRef.current || activeWorkspace.path || undefined;
+    const targetCwd = activeTargetCwdRef.current || activeWorkspace?.path || undefined;
     await startSessionForCwd(targetCwd, { clearBuffer: true });
   };
 
