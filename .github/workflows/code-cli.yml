@@ -47,10 +47,12 @@ jobs:
         with:
           node-version: 22
 
-      - name: Install monorepo deps (for jest if needed)
-      - uses: oven-sh/setup-bun@v2
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
+
+      - name: Install monorepo deps (for jest if needed)
         run: bun install --frozen-lockfile --ignore-scripts
         continue-on-error: true
 

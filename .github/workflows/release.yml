@@ -40,10 +40,12 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
 
-      - name: Install dependencies
-      - uses: oven-sh/setup-bun@v2
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
+
+      - name: Install dependencies
         run: bun install --frozen-lockfile --ignore-scripts
 
       - name: TypeScript type-check
@@ -53,14 +55,15 @@ jobs:
         run: npm run build --silent
 
       - name: Verify package.json
-        run: node -e "
-          const pkg = require('./package.json');
-          console.log('Name:', pkg.name);
-          console.log('Version:', pkg.version);
-          console.log('License:', pkg.license);
-          if (!pkg.version) process.exit(1);
-          if (pkg.license !== 'MIT') process.exit(1);
-        "
+        run: |
+          node -e "
+            const pkg = require('./package.json');
+            console.log('Name:', pkg.name);
+            console.log('Version:', pkg.version);
+            console.log('License:', pkg.license);
+            if (!pkg.version) process.exit(1);
+            if (pkg.license !== 'MIT') process.exit(1);
+          "
 
       - name: Run release check
         run: npm run release:check --silent
@@ -80,10 +83,12 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
 
-      - name: Install dependencies
-      - uses: oven-sh/setup-bun@v2
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
+
+      - name: Install dependencies
         run: bun install --frozen-lockfile --ignore-scripts
 
       - name: Security tests
@@ -129,8 +134,9 @@ jobs:
         id: tags
         env:
           # Without Docker Hub login, only push GHCR tags (Hub tags still computed when secrets present).
-          DOCKER_TAGS_GHCR_ONLY: ${{ secrets.DOCKERHUB_TOKEN == '' && 'true' || 'false' }}
-        run: node scripts/docker-release-tags.mjs "${{ github.ref_name || 'dev' }}" >> "$GITHUB_OUTPUT"
+          DOCKER_TAGS_GHCR_ONLY: "${{ secrets.DOCKERHUB_TOKEN == '' && 'true' || 'false' }}"
+        run: |
+          node scripts/docker-release-tags.mjs "${{ github.ref_name || 'dev' }}" >> "$GITHUB_OUTPUT"
 
       - name: Login to GHCR
         if: env.RELEASE_DRY_RUN != 'true' && startsWith(github.ref, 'refs/tags/v')
@@ -200,14 +206,16 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
 
-      - name: Install dependencies
-      - uses: oven-sh/setup-bun@v2
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
+
+      - name: Install dependencies
         run: bun install --frozen-lockfile --ignore-scripts
 
-          - name: Build (if needed for CLI entry)
-            run: npm run build --silent
+      - name: Build (if needed for CLI entry)
+        run: npm run build --silent
 
       - name: Windows smoke script
         run: node scripts/windows-smoke.mjs
@@ -246,10 +254,12 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
 
-      - name: Install dependencies
-      - uses: oven-sh/setup-bun@v2
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
+
+      - name: Install dependencies
         run: bun install --frozen-lockfile --ignore-scripts
 
       - name: Build TypeScript
@@ -293,10 +303,12 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
 
-      - name: Install dependencies
-      - uses: oven-sh/setup-bun@v2
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
+
+      - name: Install dependencies
         run: bun install --frozen-lockfile --ignore-scripts
 
       - name: Install NSIS compiler
@@ -493,10 +505,12 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           registry-url: 'https://registry.npmjs.org'
 
-      - name: Install dependencies
-      - uses: oven-sh/setup-bun@v2
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
+
+      - name: Install dependencies
         run: bun install --frozen-lockfile --ignore-scripts
 
       - name: Build
@@ -532,4 +546,5 @@ jobs:
 
       - name: Dry-run notice
         if: github.event.inputs.dry_run == 'true'
-        run: echo "Dry-run: npm publish skipped after successful preflight/pack dry-run."
+        run: |
+          echo "Dry-run: npm publish skipped after successful preflight/pack dry-run."

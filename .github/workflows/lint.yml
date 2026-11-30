@@ -57,10 +57,12 @@ jobs:
         with:
           node-version: 22
 
-      - name: Install dependencies
-      - uses: oven-sh/setup-bun@v2
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
+
+      - name: Install dependencies
         run: bun install --frozen-lockfile --ignore-scripts
 
       - name: Check surface syntax
@@ -80,10 +82,12 @@ jobs:
         with:
           node-version: 22
 
-      - name: Install dependencies
-      - uses: oven-sh/setup-bun@v2
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
         with:
           bun-version: latest
+
+      - name: Install dependencies
         run: bun install --frozen-lockfile --ignore-scripts
 
       - name: Validate MCP manifest
