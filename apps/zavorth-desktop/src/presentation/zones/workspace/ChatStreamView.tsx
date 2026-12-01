@@ -1430,13 +1430,12 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
           onReply={onReplyText}
           onStartSideChat={(text) => {
             const snippet = text.trim();
+            const sourceTitle = activeSession?.title || t('chat.thread.fallbackTitle');
             const title = `Side chat: ${snippet.slice(0, 24)}${snippet.length > 24 ? '…' : ''}`;
             const now = Date.now();
-            const quotedMsg: WorkspaceMessage = {
-              id: `side-ctx-${now}`,
-              role: 'assistant',
-              content: `> ${snippet.split('\n').join('\n> ')}`,
-              timestamp: now,
+            const sideContext = {
+              sourceSessionTitle: sourceTitle,
+              selectedText: snippet,
             };
             const openLocalSideSession = () => {
               const localId = `side-${now}`;
@@ -1449,7 +1448,8 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                   isPinned: false,
                   parentSessionId: targetSessionId,
                   branchKind: 'side',
-                  messages: [quotedMsg],
+                  sideContext,
+                  messages: [],
                   subagents: [],
                   activeTasks: [],
                   createdAt: now,
@@ -1467,7 +1467,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                         ...s,
                         parentSessionId: targetSessionId,
                         branchKind: 'side' as const,
-                        messages: [quotedMsg, ...s.messages],
+                        sideContext,
                       }
                     : s,
                 );
@@ -1527,6 +1527,24 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                     {hint}
                   </button>
                 ))}
+              </div>
+            </div>
+          ) : activeSession?.sideContext ? (
+            <div
+              data-testid="side-chat-context-empty-state"
+              className="flex-1 flex flex-col items-center justify-center px-6 py-12 text-center select-none"
+            >
+              <div className="w-full max-w-[420px] rounded-xl border border-zv-line bg-zv-raised/60 p-4 text-left space-y-2.5">
+                <div className="flex items-center gap-2 text-[11px] font-medium text-zv-muted">
+                  <IconGitBranch size={12} className="text-zv-accent shrink-0" />
+                  <span className="truncate">{activeSession.sideContext.sourceSessionTitle}</span>
+                </div>
+                <blockquote className="border-l-2 border-zv-accent/70 pl-3 text-[12.5px] leading-relaxed text-zv-primary line-clamp-4">
+                  {activeSession.sideContext.selectedText}
+                </blockquote>
+                <p className="text-[11.5px] text-zv-muted pt-1">
+                  {t('workspace.sideChat.hint')}
+                </p>
               </div>
             </div>
           ) : (

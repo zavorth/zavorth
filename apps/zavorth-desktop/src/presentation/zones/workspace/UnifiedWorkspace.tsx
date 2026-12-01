@@ -136,6 +136,7 @@ export const UnifiedWorkspace: React.FC = () => {
   } = layout;
 
   const [composerPrompt, setComposerPrompt] = useState('');
+  const [focusedChatPane, setFocusedChatPane] = useState<'primary' | 'split'>('primary');
   const [isMaximized, setIsMaximized] = useState(false);
   const [isDraggingResize, setIsDraggingResize] = useState(false);
   const [isDraggingVerticalResize, setIsDraggingVerticalResize] = useState(false);
@@ -388,6 +389,17 @@ export const UnifiedWorkspace: React.FC = () => {
     setIsMaximized((prev) => !prev);
   };
 
+  useEffect(() => {
+    if (splitSessionId) {
+      setFocusedChatPane('split');
+    } else {
+      setFocusedChatPane('primary');
+    }
+  }, [splitSessionId]);
+
+  const effectiveComposerSessionId =
+    focusedChatPane === 'split' && splitSessionId ? splitSessionId : activeSessionId;
+
   const handleToggleSplit = () => {
     if (splitSessionId) {
       setSplitSession(null);
@@ -425,6 +437,7 @@ export const UnifiedWorkspace: React.FC = () => {
         <div ref={splitContainerRef} className="flex-1 flex overflow-hidden">
           {/* Primary Active Session Pane */}
           <div
+            onMouseDown={() => setFocusedChatPane('primary')}
             style={splitSessionId ? { width: `${splitRatio * 100}%` } : undefined}
             className={
               splitSessionId
@@ -448,10 +461,6 @@ export const UnifiedWorkspace: React.FC = () => {
               onOpenFiles={handleOpenFiles}
               onInspectToolCall={handleInspectToolCall}
             />
-            <TwoLineComposer
-              initialPrompt={composerPrompt}
-              onTriggerPick={handleTriggerPick}
-            />
           </div>
 
           {/* Secondary Split Session Pane */}
@@ -467,6 +476,7 @@ export const UnifiedWorkspace: React.FC = () => {
                 <div className="w-px h-full bg-zv-line group-hover:w-[2px] group-hover:bg-zv-primary/50 group-active:w-[2px] group-active:bg-zv-primary/80 transition-all" />
               </div>
               <div
+                onMouseDown={() => setFocusedChatPane('split')}
                 data-testid="split-side-chat-column"
                 className="flex-1 min-w-[260px] h-full flex flex-col overflow-hidden animate-in fade-in duration-150"
               >
@@ -487,11 +497,17 @@ export const UnifiedWorkspace: React.FC = () => {
                   onOpenFiles={handleOpenFiles}
                   onInspectToolCall={handleInspectToolCall}
                 />
-                <TwoLineComposer targetSessionId={splitSessionId} />
               </div>
             </>
           )}
         </div>
+
+        {/* Single Centered Composer targeting whichever chat pane is focused */}
+        <TwoLineComposer
+          initialPrompt={composerPrompt}
+          onTriggerPick={handleTriggerPick}
+          targetSessionId={splitSessionId ? effectiveComposerSessionId : undefined}
+        />
       </div>
 
       {/* Right Tool Panel: Expands conditionally when isRightPaneOpen is true */}

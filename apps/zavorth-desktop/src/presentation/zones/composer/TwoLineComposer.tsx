@@ -534,9 +534,8 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   );
 
   useEffect(() => {
-    if (targetSessionId) return;
     void initRuntimeSync();
-  }, [targetSessionId]);
+  }, []);
 
   useEffect(() => {
     if (initialPrompt) {
@@ -743,8 +742,14 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     setAttachments([]);
     closeAllPopovers();
 
+    const targetSession = sessionsStore.get().find((s) => s.id === activeSessionId);
+    const sideCtxPrefix =
+      targetSession?.sideContext && targetSession.messages.length === 0
+        ? `[Context from "${targetSession.sideContext.sourceSessionTitle}"]\n> ${targetSession.sideContext.selectedText.split('\n').join('\n> ')}\n\n`
+        : '';
+
     void dispatchPromptToAgent(
-      trimmed || (element ? 'Inspect and refactor attached element' : ''),
+      `${sideCtxPrefix}${trimmed || (element ? 'Inspect and refactor attached element' : '')}`,
       element
         ? {
             selector: element.selector,
