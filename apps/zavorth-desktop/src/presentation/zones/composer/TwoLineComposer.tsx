@@ -92,6 +92,7 @@ import { roomSendFailureKey } from '../../../core/gateway/roomSendFailure';
 import { buildRoomMentionCandidates } from '../../../core/gateway/roomMentions';
 import { useRoomMembers } from '../../../core/gateway/useRoomMembers';
 import { CommandMenuPopover } from './CommandMenuPopover';
+import { ComposerSelectionToolbar } from './ComposerSelectionToolbar';
 import { ModelSelectorPopover } from './ModelSelectorPopover';
 import { PermissionPopover } from './PermissionPopover';
 import { ConnectorsPopover } from './ConnectorsPopover';
@@ -1504,6 +1505,11 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
               </div>
 
               {/* Center: Auto-growing Textarea with crisp, balanced typography */}
+              <ComposerSelectionToolbar
+                textareaRef={textareaRef}
+                value={prompt}
+                onChange={setPrompt}
+              />
               <textarea
                 ref={textareaRef}
                 rows={1}

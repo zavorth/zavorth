@@ -6,11 +6,36 @@ import {
   type MediaLightboxItem,
   type ParsedCitation,
   type RichCodeBlockSlotProps,
+  type RichLinkPreviewMetadata,
   type RichWidgetSpecPayload,
 } from '@zavorth/ui/features/chat';
+import { desktopBridge } from '@/core/bridge/DesktopBridge';
 import { $desktopWidgets } from '@/core/prism/widgetsStore';
 import { CodeSyntaxView } from './CodeSyntaxView';
 import { PrismWidgetCard } from './prism/PrismWidgetCard';
+
+const linkPreviewCache = new Map<string, Promise<RichLinkPreviewMetadata | null>>();
+
+function fetchCachedLinkPreview(url: string): Promise<RichLinkPreviewMetadata | null> {
+  const existing = linkPreviewCache.get(url);
+  if (existing) return existing;
+  const req = desktopBridge
+    .fetchBrowserReader(url)
+    .then((res) => {
+      if (!res || !res.ok) return null;
+      return {
+        title: res.title || undefined,
+        description: res.description || res.paragraphs?.[0] || undefined,
+        imageUrl: res.heroImageUrl || undefined,
+        faviconUrl: res.faviconUrl || undefined,
+        host: res.host || undefined,
+        finalUrl: res.finalUrl || url,
+      };
+    })
+    .catch(() => null);
+  linkPreviewCache.set(url, req);
+  return req;
+}
 
 export interface MarkdownRendererProps {
   readonly content: string;
@@ -102,6 +127,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
       onOpenSources={onOpenSources}
       onOpenExternalUrl={onOpenExternalUrl}
       resolveFaviconUrl={resolveFaviconUrl}
+      resolveLinkPreview={fetchCachedLinkPreview}
       renderCodeContent={handleRenderCodeContent}
       renderWidget={handleRenderWidget}
     />

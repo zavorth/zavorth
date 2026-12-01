@@ -76,6 +76,7 @@ import { SelectionToolbar } from './SelectionToolbar';
 import { ThinkingTimeline } from './thinking/ThinkingTimeline';
 import { ThinkingStep } from './thinking/ThinkingStepNode';
 import { MarkdownRenderer } from './MarkdownRenderer';
+import { ChatSelectionPopover } from './ChatSelectionPopover';
 import { RewindPickerModal } from './RewindPickerModal';
 import { TurnNavigator, type TurnNavigatorItem } from './TurnNavigator';
 import { MediaLightbox, type MediaLightboxItem } from '@zavorth/ui/features/chat';
@@ -539,6 +540,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
 
   // Scroll management: auto-stick to bottom and smooth scrollTop preservation
   const containerRef = useRef<HTMLDivElement>(null);
+  const chatColumnRef = useRef<HTMLDivElement | null>(null);
   const isNearBottomRef = useRef(true);
   const [showJumpToBottom, setShowJumpToBottom] = useState(false);
 
@@ -1478,7 +1480,8 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
           )
         ) : (
           /* Centered chat prose column matching unified composer width */
-          <div className="max-w-[768px] mx-auto w-full flex flex-col gap-6 chat-thread-enter">
+          <div ref={chatColumnRef} className="max-w-[768px] mx-auto w-full flex flex-col gap-6 chat-thread-enter">
+            <ChatSelectionPopover containerRef={chatColumnRef} />
             {/* Backward load button when hidden messages exist in huge transcripts */}
             {hiddenCount > 0 && (
               <div className="flex justify-center py-2 shrink-0">

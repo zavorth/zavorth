@@ -28,6 +28,15 @@ export interface RichCodeBlockSlotProps {
   readonly isWrapped: boolean;
 }
 
+export interface RichLinkPreviewMetadata {
+  readonly title?: string | undefined;
+  readonly description?: string | undefined;
+  readonly imageUrl?: string | undefined;
+  readonly faviconUrl?: string | undefined;
+  readonly host?: string | undefined;
+  readonly finalUrl?: string | undefined;
+}
+
 export interface RichMessageBodyProps {
   readonly content: string;
   readonly attachments?: readonly ChatAttachment[] | undefined;
@@ -41,6 +50,7 @@ export interface RichMessageBodyProps {
   readonly onOpenSources?: ((sources: readonly ParsedCitation[]) => void) | undefined;
   readonly onOpenExternalUrl?: ((url: string) => void) | undefined;
   readonly resolveFaviconUrl?: ((url: string) => Promise<string | null>) | undefined;
+  readonly resolveLinkPreview?: ((url: string) => Promise<RichLinkPreviewMetadata | null>) | undefined;
   readonly renderCodeContent?: ((props: RichCodeBlockSlotProps) => React.ReactNode) | undefined;
   readonly renderWidget?: ((
     specOrId: RichWidgetSpecPayload | string,
@@ -609,6 +619,7 @@ interface InlineLinkChipProps {
   readonly url: string;
   readonly onOpenUrl?: ((url: string) => void) | undefined;
   readonly resolveFaviconUrl?: ((url: string) => Promise<string | null>) | undefined;
+  readonly resolveLinkPreview?: ((url: string) => Promise<RichLinkPreviewMetadata | null>) | undefined;
 }
 
 const InlineLinkChip: React.FC<InlineLinkChipProps> = ({
@@ -616,8 +627,14 @@ const InlineLinkChip: React.FC<InlineLinkChipProps> = ({
   url,
   onOpenUrl,
   resolveFaviconUrl,
+  resolveLinkPreview,
 }) => {
+  const t = useTranslator();
   const [faviconUrl, setFaviconUrl] = useState<string | null>(null);
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const [preview, setPreview] = useState<RichLinkPreviewMetadata | null | undefined>(undefined);
+  const openTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const host = safeHttpHost(url);
 
   useEffect(() => {
@@ -633,6 +650,40 @@ const InlineLinkChip: React.FC<InlineLinkChipProps> = ({
     };
   }, [url, host, resolveFaviconUrl]);
 
+  useEffect(() => {
+    return () => {
+      if (openTimerRef.current) clearTimeout(openTimerRef.current);
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    };
+  }, []);
+
+  const scheduleOpen = () => {
+    if (!host) return;
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    if (isPreviewOpen) return;
+    openTimerRef.current = setTimeout(() => {
+      setIsPreviewOpen(true);
+      if (preview === undefined && resolveLinkPreview) {
+        void resolveLinkPreview(url)
+          .then((meta) => setPreview(meta))
+          .catch(() => setPreview(null));
+      }
+    }, 220);
+  };
+
+  const scheduleClose = () => {
+    if (openTimerRef.current) {
+      clearTimeout(openTimerRef.current);
+      openTimerRef.current = null;
+    }
+    closeTimerRef.current = setTimeout(() => {
+      setIsPreviewOpen(false);
+    }, 160);
+  };
+
   const handleClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
     if (onOpenUrl && host) {
       event.preventDefault();
@@ -640,19 +691,88 @@ const InlineLinkChip: React.FC<InlineLinkChipProps> = ({
     }
   };
 
+  const resolvedFavicon = preview?.faviconUrl || faviconUrl;
+  const resolvedHost = preview?.host || host || url;
+
   return (
-    <a
-      href={url}
-      target={host ? '_blank' : undefined}
-      rel={host ? 'noopener noreferrer' : undefined}
-      onClick={handleClick}
-      className="inline-flex items-center gap-1 text-zv-accent hover:underline underline-offset-2 align-baseline"
+    <span
+      className="relative inline-flex items-baseline"
+      onMouseEnter={scheduleOpen}
+      onMouseLeave={scheduleClose}
     >
-      {faviconUrl ? (
-        <img src={faviconUrl} alt="" className="size-3 rounded-xs object-contain inline-block shrink-0" />
+      <a
+        href={url}
+        target={host ? '_blank' : undefined}
+        rel={host ? 'noopener noreferrer' : undefined}
+        onClick={handleClick}
+        data-testid="inline-web-link"
+        className="inline-flex items-center gap-1 font-medium text-zv-accent hover:underline underline-offset-2 align-baseline"
+      >
+        {resolvedFavicon ? (
+          <img src={resolvedFavicon} alt="" className="size-3.5 rounded-xs object-contain inline-block shrink-0" />
+        ) : (
+          <Icon name="chrome.link" size={12} className="text-zv-accent/80 shrink-0" />
+        )}
+        <span>{label}</span>
+      </a>
+
+      {isPreviewOpen && host ? (
+        <span
+          role="tooltip"
+          data-testid="inline-link-preview-card"
+          onMouseEnter={scheduleOpen}
+          onMouseLeave={scheduleClose}
+          className="absolute bottom-full left-0 mb-2 z-50 w-[310px] rounded-xl border border-zv-line bg-zv-surface shadow-zv-xl overflow-hidden text-left animate-in fade-in zoom-in-95 duration-150"
+        >
+          <span className="flex items-center justify-between gap-2 px-3 py-2 border-b border-zv-line/70 bg-zv-raised/70">
+            <span className="flex items-center gap-1.5 min-w-0">
+              {resolvedFavicon ? (
+                <img src={resolvedFavicon} alt="" className="size-3.5 rounded-xs object-contain shrink-0" />
+              ) : (
+                <Icon name="chrome.link" size={12} className="text-zv-muted shrink-0" />
+              )}
+              <span className="text-[11px] font-medium text-zv-secondary truncate">{resolvedHost}</span>
+            </span>
+            <a
+              href={url}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={handleClick}
+              className="inline-flex items-center gap-1 text-[11px] font-medium text-zv-muted hover:text-zv-primary transition-colors shrink-0"
+            >
+              <span>{t('action.open')}</span>
+              <Icon name="chrome.arrow-up-right" size={11} />
+            </a>
+          </span>
+
+          {preview?.imageUrl ? (
+            <span className="block w-full h-[132px] bg-zv-sunken overflow-hidden border-b border-zv-line/60">
+              <img
+                src={preview.imageUrl}
+                alt={preview.title || label}
+                loading="lazy"
+                className="w-full h-full object-cover block"
+              />
+            </span>
+          ) : null}
+
+          <span className="block px-3 py-2.5 space-y-1">
+            <span className="block text-[12.5px] font-semibold text-zv-primary leading-snug line-clamp-2">
+              {preview?.title || label}
+            </span>
+            {preview === undefined && resolveLinkPreview ? (
+              <span className="block text-[11px] text-zv-muted">...</span>
+            ) : preview?.description ? (
+              <span className="block text-[11.5px] text-zv-muted leading-relaxed line-clamp-2">
+                {preview.description}
+              </span>
+            ) : (
+              <span className="block text-[11px] text-zv-muted truncate">{url}</span>
+            )}
+          </span>
+        </span>
       ) : null}
-      <span>{label}</span>
-    </a>
+    </span>
   );
 };
 
@@ -1074,6 +1194,7 @@ interface InlineRenderContext {
   readonly onOpenSources?: ((sources: readonly ParsedCitation[]) => void) | undefined;
   readonly onOpenExternalUrl?: ((url: string) => void) | undefined;
   readonly resolveFaviconUrl?: ((url: string) => Promise<string | null>) | undefined;
+  readonly resolveLinkPreview?: ((url: string) => Promise<RichLinkPreviewMetadata | null>) | undefined;
   readonly renderWidget?:
     | ((specOrId: RichWidgetSpecPayload | string, key: string) => React.ReactNode)
     | undefined;
@@ -1364,6 +1485,7 @@ function renderInlineContent(
               url={url}
               onOpenUrl={ctx.onOpenUrl}
               resolveFaviconUrl={ctx.resolveFaviconUrl}
+              resolveLinkPreview={ctx.resolveLinkPreview}
             />,
           );
         } else {
@@ -1470,6 +1592,7 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
   onOpenSources,
   onOpenExternalUrl,
   resolveFaviconUrl,
+  resolveLinkPreview,
   renderCodeContent,
   renderWidget,
 }) => {
@@ -1517,6 +1640,7 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
     onOpenUrl,
     onOpenExternalUrl,
     resolveFaviconUrl,
+    resolveLinkPreview,
     renderWidget,
   };
   const blocks: React.ReactNode[] = [];
