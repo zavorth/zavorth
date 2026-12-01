@@ -804,57 +804,57 @@ function resolveInlineFileBadge(filePathOrLabel: string): InlineFileBadgeSpec {
   const ext = (clean.split('.').pop() || '').toLowerCase();
   switch (ext) {
     case 'ts':
-      return { tag: 'TS', toneClass: 'bg-zv-accent-soft text-zv-accent border-zv-line-accent/35' };
+      return { tag: 'TS', toneClass: 'text-zv-accent' };
     case 'tsx':
-      return { tag: 'TSX', toneClass: 'bg-zv-accent-soft text-zv-accent border-zv-line-accent/35' };
+      return { tag: 'TSX', toneClass: 'text-zv-accent' };
     case 'js':
     case 'mjs':
     case 'cjs':
-      return { tag: 'JS', toneClass: 'bg-zv-warning-soft text-zv-warning border-zv-line-warning/35' };
+      return { tag: 'JS', toneClass: 'text-zv-warning' };
     case 'jsx':
-      return { tag: 'JSX', toneClass: 'bg-zv-warning-soft text-zv-warning border-zv-line-warning/35' };
+      return { tag: 'JSX', toneClass: 'text-zv-warning' };
     case 'py':
-      return { tag: 'PY', toneClass: 'bg-zv-warning-soft text-zv-warning border-zv-line-warning/35' };
+      return { tag: 'PY', toneClass: 'text-zv-warning' };
     case 'rs':
-      return { tag: 'RS', toneClass: 'bg-zv-danger-soft text-zv-danger border-zv-line-danger/35' };
+      return { tag: 'RS', toneClass: 'text-zv-danger' };
     case 'json':
     case 'yaml':
     case 'yml':
     case 'toml':
-      return { tag: ext.toUpperCase(), toneClass: 'bg-zv-warning-soft text-zv-warning border-zv-line-warning/35' };
+      return { tag: ext.toUpperCase(), toneClass: 'text-zv-warning' };
     case 'md':
     case 'mdx':
-      return { tag: 'MD', toneClass: 'bg-zv-raised text-zv-secondary border-zv-line' };
+      return { tag: 'MD', toneClass: 'text-zv-secondary' };
     case 'pdf':
-      return { tag: 'PDF', toneClass: 'bg-zv-danger-soft text-zv-danger border-zv-line-danger/35' };
+      return { tag: 'PDF', toneClass: 'text-zv-danger' };
     case 'docx':
     case 'doc':
     case 'odt':
     case 'rtf':
-      return { tag: ext.toUpperCase().slice(0, 4), toneClass: 'bg-zv-accent-soft text-zv-accent border-zv-line-accent/35' };
+      return { tag: ext.toUpperCase().slice(0, 4), toneClass: 'text-zv-accent' };
     case 'pptx':
     case 'ppt':
     case 'odp':
-      return { tag: ext.toUpperCase().slice(0, 4), toneClass: 'bg-zv-warning-soft text-zv-warning border-zv-line-warning/35' };
+      return { tag: ext.toUpperCase().slice(0, 4), toneClass: 'text-zv-warning' };
     case 'xlsx':
     case 'xls':
     case 'ods':
     case 'csv':
     case 'tsv':
-      return { tag: ext.toUpperCase().slice(0, 4), toneClass: 'bg-zv-success-soft text-zv-success border-zv-line-success/35' };
+      return { tag: ext.toUpperCase().slice(0, 4), toneClass: 'text-zv-success' };
     case 'png':
     case 'jpg':
     case 'jpeg':
     case 'webp':
     case 'gif':
     case 'svg':
-      return { tag: 'IMG', toneClass: 'bg-zv-violet-soft text-zv-violet border-zv-line-violet/35' };
+      return { tag: 'IMG', toneClass: 'text-zv-violet' };
     case 'html':
     case 'htm':
     case 'css':
-      return { tag: ext.toUpperCase(), toneClass: 'bg-zv-accent-soft text-zv-accent border-zv-line-accent/35' };
+      return { tag: ext.toUpperCase(), toneClass: 'text-zv-accent' };
     default:
-      return { tag: 'FILE', toneClass: 'bg-zv-raised text-zv-muted border-zv-line' };
+      return { tag: 'FILE', toneClass: 'text-zv-muted' };
   }
 }
 
@@ -873,16 +873,14 @@ const InlineFileLinkChip: React.FC<{
       data-testid="inline-file-link"
       onClick={() => onOpenInFiles?.(filePath)}
       title={fullTarget}
-      className="inline-flex items-center gap-1 align-baseline px-1.5 py-0.5 mx-0.5 rounded-md bg-zv-raised/60 hover:bg-zv-accent-soft/60 border border-zv-line/60 hover:border-zv-line-accent/40 text-zv-accent transition-colors cursor-pointer leading-snug"
+      className="inline-flex items-baseline gap-1 text-zv-accent hover:underline underline-offset-2 transition-colors cursor-pointer"
     >
-      <span
-        className={`px-1 py-0.25 rounded text-[9px] font-mono font-bold leading-none border shrink-0 ${badge.toneClass}`}
-      >
+      <span className={`text-[10px] font-mono font-bold tracking-tight shrink-0 ${badge.toneClass}`}>
         {badge.tag}
       </span>
-      <span className="font-medium hover:underline underline-offset-2">{label}</span>
+      <span>{label}</span>
       {lineRange && (
-        <span className="text-[10px] font-mono text-zv-muted leading-none">{lineRange}</span>
+        <span className="text-[10.5px] font-mono text-zv-muted">{`:${lineRange}`}</span>
       )}
     </button>
   );
