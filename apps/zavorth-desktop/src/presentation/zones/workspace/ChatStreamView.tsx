@@ -29,6 +29,7 @@ import {
   botsStore,
   botGroupsStore,
   activeSessionIdStore,
+  setSplitSession,
   createNewSession,
   renameSession,
   isStreamingStore,
@@ -68,7 +69,7 @@ import { useRoomMembers } from '../../../core/gateway/useRoomMembers';
 import { useUnifiedChat, type UnifiedChatMessage } from '../../../core/gateway/useUnifiedChat';
 import { $sessionSlices, patchSessionSlice } from '../../../core/session/sessionSliceStore';
 import { $activeReasoningTelemetry } from '../../../core/tokens/tokenomicsStore';
-import type { ToolCallExecution, WorkspaceMessage } from '../../../core/session/types';
+import type { ToolCallExecution, WorkspaceMessage, WorkspaceSession } from '../../../core/session/types';
 import { RoomRuleControls } from './RoomRuleControls';
 import { RoomTranscriptView } from './RoomTranscriptView';
 import { EmptySessionView } from './EmptySessionView';
@@ -1421,7 +1422,45 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
         {/* Floating Contextual Selection Toolbar */}
         <SelectionToolbar
           onReply={onReplyText}
-          onStartSideChat={(text) => createNewSession(`Side chat: ${text.slice(0, 18)}...`)}
+          onStartSideChat={(text) => {
+            const snippet = text.trim();
+            const title = `Side chat: ${snippet.slice(0, 24)}${snippet.length > 24 ? '…' : ''}`;
+            const now = Date.now();
+            const quotedMsg: WorkspaceMessage = {
+              id: `side-ctx-${now}`,
+              role: 'assistant',
+              content: `> ${snippet.split('\n').join('\n> ')}`,
+              timestamp: now,
+            };
+            const openLocalSideSession = () => {
+              const localId = `side-${now}`;
+              const current = sessionsStore.get();
+              sessionsStore.set([
+                ...current,
+                {
+                  id: localId,
+                  title,
+                  messages: [quotedMsg],
+                  createdAt: now,
+                  updatedAt: now,
+                  isStreaming: false,
+                } as WorkspaceSession,
+              ]);
+              setSplitSession(localId);
+            };
+
+            void createNewSession(title)
+              .then((newId) => {
+                const updated = sessionsStore.get().map((s) =>
+                  s.id === newId ? { ...s, messages: [quotedMsg, ...s.messages] } : s,
+                );
+                sessionsStore.set(updated);
+                setSplitSession(newId);
+              })
+              .catch(() => {
+                openLocalSideSession();
+              });
+          }}
         />
 
         {isOpenRoom && openRoomId ? (
