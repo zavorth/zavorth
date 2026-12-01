@@ -26,6 +26,15 @@ describe('SecurityOperationalPreset', () => {
     fs.rmSync(root, { recursive: true, force: true });
   });
 
+  function writeOverlay(value: unknown): void {
+    const overlayPath = path.join(root, 'config', 'security-policy-overlay.json');
+    fs.writeFileSync(overlayPath, JSON.stringify(value, null, 2), 'utf8');
+  }
+
+  function readJson(relativePath: string): Record<string, unknown> {
+    return JSON.parse(fs.readFileSync(path.join(root, relativePath), 'utf8')) as Record<string, unknown>;
+  }
+
   it('lists real presets for personal, professional and enterprise operation', () => {
     expect(listSecurityOperationalPresets().map((preset) => preset.id)).toEqual([
       'personal',
@@ -122,5 +131,134 @@ describe('SecurityOperationalPreset', () => {
     expect(inspection.status).toBe('attention');
     expect(inspection.evidence.join(' ')).toContain('mcp.profile=dangerous');
     expect(inspection.recommendations.join(' ')).toContain('professional --apply');
+  });
+
+  it('applies the project overlay and preserves MCP tool metadata', () => {
+    fs.writeFileSync(
+      path.join(root, 'config', 'mcp-tool-policy.json'),
+      JSON.stringify({
+        version: 1,
+        profile: 'safe',
+        allowlist: ['legacy_tool'],
+        tools: {
+          'filesystem:read_file': { status: 'approved', fingerprint: 'abc123' },
+        },
+      }, null, 2),
+      'utf8',
+    );
+    writeOverlay({
+      version: 1,
+      mcp: { allowlist: ['filesystem:list_allowed_directories'] },
+      skills: {
+        allowedSourceIds: ['workspace-curated'],
+        rules: [{ sourceId: 'workspace-curated', mode: 'all', reason: 'Reviewed locally.' }],
+      },
+    });
+
+    const result = applySecurityOperationalPreset({
+      preset: 'professional',
+      projectRoot: root,
+      now: () => new Date('2026-05-09T12:00:00.000Z'),
+    });
+
+    expect(result.state.mcpAllowlist).toEqual(['create_file', 'filesystem:list_allowed_directories']);
+    expect(result.state.skillAllowedSourceIds).toEqual([
+      'zavorth-native',
+      'workspace-agents',
+      'workspace-library',
+      'workspace-curated',
+    ]);
+    expect(result.files.overlayPath).toBe(path.join(root, 'config', 'security-policy-overlay.json'));
+
+    const mcpPolicy = readJson('config/mcp-tool-policy.json') as {
+      allowlist: string[];
+      tools: Record<string, unknown>;
+    };
+    expect(mcpPolicy.allowlist).toEqual(['create_file', 'filesystem:list_allowed_directories']);
+    expect(mcpPolicy.tools).toEqual({
+      'filesystem:read_file': { status: 'approved', fingerprint: 'abc123' },
+    });
+
+    const skillPolicy = readJson('config/skill-allowlist.json') as {
+      allowedSourceIds: string[];
+      rules: Array<{ sourceId: string; mode: string }>;
+    };
+    expect(skillPolicy.allowedSourceIds).toContain('workspace-curated');
+    expect(skillPolicy.rules).toEqual(expect.arrayContaining([
+      expect.objectContaining({ sourceId: 'workspace-curated', mode: 'all' }),
+    ]));
+
+    const inspection = inspectSecurityOperationalPreset({ projectRoot: root });
+    expect(inspection.status).toBe('ready');
+    expect(inspection.evidence.join(' ')).toContain('workspace-curated');
+    expect(formatSecurityOperationalPresetInspection(inspection)).toContain('overlay:');
+  });
+
+  it('fails closed when the overlay contradicts a preset rule', () => {
+    applySecurityOperationalPreset({
+      preset: 'professional',
+      projectRoot: root,
+      now: () => new Date('2026-05-09T12:00:00.000Z'),
+    });
+    writeOverlay({
+      version: 1,
+      skills: {
+        allowedSourceIds: [],
+        rules: [{ sourceId: 'zavorth-native', mode: 'review' }],
+      },
+    });
+
+    expect(() => applySecurityOperationalPreset({
+      preset: 'professional',
+      projectRoot: root,
+      now: () => new Date('2026-05-09T12:00:00.000Z'),
+    })).toThrow(/conflicts with the professional preset/);
+
+    const inspection = inspectSecurityOperationalPreset({ projectRoot: root });
+    expect(inspection.status).toBe('attention');
+    expect(inspection.evidence.join(' ')).toContain('overlay.error=');
+    expect(inspection.evidence.join(' ')).toContain('conflicts with the preset rule for zavorth-native');
+  });
+
+  it('does not rewrite policy files when the overlay is malformed', () => {
+    const mcpPath = path.join(root, 'config', 'mcp-tool-policy.json');
+    fs.writeFileSync(mcpPath, JSON.stringify({ version: 1, profile: 'safe', allowlist: ['keep_me'] }), 'utf8');
+    fs.writeFileSync(path.join(root, 'config', 'security-policy-overlay.json'), '{ broken', 'utf8');
+
+    expect(() => applySecurityOperationalPreset({
+      preset: 'professional',
+      projectRoot: root,
+      now: () => new Date('2026-05-09T12:00:00.000Z'),
+    })).toThrow(/overlay is invalid/);
+
+    expect(fs.readFileSync(mcpPath, 'utf8')).toContain('keep_me');
+    expect(fs.existsSync(path.join(root, 'config', 'security-operational-preset.json'))).toBe(false);
+  });
+
+  it('detects drift when an overlay entry is removed from a policy file', () => {
+    writeOverlay({
+      version: 1,
+      mcp: { allowlist: ['filesystem:list_allowed_directories'] },
+      skills: {
+        allowedSourceIds: ['workspace-curated'],
+        rules: [{ sourceId: 'workspace-curated', mode: 'all' }],
+      },
+    });
+    applySecurityOperationalPreset({
+      preset: 'professional',
+      projectRoot: root,
+      now: () => new Date('2026-05-09T12:00:00.000Z'),
+    });
+    fs.writeFileSync(path.join(root, 'config', 'mcp-tool-policy.json'), JSON.stringify({
+      version: 1,
+      profile: 'safe',
+      allowlist: ['create_file'],
+    }, null, 2), 'utf8');
+
+    const inspection = inspectSecurityOperationalPreset({ projectRoot: root });
+
+    expect(inspection.status).toBe('attention');
+    expect(inspection.evidence.join(' ')).toContain('mcp.allowlist drift');
+    expect(inspection.recommendations.join(' ')).toContain('project overlay');
   });
 });

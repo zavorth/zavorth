@@ -111,6 +111,7 @@ const REQUIRED_PACKAGE_SECURITY_SCRIPTS = [
 const REQUIRED_SECURITY_TESTS = [
   'tests/domain/security/SecurityProfile.test.ts',
   'tests/domain/security/SecurityPolicyBroker.test.ts',
+  'tests/domain/security/SecurityPolicyOverlay.test.ts',
   'tests/domain/security/SecurityOperationalPreset.test.ts',
   'tests/domain/security/OperationalSecurityDoctor.test.ts',
   'tests/domain/security/ContinuousSecurityMonitor.test.ts',

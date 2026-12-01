@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "description": "Additive project extensions applied on top of the operational security preset. Every entry is explicit and audited by the security doctor.",
+  "mcp": {
+    "allowlist": [
+      "filesystem:list_allowed_directories"
+    ]
+  },
+  "skills": {
+    "allowedSourceIds": [
+      "workspace-curated"
+    ],
+    "rules": [
+      {
+        "sourceId": "workspace-curated",
+        "mode": "all",
+        "reason": "Pacotes de skills curados e revisados no proprio workspace."
+      }
+    ]
+  }
+}

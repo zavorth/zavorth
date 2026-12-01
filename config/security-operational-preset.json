@@ -1,25 +1,27 @@
 {
   "version": 1,
   "activePreset": "professional",
-  "appliedAt": "2026-05-09T12:00:00.000Z",
-  "appliedBy": "OperationalSecurityDoctor.test",
+  "appliedAt": "2026-12-01T02:45:46.444Z",
+  "appliedBy": "security-preset-cli",
   "securityProfile": "professional",
   "mcpProfile": "safe",
   "mcpAllowlist": [
-    "create_file"
+    "create_file",
+    "filesystem:list_allowed_directories"
   ],
   "skillDefaultPolicy": "deny",
   "skillAllowedSourceIds": [
     "zavorth-native",
     "workspace-agents",
-    "workspace-library"
+    "workspace-library",
+    "workspace-curated"
   ],
   "continuousSecurity": {
     "strictByDefault": false,
-    "requireBaseline": false
+    "requireBaseline": true
   },
   "receipt": {
-    "id": "security-preset:professional:test",
-    "summary": "Preset professional for deterministic security doctor tests."
+    "id": "security-preset:professional:20261201T024546444Z",
+    "summary": "Preset professional applied with profile professional, MCP safe, and skills deny."
   }
 }

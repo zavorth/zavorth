@@ -3,6 +3,12 @@ import path from 'node:path';
 import { config } from '../../shared/config/index.js';
 import { logger } from '../../logger.js';
 import { asRecordLike, readList } from '../../utils/metadataAccess.js';
+import {
+  formatSecurityPolicyOverlayEvidence,
+  readSecurityPolicyOverlay,
+  type SecurityPolicyOverlay,
+  type SecurityPolicyOverlayInspection,
+} from './SecurityPolicyOverlay.js';
 export type SecurityOperationalPresetId = 'personal' | 'professional' | 'enterprise';
 export type PresetSecurityProfileId = 'personal' | 'professional' | 'enterprise';
 export type PresetMcpProfile = 'safe' | 'trusted' | 'dangerous';
@@ -62,6 +68,8 @@ export type SecurityOperationalPresetInspection = {
   state: SecurityOperationalPresetState | null;
   preset: SecurityOperationalPresetDefinition | null;
   presetPath: string;
+  overlayPath: string;
+  overlay: SecurityPolicyOverlayInspection;
   summary: string;
   evidence: string[];
   recommendations: string[];
@@ -75,6 +83,7 @@ export type ApplySecurityOperationalPresetResult = {
     presetPath: string;
     mcpPolicyPath: string;
     skillPolicyPath: string;
+    overlayPath: string;
   };
   summary: string;
 };
@@ -238,6 +247,10 @@ export function readSecurityOperationalPresetState(
       return null;
     }
     const preset = PRESETS[activePreset];
+    const overlayInspection = readSecurityPolicyOverlay(runtime);
+    const effectivePolicy = overlayInspection.errors.length === 0
+      ? mergePolicyOverlay(preset, overlayInspection.overlay)
+      : { policy: preset, errors: [] };
     return {
       version: 1,
       activePreset,
@@ -245,9 +258,9 @@ export function readSecurityOperationalPresetState(
       appliedBy: typeof parsed.appliedBy === 'string' ? parsed.appliedBy : 'zavorth',
       securityProfile: preset.securityProfile,
       mcpProfile: preset.mcpPolicy.profile,
-      mcpAllowlist: [...preset.mcpPolicy.allowlist],
+      mcpAllowlist: [...effectivePolicy.policy.mcpPolicy.allowlist],
       skillDefaultPolicy: preset.skillPolicy.defaultPolicy,
-      skillAllowedSourceIds: [...preset.skillPolicy.allowedSourceIds],
+      skillAllowedSourceIds: [...effectivePolicy.policy.skillPolicy.allowedSourceIds],
       continuousSecurity: { ...preset.continuousSecurity },
       receipt: {
         id: typeof parsed.receipt?.id === 'string' ? parsed.receipt.id : `preset:${activePreset}`,
@@ -262,6 +275,12 @@ export function inspectSecurityOperationalPreset(
 ): SecurityOperationalPresetInspection {
   const projectRoot = resolveProjectRoot(runtime.projectRoot);
   const presetPath = resolveSecurityOperationalPresetPath(projectRoot);
+  const overlayInspection = readSecurityPolicyOverlay({
+    projectRoot,
+    readFileSync: runtime.readFileSync,
+    existsSync: runtime.existsSync,
+  });
+  const overlayEvidence = formatSecurityPolicyOverlayEvidence(overlayInspection);
   const state = readSecurityOperationalPresetState(runtime);
   if (!state) {
     return {
@@ -269,25 +288,49 @@ export function inspectSecurityOperationalPreset(
       state: null,
       preset: null,
       presetPath,
+      overlayPath: overlayInspection.path,
+      overlay: overlayInspection,
       summary: 'No persistent operational preset has been applied.',
-      evidence: [presetPath],
+      evidence: [presetPath, ...overlayEvidence],
       recommendations: [
         'Run zavorth security preset professional --apply for the recommended daily default.',
       ],
     };
   }
   const preset = PRESETS[state.activePreset];
-  const drift = inspectPresetPolicyDrift(projectRoot, preset, runtime);
+  const effectivePolicy = mergePolicyOverlay(preset, overlayInspection.overlay);
+  const overlayErrors = [...overlayInspection.errors, ...effectivePolicy.errors];
+  if (overlayErrors.length > 0) {
+    return {
+      status: 'attention',
+      state,
+      preset: clonePreset(preset),
+      presetPath,
+      overlayPath: overlayInspection.path,
+      overlay: overlayInspection,
+      summary: `Active preset ${preset.label}, but the project policy overlay is invalid.`,
+      evidence: [
+        ...overlayEvidence,
+        ...overlayErrors.map((error) => `overlay.error=${error}`),
+      ],
+      recommendations: [
+        `Fix ${overlayInspection.path} or remove it, then run zavorth security preset ${preset.id} --apply.`,
+      ],
+    };
+  }
+  const drift = inspectPresetPolicyDrift(projectRoot, effectivePolicy.policy, runtime);
   if (drift.length > 0) {
     return {
       status: 'attention',
       state,
       preset: clonePreset(preset),
       presetPath,
-      summary: `Active preset ${preset.label}, but policy files do not match the preset.`,
-      evidence: drift,
+      overlayPath: overlayInspection.path,
+      overlay: overlayInspection,
+      summary: `Active preset ${preset.label}, but policy files do not match the effective policy.`,
+      evidence: [...drift, ...overlayEvidence],
       recommendations: [
-        `Run zavorth security preset ${preset.id} --apply to restore the preset policies.`,
+        `Run zavorth security preset ${preset.id} --apply to restore the preset policies plus the project overlay.`,
       ],
     };
   }
@@ -296,11 +339,14 @@ export function inspectSecurityOperationalPreset(
     state,
     preset: clonePreset(preset),
     presetPath,
-      summary: `Active preset: ${preset.label}.`,
+    overlayPath: overlayInspection.path,
+    overlay: overlayInspection,
+    summary: `Active preset: ${preset.label}.`,
     evidence: [
       `preset=${state.activePreset}`,
       `profile=${state.securityProfile}`,
       `mcp=${state.mcpProfile}`,
+      ...overlayEvidence,
     ],
     recommendations: [],
   };
@@ -322,12 +368,31 @@ export function applySecurityOperationalPreset(input: {
   }
   const projectRoot = resolveProjectRoot(input.projectRoot);
   const now = input.now || (() => new Date());
+  const readFileSyncImpl = input.readFileSync || fs.readFileSync.bind(fs);
   const writeFileSyncImpl = input.writeFileSync || fs.writeFileSync.bind(fs);
+  const existsSyncImpl = input.existsSync || fs.existsSync.bind(fs);
   const mkdirSyncImpl = input.mkdirSync || fs.mkdirSync.bind(fs);
   const appliedAt = now().toISOString();
   const presetPath = resolveSecurityOperationalPresetPath(projectRoot);
   const mcpPolicyPath = path.join(projectRoot, 'config', 'mcp-tool-policy.json');
   const skillPolicyPath = path.join(projectRoot, 'config', 'skill-allowlist.json');
+  const overlayInspection = readSecurityPolicyOverlay({
+    projectRoot,
+    readFileSync: readFileSyncImpl,
+    existsSync: existsSyncImpl,
+  });
+  if (overlayInspection.errors.length > 0) {
+    throw new Error(
+      `Security policy overlay is invalid: ${overlayInspection.errors.join('; ')}.`,
+    );
+  }
+  const effectivePolicy = mergePolicyOverlay(preset, overlayInspection.overlay);
+  if (effectivePolicy.errors.length > 0) {
+    throw new Error(
+      `Security policy overlay conflicts with the ${preset.id} preset: ${effectivePolicy.errors.join('; ')}.`,
+    );
+  }
+  const policy = effectivePolicy.policy;
   const state: SecurityOperationalPresetState = {
     version: 1,
     activePreset: preset.id,
@@ -335,35 +400,39 @@ export function applySecurityOperationalPreset(input: {
     appliedBy: String(input.appliedBy || 'zavorth-security-preset'),
     securityProfile: preset.securityProfile,
     mcpProfile: preset.mcpPolicy.profile,
-    mcpAllowlist: [...preset.mcpPolicy.allowlist],
+    mcpAllowlist: [...policy.mcpPolicy.allowlist],
     skillDefaultPolicy: preset.skillPolicy.defaultPolicy,
-    skillAllowedSourceIds: [...preset.skillPolicy.allowedSourceIds],
+    skillAllowedSourceIds: [...policy.skillPolicy.allowedSourceIds],
     continuousSecurity: { ...preset.continuousSecurity },
     receipt: {
       id: buildPresetReceiptId(preset.id, appliedAt),
       summary: `Preset ${preset.id} applied with profile ${preset.securityProfile}, MCP ${preset.mcpPolicy.profile}, and skills ${preset.skillPolicy.defaultPolicy}.`,
     },
   };
+  const existingMcpPolicy = readJsonFile(mcpPolicyPath, existsSyncImpl, readFileSyncImpl);
+  const existingSkillPolicy = readJsonFile(skillPolicyPath, existsSyncImpl, readFileSyncImpl);
 
   mkdirSyncImpl(path.dirname(presetPath), { recursive: true });
   writeFileSyncImpl(presetPath, `${JSON.stringify(state, null, 2)}\n`, 'utf8');
   writeFileSyncImpl(mcpPolicyPath, `${JSON.stringify({
     version: 1,
     updatedAt: appliedAt,
-    profile: preset.mcpPolicy.profile,
-    allowlist: preset.mcpPolicy.allowlist,
+    profile: policy.mcpPolicy.profile,
+    allowlist: policy.mcpPolicy.allowlist,
+    ...preservePolicyMetadata(existingMcpPolicy, MCP_POLICY_KEYS),
   }, null, 2)}\n`, 'utf8');
   writeFileSyncImpl(skillPolicyPath, `${JSON.stringify({
     version: 1,
     updatedAt: appliedAt,
-    defaultPolicy: preset.skillPolicy.defaultPolicy,
-    allowedSourceIds: preset.skillPolicy.allowedSourceIds,
-    rules: preset.skillPolicy.rules.map((rule) => ({
+    defaultPolicy: policy.skillPolicy.defaultPolicy,
+    allowedSourceIds: policy.skillPolicy.allowedSourceIds,
+    rules: policy.skillPolicy.rules.map((rule) => ({
       sourceId: rule.sourceId,
       mode: rule.mode,
       ...(rule.skillNames ? { skillNames: rule.skillNames } : {}),
       reason: rule.reason,
     })),
+    ...preservePolicyMetadata(existingSkillPolicy, SKILL_POLICY_KEYS),
   }, null, 2)}\n`, 'utf8');
 
   return {
@@ -374,8 +443,9 @@ export function applySecurityOperationalPreset(input: {
       presetPath,
       mcpPolicyPath,
       skillPolicyPath,
+      overlayPath: overlayInspection.path,
     },
-    summary: `Operational preset "${preset.label}" applied.`,
+    summary: `Operational preset "${preset.label}" applied${overlayInspection.present ? ' with the project policy overlay' : ''}.`,
   };
 }
 
@@ -391,7 +461,14 @@ export function formatSecurityOperationalPresetInspection(
     lines.push(
       `[zavorth-security] profile: ${inspection.preset.securityProfile} | MCP: ${inspection.preset.mcpPolicy.profile} | skills: ${inspection.preset.skillPolicy.defaultPolicy}`,
       `[zavorth-security] baseline: ${inspection.preset.continuousSecurity.requireBaseline ? 'required' : 'recommended'}`,
+      `[zavorth-security] overlay: ${inspection.overlayPath}${inspection.overlay.present ? '' : ' (not present)'}`,
     );
+  }
+  if (inspection.status !== 'ready' && inspection.evidence.length > 0) {
+    lines.push('', 'Evidence');
+    for (const entry of inspection.evidence) {
+      lines.push(`- ${entry}`);
+    }
   }
   if (inspection.recommendations.length > 0) {
     lines.push('', 'Next steps');
@@ -423,7 +500,95 @@ export function formatApplySecurityOperationalPresetResult(
     `[zavorth-security] receipt: ${result.state.receipt.id}`,
     `[zavorth-security] profile: ${result.state.securityProfile} | MCP: ${result.state.mcpProfile} | skills: ${result.state.skillDefaultPolicy}`,
     `[zavorth-security] files: ${result.files.presetPath}; ${result.files.mcpPolicyPath}; ${result.files.skillPolicyPath}`,
+    `[zavorth-security] overlay: ${result.files.overlayPath}`,
   ].join('\n') + '\n';
+}
+
+const MCP_POLICY_KEYS = new Set(['version', 'updatedAt', 'profile', 'allowlist']);
+const SKILL_POLICY_KEYS = new Set([
+  'version',
+  'updatedAt',
+  'defaultPolicy',
+  'allowedSourceIds',
+  'rules',
+]);
+
+/**
+ * Combines a preset with the project policy overlay.
+ *
+ * The overlay may only extend the preset: it cannot replace the MCP profile,
+ * the skill default policy, or an existing preset rule. Conflicting rules are
+ * returned as errors so callers can fail closed instead of guessing intent.
+ */
+function mergePolicyOverlay(
+  preset: SecurityOperationalPresetDefinition,
+  overlay: SecurityPolicyOverlay,
+): { policy: SecurityOperationalPresetDefinition; errors: string[] } {
+  const policy = clonePreset(preset);
+  const errors: string[] = [];
+
+  policy.mcpPolicy.allowlist = mergeUnique(policy.mcpPolicy.allowlist, overlay.mcp.allowlist);
+  policy.skillPolicy.allowedSourceIds = mergeUnique(
+    policy.skillPolicy.allowedSourceIds,
+    overlay.skills.allowedSourceIds,
+  );
+
+  const rulesBySource = new Map(policy.skillPolicy.rules.map((rule) => [rule.sourceId, rule]));
+  for (const rule of overlay.skills.rules) {
+    const existing = rulesBySource.get(rule.sourceId);
+    if (!existing) {
+      const added = {
+        sourceId: rule.sourceId,
+        mode: rule.mode,
+        ...(rule.skillNames.length > 0 ? { skillNames: [...rule.skillNames] } : {}),
+        reason: rule.reason || 'Declared by the project security policy overlay.',
+      };
+      policy.skillPolicy.rules.push(added);
+      rulesBySource.set(rule.sourceId, added);
+      continue;
+    }
+    const existingNames = existing.skillNames ? [...existing.skillNames].sort() : [];
+    const overlayNames = [...rule.skillNames].sort();
+    if (existing.mode !== rule.mode || JSON.stringify(existingNames) !== JSON.stringify(overlayNames)) {
+      errors.push(`overlay.skills.rules conflicts with the preset rule for ${rule.sourceId}`);
+    }
+  }
+
+  for (const sourceId of overlay.skills.allowedSourceIds) {
+    if (!rulesBySource.has(sourceId)) {
+      errors.push(`overlay.skills.allowedSourceIds requires a rule for ${sourceId}`);
+    }
+  }
+
+  return { policy, errors };
+}
+
+function mergeUnique(base: string[], extension: string[]): string[] {
+  const merged = [...base];
+  const seen = new Set(base);
+  for (const entry of extension) {
+    if (!seen.has(entry)) {
+      merged.push(entry);
+      seen.add(entry);
+    }
+  }
+  return merged;
+}
+
+function preservePolicyMetadata(
+  policy: Record<string, unknown> | null,
+  knownKeys: Set<string>,
+): Record<string, unknown> {
+  if (!policy) {
+    return {};
+  }
+  const metadata: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(policy)) {
+    if (!knownKeys.has(key)) {
+      metadata[key] = value;
+    }
+  }
+  return metadata;
 }
 
 function clonePreset(preset: SecurityOperationalPresetDefinition): SecurityOperationalPresetDefinition {

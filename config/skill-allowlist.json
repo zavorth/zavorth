@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-05-09T12:00:00.000Z",
+  "updatedAt": "2026-12-01T02:45:46.444Z",
   "defaultPolicy": "deny",
   "allowedSourceIds": [
     "zavorth-native",
@@ -17,22 +17,22 @@
     {
       "sourceId": "workspace-agents",
       "mode": "all",
-      "reason": "Fonte principal de autoria local."
+      "reason": "Primary local authoring source."
     },
     {
       "sourceId": "workspace-library",
       "mode": "all",
-      "reason": "Biblioteca local curada e mantida no proprio workspace."
+      "reason": "Curated local library maintained within the workspace."
+    },
+    {
+      "sourceId": "workspace-imported-library",
+      "mode": "review",
+      "reason": "Imports remain under review until explicitly promoted to a native or curated source."
     },
     {
       "sourceId": "workspace-curated",
       "mode": "all",
       "reason": "Pacotes de skills curados e revisados no proprio workspace."
-    },
-    {
-      "sourceId": "workspace-imported-library",
-      "mode": "review",
-      "reason": "Imports permanecem em revisao ate promocao explicita para uma fonte nativa ou curada."
     }
   ]
 }

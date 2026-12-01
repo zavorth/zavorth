@@ -22,10 +22,12 @@ function securityEnv(): Record<string, string> {
 function withAlignedProfessionalPreset<T>(run: () => T): T {
   const mcpPath = path.join(ROOT, 'config', 'mcp-tool-policy.json');
   const skillPath = path.join(ROOT, 'config', 'skill-allowlist.json');
+  const overlayPath = path.join(ROOT, 'config', 'security-policy-overlay.json');
   const originals = {
     preset: fs.existsSync(PRESET_PATH) ? fs.readFileSync(PRESET_PATH) : null,
     mcp: fs.existsSync(mcpPath) ? fs.readFileSync(mcpPath) : null,
     skill: fs.existsSync(skillPath) ? fs.readFileSync(skillPath) : null,
+    overlay: fs.existsSync(overlayPath) ? fs.readFileSync(overlayPath) : null,
   };
   fs.mkdirSync(path.dirname(PRESET_PATH), { recursive: true });
   fs.writeFileSync(
@@ -77,6 +79,8 @@ function withAlignedProfessionalPreset<T>(run: () => T): T {
     }, null, 2)}\n`,
     'utf8',
   );
+  // Neutralize the repository overlay so this fixture compares the preset alone.
+  fs.writeFileSync(overlayPath, `${JSON.stringify({ version: 1 }, null, 2)}\n`, 'utf8');
   try {
     return run();
   } finally {
@@ -84,6 +88,8 @@ function withAlignedProfessionalPreset<T>(run: () => T): T {
     else fs.rmSync(PRESET_PATH, { force: true });
     if (originals.mcp) fs.writeFileSync(mcpPath, originals.mcp);
     if (originals.skill) fs.writeFileSync(skillPath, originals.skill);
+    if (originals.overlay) fs.writeFileSync(overlayPath, originals.overlay);
+    else fs.rmSync(overlayPath, { force: true });
   }
 }
 

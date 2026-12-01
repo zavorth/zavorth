@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-11-29T22:06:47.312Z",
+  "updatedAt": "2026-12-01T02:45:50.064Z",
   "snapshot": {
     "controls": [
       {
@@ -24,7 +24,7 @@
       {
         "id": "domain/security/ContinuousSecurityMonitor",
         "relativePath": "src/domain/security/ContinuousSecurityMonitor.ts",
-        "sha256": "0d57fb7ad2e536445d3f0ea55022469e4d17bfeb2ef67a6ba0c970b39e4cb441",
+        "sha256": "bcb90eb1bf7061664fa7918a84057a419833dfa8412876bb569ef7b8869404ee",
         "present": true
       },
       {
@@ -46,9 +46,15 @@
         "present": true
       },
       {
+        "id": "domain/security/SecurityPolicyOverlay",
+        "relativePath": "src/domain/security/SecurityPolicyOverlay.ts",
+        "sha256": "690ec5faea6052d84019aefe89c3086238260257e19f4deaeca9be9fad733900",
+        "present": true
+      },
+      {
         "id": "domain/security/SecurityOperationalPreset",
         "relativePath": "src/domain/security/SecurityOperationalPreset.ts",
-        "sha256": "96ef80fedddab9ee0260cfba466f7d9f9da8211bfd96e5e1ca279ec8c4a2e3bb",
+        "sha256": "e2631e3c037a8bc980c8824ffb5133f3cc0ca69dd0ee019ea1d54e1c5706a6b6",
         "present": true
       },
       {
@@ -150,21 +156,27 @@
         "present": true
       },
       {
+        "id": "tests/domain/security/SecurityPolicyOverlay.test.ts",
+        "relativePath": "tests/domain/security/SecurityPolicyOverlay.test.ts",
+        "sha256": "3aee5389853207f6d617ff31c1b252084d12902a3ac2cef99381f34a2f1b14f6",
+        "present": true
+      },
+      {
         "id": "tests/domain/security/SecurityOperationalPreset.test.ts",
         "relativePath": "tests/domain/security/SecurityOperationalPreset.test.ts",
-        "sha256": "eb99dd6f51a168ef27c03fd8d14e8807b9eff1eae2d44653391aa463c1e65fef",
+        "sha256": "d8903b87afe4d028e031019800ac32767d89e267ea440fcd8d23396b4ce69d59",
         "present": true
       },
       {
         "id": "tests/domain/security/OperationalSecurityDoctor.test.ts",
         "relativePath": "tests/domain/security/OperationalSecurityDoctor.test.ts",
-        "sha256": "c7cbe4ca16517c5120d231d9afcdd5dafc378cb01188871e875a8400baaf75c5",
+        "sha256": "487ac8b707fb59805369f077c1f32ece011a9521f412028f10702c896c773887",
         "present": true
       },
       {
         "id": "tests/domain/security/ContinuousSecurityMonitor.test.ts",
         "relativePath": "tests/domain/security/ContinuousSecurityMonitor.test.ts",
-        "sha256": "08167721224f31c27fca4eb1c3256c252a03cfbde050527be3ed12b4176cbabf",
+        "sha256": "34f1a4fcd2d2ae4cbbaca8f6ca1d492c51c9ea7f3ced3b3999ce174523c62c5f",
         "present": true
       },
       {
@@ -192,7 +204,7 @@
       {
         "id": "scripts/security-ci-check.mjs",
         "relativePath": "scripts/security-ci-check.mjs",
-        "sha256": "bed23b29b382db9664ea40c6be44d26fb3cf7703370d9c77dfa00205ee7679e8",
+        "sha256": "cee2aa5aba91b6efd0377a63e3dec8140bb5da3880802aec20e06fdb924554d9",
         "present": true
       },
       {
