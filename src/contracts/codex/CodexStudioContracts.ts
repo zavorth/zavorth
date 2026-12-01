@@ -65,6 +65,7 @@ export interface AudioOverviewSpec {
   readonly totalDurationSeconds: number;
   readonly segments: readonly PodcastTranscriptSegment[];
   readonly audioStoragePath: string;
+  readonly audioMimeType?: 'audio/wav' | 'audio/mpeg';
   readonly waveformData?: readonly number[];
   readonly createdAt: string;
 }

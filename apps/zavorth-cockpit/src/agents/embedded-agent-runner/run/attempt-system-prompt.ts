@@ -3,6 +3,7 @@ import {
   SYSTEM_PROMPT_CACHE_BOUNDARY,
 } from "@zavorth/ai/internal/shared";
 import type { buildConfiguredAgentSystemPrompt } from "../../system-prompt-config.js";
+import type { SystemPromptCompositionEntryInput } from "../../system-prompt-composition.js";
 
 export type SystemPromptRefresh = ((currentSystemPrompt: string) => string) & {
   /** A prepared render is authoritative even when it restores the pinned bytes. */
@@ -37,11 +38,16 @@ export function extractAttemptPermissionNotice(systemPrompt: string) {
 export async function buildAttemptSystemPrompt(params: BuildAttemptSystemPromptParams) {
   const { buildConfiguredAgentSystemPrompt } = await import("../../system-prompt-config.js");
   let renderedSkillsPrompt = "";
+  let renderedCompositionEntries: readonly SystemPromptCompositionEntryInput[] = [];
   const baseSystemPrompt = await buildConfiguredAgentSystemPrompt({
     ...params.embeddedSystemPrompt,
     onRenderedSkillsPrompt: (skillsPrompt) => {
       renderedSkillsPrompt = skillsPrompt;
       params.embeddedSystemPrompt.onRenderedSkillsPrompt?.(skillsPrompt);
+    },
+    onRenderedCompositionEntries: (entries) => {
+      renderedCompositionEntries = [...entries];
+      params.embeddedSystemPrompt.onRenderedCompositionEntries?.(entries);
     },
   });
   const transformedSystemPrompt = params.isRawModelRun
@@ -66,6 +72,7 @@ export async function buildAttemptSystemPrompt(params: BuildAttemptSystemPromptP
   return {
     systemPrompt,
     skillsPrompt: params.isRawModelRun ? "" : renderedSkillsPrompt,
+    compositionEntries: params.isRawModelRun ? [] : renderedCompositionEntries,
     refreshSystemPrompt: (currentSystemPrompt: string, permissionNotice?: string) => {
       if (params.isRawModelRun) {
         return currentSystemPrompt;

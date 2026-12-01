@@ -70,6 +70,7 @@ function themeBootPlugin(): Plugin {
 }
 
 export default defineConfig({
+  base: './',
   plugins: [
     react(),
     tailwindcss(),
@@ -80,6 +81,7 @@ export default defineConfig({
     alias: {
       // The shared design system is consumed from source: the repository is
       // not an npm workspace, so there is no package to install.
+      '@zavorth/core': path.resolve(import.meta.dirname, '../../packages/zavorth-core/src/index.ts'),
       '@zavorth/ui': path.resolve(import.meta.dirname, '../../packages/zavorth-ui/src'),
       '@zavorth/gateway-client': path.resolve(import.meta.dirname, '../../packages/gateway-client/src'),
       '@zavorth/gateway-client-core': path.resolve(import.meta.dirname, '../../packages/gateway-client-core/src'),

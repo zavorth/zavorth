@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
-import path from 'node:path';
+import path from 'node:path';
 import { readTarget } from './lib/resolve-source.mjs';
 
 const root = process.cwd();
@@ -12,7 +12,8 @@ const rules = [
     label: 'Module SDK export closure files exist',
     target: 'Contract, public SDK barrels, service, tests, docs and package scripts are present',
     files: [
-      'src/contracts/ModuleSdkExportContract.ts',
+      'src/contracts/native/ModuleSdkExportContract.ts',
+      'src/sdk/index.ts',
       'src/sdk/public.ts',
       'src/sdk/module/index.ts',
       'src/sdk/contracts.ts',
@@ -21,8 +22,8 @@ const rules = [
       'src/sdk/runtime-codex.ts',
       'src/sdk/runtime-openshell.ts',
       'src/sdk/version.ts',
-      'src/services/ModuleSdkExportClosureService.ts',
-      'tests/services/ModuleSdkExportClosureService.test.ts',
+      'src/application/services/ModuleSdkExportClosureService.ts',
+      'tests/application/services/ModuleSdkExportClosureService.test.ts',
       'scripts/module-sdk-export-check.mjs',
       'docs/README.md',
       'package.json',
@@ -32,7 +33,7 @@ const rules = [
     id: 'module-sdk-export-contract',
     label: 'Contract records native SDK/export closure policy',
     target: 'Contract captures native SDK decision, no Source shim, public subpaths and next worker handoff',
-    files: ['src/contracts/ModuleSdkExportContract.ts'],
+    files: ['src/contracts/native/ModuleSdkExportContract.ts'],
     needles: [
       'ZAVORTH_MODULE_SDK_EXPORT_CONTRACT_VERSION',
       '2026-05-04.worker-4',
@@ -92,7 +93,7 @@ const rules = [
     id: 'module-sdk-closure-service',
     label: 'Closure service summarizes package export consistency',
     target: 'Service reports 8 Zavorth public subpaths, 299 Source package exports approx, 296 plugin SDK entrypoints approx and no compatibility shim',
-    files: ['src/services/ModuleSdkExportClosureService.ts'],
+    files: ['src/application/services/ModuleSdkExportClosureService.ts'],
     needles: [
       'ModuleSdkExportClosureService',
       'SOURCE_PACKAGE_EXPORTS_APPROX = 299',
@@ -130,7 +131,7 @@ const rules = [
     id: 'module-sdk-export-tests',
     label: 'Tests prove SDK/export closure behavior',
     target: 'Tests cover snapshot closure, package exports, SDK helpers and Plugin OS registry compatibility',
-    files: ['tests/services/ModuleSdkExportClosureService.test.ts'],
+    files: ['tests/application/services/ModuleSdkExportClosureService.test.ts'],
     needles: [
       'closes Plugin SDK and package export consistency through a Zavorth-native SDK',
       'exposes stable package exports for the Module SDK',

@@ -28,7 +28,7 @@ export const phi: LocalizationCatalog = overlayOnEnglish({
     "qsProviders": "status ng provider",
     "qsHome": "maikling status at susunod na hakbang",
     "qsCapabilities": "kumpletong listahan ng mga utos",
-    "codeTui": "Code TUI:",
+    "codeTui": "TUI ng Code:",
     "codeShell": "coding shell (interaktibo)",
     "codeVersion": "bersyon ng Code TUI",
     "commands": "Mga Utos:",
@@ -58,7 +58,8 @@ export const phi: LocalizationCatalog = overlayOnEnglish({
     "actions": "Mga aksyon",
     "details": "Mga detalye",
     "success": "Tagumpay",
-    "none": "Wala"
+    "none": "Wala",
+    "error": "Kamalian"
   },
   "app": {
     "tagline": "Autonomous na AI Development Suite",
@@ -68,7 +69,11 @@ export const phi: LocalizationCatalog = overlayOnEnglish({
     "plugins": "Mga Plugin",
     "channels": "Mga Channel",
     "settings": "Mga Setting",
-    "automations": "Mga Automation"
+    "automations": "Mga Automation",
+    "title": "Aplikasyon sa Desktop ng Zavorth",
+    "chat": "Usapan",
+    "workboard": "Matris ng Kanban",
+    "analytics": "Analitika"
   },
   "chat": {
     "placeholder": "Magtanong kay Zavorth ng anuman o magtalaga ng coding mission...",
@@ -85,7 +90,13 @@ export const phi: LocalizationCatalog = overlayOnEnglish({
     "primaryChannel": "Pangunahing Channel",
     "notConfigured": "Hindi Na-configure",
     "connected": "Nakakonekta",
-    "disconnected": "Nadiskonekta"
+    "disconnected": "Nadiskonekta",
+    "title": "Multi-Channel na Gateway",
+    "telegram": "Gateway ng Telegram",
+    "discord": "Gateway ng Discord",
+    "slack": "Gateway ng Slack",
+    "whatsapp": "Gateway ng WhatsApp",
+    "web": "Konsol sa Web"
   },
   "providers": {
     "description": "I-configure ang mga pangunahing AI provider, API credentials, at fallback routing.",
@@ -162,7 +173,10 @@ export const phi: LocalizationCatalog = overlayOnEnglish({
           "delegate_agent_envelope": "Hilingin sa Zavorth Agent na gumawa ng custom adapter (Door 3)"
         }
       }
-    }
+    },
+    "title": "Tagapagruta ng Modelo ng LLM",
+    "fallbackModel": "Reserbang Modelo",
+    "apiKey": "Susi ng API"
   },
   "mnemos": {
     "description": "Mga katotohanan ng konteksto, semantic vector recall, at cross-session knowledge storage.",
@@ -170,7 +184,8 @@ export const phi: LocalizationCatalog = overlayOnEnglish({
     "recall": "I-recall ang Kaalaman",
     "forget": "Kalimutan ang Katotohanan",
     "totalFacts": "Kabuuang mga Katotohanan",
-    "noFactsRecorded": "Wala pang naitalang memory facts."
+    "noFactsRecorded": "Wala pang naitalang memory facts.",
+    "title": "Permanenteng Memorya ng Mnemos"
   },
   "kanban": {
     "description": "Real-time na pag-usad ng DAG na gawain, pagkakatalaga ng mga worker, at mga estado ng pag-aayos.",
@@ -181,7 +196,8 @@ export const phi: LocalizationCatalog = overlayOnEnglish({
     "done": "Tapos",
     "createTask": "Bagong Gawain",
     "taskTitle": "Pamagat ng Gawain",
-    "priority": "Prayoridad"
+    "priority": "Prayoridad",
+    "title": "Matris ng Kanban ng Swarm"
   },
   "autoRepair": {
     "title": "Awtomatikong Pag-aayos na Closed-Loop",
@@ -207,7 +223,8 @@ export const phi: LocalizationCatalog = overlayOnEnglish({
     "secretCheck": "Pagsusuri sa Pagtagas ng Lihim",
     "breakingChanges": "Pagsusuri sa Pagsira ng Kontrata",
     "approved": "Aprubado",
-    "rejected": "Tinanggihan"
+    "rejected": "Tinanggihan",
+    "title": "Ispekulatibong Pagsusuri ng Diff"
   },
   "approvals": {
     "title": "Gate ng Kaligtasan sa Pagpapatupad",
@@ -229,7 +246,8 @@ export const phi: LocalizationCatalog = overlayOnEnglish({
   "approval": {
     "prompt": {
       "hint": "Gamitin ang mga interactive na kontrol, sumagot gamit ang numero ng opsyon, o ilarawan ang iyong desisyon sa sarili mong mga salita.",
-      "clarificationNeeded": "Hindi ko matiyak ang iyong desisyon nang may katiyakan. Pakipili ang numero ng isang opsyon o i-click ang isa sa mga button."
+      "clarificationNeeded": "Hindi ko matiyak ang iyong desisyon nang may katiyakan. Pakipili ang numero ng isang opsyon o i-click ang isa sa mga button.",
+      "entry": "{ordinal}[{risk}] {label} — sanggunian {ref}"
     },
     "choices": {
       "header": "Piliin kung paano haharapin ang aksyon na ito:",
@@ -349,7 +367,8 @@ export const phi: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ Aprubahan nang permanente"
         },
         "reject": "✗ Tanggihan"
-      }
+      },
+      "queueTitle": "Mga nakabinbing pag-apruba ({count})"
     },
     "selfmod": {
       "apply": {

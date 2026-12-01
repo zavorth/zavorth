@@ -7,6 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
 const https = require('node:https');
+const { createOpenAiTranscriptionProvider } = require('../meeting-realtime-host.cjs');
 
 const DEFAULT_BASE = 'https://api.openai.com/v1';
 const DEFAULT_MODEL = 'whisper-1';
@@ -195,29 +196,44 @@ function register(ctx) {
     }
   });
 
-  // Specialized registrar — records transcription binding when host supports it.
-  // May re-bind the same capabilityId; semantics stay soft-fail transcribe.
   if (typeof ctx.registerTranscriptionProvider === 'function') {
     try {
+      const realtime = createOpenAiTranscriptionProvider();
       ctx.registerTranscriptionProvider({
         kind: 'transcription',
         id: 'openai-compatible-whisper',
         capabilityId: 'media.transcription.transcribe',
         label: 'OpenAI-Compatible Whisper',
-        metadata: { pack: 'media' },
-        handler: async (input) => {
-          try {
-            return await transcribe(input || {});
-          } catch (error) {
-            logger.warn('media.transcription.transcribe specialized handler failed', {
-              error: error instanceof Error ? error.message : String(error),
-            });
-            return {
-              ok: false,
-              text: null,
-              message: error instanceof Error ? error.message : String(error),
-            };
-          }
+        metadata: {
+          pack: 'media',
+          aliases: ['openai', 'openai-realtime-transcription'],
+          realtime: { streaming: true, pcm16: true, sampleRate: 24000 },
+        },
+        handler: (input = {}) => {
+          const config = input.config && typeof input.config === 'object' && !Array.isArray(input.config)
+            ? input.config
+            : {};
+          if (input.action === 'readiness') return realtime.readiness(config);
+          return (async () => {
+            try {
+              if (input.action === 'connect') {
+                const allowed = await ctx.requestPermission('network.external', 'OpenAI realtime Meeting transcription');
+                if (!allowed) throw new Error('network.external permission denied for OpenAI realtime Meeting transcription.');
+                return await realtime.connect({ config, events: input.events });
+              }
+              return await transcribe(input || {});
+            } catch (error) {
+              logger.warn('media.transcription specialized handler failed', {
+                error: error instanceof Error ? error.message : String(error),
+              });
+              if (input.action === 'connect') throw error;
+              return {
+                ok: false,
+                text: null,
+                message: error instanceof Error ? error.message : String(error),
+              };
+            }
+          })();
         },
       });
     } catch (error) {

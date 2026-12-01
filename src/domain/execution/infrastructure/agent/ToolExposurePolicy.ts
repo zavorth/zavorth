@@ -63,7 +63,6 @@ const DEFAULT_SAFE_TOOLS = new Set([
   'zavorth_context_meter',
   'zavorth_mcp_doctor',
   'zavorth_stealth_browse',
-  'zavorth_scheduler',
   'zavorth_plugin_sdk',
   'zavorth_worktree',
   'zavorth_memory_graph',

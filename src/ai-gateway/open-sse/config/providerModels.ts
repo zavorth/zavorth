@@ -31,7 +31,7 @@ function model(id: string, name = id, target = "openai"): ProviderModel {
 }
 
 export const PROVIDER_MODELS: Record<string, ProviderModel[]> = {
-  openai: [model("gpt-4o", "GPT-5.2"), model("gpt-4.1", "GPT-4.1"), model("gpt-4o-mini", "GPT-4o mini")],
+  openai: [model("gpt-4o", "GPT-4o"), model("gpt-4.1", "GPT-4.1"), model("gpt-4o-mini", "GPT-4o mini")],
   anthropic: [
     model("claude-sonnet-4.5", "Claude Sonnet 4.5", "anthropic"),
     model("claude-opus-4.1", "Claude Opus 4.1", "anthropic"),

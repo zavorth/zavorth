@@ -16,6 +16,7 @@ export function toSurfaceProfileRegistration(
   const hasOverrides = Boolean(
     declaration.affordances
     || declaration.limits
+    || declaration.fallbackOrder
     || declaration.renderTarget
     || declaration.nativeMode
     || declaration.metadata,
@@ -30,6 +31,9 @@ export function toSurfaceProfileRegistration(
           overrides: {
             ...(declaration.affordances ? { affordances: declaration.affordances } : {}),
             ...(declaration.limits ? { limits: declaration.limits } : {}),
+            ...(declaration.fallbackOrder
+              ? { fallbackOrder: [...declaration.fallbackOrder] }
+              : {}),
             ...(declaration.renderTarget ? { renderTarget: declaration.renderTarget } : {}),
             ...(declaration.nativeMode ? { nativeMode: declaration.nativeMode } : {}),
             ...(declaration.metadata ? { metadata: declaration.metadata } : {}),

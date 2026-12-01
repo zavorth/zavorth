@@ -28,7 +28,7 @@ export const ro: LocalizationCatalog = overlayOnEnglish({
     "qsProviders": "starea furnizorului",
     "qsHome": "scurt status și pasul următor",
     "qsCapabilities": "lista completă de comenzi",
-    "codeTui": "Code TUI:",
+    "codeTui": "TUI cod:",
     "codeShell": "shell de codare (interactiv)",
     "codeVersion": "versiunea Code TUI",
     "commands": "Comenzi:",
@@ -72,7 +72,8 @@ export const ro: LocalizationCatalog = overlayOnEnglish({
     "settings": "Setări",
     "workboard": "Matrice Kanban",
     "automations": "Automatizări",
-    "analytics": "Analize"
+    "analytics": "Analize",
+    "title": "Zavorth Desktop"
   },
   "chat": {
     "placeholder": "Întreabă Zavorth orice sau atribuie o misiune de programare...",
@@ -183,7 +184,8 @@ export const ro: LocalizationCatalog = overlayOnEnglish({
     "recall": "Reamintește Cunoștințe",
     "forget": "Uită Faptul",
     "totalFacts": "Total Fapte",
-    "noFactsRecorded": "Nu au fost înregistrate încă fapte de memorie."
+    "noFactsRecorded": "Nu au fost înregistrate încă fapte de memorie.",
+    "title": "Memorie persistentă Mnemos"
   },
   "kanban": {
     "title": "Matrice Kanban Swarm",
@@ -194,7 +196,8 @@ export const ro: LocalizationCatalog = overlayOnEnglish({
     "done": "Finalizat",
     "createTask": "Sarcină nouă",
     "taskTitle": "Titlul sarcinii",
-    "priority": "Prioritate"
+    "priority": "Prioritate",
+    "backlog": "De făcut"
   },
   "autoRepair": {
     "title": "Auto-reparare în buclă închisă",
@@ -243,7 +246,8 @@ export const ro: LocalizationCatalog = overlayOnEnglish({
   "approval": {
     "prompt": {
       "hint": "Folosiți comenzile interactive, răspundeți cu numărul opțiunii sau descrieți decizia dumneavoastră în cuvintele proprii.",
-      "clarificationNeeded": "Nu am putut determina decizia dumneavoastră cu certitudine. Vă rugăm să selectați un număr de opțiune sau să apăsați unul dintre butoane."
+      "clarificationNeeded": "Nu am putut determina decizia dumneavoastră cu certitudine. Vă rugăm să selectați un număr de opțiune sau să apăsați unul dintre butoane.",
+      "entry": "{ordinal}[{risk}] {label} — ref. {ref}"
     },
     "choices": {
       "header": "Alegeți cum să gestionați această acțiune:",
@@ -363,7 +367,8 @@ export const ro: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ Aprobă permanent"
         },
         "reject": "✗ Respinge"
-      }
+      },
+      "queueTitle": "Aprobări în așteptare ({count})"
     },
     "selfmod": {
       "apply": {

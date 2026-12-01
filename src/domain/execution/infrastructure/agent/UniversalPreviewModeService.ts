@@ -268,7 +268,12 @@ export class UniversalPreviewModeService {
       return true;
     }
 
-    const text = normalizeSearchText(input.text);
+    const composerPayload = recordOrNull(metadata.composerPayload);
+    const effectiveUserText =
+      composerPayload?.attachmentConversation === true && typeof composerPayload.originalMessage === 'string'
+        ? composerPayload.originalMessage
+        : input.text;
+    const text = normalizeSearchText(effectiveUserText);
     const previewKeywords = ['previa', 'preview', 'pre-visualization', 'dry-run'];
     const applyKeywords = ['aplique', 'apply', 'execute', 'run', 'submit'];
     const hasPreviewKeyword = previewKeywords.some((kw) => text.includes(kw));

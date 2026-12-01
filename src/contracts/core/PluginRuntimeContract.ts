@@ -190,6 +190,8 @@ export const ZAVORTH_PLUGIN_SPECIALIZED_KINDS = [
   'video_gen',
   'tts',
   'transcription',
+  'realtime_voice',
+  'meeting',
   'secret_source',
   'dashboard_auth',
   'context_engine',
@@ -259,6 +261,8 @@ export type ZavorthPluginRegistrationContext = {
   registerVideoGenProvider(binding: ZavorthPluginSpecializedBinding): void;
   registerTtsProvider(binding: ZavorthPluginSpecializedBinding): void;
   registerTranscriptionProvider(binding: ZavorthPluginSpecializedBinding): void;
+  registerRealtimeVoiceProvider(binding: ZavorthPluginSpecializedBinding): void;
+  registerMeetingAdapter(binding: ZavorthPluginSpecializedBinding): void;
   registerSecretSource(binding: ZavorthPluginSpecializedBinding): void;
   registerDashboardAuthProvider(binding: ZavorthPluginSpecializedBinding): void;
   registerContextEngine(binding: ZavorthPluginSpecializedBinding): void;
@@ -336,6 +340,8 @@ export type ZavorthPluginWirePlan = {
   channelIds: string[];
   memoryBackendIds: string[];
   providerIds: string[];
+  meetingAdapterIds: string[];
+  realtimeProviderIds: string[];
 };
 
 export type ZavorthPluginRuntimeBootstrapSnapshot = {
@@ -351,6 +357,8 @@ export type ZavorthPluginRuntimeBootstrapSnapshot = {
     channelsRegistered: number;
     memoryBackendsRegistered: number;
     providersRegistered: number;
+    meetingAdaptersRegistered: number;
+    realtimeProvidersRegistered: number;
     plans: ZavorthPluginWirePlan[];
   };
   summary: {

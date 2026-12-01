@@ -4,6 +4,36 @@ All notable changes to Zavorth will be documented in this file.
 
 ## [Unreleased]
 
+### meeting-plugin-os
+
+- Added first-party Google Meet, Zoom Meetings, Microsoft Teams, and Slack Huddles adapters through the canonical Plugin OS runtime, including natural-language lifecycle/setup capabilities, persistent browser profiles, provider-caption transcripts, final persistence, and guided Desktop setup.
+- Added provider-neutral, explicitly selected realtime participation through Plugin OS. The bundled OpenAI bindings provide bidi realtime voice, agent-mode streaming STT, and PCM16 TTS around canonical-agent reasoning; transcribe mode remains independent of realtime cloud credentials. Isolated remote PCM16 capture and synthetic-microphone output are bounded and fail closed when configuration, media, or provider readiness is absent.
+- Added response-generation and interruption fencing for stale realtime audio, active canonical consultations, and TTS. Natural Meeting end, external page close, explicit leave, and runtime shutdown now stop participation, clear realtime health, preserve final captions, release owned pages, and retry unfinished page cleanup.
+- Added provider-caption speaker attribution, including Google Meet's leading speaker line and Zoom's caption-author selector, while keeping mixed realtime audio honestly labelled as `Meeting audio`. Slack confirmation/multi-device prompts and pre-existing active calls fail closed; owned prejoin binds the requested channel/workspace, cross-channel navigation loses authority, and asynchronous Join/Leave probes revalidate ownership. Browser audio capture, attachment, output, captions, and synthetic-clone cleanup follow the same session/page ownership. Honest transcription/realtime verification states remain separate; provider navigation, deterministic protocol tests, controlled DOM checks, and controlled Chromium audio checks do not claim external Meeting acceptance.
+
+### conversations-phase-1
+
+- Added durable organization-scoped SQLite channels, messages, channel/thread read cursors and presence in Electron main, with transactional legacy group import and saved-session compatibility. Personal conversations use `org-personal`.
+- Conversation submissions now reserve `(orgId, userId, clientId)` and the user message atomically before delivery. Completed receipts replay after restart; conflicting, pending and unresolved attempts do not blindly resend.
+- Local and Gateway transcript updates are mirrored through the existing unified conversation path and restored on reload. `chat.send`, `room.send`, streaming, mentions and host-owned room routing remain unchanged; synchronization and later-phase realtime surfaces are not included.
+
+### desktop-native-f2
+
+- Added device-global native notifications for successful active-turn completion while the window is away and for approval requests in the background or another session. Activation focuses the owning session, and approval actions resolve the registered server request exactly once.
+- Native unsupported and delivery failures return structured, retryable results instead of being counted as shown; notification preferences no longer write fictitious Gateway configuration.
+- Terminal shell preferences persist only after the host confirms the exact requested backend is ready and active. Unsupported local session auto-save and retention controls remain disabled rather than promising a second persistence system or deleting Gateway history.
+- Island search cancellation now waits for the authoritative Gateway interruption and preserves the searching state on failure. Inactive upload cancellation and mail dismissal without a stable identifier return structured failures instead of synthetic success.
+- Chat reasoning visibility now follows the active profile preference in the real message stream without hiding answers or tool execution, and the preference is restored on startup and profile switches.
+- Settings provider deep links now expose only the four legacy destinations with real provider content, synchronize subview changes with the URL, preserve unrelated query/hash state, clean up on close, and handle post-mount navigation. Legacy Connections opens Gateway with the native Connections Registry still available. Decorative provider/toolset subview controls were removed; categorized Keys and moved MCP/plugin selection remain explicitly incomplete.
+
+### unified-onboarding-phase-1
+
+- Added one canonical, scoped and resumable onboarding journey for installation, profile, provider/model intent, security, channels, conversational personalization and the first mission. Legacy wizard completion remains compatible but no longer proves that the unified journey is ready.
+- Added persisted state v2 with lazy in-memory v1 migration, subject/workspace isolation, revisions, non-secret drafts, defer/skip intent, first-mission receipt references and bounded idempotency receipts. The first successful mutation writes v2; there is no dual-write. Historically valid scoped files migrate through exact-name read fallbacks without resetting mixed-case IDs, and legacy completion no longer invents a profile selection.
+- Added typed onboarding actions with optimistic concurrency, owner-token filesystem locking, atomic persistence and replay-before-revision behavior. HTTP mutations wait asynchronously; synchronous compatibility writes fail fast under contention. Corrupt or unsupported state fails explicitly, foreign stale locks are never taken over, and the legacy human-onboarding writer can no longer downgrade v2 state.
+- Added authenticated `GET` and `POST /api/onboarding/unified` with strict payloads, canonical locales, provider-catalog validation and conflict responses. Secret-shaped values are rejected at persisted text boundaries; channel and mission evidence references are compact hashes.
+- Provider, security and personalization readiness are projected from real evidence applicable to the requested scope. Host-global evidence applies only to `local-user/default`; other scopes require scoped adapters. Provider/channel mutations, visual surfaces, credential persistence and mission execution remain outside Phase 1.
+
 ### voice-flow-dictation-audit
 
 - The microphone is now released when the **capture** ends, not when the transcription does. The runtime announces the end of the capture, the host publishes it, and the renderer lets go of the microphone at that moment. Before this, the browser kept recording through the whole transcription -- the room the operator never asked to dictate

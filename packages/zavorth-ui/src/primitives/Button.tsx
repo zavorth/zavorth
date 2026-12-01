@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactElement } from 'react';
+import type { ButtonHTMLAttributes, ReactElement, Ref } from 'react';
 import { Icon } from '../icons/Icon';
 import type { IconName } from '../icons/registry';
 import { cx } from '../utils/cx';
@@ -10,6 +10,8 @@ export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 export type ButtonSize = 'sm' | 'md';
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  /** Optional ref forwarded to underlying HTML button element. */
+  readonly ref?: Ref<HTMLButtonElement>;
   /** Visual weight. Defaults to `secondary`. */
   readonly variant?: ButtonVariant;
   /** Physical size. Defaults to `md`. */
@@ -33,6 +35,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
  * action looks and behaves the same in the desktop and in the dashboard.
  */
 export function Button({
+  ref,
   variant = 'secondary',
   size = 'md',
   iconStart,
@@ -50,6 +53,7 @@ export function Button({
 
   return (
     <button
+      ref={ref}
       type={type ?? 'button'}
       className={cx(
         'zv-button',

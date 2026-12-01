@@ -5,7 +5,10 @@ import type {
   ContextEngineRuntimeContext,
   ContextEngineSessionTarget,
 } from "../../../context-engine/types.js";
-import type { HookRunner } from "../../../plugins/hooks.js";
+import type {
+  HookRunner,
+  PluginHookPromptBuildObservation,
+} from "../../../plugins/hooks.js";
 import type {
   PluginHookAgentContext,
   PluginHookBeforePromptBuildResult,
@@ -33,6 +36,7 @@ import type { EmbeddedRunAttemptParams } from "./types.js";
 export type ResolvedPromptBuildHookResult = PluginHookBeforePromptBuildResult & {
   decisionPromptBuildFields?: DecisionPromptBuildFields;
   hasPendingNonPromptBuildContext: boolean;
+  provenance: readonly PluginHookPromptBuildObservation[];
 };
 
 type PromptBuildHookRunner = Pick<HookRunner, "runBeforePromptBuild"> &
@@ -53,6 +57,7 @@ export async function resolvePromptBuildHookResult(params: {
     log.warn(`${hookName} hook failed: ${String(hookErr)}`);
     return undefined;
   };
+  const provenance: PluginHookPromptBuildObservation[] = [];
   const promptBuildResult = params.hookRunner?.hasHooks("before_prompt_build")
     ? await params.hookRunner
         .runBeforePromptBuild(
@@ -61,8 +66,12 @@ export async function resolvePromptBuildHookResult(params: {
             messages: params.messages,
           },
           params.hookCtx,
+          (observation) => provenance.push(observation),
         )
-        .catch(logHookFailure("before_prompt_build"))
+        .catch((hookError) => {
+          provenance.length = 0;
+          return logHookFailure("before_prompt_build")(hookError);
+        })
     : undefined;
   const decisionPromptBuildFields = promptBuildResult
     ? Object.fromEntries(
@@ -85,6 +94,7 @@ export async function resolvePromptBuildHookResult(params: {
   const joinContext = (key: "prependContext" | "appendContext") =>
     joinPresentTextSegments([...pendingContext, promptBuildResult].map((source) => source?.[key]));
   return {
+    provenance,
     hasPendingNonPromptBuildContext: pendingContext.some(
       (source) => source?.prependContext?.trim() || source?.appendContext?.trim(),
     ),

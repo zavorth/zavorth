@@ -4,7 +4,7 @@
  * Never invents a default vendor for the user.
  */
 
-import { PROVIDER_IDS } from '../../providers/catalog/ProviderIdentifiers.js';
+import { PROVIDER_LABELS, PROVIDER_IDS } from '../../providers/catalog/ProviderIdentifiers.js';
 import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
 
 
@@ -29,13 +29,13 @@ export type UserSelectionChannelOption = {
 export const USER_SELECTION_PROVIDERS: UserSelectionProviderOption[] = [
   {
     id: PROVIDER_IDS.openai,
-    label: 'OpenAI',
+    label: PROVIDER_LABELS.openai,
     models: ['gpt-4o', 'gpt-4o-mini', 'gpt-4.1'],
     onboardingId: PROVIDER_IDS.openai,
   },
   {
     id: PROVIDER_IDS.anthropic,
-    label: 'Anthropic',
+    label: PROVIDER_LABELS.anthropic,
     models: ['claude-sonnet-4-20250514', 'claude-3-5-haiku-latest'],
     onboardingId: PROVIDER_IDS.anthropic,
   },
@@ -47,7 +47,7 @@ export const USER_SELECTION_PROVIDERS: UserSelectionProviderOption[] = [
   },
   {
     id: 'openrouter',
-    label: 'OpenRouter',
+    label: PROVIDER_LABELS.openrouter,
     models: ['openrouter/auto'],
     onboardingId: 'openrouter',
   },
@@ -65,7 +65,7 @@ export const USER_SELECTION_PROVIDERS: UserSelectionProviderOption[] = [
   },
   {
     id: 'deepseek',
-    label: 'DeepSeek',
+    label: PROVIDER_LABELS.deepseek,
     models: ['deepseek-chat'],
     onboardingId: 'deepseek',
   },
@@ -77,7 +77,7 @@ export const USER_SELECTION_PROVIDERS: UserSelectionProviderOption[] = [
   },
   {
     id: 'groq',
-    label: 'Groq',
+    label: PROVIDER_LABELS.groq,
     models: ['llama-3.3-70b-versatile'],
     onboardingId: 'groq',
   },

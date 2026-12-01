@@ -1,5 +1,17 @@
 import { CLINE_CONFIG } from "../constants/oauth";
-import { logger } from '@/shared/utils/logger';export const cline = {
+import type {
+  ZavorthOAuthTokenResponse,
+  ZavorthProviderAuthHandler,
+} from "../authPlane";
+import { logger } from "../../../shared/utils/logger";
+
+interface ClineTokenResponse extends ZavorthOAuthTokenResponse {
+  firstName?: string;
+  lastName?: string;
+  expires_at?: string | number;
+}
+
+export const cline = {
   config: CLINE_CONFIG,
   flowType: "authorization_code",
   buildAuthUrl: (config, redirectUri) => {
@@ -84,4 +96,4 @@ import { logger } from '@/shared/utils/logger';export const cline = {
       },
     };
   },
-};
+} satisfies ZavorthProviderAuthHandler<typeof CLINE_CONFIG, ClineTokenResponse>;

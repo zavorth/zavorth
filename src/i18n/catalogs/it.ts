@@ -28,7 +28,7 @@ export const it: LocalizationCatalog = overlayOnEnglish({
     "qsProviders": "stato dei provider",
     "qsHome": "stato breve e passo successivo",
     "qsCapabilities": "elenco completo dei comandi",
-    "codeTui": "Code TUI:",
+    "codeTui": "TUI del codice:",
     "codeShell": "shell di codifica (interattiva)",
     "codeVersion": "versione di Code TUI",
     "commands": "Comandi:",
@@ -71,7 +71,9 @@ export const it: LocalizationCatalog = overlayOnEnglish({
     "settings": "Impostazioni",
     "workboard": "Matrice Kanban",
     "automations": "Automazioni",
-    "analytics": "Analisi"
+    "analytics": "Analisi",
+    "title": "Zavorth Desktop",
+    "chat": "Chat"
   },
   "chat": {
     "placeholder": "Chiedi qualsiasi cosa a Zavorth o assegna una missione di programmazione...",
@@ -194,7 +196,8 @@ export const it: LocalizationCatalog = overlayOnEnglish({
     "done": "Completato",
     "createTask": "Nuova attività",
     "taskTitle": "Titolo dell'attività",
-    "priority": "Priorità"
+    "priority": "Priorità",
+    "backlog": "Backlog"
   },
   "autoRepair": {
     "title": "Riparazione automatica a circuito chiuso",
@@ -364,7 +367,8 @@ export const it: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ Approva permanentemente"
         },
         "reject": "✗ Rifiuta"
-      }
+      },
+      "queueTitle": "Approvazioni in sospeso ({count})"
     },
     "selfmod": {
       "apply": {

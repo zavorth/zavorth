@@ -85,8 +85,8 @@ export const CODING_AGENT_TOOL_SECURITY_DEFINITIONS: AgentToolSecurityDefinition
     toolName: 'zavorth_scheduler',
     surface: 'native-tool',
     capabilities: ['configuration', 'filesystem', 'skill'],
-    defaultRisk: 'safe',
-    requiresConfirmation: false,
+    defaultRisk: 'review',
+    requiresConfirmation: true,
     description: 'Manages persistent autonomous jobs with restart catchup, load staggering, and multi-channel delivery.',
   },
   {

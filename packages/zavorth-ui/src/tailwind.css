@@ -11,6 +11,8 @@
  * points at a token that does not exist.
  */
 
+@source "./features";
+
 @theme inline {
   /* Typography */
   --font-sans: var(--zv-font-sans);
@@ -110,6 +112,26 @@
 
   /* Component surfaces */
   --color-zv-toast-surface: var(--zv-specific-toast-surface);
+  --color-zv-capsule-surface: var(--zv-specific-capsule-surface);
+  --color-zv-capsule-sunken: var(--zv-specific-capsule-sunken);
+  --color-zv-capsule-border: var(--zv-specific-capsule-border);
+  --color-zv-capsule-foreground: var(--zv-specific-capsule-foreground);
+  --color-zv-capsule-muted: var(--zv-specific-capsule-muted);
+  --color-zv-capsule-hover: var(--zv-specific-capsule-hover);
+  --color-zv-glass-bg: var(--zv-specific-glass-bg);
+  --color-zv-glass-border: var(--zv-specific-glass-border);
+  --color-zv-glass-send-bg: var(--zv-specific-glass-send-bg);
+  --color-zv-glass-send-fg: var(--zv-specific-glass-send-fg);
+  --color-zv-glass-stop-bg: var(--zv-specific-glass-stop-bg);
+  --color-zv-glass-stop-fg: var(--zv-specific-glass-stop-fg);
+  --color-zv-glass-divider: var(--zv-specific-glass-divider);
+  --color-zv-glass-bar: var(--zv-specific-glass-bar);
+  --color-zv-notch-bg: var(--zv-specific-notch-bg);
+  --color-zv-notch-card: var(--zv-specific-notch-card);
+  --color-zv-notch-elevated: var(--zv-specific-notch-elevated);
+  --color-zv-notch-border: var(--zv-specific-notch-border);
+  --color-zv-wake-bg: var(--zv-specific-wake-bg);
+  --color-zv-wake-border: var(--zv-specific-wake-border);
 
   /* Scrollbars */
   --color-zv-scrollbar: var(--zv-alias-scrollbar-thumb);
@@ -149,4 +171,7 @@
   --shadow-zv-md: var(--zv-alias-shadow-md);
   --shadow-zv-lg: var(--zv-alias-shadow-lg);
   --shadow-zv-xl: var(--zv-alias-shadow-xl);
+  --shadow-zv-glass: var(--zv-specific-glass-shadow);
+  --shadow-zv-notch: var(--zv-specific-notch-shadow);
+  --shadow-zv-wake: var(--zv-specific-wake-shadow);
 }

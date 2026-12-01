@@ -183,7 +183,7 @@ describe('Onboarding End-to-End Multi-Surface Integration Gate (Phase 4)', () =>
     expect(turn2.handled).toBe(true);
     if (turn2.handled) {
       expect(turn2.completedNow).toBe(false);
-      expect(turn2.replies.join('\n').toLowerCase()).toContain('pt-br');
+      expect(turn2.replies.join('\n').toLowerCase()).toContain('language set: pt');
     }
 
     // Turn 3: Skip remaining turns using German native skip token 'überspringen'
@@ -197,9 +197,8 @@ describe('Onboarding End-to-End Multi-Surface Integration Gate (Phase 4)', () =>
   it('handles high-concurrency multi-surface operations with atomic persistence and zero corruption', async () => {
     const operations: Promise<unknown>[] = [];
 
-    // Launch 25 concurrent operations across different surfaces
+    // Launch 25 concurrent operations across different profiles
     for (let i = 0; i < 25; i++) {
-      const surfaceName = (['desktop', 'web', 'cli', 'channel'] as const)[i % 4];
       const profileName = (['personal', 'creator', 'developer', 'business', 'power'] as const)[i % 5];
 
       operations.push(
@@ -228,7 +227,7 @@ describe('Onboarding End-to-End Multi-Surface Integration Gate (Phase 4)', () =>
     const parsed = JSON.parse(content);
     const validated = OnboardingPersistedStateSchema.parse(parsed);
 
-    expect(validated.version).toBe(1);
+    expect(validated.version).toBe(2);
     expect(validated.profileId).toBeDefined();
     expect(validated.linkedProvider).toBeDefined();
   });
@@ -239,13 +238,13 @@ describe('Onboarding End-to-End Multi-Surface Integration Gate (Phase 4)', () =>
       ExperienceProfileValue.create('invalid_super_mode');
     }).toThrow(/Invalid onboarding profile ID/);
 
-    // 2. Corrupt JSON in repository gracefully recovers to clean default aggregate
+    // 2. Corrupt JSON fails explicitly without replacing the persisted state
     const stateFile = repository.resolvePath('corrupt-user');
     fs.mkdirSync(path.dirname(stateFile), { recursive: true });
-    fs.writeFileSync(stateFile, '{ corrupt invalid json !!', 'utf8');
+    const corruptContent = '{ corrupt invalid json !!';
+    fs.writeFileSync(stateFile, corruptContent, 'utf8');
 
-    const recovered = repository.loadSync('corrupt-user');
-    expect(recovered.isCompleted()).toBe(false);
-    expect(recovered.Step).toBe(1);
+    expect(() => repository.loadSync('corrupt-user')).toThrow(/Cannot parse onboarding state/);
+    expect(fs.readFileSync(stateFile, 'utf8')).toBe(corruptContent);
   });
 });

@@ -1,8 +1,6 @@
 import fs from "node:fs";
-import {
-  normalizePromptCapabilityIds,
-  SYSTEM_PROMPT_RELOCATABLE_BOUNDARY_END,
-} from "@zavorth/ai/internal/shared";
+import { normalizePromptCapabilityIds } from "../../packages/ai/src/utils/prompt-cache-stability.js";
+import { SYSTEM_PROMPT_RELOCATABLE_BOUNDARY_END } from "../../packages/ai/src/utils/system-prompt-cache-boundary.js";
 import { internalSessionEffectsBaseKey } from "../config/sessions/internal-session-key.js";
 import { parseCronRunScopeSuffix } from "../sessions/session-key-utils.js";
 import { escapeRegExp } from "../shared/regexp.js";

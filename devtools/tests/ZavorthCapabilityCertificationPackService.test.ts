@@ -1,4 +1,3 @@
-import { describe, expect, it } from '@jest/globals';
 import { ZavorthCapabilityCertificationPackService } from '../services/ZavorthCapabilityCertificationPackService.js';
 
 type AnyAsPartial = {

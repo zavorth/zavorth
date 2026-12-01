@@ -8,6 +8,26 @@ import type {
   AgentId,
   GroupId,
   RowId,
+  OrgId,
+  UserId,
+  ConversationId,
+  MessageId,
+  ClientId,
+  ConversationBackend,
+  ConversationKind,
+  ConversationDeliveryStatus,
+  DirectConversationTarget,
+  ChannelConversationTarget,
+  ConversationTarget,
+  ConversationSelectParams,
+  ConversationSelectResult,
+  ConversationElementContext,
+  ConversationSendParams,
+  ConversationSendResult,
+  MessageSendParams,
+  MessageSendResult,
+  ConversationMethodMap,
+  ConversationMethod,
   RpcRequest,
   RpcResponse,
   RpcError,
@@ -59,15 +79,61 @@ import type {
   RoomMessageDeltaEventPayload,
   McpCatalogParams,
   McpCatalogResult,
+  McpOAuthCallbackParams,
+  McpOAuthCallbackResult,
+  McpOAuthConfigInput,
+  McpOAuthPollParams,
+  McpOAuthPollResult,
+  McpOAuthStartParams,
+  McpOAuthStartResult,
   McpServerSummary,
   McpServersAddParams,
+  McpServersRemoveParams,
+  McpServersRemoveResult,
   McpServersTestParams,
+  McpServersTestResult,
+  McpServersToggleParams,
+  McpServersToggleResult,
+  McpServersUpdateParams,
+  GatewayOAuthCallbackParams,
+  GatewayOAuthCallbackResult,
+  GatewayOAuthPollParams,
+  GatewayOAuthPollResult,
+  GatewayOAuthProvidersResult,
+  GatewayOAuthProviderSummary,
+  GatewayOAuthStartParams,
+  GatewayOAuthStartResult,
+  UploadCancelParams,
+  UploadChunkParams,
+  UploadChunkResult,
+  UploadCompleteParams,
+  UploadCompleteResult,
+  UploadStartParams,
+  UploadStartResult,
+  MailListResult,
+  MailMessageHeader,
+  MailSendParams,
+  MailStatusResult,
+  VoiceStatusResult,
+  VoiceSynthesizeParams,
+  VoiceTranscribeParams,
   ApprovalListParams,
   ApprovalListResult,
   ApprovalResolveParams,
   ApprovalResolveResult,
   PendingApproval,
   ApprovalScope,
+  DesignExportFormat,
+  DesignExportFormatsResult,
+  DesignExportRequest,
+  DesignExportResult,
+  CanvasDocumentReadParams,
+  CanvasDocumentReadResult,
+  CanvasDocumentWire,
+  CanvasDocumentWriteParams,
+  CanvasDocumentWriteResult,
+  CanvasDocumentGenerateParams,
+  CanvasDocumentGenerateResult,
   SpendApprovalRequest,
   SpendApprovalResponse,
   McpCostEstimate,
@@ -136,6 +202,26 @@ export type {
   AgentId,
   GroupId,
   RowId,
+  OrgId,
+  UserId,
+  ConversationId,
+  MessageId,
+  ClientId,
+  ConversationBackend,
+  ConversationKind,
+  ConversationDeliveryStatus,
+  DirectConversationTarget,
+  ChannelConversationTarget,
+  ConversationTarget,
+  ConversationSelectParams,
+  ConversationSelectResult,
+  ConversationElementContext,
+  ConversationSendParams,
+  ConversationSendResult,
+  MessageSendParams,
+  MessageSendResult,
+  ConversationMethodMap,
+  ConversationMethod,
   RpcRequest,
   RpcResponse,
   RpcError,
@@ -187,15 +273,61 @@ export type {
   RoomMessageDeltaEventPayload,
   McpCatalogParams,
   McpCatalogResult,
+  McpOAuthCallbackParams,
+  McpOAuthCallbackResult,
+  McpOAuthConfigInput,
+  McpOAuthPollParams,
+  McpOAuthPollResult,
+  McpOAuthStartParams,
+  McpOAuthStartResult,
   McpServerSummary,
   McpServersAddParams,
+  McpServersRemoveParams,
+  McpServersRemoveResult,
   McpServersTestParams,
+  McpServersTestResult,
+  McpServersToggleParams,
+  McpServersToggleResult,
+  McpServersUpdateParams,
+  GatewayOAuthCallbackParams,
+  GatewayOAuthCallbackResult,
+  GatewayOAuthPollParams,
+  GatewayOAuthPollResult,
+  GatewayOAuthProvidersResult,
+  GatewayOAuthProviderSummary,
+  GatewayOAuthStartParams,
+  GatewayOAuthStartResult,
+  UploadCancelParams,
+  UploadChunkParams,
+  UploadChunkResult,
+  UploadCompleteParams,
+  UploadCompleteResult,
+  UploadStartParams,
+  UploadStartResult,
+  MailListResult,
+  MailMessageHeader,
+  MailSendParams,
+  MailStatusResult,
+  VoiceStatusResult,
+  VoiceSynthesizeParams,
+  VoiceTranscribeParams,
   ApprovalListParams,
   ApprovalListResult,
   ApprovalResolveParams,
   ApprovalResolveResult,
   PendingApproval,
   ApprovalScope,
+  DesignExportFormat,
+  DesignExportFormatsResult,
+  DesignExportRequest,
+  DesignExportResult,
+  CanvasDocumentReadParams,
+  CanvasDocumentReadResult,
+  CanvasDocumentWire,
+  CanvasDocumentWriteParams,
+  CanvasDocumentWriteResult,
+  CanvasDocumentGenerateParams,
+  CanvasDocumentGenerateResult,
   SpendApprovalRequest,
   SpendApprovalResponse,
   McpCostEstimate,
@@ -329,6 +461,9 @@ export interface GatewayClient {
   listSessions(params?: SessionListParams): Promise<SessionListResult>;
   subscribeSession(params: { sessionId: SessionId; replayMode?: 'none' | 'state' | 'full' }): Promise<{ sessionId: string; replayMode: string }>;
   getSessionHistory(params: SessionHistoryParams): Promise<SessionHistoryResult>;
+  getSessionsUsage(
+    params: import('./protocol.js').SessionsUsageParams,
+  ): Promise<import('./protocol.js').SessionsUsageResult>;
   sendMessage(params: SessionSendParams): Promise<SessionSendResult>;
   closeSession(sessionId: SessionId): Promise<void>;
   deleteSession(sessionId: SessionId): Promise<void>;
@@ -359,8 +494,45 @@ export interface GatewayClient {
 
   // MCP methods
   getMcpCatalog(params?: McpCatalogParams): Promise<McpCatalogResult>;
+  listMcpServers(): Promise<McpCatalogResult>;
   addMcpServer(params: McpServersAddParams): Promise<McpServerSummary>;
-  testMcpServer(params: McpServersTestParams): Promise<unknown>;
+  updateMcpServer(params: McpServersUpdateParams): Promise<McpServerSummary>;
+  removeMcpServer(params: McpServersRemoveParams): Promise<McpServersRemoveResult>;
+  toggleMcpServer(params: McpServersToggleParams): Promise<McpServersToggleResult>;
+  testMcpServer(params: McpServersTestParams): Promise<McpServersTestResult>;
+  startMcpOAuth(params: McpOAuthStartParams): Promise<McpOAuthStartResult>;
+  pollMcpOAuth(params: McpOAuthPollParams): Promise<McpOAuthPollResult>;
+  callbackMcpOAuth(params: McpOAuthCallbackParams): Promise<McpOAuthCallbackResult>;
+  cancelMcpOAuth(params: McpOAuthPollParams): Promise<{ ok: boolean; sessionId: string; serverId: string; status: string }>;
+
+  // Provider OAuth methods
+  listOAuthProviders(): Promise<GatewayOAuthProvidersResult>;
+  startOAuth(params: GatewayOAuthStartParams): Promise<GatewayOAuthStartResult>;
+  pollOAuth(params: GatewayOAuthPollParams): Promise<GatewayOAuthPollResult>;
+  callbackOAuth(params: GatewayOAuthCallbackParams): Promise<GatewayOAuthCallbackResult>;
+  cancelOAuth(params: GatewayOAuthPollParams): Promise<{ ok: boolean; sessionId: string; providerId: string; status: string }>;
+  disconnectOAuthProvider(providerId: string): Promise<{ ok: boolean; providerId: string }>;
+
+  // Upload methods
+  startUpload(params: UploadStartParams): Promise<UploadStartResult>;
+  sendUploadChunk(params: UploadChunkParams): Promise<UploadChunkResult>;
+  completeUpload(params: UploadCompleteParams): Promise<UploadCompleteResult>;
+  cancelUpload(params: UploadCancelParams): Promise<{ ok: boolean; uploadId: string; status: string }>;
+  getUploadStatus(uploadId: string): Promise<Record<string, unknown>>;
+
+  // Mail methods
+  getMailStatus(): Promise<MailStatusResult>;
+  getMailReadIds(): Promise<{ readIds: readonly string[] }>;
+  markMailRead(mailId: string): Promise<{ ok: boolean; mailId: string; readIds: readonly string[] }>;
+  listMailMessages(limit?: number): Promise<MailListResult>;
+  sendMailMessage(params: MailSendParams): Promise<{ ok: boolean; messageId: string }>;
+
+  // Voice methods
+  getVoiceStatus(): Promise<VoiceStatusResult>;
+  setVoiceTtsLease(lease: string, active: boolean): Promise<{ ok: boolean; lease: string; active: boolean; activeLeases: readonly string[] }>;
+  setVoiceWake(params: { status?: 'idle' | 'listening' | 'processing' | 'error'; transcript?: string }): Promise<{ ok: boolean; wakeStatus: string; transcript: string }>;
+  transcribeVoice(params: VoiceTranscribeParams): Promise<{ ok: boolean; text: string; segments: readonly unknown[]; provider: string }>;
+  synthesizeVoice(params: VoiceSynthesizeParams): Promise<{ ok: boolean; contentType: string; audioBase64: string | null; sourceUrl: string | null; provider: string }>;
 
   // Approval methods
   listApprovals(params?: ApprovalListParams): Promise<ApprovalListResult>;
@@ -391,6 +563,95 @@ export interface GatewayClient {
   submitPrompt(params: RuntimePromptSubmitParams): Promise<SessionSendResult>;
   /** Stops the running turn of a session (`chat.abort`). */
   interruptSession(params: RuntimeSessionInterruptParams): Promise<void>;
+
+  // Conversation / Threads / Pins / Follows / Reconciliation methods
+  reconcileConversationSubmission(params: { readonly clientId: string }): Promise<import('./protocol.js').HostSubmissionReconciliationResult>;
+  listThreadMessages(params: { readonly conversationId: string; readonly rootMessageId: string }): Promise<{ readonly messages: readonly Record<string, unknown>[] }>;
+  replyInThread(params: { readonly conversationId: string; readonly rootMessageId: string; readonly body: string }): Promise<{ readonly message: Record<string, unknown> }>;
+  pinConversationMessage(params: { readonly conversationId: string; readonly messageId: string }): Promise<{ readonly pin: Record<string, unknown> }>;
+  unpinConversationMessage(params: { readonly conversationId: string; readonly messageId: string }): Promise<{ readonly removed: boolean }>;
+  setConversationFollow(params: { readonly conversationId: string; readonly threadId?: string | null; readonly follow: boolean }): Promise<Record<string, unknown>>;
+  listConversationApprovals?(params: {
+    readonly conversationId: string;
+    readonly surface?: string;
+  }): Promise<{
+    readonly approvals: readonly Record<string, unknown>[];
+    readonly presentations?: readonly Record<string, unknown>[];
+  }>;
+  decideConversationApproval(params: {
+    readonly approvalId: string;
+    readonly decision: 'approve' | 'reject';
+    readonly idempotencyKey?: string;
+  }): Promise<{ readonly approval: Record<string, unknown> }>;
+  reconcileConversationApproval?(params: { readonly approvalId: string; readonly outcome: 'succeeded' | 'failed'; readonly error?: string }): Promise<{ readonly approval: Record<string, unknown> }>;
+  listDecisions?(params?: { readonly conversationId?: string; readonly groupKey?: string }): Promise<{ readonly decisions: readonly Record<string, unknown>[] }>;
+  answerDecision?(params: {
+    readonly decisionId: string;
+    readonly revision: number;
+    readonly answers: readonly {
+      readonly questionId: string;
+      readonly selectedOptionIds: readonly string[];
+      readonly writeInText?: string;
+    }[];
+    readonly deny?: boolean;
+  }): Promise<{ readonly decision: Record<string, unknown> }>;
+  reconcileDecision?(params: { readonly decisionId: string; readonly outcome: 'completed' | 'failed'; readonly evidence: string }): Promise<{ readonly decision: Record<string, unknown> }>;
+
+  // Design export methods
+  /** Lists the Gateway registry's live design export formats. */
+  listDesignFormats(): Promise<DesignExportFormatsResult>;
+  /** Renders the active design content through one registered export renderer. */
+  exportDesign(params: DesignExportRequest): Promise<DesignExportResult>;
+
+  // Studio canvas document methods
+  /**
+   * Reads the active attempt's HTML document. Optional so a daemon that
+   * predates the method is reported as unavailable, never as an empty document.
+   */
+  readCanvasDocument?(params: CanvasDocumentReadParams): Promise<CanvasDocumentReadResult>;
+  /** Persists HTML content to the active attempt's HTML document. */
+  writeCanvasDocument?(params: CanvasDocumentWriteParams): Promise<CanvasDocumentWriteResult>;
+  /** Generates a design attempt through the Gateway's canonical LLM runtime. */
+  generateCanvasDocument?(params: CanvasDocumentGenerateParams): Promise<CanvasDocumentGenerateResult>;
+
+  // Cockpit parity methods (Branches, Workboard, Devices, Updates, Meetings)
+  listSessionBranches(sessionKey: string): Promise<import('./protocol.js').SessionBranchesListResult>;
+  switchSessionBranch(params: import('./protocol.js').SessionBranchSwitchParams): Promise<import('./protocol.js').SessionBranchSwitchResult>;
+  getWorkboard(sessionKey: string): Promise<import('./protocol.js').WorkboardSnapshotResult>;
+  updateWorkboard(params: import('./protocol.js').WorkboardUpdateParams): Promise<import('./protocol.js').WorkboardSnapshotResult>;
+  runWorkboardAction(params: import('./protocol.js').WorkboardActionParams): Promise<{ ok: boolean; action: string; board: import('./protocol.js').WorkboardSnapshotResult }>;
+  listDevices(): Promise<import('./protocol.js').DevicePairListResult>;
+  approveDevicePairing(requestId: string): Promise<{ requestId: string; device: import('./protocol.js').PairedDeviceSummary }>;
+  rejectDevicePairing(requestId: string): Promise<{ requestId: string; deviceId: string; rejected: boolean }>;
+  removeDevice(deviceId: string): Promise<{ deviceId: string; removed: boolean }>;
+  renameDevice(deviceId: string, label: string): Promise<{ deviceId: string; label: string }>;
+  rotateDeviceToken(params: { deviceId: string; role?: string; scopes?: readonly string[] }): Promise<import('./protocol.js').DeviceTokenRotateResult>;
+  revokeDeviceToken(params: { deviceId: string; role?: string }): Promise<{ deviceId: string; role: string; revokedAtMs: number }>;
+  getUpdateStatus(): Promise<import('./protocol.js').UpdateStatusResult>;
+  checkUpdate(channel?: 'stable' | 'extended-stable' | 'beta' | 'dev'): Promise<import('./protocol.js').UpdateStatusResult>;
+  runUpdate(params?: { channel?: 'stable' | 'extended-stable' | 'beta' | 'dev'; targetVersion?: string }): Promise<import('./protocol.js').UpdateStatusResult>;
+  getMeetingStatus(): Promise<import('./protocol.js').MeetingStatusResult>;
+  listMeetingSessions(): Promise<{ sessions: readonly import('./protocol.js').MeetingSessionSummary[] }>;
+  setupMeetingProvider(params: import('./protocol.js').MeetingSetupParams): Promise<import('./protocol.js').MeetingProviderSetupResult>;
+  joinMeeting(params: import('./protocol.js').MeetingJoinParams): Promise<{ ok: boolean; session: import('./protocol.js').MeetingSessionSummary }>;
+  leaveMeeting(sessionId: string): Promise<{ ok: boolean; session: import('./protocol.js').MeetingSessionSummary }>;
+
+  // MNEMOS Codex methods
+  listCodices?(): Promise<{ codices: readonly import('./protocol.js').CodexWorkspaceSummary[] }>;
+  createCodex?(params: import('./protocol.js').CodexCreateParams): Promise<{ codex: import('./protocol.js').CodexWorkspaceSummary }>;
+  getCodex?(codexId: string): Promise<import('./protocol.js').CodexGetResult>;
+  updateCodex?(params: import('./protocol.js').CodexUpdateParams): Promise<{ codex: import('./protocol.js').CodexWorkspaceSummary }>;
+  deleteCodex?(codexId: string): Promise<{ ok: boolean; deleted: boolean; codexId: string }>;
+  listCodexModels?(): Promise<{ models: readonly import('./protocol.js').CodexModelDescriptor[] }>;
+  listCodexSources?(params: { codexId: string; activeOnly?: boolean }): Promise<{ sources: readonly import('./protocol.js').CodexSourceRecord[] }>;
+  getCodexSource?(sourceId: string): Promise<{ source: import('./protocol.js').CodexSourceRecord }>;
+  addCodexSource?(params: import('./protocol.js').CodexAddSourceParams): Promise<{ source: import('./protocol.js').CodexSourceRecord }>;
+  toggleCodexSource?(params: import('./protocol.js').CodexToggleSourceParams): Promise<{ ok: boolean; sourceId: string; codexId: string; active: boolean }>;
+  deleteCodexSource?(params: { codexId?: string; sourceId: string }): Promise<{ ok: boolean; sourceId: string; codexId: string }>;
+  queryCodex?(params: import('./protocol.js').CodexQueryParams): Promise<import('./protocol.js').CodexQueryResult>;
+  listCodexArtifacts?(params: { codexId: string; type?: import('./protocol.js').CodexWireArtifactType }): Promise<{ artifacts: readonly import('./protocol.js').CodexArtifactRecord[] }>;
+  getCodexArtifact?(artifactId: string): Promise<import('./protocol.js').CodexArtifactGetResult>;
+  synthesizeCodexArtifact?(params: import('./protocol.js').CodexSynthesizeArtifactParams): Promise<import('./protocol.js').CodexSynthesizeResult>;
 }
 
 // ============================================================================

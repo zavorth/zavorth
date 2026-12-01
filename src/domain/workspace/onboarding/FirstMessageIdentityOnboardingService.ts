@@ -175,7 +175,7 @@ export class FirstMessageIdentityOnboardingService {
 
     if (state.step === 'awaiting_tone') {
       const normalizedChoice = cleanMessage.toLowerCase().trim();
-      const preferredTone = TONE_CHOICES[normalizedChoice] || normalizedChoice || 'friendly';
+      const preferredTone = TONE_CHOICES[normalizedChoice] || normalizedChoice || 'professional';
       const agentName = state.agentName || 'Zavorth';
       const userName = state.userName || 'Operator';
       const localizedTone = catalog.tones[preferredTone as keyof typeof catalog.tones] || preferredTone;

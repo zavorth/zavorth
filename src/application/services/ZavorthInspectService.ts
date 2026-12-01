@@ -3,6 +3,7 @@ import path from 'path';
 import { config as defaultConfig } from '../../shared/config/index.js';
 import { logger } from '../../ai-gateway/shared/utils/logger.js';
 import { CHANNEL_IDS } from '../../domain/channels/catalog/ChannelIdentifiers.js';
+import { envEntry } from '@zavorth/config/processEnvironment.js';
 
 export type ZavorthInspectStatus = 'ready' | 'attention' | 'offline';
 
@@ -122,7 +123,7 @@ export class ZavorthInspectService {
   }
 
   private resolveProvider(): ZavorthInspectSnapshot['provider'] {
-    const providerId = String((this.config.llmProvider || process.env.LLM_PROVIDER || '')).trim().toLowerCase();
+    const providerId = String((this.config.llmProvider || envEntry('LLM_PROVIDER') || '')).trim().toLowerCase();
     const model = String(
       this.config.modelSelectionModelId
       || this.modelForProvider(providerId)
@@ -152,8 +153,8 @@ export class ZavorthInspectService {
       opencode: c.openCodeModel,
       minimax: c.minimaxModel,
       aigateway: c.AIGatewayModel,
-      ollama: process.env.OLLAMA_MODEL || 'local',
-      lmstudio: process.env.LMSTUDIO_MODEL || 'local',
+      ollama: envEntry('OLLAMA_MODEL') || 'local',
+      lmstudio: envEntry('LMSTUDIO_MODEL') || 'local',
     };
     return String(map[providerId] || c.geminiModel || 'default').trim();
   }
@@ -180,8 +181,8 @@ export class ZavorthInspectService {
     return names.map((name) => this.entry(
       name.toLowerCase(),
       name,
-      process.env[name] ? 'ready' : 'attention',
-      process.env[name] ? 'Configured in environment.' : 'Not configured in environment.',
+      envEntry(name) ? 'ready' : 'attention',
+      envEntry(name) ? 'Configured in environment.' : 'Not configured in environment.',
     ));
   }
 
@@ -242,13 +243,13 @@ export class ZavorthInspectService {
       ['teams', 'Microsoft Teams', ['TEAMS_APP_ID', 'TEAMS_APP_PASSWORD', 'TEAMS_CLIENT_SECRET']],
     ] as const;
     return channels.map(([id, label, envNames]) => {
-      const configured = envNames.some((name) => Boolean(process.env[name]));
+      const configured = envNames.some((name) => Boolean(envEntry(name)));
       return this.entry(id, label, configured ? 'ready' : 'attention', configured ? 'Credential marker configured.' : 'Not configured yet.');
     });
   }
 
   private resolveTrust(): ZavorthInspectEntry[] {
-    const mode = String(process.env.ZAVORTH_TRUST_MODE || process.env.ZAVORTH_APPROVAL_MODE || 'governed').trim();
+    const mode = String(envEntry('ZAVORTH_TRUST_MODE') || envEntry('ZAVORTH_APPROVAL_MODE') || 'governed').trim();
     return [
       this.entry('trust-mode', 'Trust mode', 'ready', mode),
       this.entry('redaction', 'Secret redaction', 'ready', 'Inspect reports credential presence only; raw secret values are never serialized.'),

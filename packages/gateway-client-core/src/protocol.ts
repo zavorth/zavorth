@@ -26,6 +26,210 @@ export type RequestId = string & { readonly __brand: unique symbol };
 /** Durable row ID in the session transcript */
 export type RowId = string & { readonly __brand: unique symbol };
 
+/** Organization boundary shared by personal and team conversations. */
+export type OrgId = string & { readonly __brand: unique symbol };
+
+/** Human actor participating in a conversation. */
+export type UserId = string & { readonly __brand: unique symbol };
+
+/** Stable conversation identity, independent of its current delivery adapter. */
+export type ConversationId = string & { readonly __brand: unique symbol };
+
+/** Durable message identity when the delivery backend supplies one. */
+export type MessageId = string & { readonly __brand: unique symbol };
+
+/** Caller-generated idempotency key for one logical message submission. */
+export type ClientId = string & { readonly __brand: unique symbol };
+
+// ============================================================================
+// Conversation Foundation
+// ============================================================================
+
+export type ConversationBackend = 'local' | 'gateway';
+export type ConversationKind = 'direct' | 'channel';
+export type ConversationDeliveryStatus = 'accepted' | 'dispatched' | 'partial' | 'rejected';
+
+interface ConversationTargetBase {
+  readonly id: ConversationId;
+  readonly orgId: OrgId;
+  readonly backend: ConversationBackend;
+}
+
+export interface DirectConversationTarget extends ConversationTargetBase {
+  readonly kind: 'direct';
+  readonly sessionId: SessionId;
+}
+
+export interface ChannelConversationTarget extends ConversationTargetBase {
+  readonly kind: 'channel';
+  readonly groupId: GroupId;
+  readonly memberSessionIds: readonly SessionId[];
+}
+
+export type ConversationTarget = DirectConversationTarget | ChannelConversationTarget;
+
+export type ChannelKind = 'channel' | 'dm';
+export type ChannelVisibility = 'public' | 'private' | 'role_restricted' | 'user_only';
+export type ConversationMemberType = 'person' | 'agent';
+export type ConversationMemberRole = 'owner' | 'admin' | 'member';
+export type ConversationAuthorType = 'person' | 'agent' | 'system';
+export type PresenceStatus = 'online' | 'away' | 'busy' | 'hidden' | 'offline';
+
+export interface ConversationMember {
+  readonly conversationId: ConversationId;
+  readonly orgId: OrgId;
+  readonly memberType: ConversationMemberType;
+  readonly memberId: string;
+  readonly role: ConversationMemberRole;
+  readonly autoReply?: boolean;
+  readonly joinedAt: number;
+  readonly leftAt?: number | null;
+}
+
+export type ConversationAuditAction =
+  | 'conversation.created'
+  | 'conversation.joined'
+  | 'conversation.left'
+  | 'conversation.member_added'
+  | 'conversation.member_removed'
+  | 'conversation.member_updated'
+  | 'message.sent'
+  | 'message.replayed';
+
+export interface ConversationAuditEvent {
+  readonly id: string;
+  readonly orgId: OrgId;
+  readonly conversationId: ConversationId;
+  readonly actorUserId: UserId;
+  readonly action: ConversationAuditAction;
+  readonly detail: Readonly<Record<string, unknown>>;
+  readonly createdAt: number;
+}
+
+export type HostSubmissionReconciliationResult =
+  | { readonly status: 'found_completed'; readonly result: unknown }
+  | { readonly status: 'definitely_absent' }
+  | { readonly status: 'indeterminate'; readonly reason: string };
+
+export interface ConversationAuthor {
+  readonly type: ConversationAuthorType;
+  readonly id: string;
+}
+
+export interface PresenceSubject {
+  readonly type: 'person' | 'agent';
+  readonly id: string;
+}
+
+/** A direct conversation or room mirrored locally without changing host authority. */
+export interface Channel {
+  readonly id: ConversationId;
+  readonly orgId: OrgId;
+  readonly backend: ConversationBackend;
+  readonly kind: ChannelKind;
+  readonly name: string;
+  readonly visibility: ChannelVisibility;
+  readonly audienceRoleIds: readonly string[];
+  readonly memberSessionIds: readonly SessionId[];
+  readonly createdByUserId: UserId;
+  readonly createdAt: number;
+  readonly updatedAt: number;
+  readonly topic?: string;
+  readonly dmKey?: string;
+  readonly sessionId?: SessionId;
+  readonly leaderSessionId?: SessionId | null;
+  readonly routing?: GroupRoutingPolicy;
+  readonly archivedAt?: number | null;
+  readonly metadata?: Readonly<Record<string, unknown>>;
+}
+
+/** A durable transcript row authored by a person, agent or the system. */
+export interface Message {
+  readonly id: MessageId;
+  readonly orgId: OrgId;
+  readonly channelId: ConversationId;
+  readonly author: ConversationAuthor;
+  readonly role: 'user' | 'assistant' | 'system' | 'tool';
+  readonly body: string;
+  readonly createdAt: number;
+  readonly updatedAt: number;
+  readonly clientId?: ClientId;
+  readonly threadId?: MessageId | null;
+  readonly metadata?: Readonly<Record<string, unknown>>;
+}
+
+export interface ChannelReads {
+  readonly orgId: OrgId;
+  readonly channelId: ConversationId;
+  readonly userId: UserId;
+  readonly lastReadMessageId: MessageId | null;
+  readonly lastReadAt: number | null;
+  readonly muted: boolean;
+  readonly updatedAt: number;
+}
+
+export interface ThreadReads {
+  readonly orgId: OrgId;
+  readonly channelId: ConversationId;
+  readonly threadId: MessageId;
+  readonly userId: UserId;
+  readonly lastReadMessageId: MessageId | null;
+  readonly lastReadAt: number | null;
+  readonly updatedAt: number;
+}
+
+export interface Presence {
+  readonly orgId: OrgId;
+  readonly subject: PresenceSubject;
+  readonly status: PresenceStatus;
+  readonly lastSeenAt: number;
+  readonly updatedAt: number;
+}
+
+export interface ConversationSelectParams {
+  readonly conversation: ConversationTarget;
+}
+
+export interface ConversationSelectResult {
+  readonly conversation: ConversationTarget;
+}
+
+export interface ConversationElementContext {
+  readonly selector: string;
+  readonly text: string;
+  readonly outerHtml?: string;
+}
+
+export interface ConversationSendParams {
+  readonly conversation: ConversationTarget;
+  readonly clientId: ClientId;
+  readonly message: string;
+  readonly elementContext?: ConversationElementContext;
+}
+
+export interface ConversationSendResult {
+  readonly conversationId: ConversationId;
+  readonly clientId: ClientId;
+  readonly backend: ConversationBackend;
+  readonly status: ConversationDeliveryStatus;
+  readonly messageId?: MessageId;
+}
+
+export type MessageSendParams = ConversationSendParams;
+export type MessageSendResult = ConversationSendResult;
+
+/**
+ * Logical conversation operations. Phase 0 adapters map them to the existing
+ * chat.send and room.send wire RPCs; these names are not advertised as new host RPCs.
+ */
+export interface ConversationMethodMap {
+  readonly 'conversation.select': { params: ConversationSelectParams; result: ConversationSelectResult };
+  readonly 'conversation.send': { params: ConversationSendParams; result: ConversationSendResult };
+  readonly 'message.send': { params: MessageSendParams; result: MessageSendResult };
+}
+
+export type ConversationMethod = keyof ConversationMethodMap;
+
 // ============================================================================
 // RPC Method Definitions (Client → Server)
 // ============================================================================
@@ -60,6 +264,7 @@ export interface RpcError {
 export interface SessionCreateParams {
   readonly title?: string;
   readonly kind?: 'chat' | 'room' | 'swarm';
+  readonly replayMode?: 'none' | 'state' | 'full';
   readonly profile?: string;
   readonly parentSessionId?: SessionId;
   readonly metadata?: Record<string, unknown>;
@@ -145,13 +350,16 @@ export interface GatewayAttachment {
 export interface SessionSendParams {
   readonly sessionId: SessionId;
   readonly message: string;
+  readonly clientId?: ClientId;
   readonly platform?: string;
-  readonly attachments?: readonly GatewayAttachment[];
+  readonly attachments?: readonly (GatewayAttachment | Record<string, unknown>)[];
 }
 
 export interface SessionSendResult {
   readonly ok: boolean;
   readonly sessionId: string;
+  readonly messageId?: string;
+  readonly status?: string;
   readonly taskId?: string | null;
   readonly snapshot?: Record<string, unknown> | null;
 }
@@ -225,6 +433,14 @@ export interface GroupBudget {
 /** How a room decides who answers a message. */
 export type GroupRoutingPolicy = 'everyone' | 'lead' | 'auto';
 
+/** Optional host-owned profile used for content-based room routing. */
+export interface RoomMember {
+  readonly sessionId: SessionId;
+  readonly agentId?: AgentId;
+  readonly name?: string;
+  readonly role?: string;
+}
+
 /** A session group as the host catalog stores and returns it. */
 export interface GroupSummary {
   readonly id: GroupId;
@@ -232,6 +448,7 @@ export interface GroupSummary {
   readonly routing: GroupRoutingPolicy;
   readonly sessionIds: readonly SessionId[];
   readonly leaderSessionId: SessionId | null;
+  readonly members?: readonly RoomMember[];
   readonly createdAt: string;
   readonly updatedAt: string;
 }
@@ -241,6 +458,7 @@ export interface GroupCreateParams {
   readonly sessionIds?: readonly SessionId[];
   readonly leaderSessionId?: SessionId | null;
   readonly routing?: GroupRoutingPolicy;
+  readonly members?: readonly RoomMember[];
 }
 
 export type GroupCreateResult = GroupSummary;
@@ -264,6 +482,7 @@ export interface GroupUpdateParams {
   readonly sessionIds?: readonly SessionId[];
   readonly leaderSessionId?: SessionId | null;
   readonly routing?: GroupRoutingPolicy;
+  readonly members?: readonly RoomMember[];
 }
 
 export interface GroupDeleteParams {
@@ -284,10 +503,20 @@ export interface RoomAssignment {
 export interface RoomSendParams {
   readonly groupId: GroupId;
   readonly message: string;
+  readonly clientId?: ClientId;
   /** The session the message came from; the host records it, never routes to it. */
   readonly sessionId?: SessionId;
   readonly platform?: string;
-  readonly attachments?: readonly GatewayAttachment[];
+  readonly attachments?: readonly (GatewayAttachment | Record<string, unknown>)[];
+}
+
+export type RoomRoutingStrategy = 'everyone' | 'lead' | 'mention' | 'content' | 'leader';
+
+export interface RoomRoutingEvaluation {
+  readonly sessionId: SessionId;
+  readonly score: number;
+  readonly matchedTerms: readonly string[];
+  readonly rationale?: string;
 }
 
 export interface RoomSendResult {
@@ -298,6 +527,8 @@ export interface RoomSendResult {
   readonly reason: string;
   readonly recipients: readonly SessionId[];
   readonly assignments: readonly RoomAssignment[];
+  readonly strategy?: RoomRoutingStrategy;
+  readonly evaluations?: readonly RoomRoutingEvaluation[];
 }
 
 /** The routing decision the host made for a room message. */
@@ -310,6 +541,8 @@ export interface RoomRoutedEventPayload {
   readonly recipients: readonly SessionId[];
   readonly originSessionId: SessionId | null;
   readonly at: string;
+  readonly strategy?: RoomRoutingStrategy;
+  readonly evaluations?: readonly RoomRoutingEvaluation[];
 }
 
 /** The delivery of a room message to one member session. */
@@ -434,6 +667,14 @@ export interface McpServerSummary {
   readonly status: 'connected' | 'connecting' | 'disconnected' | 'error';
   readonly tools: readonly McpToolSummary[];
   readonly transport: 'stdio' | 'sse' | 'websocket';
+  readonly rawTransport?: 'stdio' | 'streamable-http' | 'sse';
+  readonly command?: string | null;
+  readonly args?: readonly string[];
+  readonly url?: string | null;
+  readonly enabled?: boolean;
+  readonly oauthConfigured?: boolean;
+  readonly oauthAuthorized?: boolean;
+  readonly lastError?: string | null;
 }
 
 export interface McpToolSummary {
@@ -444,19 +685,280 @@ export interface McpToolSummary {
   readonly costUnit?: 'call' | 'token' | 'byte';
 }
 
+export interface McpOAuthConfigInput {
+  readonly authorizeUrl?: string;
+  readonly tokenEndpoint: string;
+  readonly clientId: string;
+  readonly clientSecret?: string;
+  readonly scopes?: readonly string[];
+}
+
 export interface McpServersAddParams {
+  readonly id?: string;
   readonly name: string;
-  readonly command: string;
-  readonly args: readonly string[];
+  readonly command?: string;
+  readonly args?: readonly string[];
   readonly env?: Record<string, string>;
-  readonly transport?: 'stdio' | 'sse' | 'websocket';
+  readonly transport?: 'stdio' | 'sse' | 'streamable-http' | 'websocket';
   readonly url?: string;
+  readonly enabled?: boolean;
+  readonly oauth?: McpOAuthConfigInput;
+}
+
+export interface McpServersUpdateParams {
+  readonly id: string;
+  readonly name?: string;
+  readonly command?: string;
+  readonly args?: readonly string[];
+  readonly env?: Record<string, string>;
+  readonly transport?: 'stdio' | 'sse' | 'streamable-http' | 'websocket';
+  readonly url?: string;
+  readonly enabled?: boolean;
+  readonly oauth?: McpOAuthConfigInput;
+}
+
+export interface McpServersRemoveParams {
+  readonly serverId: string;
+}
+
+export interface McpServersRemoveResult {
+  readonly success: boolean;
+  readonly serverId: string;
+  readonly action: string;
+  readonly message: string;
+}
+
+export interface McpServersToggleParams {
+  readonly serverId: string;
+  readonly enabled: boolean;
+}
+
+export interface McpServersToggleResult {
+  readonly ok: boolean;
+  readonly serverId: string;
+  readonly enabled: boolean;
+  readonly message: string;
 }
 
 export interface McpServersTestParams {
   readonly serverId: string;
   readonly toolName?: string;
   readonly args?: Record<string, unknown>;
+}
+
+export interface McpServersTestResult {
+  readonly ok: boolean;
+  readonly serverId: string;
+  readonly status: 'online' | 'offline';
+  readonly latencyMs: number;
+  readonly toolCount: number;
+  readonly serverVersion: string | null;
+  readonly error: string | null;
+  readonly tools: readonly McpToolSummary[];
+}
+
+export interface McpOAuthStartParams {
+  readonly serverId: string;
+  readonly client_redirect_uri?: string;
+  readonly redirectUri?: string;
+  readonly authorizeUrl?: string;
+  readonly tokenEndpoint?: string;
+  readonly clientId?: string;
+  readonly clientSecret?: string;
+  readonly scopes?: readonly string[];
+}
+
+export interface McpOAuthStartResult {
+  readonly sessionId: string;
+  readonly serverId: string;
+  readonly authorizeUrl: string;
+  readonly redirectUri: string;
+  readonly state: string;
+  readonly expiresAt: number;
+}
+
+export interface McpOAuthPollParams {
+  readonly sessionId: string;
+}
+
+export interface McpOAuthPollResult {
+  readonly sessionId: string;
+  readonly serverId: string;
+  readonly status: 'pending' | 'authorized' | 'failed' | 'cancelled' | 'expired';
+  readonly error: string | null;
+  readonly expiresAt: number;
+}
+
+export interface McpOAuthCallbackParams {
+  readonly sessionId: string;
+  readonly code?: string;
+  readonly state?: string;
+  readonly error?: string;
+  readonly iss?: string;
+}
+
+export interface McpOAuthCallbackResult {
+  readonly ok: boolean;
+  readonly sessionId: string;
+  readonly serverId: string;
+  readonly status: string;
+  readonly tokenPath?: string;
+}
+
+// ============================================================================
+// Provider OAuth, Uploads, Mail & Voice RPC Types
+// ============================================================================
+
+export interface GatewayOAuthProviderSummary {
+  readonly id: string;
+  readonly flowType: string;
+  readonly supportsBrowserRedirect: boolean;
+  readonly supportsDeviceCode: boolean;
+  readonly clientConfigured: boolean;
+  readonly connected: boolean;
+  readonly email?: string;
+  readonly displayName?: string;
+  readonly expiresAt?: number;
+}
+
+export interface GatewayOAuthProvidersResult {
+  readonly providers: readonly GatewayOAuthProviderSummary[];
+}
+
+export interface GatewayOAuthStartParams {
+  readonly providerId: string;
+  readonly redirectUri?: string;
+  readonly client_redirect_uri?: string;
+}
+
+export interface GatewayOAuthStartResult {
+  readonly sessionId: string;
+  readonly providerId: string;
+  readonly flowType: string;
+  readonly authorizeUrl?: string;
+  readonly redirectUri?: string;
+  readonly state?: string;
+  readonly userCode?: string;
+  readonly verificationUri?: string;
+  readonly interval?: number;
+  readonly expiresAt: number;
+}
+
+export interface GatewayOAuthPollParams {
+  readonly sessionId: string;
+}
+
+export interface GatewayOAuthPollResult {
+  readonly sessionId: string;
+  readonly providerId: string;
+  readonly status: 'pending' | 'authorized' | 'failed' | 'cancelled' | 'expired';
+  readonly error?: string | null;
+  readonly account?: { readonly email?: string; readonly displayName?: string };
+  readonly expiresAt: number;
+}
+
+export interface GatewayOAuthCallbackParams {
+  readonly sessionId: string;
+  readonly code?: string;
+  readonly state?: string;
+  readonly error?: string;
+}
+
+export interface GatewayOAuthCallbackResult {
+  readonly ok: boolean;
+  readonly sessionId: string;
+  readonly providerId: string;
+  readonly status: string;
+  readonly account?: { readonly email?: string; readonly displayName?: string };
+}
+
+export interface UploadStartParams {
+  readonly name: string;
+  readonly mimeType?: string;
+  readonly totalBytes?: number;
+  readonly sessionId?: string;
+}
+
+export interface UploadStartResult {
+  readonly uploadId: string;
+  readonly maxChunkBytes: number;
+  readonly uploadedBytes: number;
+  readonly status: string;
+}
+
+export interface UploadChunkParams {
+  readonly uploadId: string;
+  readonly chunkBase64: string;
+}
+
+export interface UploadChunkResult {
+  readonly uploadId: string;
+  readonly uploadedBytes: number;
+  readonly status: string;
+}
+
+export interface UploadCompleteParams {
+  readonly uploadId: string;
+}
+
+export interface UploadCompleteResult {
+  readonly ok: boolean;
+  readonly uploadId: string;
+  readonly filePath: string;
+  readonly byteSize: number;
+  readonly sha256: string;
+  readonly mimeType: string;
+}
+
+export interface UploadCancelParams {
+  readonly uploadId: string;
+}
+
+export interface MailMessageHeader {
+  readonly id: string;
+  readonly subject: string;
+  readonly from: string;
+  readonly date: string;
+  readonly read: boolean;
+  readonly snippet?: string;
+}
+
+export interface MailStatusResult {
+  readonly imapConfigured: boolean;
+  readonly smtpConfigured: boolean;
+  readonly readIdsCount: number;
+}
+
+export interface MailListResult {
+  readonly items: readonly MailMessageHeader[];
+  readonly readIds: readonly string[];
+}
+
+export interface MailSendParams {
+  readonly to: string;
+  readonly subject: string;
+  readonly text: string;
+}
+
+export interface VoiceStatusResult {
+  readonly sttConfigured: boolean;
+  readonly ttsConfigured: boolean;
+  readonly wakeStatus: 'idle' | 'listening' | 'processing' | 'error';
+  readonly transcript: string;
+  readonly activeLeases: readonly string[];
+}
+
+export interface VoiceTranscribeParams {
+  readonly dataUrl?: string;
+  readonly audioBase64?: string;
+  readonly mimeType?: string;
+  readonly languageHint?: string;
+}
+
+export interface VoiceSynthesizeParams {
+  readonly text: string;
+  readonly voiceId?: string;
+  readonly format?: 'wav' | 'mp3' | 'ogg';
 }
 
 // ============================================================================
@@ -1208,6 +1710,101 @@ export interface ServerRequestMap {
 export type ServerRequestMethod = keyof ServerRequestMap;
 
 // ============================================================================
+// Design Export Wire Contracts
+// ============================================================================
+
+/** One live export renderer advertised by the Gateway registry. */
+export interface DesignExportFormat {
+  readonly format: string;
+  readonly label: string;
+  readonly description: string;
+}
+
+/** The registry's current format list. The list is never inferred client-side. */
+export interface DesignExportFormatsResult {
+  readonly formats: readonly DesignExportFormat[];
+}
+
+/**
+ * Params for `design.export`.
+ *
+ * The Studio request carries only text from the active buffer. A visual
+ * snapshot is intentionally absent: this contract does not let a surface
+ * present an invented image as the exported design.
+ */
+export interface DesignExportRequest {
+  readonly format: string;
+  readonly title: string;
+  readonly author?: string;
+  readonly markdownText?: string;
+}
+
+/** A rendered artifact encoded for the JSON control socket. */
+export interface DesignExportSuccessResult {
+  readonly ok: true;
+  readonly format: string;
+  readonly fileName: string;
+  readonly mimeType: string;
+  readonly byteLength: number;
+  readonly base64: string;
+  readonly exportedAt: string;
+}
+
+/** A named refusal from the export registry or renderer. */
+export interface DesignExportFailureResult {
+  readonly ok: false;
+  readonly error: string;
+}
+
+export type DesignExportResult = DesignExportSuccessResult | DesignExportFailureResult;
+
+// ============================================================================
+// Canvas Document Wire Contracts
+// ============================================================================
+
+/** The active attempt's HTML document, projected by the Gateway. */
+export interface CanvasDocumentWire {
+  readonly sessionId: string;
+  readonly attemptId: string;
+  readonly fileName: string;
+  readonly mimeType: 'text/html';
+  readonly content: string;
+  readonly updatedAt: string;
+}
+
+/** Params for `canvas.document.read`. Reading never creates a session. */
+export interface CanvasDocumentReadParams {
+  readonly sessionId: string;
+}
+
+/** A null document means the session has no saved HTML document. */
+export interface CanvasDocumentReadResult {
+  readonly document: CanvasDocumentWire | null;
+}
+
+/** Params for `canvas.document.write`. */
+export interface CanvasDocumentWriteParams {
+  readonly sessionId: string;
+  readonly content: string;
+  readonly language?: string;
+}
+
+/** The write answer carries exactly what the Gateway persisted. */
+export interface CanvasDocumentWriteResult {
+  readonly document: CanvasDocumentWire;
+}
+
+/** Params for `canvas.document.generate`. The Gateway owns the provider route. */
+export interface CanvasDocumentGenerateParams {
+  readonly sessionId: string;
+  readonly prompt: string;
+  readonly model?: string;
+}
+
+/** The generation answer is the same projection a read returns. */
+export type CanvasDocumentGenerateResult = CanvasDocumentWriteResult;
+
+// ============================================================================
 // Runtime Control Wire Contracts
 // ============================================================================
 // The Gateway control surface exposes session-scoped settings as key/value
@@ -1281,6 +1878,449 @@ export interface RuntimeSessionPatchResult {
   readonly pinned: boolean;
   readonly modelProfile: string | null;
   readonly updatedAt: string | null;
+}
+
+// ============================================================================
+// Cockpit Parity Wire Contracts (Rewind, Workboard, Devices, Updates, Meetings)
+// ============================================================================
+
+export interface SessionBranchEntry {
+  readonly id: string;
+  readonly label: string;
+  readonly parentEntryId: string | null;
+  readonly createdAt: number;
+  readonly messageCount: number;
+}
+
+export interface SessionRewindPoint {
+  readonly id: string;
+  readonly sessionKey: string;
+  readonly entryId: string;
+  readonly branchId: string;
+  readonly label: string;
+  readonly createdAt: number;
+}
+
+export interface SessionBranchesListResult {
+  readonly sessionKey: string;
+  readonly activeBranchId: string;
+  readonly branches: readonly SessionBranchEntry[];
+  readonly rewinds: readonly SessionRewindPoint[];
+}
+
+export interface SessionBranchSwitchParams {
+  readonly sessionKey: string;
+  readonly branchId?: string;
+  readonly leafEntryId?: string;
+}
+
+export interface SessionBranchSwitchResult {
+  readonly ok: boolean;
+  readonly sessionKey: string;
+  readonly activeBranchId: string;
+  readonly branches: readonly SessionBranchEntry[];
+}
+
+export interface WorkboardItemRecord {
+  readonly id: string;
+  readonly title: string;
+  readonly status: 'todo' | 'in_progress' | 'done' | 'archived';
+  readonly priority: 'low' | 'medium' | 'high';
+  readonly assignee?: string;
+  readonly updatedAt: number;
+}
+
+export interface WorkboardSnapshotResult {
+  readonly sessionKey: string;
+  readonly title: string;
+  readonly revision: number;
+  readonly updatedAt: number;
+  readonly items: readonly WorkboardItemRecord[];
+}
+
+export type WorkboardUpdateOp =
+  | { readonly type: 'set_title'; readonly title: string }
+  | { readonly type: 'remove'; readonly itemId: string }
+  | { readonly type: 'move'; readonly itemId: string; readonly status: 'todo' | 'in_progress' | 'done' | 'archived' }
+  | {
+      readonly type: 'upsert';
+      readonly item: {
+        readonly id?: string;
+        readonly title: string;
+        readonly status?: 'todo' | 'in_progress' | 'done' | 'archived';
+        readonly priority?: 'low' | 'medium' | 'high';
+        readonly assignee?: string;
+      };
+    };
+
+export interface WorkboardUpdateParams {
+  readonly sessionKey: string;
+  readonly title?: string;
+  readonly ops?: readonly WorkboardUpdateOp[];
+}
+
+export interface WorkboardActionParams {
+  readonly sessionKey: string;
+  readonly action: string;
+  readonly itemId?: string;
+  readonly params?: Record<string, unknown>;
+}
+
+export interface PairedDeviceTokenSummary {
+  readonly role: string;
+  readonly scopes: readonly string[];
+  readonly createdAtMs: number;
+  readonly rotatedAtMs?: number;
+  readonly revokedAtMs?: number;
+}
+
+export interface PairedDeviceSummary {
+  readonly deviceId: string;
+  readonly publicKey: string;
+  readonly platform?: string;
+  readonly operatorLabel?: string;
+  readonly role: string;
+  readonly roles: readonly string[];
+  readonly scopes: readonly string[];
+  readonly createdAtMs: number;
+  readonly tokens: Record<string, PairedDeviceTokenSummary>;
+}
+
+export interface PendingDevicePairingSummary {
+  readonly requestId: string;
+  readonly deviceId: string;
+  readonly publicKey: string;
+  readonly platform?: string;
+  readonly role: string;
+  readonly scopes: readonly string[];
+  readonly ts: number;
+}
+
+export interface DevicePairListResult {
+  readonly pending: readonly PendingDevicePairingSummary[];
+  readonly paired: readonly PairedDeviceSummary[];
+}
+
+export interface DeviceTokenRotateResult {
+  readonly deviceId: string;
+  readonly role: string;
+  readonly token: string;
+  readonly scopes: readonly string[];
+  readonly rotatedAtMs: number;
+  readonly tokenDelivery: 'in-band' | 'withheld-cross-device';
+}
+
+export type CockpitUpdateChannel = 'stable' | 'extended-stable' | 'beta' | 'dev';
+
+export interface UpdateStatusResult {
+  readonly currentVersion: string;
+  readonly latestVersion: string;
+  readonly updateAvailable: boolean;
+  readonly channel: CockpitUpdateChannel;
+  readonly lastCheckedAt: number | null;
+  readonly running: boolean;
+  readonly statusText: string;
+  readonly lastRun: {
+    readonly runId: string;
+    readonly ok: boolean;
+    readonly channel: CockpitUpdateChannel;
+    readonly targetVersion: string;
+    readonly completedAt: number;
+    readonly message: string;
+  } | null;
+}
+
+export interface MeetingSessionSummary {
+  readonly sessionId: string;
+  readonly meetingUrl: string;
+  readonly host: string;
+  readonly title: string;
+  readonly mode: 'observe' | 'assist' | 'transcribe' | 'agent' | 'bidi';
+  readonly status: 'active' | 'ended';
+  readonly joinedAt: number;
+  readonly endedAt: number | null;
+  readonly transcriptCount: number;
+}
+
+export interface MeetingStatusResult {
+  readonly activeCount: number;
+  readonly totalCount: number;
+  readonly activeSession: MeetingSessionSummary | null;
+}
+
+export interface MeetingJoinParams {
+  readonly meetingUrl: string;
+  readonly title?: string;
+  readonly mode?: 'observe' | 'assist' | 'transcribe' | 'agent' | 'bidi';
+}
+
+export type MeetingProviderId = 'google-meet' | 'zoom-meetings' | 'teams-meetings' | 'slack-huddles';
+export type MeetingSetupCheckState = 'ready' | 'configuration_required' | 'unavailable' | 'unknown';
+
+export interface MeetingSetupCheck {
+  readonly id: 'runtime' | 'browser' | 'login' | 'microphone' | 'transcription' | 'realtime' | 'audio_bridge';
+  readonly state: MeetingSetupCheckState;
+  readonly message: string;
+}
+
+export interface MeetingModeReadiness {
+  readonly mode: 'agent' | 'bidi' | 'transcribe';
+  readonly installationReady: boolean;
+  readonly userReady: boolean;
+  readonly checks: readonly MeetingSetupCheck[];
+}
+
+export interface MeetingProviderSetupResult {
+  readonly providerId: MeetingProviderId;
+  readonly providerLabel: string;
+  readonly installed: true;
+  readonly installationReady: boolean;
+  readonly userReady: boolean;
+  readonly checks: readonly MeetingSetupCheck[];
+  readonly modes: readonly MeetingModeReadiness[];
+  readonly openedLogin?: boolean;
+  readonly tested?: boolean;
+  readonly retainedPage?: boolean;
+}
+
+export interface MeetingSetupParams {
+  readonly providerId: MeetingProviderId;
+  readonly action?: 'status' | 'open-login' | 'test';
+  readonly mode?: MeetingJoinParams['mode'];
+}
+
+// ============================================================================
+// MNEMOS Codex Wire Contracts
+// ============================================================================
+
+export type CodexWireScopeMode = 'strict_sources' | 'sources_and_agent_web';
+export type CodexWireTone = 'concise' | 'executive' | 'detailed';
+export type CodexWireLanguage = 'pt' | 'en' | 'es' | 'fr';
+export type CodexWireArtifactType =
+  | 'audio_overview'
+  | 'slide_deck'
+  | 'mind_map'
+  | 'report'
+  | 'flashcards'
+  | 'quiz'
+  | 'data_table';
+
+export interface CodexWorkspaceSummary {
+  readonly id: string;
+  readonly title: string;
+  readonly description: string;
+  readonly scopeMode: CodexWireScopeMode;
+  readonly tags: readonly string[];
+  readonly sourceIds: readonly string[];
+  readonly sourceCount: number;
+  readonly artifactCount: number;
+  readonly tone: CodexWireTone;
+  readonly language: CodexWireLanguage;
+  readonly customInstructions: string;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export interface CodexSourceRecord {
+  readonly id: string;
+  readonly codexId: string;
+  readonly title: string;
+  readonly originalFilename: string;
+  readonly mimeType: string;
+  readonly byteSize: number;
+  readonly sha256: string;
+  readonly casStoragePath: string;
+  readonly status: 'pending' | 'indexing' | 'indexed' | 'failed' | 'disabled';
+  readonly chunkCount: number;
+  readonly wordCount: number;
+  readonly totalTokens: number;
+  readonly isActive: boolean;
+  readonly contentPreview: string;
+  readonly aiSummary: string;
+  readonly fullContent: string;
+  readonly createdAt: string;
+  readonly updatedAt: string;
+}
+
+export interface CodexCitationRecord {
+  readonly index: number;
+  readonly pill: string;
+  readonly sourceId: string;
+  readonly sourceTitle: string;
+  readonly chunkId?: string;
+  readonly lines?: string;
+  readonly quote: string;
+  readonly classification?: 'supported' | 'contradicted' | 'insufficient_evidence' | 'web';
+  readonly entailmentScore?: number;
+  readonly url?: string;
+}
+
+export interface CodexMessageRecord {
+  readonly id: string;
+  readonly codexId: string;
+  readonly role: 'user' | 'assistant';
+  readonly content: string;
+  readonly citations: readonly CodexCitationRecord[];
+  readonly scopeMode?: CodexWireScopeMode;
+  readonly modelName?: string | null;
+  readonly reasoningEffort?: string | null;
+  readonly timestamp: string;
+}
+
+export interface CodexArtifactRecord {
+  readonly id: string;
+  readonly codexId: string;
+  readonly artifactType: CodexWireArtifactType;
+  readonly title: string;
+  readonly format: 'markdown' | 'mermaid' | 'json' | 'audio/mp3' | 'audio/wav';
+  readonly content: string;
+  readonly sourceEvidenceIds: readonly string[];
+  readonly durationLabel?: string;
+  readonly metadata?: Readonly<Record<string, unknown>>;
+  readonly createdAt: string;
+}
+
+export interface CodexModelDescriptor {
+  readonly id: string;
+  readonly label: string;
+  readonly providerId: string;
+  readonly providerLabel: string;
+}
+
+export interface CodexCreateParams {
+  readonly title: string;
+  readonly description?: string;
+  readonly scopeMode?: CodexWireScopeMode;
+  readonly tags?: readonly string[];
+  readonly tone?: CodexWireTone;
+  readonly language?: CodexWireLanguage;
+  readonly customInstructions?: string;
+}
+
+export interface CodexUpdateParams {
+  readonly codexId: string;
+  readonly title?: string;
+  readonly description?: string;
+  readonly scopeMode?: CodexWireScopeMode;
+  readonly tags?: readonly string[];
+  readonly tone?: CodexWireTone;
+  readonly language?: CodexWireLanguage;
+  readonly customInstructions?: string;
+}
+
+export interface CodexAddSourceParams {
+  readonly codexId: string;
+  readonly title?: string;
+  readonly content?: string;
+  readonly contentBase64?: string;
+  readonly filePath?: string;
+  readonly url?: string;
+  readonly mimeType?: string;
+  readonly originalFilename?: string;
+}
+
+export interface CodexToggleSourceParams {
+  readonly codexId?: string;
+  readonly sourceId: string;
+  readonly active?: boolean;
+}
+
+export interface CodexQueryParams {
+  readonly codexId: string;
+  readonly query: string;
+  readonly modelName?: string;
+  readonly reasoningEffort?: string;
+  readonly limit?: number;
+}
+
+export interface CodexSynthesizeArtifactParams {
+  readonly codexId: string;
+  readonly artifactType: CodexWireArtifactType;
+  readonly title?: string;
+  readonly duration?: 'short' | 'default' | 'detailed';
+  readonly language?: string;
+  readonly style?: string;
+  readonly focusPrompt?: string;
+  readonly requireLlm?: boolean;
+}
+
+export interface CodexGetResult {
+  readonly codex: CodexWorkspaceSummary;
+  readonly sources: readonly CodexSourceRecord[];
+  readonly artifacts: readonly CodexArtifactRecord[];
+  readonly messages: readonly CodexMessageRecord[];
+}
+
+export interface CodexQueryResult {
+  readonly userMessage: CodexMessageRecord;
+  readonly assistantMessage: CodexMessageRecord;
+  readonly audit?: Readonly<Record<string, unknown>> | null;
+  readonly webResults?: readonly { readonly title: string; readonly url: string; readonly snippet: string }[];
+  readonly webWarning?: string;
+}
+
+export interface CodexArtifactGetResult {
+  readonly artifact: CodexArtifactRecord;
+  readonly audioBase64?: string;
+  readonly audioMimeType?: string;
+}
+
+export interface CodexSynthesizeResult {
+  readonly artifact: CodexArtifactRecord;
+  readonly overviewSpec?: Readonly<Record<string, unknown>>;
+  readonly llmWarning?: string;
+}
+
+// ============================================================================
+// Sessions Usage Wire Contracts
+// ============================================================================
+
+/**
+ * Params for `sessions.usage`, shaped after `SessionsUsageParamsSchema`.
+ *
+ * Only the fields a caller needs to read one session's context weight are
+ * declared; the Gateway accepts more, and this contract never has to grow to
+ * keep that read working.
+ */
+export interface SessionsUsageParams {
+  /** Specific session key to analyze. */
+  readonly key?: string;
+  readonly agentId?: string;
+  readonly startDate?: string;
+  readonly endDate?: string;
+  readonly mode?: 'utc' | 'gateway' | 'specific';
+  /** Preset window, for when no explicit start/end date is supplied. */
+  readonly range?: '7d' | '30d' | '90d' | '1y' | 'all';
+  readonly groupBy?: 'instance' | 'family';
+  /** Maximum rows returned; one session needs no more than one. */
+  readonly limit?: number;
+  /** Ask the Gateway to attach the recorded system-prompt report per row. */
+  readonly includeContextWeight?: boolean;
+}
+
+/**
+ * The subset of one returned usage row a context panel reads.
+ *
+ * `contextWeight` stays unvalidated wire data: the surface parses it once at
+ * the boundary instead of trusting a shape the protocol does not type.
+ */
+export interface SessionsUsageRow {
+  readonly key: string;
+  readonly sessionId?: string;
+  readonly agentId?: string;
+  readonly model?: string;
+  readonly provider?: string;
+  /** Cheap availability flag: the row may carry a report without sending it. */
+  readonly hasContextWeight?: boolean;
+  readonly contextWeight?: unknown;
+}
+
+/** Result subset of `sessions.usage` that the context read consumes. */
+export interface SessionsUsageResult {
+  readonly updatedAt: number;
+  readonly startDate: string;
+  readonly endDate: string;
+  readonly sessions: readonly SessionsUsageRow[];
 }
 
 // ============================================================================

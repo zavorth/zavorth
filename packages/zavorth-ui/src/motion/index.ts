@@ -44,3 +44,58 @@ export function prefersReducedMotion(): boolean {
   }
   return view.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
+
+export {
+  MotionCurves,
+  lerpScalar,
+  clampScalar,
+  normalizedSegment,
+  createCubicBezierSolver,
+  SmoothCollapseCurve,
+} from './curves';
+export type { EasingFunction } from './curves';
+
+export { SpringSimulation, TrackedScalar } from './spring';
+export type { SpringParameters, TrackedScalarMode } from './spring';
+
+export {
+  getAudioContext,
+  getMasterAudioGain,
+  isAudioMuted,
+  setAudioMuted,
+  toggleAudioMuted,
+  startPad,
+  playTick,
+  playSwell,
+  playLatch,
+  playResolve,
+  playWakeSound,
+  startThinkingSound,
+  stopThinkingSound,
+  isThinkingSoundActive,
+  playCompletionSound,
+  COMPLETION_SOUND_PRESETS,
+  resolveCompletionSoundPreset,
+  registerAudioObserver,
+  dispatchAudioEvent,
+} from './audio';
+export type { IntroPad, CompletionSoundPreset, AudioDispatchEvent, AudioDispatchObserver } from './audio';
+
+export {
+  HAPTIC_INTENT_REGISTRY,
+  isHapticsMuted,
+  setHapticsMuted,
+  toggleHapticsMuted,
+  registerHapticChannel,
+  getHapticChannel,
+  triggerHaptic,
+} from './haptics';
+export type {
+  HapticIntent,
+  HapticPulse,
+  HapticPattern,
+  HapticTriggerOptions,
+  HapticChannel,
+} from './haptics';
+
+

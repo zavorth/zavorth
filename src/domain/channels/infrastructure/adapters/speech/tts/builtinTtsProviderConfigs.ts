@@ -53,6 +53,10 @@ export function builtinTtsProviderConfigs(): TtsProviderConfig[] {
       rateBase: 175,
       outputFormat: 'wav',
       responseContentType: 'audio/wav',
+      meeting: {
+        pcm16WavOutput: true,
+        aliases: ['native-os'],
+      },
       languageCode: 'en-US',
       defaultVoiceId: 'default',
       voices: [
@@ -111,15 +115,22 @@ export function builtinTtsProviderConfigs(): TtsProviderConfig[] {
       providerId: 'gemini',
       label: 'Gemini TTS',
       transport: 'http',
-      synthesizeUrl: 'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={apiKey}',
+      synthesizeUrl: 'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',
       requestStyle: 'template',
+      authQueryParam: 'key',
       apiKeyEnvVar: 'GEMINI_API_KEY',
-      modelId: process.env.GEMINI_TTS_MODEL || undefined,
+      apiKeyEnvVarAliases: ['GOOGLE_API_KEY'],
+      modelId: process.env.GEMINI_TTS_MODEL || 'gemini-2.5-flash-preview-tts',
       defaultVoiceId: 'Kore',
       languageCode: 'en-US',
       audioSource: 'pcm16-json',
+      responseContentType: 'audio/wav',
       audioPath: 'candidates.0.content.parts.0.inlineData.data',
       pcm: { sampleRate: 24000, channels: 1 },
+      meeting: {
+        pcm16WavOutput: true,
+        aliases: ['google'],
+      },
       payloadTemplate:
         '{"contents":[{"parts":[{"text":"{text}"}]}],'
         + '"generationConfig":{"responseModalities":["AUDIO"],'

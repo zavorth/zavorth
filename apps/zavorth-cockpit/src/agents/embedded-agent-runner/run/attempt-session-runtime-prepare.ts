@@ -43,6 +43,7 @@ import { resolveAttemptTrajectorySessionFile } from "./attempt-transcript-helper
 import type { prepareEmbeddedAttemptTranscriptLifecycle } from "./attempt-transcript-lifecycle-prepare.js";
 import { measureEmbeddedAgentPreparation } from "./preparation-timing.js";
 import { projectTrajectorySessionTarget } from "./shared-run-context.js";
+import { recordProviderPromptComposition } from "./system-prompt-lineage.js";
 import type {
   EmbeddedAttemptExternalAbortController,
   EmbeddedRunAttemptParams,
@@ -506,6 +507,8 @@ export async function prepareEmbeddedAttemptSessionRuntime(input: {
         ),
       ),
       ...(trajectoryRecorder ? { recordEvent: trajectoryRecorder.recordEvent } : {}),
+      onPromptPrepared: (observation) =>
+        recordProviderPromptComposition(systemPromptReport, observation),
     },
   });
 

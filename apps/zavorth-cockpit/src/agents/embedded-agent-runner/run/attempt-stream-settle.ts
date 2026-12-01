@@ -44,6 +44,7 @@ import {
   wrapStreamFnWithProviderPromptState,
 } from "../provider-prompt-state.js";
 import type { ToolResultPromptProjectionState } from "../session-prompt-state.js";
+import type { ProviderPromptCompositionObservation } from "./system-prompt-lineage.js";
 import {
   resolveEmbeddedAgentApiKey,
   resolveEmbeddedAgentBaseStreamFn,
@@ -404,6 +405,7 @@ export async function prepareEmbeddedAttemptTransport(input: {
     state: ProviderPromptState;
     effectiveContextTokenBudget: number;
     recordEvent?: (type: string, data?: Record<string, unknown>) => void;
+    onPromptPrepared?: (observation: ProviderPromptCompositionObservation) => void;
   };
 }) {
   const attempt = input.attempt;

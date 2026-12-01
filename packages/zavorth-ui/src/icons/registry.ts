@@ -97,6 +97,7 @@ import {
   IconPaw,
   IconPencil,
   IconPhoto,
+  IconPin,
   IconPlayerPlay,
   IconPlayerStop,
   IconPlus,
@@ -238,6 +239,7 @@ export const CHROME_ICONS = {
   'chrome.paw': IconPaw,
   'chrome.pencil': IconPencil,
   'chrome.photo': IconPhoto,
+  'chrome.pin': IconPin,
   'chrome.player-play': IconPlayerPlay,
   'chrome.player-stop': IconPlayerStop,
   'chrome.plus': IconPlus,
@@ -372,10 +374,10 @@ export type IconName = ChromeIconName | EditorIconName;
 
 /** Narrows an icon name to the chrome family. */
 export function isChromeIconName(name: IconName): name is ChromeIconName {
-  return name.startsWith('chrome.');
+  return typeof name === 'string' && name.startsWith('chrome.');
 }
 
 /** Narrows an icon name to the editor family. */
 export function isEditorIconName(name: IconName): name is EditorIconName {
-  return name.startsWith('editor.');
+  return typeof name === 'string' && name.startsWith('editor.');
 }

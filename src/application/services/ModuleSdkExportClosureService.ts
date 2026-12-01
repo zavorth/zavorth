@@ -149,7 +149,7 @@ export class ModuleSdkExportClosureService {
       },
       commands: {
         check: 'npm run module-sdk-export:check --silent',
-        focusedTests: ['npx jest tests/services/ModuleSdkExportClosureService.test.ts --runInBand'],
+        focusedTests: ['npx jest tests/application/services/ModuleSdkExportClosureService.test.ts --runInBand'],
         typecheck: 'npm run runtime:check --silent',
         nextWorker: 'Worker 5 - provider/channel live smoke proof',
       },

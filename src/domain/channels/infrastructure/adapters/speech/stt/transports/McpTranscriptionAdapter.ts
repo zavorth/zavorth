@@ -39,6 +39,10 @@ export class McpTranscriptionAdapter implements ISpeechTranscriptionAdapter {
     this.modelId = config.modelId || null;
   }
 
+  public get meetingCapabilities() {
+    return this.config.meeting;
+  }
+
   public isAvailable(): boolean {
     return true;
   }

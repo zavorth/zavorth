@@ -15,10 +15,16 @@ import {
 
 import type { SandboxHostReadinessSnapshot } from '../../governance/infrastructure/health/SandboxHostReadinessService.js';
 import { logger } from '../../../ai-gateway/shared/utils/logger.js';
+import { OnboardingApplicationService } from '../../onboarding/application/services/OnboardingApplicationService.js';
+import type {
+  OnboardingJourneySnapshot,
+  OnboardingScope,
+} from '../../onboarding/contracts/OnboardingJourneyContracts.js';
 
 type ProviderDoctorLike = Pick<ProviderDoctorService, 'inspect'>;
 type ProductizationLike = Pick<ZavorthProductizationProtectedRuntimeService, 'buildSnapshot'>;
 type UnifiedOnboardingProjectionRoute = '/zavorthControl' | '/control';
+type JourneyProjectionLike = Pick<OnboardingApplicationService, 'getUnifiedSnapshot'>;
 
 function buildUnifiedOnboardingProjection<Route extends UnifiedOnboardingProjectionRoute>(route: Route) {
   return {
@@ -37,12 +43,16 @@ export type ZavorthUnifiedOnboardingRuntime = {
   now?: () => Date;
   productization?: ProductizationLike;
   providerDoctor?: ProviderDoctorLike;
+  journey?: JourneyProjectionLike;
+  projectRoot?: string;
 };
 
 export class ZavorthUnifiedOnboardingService {
   private readonly now: () => Date;
   private readonly productization: ProductizationLike;
   private readonly providerDoctor?: ProviderDoctorLike;
+  private readonly journey?: JourneyProjectionLike;
+  private readonly projectRoot?: string;
 
   constructor(runtime: ZavorthUnifiedOnboardingRuntime = {}) {
     this.now = runtime.now || (() => new Date());
@@ -50,6 +60,16 @@ export class ZavorthUnifiedOnboardingService {
       sandboxHostReadiness: buildQuickSandboxHostReadiness(),
     });
     this.providerDoctor = runtime.providerDoctor;
+    this.journey = runtime.journey;
+    this.projectRoot = runtime.projectRoot;
+  }
+
+  public buildJourneySnapshot(scope: Partial<OnboardingScope> = {}): OnboardingJourneySnapshot {
+    const journey = this.journey || new OnboardingApplicationService({
+      projectRoot: this.projectRoot,
+      now: this.now,
+    });
+    return journey.getUnifiedSnapshot(scope);
   }
 
   public buildSnapshot(input: ZavorthUnifiedOnboardingInput = {}): ZavorthUnifiedOnboardingSnapshot {

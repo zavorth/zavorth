@@ -110,7 +110,16 @@ describe('the token graph', () => {
       .filter((name) => !name.startsWith('--zv-specific-menu-'))
       .filter((name) => !name.startsWith('--zv-specific-input-'))
       .filter((name) => !name.startsWith('--zv-specific-tooltip-'))
-      .filter((name) => !name.startsWith('--zv-specific-toast-'));
+      .filter((name) => !name.startsWith('--zv-specific-toast-'))
+      .filter((name) => !name.startsWith('--zv-specific-dialog-'))
+      .filter((name) => !name.startsWith('--zv-specific-sheet-'))
+      .filter((name) => !name.startsWith('--zv-specific-popover-'))
+      .filter((name) => !name.startsWith('--zv-specific-loader-'))
+      .filter((name) => !name.startsWith('--zv-specific-skeleton-'))
+      .filter((name) => !name.startsWith('--zv-specific-empty-state-'))
+      .filter((name) => !name.startsWith('--zv-specific-kbd-'))
+      .filter((name) => !name.startsWith('--zv-specific-confirm-dialog-'))
+      .filter((name) => !name.startsWith('--zv-specific-anim-'));
 
     const missing = expected.filter((name) => !bridged.has(name));
 

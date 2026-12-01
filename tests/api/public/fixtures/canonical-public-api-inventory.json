@@ -1,0 +1,515 @@
+[
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/profiles$",
+    "pathPatternFlags": "",
+    "access": "public",
+    "capability": "profiles.read"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/$",
+    "pathPatternFlags": "",
+    "access": "public",
+    "capability": "desktop.bootstrap"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/(?:api\\/v1\\/status|api\\/status)$",
+    "pathPatternFlags": "",
+    "access": "public",
+    "capability": "runtime.status.read"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/(?:api\\/v1\\/health|api\\/health)$",
+    "pathPatternFlags": "",
+    "access": "public",
+    "capability": "runtime.health.read"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/metrics$",
+    "pathPatternFlags": "",
+    "access": "public",
+    "capability": "runtime.metrics.read"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/v1\\/providers$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/v1\\/channels$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/v1\\/approvals$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/v1\\/receipts$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/v1\\/receipts\\/[^/]+\\/verify$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/v1\\/missions$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "POST",
+    "pathPattern": "^\\/api\\/v1\\/chat$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "POST",
+    "pathPattern": "^\\/api\\/v1\\/approvals\\/[^/]+\\/approve$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "POST",
+    "pathPattern": "^\\/api\\/v1\\/approvals\\/[^/]+\\/deny$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "POST",
+    "pathPattern": "^\\/api\\/v1\\/missions\\/[^/]+\\/cancel$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "POST",
+    "pathPattern": "^\\/api\\/v1\\/providers\\/[^/]+\\/test$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "POST",
+    "pathPattern": "^\\/api\\/v1\\/channels\\/[^/]+\\/action$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/v1\\/events$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/v1\\/gateway\\/status$",
+    "pathPatternFlags": "",
+    "access": "public",
+    "capability": "gateway.status.read"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/v1\\/gateway\\/domains$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/v1\\/ops\\/health$",
+    "pathPatternFlags": "",
+    "access": "public",
+    "capability": "ops.health.read"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/v1\\/ops\\/quality$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/v1\\/sessions$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/v1\\/platform\\/status$",
+    "pathPatternFlags": "",
+    "access": "public",
+    "capability": "platform.status.read"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/v1\\/config\\/personalization\\/validate$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/v1\\/platform\\/catalog$",
+    "pathPatternFlags": "",
+    "access": "public",
+    "capability": "platform.catalog.read"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/v1\\/nodes$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/v1\\/transports$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/v1\\/artifacts$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/v1\\/learning\\/status$",
+    "pathPatternFlags": "",
+    "access": "admin"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/v1\\/learning\\/candidates$",
+    "pathPatternFlags": "",
+    "access": "admin"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/v1\\/learning\\/metrics$",
+    "pathPatternFlags": "",
+    "access": "admin"
+  },
+  {
+    "method": "POST",
+    "pathPattern": "^\\/api\\/v1\\/learning\\/actions$",
+    "pathPatternFlags": "",
+    "access": "admin"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/v1\\/memory\\/status$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/v1\\/memory\\/search$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/v1\\/memory\\/procedures$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/v1\\/memory\\/metrics$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/v1\\/memory\\/lifecycle$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "POST",
+    "pathPattern": "^\\/api\\/webhooks\\/payments\\/([^/]+)$",
+    "pathPatternFlags": "",
+    "access": "public",
+    "capability": "payments.webhook.receive"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/config$",
+    "pathPatternFlags": "",
+    "access": "public",
+    "capability": "config.read"
+  },
+  {
+    "method": "PUT",
+    "pathPattern": "^\\/api\\/config$",
+    "pathPatternFlags": "",
+    "access": "public",
+    "capability": "config.write"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/config\\/defaults$",
+    "pathPatternFlags": "",
+    "access": "public",
+    "capability": "config.defaults.read"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/config\\/schema$",
+    "pathPatternFlags": "",
+    "access": "public",
+    "capability": "config.schema.read"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/env$",
+    "pathPatternFlags": "",
+    "access": "public",
+    "capability": "environment.read"
+  },
+  {
+    "method": "POST",
+    "pathPattern": "^\\/api\\/env$",
+    "pathPatternFlags": "",
+    "access": "public",
+    "capability": "environment.write"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/model\\/info$",
+    "pathPatternFlags": "",
+    "access": "public",
+    "capability": "model.info.read"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/model\\/options$",
+    "pathPatternFlags": "",
+    "access": "public",
+    "capability": "model.options.read"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/models$",
+    "pathPatternFlags": "",
+    "access": "public",
+    "capability": "models.read"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/model\\/recommended-default$",
+    "pathPatternFlags": "",
+    "access": "public",
+    "capability": "model.recommended.read"
+  },
+  {
+    "method": "POST",
+    "pathPattern": "^\\/api\\/model\\/set$",
+    "pathPatternFlags": "",
+    "access": "public",
+    "capability": "model.write"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/tools\\/toolsets$",
+    "pathPatternFlags": "",
+    "access": "public",
+    "capability": "toolsets.read"
+  },
+  {
+    "method": "PUT",
+    "pathPattern": "^\\/api\\/tools\\/toolsets\\/([^/]+)$",
+    "pathPatternFlags": "",
+    "access": "public",
+    "capability": "toolsets.write"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/tools\\/toolsets\\/([^/]+)\\/config$",
+    "pathPatternFlags": "",
+    "access": "public",
+    "capability": "toolset.config.read"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/mcp\\/servers$",
+    "pathPatternFlags": "",
+    "access": "public",
+    "capability": "mcp.servers.read"
+  },
+  {
+    "method": "PUT",
+    "pathPattern": "^\\/api\\/mcp\\/servers\\/([^/]+)\\/enabled$",
+    "pathPatternFlags": "",
+    "access": "public",
+    "capability": "mcp.server.write"
+  },
+  {
+    "method": "POST",
+    "pathPattern": "^\\/api\\/mcp\\/servers\\/([^/]+)\\/test$",
+    "pathPatternFlags": "",
+    "access": "public",
+    "capability": "mcp.server.test"
+  },
+  {
+    "method": "DELETE",
+    "pathPattern": "^\\/api\\/mcp\\/servers\\/([^/]+)$",
+    "pathPatternFlags": "",
+    "access": "public",
+    "capability": "mcp.server.delete"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/mcp\\/catalog$",
+    "pathPatternFlags": "",
+    "access": "public",
+    "capability": "mcp.catalog.read"
+  },
+  {
+    "method": "POST",
+    "pathPattern": "^\\/api\\/mcp\\/catalog\\/install$",
+    "pathPatternFlags": "",
+    "access": "public",
+    "capability": "mcp.catalog.install"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/memory$",
+    "pathPatternFlags": "",
+    "access": "public",
+    "capability": "memory.status.read"
+  },
+  {
+    "method": "POST",
+    "pathPattern": "^\\/api\\/memory\\/reset$",
+    "pathPatternFlags": "",
+    "access": "public",
+    "capability": "memory.reset"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/kanban\\/board$",
+    "pathPatternFlags": "",
+    "access": "public",
+    "capability": "kanban.board.read"
+  },
+  {
+    "method": "POST",
+    "pathPattern": "^\\/api\\/kanban\\/tasks$",
+    "pathPatternFlags": "",
+    "access": "public",
+    "capability": "kanban.task.create"
+  },
+  {
+    "method": "POST",
+    "pathPattern": "^\\/api\\/kanban\\/tasks\\/([^/]+)\\/move$",
+    "pathPatternFlags": "",
+    "access": "public",
+    "capability": "kanban.task.move"
+  },
+  {
+    "method": "POST",
+    "pathPattern": "^\\/api\\/kanban\\/tasks\\/([^/]+)\\/assign$",
+    "pathPatternFlags": "",
+    "access": "public",
+    "capability": "kanban.task.assign"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/audio\\/status$",
+    "pathPatternFlags": "",
+    "access": "public",
+    "capability": "audio.status.read"
+  },
+  {
+    "method": "POST",
+    "pathPattern": "^\\/api\\/audio\\/session\\/start$",
+    "pathPatternFlags": "",
+    "access": "public",
+    "capability": "audio.session.start"
+  },
+  {
+    "method": "POST",
+    "pathPattern": "^\\/api\\/audio\\/session\\/([^/]+)\\/end$",
+    "pathPatternFlags": "",
+    "access": "public",
+    "capability": "audio.session.end"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/analytics\\/usage$",
+    "pathPatternFlags": "",
+    "access": "public",
+    "capability": "analytics.usage.read"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/billing$",
+    "pathPatternFlags": "",
+    "access": "public",
+    "capability": "billing.read"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/(?:api\\/v1\\/analytics\\/usage-activity|api\\/analytics\\/usage-activity)$",
+    "pathPatternFlags": "",
+    "access": "public",
+    "capability": "analytics.activity.read"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/(?:api\\/v1\\/lifecycle\\/activity|api\\/lifecycle\\/activity)$",
+    "pathPatternFlags": "",
+    "access": "public",
+    "capability": "lifecycle.activity.read"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/(?:api\\/v1\\/lifecycle\\/stream|api\\/lifecycle\\/stream)$",
+    "pathPatternFlags": "",
+    "access": "public",
+    "capability": "lifecycle.stream.read"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/commands$",
+    "pathPatternFlags": "",
+    "access": "public",
+    "capability": "commands.read"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/onboarding\\/unified\\/catalog$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/onboarding\\/model-picker$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "GET",
+    "pathPattern": "^\\/api\\/onboarding\\/unified$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  },
+  {
+    "method": "POST",
+    "pathPattern": "^\\/api\\/onboarding\\/unified$",
+    "pathPatternFlags": "",
+    "access": "authenticated"
+  }
+]

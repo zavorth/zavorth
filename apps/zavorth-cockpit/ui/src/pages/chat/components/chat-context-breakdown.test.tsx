@@ -46,6 +46,83 @@ const report: SessionSystemPromptReport = {
 const usage = (key: string, sessionId = key, contextWeight = report) => ({
   sessions: [{ key: `agent:main:${key}`, sessionId, contextWeight }],
 });
+const HASH = "0123456789abcdef".repeat(4);
+const WIRE_HASH = "fedcba9876543210".repeat(4);
+type LineageComposition = NonNullable<SessionSystemPromptReport["composition"]>;
+
+function composition(parts: {
+  entries?: LineageComposition["entries"];
+  stages?: LineageComposition["stages"];
+  omittedEntries?: number;
+  omittedStages?: number;
+}): LineageComposition {
+  const entries = parts.entries ?? [];
+  const stages = parts.stages ?? [];
+  const omittedEntries = parts.omittedEntries ?? 0;
+  const omittedStages = parts.omittedStages ?? 0;
+  return {
+    version: 1,
+    nextSequence: entries.length + stages.length + omittedEntries + omittedStages + 1,
+    entries,
+    stages,
+    omittedEntries,
+    omittedStages,
+  };
+}
+
+const lineageReport: SessionSystemPromptReport = {
+  ...report,
+  composition: composition({
+    entries: [
+      {
+        sequence: 1,
+        sourceId: "workspace:AGENTS.md",
+        layer: "workspace",
+        stage: "source",
+        cacheRegion: "stable",
+        disposition: "injected",
+        generatedAt: 1,
+        chars: 1200,
+      },
+      {
+        sequence: 2,
+        sourceId: "personal:persona.md",
+        layer: "personal",
+        stage: "source",
+        cacheRegion: "stable",
+        disposition: "excluded",
+        generatedAt: 2,
+        conflict: {
+          key: "persona-owner",
+          outcome: "overridden",
+          winnerSourceId: "workspace:AGENTS.md",
+        },
+      },
+    ],
+    stages: [
+      {
+        sequence: 3,
+        stage: "prompt-build",
+        cacheRegion: "mixed",
+        chars: 4096,
+        hash: HASH,
+        scope: "system-prompt",
+        generatedAt: 3,
+        submission: "provider-api",
+      },
+      {
+        sequence: 4,
+        stage: "provider-wire",
+        cacheRegion: "outside-cache",
+        chars: 5120,
+        hash: WIRE_HASH,
+        scope: "provider-wire-body",
+        generatedAt: 4,
+        submission: "provider-api",
+      },
+    ],
+  }),
+};
 type ContextGateway = ReturnType<typeof createApplicationGateway>["gateway"];
 function mountPage(gateway: ContextGateway, key = "first", empty = false, compact = false) {
   return mountSolid(() => (
@@ -432,6 +509,115 @@ it.each([
       "zavorth-panel-empty-state button",
     );
     expect(button?.textContent === "Retry").toBe(retry);
+  } finally {
+    view.unmount();
+  }
+});
+
+it("keeps a legacy report without composition lineage unchanged", async () => {
+  const view = mountContextPage(report);
+  try {
+    await view.ready;
+    flush();
+    expect(view.container.querySelector(".prompt-lineage")).toBeNull();
+    expect(view.container.querySelector(".chat-context__bar")).not.toBeNull();
+    expect(view.container.querySelectorAll("[data-context-category]").length).toBeGreaterThan(0);
+  } finally {
+    view.unmount();
+  }
+});
+
+it("shows recorded sources, conflicts, and stage hashes behind a collapsed disclosure", async () => {
+  const view = mountContextPage(lineageReport);
+  try {
+    await view.ready;
+    flush();
+    const toggle = view.container.querySelector<HTMLButtonElement>(".prompt-lineage__toggle");
+    expect(toggle).not.toBeNull();
+    expect(toggle?.getAttribute("aria-expanded")).toBe("false");
+    expect(view.container.textContent).not.toContain("workspace:AGENTS.md");
+    expect(view.container.textContent).not.toContain("01234567");
+
+    toggle?.click();
+    flush();
+    expect(toggle?.getAttribute("aria-expanded")).toBe("true");
+    const body = view.container.querySelector(".prompt-lineage__body");
+    expect(body?.textContent).toContain("workspace:AGENTS.md");
+    expect(body?.textContent).toContain("injected");
+    expect(body?.textContent).toContain("excluded");
+    expect(body?.textContent).toContain("persona-owner");
+    expect(body?.textContent).toContain("overridden");
+    // The conflict parts stay separated; the middots are decorative only.
+    const conflict = body?.querySelector(".prompt-lineage__conflict");
+    expect(conflict?.textContent).toBe(
+      "conflict · persona-owner · overridden · workspace:AGENTS.md",
+    );
+    expect(conflict?.querySelectorAll('[aria-hidden="true"]')).toHaveLength(3);
+    expect(body?.textContent).toContain("Prompt build");
+    expect(body?.textContent).not.toContain("prompt-build");
+    expect(body?.textContent).toContain("01234567");
+    expect(body?.textContent).not.toContain(HASH);
+    // Prompt stages count characters; provider-boundary stages count bytes.
+    expect(body?.textContent).toContain(`${(4096).toLocaleString()} chars`);
+    expect(body?.textContent).toContain(`${(5120).toLocaleString()} bytes`);
+    expect(body?.textContent).toContain("not proof of provider retention");
+  } finally {
+    view.unmount();
+  }
+});
+
+it("translates lineage vocabulary, keeps the shared sequence spine, and keeps the conflict winner recoverable", async () => {
+  const view = mountContextPage(lineageReport);
+  try {
+    await view.ready;
+    flush();
+    const toggle = view.container.querySelector<HTMLButtonElement>(".prompt-lineage__toggle");
+    toggle?.click();
+    flush();
+    const body = view.container.querySelector(".prompt-lineage__body")!;
+    // One shared spine: every observation keeps the producer sequence number.
+    expect(
+      [...body.querySelectorAll(".prompt-lineage__sequence")].map((node) => node.textContent),
+    ).toEqual(["#1", "#2", "#3", "#4"]);
+    // Operator words, not internal protocol enums.
+    expect([...body.querySelectorAll(".prompt-lineage__token")].map((node) => node.textContent)).toEqual([
+      "Workspace",
+      "Source",
+      "Personal",
+      "Source",
+      "System prompt",
+      "Provider API",
+      "Provider wire body",
+      "Provider API",
+    ]);
+    expect(body.textContent).not.toContain("provider-wire-body");
+    expect(body.textContent).not.toContain("provider-api");
+    // A winner id that the row truncates stays retrievable.
+    expect(
+      body
+        .querySelector(".prompt-lineage__conflict .prompt-lineage__id")
+        ?.getAttribute("title"),
+    ).toBe("workspace:AGENTS.md");
+  } finally {
+    view.unmount();
+  }
+});
+
+it("reports unreadable composition lineage as unknown instead of inventing sources", async () => {
+  // A composition the producer cannot read must surface as "unknown".
+  const unreadable = { version: 2 } as unknown as LineageComposition;
+  const malformed: SessionSystemPromptReport = { ...report, composition: unreadable };
+  const view = mountContextPage(malformed);
+  try {
+    await view.ready;
+    flush();
+    const toggle = view.container.querySelector<HTMLButtonElement>(".prompt-lineage__toggle");
+    expect(toggle?.textContent).toContain("unknown");
+    toggle?.click();
+    flush();
+    const body = view.container.querySelector(".prompt-lineage__body");
+    expect(body?.textContent).toContain("no readable composition lineage");
+    expect(body?.querySelector(".prompt-lineage__row")).toBeNull();
   } finally {
     view.unmount();
   }

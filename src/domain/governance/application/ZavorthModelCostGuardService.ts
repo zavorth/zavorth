@@ -16,7 +16,7 @@ import {
   ZavorthProviderReadinessMatrixService,
   type ZavorthProviderReadinessMatrixInput,
 } from '../../providers/application/services/ZavorthProviderReadinessMatrixService.js';
-import { PROVIDER_IDS } from '../../providers/catalog/ProviderIdentifiers.js';
+import { PROVIDER_LABELS, PROVIDER_IDS } from '../../providers/catalog/ProviderIdentifiers.js';
 
 
 
@@ -36,7 +36,7 @@ export type ZavorthModelCostGuardRuntime = {
 const PROVIDER_TIERS: Record<string, Omit<ZavorthModelCostGuardProviderCard, 'readiness' | 'liveUseNeedsApproval'>> = {
   ollama: {
     id: 'ollama',
-    label: 'Ollama',
+    label: PROVIDER_LABELS.ollama,
     tier: 'free_or_local',
     bestFor: ['local/private drafts', 'low-cost routine work', 'offline experimentation'],
     privacy: 'local',
@@ -54,7 +54,7 @@ const PROVIDER_TIERS: Record<string, Omit<ZavorthModelCostGuardProviderCard, 're
   },
   openrouter: {
     id: 'openrouter',
-    label: 'OpenRouter',
+    label: PROVIDER_LABELS.openrouter,
     tier: 'standard',
     bestFor: ['Model choice', 'fallback routing', 'provider comparison'],
     privacy: 'proxy',
@@ -63,7 +63,7 @@ const PROVIDER_TIERS: Record<string, Omit<ZavorthModelCostGuardProviderCard, 're
   },
   gemini: {
     id: PROVIDER_IDS.gemini,
-    label: 'Gemini',
+    label: PROVIDER_LABELS.gemini,
     tier: 'low',
     bestFor: ['Fast summaries', 'daily help', 'large-context practical work'],
     privacy: 'hosted',
@@ -72,7 +72,7 @@ const PROVIDER_TIERS: Record<string, Omit<ZavorthModelCostGuardProviderCard, 're
   },
   openai: {
     id: PROVIDER_IDS.openai,
-    label: 'OpenAI',
+    label: PROVIDER_LABELS.openai,
     tier: 'standard',
     bestFor: ['General reasoning', 'tool use', 'agentic workflows'],
     privacy: 'hosted',
@@ -81,7 +81,7 @@ const PROVIDER_TIERS: Record<string, Omit<ZavorthModelCostGuardProviderCard, 're
   },
   anthropic: {
     id: PROVIDER_IDS.anthropic,
-    label: 'Anthropic',
+    label: PROVIDER_LABELS.anthropic,
     tier: 'premium',
     bestFor: ['Deep review', 'long reasoning', 'careful code analysis'],
     privacy: 'hosted',
@@ -90,7 +90,7 @@ const PROVIDER_TIERS: Record<string, Omit<ZavorthModelCostGuardProviderCard, 're
   },
   groq: {
     id: 'groq',
-    label: 'Groq',
+    label: PROVIDER_LABELS.groq,
     tier: 'low',
     bestFor: ['Fast low-latency tasks', 'drafting', 'routing'],
     privacy: 'hosted',
@@ -108,7 +108,7 @@ const PROVIDER_TIERS: Record<string, Omit<ZavorthModelCostGuardProviderCard, 're
   },
   deepseek: {
     id: 'deepseek',
-    label: 'DeepSeek',
+    label: PROVIDER_LABELS.deepseek,
     tier: 'low',
     bestFor: ['Cost-sensitive coding', 'reasoning drafts'],
     privacy: 'hosted',

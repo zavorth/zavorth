@@ -22,6 +22,7 @@ import type { SkillCuratorPlaneService } from '../domain/ecosystem/skills/SkillC
 import type { LogRepository } from '../shared/infrastructure/storage/LogRepository.js';
 import type { ZavorthAgentGateway } from '../domain/execution/infrastructure/agent/index.js';
 import type { ContextEngineRuntime } from './bootstrapContextEngine.js';
+import type { MeetingPluginOsHost } from '../domain/meeting/MeetingRuntimeContract.js';
 import { CHANNEL_IDS } from '../domain/channels/catalog/ChannelIdentifiers.js';
 
 export interface BootstrapSupervisor {
@@ -51,6 +52,7 @@ export interface BootstrapFoundation extends BootstrapPreflight, ContextEngineRu
   stopRuntimeMaintenance(): void;
   runtimeComposition: RuntimeCompositionService;
   toolRuntime: ReturnType<RuntimeCompositionService['getToolRuntime']>;
+  pluginOs?: MeetingPluginOsHost | null;
   runtimeToolCatalogService: Pick<ToolCatalogService, 'listTools'>;
   agentGateway: ZavorthAgentGateway;
   mcpRuntime: McpRuntimeService;

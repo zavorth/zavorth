@@ -4,6 +4,8 @@ import { applySecurityOperationalPreset } from '../../security/SecurityOperation
 import { setLearningRuntimeMode } from '../../governance/application/ZavorthLearningRuntimePolicy.js';
 import { ZavorthLearningRuntimeHubService } from '../../infrastructure/application/ZavorthLearningRuntimeHubService.js';
 import { CHANNEL_IDS } from '../../channels/catalog/ChannelIdentifiers.js';
+import { JsonOnboardingRepository } from '../../onboarding/infrastructure/persistence/JsonOnboardingRepository.js';
+import type { OnboardingLifecycleAggregate } from '../../onboarding/domain/aggregates/OnboardingLifecycleAggregate.js';
 
 export type FirstRunSurface = 'desktop' | typeof CHANNEL_IDS.telegram | 'web' | 'cli' | 'channel';
 
@@ -63,23 +65,29 @@ export class ZavorthFirstRunHumanOnboardingService {
   private readonly userId: string;
   private readonly stateFilePath: string;
   private readonly legacyHostStatePath: string;
+  private readonly legacyScopedStatePath: string;
+  private readonly repository: JsonOnboardingRepository;
 
   public constructor(deps: ServiceDeps = {}) {
     this.projectRoot = path.resolve(String(deps.projectRoot || process.cwd()));
     this.now = deps.now || (() => new Date());
     this.userId = normalizeFirstRunUserId(deps.userId);
     this.legacyHostStatePath = path.join(this.projectRoot, 'data', 'runtime', 'first-run-human.json');
-    this.stateFilePath = deps.stateFilePath
-      ? path.resolve(deps.stateFilePath)
-      : path.join(
-        this.projectRoot,
-        'data',
-        'runtime',
-        'learning',
-        'users',
-        this.userId,
-        'first-run-human.json',
-      );
+    this.legacyScopedStatePath = path.join(
+      this.projectRoot,
+      'data',
+      'runtime',
+      'learning',
+      'users',
+      this.userId,
+      'first-run-human.json',
+    );
+    this.repository = new JsonOnboardingRepository({
+      projectRoot: this.projectRoot,
+      now: this.now,
+      stateFilePath: deps.stateFilePath || undefined,
+    });
+    this.stateFilePath = this.repository.resolvePath(this.userId);
   }
 
   public get scopedUserId(): string {
@@ -163,12 +171,12 @@ export class ZavorthFirstRunHumanOnboardingService {
           completedNow: false,
         };
       }
-      this.writeState({
-        ...state,
+      this.updateState((current) => ({
+        ...current,
         language,
         step: 2,
         updatedAt: this.now().toISOString(),
-      });
+      }));
       return {
         ok: true,
         handled: true,
@@ -189,12 +197,12 @@ export class ZavorthFirstRunHumanOnboardingService {
           completedNow: false,
         };
       }
-      this.writeState({
-        ...state,
+      this.updateState((current) => ({
+        ...current,
         surface,
         step: 3,
         updatedAt: this.now().toISOString(),
-      });
+      }));
       return {
         ok: true,
         handled: true,
@@ -234,21 +242,22 @@ export class ZavorthFirstRunHumanOnboardingService {
     surface?: string | null;
     allowLearning?: boolean | null;
   }): FirstRunHumanSnapshot {
-    const state = this.readState();
-    const next = { ...state };
-    if (input.language != null) {
-      next.language = normalizeLanguage(String(input.language)) || next.language;
-      if (next.step === 1) next.step = 2;
-    }
-    if (input.surface != null) {
-      next.surface = normalizeSurface(String(input.surface)) || next.surface;
-      if (next.step <= 2) next.step = 3;
-    }
-    if (input.allowLearning != null) {
-      next.allowLearning = Boolean(input.allowLearning);
-    }
-    next.updatedAt = this.now().toISOString();
-    this.writeState(next);
+    const next = this.updateState((current) => {
+      const updated = { ...current };
+      if (input.language != null) {
+        updated.language = normalizeLanguage(String(input.language)) || updated.language;
+        if (updated.step === 1) updated.step = 2;
+      }
+      if (input.surface != null) {
+        updated.surface = normalizeSurface(String(input.surface)) || updated.surface;
+        if (updated.step <= 2) updated.step = 3;
+      }
+      if (input.allowLearning != null) {
+        updated.allowLearning = Boolean(input.allowLearning);
+      }
+      updated.updatedAt = this.now().toISOString();
+      return updated;
+    });
 
     if (next.language && next.surface && typeof next.allowLearning === 'boolean') {
       return this.complete({
@@ -290,8 +299,7 @@ export class ZavorthFirstRunHumanOnboardingService {
       userId: this.userId,
     });
 
-    const previous = this.readState();
-    this.writeState({
+    this.updateState((previous) => ({
       version: 1,
       completed: true,
       step: 4,
@@ -301,7 +309,7 @@ export class ZavorthFirstRunHumanOnboardingService {
       completedAt: now,
       updatedAt: now,
       startedAt: previous.startedAt || now,
-    });
+    }));
 
     try {
       const anyonePath = path.join(this.projectRoot, 'data', 'runtime', 'anyone-agent-path.json');
@@ -338,7 +346,7 @@ export class ZavorthFirstRunHumanOnboardingService {
 
   public reset(): FirstRunHumanSnapshot {
     const now = this.now().toISOString();
-    this.writeState({
+    this.updateState(() => ({
       version: 1,
       completed: false,
       step: 1,
@@ -348,7 +356,7 @@ export class ZavorthFirstRunHumanOnboardingService {
       completedAt: null,
       updatedAt: now,
       startedAt: now,
-    });
+    }));
     return this.buildSnapshot();
   }
 
@@ -407,51 +415,52 @@ export class ZavorthFirstRunHumanOnboardingService {
   }
 
   private readState(): FirstRunHumanState {
-    const now = this.now().toISOString();
-    const fallback: FirstRunHumanState = {
-      version: 1,
-      completed: false,
-      step: 1,
-      language: null,
-      surface: null,
-      allowLearning: null,
-      completedAt: null,
-      updatedAt: now,
-      startedAt: now,
-    };
-    try {
-      const pathToRead = fs.existsSync(this.stateFilePath)
-        ? this.stateFilePath
-        // Migrate: only local-user inherits the host-global first-run file.
-        : this.userId === 'local-user' && fs.existsSync(this.legacyHostStatePath)
-          ? this.legacyHostStatePath
-          : null;
-      if (!pathToRead) return fallback;
-      const parsed = JSON.parse(fs.readFileSync(pathToRead, 'utf8')) as Partial<FirstRunHumanState>;
-      if (!parsed || parsed.version !== 1) return fallback;
-      const step = parsed.step === 2 || parsed.step === 3 || parsed.step === 4 ? parsed.step : 1;
-      return {
-        version: 1,
-        completed: Boolean(parsed.completed),
-        step,
-        language: parsed.language || null,
-        surface: normalizeSurface(parsed.surface || '') || null,
-        allowLearning: typeof parsed.allowLearning === 'boolean' ? parsed.allowLearning : null,
-        completedAt: parsed.completedAt || null,
-        updatedAt: parsed.updatedAt || now,
-        startedAt: parsed.startedAt || now,
-      };
-    } catch {
-      return fallback;
-    }
+    return toFirstRunState(this.readAggregate(), this.now().toISOString());
   }
 
-  private writeState(state: FirstRunHumanState): void {
-    fs.mkdirSync(path.dirname(this.stateFilePath), { recursive: true });
-    const temp = `${this.stateFilePath}.${process.pid}.tmp`;
-    fs.writeFileSync(temp, `${JSON.stringify(state, null, 2)}\n`, 'utf8');
-    fs.renameSync(temp, this.stateFilePath);
+  private updateState(mutator: (current: FirstRunHumanState) => FirstRunHumanState): FirstRunHumanState {
+    const aggregate = this.repository.mutateSync({
+      scope: { subjectId: this.userId, workspaceId: 'default' },
+      apply: (currentAggregate) => {
+        const current = toFirstRunState(currentAggregate, this.now().toISOString());
+        currentAggregate.applyLegacyCompatibilityState(mutator(current));
+      },
+    });
+    return toFirstRunState(aggregate, this.now().toISOString());
   }
+
+  private readAggregate(): OnboardingLifecycleAggregate {
+    if (fs.existsSync(this.stateFilePath)) {
+      return this.repository.loadSync(this.userId);
+    }
+    if (this.userId === 'local-user') {
+      for (const legacyPath of [this.legacyHostStatePath, this.legacyScopedStatePath]) {
+        if (legacyPath !== this.stateFilePath && fs.existsSync(legacyPath)) {
+          return new JsonOnboardingRepository({
+            projectRoot: this.projectRoot,
+            now: this.now,
+            stateFilePath: legacyPath,
+          }).loadSync(this.userId);
+        }
+      }
+    }
+    return this.repository.loadSync(this.userId);
+  }
+}
+
+function toFirstRunState(aggregate: OnboardingLifecycleAggregate, fallbackNow: string): FirstRunHumanState {
+  const persisted = aggregate.toPersistedState();
+  return {
+    version: 1,
+    completed: persisted.completed,
+    step: persisted.step,
+    language: persisted.language,
+    surface: persisted.surface,
+    allowLearning: persisted.allowLearning,
+    completedAt: persisted.completedAt,
+    updatedAt: persisted.updatedAt || fallbackNow,
+    startedAt: persisted.startedAt || fallbackNow,
+  };
 }
 
 function normalizeLanguage(raw: string): string | null {

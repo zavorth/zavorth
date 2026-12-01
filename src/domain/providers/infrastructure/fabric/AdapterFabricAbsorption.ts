@@ -40,7 +40,11 @@ export function describeSpeechSynthesisAdapter(
     inputs: ['text'],
     modelId: adapter.modelId,
     adapter,
-    metadata: { transport: adapter.transport, registry: 'tts' },
+    metadata: {
+      transport: adapter.transport,
+      registry: 'tts',
+      ...(adapter.meetingCapabilities ? { meeting: adapter.meetingCapabilities } : {}),
+    },
   };
 }
 
@@ -52,11 +56,15 @@ export function describeSpeechTranscriptionAdapter(
     adapterId: `transcription:${adapter.providerId}`,
     providerId: adapter.providerId,
     modality: 'transcription',
-    delivery: 'sync',
+    delivery: adapter.transport === 'websocket' ? 'stream' : 'sync',
     inputs: ['audio', 'file'],
     modelId: adapter.modelId,
     adapter,
-    metadata: { transport: adapter.transport, registry: 'stt' },
+    metadata: {
+      transport: adapter.transport,
+      registry: 'stt',
+      ...(adapter.meetingCapabilities ? { meeting: adapter.meetingCapabilities } : {}),
+    },
   };
 }
 

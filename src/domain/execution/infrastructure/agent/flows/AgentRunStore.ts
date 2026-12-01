@@ -27,7 +27,11 @@ export class JsonAgentRunStore implements AgentRunStore {
   private readonly maxRuns: number;
 
   constructor(options: JsonAgentRunStoreOptions = {}) {
-    this.filePath = options.filePath || path.resolve(process.cwd(), 'data', 'runtime', 'universal-agent-runs.json');
+    const zavorthHome = String(process.env.ZAVORTH_HOME || '').trim();
+    const defaultDir = zavorthHome
+      ? path.join(path.resolve(zavorthHome), 'runtime')
+      : path.resolve(process.cwd(), 'data', 'runtime');
+    this.filePath = options.filePath || path.join(defaultDir, 'universal-agent-runs.json');
     this.maxRuns = Math.max(1, options.maxRuns || 200);
   }
 

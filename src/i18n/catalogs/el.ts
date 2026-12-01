@@ -72,7 +72,8 @@ export const el: LocalizationCatalog = overlayOnEnglish({
     "settings": "Ρυθμίσεις",
     "workboard": "Πίνακας Kanban",
     "automations": "Αυτοματισμοί",
-    "analytics": "Αναλυτικά στοιχεία"
+    "analytics": "Αναλυτικά στοιχεία",
+    "title": "Zavorth Desktop"
   },
   "chat": {
     "placeholder": "Ρωτήστε το Zavorth οτιδήποτε ή αναθέστε μια αποστολή προγραμματισμού...",
@@ -81,7 +82,8 @@ export const el: LocalizationCatalog = overlayOnEnglish({
     "clearHistory": "Διαγραφή Ιστορικού",
     "emptyState": "Δεν υπάρχουν μηνύματα ακόμη. Στείλτε ένα αίτημα για να ξεκινήσετε.",
     "thinking": "Σκέφτομαι...",
-    "errorOccurred": "Παρουσιάστηκε σφάλμα κατά τη δημιουργία της απάντησης."
+    "errorOccurred": "Παρουσιάστηκε σφάλμα κατά τη δημιουργία της απάντησης.",
+    "tokens": "tokens"
   },
   "channels": {
     "title": "Πύλη Πολλαπλών Καναλιών",
@@ -173,7 +175,8 @@ export const el: LocalizationCatalog = overlayOnEnglish({
           "delegate_agent_envelope": "Ζητήστε από τον Agent Zavorth να συντάξει προσαρμοσμένο adapter (Door 3)"
         }
       }
-    }
+    },
+    "title": "Δρομολογητής Μοντέλων LLM"
   },
   "mnemos": {
     "title": "Mnemos Μόνιμη Μνήμη",
@@ -243,7 +246,8 @@ export const el: LocalizationCatalog = overlayOnEnglish({
   "approval": {
     "prompt": {
       "hint": "Χρησιμοποιήστε τα διαδραστικά στοιχεία ελέγχου, απαντήστε με τον αριθμό της επιλογής ή περιγράψτε την απόφασή σας με δικά σας λόγια.",
-      "clarificationNeeded": "Δεν μπόρεσα να προσδιορίσω την απόφασή σας με βεβαιότητα. Επιλέξτε έναν αριθμό επιλογής ή κάντε κλικ σε ένα από τα κουμπιά."
+      "clarificationNeeded": "Δεν μπόρεσα να προσδιορίσω την απόφασή σας με βεβαιότητα. Επιλέξτε έναν αριθμό επιλογής ή κάντε κλικ σε ένα από τα κουμπιά.",
+      "entry": "{ordinal}[{risk}] {label} — αναφ. {ref}"
     },
     "choices": {
       "header": "Επιλέξτε πώς να χειριστείτε αυτήν την ενέργεια:",
@@ -363,7 +367,8 @@ export const el: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ Μόνιμη έγκριση"
         },
         "reject": "✗ Απόρριψη"
-      }
+      },
+      "queueTitle": "Εκκρεμείς εγκρίσεις ({count})"
     },
     "selfmod": {
       "apply": {

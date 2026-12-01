@@ -26,6 +26,8 @@
       "@zavorth/gateway-protocol/*": ["../../packages/gateway-protocol/src/*"],
       "@zavorth/ui": ["../../packages/zavorth-ui/src/index.ts"],
       "@zavorth/ui/*": ["../../packages/zavorth-ui/src/*"],
+      "@zavorth/core": ["../../packages/zavorth-core/src/index.ts"],
+      "@zavorth/core/*": ["../../packages/zavorth-core/src/*"],
       "@/*": ["src/*"]
     }
   },

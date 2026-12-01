@@ -486,6 +486,12 @@ export async function prepareEmbeddedAttemptSystemPrompt(params: {
     skillsPrompt: attemptSystemPrompt.skillsPrompt,
     tools: params.effectiveTools,
     catalogEntries: params.toolSearchCatalogRef?.current?.entries,
+    sourceEntries: attemptSystemPrompt.compositionEntries,
+    initialBoundary: {
+      stage: "provider-transform",
+      cacheRegion: "mixed",
+      submission: "none",
+    },
   };
   const systemPromptReport = buildSystemPromptReport(reportInputs);
   params.setup.prepStages?.mark("system-prompt");
@@ -594,6 +600,13 @@ export async function prepareEmbeddedAttemptSystemPrompt(params: {
               skillsPrompt: nextSystemPrompt.skillsPrompt,
               tools,
               catalogEntries,
+              sourceEntries: nextSystemPrompt.compositionEntries,
+              composition: systemPromptReport.composition,
+              initialBoundary: {
+                stage: "tool-refresh",
+                cacheRegion: "mixed",
+                submission: "none",
+              },
             }),
           );
           return systemPrompt;

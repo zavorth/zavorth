@@ -55,25 +55,6 @@ import {
   type DiffApprovalCard,
   type DiffApprovalCardOption,
 } from './Type2SpeculativeReflectionService.js';
-
-export {
-  buildSpeculativeDockerValidationArgs,
-  parseSpeculativeValidationCommand,
-} from './ZavorthSpeculativeSandboxRunner.js';
-
-export {
-  WorkspaceInvariantChecker,
-  Type2SpeculativeReflectionService,
-  buildSpeculativeAutonomyReceipt,
-  type WorkspaceInvariantReport,
-  type InvariantViolation,
-  type Type2ReflectionInput,
-  type Type2ReflectionResult,
-  type Type2SpeculativePlanCandidate,
-  type DiffApprovalCard,
-  type DiffApprovalCardOption,
-};
-
 import {
   DEFAULT_AUTO_HEALING_TIME_BUDGET_MS,
   MAX_DIFF_CHARS,
@@ -93,6 +74,24 @@ import {
   buildReadinessGate,
   buildSpeculativeAutonomyReceipt,
 } from './ZavorthSpeculativePlanBuilder.js';
+
+export {
+  buildSpeculativeDockerValidationArgs,
+  parseSpeculativeValidationCommand,
+} from './ZavorthSpeculativeSandboxRunner.js';
+
+export {
+  WorkspaceInvariantChecker,
+  Type2SpeculativeReflectionService,
+  buildSpeculativeAutonomyReceipt,
+  type WorkspaceInvariantReport,
+  type InvariantViolation,
+  type Type2ReflectionInput,
+  type Type2ReflectionResult,
+  type Type2SpeculativePlanCandidate,
+  type DiffApprovalCard,
+  type DiffApprovalCardOption,
+};
 
 export type ZavorthSpeculativeWorkspaceWrite = {
   path: string;

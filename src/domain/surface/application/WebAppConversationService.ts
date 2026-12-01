@@ -395,7 +395,7 @@ private readonly audioTranscription = new AudioTranscriptionService({
       };
     }
 
-    if (await this.maybeHandleTextAttachmentConversation(sessionId, message, normalizedComposerPayload)) {
+    if (await this.maybeHandleTextAttachmentConversation(sessionId, message, normalizedComposerPayload, providerRouteOverride)) {
       return {
         sessionId,
         taskId: null,
@@ -869,7 +869,7 @@ private readonly audioTranscription = new AudioTranscriptionService({
   private async maybeHandleTextAttachmentConversation(
     sessionId: string,
     message: string,
-    payload: NormalizedComposerPayload,
+    payload: NormalizedComposerPayload, providerRouteOverride: RuntimeRecord = {},
   ): Promise<boolean> {
     const attachments = Array.isArray(payload.attachments) ? payload.attachments : [];
     const readableAttachments = attachments.filter((attachment) => String(attachment.text || '').trim());
@@ -895,7 +895,7 @@ private readonly audioTranscription = new AudioTranscriptionService({
         selectedSkills: payload.selectedSkills,
         voice: payload.voice,
         originalMessage: message,
-        attachmentConversation: true,
+        attachmentConversation: true, ...providerRouteOverride,
       },
       resourceImpact: null,
       userVisibleText: message,
@@ -915,7 +915,7 @@ private readonly audioTranscription = new AudioTranscriptionService({
         selectedSkills: payload.selectedSkills,
         voice: payload.voice,
         originalMessage: message,
-        attachmentConversation: true,
+        attachmentConversation: true, ...providerRouteOverride,
       },
       {
         userVisibleText: message,
@@ -938,7 +938,7 @@ private readonly audioTranscription = new AudioTranscriptionService({
   private async maybeHandleMediaAttachmentConversation(
     sessionId: string,
     message: string,
-    payload: NormalizedComposerPayload,
+    payload: NormalizedComposerPayload, providerRouteOverride: RuntimeRecord = {},
   ): Promise<boolean> {
     const mediaAttachments = this.getReadyMediaAttachments(payload.attachments);
     if (mediaAttachments.length === 0) {
@@ -1356,7 +1356,7 @@ private readonly audioTranscription = new AudioTranscriptionService({
       case 'ollama':
         return 'Ollama';
       default:
-        return 'Provider not provided';
+        return String(config.llmProvider || '').trim() || 'Provider not provided';
     }
   }
 

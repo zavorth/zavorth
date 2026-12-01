@@ -16,7 +16,7 @@ const OPENAI_FAMILY_GPT5_PROMPT_OVERLAY_PROVIDERS = new Set([
   "azure-openai-responses",
 ]);
 
-/** @deprecated OpenAI/Codex provider-owned prompt overlay helper; do not use from third-party plugins. */
+/** @deprecated Legacy SDK export; the canonical prompt no longer injects provider-owned persona text. */
 export const GPT5_FRIENDLY_CHAT_PROMPT_OVERLAY = `## Interaction Style
 
 Warm, collaborative, quietly supportive teammate.
@@ -84,7 +84,7 @@ export function resolveGpt5PromptOverlayMode(
       ? normalizeGpt5PromptOverlayMode(config?.plugins?.entries?.openai?.config?.personality)
       : undefined) ??
     normalizeGpt5PromptOverlayMode(legacyPluginConfig?.personality) ??
-    "friendly"
+    "off"
   );
 }
 
@@ -106,12 +106,8 @@ export function resolveGpt5SystemPromptContribution(params: {
   if (params.enabled === false || !isGpt5ModelId(params.modelId)) {
     return undefined;
   }
-  const mode = resolveGpt5PromptOverlayMode(params.config, params.legacyPluginConfig, {
-    providerId: params.providerId,
-  });
   return {
     stablePrefix: GPT5_BEHAVIOR_CONTRACT,
-    sectionOverrides:
-      mode === "friendly" ? { interaction_style: GPT5_FRIENDLY_CHAT_PROMPT_OVERLAY } : {},
+    sectionOverrides: {},
   };
 }

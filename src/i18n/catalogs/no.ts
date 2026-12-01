@@ -28,7 +28,7 @@ export const no: LocalizationCatalog = overlayOnEnglish({
     "qsProviders": "leverandørstatus",
     "qsHome": "kort status og neste steg",
     "qsCapabilities": "fullstendig kommandoliste",
-    "codeTui": "Code TUI:",
+    "codeTui": "Kode-TUI:",
     "codeShell": "kodeskall (interaktiv)",
     "codeVersion": "Code TUI-versjon",
     "commands": "Kommandoer:",
@@ -58,7 +58,8 @@ export const no: LocalizationCatalog = overlayOnEnglish({
     "details": "Detaljer",
     "error": "Feil",
     "success": "Vellykket",
-    "none": "Ingen"
+    "none": "Ingen",
+    "status": "Tilstand"
   },
   "app": {
     "tagline": "Selvstendig AI-utviklingssuite",
@@ -69,7 +70,10 @@ export const no: LocalizationCatalog = overlayOnEnglish({
     "settings": "Innstillinger",
     "workboard": "Kanban-matrise",
     "automations": "Automatiseringer",
-    "analytics": "Analyse"
+    "analytics": "Analyse",
+    "title": "Zavorth Skrivebord",
+    "chat": "Samtale",
+    "plugins": "Programtillegg"
   },
   "chat": {
     "placeholder": "Spør Zavorth om hva som helst eller tildel en kodeoppgave ...",
@@ -77,7 +81,9 @@ export const no: LocalizationCatalog = overlayOnEnglish({
     "clearHistory": "Tøm historikk",
     "emptyState": "Ingen meldinger ennå. Send en forespørsel for å begynne.",
     "thinking": "Tenker ...",
-    "errorOccurred": "Det oppstod en feil under generering av svaret."
+    "errorOccurred": "Det oppstod en feil under generering av svaret.",
+    "send": "Send melding",
+    "tokens": "tokener"
   },
   "channels": {
     "title": "Flerkanals gateway",
@@ -190,7 +196,8 @@ export const no: LocalizationCatalog = overlayOnEnglish({
     "done": "Ferdig",
     "createTask": "Ny oppgave",
     "taskTitle": "Oppgavetittel",
-    "priority": "Prioritet"
+    "priority": "Prioritet",
+    "backlog": "Oppgavekø"
   },
   "autoRepair": {
     "title": "Lukket sløyfe automatisk reparasjon",
@@ -239,7 +246,8 @@ export const no: LocalizationCatalog = overlayOnEnglish({
   "approval": {
     "prompt": {
       "hint": "Bruk de interaktive kontrollene, svar med alternativnummeret, eller beskriv avgjørelsen din med egne ord.",
-      "clarificationNeeded": "Jeg kunne ikke fastslå avgjørelsen din med sikkerhet. Velg et alternativnummer eller klikk på en av knappene."
+      "clarificationNeeded": "Jeg kunne ikke fastslå avgjørelsen din med sikkerhet. Velg et alternativnummer eller klikk på en av knappene.",
+      "entry": "{ordinal}[{risk}] {label} — ref. {ref}"
     },
     "choices": {
       "header": "Velg hvordan denne handlingen skal håndteres:",
@@ -318,7 +326,8 @@ export const no: LocalizationCatalog = overlayOnEnglish({
     "healthLabel": "Helse",
     "authLabel": "Autentisering",
     "connectedAtLabel": "Koblet til",
-    "disconnectServiceHint": "• Koble fra en tjeneste: `/disconnect <target>`"
+    "disconnectServiceHint": "• Koble fra en tjeneste: `/disconnect <target>`",
+    "statusLabel": "Tilstand"
   },
   "bot": {
     "toneUpdated": "Persona-posisjon oppdatert for {id}.",
@@ -357,7 +366,9 @@ export const no: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ Godkjenn permanent"
         },
         "reject": "✗ Avvis"
-      }
+      },
+      "queueTitle": "Ventende godkjenninger ({count})",
+      "ref": "Ref.: {shortId}"
     },
     "selfmod": {
       "apply": {

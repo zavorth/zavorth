@@ -1,5 +1,6 @@
 import { assertProviderRequestTargetAllowed } from './EgressGuard.js';
 import { safeFetch, type SafeFetchOptions } from './SafeFetchService.js';
+import { envEntry } from '@zavorth/config/processEnvironment.js';
 
 export async function sanitizedProviderFetch(
   url: string,
@@ -7,5 +8,16 @@ export async function sanitizedProviderFetch(
   options?: SafeFetchOptions,
 ): Promise<Response> {
   await assertProviderRequestTargetAllowed(url);
-  return safeFetch(url, init, { serviceName: 'Provider fetch', ...options });
+  const allowPrivateLoopback = envEntry('ALLOW_PRIVATE_EGRESS_TARGETS') === 'true';
+  return safeFetch(url, init, {
+    serviceName: 'Provider fetch',
+    ...(allowPrivateLoopback
+      ? {
+          allowPrivateEnvVar: 'ALLOW_PRIVATE_EGRESS_TARGETS',
+          allowLoopback: true,
+          forceHttps: false,
+        }
+      : {}),
+    ...options,
+  });
 }

@@ -382,16 +382,22 @@ export interface TerminalClosePayload {
 
 export interface SavedMessageRecord {
   readonly id: string;
+  readonly orgId?: string;
   readonly sessionId: string;
   readonly role: 'user' | 'assistant' | 'system' | 'tool';
   readonly content: string;
   readonly timestamp: number;
+  readonly clientId?: string;
+  readonly author?: { readonly type: 'person' | 'agent' | 'system'; readonly id: string };
   readonly thoughts?: string;
   readonly toolCallsJson?: string;
+  readonly metadataJson?: string | null;
 }
 
 export interface SavedSessionRecord {
   readonly id: string;
+  readonly orgId?: string;
+  readonly backend?: 'local' | 'gateway';
   readonly projectId?: string;
   readonly title: string;
   readonly isPinned: boolean;
@@ -400,6 +406,7 @@ export interface SavedSessionRecord {
   readonly modelId?: string;
   readonly cwd?: string;
   readonly messages: readonly SavedMessageRecord[];
+  readonly history?: SavedSessionHistory;
 }
 
 export interface SessionSavePayload {
@@ -553,6 +560,72 @@ export const IPC_CHANNELS = {
   BROWSER_FETCH_READER: 'zavorth:browser:fetch-reader',
   ATTACHMENT_SAVE_SESSION_FILE: 'zavorth:attachment:save-session-file',
   STUDIO_CONVERT_OFFICE_PDF: 'zavorth:studio:convert-office-pdf',
+  SYSTEM_OPEN_EXTERNAL: 'zavorth:system:open-external',
+  SYSTEM_NOTIFICATION_SHOW: 'zavorth:system:notification-show',
+  SYSTEM_NOTIFICATION_ACTIVATED: 'zavorth:system:notification-activated',
+  FILES_OPEN_DIALOG: 'zavorth:files:open-dialog',
+  CONVERSATION_CHANNEL_LIST: 'zavorth:conversation:channel-list',
+  CONVERSATION_CHANNEL_UPSERT: 'zavorth:conversation:channel-upsert',
+  CONVERSATION_MESSAGE_LIST: 'zavorth:conversation:message-list',
+  CONVERSATION_MESSAGE_PAGE: 'zavorth:conversation:message-page',
+  CONVERSATION_MESSAGE_UPSERT: 'zavorth:conversation:message-upsert',
+  CONVERSATION_BACKUP_EXPORT: 'zavorth:conversation:backup-export',
+  CONVERSATION_SUBMISSION_PRUNE: 'zavorth:conversation:submission-prune',
+  CONVERSATION_OUTBOX_CLAIM: 'zavorth:conversation:outbox-claim',
+  CONVERSATION_OUTBOX_MARK_RECONCILIATION: 'zavorth:conversation:outbox-mark-reconciliation',
+  CONVERSATION_OUTBOX_LIST_RECOVERABLE: 'zavorth:conversation:outbox-list-recoverable',
+  CONVERSATION_CHANNEL_READS_GET: 'zavorth:conversation:channel-reads-get',
+  CONVERSATION_CHANNEL_READS_UPSERT: 'zavorth:conversation:channel-reads-upsert',
+  CONVERSATION_THREAD_READS_GET: 'zavorth:conversation:thread-reads-get',
+  CONVERSATION_THREAD_READS_UPSERT: 'zavorth:conversation:thread-reads-upsert',
+  CONVERSATION_PRESENCE_LIST: 'zavorth:conversation:presence-list',
+  CONVERSATION_PRESENCE_UPSERT: 'zavorth:conversation:presence-upsert',
+  CONVERSATION_SUBMISSION_BEGIN: 'zavorth:conversation:submission-begin',
+  CONVERSATION_SUBMISSION_COMPLETE: 'zavorth:conversation:submission-complete',
+  CONVERSATION_SUBMISSION_FAIL: 'zavorth:conversation:submission-fail',
+  FIND_IN_PAGE_START: 'zavorth:find:start',
+  FIND_IN_PAGE_NEXT: 'zavorth:find:next',
+  FIND_IN_PAGE_PREVIOUS: 'zavorth:find:previous',
+  FIND_IN_PAGE_STOP: 'zavorth:find:stop',
+  FIND_IN_PAGE_RESULT: 'zavorth:find:result',
+  GATEWAY_SWITCH_ENDPOINT: 'zavorth:gateway:switchEndpoint',
+  GATEWAY_LIST_ENDPOINTS: 'zavorth:gateway:listEndpoints',
+  GATEWAY_PROBE_ENDPOINT: 'zavorth:gateway:probeEndpoint',
+  PROFILE_SWITCH: 'zavorth:profile:switch',
+  PROFILE_LIST: 'zavorth:profile:list',
+  PROFILE_UPSERT: 'zavorth:profile:upsert',
+  PROFILE_ENSURE_BACKEND: 'zavorth:profile:ensure-backend',
+  PROFILE_TOUCH: 'zavorth:profile:touch',
+  PROFILE_STOP: 'zavorth:profile:stop',
+  SYSTEM_COMPUTER_USE_STATUS: 'zavorth:system:computer-use-status',
+  SYSTEM_COMPUTER_USE_GRANT: 'zavorth:system:computer-use-grant',
+  TERMINAL_LIST_BACKENDS: 'zavorth:terminal:list-backends',
+  TERMINAL_SELECT_BACKEND: 'zavorth:terminal:select-backend',
+  SYSTEM_POOL_LIMITS_GET: 'zavorth:system:pool-limits-get',
+  SYSTEM_POOL_LIMITS_SET: 'zavorth:system:pool-limits-set',
+  SYSTEM_POOL_STATUS: 'zavorth:system:pool-status',
+  SYSTEM_SCREENSHOT_STATUS: 'zavorth:system:screenshot-status',
+  SYSTEM_SCREENSHOT_SET: 'zavorth:system:screenshot-set',
+  SYSTEM_CAPTURE_SCREEN: 'zavorth:system:capture-screen',
+  SYSTEM_QUICK_ENTRY_STATUS: 'zavorth:system:quick-entry-status',
+  SYSTEM_QUICK_ENTRY_SET: 'zavorth:system:quick-entry-set',
+  SYSTEM_QUICK_ENTRY_ACTIVATED: 'zavorth:system:quick-entry-activated',
+  SYSTEM_UNINSTALL_SUMMARY: 'zavorth:system:uninstall-summary',
+  SYSTEM_UPDATES_STATUS: 'zavorth:system:updates-status',
+  SYSTEM_HOST_PREFS_GET: 'zavorth:system:host-prefs-get',
+  SYSTEM_HOST_PREFS_SET: 'zavorth:system:host-prefs-set',
+  TERMINAL_POOL_STATUS: 'zavorth:terminal:pool-status',
+  MCP_OAUTH_LISTEN: 'zavorth:mcp-oauth:listen',
+  MCP_OAUTH_WAIT: 'zavorth:mcp-oauth:wait',
+  MCP_OAUTH_CANCEL: 'zavorth:mcp-oauth:cancel',
+  MARKETPLACE_PROBE_PLUGIN: 'zavorth:marketplace:probe-plugin',
+  RADAR_PROBE_PROVIDER: 'zavorth:radar:probe-provider',
+  RADAR_GET_SNAPSHOTS: 'zavorth:radar:get-snapshots',
+  RADAR_PROBE_ALL: 'zavorth:radar:probe-all',
+  MODEL_FOLDERS_LIST: 'zavorth:model-folders:list',
+  MODEL_FOLDERS_SAVE: 'zavorth:model-folders:save',
+  MODEL_FOLDERS_DELETE: 'zavorth:model-folders:delete',
+  MODEL_FOLDERS_ASSIGN: 'zavorth:model-folders:assign',
 } as const;
 
 export interface SessionAttachmentSavePayload {
@@ -681,4 +754,361 @@ export const CRON_IPC_CHANNELS = {
   DELETE: 'zavorth:cron:delete',
   DELIVERY_TARGETS: 'zavorth:cron:delivery-targets',
   BUDGET: 'zavorth:cron:budget',
+} as const;
+
+// Merged convergence contracts from parallel branches
+export interface OpenFilesRequest {
+  readonly title?: string;
+}
+
+export interface NativePickedFile {
+  readonly path: string;
+  readonly name: string;
+}
+
+export type {
+  FindInPageOptions,
+  FindInPageStopAction,
+  FindInPageResult,
+} from '@zavorth/core';
+
+export type OpenFilesResult =
+  | { readonly status: 'selected'; readonly files: readonly NativePickedFile[] }
+  | { readonly status: 'canceled' }
+  | { readonly status: 'error'; readonly error: 'file_dialog_failed' };
+
+export interface OpenExternalRequest {
+  readonly url: string;
+}
+
+export type OpenExternalResult =
+  | { readonly ok: true }
+  | { readonly ok: false; readonly error: 'invalid_url' | 'open_failed' };
+
+export type SystemNotificationKind = 'turn-complete' | 'approval-required';
+
+export type SystemNotificationActionId = 'approve' | 'deny';
+
+export type SystemNotificationApprovalScope = 'once' | 'session' | 'duration' | 'always';
+
+export interface SystemNotificationAction {
+  readonly id: SystemNotificationActionId;
+  readonly text: string;
+}
+
+export interface SystemNotificationRequest {
+  readonly id: string;
+  readonly kind: SystemNotificationKind;
+  readonly title: string;
+  readonly body: string;
+  readonly sessionId: string;
+  readonly serverRequestId?: string;
+  readonly approvalId?: string;
+  readonly defaultScope?: SystemNotificationApprovalScope;
+  readonly detail?: string;
+  readonly actions?: readonly SystemNotificationAction[];
+}
+
+export type SystemNotificationActivatedPayload = Omit<SystemNotificationRequest, 'actions'> & {
+  readonly actionId?: SystemNotificationActionId;
+};
+
+export type SystemNotificationResult =
+  | { readonly status: 'shown'; readonly id: string }
+  | {
+      readonly status: 'unsupported' | 'failed';
+      readonly error:
+        | 'notifications.unsupported'
+        | 'notifications.invalid_request'
+        | 'notifications.show_failed';
+    };
+
+export interface SavedSessionHistory {
+  readonly hasMore: boolean;
+  readonly nextBefore: { readonly createdAt: number; readonly id: string } | null;
+}
+
+export interface RadarEndpointDescriptor {
+  readonly id: string;
+  readonly label: string;
+  readonly modelsUrl: string;
+  readonly statusUrl?: string;
+}
+
+export interface ProviderRadarSnapshot {
+  readonly provider: string;
+  readonly label: string;
+  readonly status: 'online' | 'degraded' | 'offline';
+  readonly latencyMs: number | null;
+  readonly modelCount: number;
+  readonly models: readonly string[];
+  readonly lastCheckedAt: string;
+  readonly error?: string;
+}
+
+export interface ModelFolderRecord {
+  readonly id: string;
+  readonly label: string;
+  readonly icon: string;
+  readonly smartRule?: 'local' | 'reasoning' | null;
+  readonly modelIds: readonly string[];
+  readonly updatedAt: number;
+}
+
+export type ExecutionIsolationMode = 'direct' | 'temp-worktree' | 'docker' | 'wsl';
+
+export interface HostRuntimePreferences {
+  readonly repoScanEnabled: boolean;
+  readonly fileReadMaxChars: number;
+  readonly allowPrivateUrls: boolean;
+  readonly useRealProfile: boolean;
+  readonly isolationMode: ExecutionIsolationMode;
+  readonly persistentShell: boolean;
+  readonly redactSecrets: boolean;
+}
+
+export interface TerminalPoolStatus {
+  readonly activeCount: number;
+  readonly maxBackends: number;
+  readonly idleMs: number;
+  readonly sessionIds: readonly string[];
+}
+
+export interface GatewayEndpointDescriptor {
+  readonly id: string;
+  readonly label: string;
+  readonly url: string;
+  readonly port: number;
+  readonly kind?: 'local' | 'remote' | 'cloud' | 'ssh';
+  readonly isDefault?: boolean;
+}
+
+export interface GatewaySwitchRequest {
+  readonly url: string;
+  readonly port?: number;
+}
+
+export interface GatewaySwitchResult {
+  readonly ok: boolean;
+  readonly status: GatewayStatusPayload;
+  readonly rolledBack?: boolean;
+  readonly errorCode?: string;
+}
+
+export interface GatewayEndpointProbeResult {
+  readonly ok: boolean;
+  readonly url: string;
+  readonly latencyMs?: number;
+  readonly errorCode?: string;
+}
+
+export interface ProfileUpsertRequest {
+  readonly id: string;
+  readonly label: string;
+  readonly url: string;
+  readonly kind?: 'local' | 'remote' | 'cloud' | 'ssh';
+  readonly managedLocal?: boolean;
+}
+
+export interface ComputerUseHostStatus {
+  readonly platform: string;
+  readonly platformSupported: boolean;
+  readonly screenCaptureAvailable: boolean;
+  readonly accessibilityStatus: 'granted' | 'denied' | 'unknown' | 'not-required';
+  readonly screenAccessStatus: 'granted' | 'denied' | 'unknown' | 'restricted';
+  readonly ready: boolean;
+}
+
+export interface TerminalBackendHostInfo {
+  readonly name: string;
+  readonly label: string;
+  readonly description: string;
+  readonly status: 'ready' | 'needs_setup' | 'unavailable';
+  readonly active: boolean;
+  readonly executable?: string;
+}
+
+export interface TerminalBackendsHostResponse {
+  readonly active: string;
+  readonly backends: readonly TerminalBackendHostInfo[];
+}
+
+export interface PoolLimitsConfig {
+  readonly maxBackends: number;
+  readonly idleMs: number;
+}
+
+export interface ScreenshotHostStatus {
+  readonly enabled: boolean;
+  readonly state: 'ready' | 'screen-permission' | 'unavailable';
+  readonly sourcesCount: number;
+}
+
+export interface ScreenCaptureResult {
+  readonly ok: boolean;
+  readonly thumbnailDataUrl?: string;
+  readonly byteSize?: number;
+  readonly errorCode?: string;
+}
+
+export interface QuickEntryHostStatus {
+  readonly enabled: boolean;
+  readonly shortcut: string;
+  readonly registered: boolean;
+  readonly errorCode?:
+    | 'quick_entry.unavailable'
+    | 'quick_entry.registration_failed'
+    | 'quick_entry.persistence_failed'
+    | 'quick_entry.rollback_failed';
+}
+
+export interface UninstallHostSummary {
+  readonly available: boolean;
+  readonly agentInstalled: boolean;
+}
+
+export interface ManagedUpdateHostStatus {
+  readonly supported: boolean;
+  readonly currentVersion: string;
+  readonly channel: string;
+}
+
+export interface PluginRepoProbeResult {
+  readonly ok: boolean;
+  readonly identifier: string;
+  readonly hasAgentManifest: boolean;
+  readonly hasDesktopEntry: boolean;
+  readonly errorCode?: string;
+}
+
+export interface ProfileDescriptor {
+  readonly id: string;
+  readonly label: string;
+  readonly url?: string;
+  readonly kind?: 'local' | 'remote' | 'cloud' | 'ssh';
+  readonly managedLocal?: boolean;
+  readonly isDefault?: boolean;
+}
+
+export interface ProfileEnsureBackendRequest {
+  readonly profileId: string;
+  readonly priority?: 'foreground' | 'background';
+  readonly timeoutMs?: number;
+}
+
+export interface ProfileEnsureBackendResult {
+  readonly ok: boolean;
+  readonly profileId: string;
+  readonly poolKey?: string;
+  readonly mode?: 'local-process' | 'remote-descriptor';
+  readonly url?: string;
+  readonly pid?: number;
+  readonly errorCode?: string;
+  readonly error?: string;
+}
+
+export interface ProfileBackendPoolEntryStatus {
+  readonly key: string;
+  readonly kind: 'local-process' | 'remote-descriptor';
+  readonly profileId?: string;
+  readonly url?: string;
+  readonly pid?: number;
+  readonly lastActiveAt: number;
+  readonly spawnPriority: 'foreground' | 'background';
+}
+
+export interface ProfileBackendPoolStatus {
+  readonly limits: PoolLimitsConfig;
+  readonly activeSlots: number;
+  readonly queuedCount: number;
+  readonly spawnedCount: number;
+  readonly descriptorCount: number;
+  readonly keys: readonly string[];
+  readonly entries: readonly ProfileBackendPoolEntryStatus[];
+}
+
+export interface ProfileSwitchResult {
+  readonly ok: boolean;
+  readonly profileId: string;
+  readonly rolledBack?: boolean;
+  readonly errorCode?: string;
+  readonly status?: GatewayStatusPayload;
+}
+
+export const SURFACE_IPC_CHANNELS = {
+  OPEN: 'surface:open',
+  HIDE: 'surface:hide',
+  CLOSE: 'surface:close',
+  UPDATE_GEOMETRY: 'surface:updateGeometry',
+  SET_ALWAYS_ON_TOP: 'surface:setAlwaysOnTop',
+  LIST: 'surface:list',
+  FOCUS: 'surface:focus',
+  LIFECYCLE: 'surface:lifecycle',
+  GET_BOOTSTRAP: 'surface:getBootstrap',
+  UPDATE_PAYLOAD: 'surface:updatePayload',
+  PAYLOAD_UPDATED: 'surface:payloadUpdated',
+  ACTION: 'surface:action',
+  ACTION_EVENT: 'surface:actionEvent',
+  ACTION_RESULT: 'surface:actionResult',
+} as const;
+
+export interface SurfaceBounds {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+export interface SurfaceOpenSpec {
+  readonly id: string;
+  readonly type?: 'island' | 'hud' | 'companion' | 'quick-entry' | 'wake-indicator';
+  readonly surfaceType?: 'island' | 'hud' | 'companion' | 'quick-entry' | 'wake-indicator';
+  readonly width: number;
+  readonly height: number;
+  readonly x?: number;
+  readonly y?: number;
+  readonly alwaysOnTop?: boolean;
+  readonly focusable?: boolean;
+  readonly transparent?: boolean;
+  readonly payload?: Readonly<Record<string, unknown>>;
+}
+
+export interface SurfaceBootstrapPayload {
+  readonly id: string;
+  readonly type: string;
+  readonly payload: Readonly<Record<string, unknown>>;
+}
+
+export interface SurfaceActionDispatch {
+  readonly id: string;
+  readonly requestId: string;
+  readonly type: string;
+  readonly action: string;
+  readonly data?: Readonly<Record<string, unknown>>;
+}
+
+export interface SurfaceActionResult {
+  readonly requestId: string;
+  readonly result: SurfaceOperationResult;
+}
+
+export interface SurfaceManagedDescriptor {
+  readonly id: string;
+  readonly type: string;
+  readonly visible: boolean;
+  readonly alwaysOnTop: boolean;
+  readonly bounds: SurfaceBounds;
+  readonly focused: boolean;
+}
+
+export type SurfaceOperationResult<T = unknown> =
+  | ({ readonly ok: true; readonly id: string } & T)
+  | { readonly ok: false; readonly id?: string; readonly error: string };
+
+export const SECRET_IPC_CHANNELS = {
+  SET: 'secrets:set',
+  GET: 'secrets:get',
+  DELETE: 'secrets:delete',
+  LIST: 'secrets:list',
+  CAPABILITY: 'secrets:capability',
 } as const;

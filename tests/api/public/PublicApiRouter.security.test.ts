@@ -53,7 +53,7 @@ describe('PublicApiRouter security', () => {
     const router = new PublicApiRouter({ authToken: 'dev-token' });
     router.register('GET', /^\/secure$/, async (_req, res) => {
       PublicApiRouter.sendJson(res, 200, { ok: true });
-    });
+    }, { access: 'authenticated' });
     const res = new MockResponse();
 
     await router.route(asPartial(buildRequest({ authorization: 'Bearer dev-token' })), asPartial(res));
@@ -72,7 +72,7 @@ describe('PublicApiRouter security', () => {
     const router = new PublicApiRouter();
     router.register('GET', /^\/secure$/, async (_req, res) => {
       PublicApiRouter.sendJson(res, 200, { ok: true });
-    });
+    }, { access: 'authenticated' });
     const res = new MockResponse();
 
     await router.route(asPartial(buildRequest({ authorization: `Bearer ${strongToken}` })), asPartial(res));

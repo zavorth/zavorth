@@ -336,7 +336,7 @@ export class AgentRunFactory {
       traceId: input.traceId,
       metadata: input.metadata,
     });
-    const text = normalizeText(input.text, '(empty request)');
+    const rawInputText = normalizeText(input.text, '(empty request)'); const rawComposerPayload = input.metadata?.composerPayload && typeof input.metadata.composerPayload === 'object' && !Array.isArray(input.metadata.composerPayload) ? (input.metadata.composerPayload as Record<string, unknown>) : null; const text = rawComposerPayload?.attachmentConversation === true || rawComposerPayload?.mediaConversation === true ? normalizeText(rawComposerPayload.originalMessage, rawInputText) : rawInputText;
     const naturalFirstRoute = this.naturalFirstRunClassifier.classify({
       text,
       channel: input.channel || 'unknown',
@@ -472,7 +472,7 @@ export class AgentRunFactory {
       userId: normalizeText(input.userId, 'local-user'),
       channel: input.channel || 'unknown',
       title: titleFromText(text),
-      input: text,
+      input: rawInputText,
       workspace: input.workspace ?? null,
       status: 'running',
       createdAt: now,

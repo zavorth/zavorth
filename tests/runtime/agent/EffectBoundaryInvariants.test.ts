@@ -44,6 +44,12 @@ describe('Effect Boundary invariants', () => {
     expect(classifier).toMatch(/route:\s*'slash-command'[\s\S]{0,220}usesLlm:\s*'not-required'/);
   });
 
+  it('exposes the standalone invariant check through the documented npm alias', () => {
+    const packageJson = JSON.parse(read('package.json')) as { scripts?: Record<string, string> };
+
+    expect(packageJson.scripts?.['effect-boundary:check']).toBe('node scripts/effect-boundary-invariants-check.mjs');
+  });
+
   it('passes the standalone invariant check used by CI scripts', () => {
     const output = execFileSync(
       process.execPath,

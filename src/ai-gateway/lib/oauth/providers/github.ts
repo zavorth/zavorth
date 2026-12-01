@@ -1,5 +1,24 @@
 import { GITHUB_CONFIG } from "../constants/oauth";
-import { logger } from '@/shared/utils/logger';export const github = {
+import type {
+  ZavorthOAuthTokenResponse,
+  ZavorthProviderAuthHandler,
+} from "../authPlane";
+import { logger } from "../../../shared/utils/logger";
+
+interface GitHubPostExchange extends Record<string, unknown> {
+  copilotToken: {
+    token?: string;
+    expires_at?: string | number;
+  };
+  userInfo: {
+    id?: number;
+    login?: string;
+    name?: string;
+    email?: string;
+  };
+}
+
+export const github = {
   config: GITHUB_CONFIG,
   flowType: "device_code",
   requestDeviceCode: async (config) => {
@@ -85,4 +104,8 @@ import { logger } from '@/shared/utils/logger';export const github = {
       githubEmail: extra?.userInfo?.email,
     },
   }),
-};
+} satisfies ZavorthProviderAuthHandler<
+  typeof GITHUB_CONFIG,
+  ZavorthOAuthTokenResponse,
+  GitHubPostExchange
+>;

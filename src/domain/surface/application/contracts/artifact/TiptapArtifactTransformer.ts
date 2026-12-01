@@ -12,8 +12,8 @@ import {
   type ArtifactNodeType,
   type ArtifactMark,
   findNodeById,
-  computeCompositeNodeId,
 } from './ArtifactTreeContract.js';
+import { computeCompositeNodeId } from './ArtifactTreeNodeId.js';
 
 export interface ProseMirrorMark {
   readonly type: string;

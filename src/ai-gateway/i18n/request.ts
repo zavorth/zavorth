@@ -17,23 +17,39 @@ import { cookies, headers } from "next/headers";
 import { LOCALES, DEFAULT_LOCALE, LOCALE_COOKIE, SYSTEM_LOCALE } from "./config";
 import type { Locale } from "./config";
 import { loadGatewayMessages } from "./catalogBridge";
-import { logger } from '@/shared/utils/logger';function normalizeLocale(value: string): string {
+import { logger } from '@/shared/utils/logger';
+import { resolveLocaleTag } from "../../i18n/localization/localeContracts.js";
+
+function normalizeLocale(value: string): string {
   try {
     return Intl.getCanonicalLocales(value.trim().replaceAll('_', "-"))[0] || value.trim();
-  } catch (error: unknown) {logger.warn('[request] string operation failed', error);
+  } catch (error: unknown) {
+    logger.warn('[request] string operation failed', error);
     return value.trim();
   }
 }
 
-function resolveSupportedLocale(value: string): Locale | "" {
-  const normalized = normalizeLocale(value);
-  const exact = LOCALES.find((locale) => locale.toLowerCase() === normalized.toLowerCase());
-  if (exact) return exact;
-  const language = normalized.split("-")[0]?.toLowerCase();
-  return LOCALES.find((locale) => locale.toLowerCase() === language) || "";
+export function resolveSupportedLocale(value: string): Locale | "" {
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return "";
+  }
+
+  const direct = resolveLocaleTag(trimmed);
+  if (direct && LOCALES.includes(direct)) {
+    return direct;
+  }
+
+  const normalized = normalizeLocale(trimmed);
+  const resolved = resolveLocaleTag(normalized);
+  if (resolved && LOCALES.includes(resolved)) {
+    return resolved;
+  }
+
+  return "";
 }
 
-function parseAcceptLanguage(value: string): Locale | "" {
+export function parseAcceptLanguage(value: string): Locale | "" {
   return value
     .split(",")
     .map((entry) => {
@@ -42,6 +58,7 @@ function parseAcceptLanguage(value: string): Locale | "" {
       const q = qParam ? Number(qParam.trim().slice(2)) : 1;
       return { tag, q: Number.isFinite(q) ? q : 0 };
     })
+    .filter(({ tag, q }) => tag.trim().length > 0 && q > 0 && q <= 1)
     .sort((left, right) => right.q - left.q)
     .map(({ tag }) => resolveSupportedLocale(tag))
     .find(Boolean) || "";

@@ -2,7 +2,7 @@ import { createHash, hash } from "node:crypto";
 import {
   serializeModelRequestBody,
   type EncodedModelRequestBody,
-} from "@zavorth/ai/internal/model-request-body";
+} from "../../../packages/ai/src/transports/model-request-body.js";
 import { sha256Hex, sha256StableValue } from "@zavorth/normalization-core/node-crypto";
 import { isRecord } from "@zavorth/normalization-core/record-coerce";
 
@@ -172,6 +172,9 @@ function fingerprintSerializedPrompt(
 export function prepareProviderPrompt({ payload, encode }: ProviderPromptTask): {
   digest: string;
   byteWeight: number;
+  /** Stable post-onPayload identity retained alongside the encoded wire identity. */
+  payloadDigest?: string;
+  payloadByteWeight?: number;
   encoded: EncodedModelRequestBody | undefined;
   cachePrefix?: ProviderPromptCachePrefix;
   wire?: {
@@ -185,14 +188,17 @@ export function prepareProviderPrompt({ payload, encode }: ProviderPromptTask): 
     serviceTier?: string;
   };
 } {
+  const payloadIdentity = sha256StableValue(payload);
   if (!encode) {
-    return { ...sha256StableValue(payload), encoded: undefined };
+    return { ...payloadIdentity, encoded: undefined };
   }
   const { json, ...encoded } = serializeModelRequestBody(payload);
   const cachePrefix = fingerprintSerializedPrompt(json);
   return {
     digest: sha256Hex(encoded.body),
     byteWeight: encoded.body.byteLength,
+    payloadDigest: payloadIdentity.digest,
+    payloadByteWeight: payloadIdentity.byteWeight,
     encoded,
     cachePrefix,
     wire: {

@@ -18,6 +18,7 @@ import fs from 'fs';
 import path from 'path';
 import { asErrorLike } from '../../utils/errorLike.js';
 import { SelfModificationValidationSandbox } from '../../domain/governance/infrastructure/self-modification/SelfModificationValidationSandbox.js';
+import { envEntry } from '@zavorth/config/processEnvironment.js';
 
 export interface ModificationResult {
   success: boolean;
@@ -161,7 +162,7 @@ export class SafeModificationService {
    * Only works when running under the Host supervisor (ZAVORTH_SUPERVISED=true).
    */
   private async requestHostBackup(files: string[]): Promise<void> {
-    if (process.env.ZAVORTH_SUPERVISED !== 'true' || !process.send) {
+    if (envEntry('ZAVORTH_SUPERVISED') !== 'true' || !process.send) {
       logger.info('[SafeModification] Not supervised - skipping Host backup request.');
       return;
     }

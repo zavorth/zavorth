@@ -1,9 +1,11 @@
 import { For, Show, createMemo, type Element } from "solid-js";
+import { SystemPromptLineage } from "../../../components/solid/system-prompt-lineage.tsx";
 import { formatCompactTokenCount } from "../../../lib/format.ts";
 import { t } from "../../../lib/reactive/i18n.ts";
 import { buildChatContextCategories } from "./chat-context-breakdown-model.ts";
 import {
   ChatContextReport,
+  chatSystemPromptLineageCopy,
   contextLabelKeys,
   type ContextReportProps,
 } from "./chat-context-report.tsx";
@@ -48,6 +50,7 @@ export function ChatContextBreakdown(
                 const categories = createMemo(() =>
                   buildChatContextCategories(report(), props.used),
                 );
+                const lineageCopy = createMemo(() => chatSystemPromptLineageCopy());
                 return (
                   <>
                     <div class="chat-context__bar" aria-hidden="true">
@@ -83,6 +86,11 @@ export function ChatContextBreakdown(
                         )}
                       </For>
                     </div>
+                    <SystemPromptLineage
+                      composition={report().composition}
+                      copy={lineageCopy()}
+                      compact
+                    />
                   </>
                 );
               }}

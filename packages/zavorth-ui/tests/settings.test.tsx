@@ -6,7 +6,7 @@ import { parseSettingsTab, SETTINGS_TABS } from '../src/features/settings/settin
 import type { SettingsHost, SettingsTabId } from '../src/features/settings/types';
 import type { ZavorthLocale } from '../src/i18n/locales';
 import { ThemeProvider } from '../src/themes/provider';
-import { changeInput, chooseRadio, click, render, settle } from './harness';
+import { changeInput, chooseRadio, click, dispatch, render, settle } from './harness';
 
 /**
  * The settings surface is a table of contents beside the panel it names.
@@ -555,6 +555,108 @@ describe('the settings surface', () => {
     expect(view.container.querySelector('.zv-settings__notice')?.textContent).toContain(
       'The requested section does not exist',
     );
+
+    view.unmount();
+  });
+
+  it('filters navigation tabs based on search query', async () => {
+    const view = await render(
+      <ThemeProvider>
+        <SettingsView
+          host={makeHost()}
+          extraTabs={[
+            {
+              id: 'shortcuts',
+              label: 'Shortcuts',
+              icon: 'chrome.keyboard',
+              keywords: ['keybinds', 'keyboard', 'hotkeys'],
+              render: () => <div data-testid="shortcuts-panel">Shortcuts</div>,
+            },
+            {
+              id: 'haptics',
+              label: 'Haptics & Audio',
+              icon: 'chrome.volume',
+              keywords: ['sound', 'audio', 'vibration', 'tick'],
+              render: () => <div data-testid="haptics-panel">Haptics</div>,
+            },
+          ]}
+        />
+      </ThemeProvider>,
+    );
+
+    const searchInput = view.container.querySelector('[data-testid="settings-search-input"]');
+    expect(searchInput).not.toBeNull();
+
+    // Search for "haptics"
+    await changeInput(searchInput as HTMLInputElement, 'haptics');
+
+    const tabs = [...view.container.querySelectorAll('.zv-settings__tab-label')].map(
+      (el) => el.textContent?.trim(),
+    );
+    expect(tabs).toContain('Haptics & Audio');
+    expect(tabs).not.toContain('General');
+    expect(tabs).not.toContain('Appearance');
+
+    // Search for "keyboard" (matches keyword of shortcuts)
+    await changeInput(searchInput as HTMLInputElement, 'keyboard');
+    const filteredTabs = [...view.container.querySelectorAll('.zv-settings__tab-label')].map(
+      (el) => el.textContent?.trim(),
+    );
+    expect(filteredTabs).toContain('Shortcuts');
+    expect(filteredTabs).not.toContain('Haptics & Audio');
+
+    // Search for nonexistent term shows empty state
+    await changeInput(searchInput as HTMLInputElement, 'nonexistent-query-xyz');
+    expect(view.container.querySelector('[data-testid="settings-empty-search"]')).not.toBeNull();
+    expect(view.container.textContent).toContain('No settings panels found');
+
+    // Clearing restores all tabs
+    await changeInput(searchInput as HTMLInputElement, '');
+    const restoredTabs = [...view.container.querySelectorAll('.zv-settings__tab-label')].map(
+      (el) => el.textContent?.trim(),
+    );
+    expect(restoredTabs).toContain('General');
+    expect(restoredTabs).toContain('Appearance');
+    expect(restoredTabs).toContain('Shortcuts');
+    expect(restoredTabs).toContain('Haptics & Audio');
+
+    view.unmount();
+  });
+
+  it('navigates to first matched tab on Enter keypress in search input', async () => {
+    const requested: string[] = [];
+    const view = await render(
+      <ThemeProvider>
+        <SettingsView
+          host={makeHost()}
+          onTabChange={(tab) => requested.push(tab)}
+          extraTabs={[
+            {
+              id: 'haptics',
+              label: 'Haptics & Audio',
+              icon: 'chrome.volume',
+              keywords: ['sound', 'audio', 'vibration', 'tick'],
+              render: () => <div data-testid="haptics-panel">Haptics</div>,
+            },
+          ]}
+        />
+      </ThemeProvider>,
+    );
+
+    const searchInput = view.container.querySelector(
+      '[data-testid="settings-search-input"]',
+    ) as HTMLInputElement;
+
+    await changeInput(searchInput, 'vibration');
+
+    // Trigger Enter key
+    await dispatch(
+      searchInput,
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+    );
+    await settle();
+
+    expect(requested).toContain('haptics');
 
     view.unmount();
   });

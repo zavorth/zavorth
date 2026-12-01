@@ -28,7 +28,7 @@ export const sk: LocalizationCatalog = overlayOnEnglish({
     "qsProviders": "stav poskytovateľa",
     "qsHome": "stručný stav a ďalší krok",
     "qsCapabilities": "úplný zoznam príkazov",
-    "codeTui": "Code TUI:",
+    "codeTui": "Kódové TUI:",
     "codeShell": "kódovací shell (interaktívny)",
     "codeVersion": "verzia Code TUI",
     "commands": "Príkazy:",
@@ -71,7 +71,9 @@ export const sk: LocalizationCatalog = overlayOnEnglish({
     "settings": "Nastavenia",
     "workboard": "Kanban matica",
     "automations": "Automatizácie",
-    "analytics": "Analytika"
+    "analytics": "Analytika",
+    "title": "Zavorth pre počítač",
+    "chat": "Konverzácia"
   },
   "chat": {
     "placeholder": "Spýtaj sa Zavorth na čokoľvek alebo priraď kódovaciu misiu...",
@@ -173,7 +175,8 @@ export const sk: LocalizationCatalog = overlayOnEnglish({
           "delegate_agent_envelope": "Požiadať Zavorth Agent o vytvorenie vlastného adaptéra (Door 3)"
         }
       }
-    }
+    },
+    "title": "Smerovač modelov LLM"
   },
   "mnemos": {
     "title": "Mnemos Trvalá pamäť",
@@ -243,7 +246,8 @@ export const sk: LocalizationCatalog = overlayOnEnglish({
   "approval": {
     "prompt": {
       "hint": "Použite interaktívne ovládacie prvky, odpovedzte číslom možnosti alebo opíšte svoje rozhodnutie vlastnými slovami.",
-      "clarificationNeeded": "Nepodarilo sa mi s istotou určiť vaše rozhodnutie. Vyberte prosím číslo možnosti alebo kliknite na jedno z tlačidiel."
+      "clarificationNeeded": "Nepodarilo sa mi s istotou určiť vaše rozhodnutie. Vyberte prosím číslo možnosti alebo kliknite na jedno z tlačidiel.",
+      "entry": "{ordinal}[{risk}] {label} — ref. {ref}"
     },
     "choices": {
       "header": "Vyberte, ako naložiť s touto akciou:",
@@ -363,7 +367,8 @@ export const sk: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ Schváliť natrvalo"
         },
         "reject": "✗ Zamietnuť"
-      }
+      },
+      "queueTitle": "Čakajúce schválenia ({count})"
     },
     "selfmod": {
       "apply": {

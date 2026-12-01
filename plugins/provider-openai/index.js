@@ -1,6 +1,8 @@
 /**
  * Soft-fail OpenAI Provider plugin (OpenAI-compatible HTTP).
  */
+const { createOpenAiVoiceProvider } = require('../meeting-realtime-host.cjs');
+
 function register(ctx) {
   const logger = ctx.getLogger();
 
@@ -82,6 +84,39 @@ function register(ctx) {
       }
     },
   });
+
+  if (typeof ctx.registerRealtimeVoiceProvider === 'function') {
+    const realtime = createOpenAiVoiceProvider();
+    ctx.registerRealtimeVoiceProvider({
+      kind: 'realtime_voice',
+      id: 'openai',
+      capabilityId: 'provider.openai.realtime',
+      label: 'OpenAI Realtime Voice',
+      metadata: {
+        pack: 'providers',
+        aliases: ['openai-realtime'],
+        realtime: { voice: true, pcm16: true, sampleRate: 24000 },
+      },
+      handler: (input = {}) => {
+        const config = input.config && typeof input.config === 'object' && !Array.isArray(input.config)
+          ? input.config
+          : {};
+        if (input.action === 'readiness') return realtime.readiness(config);
+        if (input.action !== 'connect') throw new Error('Unsupported OpenAI realtime voice action.');
+        return (async () => {
+          const allowed = await ctx.requestPermission('network.external', 'OpenAI Realtime Meeting voice');
+          if (!allowed) throw new Error('network.external permission denied for OpenAI Realtime Meeting voice.');
+          return await realtime.connect({
+            mode: 'bidi',
+            agentId: String(input.agentId || 'main').trim() || 'main',
+            config,
+            events: input.events,
+            consultAgent: input.consultAgent,
+          });
+        })();
+      },
+    });
+  }
 
   logger.info('provider-openai registered');
 }

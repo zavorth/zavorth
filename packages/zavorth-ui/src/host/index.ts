@@ -1,5 +1,7 @@
 export { createHost } from './contract';
 export type {
+  FloatingSurfaceWindowController,
+  FloatingSurfaceWindowSpec,
   ZavorthHost,
   ZavorthHostCapabilities,
   ZavorthHostEnvironment,

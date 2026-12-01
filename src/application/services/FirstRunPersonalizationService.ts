@@ -69,8 +69,7 @@ export type FirstRunPersonalizationServiceOptions = {
 const REQUIRED_USER_FIELDS = [
   'Name',
   'What to call them',
-  'Primary language',
-  'Preferred tone from the agent',
+  'UI language',
   'Default response density',
   'Initiative level',
   'Candor level',
@@ -105,11 +104,10 @@ const DEFAULT_USER = `# USER.md - Human Profile
 ? **What to call them:**
 ? **Pronouns:** Optional
 ? **Timezone:**
-? **Primary language:**
+? **UI language:**
 
 ## Communication defaults
 
-? **Preferred tone from the agent:**
 ? **Default response density:**
 ? **Formatting preferences:**
 ? **Dislikes:**
@@ -323,10 +321,11 @@ export class FirstRunPersonalizationService {
     answers: NormalizedFirstRunPersonalizationAnswers,
   ): string {
     let result = content || DEFAULT_USER;
+    result = this.removeMarkdownField(result, 'Primary language');
+    result = this.removeMarkdownField(result, 'Preferred tone from the agent');
     result = this.upsertMarkdownField(result, 'Name', answers.userName);
     result = this.upsertMarkdownField(result, 'What to call them', answers.preferredAddress);
-    result = this.upsertMarkdownField(result, 'Primary language', answers.primaryLanguage);
-    result = this.upsertMarkdownField(result, 'Preferred tone from the agent', answers.preferredTone);
+    result = this.upsertMarkdownField(result, 'UI language', answers.primaryLanguage);
     result = this.upsertMarkdownField(result, 'Default response density', answers.responseDensity);
     result = this.upsertMarkdownField(result, 'Initiative level', answers.initiativeLevel);
     result = this.upsertMarkdownField(result, 'Candor level', answers.candorLevel);
@@ -348,7 +347,6 @@ export class FirstRunPersonalizationService {
       `- **Candor:** ${answers.candorLevel}`,
       `- **Challenge:** ${answers.challengePreference}`,
       `- **External action posture:** ${answers.externalActionPosture}`,
-      `- **Primary language:** ${answers.primaryLanguage}`,
       '',
       'This section is written by first-run personalization and should be updated when the user recalibrates the relationship.',
     ].join('\n');
@@ -408,7 +406,7 @@ export class FirstRunPersonalizationService {
     return [
       `Agent: ${answers.agentName}`,
       `User: ${answers.preferredAddress}`,
-      `Language: ${answers.primaryLanguage}`,
+      `UI language: ${answers.primaryLanguage}`,
       `Tone: ${answers.preferredTone}`,
       `Density: ${answers.responseDensity}`,
       `Initiative: ${answers.initiativeLevel}`,
@@ -417,6 +415,12 @@ export class FirstRunPersonalizationService {
       `Timezone: ${answers.timezone}`,
       `Bootstrap: ${removedBootstrap ? 'completed' : 'retained for review'}`,
     ];
+  }
+
+  private removeMarkdownField(content: string, label: string): string {
+    const escaped = escapeRegExp(label);
+    const pattern = new RegExp(`^[ \\t]*-[ \\t]+\\*\\*${escaped}:\\*\\*.*(?:\\r?\\n|$)`, 'gm');
+    return content.replace(pattern, '');
   }
 
   private upsertMarkdownField(content: string, label: string, value: string): string {

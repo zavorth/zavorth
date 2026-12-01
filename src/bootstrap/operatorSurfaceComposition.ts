@@ -17,6 +17,7 @@ import type { McpCapabilityControlPlaneService } from '../domain/ecosystem/appli
 import type { UnifiedGatewayAdapter } from '../domain/memory/application/context-engine/UnifiedGatewayAdapter.js';
 import type { ZavorthAgentGateway } from '../domain/execution/infrastructure/agent/index.js';
 import type { UniversalAgentToolRuntime } from '../domain/execution/infrastructure/agent/flows/AgentRunToolRuntimeHandsExecutor.js';
+import type { MeetingPluginOsHost } from '../domain/meeting/MeetingRuntimeContract.js';
 import { ServiceRegistry } from './ServiceRegistry.js';
 import { ServiceTokens } from './ServiceTokens.js';
 
@@ -28,6 +29,7 @@ export type OperatorSurfaceFoundationDeps = {
   readonly unifiedGateway: UnifiedGatewayAdapter | null;
   readonly agentGateway: ZavorthAgentGateway;
   readonly toolRuntime?: UniversalAgentToolRuntime | null;
+  readonly pluginOs?: MeetingPluginOsHost | null;
 };
 
 export type OperatorWebBuilder = (stack: {
@@ -104,6 +106,7 @@ function defaultOperatorWebBuilder(deps: OperatorSurfaceFoundationDeps): Operato
     unifiedGateway: deps.unifiedGateway,
     agentGateway: deps.agentGateway,
     toolRuntime: deps.toolRuntime ?? null,
+    pluginOs: deps.pluginOs ?? null,
     outputStage: ServiceRegistry.get(ServiceTokens.OperatorSurfaceOutputStageService),
     mcpCapabilityControlPlaneService: deps.mcpCapabilityControlPlaneService,
     permissionService: stack.permissionService,

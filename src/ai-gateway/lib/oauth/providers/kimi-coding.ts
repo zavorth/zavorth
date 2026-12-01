@@ -1,7 +1,13 @@
 import { KIMI_CODING_CONFIG } from "../constants/oauth";
+import type {
+  ZavorthOAuthTokenResponse,
+  ZavorthProviderAuthHandler,
+} from "../authPlane";
 import { randomUUID } from "crypto";
 import { hostname } from "os";
-import { logger } from '@/shared/utils/logger';// Generate device ID (persistent per installation)
+import { logger } from "../../../shared/utils/logger";
+
+// Generate device ID (persistent per installation)
 const DEVICE_ID = randomUUID();
 const PLATFORM = process.env.KIMI_CODING_OAUTH_PLATFORM || "Zavorth";
 const VERSION = "2.1.2";
@@ -81,4 +87,4 @@ export const kimiCoding = {
     tokenType: tokens.token_type,
     scope: tokens.scope,
   }),
-};
+} satisfies ZavorthProviderAuthHandler<typeof KIMI_CODING_CONFIG, ZavorthOAuthTokenResponse>;

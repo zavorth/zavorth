@@ -1,5 +1,6 @@
 import type { HttpSttProviderConfig } from '../SttProviderConfigSchema.js';
 import { resolveSttApiKey } from '../SttProviderConfigSchema.js';
+import { linkSpeechAbort, speechAbortReason } from '../../SpeechAbort.js';
 import type {
   ISpeechTranscriptionAdapter,
   SttTranscribeInput,
@@ -43,6 +44,15 @@ export class HttpTranscriptionAdapter implements ISpeechTranscriptionAdapter {
     this.timeoutMs = config.timeoutMs;
   }
 
+  public get meetingCapabilities() {
+    return this.config.meeting;
+  }
+
+  public hasCredentials(): boolean {
+    const credentialConfigured = Boolean(this.config.apiKeyEnvVar || this.config.apiKeyEnvVarAliases?.length);
+    return !credentialConfigured || Boolean(this.apiKey);
+  }
+
   public isAvailable(): boolean {
     return this.fetchImpl !== null;
   }
@@ -51,16 +61,16 @@ export class HttpTranscriptionAdapter implements ISpeechTranscriptionAdapter {
     if (!this.fetchImpl) {
       throw new Error(`${this.providerId} http adapter requires fetch in the runtime.`);
     }
+    input.signal?.throwIfAborted();
 
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
+    const linkedAbort = linkSpeechAbort(input.signal, this.timeoutMs);
     try {
       const url = this.buildUrl(input);
       const response = await this.fetchImpl(url, {
         method: 'POST',
         headers: this.buildHeaders(input.contentType),
         body: this.buildBody(input),
-        signal: controller.signal,
+        signal: linkedAbort.signal,
       });
       const payload = await sttReadJson(response);
       if (!response.ok) {
@@ -74,13 +84,14 @@ export class HttpTranscriptionAdapter implements ISpeechTranscriptionAdapter {
         sttReadPath(payload, this.config.languagePath || 'language')
         || sttReadPath(payload, 'lang'),
       ) || null;
+      input.signal?.throwIfAborted();
 
       return {
         text,
         language,
         segments: sttBuildSegments(payload, text, input.speakerLabels, 'segments', this.config.timeUnit),
         words: sttBuildWords(payload, this.config.wordsPath, this.config.timeUnit),
-        providerEvidence: sttEvidence(this.providerId, this.modelId, {
+        providerEvidence: sttEvidence(this.providerId, this.resolveModel(input), {
           mode: 'batch',
           transport: 'http',
           requestStyle: this.config.requestStyle,
@@ -88,13 +99,19 @@ export class HttpTranscriptionAdapter implements ISpeechTranscriptionAdapter {
         }),
       };
     } catch (error: unknown) {
-      if (error instanceof Error && error.name === 'AbortError') {
+      if (input.signal?.aborted) throw speechAbortReason(input.signal, `${this.providerId} transcription aborted.`);
+      if (linkedAbort.timedOut()) {
         throw new Error(`${this.providerId} http adapter timed out after ${this.timeoutMs}ms.`);
       }
       throw error;
     } finally {
-      clearTimeout(timer);
+      linkedAbort.dispose();
     }
+  }
+
+  private resolveModel(input: SttTranscribeInput): string | null {
+    const requested = typeof input.modelId === 'string' ? input.modelId.trim() : '';
+    return requested || this.modelId;
   }
 
   private buildUrl(input: SttTranscribeInput): string {
@@ -143,11 +160,12 @@ export class HttpTranscriptionAdapter implements ISpeechTranscriptionAdapter {
   }
 
   private buildBody(input: SttTranscribeInput): BodyInit {
+    const modelId = this.resolveModel(input);
     if (this.config.requestStyle === 'json-base64') {
       const body: Record<string, unknown> = {
         audio: input.audio.toString('base64'),
         contentType: input.contentType,
-        model: this.modelId || undefined,
+        model: modelId || undefined,
       };
       if (input.languageHint) {
         body.language = input.languageHint;
@@ -168,18 +186,18 @@ export class HttpTranscriptionAdapter implements ISpeechTranscriptionAdapter {
       return JSON.stringify(body);
     }
     if (this.config.requestStyle === 'multipart') {
-      return buildMultipartBody(input, this.modelId);
+      return buildMultipartBody(input, modelId);
     }
     if (this.config.requestStyle === 'template') {
       const template = this.config.payloadTemplate || '{"audio":"{audio}","contentType":"{contentType}"}';
-      return this.expandTemplate(template, input);
+      return this.expandTemplate(template, input, modelId);
     }
     return input.audio as unknown as BodyInit;
   }
 
-  private expandTemplate(template: string, input: SttTranscribeInput): string {
+  private expandTemplate(template: string, input: SttTranscribeInput, modelId: string | null): string {
     const language = input.languageHint || '';
-    const model = this.modelId || '';
+    const model = modelId || '';
     const prompt = input.prompt || '';
     const temperature = typeof input.temperature === 'number' ? String(input.temperature) : '';
     const audio = input.audio.toString('base64');
@@ -193,7 +211,7 @@ export class HttpTranscriptionAdapter implements ISpeechTranscriptionAdapter {
   }
 
   private expandPlaceholders(url: string, input: SttTranscribeInput): string {
-    const model = this.modelId || '';
+    const model = this.resolveModel(input) || '';
     const apiKey = this.apiKey || '';
     const region = process.env.AZURE_SPEECH_REGION || '';
     const language = input.languageHint || '';

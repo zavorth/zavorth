@@ -9,6 +9,20 @@ import { logger } from '../../logger.js';
 
 export type RequestHandler = (req: http.IncomingMessage, res: http.ServerResponse) => Promise<void>;
 export type PublicApiAccess = 'public' | 'authenticated' | 'admin';
+export type PublicCapabilityIdentifier = `${string}.${string}`;
+
+export interface PublicCapability {
+  readonly id: PublicCapabilityIdentifier;
+}
+
+export type PublicApiRegistrationOptions =
+  | {
+      readonly access: 'public';
+      readonly capability: PublicCapabilityIdentifier;
+    }
+  | {
+      readonly access: 'authenticated' | 'admin';
+    };
 
 export interface PublicApiAuthContext {
   userId: string;
@@ -21,7 +35,23 @@ export interface EndpointDefinition {
   pathPattern: RegExp;
   handler: RequestHandler;
   access: PublicApiAccess;
+  capability?: PublicCapability;
 }
+
+export type PublicSurfaceInventoryEntry = Readonly<{
+  method: EndpointDefinition['method'];
+  pathPattern: string;
+  pathPatternFlags: string;
+}> & (
+  | Readonly<{
+      access: 'public';
+      capability: PublicCapability;
+    }>
+  | Readonly<{
+      access: 'authenticated' | 'admin';
+      capability?: never;
+    }>
+);
 
 export interface PublicApiRouterOptions {
   authToken?: string | null;
@@ -39,6 +69,7 @@ declare module 'http' {
 
 export class PublicApiRouter {
   private endpoints: EndpointDefinition[] = [];
+  private surfaceInventory: PublicSurfaceInventoryEntry[] = [];
 
   constructor(private readonly options: PublicApiRouterOptions = {}) {}
 
@@ -46,14 +77,121 @@ export class PublicApiRouter {
     method: EndpointDefinition['method'],
     pathPattern: RegExp,
     handler: RequestHandler,
-    options: { access?: PublicApiAccess } = {},
-  ) {
-    this.endpoints.push({
+    options: PublicApiRegistrationOptions,
+  ): void {
+    const classification = this.validateRegistrationOptions(options);
+    this.assertUniqueRegistration(method, pathPattern);
+
+    const endpoint: EndpointDefinition = {
       method,
       pathPattern,
       handler,
-      access: options.access || 'authenticated',
+      access: classification.access,
+      ...(classification.capability ? { capability: classification.capability } : {}),
+    };
+    this.endpoints.push(endpoint);
+    this.surfaceInventory.push(this.createInventoryEntry(endpoint));
+  }
+
+  getPublicSurfaceInventory(): readonly PublicSurfaceInventoryEntry[] {
+    return Object.freeze(this.surfaceInventory.slice());
+  }
+
+  assertPublicSurfaceIntegrity(): void {
+    const inventory = this.getPublicSurfaceInventory();
+    const registrationKeys = new Set<string>();
+
+    if (inventory.length !== this.endpoints.length) {
+      throw new Error('Public API surface inventory does not match registered endpoints.');
+    }
+
+    for (const entry of inventory) {
+      if (entry.access !== 'public' && entry.access !== 'authenticated' && entry.access !== 'admin') {
+        throw new Error(`Invalid public API access classification for ${entry.method} ${entry.pathPattern}.`);
+      }
+      if (entry.access === 'public' && !this.isValidPublicCapability(entry.capability?.id)) {
+        throw new Error(`Public API route ${entry.method} ${entry.pathPattern} requires a valid public capability.`);
+      }
+
+      const registrationKey = this.registrationKey(entry.method, entry.pathPattern, entry.pathPatternFlags);
+      if (registrationKeys.has(registrationKey)) {
+        throw new Error(`Duplicate public API route registration: ${entry.method} ${entry.pathPattern}.`);
+      }
+      registrationKeys.add(registrationKey);
+    }
+  }
+
+  private validateRegistrationOptions(options: PublicApiRegistrationOptions): {
+    access: PublicApiAccess;
+    capability?: PublicCapability;
+  } {
+    if (!options || typeof options !== 'object') {
+      throw new TypeError('Public API route registration requires an explicit access classification.');
+    }
+
+    const access = (options as { access?: unknown }).access;
+    if (access === 'public') {
+      const capability = (options as { capability?: unknown }).capability;
+      if (!this.isValidPublicCapability(capability)) {
+        throw new TypeError('Public API public route registration requires an explicit public capability.');
+      }
+      return {
+        access,
+        capability: Object.freeze({ id: capability }),
+      };
+    }
+    if (access === 'authenticated' || access === 'admin') {
+      return { access };
+    }
+
+    throw new TypeError(`Invalid public API access classification: ${String(access)}.`);
+  }
+
+  private isValidPublicCapability(value: unknown): value is PublicCapabilityIdentifier {
+    return typeof value === 'string' && /^[a-z0-9]+(?:\.[a-z0-9]+)+$/.test(value);
+  }
+
+  private assertUniqueRegistration(method: EndpointDefinition['method'], pathPattern: RegExp): void {
+    const duplicate = this.endpoints.find((endpoint) => (
+      endpoint.method === method
+      && endpoint.pathPattern.source === pathPattern.source
+      && endpoint.pathPattern.flags === pathPattern.flags
+    ));
+    if (duplicate) {
+      throw new Error(`Duplicate public API route registration: ${method} ${pathPattern.source}.`);
+    }
+  }
+
+  private createInventoryEntry(endpoint: EndpointDefinition): PublicSurfaceInventoryEntry {
+    const base = Object.freeze({
+      method: endpoint.method,
+      pathPattern: endpoint.pathPattern.source,
+      pathPatternFlags: endpoint.pathPattern.flags,
     });
+
+    if (endpoint.access === 'public') {
+      if (!endpoint.capability) {
+        throw new Error(`Public API route ${endpoint.method} ${endpoint.pathPattern.source} requires a public capability.`);
+      }
+      return Object.freeze({
+        ...base,
+        access: endpoint.access,
+        capability: endpoint.capability,
+      });
+    }
+
+    return Object.freeze({
+      ...base,
+      access: endpoint.access,
+    });
+  }
+
+  private registrationKey(
+    method: EndpointDefinition['method'],
+    pathPattern: string,
+    pathPatternFlags: string,
+  ): string {
+    return `${method}\u0000${pathPattern}\u0000${pathPatternFlags}`;
   }
 
   async route(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {

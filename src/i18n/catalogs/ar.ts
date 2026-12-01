@@ -72,7 +72,8 @@ export const ar: LocalizationCatalog = overlayOnEnglish({
     "settings": "الإعدادات",
     "workboard": "مصفوفة كانبان",
     "automations": "الأتمتة",
-    "analytics": "التحليلات"
+    "analytics": "التحليلات",
+    "title": "سطح مكتب Zavorth"
   },
   "chat": {
     "placeholder": "اسأل Zavorth أي شيء أو كلفه بمهمة برمجية...",
@@ -366,7 +367,8 @@ export const ar: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ موافقة دائمة"
         },
         "reject": "✗ رفض"
-      }
+      },
+      "queueTitle": "الموافقات المعلّقة ({count})"
     },
     "selfmod": {
       "apply": {

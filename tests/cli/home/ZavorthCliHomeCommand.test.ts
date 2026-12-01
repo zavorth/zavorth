@@ -7,11 +7,11 @@ import type { ZavorthMutationPlan } from '../../../src/contracts/runtime/Zavorth
 
 function createWorkspace(): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'zavorth-cli-home-'));
-  fs.mkdirSync(path.join(root, 'src', 'security'), { recursive: true });
+  fs.mkdirSync(path.join(root, 'src', 'domain', 'security'), { recursive: true });
   fs.mkdirSync(path.join(root, 'scripts'), { recursive: true });
-  fs.mkdirSync(path.join(root, 'src', 'zavorth-control', 'app', '(dashboard)', 'control'), { recursive: true });
+  fs.mkdirSync(path.join(root, 'src', 'ai-gateway', 'app', '(zavorthControl)', 'control'), { recursive: true });
   fs.writeFileSync(path.join(root, 'package.json'), JSON.stringify({ version: '9.9.9' }, null, 2));
-  fs.writeFileSync(path.join(root, 'src', 'security', 'EffectPolicyKernel.ts'), 'export const ready = true;\n');
+  fs.writeFileSync(path.join(root, 'src', 'domain', 'security', 'EffectPolicyKernel.ts'), 'export const ready = true;\n');
   fs.writeFileSync(path.join(root, 'scripts', 'effect-boundary-invariants-check.mjs'), 'console.log("ok");\n');
   return root;
 }
@@ -85,6 +85,8 @@ describe('Zavorth CLI home', () => {
 
     expect(result.exitCode).toBe(0);
     expect(result.snapshot.status).toBe('ready');
+    expect(result.snapshot.safety.effectBoundary).toBe('ready');
+    expect(result.snapshot.runtime.zavorthControl).toBe('available');
     expect(result.output).toContain('ZAVORTH');
     expect(result.output).toContain('Daily path');
     expect(result.output).toContain('Next actions');

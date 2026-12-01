@@ -1,10 +1,11 @@
 import React from 'react';
 import { IconCheck, IconBrain } from '@tabler/icons-react';
+import { useTranslator, type MessageKey } from '@zavorth/ui';
 
 export interface EffortOption {
   readonly id: string;
-  readonly label: string;
-  readonly description: string;
+  readonly labelKey: MessageKey;
+  readonly descriptionKey: MessageKey;
   readonly budgetHint?: string;
   readonly isDefault?: boolean;
 }
@@ -18,39 +19,39 @@ export interface EffortPopoverProps {
 export const EFFORT_OPTIONS: readonly EffortOption[] = [
   {
     id: 'Adaptive',
-    label: 'Adaptive (Auto)',
-    description: 'Dynamic reasoning depth adjusted automatically by model confidence.',
+    labelKey: 'effort.option.adaptive.label',
+    descriptionKey: 'effort.option.adaptive.description',
     budgetHint: 'Dynamic',
     isDefault: true,
   },
   {
     id: 'Low',
-    label: 'Low',
-    description: 'Quick sanity checks and minor edits. Minimal token latency.',
+    labelKey: 'effort.option.low.label',
+    descriptionKey: 'effort.option.low.description',
     budgetHint: '~1k tok',
   },
   {
     id: 'Medium',
-    label: 'Medium',
-    description: 'Balanced multi-step reasoning for everyday engineering tasks.',
+    labelKey: 'effort.option.medium.label',
+    descriptionKey: 'effort.option.medium.description',
     budgetHint: '~4k tok',
   },
   {
     id: 'High',
-    label: 'High',
-    description: 'Deep architectural verification, complex refactoring, and edge cases.',
+    labelKey: 'effort.option.high.label',
+    descriptionKey: 'effort.option.high.description',
     budgetHint: '~16k tok',
   },
   {
     id: 'Max',
-    label: 'Max',
-    description: 'Exhaustive reasoning chain for hardest bugs and full-system design.',
+    labelKey: 'effort.option.max.label',
+    descriptionKey: 'effort.option.max.description',
     budgetHint: '~64k tok',
   },
   {
     id: 'Off',
-    label: 'Off',
-    description: 'Disable reasoning chain. Immediate output generation.',
+    labelKey: 'effort.option.off.label',
+    descriptionKey: 'effort.option.off.description',
     budgetHint: '0 tok',
   },
 ];
@@ -60,18 +61,21 @@ export const EffortPopover: React.FC<EffortPopoverProps> = ({
   onSelectEffort,
   onClose,
 }) => {
+  const t = useTranslator();
   return (
     <div
       role="dialog"
-      aria-label="Reasoning effort"
+      aria-label={t('effort.popover.dialogLabel')}
       className="absolute bottom-full right-0 mb-2 w-[270px] bg-zv-canvas border border-zv-line rounded-xl shadow-zv-xl p-1.5 z-50 flex flex-col gap-1 text-[12px] select-none animate-in fade-in zoom-in-95 duration-100"
     >
       <div className="flex items-center justify-between px-2.5 pt-1.5 pb-1 border-b border-zv-line">
         <div className="flex items-center gap-1.5 text-[10px] font-semibold text-zv-muted uppercase tracking-wider">
           <IconBrain size={12} className="text-zv-secondary" />
-          <span>Thinking Effort</span>
+          <span>{t('effort.popover.thinkingEffortHeading')}</span>
         </div>
-        <span className="text-[10px] text-zv-muted font-mono">Cognitive Budget</span>
+        <span className="text-[10px] text-zv-muted font-mono">
+          {t('effort.popover.cognitiveBudgetHeading')}
+        </span>
       </div>
 
       <div className="flex flex-col gap-0.5 pt-1">
@@ -96,7 +100,9 @@ export const EffortPopover: React.FC<EffortPopoverProps> = ({
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <span className="font-medium text-[12px] text-zv-primary">{opt.label}</span>
+                  <span className="font-medium text-[12px] text-zv-primary">
+                    {t(opt.labelKey)}
+                  </span>
                   {opt.budgetHint && (
                     <span className="text-[9.5px] font-mono px-1 py-0.2 rounded bg-zv-canvas text-zv-muted">
                       {opt.budgetHint}
@@ -106,7 +112,7 @@ export const EffortPopover: React.FC<EffortPopoverProps> = ({
                 {isSelected && <IconCheck size={13} className="text-zv-accent shrink-0" />}
               </div>
               <p className="text-[10.5px] text-zv-muted leading-tight font-normal">
-                {opt.description}
+                {t(opt.descriptionKey)}
               </p>
             </button>
           );

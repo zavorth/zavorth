@@ -28,7 +28,7 @@ export const af: LocalizationCatalog = overlayOnEnglish({
     "qsProviders": "verskafferstatus",
     "qsHome": "kort status en volgende stap",
     "qsCapabilities": "volledige opdraglys",
-    "codeTui": "Code TUI:",
+    "codeTui": "Kode-TUI:",
     "codeShell": "koderingsdop (interaktief)",
     "codeVersion": "Code TUI-weergawe",
     "commands": "Opdragte:",
@@ -58,7 +58,8 @@ export const af: LocalizationCatalog = overlayOnEnglish({
     "details": "Besonderhede",
     "error": "Fout",
     "success": "Sukses",
-    "none": "Geen"
+    "none": "Geen",
+    "status": "Status"
   },
   "app": {
     "title": "Zavorth Lessenaar",
@@ -80,7 +81,9 @@ export const af: LocalizationCatalog = overlayOnEnglish({
     "clearHistory": "Vee geskiedenis uit",
     "emptyState": "Nog geen boodskappe nie. Stuur 'n prompt om te begin.",
     "thinking": "Dink...",
-    "errorOccurred": "'n Fout het voorgekom tydens die opwekking van die antwoord."
+    "errorOccurred": "'n Fout het voorgekom tydens die opwekking van die antwoord.",
+    "stop": "Stop",
+    "tokens": "tekens"
   },
   "channels": {
     "title": "Multi-Kanaal Poort",
@@ -322,7 +325,9 @@ export const af: LocalizationCatalog = overlayOnEnglish({
     "catalogConnectHint": "Om enige teiken te koppel, tik: `/connect <target>`",
     "healthLabel": "Gesondheid",
     "connectedAtLabel": "Gekoppel Op",
-    "disconnectServiceHint": "• Ontkoppel 'n diens: `/disconnect <target>`"
+    "disconnectServiceHint": "• Ontkoppel 'n diens: `/disconnect <target>`",
+    "statusLabel": "Status",
+    "authLabel": "Magtiging"
   },
   "bot": {
     "toneUpdated": "Persona-houding opgedateer vir {id}.",
@@ -361,7 +366,9 @@ export const af: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ Keur permanent goed"
         },
         "reject": "✗ Verwerp"
-      }
+      },
+      "queueTitle": "Hangende goedkeurings ({count})",
+      "item": "Item #{ordinal} · {subject}"
     },
     "selfmod": {
       "apply": {

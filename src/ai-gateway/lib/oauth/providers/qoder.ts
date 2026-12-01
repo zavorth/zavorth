@@ -1,4 +1,22 @@
 import { QODER_CONFIG } from "../constants/oauth";
+import type {
+  ZavorthOAuthTokenResponse,
+  ZavorthProviderAuthHandler,
+} from "../authPlane";
+
+interface QoderTokenResponse extends ZavorthOAuthTokenResponse {
+  access_token: string;
+}
+
+type QoderExtra = {
+  userInfo?: {
+    apiKey?: string;
+    email?: string;
+    phone?: string;
+    nickname?: string;
+    name?: string;
+  };
+};
 
 export const qoder = {
   config: QODER_CONFIG,
@@ -78,4 +96,8 @@ export const qoder = {
     email: extra?.userInfo?.email || extra?.userInfo?.phone,
     displayName: extra?.userInfo?.nickname || extra?.userInfo?.name,
   }),
-};
+} satisfies ZavorthProviderAuthHandler<
+  typeof QODER_CONFIG,
+  QoderTokenResponse,
+  QoderExtra
+>;

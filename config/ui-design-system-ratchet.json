@@ -34,18 +34,6 @@
         "svg"
       ]
     },
-    "apps/zavorth-desktop/src/presentation/zones/studio/ZavorthGhostCursor.tsx": {
-      "reason": "Drawing canvas: the laser trail the operator's pointer paints across the Studio canvas. It is animated content, not an icon.",
-      "categories": [
-        "svg"
-      ]
-    },
-    "apps/zavorth-desktop/src/presentation/zones/workspace/prism/NativePrismWidget.tsx": {
-      "reason": "Data visualization: SVG chart, area, line, and sparkline geometry rendered from runtime report data, not an icon.",
-      "categories": [
-        "svg"
-      ]
-    },
     "src/ai-gateway/app/(zavorthControl)/control/ZavorthControlOverlays.tsx": {
       "reason": "Brand mark: the Zavorth logo drawn as the product's own artwork.",
       "categories": [
@@ -100,6 +88,12 @@
         "svg"
       ]
     },
+    "packages/zavorth-ui/src/primitives/Loader.tsx": {
+      "reason": "Artwork: sovereign quantum telemetry orbital indicator drawn with SVG vector geometry.",
+      "categories": [
+        "svg"
+      ]
+    },
     "apps/zavorth-desktop/src/core/session/SessionBus.ts": {
       "reason": "Seed data: the identity palette of the bots the product ships with. A bot's colour is part of who it is and stays the same when the theme changes, and the value is drawn into an SVG fill attribute, which cannot resolve a CSS custom property. This is the same rationale that exempts the theme palettes.",
       "categories": [
@@ -130,6 +124,54 @@
         "tailwind"
       ]
     },
+    "packages/zavorth-ui/src/surfaces/components/QuickEntrySurface.tsx": {
+      "reason": "Native dropdown: the operating system paints the option list and no theme token reaches it. The colour keeps the text legible on the system dropdown, which is the same rationale that exempts the terminal marks.",
+      "categories": [
+        "style"
+      ]
+    },
+    "apps/zavorth-desktop/src/app/island/domain/DockStateStore.ts": {
+      "reason": "Identity data: the agent colour is parsed as a literal (parseColorLiteral) and drawn into canvas fills and engine body colours, where a CSS custom property cannot resolve. This is the same rationale that exempts SessionBus and BotCreatorView.",
+      "categories": [
+        "style"
+      ]
+    },
+    "apps/zavorth-desktop/src/app/island/presentation/view-registry/DockDropZoneView.ts": {
+      "reason": "Terminal-style dock: this surface is built with createElement and has no icon set, so the check is a character that means one thing. The same rationale that exempts the CLI status marks.",
+      "categories": [
+        "emoji"
+      ]
+    },
+    "apps/zavorth-desktop/src/app/island/presentation/view-registry/DockPromptView.ts": {
+      "reason": "Terminal-style dock: this surface is built with createElement and has no icon set, so the check is a character that means one thing. The same rationale that exempts the CLI status marks.",
+      "categories": [
+        "emoji"
+      ]
+    },
+    "apps/zavorth-desktop/src/app/intro-reveal/intro-reveal-surface.tsx": {
+      "reason": "Artwork: the bezier trail the send animation draws across the hero scene is a drawing, not an icon. The same rationale that exempts the ghost cursor and the mascot.",
+      "categories": [
+        "svg"
+      ]
+    },
+    "apps/zavorth-desktop/src/app/pet-overlay/PetHearts.tsx": {
+      "reason": "Pixel art: the heart sprite is painted with crispEdges, so the data is the picture. The same rationale that exempts AvatarForge and the avatar identity paths.",
+      "categories": [
+        "svg"
+      ]
+    },
+    "apps/zavorth-desktop/src/presentation/zones/studio/ZavorthGhostCursor.tsx": {
+      "reason": "Drawing canvas: the laser trail the operator's pointer paints across the Studio canvas. It is animated content, not an icon.",
+      "categories": [
+        "svg"
+      ]
+    },
+    "apps/zavorth-desktop/src/presentation/zones/workspace/prism/NativePrismWidget.tsx": {
+      "reason": "Data visualization: SVG chart, area, line, and sparkline geometry rendered from runtime report data, not an icon.",
+      "categories": [
+        "svg"
+      ]
+    },
     "apps/zavorth-desktop/src/core/studio/StudioStore.ts": {
       "reason": "Sample artwork: the default canvas illustration that Zavorth Studio opens with is hand-authored sample artwork, not an interface icon.",
       "categories": [
@@ -152,5 +194,5 @@
     "tailwind": 18
   },
   "metric": "occurrences",
-  "updatedAt": "2026-11-24T02:07:26.982Z"
+  "updatedAt": "2026-11-28T18:55:35.803Z"
 }

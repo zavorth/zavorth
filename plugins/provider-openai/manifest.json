@@ -5,9 +5,9 @@
   "label": "OpenAI Provider",
   "version": "1.0.0",
   "moduleKind": "provider",
-  "summary": "Soft-fail OpenAI chat completions via api.openai.com.",
-  "description": "First-party provider pack. Uses OPENAI_API_KEY. Completions go to api.openai.com when permitted.",
-  "tags": ["provider", "openai", "llm", "complete"],
+  "summary": "Soft-fail OpenAI chat completions and explicitly selected Meeting realtime voice.",
+  "description": "First-party provider pack. Uses OPENAI_API_KEY. Completions and optional Meeting realtime sessions connect to OpenAI only when permitted.",
+  "tags": ["provider", "openai", "llm", "complete", "realtime", "meeting"],
   "source": {
     "kind": "local",
     "locator": "bundled://provider-openai",
@@ -41,6 +41,19 @@
         "name": "provider_openai_complete",
         "aliases": [],
         "usage": "{ prompt, model? }"
+      }
+    },
+    {
+      "id": "provider.openai.realtime",
+      "intent": "provider.openai.realtime",
+      "label": "Realtime Meeting Voice",
+      "summary": "Explicitly selected OpenAI realtime voice for Meeting bidi mode.",
+      "artifactKinds": [],
+      "command": {
+        "name": "provider_openai_realtime",
+        "aliases": [],
+        "hidden": true,
+        "usage": "Plugin OS realtime_voice binding; not a direct user command"
       }
     }
   ],

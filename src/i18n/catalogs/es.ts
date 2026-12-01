@@ -28,7 +28,7 @@ export const es: LocalizationCatalog = overlayOnEnglish({
     "qsProviders": "estado de proveedores",
     "qsHome": "estado breve y siguiente paso",
     "qsCapabilities": "lista completa de comandos",
-    "codeTui": "Code TUI:",
+    "codeTui": "TUI de código:",
     "codeShell": "consola de código (interactiva)",
     "codeVersion": "versión de Code TUI",
     "commands": "Comandos:",
@@ -58,7 +58,8 @@ export const es: LocalizationCatalog = overlayOnEnglish({
     "actions": "Acciones",
     "details": "Detalles",
     "success": "Éxito",
-    "none": "Ninguno"
+    "none": "Ninguno",
+    "error": "Error"
   },
   "app": {
     "title": "Zavorth Escritorio",
@@ -70,7 +71,9 @@ export const es: LocalizationCatalog = overlayOnEnglish({
     "settings": "Configuración",
     "workboard": "Matriz Kanban",
     "automations": "Automatizaciones",
-    "analytics": "Analíticas"
+    "analytics": "Analíticas",
+    "chat": "Chat",
+    "plugins": "Complementos"
   },
   "chat": {
     "placeholder": "Pregunta lo que quieras a Zavorth o asígnale una misión de programación...",
@@ -79,7 +82,8 @@ export const es: LocalizationCatalog = overlayOnEnglish({
     "clearHistory": "Borrar historial",
     "emptyState": "Aún no hay mensajes. Envía una instrucción para comenzar.",
     "thinking": "Pensando...",
-    "errorOccurred": "Se produjo un error al generar la respuesta."
+    "errorOccurred": "Se produjo un error al generar la respuesta.",
+    "tokens": "tokens"
   },
   "channels": {
     "title": "Puerta de enlace multicanal",
@@ -242,7 +246,8 @@ export const es: LocalizationCatalog = overlayOnEnglish({
   "approval": {
     "prompt": {
       "hint": "Usa los controles interactivos, responde con el número de opción o describe tu decisión con tus propias palabras.",
-      "clarificationNeeded": "No pude determinar tu decisión con certeza. Selecciona un número de opción o haz clic en uno de los botones."
+      "clarificationNeeded": "No pude determinar tu decisión con certeza. Selecciona un número de opción o haz clic en uno de los botones.",
+      "entry": "{ordinal}[{risk}] {label} — ref. {ref}"
     },
     "choices": {
       "header": "Elige cómo gestionar esta acción:",
@@ -361,7 +366,9 @@ export const es: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ Aprobar permanentemente"
         },
         "reject": "✗ Rechazar"
-      }
+      },
+      "queueTitle": "Aprobaciones pendientes ({count})",
+      "ref": "Ref.: {shortId}"
     },
     "selfmod": {
       "apply": {

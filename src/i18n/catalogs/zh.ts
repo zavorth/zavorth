@@ -28,7 +28,7 @@ export const zh: LocalizationCatalog = overlayOnEnglish({
     "qsProviders": "提供商状态",
     "qsHome": "简短状态与下一步",
     "qsCapabilities": "完整命令列表",
-    "codeTui": "Code TUI:",
+    "codeTui": "代码 TUI:",
     "codeShell": "编码终端(交互式)",
     "codeVersion": "Code TUI 版本",
     "commands": "命令:",
@@ -367,7 +367,8 @@ export const zh: LocalizationCatalog = overlayOnEnglish({
           "persistent": "✓ 永久批准"
         },
         "reject": "✗ 拒绝"
-      }
+      },
+      "queueTitle": "待审批 ({count})"
     },
     "selfmod": {
       "apply": {

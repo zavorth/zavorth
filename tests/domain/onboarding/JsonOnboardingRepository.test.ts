@@ -75,12 +75,14 @@ describe('JsonOnboardingRepository', () => {
     expect(loaded.isCompleted()).toBe(true);
     expect(loaded.Status).toBe('completed');
     expect(loaded.Step).toBe(4);
-    // Legacy completed file infers 'personal' profile
-    expect(loaded.Profile?.Id).toBe('personal');
-    expect(loaded.Posture?.DailyMode).toBe('personal');
+    expect(loaded.Profile).toBeNull();
+    expect(loaded.Posture).toBeNull();
     expect(loaded.Language).toBe('pt-BR');
     expect(loaded.Surface).toBe('telegram');
     expect(loaded.AllowLearning).toBe(true);
+    expect(loaded.UnifiedJourney.startedAt).toBe('2026-11-01T09:00:00.000Z');
+    expect(loaded.UnifiedJourney.locale).toBe('pt');
+    expect(loaded.UnifiedJourney.surface).toBe('telegram');
   });
 
   it('isolates state paths across different users', () => {
@@ -105,16 +107,16 @@ describe('JsonOnboardingRepository', () => {
     expect(loadedB.isCompleted()).toBe(false);
   });
 
-  it('recovers gracefully from corrupted JSON file by returning fresh aggregate', () => {
+  it('refuses to replace corrupted JSON with a fresh aggregate', () => {
     const targetPath = path.join(tempDir, 'data', 'runtime', 'first-run-human.json');
     fs.mkdirSync(path.dirname(targetPath), { recursive: true });
-    fs.writeFileSync(targetPath, 'INVALID_JSON_CORRUPTED{}[[[', 'utf8');
+    const corruptContent = 'INVALID_JSON_CORRUPTED{}[[[';
+    fs.writeFileSync(targetPath, corruptContent, 'utf8');
 
     const repository = new JsonOnboardingRepository({ projectRoot: tempDir, now: mockNow });
-    const loaded = repository.loadSync('local-user');
 
-    expect(loaded.Status).toBe('pending');
-    expect(loaded.isCompleted()).toBe(false);
+    expect(() => repository.loadSync('local-user')).toThrow(/Cannot parse onboarding state/);
+    expect(fs.readFileSync(targetPath, 'utf8')).toBe(corruptContent);
   });
 
   it('deletes persisted file when requested', () => {

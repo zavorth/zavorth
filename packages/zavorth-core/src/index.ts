@@ -162,3 +162,172 @@ export type {
   GatewayTransport,
 } from './infrastructure/gateway';
 export { GatewayRequestError, isGatewayRequestError } from './infrastructure/gateway';
+
+// Failure domain
+export {
+  ERROR_SURFACE_LAYERS,
+  ERROR_CODE_KEYS,
+  isFreeTierSurface,
+  isOAuthReauthSurface,
+  isApiKeyRejectedSurface,
+  parseErrorSurface,
+  errorCardKey,
+  errorRecoveryPlan,
+  formatErrorDiagnostics,
+} from './domain/failure';
+
+export type {
+  ErrorSurfaceLayer,
+  ErrorCodeKey,
+  ErrorSurface,
+  ErrorCardKey,
+  ErrorRecoveryPlan,
+  ErrorDiagnosticsInput,
+} from './domain/failure';
+
+// Actions domain
+export {
+  ACTION_CATEGORIES,
+  ActionRegistry,
+  defaultActionRegistry,
+  BUILTIN_ACTION_DEFINITIONS,
+  KEYBIND_READONLY,
+  PROFILE_SLOT_COUNT,
+  SESSION_SLOT_COUNT,
+  initializeDefaultActions,
+} from './domain/actions';
+
+export type {
+  ActionCategory,
+  ActionDefinition,
+  ActionHandler,
+  KeybindReadonly,
+  RegisteredAction,
+  RegisterActionOptions,
+} from './domain/actions';
+
+// Keybinds domain
+export {
+  IS_MAC,
+  comboFromEvent,
+  canonicalizeCombo,
+  formatModifierToken,
+  comboTokens,
+  formatCombo,
+  isEditableTarget,
+  actionAllowedInInput,
+  findBarKeyAction,
+  formatFindMatchLabel,
+  createFindInPageController,
+} from './domain/keybinds';
+
+export type {
+  KeyInputEvent,
+  FindBarAction,
+  FindInPagePort,
+  FindInPageController,
+  FindInPageOptions,
+  FindInPageStopAction,
+  FindInPageResult,
+} from './domain/keybinds';
+
+export {
+  STATUS_STACK_NESTING_STEP_REM,
+  defaultCollapsedForKind,
+  orderStatusStackGroups,
+  computeNestingIndentRem,
+  normalizeLifecycleSnapshot,
+  createTurnUndoHistory,
+  createComposerDraftUndoStack,
+  DEFAULT_MAX_DRAFT_UNDO_DEPTH,
+  DEFAULT_TYPING_COALESCE_MS,
+  parseReferenceToken,
+  resolveReferences,
+} from './domain/chat';
+
+export type {
+  StatusGroupKind,
+  StatusStackItem,
+  StatusStackGroup,
+  CheckpointRecord,
+  CompactionNoticeState,
+  GatewayLifecycleSnapshot,
+  TurnSnapshot,
+  TurnUndoHistory,
+  ComposerDraftAttachment,
+  ComposerDraftPoint,
+  ComposerDraftUndoOptions,
+  RecordUndoPointOptions,
+  ComposerDraftUndoStack,
+  ReferenceTrigger,
+  ReferenceKind,
+  ReferenceCandidate,
+  ParsedReferenceToken,
+  ReferenceResolverPort,
+  ReferenceResolutionResult,
+} from './domain/chat';
+
+export { createMarginaliaEngine } from './domain/marginalia';
+export type {
+  MarginaliaTargetKind,
+  MarginaliaAnnotation,
+  MarginaliaSummary,
+  MarginaliaEngine,
+} from './domain/marginalia';
+
+// System prompt composition (run-scoped lineage)
+export {
+  SYSTEM_PROMPT_COMPOSITION_MAX_ENTRIES,
+  SYSTEM_PROMPT_COMPOSITION_MAX_ID_CHARS,
+  SYSTEM_PROMPT_COMPOSITION_MAX_STAGES,
+  SYSTEM_PROMPT_COMPOSITION_VERSION,
+  SYSTEM_PROMPT_LAYERS,
+  SYSTEM_PROMPT_STAGES,
+  SYSTEM_PROMPT_SCOPES,
+  SYSTEM_PROMPT_SUBMISSIONS,
+  SYSTEM_PROMPT_DISPOSITIONS,
+  SYSTEM_PROMPT_CACHE_REGIONS,
+  SYSTEM_PROMPT_CONFLICT_OUTCOMES,
+  systemPromptScopeUnit,
+  appendSystemPromptCompositionEntry,
+  appendSystemPromptCompositionStage,
+  classifyBootstrapInjectionDisposition,
+  createSystemPromptComposition,
+  isSystemPromptIdentity,
+  normalizeSessionSystemPromptComposition,
+  buildSystemPromptLineage,
+  buildSessionContextWeight,
+  buildContextBreakdown,
+  estimateTokens,
+} from './domain/system-prompt';
+export type {
+  SessionSystemPromptCacheRegion,
+  SessionSystemPromptComposition,
+  SessionSystemPromptCompositionEntry,
+  SessionSystemPromptCompositionStage,
+  SessionSystemPromptConflict,
+  SessionSystemPromptDisposition,
+  SessionSystemPromptLayer,
+  SessionSystemPromptScope,
+  SessionSystemPromptStage,
+  SessionSystemPromptSubmission,
+  SystemPromptCompositionEntryInput,
+  SystemPromptCompositionStageInput,
+  SystemPromptLineage,
+  SystemPromptLineageEntry,
+  SystemPromptLineageStage,
+  SessionContextFileOrigin,
+  SessionContextToolSource,
+  SessionContextWeight,
+  SessionContextWeightDeferredTool,
+  SessionContextWeightFile,
+  SessionContextWeightSkill,
+  SessionContextWeightTool,
+  ContextBreakdown,
+  ContextBreakdownCategory,
+  ContextBreakdownCategoryId,
+  ContextBreakdownEntry,
+  ContextBreakdownInput,
+} from './domain/system-prompt';
+
+

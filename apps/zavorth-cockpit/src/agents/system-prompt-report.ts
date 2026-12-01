@@ -4,17 +4,48 @@
  * Session metadata uses this report to account for prompt size, bootstrap file
  * injection, skills, and tool schema footprint without storing raw prompt text.
  */
+/**
+ * Imports resolve the AI package by source path on purpose.
+ *
+ * The `@zavorth/ai` alias exists only in the cockpit tsconfig paths and in the
+ * published package exports (which expose built `dist` files). The root Jest
+ * runner maps `@zavorth/*` to `<rootDir>/src/*`, and this checkout has no
+ * `@zavorth/ai` entry in `node_modules`, so the alias resolves nowhere at
+ * runtime or in tests. These two subpaths have no alias mapping at all.
+ */
 import {
   splitSystemPromptCacheBoundary,
   SYSTEM_PROMPT_CACHE_BOUNDARY,
-} from "@zavorth/ai/internal/shared";
-import { getPublishedRuntimeToolInputSchema } from "@zavorth/ai/internal/tool-schema";
+} from "../../packages/ai/src/utils/system-prompt-cache-boundary.js";
+import { getPublishedRuntimeToolInputSchema } from "../../packages/ai/src/providers/tool-schema-json-projection.js";
 import { sha256Hex } from "@zavorth/normalization-core/node-crypto";
-import type { SessionSystemPromptReport } from "../config/sessions/types.js";
+import type {
+  SessionSystemPromptCacheRegion,
+  SessionSystemPromptComposition,
+  SessionSystemPromptLayer,
+  SessionSystemPromptReport,
+  SessionSystemPromptStage,
+  SessionSystemPromptSubmission,
+} from "../config/sessions/session-system-prompt-report.js";
 import { pruneMapToMaxSize } from "../infra/map-size.js";
 import { classifyAgentToolSource } from "../plugins/tool-metadata.js";
 import { indexFirstByKey } from "../shared/dedupe-by-key.js";
 import type { BootstrapInjectionStat } from "./bootstrap-budget.types.js";
+import {
+  appendSystemPromptCompositionEntry,
+  appendSystemPromptCompositionStage,
+  type SystemPromptCompositionEntryInput,
+  classifyBootstrapInjectionDisposition,
+  createSystemPromptComposition,
+  normalizeSessionSystemPromptComposition,
+} from "./system-prompt-composition.js";
+
+export {
+  appendSystemPromptCompositionEntry,
+  appendSystemPromptCompositionStage,
+  createSystemPromptComposition,
+  normalizeSessionSystemPromptComposition,
+};
 import type { ToolSearchCatalogEntry } from "./tool-search-types.js";
 type PromptReportTool = { name: string; parameters: unknown; description?: string; label?: string };
 
@@ -173,6 +204,109 @@ function resolveRenderedSkillsPrompt(systemPrompt: string, skillsPrompt: string)
   return "";
 }
 
+export type SystemPromptReportInitialBoundary = {
+  stage: SessionSystemPromptStage;
+  cacheRegion: SessionSystemPromptCacheRegion;
+  submission?: SessionSystemPromptSubmission;
+};
+
+function resolveBootstrapLayer(stat: BootstrapInjectionStat): SessionSystemPromptLayer {
+  if (stat.origin?.kind === "personal") {
+    return "personal";
+  }
+  if (stat.origin?.kind === "other") {
+    return "other";
+  }
+  return "workspace";
+}
+
+function appendBootstrapCompositionEntries(
+  composition: SessionSystemPromptComposition,
+  stats: readonly BootstrapInjectionStat[],
+  generatedAt: number,
+): SessionSystemPromptComposition {
+  const roleIndexes = new Map<string, number>();
+  const sourceIds = stats.map((stat) => {
+    const role = resolveBootstrapLayer(stat);
+    const index = roleIndexes.get(role) ?? 0;
+    roleIndexes.set(role, index + 1);
+    return `${role}.bootstrap.${index}`;
+  });
+  const activePersonalUserIndex = stats.findIndex(
+    (stat) =>
+      stat.name.toLowerCase() === "user.md" &&
+      stat.origin?.kind === "personal" &&
+      ["injected", "truncated"].includes(classifyBootstrapInjectionDisposition(stat)),
+  );
+  const personalWinnerSourceId =
+    activePersonalUserIndex >= 0 ? sourceIds[activePersonalUserIndex] : undefined;
+  const existingSourceIds = new Set(composition.entries.map((entry) => entry.sourceId));
+  let next = composition;
+  for (const [index, stat] of stats.entries()) {
+    const sourceId = sourceIds[index]!;
+    if (existingSourceIds.has(sourceId)) {
+      continue;
+    }
+    const layer = resolveBootstrapLayer(stat);
+    const disposition = classifyBootstrapInjectionDisposition(stat);
+    const filename = stat.name.toLowerCase();
+    const active = disposition === "injected" || disposition === "truncated";
+    const conflict =
+      filename === "soul.md"
+        ? {
+            key: "agent-persona",
+            outcome: active ? ("winner" as const) : ("unknown" as const),
+            ...(active ? { winnerSourceId: sourceId } : {}),
+          }
+        : filename === "user.md"
+          ? {
+              key: "human-preferences",
+              outcome: personalWinnerSourceId
+                ? sourceId === personalWinnerSourceId
+                  ? ("winner" as const)
+                  : ("overridden" as const)
+                : active
+                  ? ("winner" as const)
+                  : ("unknown" as const),
+              ...(personalWinnerSourceId
+                ? { winnerSourceId: personalWinnerSourceId }
+                : active
+                  ? { winnerSourceId: sourceId }
+                  : {}),
+            }
+          : undefined;
+    next = appendSystemPromptCompositionEntry(next, {
+      sourceId,
+      layer,
+      stage: "bootstrap-budget",
+      cacheRegion: "stable",
+      disposition,
+      generatedAt,
+      ...(disposition === "unknown"
+        ? {}
+        : { chars: active ? stat.injectedChars : 0 }),
+      ...(conflict ? { conflict } : {}),
+    });
+  }
+  return next;
+}
+
+/**
+ * Publishes one immutable composition update on a live report.
+ *
+ * The report keeps its identity, so every holder (the running attempt, the
+ * session store, the persisted snapshot) observes the newest lineage, while
+ * the composition object itself is replaced instead of mutated: the previously
+ * published lineage stays readable and unchanged.
+ */
+export function publishSystemPromptComposition(
+  report: SessionSystemPromptReport,
+  composition: SessionSystemPromptComposition,
+): SessionSystemPromptReport {
+  report.composition = composition;
+  return report;
+}
+
 /** Builds the stored report for a rendered system prompt and its inputs. */
 export function buildSystemPromptReport(params: {
   source: SessionSystemPromptReport["source"];
@@ -192,6 +326,12 @@ export function buildSystemPromptReport(params: {
   tools: PromptReportTool[];
   catalogEntries?: readonly ToolSearchCatalogEntry[];
   currentTurn?: SessionSystemPromptReport["currentTurn"];
+  /** Previous or explicitly-created run-scoped lineage. */
+  composition?: SessionSystemPromptComposition;
+  /** Declared source facts emitted by the real renderer and extension seams. */
+  sourceEntries?: readonly SystemPromptCompositionEntryInput[];
+  /** Explicit logical-prompt boundary for the hash calculated by this builder. */
+  initialBoundary?: SystemPromptReportInitialBoundary;
 }): SessionSystemPromptReport {
   const systemPromptChars = params.systemPrompt.length;
   const projectContextChars = measureRenderedProjectContextChars(params.systemPrompt);
@@ -199,6 +339,45 @@ export function buildSystemPromptReport(params: {
   const toolsSchemaChars = toolsEntries.reduce((sum, t) => sum + (t.schemaChars ?? 0), 0);
   const skillsPrompt = resolveRenderedSkillsPrompt(params.systemPrompt, params.skillsPrompt);
   const skillsEntries = parseSkillBlocks(skillsPrompt);
+  const systemPromptHash = sha256Hex(params.systemPrompt);
+
+  const compositionProvided = params.composition !== undefined;
+  let composition = compositionProvided
+    ? normalizeSessionSystemPromptComposition(params.composition)
+    : undefined;
+  if (!compositionProvided && params.initialBoundary) {
+    composition = createSystemPromptComposition();
+  }
+  if (composition) {
+    composition = appendBootstrapCompositionEntries(
+      composition,
+      params.injectedWorkspaceFiles,
+      params.generatedAt,
+    );
+  }
+  if (composition && params.sourceEntries) {
+    const existingSourceIds = new Set(composition.entries.map((entry) => entry.sourceId));
+    for (const entry of params.sourceEntries) {
+      if (existingSourceIds.has(entry.sourceId)) {
+        continue;
+      }
+      composition = appendSystemPromptCompositionEntry(composition, entry);
+      existingSourceIds.add(entry.sourceId);
+    }
+  }
+  if (composition && params.initialBoundary) {
+    composition = appendSystemPromptCompositionStage(composition, {
+      stage: params.initialBoundary.stage,
+      cacheRegion: params.initialBoundary.cacheRegion,
+      chars: systemPromptChars,
+      hash: systemPromptHash,
+      scope: "system-prompt",
+      generatedAt: params.generatedAt,
+      ...(params.initialBoundary.submission === undefined
+        ? {}
+        : { submission: params.initialBoundary.submission }),
+    });
+  }
 
   return {
     source: params.source,
@@ -214,10 +393,11 @@ export function buildSystemPromptReport(params: {
     sandbox: params.sandbox,
     systemPrompt: {
       chars: systemPromptChars,
-      hash: sha256Hex(params.systemPrompt),
+      hash: systemPromptHash,
       projectContextChars,
       nonProjectContextChars: Math.max(0, systemPromptChars - projectContextChars),
     },
+    ...(composition ? { composition } : {}),
     ...(params.currentTurn ? { currentTurn: params.currentTurn } : {}),
     injectedWorkspaceFiles: params.injectedWorkspaceFiles,
     skills: {

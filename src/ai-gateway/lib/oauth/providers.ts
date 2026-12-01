@@ -9,52 +9,61 @@
 
 import { generatePKCE } from "./utils/pkce";
 import { PROVIDERS } from "./providers/index";
-import { createZavorthProviderAuthPlane } from "./authPlane";
+import {
+  createZavorthProviderAuthPlane,
+  type ZavorthProviderAuthDescriptor,
+  type ZavorthProviderAuthHandler,
+} from "./authPlane";
 
 const AUTH_PLANE = createZavorthProviderAuthPlane(PROVIDERS);
 
 /**
  * Get provider handler
  */
-export function getProvider(name) {
+export function getProvider(name: string): ZavorthProviderAuthHandler {
   return AUTH_PLANE.getProvider(name);
 }
 
 /**
  * Get all provider names
  */
-export function getProviderNames() {
+export function getProviderNames(): string[] {
   return AUTH_PLANE.getProviderNames();
 }
 
 /**
  * Describe a provider through the Zavorth auth plane.
  */
-export function getProviderAuthDescriptor(name) {
+export function getProviderAuthDescriptor(name: string): ZavorthProviderAuthDescriptor {
   return AUTH_PLANE.describeProvider(name);
 }
 
 /**
  * Describe every registered provider through the Zavorth auth plane.
  */
-export function getProviderAuthDescriptors() {
+export function getProviderAuthDescriptors(): ZavorthProviderAuthDescriptor[] {
   return AUTH_PLANE.describeAllProviders();
 }
 
 /**
  * Generate auth data for a provider
  */
-export function generateAuthData(providerName, redirectUri) {
+export function generateAuthData(providerName: string, redirectUri: string | null) {
   const provider = getProvider(providerName);
   const { codeVerifier, codeChallenge, state } = generatePKCE();
 
-  let authUrl;
+  let authUrl: string | null;
   if (provider.flowType === "device_code") {
     authUrl = null;
-  } else if (provider.flowType === "authorization_code_pkce") {
-    authUrl = provider.buildAuthUrl(provider.config, redirectUri, state, codeChallenge);
   } else {
-    authUrl = provider.buildAuthUrl(provider.config, redirectUri, state);
+    const buildAuthUrl = provider.buildAuthUrl;
+    if (!buildAuthUrl) {
+      throw new TypeError(`Provider ${providerName} does not implement buildAuthUrl.`);
+    }
+    const browserRedirectUri = redirectUri ?? "";
+    authUrl = provider.flowType === "authorization_code_pkce"
+      ? buildAuthUrl(provider.config, browserRedirectUri, state, codeChallenge)
+      : buildAuthUrl(provider.config, browserRedirectUri, state);
   }
 
   return {
@@ -76,12 +85,15 @@ export async function exchangeTokens(
   providerName: string,
   code: string,
   redirectUri: string,
-  codeVerifier: string,
+  codeVerifier?: string | null,
   state?: string | null
 ) {
   const provider = getProvider(providerName);
-
-  const tokens = await provider.exchangeToken(
+  const exchangeToken = provider.exchangeToken;
+  if (!exchangeToken) {
+    throw new TypeError(`Provider ${providerName} does not implement exchangeToken.`);
+  }
+  const tokens = await exchangeToken(
     provider.config,
     code,
     redirectUri,
@@ -89,7 +101,7 @@ export async function exchangeTokens(
     state
   );
 
-  let extra = null;
+  let extra: Record<string, unknown> | null = null;
   if (provider.postExchange) {
     extra = await provider.postExchange(tokens);
   }
@@ -105,7 +117,11 @@ export async function requestDeviceCode(providerName: string, codeChallenge?: st
   if (provider.flowType !== "device_code") {
     throw new Error(`Provider ${providerName} does not support device code flow`);
   }
-  return await provider.requestDeviceCode(provider.config, codeChallenge);
+  const requestDeviceCode = provider.requestDeviceCode;
+  if (!requestDeviceCode) {
+    throw new TypeError(`Provider ${providerName} does not implement requestDeviceCode.`);
+  }
+  return await requestDeviceCode(provider.config, codeChallenge);
 }
 
 /**
@@ -126,11 +142,15 @@ export async function pollForToken(
     throw new Error(`Provider ${providerName} does not support device code flow`);
   }
 
-  const result = await provider.pollToken(provider.config, deviceCode, codeVerifier, extraData);
+  const pollToken = provider.pollToken;
+  if (!pollToken) {
+    throw new TypeError(`Provider ${providerName} does not implement pollToken.`);
+  }
+  const result = await pollToken(provider.config, deviceCode, codeVerifier, extraData);
 
   if (result.ok) {
     if (result.data.access_token) {
-      let extra = null;
+      let extra: Record<string, unknown> | null = null;
       if (provider.postExchange) {
         extra = await provider.postExchange(result.data);
       }

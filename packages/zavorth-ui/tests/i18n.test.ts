@@ -158,6 +158,48 @@ describe('catalogue completeness', () => {
     expect(drifted).toEqual([]);
   });
 
+  it('does not ship artificial locale markers as translations', () => {
+    const marked: string[] = [];
+    for (const locale of ZAVORTH_LOCALES) {
+      const dictionary = DICTIONARIES[locale];
+      for (const key of catalogueKeys) {
+        const value = dictionary[key];
+        if (value !== undefined && /^\[[^\]]+\]\s+/.test(value)) marked.push(`${locale}: ${key}`);
+      }
+    }
+    expect(marked.slice(0, 20), `${marked.length} artificial locale markers found`).toEqual([]);
+  });
+
+  it('does not disguise copied prose with a repeated locale prefix', () => {
+    const marked: string[] = [];
+    for (const locale of ZAVORTH_LOCALES) {
+      const prefixes = new Map<string, string[]>();
+      for (const key of catalogueKeys) {
+        const value = DICTIONARIES[locale][key];
+        const prefix = value?.match(/^(.{1,40}?) \u00b7 /u)?.[1];
+        if (!prefix) continue;
+        prefixes.set(prefix, [...(prefixes.get(prefix) ?? []), key]);
+      }
+      for (const [prefix, keys] of prefixes) {
+        if (keys.length >= 10) marked.push(`${locale}: ${prefix} (${keys.length} values)`);
+      }
+    }
+    expect(marked).toEqual([]);
+  });
+
+  it('keeps technical credential identifiers stable in every locale', () => {
+    for (const locale of ZAVORTH_LOCALES) {
+      expect(DICTIONARIES[locale]['vault.keyPlaceholder'], locale).toBe('OPENAI_API_KEY');
+      expect(DICTIONARIES[locale]['settings.env.namePlaceholder'], locale).toBe('ENV_NAME');
+    }
+  });
+
+  it('keeps the product version format stable in every locale', () => {
+    for (const locale of ZAVORTH_LOCALES) {
+      expect(DICTIONARIES[locale]['settings.version'], locale).toBe('Zavorth Desktop {version}');
+    }
+  });
+
   it('keeps the product name in every locale', () => {
     for (const locale of ZAVORTH_LOCALES) {
       expect(DICTIONARIES[locale]['settings.about.title'], locale).toContain('Zavorth');

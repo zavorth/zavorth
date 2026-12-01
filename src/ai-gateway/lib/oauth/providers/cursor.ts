@@ -1,4 +1,11 @@
 import { CURSOR_CONFIG } from "../constants/oauth";
+import type { ZavorthProviderAuthHandler } from "../authPlane";
+
+interface CursorTokenResponse extends Record<string, unknown> {
+  accessToken?: string;
+  expiresIn?: number;
+  machineId?: string;
+}
 
 export const cursor = {
   config: CURSOR_CONFIG,
@@ -12,4 +19,4 @@ export const cursor = {
       authMethod: "imported",
     },
   }),
-};
+} satisfies ZavorthProviderAuthHandler<typeof CURSOR_CONFIG, CursorTokenResponse>;

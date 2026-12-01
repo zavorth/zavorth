@@ -1,0 +1,179 @@
+@keyframes zvOnboardingStageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes zvOnboardingFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes zvOnboardingBubbleEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes zvOnboardingModalIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.zv-onboarding-stage-enter {
+  animation: zvOnboardingStageEnter 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.zv-onboarding-float,
+.zv-mascot-float {
+  animation: zvOnboardingFloat 3.6s ease-in-out infinite;
+}
+
+.zv-onboarding-bubble-enter {
+  animation: zvOnboardingBubbleEnter 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.zv-onboarding-modal-in {
+  animation: zvOnboardingModalIn 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.zv-onboarding-transition {
+  transition:
+    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.zv-onboarding-surface {
+  background-color: var(--zv-alias-surface-raised);
+  border: 1px solid color-mix(in srgb, var(--zv-alias-text-primary) 7%, transparent);
+  box-shadow: 0 2px 12px -2px color-mix(in srgb, var(--zv-alias-text-primary) 5%, transparent);
+}
+
+.zv-onboarding-surface-subtle {
+  background-color: color-mix(in srgb, var(--zv-alias-surface-raised) 84%, transparent);
+  border: 1px solid color-mix(in srgb, var(--zv-alias-text-primary) 6%, transparent);
+}
+
+.zv-onboarding-card-option {
+  background-color: var(--zv-alias-surface-raised);
+  border: 1px solid color-mix(in srgb, var(--zv-alias-text-primary) 7%, transparent);
+  box-shadow: 0 1px 4px color-mix(in srgb, var(--zv-alias-text-primary) 3%, transparent);
+}
+
+.zv-onboarding-card-option:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--zv-alias-text-primary) 14%, transparent);
+  transform: translateY(-1px);
+}
+
+.zv-onboarding-card-option[aria-pressed='true'] {
+  background-color: var(--zv-alias-surface-raised);
+  border-color: color-mix(in srgb, var(--zv-alias-text-primary) 26%, transparent);
+  box-shadow: 0 2px 12px -2px color-mix(in srgb, var(--zv-alias-text-primary) 8%, transparent);
+}
+
+.zv-onboarding-primary-btn {
+  background-color: var(--zv-alias-text-primary);
+  color: var(--zv-alias-surface-canvas);
+  box-shadow: var(--zv-alias-shadow-sm);
+}
+
+.zv-onboarding-primary-btn:hover:not(:disabled) {
+  opacity: 0.88;
+}
+
+.zv-onboarding-divider > * + * {
+  border-top: 1px solid color-mix(in srgb, var(--zv-alias-text-primary) 6%, transparent);
+}
+
+.zv-onboarding-header-border {
+  border-bottom: 1px solid color-mix(in srgb, var(--zv-alias-text-primary) 6%, transparent);
+}
+
+.zv-onboarding-section-top {
+  border-top: 1px solid color-mix(in srgb, var(--zv-alias-text-primary) 6%, transparent);
+}
+
+.zv-onboarding-progress-track {
+  background-color: color-mix(in srgb, var(--zv-alias-text-primary) 8%, transparent);
+}
+
+.zv-onboarding-progress-fill {
+  height: 100%;
+  border-radius: 9999px;
+  background-color: var(--zv-alias-text-primary);
+  transition: width 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.zv-onboarding-pill-dot-active {
+  background-color: var(--zv-alias-text-primary);
+}
+
+.zv-onboarding-pill-dot-done {
+  background-color: color-mix(in srgb, var(--zv-alias-text-primary) 40%, transparent);
+}
+
+.zv-progress-step-1 {
+  width: 14.285%;
+}
+.zv-progress-step-2 {
+  width: 28.571%;
+}
+.zv-progress-step-3 {
+  width: 42.857%;
+}
+.zv-progress-step-4 {
+  width: 57.142%;
+}
+.zv-progress-step-5 {
+  width: 71.428%;
+}
+.zv-progress-step-6 {
+  width: 85.714%;
+}
+.zv-progress-step-7 {
+  width: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zv-onboarding-stage-enter,
+  .zv-onboarding-float,
+  .zv-mascot-float,
+  .zv-onboarding-bubble-enter,
+  .zv-onboarding-modal-in {
+    animation: none;
+  }
+
+  .zv-onboarding-transition,
+  .zv-onboarding-progress-fill {
+    transition: none;
+  }
+
+  .zv-onboarding-card-option:hover:not(:disabled) {
+    transform: none;
+  }
+}

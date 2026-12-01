@@ -1,11 +1,11 @@
 import React from 'react';
-import { useTranslator } from '@zavorth/ui';
+import { useTranslator, type MessageKey } from '@zavorth/ui';
 import { IconCheck, IconShieldLock } from '@tabler/icons-react';
 
 export interface PermissionMode {
   readonly id: string;
-  readonly title: string;
-  readonly description: string;
+  readonly titleKey: MessageKey;
+  readonly descriptionKey: MessageKey;
   readonly isRecommended?: boolean;
 }
 
@@ -26,29 +26,29 @@ export interface PermissionPopoverProps {
 export const ZAVORTH_PERMISSION_MODES: readonly PermissionMode[] = [
   {
     id: 'Workspace Auto',
-    title: 'Workspace Auto',
-    description: 'Edits files and executes terminal commands inside workspace automatically.',
+    titleKey: 'statusbar.approvalMode.workspaceAuto',
+    descriptionKey: 'composer.permission.mode.workspaceAuto.description',
     isRecommended: true,
   },
   {
     id: 'Guarded',
-    title: 'Guarded',
-    description: 'Requires your approval before modifying files or executing shell commands.',
+    titleKey: 'composer.permission.mode.guarded.title',
+    descriptionKey: 'composer.permission.mode.guarded.description',
   },
   {
     id: 'Read-only',
-    title: 'Read-only',
-    description: 'Strict inspection mode. Blocks all file changes and terminal execution.',
+    titleKey: 'composer.permission.mode.readOnly.title',
+    descriptionKey: 'composer.permission.mode.readOnly.description',
   },
   {
     id: 'Plan Mode',
-    title: 'Plan Mode',
-    description: 'Explores codebase and formulates a plan before proposing any edits.',
+    titleKey: 'composer.permission.mode.plan.title',
+    descriptionKey: 'composer.permission.mode.plan.description',
   },
   {
     id: 'Full Access',
-    title: 'Full Access',
-    description: 'Unrestricted execution on host environment with full network capability.',
+    titleKey: 'composer.permission.mode.fullAccess.title',
+    descriptionKey: 'composer.permission.mode.fullAccess.description',
   },
 ];
 
@@ -96,7 +96,9 @@ export const PermissionPopover: React.FC<PermissionPopoverProps> = ({
             >
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <span className="font-medium text-[12.5px] text-zv-primary">{mode.title}</span>
+                  <span className="font-medium text-[12.5px] text-zv-primary">
+                    {t(mode.titleKey)}
+                  </span>
                   {mode.isRecommended && (
                     <span className="text-[9.5px] font-medium px-1.5 py-0.5 rounded bg-zv-raised text-zv-secondary border border-zv-line-strong">
                       {t('composer.permission.recommended')}</span>
@@ -105,7 +107,7 @@ export const PermissionPopover: React.FC<PermissionPopoverProps> = ({
                 {isSelected && <IconCheck size={14} className="text-zv-accent shrink-0" />}
               </div>
               <p className="text-[11px] text-zv-muted leading-tight font-normal">
-                {mode.description}
+                {t(mode.descriptionKey)}
               </p>
             </button>
           );

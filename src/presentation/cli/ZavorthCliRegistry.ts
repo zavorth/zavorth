@@ -1,3 +1,4 @@
+import { PROVIDER_LABELS } from '../../domain/providers/catalog/ProviderIdentifiers.js';
 import { LoopEngineeringService } from '../../domain/execution/application/LoopEngineeringService.js';
 import { loadObservabilityYaml, resolveDebugEnabled } from '../../shared/config/observabilityGate.js';
 import { globalSpinner } from './presentation/TerminalSpinner.js';
@@ -1038,11 +1039,11 @@ function formatDailyUseCliProjection(
       title: 'Provider Mesh',
       summary: 'Honest model/provider readiness. Catalog entries are not treated as live until credentials and probes pass.',
       rows: [
-        ['OpenAI', 'missing_auth', 'Add a SecretRef/API key, then run provider test.'],
-        ['Anthropic', 'missing_auth', 'Add a SecretRef/API key, then run provider test.'],
-        ['Gemini', 'needs_probe', 'Credential may exist; run a live probe before marking ready.'],
-        ['OpenRouter', 'missing_auth', 'Add key and choose a routed model.'],
-        ['Ollama', 'missing_base_url', 'Start local Ollama and set the base URL.'],
+        [PROVIDER_LABELS.openai, 'missing_auth', 'Add a SecretRef/API key, then run provider test.'],
+        [PROVIDER_LABELS.anthropic, 'missing_auth', 'Add a SecretRef/API key, then run provider test.'],
+        [PROVIDER_LABELS.gemini, 'needs_probe', 'Credential may exist; run a live probe before marking ready.'],
+        [PROVIDER_LABELS.openrouter, 'missing_auth', 'Add key and choose a routed model.'],
+        [PROVIDER_LABELS.ollama, 'missing_base_url', 'Start local Ollama and set the base URL.'],
         ['OpenAI-compatible', 'missing_base_url', 'Set base URL and API key/SecretRef if required.'],
       ],
       notes: [
@@ -1054,11 +1055,11 @@ function formatDailyUseCliProjection(
       title: 'Provider Mesh',
       summary: 'Honest model/provider readiness. Catalog entries are not treated as live until credentials and probes pass.',
       rows: [
-        ['OpenAI', 'missing_auth', 'Add a SecretRef/API key, then run provider test.'],
-        ['Anthropic', 'missing_auth', 'Add a SecretRef/API key, then run provider test.'],
-        ['Gemini', 'needs_probe', 'Credential may exist; run a live probe before marking ready.'],
-        ['OpenRouter', 'missing_auth', 'Add key and choose a routed model.'],
-        ['Ollama', 'missing_base_url', 'Start local Ollama and set the base URL.'],
+        [PROVIDER_LABELS.openai, 'missing_auth', 'Add a SecretRef/API key, then run provider test.'],
+        [PROVIDER_LABELS.anthropic, 'missing_auth', 'Add a SecretRef/API key, then run provider test.'],
+        [PROVIDER_LABELS.gemini, 'needs_probe', 'Credential may exist; run a live probe before marking ready.'],
+        [PROVIDER_LABELS.openrouter, 'missing_auth', 'Add key and choose a routed model.'],
+        [PROVIDER_LABELS.ollama, 'missing_base_url', 'Start local Ollama and set the base URL.'],
         ['OpenAI-compatible', 'missing_base_url', 'Set base URL and API key/SecretRef if required.'],
       ],
       notes: ['Use: zavorth providers test <provider>'],

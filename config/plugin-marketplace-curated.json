@@ -871,6 +871,58 @@
     "permissions": ["network.external", "secret.read"]
   },
   {
+    "id": "google-meet",
+    "name": "Google Meet",
+    "summary": "Canonical Google Meet browser sessions, captions, setup, and lifecycle.",
+    "moduleKind": "voice",
+    "source": "bundled://google-meet",
+    "signed": true,
+    "tier": "first-party",
+    "curated": true,
+    "tags": ["meeting", "google", "meet", "captions", "voice"],
+    "version": "1.0.0",
+    "permissions": ["network.external", "filesystem.write", "process.spawn", "provider.call", "secret.read"]
+  },
+  {
+    "id": "zoom-meetings",
+    "name": "Zoom Meetings",
+    "summary": "Canonical Zoom browser sessions, captions, setup, and lifecycle.",
+    "moduleKind": "voice",
+    "source": "bundled://zoom-meetings",
+    "signed": true,
+    "tier": "first-party",
+    "curated": true,
+    "tags": ["meeting", "zoom", "captions", "voice"],
+    "version": "1.0.0",
+    "permissions": ["network.external", "filesystem.write", "process.spawn", "provider.call", "secret.read"]
+  },
+  {
+    "id": "teams-meetings",
+    "name": "Microsoft Teams Meetings",
+    "summary": "Canonical Teams browser sessions, captions, setup, and lifecycle.",
+    "moduleKind": "voice",
+    "source": "bundled://teams-meetings",
+    "signed": true,
+    "tier": "first-party",
+    "curated": true,
+    "tags": ["meeting", "microsoft", "teams", "captions", "voice"],
+    "version": "1.0.0",
+    "permissions": ["network.external", "filesystem.write", "process.spawn", "provider.call", "secret.read"]
+  },
+  {
+    "id": "slack-huddles",
+    "name": "Slack Huddles",
+    "summary": "Canonical Slack Huddle browser sessions, captions, setup, and lifecycle.",
+    "moduleKind": "voice",
+    "source": "bundled://slack-huddles",
+    "signed": true,
+    "tier": "first-party",
+    "curated": true,
+    "tags": ["meeting", "slack", "huddles", "captions", "voice"],
+    "version": "1.0.0",
+    "permissions": ["network.external", "filesystem.write", "process.spawn", "provider.call", "secret.read"]
+  },
+  {
     "id": "demo-showcase",
     "name": "Demo Showcase",
     "summary": "Surface-parity demo exercising specialized register_* APIs.",
