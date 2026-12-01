@@ -1,6 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import { config } from '../../shared/config/index.js';
+import { config, envString } from '../../shared/config/index.js';
 import { logger } from '../../ai-gateway/shared/utils/logger.js';
 import {
 PUBLIC_ADOPTION_CLAIMS,
@@ -361,7 +361,7 @@ export class PublicAdoptionReadinessService {
 }
 
 function resolveDefaultWebsiteRoot(projectRoot: string): string {
-  const override = String(process.env.ZAVORTH_WEBSITE_REPO_ROOT || '').trim();
+  const override = envString('ZAVORTH_WEBSITE_REPO_ROOT').trim();
   if (override) {
     return path.resolve(override);
   }

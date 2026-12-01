@@ -126,19 +126,19 @@ export const PrismWidgetCard: React.FC<PrismWidgetCardProps> = ({
     if (!widgets[widget.id]) {
       upsertDesktopWidget({ ...spec, id: widget.id });
     }
-    if (widget.kind === 'expanded') {
+    if (widget.size === 'expanded') {
       const targetFile =
         typeof widget.state?.filePath === 'string' && widget.state.filePath
           ? widget.state.filePath
           : `${widget.id}.prism.json`;
       openInStudio({
         filePath: targetFile,
-        action: 'preview',
+        action: 'read',
       });
       return;
     }
     openWidgetInRail(widget.id);
-  }, [widgets, spec, widget.id, widget.kind, widget.state]);
+  }, [widgets, spec, widget.id, widget.size, widget.state]);
 
   const handleOpenInStudio = useCallback(() => {
     const targetFile =
@@ -147,7 +147,7 @@ export const PrismWidgetCard: React.FC<PrismWidgetCardProps> = ({
         : `${widget.id}.prism.json`;
     openInStudio({
       filePath: targetFile,
-      action: 'preview',
+      action: 'read',
     });
     setIsMenuOpen(false);
   }, [widget.id, widget.state]);

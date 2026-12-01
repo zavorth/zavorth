@@ -184,6 +184,10 @@ export class GatewayClientImpl implements GatewayClient {
     return this.#transport.onServerRequest(method, handler);
   }
 
+  async notify(method: string, params: unknown): Promise<void> {
+    return this.#transport.notify(method, params);
+  }
+
   // ============================================================================
   // Session Methods
   // ============================================================================

@@ -1419,8 +1419,8 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                                     setActiveEditingQuoteId(q.id);
                                   }}
                                   data-testid={`composer-annotation-edit-${idx + 1}`}
-                                  title={t('action.edit')}
-                                  aria-label={t('action.edit')}
+                                  title={t('bots.chat.edit')}
+                                  aria-label={t('bots.chat.edit')}
                                   className="p-1 rounded-md text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
                                 >
                                   <IconPencil size={12} />
@@ -1429,8 +1429,8 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                                   type="button"
                                   onClick={() => removeComposerQuote(q.id)}
                                   data-testid={`composer-annotation-delete-${idx + 1}`}
-                                  title={t('action.delete')}
-                                  aria-label={t('action.delete')}
+                                  title={t('marketplace.action.delete')}
+                                  aria-label={t('marketplace.action.delete')}
                                   className="p-1 rounded-md text-zv-muted hover:text-zv-danger hover:bg-zv-hover transition-colors cursor-pointer"
                                 >
                                   <IconTrash size={12} />

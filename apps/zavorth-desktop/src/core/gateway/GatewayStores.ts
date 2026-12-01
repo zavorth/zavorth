@@ -663,7 +663,7 @@ export interface ChatMessage {
   readonly deliveryStatus?: MessageDeliveryStatus;
   readonly retryPrompt?: string;
   readonly author?: string;
-  readonly toolCalls?: readonly unknown[];
+  readonly toolCalls?: readonly ToolCallExecution[];
   readonly thoughts?: string;
   readonly interim?: boolean;
   readonly attachments?: readonly ChatAttachment[];
@@ -673,6 +673,14 @@ export interface ChatMessage {
 export const chatMessagesStore = atom<readonly ChatMessage[]>([]);
 export const chatSessionIdStore = atom<string | null>(null);
 export const chatStreamingStore = atom<boolean>(false);
+
+export interface SessionUsageTelemetrySnapshot {
+  readonly totalTokens: number;
+  readonly cacheHitRate?: number | null;
+  readonly tokensPerSecond?: number | null;
+}
+
+export const sessionUsageTelemetryStore = atom<SessionUsageTelemetrySnapshot | null>(null);
 export const activeGroupMembersStore = atom<readonly string[] | null>(null);
 export const activeGroupIdStore = atom<string | null>(null);
 
@@ -1927,4 +1935,17 @@ export function setupConnectionStatusHandlers(): () => void {
     unsubReady();
     unsubServerRequests();
   };
+}
+
+export async function loadOlderGatewayMessages(target: { readonly id: string }): Promise<void> {
+  await loadRoomHistory(target.id);
+}
+
+export async function reloadGatewayBoundStoresForProfileSwitch(): Promise<void> {
+  await Promise.allSettled([
+    loadBotsFromGateway(),
+    loadSessionsFromGateway(),
+    loadGroupsFromGateway(),
+    loadApprovalsFromGateway(),
+  ]);
 }

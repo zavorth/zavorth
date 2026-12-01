@@ -446,6 +446,14 @@ export function SettingsView({
       event.preventDefault();
       event.stopPropagation();
       setSearchQuery('');
+      return;
+    }
+    if (event.key === 'Enter') {
+      const firstMatchId = primaryTabs[0]?.id ?? visibleExtraTabs[0]?.id ?? aboutTabs[0]?.id;
+      if (firstMatchId) {
+        event.preventDefault();
+        handleRailTabClick(firstMatchId);
+      }
     }
   };
 
@@ -559,7 +567,7 @@ export function SettingsView({
           ))}
 
           {isSearching && !hasVisibleTabs ? (
-            <li className="zv-settings__empty" role="status">
+            <li className="zv-settings__empty" role="status" data-testid="settings-empty-search">
               {tr('settings.search.emptyTabs', 'No matching sections')}
             </li>
           ) : null}

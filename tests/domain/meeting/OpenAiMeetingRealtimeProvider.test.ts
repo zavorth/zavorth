@@ -1,7 +1,7 @@
 import type { AddressInfo } from 'node:net';
 import { describe, expect, it } from '@jest/globals';
 import WebSocket, { WebSocketServer } from 'ws';
-import { OpenAiMeetingRealtimeProvider } from '../../../src/domain/meeting/OpenAiMeetingRealtimeProvider.js';
+import { OpenAiMeetingRealtimeProvider } from '../../../src/adapters/providers/openai/OpenAiMeetingRealtimeProvider.js';
 import type {
   MeetingRealtimeProviderEvents,
   MeetingRealtimeTranscript,

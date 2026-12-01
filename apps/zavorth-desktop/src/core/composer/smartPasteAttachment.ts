@@ -151,8 +151,8 @@ export async function buildSmartPasteAttachment(params: {
         filePath: candidatePath,
         content: rawText,
       });
-      if (writeResult.ok) {
-        savedFilePath = candidatePath;
+      if (writeResult.path) {
+        savedFilePath = writeResult.path;
       }
     } catch (error: unknown) {
       console.warn('[SmartPaste] Workspace attachment write failed:', candidatePath, error);

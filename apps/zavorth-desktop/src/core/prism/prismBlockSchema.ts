@@ -514,14 +514,15 @@ export function evaluatePrismFormula(
 ): number | null {
   const tokens = tokenizeFormula(expression);
   if (!tokens || tokens.length === 0) return null;
+  const tokenList = tokens;
 
   let pos = 0;
 
   function parseExpression(): number | null {
     let left = parseTerm();
     if (left === null) return null;
-    while (pos < tokens.length) {
-      const tok = tokens[pos];
+    while (pos < tokenList.length) {
+      const tok = tokenList[pos];
       if (tok.kind === 'op' && (tok.op === '+' || tok.op === '-')) {
         pos += 1;
         const right = parseTerm();
@@ -537,8 +538,8 @@ export function evaluatePrismFormula(
   function parseTerm(): number | null {
     let left = parseUnary();
     if (left === null) return null;
-    while (pos < tokens.length) {
-      const tok = tokens[pos];
+    while (pos < tokenList.length) {
+      const tok = tokenList[pos];
       if (tok.kind === 'op' && (tok.op === '*' || tok.op === '/')) {
         pos += 1;
         const right = parseUnary();
@@ -557,7 +558,7 @@ export function evaluatePrismFormula(
   }
 
   function parseUnary(): number | null {
-    const tok = tokens[pos];
+    const tok = tokenList[pos];
     if (tok && tok.kind === 'op' && tok.op === '-') {
       pos += 1;
       const val = parseUnary();
@@ -567,7 +568,7 @@ export function evaluatePrismFormula(
   }
 
   function parsePrimary(): number | null {
-    const tok = tokens[pos];
+    const tok = tokenList[pos];
     if (!tok) return null;
     if (tok.kind === 'num') {
       pos += 1;
@@ -582,7 +583,7 @@ export function evaluatePrismFormula(
     if (tok.kind === 'op' && tok.op === '(') {
       pos += 1;
       const inner = parseExpression();
-      const close = tokens[pos];
+      const close = tokenList[pos];
       if (inner === null || !close || close.kind !== 'op' || close.op !== ')') {
         return null;
       }

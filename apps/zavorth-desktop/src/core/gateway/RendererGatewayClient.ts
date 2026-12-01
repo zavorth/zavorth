@@ -393,6 +393,10 @@ export function getRendererGatewayClient(): GatewayClient | null {
   return rendererGatewayClient;
 }
 
+export function setRendererGatewayClient(client: GatewayClient | null): void {
+  rendererGatewayClient = client;
+}
+
 export async function initializeRendererGatewayClient(config?: Partial<TransportConfig>): Promise<GatewayClient> {
   if (rendererGatewayClient) {
     return rendererGatewayClient;

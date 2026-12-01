@@ -147,7 +147,7 @@ export const StudioMarkdownViewer: React.FC<StudioMarkdownViewerProps> = ({
               <RichMessageBody
                 content={content}
                 onOpenUrl={(url) => openUrlInEmbeddedBrowser(url)}
-                onOpenMedia={(item) => openMediaLightbox(item)}
+                onOpenLightbox={(item) => openMediaLightbox(item)}
               />
             </div>
           </div>

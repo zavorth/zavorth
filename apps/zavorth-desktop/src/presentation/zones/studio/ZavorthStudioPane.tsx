@@ -345,7 +345,7 @@ export const ZavorthStudioPane: React.FC = () => {
       >
         <IconCode size={24} className="text-zv-muted/60" />
         <div className="text-center space-y-1 max-w-xs">
-          <p className="text-[13px] font-medium text-zv-primary">Zavorth Studio</p>
+          <p className="text-[13px] font-medium text-zv-primary">{t('studio.export.title')}</p>
           <p className="text-[11.5px] text-zv-muted">
             Click any file in the chat or workspace explorer to open and inspect it here.
           </p>
@@ -475,7 +475,7 @@ export const ZavorthStudioPane: React.FC = () => {
                     : 'text-zv-muted hover:text-zv-primary'
                 }`}
               >
-                PDF
+                {t('onboarding.steps.provider.capPdf')}
               </button>
             )}
 

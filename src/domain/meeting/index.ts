@@ -8,7 +8,7 @@ export * from './MeetingParticipationContract.js';
 export * from './MeetingProviderCatalog.js';
 export * from './MeetingRealtimeProviderContract.js';
 export * from './MeetingRuntimeContract.js';
-export * from './OpenAiMeetingRealtimeProvider.js';
+export * from '../../adapters/providers/openai/OpenAiMeetingRealtimeProvider.js';
 export * from './MeetingSetupContract.js';
 export * from './PluginMeetingAdapterHost.js';
 export * from './PluginOsMeetingAdapter.js';

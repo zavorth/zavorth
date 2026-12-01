@@ -253,10 +253,8 @@ export function openFileInSidePanel(filePath: string): boolean {
   void desktopBridge
     .readWorkspaceFile({ filePath: cleanPath })
     .then((result) => {
-      if (result.ok && typeof result.content === 'string') {
+      if (typeof result.content === 'string') {
         openFileInStudio(cleanPath, result.content, undefined, undefined, undefined, result.content);
-      } else if (!result.ok && result.error) {
-        console.warn('[SurfaceNavigation] Failed to read workspace file:', cleanPath, result.error);
       }
     })
     .catch((error: unknown) => {

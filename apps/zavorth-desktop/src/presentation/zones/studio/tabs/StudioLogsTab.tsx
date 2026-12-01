@@ -7,6 +7,7 @@ import {
   IconTrash,
   IconFilter,
 } from '@tabler/icons-react';
+import { useTranslator } from '@zavorth/ui';
 import type { StudioLogEntry } from '../../../../core/studio/StudioContracts';
 
 export interface StudioLogsTabProps {
@@ -26,6 +27,7 @@ export const StudioLogsTab: React.FC<StudioLogsTabProps> = ({
   onSearchChange,
   onClearLogs,
 }) => {
+  const t = useTranslator();
   const [copied, setCopied] = useState<boolean>(false);
 
   const filteredLogs = logs.filter((log) => {
@@ -138,7 +140,7 @@ export const StudioLogsTab: React.FC<StudioLogsTabProps> = ({
             title="Clear all logs"
           >
             <IconTrash size={13} />
-            <span>Clear</span>
+            <span>{t('onboarding.shell.clearSearchLabel')}</span>
           </button>
         </div>
       </div>

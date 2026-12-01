@@ -34,7 +34,7 @@ describe('the icon registry is closed', () => {
 describe('file type description', () => {
   it('recognises a TypeScript source', () => {
     expect(describeFileType('service.ts')).toEqual({
-      icon: 'editor.file-code',
+      icon: 'editor.lang-ts',
       tone: 'accent',
       kind: 'TypeScript source',
     });

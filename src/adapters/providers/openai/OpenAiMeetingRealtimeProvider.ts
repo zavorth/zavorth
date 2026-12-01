@@ -1,11 +1,12 @@
 import WebSocket, { type RawData } from 'ws';
 import { z } from 'zod';
+import { getEnv } from '../../../shared/config/env.js';
 import type {
   MeetingRealtimeProvider,
   MeetingRealtimeProviderSession,
-} from './MeetingRealtimeProviderContract.js';
-import type { MeetingParticipationReadiness } from './MeetingParticipationContract.js';
-import { configuredMeetingProviderReadiness } from './MeetingProviderReadiness.js';
+} from '../../../domain/meeting/MeetingRealtimeProviderContract.js';
+import type { MeetingParticipationReadiness } from '../../../domain/meeting/MeetingParticipationContract.js';
+import { configuredMeetingProviderReadiness } from '../../../domain/meeting/MeetingProviderReadiness.js';
 
 const DEFAULT_MODEL = 'gpt-realtime';
 const AGENT_CONSULT_TOOL = 'zavorth_agent_consult';
@@ -35,6 +36,8 @@ export type MeetingRealtimeWebSocketFactory = (
 
 export class OpenAiMeetingRealtimeProvider implements MeetingRealtimeProvider {
   readonly id = 'openai';
+  readonly credentialHint =
+    'Configure OPENAI_API_KEY or an explicit provider apiKey. Credentials are never included in Meeting status or transcripts.';
 
   constructor(
     private readonly options: {
@@ -343,8 +346,9 @@ export class OpenAiMeetingRealtimeProvider implements MeetingRealtimeProvider {
 
   private apiKey(config: Readonly<Record<string, unknown>>): string | undefined {
     if (typeof config.apiKey === 'string' && config.apiKey.trim()) return config.apiKey.trim();
-    const environment = this.options.environment || process.env;
-    const configured = environment.OPENAI_API_KEY;
+    const configured = this.options.environment
+      ? this.options.environment.OPENAI_API_KEY
+      : getEnv().OPENAI_API_KEY;
     return typeof configured === 'string' && configured.trim() ? configured.trim() : undefined;
   }
 }

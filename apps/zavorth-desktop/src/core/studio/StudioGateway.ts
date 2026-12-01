@@ -36,7 +36,7 @@ export const openInStudio = (req: StudioNavigationRequest): void => {
     void getWorkspaceGatewayPort()
       .readWorkspaceFile(req.filePath)
       .then((res) => {
-        if (res.ok && typeof res.content === 'string') {
+        if (typeof res.content === 'string') {
           openFileInStudio(req.filePath, res.content, req.language, targetMode, undefined, res.content);
         }
       })

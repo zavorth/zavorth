@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useTranslator } from '@zavorth/ui';
+import { useTranslator, type MarketplaceItem } from '@zavorth/ui';
 import { IconPlug, IconSettings, IconPlus } from '@tabler/icons-react';
 import { desktopMarketplaceOperations } from '../../../core/marketplace/MarketplaceBus';
 
@@ -9,6 +9,7 @@ export interface ConnectorItem {
   readonly status: 'connected' | 'needs-auth' | 'connecting' | 'failed' | 'disabled';
   readonly detail?: string;
   readonly enabledInSession: boolean;
+  readonly item: MarketplaceItem;
 }
 
 export interface ConnectorsPopoverProps {
@@ -31,6 +32,7 @@ export const ConnectorsPopover: React.FC<ConnectorsPopoverProps> = ({ onClose, o
           status: plugin.installed ? 'connected' : 'disabled',
           detail: plugin.description,
           enabledInSession: Boolean(plugin.installed),
+          item: plugin,
         })),
       );
     });
@@ -50,7 +52,7 @@ export const ConnectorsPopover: React.FC<ConnectorsPopoverProps> = ({ onClose, o
           : c,
       ),
     );
-    void desktopMarketplaceOperations.togglePlugin(id, nextEnabled).catch((err: unknown) => {
+    void desktopMarketplaceOperations.togglePluginInstall(target.item, nextEnabled).catch((err: unknown) => {
       console.warn('[ConnectorsPopover] Failed to toggle plugin:', id, err);
     });
   };

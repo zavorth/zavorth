@@ -945,5 +945,12 @@ export async function probeAllProviders(): Promise<readonly ProviderLatencyMetri
   return Promise.all(promises);
 }
 
+export const $providerFallbackOrder = atom<readonly string[]>([]);
+
+export function reorderProvidersFallback(order: readonly string[]): void {
+  const normalized = order.map((item) => item.trim()).filter((item) => item.length > 0);
+  $providerFallbackOrder.set(normalized);
+}
+
 // Auto-initialize on module evaluation
 initProviders();

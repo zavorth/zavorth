@@ -12,7 +12,13 @@ import { closeSurface, openSurface } from '../shell/SurfaceBus';
 import { IPC_CHANNELS } from '../../../electron/bridge/IpcContracts.js';
 import type { SystemInfo } from '../../../electron/bridge/IpcContracts.js';
 
-export type DesktopSettingsTabId = SettingsTabId | 'providers' | 'instructions';
+export type DesktopSettingsTabId =
+  | SettingsTabId
+  | 'providers'
+  | 'instructions'
+  | 'gateway'
+  | 'sessions'
+  | 'connections';
 
 export const DESKTOP_SETTINGS_TABS: readonly DesktopSettingsTabId[] = [
   'general',
@@ -21,6 +27,24 @@ export const DESKTOP_SETTINGS_TABS: readonly DesktopSettingsTabId[] = [
   'instructions',
   'about',
 ];
+
+export type CredentialSubView = 'all' | 'settings' | 'tools';
+
+export const credentialSubViewStore = atom<CredentialSubView>('all');
+
+export function setCredentialSubView(view: CredentialSubView): void {
+  credentialSubViewStore.set(view);
+}
+
+export const activeProfileIdStore = atom<string>('default');
+
+export function setActiveProfileId(profileId: string): void {
+  const normalized = profileId.trim() || 'default';
+  activeProfileIdStore.set(normalized);
+}
+
+export const settingsMcpServerSelectionStore = atom<string | null>(null);
+export const settingsPluginSelectionStore = atom<string | null>(null);
 
 /** The settings tab on screen. */
 export const settingsTabStore = atom<DesktopSettingsTabId>(DEFAULT_SETTINGS_TAB);
@@ -38,6 +62,9 @@ export function parseDesktopSettingsTab(value: string | null | undefined): Deskt
   const normalized = value?.trim().toLowerCase();
   if (normalized === 'providers') return 'providers';
   if (normalized === 'instructions') return 'instructions';
+  if (normalized === 'gateway') return 'gateway';
+  if (normalized === 'sessions') return 'sessions';
+  if (normalized === 'connections') return 'connections';
   return parseSettingsTab(value);
 }
 

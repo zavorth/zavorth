@@ -1,7 +1,7 @@
 import type { AddressInfo } from 'node:net';
 import { expect, it } from '@jest/globals';
 import WebSocket, { WebSocketServer } from 'ws';
-import { OpenAiMeetingTranscriptionProvider } from '../../../src/domain/meeting/OpenAiMeetingTranscriptionProvider.js';
+import { OpenAiMeetingTranscriptionProvider } from '../../../src/adapters/providers/openai/OpenAiMeetingTranscriptionProvider.js';
 
 it('streams PCM16 through a continuous transcription session', async () => {
   const server = new WebSocketServer({ host: '127.0.0.1', port: 0 });

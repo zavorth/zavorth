@@ -88,12 +88,10 @@ async function dispatchIncomingServerRequest(
     const req = (params && typeof params === 'object' ? params : {}) as {
       offsetChars?: number;
       maxChars?: number;
-      searchQuery?: string;
     };
-    const windowResult = readActiveSurfaceWindow({
-      offsetChars: typeof req.offsetChars === 'number' ? req.offsetChars : undefined,
-      maxChars: typeof req.maxChars === 'number' ? req.maxChars : undefined,
-      searchQuery: typeof req.searchQuery === 'string' ? req.searchQuery : undefined,
+    const windowResult = await readActiveSurfaceWindow({
+      offset: typeof req.offsetChars === 'number' ? req.offsetChars : undefined,
+      limit: typeof req.maxChars === 'number' ? req.maxChars : undefined,
     });
     return windowResult ?? { ok: false, reason: 'No active side-panel surface is open.' };
   }

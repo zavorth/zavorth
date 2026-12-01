@@ -58,7 +58,11 @@ describe('smartPasteAttachment', () => {
   });
 
   it('persists large pastes to workspace for on-demand token-saving reads when workspace is active', async () => {
-    const writeSpy = vi.spyOn(desktopBridge, 'workspaceWriteFile').mockResolvedValue({ ok: true });
+    const writeSpy = vi.spyOn(desktopBridge, 'workspaceWriteFile').mockResolvedValue({
+      path: 'C:\\DEV WORKSPACE\\demo\\.zavorth\\attachments\\system-spec.md',
+      relativePath: '.zavorth/attachments/system-spec.md',
+      size: 3028,
+    });
     const largeText = ['# System Spec', '## Auth', '## Storage', 'x'.repeat(3000)].join('\n');
 
     const result = await buildSmartPasteAttachment({

@@ -9,6 +9,8 @@ export interface SystemInfo {
   readonly architecture: SystemArchitecture;
   readonly electronVersion: string;
   readonly appVersion: string;
+  readonly cpuPercent?: number;
+  readonly memoryUsedMb?: number;
 }
 
 export interface DevServerCandidate {
@@ -168,6 +170,9 @@ export interface GatewayStatusPayload {
   readonly activePort: number;
   readonly mode: 'live-gateway' | 'sovereign-local' | 'disconnected';
   readonly deviceId?: string | null;
+  readonly profileName?: string | null;
+  readonly tier?: string | null;
+  readonly serverVersion?: string | null;
 }
 
 /** Public desktop identity and connection facts safe to cross the IPC boundary. */

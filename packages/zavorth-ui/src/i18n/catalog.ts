@@ -2777,4 +2777,5 @@ export const EN_MESSAGES = {
 } as const;
 
 export type MessageKey = keyof typeof EN_MESSAGES;
+export type TranslationKey = MessageKey;
 export type MessageValues = Record<string, string | number>;

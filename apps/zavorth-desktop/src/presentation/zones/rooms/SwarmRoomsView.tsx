@@ -92,7 +92,7 @@ export const SwarmRoomsView: React.FC<SwarmRoomsViewProps> = ({
             type="button"
             onClick={onNavigateBack}
             className="h-8 w-8 rounded-lg border border-zv-line bg-zv-raised hover:bg-zv-hover flex items-center justify-center text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer shrink-0"
-            title={t('common.back')}
+            title={t('action.back')}
             data-testid="rooms-back-btn"
           >
             <IconArrowLeft size={16} aria-hidden="true" />
@@ -154,7 +154,7 @@ export const SwarmRoomsView: React.FC<SwarmRoomsViewProps> = ({
                       aria-hidden="true"
                     />
                     <div className="min-w-0 flex-1">
-                      <div className="text-[13px] font-medium truncate">{room.name}</div>
+                      <div className="text-[13px] font-medium truncate">{room.title}</div>
                       <div className="text-[11px] text-zv-muted mt-0.5">
                         {t('roomsSurface.membersLabel', { count: room.memberIds.length })}
                       </div>
@@ -196,7 +196,7 @@ export const SwarmRoomsView: React.FC<SwarmRoomsViewProps> = ({
               <div className="px-6 py-3.5 border-b border-zv-line flex items-center justify-between gap-4 shrink-0">
                 <div className="min-w-0">
                   <h2 className="text-[14px] font-semibold text-zv-primary truncate">
-                    {selectedRoom.name}
+                    {selectedRoom.title}
                   </h2>
                   <p className="text-[11.5px] text-zv-muted">
                     {t('roomsSurface.membersLabel', { count: selectedRoom.memberIds.length })}
@@ -241,21 +241,26 @@ export const SwarmRoomsView: React.FC<SwarmRoomsViewProps> = ({
                           <RichMessageBody
                             content={msg.content}
                             attachments={msg.attachments}
-                            renderPrismBlock={(spec, index) => (
-                              <PrismWidgetCard
-                                key={`${msg.id}-prism-${index}`}
-                                spec={{
-                                  widgetId: `${msg.id}-prism-${index}`,
-                                  title: spec.title,
-                                  description: spec.description,
-                                  template: spec.template,
-                                  data: spec.data,
-                                  widgetCode: spec.widgetCode,
-                                  sessionId: selectedRoom.id,
-                                  status: 'ready',
-                                }}
-                              />
-                            )}
+                            renderWidget={(specOrId, key) => {
+                              if (typeof specOrId === 'string') {
+                                return <PrismWidgetCard key={key} spec={{ id: specOrId, title: specOrId, sessionId: selectedRoom.id }} />;
+                              }
+                              return (
+                                <PrismWidgetCard
+                                  key={key}
+                                  spec={{
+                                    id: specOrId.id ?? `${msg.id}-prism-${key}`,
+                                    title: specOrId.title,
+                                    template: specOrId.template,
+                                    widgetCode: specOrId.widgetCode,
+                                    report: specOrId.report,
+                                    size: specOrId.size,
+                                    state: specOrId.state,
+                                    sessionId: selectedRoom.id,
+                                  }}
+                                />
+                              );
+                            }}
                           />
                         </div>
                       </article>

@@ -18,6 +18,7 @@ import {
   openFileExternally,
   openFileInSidePanel,
   openMediaLightbox,
+  openUrlExternally,
   openUrlInEmbeddedBrowser,
   useFaviconUrl,
 } from '@/core/workspace/surfaceNavigationStore';

@@ -19,7 +19,7 @@ import {
 import {
   ConversationService,
   defaultRouteForTarget,
-  serializeWireAttachments,
+  toChatAttachments,
   type ConversationAttachmentUploadReceipt,
   type ConversationDeliveryPort,
   type ConversationDeliveryRoute,
@@ -142,9 +142,8 @@ const delivery: ConversationDeliveryPort = {
   resolveRoute: (target) => defaultRouteForTarget(target, selectedConversationStore.get()),
   sendDirect,
   sendRoom,
-  deliverMention: async ({ agentId, message, clientId }) => {
-    const result = await deliverPromptToBot(agentId, message, clientId);
-    if (!result.ok) throw new Error(`The agent "${agentId}" rejected the mentioned message.`);
+  deliverMention: async ({ agentId, message }) => {
+    await deliverPromptToBot(agentId, message);
   },
 };
 
@@ -173,30 +172,35 @@ async function sendDirect(input: DirectDeliveryInput): Promise<DirectDeliveryRes
     input.route ?? defaultRouteForTarget(input.target, selectedConversationStore.get());
 
   if (route.kind === 'local' || input.target.backend === 'local') {
-    return dispatchPromptToSession(
+    await dispatchPromptToSession(
       input.target.sessionId,
       input.message,
       input.elementContext,
-      input.clientId,
+      toChatAttachments(input.attachments),
     );
+    return {
+      ok: true,
+      sessionId: input.target.sessionId,
+      status: 'accepted',
+    };
   }
 
-  const wireAttachments = serializeWireAttachments(input.attachments);
+  const wireAttachments = toChatAttachments(input.attachments);
   const useSelected = route.kind === 'selected_direct' && isSelectedConversationTarget(input.target);
   const result = useSelected
-    ? await sendChatMessage(input.message, input.clientId, wireAttachments)
-    : await sendMessageToGateway(input.target.sessionId, input.message, input.clientId, wireAttachments);
+    ? await sendChatMessage(input.message, wireAttachments)
+    : await sendMessageToGateway(input.target.sessionId, input.message, wireAttachments);
   return directResult(result, input.target.sessionId);
 }
 
 async function sendRoom(input: RoomDeliveryInput): Promise<RoomSendResult> {
   const route: ConversationDeliveryRoute =
     input.route ?? defaultRouteForTarget(input.target, selectedConversationStore.get());
-  const wireAttachments = serializeWireAttachments(input.attachments);
+  const wireAttachments = toChatAttachments(input.attachments);
   const useSelected = route.kind === 'selected_room' && isSelectedConversationTarget(input.target);
   const result = useSelected
-    ? await sendChatMessage(input.message, input.clientId, wireAttachments)
-    : await sendRoomMessageToGateway(input.target.groupId, input.message, input.clientId, wireAttachments);
+    ? await sendChatMessage(input.message, wireAttachments)
+    : await sendRoomMessageToGateway(input.target.groupId, input.message, wireAttachments);
   if (isSessionResultArray(result) || 'ok' in result) {
     throw new Error(`The selected conversation changed while sending to room "${input.target.groupId}".`);
   }

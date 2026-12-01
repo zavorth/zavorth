@@ -89,7 +89,7 @@ export const MarginaliaGutter: React.FC<MarginaliaGutterProps> = ({ fullWidth = 
               onClick={() => setIsComposing(false)}
               className="px-2 py-1 text-[11px] text-zv-muted hover:text-zv-primary cursor-pointer"
             >
-              {t('common.cancel')}
+              {t('action.cancel')}
             </button>
             <button
               type="button"

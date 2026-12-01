@@ -125,7 +125,11 @@ export async function fetchPendingProposals(): Promise<readonly PendingLearningP
     });
     if (res.ok) {
       const payload = (await res.json()) as { proposals?: readonly PendingLearningProposal[] } | readonly PendingLearningProposal[];
-      const raw = Array.isArray(payload) ? payload : payload?.proposals ?? [];
+      const raw = Array.isArray(payload)
+        ? payload
+        : 'proposals' in payload && Array.isArray(payload.proposals)
+          ? payload.proposals
+          : [];
       const sanitized = raw.map(normalizeProposal);
       $pendingProposals.set(sanitized);
       return sanitized;

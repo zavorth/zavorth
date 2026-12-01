@@ -415,6 +415,7 @@ interface InlineAudioPillProps {
 }
 
 const InlineAudioPill: React.FC<InlineAudioPillProps> = ({ src, name }) => {
+  const t = useTranslator();
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const trackRef = useRef<HTMLSpanElement | null>(null);
   const isScrubbingRef = useRef(false);
@@ -502,7 +503,7 @@ const InlineAudioPill: React.FC<InlineAudioPillProps> = ({ src, name }) => {
         type="button"
         onClick={togglePlay}
         className="flex size-6 shrink-0 items-center justify-center rounded-full bg-zv-overlay text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
-        aria-label={isPlaying ? 'Pause' : 'Play'}
+        aria-label={isPlaying ? t('chat.media.pause') : t('chat.media.play')}
       >
         <Icon name={isPlaying ? 'chrome.player-stop' : 'chrome.player-play'} size={11} />
       </button>

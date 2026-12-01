@@ -455,6 +455,8 @@ export interface GatewayClient {
     method: ServerRequestMethod,
     handler: (params: unknown) => Promise<unknown>
   ): () => void;
+  /** Send a fire-and-forget notification */
+  notify(method: string, params: unknown): Promise<void>;
 
   // Session methods
   createSession(params: SessionCreateParams): Promise<SessionCreateResult>;

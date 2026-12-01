@@ -2,6 +2,7 @@ import type { MeetingParticipationReadiness } from './MeetingParticipationContra
 
 interface ConfiguredMeetingProvider {
   readonly id: string;
+  readonly credentialHint?: string;
   hasCredentials(config: Readonly<Record<string, unknown>>): boolean;
   validateConfig?(config: Readonly<Record<string, unknown>>): string | undefined;
 }
@@ -18,9 +19,7 @@ export function configuredMeetingProviderReadiness(
     return {
       ready: false,
       code: 'realtime_credentials_required',
-      message: provider.id === 'openai'
-        ? 'Configure OPENAI_API_KEY or an explicit provider apiKey. Credentials are never included in Meeting status or transcripts.'
-        : `Configure credentials for the ${provider.id} provider.`,
+      message: provider.credentialHint ?? `Configure credentials for the ${provider.id} provider.`,
     };
   }
   return {

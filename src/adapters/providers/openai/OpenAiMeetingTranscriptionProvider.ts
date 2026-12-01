@@ -1,11 +1,12 @@
 import WebSocket, { type RawData } from 'ws';
 import { z } from 'zod';
+import { getEnv } from '../../../shared/config/env.js';
 import type {
   MeetingTranscriptionProvider,
   MeetingTranscriptionProviderSession,
-} from './MeetingAgentParticipationContract.js';
-import type { MeetingParticipationReadiness } from './MeetingParticipationContract.js';
-import { configuredMeetingProviderReadiness } from './MeetingProviderReadiness.js';
+} from '../../../domain/meeting/MeetingAgentParticipationContract.js';
+import type { MeetingParticipationReadiness } from '../../../domain/meeting/MeetingParticipationContract.js';
+import { configuredMeetingProviderReadiness } from '../../../domain/meeting/MeetingProviderReadiness.js';
 import type { MeetingRealtimeWebSocketFactory } from './OpenAiMeetingRealtimeProvider.js';
 
 const DEFAULT_MODEL = 'gpt-4o-mini-transcribe';
@@ -183,7 +184,9 @@ export class OpenAiMeetingTranscriptionProvider implements MeetingTranscriptionP
 
   private apiKey(config: Readonly<Record<string, unknown>>): string | undefined {
     if (typeof config.apiKey === 'string' && config.apiKey.trim()) return config.apiKey.trim();
-    const configured = (this.options.environment || process.env).OPENAI_API_KEY;
+    const configured = this.options.environment
+      ? this.options.environment.OPENAI_API_KEY
+      : getEnv().OPENAI_API_KEY;
     return typeof configured === 'string' && configured.trim() ? configured.trim() : undefined;
   }
 }

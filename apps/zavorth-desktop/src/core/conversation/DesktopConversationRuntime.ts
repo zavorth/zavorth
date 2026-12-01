@@ -6,7 +6,7 @@ import {
   selectedConversationStore,
 } from './ConversationStore.js';
 import {
-  serializeWireAttachments,
+  toChatAttachments,
 } from './ConversationService.js';
 import {
   isSelectedConversationTarget,
@@ -182,13 +182,19 @@ export function createDesktopOutboxRecovery(
     reconciliation: new GatewayOutboxReconciliationAdapter({
       getClient,
       isSelected: (target) => isSelectedConversationTarget(target),
-      dispatchLocal: async ({ record, payload, sessionId, message, elementContext }) =>
-        dispatchPromptToSession(sessionId, message, elementContext, record.key.clientId || payload.clientId),
-      dispatchSelectedDirect: async ({ record, payload }) => {
+      dispatchLocal: async ({ payload, sessionId, message, elementContext }) => {
+        await dispatchPromptToSession(
+          sessionId,
+          message,
+          elementContext,
+          toChatAttachments(payload.attachments),
+        );
+        return { ok: true, sessionId, status: 'accepted' };
+      },
+      dispatchSelectedDirect: async ({ payload }) => {
         const result = await sendChatMessage(
           payload.message,
-          record.key.clientId,
-          serializeWireAttachments(payload.attachments),
+          toChatAttachments(payload.attachments),
         );
         if (Array.isArray(result)) {
           return result[0] ?? { ok: false, sessionId: payload.target.id, status: 'rejected' };
@@ -198,22 +204,18 @@ export function createDesktopOutboxRecovery(
         }
         return result;
       },
-      dispatchSelectedRoom: async ({ record, payload }) => {
+      dispatchSelectedRoom: async ({ payload }) => {
         const result = await sendChatMessage(
           payload.message,
-          record.key.clientId,
-          serializeWireAttachments(payload.attachments),
+          toChatAttachments(payload.attachments),
         );
         if (Array.isArray(result) || !('assignments' in result)) {
           throw new Error('Active selection changed to a direct session while replaying room submission.');
         }
         return result;
       },
-      deliverMention: async ({ agentId, message, clientId }) => {
-        const result = await deliverPromptToBot(agentId, message, clientId);
-        if (!result.ok) {
-          throw new Error(`The agent "${agentId}" rejected the mentioned message.`);
-        }
+      deliverMention: async ({ agentId, message }) => {
+        await deliverPromptToBot(agentId, message);
       },
     }),
     workerId: 'zavorth-desktop-main-renderer',

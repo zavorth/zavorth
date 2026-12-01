@@ -23,7 +23,7 @@ import {
   setupChatEventHandlers,
 } from './GatewayStores';
 import { getWorkspaceGatewayPort } from './IWorkspaceGatewayPort';
-import type { WorkspaceMessage, WorkspaceSession } from '../session/types';
+import type { ToolCallExecution, WorkspaceMessage, WorkspaceSession } from '../session/types';
 
 // ============================================================================
 // Unified Chat Types
@@ -34,7 +34,7 @@ export interface UnifiedChatMessage {
   readonly role: 'user' | 'assistant' | 'system' | 'tool';
   readonly content: string;
   readonly timestamp: number;
-  readonly toolCalls?: readonly unknown[];
+  readonly toolCalls?: readonly ToolCallExecution[];
   readonly thoughts?: string;
   readonly attachments?: readonly ChatAttachment[];
   readonly widgetIds?: readonly string[];

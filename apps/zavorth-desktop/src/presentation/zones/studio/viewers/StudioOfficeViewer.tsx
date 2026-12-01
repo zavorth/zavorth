@@ -15,6 +15,7 @@ import {
   type ParsedDocxDocument,
   type ParsedPptxDeck,
 } from '@/core/studio/ooxmlParser';
+import { useTranslator } from '@zavorth/ui';
 import { desktopBridge } from '@/core/bridge/DesktopBridge';
 import { StudioPdfViewer } from './StudioPdfViewer';
 
@@ -31,6 +32,7 @@ export const StudioOfficeViewer: React.FC<StudioOfficeViewerProps> = ({
   content = '',
   binaryData,
 }) => {
+  const t = useTranslator();
   const lower = fileName.toLowerCase();
   const isSlideDeck = lower.endsWith('.pptx') || lower.endsWith('.odp');
   const isOdp = lower.endsWith('.odp');
@@ -157,7 +159,7 @@ export const StudioOfficeViewer: React.FC<StudioOfficeViewerProps> = ({
                   renderMode === 'pdf' ? 'bg-zv-raised text-zv-primary font-medium' : 'text-zv-muted hover:text-zv-primary'
                 }`}
               >
-                PDF
+                {t('onboarding.steps.provider.capPdf')}
               </button>
             </div>
           )}

@@ -370,8 +370,8 @@ export const SelectionToolbar: React.FC<SelectionToolbarProps> = ({
                     type="button"
                     onClick={handleDeleteEditing}
                     data-testid="quote-comment-delete"
-                    title={t('action.delete')}
-                    aria-label={t('action.delete')}
+                    title={t('marketplace.action.delete')}
+                    aria-label={t('marketplace.action.delete')}
                     className="p-1.5 rounded-lg text-zv-muted hover:text-zv-danger hover:bg-zv-hover transition-colors cursor-pointer"
                   >
                     <IconTrash size={14} />

@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { useStore } from '@nanostores/react';
-import { IconDotsVertical, IconPlus, IconSearch, IconArrowLeft } from '@tabler/icons-react';
+import { IconDotsVertical, IconPlus, IconRobot, IconSearch, IconArrowLeft } from '@tabler/icons-react';
 import type { BotSummary } from '@zavorth/ui';
 import { ProceduralAvatar, Menu, MenuItem, MenuSeparator, useToast, useTranslator } from '@zavorth/ui';
 import { botsStore, spawnBotSession, addBotToSwarm, saveBot, deleteBot } from '@/core/session/SessionBus';

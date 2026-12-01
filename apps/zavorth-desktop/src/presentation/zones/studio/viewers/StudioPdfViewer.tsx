@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { useTranslator } from '@zavorth/ui';
 import {
   IconDownload,
   IconMaximize,
@@ -63,6 +64,7 @@ export const StudioPdfViewer: React.FC<StudioPdfViewerProps> = ({
   content = '',
   binaryData,
 }) => {
+  const t = useTranslator();
   const [isFullScreen, setIsFullScreen] = useState(false);
 
   const pdfBytes = useMemo(() => resolvePdfBytes(binaryData, content), [binaryData, content]);
@@ -116,7 +118,7 @@ export const StudioPdfViewer: React.FC<StudioPdfViewerProps> = ({
               title="Download PDF"
             >
               <IconDownload size={12} />
-              <span>PDF</span>
+              <span>{t('onboarding.steps.provider.capPdf')}</span>
             </button>
           )}
           <button

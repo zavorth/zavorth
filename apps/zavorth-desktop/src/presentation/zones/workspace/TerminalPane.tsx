@@ -579,7 +579,7 @@ export const TerminalPane: React.FC<TerminalPaneProps> = ({ isVisible = true }) 
             onClick={handleClear}
             className="p-1 rounded-md hover:bg-zv-hover text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
             title={t('action.cancel')}
-            aria-label="Clear"
+            aria-label={t('onboarding.shell.clearSearchLabel')}
           >
             <IconTrash size={14} stroke={1.5} />
           </button>

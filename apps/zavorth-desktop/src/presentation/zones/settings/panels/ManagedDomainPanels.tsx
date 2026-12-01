@@ -141,8 +141,8 @@ export const DOMAIN_PANEL_DEFINITIONS: readonly DomainPanelDefinition[] = [
           xhigh: 'effort.option.max.label',
         },
         onApply: async (v) => {
-          if (typeof v === 'string' && !(await updateEffortLevel(v))) {
-            throw new Error('The gateway rejected the reasoning effort update');
+          if (typeof v === 'string') {
+            await updateEffortLevel(v);
           }
         },
       },
@@ -235,8 +235,8 @@ export const DOMAIN_PANEL_DEFINITIONS: readonly DomainPanelDefinition[] = [
           'Plan Only': 'statusbar.approvalMode.planOnly',
         },
         onApply: async (v) => {
-          if (typeof v === 'string' && !(await updatePermissionMode(v))) {
-            throw new Error('The gateway rejected the approval mode update');
+          if (typeof v === 'string') {
+            await updatePermissionMode(v);
           }
         },
       },
@@ -539,8 +539,7 @@ export const DOMAIN_PANEL_DEFINITIONS: readonly DomainPanelDefinition[] = [
         type: 'boolean',
         defaultValue: true,
         onApply: async (v) => {
-          const applied = await updatePermissionMode(v ? 'Workspace Auto' : 'Ask Before Running');
-          if (!applied) throw new Error('The gateway rejected the tool approval policy update');
+          await updatePermissionMode(v ? 'Workspace Auto' : 'Ask Before Running');
         },
       },
     ],
