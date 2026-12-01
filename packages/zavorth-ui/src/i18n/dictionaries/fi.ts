@@ -1127,7 +1127,7 @@ export const fi = defineLocale({
   'composer.permission.mode.plan.description': 'Tutkii koodipohjaa ja laatii suunnitelman ennen muutoksien ehdottamista.',
   'composer.permission.mode.fullAccess.title': 'Täysi käyttöoikeus',
   'composer.permission.mode.fullAccess.description': 'Rajoittamaton suoritus isäntäympäristössä täydellisen verkkoyhteyden kanssa.',
-  'studio.notice.directEdit': 'Muokattu ”{text}” (0,00 $ · 0 tokenia)',
+  'studio.notice.directEdit': 'Muokattu ”{text}”',
   'studio.notice.exportUnavailable': 'Vienti ei ole käytettävissä: Gateway-asiakas ei ole yhteydessä.',
   'studio.notice.exportUnavailableDetail': 'Vienti ei ole käytettävissä: {error}',
   'studio.notice.exportFailed': 'Vienti epäonnistui: {error}',

@@ -1127,7 +1127,7 @@ export const ms = defineLocale({
   'composer.permission.mode.plan.description': 'Meneroka pangkalan kod dan merangka pelan sebelum mencadangkan suntingan.',
   'composer.permission.mode.fullAccess.title': 'Akses Penuh',
   'composer.permission.mode.fullAccess.description': 'Pelaksanaan tanpa sekatan pada persekitaran hos dengan akses rangkaian penuh.',
-  'studio.notice.directEdit': '"{text}" disunting ($0.00 · 0 token)',
+  'studio.notice.directEdit': '"{text}" disunting',
   'studio.notice.exportUnavailable': 'Eksport tidak tersedia: klien Gateway tidak bersambung.',
   'studio.notice.exportUnavailableDetail': 'Eksport tidak tersedia: {error}',
   'studio.notice.exportFailed': 'Eksport gagal: {error}',

@@ -135,6 +135,33 @@ type SyncHookName = "tool_result_persist" | "before_message_write";
 type SyncHookMessage = PluginHookToolResultPersistEvent["message"];
 type SyncMessageHookStepResult = { message?: SyncHookMessage; block?: true };
 
+/**
+ * One prompt-build hook contribution measured at the plugin runner boundary.
+ * The observation intentionally contains no prompt text or plugin metadata.
+ */
+export type PluginHookPromptBuildObservation = {
+  sourceId: string;
+  kind: "system-prompt" | "context" | "empty";
+  disposition: "injected" | "excluded";
+  chars: number;
+  cacheRegion: "mixed" | "dynamic";
+  generatedAt: number;
+  conflict?: {
+    key: string;
+    outcome: "winner" | "overridden";
+    winnerSourceId?: string;
+  };
+};
+
+export type PluginHookPromptBuildObserver = (
+  observation: PluginHookPromptBuildObservation,
+) => void;
+
+type PromptBuildProvenanceState = {
+  systemPromptDecisionSeen?: boolean;
+  systemPromptWinnerSourceId?: string;
+};
+
 /** Get hooks for a specific hook name, sorted by priority (higher first). */
 function getHooksForName<K extends PluginHookName>(
   registry: HookRunnerRegistry,
@@ -187,6 +214,139 @@ export function createHookRunner(
   const runtimeDecisionScopeId = randomUUID();
   let runtimeDecisionOrdinal = 0;
   const limitSystemContext = createPluginSystemContextLimiter(logger);
+
+  const createPromptHookSourceIdResolver = (
+    hookName: "before_prompt_build",
+    includeRegistration: (registration: PluginHookRegistration<"before_prompt_build">) => boolean,
+  ): ((registration: PluginHookRegistration<"before_prompt_build">) => string) => {
+    const registrations = getHooksForName(registry, hookName).filter(includeRegistration);
+    const sourceIds = new Map<PluginHookRegistration<"before_prompt_build">, string>();
+    const ordinals = new Map<string, number>();
+    for (const registration of registrations) {
+      const identity = JSON.stringify([registration.pluginId, registration.registrationId ?? null]);
+      const ordinal = registration.registrationId
+        ? 0
+        : (ordinals.get(identity) ?? 0);
+      ordinals.set(identity, ordinal + 1);
+      const digest = createHash("sha256")
+        .update(
+          JSON.stringify([
+            hookName,
+            registration.pluginId,
+            registration.registrationId ?? null,
+            ordinal,
+          ]),
+        )
+        .digest("hex")
+        .slice(0, 32);
+      sourceIds.set(registration, `hook.${digest}`);
+    }
+    return (registration) =>
+      sourceIds.get(registration) ??
+      `hook.${createHash("sha256")
+        .update(
+          JSON.stringify([
+            hookName,
+            registration.pluginId,
+            registration.registrationId ?? null,
+            "replacement",
+          ]),
+        )
+        .digest("hex")
+        .slice(0, 32)}`;
+  };
+
+  const observePromptBuildResult = (params: {
+    result: PluginHookBeforePromptBuildResult | null | undefined;
+    sourceId: string;
+    observer?: PluginHookPromptBuildObserver;
+    state: PromptBuildProvenanceState;
+    contextOnly?: boolean;
+  }): void => {
+    const observer = params.observer;
+    if (!observer) {
+      return;
+    }
+    const emit = (observation: PluginHookPromptBuildObservation) => {
+      try {
+        observer(observation);
+      } catch (error) {
+        logger?.warn?.(`[hooks] prompt provenance observer failed: ${String(error)}`);
+      }
+    };
+    const generatedAt = Date.now();
+    let observed = false;
+    if (params.result?.systemPrompt !== undefined) {
+      observed = true;
+      const sourceId = `${params.sourceId}.system-prompt`;
+      const previousDecision = params.state.systemPromptDecisionSeen === true;
+      // The merge keeps the first defined system prompt, so the first definition
+      // decides the value even when it carries no text.
+      const decidesValue = !params.contextOnly && !previousDecision;
+      const injected = decidesValue && params.result.systemPrompt.trim().length > 0;
+      if (decidesValue) {
+        params.state.systemPromptDecisionSeen = true;
+        params.state.systemPromptWinnerSourceId = sourceId;
+      }
+      const winnerSourceId = decidesValue ? sourceId : params.state.systemPromptWinnerSourceId;
+      emit({
+        sourceId,
+        kind: "system-prompt",
+        disposition: injected ? "injected" : "excluded",
+        chars: params.result.systemPrompt.length,
+        cacheRegion: "mixed",
+        generatedAt,
+        ...(params.contextOnly
+          ? {}
+          : {
+              // The conflict is only declared when this result competes for the
+              // system prompt. The first defined value decides, so every later
+              // definition is a declared override of that winner.
+              conflict: {
+                key: "hook.system-prompt",
+                outcome: decidesValue ? ("winner" as const) : ("overridden" as const),
+                ...(winnerSourceId === undefined ? {} : { winnerSourceId }),
+              },
+            }),
+      });
+    }
+
+    const contextValues = [
+      params.result?.prependContext,
+      params.result?.appendContext,
+      ...(params.contextOnly
+        ? []
+        : [params.result?.prependSystemContext, params.result?.appendSystemContext]),
+    ];
+    const contextChars = contextValues.reduce((sum, value) => sum + (value?.length ?? 0), 0);
+    if (contextChars > 0) {
+      observed = true;
+      const hasSystemContext =
+        !params.contextOnly &&
+        Boolean(
+          params.result?.prependSystemContext?.trim() ||
+            params.result?.appendSystemContext?.trim(),
+        );
+      emit({
+        sourceId: `${params.sourceId}.context`,
+        kind: "context",
+        disposition: contextValues.some((value) => value?.trim()) ? "injected" : "excluded",
+        chars: contextChars,
+        cacheRegion: hasSystemContext ? "mixed" : "dynamic",
+        generatedAt,
+      });
+    }
+    if (!observed) {
+      emit({
+        sourceId: `${params.sourceId}.empty`,
+        kind: "empty",
+        disposition: "excluded",
+        chars: 0,
+        cacheRegion: "mixed",
+        generatedAt,
+      });
+    }
+  };
 
   const shouldCatchHookErrors = (hookName: PluginHookName): boolean =>
     catchErrors && (failurePolicyByHook[hookName] ?? "fail-open") === "fail-open";
@@ -302,16 +462,30 @@ export function createHookRunner(
     );
   };
 
-  const mergeBeforePromptBuild = (
-    acc: PluginHookBeforePromptBuildResult | undefined,
+  const boundPromptBuildResult = (
     next: PluginHookBeforePromptBuildResult,
-    pluginId: string,
+    registration: PluginHookRegistration<"before_prompt_build">,
     ctx: PluginHookAgentContext,
   ): PluginHookBeforePromptBuildResult => {
-    const { prependSystemContext, appendSystemContext } = limitSystemContext(next, pluginId, ctx);
+    const { prependSystemContext, appendSystemContext } = limitSystemContext(
+      next,
+      registration.pluginId,
+      ctx,
+    );
+    return {
+      ...next,
+      ...(prependSystemContext !== undefined ? { prependSystemContext } : {}),
+      ...(appendSystemContext !== undefined ? { appendSystemContext } : {}),
+    };
+  };
+
+  const mergeBeforePromptBuild = (
+    acc: PluginHookBeforePromptBuildResult | undefined,
+    boundedNext: PluginHookBeforePromptBuildResult,
+  ): PluginHookBeforePromptBuildResult => {
     const toolRestrictions = [
       ...readHookToolsAllowRestrictions(acc?.toolsAllow),
-      ...readHookToolsAllowRestrictions(next.toolsAllow),
+      ...readHookToolsAllowRestrictions(boundedNext.toolsAllow),
     ];
     const toolsAllow =
       toolRestrictions.length === 0
@@ -325,16 +499,16 @@ export function createHookRunner(
           );
     return {
       // Keep the first defined system prompt so higher-priority hooks win.
-      systemPrompt: acc?.systemPrompt ?? next.systemPrompt,
-      ...mergeAgentTurnPrepare(acc, next),
+      systemPrompt: acc?.systemPrompt ?? boundedNext.systemPrompt,
+      ...mergeAgentTurnPrepare(acc, boundedNext),
       ...(toolsAllow !== undefined ? { toolsAllow } : {}),
       prependSystemContext: concatOptionalTextSegments({
         left: acc?.prependSystemContext,
-        right: prependSystemContext,
+        right: boundedNext.prependSystemContext,
       }),
       appendSystemContext: concatOptionalTextSegments({
         left: acc?.appendSystemContext,
-        right: appendSystemContext,
+        right: boundedNext.appendSystemContext,
       }),
     };
   };
@@ -794,10 +968,52 @@ export function createHookRunner(
   async function runBeforePromptBuild(
     event: PluginHookBeforePromptBuildEvent,
     ctx: PluginHookAgentContext,
+    observer?: PluginHookPromptBuildObserver,
   ): Promise<PluginHookBeforePromptBuildResult | undefined> {
+    const includeRegistration = (registration: PluginHookRegistration<"before_prompt_build">) =>
+      registration.requiresToolAuthority !== true;
+    const resolveSourceId = createPromptHookSourceIdResolver(
+      "before_prompt_build",
+      includeRegistration,
+    );
+    const state: PromptBuildProvenanceState = {};
+    const preparedResults = new Map<
+      PluginHookRegistration<"before_prompt_build">,
+      {
+        raw: PluginHookBeforePromptBuildResult;
+        bounded: PluginHookBeforePromptBuildResult;
+      }
+    >();
     return runModifyingHook("before_prompt_build", event, ctx, {
-      mergeResults: (acc, next, hook) => mergeBeforePromptBuild(acc, next, hook.pluginId, ctx),
-      includeRegistration: (registration) => registration.requiresToolAuthority !== true,
+      mergeResults: (acc, next, registration) => {
+        const prepared = preparedResults.get(registration);
+        return mergeBeforePromptBuild(
+          acc,
+          prepared?.raw === next
+            ? prepared.bounded
+            : boundPromptBuildResult(next, registration, ctx),
+        );
+      },
+      includeRegistration,
+      onHandlerResult: ({ hook, result }) => {
+        if (result === undefined || result === null) {
+          observePromptBuildResult({
+            result,
+            sourceId: resolveSourceId(hook),
+            observer,
+            state,
+          });
+          return;
+        }
+        const bounded = boundPromptBuildResult(result, hook, ctx);
+        preparedResults.set(hook, { raw: result, bounded });
+        observePromptBuildResult({
+          result: bounded,
+          sourceId: resolveSourceId(hook),
+          observer,
+          state,
+        });
+      },
     });
   }
 
@@ -809,6 +1025,7 @@ export function createHookRunner(
       toolAuthorityFingerprint: string;
       activeToolNames: readonly string[];
       assertHostActive: () => void;
+      observe?: PluginHookPromptBuildObserver;
     },
   ): Promise<PluginHookBeforePromptBuildResult | undefined> {
     const sourceFingerprint = params.toolAuthorityFingerprint.trim();
@@ -843,14 +1060,31 @@ export function createHookRunner(
       assertActive,
     });
     try {
+      const includeRegistration = (
+        registration: PluginHookRegistration<"before_prompt_build">,
+      ) => registration.requiresToolAuthority === true;
+      const resolveSourceId = createPromptHookSourceIdResolver(
+        "before_prompt_build",
+        includeRegistration,
+      );
+      const state: PromptBuildProvenanceState = {};
       const result = await runModifyingHook(
         "before_prompt_build",
         event,
         { ...ctx, toolAuthority: authority },
         {
           mergeResults: mergeAgentTurnPrepare,
-          includeRegistration: (registration) => registration.requiresToolAuthority === true,
+          includeRegistration,
           assertHandlerBoundaryActive: assertActive,
+          onHandlerResult: ({ hook, result }) => {
+            observePromptBuildResult({
+              result,
+              sourceId: resolveSourceId(hook),
+              observer: params.observe,
+              state,
+              contextOnly: true,
+            });
+          },
         },
       );
       if (!result) {

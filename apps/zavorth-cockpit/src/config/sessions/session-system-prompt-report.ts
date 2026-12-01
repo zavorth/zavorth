@@ -1,4 +1,114 @@
 /** Persisted size and provenance summary for one assembled system prompt. */
+
+export type SessionSystemPromptLayer =
+  | "core"
+  | "workspace"
+  | "personal"
+  | "provider"
+  | "hook"
+  | "runtime"
+  | "transport"
+  | "other";
+
+export type SessionSystemPromptStage =
+  | "source"
+  | "bootstrap-budget"
+  | "render"
+  | "provider-transform"
+  | "tool-refresh"
+  | "prompt-build"
+  | "model-identity"
+  | "dispatch"
+  | "provider-payload"
+  | "provider-wire"
+  | "cli-finalize"
+  | "cli-dispatch"
+  | "other";
+
+export type SessionSystemPromptCacheRegion =
+  | "stable"
+  | "dynamic"
+  | "mixed"
+  | "model-only"
+  | "outside-cache"
+  | "unknown";
+
+export type SessionSystemPromptDisposition =
+  | "injected"
+  | "missing"
+  | "truncated"
+  | "dropped"
+  | "excluded"
+  | "unknown";
+
+export type SessionSystemPromptConflict = {
+  /** Stable policy key; never prompt text. */
+  key: string;
+  outcome: "winner" | "overridden" | "merged" | "unknown";
+  winnerSourceId?: string;
+};
+
+export type SessionSystemPromptCompositionEntry = {
+  /** Shared by entries and stages within one run-scoped composition. */
+  sequence: number;
+  /** Opaque, stable source identity; never an absolute path or prompt fragment. */
+  sourceId: string;
+  layer: SessionSystemPromptLayer;
+  stage: SessionSystemPromptStage;
+  cacheRegion: SessionSystemPromptCacheRegion;
+  disposition: SessionSystemPromptDisposition;
+  /** Finite observation timestamp. */
+  generatedAt: number;
+  /** Producer-observed size when known. */
+  chars?: number;
+  conflict?: SessionSystemPromptConflict;
+};
+
+export type SessionSystemPromptSubmission =
+  | "provider-api"
+  | "google-cached-contents"
+  | "cli-argv"
+  | "cli-file"
+  | "cli-plugin"
+  | "cli-node"
+  | "none"
+  | "unknown";
+
+export type SessionSystemPromptScope =
+  | "system-prompt"
+  | "provider-request-payload"
+  | "provider-wire-body"
+  | "cli-system-prompt";
+
+export type SessionSystemPromptCompositionStage = {
+  /** Shared by entries and stages within one run-scoped composition. */
+  sequence: number;
+  stage: SessionSystemPromptStage;
+  cacheRegion: SessionSystemPromptCacheRegion;
+  /**
+   * Producer-observed size without renaming the field: UTF-16 code units for a
+   * logical prompt, and the producer's byteWeight/byteLength for a provider
+   * request payload or wire body.
+   */
+  chars: number;
+  /** Lowercase SHA-256 digest of the exact scoped observation. */
+  hash: string;
+  scope: SessionSystemPromptScope;
+  /** Finite observation timestamp. */
+  generatedAt: number;
+  submission?: SessionSystemPromptSubmission;
+};
+
+export type SessionSystemPromptComposition = {
+  version: 1;
+  /** Next shared sequence to assign; persisted with the run-scoped report. */
+  nextSequence: number;
+  entries: SessionSystemPromptCompositionEntry[];
+  stages: SessionSystemPromptCompositionStage[];
+  omittedEntries: number;
+  omittedStages: number;
+};
+
 export type SessionSystemPromptReport = {
   source: "run" | "estimate";
   generatedAt: number;
@@ -28,6 +138,8 @@ export type SessionSystemPromptReport = {
     nonProjectContextChars: number;
     hash?: string;
   };
+  /** Optional run-scoped lineage; absent means lineage is unknown. */
+  composition?: SessionSystemPromptComposition;
   currentTurn?: {
     kind?: "user_request" | "room_event";
     promptChars: number;

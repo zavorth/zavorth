@@ -1127,7 +1127,7 @@ export const fa = defineLocale({
   'composer.permission.mode.plan.description': 'پیش از پیشنهاد هرگونه ویرایش، کدبیس را بررسی می‌کند و برنامه‌ای می‌سازد.',
   'composer.permission.mode.fullAccess.title': 'دسترسی کامل',
   'composer.permission.mode.fullAccess.description': 'اجرای بدون محدودیت در محیط میزبان با دسترسی کامل به شبکه.',
-  'studio.notice.directEdit': '«{text}» ویرایش شد (۰٫۰۰ دلار · ۰ توکن)',
+  'studio.notice.directEdit': '«{text}» ویرایش شد',
   'studio.notice.exportUnavailable': 'برون‌ریزی در دسترس نیست: کلاینت Gateway متصل نیست.',
   'studio.notice.exportUnavailableDetail': 'برون‌ریزی در دسترس نیست: {error}',
   'studio.notice.exportFailed': 'برون‌ریزی ناموفق بود: {error}',

@@ -6,10 +6,63 @@ import { EN_MESSAGES, I18nProvider } from '@zavorth/ui';
 import type { DesignExportRequest, GatewayClient } from '@zavorth/gateway-client-core';
 import { setRendererGatewayClient } from '../src/core/gateway/RendererGatewayClient';
 import { sessionUsageTelemetryStore } from '../src/core/gateway/GatewayStores';
+import { activeSessionIdStore } from '../src/core/session/SessionBus';
 import { $studioActiveTab } from '../src/store/studio';
+import { resetStudioDocument } from '../src/store/studioDocument';
 import { ZavorthStudioPane } from '../src/presentation/zones/studio/ZavorthStudioPane';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const SESSION_ID = 'session-1';
+const DOCUMENT_CONTENT =
+  '<!doctype html><html lang="en"><body><h1>Saved design</h1><p>Real bytes</p></body></html>';
+
+function wireDocument(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    sessionId: SESSION_ID,
+    attemptId: 'attempt-1',
+    fileName: 'index.html',
+    mimeType: 'text/html',
+    content: DOCUMENT_CONTENT,
+    updatedAt: '2026-11-30T12:00:00.000Z',
+    ...overrides,
+  };
+}
+
+interface GatewayHarness {
+  readonly client: {
+    readCanvasDocument: ReturnType<typeof vi.fn>;
+    writeCanvasDocument: ReturnType<typeof vi.fn>;
+    listDesignFormats: ReturnType<typeof vi.fn>;
+    exportDesign: ReturnType<typeof vi.fn>;
+  };
+}
+
+function installGateway(
+  overrides: Partial<GatewayHarness['client']> = {},
+): GatewayHarness['client'] {
+  const client = {
+    readCanvasDocument: vi.fn(async () => ({ document: wireDocument() })),
+    writeCanvasDocument: vi.fn(async (params: { content: string }) => ({
+      document: wireDocument({ content: params.content }),
+    })),
+    listDesignFormats: vi.fn(async () => ({
+      formats: [{ format: 'pdf', label: 'PDF', description: 'Print-ready document' }],
+    })),
+    exportDesign: vi.fn(async () => ({
+      ok: true as const,
+      format: 'pdf',
+      fileName: 'design.pdf',
+      mimeType: 'application/pdf',
+      byteLength: 4,
+      base64: 'dGVzdA==',
+      exportedAt: '2026-11-30T12:00:00.000Z',
+    })),
+    ...overrides,
+  };
+  setRendererGatewayClient(client as unknown as GatewayClient);
+  return client;
+}
 
 function renderStudio(): { container: HTMLElement; unmount: () => void } {
   const container = document.createElement('div');
@@ -29,6 +82,13 @@ function renderStudio(): { container: HTMLElement; unmount: () => void } {
   };
 }
 
+async function flush(): Promise<void> {
+  await act(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+}
+
 function installObjectUrlMock(): void {
   Object.defineProperty(URL, 'createObjectURL', {
     configurable: true,
@@ -42,99 +102,205 @@ function installObjectUrlMock(): void {
   });
 }
 
-function installGateway(exportDesign: (request: DesignExportRequest) => Promise<unknown>): void {
-  const client = {
-    listDesignFormats: vi.fn(async () => ({
-      formats: [{ format: 'pdf', label: 'PDF', description: 'Print-ready document' }],
-    })),
-    exportDesign: vi.fn(exportDesign),
-  };
-  setRendererGatewayClient(client as unknown as GatewayClient);
-}
-
 describe('Zavorth Studio pane', () => {
   beforeEach(() => {
     $studioActiveTab.set('preview');
     sessionUsageTelemetryStore.set(null);
+    activeSessionIdStore.set('');
+    resetStudioDocument();
   });
 
   afterEach(() => {
+    activeSessionIdStore.set('');
     setRendererGatewayClient(null);
+    resetStudioDocument();
     document.body.innerHTML = '';
     vi.restoreAllMocks();
   });
 
-  it('renders the design canvas without seeded files, a score, or an auto-fix', () => {
+  it('shows an honest empty state when the session has no saved document', async () => {
+    const client = installGateway({
+      readCanvasDocument: vi.fn(async () => ({ document: null })),
+    });
+    activeSessionIdStore.set(SESSION_ID);
+
     const view = renderStudio();
-    const text = view.container.textContent ?? '';
+    await flush();
 
-    const iframe = view.container.querySelector('iframe');
-    expect(iframe?.getAttribute('srcdoc')).toContain(EN_MESSAGES['studio.empty.title']);
-    expect(iframe?.getAttribute('srcdoc')).toContain(EN_MESSAGES['studio.empty.description']);
-
-    expect(text).toContain(EN_MESSAGES['studio.footer.hint']);
-    expect(text).not.toMatch(/index\.html|README\.md|styles\.css|app\.js/);
-    expect(text).not.toMatch(/98|Auto-Fix|WCAG|compliance/i);
-
-    expect(iframe?.getAttribute('sandbox')).toBe('allow-scripts');
-    expect(iframe?.getAttribute('sandbox')).not.toContain('allow-same-origin');
-    expect(iframe?.getAttribute('title')).toBe(EN_MESSAGES['studio.preview.title']);
+    expect(client.readCanvasDocument).toHaveBeenCalledWith({ sessionId: SESSION_ID });
+    expect(view.container.textContent).toContain(EN_MESSAGES['studio.empty.title']);
+    expect(view.container.textContent).toContain(EN_MESSAGES['studio.empty.description']);
+    expect(view.container.textContent).toContain(EN_MESSAGES['studio.status.noDocument']);
+    expect(view.container.querySelector('iframe')).toBeNull();
+    expect(view.container.textContent).not.toMatch(/index\.html|README\.md|styles\.css|app\.js/);
+    expect(view.container.textContent).not.toMatch(/98|Auto-Fix|WCAG|compliance/i);
 
     view.unmount();
   });
 
-  it('accepts a direct edit only from the preview frame and records it in the canvas', () => {
+  it('renders the loading state while the backend read is in flight', async () => {
+    let resolveRead!: (value: { document: Record<string, unknown> }) => void;
+    const pending = new Promise<{ document: Record<string, unknown> }>((resolve) => {
+      resolveRead = resolve;
+    });
+    installGateway({ readCanvasDocument: vi.fn(() => pending) });
+    activeSessionIdStore.set(SESSION_ID);
+
     const view = renderStudio();
+    await flush();
+
+    expect(view.container.textContent).toContain(EN_MESSAGES['studio.document.loading']);
+    expect(view.container.querySelector('iframe')).toBeNull();
+
+    resolveRead({ document: wireDocument() });
+    await flush();
+
+    expect(view.container.querySelector('iframe')).not.toBeNull();
+
+    view.unmount();
+  });
+
+  it('names a failed read and keeps a retry instead of inventing a document', async () => {
+    installGateway({
+      readCanvasDocument: vi.fn(async () => {
+        throw new Error('Gateway unavailable');
+      }),
+    });
+    activeSessionIdStore.set(SESSION_ID);
+
+    const view = renderStudio();
+    await flush();
+
+    expect(view.container.textContent)
+      .toContain('The saved canvas document could not be loaded: Gateway unavailable');
+    expect(view.container.textContent).toContain(EN_MESSAGES['studio.document.retry']);
+    expect(view.container.querySelector('iframe')).toBeNull();
+    expect(view.container.textContent).not.toContain(EN_MESSAGES['studio.empty.title']);
+
+    view.unmount();
+  });
+
+  it('previews and audits the saved document, never the empty state', async () => {
+    installGateway();
+    activeSessionIdStore.set(SESSION_ID);
+
+    const view = renderStudio();
+    await flush();
+
+    const iframe = view.container.querySelector('iframe');
+    expect(iframe?.getAttribute('srcdoc')).toContain('Saved design');
+    expect(iframe?.getAttribute('srcdoc')).toContain('Real bytes');
+    expect(iframe?.getAttribute('sandbox')).toBe('allow-scripts');
+    expect(iframe?.getAttribute('sandbox')).not.toContain('allow-same-origin');
+    expect(iframe?.getAttribute('title')).toBe(EN_MESSAGES['studio.preview.title']);
+    expect(view.container.textContent).toContain('index.html');
+    expect(view.container.textContent).toContain(EN_MESSAGES['studio.footer.hint']);
+
+    act(() => $studioActiveTab.set('audit'));
+    await flush();
+
+    expect(view.container.textContent).toContain(EN_MESSAGES['studio.audit.clean']);
+    expect(view.container.textContent).not.toMatch(/score|\/100|auto-fix|WCAG 2\.2 AA compliant/i);
+
+    view.unmount();
+  });
+
+  it('persists a direct edit from the preview frame and ignores other windows', async () => {
+    const client = installGateway();
+    activeSessionIdStore.set(SESSION_ID);
+
+    const view = renderStudio();
+    await flush();
+
     const iframe = view.container.querySelector('iframe');
     const previewWindow = iframe?.contentWindow;
+    expect(previewWindow).not.toBeNull();
 
     act(() => {
       window.dispatchEvent(new MessageEvent('message', {
         data: {
           type: 'zavorth:design:direct-edit',
-          previousText: EN_MESSAGES['studio.empty.title'],
+          selector: 'h1',
+          previousText: 'Saved design',
           newText: 'Hijacked title',
         },
         source: window,
       }));
     });
+    await flush();
 
-    expect(view.container.textContent).not.toContain('Hijacked title');
-    expect(iframe?.getAttribute('srcdoc')).toContain(EN_MESSAGES['studio.empty.title']);
+    expect(client.writeCanvasDocument).not.toHaveBeenCalled();
+    expect(iframe?.getAttribute('srcdoc')).toContain('Saved design');
 
-    expect(previewWindow).not.toBeNull();
     act(() => {
       window.dispatchEvent(new MessageEvent('message', {
         data: {
           type: 'zavorth:design:direct-edit',
-          previousText: EN_MESSAGES['studio.empty.title'],
-          newText: 'My Studio',
+          selector: 'h1',
+          previousText: 'Saved design',
+          newText: 'Edited design',
         },
         source: previewWindow,
       }));
     });
+    await flush();
 
-    expect(view.container.textContent).toContain('Edited "My Studio"');
-    expect(iframe?.getAttribute('srcdoc')).toContain('My Studio');
+    expect(client.writeCanvasDocument).toHaveBeenCalledWith({
+      sessionId: SESSION_ID,
+      content: expect.stringContaining('Edited design'),
+      language: 'html',
+    });
+    expect(view.container.textContent).toContain('Edited "Edited design"');
+    expect(view.container.textContent).not.toContain('$0.00');
+    expect(view.container.textContent).not.toContain('0 tokens');
+    expect(view.container.querySelector('iframe')?.getAttribute('srcdoc')).toContain('Edited design');
 
     view.unmount();
   });
 
-  it('exports through the live registry and never invents a format', async () => {
-    installObjectUrlMock();
-    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
-    const exportDesign = vi.fn(async () => ({
-      ok: true as const,
-      format: 'pdf',
-      fileName: 'design.pdf',
-      mimeType: 'application/pdf',
-      byteLength: 4,
-      base64: 'dGVzdA==',
-      exportedAt: '2026-11-30T12:00:00.000Z',
-    }));
-    installGateway(exportDesign);
+  it('keeps the last saved preview when the direct edit is refused', async () => {
+    installGateway({
+      writeCanvasDocument: vi.fn(async () => {
+        throw new Error('write refused');
+      }),
+    });
+    activeSessionIdStore.set(SESSION_ID);
 
     const view = renderStudio();
+    await flush();
+
+    const previewWindow = view.container.querySelector('iframe')?.contentWindow;
+    expect(previewWindow).not.toBeNull();
+
+    act(() => {
+      window.dispatchEvent(new MessageEvent('message', {
+        data: {
+          type: 'zavorth:design:direct-edit',
+          selector: 'h1',
+          previousText: 'Saved design',
+          newText: 'Rejected edit',
+        },
+        source: previewWindow,
+      }));
+    });
+    await flush();
+
+    expect(view.container.textContent).toContain('The edit was not saved: write refused');
+    expect(view.container.querySelector('iframe')?.getAttribute('srcdoc')).toContain('Saved design');
+    expect(view.container.querySelector('iframe')?.getAttribute('srcdoc')).not.toContain('Rejected edit');
+
+    view.unmount();
+  });
+
+  it('exports the saved document through the live registry and never invents a format', async () => {
+    installObjectUrlMock();
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    const client = installGateway();
+    activeSessionIdStore.set(SESSION_ID);
+
+    const view = renderStudio();
+    await flush();
+
     const trigger = view.container.querySelector<HTMLButtonElement>(
       `button[aria-label="${EN_MESSAGES['studio.export.hint']}"]`,
     );
@@ -154,11 +320,11 @@ describe('Zavorth Studio pane', () => {
       await Promise.resolve();
     });
 
-    expect(exportDesign).toHaveBeenCalledTimes(1);
-    const request = exportDesign.mock.calls[0]?.[0] as unknown as DesignExportRequest;
+    expect(client.exportDesign).toHaveBeenCalledTimes(1);
+    const request = client.exportDesign.mock.calls[0]?.[0] as unknown as DesignExportRequest;
     expect(request.format).toBe('pdf');
     expect(request.title).toBe(EN_MESSAGES['studio.export.title']);
-    expect(request.markdownText).toContain(EN_MESSAGES['studio.empty.badge']);
+    expect(request.markdownText).toContain('Saved design');
     expect(request).not.toHaveProperty('snapshotDataUrl');
     expect(click).toHaveBeenCalledTimes(1);
     expect(view.container.textContent).toContain('Exported design.pdf');
@@ -168,7 +334,11 @@ describe('Zavorth Studio pane', () => {
 
   it('names a disconnected Gateway instead of offering a fake download', async () => {
     setRendererGatewayClient(null);
+    activeSessionIdStore.set(SESSION_ID);
+
     const view = renderStudio();
+    await flush();
+
     const trigger = view.container.querySelector<HTMLButtonElement>(
       `button[aria-label="${EN_MESSAGES['studio.export.hint']}"]`,
     );
@@ -181,6 +351,7 @@ describe('Zavorth Studio pane', () => {
     expect(view.container.textContent).toContain(EN_MESSAGES['studio.notice.exportUnavailable']);
     expect(view.container.textContent).toContain(EN_MESSAGES['studio.export.noFormats']);
     expect(view.container.querySelectorAll('[role="menuitem"]')).toHaveLength(1);
+    expect(view.container.querySelector('iframe')).toBeNull();
 
     view.unmount();
   });

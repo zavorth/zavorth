@@ -1127,7 +1127,7 @@ export const ru = defineLocale({
   'composer.permission.mode.plan.description': 'Изучает кодовую базу и составляет план, прежде чем предлагать изменения.',
   'composer.permission.mode.fullAccess.title': 'Полный доступ',
   'composer.permission.mode.fullAccess.description': 'Неограниченное выполнение на узле с полным доступом к сети.',
-  'studio.notice.directEdit': 'Изменено «{text}» (0,00 $ · 0 токенов)',
+  'studio.notice.directEdit': 'Изменено «{text}»',
   'studio.notice.exportUnavailable': 'Экспорт недоступен: клиент Gateway не подключён.',
   'studio.notice.exportUnavailableDetail': 'Экспорт недоступен: {error}',
   'studio.notice.exportFailed': 'Не удалось выполнить экспорт: {error}',

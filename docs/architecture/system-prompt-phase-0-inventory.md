@@ -347,3 +347,40 @@ The Phase 0 limitations above remain applicable to live providers, native
 injection, and later prompt-build mutation stages. In particular, the 29 passing
 tests are composition/onboarding/delegation evidence, not live-provider or live
 model-behavior proof, and not a claim that every repository gate passed.
+
+## 11. Phase 3 observability addendum (active)
+
+Sections 1-9 remain the historical Phase 0 inventory. The current Phase 3
+working tree now records the later boundaries that section 2 could only identify
+as missing evidence:
+
+| Boundary | Working-tree evidence owner |
+| --- | --- |
+| Bootstrap source and budget | `system-prompt-report.ts` projects the real injection statistics into bounded composition entries, including personal-overlay drop and declared preference/persona outcomes. |
+| Canonical provider/core render | `system-prompt.ts` publishes declared source facts to `buildSystemPromptReport`; these facts survive owned tool refreshes without duplication. |
+| Individual prompt-build hooks | `plugins/hooks.ts` observes each handler result through the existing `onHandlerResult` policy callback; `system-prompt-provenance.ts` appends only opaque identities and measured facts. |
+| Post-render mutations and dispatch | `attempt-prompt-build.ts`, `attempt-prompt-submit.ts`, and `system-prompt-lineage.ts` record prompt-build, model-identity, and actual dispatch hashes without replacing the legacy initial report hash. |
+| Provider request boundaries | `provider-prompt-state.ts` distinguishes the stable post-`onPayload` request-payload digest from the serialized wire-body digest. Neither proves provider-side retention or response behavior. |
+| CLI finalization and delivery | `cli-runner/system-prompt-lineage.ts` records post-strip prompt bytes and the effective argv/file/plugin/node delivery. Resume without a real submission creates no delivery stage. |
+| Existing consumers | `commands-context-report.ts` projects composition in `/context`; Chat and Usage reuse the pure UI projection in one statically reviewed disclosure inside their existing breakdowns. Component tests, generated boot/i18n artifacts, and visual proof remain pending. |
+
+Phase 3 is not complete. The reconciled tree has isolated green runs for all
+nine executable Phase 3 Jest suites, totaling **49 tests**: characterization
+6/6, report/normalization 12/12, bootstrap 4/4, hooks 3/3, embedded 4/4,
+provider serialization 1/1, CLI 5/5, `/context` 10/10, and persistence 4/4.
+The corrected delegation characterization and dual-identity encoder assertion
+are included. A new normalization regression first reproduced acceptance of a
+recorded sequence colliding with the next append and then passed after rejecting
+sequences greater than or equal to `nextSequence`. A `/context` unit regression
+likewise failed with `chars=64` before provider scopes were corrected to display
+`bytes`, then passed 10/10. The single-process integrated rerun remains pending
+memory headroom.
+
+Chat/Usage visual integration and its conflict separators are statically
+reviewed, but the pure projection and component tests have not executed. The
+canonical UI runner stops before discovery because Cockpit `node_modules` is
+absent; this checkout also has no Cockpit workspace/lockfile or Solid
+prerequisites, so no frozen installation was attempted in the dirty working
+tree. Generated boot/i18n checks, build, visual proof, integrated typecheck/lint,
+and final review remain pending. Scoped diff hygiene and phase-scope JSON parsing
+passed. No live-provider or `native_unverified` receipt has been invented.

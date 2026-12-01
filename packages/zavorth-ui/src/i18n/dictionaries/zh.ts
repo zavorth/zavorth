@@ -1127,7 +1127,7 @@ export const zh = defineLocale({
   'composer.permission.mode.plan.description': '在提出编辑建议前，先探索代码库并制定计划。',
   'composer.permission.mode.fullAccess.title': '完全访问',
   'composer.permission.mode.fullAccess.description': '在具备完整网络权限的主机环境中不受限制地执行。',
-  'studio.notice.directEdit': '已编辑“{text}”（$0.00 · 0 词元）',
+  'studio.notice.directEdit': '已编辑“{text}”',
   'studio.notice.exportUnavailable': '无法导出：Gateway 客户端未连接。',
   'studio.notice.exportUnavailableDetail': '无法导出：{error}',
   'studio.notice.exportFailed': '导出失败：{error}',

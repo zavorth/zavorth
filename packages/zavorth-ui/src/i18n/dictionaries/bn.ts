@@ -1127,7 +1127,7 @@ export const bn = defineLocale({
   'composer.permission.mode.plan.description': 'কোডবেস পরীক্ষা করে এবং কোনো পরিবর্তন প্রস্তাব করার আগে পরিকল্পনা তৈরি করে।',
   'composer.permission.mode.fullAccess.title': 'সম্পূর্ণ অ্যাক্সেস',
   'composer.permission.mode.fullAccess.description': 'হোস্ট পরিবেশে সম্পূর্ণ নেটওয়ার্ক সক্ষমতাসহ কোনো সীমা ছাড়া এক্সিকিউশন।',
-  'studio.notice.directEdit': '"{text}" সম্পাদনা করা হয়েছে ($0.00 · 0 টোকেন)',
+  'studio.notice.directEdit': '"{text}" সম্পাদনা করা হয়েছে',
   'studio.notice.exportUnavailable': 'রপ্তানি অনুপলব্ধ: Gateway ক্লায়েন্টের সংযোগ নেই।',
   'studio.notice.exportUnavailableDetail': 'রপ্তানি অনুপলব্ধ: {error}',
   'studio.notice.exportFailed': 'রপ্তানি ব্যর্থ: {error}',

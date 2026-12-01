@@ -16,12 +16,43 @@ export interface ApprovalSurfaceProjection {
   readonly text: string;
 }
 
+export interface DecisionOptionItem {
+  readonly id: string;
+  readonly label: string;
+  readonly description?: string;
+  readonly isRecommended?: boolean;
+  readonly style?: 'primary' | 'secondary' | 'success' | 'danger';
+}
+
+export interface DecisionQuestionItem {
+  readonly id: string;
+  readonly question: string;
+  readonly isMultiSelect: boolean;
+  readonly options: readonly DecisionOptionItem[];
+  readonly allowWriteIn: boolean;
+  readonly writeInPlaceholder?: string;
+}
+
+export interface DecisionAnswerSubmission {
+  readonly questionId: string;
+  readonly selectedOptionIds: readonly string[];
+  readonly writeInText?: string;
+}
+
 export interface ConversationApprovalItem {
   readonly id: string;
   readonly orgId: OrgId;
   readonly conversationId: ConversationId;
   readonly messageId: MessageId;
   readonly action: string;
+  readonly description?: string;
+  readonly purpose?: string;
+  readonly riskLevel?: 'low' | 'medium' | 'high' | 'critical';
+  readonly revision?: number;
+  readonly allowDefer?: boolean;
+  readonly source?: 'decision';
+  readonly questions?: readonly DecisionQuestionItem[];
+  readonly answers?: readonly DecisionAnswerSubmission[];
   readonly requestedBy: string;
   readonly requestedTo: UserId;
   readonly requestedByDisplayName?: string;

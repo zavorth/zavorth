@@ -7,7 +7,6 @@ import {
   Tooltip,
   useTranslator,
   type MessageKey,
-  type Translator,
 } from '@zavorth/ui';
 import {
   IconDeviceDesktop,
@@ -21,8 +20,10 @@ import {
   decodeStudioDesignFormats,
   requestStudioDesignDownload,
   studioBufferToExportText,
+  studioExportTitle,
   type StudioDesignExportFormat,
 } from '@/core/studio/StudioDesignExport';
+import { applyStudioDirectEdit } from '@/core/studio/StudioDirectEdit';
 import {
   ManagedDomainPanel,
   USAGE_PANEL_DEFINITION,
@@ -35,36 +36,17 @@ import {
   type StudioTab,
   type StudioViewportDevice,
 } from '@/store/studio';
+import {
+  $studioDocument,
+  $studioGeneration,
+  loadStudioDocument,
+  saveStudioDocument,
+} from '@/store/studioDocument';
+import { activeSessionIdStore } from '@/core/session/SessionBus';
+import { chatSessionIdStore } from '@/core/gateway/GatewayStores';
 import { StudioAuditPanel } from './StudioAuditPanel';
-
-const STARTER_STYLES = `
-    *, *::before, *::after { box-sizing: border-box; }
-    body {
-      margin: 0; padding: 0; min-height: 100vh;
-      background: #090a0f; color: #f3f4f6;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      display: flex; align-items: center; justify-content: center;
-    }
-    .zv-canvas-empty {
-      text-align: center;
-      padding: 32px 24px;
-      max-width: 320px;
-    }
-    .zv-canvas-badge {
-      display: inline-block;
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      color: #38bdf8;
-      background: rgba(56, 189, 248, 0.1);
-      border: 1px solid rgba(56, 189, 248, 0.2);
-      padding: 4px 10px;
-      border-radius: 9999px;
-      margin-bottom: 16px;
-    }
-    h1 { font-size: 20px; font-weight: 600; margin: 0 0 8px 0; color: #fff; }
-    p { font-size: 13px; line-height: 1.5; color: #94a3b8; margin: 0; }`;
+import { StudioEditorTab } from './StudioEditorTab';
+import { StudioGenerateBar } from './StudioGenerateBar';
 
 const VIEWPORT_OPTIONS: ReadonlyArray<{
   readonly device: StudioViewportDevice;
@@ -78,6 +60,7 @@ const VIEWPORT_OPTIONS: ReadonlyArray<{
 
 const STUDIO_TABS: ReadonlyArray<{ readonly id: StudioTab; readonly labelKey: MessageKey }> = [
   { id: 'preview', labelKey: 'studio.tab.preview' },
+  { id: 'editor', labelKey: 'studio.tab.editor' },
   { id: 'activity', labelKey: 'studio.tab.activity' },
   { id: 'audit', labelKey: 'studio.tab.audit' },
 ];
@@ -89,33 +72,6 @@ type NoticeTone = 'info' | 'success' | 'danger';
 interface StudioNotice {
   readonly message: string;
   readonly tone: NoticeTone;
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
-function buildStarterDocument(t: Translator): string {
-  return `<!doctype html>
-<html lang="${escapeHtml(t.locale)}">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <style>${STARTER_STYLES}
-  </style>
-</head>
-<body>
-  <div class="zv-canvas-empty">
-    <div class="zv-canvas-badge">${escapeHtml(t('studio.empty.badge'))}</div>
-    <h1>${escapeHtml(t('studio.empty.title'))}</h1>
-    <p>${escapeHtml(t('studio.empty.description'))}</p>
-  </div>
-</body>
-</html>`;
 }
 
 function buildWysiwygScript(): string {
@@ -143,7 +99,7 @@ function buildWysiwygScript(): string {
     const el = target.closest(textTags.join(','));
     if (!el || el.isContentEditable) return;
 
-    const originalText = (el.innerText || el.textContent || '').trim();
+    const originalText = (el.textContent || '').trim();
     const prevOutline = el.style.outline;
     const prevOutlineOffset = el.style.outlineOffset;
     const prevBorderRadius = el.style.borderRadius;
@@ -161,7 +117,7 @@ function buildWysiwygScript(): string {
       el.style.borderRadius = prevBorderRadius;
 
       cleanup();
-      const updatedText = (el.innerText || el.textContent || '').trim();
+      const updatedText = (el.textContent || '').trim();
       if (updatedText && updatedText !== originalText) {
         const payload = {
           type: '${DIRECT_EDIT_MESSAGE_TYPE}',
@@ -182,7 +138,7 @@ function buildWysiwygScript(): string {
         finish();
       } else if (e.key === 'Escape') {
         e.preventDefault();
-        el.innerText = originalText;
+        el.textContent = originalText;
         finish();
       }
     }
@@ -215,15 +171,22 @@ export const ZavorthStudioPane: React.FC = () => {
   const t = useTranslator();
   const viewport = useStore($studioViewport);
   const activeTab = useStore($studioActiveTab);
+  const activeSessionId = useStore(activeSessionIdStore);
+  const chatSessionId = useStore(chatSessionIdStore);
+  const documentState = useStore($studioDocument);
+  const generationState = useStore($studioGeneration);
+  const sessionId = chatSessionId || activeSessionId;
 
-  const [codeContent, setCodeContent] = useState<string>(() => buildStarterDocument(t));
   const [notice, setNotice] = useState<StudioNotice | null>(null);
   const [exportFormats, setExportFormats] = useState<readonly StudioDesignExportFormat[]>([]);
   const [isLoadingFormats, setIsLoadingFormats] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
-  const codeRef = useRef(codeContent);
+  const [previewNonce, setPreviewNonce] = useState(0);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const noticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isSavingRef = useRef(false);
+
+  const studioDocument = documentState.status === 'ready' ? documentState.document : null;
 
   const notify = useCallback((message: string, tone: NoticeTone = 'info') => {
     if (noticeTimerRef.current !== null) {
@@ -245,18 +208,21 @@ export const ZavorthStudioPane: React.FC = () => {
     [],
   );
 
-  const replaceDocument = useCallback((next: string) => {
-    codeRef.current = next;
-    setCodeContent(next);
-  }, []);
+  useEffect(() => {
+    void loadStudioDocument(sessionId);
+  }, [sessionId]);
 
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
       if (!iframeRef.current || event.source !== iframeRef.current.contentWindow) return;
       if (!event.data || typeof event.data !== 'object') return;
+      if (!studioDocument || isSavingRef.current) return;
+      if (generationState.status === 'running') return;
 
       const data = event.data as {
         type?: unknown;
+        elementId?: unknown;
+        selector?: unknown;
         newText?: unknown;
         previousText?: unknown;
       };
@@ -265,19 +231,45 @@ export const ZavorthStudioPane: React.FC = () => {
 
       const newText = data.newText.trim();
       if (!newText || newText === data.previousText) return;
+      const edit = applyStudioDirectEdit(studioDocument.html, {
+        elementId: typeof data.elementId === 'string' && data.elementId ? data.elementId : null,
+        selector: typeof data.selector === 'string' && data.selector ? data.selector : null,
+        previousText: data.previousText,
+        newText,
+      });
+      if (!edit.ok) {
+        setPreviewNonce((value) => value + 1);
+        notify(t('studio.notice.directEditStale'), 'danger');
+        return;
+      }
 
-      const current = codeRef.current;
-      if (!current.includes(data.previousText)) return;
-
-      replaceDocument(current.replace(data.previousText, newText));
-      notify(t('studio.notice.directEdit', { text: newText }), 'success');
+      isSavingRef.current = true;
+      void saveStudioDocument({ sessionId: studioDocument.sessionId, html: edit.html })
+        .then(() => {
+          notify(t('studio.notice.directEdit', { text: newText }), 'success');
+        })
+        .catch((error: unknown) => {
+          setPreviewNonce((value) => value + 1);
+          notify(
+            t('studio.notice.directEditFailed', {
+              error: error instanceof Error ? error.message : String(error),
+            }),
+            'danger',
+          );
+        })
+        .finally(() => {
+          isSavingRef.current = false;
+        });
     };
 
     window.addEventListener('message', handleMessage);
     return () => window.removeEventListener('message', handleMessage);
-  }, [notify, replaceDocument, t]);
+  }, [generationState.status, notify, studioDocument, t]);
 
-  const iframeSrcDoc = useMemo(() => injectPreviewScript(codeContent), [codeContent]);
+  const iframeSrcDoc = useMemo(
+    () => (studioDocument ? injectPreviewScript(studioDocument.html) : ''),
+    [studioDocument],
+  );
 
   const loadExportFormats = useCallback(async () => {
     const client = getRendererGatewayClient();
@@ -319,11 +311,18 @@ export const ZavorthStudioPane: React.FC = () => {
         return;
       }
 
-      const markdownText = studioBufferToExportText(codeRef.current, 'html');
+      if (!studioDocument) {
+        notify(t('studio.error.emptyDraft'), 'danger');
+        return;
+      }
+      const markdownText = studioBufferToExportText(studioDocument.html, 'html');
       if (!markdownText.trim()) {
         notify(t('studio.error.emptyDraft'), 'danger');
         return;
       }
+      const title = studioDocument.fileName.toLowerCase() === 'index.html'
+        ? t('studio.export.title')
+        : studioExportTitle(studioDocument.fileName);
 
       setIsExporting(true);
       notify(t('studio.export.running'));
@@ -332,7 +331,7 @@ export const ZavorthStudioPane: React.FC = () => {
           client,
           {
             format,
-            title: t('studio.export.title'),
+            title,
             markdownText,
           },
           exportFormats,
@@ -352,7 +351,7 @@ export const ZavorthStudioPane: React.FC = () => {
         setIsExporting(false);
       }
     },
-    [exportFormats, isExporting, notify, t],
+    [exportFormats, isExporting, notify, studioDocument, t],
   );
 
   return (
@@ -471,35 +470,89 @@ export const ZavorthStudioPane: React.FC = () => {
         </div>
       )}
 
+      {(activeTab === 'preview' || activeTab === 'editor') && (
+        <StudioGenerateBar sessionId={sessionId} />
+      )}
+
       <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-auto bg-zv-sunken p-3">
         {activeTab === 'preview' && (
-          <div
-            className={cn(
-              'overflow-hidden border border-zv-line shadow-2xl',
-              viewport === 'iphone-17-pro' && 'h-[640px] w-[340px] rounded-[36px] bg-black p-2.5',
-              viewport === 'ipad-air' && 'h-[640px] w-[520px] rounded-[24px] bg-black p-2',
-              viewport === 'desktop' && 'h-full w-full rounded-md bg-black',
+          <>
+            {documentState.status === 'loading' && (
+              <p role="status" className="text-xs text-zv-muted">
+                {t('studio.document.loading')}
+              </p>
             )}
-          >
-            {viewport === 'iphone-17-pro' && (
-              <div className="relative mb-2 flex h-4 items-center justify-center">
-                <div className="h-3.5 w-24 rounded-full border border-zv-line bg-zv-raised" />
+
+            {documentState.status === 'error' && (
+              <div role="alert" className="flex max-w-sm flex-col items-center gap-3 text-center">
+                <p className="text-xs leading-relaxed text-zv-danger">
+                  {t('studio.document.error', { error: documentState.error.message })}
+                </p>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    void loadStudioDocument(sessionId);
+                  }}
+                >
+                  {t('studio.document.retry')}
+                </Button>
               </div>
             )}
 
-            <iframe
-              ref={iframeRef}
-              title={t('studio.preview.title')}
-              srcDoc={iframeSrcDoc}
-              sandbox="allow-scripts"
-              className={cn(
-                'h-full w-full border-none bg-white',
-                viewport === 'iphone-17-pro' && 'rounded-[26px]',
-                viewport === 'ipad-air' && 'rounded-[16px]',
-                viewport === 'desktop' && 'rounded-none',
-              )}
-            />
-          </div>
+            {(documentState.status === 'idle' || documentState.status === 'empty') && (
+              <div className="max-w-xs text-center">
+                <div className="mb-3 inline-flex rounded-full border border-zv-line bg-zv-raised px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-zv-accent">
+                  {t('studio.empty.badge')}
+                </div>
+                <h2 className="text-base font-semibold text-zv-primary">
+                  {t('studio.empty.title')}
+                </h2>
+                <p className="mt-2 text-xs leading-relaxed text-zv-muted">
+                  {t('studio.empty.description')}
+                </p>
+              </div>
+            )}
+
+            {studioDocument && (
+              <div
+                className={cn(
+                  'overflow-hidden border border-zv-line shadow-2xl',
+                  viewport === 'iphone-17-pro' && 'h-[640px] w-[340px] rounded-[36px] bg-black p-2.5',
+                  viewport === 'ipad-air' && 'h-[640px] w-[520px] rounded-[24px] bg-black p-2',
+                  viewport === 'desktop' && 'h-full w-full rounded-md bg-black',
+                )}
+              >
+                {viewport === 'iphone-17-pro' && (
+                  <div className="relative mb-2 flex h-4 items-center justify-center">
+                    <div className="h-3.5 w-24 rounded-full border border-zv-line bg-zv-raised" />
+                  </div>
+                )}
+
+                <iframe
+                  key={previewNonce}
+                  ref={iframeRef}
+                  title={t('studio.preview.title')}
+                  srcDoc={iframeSrcDoc}
+                  sandbox="allow-scripts"
+                  className={cn(
+                    'h-full w-full border-none bg-white',
+                    viewport === 'iphone-17-pro' && 'rounded-[26px]',
+                    viewport === 'ipad-air' && 'rounded-[16px]',
+                    viewport === 'desktop' && 'rounded-none',
+                  )}
+                />
+              </div>
+            )}
+          </>
+        )}
+
+        {activeTab === 'editor' && (
+          <StudioEditorTab
+            state={documentState}
+            sessionId={sessionId}
+            disabled={generationState.status === 'running'}
+          />
         )}
 
         {activeTab === 'activity' && (
@@ -508,12 +561,16 @@ export const ZavorthStudioPane: React.FC = () => {
           </div>
         )}
 
-        {activeTab === 'audit' && <StudioAuditPanel html={codeContent} />}
+        {activeTab === 'audit' && <StudioAuditPanel html={studioDocument?.html ?? null} />}
       </div>
 
       <div className="flex h-7 shrink-0 items-center justify-between border-t border-zv-line px-3 font-mono text-[10px] text-zv-muted">
         <span>{t('studio.footer.hint')}</span>
-        <span>{t('studio.status.localPreview')}</span>
+        <span>
+          {studioDocument
+            ? `${studioDocument.fileName} · ${t('studio.status.localPreview')}`
+            : t('studio.status.noDocument')}
+        </span>
       </div>
     </aside>
   );

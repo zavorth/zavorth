@@ -55,6 +55,34 @@ const isDev =
   (process.env.NODE_ENV === 'development' || !app.isPackaged);
 const devServerUrl = process.env.VITE_DEV_SERVER_URL || 'http://127.0.0.1:5174';
 
+function logDesktopDiagnostic(message: string): void {
+  if (process.env.ZAVORTH_DESKTOP_DIAGNOSTICS === '1') {
+    console.error(`[desktop] ${new Date().toISOString()} ${message}`);
+  }
+}
+
+function wireWindowDiagnostics(window: BrowserWindow, surface: string): void {
+  window.webContents.on('did-start-loading', () => {
+    logDesktopDiagnostic(`${surface} did-start-loading`);
+  });
+  window.webContents.on('did-finish-load', () => {
+    logDesktopDiagnostic(`${surface} did-finish-load`);
+  });
+  window.webContents.on('did-fail-load', (_event, errorCode, errorDescription) => {
+    logDesktopDiagnostic(`${surface} did-fail-load ${errorCode}: ${errorDescription}`);
+  });
+  window.webContents.on('console-message', (details) => {
+    if (details.level === 'error' || details.level === 'warning') {
+      logDesktopDiagnostic(
+        `${surface} console ${details.level}: ${details.message.slice(0, 2000)} (${details.sourceId}:${details.lineNumber})`,
+      );
+    }
+  });
+  window.webContents.on('render-process-gone', (_event, details) => {
+    logDesktopDiagnostic(`${surface} render-process-gone ${details.reason}`);
+  });
+}
+
 function registerSurfaceUrlLoader(
   win: BrowserWindow,
   distHtmlPath: string,
@@ -95,6 +123,8 @@ async function createMainWindow(): Promise<BrowserWindow> {
     },
     show: false,
   });
+  wireWindowDiagnostics(window, 'main');
+  logDesktopDiagnostic('main window created');
 
   cleanupConversationBridge = registerConversationBridge({
     databasePath:
@@ -231,6 +261,8 @@ async function createMainWindow(): Promise<BrowserWindow> {
     devServerUrl,
     enabled: process.env.ZAVORTH_SKIP_INTRO !== '1',
     isMac: process.platform === 'darwin',
+    log: logDesktopDiagnostic,
+    wireWindow: (introWindow) => wireWindowDiagnostics(introWindow, 'intro'),
     mainWindow: () => mainWindow,
     preloadPath,
     distHtmlPath,
@@ -288,7 +320,9 @@ async function createMainWindow(): Promise<BrowserWindow> {
       }, 1000);
     }
   } else {
+    logDesktopDiagnostic('main loadFile start');
     await window.loadFile(distHtmlPath);
+    logDesktopDiagnostic('main loadFile resolved');
   }
 
   return window;

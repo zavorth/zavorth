@@ -1127,7 +1127,7 @@ export const ja = defineLocale({
   'composer.permission.mode.plan.description': '編集を提案する前に、コードベースを調査して計画を策定します。',
   'composer.permission.mode.fullAccess.title': 'フルアクセス',
   'composer.permission.mode.fullAccess.description': '完全なネットワーク権限を備えたホスト環境での無制限の実行。',
-  'studio.notice.directEdit': '「{text}」を編集しました（$0.00・0 トークン）',
+  'studio.notice.directEdit': '「{text}」を編集しました',
   'studio.notice.exportUnavailable': 'エクスポートできません：Gateway クライアントが接続されていません。',
   'studio.notice.exportUnavailableDetail': 'エクスポートできません：{error}',
   'studio.notice.exportFailed': 'エクスポートに失敗しました：{error}',

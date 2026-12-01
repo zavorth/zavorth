@@ -13,7 +13,7 @@ import {
   type ApprovalRequest,
   type TurnTokenomics,
 } from '../src/features/chat';
-import { click, render } from './harness';
+import { changeInput, click, render } from './harness';
 
 describe('Chat Feature Components', () => {
   describe('normalizeEffortAlias', () => {
@@ -39,6 +39,19 @@ describe('Chat Feature Components', () => {
       blastRadius: 'Alters production SQLite tables in place',
       status: 'pending',
     };
+
+    const customQuestions = [
+      {
+        id: 'q-strategy',
+        question: 'Choose a rollout strategy',
+        isMultiSelect: false,
+        options: [
+          { id: 'opt-canary', label: 'Canary 25%' },
+          { id: 'opt-full', label: 'Full rollout' },
+        ],
+        allowWriteIn: false,
+      },
+    ];
 
     it('renders calm approval card with preview, blast radius and actions', async () => {
       const handleApprove = vi.fn();
@@ -87,6 +100,125 @@ describe('Chat Feature Components', () => {
         await click(feedbackTrigger);
         expect(view.container.textContent).toContain('Custom write-in guidance');
       }
+
+      view.unmount();
+    });
+
+    it('preserves action hints and submits trimmed feedback through its accessible label', async () => {
+      const handleFeedback = vi.fn();
+      const handleDefer = vi.fn();
+      const view = await render(
+        <ActionApprovalCard
+          request={mockRequest}
+          onApprove={vi.fn()}
+          onReject={vi.fn()}
+          onDefer={handleDefer}
+          onFeedback={handleFeedback}
+        />
+      );
+
+      expect(view.container.querySelector('button[title="Approve and execute immediately"]')).toBeTruthy();
+      expect(view.container.querySelector('button[title="Reject execution"]')).toBeTruthy();
+      expect(view.container.querySelector('button[title^="Postpone this approval"]')).toBeTruthy();
+      const feedbackTrigger = view.container.querySelector('button[title^="Provide write-in guidance"]');
+      expect(feedbackTrigger).toBeTruthy();
+
+      await click(feedbackTrigger!);
+      const label = view.container.querySelector('label[for="feedback-appr-123"]');
+      const feedback = view.container.querySelector('#feedback-appr-123') as HTMLTextAreaElement;
+      expect(label?.textContent).toContain('Custom write-in guidance');
+      expect(feedback.getAttribute('aria-label')).toContain('Custom write-in guidance');
+      await changeInput(feedback, '  Require a dry run first.  ');
+      const send = Array.from(view.container.querySelectorAll('button')).find(
+        (button) => button.textContent === 'Send Instructions',
+      );
+      await click(send!);
+
+      expect(handleFeedback).toHaveBeenCalledExactlyOnceWith('appr-123', 'Require a dry run first.');
+      expect(view.container.querySelector('#feedback-appr-123')).toBeNull();
+      view.unmount();
+    });
+
+    it('never approves a request with questions when no answer or feedback handler is provided', async () => {
+      const handleApprove = vi.fn();
+      const handleReject = vi.fn();
+      const view = await render(
+        <ActionApprovalCard
+          request={{ ...mockRequest, questions: customQuestions }}
+          onApprove={handleApprove}
+          onReject={handleReject}
+        />,
+      );
+
+      const option = Array.from(view.container.querySelectorAll('button')).find((button) =>
+        button.textContent?.includes('Canary 25%'),
+      );
+      expect(option).toBeTruthy();
+      await click(option!);
+
+      const confirm = Array.from(view.container.querySelectorAll('button')).find((button) =>
+        button.textContent?.includes('Confirm'),
+      );
+      expect(confirm).toBeFalsy();
+      expect(
+        view.container.querySelector('button[title="Approve and execute immediately"]'),
+      ).toBeFalsy();
+      expect(handleApprove).not.toHaveBeenCalled();
+      expect(handleReject).not.toHaveBeenCalled();
+
+      view.unmount();
+    });
+
+    it('answers a request with questions through the feedback handler without approving it', async () => {
+      const handleApprove = vi.fn();
+      const handleFeedback = vi.fn();
+      const view = await render(
+        <ActionApprovalCard
+          request={{ ...mockRequest, questions: customQuestions }}
+          onApprove={handleApprove}
+          onReject={vi.fn()}
+          onFeedback={handleFeedback}
+        />,
+      );
+
+      const option = Array.from(view.container.querySelectorAll('button')).find((button) =>
+        button.textContent?.includes('Canary 25%'),
+      );
+      expect(option).toBeTruthy();
+      await click(option!);
+
+      const confirm = Array.from(view.container.querySelectorAll('button')).find((button) =>
+        button.textContent?.includes('Confirm'),
+      );
+      expect(confirm).toBeTruthy();
+      await click(confirm!);
+
+      expect(handleFeedback).toHaveBeenCalledExactlyOnceWith('appr-123', 'opt-canary');
+      expect(handleApprove).not.toHaveBeenCalled();
+
+      view.unmount();
+    });
+
+    it('keeps binary approvals without questions on the approve/reject actions', async () => {
+      const handleApprove = vi.fn();
+      const handleReject = vi.fn();
+      const view = await render(
+        <ActionApprovalCard
+          request={mockRequest}
+          onApprove={handleApprove}
+          onReject={handleReject}
+        />,
+      );
+
+      const approve = view.container.querySelector('button[title="Approve and execute immediately"]');
+      const reject = view.container.querySelector('button[title="Reject execution"]');
+      expect(approve).toBeTruthy();
+      expect(reject).toBeTruthy();
+
+      await click(approve!);
+      expect(handleApprove).toHaveBeenCalledExactlyOnceWith('appr-123');
+      await click(reject!);
+      expect(handleReject).toHaveBeenCalledExactlyOnceWith('appr-123');
 
       view.unmount();
     });

@@ -35,7 +35,9 @@ import type {
   McpCatalogResult,
   McpCostCapLimits,
   MeetingJoinParams,
+  MeetingProviderSetupResult,
   MeetingSessionSummary,
+  MeetingSetupParams,
   MeetingStatusResult,
   PairedDeviceSummary,
   RowId,
@@ -884,6 +886,18 @@ export async function listMeetingBotSessions(): Promise<readonly MeetingSessionS
     return res.sessions;
   } catch {
     return [];
+  }
+}
+
+export async function setupMeetingProvider(
+  params: MeetingSetupParams,
+): Promise<MeetingProviderSetupResult | null> {
+  const client = getRendererGatewayClient();
+  if (!client || client.state !== 'connected') return null;
+  try {
+    return await client.setupMeetingProvider(params);
+  } catch {
+    return null;
   }
 }
 

@@ -1127,7 +1127,7 @@ export const sv = defineLocale({
   'composer.permission.mode.plan.description': 'Utforskar kodbasen och formulerar en plan innan några ändringar föreslås.',
   'composer.permission.mode.fullAccess.title': 'Fullständig åtkomst',
   'composer.permission.mode.fullAccess.description': 'Obegränsad körning i värdmiljön med fullständig nätverksåtkomst.',
-  'studio.notice.directEdit': 'Redigerade ”{text}” (0,00 $ · 0 tokens)',
+  'studio.notice.directEdit': 'Redigerade ”{text}”',
   'studio.notice.exportUnavailable': 'Export är inte tillgänglig: Gateway-klienten är inte ansluten.',
   'studio.notice.exportUnavailableDetail': 'Export är inte tillgänglig: {error}',
   'studio.notice.exportFailed': 'Exporten misslyckades: {error}',

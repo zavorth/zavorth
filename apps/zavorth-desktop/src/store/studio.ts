@@ -11,7 +11,7 @@ export const STUDIO_PANE_ID = 'studio';
 const STUDIO_VIEWPORT_KEY = 'zavorth.studio.viewport';
 
 export type StudioViewportDevice = 'iphone-17-pro' | 'ipad-air' | 'desktop';
-export type StudioTab = 'preview' | 'activity' | 'audit';
+export type StudioTab = 'preview' | 'editor' | 'activity' | 'audit';
 
 /**
  * The preview viewport the operator last chose.

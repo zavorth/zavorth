@@ -1127,7 +1127,7 @@ export const ar = defineLocale({
   'composer.permission.mode.plan.description': 'يستكشف قاعدة الشيفرة البرمجية ويضع خطة قبل اقتراح أي تعديلات.',
   'composer.permission.mode.fullAccess.title': 'وصول كامل',
   'composer.permission.mode.fullAccess.description': 'تنفيذ غير مقيّد في بيئة المضيف مع وصول كامل إلى الشبكة.',
-  'studio.notice.directEdit': 'تم تعديل «{text}» (0.00 $ · 0 رمز)',
+  'studio.notice.directEdit': 'تم تعديل «{text}»',
   'studio.notice.exportUnavailable': 'التصدير غير متاح: عميل Gateway غير متصل.',
   'studio.notice.exportUnavailableDetail': 'التصدير غير متاح: {error}',
   'studio.notice.exportFailed': 'فشل التصدير: {error}',

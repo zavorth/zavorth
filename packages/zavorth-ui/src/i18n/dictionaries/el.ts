@@ -1127,7 +1127,7 @@ export const el = defineLocale({
   'composer.permission.mode.plan.description': 'Εξετάζει τη βάση κώδικα και διαμορφώνει ένα σχέδιο πριν προτείνει οποιεσδήποτε αλλαγές.',
   'composer.permission.mode.fullAccess.title': 'Πλήρης πρόσβαση',
   'composer.permission.mode.fullAccess.description': 'Απεριόριστη εκτέλεση στο περιβάλλον του κόμβου με πλήρη δυνατότητα δικτύου.',
-  'studio.notice.directEdit': 'Το "{text}" τροποποιήθηκε (0,00 $ · 0 tokens)',
+  'studio.notice.directEdit': 'Το "{text}" τροποποιήθηκε',
   'studio.notice.exportUnavailable': 'Η εξαγωγή δεν είναι διαθέσιμη: ο πελάτης Gateway δεν είναι συνδεδεμένος.',
   'studio.notice.exportUnavailableDetail': 'Η εξαγωγή δεν είναι διαθέσιμη: {error}',
   'studio.notice.exportFailed': 'Η εξαγωγή απέτυχε: {error}',

@@ -14,7 +14,8 @@ const RULE_LABEL_KEYS: Readonly<Record<StudioAccessibilityRule, MessageKey>> = {
 };
 
 export interface StudioAuditPanelProps {
-  readonly html: string;
+  /** Null means there is no saved document; the panel never audits an empty state. */
+  readonly html: string | null;
 }
 
 type AuditResolution =
@@ -31,7 +32,8 @@ type AuditResolution =
 export const StudioAuditPanel: React.FC<StudioAuditPanelProps> = ({ html }) => {
   const t = useTranslator();
 
-  const audit = useMemo<AuditResolution>(() => {
+  const audit = useMemo<AuditResolution | null>(() => {
+    if (html === null) return null;
     try {
       const result = auditStudioAccessibility(html);
       return { ok: true, findings: result.findings, truncated: result.truncated };
@@ -47,6 +49,22 @@ export const StudioAuditPanel: React.FC<StudioAuditPanelProps> = ({ html }) => {
       };
     }
   }, [html, t]);
+
+  if (audit === null) {
+    return (
+      <div className="flex h-full w-full flex-col gap-3 overflow-y-auto p-3 text-xs" data-testid="studio-audit">
+        <div>
+          <h3 className="text-xs font-semibold text-zv-primary">{t('studio.audit.title')}</h3>
+          <p className="mt-1 text-[11px] leading-relaxed text-zv-muted">
+            {t('studio.audit.description')}
+          </p>
+        </div>
+        <p className="rounded-md border border-zv-line bg-zv-raised p-2 text-zv-muted">
+          {t('studio.audit.empty')}
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="flex h-full w-full flex-col gap-3 overflow-y-auto p-3 text-xs" data-testid="studio-audit">

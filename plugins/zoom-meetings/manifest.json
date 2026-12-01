@@ -1,0 +1,86 @@
+{
+  "schemaVersion": "zavorth.plugin-os.v1",
+  "trust": "first_party",
+  "id": "zoom-meetings",
+  "label": "Zoom Meetings",
+  "version": "1.0.0",
+  "moduleKind": "voice",
+  "summary": "Canonical Zoom browser sessions, captions, setup, and Meeting lifecycle.",
+  "description": "First-party Plugin OS Meeting adapter backed by the shared Zavorth browser/session runtime. Installation is separate from account, media, realtime, and audio-bridge readiness.",
+  "tags": ["meeting", "zoom", "captions", "voice"],
+  "source": {
+    "kind": "local",
+    "locator": "bundled://zoom-meetings",
+    "digest": null,
+    "trusted": false
+  },
+  "compatibility": {
+    "zavorthVersion": ">=1.1.0",
+    "pluginApiVersion": "zavorth.plugin-os.v1"
+  },
+  "capabilities": [
+    {
+      "id": "meeting.zoom-meetings.runtime",
+      "intent": "meeting.zoom-meetings.runtime",
+      "label": "Zoom Meeting Runtime",
+      "summary": "Join, inspect, transcribe, configure, and leave Zoom browser sessions.",
+      "artifactKinds": [],
+      "command": {
+        "name": "zoom_meetings",
+        "aliases": ["zoom", "zoom_meeting"],
+        "usage": "{ action: join|leave|status|transcript|setup, ... }"
+      }
+    }
+  ],
+  "permissions": [
+    {
+      "kind": "network.external",
+      "scope": "external",
+      "reason": "Open Zoom and its required provider resources.",
+      "required": false
+    },
+    {
+      "kind": "filesystem.write",
+      "scope": "workspace",
+      "reason": "Persist the provider-specific browser profile under workspace storage.",
+      "required": false
+    },
+    {
+      "kind": "process.spawn",
+      "scope": "local",
+      "reason": "Launch the owned Playwright Chromium browser.",
+      "required": false
+    },
+    {
+      "kind": "provider.call",
+      "scope": "external",
+      "reason": "Use an explicitly configured realtime provider for agent or bidi mode.",
+      "required": false
+    },
+    {
+      "kind": "secret.read",
+      "scope": "local",
+      "reason": "Read explicitly configured realtime credentials without exposing their values.",
+      "required": false
+    }
+  ],
+  "entrypoint": {
+    "module": "./index.js",
+    "exportName": "register",
+    "runtime": "node"
+  },
+  "lifecycle": {
+    "actions": ["install", "enable", "disable", "uninstall", "invoke", "doctor", "upgrade"],
+    "defaultAction": "invoke"
+  },
+  "policy": {
+    "defaultTrust": "review",
+    "requiresApproval": true,
+    "allowNetworkByDefault": false,
+    "allowFilesystemWriteByDefault": false,
+    "allowProcessSpawnByDefault": false,
+    "sandboxProfile": "local-exec"
+  },
+  "artifactKinds": [],
+  "receiptKinds": ["zoom-meetings.receipt"]
+}

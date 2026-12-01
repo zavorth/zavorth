@@ -40,6 +40,15 @@ export class SdkTranscriptionAdapter implements ISpeechTranscriptionAdapter {
     this.loader = deps.loader || ((modulePath: string) => require(modulePath));
   }
 
+  public get meetingCapabilities() {
+    return this.config.meeting;
+  }
+
+  public hasCredentials(): boolean {
+    const credentialConfigured = Boolean(this.config.apiKeyEnvVar || this.config.apiKeyEnvVarAliases?.length);
+    return !credentialConfigured || Boolean(this.apiKey);
+  }
+
   public isAvailable(): boolean {
     return true;
   }

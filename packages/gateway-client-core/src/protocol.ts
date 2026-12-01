@@ -1662,6 +1662,52 @@ export interface DesignExportFailureResult {
 export type DesignExportResult = DesignExportSuccessResult | DesignExportFailureResult;
 
 // ============================================================================
+// Canvas Document Wire Contracts
+// ============================================================================
+
+/** The active attempt's HTML document, projected by the Gateway. */
+export interface CanvasDocumentWire {
+  readonly sessionId: string;
+  readonly attemptId: string;
+  readonly fileName: string;
+  readonly mimeType: 'text/html';
+  readonly content: string;
+  readonly updatedAt: string;
+}
+
+/** Params for `canvas.document.read`. Reading never creates a session. */
+export interface CanvasDocumentReadParams {
+  readonly sessionId: string;
+}
+
+/** A null document means the session has no saved HTML document. */
+export interface CanvasDocumentReadResult {
+  readonly document: CanvasDocumentWire | null;
+}
+
+/** Params for `canvas.document.write`. */
+export interface CanvasDocumentWriteParams {
+  readonly sessionId: string;
+  readonly content: string;
+  readonly language?: string;
+}
+
+/** The write answer carries exactly what the Gateway persisted. */
+export interface CanvasDocumentWriteResult {
+  readonly document: CanvasDocumentWire;
+}
+
+/** Params for `canvas.document.generate`. The Gateway owns the provider route. */
+export interface CanvasDocumentGenerateParams {
+  readonly sessionId: string;
+  readonly prompt: string;
+  readonly model?: string;
+}
+
+/** The generation answer is the same projection a read returns. */
+export type CanvasDocumentGenerateResult = CanvasDocumentWriteResult;
+
+// ============================================================================
 // Runtime Control Wire Contracts
 // ============================================================================
 // The Gateway control surface exposes session-scoped settings as key/value

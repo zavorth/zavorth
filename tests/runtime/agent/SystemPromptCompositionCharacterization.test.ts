@@ -39,6 +39,8 @@ type SystemPromptModule = {
     promptMode?: 'minimal' | 'full' | 'none';
     contextFiles?: ContextFile[];
     promptContribution?: PromptContribution & { dynamicSuffix?: string };
+    toolNames?: string[];
+    onRenderedCompositionEntries?: (entries: Array<Record<string, unknown>>) => void;
   }) => string;
 };
 
@@ -171,6 +173,62 @@ describe('system prompt composition characterization', () => {
         modelId: 'gpt-4.1',
       }),
     ).toBeUndefined();
+  });
+
+  it('publishes declared core and provider lineage from the real renderer', () => {
+    let entries: Array<Record<string, unknown>> = [];
+    systemPromptModule.buildAgentSystemPrompt({
+      workspaceDir: '/workspace',
+      promptMode: 'full',
+      contextFiles: [],
+      toolNames: ['sessions_spawn'],
+      promptContribution: {
+        stablePrefix: 'provider stable private text',
+        dynamicSuffix: 'provider dynamic private text',
+        sectionOverrides: { interaction_style: 'provider interaction private text' },
+      },
+      onRenderedCompositionEntries: (observed) => {
+        entries = observed;
+      },
+    });
+
+    const bySource = new Map(entries.map((entry) => [entry.sourceId, entry]));
+    expect(bySource.get('core.response_language')).toMatchObject({
+      layer: 'core',
+      cacheRegion: 'dynamic',
+      disposition: 'injected',
+      conflict: {
+        key: 'response-language',
+        outcome: 'winner',
+        winnerSourceId: 'core.response_language',
+      },
+    });
+    expect(bySource.get('core.delegation_policy')).toMatchObject({
+      layer: 'core',
+      disposition: 'excluded',
+      conflict: {
+        key: 'delegation',
+        outcome: 'unknown',
+      },
+    });
+    expect(bySource.get('provider.contribution.stable')).toMatchObject({
+      layer: 'provider',
+      cacheRegion: 'stable',
+      disposition: 'injected',
+    });
+    expect(bySource.get('provider.contribution.dynamic')).toMatchObject({
+      cacheRegion: 'dynamic',
+      disposition: 'injected',
+    });
+    expect(bySource.get('provider.section.interaction_style')).toMatchObject({
+      disposition: 'injected',
+      conflict: {
+        key: 'provider.section.interaction_style',
+        outcome: 'winner',
+        winnerSourceId: 'provider.section.interaction_style',
+      },
+    });
+    expect(JSON.stringify(entries)).not.toContain('private text');
   });
 
   it('owns one dynamic response-language rule below the stable cache prefix', () => {

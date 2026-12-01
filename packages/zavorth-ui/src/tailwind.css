@@ -11,6 +11,8 @@
  * points at a token that does not exist.
  */
 
+@source "./features";
+
 @theme inline {
   /* Surfaces */
   --color-zv-canvas: var(--zv-alias-surface-canvas);

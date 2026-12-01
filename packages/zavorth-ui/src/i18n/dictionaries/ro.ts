@@ -1127,7 +1127,7 @@ export const ro = defineLocale({
   'composer.permission.mode.plan.description': 'Explorează baza de cod și formulează un plan înainte de a propune modificări.',
   'composer.permission.mode.fullAccess.title': 'Acces complet',
   'composer.permission.mode.fullAccess.description': 'Execuție fără restricții în mediul gazdei, cu acces complet la rețea.',
-  'studio.notice.directEdit': 'S-a editat „{text}” (0,00 $ · 0 tokenuri)',
+  'studio.notice.directEdit': 'S-a editat „{text}”',
   'studio.notice.exportUnavailable': 'Exportul nu este disponibil: clientul Gateway nu este conectat.',
   'studio.notice.exportUnavailableDetail': 'Exportul nu este disponibil: {error}',
   'studio.notice.exportFailed': 'Exportul a eșuat: {error}',

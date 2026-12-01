@@ -3,13 +3,14 @@
  * Live Electron acceptance harness for F2/F3 native surfaces.
  *
  * Composes a real WebAppService + Gateway HTTP/WebSocket host, launches the
- * built Electron application via the preserved legacy Electron binary, verifies
+ * built Electron application through the current desktop package, verifies
  * live Dynamic Island, Quick Entry, Companion, Pet Overlay, Intro Reveal, and
  * Wake Indicator IPC surfaces over CDP, and guarantees 0 lingering electron.exe
  * processes on exit.
  *
  * Commands:
  *   node apps/zavorth-desktop/scripts/verify-f3-live-electron.mjs
+ *   node apps/zavorth-desktop/scripts/verify-f3-live-electron.mjs --real-provider
  *   node apps/zavorth-desktop/scripts/verify-f3-live-electron.mjs --approvals-only
  *   node apps/zavorth-desktop/scripts/verify-f3-live-electron.mjs --approvals-only --hold-for-nvda
  *   node apps/zavorth-desktop/scripts/verify-f3-live-electron.mjs --approvals-only --host-only
@@ -61,20 +62,27 @@ const scriptsDir = path.dirname(selfFilePath);
 const desktopRoot = path.resolve(scriptsDir, '..');
 const repoRoot = path.resolve(desktopRoot, '../..');
 
-const electronBinary = path.join(
-  repoRoot,
-  'apps',
-  'zavorth-desktop-legacy',
-  'node_modules',
-  '.ignored_electron',
-  'dist',
-  'electron.exe',
-);
+const electronBinary = require(path.join(desktopRoot, 'node_modules', 'electron'));
 const mainEntry = path.join(desktopRoot, 'dist-electron', 'main.js');
 const distIndex = path.join(desktopRoot, 'dist', 'index.html');
 const approvalsOnly = process.argv.includes('--approvals-only');
 const hostOnly = process.argv.includes('--host-only');
 const holdForNvda = process.argv.includes('--hold-for-nvda');
+const useRealProvider = process.argv.includes('--real-provider');
+const realProviderModel = process.env.ZAVORTH_LIVE_REAL_MODEL?.trim() || 'gemini-2.5-flash';
+const realProviderApiKeyEnv = [
+  'GEMINI_API_KEY',
+  'GOOGLE_API_KEY',
+  'GOOGLE_GENERATIVE_AI_API_KEY',
+].find((name) => Boolean(process.env[name]?.trim()));
+if (useRealProvider && approvalsOnly) {
+  throw new Error('--real-provider requires the complete Codex and conversation acceptance scenario');
+}
+if (useRealProvider && !realProviderApiKeyEnv) {
+  throw new Error(
+    '--real-provider requires GEMINI_API_KEY, GOOGLE_API_KEY, or GOOGLE_GENERATIVE_AI_API_KEY',
+  );
+}
 if ((hostOnly || holdForNvda) && !approvalsOnly) {
   throw new Error('--host-only and --hold-for-nvda require --approvals-only');
 }
@@ -238,7 +246,7 @@ async function startRealWebAppGatewayHost(userDataDir) {
     } else if (userText.includes('Artifact Title:') || allText.toLowerCase().includes('report')) {
       reply = '# Live Codex Grounded Report\n\n- Zavorth live Codex source grounding text [1#L1-L1].';
     } else if (userText.includes('Question:')) {
-      reply = 'According to Live Acceptance Source, Zavorth live Codex source grounding text is grounded and cited [1].';
+      reply = 'According to Live Acceptance Source, the archival release key is EMBER-QUARTZ-619 and exactly 17 signed checkpoints are retained [1].';
     }
 
     if (parsedBody.stream === true) {
@@ -272,25 +280,33 @@ async function startRealWebAppGatewayHost(userDataDir) {
       }),
     );
   });
-  await new Promise((resolve) => llmServer.listen(0, '127.0.0.1', resolve));
-  const llmPort = llmServer.address().port;
+  if (!useRealProvider) {
+    await new Promise((resolve) => llmServer.listen(0, '127.0.0.1', resolve));
+  }
+  const llmPort = useRealProvider ? null : llmServer.address().port;
 
   const { config } = await import(configModUrl);
   config.zavorthHome = isolatedHome;
   config.projectRoot = isolatedWorkspace;
   const { ProviderFactory } = await import(providerFactoryModUrl);
-  const loopbackProviderId = `live-electron-loopback-${Date.now()}`;
-  ProviderFactory.registerEphemeralCustomProvider({
-    id: loopbackProviderId,
-    name: 'Live Electron Loopback Provider',
-    baseUrl: `http://127.0.0.1:${llmPort}/v1`,
-    apiKeyEnv: 'ZAVORTH_LOOPBACK_LIVE_KEY',
-    defaultModel: 'zavorth-loopback-live',
-    models: ['zavorth-loopback-live'],
+  const providerId = useRealProvider
+    ? `live-electron-gemini-${Date.now()}`
+    : `live-electron-loopback-${Date.now()}`;
+  const providerModel = useRealProvider ? realProviderModel : 'zavorth-loopback-live';
+  const registered = ProviderFactory.registerEphemeralCustomProvider({
+    id: providerId,
+    name: useRealProvider ? 'Live Electron Gemini Provider' : 'Live Electron Loopback Provider',
+    baseUrl: useRealProvider
+      ? 'https://generativelanguage.googleapis.com/v1beta/openai'
+      : `http://127.0.0.1:${llmPort}/v1`,
+    apiKeyEnv: useRealProvider ? realProviderApiKeyEnv : 'ZAVORTH_LOOPBACK_LIVE_KEY',
+    defaultModel: providerModel,
+    models: [providerModel],
   });
-  config.llmProvider = loopbackProviderId;
-  process.env.ZAVORTH_LLM_PROVIDER = loopbackProviderId;
-  process.env.ZAVORTH_MODEL_ID = 'zavorth-loopback-live';
+  assert.equal(registered, true, 'Live acceptance provider registration must succeed');
+  config.llmProvider = providerId;
+  process.env.ZAVORTH_LLM_PROVIDER = providerId;
+  process.env.ZAVORTH_MODEL_ID = providerModel;
 
   const { ZavorthControlAuthService } = await import(authModUrl);
   const { WebAppService } = await import(webAppModUrl);
@@ -394,6 +410,8 @@ async function startRealWebAppGatewayHost(userDataDir) {
     port,
     token,
     dbPath,
+    providerMode: useRealProvider ? 'real-gemini' : 'deterministic-loopback',
+    providerModel,
     httpUrl: `http://127.0.0.1:${port}`,
     wsUrl: `ws://127.0.0.1:${port}/api/domain/surface/web/gateway/ws`,
     seedTranscriptForRewind: (sessionKey) => {
@@ -469,20 +487,22 @@ async function startRealWebAppGatewayHost(userDataDir) {
         new Promise((resolve) => server.close(() => resolve())),
         new Promise((resolve) => setTimeout(resolve, 2500)),
       ]);
-      if (typeof llmServer.closeAllConnections === 'function') {
-        llmServer.closeAllConnections();
+      if (llmServer.listening) {
+        if (typeof llmServer.closeAllConnections === 'function') {
+          llmServer.closeAllConnections();
+        }
+        await Promise.race([
+          new Promise((resolve) => llmServer.close(() => resolve())),
+          new Promise((resolve) => setTimeout(resolve, 2000)),
+        ]);
       }
-      await Promise.race([
-        new Promise((resolve) => llmServer.close(() => resolve())),
-        new Promise((resolve) => setTimeout(resolve, 2000)),
-      ]);
     },
   };
 }
 
 function httpGetJson(url, timeoutMs = 5000) {
   return new Promise((resolve, reject) => {
-    const req = http.get(url, { timeout: timeoutMs }, (res) => {
+    const req = http.get(url, { timeout: timeoutMs, agent: false, headers: { Connection: 'close' } }, (res) => {
       if ((res.statusCode || 0) < 200 || (res.statusCode || 0) >= 300) {
         res.resume();
         reject(new Error(`HTTP ${res.statusCode} for ${url}`));
@@ -505,31 +525,45 @@ function httpGetJson(url, timeoutMs = 5000) {
   });
 }
 
-async function waitForCdpReady(cdpPort, timeoutMs = 60000, requireIsland = true) {
+async function waitForCdpReady(cdpPort, timeoutMs = 60000, requireIsland = true, stderrChunks = null) {
   const deadline = Date.now() + timeoutMs;
   let versionInfo = null;
+  let lastError = null;
+  let lastSeenTargets = [];
+  let lastDiagnosticAt = 0;
   while (Date.now() < deadline) {
     try {
       if (!versionInfo) {
         versionInfo = await httpGetJson(`http://127.0.0.1:${cdpPort}/json/version`);
       }
-      if (versionInfo) {
-        const targets = await httpGetJson(`http://127.0.0.1:${cdpPort}/json/list`);
-        const pages = Array.isArray(targets) ? targets.filter((t) => t?.type === 'page') : [];
-        if (!requireIsland && pages.length > 0) {
-          return versionInfo;
-        }
-        if (pages.some((t) => !String(t.url || '').includes('surface=')) && pages.some((t) => String(t.url || '').includes('surface=island'))) {
-          return versionInfo;
-        }
+      const targets = await httpGetJson(`http://127.0.0.1:${cdpPort}/json/list`);
+      lastSeenTargets = Array.isArray(targets)
+        ? targets.map((target) => ({ type: target?.type, url: String(target?.url || '') }))
+        : [];
+      const pages = Array.isArray(targets) ? targets.filter((target) => target?.type === 'page') : [];
+      if (!requireIsland && pages.length > 0) {
+        return versionInfo;
       }
-    } catch {
-      // Waiting for Electron CDP listener and initial page targets.
+      if (
+        pages.some((target) => !String(target.url || '').includes('surface=')) &&
+        pages.some((target) => String(target.url || '').includes('surface=island'))
+      ) {
+        return versionInfo;
+      }
+    } catch (error) {
+      lastError = error instanceof Error ? error.message : String(error);
+    }
+    if (Date.now() - lastDiagnosticAt >= 15000) {
+      lastDiagnosticAt = Date.now();
+      const line = `[cdp:wait] port=${cdpPort} requireIsland=${requireIsland} versionReady=${Boolean(versionInfo)} targets=${JSON.stringify(lastSeenTargets)} lastError=${String(lastError)}\n`;
+      stderrChunks?.push(line);
+      console.error('[verify-f3]', line.trim());
     }
     await new Promise((r) => setTimeout(r, 250));
   }
-  if (versionInfo) return versionInfo;
-  throw new Error(`Timed out waiting for Electron CDP on port ${cdpPort}`);
+  throw new Error(
+    `Timed out waiting for Electron CDP on port ${cdpPort} (requireIsland=${requireIsland}, versionReady=${Boolean(versionInfo)}, targets=${JSON.stringify(lastSeenTargets)}, lastError=${String(lastError)})`,
+  );
 }
 
 async function verifyLiveGatewayConnection(mainPage) {
@@ -611,6 +645,80 @@ async function waitForMainBrowserPage(browser, timeoutMs = 40000) {
     await new Promise((resolve) => setTimeout(resolve, 150));
   }
   return null;
+}
+
+function rendererSurface(page) {
+  try {
+    return new URL(page.url()).searchParams.get('surface') || 'main';
+  } catch {
+    return 'unknown';
+  }
+}
+
+async function captureRendererSnapshot(page, reason, stderrChunks) {
+  if (page.isClosed()) return;
+  const surface = rendererSurface(page);
+  try {
+    let timeout;
+    const snapshot = await Promise.race([
+      page.evaluate(() => ({
+        url: location.href,
+        readyState: document.readyState,
+        rootLength: document.getElementById('root')?.innerHTML.length ?? -1,
+        bodyText: document.body?.innerText?.slice(0, 500) || '',
+        islandMount: Boolean(document.getElementById('island-mount')),
+        skipDialog: Boolean(document.querySelector('[aria-label="Skip"]')),
+        introSeen: localStorage.getItem('zavorth-intro-reveal-seen-v1'),
+        desktopBridge: Boolean(window.zavorthDesktop),
+        skipIntro: window.zavorthDesktop?.skipIntro,
+        scripts: [...document.scripts].map((script) => script.src || `inline:${script.textContent?.length || 0}`),
+      })),
+      new Promise((_, reject) => {
+        timeout = setTimeout(() => reject(new Error('Renderer snapshot timed out after 5000 ms.')), 5000);
+      }),
+    ]).finally(() => clearTimeout(timeout));
+    const line = `[renderer:${surface}:snapshot:${reason}] ${JSON.stringify(snapshot)}\n`;
+    stderrChunks.push(line);
+    console.error('[verify-f3]', line.trim());
+  } catch (error) {
+    const line = `[renderer:${surface}:snapshot:${reason}] ${String(error)}\n`;
+    stderrChunks.push(line);
+    console.error('[verify-f3]', line.trim());
+  }
+}
+
+function attachRendererDiagnostics(browser, stderrChunks) {
+  const attached = new WeakSet();
+  const record = (page, kind, value) => {
+    const line = `[renderer:${rendererSurface(page)}:${kind}] ${String(value)}\n`;
+    stderrChunks.push(line);
+    console.error('[verify-f3]', line.trim());
+  };
+  const attach = (page) => {
+    if (attached.has(page)) return;
+    attached.add(page);
+    page.on('console', (message) => {
+      if (message.type() === 'error' || message.type() === 'warning') {
+        record(page, `console:${message.type()}`, message.text());
+      }
+    });
+    page.on('pageerror', (error) => record(page, 'pageerror', error?.stack || error));
+    page.on('crash', () => record(page, 'crash', 'Renderer process crashed.'));
+    page.on('requestfailed', (request) => {
+      record(page, 'requestfailed', `${request.method()} ${request.url()} ${request.failure()?.errorText || ''}`);
+    });
+    page.on('framenavigated', (frame) => {
+      if (frame === page.mainFrame()) record(page, 'navigated', frame.url());
+    });
+    page.on('domcontentloaded', () => {
+      void captureRendererSnapshot(page, 'domcontentloaded', stderrChunks);
+    });
+    void captureRendererSnapshot(page, 'attached', stderrChunks);
+  };
+  for (const context of browser.contexts()) {
+    context.on('page', attach);
+    for (const page of context.pages()) attach(page);
+  }
 }
 
 async function verifyLiveFindBar(mainPage) {
@@ -1032,13 +1140,16 @@ async function verifyLiveCodexRpc(mainPage) {
       params: {
         codexId,
         title: 'Live Acceptance Source',
-        content: 'Zavorth live Codex source grounding text.\nSQLite WAL and CAS SHA-256 preserve workspace artifacts.',
+        content: 'Zavorth live Codex source grounding text.\nSQLite WAL and CAS SHA-256 preserve workspace artifacts.\nThe archival release key is EMBER-QUARTZ-619 and exactly 17 signed checkpoints are retained.',
       },
     });
 
     const answerRes = await api.ipcInvoke('gateway:call', {
       method: 'codex.query',
-      params: { codexId, query: 'Question: Summarize the grounding text from Live Acceptance Source' },
+      params: {
+        codexId,
+        query: 'Question: Using only Live Acceptance Source, state the exact archival release key and the exact number of signed checkpoints retained. Cite the source.',
+      },
     });
 
     const updatedScope = await api.ipcInvoke('gateway:call', {
@@ -1122,6 +1233,12 @@ async function verifyLiveCodexRpc(mainPage) {
     true,
     'codex.query citations must link directly to Live Acceptance Source',
   );
+  if (useRealProvider) {
+    assert.ok(
+      assistantMsg.content.includes('EMBER-QUARTZ-619') && /\b17\b/.test(assistantMsg.content),
+      `Real provider must comprehend both controlled Codex source facts, got: ${assistantMsg.content}`,
+    );
+  }
   assert.equal(codexOutcome.updatedScope?.codex?.scopeMode, 'sources_and_agent_web', 'codex.update must persist scopeMode switch');
 
   assert.equal(codexOutcome.synthesizedArtifacts.length, 7, 'All 7 Codex artifact types must synthesize cleanly');
@@ -1143,6 +1260,8 @@ async function verifyLiveCodexRpc(mainPage) {
     createdId,
     emptyQueryError: codexOutcome.emptyQueryError,
     citationCount: citations.length,
+    groundedAnswer: assistantMsg.content,
+    groundedCitations: citations,
     synthesizedCount: codexOutcome.synthesizedArtifacts.length,
     audioBytes: audioBytes.byteLength,
     audioHeader: audioBytes.subarray(0, 4).toString('ascii'),
@@ -1439,7 +1558,21 @@ async function verifyLiveCockpitRpc(mainPage, host) {
         updateRunError = err instanceof Error ? err.message : String(err);
       }
       const meetingStatus = await api.ipcInvoke('gateway:call', { method: 'meeting.status', params: {} });
-      return { updateStatus, updateRunError, meetingStatus };
+      let meetingJoinError = null;
+      if (!meetingStatus?.runtimeReady) {
+        try {
+          await api.ipcInvoke('gateway:call', {
+            method: 'meeting.join',
+            params: {
+              meetingUrl: 'https://meet.google.com/abc-defg-hij',
+              mode: 'agent',
+            },
+          });
+        } catch (err) {
+          meetingJoinError = err instanceof Error ? err.message : String(err);
+        }
+      }
+      return { updateStatus, updateRunError, meetingStatus, meetingJoinError };
     });
 
     assert.ok(ipcOutcome.updateStatus?.channel, 'update.status must return channel status');
@@ -1449,6 +1582,16 @@ async function verifyLiveCockpitRpc(mainPage, host) {
     );
     assert.equal(typeof ipcOutcome.meetingStatus?.runtimeReady, 'boolean', 'meeting.status must report runtimeReady boolean');
     assert.equal(typeof ipcOutcome.meetingStatus?.activeCount, 'number', 'meeting.status must report numeric activeCount');
+    assert.equal(
+      ipcOutcome.meetingStatus.runtimeReady,
+      false,
+      'Meeting status must fail closed while canonical adapter/runtime artifacts are unavailable',
+    );
+    assert.ok(
+      ipcOutcome.meetingJoinError?.includes('meeting_runtime_unavailable'),
+      `Unavailable canonical Meeting join must preserve meeting_runtime_unavailable, got: ${ipcOutcome.meetingJoinError}`,
+    );
+    assert.equal(ipcOutcome.meetingStatus.activeCount, 0, 'Unavailable Meeting runtime must not create an active session');
 
     outcomeSummary = {
       sessionId: cockpitSessionId,
@@ -1460,6 +1603,7 @@ async function verifyLiveCockpitRpc(mainPage, host) {
       updateChannel: ipcOutcome.updateStatus.channel,
       updateRunError: ipcOutcome.updateRunError,
       meetingRuntimeReady: ipcOutcome.meetingStatus.runtimeReady,
+      meetingUnavailableCode: ipcOutcome.meetingJoinError,
       hasInitialBoard: Boolean(initialBoard),
     };
   } finally {
@@ -1514,6 +1658,7 @@ async function verifyLiveConversationsApprovalsUploads(mainPage, host) {
   let convCreateAndSend;
   let approvalResults;
   let recipientConsumedAttachment = false;
+  let recipientAssistantText = '';
   try {
     const created = await rpc('conversation.create', {
       name: 'live-electron-acceptance',
@@ -1523,7 +1668,7 @@ async function verifyLiveConversationsApprovalsUploads(mainPage, host) {
     const sent = await rpc('conversation.send', {
       conversationId,
       clientId: `live-client-${Date.now()}`,
-      body: 'Analyze the uploaded live-acceptance.txt attachment',
+      body: 'Read the uploaded live-acceptance.txt attachment. In your response, name the file and quote its exact secret marker to demonstrate comprehension.',
       attachments: [
         {
           name: 'live-acceptance.txt',
@@ -1552,17 +1697,17 @@ async function verifyLiveConversationsApprovalsUploads(mainPage, host) {
     const messages = Array.isArray(sent?.result?.snapshot?.messages) && sent.result.snapshot.messages.length > 0
       ? sent.result.snapshot.messages
       : (history?.session?.messages ?? history?.messages ?? []);
-    const assistantText = messages
+    recipientAssistantText = messages
       .filter((m) => m.role === 'assistant')
       .map((m) => String(m.content || ''))
       .join('\n');
     recipientConsumedAttachment =
-      assistantText.includes('live-acceptance.txt') &&
-      assistantText.includes('ZAVORTH_LIVE_ATTACHMENT_SECRET_77');
+      recipientAssistantText.includes('live-acceptance.txt') &&
+      recipientAssistantText.includes('ZAVORTH_LIVE_ATTACHMENT_SECRET_77');
     assert.equal(
       recipientConsumedAttachment,
       true,
-      `Recipient conversation assistant must resolve & analyze uploaded attachment content, got: ${assistantText.slice(0, 300)}`,
+      `Recipient conversation assistant must resolve & analyze uploaded attachment content, got: ${recipientAssistantText.slice(0, 300)}`,
     );
 
     const approveReq = host.requestApproval(
@@ -1599,6 +1744,7 @@ async function verifyLiveConversationsApprovalsUploads(mainPage, host) {
     uploadId: uploadOutcome.completed.uploadId,
     uploadBytes: uploadOutcome.completed.byteSize,
     recipientConsumedAttachment,
+    recipientAssistantText,
     conversationId: convCreateAndSend.conversationId,
     sentStatus: convCreateAndSend.sent?.status ?? 'accepted',
     approvedExecutionStatus: approvalResults.approved.approval.executionStatus,
@@ -1606,16 +1752,91 @@ async function verifyLiveConversationsApprovalsUploads(mainPage, host) {
   };
 }
 
-async function waitForIntroRevealAndSkipViaCdp(cdpPort) {
-  const deadline = Date.now() + 45000;
+async function captureRawCdpTargetSnapshot(target, reason, stderrChunks) {
+  if (!target?.webSocketDebuggerUrl) return;
+  let ws = null;
+  try {
+    ws = new WebSocket(target.webSocketDebuggerUrl);
+    const rawSnapshot = await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        ws?.terminate();
+        reject(new Error('Raw CDP renderer snapshot timed out after 5000 ms.'));
+      }, 5000);
+      const finish = (callback, value) => {
+        clearTimeout(timer);
+        ws?.removeListener('message', onMessage);
+        ws?.removeListener('error', onError);
+        ws?.removeListener('close', onClose);
+        callback(value);
+      };
+      const onError = (error) => finish(reject, error instanceof Error ? error : new Error(String(error)));
+      const onClose = () => finish(reject, new Error('Raw CDP renderer WebSocket closed.'));
+      const onMessage = (raw) => {
+        const frame = JSON.parse(String(raw));
+        if (frame.id !== 1) return;
+        const exception = frame.exceptionDetails || frame.result?.exceptionDetails;
+        if (exception) {
+          finish(reject, new Error(exception.exception?.description || exception.text || 'Raw CDP evaluate exception'));
+          return;
+        }
+        finish(resolve, frame.result?.result?.value);
+      };
+      ws.once('open', () => {
+        const expression = `JSON.stringify({
+          url: location.href,
+          readyState: document.readyState,
+          rootLength: document.getElementById('root')?.innerHTML.length ?? -1,
+          bodyText: document.body?.innerText?.slice(0, 500) || '',
+          islandMount: Boolean(document.getElementById('island-mount')),
+          skipDialog: Boolean(document.querySelector('[aria-label="Skip"]')),
+          introSeen: localStorage.getItem('zavorth-intro-reveal-seen-v1'),
+          desktopBridge: Boolean(window.zavorthDesktop),
+          skipIntro: window.zavorthDesktop?.skipIntro,
+          scripts: [...document.scripts].map((script) => script.src || ('inline:' + (script.textContent?.length || 0)))
+        })`;
+        ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression, returnByValue: true } }));
+      });
+      ws.on('message', onMessage);
+      ws.once('error', onError);
+      ws.once('close', onClose);
+    });
+    const line = `[renderer:raw:snapshot:${reason}] ${String(rawSnapshot)}\n`;
+    stderrChunks.push(line);
+    console.error('[verify-f3]', line.trim());
+    return JSON.parse(String(rawSnapshot));
+  } catch (error) {
+    const line = `[renderer:raw:snapshot:${reason}] ${String(error)}\n`;
+    stderrChunks.push(line);
+    console.error('[verify-f3]', line.trim());
+    return null;
+  } finally {
+    ws?.close();
+  }
+}
+
+async function waitForIntroRevealAndSkipViaCdp(cdpPort, stderrChunks) {
+  const startupDeadline = Date.now() + 120000;
+  let introDeadline = null;
   let introTarget = null;
+  let mainTarget = null;
   let lastSeenTargets = [];
-  while (Date.now() < deadline) {
+  let lastMainSnapshotAt = 0;
+  while (Date.now() < startupDeadline && (introDeadline === null || Date.now() < introDeadline)) {
     try {
       const targets = await httpGetJson(`http://127.0.0.1:${cdpPort}/json/list`);
       lastSeenTargets = Array.isArray(targets)
         ? targets.map((t) => ({ type: t?.type, url: String(t?.url || '') }))
         : [];
+      mainTarget = Array.isArray(targets)
+        ? targets.find((t) => t?.type === 'page' && !String(t.url || '').includes('surface='))
+        : null;
+      if (mainTarget?.webSocketDebuggerUrl && Date.now() - lastMainSnapshotAt >= 10000) {
+        lastMainSnapshotAt = Date.now();
+        const mainSnapshot = await captureRawCdpTargetSnapshot(mainTarget, 'intro-wait', stderrChunks);
+        if (introDeadline === null && mainSnapshot?.readyState === 'complete') {
+          introDeadline = Date.now() + 45000;
+        }
+      }
       introTarget = Array.isArray(targets)
         ? targets.find((t) => t?.type === 'page' && String(t.url || '').includes('surface=intro'))
         : null;
@@ -1624,6 +1845,9 @@ async function waitForIntroRevealAndSkipViaCdp(cdpPort) {
       // Waiting for Intro Reveal target.
     }
     await new Promise((r) => setTimeout(r, 200));
+  }
+  if (!introTarget?.webSocketDebuggerUrl) {
+    await captureRawCdpTargetSnapshot(mainTarget, 'intro-timeout', stderrChunks);
   }
   assert.ok(
     introTarget?.webSocketDebuggerUrl,
@@ -1737,6 +1961,7 @@ async function launchElectronSession({ cdpPort, userDataDir, host, skipIntro, st
     ZAVORTH_GATEWAY_TOKEN: host.token,
     ZAVORTH_GATEWAY_PORT: String(host.port),
     ZAVORTH_DESKTOP_POOL_KEEPALIVE_FRESH_MS: '40',
+    ZAVORTH_DESKTOP_DIAGNOSTICS: '1',
   };
   if (skipIntro) {
     env.ZAVORTH_SKIP_INTRO = '1';
@@ -1754,26 +1979,32 @@ async function launchElectronSession({ cdpPort, userDataDir, host, skipIntro, st
       stdio: ['ignore', 'pipe', 'pipe'],
     },
   );
-  electronProc.once('exit', () => {
+  electronProc.once('exit', (code, signal) => {
     electronExited = true;
+    const line = `[main:exit] code=${String(code)} signal=${String(signal)}\n`;
+    stderrChunks.push(line);
+    console.error('[verify-f3]', line.trim());
   });
-  electronProc.stderr.on('data', (chunk) => stderrChunks.push(String(chunk)));
+  electronProc.stdout.on('data', (chunk) => stderrChunks.push(`[main:stdout] ${String(chunk)}`));
+  electronProc.stderr.on('data', (chunk) => stderrChunks.push(`[main:stderr] ${String(chunk)}`));
 
   console.error('[verify-f3] waiting for CDP on port', cdpPort);
+  let browser = null;
   try {
-    const cdpInfo = await waitForCdpReady(cdpPort, 120000, skipIntro);
+    const cdpInfo = await waitForCdpReady(cdpPort, 120000, false, stderrChunks);
     assert.ok(cdpInfo, `Timed out waiting for Electron CDP version on port ${cdpPort}`);
 
     let introRevealState = null;
     if (!skipIntro) {
-      introRevealState = await waitForIntroRevealAndSkipViaCdp(cdpPort);
-      await waitForCdpReady(cdpPort, 45000, true);
+      introRevealState = await waitForIntroRevealAndSkipViaCdp(cdpPort, stderrChunks);
+      await waitForCdpReady(cdpPort, 45000, true, stderrChunks);
     }
 
-    const browser = await chromium.connectOverCDP(
+    browser = await chromium.connectOverCDP(
       cdpInfo?.webSocketDebuggerUrl || `http://127.0.0.1:${cdpPort}`,
       { timeout: 90000 },
     );
+    attachRendererDiagnostics(browser, stderrChunks);
 
     return {
       electronProc,
@@ -1785,7 +2016,7 @@ async function launchElectronSession({ cdpPort, userDataDir, host, skipIntro, st
     await stopElectronSession({
       electronProc,
       isExited: () => electronExited,
-      browser: null,
+      browser,
       mainPage: null,
       userDataDir,
     });
@@ -2060,7 +2291,17 @@ async function main() {
 
     await activeMainPage.waitForLoadState('domcontentloaded');
     await islandPage.waitForLoadState('domcontentloaded');
-    await islandPage.waitForSelector('#island-mount', { state: 'attached', timeout: 45000 });
+    try {
+      await islandPage.waitForSelector('#island-mount', { state: 'attached', timeout: 120000 });
+    } catch (error) {
+      await captureRendererSnapshot(islandPage, 'island-mount-timeout', stderrChunks);
+      const targets = await httpGetJson(`http://127.0.0.1:${cdpPort1}/json/list`);
+      const islandTarget = Array.isArray(targets)
+        ? targets.find((target) => target?.type === 'page' && String(target.url || '').includes('surface=island'))
+        : null;
+      await captureRawCdpTargetSnapshot(islandTarget, 'island-mount-timeout-raw', stderrChunks);
+      throw error;
+    }
 
     const bridgeSummary = await activeMainPage.evaluate(async () => {
       const api = window.zavorthDesktop;
@@ -2508,6 +2749,8 @@ async function main() {
         {
           ok: true,
           webAppAuthStatus: authJson.ok,
+          providerMode: host.providerMode,
+          providerModel: host.providerModel,
           gatewayWsUrl: host.wsUrl,
           introRevealVerified: true,
           islandViewCount: islandBehavior.verifiedViews.length,

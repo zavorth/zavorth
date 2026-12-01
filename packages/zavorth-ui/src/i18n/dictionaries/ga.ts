@@ -1127,7 +1127,7 @@ export const ga = defineLocale({
   'composer.permission.mode.plan.description': 'Scrúdaíonn sé an córbunchúl agus cuireann sé plean ar chruth roimh thairiscint aon athraithe.',
   'composer.permission.mode.fullAccess.title': 'Rochtain Iomlán',
   'composer.permission.mode.fullAccess.description': 'Ríth gan teorainn ar chomhshaol an óstaigh le rochtain iomlán ar an líonra.',
-  'studio.notice.directEdit': 'Cuireadh “{text}” in eagar ($0.00 · 0 comhartha)',
+  'studio.notice.directEdit': 'Cuireadh “{text}” in eagar',
   'studio.notice.exportUnavailable': 'Níl easpórtáil ar fáil: níl an cliant Gateway ceangailte.',
   'studio.notice.exportUnavailableDetail': 'Níl easpórtáil ar fáil: {error}',
   'studio.notice.exportFailed': 'Theip ar an easpórtáil: {error}',

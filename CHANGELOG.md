@@ -4,6 +4,13 @@ All notable changes to Zavorth will be documented in this file.
 
 ## [Unreleased]
 
+### meeting-plugin-os
+
+- Added first-party Google Meet, Zoom Meetings, Microsoft Teams, and Slack Huddles adapters through the canonical Plugin OS runtime, including natural-language lifecycle/setup capabilities, persistent browser profiles, provider-caption transcripts, final persistence, and guided Desktop setup.
+- Added provider-neutral, explicitly selected realtime participation through Plugin OS. The bundled OpenAI bindings provide bidi realtime voice, agent-mode streaming STT, and PCM16 TTS around canonical-agent reasoning; transcribe mode remains independent of realtime cloud credentials. Isolated remote PCM16 capture and synthetic-microphone output are bounded and fail closed when configuration, media, or provider readiness is absent.
+- Added response-generation and interruption fencing for stale realtime audio, active canonical consultations, and TTS. Natural Meeting end, external page close, explicit leave, and runtime shutdown now stop participation, clear realtime health, preserve final captions, release owned pages, and retry unfinished page cleanup.
+- Added provider-caption speaker attribution, including Google Meet's leading speaker line and Zoom's caption-author selector, while keeping mixed realtime audio honestly labelled as `Meeting audio`. Slack confirmation/multi-device prompts and pre-existing active calls fail closed; owned prejoin binds the requested channel/workspace, cross-channel navigation loses authority, and asynchronous Join/Leave probes revalidate ownership. Browser audio capture, attachment, output, captions, and synthetic-clone cleanup follow the same session/page ownership. Honest transcription/realtime verification states remain separate; provider navigation, deterministic protocol tests, controlled DOM checks, and controlled Chromium audio checks do not claim external Meeting acceptance.
+
 ### conversations-phase-1
 
 - Added durable organization-scoped SQLite channels, messages, channel/thread read cursors and presence in Electron main, with transactional legacy group import and saved-session compatibility. Personal conversations use `org-personal`.

@@ -52,9 +52,19 @@ import type {
   OrgId,
   UserId,
 } from '../../../../packages/gateway-client-core/src/protocol.js';
+import {
+  STUDIO_CANVAS_DOCUMENT_MAX_CHARS,
+  STUDIO_CANVAS_PROMPT_MAX_CHARS,
+} from '../../../contracts/design/StudioCanvasContract.js';
 
 function parseGatewayControlSocketRequest(rawMessage: string): GatewayControlSocketRequest {
   return JSON.parse(rawMessage);
+}
+
+function readCanvasSessionId(params: Record<string, unknown>): string | null {
+  if (typeof params.sessionId !== 'string') return null;
+  const sessionId = params.sessionId.trim();
+  return sessionId.length > 0 && sessionId.length <= 256 ? sessionId : null;
 }
 
 function getRequestParams(request: GatewayControlSocketRequest): Record<string, unknown> {
@@ -493,6 +503,101 @@ export async function handleGatewayControlSocketMessage(input: {
         text,
         sessionId: targetSessionId,
         requestedBy: input.deps.getUserId(),
+      });
+      input.sendResponse(requestId, payload);
+      return;
+    }
+
+    if (method === 'canvas.document.read') {
+      const sessionId = readCanvasSessionId(params);
+      if (!sessionId) {
+        input.sendError(requestId, 'invalid_params', 'canvas.document.read requires a sessionId of at most 256 characters.');
+        return;
+      }
+      if (typeof input.deps.readCanvasDocument !== 'function') {
+        input.sendError(requestId, 'canvas_document_unavailable', 'canvas.document.read is not available on this control socket.');
+        return;
+      }
+      const payload = await input.deps.readCanvasDocument({ sessionId });
+      input.sendResponse(requestId, payload);
+      return;
+    }
+
+    if (method === 'canvas.document.write') {
+      const sessionId = readCanvasSessionId(params);
+      const content = typeof params.content === 'string' ? params.content : '';
+      if (params.language !== undefined && params.language !== null && typeof params.language !== 'string') {
+        input.sendError(requestId, 'invalid_params', 'canvas.document.write language must be a string.');
+        return;
+      }
+      const language = typeof params.language === 'string' && params.language.trim()
+        ? params.language.trim().toLowerCase()
+        : 'html';
+      if (!sessionId) {
+        input.sendError(requestId, 'invalid_params', 'canvas.document.write requires a sessionId of at most 256 characters.');
+        return;
+      }
+      if (language !== 'html') {
+        input.sendError(requestId, 'invalid_params', 'canvas.document.write only accepts HTML language.');
+        return;
+      }
+      if (content.trim().length === 0) {
+        input.sendError(requestId, 'invalid_params', 'canvas.document.write requires non-empty content.');
+        return;
+      }
+      if (content.length > STUDIO_CANVAS_DOCUMENT_MAX_CHARS) {
+        input.sendError(
+          requestId,
+          'invalid_params',
+          `canvas.document.write content exceeds ${STUDIO_CANVAS_DOCUMENT_MAX_CHARS} characters.`,
+        );
+        return;
+      }
+      if (typeof input.deps.writeCanvasDocument !== 'function') {
+        input.sendError(requestId, 'canvas_document_unavailable', 'canvas.document.write is not available on this control socket.');
+        return;
+      }
+      const payload = await input.deps.writeCanvasDocument({ sessionId, content, language });
+      input.sendResponse(requestId, payload);
+      return;
+    }
+
+    if (method === 'canvas.document.generate') {
+      const sessionId = readCanvasSessionId(params);
+      if (!sessionId) {
+        input.sendError(requestId, 'invalid_params', 'canvas.document.generate requires a sessionId of at most 256 characters.');
+        return;
+      }
+      const prompt = typeof params.prompt === 'string' ? params.prompt.trim() : '';
+      if (prompt.length === 0) {
+        input.sendError(requestId, 'invalid_params', 'canvas.document.generate requires a design brief.');
+        return;
+      }
+      if (prompt.length > STUDIO_CANVAS_PROMPT_MAX_CHARS) {
+        input.sendError(
+          requestId,
+          'invalid_params',
+          `canvas.document.generate prompt exceeds ${STUDIO_CANVAS_PROMPT_MAX_CHARS} characters.`,
+        );
+        return;
+      }
+      if (params.model !== undefined && params.model !== null && typeof params.model !== 'string') {
+        input.sendError(requestId, 'invalid_params', 'canvas.document.generate model must be a string.');
+        return;
+      }
+      const model = typeof params.model === 'string' ? params.model.trim() : '';
+      if (model.length > 256) {
+        input.sendError(requestId, 'invalid_params', 'canvas.document.generate model must be at most 256 characters.');
+        return;
+      }
+      if (typeof input.deps.generateCanvasDocument !== 'function') {
+        input.sendError(requestId, 'canvas_generation_unavailable', 'canvas.document.generate is not available on this control socket.');
+        return;
+      }
+      const payload = await input.deps.generateCanvasDocument({
+        sessionId,
+        prompt,
+        ...(model ? { model } : {}),
       });
       input.sendResponse(requestId, payload);
       return;
@@ -2053,6 +2158,7 @@ const READ_ONLY_GATEWAY_METHODS = new Set<string>([
   'session.branches.list',
   'sessions.branches.list',
   'chat.history',
+  'canvas.document.read',
   'board.get',
   'device.pair.list',
   'device.pair.request',

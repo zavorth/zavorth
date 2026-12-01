@@ -1127,7 +1127,7 @@ export const af = defineLocale({
   'composer.permission.mode.plan.description': 'Ondersoek die kodebasis en formuleer ’n plan voordat wysigings voorgestel word.',
   'composer.permission.mode.fullAccess.title': 'Volle toegang',
   'composer.permission.mode.fullAccess.description': 'Onbeperkte uitvoering in die gasheeromgewing met volle netwerktoegang.',
-  'studio.notice.directEdit': '"{text}" geredigeer ($0.00 · 0 tokens)',
+  'studio.notice.directEdit': '"{text}" geredigeer',
   'studio.notice.exportUnavailable': 'Uitvoer is nie beskikbaar nie: die Gateway-kliënt is nie verbind nie.',
   'studio.notice.exportUnavailableDetail': 'Uitvoer is nie beskikbaar nie: {error}',
   'studio.notice.exportFailed': 'Uitvoer het misluk: {error}',

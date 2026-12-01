@@ -16,6 +16,7 @@ import {
 import {
   clearConversationSelection,
   createRoomConversationTarget,
+  selectRoomConversation,
   LOCAL_USER_ID,
   PERSONAL_ORG_ID,
 } from '../src/core/conversation/ConversationStore';
@@ -86,6 +87,50 @@ function clickButton(root: HTMLElement, text: string): void {
   act(() => {
     btn.click();
   });
+}
+
+function createDecisionRpcClient(
+  overrides: Partial<ConversationHostRpcClient> = {},
+): ConversationHostRpcClient {
+  return {
+    createConversation: vi.fn(async (params: {
+      readonly id?: string;
+      readonly name: string;
+      readonly visibility: 'public' | 'private' | 'role_restricted' | 'user_only';
+      readonly topic?: string;
+      readonly audienceRoleIds?: readonly string[];
+    }) => ({
+      conversation: {
+        id: (params.id ?? 'decision-room') as ConversationId,
+        orgId: PERSONAL_ORG_ID,
+        backend: 'gateway' as const,
+        kind: 'channel' as const,
+        name: params.name,
+        visibility: params.visibility,
+        audienceRoleIds: [],
+        memberSessionIds: [],
+        createdByUserId: LOCAL_USER_ID,
+        createdAt: 1,
+        updatedAt: 1,
+      },
+    })),
+    listConversations: vi.fn(async () => ({ conversations: [] })),
+    listPins: vi.fn(async () => ({ pins: [] })),
+    listFollows: vi.fn(async () => ({ threads: [] })),
+    listConversationApprovals: vi.fn(async () => ({ approvals: [] })),
+    listDecisions: vi.fn(async () => ({ decisions: [] })),
+    listThreadMessages: vi.fn(async () => ({ messages: [] })),
+    replyInThread: vi.fn(async () => ({ message: {} })),
+    pinConversationMessage: vi.fn(async () => ({})),
+    unpinConversationMessage: vi.fn(async () => ({ removed: true })),
+    setConversationFollow: vi.fn(async () => ({})),
+    decideConversationApproval: vi.fn(async () => ({ approval: {} })),
+    reconcileConversationApproval: vi.fn(async () => ({ approval: {} })),
+    reconcileConversationSubmission: vi.fn(async () => ({ status: 'definitely_absent' as const })),
+    sendRoomMessage: vi.fn(),
+    sendMessage: vi.fn(),
+    ...overrides,
+  };
 }
 
 describe('Item 4 — WorkspaceConversationsView authoritative RPCs, realtime subscription, and approval migration', () => {
@@ -187,6 +232,7 @@ describe('Item 4 — WorkspaceConversationsView authoritative RPCs, realtime sub
     }));
 
     let failApproval = true;
+    let returnPendingApproval = false;
     const decideConversationApproval = vi.fn(async ({ approvalId, decision }) => {
       if (failApproval) throw new Error('Approval backend unreachable');
       return {
@@ -198,9 +244,9 @@ describe('Item 4 — WorkspaceConversationsView authoritative RPCs, realtime sub
           action: 'deploy.prod',
           requestedBy: 'agent-ops',
           requestedTo: LOCAL_USER_ID,
-          status: decision === 'approve' ? 'approved' : 'rejected',
-          humanWaiting: false,
-          executionStatus: 'failed',
+          status: returnPendingApproval ? 'pending' : decision === 'approve' ? 'approved' : 'rejected',
+          humanWaiting: returnPendingApproval,
+          executionStatus: returnPendingApproval ? 'not_started' : 'failed',
           executionError: 'Executor denied production target',
           expiresAt: null,
           createdAt: 1_001,
@@ -314,13 +360,348 @@ describe('Item 4 — WorkspaceConversationsView authoritative RPCs, realtime sub
     expect(rootEl.textContent).not.toContain('Approval backend unreachable');
     expect(rootEl.querySelector('[data-testid="approval-card-apr-host-1"]')?.textContent).toContain('Pending decision');
 
-    // Execution failure -> derives localized copy from canonical state and hides executionError.
     failApproval = false;
+    returnPendingApproval = true;
+    await act(async () => {
+      clickButton(rootEl, 'Approve');
+    });
+    expect(rootEl.querySelector('[data-testid="approval-card-apr-host-1"]')?.textContent).toContain('Pending decision');
+    expect(rootEl.querySelector('[data-testid="approval-card-apr-host-1"]')?.textContent).not.toContain('Approved');
+
+    // Execution failure -> derives localized copy from canonical state and hides executionError.
+    returnPendingApproval = false;
     await act(async () => {
       clickButton(rootEl, 'Approve');
     });
     expect(rootEl.querySelector('[data-testid="approval-card-apr-host-1"]')?.textContent).toContain('Approved — execution failed');
     expect(rootEl.textContent).not.toContain('Executor denied production target');
+  });
+
+  it('answers and reconciles structured decisions through decision RPCs with authoritative revision and state', async () => {
+    const groupId = 'decision-room';
+    gatewayGroupsStore.set([{
+      id: groupId,
+      title: 'decision-room',
+      memberIds: [],
+      routing: 'everyone',
+      leaderSessionId: null,
+    }]);
+    selectRoomConversation({ id: groupId as ConversationId, memberSessionIds: [] });
+
+    const questions = [{
+      id: 'q-rollout',
+      question: 'Choose a rollout',
+      isMultiSelect: false,
+      options: [
+        { id: 'canary', label: 'Canary 25%', isRecommended: true },
+        { id: 'full', label: 'Full rollout' },
+      ],
+      allowWriteIn: false,
+    }];
+    const answerDecision = vi.fn(async () => ({
+      decision: {
+        id: 'dec-authoritative',
+        state: 'uncertain',
+        revision: 7,
+        answers: [{ questionId: 'q-rollout', selectedOptionIds: ['canary'] }],
+      },
+    }));
+    const reconcileDecision = vi.fn(async () => ({
+      decision: {
+        id: 'dec-authoritative',
+        state: 'completed',
+        revision: 7,
+      },
+    }));
+    const rpcClient = createDecisionRpcClient({
+      listDecisions: vi.fn(async () => ({
+        decisions: [{
+          id: 'dec-authoritative',
+          orgId: PERSONAL_ORG_ID,
+          conversationId: groupId,
+          title: 'Choose a rollout',
+          requestedBy: 'agent-release',
+          state: 'pending',
+          revision: 7,
+          questions,
+          answers: [],
+          createdAt: 1,
+          updatedAt: 1,
+        }],
+      })),
+      answerDecision,
+      reconcileDecision,
+    });
+    let handlers!: Parameters<RealtimeTransportPort['connect']>[0];
+    const realtimeTransport: RealtimeTransportPort = {
+      connect: (nextHandlers) => {
+        handlers = nextHandlers;
+      },
+      disconnect: vi.fn(),
+      send: vi.fn(),
+    };
+    const rootEl = mount(
+      <WorkspaceConversationsView rpcClient={rpcClient} realtimeTransport={realtimeTransport} />,
+    );
+    await act(async () => {
+      handlers.onOpen();
+    });
+    await vi.waitFor(() => {
+      expect(rootEl.querySelector('[data-testid="approval-card-dec-authoritative"]')).toBeTruthy();
+    });
+
+    await act(async () => {
+      clickButton(rootEl, 'Canary 25%');
+    });
+    await act(async () => {
+      clickButton(rootEl, 'Confirm');
+    });
+    await vi.waitFor(() => expect(answerDecision).toHaveBeenCalledExactlyOnceWith({
+      decisionId: 'dec-authoritative',
+      revision: 7,
+      answers: [{ questionId: 'q-rollout', selectedOptionIds: ['canary'] }],
+      deny: false,
+    }));
+    expect(rpcClient.decideConversationApproval).not.toHaveBeenCalled();
+    await vi.waitFor(() => {
+      expect(rootEl.querySelector('[data-testid="approval-reconcile-succeeded-dec-authoritative"]')).toBeTruthy();
+    });
+    expect(rootEl.querySelector('[data-testid="approval-card-dec-authoritative"]')?.textContent)
+      .toContain('Canary 25%');
+
+    await act(async () => {
+      (rootEl.querySelector(
+        '[data-testid="approval-reconcile-succeeded-dec-authoritative"]',
+      ) as HTMLButtonElement).click();
+    });
+    expect(reconcileDecision).toHaveBeenCalledExactlyOnceWith({
+      decisionId: 'dec-authoritative',
+      outcome: 'completed',
+      evidence: 'Operator confirmed execution from the Zavorth Desktop decision card.',
+    });
+    expect(rpcClient.reconcileConversationApproval).not.toHaveBeenCalled();
+    await vi.waitFor(() => {
+      expect(rootEl.querySelector('[data-testid="approval-reconcile-succeeded-dec-authoritative"]')).toBeNull();
+    });
+    expect(rootEl.querySelector('[data-testid="approval-status-dec-authoritative"]')?.textContent)
+      .toBe('Approved');
+    expect(rootEl.querySelector('[data-testid="approval-card-dec-authoritative"]')?.textContent)
+      .toContain('Canary 25%');
+  });
+
+  it('answers realtime-only decisions with the authoritative event revision', async () => {
+    const groupId = 'decision-room';
+    gatewayGroupsStore.set([{
+      id: groupId,
+      title: 'decision-room',
+      memberIds: [],
+      routing: 'everyone',
+      leaderSessionId: null,
+    }]);
+    selectRoomConversation({ id: groupId as ConversationId, memberSessionIds: [] });
+
+    const questions = [{
+      id: 'q-rollout',
+      question: 'Choose a rollout',
+      isMultiSelect: false,
+      options: [
+        { id: 'canary', label: 'Canary 25%' },
+        { id: 'full', label: 'Full rollout' },
+      ],
+      allowWriteIn: false,
+    }];
+    const answerDecision = vi.fn(async () => ({
+      decision: {
+        id: 'dec-realtime',
+        state: 'answered',
+        revision: 9,
+        answers: [{ questionId: 'q-rollout', selectedOptionIds: ['canary'] }],
+      },
+    }));
+    const rpcClient = createDecisionRpcClient({
+      listDecisions: vi.fn(async () => ({ decisions: [] })),
+      answerDecision,
+    });
+    let handlers!: Parameters<RealtimeTransportPort['connect']>[0];
+    const realtimeTransport: RealtimeTransportPort = {
+      connect: (nextHandlers) => {
+        handlers = nextHandlers;
+      },
+      disconnect: vi.fn(),
+      send: vi.fn(),
+    };
+    const rootEl = mount(
+      <WorkspaceConversationsView rpcClient={rpcClient} realtimeTransport={realtimeTransport} />,
+    );
+    await act(async () => {
+      handlers.onOpen();
+    });
+
+    await act(async () => {
+      handlers.onEvent({
+        id: 'evt-decision-realtime',
+        seq: 1,
+        orgId: PERSONAL_ORG_ID,
+        conversationId: groupId as ConversationId,
+        type: 'decision.requested',
+        payload: {
+          decisionId: 'dec-realtime',
+          conversationApproval: true,
+          state: 'pending',
+          revision: 9,
+          title: 'Choose a rollout',
+          requestedBy: 'agent-release',
+          questions,
+        },
+        createdAt: 100,
+      });
+    });
+
+    await vi.waitFor(() => {
+      expect(rootEl.querySelector('[data-testid="approval-card-dec-realtime"]')).toBeTruthy();
+    });
+
+    await act(async () => {
+      clickButton(rootEl, 'Canary 25%');
+    });
+    await act(async () => {
+      clickButton(rootEl, 'Confirm');
+    });
+
+    await vi.waitFor(() => expect(answerDecision).toHaveBeenCalledExactlyOnceWith({
+      decisionId: 'dec-realtime',
+      revision: 9,
+      answers: [{ questionId: 'q-rollout', selectedOptionIds: ['canary'] }],
+      deny: false,
+    }));
+    expect(rpcClient.decideConversationApproval).not.toHaveBeenCalled();
+  });
+
+  it('fails closed and reconciles when the authoritative decision revision is unknown', async () => {
+    const groupId = 'decision-room';
+    gatewayGroupsStore.set([{
+      id: groupId,
+      title: 'decision-room',
+      memberIds: [],
+      routing: 'everyone',
+      leaderSessionId: null,
+    }]);
+    selectRoomConversation({ id: groupId as ConversationId, memberSessionIds: [] });
+
+    const questions = [{
+      id: 'q-rollout',
+      question: 'Choose a rollout',
+      isMultiSelect: false,
+      options: [
+        { id: 'canary', label: 'Canary 25%' },
+        { id: 'full', label: 'Full rollout' },
+      ],
+      allowWriteIn: false,
+    }];
+    const answerDecision = vi.fn(async () => ({ decision: {} }));
+    const listDecisions = vi.fn(async () => ({ decisions: [] }));
+    const rpcClient = createDecisionRpcClient({ listDecisions, answerDecision });
+    let handlers!: Parameters<RealtimeTransportPort['connect']>[0];
+    const realtimeTransport: RealtimeTransportPort = {
+      connect: (nextHandlers) => {
+        handlers = nextHandlers;
+      },
+      disconnect: vi.fn(),
+      send: vi.fn(),
+    };
+    const rootEl = mount(
+      <WorkspaceConversationsView rpcClient={rpcClient} realtimeTransport={realtimeTransport} />,
+    );
+    await act(async () => {
+      handlers.onOpen();
+    });
+
+    await act(async () => {
+      handlers.onEvent({
+        id: 'evt-decision-without-revision',
+        seq: 1,
+        orgId: PERSONAL_ORG_ID,
+        conversationId: groupId as ConversationId,
+        type: 'decision.requested',
+        payload: {
+          decisionId: 'dec-without-revision',
+          conversationApproval: true,
+          state: 'pending',
+          title: 'Choose a rollout',
+          requestedBy: 'agent-release',
+          questions,
+        },
+        createdAt: 100,
+      });
+    });
+
+    await vi.waitFor(() => {
+      expect(rootEl.querySelector('[data-testid="approval-card-dec-without-revision"]')).toBeTruthy();
+    });
+    const loadsBefore = listDecisions.mock.calls.length;
+
+    await act(async () => {
+      clickButton(rootEl, 'Canary 25%');
+    });
+    await act(async () => {
+      clickButton(rootEl, 'Confirm');
+    });
+
+    expect(answerDecision).not.toHaveBeenCalled();
+    expect(rootEl.textContent).toContain('Decision revision is unknown');
+    await vi.waitFor(() => {
+      expect(listDecisions.mock.calls.length).toBeGreaterThan(loadsBefore);
+    });
+  });
+
+  it('keeps binary approvals usable and reports a safe error when decision listing fails', async () => {
+    const groupId = 'decision-room';
+    gatewayGroupsStore.set([{
+      id: groupId,
+      title: 'decision-room',
+      memberIds: [],
+      routing: 'everyone',
+      leaderSessionId: null,
+    }]);
+    selectRoomConversation({ id: groupId as ConversationId, memberSessionIds: [] });
+    const rpcClient = createDecisionRpcClient({
+      listConversationApprovals: vi.fn(async () => ({
+        approvals: [{
+          id: 'apr-still-usable',
+          action: 'deploy.prod',
+          requestedBy: 'agent-release',
+          requestedTo: LOCAL_USER_ID,
+          status: 'pending',
+          humanWaiting: true,
+          expiresAt: null,
+          createdAt: 1,
+        }],
+      })),
+      listDecisions: vi.fn(async () => {
+        throw new Error('decision.list failed at C:\\private\\decisions.db');
+      }),
+    });
+    let handlers!: Parameters<RealtimeTransportPort['connect']>[0];
+    const realtimeTransport: RealtimeTransportPort = {
+      connect: (nextHandlers) => {
+        handlers = nextHandlers;
+      },
+      disconnect: vi.fn(),
+      send: vi.fn(),
+    };
+    const rootEl = mount(
+      <WorkspaceConversationsView rpcClient={rpcClient} realtimeTransport={realtimeTransport} />,
+    );
+    await act(async () => {
+      handlers.onOpen();
+    });
+
+    await vi.waitFor(() => {
+      expect(rootEl.querySelector('[data-testid="approval-native-actions-apr-still-usable"]')).toBeTruthy();
+    });
+    expect(rootEl.textContent).toContain('The action could not be completed');
+    expect(rootEl.textContent).not.toContain('decision.list failed');
+    expect(rootEl.textContent).not.toContain('C:\\private\\decisions.db');
   });
 
   it('WorkspaceConversationsView runs persisted backoff scheduler without unmounting and stops timers on unmount', async () => {

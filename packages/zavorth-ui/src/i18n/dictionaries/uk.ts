@@ -1127,7 +1127,7 @@ export const uk = defineLocale({
   'composer.permission.mode.plan.description': 'Вивчає кодову базу й формулює план перед тим, як пропонувати зміни.',
   'composer.permission.mode.fullAccess.title': 'Повний доступ',
   'composer.permission.mode.fullAccess.description': 'Необмежене виконання на вузлі з повним доступом до мережі.',
-  'studio.notice.directEdit': '«{text}» змінено ($0.00 · 0 токенів)',
+  'studio.notice.directEdit': '«{text}» змінено',
   'studio.notice.exportUnavailable': 'Експорт недоступний: клієнт Gateway не підключено.',
   'studio.notice.exportUnavailableDetail': 'Експорт недоступний: {error}',
   'studio.notice.exportFailed': 'Не вдалося експортувати: {error}',

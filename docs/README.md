@@ -65,6 +65,12 @@ Power-user and maintainer docs. Useful for deep runtime work; not required for f
 | [Runtime API v1](/docs/protocol/runtime-api-v1.md) | GUI/API runtime contract |
 | [ACP Server](/docs/acp-server.md) | IDE integration (VS Code, Zed, JetBrains) |
 
+## Module SDK Export Closure (Worker 4)
+
+The `zavorth-native-sdk` surface provides stable, contract-first entrypoints through `./sdk`, `./sdk/module`, `./sdk/contracts`, `./sdk/plugin-os`, `./sdk/capabilities`, `./sdk/runtime/codex`, `./sdk/runtime/openshell` and `./sdk/version`. It does not provide an import path shim for another product's internal source layout. Worker 4 covers Module SDK Export Closure; Worker 5 - provider/channel live smoke proof remains a separate runtime acceptance step.
+
+Run `npm run module-sdk-export:check --silent` to verify the source barrels, package exports and closure contract.
+
 ## Configuration & Customization
 
 | Doc | Use it for |

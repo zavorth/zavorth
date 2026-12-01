@@ -1127,7 +1127,7 @@ export const tr = defineLocale({
   'composer.permission.mode.plan.description': 'Kod tabanını inceler ve herhangi bir düzenleme önermeden önce plan hazırlar.',
   'composer.permission.mode.fullAccess.title': 'Tam Erişim',
   'composer.permission.mode.fullAccess.description': 'Tam ağ yetkisiyle ana makine ortamında sınırsız yürütme.',
-  'studio.notice.directEdit': '"{text}" düzenlendi (0,00 $ · 0 belirteç)',
+  'studio.notice.directEdit': '"{text}" düzenlendi',
   'studio.notice.exportUnavailable': 'Dışa aktarma kullanılamıyor: Gateway istemcisi bağlı değil.',
   'studio.notice.exportUnavailableDetail': 'Dışa aktarma kullanılamıyor: {error}',
   'studio.notice.exportFailed': 'Dışa aktarma başarısız oldu: {error}',

@@ -1127,7 +1127,7 @@ export const he = defineLocale({
   'composer.permission.mode.plan.description': 'בוחן את מאגר הקוד ומנסח תוכנית לפני הצעת כל שינוי.',
   'composer.permission.mode.fullAccess.title': 'גישה מלאה',
   'composer.permission.mode.fullAccess.description': 'הרצה ללא הגבלה בסביבת המארח עם גישה מלאה לרשת.',
-  'studio.notice.directEdit': 'נערך "{text}" ($0.00 · 0 טוקנים)',
+  'studio.notice.directEdit': 'נערך "{text}"',
   'studio.notice.exportUnavailable': 'הייצוא אינו זמין: לקוח ה-Gateway אינו מקושר.',
   'studio.notice.exportUnavailableDetail': 'הייצוא אינו זמין: {error}',
   'studio.notice.exportFailed': 'הייצוא נכשל: {error}',

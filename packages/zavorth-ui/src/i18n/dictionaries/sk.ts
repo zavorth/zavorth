@@ -1127,7 +1127,7 @@ export const sk = defineLocale({
   'composer.permission.mode.plan.description': 'Preskúma kódovú základňu a formuluje plán pred navrhnutím akýchkoľvek úprav.',
   'composer.permission.mode.fullAccess.title': 'Plný prístup',
   'composer.permission.mode.fullAccess.description': 'Neobmedzené vykonávanie v hostiteľskom prostredí s úplným prístupom k sieti.',
-  'studio.notice.directEdit': 'Upravené „{text}“ (0,00 $ · 0 tokenov)',
+  'studio.notice.directEdit': 'Upravené „{text}“',
   'studio.notice.exportUnavailable': 'Export nie je dostupný: klient Gateway nie je pripojený.',
   'studio.notice.exportUnavailableDetail': 'Export nie je dostupný: {error}',
   'studio.notice.exportFailed': 'Export zlyhal: {error}',

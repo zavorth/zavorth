@@ -4,8 +4,13 @@ import { createMemo, For, Show } from "solid-js";
 import { Checkbox } from "../../components/solid/checkbox.tsx";
 import "../../components/tooltip.ts";
 import { Icon } from "../../components/solid/icon.tsx";
+import {
+  SystemPromptLineage,
+  type SystemPromptLineageCopy,
+} from "../../components/solid/system-prompt-lineage.tsx";
 import { t } from "../../lib/reactive/i18n.ts";
 import { createMediaQuery } from "../../lib/reactive/platform.ts";
+import { buildSystemPromptLineageVocabulary } from "../../lib/system-prompt-lineage.ts";
 import { parseSessionLog, prepareUsageDateRange } from "./helpers.ts";
 import { charsToTokens, formatUsageCost, formatUsageTokens } from "./metrics.ts";
 import { renderUsageRefreshStatus } from "./page-shell.tsx";
@@ -18,6 +23,39 @@ import { deriveTimeSeries, TimeSeriesCompact } from "./view-timeseries.tsx";
 
 function pct(part: number, total: number): number {
   return total > 0 ? (part / total) * 100 : 0;
+}
+
+/** Usage owns the lineage wording; the shared view stays copy-agnostic. */
+function usageSystemPromptLineageCopy(): SystemPromptLineageCopy {
+  const unknown = t("usage.common.unknown");
+  return {
+    title: t("usage.details.lineageTitle"),
+    sources: t("usage.details.lineageSources"),
+    stages: t("usage.details.lineageStages"),
+    unknown,
+    unknownNote: t("usage.details.lineageUnknownNote"),
+    emptyNote: t("usage.details.lineageEmpty"),
+    hashNote: t("usage.details.lineageHashNote"),
+    conflict: t("usage.details.lineageConflict"),
+    chars: t("usage.details.lineageChars"),
+    bytes: t("usage.details.lineageBytes"),
+    omitted: (count) => t("usage.details.lineageOmitted", { count: String(count) }),
+    dispositions: {
+      injected: t("usage.details.lineageInjected"),
+      missing: t("usage.details.lineageMissing"),
+      truncated: t("usage.details.lineageTruncated"),
+      dropped: t("usage.details.lineageDropped"),
+      excluded: t("usage.details.lineageExcluded"),
+      unknown,
+    },
+    outcomes: {
+      winner: t("usage.details.lineageWinner"),
+      overridden: t("usage.details.lineageOverridden"),
+      merged: t("usage.details.lineageMerged"),
+      unknown,
+    },
+    vocabulary: buildSystemPromptLineageVocabulary(t),
+  };
 }
 
 export function SessionDetailPanel(props: {
@@ -214,6 +252,7 @@ function ContextPanel(props: {
       </UsageReadStatus>
     );
     function LoadedContextPanel(loaded: { weight: NonNullable<UsageContextDetail["weight"]> }) {
+      const lineageCopy = createMemo(() => usageSystemPromptLineageCopy());
       const state = createMemo(() => {
         const contextWeight = loaded.weight;
         const usage = props.usage;
@@ -376,6 +415,10 @@ function ContextPanel(props: {
               }}
             </For>
           </div>
+          <SystemPromptLineage
+            composition={loaded.weight.composition}
+            copy={lineageCopy()}
+          />
         </div>
       );
     }

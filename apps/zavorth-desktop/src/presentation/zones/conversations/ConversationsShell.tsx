@@ -54,6 +54,11 @@ export interface ConversationsShellProps {
   readonly onTogglePin?: (messageId: MessageId) => void;
   readonly onApprove?: (approvalId: string) => void;
   readonly onReject?: (approvalId: string) => void;
+  readonly onAnswerDecision?: (
+    decisionId: string,
+    answers: readonly { readonly questionId: string; readonly selectedOptionIds: readonly string[]; readonly writeInText?: string }[],
+    deny?: boolean,
+  ) => void;
   readonly onReconcile?: (approvalId: string, outcome: 'succeeded' | 'failed') => void;
   readonly onSent?: (result: ConversationServiceSendResult) => void;
 }
@@ -105,6 +110,7 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
   onTogglePin,
   onApprove,
   onReject,
+  onAnswerDecision,
   onReconcile,
   onSent,
 }) => {
@@ -162,6 +168,7 @@ export const ConversationsShell: React.FC<ConversationsShellProps> = ({
         onTogglePin={onTogglePin}
         onApprove={onApprove}
         onReject={onReject}
+        onAnswerDecision={onAnswerDecision}
         onReconcile={onReconcile}
         onSent={onSent}
       />

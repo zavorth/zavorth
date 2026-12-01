@@ -1127,7 +1127,7 @@ export const hu = defineLocale({
   'composer.permission.mode.plan.description': 'Áttekinti a kódbázist, és módosítások javaslata előtt összeállít egy tervet.',
   'composer.permission.mode.fullAccess.title': 'Teljes hozzáférés',
   'composer.permission.mode.fullAccess.description': 'Korlátlan futtatás a gazdagép környezetében, teljes hálózati hozzáféréssel.',
-  'studio.notice.directEdit': 'Szerkesztve: „{text}” (0,00 $ · 0 token)',
+  'studio.notice.directEdit': 'Szerkesztve: „{text}”',
   'studio.notice.exportUnavailable': 'Az exportálás nem érhető el: a Gateway-kliens nincs csatlakoztatva.',
   'studio.notice.exportUnavailableDetail': 'Az exportálás nem érhető el: {error}',
   'studio.notice.exportFailed': 'Az exportálás nem sikerült: {error}',

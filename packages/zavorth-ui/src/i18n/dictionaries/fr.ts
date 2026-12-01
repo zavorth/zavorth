@@ -1127,7 +1127,7 @@ export const fr = defineLocale({
   'composer.permission.mode.plan.description': 'Explore le code et formule un plan avant de proposer toute modification.',
   'composer.permission.mode.fullAccess.title': 'Accès complet',
   'composer.permission.mode.fullAccess.description': 'Exécution sans restriction dans l’environnement hôte, avec un accès complet au réseau.',
-  'studio.notice.directEdit': 'Modification de « {text} » ($0.00 · 0 tokens)',
+  'studio.notice.directEdit': 'Modification de « {text} »',
   'studio.notice.exportUnavailable': 'Exportation indisponible : le client Gateway n’est pas connecté.',
   'studio.notice.exportUnavailableDetail': 'Exportation indisponible : {error}',
   'studio.notice.exportFailed': 'Échec de l’exportation : {error}',

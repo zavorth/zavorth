@@ -8,6 +8,7 @@ import type {
   BootstrapPromptWarningMode,
   BootstrapTruncationCause,
 } from "./bootstrap-budget.types.js";
+export { classifyBootstrapInjectionDisposition } from "./system-prompt-composition.js";
 import {
   resolveBootstrapMaxChars,
   resolveBootstrapTotalMaxChars,
@@ -154,7 +155,9 @@ export function buildBootstrapInjectionStats(params: {
     const rawChars = file.missing ? 0 : (file.content ?? "").trimEnd().length;
     const injected = pathValue ? injectedByPath.get(pathValue) : undefined;
     const injectedChars = injected?.length ?? 0;
-    const truncated = !file.missing && injectedChars < rawChars;
+    // A selected file with no injected content was dropped, not partially
+    // truncated. Only a positive partial injection proves truncation.
+    const truncated = !file.missing && injectedChars > 0 && injectedChars < rawChars;
     return {
       name,
       path: pathValue || name,

@@ -1127,7 +1127,7 @@ export const id = defineLocale({
   'composer.permission.mode.plan.description': 'Menjelajahi basis kode dan menyusun rencana sebelum mengusulkan perubahan apa pun.',
   'composer.permission.mode.fullAccess.title': 'Akses Penuh',
   'composer.permission.mode.fullAccess.description': 'Eksekusi tanpa batasan di lingkungan host dengan kemampuan jaringan penuh.',
-  'studio.notice.directEdit': '"{text}" diedit ($0.00 · 0 token)',
+  'studio.notice.directEdit': '"{text}" diedit',
   'studio.notice.exportUnavailable': 'Ekspor tidak tersedia: klien Gateway tidak terhubung.',
   'studio.notice.exportUnavailableDetail': 'Ekspor tidak tersedia: {error}',
   'studio.notice.exportFailed': 'Ekspor gagal: {error}',

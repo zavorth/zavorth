@@ -133,6 +133,7 @@ import {
 
 interface ZavorthControlServiceDeps {
   trustedDeviceAccess?: TrustedDeviceAccessService;
+  pluginOs?: import('../../../../meeting/MeetingRuntimeContract.js').MeetingPluginOsHost | null;
   agentGateway?: ZavorthAgentGateway | null;
   toolRuntime?: UniversalAgentToolRuntime | null;
   webUserId?: string;
@@ -265,6 +266,7 @@ function initializeSurfaceFields(service: ZavorthControlFacadeCompat, logRepo: L
   service.webApp = new WebAppService(service.authService, {
     agentGateway: service.agentGateway || null,
     toolRuntime: deps.toolRuntime || null,
+    pluginOs: deps.pluginOs || null,
     skillCatalogApi: service.skillCatalogApi,
     skillMcpSidecar: service.skillMcpSidecar,
     skillLibraryPresentation: service.skillLibraryPresentation,

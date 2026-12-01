@@ -92,6 +92,12 @@ import type {
   DesignExportFormatsResult,
   DesignExportRequest,
   DesignExportResult,
+  CanvasDocumentReadParams,
+  CanvasDocumentReadResult,
+  CanvasDocumentWriteParams,
+  CanvasDocumentWriteResult,
+  CanvasDocumentGenerateParams,
+  CanvasDocumentGenerateResult,
 } from './protocol.js';
 
 // ============================================================================
@@ -635,6 +641,22 @@ export class GatewayClientImpl implements GatewayClient {
 
   async exportDesign(params: DesignExportRequest): Promise<DesignExportResult> {
     return this.#transport.call('design.export', params);
+  }
+
+  // ============================================================================
+  // Studio Canvas Document Methods
+  // ============================================================================
+
+  async readCanvasDocument(params: CanvasDocumentReadParams): Promise<CanvasDocumentReadResult> {
+    return this.#transport.call('canvas.document.read', params);
+  }
+
+  async writeCanvasDocument(params: CanvasDocumentWriteParams): Promise<CanvasDocumentWriteResult> {
+    return this.#transport.call('canvas.document.write', params);
+  }
+
+  async generateCanvasDocument(params: CanvasDocumentGenerateParams): Promise<CanvasDocumentGenerateResult> {
+    return this.#transport.call('canvas.document.generate', params);
   }
 
   // ============================================================================

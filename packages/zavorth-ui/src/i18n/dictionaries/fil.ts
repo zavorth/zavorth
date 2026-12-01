@@ -1127,7 +1127,7 @@ export const fil = defineLocale({
   'composer.permission.mode.plan.description': 'Sinasuri ang codebase at bumubuo ng plano bago magmungkahi ng anumang pagbabago.',
   'composer.permission.mode.fullAccess.title': 'Buong Pag-access',
   'composer.permission.mode.fullAccess.description': 'Walang limitasyong pagpapatakbo sa environment ng host na may buong access sa network.',
-  'studio.notice.directEdit': 'Na-edit ang "{text}" ($0.00 · 0 token)',
+  'studio.notice.directEdit': 'Na-edit ang "{text}"',
   'studio.notice.exportUnavailable': 'Hindi available ang export: hindi nakakonekta ang kliyente ng Gateway.',
   'studio.notice.exportUnavailableDetail': 'Hindi available ang export: {error}',
   'studio.notice.exportFailed': 'Nabigo ang export: {error}',

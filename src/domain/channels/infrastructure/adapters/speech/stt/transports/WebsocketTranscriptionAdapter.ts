@@ -49,6 +49,10 @@ export class WebsocketTranscriptionAdapter implements ISpeechTranscriptionAdapte
     this.timeoutMs = config.timeoutMs;
   }
 
+  public get meetingCapabilities() {
+    return this.config.meeting;
+  }
+
   public isAvailable(): boolean {
     return this.wsCtor !== null;
   }

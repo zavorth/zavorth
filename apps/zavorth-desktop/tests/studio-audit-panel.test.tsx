@@ -7,7 +7,7 @@ import { StudioAuditPanel } from '../src/presentation/zones/studio/StudioAuditPa
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-function renderAudit(html: string): { container: HTMLElement; unmount: () => void } {
+function renderAudit(html: string | null): { container: HTMLElement; unmount: () => void } {
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
@@ -28,6 +28,16 @@ function renderAudit(html: string): { container: HTMLElement; unmount: () => voi
 describe('StudioAuditPanel', () => {
   afterEach(() => {
     document.body.innerHTML = '';
+  });
+
+  it('refuses to audit an empty state and says so', () => {
+    const view = renderAudit(null);
+
+    expect(view.container.textContent).toContain(EN_MESSAGES['studio.audit.empty']);
+    expect(view.container.querySelector('[data-testid="studio-audit-findings"]')).toBeNull();
+    expect(view.container.textContent).not.toContain(EN_MESSAGES['studio.audit.clean']);
+
+    view.unmount();
   });
 
   it('lists one real finding per rule for a document with four problems', () => {

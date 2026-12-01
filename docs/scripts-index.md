@@ -8,7 +8,7 @@ Generated automatically by `scripts/generate-scripts-index.ts`.
 | Script Name | Command |
 | --- | --- |
 | `npm run runtime:build` | `node --max-old-space-size=4096 node_modules/typescript/bin/tsc` |
-| `npm run runtime:check` | `node --max-old-space-size=8192 node_modules/typescript/bin/tsc --noEmit` |
+| `npm run runtime:check` | `node --max-old-space-size=4096 node_modules/typescript/bin/tsc --noEmit` |
 | `npm run start:supervised` | `node -r ./scripts/register-zavorth-paths.cjs dist/src/host.js` |
 
 ## Certification & Verification (2)
@@ -103,7 +103,7 @@ Generated automatically by `scripts/generate-scripts-index.ts`.
 | `npm run maturity:production-readiness:strict` | `node scripts/maturity-production-readiness.mjs --strict` |
 | `npm run module-sdk-export:check` | `node scripts/module-sdk-export-check.mjs` |
 | `npm run postinstall` | `node scripts/ensure-code-runtime.mjs \|\| true` |
-| `npm run product:launchers:build` | `npx tsc -p tsconfig.ops.json` |
+| `npm run product:launchers:build` | `node --max-old-space-size=4096 node_modules/typescript/bin/tsc -p tsconfig.ops.json` |
 | `npm run qa:module-sdk-export` | `node scripts/module-sdk-export-check.mjs` |
 | `npm run qa:web-app-polish` | `npx tsx scripts/web-app-polish.ts --require-pass` |
 | `npm run qa:zavorth-native-capability-certification` | `npx tsx scripts/zavorth-native-capability-certification.ts` |

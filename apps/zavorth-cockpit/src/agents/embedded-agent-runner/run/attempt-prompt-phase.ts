@@ -196,6 +196,7 @@ export async function runEmbeddedAttemptPromptPhase(
       // A blind child's prompt never names its own model.
       runtimeModel: attempt.blindPrompt ? undefined : runtimeInfo.model,
       systemPromptText,
+      ...(systemPromptReport ? { systemPromptReport } : {}),
       runAbortSignal: input.runAbortController.signal,
       hasBaselineTools: promptToolPolicy.hasBaselineTools,
       setActiveSessionSystemPrompt,
@@ -559,6 +560,7 @@ export async function runEmbeddedAttemptPromptPhase(
         runtimeOnly: promptContext.promptSubmission.runtimeOnly === true,
         setNextUserMessagePersistence: sessionManager.setNextUserMessagePersistence,
         systemPrompt: promptContext.systemPromptForHook,
+        ...(systemPromptReport ? { systemPromptReport } : {}),
         toolResultAggregateMaxChars: promptContext.promptToolResultAggregateMaxChars,
         toolResultMaxChars: promptContext.promptToolResultMaxChars,
         transcriptLeafId,

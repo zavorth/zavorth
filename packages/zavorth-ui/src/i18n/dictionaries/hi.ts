@@ -1127,7 +1127,7 @@ export const hi = defineLocale({
   'composer.permission.mode.plan.description': 'किसी भी संपादन का प्रस्ताव देने से पहले कोडबेस का पता लगाता है और योजना तैयार करता है।',
   'composer.permission.mode.fullAccess.title': 'पूर्ण पहुँच',
   'composer.permission.mode.fullAccess.description': 'पूर्ण नेटवर्क क्षमता के साथ होस्ट वातावरण में अप्रतिबंधित निष्पादन।',
-  'studio.notice.directEdit': '"{text}" संपादित किया गया ($0.00 · 0 टोकन)',
+  'studio.notice.directEdit': '"{text}" संपादित किया गया',
   'studio.notice.exportUnavailable': 'निर्यात उपलब्ध नहीं है: Gateway क्लाइंट कनेक्ट नहीं है।',
   'studio.notice.exportUnavailableDetail': 'निर्यात उपलब्ध नहीं है: {error}',
   'studio.notice.exportFailed': 'निर्यात विफल रहा: {error}',

@@ -1,281 +1,336 @@
-import fs from 'node:fs';
 import type {
   CockpitMeetingTransport,
   MeetingBotMode,
   MeetingTranscriptLine,
   MeetingTranscriptSnapshot,
 } from './CockpitMeetingAdapter.js';
+import { MEETING_PROVIDER_PROFILES } from '../../../meeting/MeetingProviderCatalog.js';
+import { getSharedMeetingRuntime } from '../../../meeting/PluginMeetingAdapterHost.js';
+import { PlaywrightMeetingBrowserDriver } from '../../../meeting/MeetingBrowserDriver.js';
+import type {
+  CanonicalMeetingMode,
+  CanonicalMeetingRuntime,
+  CanonicalMeetingSession,
+  CanonicalMeetingTranscriptLine,
+  CanonicalMeetingTranscriptResult,
+} from '../../../meeting/MeetingRuntimeContract.js';
 
-interface PlaywrightRouteLike {
-  fulfill(options: {
-    readonly status: number;
-    readonly contentType: string;
-    readonly body: string;
-  }): Promise<void>;
+export type {
+  CanonicalMeetingMode,
+  CanonicalMeetingRuntime,
+  CanonicalMeetingSession,
+  CanonicalMeetingTranscriptLine,
+  CanonicalMeetingTranscriptResult,
+} from '../../../meeting/MeetingRuntimeContract.js';
+
+export interface CockpitMeetingAdapterDescriptor {
+  readonly id: string;
+  readonly hosts: readonly string[];
 }
 
-interface PlaywrightPageLike {
-  goto(url: string, options?: { readonly waitUntil?: 'domcontentloaded'; readonly timeout?: number }): Promise<unknown>;
-  evaluate<T>(fn: () => T): Promise<T>;
-  close(): Promise<void>;
-  isClosed(): boolean;
+export interface CockpitMeetingBrowserTransportOptions {
+  readonly loadAdapter?: (
+    descriptor: CockpitMeetingAdapterDescriptor,
+  ) => Promise<CanonicalMeetingAdapter>;
+  /** Workspace that owns the canonical Meeting runtime for this transport. */
+  readonly workspacePath?: string;
+  /** Explicit canonical runtime injection (composition/test seam). */
+  readonly meetingRuntime?: CanonicalMeetingRuntime;
 }
 
-interface PlaywrightContextLike {
-  newPage(): Promise<PlaywrightPageLike>;
-  route(
-    urlPattern: string | RegExp,
-    handler: (route: PlaywrightRouteLike) => Promise<void> | void,
-  ): Promise<void>;
-  close(): Promise<void>;
+export interface CanonicalMeetingAdapter {
+  readonly id: string;
+  readonly runtime: CanonicalMeetingRuntime;
 }
 
-interface PlaywrightBrowserLike {
-  newContext(): Promise<PlaywrightContextLike>;
-  close(): Promise<void>;
-  isConnected(): boolean;
+interface ActiveCanonicalSession {
+  readonly adapter: CanonicalMeetingAdapter;
+  readonly canonicalSessionId: string;
+  readonly canonicalMode: CanonicalMeetingMode;
+  session: CanonicalMeetingSession;
 }
 
-interface PlaywrightModuleLike {
-  readonly chromium: {
-    executablePath(): string;
-    launch(options: { readonly headless: boolean }): Promise<PlaywrightBrowserLike>;
-  };
+/** Canonical provider descriptors owned by the Meeting provider catalog. */
+const ADAPTERS: readonly CockpitMeetingAdapterDescriptor[] = MEETING_PROVIDER_PROFILES.map((profile) => ({
+  id: profile.id,
+  hosts: [...profile.hosts],
+}));
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }
 
-interface ActiveMeetingPageSession {
-  readonly context: PlaywrightContextLike;
-  readonly page: PlaywrightPageLike;
-  readonly controlled: boolean;
-}
-
-function isControlledExternalTarget(meetingUrl: string): boolean {
-  try {
-    const parsed = new URL(meetingUrl);
-    const host = parsed.hostname.toLowerCase();
-    if (host === 'meeting-controlled.zavorth.invalid' || host.endsWith('.zavorth.invalid')) {
-      return true;
-    }
-    const extra = String(process.env.ZAVORTH_MEETING_CONTROLLED_HOSTS || '')
-      .split(/[,;]/)
-      .map((item) => item.trim().toLowerCase())
-      .filter(Boolean);
-    return extra.includes(host);
-  } catch {
-    return false;
+function canonicalMode(mode: MeetingBotMode): CanonicalMeetingMode {
+  switch (mode) {
+    case 'observe':
+    case 'transcribe':
+      return 'transcribe';
+    case 'assist':
+    case 'agent':
+      return 'agent';
+    case 'bidi':
+      return 'bidi';
   }
 }
 
-function buildControlledMeetingHtml(sessionId: string, meetingUrl: string, mode: MeetingBotMode, agentId: string): string {
-  const escapedUrl = meetingUrl.replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const escapedMode = mode.replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  const escapedAgent = agentId.replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  return `<!DOCTYPE html>
-<html lang="en">
-<head><meta charset="utf-8"><title>Zavorth Meeting Session ${sessionId}</title></head>
-<body>
-  <main id="meeting-status" data-in-call="true" data-mode="${escapedMode}" data-agent="${escapedAgent}">
-    <h1>Meeting Active (${escapedUrl})</h1>
-    <div id="meeting-audio" data-audio-active="true">Audio Bridge Connected</div>
-    <ul id="meeting-captions">
-      <li data-speaker="Host" data-text="Welcome to controlled meeting verification for ${sessionId}" data-at="2026-11-25T12:00:00.000Z">Welcome</li>
-      <li data-speaker="${escapedAgent}" data-text="Observer connected in ${escapedMode} mode" data-at="2026-11-25T12:00:02.000Z">Connected</li>
-    </ul>
-    <button id="meeting-leave-btn" type="button">Leave Meeting</button>
-  </main>
-  <script>
-    document.getElementById('meeting-leave-btn').addEventListener('click', () => {
-      const root = document.getElementById('meeting-status');
-      root.setAttribute('data-in-call', 'false');
-      document.getElementById('meeting-audio').setAttribute('data-audio-active', 'false');
-    });
-  </script>
-</body>
-</html>`;
-}
-
-async function loadPlaywright(): Promise<PlaywrightModuleLike | null> {
-  try {
-    const mod = (await import('playwright')) as unknown as PlaywrightModuleLike;
-    if (mod?.chromium && typeof mod.chromium.launch === 'function') {
-      return mod;
-    }
-    return null;
-  } catch {
-    return null;
-  }
+function adapterForUrl(meetingUrl: string): CockpitMeetingAdapterDescriptor | null {
+  const host = new URL(meetingUrl).hostname.toLowerCase();
+  return ADAPTERS.find((descriptor) =>
+    descriptor.hosts.some((candidate) => host === candidate || host.endsWith(`.${candidate}`)),
+  ) ?? null;
 }
 
 /**
- * Productive Chromium/Playwright meeting transport implementing CockpitMeetingTransport.
- * Uses controlled external-boundary routing for `.zavorth.invalid` offline targets while
- * enforcing full SSRF rules and launching real Chromium contexts/pages.
+ * Loads the canonical Meeting runtime that owns the provider sessions.
+ * The runtime is the workspace-owned canonical runtime composed by the Plugin
+ * OS bootstrap; no provider package is resolved from the npm registry.
  */
-export function createCockpitMeetingBrowserTransport(): CockpitMeetingTransport & {
-  close(): Promise<void>;
-} {
-  let browser: PlaywrightBrowserLike | null = null;
-  const activeSessions = new Map<string, ActiveMeetingPageSession>();
+async function createCanonicalMeetingRuntime(
+  options: CockpitMeetingBrowserTransportOptions,
+): Promise<CanonicalMeetingRuntime> {
+  if (options.meetingRuntime) return options.meetingRuntime;
+  const workspacePath = options.workspacePath?.trim();
+  if (!workspacePath) {
+    throw new Error(
+      'A workspace path is required to load the canonical Meeting runtime for this transport.',
+    );
+  }
+  const browserDriver = new PlaywrightMeetingBrowserDriver();
+  const probe = await browserDriver.probe();
+  if (!probe.available) {
+    throw new Error(probe.message);
+  }
+  return getSharedMeetingRuntime(workspacePath, { browserDriver });
+}
 
-  const ensureBrowser = async (): Promise<PlaywrightBrowserLike> => {
-    if (browser && browser.isConnected()) {
-      return browser;
+/**
+ * Builds the adapter loader. The canonical runtime is resolved once and shared
+ * by every provider descriptor, exactly like the Plugin OS composition.
+ */
+function createCanonicalAdapterLoader(
+  options: CockpitMeetingBrowserTransportOptions,
+): (descriptor: CockpitMeetingAdapterDescriptor) => Promise<CanonicalMeetingAdapter> {
+  let runtimePromise: Promise<CanonicalMeetingRuntime> | null = null;
+  return async (descriptor: CockpitMeetingAdapterDescriptor): Promise<CanonicalMeetingAdapter> => {
+    try {
+      runtimePromise ??= createCanonicalMeetingRuntime(options);
+      const runtime = await runtimePromise;
+      return { id: descriptor.id, runtime };
+    } catch (error) {
+      throw new Error(
+        `Canonical meeting adapter "${descriptor.id}" is unavailable: ${errorMessage(error)}`,
+        { cause: error },
+      );
     }
-    const pw = await loadPlaywright();
-    if (!pw) {
-      throw new Error('Playwright runtime is unavailable for meeting transport.');
+  };
+}
+
+function transcriptSnapshot(
+  result: CanonicalMeetingTranscriptResult,
+): MeetingTranscriptSnapshot {
+  const lines: MeetingTranscriptLine[] = (result.lines ?? [])
+    .filter((line) => typeof line.text === 'string' && line.text.trim().length > 0)
+    .map((line) => ({
+      at: typeof line.at === 'string' && line.at ? line.at : new Date().toISOString(),
+      ...(typeof line.speaker === 'string' && line.speaker ? { speaker: line.speaker } : {}),
+      text: line.text,
+    }));
+  return {
+    droppedLines:
+      typeof result.droppedLines === 'number' && Number.isSafeInteger(result.droppedLines)
+        ? Math.max(0, result.droppedLines)
+        : 0,
+    ...(typeof result.epoch === 'string' ? { epoch: result.epoch } : {}),
+    lines,
+  };
+}
+
+/**
+ * Desktop meeting transport composed exclusively from the canonical Meeting
+ * runtime owned by the Plugin OS. Provider descriptors come from the canonical
+ * provider catalog; no provider package is resolved from the npm registry and
+ * no artifact path depends on the process working directory.
+ */
+export function createCockpitMeetingBrowserTransport(
+  options: CockpitMeetingBrowserTransportOptions = {},
+): CockpitMeetingTransport &
+  Required<Pick<CockpitMeetingTransport, 'readTranscript' | 'refreshHealth'>> & {
+    close(): Promise<void>;
+  } {
+  const loadAdapter = options.loadAdapter ?? createCanonicalAdapterLoader(options);
+  const adapterPromises = new Map<string, Promise<CanonicalMeetingAdapter>>();
+  const activeSessions = new Map<string, ActiveCanonicalSession>();
+  let closed = false;
+
+  const getAdapter = (descriptor: CockpitMeetingAdapterDescriptor): Promise<CanonicalMeetingAdapter> => {
+    let pending = adapterPromises.get(descriptor.id);
+    if (!pending) {
+      pending = loadAdapter(descriptor);
+      adapterPromises.set(descriptor.id, pending);
     }
-    const executable = pw.chromium.executablePath();
-    if (!executable || !fs.existsSync(executable)) {
-      throw new Error('Playwright Chromium executable not installed.');
-    }
-    browser = await pw.chromium.launch({ headless: true });
-    return browser;
+    return pending;
   };
 
-  const closeBrowserIfIdle = async (): Promise<void> => {
-    if (activeSessions.size === 0 && browser) {
-      const current = browser;
-      browser = null;
-      await current.close().catch(() => undefined);
+  const requireSession = (sessionId: string): ActiveCanonicalSession => {
+    const active = activeSessions.get(sessionId);
+    if (!active) throw new Error(`No canonical meeting runtime session is correlated with "${sessionId}".`);
+    return active;
+  };
+
+  const readCanonicalTranscript = async (
+    active: ActiveCanonicalSession,
+  ): Promise<MeetingTranscriptSnapshot> => {
+    if (active.canonicalMode === 'transcribe') {
+      const result = await active.adapter.runtime.transcript(active.canonicalSessionId, {
+        sinceIndex: 0,
+      });
+      return result.found === false
+        ? { droppedLines: 0, lines: [] }
+        : transcriptSnapshot(result);
     }
+    const status = await active.adapter.runtime.status(active.canonicalSessionId);
+    if (status.session) active.session = status.session;
+    return transcriptSnapshot({
+      droppedLines: 0,
+      lines: status.session?.chrome?.health?.recentTranscript ?? [],
+    });
+  };
+
+  const leaveCorrelatedSession = async (sessionId: string): Promise<{
+    readonly left: boolean;
+    readonly note?: string;
+    readonly transcript?: MeetingTranscriptSnapshot;
+  }> => {
+    const active = activeSessions.get(sessionId);
+    if (!active) return { left: true, note: 'Canonical meeting session already closed.' };
+
+    const retainedByAnotherDesktopSession = [...activeSessions.entries()].some(
+      ([otherId, other]) =>
+        otherId !== sessionId &&
+        other.adapter.id === active.adapter.id &&
+        other.canonicalSessionId === active.canonicalSessionId,
+    );
+    if (retainedByAnotherDesktopSession) {
+      activeSessions.delete(sessionId);
+      return {
+        left: true,
+        note: `Released Desktop correlation ${sessionId}; canonical session ${active.canonicalSessionId} remains active for another Desktop mode alias.`,
+      };
+    }
+
+    const result = await active.adapter.runtime.leave(active.canonicalSessionId);
+    activeSessions.delete(sessionId);
+    if (result.session) active.session = result.session;
+    let transcript: MeetingTranscriptSnapshot | undefined;
+    let transcriptError: string | undefined;
+    try {
+      transcript = await readCanonicalTranscript(active);
+    } catch (error) {
+      transcriptError = errorMessage(error);
+    }
+    const canonicalNote = active.session.notes.at(-1);
+    const notes = [
+      `Canonical ${active.adapter.id} session ${active.canonicalSessionId} left through the Cockpit runtime.`,
+      canonicalNote,
+      transcriptError ? `Final canonical transcript capture failed: ${transcriptError}` : undefined,
+    ].filter((note): note is string => Boolean(note));
+    return {
+      left: result.found ? (result.browserLeft ?? result.session?.browserLeft ?? true) : true,
+      note: notes.join(' '),
+      ...(transcript ? { transcript } : {}),
+    };
   };
 
   return {
     kind: 'chrome',
     async isReady(): Promise<boolean> {
-      const pw = await loadPlaywright();
-      if (!pw) return false;
-      const executable = pw.chromium.executablePath();
-      return Boolean(executable && fs.existsSync(executable));
+      if (closed) return false;
+      const readiness = await Promise.all(
+        ADAPTERS.map(async (descriptor) => {
+          try {
+            await getAdapter(descriptor);
+            return true;
+          } catch {
+            return false;
+          }
+        }),
+      );
+      return readiness.some(Boolean);
     },
-    async launchSession(params): Promise<{
-      readonly launched: boolean;
-      readonly tabId?: string;
-      readonly audioBackend?: string;
-      readonly audioBridge?: {
-        readonly type: 'command-pair';
-        readonly provider: string;
-        readonly stop: () => Promise<void>;
-      };
-      readonly note?: string;
-    }> {
-      const chrome = await ensureBrowser();
-      const context = await chrome.newContext();
-      const controlled = isControlledExternalTarget(params.meetingUrl);
-      if (controlled) {
-        const html = buildControlledMeetingHtml(
-          params.sessionId,
-          params.meetingUrl,
-          params.mode,
-          params.agentId,
+    async launchSession(params) {
+      if (closed) throw new Error('Canonical meeting transport is closed.');
+      const descriptor = adapterForUrl(params.meetingUrl);
+      if (!descriptor) {
+        throw new Error(
+          `No canonical Cockpit meeting adapter supports "${new URL(params.meetingUrl).hostname}".`,
         );
-        await context.route('**/*', async (route) => {
-          await route.fulfill({
-            status: 200,
-            contentType: 'text/html; charset=utf-8',
-            body: html,
-          });
-        });
       }
-      const page = await context.newPage();
-      try {
-        await page.goto(params.meetingUrl, { waitUntil: 'domcontentloaded', timeout: 15_000 });
-        activeSessions.set(params.sessionId, { context, page, controlled });
-      } catch (error) {
-        await page.close().catch(() => undefined);
-        await context.close().catch(() => undefined);
-        await closeBrowserIfIdle();
-        throw error;
+      const adapter = await getAdapter(descriptor);
+      const mode = canonicalMode(params.mode);
+      const joined = await adapter.runtime.join({
+        url: params.meetingUrl,
+        transport: 'chrome',
+        mode,
+        agentId: params.agentId,
+      });
+      if (joined.session.state !== 'active') {
+        throw new Error(`Canonical meeting runtime did not activate session "${joined.session.id}".`);
       }
-      const tabId = `chrome-tab-${params.sessionId}`;
-      const provider = controlled ? 'chromium-controlled-audio' : 'chromium-webrtc-audio';
+      activeSessions.set(params.sessionId, {
+        adapter,
+        canonicalSessionId: joined.session.id,
+        canonicalMode: mode,
+        session: joined.session,
+      });
       return {
         launched: true,
-        tabId,
-        audioBackend: provider,
-        audioBridge: {
-          type: 'command-pair',
-          provider,
-          stop: async () => {
-            const existing = activeSessions.get(params.sessionId);
-            if (existing) {
-              activeSessions.delete(params.sessionId);
-              if (!existing.page.isClosed()) {
-                await existing.page.close().catch(() => undefined);
-              }
-              await existing.context.close().catch(() => undefined);
-              await closeBrowserIfIdle();
-            }
-          },
-        },
-        note: controlled
-          ? 'Joined controlled external meeting boundary page in Chromium.'
-          : 'Joined meeting page in Chromium.',
+        ...(joined.session.chrome?.browserTab?.targetId
+          ? { tabId: joined.session.chrome.browserTab.targetId }
+          : {}),
+        ...(joined.session.chrome?.nodeId ? { nodeId: joined.session.chrome.nodeId } : {}),
+        ...(joined.session.chrome?.audioBackend
+          ? { audioBackend: joined.session.chrome.audioBackend }
+          : {}),
+        note: `Canonical ${adapter.id} ${mode} session ${joined.session.id} joined through the Cockpit runtime.`,
       };
     },
     async readTranscript(params): Promise<MeetingTranscriptSnapshot> {
-      const active = activeSessions.get(params.sessionId);
-      if (!active || active.page.isClosed()) {
-        return { droppedLines: 0, lines: [] };
-      }
-      const lines = await active.page.evaluate<MeetingTranscriptLine[]>(() => {
-        const rows = Array.from(document.querySelectorAll('#meeting-captions [data-text]'));
-        return rows.map((el) => ({
-          at: el.getAttribute('data-at') || new Date().toISOString(),
-          speaker: el.getAttribute('data-speaker') || undefined,
-          text: el.getAttribute('data-text') || el.textContent || '',
-        }));
-      });
-      return {
-        droppedLines: 0,
-        lines,
-      };
+      return await readCanonicalTranscript(requireSession(params.sessionId));
     },
     async refreshHealth(params): Promise<{ readonly inCall: boolean; readonly note?: string }> {
-      const active = activeSessions.get(params.sessionId);
-      if (!active || active.page.isClosed()) {
-        return { inCall: false, note: 'Meeting tab closed' };
+      const active = requireSession(params.sessionId);
+      const status = await active.adapter.runtime.status(active.canonicalSessionId);
+      if (!status.found || !status.session) {
+        return { inCall: false, note: 'Canonical meeting session is no longer available.' };
       }
-      const inCall = await active.page.evaluate<boolean>(() => {
-        const root = document.getElementById('meeting-status');
-        if (!root) return true;
-        return root.getAttribute('data-in-call') === 'true';
-      });
+      active.session = status.session;
+      const ended = status.session.state === 'ended' || status.session.chrome?.health?.meetingEnded === true;
       return {
-        inCall,
-        note: inCall ? 'Chromium call active' : 'Chromium call ended',
+        inCall: !ended,
+        note: ended
+          ? `Canonical meeting session ${active.canonicalSessionId} ended.`
+          : status.session.chrome?.health?.inCall === false
+            ? `Canonical meeting session ${active.canonicalSessionId} is active but awaiting in-call readiness.`
+            : `Canonical meeting session ${active.canonicalSessionId} is active.`,
       };
     },
-    async leaveSession(params): Promise<{ readonly left: boolean; readonly note?: string }> {
-      const active = activeSessions.get(params.sessionId);
-      if (!active) {
-        return { left: true, note: 'Session already closed' };
-      }
-      activeSessions.delete(params.sessionId);
-      try {
-        if (!active.page.isClosed()) {
-          await active.page.evaluate(() => {
-            const btn = document.getElementById('meeting-leave-btn');
-            if (btn instanceof HTMLElement) btn.click();
-          }).catch(() => undefined);
-          await active.page.close().catch(() => undefined);
-        }
-        await active.context.close().catch(() => undefined);
-      } finally {
-        await closeBrowserIfIdle();
-      }
-      return { left: true, note: 'Chromium meeting context closed cleanly' };
+    async leaveSession(params) {
+      return await leaveCorrelatedSession(params.sessionId);
     },
     async close(): Promise<void> {
-      for (const [id, session] of [...activeSessions.entries()]) {
-        activeSessions.delete(id);
-        if (!session.page.isClosed()) {
-          await session.page.close().catch(() => undefined);
+      if (closed && activeSessions.size === 0) return;
+      closed = true;
+      const failures: unknown[] = [];
+      for (const sessionId of [...activeSessions.keys()]) {
+        try {
+          await leaveCorrelatedSession(sessionId);
+        } catch (error) {
+          failures.push(error);
         }
-        await session.context.close().catch(() => undefined);
       }
-      await closeBrowserIfIdle();
+      if (failures.length > 0) {
+        throw new AggregateError(failures, 'One or more canonical meeting sessions failed to close.');
+      }
     },
   };
 }

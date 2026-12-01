@@ -8,9 +8,11 @@ const PLUGINS = path.resolve(__dirname, '../../../../plugins/');
 function createMockCtx(permission = true) {
   const capabilities = new Map<string, (args: unknown) => Promise<{ output: Record<string, unknown> }>>();
   const providers: Array<Record<string, unknown>> = [];
+  const realtimeProviders: Array<Record<string, unknown>> = [];
   return {
     capabilities,
     providers,
+    realtimeProviders,
     ctx: {
       bindCapability(id: string, handler: (args: unknown) => Promise<{ output: Record<string, unknown> }>) {
         capabilities.set(id, handler);
@@ -22,6 +24,9 @@ function createMockCtx(permission = true) {
             output: await provider.complete(input || {}),
           }));
         }
+      },
+      registerRealtimeVoiceProvider(binding: Record<string, unknown>) {
+        realtimeProviders.push(binding);
       },
       getLogger() {
         return { debug() {}, info() {}, warn() {}, error() {} };
@@ -74,6 +79,22 @@ describe('Wave 1 provider pack', () => {
       if (saved !== undefined) process.env.OPENAI_API_KEY = saved;
       else delete process.env.OPENAI_API_KEY;
     }
+  });
+
+  it('provider-openai exposes explicit realtime voice readiness without connecting', () => {
+    process.env.OPENAI_API_KEY = 'sk-realtime-test-secret';
+    const mod = requireFromTest(path.join(PLUGINS, 'provider-openai/index.js'));
+    const mock = createMockCtx(false);
+    mod.register(mock.ctx);
+
+    expect(mock.realtimeProviders).toHaveLength(1);
+    const binding = mock.realtimeProviders[0] as {
+      metadata: { realtime: { pcm16: boolean } };
+      handler: (input: Record<string, unknown>) => { ready: boolean };
+    };
+    expect(binding.metadata.realtime.pcm16).toBe(true);
+    expect(binding.handler({ action: 'readiness', config: {} }).ready).toBe(true);
+    expect(JSON.stringify(mock.realtimeProviders)).not.toContain('sk-realtime-test-secret');
   });
 
   it('provider-xai / anthropic / gemini register status handlers', async () => {

@@ -7,6 +7,7 @@ import type {
   ZavorthPluginMemoryBackendBinding,
   ZavorthPluginProviderBinding,
   ZavorthPluginRuntimeBootstrapSnapshot,
+  ZavorthPluginSpecializedBinding,
   ZavorthPluginWirePlan,
 } from '../../../contracts/core/PluginRuntimeContract.js';
 import { ZAVORTH_PLUGIN_RUNTIME_CONTRACT_VERSION } from '../../../contracts/core/PluginRuntimeContract.js';
@@ -46,6 +47,12 @@ export type PluginRuntimeWireTargets = {
   };
   providers?: {
     register(provider: ZavorthPluginProviderBinding & { pluginId: string }): void;
+  };
+  meetingAdapters?: {
+    register(adapter: ZavorthPluginSpecializedBinding & { pluginId: string }): void;
+  };
+  realtimeProviders?: {
+    register(adapter: ZavorthPluginSpecializedBinding & { pluginId: string }): void;
   };
 };
 
@@ -141,6 +148,8 @@ export class PluginRuntimeService {
     channelsRegistered: number;
     memoryBackendsRegistered: number;
     providersRegistered: number;
+    meetingAdaptersRegistered: number;
+    realtimeProvidersRegistered: number;
   } {
     const plugins = loaded || this.loader.getLoadedPlugins();
     const wireTargets = {
@@ -157,6 +166,8 @@ export class PluginRuntimeService {
     let channelsRegistered = 0;
     let memoryBackendsRegistered = 0;
     let providersRegistered = 0;
+    let meetingAdaptersRegistered = 0;
+    let realtimeProvidersRegistered = 0;
 
     for (const plugin of plugins) {
       const plan: ZavorthPluginWirePlan = {
@@ -167,6 +178,8 @@ export class PluginRuntimeService {
         channelIds: [],
         memoryBackendIds: [],
         providerIds: [],
+        meetingAdapterIds: [],
+        realtimeProviderIds: [],
       };
       const pluginHookUnsubs: Array<() => void> = [];
 
@@ -305,6 +318,32 @@ export class PluginRuntimeService {
         }
       }
 
+      if (wireTargets.meetingAdapters) {
+        for (const adapter of this.loader.getSpecializedBindings(plugin.pluginId, 'meeting')) {
+          try {
+            wireTargets.meetingAdapters.register({ ...adapter, pluginId: plugin.pluginId });
+            plan.meetingAdapterIds.push(adapter.id);
+            meetingAdaptersRegistered += 1;
+          } catch {
+            /* keep remaining adapters */
+          }
+        }
+      }
+
+      if (wireTargets.realtimeProviders) {
+        for (const kind of ['realtime_voice', 'transcription', 'tts'] as const) {
+          for (const adapter of this.loader.getSpecializedBindings(plugin.pluginId, kind)) {
+            try {
+              wireTargets.realtimeProviders.register({ ...adapter, pluginId: plugin.pluginId });
+              plan.realtimeProviderIds.push(adapter.id);
+              realtimeProvidersRegistered += 1;
+            } catch {
+              /* keep remaining adapters */
+            }
+          }
+        }
+      }
+
       plans.push(plan);
     }
 
@@ -317,6 +356,8 @@ export class PluginRuntimeService {
       channelsRegistered,
       memoryBackendsRegistered,
       providersRegistered,
+      meetingAdaptersRegistered,
+      realtimeProvidersRegistered,
     };
   }
 
@@ -389,6 +430,8 @@ export class PluginRuntimeService {
         channelsRegistered: wire.channelsRegistered,
         memoryBackendsRegistered: wire.memoryBackendsRegistered,
         providersRegistered: wire.providersRegistered,
+        meetingAdaptersRegistered: wire.meetingAdaptersRegistered,
+        realtimeProvidersRegistered: wire.realtimeProvidersRegistered,
         plans: wire.plans,
       },
       summary: {
@@ -437,6 +480,8 @@ export class PluginRuntimeService {
         `Channels: ${view.wire.channelsRegistered ?? 0}`,
         `Memory backends: ${view.wire.memoryBackendsRegistered ?? 0}`,
         `Providers: ${view.wire.providersRegistered ?? 0}`,
+        `Meeting adapters: ${view.wire.meetingAdaptersRegistered ?? 0}`,
+        `Realtime providers: ${view.wire.realtimeProvidersRegistered ?? 0}`,
       ];
       for (const plan of view.wire.plans.slice(0, 40)) {
         lines.push(

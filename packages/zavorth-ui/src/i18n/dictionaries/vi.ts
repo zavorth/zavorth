@@ -1127,7 +1127,7 @@ export const vi = defineLocale({
   'composer.permission.mode.plan.description': 'Khám phá mã nguồn và lập kế hoạch trước khi đề xuất chỉnh sửa.',
   'composer.permission.mode.fullAccess.title': 'Toàn quyền truy cập',
   'composer.permission.mode.fullAccess.description': 'Thực thi không giới hạn trên môi trường máy chủ với đầy đủ quyền mạng.',
-  'studio.notice.directEdit': 'Đã chỉnh sửa "{text}" ($0,00 · 0 token)',
+  'studio.notice.directEdit': 'Đã chỉnh sửa "{text}"',
   'studio.notice.exportUnavailable': 'Không thể xuất: client Gateway không kết nối.',
   'studio.notice.exportUnavailableDetail': 'Không thể xuất: {error}',
   'studio.notice.exportFailed': 'Xuất không thành công: {error}',

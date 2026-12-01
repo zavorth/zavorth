@@ -1127,7 +1127,7 @@ export const th = defineLocale({
   'composer.permission.mode.plan.description': 'สำรวจโค้ดเบสและจัดทำแผนก่อนเสนอการแก้ไขใด ๆ',
   'composer.permission.mode.fullAccess.title': 'เข้าถึงทั้งหมด',
   'composer.permission.mode.fullAccess.description': 'รันคำสั่งได้ไม่จำกัดในสภาพแวดล้อมของโฮสต์ พร้อมสิทธิ์เข้าถึงเครือข่ายทั้งหมด',
-  'studio.notice.directEdit': 'แก้ไข “{text}” แล้ว (0.00 $ · 0 โทเค็น)',
+  'studio.notice.directEdit': 'แก้ไข “{text}” แล้ว',
   'studio.notice.exportUnavailable': 'ไม่สามารถส่งออกได้: ไคลเอนต์ Gateway ไม่ได้เชื่อมต่ออยู่',
   'studio.notice.exportUnavailableDetail': 'ไม่สามารถส่งออกได้: {error}',
   'studio.notice.exportFailed': 'การส่งออกล้มเหลว: {error}',

@@ -108,10 +108,12 @@ describe('HttpSynthesisAdapter', () => {
     const config = ttsProviderConfigSchema.parse({
       providerId: 'gemini',
       transport: 'http',
-      synthesizeUrl: 'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={apiKey}',
+      synthesizeUrl: 'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',
       requestStyle: 'template',
+      authQueryParam: 'key',
       apiKeyEnvVar: 'TTS_HTTP_TEST_KEY',
       audioSource: 'pcm16-json',
+      responseContentType: 'audio/wav',
       audioPath: 'candidates.0.content.parts.0.inlineData.data',
       payloadTemplate:
         '{"contents":[{"parts":[{"text":"{text}"}]}],"generationConfig":{"responseModalities":["AUDIO"]}}',
@@ -127,10 +129,13 @@ describe('HttpSynthesisAdapter', () => {
     const adapter = new HttpSynthesisAdapter(config, { fetch: fetchImpl });
     const output = await adapter.synthesize({ text: 'hello' });
     expect(output.format).toBe('wav');
+    expect(output.contentType).toBe('audio/wav');
     const header = output.audio.subarray(0, 4).toString('ascii');
     expect(header).toBe('RIFF');
     const [url, init] = fetchImpl.mock.calls[0];
     expect(url).toContain('gemini-2.5-flash-preview-tts');
+    expect(url.match(/[?&]key=/g)).toHaveLength(1);
+    expect(init.headers).not.toHaveProperty('Authorization');
     expect(String(init.body)).toContain('responseModalities');
     delete process.env.TTS_HTTP_TEST_KEY;
   });

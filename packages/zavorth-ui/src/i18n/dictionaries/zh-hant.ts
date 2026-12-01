@@ -1127,7 +1127,7 @@ export const zhHant = defineLocale({
   'composer.permission.mode.plan.description': '在提出編輯建議前先探索程式碼庫並擬定計畫。',
   'composer.permission.mode.fullAccess.title': '完整存取',
   'composer.permission.mode.fullAccess.description': '在具備完整網路能力的宿主環境中不受限制地執行。',
-  'studio.notice.directEdit': '已編輯「{text}」（$0.00 · 0 符元）',
+  'studio.notice.directEdit': '已編輯「{text}」',
   'studio.notice.exportUnavailable': '無法匯出：Gateway 用戶端尚未連線。',
   'studio.notice.exportUnavailableDetail': '無法匯出：{error}',
   'studio.notice.exportFailed': '匯出失敗：{error}',

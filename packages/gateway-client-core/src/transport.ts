@@ -122,6 +122,13 @@ import type {
   DesignExportFormatsResult,
   DesignExportRequest,
   DesignExportResult,
+  CanvasDocumentReadParams,
+  CanvasDocumentReadResult,
+  CanvasDocumentWire,
+  CanvasDocumentWriteParams,
+  CanvasDocumentWriteResult,
+  CanvasDocumentGenerateParams,
+  CanvasDocumentGenerateResult,
   SpendApprovalRequest,
   SpendApprovalResponse,
   McpCostEstimate,
@@ -304,6 +311,13 @@ export type {
   DesignExportFormatsResult,
   DesignExportRequest,
   DesignExportResult,
+  CanvasDocumentReadParams,
+  CanvasDocumentReadResult,
+  CanvasDocumentWire,
+  CanvasDocumentWriteParams,
+  CanvasDocumentWriteResult,
+  CanvasDocumentGenerateParams,
+  CanvasDocumentGenerateResult,
   SpendApprovalRequest,
   SpendApprovalResponse,
   McpCostEstimate,
@@ -572,6 +586,17 @@ export interface GatewayClient {
   listDesignFormats(): Promise<DesignExportFormatsResult>;
   /** Renders the active design content through one registered export renderer. */
   exportDesign(params: DesignExportRequest): Promise<DesignExportResult>;
+
+  // Studio canvas document methods
+  /**
+   * Reads the active attempt's HTML document. Optional so a daemon that
+   * predates the method is reported as unavailable, never as an empty document.
+   */
+  readCanvasDocument?(params: CanvasDocumentReadParams): Promise<CanvasDocumentReadResult>;
+  /** Persists HTML content to the active attempt's HTML document. */
+  writeCanvasDocument?(params: CanvasDocumentWriteParams): Promise<CanvasDocumentWriteResult>;
+  /** Generates a design attempt through the Gateway's canonical LLM runtime. */
+  generateCanvasDocument?(params: CanvasDocumentGenerateParams): Promise<CanvasDocumentGenerateResult>;
 
   // Cockpit parity methods (Branches, Workboard, Devices, Updates, Meetings)
   listSessionBranches(sessionKey: string): Promise<import('./protocol.js').SessionBranchesListResult>;

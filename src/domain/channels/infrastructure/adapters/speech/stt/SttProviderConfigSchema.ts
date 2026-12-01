@@ -15,7 +15,12 @@ const sttProviderBaseSchema = z.object({
   providerId: z.string().min(1),
   label: z.string().min(1).optional(),
   apiKeyEnvVar: sttApiKeyEnvSchema.optional(),
+  apiKeyEnvVarAliases: z.array(sttApiKeyEnvSchema).optional(),
   modelId: z.string().min(1).optional(),
+  meeting: z.object({
+    pcm16WavInput: z.boolean(),
+    aliases: z.array(z.string().trim().min(1)).optional(),
+  }).optional(),
   /**
    * Time unit used by the provider's start/end fields. `startMs`/`endMs` and
    * Azure `Offset`/`Duration` are always normalized to ms regardless of this.
@@ -142,10 +147,13 @@ export type McpSttProviderConfig = z.infer<typeof mcpSttProviderSchema>;
  * Returns null when the key is required but missing.
  */
 export function resolveSttApiKey(config: SttProviderConfig): string | null {
-  const envVar = config.apiKeyEnvVar;
-  if (!envVar) return null;
-  const value = connectorCredentials.get(envVar) ?? secrets.get(envVar);
-  return typeof value === 'string' && value.length > 0 ? value : null;
+  const envVars = [config.apiKeyEnvVar, ...(config.apiKeyEnvVarAliases || [])];
+  for (const envVar of envVars) {
+    if (!envVar) continue;
+    const value = connectorCredentials.get(envVar) ?? secrets.get(envVar);
+    if (typeof value === 'string' && value.length > 0) return value;
+  }
+  return null;
 }
 
 export const STT_TRANSPORT_TYPES: readonly SttTransportType[] = [

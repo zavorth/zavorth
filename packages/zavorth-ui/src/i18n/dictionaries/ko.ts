@@ -1127,7 +1127,7 @@ export const ko = defineLocale({
   'composer.permission.mode.plan.description': '편집을 제안하기 전에 코드베이스를 탐색하고 계획을 세웁니다.',
   'composer.permission.mode.fullAccess.title': '전체 액세스',
   'composer.permission.mode.fullAccess.description': '전체 네트워크 권한을 갖춘 호스트 환경에서 제한 없이 실행합니다.',
-  'studio.notice.directEdit': '"{text}" 편집됨 ($0.00 · 0 토큰)',
+  'studio.notice.directEdit': '"{text}" 편집됨',
   'studio.notice.exportUnavailable': '내보내기를 사용할 수 없음: Gateway 클라이언트가 연결되어 있지 않습니다.',
   'studio.notice.exportUnavailableDetail': '내보내기를 사용할 수 없음: {error}',
   'studio.notice.exportFailed': '내보내기 실패: {error}',

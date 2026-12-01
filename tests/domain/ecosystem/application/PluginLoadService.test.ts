@@ -300,6 +300,35 @@ describe('PluginLoadService', () => {
     expect(invoked).toEqual({ echoed: 'yo' });
   });
 
+  it('retains specialized meeting bindings on the loaded runtime record', async () => {
+    const service = new PluginLoadService({
+      now: FIXED_NOW,
+      existsSync: () => true,
+      importModule: async () => ({
+        register: (ctx: ZavorthPluginRegistrationContext) => {
+          ctx.registerMeetingAdapter({
+            kind: 'meeting',
+            id: 'google-meet',
+            capabilityId: 'echo.run',
+            metadata: { hosts: ['meet.google.com'] },
+            handler: async (input) => ({ ok: true, action: input.action }),
+          });
+        },
+      }),
+    });
+
+    const result = await service.loadOne(discovered());
+    expect(result.status).toBe('loaded');
+    expect(service.getSpecializedBindings('echo-plugin', 'meeting')).toEqual([
+      expect.objectContaining({
+        kind: 'meeting',
+        id: 'google-meet',
+        capabilityId: 'echo.run',
+      }),
+    ]);
+    expect(service.getSpecializedBindings('echo-plugin', 'browser')).toEqual([]);
+  });
+
   it('rejects bindCapability for undeclared capability', async () => {
     const service = new PluginLoadService({
       now: FIXED_NOW,

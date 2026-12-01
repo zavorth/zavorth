@@ -46,6 +46,26 @@ describe('PluginSpecializedRegistrars (Wave 0)', () => {
     expect(result.output.echo).toBe('hi');
   });
 
+  it('registerMeetingAdapter binds and records the meeting specialized kind', async () => {
+    const h = host();
+    h.api.registerMeetingAdapter({
+      kind: 'meeting',
+      id: 'google-meet',
+      capabilityId: 'meeting.google-meet',
+      metadata: { hosts: ['meet.google.com'] },
+      handler: async (input) => ({ ok: true, action: input?.action }),
+    });
+
+    expect(h.capabilities.has('meeting.google-meet')).toBe(true);
+    expect(h.specializedBindings[0]).toMatchObject({
+      kind: 'meeting',
+      id: 'google-meet',
+      capabilityId: 'meeting.google-meet',
+    });
+    const result = await h.capabilities.get('meeting.google-meet')!({ input: { action: 'status' } });
+    expect(result.output).toEqual({ ok: true, action: 'status' });
+  });
+
   it('registerMiddleware attaches a hook', () => {
     const h = host();
     h.api.registerMiddleware('tool.after_execute', async () => {});

@@ -1127,7 +1127,7 @@ export const bg = defineLocale({
   'composer.permission.mode.plan.description': 'Изследва кодовата база и формулира план, преди да предложи промени.',
   'composer.permission.mode.fullAccess.title': 'Пълен достъп',
   'composer.permission.mode.fullAccess.description': 'Неограничено изпълнение в хостовата среда с пълен мрежов достъп.',
-  'studio.notice.directEdit': 'Редактирано е „{text}“ (0,00 $ · 0 токена)',
+  'studio.notice.directEdit': 'Редактирано е „{text}“',
   'studio.notice.exportUnavailable': 'Експортирането не е налично: клиентът на Gateway не е свързан.',
   'studio.notice.exportUnavailableDetail': 'Експортирането не е налично: {error}',
   'studio.notice.exportFailed': 'Експортирането е неуспешно: {error}',

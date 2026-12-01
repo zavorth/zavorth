@@ -1127,7 +1127,7 @@ export const da = defineLocale({
   'composer.permission.mode.plan.description': 'Undersøger kodebasen og udarbejder en plan, før den foreslår eventuelle redigeringer.',
   'composer.permission.mode.fullAccess.title': 'Fuld adgang',
   'composer.permission.mode.fullAccess.description': 'Ubegrænset udførelse i værtsmiljøet med fuld netværksadgang.',
-  'studio.notice.directEdit': '»{text}« redigeret (0,00 $ · 0 tokens)',
+  'studio.notice.directEdit': '»{text}« redigeret',
   'studio.notice.exportUnavailable': 'Eksport er ikke tilgængelig: Gateway-klienten er ikke forbundet.',
   'studio.notice.exportUnavailableDetail': 'Eksport er ikke tilgængelig: {error}',
   'studio.notice.exportFailed': 'Eksporten mislykkedes: {error}',

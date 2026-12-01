@@ -10,6 +10,7 @@ import {
   freezeDiagnosticTraceContext,
 } from "../../../infra/diagnostic-trace-context.js";
 import type { getGlobalHookRunner } from "../../../plugins/hook-runner-global.js";
+import type { PluginHookPromptBuildObservation } from "../../../plugins/hooks.js";
 import { buildInterSessionPromptContext } from "../../../sessions/input-provenance.js";
 import { getUserTurnTranscriptAdmissionOwner } from "../../../sessions/user-turn-transcript-admission.js";
 import { joinPresentTextSegments } from "../../../shared/text/join-segments.js";
@@ -58,6 +59,8 @@ import {
 } from "./attempt-prompt-helpers.js";
 import { applyResolvedToolPromptFinalizer } from "./attempt-prompt-support.js";
 import { composeSystemPromptWithHookContext } from "./attempt-thread-helpers.js";
+import { recordEmbeddedSystemPromptStage } from "./system-prompt-lineage.js";
+import { recordHookPromptBuildProvenance } from "./system-prompt-provenance.js";
 import {
   buildRuntimeContextCustomMessage,
   buildSystemUpdateMessage,
@@ -91,6 +94,7 @@ export async function prepareEmbeddedAttemptPromptAssembly(input: {
   /** Absent for a blind child, whose prompt never names its own model. */
   runtimeModel?: string;
   systemPromptText: string;
+  systemPromptReport?: SessionSystemPromptReport;
   runAbortSignal?: AbortSignal;
   hasBaselineTools: () => boolean;
   applyPromptBuildToolsAllow: (
@@ -237,6 +241,7 @@ export async function prepareEmbeddedAttemptPromptAssembly(input: {
     }
   }
   const hookRunner = input.hookRunner;
+  const authorizedHookProvenance: PluginHookPromptBuildObservation[] = [];
   const authorizedHookResult =
     preserveExactPrompt || !hookRunner || !attempt.toolAuthorityFingerprint || !assertHostActive
       ? undefined
@@ -244,7 +249,12 @@ export async function prepareEmbeddedAttemptPromptAssembly(input: {
           toolAuthorityFingerprint: attempt.toolAuthorityFingerprint,
           activeToolNames: callableToolNames,
           assertHostActive,
+          observe: (observation) => authorizedHookProvenance.push(observation),
         });
+  recordHookPromptBuildProvenance(input.systemPromptReport, [
+    ...(hookResult?.provenance ?? []),
+    ...authorizedHookProvenance,
+  ]);
   const promptBeforeResolvedToolFinalization = effectivePrompt;
   effectivePrompt = applyResolvedToolPromptFinalizer({
     prompt: effectivePrompt,
@@ -296,6 +306,13 @@ export async function prepareEmbeddedAttemptPromptAssembly(input: {
       });
   if (modelAwareSystemPrompt !== systemPromptText) {
     setSystemPrompt(modelAwareSystemPrompt);
+    recordEmbeddedSystemPromptStage(input.systemPromptReport, {
+      stage: "model-identity",
+      cacheRegion: "model-only",
+      systemPrompt: modelAwareSystemPrompt,
+      generatedAt: Date.now(),
+      submission: "none",
+    });
   }
 
   const leafEntry = input.orphanRepair?.messageEntry;
@@ -561,6 +578,13 @@ export async function prepareEmbeddedAttemptPromptContext(input: {
     ...(!input.isRawModelRun && input.preparedUserTurnMessage
       ? { currentUserTranscriptMessage: input.preparedUserTurnMessage }
       : {}),
+  });
+  recordEmbeddedSystemPromptStage(input.systemPromptReport, {
+    stage: "prompt-build",
+    cacheRegion: "mixed",
+    systemPrompt: input.systemPromptText,
+    generatedAt: Date.now(),
+    submission: "none",
   });
 
   return {
