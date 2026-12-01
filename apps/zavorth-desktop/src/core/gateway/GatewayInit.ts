@@ -26,6 +26,7 @@ import {
   serverRequestsStore,
   type SupportedServerRequestMethod,
 } from './serverRequestsStore.js';
+import { readActiveSurfaceWindow } from '../workspace/ambientPanelContext.js';
 
 const REGISTERED_SERVER_REQUEST_METHODS: readonly SupportedServerRequestMethod[] = [
   'approval',
@@ -79,13 +80,33 @@ function rejectAllPendingServerRequests(reason: string): void {
   }
 }
 
+async function dispatchIncomingServerRequest(
+  method: string,
+  params: unknown,
+): Promise<unknown> {
+  if (method === 'surface.read_window' || method === 'read_active_surface_window') {
+    const req = (params && typeof params === 'object' ? params : {}) as {
+      offsetChars?: number;
+      maxChars?: number;
+      searchQuery?: string;
+    };
+    const windowResult = readActiveSurfaceWindow({
+      offsetChars: typeof req.offsetChars === 'number' ? req.offsetChars : undefined,
+      maxChars: typeof req.maxChars === 'number' ? req.maxChars : undefined,
+      searchQuery: typeof req.searchQuery === 'string' ? req.searchQuery : undefined,
+    });
+    return windowResult ?? { ok: false, reason: 'No active side-panel surface is open.' };
+  }
+  return handleIncomingServerRequest(method as SupportedServerRequestMethod, params);
+}
+
 /**
  * Registers server-initiated request handlers (`approval`, `clarify`, `sudo`,
- * `secret`) on a GatewayClient and returns a single cleanup unsubscribe handle.
+ * `secret`, and `surface.read_window`) on a GatewayClient and returns a single cleanup handle.
  */
 export function registerGatewayServerRequestHandlers(client: GatewayClient): () => void {
   const unsubscribers = REGISTERED_SERVER_REQUEST_METHODS.map((method) =>
-    client.onServerRequest(method, (params) => handleIncomingServerRequest(method, params)),
+    client.onServerRequest(method, (params) => dispatchIncomingServerRequest(method, params)),
   );
   return () => {
     for (const unsub of unsubscribers) {
@@ -143,7 +164,7 @@ export async function initializeGateway(options: GatewayInitOptions = {}): Promi
           parkAllOfflineQueues();
         }
       },
-      onServerRequest: (method, params) => handleIncomingServerRequest(method, params),
+      onServerRequest: (method, params) => dispatchIncomingServerRequest(method, params),
     });
 
     serverRequestCleanup = registerGatewayServerRequestHandlers(client);

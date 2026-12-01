@@ -284,12 +284,12 @@ export const StudioNodeMapTab: React.FC<StudioNodeMapTabProps> = ({
 
               <div className="pt-2 border-t border-zv-line">
                 <span className="text-[11px] font-semibold text-zv-muted uppercase tracking-wider block mb-2">
-                  Node Telemetry:
+                  Node Metadata:
                 </span>
                 <div className="bg-zv-sunken p-3 rounded-lg border border-zv-line text-[11px] font-mono text-zv-muted flex flex-col gap-1">
-                  <div>IPC Latency: &lt;1.2ms</div>
-                  <div>Sandbox Isolation: Tier-1 Native</div>
-                  <div>Memory Boundary: Safe</div>
+                  <div>ID: {selectedNode.id}</div>
+                  <div>Status: {selectedNode.status}</div>
+                  <div>Kind: {selectedNode.kind}</div>
                 </div>
               </div>
             </div>

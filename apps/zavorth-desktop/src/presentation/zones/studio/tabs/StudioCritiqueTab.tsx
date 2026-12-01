@@ -21,10 +21,11 @@ export const StudioCritiqueTab: React.FC<StudioCritiqueTabProps> = ({
 
   const handleRunAutoFix = () => {
     setIsAuditing(true);
-    setTimeout(() => {
+    try {
       onAutoFix();
+    } finally {
       setIsAuditing(false);
-    }, 500);
+    }
   };
 
   return (
@@ -100,8 +101,14 @@ export const StudioCritiqueTab: React.FC<StudioCritiqueTabProps> = ({
                 </div>
               </div>
 
-              <span className="text-[10px] font-mono text-zv-success bg-zv-success-soft px-2 py-0.5 rounded font-semibold shrink-0">
-                PASSED
+              <span
+                className={`text-[10px] font-mono px-2 py-0.5 rounded font-semibold shrink-0 ${
+                  f.passes
+                    ? 'text-zv-success bg-zv-success-soft'
+                    : 'text-zv-danger bg-zv-danger-soft'
+                }`}
+              >
+                {f.passes ? 'PASSED' : 'FAILED'}
               </span>
             </div>
           ))}

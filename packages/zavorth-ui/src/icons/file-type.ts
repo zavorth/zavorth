@@ -65,11 +65,15 @@ const FILE_TYPES: Readonly<Record<string, FileTypeDescriptor>> = {
   pdf: { icon: 'chrome.file-text', tone: 'danger', kind: 'PDF document' },
   doc: { icon: 'chrome.file-text', tone: 'accent', kind: 'Word document' },
   docx: { icon: 'chrome.file-text', tone: 'accent', kind: 'Word document' },
+  odt: { icon: 'chrome.file-text', tone: 'accent', kind: 'OpenDocument text' },
   rtf: { icon: 'chrome.file-text', tone: 'accent', kind: 'Rich text document' },
   xls: { icon: 'chrome.file-text', tone: 'success', kind: 'Spreadsheet' },
   xlsx: { icon: 'chrome.file-text', tone: 'success', kind: 'Spreadsheet' },
+  ods: { icon: 'chrome.file-text', tone: 'success', kind: 'OpenDocument spreadsheet' },
+  tsv: { icon: 'chrome.file-text', tone: 'success', kind: 'Tab-separated data' },
   ppt: { icon: 'chrome.file-text', tone: 'warning', kind: 'Presentation' },
   pptx: { icon: 'chrome.file-text', tone: 'warning', kind: 'Presentation' },
+  odp: { icon: 'chrome.file-text', tone: 'warning', kind: 'OpenDocument presentation' },
 };
 
 const UNKNOWN_FILE: FileTypeDescriptor = {

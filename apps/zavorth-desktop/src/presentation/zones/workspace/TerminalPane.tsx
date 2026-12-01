@@ -68,7 +68,7 @@ function resolveGatewayHttpBase(): string {
       // ignore invalid URL
     }
   }
-  return 'http://127.0.0.1:3000';
+  return 'http://127.0.0.1:20128';
 }
 
 function resolveGatewayToken(): string {

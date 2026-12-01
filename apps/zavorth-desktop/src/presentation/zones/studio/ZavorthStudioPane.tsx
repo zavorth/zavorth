@@ -108,16 +108,6 @@ import { StudioVariantsTab } from './tabs/StudioVariantsTab';
 import { StudioNodeMapTab } from './tabs/StudioNodeMapTab';
 import { StudioLogsTab } from './tabs/StudioLogsTab';
 
-const WORKSPACE_FILES = [
-  { name: 'index.html', path: 'index.html', extension: 'html', language: 'html' },
-  { name: 'README.md', path: 'README.md', extension: 'md', language: 'markdown' },
-  { name: 'config.json', path: 'config.json', extension: 'json', language: 'json' },
-  { name: 'brand-mark.svg', path: 'brand-mark.svg', extension: 'svg', language: 'svg' },
-  { name: 'specification.pdf', path: 'specification.pdf', extension: 'pdf', language: 'pdf' },
-  { name: 'firmware-dump.bin', path: 'firmware-dump.bin', extension: 'bin', language: 'binary' },
-  { name: 'agent-runtime.ts', path: 'agent-runtime.ts', extension: 'ts', language: 'typescript' },
-];
-
 function buildWysiwygScript(): string {
   return `<script>
 (() => {
@@ -245,11 +235,11 @@ export const ZavorthStudioPane: React.FC = () => {
       updateAmbientSurfaceIndicator(null);
       return;
     }
-    const tabTitle = activeTab.name || activeTab.filePath?.split(/[\\/]/).pop() || 'Untitled';
+    const tabTitle = activeTab.name || activeTab.path?.split(/[\\/]/).pop() || 'Untitled';
     updateAmbientSurfaceIndicator({
       surfaceKind: 'studio',
       title: tabTitle,
-      uri: activeTab.filePath,
+      uri: activeTab.path,
     });
     return registerAmbientSurfaceProvider('studio', () => {
       const fullText = activeTab.content || '';
@@ -257,13 +247,13 @@ export const ZavorthStudioPane: React.FC = () => {
       return {
         surfaceKind: 'studio',
         title: tabTitle,
-        uri: activeTab.filePath,
+        uri: activeTab.path,
         excerpt,
         fullText,
         fingerprint: buildAmbientFingerprint({
           surfaceKind: 'studio',
           title: tabTitle,
-          uri: activeTab.filePath,
+          uri: activeTab.path,
           excerpt,
         }),
       };
@@ -303,15 +293,20 @@ export const ZavorthStudioPane: React.FC = () => {
   }, [activeTab.id]);
 
   useEffect(() => {
+    if (!activeTab) {
+      $activeDocumentHtml.set('');
+      registerStudioDocumentUpdater(null);
+      return;
+    }
     $activeDocumentHtml.set(activeTab.content);
     registerStudioDocumentUpdater((newHtml) => {
       updateStudioContent(activeTab.id, newHtml);
     });
     return () => registerStudioDocumentUpdater(null);
-  }, [activeTab.id, activeTab.content]);
+  }, [activeTab?.id, activeTab?.content]);
 
   const iframeSrcDoc = useMemo(() => {
-    if (activeTab.language !== 'html' && activeTab.language !== 'svg') {
+    if (!activeTab || (activeTab.language !== 'html' && activeTab.language !== 'svg')) {
       return `<!DOCTYPE html><html><body style="font-family:sans-serif;padding:24px;color:#94a3b8;background:#090a0f;"><h3>Preview available for HTML & Canvas</h3><p>Switch to Code or Document mode to inspect.</p></body></html>`;
     }
     const wysiwygScript = buildWysiwygScript();
@@ -319,19 +314,51 @@ export const ZavorthStudioPane: React.FC = () => {
       return activeTab.content.replace('</body>', `${wysiwygScript}</body>`);
     }
     return `${activeTab.content}${wysiwygScript}`;
-  }, [activeTab.content, activeTab.language]);
+  }, [activeTab?.content, activeTab?.language]);
 
   const handleCopyCode = () => {
+    if (!activeTab) return;
     navigator.clipboard.writeText(activeTab.content);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
   const filteredWorkspaceFiles = useMemo(() => {
-    if (!fileFilter.trim()) return WORKSPACE_FILES;
+    const entries = tabs.map((tabItem) => ({
+      name: tabItem.name,
+      path: tabItem.path,
+      extension: tabItem.name.split('.').pop() || '',
+      language: tabItem.language,
+    }));
+    if (!fileFilter.trim()) return entries;
     const lower = fileFilter.toLowerCase();
-    return WORKSPACE_FILES.filter((f) => f.name.toLowerCase().includes(lower));
-  }, [fileFilter]);
+    return entries.filter((f) => f.name.toLowerCase().includes(lower));
+  }, [tabs, fileFilter]);
+
+  if (!activeTab) {
+    return (
+      <div
+        data-testid="zavorth-studio-pane"
+        className="flex-1 flex flex-col items-center justify-center h-full bg-zv-canvas text-zv-muted p-6 select-none text-[12px] gap-3"
+      >
+        <IconCode size={24} className="text-zv-muted/60" />
+        <div className="text-center space-y-1 max-w-xs">
+          <p className="text-[13px] font-medium text-zv-primary">Zavorth Studio</p>
+          <p className="text-[11.5px] text-zv-muted">
+            Click any file in the chat or workspace explorer to open and inspect it here.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => createNewStudioFile('untitled.md', 'markdown')}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zv-raised border border-zv-line text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer text-[11.5px] font-medium"
+        >
+          <IconPlus size={13} />
+          <span>New Document</span>
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div data-testid="zavorth-studio-pane" className="flex-1 flex flex-col h-full bg-zv-canvas overflow-hidden select-none text-[12px]">
@@ -342,7 +369,7 @@ export const ZavorthStudioPane: React.FC = () => {
       >
         {tabs.map((tab) => {
           const isActive = tab.id === activeTab.id;
-          const displayName = tab.name || tab.filePath?.split(/[\\/]/).pop() || 'Untitled';
+          const displayName = tab.name || tab.path?.split(/[\\/]/).pop() || 'Untitled';
           return (
             <div
               key={tab.id}

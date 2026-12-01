@@ -118,8 +118,8 @@ function buildInitialChannels(): Record<ChannelIdValue, ChannelRecord> {
       name: CHANNEL_TITLES[channelId] || channelId,
       description: CHANNEL_DESCRIPTIONS[channelId] || `Official ${channelId} integration channel.`,
       brandIcon: channelId,
-      installed: channelId === 'telegram' || channelId === 'discord', // Pre-activated defaults
-      status: channelId === 'telegram' || channelId === 'discord' ? 'active' : 'inactive',
+      installed: false,
+      status: 'inactive',
       version: '2.4.0',
       author: 'Zavorth',
       capabilities: ['bi-directional', 'streaming', 'markdown', 'media'],

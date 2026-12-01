@@ -25,17 +25,13 @@ export const StudioBinaryViewer: React.FC<StudioBinaryViewerProps> = ({
     if (content) {
       return new TextEncoder().encode(content);
     }
-    return new Uint8Array([
-      0x7f, 0x45, 0x4c, 0x46, 0x02, 0x01, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-      0x02, 0x00, 0x3e, 0x00, 0x01, 0x00, 0x00, 0x00, 0x78, 0x10, 0x40, 0x00, 0x00, 0x00, 0x00, 0x00,
-      0x40, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x30, 0x22, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-      0x5a, 0x41, 0x56, 0x4f, 0x52, 0x54, 0x48, 0x5f, 0x53, 0x4f, 0x56, 0x45, 0x52, 0x45, 0x49, 0x47,
-    ]);
+    return new Uint8Array(0);
   }, [binaryData, content]);
 
   const rows = useMemo<readonly HexRow[]>(() => {
     const result: HexRow[] = [];
-    const limit = Math.min(bytes.length, 2048);
+    const limit = Math.min(bytes.length, 4096);
+    const needle = searchQuery.trim().toLowerCase();
 
     for (let i = 0; i < limit; i += 16) {
       const offsetHex = i.toString(16).padStart(8, '0');
@@ -53,6 +49,17 @@ export const StudioBinaryViewer: React.FC<StudioBinaryViewerProps> = ({
         }
       }
 
+      if (needle) {
+        const hexStr = hexParts.join(' ').toLowerCase();
+        if (
+          !offsetHex.includes(needle) &&
+          !hexStr.includes(needle) &&
+          !ascii.toLowerCase().includes(needle)
+        ) {
+          continue;
+        }
+      }
+
       result.push({
         offset: offsetHex,
         hexParts,
@@ -61,7 +68,7 @@ export const StudioBinaryViewer: React.FC<StudioBinaryViewerProps> = ({
     }
 
     return result;
-  }, [bytes]);
+  }, [bytes, searchQuery]);
 
   return (
     <div data-testid="studio-binary-viewer" className="flex-1 flex flex-col overflow-hidden bg-zv-code font-mono text-[11px] leading-5 select-text">

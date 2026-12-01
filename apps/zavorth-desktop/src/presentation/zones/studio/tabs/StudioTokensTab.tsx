@@ -101,15 +101,11 @@ export const StudioTokensTab: React.FC<StudioTokensTabProps> = ({ tokens }) => {
         </div>
       </div>
 
-      <div className="p-4 rounded-xl border border-zv-line bg-zv-raised/70">
-        <div className="flex items-center gap-2 mb-2">
-          <IconShieldCheck size={15} className="text-zv-success" />
-          <h4 className="font-semibold text-zv-primary text-[12.5px]">Contrast Validation Rules</h4>
+      {tokens.length === 0 ? (
+        <div className="p-6 rounded-xl border border-zv-line bg-zv-raised/50 text-center text-zv-muted">
+          No design tokens extracted from the active document yet.
         </div>
-        <p className="text-[11.5px] text-zv-muted leading-relaxed">
-          All text and accent color pairings evaluate to ≥ 4.5:1 for normal body text and ≥ 3.0:1 for large graphical components in accordance with SC 1.4.3.
-        </p>
-      </div>
+      ) : null}
     </div>
   );
 };

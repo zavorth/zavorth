@@ -794,69 +794,13 @@ function inferLocalFilePath(url: string): string | undefined {
   return parseLocalFileReference(url)?.filePath;
 }
 
-interface InlineFileBadgeSpec {
-  readonly tag: string;
-  readonly toneClass: string;
-}
-
-function resolveInlineFileBadge(filePathOrLabel: string): InlineFileBadgeSpec {
-  const clean = filePathOrLabel.split(/[?#]/)[0] ?? filePathOrLabel;
-  const ext = (clean.split('.').pop() || '').toLowerCase();
-  switch (ext) {
-    case 'ts':
-      return { tag: 'TS', toneClass: 'text-zv-accent' };
-    case 'tsx':
-      return { tag: 'TSX', toneClass: 'text-zv-accent' };
-    case 'js':
-    case 'mjs':
-    case 'cjs':
-      return { tag: 'JS', toneClass: 'text-zv-warning' };
-    case 'jsx':
-      return { tag: 'JSX', toneClass: 'text-zv-warning' };
-    case 'py':
-      return { tag: 'PY', toneClass: 'text-zv-warning' };
-    case 'rs':
-      return { tag: 'RS', toneClass: 'text-zv-danger' };
-    case 'json':
-    case 'yaml':
-    case 'yml':
-    case 'toml':
-      return { tag: ext.toUpperCase(), toneClass: 'text-zv-warning' };
-    case 'md':
-    case 'mdx':
-      return { tag: 'MD', toneClass: 'text-zv-secondary' };
-    case 'pdf':
-      return { tag: 'PDF', toneClass: 'text-zv-danger' };
-    case 'docx':
-    case 'doc':
-    case 'odt':
-    case 'rtf':
-      return { tag: ext.toUpperCase().slice(0, 4), toneClass: 'text-zv-accent' };
-    case 'pptx':
-    case 'ppt':
-    case 'odp':
-      return { tag: ext.toUpperCase().slice(0, 4), toneClass: 'text-zv-warning' };
-    case 'xlsx':
-    case 'xls':
-    case 'ods':
-    case 'csv':
-    case 'tsv':
-      return { tag: ext.toUpperCase().slice(0, 4), toneClass: 'text-zv-success' };
-    case 'png':
-    case 'jpg':
-    case 'jpeg':
-    case 'webp':
-    case 'gif':
-    case 'svg':
-      return { tag: 'IMG', toneClass: 'text-zv-violet' };
-    case 'html':
-    case 'htm':
-    case 'css':
-      return { tag: ext.toUpperCase(), toneClass: 'text-zv-accent' };
-    default:
-      return { tag: 'FILE', toneClass: 'text-zv-muted' };
-  }
-}
+const INLINE_FILE_TONE_CLASS: Readonly<Record<FileTypeTone, string>> = {
+  accent: 'text-zv-accent',
+  success: 'text-zv-success',
+  warning: 'text-zv-warning',
+  danger: 'text-zv-danger',
+  neutral: 'text-zv-secondary',
+};
 
 const InlineFileLinkChip: React.FC<{
   readonly label: string;
@@ -864,7 +808,8 @@ const InlineFileLinkChip: React.FC<{
   readonly lineRange?: string | undefined;
   readonly onOpenInFiles?: ((filePath: string) => void) | undefined;
 }> = ({ label, filePath, lineRange, onOpenInFiles }) => {
-  const badge = resolveInlineFileBadge(filePath || label);
+  const fileMeta = describeFileType(filePath || label);
+  const toneClass = INLINE_FILE_TONE_CLASS[fileMeta.tone];
   const fullTarget = lineRange ? `${filePath}#${lineRange}` : filePath;
 
   return (
@@ -873,18 +818,45 @@ const InlineFileLinkChip: React.FC<{
       data-testid="inline-file-link"
       onClick={() => onOpenInFiles?.(filePath)}
       title={fullTarget}
-      className="inline-flex items-baseline gap-1 text-zv-accent hover:underline underline-offset-2 transition-colors cursor-pointer"
+      className="inline-flex items-center gap-1 align-baseline font-medium text-zv-accent hover:underline underline-offset-2 transition-colors cursor-pointer"
     >
-      <span className={`text-[10px] font-mono font-bold tracking-tight shrink-0 ${badge.toneClass}`}>
-        {badge.tag}
-      </span>
+      <Icon name={fileMeta.icon} size={13} className={`shrink-0 ${toneClass}`} />
       <span>{label}</span>
       {lineRange && (
-        <span className="text-[10.5px] font-mono text-zv-muted">{`:${lineRange}`}</span>
+        <span className="text-[10.5px] font-mono font-normal text-zv-muted">{`:${lineRange}`}</span>
       )}
     </button>
   );
 };
+
+type SemanticHighlightTone = 'default' | 'accent' | 'success' | 'warning' | 'danger' | 'violet';
+
+const SEMANTIC_HIGHLIGHT_CLASSES: Readonly<Record<SemanticHighlightTone, string>> = {
+  default: 'bg-zv-warning/15 text-zv-primary rounded px-1 py-[1px]',
+  warning: 'bg-zv-warning/15 text-zv-warning rounded px-1 py-[1px]',
+  accent: 'bg-zv-accent/15 text-zv-accent rounded px-1 py-[1px]',
+  success: 'bg-zv-success/15 text-zv-success rounded px-1 py-[1px]',
+  danger: 'bg-zv-danger/15 text-zv-danger rounded px-1 py-[1px]',
+  violet: 'bg-zv-violet/15 text-zv-violet rounded px-1 py-[1px]',
+};
+
+function resolveSemanticHighlight(raw: string): {
+  readonly tone: SemanticHighlightTone;
+  readonly text: string;
+} {
+  const toneMatch = raw.match(/^(accent|info|success|warning|warn|danger|violet):(.+)$/i);
+  if (!toneMatch || !toneMatch[1] || !toneMatch[2]) {
+    return { tone: 'default', text: raw };
+  }
+  const key = toneMatch[1].toLowerCase();
+  const mapped: SemanticHighlightTone =
+    key === 'info'
+      ? 'accent'
+      : key === 'warn'
+        ? 'warning'
+        : (key as SemanticHighlightTone);
+  return { tone: mapped, text: toneMatch[2].trimStart() };
+}
 
 const InlineImageWithActions: React.FC<InlineImageWithActionsProps> = ({
   src,
@@ -1211,12 +1183,48 @@ function renderInlineContent(
       elements.push(
         <code
           key={`${baseKey}-code-${keyIndex++}`}
-          className="font-mono text-[11.5px] px-1.5 py-0.5 rounded bg-zv-raised border border-zv-line text-zv-primary"
+          className="font-mono text-[11.5px] px-1.5 py-[1px] rounded-md bg-zv-raised/90 text-zv-accent"
         >
           <SecretText text={codeMatch[1]} />
         </code>,
       );
       remaining = remaining.slice(codeMatch[0].length);
+      continue;
+    }
+
+    // 1a. LLM-controlled semantic highlight: ==text==, ==tone:text==, or <mark>text</mark>
+    const markSyntaxMatch = remaining.match(/^==([^\n=](?:[^\n]*?[^\n=])?)==/);
+    if (markSyntaxMatch && markSyntaxMatch[1]) {
+      const { tone, text: innerText } = resolveSemanticHighlight(markSyntaxMatch[1]);
+      elements.push(
+        <mark
+          key={`${baseKey}-mark-${keyIndex++}`}
+          data-testid="chat-semantic-highlight"
+          data-tone={tone}
+          className={SEMANTIC_HIGHLIGHT_CLASSES[tone]}
+        >
+          {renderInlineContent(innerText, `${baseKey}-m-${keyIndex}`, ctx)}
+        </mark>,
+      );
+      remaining = remaining.slice(markSyntaxMatch[0].length);
+      continue;
+    }
+
+    const htmlMarkMatch = remaining.match(/^<mark(?:\s+data-tone="(accent|info|success|warning|warn|danger|violet)")?>([^\n<]+)<\/mark>/i);
+    if (htmlMarkMatch && htmlMarkMatch[2]) {
+      const toneInput = htmlMarkMatch[1] ? `${htmlMarkMatch[1]}:${htmlMarkMatch[2]}` : htmlMarkMatch[2];
+      const { tone, text: innerText } = resolveSemanticHighlight(toneInput);
+      elements.push(
+        <mark
+          key={`${baseKey}-hmark-${keyIndex++}`}
+          data-testid="chat-semantic-highlight"
+          data-tone={tone}
+          className={SEMANTIC_HIGHLIGHT_CLASSES[tone]}
+        >
+          {renderInlineContent(innerText, `${baseKey}-hm-${keyIndex}`, ctx)}
+        </mark>,
+      );
+      remaining = remaining.slice(htmlMarkMatch[0].length);
       continue;
     }
 
@@ -1425,7 +1433,7 @@ function renderInlineContent(
       continue;
     }
 
-    const nextSpecialIndex = remaining.search(/[`![*_~]|::citation\{/);
+    const nextSpecialIndex = remaining.search(/[`![*_~]|==|<mark[\s>]|::citation\{/i);
     if (nextSpecialIndex === -1) {
       elements.push(
         <span key={`${baseKey}-txt-${keyIndex++}`}>

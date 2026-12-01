@@ -147,11 +147,15 @@ export async function buildSmartPasteAttachment(params: {
   if (params.workspacePath?.trim()) {
     const candidatePath = joinWorkspaceAttachmentPath(params.workspacePath.trim(), filename);
     try {
-      const ok = await desktopBridge.workspaceWriteFile(candidatePath, rawText);
-      if (ok) {
+      const writeResult = await desktopBridge.workspaceWriteFile({
+        filePath: candidatePath,
+        content: rawText,
+      });
+      if (writeResult.ok) {
         savedFilePath = candidatePath;
       }
-    } catch {
+    } catch (error: unknown) {
+      console.warn('[SmartPaste] Workspace attachment write failed:', candidatePath, error);
       savedFilePath = undefined;
     }
   }

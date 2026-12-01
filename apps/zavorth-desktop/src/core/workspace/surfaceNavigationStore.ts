@@ -100,14 +100,16 @@ export function openFileInSidePanel(filePath: string): boolean {
   openRightPaneTab('studio');
 
   void desktopBridge
-    .workspaceReadFile(cleanPath)
-    .then((content) => {
-      if (typeof content === 'string') {
-        openFileInStudio(cleanPath, content, undefined, undefined, undefined, content);
+    .readWorkspaceFile({ filePath: cleanPath })
+    .then((result) => {
+      if (result.ok && typeof result.content === 'string') {
+        openFileInStudio(cleanPath, result.content, undefined, undefined, undefined, result.content);
+      } else if (!result.ok && result.error) {
+        console.warn('[SurfaceNavigation] Failed to read workspace file:', cleanPath, result.error);
       }
     })
-    .catch(() => {
-      // Keep Studio tab open even if file cannot be read over IPC (e.g. web preview).
+    .catch((error: unknown) => {
+      console.warn('[SurfaceNavigation] Workspace file read error:', cleanPath, error);
     });
 
   if (typeof window !== 'undefined') {

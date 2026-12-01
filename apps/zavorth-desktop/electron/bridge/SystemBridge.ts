@@ -77,7 +77,7 @@ import {
 } from './IpcContracts.js';
 import { fetchBrowserReaderPage } from './WebReaderExtractor.js';
 import { convertOfficeFileToPdf } from './OfficePdfConverter.js';
-import { getGatewayClient, getGatewayConnectionMetadata } from './gateway/GatewayIpcBridge.js';
+import { callGatewayRpc, getGatewayClient, getGatewayConnectionMetadata } from './gateway/GatewayIpcBridge.js';
 import { resolveGatewayConnectionProfile, gatewayHttpBaseUrl } from './gateway/ConnectionProfile.js';
 import { usesWindowControlsOverlay } from './WindowChrome.js';
 
@@ -216,24 +216,17 @@ function loadSavedProjects(defaultWorkspaceRoot: string): ProjectRecord[] {
     console.error('Failed to read desktop projects:', err);
   }
 
+  const resolvedDefault = path.resolve(defaultWorkspaceRoot);
+  if (!fs.existsSync(resolvedDefault)) {
+    return [];
+  }
+
   const initial: ProjectRecord[] = [
     {
-      id: 'dev-workspace',
-      name: 'DEV WORKSPACE',
-      path: path.resolve(defaultWorkspaceRoot),
-      createdAt: Date.now() - 86400000 * 30,
-    },
-    {
-      id: 'quantbrasil',
-      name: 'QuantBrasil Redesign',
-      path: path.join(defaultWorkspaceRoot, 'Projetos', 'QuantBrasil'),
-      createdAt: Date.now() - 86400000 * 14,
-    },
-    {
-      id: 'app-mobile',
-      name: 'app',
-      path: path.join(defaultWorkspaceRoot, 'Projetos', 'Zavorth', 'apps', 'android'),
-      createdAt: Date.now() - 86400000 * 7,
+      id: 'default-workspace',
+      name: path.basename(resolvedDefault) || 'Workspace',
+      path: resolvedDefault,
+      createdAt: Date.now(),
     },
   ];
 
@@ -2314,9 +2307,22 @@ export function registerSystemBridge(
 
   const handleGetRuntimeState = async (
     _event: Electron.IpcMainInvokeEvent,
-    _payload: { sessionKey?: string },
+    payload: { sessionKey?: string },
   ): Promise<RuntimeStateSnapshotPayload | null> => {
-    return null;
+    const [sessionState, modeState] = await Promise.all([
+      callGatewayRpc<Record<string, unknown>>('session.state', {
+        ...(payload?.sessionKey ? { sessionId: payload.sessionKey } : {}),
+      }),
+      callGatewayRpc<Record<string, unknown>>('runtime.mode.get', {}),
+    ]);
+    if (!sessionState && !modeState) return null;
+    const rawPermission =
+      (modeState?.mode as string | undefined) ??
+      (sessionState?.permissionMode as string | undefined);
+    return {
+      ...(sessionState ?? {}),
+      ...(rawPermission ? { permissionMode: rawPermission } : {}),
+    } as RuntimeStateSnapshotPayload;
   };
 
   const handleSetModel = async (
@@ -2389,9 +2395,15 @@ export function registerSystemBridge(
 
   const handleSetPermission = async (
     _event: Electron.IpcMainInvokeEvent,
-    _payload: SetPermissionPayload,
+    payload: SetPermissionPayload,
   ): Promise<boolean> => {
-    return false;
+    const mode = String(payload?.mode ?? '').trim();
+    if (!mode) return false;
+    const result = await callGatewayRpc<{ ok?: boolean }>('runtime.mode.set', {
+      mode,
+      ...(payload?.sessionKey ? { sessionId: payload.sessionKey } : {}),
+    });
+    return result !== null;
   };
 
   const handleDispatchPrompt = async (
@@ -2574,7 +2586,15 @@ export function registerSystemBridge(
     payload: MarketplaceTogglePayload,
   ): Promise<MarketplaceOperationResult> => {
     try {
-      await gatewayFetch('/api/marketplace/plugins/toggle', {
+      const method = payload.enable ? 'capability.enable' : 'capability.disable';
+      const rpcResult = await callGatewayRpc<{ ok?: boolean }>(method, {
+        id: payload.id,
+        name: payload.id,
+      });
+      if (rpcResult !== null) {
+        return { success: true };
+      }
+      await gatewayFetch('/api/runtime/capabilities', {
         method: 'POST',
         body: JSON.stringify(payload),
       });
@@ -2970,13 +2990,83 @@ export function registerSystemBridge(
   registerHandler(IPC_CHANNELS.SHELL_OPEN_EXTERNAL, handleShellOpenExternal);
   const handleConvertOfficePdf = async (
     _event: Electron.IpcMainInvokeEvent,
-    payload: { filePath?: string },
+    payload: { filePath?: string; preferredEngineId?: string },
   ) => {
     return convertOfficeFileToPdf({
       filePath: String(payload?.filePath ?? '').trim(),
       cacheRootDir: app.getPath('userData'),
+      preferredEngineId: payload?.preferredEngineId,
     });
   };
+
+  const SESSIONS_FALLBACK_FILE = path.join(ZAVORTH_CONFIG_DIR, 'desktop-sessions.json');
+  const readPersistedSessions = (): Record<string, unknown>[] => {
+    try {
+      if (fs.existsSync(SESSIONS_FALLBACK_FILE)) {
+        const parsed = JSON.parse(fs.readFileSync(SESSIONS_FALLBACK_FILE, 'utf-8')) as unknown;
+        if (Array.isArray(parsed)) return parsed as Record<string, unknown>[];
+      }
+    } catch (err: unknown) {
+      console.warn('[SystemBridge] Failed to read desktop sessions:', err);
+    }
+    return [];
+  };
+  const writePersistedSessions = (sessions: readonly Record<string, unknown>[]): void => {
+    ensureConfigDir();
+    try {
+      fs.writeFileSync(SESSIONS_FALLBACK_FILE, JSON.stringify(sessions, null, 2), 'utf-8');
+    } catch (err: unknown) {
+      console.warn('[SystemBridge] Failed to write desktop sessions:', err);
+    }
+  };
+
+  registerHandler(IPC_CHANNELS.SESSION_LIST_ALL, async () => {
+    const remote = await callGatewayRpc<{ sessions?: Record<string, unknown>[] }>('session.list', {});
+    if (remote && Array.isArray(remote.sessions)) return remote.sessions;
+    return readPersistedSessions();
+  });
+
+  registerHandler(IPC_CHANNELS.SESSION_SAVE, async (_event, payload: { session?: Record<string, unknown> }) => {
+    const session = payload?.session;
+    if (!session || typeof session.id !== 'string') return false;
+    const list = readPersistedSessions();
+    const idx = list.findIndex((item) => item.id === session.id);
+    if (idx >= 0) list[idx] = session;
+    else list.unshift(session);
+    writePersistedSessions(list);
+    if (typeof session.title === 'string') {
+      await callGatewayRpc('session.patch', { sessionId: session.id, label: session.title });
+    }
+    return true;
+  });
+
+  registerHandler(IPC_CHANNELS.SESSION_DELETE, async (_event, payload: { sessionId?: string }) => {
+    const id = String(payload?.sessionId ?? '').trim();
+    if (!id) return false;
+    await callGatewayRpc('session.delete', { sessionId: id });
+    writePersistedSessions(readPersistedSessions().filter((item) => item.id !== id));
+    return true;
+  });
+
+  registerHandler(
+    IPC_CHANNELS.SESSION_UPDATE_META,
+    async (_event, payload: { sessionId?: string; patch?: Record<string, unknown> }) => {
+      const id = String(payload?.sessionId ?? '').trim();
+      if (!id || !payload?.patch) return false;
+      await callGatewayRpc('session.patch', {
+        sessionId: id,
+        ...(typeof payload.patch.title === 'string' ? { label: payload.patch.title } : {}),
+        ...(typeof payload.patch.pinned === 'boolean' ? { pinned: payload.patch.pinned } : {}),
+      });
+      const list = readPersistedSessions();
+      const idx = list.findIndex((item) => item.id === id);
+      if (idx >= 0) {
+        list[idx] = { ...list[idx], ...payload.patch };
+        writePersistedSessions(list);
+      }
+      return true;
+    },
+  );
 
   registerHandler(IPC_CHANNELS.FAVICON_RESOLVE, handleFaviconResolve);
   registerHandler(IPC_CHANNELS.BROWSER_FETCH_READER, handleBrowserFetchReader);

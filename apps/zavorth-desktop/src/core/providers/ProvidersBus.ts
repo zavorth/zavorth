@@ -879,20 +879,11 @@ export async function probeProviderLatency(providerId: string): Promise<Provider
         }
       } catch (networkErr: unknown) {
         clearTimeout(timeoutId);
-        // Fallback for CORS or offline mock check in local testing
         const errMsg = networkErr instanceof Error ? networkErr.message : String(networkErr);
-        if (target.baseUrl.includes('localhost') || target.baseUrl.includes('127.0.0.1')) {
-          pingMs = Math.floor(Math.random() * 20) + 15;
-          ttftMs = Math.floor(pingMs * 1.4);
-        } else {
-          // Check if abort or real network error
-          if (errMsg.includes('aborted')) {
-            throw new Error('Connection timeout (3500ms)');
-          }
-          // CORS error still proves the port is reachable
-          pingMs = Math.max(25, Date.now() - startTime);
-          ttftMs = Math.round(pingMs * 1.4);
+        if (errMsg.includes('aborted')) {
+          throw new Error('Connection timeout (3500ms)');
         }
+        throw new Error(`Provider probe failed: ${errMsg}`);
       }
     }
 

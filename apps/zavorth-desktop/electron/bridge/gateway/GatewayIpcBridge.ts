@@ -512,6 +512,19 @@ export function getGatewayClient(): GatewayClient | null {
   return gatewayClient;
 }
 
+export async function callGatewayRpc<T = unknown>(
+  method: string,
+  params?: Record<string, unknown>,
+): Promise<T | null> {
+  if (!gatewayTransport) return null;
+  try {
+    return (await gatewayTransport.call(method, params)) as T;
+  } catch (err: unknown) {
+    console.warn(`[GatewayIpcBridge] RPC ${method} failed:`, err);
+    return null;
+  }
+}
+
 export function getGatewayConnectionMetadata(): GatewayConnectionMetadata | null {
   return gatewayConnectionMetadata;
 }

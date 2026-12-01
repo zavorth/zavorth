@@ -1,13 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTranslator } from '@zavorth/ui';
 import { IconPlug, IconSettings, IconPlus } from '@tabler/icons-react';
-import { ZAVORTH_BUILTIN_PLUGINS } from '../../../core/marketplace/ZavorthBuiltinCatalog';
+import { desktopMarketplaceOperations } from '../../../core/marketplace/MarketplaceBus';
 
 export interface ConnectorItem {
   readonly id: string;
   readonly name: string;
   readonly status: 'connected' | 'needs-auth' | 'connecting' | 'failed' | 'disabled';
-  readonly toolsCount?: number;
   readonly detail?: string;
   readonly enabledInSession: boolean;
 }
@@ -17,25 +16,43 @@ export interface ConnectorsPopoverProps {
   readonly onOpenSettings?: () => void;
 }
 
-function buildCatalogConnectors(): readonly ConnectorItem[] {
-  return ZAVORTH_BUILTIN_PLUGINS.slice(0, 8).map((plugin) => ({
-    id: plugin.id,
-    name: plugin.name,
-    status: plugin.installed ? 'connected' : 'disabled',
-    toolsCount: plugin.capabilities ? plugin.capabilities.length * 2 : 6,
-    detail: plugin.description,
-    enabledInSession: Boolean(plugin.installed),
-  }));
-}
-
 export const ConnectorsPopover: React.FC<ConnectorsPopoverProps> = ({ onClose, onOpenSettings }) => {
   const t = useTranslator();
-  const [connectors, setConnectors] = useState<readonly ConnectorItem[]>(() => buildCatalogConnectors());
+  const [connectors, setConnectors] = useState<readonly ConnectorItem[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    void desktopMarketplaceOperations.listPlugins().then((plugins) => {
+      if (!active) return;
+      setConnectors(
+        plugins.map((plugin) => ({
+          id: plugin.id,
+          name: plugin.name,
+          status: plugin.installed ? 'connected' : 'disabled',
+          detail: plugin.description,
+          enabledInSession: Boolean(plugin.installed),
+        })),
+      );
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const toggleConnector = (id: string) => {
+    const target = connectors.find((c) => c.id === id);
+    if (!target) return;
+    const nextEnabled = !target.enabledInSession;
     setConnectors((prev) =>
-      prev.map((c) => (c.id === id ? { ...c, enabledInSession: !c.enabledInSession } : c)),
+      prev.map((c) =>
+        c.id === id
+          ? { ...c, enabledInSession: nextEnabled, status: nextEnabled ? 'connected' : 'disabled' }
+          : c,
+      ),
     );
+    void desktopMarketplaceOperations.togglePlugin(id, nextEnabled).catch((err: unknown) => {
+      console.warn('[ConnectorsPopover] Failed to toggle plugin:', id, err);
+    });
   };
 
   const getStatusPresentation = (c: ConnectorItem) => {
@@ -48,7 +65,7 @@ export const ConnectorsPopover: React.FC<ConnectorsPopoverProps> = ({ onClose, o
     if (c.status === 'connected') {
       return {
         dotClass: 'bg-zv-success-solid shadow-[0_0_6px_var(--zv-alias-glow-success-strong)]',
-        text: `Connected · ${c.toolsCount ?? 0} tools`,
+        text: 'Connected',
       };
     }
     if (c.status === 'needs-auth') {
@@ -140,7 +157,10 @@ export const ConnectorsPopover: React.FC<ConnectorsPopoverProps> = ({ onClose, o
 
         <button
           type="button"
-          onClick={onClose}
+          onClick={() => {
+            onClose();
+            onOpenSettings?.();
+          }}
           className="flex items-center gap-0.5 text-zv-accent hover:text-zv-accent transition-colors cursor-pointer font-medium"
         >
           <IconPlus size={11} />
