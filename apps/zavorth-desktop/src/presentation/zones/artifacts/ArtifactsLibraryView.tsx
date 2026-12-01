@@ -186,9 +186,8 @@ export const ArtifactsLibraryView: React.FC<ArtifactsLibraryViewProps> = ({
 
       <div className={`flex-1 overflow-y-auto ${embedded ? 'py-1' : 'px-6 py-4'} scrollbar-thin`}>
         {state.error ? (
-          <div className="mb-4 rounded-xl bg-zv-raised/50 border border-zv-line/50 px-3.5 py-2 text-[12px] text-zv-muted flex items-center gap-2">
-            <span className="size-1.5 rounded-full bg-zv-warning shrink-0" />
-            <span>{t('blocoC.usage.offlineNotice')}</span>
+          <div className="mb-3 text-[11.5px] text-zv-muted">
+            {t('blocoC.usage.offlineNotice')}
           </div>
         ) : null}
 

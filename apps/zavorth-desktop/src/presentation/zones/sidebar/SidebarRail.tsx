@@ -744,40 +744,6 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
             }
             displayOptionsOpen={displayOptionsTrigger !== null}
           />
-          {availableChannelOrigins.length > 1 ? (
-            <div
-              data-testid="sidebar-channel-origin-strip"
-              className="px-2.5 py-1.5 border-t border-zv-line/60 flex items-center gap-1 overflow-x-auto scrollbar-none shrink-0"
-            >
-              <IconBroadcast size={11} className="text-zv-muted shrink-0 mr-0.5" />
-              <button
-                type="button"
-                onClick={() => setSelectedChannelOrigin('all')}
-                className={`px-2 py-0.5 rounded-full text-[10.5px] whitespace-nowrap transition-colors cursor-pointer ${
-                  selectedChannelOrigin === 'all'
-                    ? 'bg-zv-accent-soft text-zv-accent font-medium'
-                    : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover'
-                }`}
-              >
-                {t('blocoC.sidebar.allChannels')}
-              </button>
-              {availableChannelOrigins.map((origin) => (
-                <button
-                  key={origin.id}
-                  type="button"
-                  onClick={() => setSelectedChannelOrigin(origin.id)}
-                  className={`px-2 py-0.5 rounded-full text-[10.5px] whitespace-nowrap transition-colors cursor-pointer ${
-                    selectedChannelOrigin === origin.id
-                      ? 'bg-zv-accent-soft text-zv-accent font-medium'
-                      : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover'
-                  }`}
-                >
-                  {origin.label}
-                </button>
-              ))}
-            </div>
-          ) : null}
-
           <SidebarConnectionStatus />
         </div>
       </aside>

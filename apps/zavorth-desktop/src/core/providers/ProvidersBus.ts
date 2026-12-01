@@ -10,6 +10,7 @@ import type {
 import { REGISTRY } from '../../../../../src/ai-gateway/open-sse/config/providerRegistry';
 import { PROVIDER_MODELS } from '../../../../../src/ai-gateway/open-sse/config/providerModels';
 import { desktopBridge } from '../bridge/DesktopBridge';
+import { KNOWN_SETTINGS, readScopedSetting, writeScopedSetting } from '../settings/ScopedSettingsStore';
 import {
   deleteVaultSecret,
   getVaultCapability,
@@ -537,53 +538,52 @@ export const $allAvailableModels = computed($providersList, (providers): readonl
   return result;
 });
 
-/** Initialize and hydrate providers and model configurations from localStorage or defaults. */
+/** Initialize and hydrate providers and model configurations from scoped settings or defaults. */
 export function initProviders(): void {
   try {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      // Hydrate providers
-      const raw = window.localStorage.getItem(PROVIDERS_STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Record<string, ProviderRecord>;
-        const initial = buildInitialCanonicalProviders();
-        const merged: Record<string, ProviderRecord> = { ...initial };
-        for (const [id, record] of Object.entries(parsed)) {
-          merged[id] = {
-            ...(initial[id] ?? {}),
-            ...record,
-            models: initial[id]?.models?.length ? initial[id].models : (record.models ?? []),
-          };
-        }
-        $providers.set(merged);
-      } else {
-        $providers.set(buildInitialCanonicalProviders());
+    const parsed = readScopedSetting<Record<string, ProviderRecord> | null>(
+      KNOWN_SETTINGS.PROVIDERS,
+      null,
+      { legacyKey: PROVIDERS_STORAGE_KEY },
+    );
+    if (parsed && typeof parsed === 'object') {
+      const initial = buildInitialCanonicalProviders();
+      const merged: Record<string, ProviderRecord> = { ...initial };
+      for (const [id, record] of Object.entries(parsed)) {
+        merged[id] = {
+          ...(initial[id] ?? {}),
+          ...record,
+          models: initial[id]?.models?.length ? initial[id].models : (record.models ?? []),
+        };
       }
+      $providers.set(merged);
+    } else {
+      $providers.set(buildInitialCanonicalProviders());
+    }
 
-      // Hydrate recent models
+    if (typeof window !== 'undefined' && window.localStorage) {
       const rawRecent = window.localStorage.getItem(RECENT_MODELS_STORAGE_KEY);
       if (rawRecent) {
         $recentModelsStore.set(JSON.parse(rawRecent));
       }
 
-      // Hydrate model visibility
       const rawVisibility = window.localStorage.getItem(MODEL_VISIBILITY_STORAGE_KEY);
       if (rawVisibility) {
         $modelVisibilityStore.set(JSON.parse(rawVisibility));
       }
 
-      // Hydrate favorite models
       const rawFavorites = window.localStorage.getItem(FAVORITE_MODELS_STORAGE_KEY);
       if (rawFavorites) {
         $favoriteModelsStore.set(JSON.parse(rawFavorites));
       }
-
-      if (desktopBridge.isElectron) {
-        void syncProvidersFromHarness();
-      }
-      return;
     }
+
+    if (desktopBridge.isElectron) {
+      void syncProvidersFromHarness();
+    }
+    return;
   } catch (err) {
-    console.warn('[ProvidersBus] Could not read providers from localStorage:', err);
+    console.warn('[ProvidersBus] Could not read providers from storage:', err);
   }
 
   $providers.set(buildInitialCanonicalProviders());
@@ -716,19 +716,20 @@ export function toggleFavoriteModel(modelKey: string): void {
   }
 }
 
-/** Persist current providers map to localStorage WITHOUT apiKey secrets. */
+/** Persist current providers map to scoped settings WITHOUT apiKey secrets. */
 function persistProviders(current: Record<string, ProviderRecord>): void {
   try {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      const sanitized: Record<string, ProviderRecord> = {};
-      for (const [id, record] of Object.entries(current)) {
-        const { apiKey: _omitted, ...safeRecord } = record;
-        sanitized[id] = safeRecord;
-      }
-      window.localStorage.setItem(PROVIDERS_STORAGE_KEY, JSON.stringify(sanitized));
+    const sanitized: Record<string, ProviderRecord> = {};
+    for (const [id, record] of Object.entries(current)) {
+      const { apiKey: _omitted, ...safeRecord } = record;
+      sanitized[id] = safeRecord;
     }
+    writeScopedSetting(KNOWN_SETTINGS.PROVIDERS, sanitized, {
+      legacyKey: PROVIDERS_STORAGE_KEY,
+      syncLegacyKey: true,
+    });
   } catch (err) {
-    console.warn('[ProvidersBus] Could not persist providers to localStorage:', err);
+    console.warn('[ProvidersBus] Could not persist providers to storage:', err);
   }
 }
 

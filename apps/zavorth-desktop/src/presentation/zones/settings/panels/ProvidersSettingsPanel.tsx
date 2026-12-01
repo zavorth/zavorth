@@ -26,6 +26,11 @@ import {
   removeCustomProvider,
   probeProviderLatency,
 } from '@/core/providers/ProvidersBus';
+import {
+  providerSubViewStore,
+  setProviderSubView,
+  type ProviderSubView,
+} from '@/core/settings/SettingsBus';
 import type {
   ProviderRecord,
   CreateCustomProviderPayload,
@@ -162,6 +167,7 @@ export const ProvidersSettingsPanel: React.FC<ProvidersSettingsPanelProps> = ({
 }) => {
   const t = useTranslator();
   const providers = useStore($providersList);
+  const subView = useStore(providerSubViewStore);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [filterCategory, setFilterCategory] = useState<ProviderFilterCategory>('all');
@@ -185,6 +191,10 @@ export const ProvidersSettingsPanel: React.FC<ProvidersSettingsPanelProps> = ({
         p.baseUrl.includes('localhost') ||
         p.baseUrl.includes('127.0.0.1');
 
+      if (subView === 'local' && !isLocal) return false;
+      if (subView === 'custom-endpoints' && !p.isCustom) return false;
+      if (subView === 'keys' && (p.isCustom || isLocal)) return false;
+
       const caps = getProviderCapabilities(p, t);
       const isMultimodal = caps.some((c) => c.id === 'image' || c.id === 'video' || c.id === 'voice');
 
@@ -201,7 +211,14 @@ export const ProvidersSettingsPanel: React.FC<ProvidersSettingsPanelProps> = ({
         p.models.some((m) => m.name.toLowerCase().includes(q) || m.id.toLowerCase().includes(q))
       );
     });
-  }, [providers, activeSearchQuery, filterCategory, t]);
+  }, [providers, activeSearchQuery, filterCategory, subView, t]);
+
+  const subViewTabs: ReadonlyArray<{ id: ProviderSubView; label: string }> = [
+    { id: 'accounts', label: t('providers.filter.all') },
+    { id: 'keys', label: t('providers.modal.apiKey') },
+    { id: 'custom-endpoints', label: t('providers.filter.custom') },
+    { id: 'local', label: t('providers.filter.local') },
+  ];
 
   const filterOptions: ReadonlyArray<{ id: ProviderFilterCategory; label: string }> = [
     { id: 'all', label: t('providers.filter.all') },
@@ -217,7 +234,7 @@ export const ProvidersSettingsPanel: React.FC<ProvidersSettingsPanelProps> = ({
       <div className="zv-settings__panel-header flex items-center justify-between pb-3">
         <div>
           <h2 className="zv-settings__panel-title">
-            {t('settings.tab.providers')}
+            {t('providers.title')}
           </h2>
           <p className="zv-settings__panel-desc mt-0.5">
             {t('providers.subtitle')}
@@ -233,6 +250,25 @@ export const ProvidersSettingsPanel: React.FC<ProvidersSettingsPanelProps> = ({
           <IconPlus size={14} />
           <span>{t('providers.addProvider')}</span>
         </button>
+      </div>
+
+      {/* Sub-view route strip (accounts, keys, custom-endpoints, local) */}
+      <div className="flex flex-wrap items-center gap-1.5 pt-2 pb-1">
+        {subViewTabs.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            data-testid={`providers-pview-${tab.id}`}
+            onClick={() => setProviderSubView(tab.id)}
+            className={`px-2.5 py-1 rounded-lg text-[11.5px] font-medium border transition-colors cursor-pointer ${
+              subView === tab.id
+                ? 'bg-zv-accent-soft border-zv-line-accent text-zv-accent'
+                : 'bg-zv-surface border-zv-line text-zv-muted hover:text-zv-primary'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
       </div>
 
       {/* 2. Search (standalone only) & Sub-Filter Pills */}
@@ -472,7 +508,20 @@ const ProviderCard: React.FC<ProviderCardProps> = ({
       </div>
 
       {/* Right: Connect / Configure Action Button */}
-      <div className="shrink-0 flex items-center self-center pl-2">
+      <div className="shrink-0 flex items-center gap-1.5 self-center pl-2">
+        <button
+          type="button"
+          data-testid="expand-provider-btn"
+          onClick={(e) => {
+            e.stopPropagation();
+            onOpenConfigure();
+          }}
+          title={t('marketplace.action.configure')}
+          aria-label={`${t('marketplace.action.configure')} ${provider.name}`}
+          className="px-2.5 py-1.5 rounded-full text-xs font-medium border border-zv-line/45 bg-zv-canvas hover:bg-zv-hover text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer"
+        >
+          {t('marketplace.action.configure')}
+        </button>
         <button
           type="button"
           onClick={needsKey ? (e) => { e.stopPropagation(); onOpenConfigure(); } : onQuickToggle}
@@ -524,6 +573,7 @@ const ConfigureProviderModal: React.FC<ConfigureModalProps> = ({
   const [showApiKey, setShowApiKey] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
   const [isTesting, setIsTesting] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [testOutcome, setTestOutcome] = useState<{ ok: boolean; latency?: number; error?: string } | null>(null);
 
   useEffect(() => {
@@ -542,13 +592,21 @@ const ConfigureProviderModal: React.FC<ConfigureModalProps> = ({
     provider.baseUrl.includes('localhost') ||
     provider.baseUrl.includes('127.0.0.1');
 
-  const handleSave = () => {
-    updateProviderConfig(provider.id, {
-      apiKey: apiKey.trim() || undefined,
-      baseUrl: baseUrl.trim(),
+  const handleSave = async () => {
+    setSaveError(null);
+    const trimmedUrl = baseUrl.trim() || provider.baseUrl;
+    const trimmedKey = apiKey.trim();
+    const res = await updateProviderConfig(provider.id, {
+      ...(trimmedKey ? { apiKey: trimmedKey } : {}),
+      baseUrl: trimmedUrl,
     });
+    if (!res.ok) {
+      setBaseUrl(provider.baseUrl);
+      setSaveError(t('providers.error.credentialMutationFailed'));
+      return;
+    }
 
-    if (!provider.enabled && (apiKey.trim() || isLocal)) {
+    if (!provider.enabled && (trimmedKey || isLocal)) {
       toggleProvider(provider.id, true);
     }
 
@@ -562,10 +620,18 @@ const ConfigureProviderModal: React.FC<ConfigureModalProps> = ({
   const handleTestConnection = async () => {
     setIsTesting(true);
     setTestOutcome(null);
-    updateProviderConfig(provider.id, {
-      apiKey: apiKey.trim() || undefined,
-      baseUrl: baseUrl.trim(),
+    setSaveError(null);
+    const trimmedKey = apiKey.trim();
+    const res = await updateProviderConfig(provider.id, {
+      ...(trimmedKey ? { apiKey: trimmedKey } : {}),
+      baseUrl: baseUrl.trim() || provider.baseUrl,
     });
+    if (!res.ok) {
+      setIsTesting(false);
+      setBaseUrl(provider.baseUrl);
+      setSaveError(t('providers.error.credentialMutationFailed'));
+      return;
+    }
     const metric = await probeProviderLatency(provider.id);
     setIsTesting(false);
     setTestOutcome({
@@ -628,17 +694,33 @@ const ConfigureProviderModal: React.FC<ConfigureModalProps> = ({
             </div>
           </div>
 
-          {(provider.isCustom || isLocal) && (
-            <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-medium text-zv-secondary">
-                {t('providers.modal.endpointUrl')}
-              </label>
-              <input
-                type="text"
-                value={baseUrl}
-                onChange={(e) => setBaseUrl(e.target.value)}
-                className="w-full bg-zv-surface border border-zv-line focus:border-zv-primary/50 rounded-xl px-3 py-2 text-xs text-zv-primary outline-none transition-colors"
-              />
+          <div className="flex flex-col gap-1.5">
+            <label className="text-xs font-medium text-zv-secondary">
+              {t('providers.modal.endpointUrl')}
+            </label>
+            <input
+              type="text"
+              value={baseUrl}
+              onChange={(e) => setBaseUrl(e.target.value)}
+              className="w-full bg-zv-surface border border-zv-line focus:border-zv-primary/50 rounded-xl px-3 py-2 text-xs text-zv-primary outline-none transition-colors"
+            />
+          </div>
+
+          {saveError && (
+            <div
+              role="alert"
+              data-testid="provider-save-error"
+              className="flex items-center justify-between gap-2 text-[11px] font-medium px-3 py-2 rounded-xl border bg-zv-danger-soft border-zv-line text-zv-danger"
+            >
+              <span>{saveError}</span>
+              <button
+                type="button"
+                data-testid="provider-save-retry"
+                onClick={() => void handleSave()}
+                className="px-2 py-0.5 rounded-lg border border-zv-line hover:bg-zv-hover cursor-pointer shrink-0"
+              >
+                {t('action.retry')}
+              </button>
             </div>
           )}
 
@@ -693,7 +775,7 @@ const ConfigureProviderModal: React.FC<ConfigureModalProps> = ({
 
             <button
               type="button"
-              onClick={handleSave}
+              onClick={() => void handleSave()}
               className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-zv-primary text-zv-canvas hover:opacity-90 text-xs font-medium transition-opacity cursor-pointer shadow-sm"
             >
               {isSaved ? <IconCheck size={13} /> : null}

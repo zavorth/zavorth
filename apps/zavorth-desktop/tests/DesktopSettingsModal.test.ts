@@ -101,8 +101,8 @@ describe('SettingsBus', () => {
       expect(DESKTOP_SETTINGS_TABS).toContain('shortcuts');
       expect(DESKTOP_SETTINGS_TABS).toContain('haptics');
       expect(DESKTOP_SETTINGS_TABS).toContain('about');
-      expect(DESKTOP_SETTINGS_TABS).toContain('instructions');
-      expect(DESKTOP_SETTINGS_TABS.length).toBe(28);
+      expect(DESKTOP_SETTINGS_TABS).toContain('artifacts');
+      expect(DESKTOP_SETTINGS_TABS.length).toBe(29);
     });
   });
 
@@ -284,7 +284,7 @@ describe('SettingsBus', () => {
   describe('Search filtering over settings panels', () => {
     it('returns all panels when query is empty', () => {
       const all = searchDesktopSettingsPanels('');
-      expect(all.length).toBe(28);
+      expect(all.length).toBe(29);
       expect(all.map((p) => p.id)).toEqual(
         expect.arrayContaining([
           'general',

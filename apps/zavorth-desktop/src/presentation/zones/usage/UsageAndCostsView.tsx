@@ -223,10 +223,9 @@ export const UsageAndCostsView: React.FC<UsageAndCostsViewProps> = ({
         {dashboard.error ? (
           <div
             data-testid="usage-offline-banner"
-            className="mb-5 rounded-xl bg-zv-raised/50 border border-zv-line/50 px-3.5 py-2 text-[12px] text-zv-muted flex items-center gap-2"
+            className="mb-4 text-[11.5px] text-zv-muted"
           >
-            <span className="size-1.5 rounded-full bg-zv-warning shrink-0" />
-            <span>{t('blocoC.usage.offlineNotice')}</span>
+            {t('blocoC.usage.offlineNotice')}
           </div>
         ) : null}
 
@@ -366,7 +365,11 @@ export const UsageAndCostsView: React.FC<UsageAndCostsViewProps> = ({
               <IconCoin size={13} />
               <span>{t('blocoC.usage.costEstimated')}</span>
             </div>
-            <div className="text-[17px] font-semibold text-zv-primary tracking-tight tabular-nums">
+            <div
+              className={`tracking-tight tabular-nums ${
+                billing ? 'text-[17px] font-semibold text-zv-primary' : 'text-[13px] font-medium text-zv-muted'
+              }`}
+            >
               {billing ? formatUsd(billing.estimatedCostUsd, locale) : t('statusbar.state.unavailable')}
             </div>
           </div>
@@ -376,7 +379,11 @@ export const UsageAndCostsView: React.FC<UsageAndCostsViewProps> = ({
               <IconBolt size={13} />
               <span>{t('blocoC.usage.costSavings')}</span>
             </div>
-            <div className="text-[17px] font-semibold text-zv-success tracking-tight tabular-nums">
+            <div
+              className={`tracking-tight tabular-nums ${
+                billing ? 'text-[17px] font-semibold text-zv-success' : 'text-[13px] font-medium text-zv-muted'
+              }`}
+            >
               {billing ? formatUsd(billing.estimatedSavingsUsd, locale) : t('statusbar.state.unavailable')}
             </div>
           </div>
@@ -386,7 +393,11 @@ export const UsageAndCostsView: React.FC<UsageAndCostsViewProps> = ({
               <IconCpu size={13} />
               <span>{t('blocoC.usage.costCalls')}</span>
             </div>
-            <div className="text-[17px] font-semibold text-zv-primary tracking-tight tabular-nums">
+            <div
+              className={`tracking-tight tabular-nums ${
+                billing ? 'text-[17px] font-semibold text-zv-primary' : 'text-[13px] font-medium text-zv-muted'
+              }`}
+            >
               {billing ? formatCompactNumber(billing.calls, locale) : t('statusbar.state.unavailable')}
             </div>
           </div>
@@ -396,7 +407,11 @@ export const UsageAndCostsView: React.FC<UsageAndCostsViewProps> = ({
               <IconRobot size={13} />
               <span>{t('blocoC.usage.costSessions')}</span>
             </div>
-            <div className="text-[17px] font-semibold text-zv-primary tracking-tight tabular-nums">
+            <div
+              className={`tracking-tight tabular-nums ${
+                billing ? 'text-[17px] font-semibold text-zv-primary' : 'text-[13px] font-medium text-zv-muted'
+              }`}
+            >
               {billing ? billing.sessionsScanned : t('statusbar.state.unavailable')}
             </div>
           </div>
