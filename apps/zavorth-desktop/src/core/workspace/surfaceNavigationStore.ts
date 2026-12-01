@@ -265,15 +265,19 @@ export async function resolveFaviconDataUrl(rawUrl: string): Promise<string | nu
   const request = (async (): Promise<string | null> => {
     try {
       const response = await desktopBridge.resolveFavicon(origin);
-      const dataUrl = response.ok ? response.dataUrl : null;
-      resolvedFaviconMemoryCache.set(origin, dataUrl);
-      return dataUrl;
+      if (response.ok && response.dataUrl) {
+        resolvedFaviconMemoryCache.set(origin, response.dataUrl);
+        return response.dataUrl;
+      }
     } catch {
-      resolvedFaviconMemoryCache.set(origin, null);
-      return null;
+      // Desktop IPC unavailable in Web mode; fall through to standard origin favicon.
     } finally {
       inflightFaviconRequests.delete(origin);
     }
+
+    const webFallbackUrl = `${origin}/favicon.ico`;
+    resolvedFaviconMemoryCache.set(origin, webFallbackUrl);
+    return webFallbackUrl;
   })();
 
   inflightFaviconRequests.set(origin, request);

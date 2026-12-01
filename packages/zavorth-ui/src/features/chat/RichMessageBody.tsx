@@ -631,6 +631,7 @@ const InlineLinkChip: React.FC<InlineLinkChipProps> = ({
 }) => {
   const t = useTranslator();
   const [faviconUrl, setFaviconUrl] = useState<string | null>(null);
+  const [faviconFailed, setFaviconFailed] = useState(false);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [placement, setPlacement] = useState<'top' | 'bottom'>('top');
   const [imgFailed, setImgFailed] = useState(false);
@@ -701,7 +702,12 @@ const InlineLinkChip: React.FC<InlineLinkChipProps> = ({
   };
 
   const resolvedFavicon = preview?.faviconUrl || faviconUrl;
+  const effectiveFavicon = faviconFailed ? null : resolvedFavicon;
   const resolvedHost = preview?.host || host || url;
+
+  useEffect(() => {
+    setFaviconFailed(false);
+  }, [resolvedFavicon]);
 
   return (
     <span
@@ -719,8 +725,13 @@ const InlineLinkChip: React.FC<InlineLinkChipProps> = ({
         className="inline-flex items-center gap-1.5 align-[-2px] leading-snug font-medium text-zv-accent hover:underline underline-offset-2"
       >
         <span className="inline-flex items-center justify-center size-4 shrink-0">
-          {resolvedFavicon ? (
-            <img src={resolvedFavicon} alt="" className="size-3.5 rounded-xs object-contain block" />
+          {effectiveFavicon ? (
+            <img
+              src={effectiveFavicon}
+              alt=""
+              onError={() => setFaviconFailed(true)}
+              className="size-3.5 rounded-xs object-contain block"
+            />
           ) : (
             <Icon name="chrome.link" size={13} className="text-zv-accent/80" />
           )}
@@ -740,8 +751,13 @@ const InlineLinkChip: React.FC<InlineLinkChipProps> = ({
         >
           <span className="flex items-center justify-between gap-2 px-3 py-2 border-b border-zv-line/70 bg-zv-raised/70">
             <span className="flex items-center gap-1.5 min-w-0">
-              {resolvedFavicon ? (
-                <img src={resolvedFavicon} alt="" className="size-3.5 rounded-xs object-contain shrink-0" />
+              {effectiveFavicon ? (
+                <img
+                  src={effectiveFavicon}
+                  alt=""
+                  onError={() => setFaviconFailed(true)}
+                  className="size-3.5 rounded-xs object-contain shrink-0"
+                />
               ) : (
                 <Icon name="chrome.link" size={12} className="text-zv-muted shrink-0" />
               )}
