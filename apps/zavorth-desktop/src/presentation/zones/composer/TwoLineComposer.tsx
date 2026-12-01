@@ -6,6 +6,7 @@ import {
   IconChevronDown,
   IconMicrophone,
   IconCrosshair,
+  IconCornerDownRight,
   IconX,
   IconFolder,
   IconFolderPlus,
@@ -24,7 +25,11 @@ import {
   buildSmartPasteAttachment,
   shouldConvertPasteToAttachment,
 } from '../../../core/composer/smartPasteAttachment';
-import { $composerAttachmentInjection } from '../../../core/workspace/surfaceNavigationStore';
+import {
+  $composerAttachmentInjection,
+  $composerQuotedSelection,
+  clearComposerQuote,
+} from '../../../core/workspace/surfaceNavigationStore';
 import {
   getActiveSession,
   selectedModelStore,
@@ -45,6 +50,7 @@ import {
   deliverPromptToBot,
   cancelActiveStream,
   botsStore,
+  sessionsStore,
   activeSessionIdStore,
 } from '../../../core/session/SessionBus';
 import {
@@ -377,6 +383,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const activeServerRequest = useStore(activeServerRequestStore);
   const pendingApprovals = useStore(approvalsStore);
   const activeTelemetry = useStore($activeReasoningTelemetry);
+  const quotedSelection = useStore($composerQuotedSelection);
   const contextProjections = useStore($currentContextProjections);
   const cumulativeTokenomics = useStore($sessionCumulativeSummary);
 
@@ -743,13 +750,16 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     closeAllPopovers();
 
     const targetSession = sessionsStore.get().find((s) => s.id === activeSessionId);
-    const sideCtxPrefix =
-      targetSession?.sideContext && targetSession.messages.length === 0
+    const activeQuote = $composerQuotedSelection.get();
+    const quotePrefix = activeQuote
+      ? `${activeQuote.sourceTitle ? `[Context from "${activeQuote.sourceTitle}"]\n` : ''}> ${activeQuote.text.split('\n').join('\n> ')}\n\n`
+      : targetSession?.sideContext && targetSession.messages.length === 0
         ? `[Context from "${targetSession.sideContext.sourceSessionTitle}"]\n> ${targetSession.sideContext.selectedText.split('\n').join('\n> ')}\n\n`
         : '';
 
+    clearComposerQuote();
     void dispatchPromptToAgent(
-      `${sideCtxPrefix}${trimmed || (element ? 'Inspect and refactor attached element' : '')}`,
+      `${quotePrefix}${trimmed || (element ? 'Inspect and refactor attached element' : '')}`,
       element
         ? {
             selector: element.selector,
@@ -1313,8 +1323,35 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
           <>
             {/* Unified Composer Card: Integrated Attachments & Context Rail INSIDE the border */}
             <div className="relative bg-zv-raised border border-zv-line/90 focus-within:border-zv-line-strong rounded-2xl shadow-[0_4px_16px_-4px_rgba(0,0,0,0.3)] transition-all duration-150 flex flex-col">
-              {(pickedElement || contextChips.length > 0 || attachments.length > 0) && (
-                <div className="px-2.5 pt-2.5 pb-1 flex flex-col gap-1.5 border-b border-zv-line/50">
+              {(quotedSelection || pickedElement || contextChips.length > 0 || attachments.length > 0) && (
+                <div className="px-2.5 pt-2 pb-1 flex flex-col gap-1.5 border-b border-zv-line/50">
+                  {quotedSelection && (
+                    <div
+                      data-testid="composer-quote-strip"
+                      title={quotedSelection.text}
+                      className="flex min-w-0 items-center gap-1.5 rounded-lg bg-zv-hover/70 px-2.5 py-1 text-[11.5px] leading-snug"
+                    >
+                      <IconCornerDownRight size={12} className="shrink-0 text-zv-muted" />
+                      {quotedSelection.sourceTitle && (
+                        <span className="shrink-0 font-medium text-zv-primary truncate max-w-[160px]">
+                          {quotedSelection.sourceTitle}
+                        </span>
+                      )}
+                      <span className="min-w-0 flex-1 truncate text-zv-muted">
+                        {quotedSelection.text.replace(/\s+/g, ' ')}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={clearComposerQuote}
+                        data-testid="composer-quote-dismiss"
+                        title={t('action.close')}
+                        aria-label={t('action.close')}
+                        className="ml-auto shrink-0 p-0.5 rounded text-zv-muted hover:text-zv-primary hover:bg-zv-overlay transition-colors cursor-pointer"
+                      >
+                        <IconX size={11} />
+                      </button>
+                    </div>
+                  )}
                   {pickedElement && (
                     <div className="flex items-center gap-2 px-2.5 py-1 rounded-lg bg-zv-canvas/80 border border-zv-line text-[11px] text-zv-primary w-fit">
                       <IconCrosshair size={12} className="text-zv-secondary shrink-0" />

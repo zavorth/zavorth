@@ -21,7 +21,7 @@ import {
 } from '@/core/session/SessionBus';
 import { onOpenWidgetInRail } from '@/core/prism/widgetsStore';
 import { studioStateStore } from '@/core/studio/StudioGateway';
-import { $composerContextInjection } from '@/core/workspace/surfaceNavigationStore';
+import { $composerContextInjection, setComposerQuote } from '@/core/workspace/surfaceNavigationStore';
 import {
   setActiveSidePanelState,
   type AmbientSurfaceKind,
@@ -220,7 +220,7 @@ export const UnifiedWorkspace: React.FC = () => {
   };
 
   const handleReplyQuote = (text: string) => {
-    setComposerPrompt(`> ${text}\n\n`);
+    setComposerQuote({ text });
   };
 
   const handleTriggerPick = () => {

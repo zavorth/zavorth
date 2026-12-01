@@ -89,6 +89,7 @@ import {
   openUrlInEmbeddedBrowser,
   openSourcesInRightRail,
   resolveFaviconDataUrl,
+  setComposerQuote,
 } from '../../../core/workspace/surfaceNavigationStore';
 
 export interface ChatStreamViewProps {
@@ -1457,6 +1458,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                 } as WorkspaceSession,
               ]);
               setSplitSession(localId);
+              setComposerQuote({ text: snippet, sourceTitle });
             };
 
             void createNewSession(title)
@@ -1473,6 +1475,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                 );
                 sessionsStore.set(updated);
                 setSplitSession(newId);
+                setComposerQuote({ text: snippet, sourceTitle });
               })
               .catch(() => {
                 openLocalSideSession();
@@ -1534,18 +1537,9 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
               data-testid="side-chat-context-empty-state"
               className="flex-1 flex flex-col items-center justify-center px-6 py-12 text-center select-none"
             >
-              <div className="w-full max-w-[420px] rounded-xl border border-zv-line bg-zv-raised/60 p-4 text-left space-y-2.5">
-                <div className="flex items-center gap-2 text-[11px] font-medium text-zv-muted">
-                  <IconGitBranch size={12} className="text-zv-accent shrink-0" />
-                  <span className="truncate">{activeSession.sideContext.sourceSessionTitle}</span>
-                </div>
-                <blockquote className="border-l-2 border-zv-accent/70 pl-3 text-[12.5px] leading-relaxed text-zv-primary line-clamp-4">
-                  {activeSession.sideContext.selectedText}
-                </blockquote>
-                <p className="text-[11.5px] text-zv-muted pt-1">
-                  {t('workspace.sideChat.hint')}
-                </p>
-              </div>
+              <p className="text-[12.5px] text-zv-muted/80 max-w-[320px] leading-relaxed">
+                {t('workspace.sideChat.hint')}
+              </p>
             </div>
           ) : (
             <EmptySessionView onSelectSuggestion={onReplyText} />

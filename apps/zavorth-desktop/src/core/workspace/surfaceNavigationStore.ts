@@ -27,6 +27,28 @@ export function openSourcesInRightRail(sources: readonly ParsedCitation[]): void
   openRightPaneTab('sources');
 }
 
+export interface ComposerQuotedSelection {
+  readonly text: string;
+  readonly sourceTitle?: string;
+}
+
+export const $composerQuotedSelection = atom<ComposerQuotedSelection | null>(null);
+
+export function setComposerQuote(quote: ComposerQuotedSelection | null): void {
+  if (!quote || !quote.text.trim()) {
+    $composerQuotedSelection.set(null);
+    return;
+  }
+  $composerQuotedSelection.set({
+    text: quote.text.trim(),
+    sourceTitle: quote.sourceTitle,
+  });
+}
+
+export function clearComposerQuote(): void {
+  $composerQuotedSelection.set(null);
+}
+
 export function injectComposerContext(text: string): void {
   const trimmed = String(text ?? '').trim();
   if (!trimmed) return;
