@@ -636,7 +636,13 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
         sessionsStore.set(
           sessionsStore.get().map((s) =>
             s.id === newSessionId
-              ? { ...s, messages: clonedMessages, updatedAt: Date.now() }
+              ? {
+                  ...s,
+                  messages: clonedMessages,
+                  parentSessionId: targetSessionId,
+                  branchKind: 'fork' as const,
+                  updatedAt: Date.now(),
+                }
               : s
           )
         );
@@ -1440,10 +1446,14 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                 {
                   id: localId,
                   title,
+                  isPinned: false,
+                  parentSessionId: targetSessionId,
+                  branchKind: 'side',
                   messages: [quotedMsg],
+                  subagents: [],
+                  activeTasks: [],
                   createdAt: now,
                   updatedAt: now,
-                  isStreaming: false,
                 } as WorkspaceSession,
               ]);
               setSplitSession(localId);
@@ -1452,7 +1462,14 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
             void createNewSession(title)
               .then((newId) => {
                 const updated = sessionsStore.get().map((s) =>
-                  s.id === newId ? { ...s, messages: [quotedMsg, ...s.messages] } : s,
+                  s.id === newId
+                    ? {
+                        ...s,
+                        parentSessionId: targetSessionId,
+                        branchKind: 'side' as const,
+                        messages: [quotedMsg, ...s.messages],
+                      }
+                    : s,
                 );
                 sessionsStore.set(updated);
                 setSplitSession(newId);

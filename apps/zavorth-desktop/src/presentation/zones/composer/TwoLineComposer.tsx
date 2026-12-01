@@ -163,6 +163,7 @@ export interface ComposerProps {
   readonly onStop?: () => void;
   readonly initialPrompt?: string;
   readonly onTriggerPick?: () => void;
+  readonly targetSessionId?: string;
 }
 
 const MAX_DIRECT_PASTE_BYTES = 65_536;
@@ -351,6 +352,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   onStop,
   initialPrompt = '',
   onTriggerPick,
+  targetSessionId,
 }) => {
   const t = useTranslator();
   const toast = useToast();
@@ -368,7 +370,8 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const isStreaming = useStore(isStreamingStore);
   const bots = useStore(botsStore);
   const openRoomId = useStore(activeGroupIdStore);
-  const activeSessionId = useStore(activeSessionIdStore);
+  const storeActiveSessionId = useStore(activeSessionIdStore);
+  const activeSessionId = targetSessionId || storeActiveSessionId;
   const roomMembers = useRoomMembers(openRoomId);
 
   const activeServerRequest = useStore(activeServerRequestStore);
@@ -531,8 +534,9 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   );
 
   useEffect(() => {
+    if (targetSessionId) return;
     void initRuntimeSync();
-  }, []);
+  }, [targetSessionId]);
 
   useEffect(() => {
     if (initialPrompt) {
@@ -720,13 +724,17 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     const element = pickedElement;
     const currentAttachments = attachments;
     const plan = planComposerSend({
-      groupId: activeGroupIdStore.get(),
-      sessionId: activeSessionIdStore.get(),
+      groupId: targetSessionId ? null : activeGroupIdStore.get(),
+      sessionId: targetSessionId || activeSessionIdStore.get(),
     });
 
     if (plan.target.kind === 'room') {
       sendToRoom(plan.target.groupId, trimmed, currentAttachments);
       return;
+    }
+
+    if (targetSessionId && activeSessionIdStore.get() !== targetSessionId) {
+      activeSessionIdStore.set(targetSessionId);
     }
 
     setPrompt('');

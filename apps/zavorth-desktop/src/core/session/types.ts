@@ -114,6 +114,8 @@ export interface WorkspaceSession {
   readonly environment?: SessionEnvironment;
   readonly source?: SessionSource;
   readonly isArchived?: boolean;
+  readonly parentSessionId?: string;
+  readonly branchKind?: 'side' | 'fork';
   readonly messages: readonly WorkspaceMessage[];
   readonly subagents: readonly SubagentSession[];
   readonly activeTasks: readonly BackgroundTask[];

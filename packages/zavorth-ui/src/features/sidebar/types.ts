@@ -55,6 +55,8 @@ export interface SessionSummary {
   readonly diffAdditions?: number | undefined;
   readonly diffDeletions?: number | undefined;
   readonly dirtyCount?: number | undefined;
+  readonly parentSessionId?: string | undefined;
+  readonly branchKind?: 'side' | 'fork' | undefined;
 }
 
 export type DateGroupKey = 'today' | 'yesterday' | 'past7days' | 'past30days' | 'older';

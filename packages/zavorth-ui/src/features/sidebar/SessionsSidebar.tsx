@@ -481,11 +481,34 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
   const isCustomProjectSort =
     activeGroupingMode === 'project' && projectSortOrder === 'custom' && Boolean(onMoveProject);
 
+  const [collapsedBranchParents, setCollapsedBranchParents] = useState<Record<string, boolean>>({});
+
+  const { visibleSessionIds, childrenByParentId } = useMemo(() => {
+    const idSet = new Set(filteredAndSortedSessions.map((s) => s.id));
+    const childMap = new Map<string, SessionSummary[]>();
+    for (const s of filteredAndSortedSessions) {
+      if (s.parentSessionId && idSet.has(s.parentSessionId)) {
+        const list = childMap.get(s.parentSessionId) ?? [];
+        list.push(s);
+        childMap.set(s.parentSessionId, list);
+      }
+    }
+    return { visibleSessionIds: idSet, childrenByParentId: childMap };
+  }, [filteredAndSortedSessions]);
+
   const renderSessionItem = (
     session: SessionSummary,
     index: number,
     siblingIds: readonly string[],
-  ) => {
+    depth = 0,
+  ): React.ReactNode => {
+    if (depth === 0 && session.parentSessionId && visibleSessionIds.has(session.parentSessionId)) {
+      return null;
+    }
+
+    const childBranches = childrenByParentId.get(session.id) ?? [];
+    const hasBranches = childBranches.length > 0;
+    const isBranchExpanded = !collapsedBranchParents[session.id];
     const isActive = session.id === activeSessionId;
     const isRenaming = renamingSessionId === session.id;
     const isConfirmingDelete = confirmingDeleteId === session.id;
@@ -527,7 +550,7 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
       );
     }
 
-    return (
+    const rowNode = (
       <div
         key={session.id}
         onClick={(e) => onSelectSession(session.id, e.altKey)}
@@ -539,6 +562,22 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
         data-testid={`session-item-${session.id}`}
       >
         <div className="flex items-center gap-1.5 min-w-0 flex-1 mr-1">
+          {hasBranches ? (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setCollapsedBranchParents((prev) => ({ ...prev, [session.id]: !prev[session.id] }));
+              }}
+              className="p-0.5 -ml-1 rounded text-zv-muted hover:text-zv-primary transition-colors shrink-0 cursor-pointer"
+              aria-label={isBranchExpanded ? 'Collapse branches' : 'Expand branches'}
+              data-testid={`session-branch-toggle-${session.id}`}
+            >
+              {isBranchExpanded ? <IconChevronDown size={11} /> : <IconChevronRight size={11} />}
+            </button>
+          ) : depth > 0 ? (
+            <IconGitBranch size={11} className="text-zv-muted shrink-0" />
+          ) : null}
           {renderStatusDot(session.statusIndicator)}
           <span className="truncate">{session.title}</span>
           {effectiveDisplayFlags.showWorktree && session.worktreeBranch && (
@@ -730,6 +769,27 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
             </>
           )}
         </div>
+      </div>
+    );
+
+    if (!hasBranches) {
+      return rowNode;
+    }
+
+    const childIds = childBranches.map((c) => c.id);
+    return (
+      <div key={session.id} className="flex flex-col">
+        {rowNode}
+        {isBranchExpanded && (
+          <div
+            data-testid={`session-branch-children-${session.id}`}
+            className="ml-3 pl-2 border-l border-zv-line/80 flex flex-col gap-0.5 mt-0.5"
+          >
+            {childBranches.map((child, childIdx) =>
+              renderSessionItem(child, childIdx, childIds, depth + 1),
+            )}
+          </div>
+        )}
       </div>
     );
   };

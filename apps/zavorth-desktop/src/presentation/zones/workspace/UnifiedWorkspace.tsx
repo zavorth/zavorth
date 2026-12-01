@@ -448,6 +448,10 @@ export const UnifiedWorkspace: React.FC = () => {
               onOpenFiles={handleOpenFiles}
               onInspectToolCall={handleInspectToolCall}
             />
+            <TwoLineComposer
+              initialPrompt={composerPrompt}
+              onTriggerPick={handleTriggerPick}
+            />
           </div>
 
           {/* Secondary Split Session Pane */}
@@ -462,7 +466,10 @@ export const UnifiedWorkspace: React.FC = () => {
               >
                 <div className="w-px h-full bg-zv-line group-hover:w-[2px] group-hover:bg-zv-primary/50 group-active:w-[2px] group-active:bg-zv-primary/80 transition-all" />
               </div>
-              <div className="flex-1 min-w-[200px] h-full flex flex-col overflow-hidden animate-in fade-in duration-150">
+              <div
+                data-testid="split-side-chat-column"
+                className="flex-1 min-w-[260px] h-full flex flex-col overflow-hidden animate-in fade-in duration-150"
+              >
                 <ChatStreamView
                   sessionId={splitSessionId}
                   isSplitPane={true}
@@ -480,16 +487,11 @@ export const UnifiedWorkspace: React.FC = () => {
                   onOpenFiles={handleOpenFiles}
                   onInspectToolCall={handleInspectToolCall}
                 />
+                <TwoLineComposer targetSessionId={splitSessionId} />
               </div>
             </>
           )}
         </div>
-
-        {/* Unified Bottom Composer */}
-        <TwoLineComposer
-          initialPrompt={composerPrompt}
-          onTriggerPick={handleTriggerPick}
-        />
       </div>
 
       {/* Right Tool Panel: Expands conditionally when isRightPaneOpen is true */}

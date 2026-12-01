@@ -333,6 +333,8 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
         statusIndicator,
         triageStatus: triage,
         isArchived,
+        parentSessionId: s.parentSessionId,
+        branchKind: s.branchKind,
         repoName,
         environment,
         source,
