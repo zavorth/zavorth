@@ -724,13 +724,17 @@ const InlineLinkChip: React.FC<InlineLinkChipProps> = ({
         data-testid="inline-web-link"
         className="inline-flex items-center gap-1.5 align-[-2px] leading-snug font-medium text-zv-accent hover:underline underline-offset-2"
       >
-        <span className="inline-flex items-center justify-center size-4 shrink-0">
+        <span
+          className={`inline-flex items-center justify-center size-4 shrink-0 ${
+            effectiveFavicon ? 'rounded-[4px] bg-white/85 p-[1.5px]' : ''
+          }`}
+        >
           {effectiveFavicon ? (
             <img
               src={effectiveFavicon}
               alt=""
               onError={() => setFaviconFailed(true)}
-              className="size-3.5 rounded-xs object-contain block"
+              className="size-full rounded-[2px] object-contain block"
             />
           ) : (
             <Icon name="chrome.link" size={13} className="text-zv-accent/80" />
@@ -752,12 +756,14 @@ const InlineLinkChip: React.FC<InlineLinkChipProps> = ({
           <span className="flex items-center justify-between gap-2 px-3 py-2 border-b border-zv-line/70 bg-zv-raised/70">
             <span className="flex items-center gap-1.5 min-w-0">
               {effectiveFavicon ? (
-                <img
-                  src={effectiveFavicon}
-                  alt=""
-                  onError={() => setFaviconFailed(true)}
-                  className="size-3.5 rounded-xs object-contain shrink-0"
-                />
+                <span className="inline-flex items-center justify-center size-4 rounded-[4px] bg-white/85 p-[1.5px] shrink-0">
+                  <img
+                    src={effectiveFavicon}
+                    alt=""
+                    onError={() => setFaviconFailed(true)}
+                    className="size-full rounded-[2px] object-contain block"
+                  />
+                </span>
               ) : (
                 <Icon name="chrome.link" size={12} className="text-zv-muted shrink-0" />
               )}
