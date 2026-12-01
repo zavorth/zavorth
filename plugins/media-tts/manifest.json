@@ -5,9 +5,9 @@
   "label": "Media TTS",
   "version": "1.0.0",
   "moduleKind": "voice",
-  "summary": "Soft-fail OpenAI-compatible text-to-speech (audio/speech).",
-  "description": "Media pack. Uses OPENAI_API_KEY / optional OPENAI_BASE_URL for OpenAI-compatible TTS. Presence-only status (never returns secret values). Soft-fail without key or network.external. Optionally writes audio under .zavorth/media-tts/.",
-  "tags": ["media", "tts", "speech", "soft-fail"],
+  "summary": "Soft-fail file TTS and explicitly selected realtime Meeting PCM16 synthesis.",
+  "description": "Media pack. Preserves workspace audio synthesis and also returns in-memory PCM16 for Meeting agent replies. Network access requires permission; credentials are never returned and realtime synthesis writes no artifact.",
+  "tags": ["media", "tts", "speech", "soft-fail", "realtime", "meeting"],
   "source": {
     "kind": "local",
     "locator": "bundled://media-tts",

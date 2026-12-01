@@ -37,6 +37,10 @@ export class McpSynthesisAdapter implements ISpeechSynthesisAdapter {
     this.defaultVoiceId = config.defaultVoiceId || null;
   }
 
+  public get meetingCapabilities() {
+    return this.config.meeting;
+  }
+
   public isAvailable(): boolean {
     return true;
   }

@@ -24,6 +24,11 @@ import {
 import { TelemetryLedgerService } from '../../domain/governance/infrastructure/telemetry/TelemetryLedgerService.js';
 import { GrantVaultSqliteStore } from '../../domain/governance/infrastructure/approvals/GrantVaultSqliteStore.js';
 import { attachSystemLifecycleStream } from '../../domain/governance/infrastructure/lifecycle/SystemLifecycleStreamService.js';
+import { ZavorthPluginMarketplaceService } from '../../domain/ecosystem/plugins/ZavorthPluginMarketplaceService.js';
+import { PluginCatalogService } from '../../domain/ecosystem/plugins/PluginCatalogService.js';
+import { SkillCatalogService } from '../../domain/ecosystem/skills/SkillCatalogService.js';
+import { ZavorthControlSchedulerRoutes } from '../../domain/gateway/application/ZavorthControlSchedulerRoutes.js';
+import type { ZavorthControlCoreRouteDeps } from '../../domain/gateway/application/ZavorthControlCoreRouteService.js';
 import { envString } from '@zavorth/config/runtimeEnv';
 
 function resolveUrl(req: { url?: string | null; headers: { host?: string | null } }): URL {
@@ -137,6 +142,9 @@ export function configureCanonicalPublicApi(
     ),
   });
   const commandBridge = new DesktopCommandBridgeService();
+  const pluginMarketplace = new ZavorthPluginMarketplaceService();
+  const pluginCatalog = new PluginCatalogService({ projectRoot: envString('ZAVORTH_PROJECT_ROOT') || process.cwd() });
+  const skillCatalog = new SkillCatalogService();
 
   router.register('GET', /^\/api\/profiles$/, async (_req, res) => {
     PublicApiRouter.sendJson(res, 200, { ok: true, data: [], traceId: createTraceId() });
@@ -773,6 +781,241 @@ export function configureCanonicalPublicApi(
       PublicApiRouter.sendJson(res, 500, { ok: false, error: err instanceof Error ? err.message : String(err) });
     }
   }, { access: 'authenticated', authorization: { action: 'analytics.activity.read', effect: 'read', resource: { kind: 'usage-activity', owner: 'tenant' } } });
+
+  router.register('GET', /^\/(?:api\/v1\/analytics\/spend-by-actor|api\/analytics\/spend-by-actor)$/, async (req, res) => {
+    try {
+      const url = resolveUrl(req);
+      const since = String(url.searchParams.get('since') || '').trim() || undefined;
+      const actors = await usageActivityLedger.getSpendByActor(since ? { since } : undefined);
+      PublicApiRouter.sendJson(res, 200, {
+        ok: true,
+        data: actors,
+        generatedAt: new Date().toISOString(),
+      });
+    } catch (err: unknown) {
+      PublicApiRouter.sendJson(res, 500, { ok: false, error: err instanceof Error ? err.message : String(err) });
+    }
+  }, { access: 'authenticated', authorization: { action: 'analytics.spend.read', effect: 'read', resource: { kind: 'usage-spend', owner: 'tenant' } } });
+
+  // 8b. Unified Cron / Scheduler REST Contract
+  let mountedSchedulerRoutes: ZavorthControlSchedulerRoutes | null = null;
+  const resolveMountedSchedulerRoutes = (): ZavorthControlSchedulerRoutes => {
+    if (!mountedSchedulerRoutes) {
+      mountedSchedulerRoutes = new ZavorthControlSchedulerRoutes();
+    }
+    return mountedSchedulerRoutes;
+  };
+  const handleSchedulerProxy = async (
+    req: Parameters<Parameters<PublicApiRouter['register']>[2]>[0],
+    res: Parameters<Parameters<PublicApiRouter['register']>[2]>[1],
+  ): Promise<void> => {
+    try {
+      const url = resolveUrl(req);
+      const deps = {
+        writeJson: (targetRes: typeof res, payload: unknown, statusCode = 200): void => {
+          PublicApiRouter.sendJson(targetRes, statusCode, payload);
+        },
+        readJsonBody: async (targetReq: typeof req): Promise<Record<string, unknown>> =>
+          readJsonBody(targetReq as unknown as JsonBodyRequest),
+      } as unknown as ZavorthControlCoreRouteDeps;
+      await resolveMountedSchedulerRoutes().handleRequest({
+        req: req as unknown as import('http').IncomingMessage,
+        res: res as unknown as import('http').ServerResponse,
+        url,
+        pathname: url.pathname,
+        deps,
+      });
+    } catch (err: unknown) {
+      PublicApiRouter.sendJson(res, 500, {
+        ok: false,
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+  };
+  router.register('GET', /^\/api\/cron(?:\/.*)?$/, handleSchedulerProxy, {
+    access: 'authenticated',
+    authorization: { action: 'scheduler.read', effect: 'read', resource: { kind: 'cron-job', owner: 'tenant' } },
+  });
+  router.register('POST', /^\/api\/cron(?:\/.*)?$/, handleSchedulerProxy, {
+    access: 'authenticated',
+    authorization: { action: 'scheduler.write', effect: 'write', resource: { kind: 'cron-job', owner: 'tenant' } },
+  });
+  router.register('PUT', /^\/api\/cron(?:\/.*)?$/, handleSchedulerProxy, {
+    access: 'authenticated',
+    authorization: { action: 'scheduler.write', effect: 'write', resource: { kind: 'cron-job', owner: 'tenant' } },
+  });
+  router.register('DELETE', /^\/api\/cron(?:\/.*)?$/, handleSchedulerProxy, {
+    access: 'authenticated',
+    authorization: { action: 'scheduler.delete', effect: 'delete', resource: { kind: 'cron-job', owner: 'tenant' } },
+  });
+
+  // 8c. Global Artifacts Library, Capabilities Marketplace & Channel Pairing Surface
+  router.register('GET', /^\/api\/artifacts\/library$/, async (req, res) => {
+    try {
+      const url = resolveUrl(req);
+      const auth = PublicApiRouter.requireAuth(req);
+      const result = await service.readArtifacts({
+        userId: auth.userId,
+        sessionId: url.searchParams.get('sessionId'),
+        chatId: url.searchParams.get('chatId'),
+      });
+      PublicApiRouter.sendJson(res, 200, { ok: true, data: result.data });
+    } catch (err: unknown) {
+      PublicApiRouter.sendJson(res, 500, { ok: false, error: err instanceof Error ? err.message : String(err) });
+    }
+  }, { access: 'authenticated', authorization: { action: 'artifacts.library.read', effect: 'read', resource: { kind: 'artifact', owner: 'tenant' } } });
+
+  router.register('GET', /^\/api\/channels\/overview$/, async (req, res) => {
+    try {
+      const url = resolveUrl(req);
+      PublicApiRouter.requireAuth(req);
+      sendEnvelope(res, service.readChannels({
+        selectedId: url.searchParams.get('selectedId') || url.searchParams.get('channelId'),
+      }));
+    } catch (err: unknown) {
+      PublicApiRouter.sendJson(res, 500, { ok: false, error: err instanceof Error ? err.message : String(err) });
+    }
+  }, { access: 'authenticated', authorization: { action: 'channels.overview.read', effect: 'read', resource: { kind: 'channel', owner: 'tenant' } } });
+
+  router.register('POST', /^\/api\/channels\/([^/]+)\/action$/, async (req, res) => {
+    try {
+      const url = resolveUrl(req);
+      PublicApiRouter.requireAuth(req);
+      const channelId = readPathId(url.pathname, /^\/api\/channels\/([^/]+)\/action$/);
+      const body = await readJsonBody(req as unknown as JsonBodyRequest);
+      const actionId = String(body.actionId || '').trim();
+      if (!channelId || !actionId) {
+        PublicApiRouter.sendJson(res, 400, { ok: false, error: 'channelId and actionId are required.' });
+        return;
+      }
+      const result = await service.executeChannelAction({
+        channelId,
+        actionId,
+        approved: Boolean(body.approved),
+      });
+      sendEnvelope(res, result);
+    } catch (err: unknown) {
+      PublicApiRouter.sendJson(res, 500, { ok: false, error: err instanceof Error ? err.message : String(err) });
+    }
+  }, { access: 'authenticated', authorization: { action: 'channels.action.execute', effect: 'execute', resource: { kind: 'channel', owner: 'tenant' } } });
+
+  router.register('GET', /^\/api\/marketplace\/plugins$/, async (_req, res) => {
+    try {
+      const [mcpServers, mcpCatalog] = await Promise.all([
+        mcpBridge.listServers().catch(() => []),
+        mcpBridge.getCatalog().catch(() => []),
+      ]);
+      const marketplaceList = pluginMarketplace.listPlugins();
+      const seenIds = new Set(marketplaceList.map((p) => p.id));
+      let curatedPlugins: typeof marketplaceList = [];
+      try {
+        const curated = pluginCatalog.read().entries;
+        curatedPlugins = curated
+          .filter((entry) => !seenIds.has(entry.id))
+          .map((entry) => ({
+            id: entry.id,
+            name: entry.name,
+            description: entry.summary,
+            version: entry.version,
+            author: 'Zavorth',
+            category: entry.category || 'plugins',
+            tags: entry.tags,
+            downloads: 0,
+            rating: 0,
+            reviews: 0,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+            installed: true,
+            enabled: true,
+            config: { source: entry.source },
+          }));
+      } catch {
+        curatedPlugins = [];
+      }
+      PublicApiRouter.sendJson(res, 200, {
+        ok: true,
+        plugins: [...marketplaceList, ...curatedPlugins],
+        mcpServers,
+        mcpCatalog,
+      });
+    } catch (err: unknown) {
+      PublicApiRouter.sendJson(res, 500, { ok: false, error: err instanceof Error ? err.message : String(err) });
+    }
+  }, { access: 'authenticated', authorization: { action: 'marketplace.plugins.read', effect: 'read', resource: { kind: 'marketplace-plugin', owner: 'tenant' } } });
+
+  router.register('POST', /^\/api\/marketplace\/plugins\/toggle$/, async (req, res) => {
+    try {
+      const body = await readJsonBody(req as unknown as JsonBodyRequest);
+      const id = String(body.id || '').trim();
+      const installed = body.installed !== undefined ? Boolean(body.installed) : Boolean(body.enable);
+      if (!id) {
+        PublicApiRouter.sendJson(res, 400, { ok: false, error: 'Plugin id is required.' });
+        return;
+      }
+      const existingPlugin = pluginMarketplace.listPlugins().find((p) => p.id === id);
+      if (existingPlugin) {
+        const message = installed
+          ? existingPlugin.installed
+            ? pluginMarketplace.enablePlugin(id)
+            : pluginMarketplace.installPlugin(id)
+          : pluginMarketplace.disablePlugin(id);
+        PublicApiRouter.sendJson(res, 200, { ok: true, id, installed, message });
+        return;
+      }
+      const curatedEntry = pluginCatalog.getById(id);
+      if (curatedEntry) {
+        const record = pluginMarketplace.registerCustomPlugin({
+          id: curatedEntry.id,
+          name: curatedEntry.name,
+          description: curatedEntry.summary,
+          category: curatedEntry.category || 'plugins',
+          tags: curatedEntry.tags,
+        });
+        if (!installed) {
+          pluginMarketplace.disablePlugin(record.id);
+        }
+        PublicApiRouter.sendJson(res, 200, { ok: true, id, installed, item: record });
+        return;
+      }
+      PublicApiRouter.sendJson(res, 200, { ok: true, id, installed });
+    } catch (err: unknown) {
+      PublicApiRouter.sendJson(res, 500, { ok: false, error: err instanceof Error ? err.message : String(err) });
+    }
+  }, { access: 'authenticated', authorization: { action: 'marketplace.plugins.write', effect: 'write', resource: { kind: 'marketplace-plugin', owner: 'tenant' } } });
+
+  router.register('GET', /^\/api\/marketplace\/skills$/, async (_req, res) => {
+    try {
+      const snapshot = skillCatalog.buildSnapshot();
+      const cfg = configBridge.getConfig() as { disabledSkills?: string[] };
+      PublicApiRouter.sendJson(res, 200, {
+        ok: true,
+        ...snapshot,
+        disabledSkills: Array.isArray(cfg.disabledSkills) ? cfg.disabledSkills.map(String) : [],
+      });
+    } catch (err: unknown) {
+      PublicApiRouter.sendJson(res, 500, { ok: false, error: err instanceof Error ? err.message : String(err) });
+    }
+  }, { access: 'authenticated', authorization: { action: 'marketplace.skills.read', effect: 'read', resource: { kind: 'marketplace-skill', owner: 'tenant' } } });
+
+  router.register('POST', /^\/api\/marketplace\/skills\/toggle$/, async (req, res) => {
+    try {
+      const body = await readJsonBody(req as unknown as JsonBodyRequest);
+      const id = String(body.id || '').trim();
+      const enable = Boolean(body.enable ?? body.installed);
+      if (!id) {
+        PublicApiRouter.sendJson(res, 400, { ok: false, error: 'Skill id is required.' });
+        return;
+      }
+      const cfg = configBridge.getConfig() as Record<string, unknown> & { disabledSkills?: string[] };
+      const currentDisabled = new Set(Array.isArray(cfg.disabledSkills) ? cfg.disabledSkills : []);
+      if (enable) currentDisabled.delete(id);
+      else currentDisabled.add(id);
+      configBridge.saveConfig({ ...cfg, disabledSkills: Array.from(currentDisabled) }, { preserveLanguage: true });
+      PublicApiRouter.sendJson(res, 200, { ok: true, id, enabled: enable });
+    } catch (err: unknown) {
+      PublicApiRouter.sendJson(res, 500, { ok: false, error: err instanceof Error ? err.message : String(err) });
+    }
+  }, { access: 'authenticated', authorization: { action: 'marketplace.skills.write', effect: 'write', resource: { kind: 'marketplace-skill', owner: 'tenant' } } });
 
   router.register('GET', /^\/(?:api\/v1\/lifecycle\/activity|api\/lifecycle\/activity)$/, async (_req, res) => {
     try {

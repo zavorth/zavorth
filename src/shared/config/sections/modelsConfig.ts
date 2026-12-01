@@ -76,7 +76,21 @@ function providerManifestDefaultModel(providerId: string): string | null {
 }
 
 function engineModelFor(family: string, task: string): string | null {
-  const result = selectModel({ task, providerId: family, strategy: 'balanced' });
+  const toolCapable = selectModel({
+    task,
+    providerId: family,
+    strategy: 'balanced',
+    require: { outputText: true, minContextLength: 1, toolCall: true },
+  });
+  if (toolCapable.winner?.modelId) {
+    return toolCapable.winner.modelId;
+  }
+  const result = selectModel({
+    task,
+    providerId: family,
+    strategy: 'balanced',
+    require: { outputText: true, minContextLength: 1 },
+  });
   return result.winner?.modelId ?? null;
 }
 

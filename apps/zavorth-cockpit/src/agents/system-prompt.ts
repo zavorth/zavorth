@@ -38,6 +38,7 @@ import type { AgentPromptSurfaceKind } from "../plugins/types.js";
 import { listDeliverableMessageChannels } from "../utils/message-channel.js";
 import { truncateUtf8Prefix } from "../utils/utf8-truncate.js";
 import type { BootstrapMode } from "./bootstrap-mode.js";
+import type { SystemPromptCompositionEntryInput } from "./system-prompt-composition.js";
 import {
   buildFullBootstrapPromptLines,
   buildLimitedBootstrapPromptLines,
@@ -308,6 +309,8 @@ export function buildAgentSystemPrompt(params: {
   skillsPrompt?: string;
   /** Records the catalog selected by the renderer without changing prompt bytes. */
   onRenderedSkillsPrompt?: (skillsPrompt: string) => void;
+  /** Records declared source facts without exposing rendered prompt text. */
+  onRenderedCompositionEntries?: (entries: readonly SystemPromptCompositionEntryInput[]) => void;
   codeModeActive?: boolean;
   docsPath?: string;
   sourcePath?: string;
@@ -366,6 +369,7 @@ export function buildAgentSystemPrompt(params: {
   const modelIdentityLine = buildModelIdentityPromptLine(blindRuntime(runtimeInfo)?.model);
   if (promptMode === "none") {
     params.onRenderedSkillsPrompt?.("");
+    params.onRenderedCompositionEntries?.([]);
     return ["You are a personal assistant running inside Zavorth.", modelIdentityLine]
       .filter(Boolean)
       .join("\n");
@@ -469,6 +473,7 @@ export function buildAgentSystemPrompt(params: {
       sessionKey: runtimeInfo?.sessionKey,
       resolveToolName,
     });
+  const delegationOwnerChars = joinPromptLines(subagentDelegationPreferenceSection).length;
   const sourceMessageToolOnly = params.sourceReplyDeliveryMode === "message_tool_only";
   const messageChannelOptions = availableTools.has("message")
     ? buildMessageChannelOptions(runtimeChannel)
@@ -628,12 +633,15 @@ export function buildAgentSystemPrompt(params: {
     return joinPromptLines(lines);
   });
 
+  const responseLanguageSection = buildResponseLanguageSection();
+  const responseLanguageOwnerChars = joinPromptLines(responseLanguageSection).length;
+
   const lines: PromptLine[] = [stablePrefix];
 
   // Admitted capabilities and refreshed catalogs belong to this run. Keep whole
   // instruction sections at system authority without rewriting cached project context.
   lines.push(
-    ...buildResponseLanguageSection(),
+    ...responseLanguageSection,
     ...buildSystemPromptToolingSection({
       includeToolGuidance,
       toolLines,
@@ -883,6 +891,79 @@ export function buildAgentSystemPrompt(params: {
   // Watched sessions change rarely but per-session; keep them below the cache
   // boundary so the shared stable prefix stays byte-identical across sessions.
   lines.push(...buildWatchedSessionsPromptLines(params.preparedWatchedSessions));
+
+  if (params.onRenderedCompositionEntries) {
+    const generatedAt = Date.now();
+    const responseLanguageInjected = responseLanguageOwnerChars > 0;
+    const delegationInjected = delegationOwnerChars > 0;
+    const entries: SystemPromptCompositionEntryInput[] = [
+      {
+        sourceId: "core.response_language",
+        layer: "core",
+        stage: "render",
+        cacheRegion: "dynamic",
+        disposition: responseLanguageInjected ? "injected" : "excluded",
+        generatedAt,
+        chars: responseLanguageOwnerChars,
+        conflict: {
+          key: "response-language",
+          outcome: responseLanguageInjected ? "winner" : "unknown",
+          ...(responseLanguageInjected ? { winnerSourceId: "core.response_language" } : {}),
+        },
+      },
+      {
+        sourceId: "core.delegation_policy",
+        layer: "core",
+        stage: "render",
+        cacheRegion: "dynamic",
+        disposition: delegationInjected ? "injected" : "excluded",
+        generatedAt,
+        chars: delegationOwnerChars,
+        conflict: {
+          key: "delegation",
+          outcome: delegationInjected ? "winner" : "unknown",
+          ...(delegationInjected ? { winnerSourceId: "core.delegation_policy" } : {}),
+        },
+      },
+    ];
+    for (const [sourceId, cacheRegion, value] of [
+      ["provider.contribution.stable", "stable", providerStablePrefix],
+      ["provider.contribution.dynamic", "dynamic", providerDynamicSuffix],
+    ] as const) {
+      if (value) {
+        entries.push({
+          sourceId,
+          layer: "provider",
+          stage: "render",
+          cacheRegion,
+          disposition: "injected",
+          generatedAt,
+          chars: value.length,
+        });
+      }
+    }
+    for (const [sectionId, value] of Object.entries(providerSectionOverrides)) {
+      if (!value) {
+        continue;
+      }
+      const sourceId = `provider.section.${sectionId}`;
+      entries.push({
+        sourceId,
+        layer: "provider",
+        stage: "render",
+        cacheRegion: sectionId === "tool_call_style" ? "dynamic" : "stable",
+        disposition: "injected",
+        generatedAt,
+        chars: value.length,
+        conflict: {
+          key: sourceId,
+          outcome: "winner",
+          winnerSourceId: sourceId,
+        },
+      });
+    }
+    params.onRenderedCompositionEntries(entries);
+  }
 
   lines.push(
     "## Runtime",

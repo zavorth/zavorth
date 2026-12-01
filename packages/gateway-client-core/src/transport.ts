@@ -72,6 +72,11 @@ import type {
   GroupRoutingPolicy,
   RoomSendParams,
   RoomSendResult,
+  RoomHistoryParams,
+  RoomHistoryResult,
+  RoomHistoryEntry,
+  RoomMessageEventPayload,
+  RoomMessageDeltaEventPayload,
   McpCatalogParams,
   McpCatalogResult,
   McpOAuthCallbackParams,
@@ -122,6 +127,13 @@ import type {
   DesignExportFormatsResult,
   DesignExportRequest,
   DesignExportResult,
+  CanvasDocumentReadParams,
+  CanvasDocumentReadResult,
+  CanvasDocumentWire,
+  CanvasDocumentWriteParams,
+  CanvasDocumentWriteResult,
+  CanvasDocumentGenerateParams,
+  CanvasDocumentGenerateResult,
   SpendApprovalRequest,
   SpendApprovalResponse,
   McpCostEstimate,
@@ -254,6 +266,11 @@ export type {
   GroupRoutingPolicy,
   RoomSendParams,
   RoomSendResult,
+  RoomHistoryParams,
+  RoomHistoryResult,
+  RoomHistoryEntry,
+  RoomMessageEventPayload,
+  RoomMessageDeltaEventPayload,
   McpCatalogParams,
   McpCatalogResult,
   McpOAuthCallbackParams,
@@ -304,6 +321,13 @@ export type {
   DesignExportFormatsResult,
   DesignExportRequest,
   DesignExportResult,
+  CanvasDocumentReadParams,
+  CanvasDocumentReadResult,
+  CanvasDocumentWire,
+  CanvasDocumentWriteParams,
+  CanvasDocumentWriteResult,
+  CanvasDocumentGenerateParams,
+  CanvasDocumentGenerateResult,
   SpendApprovalRequest,
   SpendApprovalResponse,
   McpCostEstimate,
@@ -431,6 +455,8 @@ export interface GatewayClient {
     method: ServerRequestMethod,
     handler: (params: unknown) => Promise<unknown>
   ): () => void;
+  /** Send a fire-and-forget notification */
+  notify(method: string, params: unknown): Promise<void>;
 
   // Session methods
   createSession(params: SessionCreateParams): Promise<SessionCreateResult>;
@@ -461,6 +487,12 @@ export interface GatewayClient {
    * and decides who answers - the client never fans out on its own.
    */
   sendRoomMessage(params: RoomSendParams): Promise<RoomSendResult>;
+  /**
+   * Reads the room's own transcript. The host keeps what the room said, so a
+   * surface that opens the room reads the conversation instead of an empty
+   * screen.
+   */
+  getRoomHistory(params: RoomHistoryParams): Promise<RoomHistoryResult>;
 
   // MCP methods
   getMcpCatalog(params?: McpCatalogParams): Promise<McpCatalogResult>;
@@ -572,6 +604,17 @@ export interface GatewayClient {
   listDesignFormats(): Promise<DesignExportFormatsResult>;
   /** Renders the active design content through one registered export renderer. */
   exportDesign(params: DesignExportRequest): Promise<DesignExportResult>;
+
+  // Studio canvas document methods
+  /**
+   * Reads the active attempt's HTML document. Optional so a daemon that
+   * predates the method is reported as unavailable, never as an empty document.
+   */
+  readCanvasDocument?(params: CanvasDocumentReadParams): Promise<CanvasDocumentReadResult>;
+  /** Persists HTML content to the active attempt's HTML document. */
+  writeCanvasDocument?(params: CanvasDocumentWriteParams): Promise<CanvasDocumentWriteResult>;
+  /** Generates a design attempt through the Gateway's canonical LLM runtime. */
+  generateCanvasDocument?(params: CanvasDocumentGenerateParams): Promise<CanvasDocumentGenerateResult>;
 
   // Cockpit parity methods (Branches, Workboard, Devices, Updates, Meetings)
   listSessionBranches(sessionKey: string): Promise<import('./protocol.js').SessionBranchesListResult>;

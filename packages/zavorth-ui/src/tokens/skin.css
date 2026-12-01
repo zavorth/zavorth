@@ -101,7 +101,9 @@
   --zv-skin-selection-background: rgb(90 120 226 / 0.35);
 }
 
-:root[data-zv-mode='dark'] {
+:root[data-zv-mode='dark'],
+:root.dark,
+:root[data-theme='dark'] {
   color-scheme: dark;
   --zv-skin-surface-canvas: var(--zv-static-neutral-950);
   --zv-skin-surface-raised: var(--zv-static-neutral-900);
@@ -124,9 +126,9 @@
   --zv-skin-text-danger: var(--zv-static-danger-300);
   --zv-skin-text-info: var(--zv-static-info-300);
   --zv-skin-text-violet: var(--zv-static-violet-300);
-  --zv-skin-border-subtle: rgb(198 206 221 / 0.1);
-  --zv-skin-border-default: rgb(198 206 221 / 0.18);
-  --zv-skin-border-strong: rgb(198 206 221 / 0.3);
+  --zv-skin-border-subtle: rgb(255 255 255 / 0.05);
+  --zv-skin-border-default: rgb(255 255 255 / 0.08);
+  --zv-skin-border-strong: rgb(255 255 255 / 0.14);
   --zv-skin-border-accent: rgb(163 183 246 / 0.4);
   --zv-skin-border-success: rgb(99 199 140 / 0.38);
   --zv-skin-border-warning: rgb(232 178 83 / 0.38);

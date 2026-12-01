@@ -11,3 +11,7 @@
 @import './foundation.css';
 @import './alias.css';
 @import './specific.css';
+
+:root {
+  --zv-stagger-index: 0;
+}

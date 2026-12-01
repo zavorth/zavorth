@@ -1,14 +1,22 @@
 #!/usr/bin/env node
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  buildJestExecutionArgs,
+  collectJestPassThroughArgs,
+  createSelectionMetadata,
+  parseShard,
+  resolveChangedSince,
+} from './jest-ci-execution-options.mjs';
 
 const projectRoot = process.cwd();
 const jestBin = path.join(projectRoot, 'node_modules', 'jest', 'bin', 'jest.js');
 
 const ARCHIVE_GROUPS = [];
 
-const GROUPS = [
+export const GROUPS = [
   {
     id: 'security',
     label: 'Security, privacy and policy contracts',
@@ -24,7 +32,7 @@ const GROUPS = [
     label: 'AI gateway and zavorthControl app contracts',
     // Desktop visual suite is owned separately; keep monorepo green without apps/zavorth-desktop WIP.
     // M12.4: tests/ai-gateway restored to this group (the test:ci:ai-gateway script maps here).
-    paths: ['tests/ai-gateway', 'tests/zavorth-control', 'tests/apps'],
+    paths: ['tests/ai-gateway', 'tests/zavorth-control', 'tests/apps', 'src/ai-gateway'],
     exclude: ['tests/apps/zavorth-desktop'],
     timeoutMs: 900_000,
   },
@@ -76,10 +84,12 @@ const GROUPS = [
     // `domain-zavorthControl`; surface/presentation/web-app -> `domain-web`;
     // surface/application -> `domain-shared`; ecosystem/{mcp,skills,tools} -> `platform`.
     timeoutMs: 3_000_000,
-    paths: ['tests/domain'],
+    paths: ['tests/domain', 'tests/application', 'tests/presentation', 'tests/surface', 'src/domain'],
     exclude: [
       'tests/domain/channels',
       'tests/domain/surface/application',
+      'tests/domain/surface/SharedSurfaceCommandService.tasks.test.ts',
+      'tests/domain/surface/SharedSurfaceCallbackCommandPolicy.test.ts',
       'tests/domain/surface/presentation/zavorthControl',
       'tests/domain/surface/presentation/web-app',
       'tests/domain/ecosystem/mcp',
@@ -171,11 +181,59 @@ const GROUPS = [
       'tests/domain/ecosystem/tools',
       'tests/unit',
       'tests/voice',
+      'tests/ReasoningEffortGovernanceMirror.test.ts',
+      'tests/host.test.ts',
+      'tests/actions',
+      'tests/agent',
+      'tests/approval-leases',
+      'tests/autonomy',
+      'tests/beta',
+      'tests/benchmarks',
+      'tests/certification',
+      'tests/compose',
+      'tests/desktop',
+      'tests/distribution',
+      'tests/docs',
+      'tests/dogfood',
+      'tests/harness',
+      'tests/i18n',
+      'tests/loop',
+      'tests/lsp',
+      'tests/mascot',
+      'tests/plugin-sdk',
+      'tests/pricing',
+      'tests/search',
+      'tests/shared',
+      'tests/system',
+      'tests/tool-runtime',
+      'tests/tools',
+      'tests/utils',
+      'tests/workflow',
+      'devtools',
+      'src',
     ],
+    exclude: ['tests/benchmarks/memory', 'src/ai-gateway', 'src/domain'],
   },
 ];
 
 const ALL_GROUPS = [...GROUPS, ...ARCHIVE_GROUPS];
+
+// Heavy groups run in-band with a larger heap because they boot real HTTP/SQLite
+// infrastructure; e2e is the explicit pre-push/nightly slow lane. Everything else
+// is a fast group suitable for a tight local feedback loop.
+const HEAVY_GROUP_IDS = new Set(['runtime-agent', 'platform', 'zavorth-control', 'domain-services', 'memory-bench']);
+const SLOW_LANE_GROUP_IDS = new Set(['e2e']);
+
+export function isFastGroup(group) {
+  return !HEAVY_GROUP_IDS.has(group.id) && !SLOW_LANE_GROUP_IDS.has(group.id);
+}
+
+function formatDurationMs(durationMs) {
+  const totalSeconds = Math.round(durationMs / 1000);
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return minutes > 0 ? `${minutes}m ${seconds}s` : `${seconds}s`;
+}
 
 function argValue(name) {
   const prefix = `--${name}=`;
@@ -198,17 +256,18 @@ function existingPaths(paths) {
 function listGroups() {
   for (const group of GROUPS) {
     const paths = existingPaths(group.paths);
-    console.log(`${group.id.padEnd(16, ' ')} ${group.label}`);
-    console.log(`  ${paths.join(' ') || '(without paths existentes)'}`);
+    const lane = isFastGroup(group) ? 'fast' : 'slow';
+    console.log(`${group.id.padEnd(22, ' ')} [${lane}] ${group.label}`);
+    console.log(`  ${paths.join(' ') || '(no existing test paths)'}`);
   }
   if (ARCHIVE_GROUPS.length === 0) {
     return;
   }
-  console.log('\nArquivados outside do CI default:');
+  console.log('\nArchived outside the default CI:');
   for (const group of ARCHIVE_GROUPS) {
     const paths = existingPaths(group.paths);
-    console.log(`${group.id.padEnd(16, ' ')} ${group.label}`);
-    console.log(`  ${paths.join(' ') || '(without paths existentes)'}`);
+    console.log(`${group.id.padEnd(22, ' ')} ${group.label}`);
+    console.log(`  ${paths.join(' ') || '(no existing test paths)'}`);
   }
 }
 
@@ -218,10 +277,47 @@ function parseTimeoutMs() {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 480000;
 }
 
+function parseExecutionOptions() {
+  const requestedChangedSince = String(
+    argValue('changed-since') || process.env.ZAVORTH_JEST_CHANGED_SINCE || '',
+  ).trim();
+  const changedSince = resolveChangedSince(requestedChangedSince, (revision) => spawnSync(
+    'git',
+    ['merge-base', revision, 'HEAD'],
+    { cwd: projectRoot, encoding: 'utf8', windowsHide: true },
+  ));
+  if (requestedChangedSince && !changedSince) {
+    console.warn(`[test:ci] could not resolve merge base for ${requestedChangedSince}; running the full selection.`);
+  }
+
+  const shard = parseShard(argValue('shard') || process.env.ZAVORTH_JEST_SHARD);
+  const cacheDirectoryArg = String(
+    argValue('cache-directory') || process.env.ZAVORTH_JEST_CACHE_DIRECTORY || '',
+  ).trim();
+  return {
+    selection: createSelectionMetadata(requestedChangedSince, changedSince, shard),
+    changedSince,
+    shard,
+    cacheDirectory: cacheDirectoryArg ? path.resolve(projectRoot, cacheDirectoryArg) : null,
+  };
+}
+
 function selectedGroups() {
   const groupArg = argValue('group');
+  if (hasArg('fast')) {
+    if (groupArg) {
+      throw new Error('Use either --fast or --group, not both.');
+    }
+    return GROUPS.filter(isFastGroup);
+  }
   if (!groupArg || groupArg === 'all') {
     return GROUPS;
+  }
+  if (groupArg === 'fast') {
+    return GROUPS.filter(isFastGroup);
+  }
+  if (groupArg === 'slow') {
+    return GROUPS.filter((group) => !isFastGroup(group));
   }
   const requested = new Set(
     groupArg
@@ -238,32 +334,28 @@ function selectedGroups() {
 }
 
 function collectPassThroughArgs() {
-  const blockedPrefixes = ['--group', '--timeout-ms'];
-  return process.argv.slice(2).filter((arg) => {
-    if (arg === '--list' || arg === '--ci') {
-      return false;
-    }
-    return !blockedPrefixes.some((prefix) => arg === prefix || arg.startsWith(`${prefix}=`));
-  });
+  return collectJestPassThroughArgs(process.argv.slice(2));
 }
 
-function runGroup(group, timeoutMs, passThroughArgs) {
+function runGroup(group, timeoutMs, passThroughArgs, executionOptions) {
   const paths = existingPaths(group.paths);
   if (paths.length === 0) {
-    console.log(`\n[test:ci:${group.id}] PULADO - none path de teste existe.`);
+    console.log(`\n[test:ci:${group.id}] SKIPPED - no test path exists.`);
     return Promise.resolve({ id: group.id, status: 'skipped', code: 0, durationMs: 0 });
   }
 
   console.log(`\n[test:ci:${group.id}] ${group.label}`);
   console.log(`[test:ci:${group.id}] paths: ${paths.join(' ')}`);
   console.log(`[test:ci:${group.id}] timeout: ${timeoutMs}ms`);
+  if (executionOptions.shard) {
+    console.log(`[test:ci:${group.id}] shard: ${executionOptions.shard}`);
+  }
 
   const startedAt = Date.now();
   const ignorePatterns = (group.exclude || [])
     .filter((entry) => fs.existsSync(path.join(projectRoot, entry)))
     .flatMap((entry) => ['--testPathIgnorePatterns', entry.replace(/\\/g, '/')]);
-  const heavyGroupIds = new Set(['runtime-agent', 'platform', 'zavorth-control', 'domain-services', 'memory-bench']);
-  const isHeavy = heavyGroupIds.has(group.id);
+  const isHeavy = HEAVY_GROUP_IDS.has(group.id);
   const concurrencyArgs = isHeavy ? ['--runInBand'] : ['--maxWorkers=50%'];
   const args = [
     jestBin,
@@ -271,6 +363,7 @@ function runGroup(group, timeoutMs, passThroughArgs) {
     ...ignorePatterns,
     ...(group.jestArgs || []),
     ...concurrencyArgs,
+    ...buildJestExecutionArgs(executionOptions),
     '--bail=1',
     '--forceExit',
     ...passThroughArgs,
@@ -321,15 +414,28 @@ function runGroup(group, timeoutMs, passThroughArgs) {
       clearTimeout(timer);
       const durationMs = Date.now() - startedAt;
       if (timedOut) {
-        console.error(`[test:ci:${group.id}] TIMEOUT after de ${durationMs}ms.`);
+        console.error(`[test:ci:${group.id}] TIMEOUT after ${formatDurationMs(durationMs)}.`);
         resolve({ id: group.id, status: 'timeout', code: 124, durationMs, signal });
         return;
       }
       const status = code === 0 ? 'passed' : 'failed';
-      console.log(`[test:ci:${group.id}] ${status.toUpperCase()} em ${durationMs}ms.`);
+      console.log(`[test:ci:${group.id}] ${status.toUpperCase()} in ${formatDurationMs(durationMs)}.`);
       resolve({ id: group.id, status, code: code ?? 1, durationMs, signal });
     });
   });
+}
+
+export function resolveReportPath({ explicitPath, reportDirectory, groups, selection }) {
+  if (explicitPath) {
+    return explicitPath;
+  }
+  if (!reportDirectory) {
+    return null;
+  }
+
+  const groupName = groups.length === 1 ? groups[0].id : 'jest-groups';
+  const shardSuffix = selection.shard ? `-shard-${selection.shard.replace('/', '-of-')}` : '';
+  return path.join(reportDirectory, `${groupName}${shardSuffix}.json`);
 }
 
 async function main() {
@@ -344,27 +450,72 @@ async function main() {
 
   const groups = selectedGroups();
   const timeoutMs = parseTimeoutMs();
+  const executionOptions = parseExecutionOptions();
   const passThroughArgs = collectPassThroughArgs();
   const results = [];
+  const suiteStartedAt = Date.now();
+
+  console.log(`\n[test:ci] running ${groups.length} group(s): ${groups.map((group) => group.id).join(', ')}`);
+  if (executionOptions.changedSince) {
+    console.log(`[test:ci] affected tests since merge base ${executionOptions.changedSince}`);
+  }
 
   for (const group of groups) {
     const groupTimeout = Math.max(timeoutMs, Number(group.timeoutMs || 0) || 0);
-    results.push(await runGroup(group, groupTimeout, passThroughArgs));
+    results.push(await runGroup(group, groupTimeout, passThroughArgs, executionOptions));
   }
 
   const failed = results.filter((result) => !['passed', 'skipped'].includes(result.status));
+  const totalDurationMs = Date.now() - suiteStartedAt;
   console.log('\n[test:ci] summary');
   for (const result of results) {
-    console.log(`- ${result.id}: ${result.status} (${result.durationMs}ms)`);
+    console.log(`- ${result.id.padEnd(22, ' ')} ${result.status.padEnd(8, ' ')} ${formatDurationMs(result.durationMs)}`);
+  }
+  console.log(`[test:ci] total: ${formatDurationMs(totalDurationMs)} across ${results.length} group(s)`);
+
+  const reportPath = resolveReportPath({
+    explicitPath: argValue('report'),
+    reportDirectory: process.env.ZAVORTH_JEST_REPORT_DIR,
+    groups: results,
+    selection: executionOptions.selection,
+  });
+  if (reportPath) {
+    const report = {
+      schemaVersion: 1,
+      createdAt: new Date().toISOString(),
+      context: {
+        workflow: process.env.GITHUB_WORKFLOW || null,
+        runId: process.env.GITHUB_RUN_ID || null,
+        runAttempt: process.env.GITHUB_RUN_ATTEMPT || null,
+        job: process.env.GITHUB_JOB || null,
+        eventName: process.env.GITHUB_EVENT_NAME || null,
+        sha: process.env.GITHUB_SHA || null,
+      },
+      totalDurationMs,
+      selection: executionOptions.selection,
+      groups: results.map((result) => ({
+        id: result.id,
+        lane: isFastGroup(result) ? 'fast' : 'slow',
+        status: result.status,
+        durationMs: result.durationMs,
+      })),
+    };
+    const absoluteReportPath = path.resolve(projectRoot, reportPath);
+    fs.mkdirSync(path.dirname(absoluteReportPath), { recursive: true });
+    fs.writeFileSync(absoluteReportPath, `${JSON.stringify(report, null, 2)}\n`);
+    console.log(`[test:ci] report written to ${reportPath}`);
   }
 
   if (failed.length > 0) {
-    console.error(`[test:ci] failed em: ${failed.map((result) => result.id).join(', ')}`);
+    console.error(`[test:ci] failed in: ${failed.map((result) => result.id).join(', ')}`);
     process.exit(1);
   }
 }
 
-main().catch((error) => {
-  console.error(`[test:ci] ${error instanceof Error ? error.message : String(error)}`);
-  process.exit(1);
-});
+const isDirectRun = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (isDirectRun) {
+  main().catch((error) => {
+    console.error(`[test:ci] ${error instanceof Error ? error.message : String(error)}`);
+    process.exit(1);
+  });
+}

@@ -26,6 +26,8 @@ export type GatewayAgentSummary = {
   readonly isolationMode: string;
   readonly createdAt: string;
   readonly updatedAt: string;
+  /** Which other agents this agent may hand off work to. */
+  readonly mayAddress: readonly string[];
 };
 
 export type GatewayAgentCreateInput = {
@@ -33,6 +35,8 @@ export type GatewayAgentCreateInput = {
   readonly modelProfile?: string | null;
   readonly role?: string | null;
   readonly isolationMode?: string | null;
+  /** Which other agents this agent may hand off work to. */
+  readonly mayAddress?: readonly string[] | null;
 };
 
 export type GatewayAgentUpdateInput = {
@@ -40,6 +44,10 @@ export type GatewayAgentUpdateInput = {
   readonly name?: string | null;
   readonly modelProfile?: string | null;
   readonly role?: string | null;
+  /** Which other agents this agent may hand off work to. */
+  readonly mayAddress?: readonly string[] | null;
+  /** Behavioral posture traits (caution, directness, etc.). */
+  readonly posture?: Record<string, number> | null;
 };
 
 function normalizeOptional(value: string | null | undefined): string | null {
@@ -56,6 +64,7 @@ function mapPersona(persona: Persona): GatewayAgentSummary {
     isolationMode: persona.isolationMode,
     createdAt: persona.createdAt,
     updatedAt: persona.updatedAt,
+    mayAddress: persona.mayAddress ?? [],
   };
 }
 
@@ -95,6 +104,7 @@ export class GatewayAgentDirectoryService {
       // allow-list and throws on an unknown mode, so the assertion cannot widen
       // what the domain accepts.
       isolationMode: (normalizeOptional(input.isolationMode) ?? 'direct') as Persona['isolationMode'],
+      mayAddress: input.mayAddress ?? null,
     });
     return mapPersona(persona);
   }
@@ -115,8 +125,41 @@ export class GatewayAgentDirectoryService {
       name: normalizeOptional(input.name) ?? undefined,
       role: normalizeOptional(input.role) ?? undefined,
       modelPreference: input.modelProfile === undefined ? undefined : normalizeOptional(input.modelProfile),
+      mayAddress: input.mayAddress ?? null,
+      posture: input.posture ?? undefined,
     });
     return mapPersona(persona);
+  }
+
+  /** Gets a single persona by id; null when the agent does not exist. */
+  async get(agentId: string): Promise<GatewayAgentSummary | null> {
+    const id = normalizeOptional(agentId);
+    if (!id) {
+      return null;
+    }
+
+    await this.registry.initialize();
+    if (!this.registry.hasPersona(id)) {
+      return null;
+    }
+
+    const persona = this.registry.getPersona(id);
+    return persona ? mapPersona(persona) : null;
+  }
+
+  /** Deletes a persona; returns true if deleted, false if not found. */
+  async delete(agentId: string): Promise<boolean> {
+    const id = normalizeOptional(agentId);
+    if (!id) {
+      throw new Error('agents.delete requires agentId.');
+    }
+
+    await this.registry.initialize();
+    if (!this.registry.hasPersona(id)) {
+      return false;
+    }
+
+    return this.registry.deletePersona(id);
   }
 
   private async deriveUniqueId(name: string): Promise<string> {

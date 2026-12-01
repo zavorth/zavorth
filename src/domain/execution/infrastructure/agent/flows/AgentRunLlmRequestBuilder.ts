@@ -1,4 +1,11 @@
-import type { ChatMessage } from '../../../../../domain/providers/domain/ports/ILanguageModelProvider.js';
+import { createHash } from 'node:crypto';
+import type {
+  ChatMessage,
+  DynamicContextReminder,
+  LlmPrefixSnapshot,
+  PrefixStabilityInput,
+  PrefixStabilityOutput,
+} from '../../../../shared/ports/executionPorts.js';
 import { ZAVORTH_TOOL_SPEC_IMMUNE_MARKER } from '../../../../../domain/providers/infrastructure/adapters/EmulatedToolCallingProviderDecorator.js';
 import type { LlmRunOptions } from '../../../../../../src/domain/providers/infrastructure/llm/LlmRuntimeService.js';
 import type { UniversalAgentRequest, UniversalAgentRun, UniversalToolExposure } from '../UniversalAgentRuntimeTypes.js';
@@ -40,8 +47,91 @@ export type AgentRunPreparedLlmRequest = {
   toolReceiptCount: number;
 };
 
+/**
+ * Produces or reuses a byte-stable KV-cache prefix spanning system prompt,
+ * exposed tool signatures, and inherited memory messages. Once frozen, subsequent
+ * steps within a run reuse the exact prefix verbatim so provider prefix caches hit.
+ */
+export function buildStableLlmRequestPrefix(input: {
+  systemPrompt: string;
+  toolSignatures: readonly string[];
+  inheritedMemory?: readonly ChatMessage[];
+  frozenPrefix?: LlmPrefixSnapshot | null;
+  now?: () => Date;
+}): { prefix: LlmPrefixSnapshot; reusedFrozenPrefix: boolean } {
+  if (input.frozenPrefix) {
+    return {
+      prefix: input.frozenPrefix,
+      reusedFrozenPrefix: true,
+    };
+  }
+  const inheritedMemory = (input.inheritedMemory ?? []).map((message) => ({ ...message }));
+  const toolSignatures = [...input.toolSignatures];
+  const digestPayload = JSON.stringify({
+    systemPrompt: input.systemPrompt,
+    toolSignatures,
+    inheritedMemory,
+  });
+  const prefixDigest = createHash('sha256').update(digestPayload).digest('hex');
+  return {
+    prefix: {
+      systemPrompt: input.systemPrompt,
+      toolSignatures,
+      inheritedMemory,
+      prefixDigest,
+      frozenAtIso: (input.now ?? (() => new Date()))().toISOString(),
+    },
+    reusedFrozenPrefix: false,
+  };
+}
+
+function formatDynamicReminderMessage(reminder: DynamicContextReminder): ChatMessage {
+  const sourceAttr = reminder.source ? ` source="${reminder.source}"` : '';
+  return {
+    role: 'user',
+    content: `<system-reminder category="${reminder.category}"${sourceAttr}>\n${reminder.content.trim()}\n</system-reminder>`,
+  };
+}
+
+/**
+ * Assembles the final message array while preserving a byte-stable cached prefix
+ * at index 0 (+ inherited memory) and appending dynamic context deltas at the tail
+ * of conversation history as `<system-reminder>` blocks.
+ */
+export function appendDynamicSystemReminders(input: PrefixStabilityInput): PrefixStabilityOutput {
+  const { prefix, reusedFrozenPrefix } = buildStableLlmRequestPrefix({
+    systemPrompt: input.baseSystemPrompt,
+    toolSignatures: input.toolSignatures,
+    inheritedMemory: input.inheritedMemory,
+    frozenPrefix: input.frozenPrefix,
+  });
+
+  const messages: ChatMessage[] = [
+    { role: 'system', content: prefix.systemPrompt, cacheBreakpoint: true },
+    ...prefix.inheritedMemory.map((message) => ({ ...message })),
+    { ...input.userMessage },
+    ...(input.conversationHistory ?? []).map((message) => ({ ...message })),
+  ];
+
+  let appendedReminderCount = 0;
+  for (const reminder of input.dynamicReminders ?? []) {
+    const trimmed = reminder.content.trim();
+    if (!trimmed) continue;
+    messages.push(formatDynamicReminderMessage(reminder));
+    appendedReminderCount += 1;
+  }
+
+  return {
+    messages,
+    prefix,
+    reusedFrozenPrefix,
+    appendedReminderCount,
+  };
+}
+
 export class AgentRunLlmRequestBuilder {
   private readonly maturity = new ZavorthAgentMaturityService();
+  private readonly runPrefixCache = new WeakMap<UniversalAgentRun, LlmPrefixSnapshot>();
   /** Engine-side effort law: clamps every surface's ask against the profile cap. */
   private readonly effortGovernor = new ZavorthEffortGovernanceService();
   private readonly evidenceStore: ChannelCapabilityEvidenceStore | null;
@@ -115,14 +205,36 @@ export class AgentRunLlmRequestBuilder {
       capabilityContext,
       { isTurnActive, previousTools: run.toolExposure?.tools },
     );
-    const exposedTools = filteredToolsResult.visibleTools.map((tool: UniversalToolExposure) => tool.id).join(', ') || 'none';
+    const exposedToolIds = filteredToolsResult.visibleTools.map((tool: UniversalToolExposure) => tool.id);
+    const exposedTools = exposedToolIds.join(', ') || 'none';
     const capabilityNotices = filteredToolsResult.notices.length > 0
       ? filteredToolsResult.notices.join(' ')
       : '';
+    const existingFrozenPrefix = this.resolveFrozenPrefix(run);
+    const isInitialPrefixBuild = !isTurnActive && !existingFrozenPrefix;
+    const inheritedMemory = this.collectInheritedMemoryMessages(run.metadata);
+    const dynamicReminders = this.collectDynamicReminders(run, {
+      capabilityNotices,
+      isTurnActive,
+      exposedToolIds,
+      frozenPrefix: existingFrozenPrefix,
+    });
+
+    if (existingFrozenPrefix) {
+      const output = appendDynamicSystemReminders({
+        baseSystemPrompt: existingFrozenPrefix.systemPrompt,
+        toolSignatures: existingFrozenPrefix.toolSignatures,
+        inheritedMemory: existingFrozenPrefix.inheritedMemory,
+        userMessage: { role: 'user', content: request.text },
+        frozenPrefix: existingFrozenPrefix,
+        dynamicReminders,
+      });
+      return output.messages;
+    }
+
     const userLanguageInstruction = buildUserLanguageInstruction(request.text);
     const contextPrompt = [
       this.maturity.buildSnapshot({ run, request }).prompt,
-      this.buildSteeringPrompt(run),
       this.buildAgentKernelPrompt(run.metadata),
       this.buildCognitiveContextPrompt(run.metadata),
       this.buildLearnedPreferencesPrompt(run.metadata, run.userId || request.userId),
@@ -151,7 +263,7 @@ export class AgentRunLlmRequestBuilder {
         : '',
       buildUntrustedContentFirewallInstruction(),
       this.runtime.hallucinationInstruction(),
-      capabilityNotices,
+      isInitialPrefixBuild ? capabilityNotices : '',
       `Channel: ${request.channel}. Session: ${run.sessionId}. Visible tools for this step: ${exposedTools}.`,
       contextPrompt,
     ].filter(Boolean).join('\n');
@@ -195,10 +307,153 @@ export class AgentRunLlmRequestBuilder {
       });
     }
 
-    return [
-      { role: 'system', content: systemPrompt },
-      { role: 'user', content: request.text },
-    ];
+    const prefixOutput = appendDynamicSystemReminders({
+      baseSystemPrompt: systemPrompt,
+      toolSignatures: exposedToolIds,
+      inheritedMemory,
+      userMessage: { role: 'user', content: request.text },
+      dynamicReminders,
+    });
+    this.runPrefixCache.set(run, prefixOutput.prefix);
+    return prefixOutput.messages;
+  }
+
+  private resolveFrozenPrefix(run: UniversalAgentRun): LlmPrefixSnapshot | null {
+    const cached = this.runPrefixCache.get(run);
+    if (cached) {
+      return cached;
+    }
+    const candidate = recordOrNull(run.metadata?.frozenLlmPrefix);
+    if (
+      candidate &&
+      typeof candidate.systemPrompt === 'string' &&
+      Array.isArray(candidate.toolSignatures) &&
+      typeof candidate.prefixDigest === 'string'
+    ) {
+      return {
+        systemPrompt: candidate.systemPrompt,
+        toolSignatures: candidate.toolSignatures.map((item) => String(item)),
+        inheritedMemory: Array.isArray(candidate.inheritedMemory)
+          ? this.normalizeMemoryMessages(candidate.inheritedMemory)
+          : [],
+        prefixDigest: candidate.prefixDigest,
+        frozenAtIso:
+          typeof candidate.frozenAtIso === 'string' ? candidate.frozenAtIso : new Date().toISOString(),
+      };
+    }
+    return null;
+  }
+
+  private collectInheritedMemoryMessages(metadata: Record<string, unknown>): ChatMessage[] {
+    const rawList = metadata.inheritedMemory ?? metadata.inheritedMemoryMessages;
+    if (!Array.isArray(rawList)) {
+      return [];
+    }
+    return this.normalizeMemoryMessages(rawList);
+  }
+
+  private normalizeMemoryMessages(rawList: unknown[]): ChatMessage[] {
+    const normalized: ChatMessage[] = [];
+    for (const item of rawList) {
+      const entry = recordOrNull(item);
+      if (!entry) continue;
+      const content = normalizeText(entry.content);
+      const role = normalizeText(entry.role);
+      if (!content) continue;
+      if (role === 'user' || role === 'assistant' || role === 'system') {
+        normalized.push({ role, content });
+      }
+    }
+    return normalized;
+  }
+
+  private collectDynamicReminders(
+    run: UniversalAgentRun,
+    context: {
+      capabilityNotices: string;
+      isTurnActive: boolean;
+      exposedToolIds: string[];
+      frozenPrefix: LlmPrefixSnapshot | null;
+    },
+  ): DynamicContextReminder[] {
+    const reminders: DynamicContextReminder[] = [];
+    const steeringPrompt = this.buildSteeringPrompt(run);
+    if (steeringPrompt) {
+      reminders.push({
+        category: 'steering',
+        source: 'operator-steering',
+        content: steeringPrompt,
+      });
+    }
+
+    if ((context.isTurnActive || context.frozenPrefix) && context.capabilityNotices) {
+      reminders.push({
+        category: 'tool-disclosure',
+        source: 'capability-gate',
+        content: context.capabilityNotices,
+      });
+    }
+
+    if (context.frozenPrefix) {
+      const frozenSet = new Set(context.frozenPrefix.toolSignatures);
+      const addedTools = context.exposedToolIds.filter((id) => !frozenSet.has(id));
+      const removedTools = context.frozenPrefix.toolSignatures.filter(
+        (id) => !context.exposedToolIds.includes(id),
+      );
+      if (addedTools.length > 0 || removedTools.length > 0) {
+        const diffLines = [
+          'Mid-turn tool visibility updated without altering the cached prefix:',
+          ...(addedTools.length > 0 ? [`- newly disclosed tools: ${addedTools.join(', ')}`] : []),
+          ...(removedTools.length > 0 ? [`- hidden tools: ${removedTools.join(', ')}`] : []),
+        ];
+        reminders.push({
+          category: 'tool-disclosure',
+          source: 'tool-exposure-delta',
+          content: diffLines.join('\n'),
+        });
+      }
+    }
+
+    this.appendMetadataReminderList(
+      reminders,
+      run.metadata?.dynamicContextUpdates,
+      'runtime-notice',
+    );
+    this.appendMetadataReminderList(
+      reminders,
+      run.metadata?.workspaceContextUpdates,
+      'workspace-delta',
+    );
+    this.appendMetadataReminderList(
+      reminders,
+      run.metadata?.memoryDeltas,
+      'memory-delta',
+    );
+
+    return reminders;
+  }
+
+  private appendMetadataReminderList(
+    target: DynamicContextReminder[],
+    rawUpdates: unknown,
+    category: DynamicContextReminder['category'],
+  ): void {
+    if (!Array.isArray(rawUpdates)) return;
+    for (const rawItem of rawUpdates) {
+      if (typeof rawItem === 'string') {
+        const text = safeContextText(rawItem, 1200);
+        if (text) {
+          target.push({ category, content: text });
+        }
+        continue;
+      }
+      const entry = recordOrNull(rawItem);
+      if (!entry) continue;
+      const content = safeContextText(entry.content ?? entry.text ?? entry.note, 1200);
+      if (!content) continue;
+      const source = normalizeText(entry.source) || undefined;
+      target.push({ category, source, content });
+    }
   }
 
   private buildEmulatedToolSpecification(

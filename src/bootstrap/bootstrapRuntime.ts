@@ -71,6 +71,7 @@ export async function bootstrapZavorthRuntime(): Promise<void> {
     unifiedGateway: foundation.unifiedGateway ?? null,
     agentGateway: foundation.agentGateway,
     toolRuntime: foundation.toolRuntime,
+    pluginOs: foundation.pluginOs,
   });
   const botGateway = await startZavorthControlSurface(foundation, supervisor);
   const runtimeServices = await startRemoteRuntimeServices(foundation, supervisor);

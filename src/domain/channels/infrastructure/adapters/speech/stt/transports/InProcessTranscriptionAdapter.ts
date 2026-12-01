@@ -36,6 +36,10 @@ export class InProcessTranscriptionAdapter implements ISpeechTranscriptionAdapte
     this.loader = deps.loader || ((modulePath: string) => require(modulePath));
   }
 
+  public get meetingCapabilities() {
+    return this.config.meeting;
+  }
+
   public isAvailable(): boolean {
     return true;
   }

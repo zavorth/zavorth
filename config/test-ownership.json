@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "exemptions": [
+    {
+      "path": "tests/apps/zavorth-desktop",
+      "owner": "desktop",
+      "reason": "Root Jest desktop contracts remain excluded while the unified desktop shell is being completed.",
+      "expiresAt": "2027-02-28"
+    }
+  ]
+}

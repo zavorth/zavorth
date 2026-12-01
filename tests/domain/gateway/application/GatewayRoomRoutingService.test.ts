@@ -28,6 +28,8 @@ describe('GatewayRoomRoutingService', () => {
     expect(decision.policy).toBe('everyone');
     expect(decision.recipientSessionIds).toEqual(['session-a', 'session-b']);
     expect(decision.reason).toBe('policy=everyone');
+    expect(decision.explain).toBe('All members of the room answer.');
+    expect(decision.source).toBe('rule');
   });
 
   it('routes only to the leader under the lead policy', async () => {
@@ -39,6 +41,8 @@ describe('GatewayRoomRoutingService', () => {
     expect(decision.policy).toBe('lead');
     expect(decision.recipientSessionIds).toEqual(['session-b']);
     expect(decision.leaderSessionId).toBe('session-b');
+    expect(decision.explain).toBe('Only the leader of the room answers.');
+    expect(decision.source).toBe('rule');
   });
 
   it('fails honestly when the lead policy has no leader', async () => {
@@ -60,6 +64,7 @@ describe('GatewayRoomRoutingService', () => {
     expect(decision.recipientSessionIds).toEqual(['session-b']);
     expect(decision.mentionedSessionIds).toEqual(['session-b']);
     expect(decision.reason).toContain('mention=session-b');
+    expect(decision.source).toBe('rule');
   });
 
   it('routes to every mentioned member under the auto policy', async () => {
@@ -69,6 +74,7 @@ describe('GatewayRoomRoutingService', () => {
     );
 
     expect(decision.recipientSessionIds).toEqual(['session-a', 'session-b']);
+    expect(decision.source).toBe('rule');
   });
 
   it('falls back to the leader under the auto policy when nobody is mentioned', async () => {
@@ -79,6 +85,8 @@ describe('GatewayRoomRoutingService', () => {
 
     expect(decision.recipientSessionIds).toEqual(['session-a']);
     expect(decision.reason).toBe('policy=auto; fallback=leader');
+    expect(decision.explain).toBe('No one was mentioned. The leader answers.');
+    expect(decision.source).toBe('rule');
   });
 
   it('falls back to every member under the auto policy without mention nor leader', async () => {
@@ -86,6 +94,10 @@ describe('GatewayRoomRoutingService', () => {
 
     expect(decision.recipientSessionIds).toEqual(['session-a', 'session-b']);
     expect(decision.reason).toBe('policy=auto; fallback=everyone');
+    expect(decision.explain).toBe(
+      'No one was mentioned and there is no leader. Everyone answers.',
+    );
+    expect(decision.source).toBe('rule');
   });
 
   it('ignores mentions that do not match a member exactly', async () => {
@@ -96,6 +108,7 @@ describe('GatewayRoomRoutingService', () => {
 
     expect(decision.mentionedSessionIds).toEqual([]);
     expect(decision.reason).toBe('policy=auto; fallback=everyone');
+    expect(decision.source).toBe('rule');
   });
 
   it('ignores mentions of sessions that are not members', async () => {
@@ -106,6 +119,7 @@ describe('GatewayRoomRoutingService', () => {
 
     expect(decision.mentionedSessionIds).toEqual([]);
     expect(decision.recipientSessionIds).toEqual(['session-a', 'session-b']);
+    expect(decision.source).toBe('rule');
   });
 
   it('refuses to route a room without members', async () => {

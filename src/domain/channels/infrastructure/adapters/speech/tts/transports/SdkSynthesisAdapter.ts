@@ -39,6 +39,15 @@ export class SdkSynthesisAdapter implements ISpeechSynthesisAdapter {
     this.loader = deps.loader || ((modulePath: string) => require(modulePath));
   }
 
+  public get meetingCapabilities() {
+    return this.config.meeting;
+  }
+
+  public hasCredentials(): boolean {
+    const credentialConfigured = Boolean(this.config.apiKeyEnvVar || this.config.apiKeyEnvVarAliases?.length);
+    return !credentialConfigured || Boolean(this.apiKey);
+  }
+
   public isAvailable(): boolean {
     return true;
   }
@@ -75,9 +84,11 @@ export class SdkSynthesisAdapter implements ISpeechSynthesisAdapter {
         speed: typeof input.speed === 'number' ? input.speed : undefined,
         pitch: typeof input.pitch === 'number' ? input.pitch : undefined,
         format: input.outputFormat || this.config.responseFormat || 'mp3',
-        model: this.modelId || undefined,
+        model: input.modelId || this.modelId || undefined,
+        signal: input.signal,
       },
     );
+    input.signal?.throwIfAborted();
     const audio = this.extractAudio(result);
     if (!audio || audio.length === 0) {
       throw new Error(`${this.providerId} sdk adapter returned no audio bytes.`);

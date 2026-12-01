@@ -3,6 +3,7 @@ import { useStore } from '@nanostores/react';
 import { useTranslator } from '@zavorth/ui';
 import type {
   DevicePairListResult,
+  MeetingJoinParams,
   MeetingSessionSummary,
   SessionBranchesListResult,
   UpdateStatusResult,
@@ -42,6 +43,7 @@ import {
   switchGatewaySessionBranch,
   toggleWorkboardItemAction,
 } from '@/core/settings/DomainRuntimeConsumers';
+import { MeetingProviderSetupPanel } from './MeetingProviderSetupPanel';
 
 export interface CockpitOpsSectionProps {
   readonly domainId: string;
@@ -63,6 +65,7 @@ export const CockpitOpsSection: React.FC<CockpitOpsSectionProps> = ({ domainId }
 
   const [meetings, setMeetings] = useState<readonly MeetingSessionSummary[]>([]);
   const [meetingUrl, setMeetingUrl] = useState('');
+  const [meetingMode, setMeetingMode] = useState<NonNullable<MeetingJoinParams['mode']>>('transcribe');
 
   const refreshGatewayOps = useCallback(async () => {
     const [pairList, upd] = await Promise.all([fetchPairedDevices(), fetchGatewayUpdateStatus()]);
@@ -420,7 +423,8 @@ export const CockpitOpsSection: React.FC<CockpitOpsSectionProps> = ({ domainId }
         <div className="font-medium text-[var(--zv-alias-text-primary)]">
           {t('cockpit.meeting.title')}
         </div>
-        <div className="flex items-center gap-2">
+        <MeetingProviderSetupPanel />
+        <div className="flex flex-wrap items-center gap-2">
           <input
             type="url"
             data-testid="cockpit-meeting-url"
@@ -429,13 +433,25 @@ export const CockpitOpsSection: React.FC<CockpitOpsSectionProps> = ({ domainId }
             placeholder={t('cockpit.meeting.urlPlaceholder')}
             className="flex-1 px-2 py-1 rounded border border-[var(--zv-alias-border-subtle)] bg-[var(--zv-alias-surface-sunken)] font-mono"
           />
+          <select
+            aria-label={t('cockpit.meeting.mode.label')}
+            data-testid="cockpit-meeting-mode"
+            value={meetingMode}
+            onChange={(event) => setMeetingMode(event.target.value as NonNullable<MeetingJoinParams['mode']>)}
+            className="px-2 py-1 rounded border border-[var(--zv-alias-border-subtle)] bg-[var(--zv-alias-surface-sunken)]"
+          >
+            <option value="transcribe">{t('cockpit.meeting.mode.transcribe')}</option>
+            <option value="assist">{t('cockpit.meeting.mode.assist')}</option>
+            <option value="agent">{t('cockpit.meeting.mode.agent')}</option>
+            <option value="bidi">{t('cockpit.meeting.mode.bidi')}</option>
+          </select>
           <button
             type="button"
             data-testid="cockpit-meeting-join"
             onClick={() => {
               const clean = meetingUrl.trim();
               if (!clean) return;
-              void joinMeetingBot({ meetingUrl: clean, mode: 'assist' }).then((session) => {
+              void joinMeetingBot({ meetingUrl: clean, mode: meetingMode }).then((session) => {
                 if (session) {
                   setMeetingUrl('');
                   void refreshMeetings();

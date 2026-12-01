@@ -42,14 +42,28 @@ import {
 import { VaultSettingsPanel, classifyVaultKey } from '@/presentation/zones/settings/panels/VaultSettingsPanel';
 import {
   activeWorkspaceStore,
-  INITIAL_PROJECTS,
   openProjectInTerminal,
   pendingTerminalCwdStore,
 } from '@/core/session/SessionBus';
+import type { WorkspaceProject } from '@/core/session/types';
 import { rightRailOpenStore, rightRailTabStore } from '@/core/shell/LayoutBus';
 import { DevPreviewPane } from '@/presentation/zones/workspace/DevPreviewPane';
 import { TerminalPane } from '@/presentation/zones/workspace/TerminalPane';
 import { IPC_CHANNELS, SECRET_IPC_CHANNELS } from '../electron/bridge/IpcContracts.js';
+
+const ALPHA_PROJECT: WorkspaceProject = {
+  id: 'alpha',
+  name: 'Alpha',
+  path: 'C:\\projects\\alpha',
+  createdAt: 1,
+};
+
+const BETA_PROJECT: WorkspaceProject = {
+  id: 'beta',
+  name: 'Beta',
+  path: 'C:\\projects\\beta',
+  createdAt: 2,
+};
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 if (typeof globalThis.ResizeObserver === 'undefined') {
@@ -97,7 +111,7 @@ describe('F2 domain runtime consumers and Vault kview categorization', () => {
     credentialSubViewStore.set('all');
     settingsTabStore.set('general');
     pendingTerminalCwdStore.set(null);
-    activeWorkspaceStore.set(INITIAL_PROJECTS[0]);
+    activeWorkspaceStore.set(ALPHA_PROJECT);
     rightRailOpenStore.set(false);
     rightRailTabStore.set('files');
     window.history.replaceState(null, '', '/');
@@ -289,7 +303,7 @@ describe('F2 domain runtime consumers and Vault kview categorization', () => {
       openProjectInTerminal('C:\\projects\\beta');
     });
     act(() => {
-      activeWorkspaceStore.set({ ...INITIAL_PROJECTS[1], path: 'C:\\projects\\gamma' });
+      activeWorkspaceStore.set({ ...BETA_PROJECT, path: 'C:\\projects\\gamma' });
     });
 
     expect(pendingStarts).toHaveLength(3);

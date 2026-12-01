@@ -12,6 +12,7 @@ import type {
   TtsVoiceInfo,
 } from '../SpeechSynthesisContract.js';
 import { ttsContentTypeFor, ttsEvidence } from '../TtsAdapterUtils.js';
+import { speechAbortReason } from '../../SpeechAbort.js';
 
 type SpawnLike = typeof spawn;
 
@@ -51,6 +52,10 @@ export class CliSynthesisAdapter implements ISpeechSynthesisAdapter {
     this.timeoutMs = config.timeoutMs;
   }
 
+  public get meetingCapabilities() {
+    return this.config.meeting;
+  }
+
   public isAvailable(): boolean {
     return this.platformCommand() !== null;
   }
@@ -76,8 +81,9 @@ export class CliSynthesisAdapter implements ISpeechSynthesisAdapter {
 
     try {
       const args = this.buildArgs(platform, input, outputPath, textFilePath);
-      await this.runCommand(platform.command, args);
+      await this.runCommand(platform.command, args, input.signal);
       const audio = await fs.promises.readFile(outputPath);
+      input.signal?.throwIfAborted();
       if (audio.length === 0) {
         throw new Error(`${this.providerId} cli adapter produced an empty audio file.`);
       }
@@ -183,37 +189,52 @@ export class CliSynthesisAdapter implements ISpeechSynthesisAdapter {
       .replace(/\{speed\}/g, ctx.speed);
   }
 
-  private runCommand(command: string, args: string[]): Promise<void> {
+  private runCommand(command: string, args: string[], signal?: AbortSignal): Promise<void> {
+    signal?.throwIfAborted();
     return new Promise((resolve, reject) => {
       const child: ChildProcess = this.spawnImpl(command, args, {
         stdio: ['ignore', 'pipe', 'pipe'],
         windowsHide: true,
       });
       let stderr = '';
+      let settled = false;
+      const finish = (error?: Error) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        signal?.removeEventListener('abort', abort);
+        if (error) reject(error);
+        else resolve();
+      };
+      const abort = () => {
+        child.kill();
+        finish(speechAbortReason(signal, `${this.providerId} cli synthesis aborted.`));
+      };
       const timer = setTimeout(() => {
-        try {
-          child.kill();
-        } catch (error: unknown) {
-          // noop
-        }
-        reject(new Error(`${this.providerId} cli adapter timed out after ${this.timeoutMs}ms.`));
+        child.kill();
+        finish(new Error(`${this.providerId} cli adapter timed out after ${this.timeoutMs}ms.`));
       }, this.timeoutMs);
+      if (signal?.aborted) {
+        abort();
+        return;
+      }
+      signal?.addEventListener('abort', abort, { once: true });
 
       child.stderr?.setEncoding('utf8');
       child.stderr?.on('data', (chunk) => {
         stderr += String(chunk || '');
       });
-      child.once('error', (error) => {
-        clearTimeout(timer);
-        reject(error);
-      });
+      child.once('error', (error) => finish(error));
       child.once('close', (code) => {
-        clearTimeout(timer);
-        if (code !== 0) {
-          reject(new Error(`${this.providerId} cli adapter exited with ${String(code)}.${stderr ? ` stderr: ${stderr.trim()}` : ''}`));
+        if (signal?.aborted) {
+          finish(speechAbortReason(signal, `${this.providerId} cli synthesis aborted.`));
           return;
         }
-        resolve();
+        if (code !== 0) {
+          finish(new Error(`${this.providerId} cli adapter exited with ${String(code)}.${stderr ? ` stderr: ${stderr.trim()}` : ''}`));
+          return;
+        }
+        finish();
       });
     });
   }

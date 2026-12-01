@@ -6,6 +6,7 @@ export type {
 
 export {
   UniversalCitationFormatterService,
+  type SearchCitationCandidate,
 } from './application/UniversalCitationFormatterService.js';
 
 export {

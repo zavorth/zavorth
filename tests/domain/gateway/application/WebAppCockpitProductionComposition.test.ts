@@ -6,6 +6,8 @@ import path from 'node:path';
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import { WebSocket } from 'ws';
 import type { SharedSurfaceRuntime } from '../../../../src/domain/execution/orchestrator/SurfaceRuntime.js';
+import type { MeetingAdapterBinding, MeetingPluginOsHost } from '../../../../src/domain/meeting/MeetingRuntimeContract.js';
+import { createPluginOsWireAdapterStores } from '../../../../src/domain/ecosystem/application/PluginOsWireAdapterStores.js';
 import { ZavorthControlAuthService } from '../../../../src/domain/security/application/ZavorthControlAuthService.js';
 import { WebAppService } from '../../../../src/domain/surface/application/WebAppService.js';
 
@@ -113,6 +115,7 @@ async function startWebAppHost(options: {
   readonly dir: string;
   readonly dbPath?: string;
   readonly webUserId?: string | null;
+  readonly pluginOs?: MeetingPluginOsHost | null;
 }): Promise<StartedWebAppHost> {
   process.env.ZAVORTH_WEB_AUTH_TOKEN = CONTROL_TOKEN;
   process.env.ZAVORTH_CONTROL_JWT_SECRET = JWT_SECRET;
@@ -123,7 +126,7 @@ async function startWebAppHost(options: {
 
   const auth = new ZavorthControlAuthService();
   const controlToken = (auth as unknown as { token: string }).token;
-  const webApp = new WebAppService(auth);
+  const webApp = new WebAppService(auth, { pluginOs: options.pluginOs || null });
   webApp.attachRuntime(createRuntimeFixture(options.webUserId ?? 'owner-user-1'));
 
   const server = http.createServer((req, res) => {
@@ -422,7 +425,7 @@ describe('WebAppService canonical Cockpit production composition', () => {
     ).rejects.toThrow('HTTP 401');
   });
 
-  it('2.3 runs real Playwright Chromium meeting lifecycle and preserves SSRF protections', async () => {
+  it('2.3 composes canonical meeting runtimes, fails closed without adapter artifacts, and preserves SSRF protections', async () => {
     const dir = createTempDir();
     const host = await startWebAppHost({ dir });
     const adminWs = await RpcWsClient.connect(
@@ -430,7 +433,6 @@ describe('WebAppService canonical Cockpit production composition', () => {
       { Authorization: `Bearer ${host.controlToken}` },
     );
 
-    // SSRF target still blocked
     const ssrfJoin = await adminWs.rpc('meeting.join', {
       meetingUrl: 'http://127.0.0.1:9999/private-meeting',
       mode: 'assist',
@@ -438,40 +440,150 @@ describe('WebAppService canonical Cockpit production composition', () => {
     expect(ssrfJoin.ok).toBe(false);
     expect(ssrfJoin.error?.code).toBe('ssrf_blocked');
 
-    // Real headless Chromium launch against controlled boundary
-    const joinRes = await adminWs.rpc('meeting.join', {
-      meetingUrl: 'https://meeting-controlled.zavorth.invalid/room/alpha-1',
-      title: 'Alpha Sync',
-      mode: 'assist',
-    });
-    expect(joinRes.ok).toBe(true);
-    const meetingSession = joinRes.result?.session as { sessionId: string; status: string; transport: string };
-    expect(meetingSession.status).toBe('active');
-    expect(meetingSession.transport).toBe('chrome');
-
     const statusRes = await adminWs.rpc('meeting.status', {});
     expect(statusRes.ok).toBe(true);
-    expect(statusRes.result?.runtimeReady).toBe(true);
+    expect(statusRes.result?.runtimeReady).toBe(false);
     expect(statusRes.result?.transportKind).toBe('chrome');
-    expect(statusRes.result?.activeCount).toBe(1);
-    expect((statusRes.result?.activeSession as { sessionId: string } | null)?.sessionId).toBe(meetingSession.sessionId);
+    expect(statusRes.result?.activeCount).toBe(0);
+    expect(statusRes.result?.activeSession).toBeNull();
 
-    const transcriptRes = await adminWs.rpc('meeting.transcript', {
-      sessionId: meetingSession.sessionId,
+    const unavailableJoin = await adminWs.rpc('meeting.join', {
+      meetingUrl: 'https://meet.google.com/abc-defg-hij',
+      title: 'Canonical runtime availability probe',
+      mode: 'agent',
     });
-    expect(transcriptRes.ok).toBe(true);
-    const lines = (transcriptRes.result?.lines ?? []) as Array<{ text: string }>;
-    expect(lines.some((line) => line.text.includes('Welcome to controlled meeting verification'))).toBe(true);
+    expect(unavailableJoin.ok).toBe(false);
+    expect(unavailableJoin.error?.code).toBe('meeting_runtime_unavailable');
 
-    const leaveRes = await adminWs.rpc('meeting.leave', {
-      sessionId: meetingSession.sessionId,
+    const sessions = await adminWs.rpc('meeting.sessions.list', {});
+    expect(sessions.ok).toBe(true);
+    expect(sessions.result?.sessions).toEqual([]);
+  });
+
+  it('2.3b routes Meeting RPCs through an explicit Plugin OS adapter and persists final transcripts', async () => {
+    const dir = createTempDir();
+    const actions: Array<Record<string, unknown>> = [];
+    let canonicalState: 'active' | 'ended' = 'active';
+    const canonicalSession = () => ({
+      id: 'canonical-production-fixture',
+      state: canonicalState,
+      notes: ['Explicit Plugin OS production-composition fixture.'],
+      browserLeft: canonicalState === 'ended',
+      chrome: {
+        browserTab: { targetId: 'plugin-os-production-target' },
+        health: {
+          inCall: canonicalState === 'active',
+          meetingEnded: false,
+          recentTranscript: [
+            { at: '2026-11-28T12:00:00.000Z', speaker: 'Host', text: 'Initial canonical caption' },
+          ],
+        },
+      },
     });
-    expect(leaveRes.ok).toBe(true);
+    const binding: MeetingAdapterBinding = {
+      kind: 'meeting',
+      id: 'google-meet',
+      pluginId: 'google-meet',
+      capabilityId: 'meeting.google-meet.runtime',
+      metadata: { hosts: ['meet.google.com'] },
+      handler: async (input) => {
+        actions.push({ ...input });
+        switch (input.action) {
+          case 'join':
+            canonicalState = 'active';
+            return { session: canonicalSession() };
+          case 'status':
+            return { found: true, session: canonicalSession() };
+          case 'transcript':
+            return {
+              found: true,
+              droppedLines: 0,
+              epoch: 'production-fixture-epoch',
+              lines: [
+                { at: '2026-11-28T12:00:00.000Z', speaker: 'Host', text: 'Initial canonical caption' },
+                ...(canonicalState === 'ended'
+                  ? [{ at: '2026-11-28T12:00:01.000Z', speaker: 'Host', text: 'Final canonical caption' }]
+                  : []),
+              ],
+            };
+          case 'leave':
+            canonicalState = 'ended';
+            return { found: true, session: canonicalSession(), browserLeft: true };
+          case 'setup':
+            return {
+              providerId: 'google-meet',
+              providerLabel: 'Google Meet',
+              installed: true,
+              installationReady: true,
+              userReady: false,
+              checks: [{ id: 'login', state: 'configuration_required', message: 'Sign in required.' }],
+              modes: [],
+              ...(input.setupAction === 'test' ? { tested: true } : {}),
+            };
+          default:
+            throw new Error('Unsupported production fixture action.');
+        }
+      },
+    };
+    const wireAdapters = createPluginOsWireAdapterStores();
+    wireAdapters.meetingAdapters.register(binding);
+    const host = await startWebAppHost({
+      dir,
+      pluginOs: { ready: Promise.resolve(null), wireAdapters },
+    });
+    const adminWs = await RpcWsClient.connect(
+      `ws://127.0.0.1:${host.port}/api/domain/surface/web/gateway/ws?replay=none`,
+      { Authorization: `Bearer ${host.controlToken}` },
+    );
 
-    const afterLeave = await adminWs.rpc('meeting.status', {});
-    expect(afterLeave.ok).toBe(true);
-    expect(afterLeave.result?.activeCount).toBe(0);
-    expect(afterLeave.result?.activeSession).toBeNull();
+    const joined = await adminWs.rpc('meeting.join', {
+      meetingUrl: 'https://meet.google.com/abc-defg-hij',
+      title: 'Plugin OS production composition',
+      mode: 'transcribe',
+    });
+    expect(joined.ok).toBe(true);
+    const desktopSession = joined.result?.session as { sessionId: string; transcriptCount: number };
+    expect(desktopSession.sessionId).toMatch(/^meet-/);
+    expect(actions[0]).toMatchObject({
+      action: 'join',
+      url: 'https://meet.google.com/abc-defg-hij',
+      mode: 'transcribe',
+      agentId: 'main',
+    });
+
+    const activeTranscript = await adminWs.rpc('meeting.transcript', {
+      sessionId: desktopSession.sessionId,
+      sinceIndex: 0,
+    });
+    expect(activeTranscript.ok).toBe(true);
+    expect(activeTranscript.result?.lines).toEqual([
+      expect.objectContaining({ text: 'Initial canonical caption' }),
+    ]);
+
+    const left = await adminWs.rpc('meeting.leave', { sessionId: desktopSession.sessionId });
+    expect(left.ok).toBe(true);
+    expect((left.result?.session as { status: string; transcriptCount: number }).status).toBe('ended');
+    expect((left.result?.session as { transcriptCount: number }).transcriptCount).toBe(2);
+    expect(actions.map((action) => action.action)).toEqual(['join', 'transcript', 'transcript', 'leave', 'transcript']);
+
+    const finalTranscript = await adminWs.rpc('meeting.transcript', {
+      sessionId: desktopSession.sessionId,
+      sinceIndex: 0,
+    });
+    expect(finalTranscript.ok).toBe(true);
+    expect(finalTranscript.result?.lines).toEqual([
+      expect.objectContaining({ text: 'Initial canonical caption' }),
+      expect.objectContaining({ text: 'Final canonical caption' }),
+    ]);
+
+    const setup = await adminWs.rpc('meeting.setup', {
+      providerId: 'google-meet',
+      action: 'test',
+      mode: 'assist',
+    });
+    expect(setup.ok).toBe(true);
+    expect(setup.result).toMatchObject({ providerId: 'google-meet', tested: true, userReady: false });
+    expect(actions.at(-1)).toMatchObject({ action: 'setup', setupAction: 'test', mode: 'agent' });
   });
 
   it('2.4 enforces ZAVORTH_NO_RESPAWN policy and executes verified isolated update staging under ZAVORTH_HOME', async () => {

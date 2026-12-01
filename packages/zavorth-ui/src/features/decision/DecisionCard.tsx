@@ -46,6 +46,29 @@ export interface DecisionCardAnsweredSummary {
   readonly writeInText?: string;
 }
 
+/**
+ * A question set is "custom" whenever the operator has to answer it before
+ * the request can be decided: more than one question, free-text write-in,
+ * multi-select, or any option set other than the canonical `approve`/`reject`
+ * pair used by legacy binary approvals.
+ *
+ * Legacy binary approvals render the plain Approve/Reject footer and must be
+ * decided through the binary approval facade, while custom question sets are
+ * answered (or denied) through the decision answer API. Hosts use this helper
+ * to keep both wirings aligned with the footer the card actually renders.
+ */
+export function hasCustomDecisionQuestions(
+  questions: readonly DecisionCardQuestion[] | undefined,
+): boolean {
+  if (!questions || questions.length === 0) return false;
+  if (questions.length > 1) return true;
+  const first = questions[0]!;
+  if (first.allowWriteIn || first.isMultiSelect) return true;
+  if (first.options.length !== 2) return true;
+  const ids = new Set(first.options.map((opt) => opt.id));
+  return !(ids.has('approve') && ids.has('reject'));
+}
+
 export interface DecisionCardProps {
   readonly id: string;
   readonly title: string;
@@ -190,15 +213,7 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
     previousStatusRef.current = status;
   }, [status]);
 
-  const hasCustomQuestions = useMemo(() => {
-    if (!questions || questions.length === 0) return false;
-    if (questions.length > 1) return true;
-    const first = questions[0]!;
-    if (first.allowWriteIn || first.isMultiSelect) return true;
-    if (first.options.length !== 2) return true;
-    const ids = new Set(first.options.map((opt) => opt.id));
-    return !(ids.has('approve') && ids.has('reject'));
-  }, [questions]);
+  const hasCustomQuestions = useMemo(() => hasCustomDecisionQuestions(questions), [questions]);
 
   const canSubmitCustomAnswers = useMemo(() => {
     if (!questions || questions.length === 0) return false;

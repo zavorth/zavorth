@@ -86,6 +86,7 @@ import { SupervisedRuntimeAdapterRegistryService } from '../../../execution/appl
 import { ZavorthEnsembleService } from '../../../../domain/execution/agents/ZavorthEnsembleService.js';
 import { SwarmScalePlaneRuntimeService } from '../../../execution/application/SwarmScalePlaneRuntimeService.js';
 import type { SharedSurfaceRuntime } from '../../../../domain/execution/orchestrator/SurfaceRuntime.js';
+import type { MeetingPluginOsHost } from '../../../meeting/MeetingRuntimeContract.js';
 import { SystemOverlordControlService } from '../../../execution/application/SystemSupervisorControlService.js';
 import { TaskResourcePlannerService } from '../../../execution/application/services/TaskResourcePlannerService.js';
 import { TrustDecisionService } from '../../../../domain/security/application/services/TrustDecisionService.js';
@@ -160,6 +161,7 @@ type WebAppServiceCompositionOptions = {
   isComputerUseEnabled: () => boolean;
   agentGateway?: ZavorthAgentGateway | null;
   toolRuntime?: UniversalAgentToolRuntime | null;
+  pluginOs?: MeetingPluginOsHost | null;
   skillCatalogApi?: SkillCatalogApiService | null;
   skillMcpSidecar?: SkillMcpSidecarService | null;
   skillLibraryPresentation?: SkillLibraryPresentationService | null;
@@ -740,6 +742,7 @@ export function createWebAppServiceComposition(
     gatewayControl: runtimeRoutes.getGatewayControl(),
     gatewayRuntime,
     agentGateway,
+    pluginOs: options.pluginOs,
     webSecurity,
     accessReadiness,
     accessManifest,

@@ -1,5 +1,9 @@
 import { ZavorthPluginMarketplaceService } from '../domain/ecosystem/plugins/ZavorthPluginMarketplaceService.js';
-import { DocumentIntelligenceService } from '../domain/ecosystem/DocumentIntelligenceService.js';
+import {
+  DocumentIntelligenceService,
+  type DocumentIntelligenceLlmClient,
+} from '../domain/ecosystem/DocumentIntelligenceService.js';
+import { getRuntimeCompositionRoot } from '../domain/execution/infrastructure/agent/RuntimeCompositionRoot.js';
 import { CodeIntelligenceService } from '../domain/ecosystem/CodeIntelligenceService.js';
 import { DataPipelineService } from '../domain/workspace/DataPipelineService.js';
 import { NotificationCenterService } from '../domain/surface/NotificationCenterService.js';
@@ -10,7 +14,13 @@ export function createZavorthPluginMarketplaceService(): ZavorthPluginMarketplac
 }
 
 export function createDocumentIntelligenceService(): DocumentIntelligenceService {
-  return new DocumentIntelligenceService();
+  let llmRuntime: DocumentIntelligenceLlmClient | null = null;
+  try {
+    llmRuntime = getRuntimeCompositionRoot('tool').getLlmRuntimeService();
+  } catch {
+    llmRuntime = null;
+  }
+  return new DocumentIntelligenceService({ llmRuntime });
 }
 
 export function createCodeIntelligenceService(): CodeIntelligenceService {

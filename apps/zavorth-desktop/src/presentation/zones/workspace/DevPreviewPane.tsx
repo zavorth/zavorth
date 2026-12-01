@@ -1,483 +1,1126 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useStore } from '@nanostores/react';
 import {
   IconWorld,
-  IconTerminal2,
   IconCode,
   IconLayoutSidebar,
+  IconRefresh,
   IconExternalLink,
   IconArrowsMaximize,
   IconX,
-  IconLayoutColumns,
-  IconFileDiff,
-  IconDeviceDesktop,
   IconFolder,
   IconGitBranch,
   IconPuzzle,
-  IconUsers,
+  IconServer,
+  IconTerminal,
+  IconLayoutRows,
+  IconChevronDown,
+  IconChevronLeft,
+  IconChevronRight,
+  IconActivity,
+  IconTrash,
+  IconFileText,
+  IconBook,
+  IconMessagePlus,
+  IconDeviceDesktop,
 } from '@tabler/icons-react';
 import { FilesPane } from './FilesPane';
 import { ChangesPane } from './ChangesPane';
-import { useTranslator, type MessageKey } from '@zavorth/ui';
-import { desktopBridge } from '@/core/bridge/DesktopBridge';
-import {
-  chatSessionIdStore,
-  gatewaySessionsStore,
-  sessionUsageTelemetryStore,
-} from '@/core/gateway/GatewayStores';
-import { statusStackGroupsStore } from '@/core/shell/LayoutBus';
-import {
-  readScopedSetting,
-} from '@/core/settings/ScopedSettingsStore';
-import {
-  loadSystemInfo,
-  systemInfoStatusStore,
-  systemInfoStore,
-} from '@/core/settings/SettingsBus';
-import {
-  isLoadingDiffStore,
-  loadWorkspaceDiff,
-  workspaceDiffErrorStore,
-  workspaceDiffStore,
-  workspaceDiffUnavailableStore,
-} from '@/core/workspace/WorkspaceFilesBus';
-import {
-  IPC_CHANNELS,
-  type OpenExternalResult,
-} from '../../../../electron/bridge/IpcContracts.js';
+import { WatchesPane } from './WatchesPane';
+import { BrowserReaderView } from './BrowserReaderView';
+import { BrowserWatchSurface } from './BrowserWatchSurface';
+import { SourcesRightPane } from './SourcesRightPane';
+import { $watchesList } from '@/core/watches/watchesStore';
+import { useTranslator } from '@zavorth/ui';
 import { TerminalPane } from './TerminalPane';
-import { MarginaliaPane } from './MarginaliaPane';
-import { $activeRailWidgetId, onOpenWidgetInRail } from '@/core/prism/widgetsStore';
+import { $activeRailWidgetId, $desktopWidgets } from '@/core/prism/widgetsStore';
 import { DesktopPrismWidgetHost } from './prism/DesktopPrismWidgetHost';
+import { NativePrismWidget, isNativePrismTemplate } from './prism/NativePrismWidget';
 import { ZavorthStudioPane } from '../studio/ZavorthStudioPane';
 import { openFileInStudio } from '@/core/studio/StudioStore';
+import { SessionDetailsCard } from './SessionDetailsCard';
+import { desktopBridge } from '@/core/bridge/DesktopBridge';
+import {
+  $browserTargetUrl,
+  $browserNavigationNonce,
+  injectComposerAttachment,
+  openUrlExternally,
+  useFaviconUrl,
+} from '@/core/workspace/surfaceNavigationStore';
+import { activeWorkspaceStore } from '@/core/session/SessionBus';
+import { buildSmartPasteAttachment } from '@/core/composer/smartPasteAttachment';
+import {
+  buildAmbientFingerprint,
+  registerAmbientSurfaceProvider,
+  updateAmbientSurfaceIndicator,
+} from '@/core/workspace/ambientPanelContext';
+import type {
+  BrowserReaderResult,
+  DevServerCandidate,
+} from '../../../../electron/bridge/IpcContracts';
 
-export type RightRailTab = 'feed' | 'files' | 'changes' | 'terminal' | 'marginalia' | 'studio' | 'session' | 'widget';
+export type RightRailTab =
+  | 'feed'
+  | 'browser'
+  | 'sources'
+  | 'files'
+  | 'changes'
+  | 'terminal'
+  | 'studio'
+  | 'session'
+  | 'watches'
+  | 'widget';
 
 export interface DevPreviewPaneProps {
   readonly activeTab?: RightRailTab;
+  readonly stackedTab?: RightRailTab | null;
   readonly onTabChange?: (tab: RightRailTab) => void;
+  readonly onStackedTabChange?: (tab: RightRailTab | null) => void;
   readonly onClose?: () => void;
   readonly onToggleSplit?: () => void;
   readonly onToggleExpand?: () => void;
   readonly isMaximized?: boolean;
+  readonly isDraggingParent?: boolean;
+  readonly isStacked?: boolean;
+  readonly isSecondaryPane?: boolean;
 }
 
-function isPrivateUrlHost(hostname: string): boolean {
-  const lower = hostname.trim().toLowerCase().replace(/^\[|\]$/g, '');
-  if (!lower) return false;
-  if (lower === 'localhost' || lower === '::1' || lower.endsWith('.local') || lower.endsWith('.localhost')) {
-    return true;
-  }
-  const parts = lower.split('.').map((p) => Number(p));
-  if (parts.length === 4 && parts.every((n) => Number.isInteger(n) && n >= 0 && n <= 255)) {
-    const [a, b] = parts;
-    if (a === 10 || a === 127 || a === 0) return true;
-    if (a === 169 && b === 254) return true;
-    if (a === 192 && b === 168) return true;
-    if (a === 172 && b >= 16 && b <= 31) return true;
-  }
-  return false;
+function normalizeTab(
+  tab: RightRailTab,
+):
+  | 'browser'
+  | 'sources'
+  | 'files'
+  | 'changes'
+  | 'terminal'
+  | 'studio'
+  | 'session'
+  | 'watches'
+  | 'widget' {
+  if (tab === 'feed') return 'browser';
+  return tab;
 }
 
-function validatedExternalUrl(value: string): string | null {
+function isLocalAddress(targetUrl: string): boolean {
   try {
-    const url = new URL(value.trim());
-    if ((url.protocol !== 'https:' && url.protocol !== 'http:') || url.username || url.password) {
-      return null;
-    }
-    const allowPrivate = readScopedSetting('browser.allow_private_urls', true, { scope: 'global' });
-    if (!allowPrivate && isPrivateUrlHost(url.hostname)) {
-      return null;
-    }
-    return url.toString();
+    const parsed = new URL(targetUrl);
+    return (
+      parsed.hostname === 'localhost' ||
+      parsed.hostname === '127.0.0.1' ||
+      parsed.hostname === '0.0.0.0' ||
+      parsed.hostname === '::1'
+    );
   } catch {
-    return null;
+    return (
+      targetUrl.includes('localhost') ||
+      targetUrl.includes('127.0.0.1') ||
+      targetUrl.includes('0.0.0.0')
+    );
   }
 }
+
+type BrowserConsoleLevel = 'info' | 'warn' | 'error';
+
+interface BrowserConsoleEntry {
+  readonly id: string;
+  readonly level: BrowserConsoleLevel;
+  readonly message: string;
+  readonly source?: string;
+  readonly line?: number;
+}
+
+interface WebviewConsoleMessageEvent extends Event {
+  readonly level: number;
+  readonly message: string;
+  readonly line: number;
+  readonly sourceId: string;
+}
+
+interface WebviewDidFailLoadEvent extends Event {
+  readonly errorCode: number;
+  readonly errorDescription: string;
+  readonly validatedURL: string;
+  readonly isMainFrame?: boolean;
+}
+
+interface WebviewDidNavigateEvent extends Event {
+  readonly url: string;
+}
+
+interface ElectronWebviewElement extends HTMLElement {
+  src: string;
+  reload?: () => void;
+  canGoBack?: () => boolean;
+  canGoForward?: () => boolean;
+  goBack?: () => void;
+  goForward?: () => void;
+  getURL?: () => string;
+  getTitle?: () => string;
+  executeJavaScript?: <T = unknown>(code: string, userGesture?: boolean) => Promise<T>;
+}
+
+const MAX_BROWSER_CONSOLE_LOGS = 200;
+
+function mapWebviewConsoleLevel(level: number): BrowserConsoleLevel {
+  if (level >= 3) return 'error';
+  if (level === 2) return 'warn';
+  return 'info';
+}
+
+function formatConsoleSource(sourceId: string | undefined): string | undefined {
+  if (!sourceId) return undefined;
+  try {
+    const parsed = new URL(sourceId);
+    const segment = parsed.pathname.split('/').filter(Boolean).pop();
+    return segment || parsed.pathname || sourceId;
+  } catch {
+    return sourceId.split('/').pop() || sourceId;
+  }
+}
+
+interface BrowserViewProps {
+  readonly isActive: boolean;
+  readonly isDraggingShield: boolean;
+}
+
+const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShield }) => {
+  const t = useTranslator();
+  const requestedTargetUrl = useStore($browserTargetUrl);
+  const requestedNavigationNonce = useStore($browserNavigationNonce);
+  const [url, setUrl] = useState(() => requestedTargetUrl ?? 'http://localhost:5173');
+  const [activeUrl, setActiveUrl] = useState(() => requestedTargetUrl ?? 'http://localhost:5173');
+  const [reloadNonce, setReloadNonce] = useState(0);
+  const [detectedServers, setDetectedServers] = useState<readonly DevServerCandidate[]>([]);
+  const [isScanningServers, setIsScanningServers] = useState(false);
+  const [consoleLogs, setConsoleLogs] = useState<readonly BrowserConsoleEntry[]>([]);
+  const [isConsoleOpen, setIsConsoleOpen] = useState(false);
+  const [browserMode, setBrowserMode] = useState<'auto' | 'reader' | 'live' | 'watch'>('auto');
+  const [readerData, setReaderData] = useState<BrowserReaderResult | null>(null);
+  const [isLoadingReader, setIsLoadingReader] = useState(false);
+  const [webviewLoadFailed, setWebviewLoadFailed] = useState(false);
+  const [historyState, setHistoryState] = useState<{
+    readonly entries: readonly string[];
+    readonly index: number;
+  }>(() => ({
+    entries: [requestedTargetUrl ?? 'http://localhost:5173'],
+    index: 0,
+  }));
+  const [webviewCanGoBack, setWebviewCanGoBack] = useState(false);
+  const [webviewCanGoForward, setWebviewCanGoForward] = useState(false);
+  const [isAskingPage, setIsAskingPage] = useState(false);
+  const activeFaviconUrl = useFaviconUrl(activeUrl);
+  const webviewRef = useRef<ElectronWebviewElement | null>(null);
+  const logSeqRef = useRef(0);
+
+  const pushHistory = useCallback((nextUrl: string) => {
+    setHistoryState((prev) => {
+      const clampedIndex = Math.min(prev.index, prev.entries.length - 1);
+      if (prev.entries[clampedIndex] === nextUrl) return prev;
+      const nextEntries = [...prev.entries.slice(0, clampedIndex + 1), nextUrl];
+      return {
+        entries: nextEntries,
+        index: nextEntries.length - 1,
+      };
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!requestedTargetUrl) return;
+    setUrl(requestedTargetUrl);
+    setActiveUrl(requestedTargetUrl);
+    pushHistory(requestedTargetUrl);
+    setBrowserMode('auto');
+    setWebviewLoadFailed(false);
+    setReloadNonce((prev) => prev + 1);
+  }, [requestedTargetUrl, requestedNavigationNonce, pushHistory]);
+
+  const appendConsoleLog = useCallback(
+    (entry: Omit<BrowserConsoleEntry, 'id'>) => {
+      logSeqRef.current += 1;
+      const nextEntry: BrowserConsoleEntry = {
+        ...entry,
+        id: `log-${logSeqRef.current}`,
+      };
+      setConsoleLogs((prev) => [...prev.slice(-(MAX_BROWSER_CONSOLE_LOGS - 1)), nextEntry]);
+    },
+    [],
+  );
+
+  const scanDevServers = useCallback(async () => {
+    setIsScanningServers(true);
+    try {
+      const servers = await desktopBridge.devServerList({
+        ports: [3000, 4321, 5173, 5174, 8000, 8080],
+      });
+      setDetectedServers(servers);
+      if (servers.length > 0 && !$browserTargetUrl.get()) {
+        const firstActive = servers.find((s) => s.status === 'active') ?? servers[0];
+        if (firstActive) {
+          setUrl(firstActive.url);
+          setActiveUrl(firstActive.url);
+        }
+      }
+    } catch {
+      setDetectedServers([]);
+    } finally {
+      setIsScanningServers(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isActive) {
+      void scanDevServers();
+    }
+  }, [isActive, scanDevServers]);
+
+  useEffect(() => {
+    if (!isActive || !desktopBridge.isElectron) return;
+    const webview = webviewRef.current;
+    if (!webview) return;
+
+    const handleConsoleMessage: EventListener = (rawEvent) => {
+      const event = rawEvent as WebviewConsoleMessageEvent;
+      if (typeof event.message !== 'string') return;
+      appendConsoleLog({
+        level: mapWebviewConsoleLevel(typeof event.level === 'number' ? event.level : 1),
+        message: event.message,
+        source: event.sourceId || undefined,
+        line: typeof event.line === 'number' && event.line > 0 ? event.line : undefined,
+      });
+    };
+
+    const handleDidFailLoad: EventListener = (rawEvent) => {
+      const event = rawEvent as WebviewDidFailLoadEvent;
+      // Ignore ERR_ABORTED (-3) triggered by normal navigation cancellation/redirects.
+      if (event.errorCode === -3) return;
+      const targetUrl = event.validatedURL || activeUrl;
+      const desc = event.errorDescription || 'Failed to load URL';
+      if (event.isMainFrame !== false) {
+        setWebviewLoadFailed(true);
+      }
+      appendConsoleLog({
+        level: 'error',
+        message: `Load failed (${event.errorCode}): ${desc}`,
+        source: targetUrl,
+      });
+    };
+
+    const handleDidStartLoading: EventListener = () => {
+      setWebviewLoadFailed(false);
+    };
+
+    const syncWebviewNavigation = (navigatedUrl?: string) => {
+      if (navigatedUrl && navigatedUrl.trim()) {
+        setUrl(navigatedUrl);
+        setActiveUrl(navigatedUrl);
+      }
+      try {
+        setWebviewCanGoBack(Boolean(webview.canGoBack?.()));
+        setWebviewCanGoForward(Boolean(webview.canGoForward?.()));
+      } catch {
+        setWebviewCanGoBack(false);
+        setWebviewCanGoForward(false);
+      }
+    };
+
+    const handleDidNavigate: EventListener = (rawEvent) => {
+      const event = rawEvent as WebviewDidNavigateEvent;
+      syncWebviewNavigation(event.url);
+    };
+
+    webview.addEventListener('console-message', handleConsoleMessage);
+    webview.addEventListener('did-fail-load', handleDidFailLoad);
+    webview.addEventListener('did-start-loading', handleDidStartLoading);
+    webview.addEventListener('did-navigate', handleDidNavigate);
+    webview.addEventListener('did-navigate-in-page', handleDidNavigate);
+    return () => {
+      webview.removeEventListener('console-message', handleConsoleMessage);
+      webview.removeEventListener('did-fail-load', handleDidFailLoad);
+      webview.removeEventListener('did-start-loading', handleDidStartLoading);
+      webview.removeEventListener('did-navigate', handleDidNavigate);
+      webview.removeEventListener('did-navigate-in-page', handleDidNavigate);
+    };
+  }, [isActive, activeUrl, appendConsoleLog]);
+
+  const isLocal = isLocalAddress(activeUrl);
+
+  useEffect(() => {
+    if (!isActive || isLocal) {
+      setReaderData(null);
+      setIsLoadingReader(false);
+      return;
+    }
+    let cancelled = false;
+    setIsLoadingReader(true);
+    void desktopBridge
+      .fetchBrowserReader(activeUrl)
+      .then((result) => {
+        if (!cancelled) {
+          setReaderData(result);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setReaderData(null);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsLoadingReader(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isActive, isLocal, activeUrl, reloadNonce]);
+  const errorCount = consoleLogs.filter((entry) => entry.level === 'error').length;
+  const warnCount = consoleLogs.filter((entry) => entry.level === 'warn').length;
+  const issueCount = errorCount + warnCount;
+
+  const handleNavigate = (e: React.FormEvent) => {
+    e.preventDefault();
+    let target = url.trim();
+    if (!target) return;
+    if (!/^https?:\/\//i.test(target)) {
+      target = `http://${target}`;
+    }
+    setUrl(target);
+    setActiveUrl(target);
+    pushHistory(target);
+    setBrowserMode('auto');
+    setWebviewLoadFailed(false);
+    appendConsoleLog({
+      level: 'info',
+      message: `Navigated to ${target}`,
+      source: target,
+    });
+  };
+
+  const navigateReaderLink = (nextUrl: string) => {
+    setUrl(nextUrl);
+    setActiveUrl(nextUrl);
+    pushHistory(nextUrl);
+    setBrowserMode('auto');
+    setWebviewLoadFailed(false);
+  };
+
+  const shouldRenderReader =
+    !isLocal &&
+    (browserMode === 'reader' ||
+      (browserMode === 'auto' &&
+        (desktopBridge.isElectron
+          ? webviewLoadFailed
+          : Boolean(readerData && (readerData.frameBlocked || !readerData.ok)))));
+
+  const isLiveElectronWebview = desktopBridge.isElectron && !shouldRenderReader;
+
+  useEffect(() => {
+    if (!isActive || !activeUrl.trim()) return;
+    const displayTitle = readerData?.title?.trim() || (() => {
+      try {
+        return new URL(activeUrl).hostname.replace(/^www\./, '');
+      } catch {
+        return activeUrl;
+      }
+    })();
+    updateAmbientSurfaceIndicator({
+      surfaceKind: 'browser',
+      title: displayTitle,
+      uri: activeUrl,
+    });
+    return registerAmbientSurfaceProvider('browser', async () => {
+      let title = readerData?.title?.trim() || displayTitle;
+      let uri = activeUrl;
+      let fullText = readerData?.paragraphs?.join('\n\n') || readerData?.description || '';
+      let excerpt = fullText.slice(0, 1200);
+
+      if (isLiveElectronWebview && webviewRef.current?.executeJavaScript) {
+        try {
+          const snap = await webviewRef.current.executeJavaScript<{
+            title?: string;
+            url?: string;
+            text?: string;
+          }>(`(() => ({
+            title: document.title || '',
+            url: location.href || '',
+            text: (document.body?.innerText || '').replace(/\\s+/g, ' ').trim().slice(0, 60000)
+          }))()`);
+          if (snap?.title) title = snap.title.trim();
+          if (snap?.url) uri = snap.url.trim();
+          if (snap?.text) {
+            fullText = snap.text.trim();
+            excerpt = fullText.slice(0, 1200);
+          }
+        } catch {
+          // Keep readerData fallback when webview DOM is unavailable.
+        }
+      }
+
+      return {
+        surfaceKind: 'browser',
+        title,
+        uri,
+        excerpt,
+        fullText,
+        fingerprint: buildAmbientFingerprint({
+          surfaceKind: 'browser',
+          title,
+          uri,
+          excerpt,
+        }),
+      };
+    });
+  }, [isActive, activeUrl, readerData, isLiveElectronWebview]);
+  const canGoBack = isLiveElectronWebview
+    ? webviewCanGoBack || historyState.index > 0
+    : historyState.index > 0;
+  const canGoForward = isLiveElectronWebview
+    ? webviewCanGoForward || historyState.index < historyState.entries.length - 1
+    : historyState.index < historyState.entries.length - 1;
+
+  const handleGoBack = () => {
+    if (isLiveElectronWebview && webviewCanGoBack && webviewRef.current?.goBack) {
+      webviewRef.current.goBack();
+      return;
+    }
+    if (historyState.index <= 0) return;
+    const nextIndex = historyState.index - 1;
+    const prevUrl = historyState.entries[nextIndex];
+    if (!prevUrl) return;
+    setHistoryState((prev) => ({ ...prev, index: nextIndex }));
+    setUrl(prevUrl);
+    setActiveUrl(prevUrl);
+    setBrowserMode('auto');
+    setWebviewLoadFailed(false);
+  };
+
+  const handleGoForward = () => {
+    if (isLiveElectronWebview && webviewCanGoForward && webviewRef.current?.goForward) {
+      webviewRef.current.goForward();
+      return;
+    }
+    if (historyState.index >= historyState.entries.length - 1) return;
+    const nextIndex = historyState.index + 1;
+    const nextUrl = historyState.entries[nextIndex];
+    if (!nextUrl) return;
+    setHistoryState((prev) => ({ ...prev, index: nextIndex }));
+    setUrl(nextUrl);
+    setActiveUrl(nextUrl);
+    setBrowserMode('auto');
+    setWebviewLoadFailed(false);
+  };
+
+  const handleAskAboutPage = async () => {
+    if (isAskingPage || !activeUrl.trim()) return;
+    setIsAskingPage(true);
+    try {
+      let pageTitle = readerData?.title?.trim() || '';
+      let pageUrl = activeUrl.trim();
+      let excerpt = '';
+
+      if (isLiveElectronWebview && webviewRef.current?.executeJavaScript) {
+        try {
+          const snapshot = await webviewRef.current.executeJavaScript<{
+            title?: string;
+            url?: string;
+            text?: string;
+          }>(`(() => ({
+            title: document.title || '',
+            url: location.href || '',
+            text: (document.body?.innerText || '').replace(/\\s+/g, ' ').trim().slice(0, 900)
+          }))()`);
+          if (snapshot?.title) pageTitle = snapshot.title.trim();
+          if (snapshot?.url) pageUrl = snapshot.url.trim();
+          if (snapshot?.text) excerpt = snapshot.text.trim();
+        } catch {
+          // Fall back to reader extraction below when webview JS is unavailable.
+        }
+      }
+
+      if (!excerpt && readerData?.paragraphs?.length) {
+        excerpt = readerData.paragraphs.slice(0, 3).join(' ').slice(0, 900);
+      }
+
+      if (!excerpt && !isLocal) {
+        try {
+          const fetched = await desktopBridge.fetchBrowserReader(pageUrl);
+          if (fetched.title && !pageTitle) pageTitle = fetched.title.trim();
+          if (fetched.paragraphs?.length) {
+            excerpt = fetched.paragraphs.slice(0, 3).join(' ').slice(0, 900);
+          } else if (fetched.description) {
+            excerpt = fetched.description.trim().slice(0, 450);
+          }
+        } catch {
+          // Inject URL & title even when page body cannot be fetched.
+        }
+      }
+
+      const cleanTitle = pageTitle || (() => {
+        try {
+          return new URL(pageUrl).hostname.replace(/^www\./, '');
+        } catch {
+          return pageUrl;
+        }
+      })();
+      const formattedMarkdown = [
+        `# ${cleanTitle}`,
+        `Source: ${pageUrl}`,
+        '',
+        excerpt || '(No readable text excerpt extracted from page.)',
+      ].join('\n');
+
+      const built = await buildSmartPasteAttachment({
+        text: formattedMarkdown,
+        workspacePath: activeWorkspaceStore.get()?.path,
+        preferredTitle: cleanTitle,
+        sourceUrl: pageUrl,
+      });
+
+      injectComposerAttachment({
+        attachment: built.attachment,
+        rawText: built.rawText,
+        lineCount: built.lineCount,
+      });
+    } finally {
+      setIsAskingPage(false);
+    }
+  };
+
+  const handleReload = () => {
+    if (desktopBridge.isElectron && webviewRef.current?.reload) {
+      webviewRef.current.reload();
+    } else {
+      setReloadNonce((prev) => prev + 1);
+    }
+    appendConsoleLog({
+      level: 'info',
+      message: `Reloaded ${activeUrl}`,
+      source: activeUrl,
+    });
+  };
+
+  if (!isActive) return null;
+
+  return (
+    <div className="flex-1 flex flex-col h-full bg-zv-canvas overflow-hidden relative">
+      <div className="h-9 px-2.5 bg-zv-canvas border-b border-zv-line flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-0.5 shrink-0">
+          <button
+            type="button"
+            data-testid="browser-back-btn"
+            onClick={handleGoBack}
+            disabled={!canGoBack}
+            className="size-6 flex items-center justify-center text-zv-muted hover:text-zv-primary hover:bg-zv-hover rounded-md transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-default disabled:hover:bg-transparent disabled:hover:text-zv-muted"
+            title={t('preview.back')}
+            aria-label={t('preview.back')}
+          >
+            <IconChevronLeft size={14} />
+          </button>
+          <button
+            type="button"
+            data-testid="browser-forward-btn"
+            onClick={handleGoForward}
+            disabled={!canGoForward}
+            className="size-6 flex items-center justify-center text-zv-muted hover:text-zv-primary hover:bg-zv-hover rounded-md transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-default disabled:hover:bg-transparent disabled:hover:text-zv-muted"
+            title={t('preview.forward')}
+            aria-label={t('preview.forward')}
+          >
+            <IconChevronRight size={14} />
+          </button>
+          <button
+            type="button"
+            onClick={handleReload}
+            className="size-6 flex items-center justify-center text-zv-muted hover:text-zv-primary hover:bg-zv-hover rounded-md transition-colors cursor-pointer shrink-0"
+            title={t('action.reload')}
+            aria-label={t('action.reload')}
+          >
+            <IconRefresh size={13} />
+          </button>
+        </div>
+
+        <form onSubmit={handleNavigate} className="flex-1 min-w-0 h-7 bg-zv-sunken/70 border border-zv-line rounded-lg px-2.5 flex items-center gap-2 text-zv-primary">
+          {activeFaviconUrl ? (
+            <img
+              src={activeFaviconUrl}
+              alt=""
+              className="size-3.5 rounded-xs shrink-0 object-contain"
+            />
+          ) : (
+            <IconWorld size={12} className="text-zv-muted shrink-0" />
+          )}
+          <input
+            type="text"
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            placeholder="https://..."
+            data-testid="browser-address-input"
+            className="w-full min-w-0 bg-transparent border-0 outline-none font-mono text-[11.5px] text-zv-secondary placeholder-zv-muted"
+          />
+          <button
+            type="button"
+            data-testid="browser-open-external-btn"
+            onClick={() => {
+              void openUrlExternally(activeUrl);
+            }}
+            className="text-zv-muted hover:text-zv-primary p-0.5 shrink-0 cursor-pointer"
+            title={t('workspace.openInExternalBrowser')}
+            aria-label={t('workspace.openInExternalBrowser')}
+          >
+            <IconExternalLink size={12} />
+          </button>
+        </form>
+
+        <button
+          type="button"
+          data-testid="browser-ask-page-btn"
+          onClick={() => {
+            void handleAskAboutPage();
+          }}
+          disabled={isAskingPage}
+          className="h-6 px-2 flex items-center gap-1 rounded-md border border-zv-line bg-zv-raised/70 text-[11px] font-medium text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer shrink-0 whitespace-nowrap disabled:opacity-50"
+          title={t('preview.askAboutPage')}
+          aria-label={t('preview.askAboutPage')}
+        >
+          <IconMessagePlus size={12.5} className="shrink-0" />
+          <span>{t('preview.askShort')}</span>
+        </button>
+
+        {!isLocal && (
+          <button
+            type="button"
+            data-testid="browser-reader-toggle-btn"
+            onClick={() =>
+              setBrowserMode((prev) =>
+                prev === 'reader' || shouldRenderReader ? 'live' : 'reader',
+              )
+            }
+            className={`size-6 flex items-center justify-center rounded-md border transition-colors cursor-pointer shrink-0 ${
+              shouldRenderReader
+                ? 'bg-zv-raised text-zv-primary border-zv-line'
+                : 'bg-transparent text-zv-muted border-transparent hover:bg-zv-hover hover:text-zv-primary'
+            }`}
+            title={shouldRenderReader ? t('preview.liveView') : t('preview.readerMode')}
+            aria-label={shouldRenderReader ? t('preview.liveView') : t('preview.readerMode')}
+          >
+            <IconFileText size={13} />
+          </button>
+        )}
+
+          <button
+            type="button"
+            data-testid="browser-watch-toggle-btn"
+            onClick={() => setBrowserMode(browserMode === 'watch' ? 'auto' : 'watch')}
+            className={`size-6 flex items-center justify-center rounded-md border transition-colors cursor-pointer shrink-0 ${
+              browserMode === 'watch'
+                ? 'bg-zv-accent-soft text-zv-accent border-zv-line-accent'
+                : 'bg-transparent text-zv-muted border-transparent hover:bg-zv-hover hover:text-zv-primary'
+            }`}
+            title={t('blocoC.browser.watchMode')}
+            aria-label={t('blocoC.browser.watchMode')}
+          >
+            <IconDeviceDesktop size={13} />
+          </button>
+
+        {(isLocal || isConsoleOpen || issueCount > 0) && (
+          <button
+            type="button"
+            data-testid="browser-console-toggle-btn"
+            onClick={() => setIsConsoleOpen(!isConsoleOpen)}
+            className={`relative size-6 flex items-center justify-center rounded-md border transition-colors cursor-pointer shrink-0 ${
+              isConsoleOpen
+                ? 'bg-zv-raised text-zv-primary border-zv-line'
+                : 'bg-transparent text-zv-muted border-transparent hover:bg-zv-hover hover:text-zv-primary'
+            }`}
+            title={t('preview.toggleConsole')}
+            aria-label={t('preview.toggleConsole')}
+          >
+            <IconTerminal size={13} />
+            {issueCount > 0 && (
+              <span
+                data-testid="browser-console-badge"
+                className={`absolute -top-1 -right-1 px-1 rounded-full text-[9px] font-mono leading-tight ${
+                  errorCount > 0
+                    ? 'bg-zv-danger-soft text-zv-danger border border-zv-line-danger'
+                    : 'bg-zv-warning-soft text-zv-warning border border-zv-line-warning'
+                }`}
+              >
+                {issueCount}
+              </span>
+            )}
+          </button>
+        )}
+      </div>
+
+      <div className="flex-1 bg-zv-canvas relative overflow-hidden flex flex-col">
+        {isDraggingShield && (
+          <div
+            data-testid="browser-pointer-drag-shield"
+            className="absolute inset-0 z-50 bg-transparent select-none cursor-default pointer-events-auto"
+          />
+        )}
+
+        {browserMode === 'watch' ? (
+          <BrowserWatchSurface />
+        ) : shouldRenderReader ? (
+          <BrowserReaderView
+            url={activeUrl}
+            readerData={readerData}
+            isLoading={isLoadingReader}
+            canRetryLive={desktopBridge.isElectron || !readerData?.frameBlocked}
+            onNavigateUrl={navigateReaderLink}
+            onSwitchToLive={() => {
+              setWebviewLoadFailed(false);
+              setBrowserMode('live');
+            }}
+          />
+        ) : desktopBridge.isElectron ? (
+          React.createElement('webview', {
+            ref: webviewRef,
+            src: activeUrl,
+            style: { width: '100%', height: '100%', border: 'none' },
+            allowpopups: 'true',
+          })
+        ) : !isLocal && isLoadingReader && browserMode === 'auto' ? (
+          <BrowserReaderView
+            url={activeUrl}
+            readerData={null}
+            isLoading={true}
+            canRetryLive={false}
+            onNavigateUrl={navigateReaderLink}
+            onSwitchToLive={() => setBrowserMode('live')}
+          />
+        ) : (
+          <iframe
+            key={reloadNonce}
+            src={activeUrl}
+            title="Dev Preview"
+            sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+            className="w-full h-full border-none bg-zv-canvas"
+          />
+        )}
+      </div>
+
+      {isConsoleOpen && (
+        <div
+          data-testid="browser-console-drawer"
+          className="h-36 border-t border-zv-line bg-zv-code flex flex-col overflow-hidden text-[11px] font-mono shrink-0"
+        >
+          <div className="h-6 px-2.5 bg-zv-canvas border-b border-zv-line flex items-center justify-between text-zv-muted shrink-0 gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="font-semibold text-zv-primary font-sans text-[10.5px]">
+                {t('preview.console')}
+              </span>
+              {errorCount > 0 && (
+                <span className="text-[10px] text-zv-danger">
+                  {errorCount} err
+                </span>
+              )}
+              {warnCount > 0 && (
+                <span className="text-[10px] text-zv-warning">
+                  {warnCount} warn
+                </span>
+              )}
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="text-[10px] text-zv-muted font-sans truncate max-w-[200px]">
+                {isLocal
+                  ? t('preview.attachedLocal')
+                  : t('preview.localOnlyConsole')}
+              </span>
+              <button
+                type="button"
+                data-testid="browser-console-clear-btn"
+                onClick={() => setConsoleLogs([])}
+                disabled={consoleLogs.length === 0}
+                className="p-0.5 rounded text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-default"
+                title={t('preview.clearConsole')}
+                aria-label={t('preview.clearConsole')}
+              >
+                <IconTrash size={11} />
+              </button>
+            </div>
+          </div>
+          <div className="flex-1 p-1.5 overflow-y-auto space-y-0.5 text-zv-secondary scrollbar-thin select-text">
+            {consoleLogs.length === 0 ? (
+              <div className="text-zv-muted italic p-2">Ready. Listening on {activeUrl}...</div>
+            ) : (
+              consoleLogs.map((entry) => {
+                const shortSource = formatConsoleSource(entry.source);
+                const locationText = shortSource
+                  ? `${shortSource}${entry.line ? `:${entry.line}` : ''}`
+                  : entry.line
+                  ? `:${entry.line}`
+                  : '';
+
+                return (
+                  <div
+                    key={entry.id}
+                    className={`flex items-start justify-between gap-2 px-1.5 py-0.5 rounded ${
+                      entry.level === 'error'
+                        ? 'bg-zv-danger-soft text-zv-danger'
+                        : entry.level === 'warn'
+                        ? 'bg-zv-warning-soft text-zv-warning'
+                        : 'hover:bg-zv-hover/50 text-zv-secondary'
+                    }`}
+                  >
+                    <div className="flex items-start gap-1.5 min-w-0 flex-1">
+                      <span
+                        className={`uppercase text-[9px] font-semibold px-1 py-0.25 rounded shrink-0 mt-0.5 ${
+                          entry.level === 'error'
+                            ? 'bg-zv-danger-solid/20 text-zv-danger'
+                            : entry.level === 'warn'
+                            ? 'bg-zv-warning-solid/20 text-zv-warning'
+                            : 'bg-zv-sunken text-zv-muted'
+                        }`}
+                      >
+                        {entry.level}
+                      </span>
+                      <span className="break-words whitespace-pre-wrap min-w-0 flex-1">
+                        {entry.message}
+                      </span>
+                    </div>
+                    {locationText && (
+                      <span
+                        className="text-[10px] text-zv-muted shrink-0 truncate max-w-[120px]"
+                        title={
+                          entry.source
+                            ? `${entry.source}${entry.line ? `:${entry.line}` : ''}`
+                            : locationText
+                        }
+                      >
+                        {locationText}
+                      </span>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
 
 export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
-  activeTab = 'files',
+  activeTab = 'terminal',
   onTabChange,
   onClose,
   onToggleSplit,
   onToggleExpand,
   isMaximized = false,
+  isDraggingParent = false,
+  isStacked = false,
+  isSecondaryPane = false,
 }) => {
   const t = useTranslator();
-  const [currentTab, setCurrentTab] = useState<RightRailTab>(activeTab);
-  const [url, setUrl] = useState('');
-  const [externalError, setExternalError] = useState<MessageKey | null>(null);
-  const [isOpeningExternal, setIsOpeningExternal] = useState(false);
   const activeRailWidgetId = useStore($activeRailWidgetId);
-  const chatSessionId = useStore(chatSessionIdStore);
-  const gatewaySessions = useStore(gatewaySessionsStore);
-  const systemInfo = useStore(systemInfoStore);
-  const systemInfoStatus = useStore(systemInfoStatusStore);
-  const diff = useStore(workspaceDiffStore);
-  const diffError = useStore(workspaceDiffErrorStore);
-  const diffUnavailable = useStore(workspaceDiffUnavailableStore);
-  const isLoadingDiff = useStore(isLoadingDiffStore);
-  const usage = useStore(sessionUsageTelemetryStore);
-  const statusStackGroups = useStore(statusStackGroupsStore);
-  const sessionWorkspace = gatewaySessions.find((session) => session.id === chatSessionId)?.workspace?.trim() || null;
-  const subagentGroup = statusStackGroups.find((group) => group.kind === 'subagents');
-  const subagents = subagentGroup?.items ?? [];
-  const completedSubagents = subagents.filter((item) => item.status === 'done').length;
-  const hasAuthoritativeDiff = Boolean(sessionWorkspace && diff && !diffError && !diffUnavailable && !isLoadingDiff);
+  const desktopWidgets = useStore($desktopWidgets);
+  const activeRailWidget = activeRailWidgetId ? desktopWidgets[activeRailWidgetId] : undefined;
+  const watches = useStore($watchesList);
+  const [isTabMenuOpen, setIsTabMenuOpen] = useState(false);
+  const tabMenuRef = useRef<HTMLDivElement | null>(null);
 
-  React.useEffect(() => {
-    setCurrentTab(activeTab);
-  }, [activeTab]);
+  useEffect(() => {
+    if (!isTabMenuOpen) return;
+    const handleOutside = (e: MouseEvent) => {
+      if (tabMenuRef.current && !tabMenuRef.current.contains(e.target as Node)) {
+        setIsTabMenuOpen(false);
+      }
+    };
+    window.addEventListener('mousedown', handleOutside);
+    return () => window.removeEventListener('mousedown', handleOutside);
+  }, [isTabMenuOpen]);
 
-  React.useEffect(() => {
-    return onOpenWidgetInRail(() => {
-      setTab('widget');
-    });
-  }, []);
+  const normalizedTab = normalizeTab(activeTab);
+  const showWatchesTab = watches.length > 0 || normalizedTab === 'watches';
 
-  React.useEffect(() => {
-    if (currentTab === 'session' && desktopBridge.isElectron) void loadSystemInfo();
-  }, [currentTab]);
-
-  React.useEffect(() => {
-    if (currentTab === 'session' && sessionWorkspace && desktopBridge.isElectron) {
-      void loadWorkspaceDiff(sessionWorkspace);
+  const getTabLabelAndIcon = () => {
+    switch (normalizedTab) {
+      case 'terminal':
+        return { label: t('common.terminal'), icon: <IconTerminal size={14} stroke={1.4} className="text-zv-secondary" /> };
+      case 'files':
+        return { label: t('common.files'), icon: <IconFolder size={14} stroke={1.4} className="text-zv-secondary" /> };
+      case 'browser':
+        return { label: 'Browser', icon: <IconWorld size={14} stroke={1.4} className="text-zv-secondary" /> };
+      case 'sources':
+        return { label: t('chat.sources.label'), icon: <IconBook size={14} stroke={1.4} className="text-zv-secondary" /> };
+      case 'changes':
+        return { label: 'Changes', icon: <IconGitBranch size={14} stroke={1.4} className="text-zv-secondary" /> };
+      case 'session':
+        return { label: t('common.session'), icon: <IconLayoutSidebar size={14} stroke={1.4} className="text-zv-secondary" /> };
+      case 'studio':
+        return { label: t('common.studio'), icon: <IconCode size={14} stroke={1.4} className="text-zv-secondary" /> };
+      case 'watches':
+        return {
+          label: t('watches.tabLabel'),
+          icon: <IconActivity size={14} stroke={1.4} className="text-zv-secondary" />,
+        };
+      case 'widget':
+        return { label: 'Surface', icon: <IconPuzzle size={14} stroke={1.4} className="text-zv-secondary" /> };
     }
-  }, [currentTab, sessionWorkspace]);
-
-  const setTab = (tab: RightRailTab) => {
-    setCurrentTab(tab);
-    onTabChange?.(tab);
   };
 
-  const handleOpenExternal = async () => {
-    if (!url.trim()) {
-      setExternalError('surface.error.resultUrlRequired');
-      return;
-    }
-    const validatedUrl = validatedExternalUrl(url);
-    if (!validatedUrl) {
-      setExternalError('surface.error.resultUrlInvalid');
-      return;
-    }
+  const { label, icon } = getTabLabelAndIcon();
 
-    setIsOpeningExternal(true);
-    setExternalError(null);
-    try {
-      const result = await desktopBridge.sendIpc<OpenExternalResult>(
-        IPC_CHANNELS.SYSTEM_OPEN_EXTERNAL,
-        { url: validatedUrl },
-      );
-      setExternalError(result?.ok ? null : result?.error === 'invalid_url'
-        ? 'surface.error.resultUrlInvalid'
-        : 'surface.error.resultOpenFailed');
-    } catch (error) {
-      console.error('[DevPreviewPane] Failed to open external URL:', error);
-      setExternalError('surface.error.resultOpenFailed');
-    } finally {
-      setIsOpeningExternal(false);
+  const availableTabs: readonly { readonly id: RightRailTab; readonly label: string; readonly icon: React.ReactNode }[] = [
+    { id: 'terminal', label: t('common.terminal'), icon: <IconTerminal size={13} stroke={1.4} /> },
+    { id: 'files', label: t('common.files'), icon: <IconFolder size={13} stroke={1.4} /> },
+    { id: 'browser', label: 'Browser', icon: <IconWorld size={13} stroke={1.4} /> },
+    { id: 'sources', label: t('chat.sources.label'), icon: <IconBook size={13} stroke={1.4} /> },
+    { id: 'changes', label: 'Changes', icon: <IconGitBranch size={13} stroke={1.4} /> },
+    { id: 'session', label: t('common.session'), icon: <IconLayoutSidebar size={13} stroke={1.4} /> },
+    { id: 'studio', label: t('common.studio'), icon: <IconCode size={13} stroke={1.4} /> },
+    ...(showWatchesTab
+      ? [
+          {
+            id: 'watches' as const,
+            label: t('watches.tabLabel'),
+            icon: <IconActivity size={13} stroke={1.4} />,
+          },
+        ]
+      : []),
+    { id: 'widget', label: 'Surface', icon: <IconPuzzle size={13} stroke={1.4} /> },
+  ];
+
+  const renderContent = () => {
+    switch (normalizedTab) {
+      case 'files':
+        return (
+          <FilesPane
+            onOpenFileInStudio={(filePath) => {
+              openFileInStudio(filePath);
+              onTabChange?.('studio');
+            }}
+            onSwitchTab={(tab) => onTabChange?.(tab)}
+          />
+        );
+      case 'changes':
+        return <ChangesPane />;
+      case 'browser':
+        return <RealBrowserView isActive={true} isDraggingShield={isDraggingParent} />;
+      case 'sources':
+        return <SourcesRightPane />;
+      case 'terminal':
+        return <TerminalPane isVisible={true} />;
+      case 'studio':
+        return <ZavorthStudioPane />;
+      case 'session':
+        return <SessionDetailsCard onOpenStudio={() => onTabChange?.('studio')} />;
+      case 'watches':
+        return <WatchesPane />;
+      case 'widget':
+        return (
+          <div className="flex-1 h-full overflow-y-auto p-3 bg-zv-canvas">
+            {activeRailWidget && !activeRailWidget.widgetCode && isNativePrismTemplate(activeRailWidget.template) ? (
+              <div className="rounded-2xl border border-zv-line/70 bg-transparent">
+                <NativePrismWidget widget={activeRailWidget} />
+              </div>
+            ) : activeRailWidgetId ? (
+              <DesktopPrismWidgetHost widgetId={activeRailWidgetId} fullView={true} />
+            ) : (
+              <div className="h-full flex items-center justify-center text-zv-muted text-[12px]">
+                No living surface selected
+              </div>
+            )}
+          </div>
+        );
     }
   };
 
   return (
     <div className="h-full flex flex-col bg-zv-canvas select-none text-[12px] overflow-hidden relative">
+      {/* Minimalist Unified Top Header */}
+      <div className="h-9 px-3 bg-zv-canvas border-b border-zv-line flex items-center justify-between shrink-0">
+        <div className="relative flex items-center" ref={tabMenuRef}>
+          <button
+            type="button"
+            data-testid={isSecondaryPane ? 'dev-preview-secondary-tab-btn' : 'dev-preview-tab-btn'}
+            onClick={() => onTabChange && setIsTabMenuOpen((prev) => !prev)}
+            className="flex items-center gap-1.5 px-1 py-0.5 rounded hover:bg-zv-hover font-medium text-zv-primary text-[12.5px] cursor-pointer transition-colors"
+            title={t('workspace.switchPanelTab')}
+          >
+            {icon}
+            <span className="capitalize">{label}</span>
+            {onTabChange && <IconChevronDown size={11} className="text-zv-muted ml-0.5" />}
+          </button>
 
-      {/* Top tab bar */}
-      <div className="h-8 px-2 bg-zv-canvas border-b border-zv-line flex items-center justify-between shrink-0">
-        {/* Tab Group: active tab shows icon + label; inactive tabs show compact icon + tooltip to prevent clipping */}
-        <div className="flex items-center gap-1 min-w-0 overflow-x-auto scrollbar-none">
-          {(
-            [
-              { id: 'files', label: t('common.files'), icon: IconFolder },
-              { id: 'changes', label: 'Changes', icon: IconGitBranch },
-              { id: 'feed', label: 'Browser', icon: IconWorld },
-              { id: 'terminal', label: t('common.terminal'), icon: IconTerminal2 },
-              { id: 'marginalia', label: 'Marginalia', icon: IconFileDiff, testId: 'right-rail-tab-marginalia' },
-              { id: 'studio', label: t('common.studio'), icon: IconCode },
-              { id: 'session', label: t('common.session'), icon: IconLayoutSidebar },
-              ...(activeRailWidgetId || currentTab === 'widget'
-                ? [{ id: 'widget' as const, label: 'Living Surface', icon: IconPuzzle }]
-                : []),
-            ] as const
-          ).map((tab) => {
-            const TabIcon = tab.icon;
-            const isActive = currentTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                title={tab.label}
-                aria-label={tab.label}
-                data-testid={'testId' in tab ? tab.testId : undefined}
-                onClick={() => setTab(tab.id)}
-                className={`flex items-center gap-1.5 py-1 rounded-t-md text-[11px] font-medium transition-colors cursor-pointer shrink-0 ${
-                  isActive
-                    ? 'px-2.5 bg-zv-raised text-zv-primary border-t border-x border-zv-line'
-                    : 'px-1.5 text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
-                }`}
-              >
-                <TabIcon size={13} className={isActive ? 'text-zv-accent' : 'text-zv-muted'} />
-                {isActive && <span className="whitespace-nowrap">{tab.label}</span>}
-              </button>
-            );
-          })}
+          {isTabMenuOpen && onTabChange && (
+            <div
+              data-testid="dev-preview-tab-menu"
+              className="absolute left-0 top-8 z-50 w-44 rounded-xl border border-zv-line bg-zv-overlay/95 backdrop-blur-md p-1 shadow-xl text-[11.5px] flex flex-col gap-0.5 animate-in fade-in zoom-in-95 duration-100"
+            >
+              {availableTabs.map((tabItem) => (
+                <button
+                  key={tabItem.id}
+                  type="button"
+                  onClick={() => {
+                    onTabChange(tabItem.id);
+                    setIsTabMenuOpen(false);
+                  }}
+                  className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left transition-colors cursor-pointer ${
+                    normalizedTab === tabItem.id
+                      ? 'bg-zv-raised text-zv-primary font-medium'
+                      : 'text-zv-secondary hover:text-zv-primary hover:bg-zv-hover'
+                  }`}
+                >
+                  <span className="shrink-0">{tabItem.icon}</span>
+                  <span className="capitalize">{tabItem.label}</span>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
-        {/* Tab Controls */}
         <div className="flex items-center gap-0.5 text-zv-muted">
-          <button
-            type="button"
-            onClick={onToggleSplit}
-            className="p-1 hover:text-zv-primary hover:bg-zv-hover rounded cursor-pointer"
-            title={t('workspace.splitPane')}
-          >
-            <IconLayoutColumns size={12} />
-          </button>
-          <button
-            type="button"
-            onClick={onToggleExpand}
-            className={`p-1 hover:text-zv-primary hover:bg-zv-hover rounded cursor-pointer ${
-              isMaximized ? 'text-zv-accent' : ''
-            }`}
-            title={isMaximized ? 'Restore width' : 'Maximize width'}
-          >
-            <IconArrowsMaximize size={12} />
-          </button>
+          {onToggleSplit && (
+            <button
+              type="button"
+              data-testid="right-panel-toggle-split-btn"
+              onClick={onToggleSplit}
+              className={`w-6 h-6 flex items-center justify-center rounded-md hover:text-zv-primary hover:bg-zv-hover cursor-pointer transition-colors ${
+                isStacked ? 'bg-zv-raised text-zv-primary' : ''
+              }`}
+              title={isStacked ? t('workspace.closeSplitPane') : t('workspace.splitPane')}
+              aria-label={isStacked ? t('workspace.closeSplitPane') : t('workspace.splitPane')}
+            >
+              <IconLayoutRows size={13} stroke={1.5} />
+            </button>
+          )}
+
+          {onToggleExpand && !isSecondaryPane && (
+            <button
+              type="button"
+              onClick={onToggleExpand}
+              className={`w-6 h-6 flex items-center justify-center rounded-md hover:text-zv-primary hover:bg-zv-hover cursor-pointer transition-colors ${
+                isMaximized ? 'bg-zv-raised text-zv-primary' : ''
+              }`}
+              title={isMaximized ? t('action.minimize') : t('action.maximize')}
+              aria-label={isMaximized ? t('action.minimize') : t('action.maximize')}
+            >
+              <IconArrowsMaximize size={13} stroke={1.5} />
+            </button>
+          )}
+
           {onClose && (
             <button
               type="button"
+              data-testid={isSecondaryPane ? 'right-panel-secondary-close-btn' : 'right-panel-close-btn'}
               onClick={onClose}
-              className="p-1 hover:text-zv-primary hover:bg-zv-hover rounded cursor-pointer"
-              title={t('workspace.closePanel')}
+              className="w-6 h-6 flex items-center justify-center rounded-md hover:text-zv-primary hover:bg-zv-hover cursor-pointer transition-colors"
+              title={`${t('workspace.closePanel')} (Ctrl+Shift+B)`}
+              aria-label={t('workspace.closePanel')}
             >
-              <IconX size={12} />
+              <IconX size={14} stroke={1.5} />
             </button>
           )}
         </div>
       </div>
 
-      {/* ===================================================================== */}
-      {/* TAB: FILES & STUDIO (Zavorth Studio Workspace & Claude Design)       */}
-      {/* ===================================================================== */}
-            {/* TAB: FILES (Workspace File Explorer & Code Preview) */}
-      {currentTab === 'files' && (
-        <FilesPane
-          onOpenFileInStudio={(filePath) => {
-            openFileInStudio(filePath);
-            setTab('studio');
-          }}
-        />
-      )}
-
-      {/* TAB: STUDIO (Zavorth Studio Workbench & Claude Design) */}
-      {currentTab === 'studio' && <ZavorthStudioPane />}
-
-      {/* ===================================================================== */}
-      {/* TAB: CHANGES (Git Changes & Unified Diff Viewer)                      */}
-      {/* ===================================================================== */}
-      {currentTab === 'changes' && <ChangesPane />}
-
-      {/* ===================================================================== */}
-      {/* TAB: FEED QUANTITATIVO (DevPreview Browser + Element Picker)          */}
-      {/* ===================================================================== */}
-      {currentTab === 'feed' && (
-        <div className="flex-1 flex flex-col overflow-hidden">
-          <div className="min-h-8 px-2.5 py-1 bg-zv-canvas border-b border-zv-line flex items-center gap-2 shrink-0">
-            <div className="flex-1 h-6 bg-zv-canvas border border-zv-line rounded-md px-2 flex items-center text-zv-primary">
-              <input
-                type="text"
-                value={url}
-                onChange={(event) => {
-                  setUrl(event.target.value);
-                  setExternalError(null);
-                }}
-                aria-label="URL"
-                data-testid="browser-url-input"
-                className="w-full bg-transparent border-0 outline-none font-mono text-[11px] text-zv-secondary placeholder-zv-muted"
-              />
-            </div>
-            <button
-              type="button"
-              onClick={() => void handleOpenExternal()}
-              disabled={isOpeningExternal}
-              data-testid="browser-open-external"
-              className="p-1 text-zv-muted hover:text-zv-primary rounded transition-colors disabled:opacity-50"
-              title={t('workspace.openInExternalBrowser')}
-            >
-              <IconExternalLink size={12} />
-            </button>
-          </div>
-          {externalError && (
-            <div role="alert" data-testid="browser-external-error" className="px-3 py-1.5 text-[11px] text-zv-danger border-b border-zv-line">
-              {t(externalError)}
-            </div>
-          )}
-          <div
-            data-testid="browser-preview-unavailable"
-            className="flex-1 bg-zv-code flex flex-col items-center justify-center gap-2 text-zv-muted"
-          >
-            <IconWorld size={22} />
-            <span>{t('common.empty')}</span>
-            <span className="text-[11px]">{t('statusbar.state.unavailable')}</span>
-          </div>
-        </div>
-      )}
-
-      {/* ===================================================================== */}
-      {/* TAB 2: TERMINAL (Real Interactive XTerm & PTY Shell Console)         */}
-      {/* ===================================================================== */}
-      {currentTab === 'terminal' && <TerminalPane />}
-      {currentTab === 'marginalia' && <MarginaliaPane />}
-
-      {/* ===================================================================== */}
-      {/* TAB 3: ZAVORTH STUDIO (Code Viewer, Diffs & Rollbacks) */}
-      {/* ===================================================================== */}
-      
-
-      {/* ===================================================================== */}
-      {/* TAB 4: SESSION TELEMETRY */}
-      {/* ===================================================================== */}
-      {currentTab === 'session' && (
-        <div className="flex-1 p-3 flex flex-col gap-2.5 overflow-y-auto scrollbar-none">
-          <div className="border border-zv-line rounded-xl p-3 flex flex-col gap-2 bg-zv-canvas">
-            <div className="font-medium text-zv-primary text-[12px]">{t('common.environment')}</div>
-            <div className="flex items-center gap-2 text-zv-secondary text-[11.5px]">
-              <IconDeviceDesktop size={13} className="text-zv-muted shrink-0" />
-              <span>{t('common.thisComputer')}</span>
-              <span data-testid="session-system-info" className="text-zv-muted">
-                {systemInfo
-                  ? `${systemInfo.platform} · ${systemInfo.architecture}`
-                  : systemInfoStatus === 'loading'
-                    ? t('common.loading')
-                    : t('statusbar.state.unavailable')}
-              </span>
-            </div>
-            <div className="flex items-center gap-2 text-zv-secondary text-[11.5px] truncate">
-              <IconFolder size={13} className="text-zv-muted shrink-0" />
-              <span data-testid="session-workspace" className="truncate">
-                {sessionWorkspace ?? t('statusbar.state.unavailable')}
-              </span>
-            </div>
-            <div className="flex items-center gap-2 text-zv-secondary text-[11.5px]">
-              <IconGitBranch size={13} className="text-zv-muted shrink-0" />
-              <span data-testid="session-branch" className="font-mono text-[11px] text-zv-secondary">
-                {hasAuthoritativeDiff && diff
-                  ? diff.branch
-                  : isLoadingDiff
-                    ? t('common.loading')
-                    : t('statusbar.state.unavailable')}
-              </span>
-            </div>
-          </div>
-
-          <div className="border border-zv-line rounded-xl p-3 flex flex-col gap-2 bg-zv-canvas">
-            <div className="font-medium text-zv-primary text-[12px]">{t('workspace.changes.workingTree')}</div>
-            <div className="flex items-center justify-between">
-              <div data-testid="session-diff" className="flex items-center gap-2 text-[11.5px]">
-                <IconFileDiff size={14} className="text-zv-muted" />
-                {hasAuthoritativeDiff && diff ? (
-                  <>
-                    <span className="text-zv-success font-mono font-medium">+{diff.totalAdditions}</span>
-                    <span className="text-zv-danger font-mono font-medium">−{diff.totalDeletions}</span>
-                    <span className="text-zv-secondary">{t('common.filesCount', { count: diff.files.length })}</span>
-                  </>
-                ) : (
-                  <span className="text-zv-muted">
-                    {isLoadingDiff ? t('common.loading') : t('statusbar.state.unavailable')}
-                  </span>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={() => setTab('changes')}
-                className="px-2.5 py-0.5 rounded-md border border-zv-line bg-zv-raised hover:bg-zv-hover text-zv-primary text-[11px] font-medium transition-colors cursor-pointer"
-              >
-                {t('common.review')}
-              </button>
-            </div>
-          </div>
-
-          <div className="border border-zv-line rounded-xl p-3 flex flex-col gap-2 bg-zv-canvas">
-            <div className="font-medium text-zv-primary text-[12px]">{t('common.usage')}</div>
-            <div data-testid="session-usage" className="grid grid-cols-2 gap-y-1.5 gap-x-4 text-[11px]">
-              {usage ? (
-                <>
-                  <div className="flex justify-between items-baseline">
-                    <span className="text-zv-muted">{t('common.tokenCount')}</span>
-                    <span className="font-mono text-zv-primary tabular-nums">{usage.totalTokens.toLocaleString(t.locale)}</span>
-                  </div>
-                  {usage.tokensPerSecond !== null && (
-                    <div className="flex justify-between items-baseline">
-                      <span className="text-zv-muted">{t('common.speed')}</span>
-                      <span className="font-mono text-zv-primary tabular-nums">
-                        {t('common.tokensPerSecond', { value: usage.tokensPerSecond })}
-                      </span>
-                    </div>
-                  )}
-                  {usage.cacheHitRate !== null && (
-                    <div className="flex justify-between items-baseline">
-                      <span className="text-zv-muted">{t('common.cacheHit')}</span>
-                      <span className="font-mono text-zv-primary tabular-nums">{usage.cacheHitRate}%</span>
-                    </div>
-                  )}
-                </>
-              ) : (
-                <span className="text-zv-muted col-span-2">{t('statusbar.state.unavailable')}</span>
-              )}
-            </div>
-          </div>
-
-          <div className="border border-zv-line rounded-xl p-3 flex flex-col gap-2.5 bg-zv-canvas">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-1.5 font-medium text-zv-primary text-[12px]">
-                <IconUsers size={13} className="text-zv-accent" />
-                <span>{t('chat.statusStack.subagents')}</span>
-              </div>
-              {subagents.length > 0 && (
-                <span className="text-[10px] font-mono px-1.5 py-0.2 rounded-full bg-zv-raised text-zv-secondary border border-zv-line">
-                  {t('common.subagentsDone', { count: completedSubagents })}
-                </span>
-              )}
-            </div>
-            <div data-testid="session-subagents" className="flex flex-col gap-1.5">
-              {subagents.length === 0 ? (
-                <span className="text-zv-muted text-[11px]">{t('common.empty')}</span>
-              ) : subagents.map((item) => (
-                <div key={item.id} className="flex items-center justify-between py-1 px-2 rounded-lg bg-zv-raised/60 border border-zv-line text-[11px]">
-                  <span className="font-medium text-zv-primary">{item.label}</span>
-                  <span className="text-[10px] font-mono text-zv-secondary">
-                    {item.status === 'done'
-                      ? t('status.done')
-                      : item.status === 'error'
-                        ? t('common.error')
-                        : item.status === 'pending'
-                          ? t('status.loading')
-                          : item.status === 'running'
-                            ? t('status.working')
-                            : t('statusbar.state.unavailable')}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ===================================================================== */}
-      {/* TAB: PRISM LIVING SURFACE / WIDGET                                    */}
-      {/* ===================================================================== */}
-      {currentTab === 'widget' && (
-        <div className="flex-1 h-full overflow-hidden p-3 bg-zv-canvas">
-          {activeRailWidgetId ? (
-            <DesktopPrismWidgetHost widgetId={activeRailWidgetId} fullView={true} />
-          ) : (
-            <div className="h-full flex items-center justify-center text-zv-muted text-[12px]">
-              No living surface selected
-            </div>
-          )}
-        </div>
-      )}
+      {/* Pane Content */}
+      <div className="flex-1 flex flex-col min-h-0 overflow-hidden relative">
+        {renderContent()}
+      </div>
     </div>
   );
 };

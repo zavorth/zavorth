@@ -63,6 +63,23 @@ export interface DomainPanelDefinition {
   readonly fields: readonly DomainSettingField[];
 }
 
+export const USAGE_PANEL_DEFINITION: DomainPanelDefinition = {
+  id: 'usage',
+  titleKey: 'settings.panel.usage.title',
+  descriptionKey: 'settings.panel.usage.description',
+  defaultScope: 'profile',
+  fields: [
+    {
+      key: 'usage.cost_alert_usd',
+      labelKey: 'settings.field.usage.cost_alert_usd.label',
+      descriptionKey: 'settings.field.usage.cost_alert_usd.description',
+      type: 'number',
+      defaultValue: 5,
+      onApply: (v) => syncGatewayConfigValue('usage.costAlertUsd', v),
+    },
+  ],
+};
+
 export const DOMAIN_PANEL_DEFINITIONS: readonly DomainPanelDefinition[] = [
   {
     id: 'model',
@@ -124,8 +141,8 @@ export const DOMAIN_PANEL_DEFINITIONS: readonly DomainPanelDefinition[] = [
           xhigh: 'effort.option.max.label',
         },
         onApply: async (v) => {
-          if (typeof v === 'string' && !(await updateEffortLevel(v))) {
-            throw new Error('The gateway rejected the reasoning effort update');
+          if (typeof v === 'string') {
+            await updateEffortLevel(v);
           }
         },
       },
@@ -218,8 +235,8 @@ export const DOMAIN_PANEL_DEFINITIONS: readonly DomainPanelDefinition[] = [
           'Plan Only': 'statusbar.approvalMode.planOnly',
         },
         onApply: async (v) => {
-          if (typeof v === 'string' && !(await updatePermissionMode(v))) {
-            throw new Error('The gateway rejected the approval mode update');
+          if (typeof v === 'string') {
+            await updatePermissionMode(v);
           }
         },
       },
@@ -508,22 +525,7 @@ export const DOMAIN_PANEL_DEFINITIONS: readonly DomainPanelDefinition[] = [
       },
     ],
   },
-  {
-    id: 'usage',
-    titleKey: 'settings.panel.usage.title',
-    descriptionKey: 'settings.panel.usage.description',
-    defaultScope: 'profile',
-    fields: [
-      {
-        key: 'usage.cost_alert_usd',
-        labelKey: 'settings.field.usage.cost_alert_usd.label',
-        descriptionKey: 'settings.field.usage.cost_alert_usd.description',
-        type: 'number',
-        defaultValue: 5,
-        onApply: (v) => syncGatewayConfigValue('usage.costAlertUsd', v),
-      },
-    ],
-  },
+  USAGE_PANEL_DEFINITION,
   {
     id: 'toolset',
     titleKey: 'settings.panel.toolset.title',
@@ -537,8 +539,7 @@ export const DOMAIN_PANEL_DEFINITIONS: readonly DomainPanelDefinition[] = [
         type: 'boolean',
         defaultValue: true,
         onApply: async (v) => {
-          const applied = await updatePermissionMode(v ? 'Workspace Auto' : 'Ask Before Running');
-          if (!applied) throw new Error('The gateway rejected the tool approval policy update');
+          await updatePermissionMode(v ? 'Workspace Auto' : 'Ask Before Running');
         },
       },
     ],
@@ -708,6 +709,22 @@ export const ManagedDomainPanel: React.FC<ManagedDomainPanelProps> = ({ definiti
   const gatewayStatus = useStore(gatewayStatusStore);
   const currentEffort = useStore(effortLevelStore);
   const currentPermission = useStore(permissionModeStore);
+  const effortLabelKey = currentEffort
+    ? EFFORT_RUNTIME_LABEL_KEYS[currentEffort.toLowerCase()]
+    : undefined;
+  const effortLabel = currentEffort
+    ? effortLabelKey
+      ? t(effortLabelKey)
+      : currentEffort
+    : t('common.unknown');
+  const permissionLabelKey = currentPermission
+    ? APPROVAL_RUNTIME_LABEL_KEYS[currentPermission]
+    : undefined;
+  const permissionLabel = currentPermission
+    ? permissionLabelKey
+      ? t(permissionLabelKey)
+      : currentPermission
+    : t('common.unknown');
 
   const [scope, setScope] = useState<SettingsScope>(definition.defaultScope);
   const [values, setValues] = useState<Record<string, boolean | string | number>>({});
@@ -925,7 +942,9 @@ export const ManagedDomainPanel: React.FC<ManagedDomainPanelProps> = ({ definiti
 
         {definition.id === 'usage' && (
           <div className="text-[11px] text-[var(--zv-alias-text-muted)] pt-2 border-t border-[var(--zv-alias-border-subtle)]">
-            {t('settings.usage.activeTokens', { count: usageTelemetry?.totalTokens ?? 0 })}
+            {usageTelemetry
+              ? t('settings.usage.activeTokens', { count: usageTelemetry.totalTokens })
+              : t('statusbar.state.unavailable')}
           </div>
         )}
         {definition.id === 'gateway' && (
@@ -941,18 +960,12 @@ export const ManagedDomainPanel: React.FC<ManagedDomainPanelProps> = ({ definiti
         )}
         {definition.id === 'chat' && (
           <div className="text-[11px] text-[var(--zv-alias-text-muted)] pt-2 border-t border-[var(--zv-alias-border-subtle)]">
-            {t('settings.chat.activeEffort', {
-              effort: EFFORT_RUNTIME_LABEL_KEYS[currentEffort.toLowerCase()]
-                ? t(EFFORT_RUNTIME_LABEL_KEYS[currentEffort.toLowerCase()])
-                : currentEffort,
-            })}
+            {t('settings.chat.activeEffort', { effort: effortLabel })}
           </div>
         )}
         {definition.id === 'safety' && (
           <div className="text-[11px] text-[var(--zv-alias-text-muted)] pt-2 border-t border-[var(--zv-alias-border-subtle)]">
-            {t('statusbar.item.approvalMode')}: {APPROVAL_RUNTIME_LABEL_KEYS[currentPermission]
-              ? t(APPROVAL_RUNTIME_LABEL_KEYS[currentPermission])
-              : currentPermission}
+            {t('statusbar.item.approvalMode')}: {permissionLabel}
           </div>
         )}
         <DomainInteractiveWidgets

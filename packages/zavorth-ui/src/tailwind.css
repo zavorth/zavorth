@@ -11,7 +11,13 @@
  * points at a token that does not exist.
  */
 
+@source "./features";
+
 @theme inline {
+  /* Typography */
+  --font-sans: var(--zv-font-sans);
+  --font-mono: var(--zv-font-mono);
+
   /* Surfaces */
   --color-zv-canvas: var(--zv-alias-surface-canvas);
   --color-zv-surface: var(--zv-alias-surface-raised);

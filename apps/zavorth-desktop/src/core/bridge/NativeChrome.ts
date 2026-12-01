@@ -44,7 +44,7 @@ async function pushOverlay(): Promise<void> {
   const payload = readOverlayPayload();
 
   try {
-    await desktopBridge.sendIpc<void, TitleBarOverlayPayload>(
+    await desktopBridge.ipcInvoke<void, TitleBarOverlayPayload>(
       IPC_CHANNELS.WINDOW_SET_TITLE_BAR_OVERLAY,
       payload,
     );

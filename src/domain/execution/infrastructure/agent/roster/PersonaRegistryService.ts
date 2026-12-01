@@ -90,6 +90,7 @@ export class PersonaRegistryService {
       scheduleRoutines: input.scheduleRoutines || [],
       posture: input.posture || { caution: 0.5, directness: 0.8 },
       metadata: input.metadata || {},
+      mayAddress: input.mayAddress ?? null,
       createdAt: now,
       updatedAt: now,
     };
@@ -122,6 +123,7 @@ export class PersonaRegistryService {
       scheduleRoutines: updates.scheduleRoutines !== undefined ? updates.scheduleRoutines : existing.scheduleRoutines,
       posture: updates.posture !== undefined ? updates.posture : existing.posture,
       metadata: updates.metadata ? { ...existing.metadata, ...updates.metadata } : existing.metadata,
+      mayAddress: updates.mayAddress !== undefined ? updates.mayAddress : existing.mayAddress,
       updatedAt: new Date().toISOString(),
     };
 
@@ -254,6 +256,7 @@ export class PersonaRegistryService {
         isolationMode: 'direct',
         passiveInspectionEnabled: false,
         scheduleRoutines: [],
+        mayAddress: ['researcher', 'architect', 'security-evaluator'],
         createdAt: '2026-05-17T00:00:00.000Z',
         updatedAt: '2026-05-17T00:00:00.000Z',
       },
@@ -269,6 +272,7 @@ export class PersonaRegistryService {
         isolationMode: 'direct',
         passiveInspectionEnabled: false,
         scheduleRoutines: [],
+        mayAddress: ['executor', 'architect'],
         createdAt: '2026-05-17T00:00:00.000Z',
         updatedAt: '2026-05-17T00:00:00.000Z',
       },
@@ -284,6 +288,7 @@ export class PersonaRegistryService {
         isolationMode: 'direct',
         passiveInspectionEnabled: true,
         scheduleRoutines: [],
+        mayAddress: ['executor', 'security-evaluator'],
         createdAt: '2026-05-17T00:00:00.000Z',
         updatedAt: '2026-05-17T00:00:00.000Z',
       },
@@ -299,6 +304,7 @@ export class PersonaRegistryService {
         isolationMode: 'direct',
         passiveInspectionEnabled: true,
         scheduleRoutines: [],
+        mayAddress: [],
         createdAt: '2026-05-17T00:00:00.000Z',
         updatedAt: '2026-05-17T00:00:00.000Z',
       },

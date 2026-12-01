@@ -253,7 +253,13 @@ const updateRunSchema = z.object({
 const meetingJoinSchema = z.object({
   meetingUrl: z.string().trim().url(),
   title: z.string().trim().max(160).optional(),
-  mode: z.enum(['observe', 'assist', 'transcribe']).default('assist'),
+  mode: z.enum(['observe', 'assist', 'transcribe', 'agent', 'bidi']).default('assist'),
+});
+
+const meetingSetupSchema = z.object({
+  providerId: z.enum(['google-meet', 'zoom-meetings', 'teams-meetings', 'slack-huddles']),
+  action: z.enum(['status', 'open-login', 'test']).default('status'),
+  mode: z.enum(['observe', 'assist', 'transcribe', 'agent', 'bidi']).default('agent'),
 });
 
 const meetingLeaveSchema = z.object({
@@ -522,6 +528,14 @@ export class GatewayCockpitControlHandler {
 
     if (method === 'meeting.sessions.list') {
       return this.meetings.listSessions();
+    }
+
+    if (method === 'meeting.setup') {
+      const parsed = meetingSetupSchema.safeParse(params);
+      if (!parsed.success) {
+        return { ok: false, code: 'invalid_params', message: parsed.error.message };
+      }
+      return this.meetings.setupProvider(parsed.data);
     }
 
     if (method === 'meeting.join') {

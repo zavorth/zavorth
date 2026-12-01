@@ -2,40 +2,74 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { I18nProvider, type LocaleDictionary } from '@zavorth/ui';
+import { EN_MESSAGES, I18nProvider } from '@zavorth/ui';
 import type { DesignExportRequest, GatewayClient } from '@zavorth/gateway-client-core';
 import { setRendererGatewayClient } from '../src/core/gateway/RendererGatewayClient';
-import {
-  $studioActiveTabId,
-  $studioLastEditNotice,
-  $studioOpenTabs,
-  $studioViewMode,
-  updateStudioContent,
-  type StudioFileTab,
-} from '../src/core/studio/StudioStore';
+import { sessionUsageTelemetryStore } from '../src/core/gateway/GatewayStores';
+import { activeSessionIdStore } from '../src/core/session/SessionBus';
+import { $studioActiveTab } from '../src/store/studio';
+import { resetStudioDocument } from '../src/store/studioDocument';
 import { ZavorthStudioPane } from '../src/presentation/zones/studio/ZavorthStudioPane';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const draftTab: StudioFileTab = {
-  id: 'draft-tab',
-  path: 'draft.html',
-  name: 'draft.html',
-  language: 'html',
-  content: '<h1>Hello & welcome</h1>',
-  originalContent: '<h1>Hello & welcome</h1>',
-  isDirty: false,
-};
+const SESSION_ID = 'session-1';
+const DOCUMENT_CONTENT =
+  '<!doctype html><html lang="en"><body><h1>Saved design</h1><p>Real bytes</p></body></html>';
 
-function renderStudio(
-  locale: 'en' | 'pt' = 'en',
-  overrides?: LocaleDictionary,
-): { container: HTMLElement; unmount: () => void } {
+function wireDocument(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    sessionId: SESSION_ID,
+    attemptId: 'attempt-1',
+    fileName: 'index.html',
+    mimeType: 'text/html',
+    content: DOCUMENT_CONTENT,
+    updatedAt: '2026-11-30T12:00:00.000Z',
+    ...overrides,
+  };
+}
+
+interface GatewayHarness {
+  readonly client: {
+    readCanvasDocument: ReturnType<typeof vi.fn>;
+    writeCanvasDocument: ReturnType<typeof vi.fn>;
+    listDesignFormats: ReturnType<typeof vi.fn>;
+    exportDesign: ReturnType<typeof vi.fn>;
+  };
+}
+
+function installGateway(
+  overrides: Partial<GatewayHarness['client']> = {},
+): GatewayHarness['client'] {
+  const client = {
+    readCanvasDocument: vi.fn(async () => ({ document: wireDocument() })),
+    writeCanvasDocument: vi.fn(async (params: { content: string }) => ({
+      document: wireDocument({ content: params.content }),
+    })),
+    listDesignFormats: vi.fn(async () => ({
+      formats: [{ format: 'pdf', label: 'PDF', description: 'Print-ready document' }],
+    })),
+    exportDesign: vi.fn(async () => ({
+      ok: true as const,
+      format: 'pdf',
+      fileName: 'design.pdf',
+      mimeType: 'application/pdf',
+      byteLength: 4,
+      base64: 'dGVzdA==',
+      exportedAt: '2026-11-30T12:00:00.000Z',
+    })),
+    ...overrides,
+  };
+  setRendererGatewayClient(client as unknown as GatewayClient);
+  return client;
+}
+
+function renderStudio(): { container: HTMLElement; unmount: () => void } {
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
   act(() => root.render(
-    <I18nProvider locale={locale} overrides={overrides}>
+    <I18nProvider locale="en">
       <ZavorthStudioPane />
     </I18nProvider>,
   ));
@@ -48,396 +82,304 @@ function renderStudio(
   };
 }
 
-function installClipboardMock(writeText: ReturnType<typeof vi.fn>): void {
-  Object.defineProperty(navigator, 'clipboard', {
-    configurable: true,
-    value: { writeText },
+async function flush(): Promise<void> {
+  await act(async () => {
+    await Promise.resolve();
+    await Promise.resolve();
   });
 }
 
-function installObjectUrlMock(): {
-  createObjectURL: ReturnType<typeof vi.fn>;
-  revokeObjectURL: ReturnType<typeof vi.fn>;
-} {
-  const createObjectURL = vi.fn(() => 'blob:studio-export');
-  const revokeObjectURL = vi.fn();
+function installObjectUrlMock(): void {
   Object.defineProperty(URL, 'createObjectURL', {
     configurable: true,
     writable: true,
-    value: createObjectURL,
+    value: vi.fn(() => 'blob:studio-export'),
   });
   Object.defineProperty(URL, 'revokeObjectURL', {
     configurable: true,
     writable: true,
-    value: revokeObjectURL,
+    value: vi.fn(),
   });
-  return { createObjectURL, revokeObjectURL };
 }
 
-describe('Zavorth Studio local-draft truthfulness', () => {
+describe('Zavorth Studio pane', () => {
   beforeEach(() => {
-    $studioOpenTabs.set([draftTab]);
-    $studioActiveTabId.set(draftTab.id);
-    $studioViewMode.set('canvas');
-    $studioLastEditNotice.set(null);
+    $studioActiveTab.set('preview');
+    sessionUsageTelemetryStore.set(null);
+    activeSessionIdStore.set('');
+    resetStudioDocument();
   });
 
   afterEach(() => {
+    activeSessionIdStore.set('');
     setRendererGatewayClient(null);
+    resetStudioDocument();
     document.body.innerHTML = '';
     vi.restoreAllMocks();
   });
 
-  it('presents an in-memory draft without audit, disk-save, revision, or synchronization claims', () => {
+  it('shows an honest empty state when the session has no saved document', async () => {
+    const client = installGateway({
+      readCanvasDocument: vi.fn(async () => ({ document: null })),
+    });
+    activeSessionIdStore.set(SESSION_ID);
+
     const view = renderStudio();
-    const text = view.container.textContent ?? '';
+    await flush();
 
-    expect(text).toContain('Local draft');
-    expect(text).toContain('Local preview');
-    expect(text).not.toMatch(/audit|compliance|WCAG|Auto-Fix|200 OK|repository state|Ctrl\+S|Revision #/i);
-
-    const save = view.container.querySelector<HTMLButtonElement>('[data-testid="studio-save-unavailable"]');
-    expect(save?.disabled).toBe(true);
-    expect(save?.textContent).toContain('Disk save unavailable');
-
-    act(() => updateStudioContent(draftTab.id, '<h1>Changed draft</h1>'));
-    expect($studioOpenTabs.get()[0]?.isDirty).toBe(true);
-    act(() => save?.click());
-    expect($studioOpenTabs.get()[0]?.isDirty).toBe(true);
-
-    const diffMode = view.container.querySelector<HTMLButtonElement>('[data-testid="studio-mode-diff"]');
-    act(() => diffMode?.click());
-    expect(view.container.textContent).toContain('Local draft changes');
-    expect(view.container.textContent).not.toMatch(/audit|compliance|WCAG|Auto-Fix/i);
+    expect(client.readCanvasDocument).toHaveBeenCalledWith({ sessionId: SESSION_ID });
+    expect(view.container.textContent).toContain(EN_MESSAGES['studio.empty.title']);
+    expect(view.container.textContent).toContain(EN_MESSAGES['studio.empty.description']);
+    expect(view.container.textContent).toContain(EN_MESSAGES['studio.status.noDocument']);
+    expect(view.container.querySelector('iframe')).toBeNull();
+    expect(view.container.textContent).not.toMatch(/index\.html|README\.md|styles\.css|app\.js/);
+    expect(view.container.textContent).not.toMatch(/98|Auto-Fix|WCAG|compliance/i);
 
     view.unmount();
   });
 
-  it('renders the typed local-draft and export copy in Portuguese', async () => {
-    setRendererGatewayClient(null);
-    const view = renderStudio('pt');
-
-    expect(view.container.textContent).toContain('Rascunho local');
-    expect(view.container.textContent).toContain('Prévia local');
-    expect(view.container.querySelector('[data-testid="studio-save-unavailable"]')?.textContent)
-      .toContain('Salvamento em disco indisponível');
-
-    const diffMode = view.container.querySelector<HTMLButtonElement>('[data-testid="studio-mode-diff"]');
-    act(() => diffMode?.click());
-    expect(view.container.textContent).toContain('Alterações no rascunho local');
-
-    const toggle = view.container.querySelector<HTMLButtonElement>('[data-testid="studio-export-menu-toggle"]');
-    await act(async () => {
-      toggle?.click();
-      await Promise.resolve();
+  it('renders the loading state while the backend read is in flight', async () => {
+    let resolveRead!: (value: { document: Record<string, unknown> }) => void;
+    const pending = new Promise<{ document: Record<string, unknown> }>((resolve) => {
+      resolveRead = resolve;
     });
-    expect(view.container.querySelector('[data-testid="studio-export-unavailable"]')?.textContent)
-      .toBe('Exportação indisponível: o cliente Gateway não está conectado.');
+    installGateway({ readCanvasDocument: vi.fn(() => pending) });
+    activeSessionIdStore.set(SESSION_ID);
+
+    const view = renderStudio();
+    await flush();
+
+    expect(view.container.textContent).toContain(EN_MESSAGES['studio.document.loading']);
+    expect(view.container.querySelector('iframe')).toBeNull();
+
+    resolveRead({ document: wireDocument() });
+    await flush();
+
+    expect(view.container.querySelector('iframe')).not.toBeNull();
+
     view.unmount();
   });
 
-  it('routes viewport, status, document, preview, and clipboard-unavailable copy through typed messages', async () => {
-    const localized = {
-      'studio.viewport.mobile': 'test.viewport.mobile',
-      'studio.viewport.tablet': 'test.viewport.tablet',
-      'studio.viewport.desktop': 'test.viewport.desktop',
-      'studio.action.copy': 'test.action.copy',
-      'studio.action.newDocument': 'test.action.newDocument',
-      'studio.action.zoomOut': 'test.action.zoomOut',
-      'studio.action.zoomIn': 'test.action.zoomIn',
-      'studio.notice.directEditHint': 'test.notice.directEditHint',
-      'studio.notice.copyFailed': 'test.notice.copyFailed {error}',
-      'studio.error.clipboardUnavailable': 'test.error.clipboardUnavailable',
-      'studio.status.lines': 'test.status.lines',
-      'studio.status.chars': 'test.status.chars',
-      'studio.status.wrap': 'test.status.wrap',
-      'studio.state.on': 'test.state.on',
-      'studio.state.off': 'test.state.off',
-      'studio.toolbar.list': 'test.toolbar.list',
-      'studio.toolbar.quote': 'test.toolbar.quote',
-      'studio.toolbar.split': 'test.toolbar.split',
-      'studio.insert.section': 'test.insert.section',
-      'studio.insert.subsection': 'test.insert.subsection',
-      'studio.insert.bulletItem': 'test.insert.bulletItem',
-      'studio.insert.codeSnippet': 'test.insert.codeSnippet',
-      'studio.insert.importantQuote': 'test.insert.importantQuote',
-      'studio.preview.unavailableTitle': 'test.preview.unavailableTitle',
-      'studio.preview.unavailableDescription': 'test.preview.unavailableDescription',
-    } as const;
-    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
-    const view = renderStudio('en', localized);
-
-    const titledKeys = [
-      'studio.viewport.mobile',
-      'studio.viewport.tablet',
-      'studio.viewport.desktop',
-      'studio.action.copy',
-      'studio.action.newDocument',
-      'studio.action.zoomOut',
-      'studio.action.zoomIn',
-    ] as const;
-    for (const key of titledKeys) {
-      expect(view.container.querySelector(`[title="${localized[key]}"]`)).not.toBeNull();
-    }
-    expect(view.container.textContent).toContain(localized['studio.notice.directEditHint']);
-
-    await act(async () => {
-      view.container.querySelector<HTMLButtonElement>('[data-testid="studio-copy-code"]')?.click();
-      await Promise.resolve();
+  it('names a failed read and keeps a retry instead of inventing a document', async () => {
+    installGateway({
+      readCanvasDocument: vi.fn(async () => {
+        throw new Error('Gateway unavailable');
+      }),
     });
-    expect(view.container.querySelector('[data-testid="studio-notice"]')?.textContent)
-      .toBe('test.notice.copyFailed test.error.clipboardUnavailable');
+    activeSessionIdStore.set(SESSION_ID);
 
-    act(() => view.container.querySelector<HTMLButtonElement>('[data-testid="studio-mode-code"]')?.click());
-    expect(view.container.textContent).toContain(localized['studio.status.lines']);
-    expect(view.container.textContent).toContain(localized['studio.status.chars']);
-    expect(view.container.textContent).toContain(localized['studio.state.on']);
-    const wrap = Array.from(view.container.querySelectorAll('button'))
-      .find((button) => button.textContent?.includes(localized['studio.status.wrap']));
-    act(() => wrap?.click());
-    expect(view.container.textContent).toContain(localized['studio.state.off']);
+    const view = renderStudio();
+    await flush();
 
-    const documentTab: StudioFileTab = {
-      ...draftTab,
-      id: 'document-tab',
-      path: 'draft.md',
-      name: 'draft.md',
-      language: 'markdown',
-      content: '# Existing',
-      originalContent: '# Existing',
-    };
+    expect(view.container.textContent)
+      .toContain('The saved canvas document could not be loaded: Gateway unavailable');
+    expect(view.container.textContent).toContain(EN_MESSAGES['studio.document.retry']);
+    expect(view.container.querySelector('iframe')).toBeNull();
+    expect(view.container.textContent).not.toContain(EN_MESSAGES['studio.empty.title']);
+
+    view.unmount();
+  });
+
+  it('previews and audits the saved document, never the empty state', async () => {
+    installGateway();
+    activeSessionIdStore.set(SESSION_ID);
+
+    const view = renderStudio();
+    await flush();
+
+    const iframe = view.container.querySelector('iframe');
+    expect(iframe?.getAttribute('srcdoc')).toContain('Saved design');
+    expect(iframe?.getAttribute('srcdoc')).toContain('Real bytes');
+    expect(iframe?.getAttribute('sandbox')).toBe('allow-scripts');
+    expect(iframe?.getAttribute('sandbox')).not.toContain('allow-same-origin');
+    expect(iframe?.getAttribute('title')).toBe(EN_MESSAGES['studio.preview.title']);
+    expect(view.container.textContent).toContain('index.html');
+    expect(view.container.textContent).toContain(EN_MESSAGES['studio.footer.hint']);
+
+    act(() => $studioActiveTab.set('audit'));
+    await flush();
+
+    expect(view.container.textContent).toContain(EN_MESSAGES['studio.audit.clean']);
+    expect(view.container.textContent).not.toMatch(/score|\/100|auto-fix|WCAG 2\.2 AA compliant/i);
+
+    view.unmount();
+  });
+
+  it('persists a direct edit from the preview frame and ignores other windows', async () => {
+    const client = installGateway();
+    activeSessionIdStore.set(SESSION_ID);
+
+    const view = renderStudio();
+    await flush();
+
+    const iframe = view.container.querySelector('iframe');
+    const previewWindow = iframe?.contentWindow;
+    expect(previewWindow).not.toBeNull();
+
     act(() => {
-      $studioOpenTabs.set([documentTab]);
-      $studioActiveTabId.set(documentTab.id);
-      $studioViewMode.set('document');
+      window.dispatchEvent(new MessageEvent('message', {
+        data: {
+          type: 'zavorth:design:direct-edit',
+          selector: 'h1',
+          previousText: 'Saved design',
+          newText: 'Hijacked title',
+        },
+        source: window,
+      }));
     });
-    expect(view.container.textContent).toContain(localized['studio.toolbar.split']);
-    const clickButton = (text: string) => {
-      const button = Array.from(view.container.querySelectorAll('button'))
-        .find((candidate) => candidate.textContent === text);
-      expect(button).toBeDefined();
-      act(() => button?.click());
-    };
-    clickButton('H1');
-    clickButton('H2');
-    clickButton(`• ${localized['studio.toolbar.list']}`);
-    clickButton('</>');
-    clickButton(`“ ${localized['studio.toolbar.quote']}`);
-    const inserted = $studioOpenTabs.get()[0]?.content ?? '';
-    for (const key of [
-      'studio.insert.section',
-      'studio.insert.subsection',
-      'studio.insert.bulletItem',
-      'studio.insert.codeSnippet',
-      'studio.insert.importantQuote',
-    ] as const) {
-      expect(inserted).toContain(localized[key]);
-    }
+    await flush();
 
-    act(() => $studioViewMode.set('canvas'));
-    const source = view.container.querySelector('iframe')?.getAttribute('srcdoc') ?? '';
-    expect(source).toContain(localized['studio.preview.unavailableTitle']);
-    expect(source).toContain(localized['studio.preview.unavailableDescription']);
+    expect(client.writeCanvasDocument).not.toHaveBeenCalled();
+    expect(iframe?.getAttribute('srcdoc')).toContain('Saved design');
+
+    act(() => {
+      window.dispatchEvent(new MessageEvent('message', {
+        data: {
+          type: 'zavorth:design:direct-edit',
+          selector: 'h1',
+          previousText: 'Saved design',
+          newText: 'Edited design',
+        },
+        source: previewWindow,
+      }));
+    });
+    await flush();
+
+    expect(client.writeCanvasDocument).toHaveBeenCalledWith({
+      sessionId: SESSION_ID,
+      content: expect.stringContaining('Edited design'),
+      language: 'html',
+    });
+    expect(view.container.textContent).toContain('Edited "Edited design"');
+    expect(view.container.textContent).not.toContain('$0.00');
+    expect(view.container.textContent).not.toContain('0 tokens');
+    expect(view.container.querySelector('iframe')?.getAttribute('srcdoc')).toContain('Edited design');
+
     view.unmount();
   });
 
-  it('confirms clipboard copy only after the browser write succeeds', async () => {
-    const writeText = vi.fn(async () => undefined);
-    installClipboardMock(writeText);
-    const view = renderStudio();
-    const copy = view.container.querySelector<HTMLButtonElement>('[data-testid="studio-copy-code"]');
-
-    await act(async () => {
-      copy?.click();
-      await Promise.resolve();
+  it('keeps the last saved preview when the direct edit is refused', async () => {
+    installGateway({
+      writeCanvasDocument: vi.fn(async () => {
+        throw new Error('write refused');
+      }),
     });
+    activeSessionIdStore.set(SESSION_ID);
 
-    expect(writeText).toHaveBeenCalledExactlyOnceWith(draftTab.content);
-    expect(copy?.title).toBe('Copied!');
-    expect(view.container.querySelector('[data-testid="studio-notice"]')).toBeNull();
+    const view = renderStudio();
+    await flush();
+
+    const previewWindow = view.container.querySelector('iframe')?.contentWindow;
+    expect(previewWindow).not.toBeNull();
+
+    act(() => {
+      window.dispatchEvent(new MessageEvent('message', {
+        data: {
+          type: 'zavorth:design:direct-edit',
+          selector: 'h1',
+          previousText: 'Saved design',
+          newText: 'Rejected edit',
+        },
+        source: previewWindow,
+      }));
+    });
+    await flush();
+
+    expect(view.container.textContent).toContain('The edit was not saved: write refused');
+    expect(view.container.querySelector('iframe')?.getAttribute('srcdoc')).toContain('Saved design');
+    expect(view.container.querySelector('iframe')?.getAttribute('srcdoc')).not.toContain('Rejected edit');
+
     view.unmount();
   });
 
-  it('shows a typed failure instead of Copied when the clipboard write rejects', async () => {
-    installClipboardMock(vi.fn(async () => {
-      throw new Error('Clipboard denied.');
-    }));
-    const view = renderStudio();
-    const copy = view.container.querySelector<HTMLButtonElement>('[data-testid="studio-copy-code"]');
-
-    await act(async () => {
-      copy?.click();
-      await Promise.resolve();
-    });
-
-    expect(copy?.title).toBe('Copy code to clipboard');
-    expect(view.container.querySelector('[data-testid="studio-notice"]')?.textContent)
-      .toBe('Copy failed: Clipboard denied.');
-    view.unmount();
-  });
-
-  it('loads live formats and exports the active buffer through the real Gateway chain', async () => {
-    const { createObjectURL, revokeObjectURL } = installObjectUrlMock();
-    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
-    const listDesignFormats = vi.fn(async () => ({
-      formats: [{
-        format: 'pdf',
-        label: 'PDF document',
-        description: 'Render the active design as a PDF document.',
-      }],
-    }));
-    const exportDesign = vi.fn(async (_request: DesignExportRequest) => ({
-      ok: true as const,
-      format: 'pdf',
-      fileName: 'draft.pdf',
-      mimeType: 'application/pdf',
-      byteLength: 5,
-      base64: 'aGVsbG8=',
-      exportedAt: '2026-11-22T12:00:00.000Z',
-    }));
-    setRendererGatewayClient({
-      listDesignFormats,
-      exportDesign,
-    } as unknown as GatewayClient);
+  it('exports the saved document through the live registry and never invents a format', async () => {
+    installObjectUrlMock();
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    const client = installGateway();
+    activeSessionIdStore.set(SESSION_ID);
 
     const view = renderStudio();
-    const toggle = view.container.querySelector<HTMLButtonElement>('[data-testid="studio-export-menu-toggle"]');
+    await flush();
+
+    const trigger = view.container.querySelector<HTMLButtonElement>(
+      `button[aria-label="${EN_MESSAGES['studio.export.hint']}"]`,
+    );
+    expect(trigger).not.toBeNull();
+
     await act(async () => {
-      toggle?.click();
+      trigger?.click();
       await Promise.resolve();
     });
 
-    const format = view.container.querySelector<HTMLButtonElement>('[data-testid="studio-export-format-pdf"]');
-    expect(format).not.toBeNull();
+    const items = [...view.container.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+    expect(items).toHaveLength(1);
+    expect(items[0]?.textContent).toContain('PDF');
+
     await act(async () => {
-      format?.click();
+      items[0]?.click();
       await Promise.resolve();
     });
 
-    expect(listDesignFormats).toHaveBeenCalledOnce();
-    expect(exportDesign).toHaveBeenCalledExactlyOnceWith({
-      format: 'pdf',
-      title: 'draft',
-      markdownText: 'Hello & welcome',
-    });
-    const request = exportDesign.mock.calls[0]?.[0] as Record<string, unknown>;
+    expect(client.exportDesign).toHaveBeenCalledTimes(1);
+    const request = client.exportDesign.mock.calls[0]?.[0] as unknown as DesignExportRequest;
+    expect(request.format).toBe('pdf');
+    expect(request.title).toBe(EN_MESSAGES['studio.export.title']);
+    expect(request.markdownText).toContain('Saved design');
     expect(request).not.toHaveProperty('snapshotDataUrl');
-    expect(click).toHaveBeenCalledOnce();
-    expect(createObjectURL).toHaveBeenCalledOnce();
-    expect(revokeObjectURL).toHaveBeenCalledExactlyOnceWith('blob:studio-export');
-
-    const notice = view.container.querySelector<HTMLElement>('[data-testid="studio-notice"]');
-    expect(notice?.textContent?.trim()).toBe('Download requested');
-    expect(notice?.getAttribute('aria-live')).toBe('polite');
+    expect(click).toHaveBeenCalledTimes(1);
+    expect(view.container.textContent).toContain('Exported design.pdf');
 
     view.unmount();
   });
 
-  it('does not create a download or use success styling when the export service rejects', async () => {
-    const { createObjectURL } = installObjectUrlMock();
-    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
-    setRendererGatewayClient({
-      listDesignFormats: vi.fn(async () => ({
-        formats: [{
-          format: 'pdf',
-          label: 'PDF document',
-          description: 'Render the active design as a PDF document.',
-        }],
-      })),
-      exportDesign: vi.fn(async () => ({ ok: false as const, error: 'Renderer refused.' })),
-    } as unknown as GatewayClient);
-
-    const view = renderStudio();
-    const toggle = view.container.querySelector<HTMLButtonElement>('[data-testid="studio-export-menu-toggle"]');
-    await act(async () => {
-      toggle?.click();
-      await Promise.resolve();
-    });
-    const format = view.container.querySelector<HTMLButtonElement>('[data-testid="studio-export-format-pdf"]');
-    await act(async () => {
-      format?.click();
-      await Promise.resolve();
-    });
-
-    expect(createObjectURL).not.toHaveBeenCalled();
-    expect(click).not.toHaveBeenCalled();
-    const notice = view.container.querySelector<HTMLElement>('[data-testid="studio-notice"]');
-    expect(notice?.textContent).toContain('Export failed: Renderer refused.');
-    expect(notice?.getAttribute('aria-live')).toBe('polite');
-    expect(notice?.className).not.toContain('zv-success');
-
-    view.unmount();
-  });
-
-  it('explicitly disables export when the live format registry is malformed', async () => {
-    setRendererGatewayClient({
-      listDesignFormats: vi.fn(async () => ({ formats: [] })),
-    } as unknown as GatewayClient);
-
-    const view = renderStudio();
-    const toggle = view.container.querySelector<HTMLButtonElement>('[data-testid="studio-export-menu-toggle"]');
-    await act(async () => {
-      toggle?.click();
-      await Promise.resolve();
-    });
-
-    expect(view.container.querySelector('[data-testid="studio-export-format-pdf"]')).toBeNull();
-    const unavailable = view.container.querySelector<HTMLElement>('[data-testid="studio-export-unavailable"]');
-    expect(unavailable?.getAttribute('aria-live')).toBe('polite');
-    expect(unavailable?.className).not.toContain('zv-success');
-
-    view.unmount();
-  });
-
-  it('explains a disconnected Gateway without inventing an export error detail', async () => {
+  it('names a disconnected Gateway instead of offering a fake download', async () => {
     setRendererGatewayClient(null);
+    activeSessionIdStore.set(SESSION_ID);
+
     const view = renderStudio();
-    const toggle = view.container.querySelector<HTMLButtonElement>('[data-testid="studio-export-menu-toggle"]');
+    await flush();
+
+    const trigger = view.container.querySelector<HTMLButtonElement>(
+      `button[aria-label="${EN_MESSAGES['studio.export.hint']}"]`,
+    );
+
     await act(async () => {
-      toggle?.click();
+      trigger?.click();
       await Promise.resolve();
     });
 
-    const expected = 'Export unavailable: the Gateway client is not connected.';
-    expect(view.container.querySelector('[data-testid="studio-export-unavailable"]')?.textContent).toBe(expected);
-    expect(view.container.querySelector('[data-testid="studio-notice"]')?.textContent).toBe(expected);
+    expect(view.container.textContent).toContain(EN_MESSAGES['studio.notice.exportUnavailable']);
+    expect(view.container.textContent).toContain(EN_MESSAGES['studio.export.noFormats']);
+    expect(view.container.querySelectorAll('[role="menuitem"]')).toHaveLength(1);
+    expect(view.container.querySelector('iframe')).toBeNull();
+
     view.unmount();
   });
 
-  it('rejects an empty local draft before requesting a Gateway export or download', async () => {
-    const emptyTab = { ...draftTab, content: '<h1>   </h1>', originalContent: '<h1>   </h1>' };
-    $studioOpenTabs.set([emptyTab]);
-    const exportDesign = vi.fn();
-    const { createObjectURL } = installObjectUrlMock();
-    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
-    setRendererGatewayClient({
-      listDesignFormats: vi.fn(async () => ({
-        formats: [{
-          format: 'pdf',
-          label: 'PDF document',
-          description: 'Render the active design as a PDF document.',
-        }],
-      })),
-      exportDesign,
-    } as unknown as GatewayClient);
-
+  it('renders the real usage domain and reports unavailable telemetry as unavailable', () => {
     const view = renderStudio();
-    const toggle = view.container.querySelector<HTMLButtonElement>('[data-testid="studio-export-menu-toggle"]');
-    await act(async () => {
-      toggle?.click();
-      await Promise.resolve();
-    });
-    const format = view.container.querySelector<HTMLButtonElement>('[data-testid="studio-export-format-pdf"]');
-    await act(async () => {
-      format?.click();
-      await Promise.resolve();
+
+    const activityTab = [...view.container.querySelectorAll<HTMLButtonElement>('button')]
+      .find((tab) => tab.textContent === EN_MESSAGES['studio.tab.activity']);
+    act(() => activityTab?.click());
+
+    expect(view.container.querySelector('[data-testid="setting-input-usage.cost_alert_usd"]')).not.toBeNull();
+    expect(view.container.textContent).toContain(EN_MESSAGES['statusbar.state.unavailable']);
+    expect(view.container.textContent).not.toContain('Active session tokens: 0');
+
+    act(() => {
+      sessionUsageTelemetryStore.set({
+        inputTokens: 900,
+        outputTokens: 334,
+        totalTokens: 1234,
+        estimatedCostUsd: null,
+        tokensPerSecond: null,
+        cacheHitRate: null,
+      });
     });
 
-    expect(exportDesign).not.toHaveBeenCalled();
-    expect(createObjectURL).not.toHaveBeenCalled();
-    expect(click).not.toHaveBeenCalled();
-    expect(view.container.querySelector('[data-testid="studio-notice"]')?.textContent)
-      .toBe('Export failed: The active draft has no content to export.');
+    expect(view.container.textContent).toContain('Active session tokens: 1234');
+
     view.unmount();
   });
 });

@@ -47,6 +47,10 @@ import {
   resolveCliNoOutputTimeoutDecision,
 } from "./no-output-timeout-policy.js";
 import { buildCliSupervisorScopeKey } from "./reliability.js";
+import {
+  type CliSystemPromptDelivery,
+  recordCliSystemPromptDispatch,
+} from "./system-prompt-lineage.js";
 import type { NodeClaudePlacement, PreparedCliRunContext } from "./types.js";
 
 const CLI_RUNNER_OUTPUT_PARSE_BYTES = 1024 * 1024;
@@ -65,6 +69,7 @@ export async function executeCliProcess(params: {
   diagnostics: ReturnType<typeof createClaudeCliModelCallDiagnostics>;
   nodePlacement: NodeClaudePlacement | null;
   nodeSystemPrompt?: string;
+  systemPromptDelivery?: CliSystemPromptDelivery;
   nodeEnv?: Record<string, string>;
   nodeClearEnv?: string[];
   useManagedClaudeLiveSession: boolean;
@@ -456,6 +461,12 @@ export async function executeCliProcess(params: {
           ),
         );
         managedRunPid = managedRun.pid;
+        if (params.systemPromptDelivery) {
+          recordCliSystemPromptDispatch({
+            report: context.systemPromptReport,
+            delivery: params.systemPromptDelivery,
+          });
+        }
         stopForParserRefusal = () => {
           processCancelled = true;
           managedRun.cancel("manual-cancel");

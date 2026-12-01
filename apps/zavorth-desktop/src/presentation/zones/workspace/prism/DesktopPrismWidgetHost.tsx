@@ -54,15 +54,15 @@ function buildSandboxHtml(spec: DesktopWidgetSpec, mountToken: string, isFullVie
       const defaultSelectedJson = JSON.stringify(report.defaultSelected ?? ['A', 'B']);
 
       customContent = `
-        <div style="padding: 12px 14px; font-family: inherit;">
+        <div style="padding: 14px 16px; font-family: inherit;">
           <div style="margin-bottom: 10px;">
             <div style="font-size: 0.875rem; font-weight: 600; color: var(--text-heading); letter-spacing: -0.01em;">${escapeHtml(question)}</div>
             <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 2px;">${escapeHtml(description)}</div>
           </div>
-          <div id="options-container" style="display: flex; flex-direction: column; gap: 6px;"></div>
+          <div id="options-container" style="display: flex; flex-direction: column; gap: 4px;"></div>
           <div style="display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border-divider);">
-            <button id="btn-skip" style="background: transparent; border: none; color: var(--text-muted); font-size: 0.75rem; font-weight: 500; cursor: pointer; padding: 4px 10px; border-radius: 6px;">Skip</button>
-            <button id="btn-done" style="background: var(--accent); color: #ffffff; border: none; font-size: 0.75rem; font-weight: 600; padding: 5px 14px; border-radius: 9999px; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,0.15); transition: all 0.15s ease;">Done</button>
+            <button id="btn-skip" style="background: transparent; border: none; color: var(--text-muted); font-size: 0.75rem; font-weight: 500; cursor: pointer; padding: 4px 10px; border-radius: 9999px;">Skip</button>
+            <button id="btn-done" style="background: var(--accent); color: var(--accent-contrast); border: none; font-size: 0.75rem; font-weight: 600; padding: 5px 14px; border-radius: 9999px; cursor: pointer; transition: all 0.15s ease;">Done</button>
           </div>
         </div>
         <script>
@@ -74,7 +74,7 @@ function buildSandboxHtml(spec: DesktopWidgetSpec, mountToken: string, isFullVie
 
             function render() {
               container.innerHTML = '';
-              options.forEach(function(opt) {
+              options.forEach(function(opt, optIdx) {
                 var isSel = selected.indexOf(opt.id) !== -1;
                 var row = document.createElement('div');
                 row.style.display = 'flex';
@@ -99,8 +99,9 @@ function buildSandboxHtml(spec: DesktopWidgetSpec, mountToken: string, isFullVie
                 badge.style.fontFamily = 'monospace';
                 badge.style.flexShrink = '0';
                 badge.style.background = isSel ? 'var(--accent)' : 'var(--badge-bg)';
-                badge.style.color = isSel ? '#ffffff' : 'var(--text-muted)';
-                badge.textContent = opt.id;
+                badge.style.color = isSel ? 'var(--accent-contrast)' : 'var(--text-muted)';
+                var rawBadge = String(opt.id || '');
+                badge.textContent = rawBadge.length > 0 && rawBadge.length <= 2 ? rawBadge : String(optIdx + 1);
 
                 var textCol = document.createElement('div');
                 textCol.style.flex = '1';
@@ -902,33 +903,87 @@ function buildSandboxHtml(spec: DesktopWidgetSpec, mountToken: string, isFullVie
   <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' 'unsafe-eval' data: blob:; frame-src https: blob: data:; img-src https: data: blob:; connect-src https: wss:; style-src 'self' 'unsafe-inline' https:; font-src 'self' data: https:; script-src 'self' 'unsafe-inline' 'unsafe-eval' https: blob:;" />
   <style>
     :root {
-      --text-heading: #09090b;
+      color-scheme: light;
+      --text-heading: #18181b;
       --text-body: #27272a;
       --text-muted: #71717a;
       --text-selected: #09090b;
       --badge-bg: rgba(0, 0, 0, 0.05);
-      --border-normal: rgba(0, 0, 0, 0.1);
-      --bg-normal: rgba(0, 0, 0, 0.02);
-      --bg-card-subtle: rgba(0, 0, 0, 0.015);
-      --border-selected: rgba(16, 185, 129, 0.5);
-      --bg-selected: rgba(16, 185, 129, 0.08);
+      --border-normal: rgba(0, 0, 0, 0.08);
+      --bg-normal: transparent;
+      --bg-card-subtle: rgba(0, 0, 0, 0.02);
+      --border-selected: rgba(24, 24, 27, 0.24);
+      --bg-selected: rgba(24, 24, 27, 0.06);
       --border-divider: rgba(0, 0, 0, 0.08);
-      --accent: #10b981;
+      --accent: #18181b;
+      --accent-contrast: #ffffff;
     }
     html.dark {
+      color-scheme: dark;
       --text-heading: #f4f4f5;
       --text-body: #d4d4d8;
       --text-muted: #a1a1aa;
-      --text-selected: #ffffff;
-      --badge-bg: rgba(255, 255, 255, 0.08);
-      --border-normal: rgba(255, 255, 255, 0.08);
-      --bg-normal: rgba(255, 255, 255, 0.03);
-      --bg-card-subtle: rgba(255, 255, 255, 0.02);
-      --border-selected: rgba(16, 185, 129, 0.4);
-      --bg-selected: rgba(16, 185, 129, 0.12);
+      --text-selected: #fafafa;
+      --badge-bg: rgba(255, 255, 255, 0.07);
+      --border-normal: transparent;
+      --bg-normal: transparent;
+      --bg-card-subtle: rgba(255, 255, 255, 0.03);
+      --border-selected: rgba(255, 255, 255, 0.16);
+      --bg-selected: rgba(255, 255, 255, 0.06);
       --border-divider: rgba(255, 255, 255, 0.08);
-      --accent: #10b981;
+      --accent: #e4e4e7;
+      --accent-contrast: #18181b;
     }
+    /* Zavorth Prism Design Kit for free-form widgetCode */
+    :root {
+      --prism-surface: rgba(0, 0, 0, 0.025);
+      --prism-surface-raised: rgba(0, 0, 0, 0.045);
+      --prism-border: rgba(0, 0, 0, 0.1);
+      --prism-success: #10b981;
+      --prism-warning: #f59e0b;
+      --prism-danger: #ef4444;
+      --prism-info: #3b82f6;
+    }
+    html.dark {
+      --prism-surface: rgba(255, 255, 255, 0.03);
+      --prism-surface-raised: rgba(255, 255, 255, 0.06);
+      --prism-border: rgba(255, 255, 255, 0.1);
+    }
+    .zv-card {
+      background: var(--prism-surface);
+      border: 1px solid var(--prism-border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .zv-row { display: flex; align-items: center; gap: 10px; }
+    .zv-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .zv-col { display: flex; flex-direction: column; gap: 10px; }
+    .zv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .zv-title { font-size: 13.5px; font-weight: 600; color: var(--text-heading); letter-spacing: -0.01em; }
+    .zv-muted { font-size: 11.5px; color: var(--text-muted); }
+    .zv-kpi { font-size: 22px; font-weight: 700; font-family: ui-monospace, monospace; color: var(--text-heading); }
+    .zv-badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 8px; border-radius: 9999px; font-size: 10.5px; font-weight: 600;
+      background: var(--prism-surface-raised); border: 1px solid var(--prism-border); color: var(--text-body);
+    }
+    .zv-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 6px 12px; border-radius: 10px; font-size: 12px; font-weight: 500;
+      background: var(--prism-surface-raised); border: 1px solid var(--prism-border);
+      color: var(--text-heading); cursor: pointer; transition: opacity 0.15s ease, background 0.15s ease;
+    }
+    .zv-btn:hover { opacity: 0.88; }
+    .zv-btn-primary {
+      background: var(--accent); color: var(--accent-contrast); border-color: transparent; font-weight: 600;
+    }
+    .zv-input {
+      width: 100%; padding: 7px 10px; border-radius: 10px; font-size: 12.5px;
+      background: var(--prism-surface); border: 1px solid var(--prism-border);
+      color: var(--text-heading); outline: none;
+    }
+    .zv-input:focus { border-color: var(--border-selected); }
+    .zv-slider { width: 100%; accent-color: var(--accent); cursor: pointer; }
     *, *::before, *::after { box-sizing: border-box; }
     html, body {
       margin: 0;
@@ -942,6 +997,11 @@ function buildSandboxHtml(spec: DesktopWidgetSpec, mountToken: string, isFullVie
       font-size: 13px;
       line-height: 1.5;
       overflow: hidden;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    html::-webkit-scrollbar, body::-webkit-scrollbar {
+      display: none;
     }
     #prism-root {
       width: 100%;
@@ -1008,10 +1068,28 @@ function buildSandboxHtml(spec: DesktopWidgetSpec, mountToken: string, isFullVie
         }
       }
 
+      window.addEventListener('message', function(event) {
+        if (!event.data || typeof event.data !== 'object') return;
+        if (event.data.type === ${JSON.stringify(PRISM_CHANNELS.THEME)} && event.data.token === MOUNT_TOKEN) {
+          var dark = event.data.mode === 'dark';
+          document.documentElement.classList.toggle('dark', dark);
+          notifyHeight();
+        }
+      });
+
+      function attachResizeObserver() {
+        notifyHeight();
+        if (typeof ResizeObserver === 'function' && document.body) {
+          new ResizeObserver(notifyHeight).observe(document.body);
+        }
+      }
+
       window.addEventListener('load', notifyHeight);
       window.addEventListener('resize', notifyHeight);
-      if (typeof ResizeObserver === 'function') {
-        new ResizeObserver(notifyHeight).observe(document.body);
+      if (document.body) {
+        attachResizeObserver();
+      } else {
+        window.addEventListener('DOMContentLoaded', attachResizeObserver);
       }
     })();
   </script>
@@ -1022,6 +1100,14 @@ function buildSandboxHtml(spec: DesktopWidgetSpec, mountToken: string, isFullVie
   </div>
 </body>
 </html>`;
+}
+
+function readIsDocumentDark(): boolean {
+  if (typeof document === 'undefined') return true;
+  const mode = document.documentElement.getAttribute('data-zv-mode');
+  if (mode === 'light') return false;
+  if (mode === 'dark') return true;
+  return !document.documentElement.classList.contains('light');
 }
 
 export const DesktopPrismWidgetHost: React.FC<DesktopPrismWidgetHostProps> = ({
@@ -1035,7 +1121,38 @@ export const DesktopPrismWidgetHost: React.FC<DesktopPrismWidgetHostProps> = ({
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const widgets = useStore($desktopWidgets);
 
-  const isDark = typeof document !== 'undefined' && document.documentElement.getAttribute('data-zv-mode') === 'dark';
+  const [isDark, setIsDark] = useState<boolean>(() => readIsDocumentDark());
+  const initialIsDarkRef = useRef<boolean>(isDark);
+
+  useEffect(() => {
+    if (typeof document === 'undefined' || typeof MutationObserver === 'undefined') return;
+    const rootEl = document.documentElement;
+
+    const syncThemeMode = () => {
+      const nextDark = readIsDocumentDark();
+      setIsDark(nextDark);
+      try {
+        iframeRef.current?.contentWindow?.postMessage(
+          {
+            type: PRISM_CHANNELS.THEME,
+            token: mountToken,
+            mode: nextDark ? 'dark' : 'light',
+          },
+          '*',
+        );
+      } catch {
+        // Ignore cross-frame race prior to iframe mount
+      }
+    };
+
+    const observer = new MutationObserver(syncThemeMode);
+    observer.observe(rootEl, {
+      attributes: true,
+      attributeFilter: ['data-zv-mode', 'class'],
+    });
+
+    return () => observer.disconnect();
+  }, [mountToken]);
 
   const resolvedWidget: DesktopWidgetSpec = useMemo(() => {
     if (widgetId && widgets[widgetId]) {
@@ -1070,8 +1187,8 @@ export const DesktopPrismWidgetHost: React.FC<DesktopPrismWidgetHostProps> = ({
 
       if (data.type === PRISM_CHANNELS.RESIZE && typeof data.height === 'number') {
         if (!fullView) {
-          const clamped = Math.max(48, Math.min(1200, data.height + 4));
-          setFrameHeight(clamped);
+          const clamped = Math.max(48, Math.min(860, Math.ceil(data.height + 2)));
+          setFrameHeight((prev) => (prev !== null && Math.abs(prev - clamped) < 2 ? prev : clamped));
         }
       } else if (data.type === PRISM_CHANNELS.STATE_SYNC && data.patch && resolvedWidget.id) {
         setDesktopWidgetState(resolvedWidget.id, data.patch);
@@ -1098,17 +1215,23 @@ export const DesktopPrismWidgetHost: React.FC<DesktopPrismWidgetHostProps> = ({
       className={
         fullView
           ? 'relative h-full w-full overflow-hidden bg-transparent'
-          : `relative w-full overflow-hidden bg-transparent transition-all ${className}`
+          : `relative w-full overflow-hidden bg-transparent transition-[height] duration-150 ease-out ${className}`
       }
-      style={{ height: fullView ? '100%' : (frameHeight !== null ? `${frameHeight}px` : 'auto') }}
+      style={{
+        height: fullView ? '100%' : frameHeight !== null ? `${frameHeight}px` : '176px',
+      }}
       data-testid="prism-widget-host"
+      data-theme-mode={isDark ? 'dark' : 'light'}
     >
       <iframe
         ref={iframeRef}
         aria-label={resolvedWidget.title}
-        className="h-full w-full border-0 bg-transparent block"
+        className={`h-full w-full border-0 bg-transparent block overflow-hidden ${
+          isDark ? '[color-scheme:dark]' : '[color-scheme:light]'
+        }`}
         referrerPolicy="no-referrer"
         sandbox="allow-scripts allow-forms allow-popups"
+        scrolling="no"
         srcDoc={srcDoc}
         title={resolvedWidget.title}
       />

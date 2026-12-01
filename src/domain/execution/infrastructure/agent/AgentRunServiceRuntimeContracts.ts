@@ -191,7 +191,8 @@ export type AgentRunRuntimeEventType =
   | 'agent.session.compacted'
   | 'agent.subsession.reported'
   | 'agent.budget.stall_detected'
-  | 'agent.budget.cancelled';
+  | 'agent.budget.cancelled'
+  | 'agent.steps.updated';
 
 export type AgentRunRuntimeEventBus = {
   emit: (type: AgentRunRuntimeEventType, payload?: Record<string, unknown>) => void | Promise<void>;

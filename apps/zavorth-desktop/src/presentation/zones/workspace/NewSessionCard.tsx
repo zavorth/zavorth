@@ -15,23 +15,27 @@ export interface NewSessionCardProps {
 export const NewSessionCard: React.FC<NewSessionCardProps> = ({
   title,
   brief,
-  worktreePath = 'worktrees/wt-test-suite',
-  branchName = 'feat/coverage-check',
+  worktreePath,
+  branchName,
   onDoItHere,
   onStart,
   onClose,
 }) => {
   const t = useTranslator();
+  const hasGitContext = Boolean(branchName || worktreePath);
+
   return (
-    <div className="bg-zv-canvas border border-zv-line rounded-xl p-3.5 my-3 text-left select-none transition-colors">
+    <div className="bg-zv-canvas border border-zv-line rounded-xl p-3.5 my-3 text-left select-none transition-colors" data-testid="new-session-card">
       {/* Top Header */}
       <div className="flex items-center justify-between text-zv-muted text-[11.5px] pb-1">
         <span>{t('workspace.newSession')}</span>
         {onClose && (
           <button
+            type="button"
             onClick={onClose}
-            className="p-0.5 hover:text-zv-primary rounded transition-colors"
+            className="p-0.5 hover:text-zv-primary rounded transition-colors cursor-pointer"
             title={t('action.dismiss')}
+            aria-label={t('action.dismiss')}
           >
             <IconX size={13} />
           </button>
@@ -46,9 +50,11 @@ export const NewSessionCard: React.FC<NewSessionCardProps> = ({
         <p className="text-[12px] leading-relaxed text-zv-secondary">
           {brief}
         </p>
-        <span className="text-[11px] font-mono text-zv-muted pt-0.5">
-          {branchName} · {worktreePath}
-        </span>
+        {hasGitContext && (
+          <span className="text-[11px] font-mono text-zv-muted pt-0.5 truncate">
+            {[branchName, worktreePath].filter(Boolean).join(' · ')}
+          </span>
+        )}
       </div>
 
       {/* Harmonious Action Bar */}
@@ -56,16 +62,24 @@ export const NewSessionCard: React.FC<NewSessionCardProps> = ({
         <span className="text-[11.5px] text-zv-muted">{t('common.options')}</span>
 
         <div className="flex items-center gap-2">
-          <button
-            onClick={onDoItHere}
-            className="px-2.5 py-1 rounded-md text-zv-secondary hover:text-zv-primary hover:bg-zv-hover text-[12px] transition-colors"
-          >
-            {t('workspace.newSession.here')}</button>
-          <button
-            onClick={onStart}
-            className="px-3 py-1 rounded-md bg-zv-inverse-surface hover:bg-zv-inverse-surface-hover text-zv-inverse text-[12px] font-medium transition-colors shadow-zv-sm"
-          >
-            {t('action.start')}</button>
+          {onDoItHere && (
+            <button
+              type="button"
+              onClick={onDoItHere}
+              className="px-2.5 py-1 rounded-md text-zv-secondary hover:text-zv-primary hover:bg-zv-hover text-[12px] transition-colors cursor-pointer"
+            >
+              {t('workspace.newSession.here')}
+            </button>
+          )}
+          {onStart && (
+            <button
+              type="button"
+              onClick={onStart}
+              className="px-3 py-1 rounded-md bg-zv-inverse-surface hover:bg-zv-inverse-surface-hover text-zv-inverse text-[12px] font-medium transition-colors shadow-zv-sm cursor-pointer"
+            >
+              {t('action.start')}
+            </button>
+          )}
         </div>
       </div>
     </div>

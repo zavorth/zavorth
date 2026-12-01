@@ -76,6 +76,16 @@ function matchesFilter(candidate: CandidateModel, req: SelectionRequest): boolea
   if (require.toolCall !== undefined && candidate.capabilities.toolCall !== require.toolCall) {
     return false;
   }
+  if (require.outputText === true && candidate.capabilities.outputText === false) {
+    return false;
+  }
+  if (
+    require.minContextLength !== undefined &&
+    candidate.capabilities.contextLength !== undefined &&
+    candidate.capabilities.contextLength < require.minContextLength
+  ) {
+    return false;
+  }
   if (require.tags && require.tags.length > 0) {
     for (const tag of require.tags) {
       if (!candidate.capabilities.tags.includes(tag)) return false;

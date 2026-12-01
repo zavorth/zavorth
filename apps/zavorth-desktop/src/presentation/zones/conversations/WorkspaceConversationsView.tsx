@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '@nanostores/react';
 import { useTranslator } from '@zavorth/ui';
+import { hasCustomDecisionQuestions } from '@zavorth/ui/features/decision';
 import type {
   Channel,
   ConnectionState,
@@ -46,6 +47,8 @@ import type {
   ConversationApprovalItem,
   ApprovalItemExecutionStatus,
   ApprovalSurfaceProjection,
+  DecisionAnswerSubmission,
+  DecisionQuestionItem,
 } from '@/core/approval/ConversationApprovalContract';
 import type {
   RealtimeClient,
@@ -99,6 +102,21 @@ export interface ConversationHostRpcClient extends Pick<
     readonly outcome: 'succeeded' | 'failed';
     readonly error?: string;
   }): Promise<{ readonly approval: Record<string, unknown> }>;
+  listDecisions?(params?: {
+    readonly conversationId?: string;
+    readonly groupKey?: string;
+  }): Promise<{ readonly decisions: readonly Record<string, unknown>[] }>;
+  answerDecision?(params: {
+    readonly decisionId: string;
+    readonly revision: number;
+    readonly answers: readonly DecisionAnswerSubmission[];
+    readonly deny?: boolean;
+  }): Promise<{ readonly decision: Record<string, unknown> }>;
+  reconcileDecision?(params: {
+    readonly decisionId: string;
+    readonly outcome: 'completed' | 'failed';
+    readonly evidence: string;
+  }): Promise<{ readonly decision: Record<string, unknown> }>;
   listPins?(params: {
     readonly conversationId: string;
   }): Promise<{ readonly pins: readonly Record<string, unknown>[] }>;
@@ -194,6 +212,7 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
   const [actorOrgId, setActorOrgId] = useState<OrgId>(PERSONAL_ORG_ID);
   const [actorUserId, setActorUserId] = useState<UserId>(LOCAL_USER_ID);
   const [hostChannelMapVersion, setHostChannelMapVersion] = useState(0);
+  const [approvalRefreshNonce, setApprovalRefreshNonce] = useState(0);
 
   const realtimeRef = useRef<RealtimeClient | null>(null);
   const realtimeTransportRef = useRef<RealtimeTransportPort | undefined>(realtimeTransport);
@@ -719,26 +738,57 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
           setFollowedThreads(nextFollows);
         }
 
-        const approvalsResult = client.listConversationApprovals
-          ? await client.listConversationApprovals({ conversationId: hostId, surface: 'desktop' })
-          : client.call
-            ? await client.call<ConversationApprovalListResult>(
-                'conversation.approval.list',
-                { conversationId: hostId, surface: 'desktop' },
-              )
-            : null;
-        if (!cancelled && approvalsResult && Array.isArray(approvalsResult.approvals)) {
-          const normalized = normalizeApprovalListResult(
-            approvalsResult,
-            activeChannel.orgId,
-            activeChannel.id,
-            actorUserId,
-          );
-          setHostApprovalsByConversation((prev) => {
-            const next = new Map(prev);
-            next.set(activeChannel.id, normalized);
-            return next;
-          });
+        const [approvalsResult, decisionLoad] = await Promise.all([
+          client.listConversationApprovals
+            ? client.listConversationApprovals({ conversationId: hostId, surface: 'desktop' })
+            : client.call
+              ? client.call<ConversationApprovalListResult>(
+                  'conversation.approval.list',
+                  { conversationId: hostId, surface: 'desktop' },
+                )
+              : Promise.resolve(null),
+          (client.listDecisions
+            ? client.listDecisions({ conversationId: hostId })
+            : Promise.resolve(null)
+          ).then(
+            (result) => ({ result }),
+            (error: unknown) => ({ error }),
+          ),
+        ]);
+        if (!cancelled) {
+          const baseItems =
+            approvalsResult && Array.isArray(approvalsResult.approvals)
+              ? normalizeApprovalListResult(
+                  approvalsResult,
+                  activeChannel.orgId,
+                  activeChannel.id,
+                  actorUserId,
+                )
+              : [];
+          const decisionsResult = 'result' in decisionLoad ? decisionLoad.result : null;
+          const decisionItems =
+            decisionsResult && Array.isArray(decisionsResult.decisions)
+              ? decisionsResult.decisions.map((raw) =>
+                  normalizeDecisionRecord(
+                    raw,
+                    activeChannel.orgId,
+                    activeChannel.id,
+                    actorUserId,
+                  ),
+                )
+              : [];
+          const merged = mergeApprovalsAndDecisions(baseItems, decisionItems);
+          if (approvalsResult || decisionsResult) {
+            setHostApprovalsByConversation((prev) => {
+              const next = new Map(prev);
+              next.set(activeChannel.id, merged);
+              return next;
+            });
+          }
+          if ('error' in decisionLoad) {
+            console.warn('[WorkspaceConversationsView] Failed to load decisions:', decisionLoad.error);
+            setErrorMessage(formatErrorRef.current(decisionLoad.error));
+          }
         }
       } catch (error: unknown) {
         console.warn('[WorkspaceConversationsView] Failed to load conversation context:', error);
@@ -755,6 +805,7 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
     activeChannel,
     actorUserId,
     approvalProjectionRefreshKey,
+    approvalRefreshNonce,
     ensureHostConversationId,
     gatewayEpoch,
     isGatewayConnected,
@@ -832,28 +883,27 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
       const id = String(raw.id ?? raw.approvalId ?? '');
       if (!id) continue;
       const prev = mergedById.get(id);
+      const record = {
+        ...(prev ?? {}),
+        ...raw,
+        id,
+      };
+      const isDecision = raw.source === 'decision' || typeof raw.decisionState === 'string';
       mergedById.set(
         id,
-        normalizeApprovalRecord(
-          {
-            ...(prev
-              ? {
-                  action: prev.action,
-                  requestedBy: prev.requestedBy,
-                  requestedTo: prev.requestedTo,
-                  createdAt: prev.createdAt,
-                  messageId: prev.messageId,
-                  surfaceProjection: prev.surfaceProjection,
-                  surfaceProjectionDegraded: prev.surfaceProjectionDegraded,
-                }
-              : {}),
-            ...raw,
-            id,
-          },
-          activeChannel.orgId,
-          activeChannel.id,
-          actorUserId,
-        ),
+        isDecision
+          ? normalizeDecisionRecord(
+              { ...record, state: raw.state ?? raw.decisionState },
+              activeChannel.orgId,
+              activeChannel.id,
+              actorUserId,
+            )
+          : normalizeApprovalRecord(
+              record,
+              activeChannel.orgId,
+              activeChannel.id,
+              actorUserId,
+            ),
       );
     }
 
@@ -900,23 +950,9 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
       const rawApproval = res.approval;
       const updated = normalizeApprovalRecord(
         {
-          ...(existingItem
-            ? {
-                action: existingItem.action,
-                requestedBy: existingItem.requestedBy,
-                surfaceProjection: existingItem.surfaceProjection,
-                surfaceProjectionDegraded: existingItem.surfaceProjectionDegraded,
-              }
-            : {}),
+          ...(existingItem ?? {}),
           ...rawApproval,
           id: rawApproval.id ?? approvalId,
-          status:
-            rawApproval.status === 'approved' || rawApproval.status === 'rejected'
-              ? rawApproval.status
-              : decision === 'approve'
-                ? 'approved'
-                : 'rejected',
-          humanWaiting: false,
         },
         activeChannel.orgId,
         activeChannel.id,
@@ -979,6 +1015,96 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
     }
   };
 
+  const handleAnswerDecision = async (
+    decisionId: string,
+    answers: readonly DecisionAnswerSubmission[],
+    deny = false,
+  ): Promise<void> => {
+    const client = resolveClient();
+    if (!client) {
+      setErrorMessage(uiT('settings.gateway.disconnected'));
+      return;
+    }
+    if (!activeChannel || approvalDecisionsInFlightRef.current.has(decisionId)) return;
+
+    const existingItem = approvals.find((item) => item.id === decisionId);
+    const hostId = hostChannelIdsRef.current.get(activeChannel.id) ?? activeChannel.id;
+    const realtimeEntries = realtimeState?.approvalEventsByConversation.get(hostId) ?? [];
+    const revision = resolveAuthoritativeDecisionRevision(
+      decisionId,
+      existingItem,
+      realtimeEntries,
+    );
+    if (revision === null) {
+      // Fail closed: the authoritative revision is unknown, so answering with a
+      // guessed revision would be rejected as stale. Reconcile with the server
+      // instead of inventing one.
+      setErrorMessage('Decision revision is unknown; reloading the latest decision state.');
+      setApprovalRefreshNonce((prev) => prev + 1);
+      return;
+    }
+    approvalDecisionsInFlightRef.current.add(decisionId);
+    setBusyApprovals((prev) => new Set(prev).add(decisionId));
+    setErrorMessage(null);
+    try {
+      const res = client.answerDecision
+        ? await client.answerDecision({ decisionId, revision, answers, deny })
+        : client.call
+          ? await client.call<{ readonly decision: Record<string, unknown> }>('decision.answer', {
+              decisionId,
+              revision,
+              answers,
+              deny,
+            })
+          : null;
+      if (!res?.decision) {
+        throw new Error('Decision answer returned no authoritative decision record.');
+      }
+      const updated = normalizeDecisionRecord(
+        { ...(existingItem ?? {}), ...res.decision, id: res.decision.id ?? decisionId },
+        activeChannel.orgId,
+        activeChannel.id,
+        actorUserId,
+      );
+      setHostApprovalsByConversation((prev) => {
+        const next = new Map(prev);
+        const existingList = next.get(activeChannel.id) ?? [];
+        const found = existingList.some((item) => item.id === updated.id);
+        next.set(
+          activeChannel.id,
+          found
+            ? existingList.map((item) => (item.id === updated.id ? { ...item, ...updated } : item))
+            : [...existingList, updated],
+        );
+        return next;
+      });
+    } catch (error: unknown) {
+      console.warn('[WorkspaceConversationsView] Failed to answer decision:', error);
+      setErrorMessage(formatError(error));
+      // The server rejected the answer (for example a stale revision): reload
+      // the authoritative decision state so the operator can retry.
+      setApprovalRefreshNonce((prev) => prev + 1);
+    } finally {
+      approvalDecisionsInFlightRef.current.delete(decisionId);
+      setBusyApprovals((prev) => {
+        const next = new Set(prev);
+        next.delete(decisionId);
+        return next;
+      });
+    }
+  };
+
+  const handleRejectApproval = async (approvalId: string): Promise<void> => {
+    const existingItem = approvals.find((item) => item.id === approvalId);
+    // Custom question sets are denied through the decision answer API: the
+    // legacy binary approval facade only decides legacy binary approvals.
+    if (existingItem && hasCustomDecisionQuestions(existingItem.questions)) {
+      await handleAnswerDecision(approvalId, [], true);
+      return;
+    }
+    await handleDecision(approvalId, 'reject');
+  };
+
   const handleReconcileApproval = async (
     approvalId: string,
     outcome: 'succeeded' | 'failed',
@@ -988,55 +1114,73 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
       setErrorMessage(uiT('settings.gateway.disconnected'));
       return;
     }
-    if (!activeChannel) return;
+    if (!activeChannel || approvalDecisionsInFlightRef.current.has(approvalId)) return;
 
+    const existingItem = approvals.find((item) => item.id === approvalId);
+    approvalDecisionsInFlightRef.current.add(approvalId);
     setBusyApprovals((prev) => new Set(prev).add(approvalId));
     setErrorMessage(null);
     try {
-      const res = client.reconcileConversationApproval
-        ? await client.reconcileConversationApproval({ approvalId, outcome })
-        : client.call
-          ? await client.call<{ readonly approval: Record<string, unknown> }>(
-              'conversation.approval.reconcile',
-              { approvalId, outcome },
-            )
-          : null;
-      if (res?.approval) {
-        const existingItem = approvals.find((item) => item.id === approvalId);
-        const updated = normalizeApprovalRecord(
-          {
-            ...(existingItem
-              ? {
-                  action: existingItem.action,
-                  requestedBy: existingItem.requestedBy,
-                  surfaceProjection: existingItem.surfaceProjection,
-                  surfaceProjectionDegraded: existingItem.surfaceProjectionDegraded,
-                }
-              : {}),
-            ...res.approval,
-            id: res.approval.id ?? approvalId,
-          },
-          activeChannel.orgId,
-          activeChannel.id,
-          actorUserId,
-        );
-        setHostApprovalsByConversation((prev) => {
-          const next = new Map(prev);
-          const existingList = next.get(activeChannel.id) ?? [];
-          const found = existingList.some((item) => item.id === updated.id);
-          next.set(
+      let updated: ConversationApprovalItem | null = null;
+      if (existingItem?.source === 'decision') {
+        const decisionOutcome = outcome === 'succeeded' ? 'completed' : 'failed';
+        const evidence = outcome === 'succeeded'
+          ? 'Operator confirmed execution from the Zavorth Desktop decision card.'
+          : 'Operator marked execution as failed from the Zavorth Desktop decision card.';
+        const res = client.reconcileDecision
+          ? await client.reconcileDecision({ decisionId: approvalId, outcome: decisionOutcome, evidence })
+          : client.call
+            ? await client.call<{ readonly decision: Record<string, unknown> }>(
+                'decision.reconcile',
+                { decisionId: approvalId, outcome: decisionOutcome, evidence },
+              )
+            : null;
+        if (res?.decision) {
+          updated = normalizeDecisionRecord(
+            { ...(existingItem ?? {}), ...res.decision, id: res.decision.id ?? approvalId },
+            activeChannel.orgId,
             activeChannel.id,
-            found
-              ? existingList.map((item) => (item.id === updated.id ? updated : item))
-              : [...existingList, updated],
+            actorUserId,
           );
-          return next;
-        });
+        }
+      } else {
+        const res = client.reconcileConversationApproval
+          ? await client.reconcileConversationApproval({ approvalId, outcome })
+          : client.call
+            ? await client.call<{ readonly approval: Record<string, unknown> }>(
+                'conversation.approval.reconcile',
+                { approvalId, outcome },
+              )
+            : null;
+        if (res?.approval) {
+          updated = normalizeApprovalRecord(
+            { ...(existingItem ?? {}), ...res.approval, id: res.approval.id ?? approvalId },
+            activeChannel.orgId,
+            activeChannel.id,
+            actorUserId,
+          );
+        }
       }
+      if (!updated) {
+        throw new Error('Reconciliation returned no authoritative approval or decision record.');
+      }
+      setHostApprovalsByConversation((prev) => {
+        const next = new Map(prev);
+        const existingList = next.get(activeChannel.id) ?? [];
+        const found = existingList.some((item) => item.id === updated.id);
+        next.set(
+          activeChannel.id,
+          found
+            ? existingList.map((item) => (item.id === updated.id ? updated : item))
+            : [...existingList, updated],
+        );
+        return next;
+      });
     } catch (error: unknown) {
       console.warn('[WorkspaceConversationsView] Failed to reconcile approval:', error);
       setErrorMessage(formatError(error));
     } finally {
+      approvalDecisionsInFlightRef.current.delete(approvalId);
       setBusyApprovals((prev) => {
         const next = new Set(prev);
         next.delete(approvalId);
@@ -1190,7 +1334,8 @@ export const WorkspaceConversationsView: React.FC<WorkspaceConversationsViewProp
         }
       }}
       onApprove={(id) => void handleDecision(id, 'approve')}
-      onReject={(id) => void handleDecision(id, 'reject')}
+      onReject={(id) => void handleRejectApproval(id)}
+      onAnswerDecision={(id, ans, deny) => void handleAnswerDecision(id, ans, deny)}
       onReconcile={(id, outcome) => void handleReconcileApproval(id, outcome)}
     />
   );
@@ -1439,6 +1584,198 @@ function resolveRealtimeConnectionConfig(
   }
 
   return { wsUrl: null, token };
+}
+
+function normalizeDecisionQuestions(raw: unknown): readonly DecisionQuestionItem[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const parsed: DecisionQuestionItem[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const q = item as Record<string, unknown>;
+    const id = typeof q.id === 'string' ? q.id.trim() : '';
+    const question = typeof q.question === 'string' ? q.question.trim() : '';
+    if (!id || !question) continue;
+    const optionsRaw = Array.isArray(q.options) ? q.options : [];
+    const options = optionsRaw.flatMap((opt) => {
+      if (!opt || typeof opt !== 'object') return [];
+      const o = opt as Record<string, unknown>;
+      const optId = typeof o.id === 'string' ? o.id.trim() : '';
+      const label = typeof o.label === 'string' ? o.label.trim() : '';
+      if (!optId || !label) return [];
+      return [{
+        id: optId,
+        label,
+        ...(typeof o.description === 'string' && o.description.trim() ? { description: o.description.trim() } : {}),
+        ...(o.isRecommended === true ? { isRecommended: true } : {}),
+      }];
+    });
+    parsed.push({
+      id,
+      question,
+      isMultiSelect: q.isMultiSelect === true,
+      options,
+      allowWriteIn: q.allowWriteIn === true,
+      ...(typeof q.writeInPlaceholder === 'string' && q.writeInPlaceholder.trim()
+        ? { writeInPlaceholder: q.writeInPlaceholder.trim() }
+        : {}),
+    });
+  }
+  return parsed.length > 0 ? parsed : undefined;
+}
+
+/**
+ * Resolves the authoritative revision used to answer a decision.
+ *
+ * The realtime event payload carries the revision the server last published
+ * for that decision; the host listing carries the revision observed at list
+ * time. When neither is known the caller must fail closed instead of
+ * answering with a guessed revision.
+ */
+function resolveAuthoritativeDecisionRevision(
+  decisionId: string,
+  existingItem: ConversationApprovalItem | undefined,
+  realtimeEntries: readonly Readonly<Record<string, unknown>>[],
+): number | null {
+  const eventRevision = realtimeEntries.find((entry) => {
+    const id = String(entry.id ?? entry.approvalId ?? entry.decisionId ?? '');
+    return id === decisionId;
+  })?.revision;
+  if (typeof eventRevision === 'number' && Number.isFinite(eventRevision)) {
+    return eventRevision;
+  }
+  const recordRevision = existingItem?.revision;
+  if (typeof recordRevision === 'number' && Number.isFinite(recordRevision)) {
+    return recordRevision;
+  }
+  return null;
+}
+
+function normalizeDecisionRecord(
+  raw: Record<string, unknown>,
+  fallbackOrgId: Channel['orgId'],
+  fallbackConversationId: ConversationId,
+  fallbackUserId: UserId,
+): ConversationApprovalItem {
+  const state = typeof raw.state === 'string' ? raw.state : 'pending';
+  const status: ConversationApprovalItem['status'] =
+    state === 'denied' || state === 'cancelled'
+      ? 'rejected'
+      : state === 'expired'
+        ? 'expired'
+        : state === 'answered' || state === 'executing' || state === 'completed' || state === 'failed' || state === 'uncertain'
+          ? 'approved'
+          : 'pending';
+  const executionStatus: ApprovalItemExecutionStatus | undefined =
+    state === 'completed'
+      ? 'succeeded'
+      : state === 'failed'
+        ? 'failed'
+        : state === 'uncertain'
+          ? 'unknown'
+          : state === 'executing'
+            ? 'executing'
+            : undefined;
+  const questions = normalizeDecisionQuestions(raw.questions);
+  const surfaceProjection = normalizeSurfaceProjection(raw.surfaceProjection);
+  const hasSurfaceProjection = raw.surfaceProjection !== undefined && raw.surfaceProjection !== null;
+  const surfaceProjectionDegraded =
+    raw.surfaceProjectionDegraded === true || (hasSurfaceProjection && !surfaceProjection);
+  const answersRaw = Array.isArray(raw.answers) ? raw.answers : [];
+  const answers: DecisionAnswerSubmission[] = answersRaw.flatMap((ans) => {
+    if (!ans || typeof ans !== 'object') return [];
+    const a = ans as Record<string, unknown>;
+    const questionId = typeof a.questionId === 'string' ? a.questionId.trim() : '';
+    if (!questionId) return [];
+    const selectedOptionIds = Array.isArray(a.selectedOptionIds)
+      ? a.selectedOptionIds.filter((v): v is string => typeof v === 'string' && v.trim().length > 0)
+      : [];
+    return [{
+      questionId,
+      selectedOptionIds,
+      ...(typeof a.writeInText === 'string' && a.writeInText.trim() ? { writeInText: a.writeInText.trim() } : {}),
+    }];
+  });
+
+  return {
+    id: String(raw.id ?? raw.decisionId ?? ''),
+    orgId: (typeof raw.orgId === 'string' && raw.orgId ? raw.orgId : fallbackOrgId) as Channel['orgId'],
+    conversationId: (
+      typeof raw.conversationId === 'string' && raw.conversationId
+        ? raw.conversationId
+        : fallbackConversationId
+    ) as ConversationId,
+    messageId: String(raw.correlationId ?? raw.id ?? 'root') as MessageId,
+    action: String(raw.title ?? raw.action ?? ''),
+    ...(typeof raw.description === 'string' && raw.description.trim() ? { description: raw.description.trim() } : {}),
+    ...(typeof raw.purpose === 'string' ? { purpose: raw.purpose } : {}),
+    ...(typeof raw.riskLevel === 'string' ? { riskLevel: raw.riskLevel as ConversationApprovalItem['riskLevel'] } : {}),
+    ...(typeof raw.revision === 'number' ? { revision: raw.revision } : {}),
+    ...(typeof raw.allowDefer === 'boolean' ? { allowDefer: raw.allowDefer } : {}),
+    source: 'decision',
+    ...(questions ? { questions } : {}),
+    ...(answers.length > 0 ? { answers } : {}),
+    requestedBy: String(raw.requestedBy ?? ''),
+    requestedTo: (
+      typeof raw.requestedTo === 'string' && raw.requestedTo ? raw.requestedTo : fallbackUserId
+    ) as UserId,
+    ...(typeof raw.requestedByDisplayName === 'string' && raw.requestedByDisplayName.trim()
+      ? { requestedByDisplayName: raw.requestedByDisplayName.trim() }
+      : {}),
+    ...(typeof raw.requestedToDisplayName === 'string' && raw.requestedToDisplayName.trim()
+      ? { requestedToDisplayName: raw.requestedToDisplayName.trim() }
+      : {}),
+    status,
+    humanWaiting: status === 'pending',
+    expiresAt: typeof raw.expiresAt === 'number' ? raw.expiresAt : null,
+    createdAt: Number(raw.createdAt ?? raw.requestedAt ?? Date.now()),
+    decidedAt: status === 'pending'
+      ? null
+      : typeof raw.decidedAt === 'number'
+        ? raw.decidedAt
+        : Number(raw.updatedAt ?? Date.now()),
+    decidedBy: null,
+    ...(executionStatus ? { executionStatus } : {}),
+    ...(raw.executionError !== undefined
+      ? { executionError: typeof raw.executionError === 'string' ? raw.executionError : null }
+      : {}),
+    ...(raw.executedAt !== undefined
+      ? { executedAt: typeof raw.executedAt === 'number' ? raw.executedAt : null }
+      : {}),
+    ...(surfaceProjection ? { surfaceProjection } : {}),
+    ...(surfaceProjectionDegraded ? { surfaceProjectionDegraded } : {}),
+  };
+}
+
+function mergeApprovalsAndDecisions(
+  approvals: readonly ConversationApprovalItem[],
+  decisions: readonly ConversationApprovalItem[],
+): ConversationApprovalItem[] {
+  const byId = new Map<string, ConversationApprovalItem>();
+  for (const item of approvals) {
+    byId.set(item.id, item);
+  }
+  for (const dec of decisions) {
+    if (!dec.id) continue;
+    const prev = byId.get(dec.id);
+    byId.set(
+      dec.id,
+      prev
+        ? {
+            ...prev,
+            ...dec,
+            action: prev.action || dec.action,
+            messageId: prev.messageId || dec.messageId,
+            requestedBy: prev.requestedBy || dec.requestedBy,
+            requestedTo: prev.requestedTo || dec.requestedTo,
+            ...(prev.surfaceProjection ? { surfaceProjection: prev.surfaceProjection } : {}),
+            ...(prev.surfaceProjectionDegraded
+              ? { surfaceProjectionDegraded: prev.surfaceProjectionDegraded }
+              : {}),
+          }
+        : dec,
+    );
+  }
+  return [...byId.values()];
 }
 
 function normalizeApprovalListResult(

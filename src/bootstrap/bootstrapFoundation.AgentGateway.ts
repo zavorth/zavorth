@@ -33,7 +33,7 @@ function resolveDefaultTextModelLabel(): string {
     const selection = resolveOperationSelection('text');
     return selection.modelId || getModelForProvider(selection.providerId) || '';
   } catch {
-    return config.openaiModel || config.AIGatewayModel || config.openRouterModel || '';
+    return config.AIGatewayModel || config.openRouterModel || config.geminiModel || config.openaiModel || '';
   }
 }
 

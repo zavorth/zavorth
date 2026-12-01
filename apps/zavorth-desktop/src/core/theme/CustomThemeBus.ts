@@ -27,9 +27,9 @@ export const THEME_PRESETS: readonly ThemePresetDefinition[] = [
     id: 'default-dark',
     name: 'Default Dark',
     mode: 'dark',
-    background: '#0a0a0c',
-    foreground: '#f3f4f6',
-    accent: '#2f75c3',
+    background: '#191918',
+    foreground: '#ecebe8',
+    accent: '#3b82f6',
   },
   {
     id: 'default-light',
@@ -109,11 +109,11 @@ function mixHex(hex1: string, hex2: string, weight: number): string {
 
 const DEFAULT_CONFIG: CustomThemeConfig = {
   preset: 'default-dark',
-  background: '#0a0a0c',
-  foreground: '#f3f4f6',
-  accent: '#2f75c3',
+  background: '#191918',
+  foreground: '#ecebe8',
+  accent: '#3b82f6',
   mode: 'dark',
-  font: 'Inter',
+  font: 'Google Sans',
   fontSize: '14px',
   contrast: 'default',
   conversationSteps: 'default',
@@ -131,6 +131,11 @@ function readStoredConfig(): CustomThemeConfig {
     // Ignore storage parse failure
   }
   return DEFAULT_CONFIG;
+}
+
+function syncDomThemeMode(root: HTMLElement, resolvedMode: 'dark' | 'light'): void {
+  root.setAttribute('data-zv-mode', resolvedMode);
+  root.classList.toggle('dark', resolvedMode === 'dark');
 }
 
 export const customThemeStore = atom<CustomThemeConfig>(readStoredConfig());
@@ -154,7 +159,7 @@ export function applyCustomTheme(config: CustomThemeConfig): void {
       window.matchMedia('(prefers-color-scheme: dark)').matches);
 
   const resolvedMode = isDark ? 'dark' : 'light';
-  root.setAttribute('data-zv-mode', resolvedMode);
+  syncDomThemeMode(root, resolvedMode);
   root.setAttribute('data-zv-theme-preset', config.preset);
 
   let bg = config.background;
@@ -166,8 +171,8 @@ export function applyCustomTheme(config: CustomThemeConfig): void {
       bg = '#ffffff';
       fg = '#1f2328';
     } else {
-      bg = config.background && config.background !== '#ffffff' ? config.background : '#0a0a0c';
-      fg = config.foreground && config.foreground !== '#1f2328' ? config.foreground : '#f3f4f6';
+      bg = config.background && config.background !== '#ffffff' ? config.background : '#191918';
+      fg = config.foreground && config.foreground !== '#1f2328' ? config.foreground : '#ecebe8';
     }
   } else {
     const [r, g, b] = hexToRgb(bg);
@@ -181,14 +186,14 @@ export function applyCustomTheme(config: CustomThemeConfig): void {
     }
   }
 
-  // Derive contextual palette
+  // Derive contextual palette (mix from bg toward fg for warm layered depth and subtle hairlines)
   const raised = isDark ? mixHex(bg, fg, 0.05) : '#ffffff';
-  const sunken = isDark ? mixHex(bg, '#000000', 0.25) : mixHex(bg, '#000000', 0.04);
-  const overlay = isDark ? mixHex(bg, fg, 0.08) : '#ffffff';
-  const borderSubtle = isDark ? mixHex(fg, bg, 0.1) : mixHex(fg, bg, 0.12);
-  const borderDefault = isDark ? mixHex(fg, bg, 0.18) : mixHex(fg, bg, 0.2);
-  const borderStrong = isDark ? mixHex(fg, bg, 0.3) : mixHex(fg, bg, 0.35);
-  const mutedText = mixHex(fg, bg, 0.45);
+  const sunken = isDark ? mixHex(bg, '#000000', 0.22) : mixHex(bg, '#000000', 0.035);
+  const overlay = isDark ? mixHex(bg, fg, 0.085) : '#ffffff';
+  const borderSubtle = isDark ? mixHex(bg, fg, 0.065) : mixHex(bg, fg, 0.07);
+  const borderDefault = isDark ? mixHex(bg, fg, 0.11) : mixHex(bg, fg, 0.12);
+  const borderStrong = isDark ? mixHex(bg, fg, 0.20) : mixHex(bg, fg, 0.22);
+  const mutedText = mixHex(fg, bg, 0.48);
   const accentHover = isDark ? mixHex(accent, '#ffffff', 0.15) : mixHex(accent, '#000000', 0.15);
   const accentSoft = isDark ? mixHex(bg, accent, 0.22) : mixHex(bg, accent, 0.12);
   const textAccent = isDark ? mixHex(accent, '#ffffff', 0.35) : mixHex(accent, '#000000', 0.20);
@@ -304,6 +309,8 @@ export function setDisplayPreference<K extends keyof CustomThemeConfig>(
   });
 }
 
+let themeListenersBound = false;
+
 export function initializeCustomTheme(): void {
   const config = readStoredConfig();
   applyCustomTheme(config);
@@ -313,16 +320,31 @@ export function initializeCustomTheme(): void {
     (window as unknown as { __setCustomPreset?: typeof setCustomPreset }).__setCustomPreset = setCustomPreset;
     (window as unknown as { __applyCustomTheme?: typeof applyCustomTheme }).__applyCustomTheme = applyCustomTheme;
 
-    window.addEventListener('storage', (e) => {
-      if (e.key === STORAGE_KEY && e.newValue) {
-        try {
-          const updated = JSON.parse(e.newValue) as CustomThemeConfig;
-          applyCustomTheme(updated);
-        } catch {
-          // Ignore
+    if (!themeListenersBound) {
+      themeListenersBound = true;
+
+      window.addEventListener('storage', (e) => {
+        if (e.key === STORAGE_KEY && e.newValue) {
+          try {
+            const updated = JSON.parse(e.newValue) as CustomThemeConfig;
+            applyCustomTheme(updated);
+          } catch (error) {
+            console.warn('[CustomThemeBus] Failed to parse theme update from storage:', error);
+          }
         }
+      });
+
+      if (typeof window.matchMedia === 'function') {
+        const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+        const handleSystemPreferenceChange = () => {
+          const current = customThemeStore.get();
+          if (current.mode === 'system') {
+            applyCustomTheme(current);
+          }
+        };
+        mediaQuery.addEventListener('change', handleSystemPreferenceChange);
       }
-    });
+    }
   }
 }
 

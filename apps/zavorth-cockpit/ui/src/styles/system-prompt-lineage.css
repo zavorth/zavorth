@@ -1,0 +1,194 @@
+/* Composition lineage is a quiet footnote under the context breakdown: it never
+   competes with the token bar, the legend, or the totals. */
+.prompt-lineage {
+  margin-top: 10px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 11px;
+}
+.prompt-lineage--compact {
+  margin-top: 6px;
+  padding-top: 4px;
+}
+/* The Chat context page owns the gutter; the disclosure aligns with its rows. */
+.chat-context-page > .prompt-lineage {
+  padding-inline: var(--context-page-padding);
+}
+.prompt-lineage__toggle {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 6px;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-align: start;
+  text-transform: uppercase;
+}
+.prompt-lineage__toggle:hover {
+  color: var(--text);
+}
+.prompt-lineage__chevron {
+  width: 12px;
+  height: 12px;
+  opacity: 0.7;
+  transition: transform 0.15s var(--ease-out);
+}
+.prompt-lineage__toggle[aria-expanded="true"] .prompt-lineage__chevron {
+  transform: rotate(90deg);
+}
+.prompt-lineage__title {
+  flex: 1;
+  min-width: 0;
+}
+.prompt-lineage__badge {
+  flex: none;
+  padding: 0 6px;
+  border: 1px dotted var(--muted);
+  border-radius: var(--radius-full);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+.prompt-lineage__body {
+  padding: 4px 0 2px;
+}
+.prompt-lineage__section + .prompt-lineage__section {
+  margin-top: 8px;
+}
+.prompt-lineage__heading {
+  margin-bottom: 2px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.prompt-lineage__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.prompt-lineage__row {
+  display: grid;
+  gap: 2px;
+  padding: 4px 0;
+  border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+}
+.prompt-lineage__row:first-child {
+  border-top: 0;
+}
+.prompt-lineage__head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.prompt-lineage__sequence {
+  flex: none;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+.prompt-lineage__id {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.prompt-lineage__hash {
+  flex: none;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+.prompt-lineage__disposition {
+  flex: none;
+  padding: 0 6px;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--muted) 12%, transparent);
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.prompt-lineage__disposition--injected {
+  background: color-mix(in srgb, var(--ok) 14%, transparent);
+  color: var(--ok);
+}
+.prompt-lineage__disposition--truncated {
+  background: color-mix(in srgb, var(--warn) 14%, transparent);
+  color: var(--warn);
+}
+.prompt-lineage__disposition--dropped {
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--danger);
+}
+.prompt-lineage__disposition--unknown {
+  border: 1px dotted var(--muted);
+  background: transparent;
+}
+.prompt-lineage__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+.prompt-lineage__token {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 10px;
+}
+.prompt-lineage__size {
+  color: var(--muted);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.prompt-lineage__conflict {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 4px;
+  color: var(--muted);
+  font-size: 10px;
+}
+.prompt-lineage__conflict-key {
+  font-family: var(--mono);
+}
+/* A truncated winner id stays retrievable through its title. */
+.prompt-lineage__conflict .prompt-lineage__id {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.prompt-lineage__note,
+.prompt-lineage__footnote {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+.prompt-lineage__footnote {
+  opacity: 0.85;
+}
+@media (prefers-reduced-motion: reduce) {
+  .prompt-lineage__chevron {
+    transition: none;
+  }
+}

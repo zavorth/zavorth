@@ -11,10 +11,17 @@ import { McpToolPolicyFileService } from '../../../workspace/application/McpTool
 import { NaturalChannelSetupTurnService } from '../../../../domain/channels/application/setup-guidance/NaturalChannelSetupTurnService.js';
 import { SkillTrustPolicyService } from '../../../ecosystem/infrastructure/skills/SkillTrustPolicyService.js';
 import type { GatewayControlSocketDeps, ZavorthGatewayControlSocketService } from '../../../gateway/application/ZavorthGatewayControlSocketService.js';
+import { getRuntimeEngineApiState } from '../../../gateway/application/RuntimeEngineApiStateService.js';
+import { createStudioCanvasDocumentService } from '../../../sessions/application/StudioCanvasDocumentService.js';
+import { createStudioCanvasGenerationService } from '../../../sessions/application/StudioCanvasGenerationService.js';
+import { DesignGenerationService } from '../../design/DesignGenerationService.js';
+import { createStudioLlmProvider } from '../../design/StudioDesignLlmProvider.js';
+import { getRuntimeCompositionRoot } from '../../../execution/infrastructure/agent/RuntimeCompositionRoot.js';
 import { GatewayCockpitControlHandler } from '../../../gateway/zavorth-gateway-control-socket/controlSocketCockpitManage.js';
 import { GatewayOpsControlHandler } from '../../../gateway/zavorth-gateway-control-socket/controlSocketOpsManage.js';
 import { createCanonicalCockpitUpdateRunner } from '../../../gateway/zavorth-gateway-control-socket/cockpit/CockpitUpdateRunner.js';
-import { createCockpitMeetingBrowserTransport } from '../../../gateway/zavorth-gateway-control-socket/cockpit/CockpitMeetingBrowserTransport.js';
+import { createPluginOsMeetingTransport } from '../../../meeting/PluginOsMeetingTransport.js';
+import type { MeetingPluginOsHost } from '../../../meeting/MeetingRuntimeContract.js';
 import type { CockpitTranscriptEntryRecord } from '../../../gateway/zavorth-gateway-control-socket/cockpit/CockpitSessionBranchAdapter.js';
 import {
   GatewayConversationError,
@@ -157,6 +164,7 @@ type WebAppRouteDepsFactoryOptions = {
   >;
   gatewayRuntime: ZavorthGatewayRuntimeService;
   agentGateway?: ZavorthAgentGateway | null;
+  pluginOs?: MeetingPluginOsHost | null;
   webSecurity: {
     isAuthorizedUpgrade: (request: http.IncomingMessage, requestUrl: URL) => boolean;
     resolveAllowedCorsOrigin?: (origin: string) => string | null;
@@ -232,7 +240,7 @@ type WebAppRouteDepsFactoryOptions = {
 export class WebAppRouteDepsFactoryService {
   private conversationGraph: GatewayConversationGraph | null = null;
   private cockpitControlHandler: GatewayCockpitControlHandler | null = null;
-  private cockpitMeetingTransport: ReturnType<typeof createCockpitMeetingBrowserTransport> | null = null;
+  private cockpitMeetingTransport: ReturnType<typeof createPluginOsMeetingTransport> | null = null;
   private cockpitTranscriptUnsubscribe: (() => void) | null = null;
 
   constructor(private readonly options: WebAppRouteDepsFactoryOptions) {}
@@ -251,8 +259,8 @@ export class WebAppRouteDepsFactoryService {
   }
 
   /**
-   * Closes the Cockpit SQLite handler, Playwright meeting browser transport,
-   * and transcript change subscription cleanly during shutdown.
+   * Closes the Cockpit SQLite handler, canonical meeting transport, and
+   * transcript change subscription cleanly during shutdown.
    */
   public closeCockpitControl(): void {
     if (this.cockpitTranscriptUnsubscribe) {
@@ -709,6 +717,28 @@ export class WebAppRouteDepsFactoryService {
         sessionId?: string | null;
         requestedBy?: string | null;
       }) => this.executeSharedSurfaceCommand(input),
+      readCanvasDocument: async (input: { sessionId: string }) => ({
+        document: await createStudioCanvasDocumentService(getRuntimeEngineApiState().canvasSessions)
+          .read(input.sessionId),
+      }),
+      writeCanvasDocument: async (input: { sessionId: string; content: string }) => ({
+        document: await createStudioCanvasDocumentService(getRuntimeEngineApiState().canvasSessions)
+          .write({ sessionId: input.sessionId, content: input.content }),
+      }),
+      generateCanvasDocument: async (input: { sessionId: string; prompt: string; model?: string }) => {
+        const sessions = getRuntimeEngineApiState().canvasSessions;
+        const generation = new DesignGenerationService({
+          sessionService: sessions,
+          llmProvider: createStudioLlmProvider(
+            getRuntimeCompositionRoot('web-app').getLlmRuntimeService(),
+          ),
+          synthesis: 'forbidden',
+        });
+        return {
+          document: await createStudioCanvasGenerationService(sessions, generation)
+            .generate(input),
+        };
+      },
       renderDesignExport: async (input: {
         format: string;
         title: string;
@@ -1050,7 +1080,9 @@ export class WebAppRouteDepsFactoryService {
       repoRoot: this.options.workspaceRoot,
     });
     if (!this.cockpitMeetingTransport) {
-      this.cockpitMeetingTransport = createCockpitMeetingBrowserTransport();
+      this.cockpitMeetingTransport = createPluginOsMeetingTransport({
+        pluginOs: this.options.pluginOs,
+      });
     }
 
     const handler = new GatewayCockpitControlHandler({

@@ -36,6 +36,10 @@ export class InProcessSynthesisAdapter implements ISpeechSynthesisAdapter {
     this.loader = deps.loader || ((modulePath: string) => require(modulePath));
   }
 
+  public get meetingCapabilities() {
+    return this.config.meeting;
+  }
+
   public isAvailable(): boolean {
     return this.moduleResolvable();
   }
@@ -67,8 +71,10 @@ export class InProcessSynthesisAdapter implements ISpeechSynthesisAdapter {
       speed: typeof input.speed === 'number' ? input.speed : undefined,
       pitch: typeof input.pitch === 'number' ? input.pitch : undefined,
       format: input.outputFormat || this.config.responseFormat || 'mp3',
-      model: this.modelId || undefined,
+      model: input.modelId || this.modelId || undefined,
+      signal: input.signal,
     });
+    input.signal?.throwIfAborted();
     const audio = this.extractAudio(result);
     if (!audio || audio.length === 0) {
       throw new Error(`${this.providerId} in-process adapter returned no audio bytes.`);

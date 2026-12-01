@@ -54,6 +54,10 @@ import { createSteeredCliMessageInjection } from "./execute-plugin.steered-trans
 import { attachCliReplyBackend, createCliRunCurrentAssertion } from "./execution-target.js";
 import { createCliFailoverError as failover } from "./exit-error.js";
 import * as noOutputPolicy from "./no-output-timeout-policy.js";
+import {
+  recordCliSystemPromptDispatch,
+  resolveCliSystemPromptDelivery,
+} from "./system-prompt-lineage.js";
 import { normalizeCliToolName } from "./tool-policy.js";
 import type { PreparedCliRunContext } from "./types.js";
 
@@ -571,6 +575,17 @@ export async function executePluginOwnedProcess(params: {
     assertCurrent();
     const started = await runWithAgentToolSourceExecutionScope(assertCurrent, async () => {
       assertCurrent();
+      const systemPromptDelivery = resolveCliSystemPromptDelivery({
+        transport: "plugin",
+        systemPrompt: params.context.systemPrompt,
+        shouldSend: true,
+      });
+      if (systemPromptDelivery) {
+        recordCliSystemPromptDispatch({
+          report: params.context.systemPromptReport,
+          delivery: systemPromptDelivery,
+        });
+      }
       const execution = params.execute({
         command,
         argv0: params.executionArgv0,

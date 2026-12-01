@@ -269,19 +269,16 @@ export async function readArtifacts(
 ): Promise<{ data: ArtifactDTO[] }> {
   const sessionId = support.normalizeValue(input.sessionId);
   const chatId = support.normalizeValue(input.chatId);
-  if (!sessionId && !chatId) {
-    return { data: [] };
-  }
 
-  const gateway = runtime.getGateway();
+  const gateway = runtime.getGateway?.();
   if (!gateway) {
     return { data: [] };
   }
 
   const snapshot = await gateway.buildHydratedSnapshot({
     userId: support.resolveUserId(input.userId),
-    sessionId,
-    chatId,
+    ...(sessionId ? { sessionId } : {}),
+    ...(chatId ? { chatId } : {}),
   });
 
   return {

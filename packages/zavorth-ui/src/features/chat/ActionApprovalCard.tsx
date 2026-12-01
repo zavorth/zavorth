@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   DecisionCard,
+  hasCustomDecisionQuestions,
   type DecisionCardAnswerInput,
   type DecisionCardStatus,
 } from '../decision/DecisionCard';
@@ -51,6 +52,13 @@ export const ActionApprovalCard: React.FC<ActionApprovalCardProps> = ({
           ? t('conversations.rejected')
           : t('approval.postpone');
 
+  // Requests that carry custom questions can only be answered, never silently
+  // approved: without `onAnswer`/`onFeedback` the submit action is unavailable
+  // and the approve action is withheld instead of falling back to `onApprove`.
+  const customQuestions = hasCustomDecisionQuestions(request.questions);
+  const canSubmitAnswers = Boolean(onAnswer) || Boolean(onFeedback);
+  const approveAction = customQuestions && !canSubmitAnswers ? undefined : () => onApprove(request.id);
+
   return (
     <DecisionCard
       id={request.id}
@@ -74,24 +82,24 @@ export const ActionApprovalCard: React.FC<ActionApprovalCardProps> = ({
       rejectHint={t('approval.rejectHint')}
       deferHint={t('approval.postponeHint')}
       feedbackHint={t('approval.sendInstructionsHint')}
-      onApprove={() => onApprove(request.id)}
+      {...(approveAction ? { onApprove: approveAction } : {})}
       onReject={() => onReject(request.id)}
       onDefer={onDefer ? () => onDefer(request.id) : undefined}
       onFeedback={onFeedback ? (feedback) => onFeedback(request.id, feedback) : undefined}
       onSubmitAnswers={
         onAnswer
           ? (answers) => onAnswer(request.id, answers)
-          : request.questions
-            ? (answers) => {
-                const summary = answers
-                  .map((a) => [...a.selectedOptionIds, ...(a.writeInText ? [a.writeInText] : [])].join(' — '))
-                  .join('; ');
-                if (onFeedback && summary) {
-                  onFeedback(request.id, summary);
-                } else {
-                  onApprove(request.id);
+          : customQuestions
+            ? onFeedback
+              ? (answers) => {
+                  const summary = answers
+                    .map((a) => [...a.selectedOptionIds, ...(a.writeInText ? [a.writeInText] : [])].join(' — '))
+                    .join('; ');
+                  if (summary) {
+                    onFeedback(request.id, summary);
+                  }
                 }
-              }
+              : undefined
             : undefined
       }
       className={`my-2.5 ${className}`}

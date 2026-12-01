@@ -24,6 +24,10 @@ export function builtinSttProviderConfigs(): SttProviderConfig[] {
       modelId: 'whisper-1',
       transcriptPath: 'text',
       languagePath: 'language',
+      meeting: {
+        pcm16WavInput: true,
+        aliases: ['openai-compatible-whisper'],
+      },
     },
     {
       providerId: 'deepgram',
@@ -42,17 +46,25 @@ export function builtinSttProviderConfigs(): SttProviderConfig[] {
         temperature: 'temperature',
         wordTimestamps: 'word_timestamps',
       },
+      meeting: { pcm16WavInput: true },
     },
     {
       providerId: 'gemini',
       label: 'Gemini',
       transport: 'http',
-      transcribeUrl: 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={apiKey}',
+      transcribeUrl: 'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',
       requestStyle: 'template',
+      authQueryParam: 'key',
       apiKeyEnvVar: 'GEMINI_API_KEY',
+      apiKeyEnvVarAliases: ['GOOGLE_API_KEY'],
+      modelId: process.env.GEMINI_STT_MODEL || 'gemini-2.5-flash',
       transcriptPath: 'candidates.0.content.parts.0.text',
+      meeting: {
+        pcm16WavInput: true,
+        aliases: ['google'],
+      },
       payloadTemplate:
-        '{"contents":[{"parts":[{"text":"Transcribe this audio precisely."},'
+        '{"contents":[{"parts":[{"text":"Transcribe this audio precisely. Return only the spoken text."},'
         + '{"inline_data":{"mime_type":"{contentType}","data":"{audio}"}}]}],'
         + '"generationConfig":{"temperature":0}}',
     },
@@ -67,6 +79,7 @@ export function builtinSttProviderConfigs(): SttProviderConfig[] {
       apiKeyEnvVar: 'AZURE_SPEECH_KEY',
       transcriptPath: 'DisplayText',
       languagePath: 'locale',
+      meeting: { pcm16WavInput: true },
     },
     {
       providerId: 'whisper.cpp',
@@ -79,6 +92,7 @@ export function builtinSttProviderConfigs(): SttProviderConfig[] {
       transcriptPath: 'text',
       segmentsPath: 'transcription',
       timeUnit: 'milliseconds',
+      meeting: { pcm16WavInput: true },
     },
   ];
   return raw.map((config) => sttProviderConfigSchema.parse(config));

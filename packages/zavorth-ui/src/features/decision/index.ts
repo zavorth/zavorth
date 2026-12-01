@@ -1,4 +1,4 @@
-export { DecisionCard } from './DecisionCard';
+export { DecisionCard, hasCustomDecisionQuestions } from './DecisionCard';
 export type {
   DecisionCardAnswerInput,
   DecisionCardAnsweredSummary,

@@ -245,6 +245,21 @@ export class UnifiedSearchTool extends BaseTool {
       lines.push('');
     });
 
+    if (result.media && result.media.length > 0) {
+      lines.push('--- Verified Web Media (use freely: single [![alt](imageUrl)](sourceUrl), consecutive lines auto-form a Bento gallery, list items `- [![alt](imageUrl)](sourceUrl) **Title** — text` render compact thumbnail rows, or use ui-tree media-row / media-gallery) ---');
+      result.media.forEach((asset, idx) => {
+        lines.push(`${idx + 1}. Title: ${asset.title || asset.sourceHost}`);
+        lines.push(`   Image URL: ${asset.imageUrl}`);
+        lines.push(`   Source URL: ${asset.sourceUrl}`);
+        lines.push(`   Host: ${asset.sourceHost}`);
+        if (asset.faviconUrl) {
+          lines.push(`   Favicon URL: ${asset.faviconUrl}`);
+        }
+      });
+      lines.push('');
+    }
+
+    lines.push('Citation format: cite claims inline directly with ::citation{url="SOURCE_URL" title="SHORT_SOURCE_NAME"} (no need to repeat a trailing Sources list; citations render as clickable pills and populate the Sources panel automatically).');
     return lines.join('\n').trim();
   }
 

@@ -1,5 +1,6 @@
 import type { HttpTtsProviderConfig } from '../TtsProviderConfigSchema.js';
 import { resolveTtsApiKey } from '../TtsProviderConfigSchema.js';
+import { linkSpeechAbort, speechAbortReason } from '../../SpeechAbort.js';
 import type {
   ISpeechSynthesisAdapter,
   TtsSynthesizeInput,
@@ -48,6 +49,15 @@ export class HttpSynthesisAdapter implements ISpeechSynthesisAdapter {
     this.timeoutMs = config.timeoutMs;
   }
 
+  public get meetingCapabilities() {
+    return this.config.meeting;
+  }
+
+  public hasCredentials(): boolean {
+    const credentialConfigured = Boolean(this.config.apiKeyEnvVar || this.config.apiKeyEnvVarAliases?.length);
+    return !credentialConfigured || Boolean(this.apiKey);
+  }
+
   public isAvailable(): boolean {
     return this.fetchImpl !== null;
   }
@@ -60,7 +70,8 @@ export class HttpSynthesisAdapter implements ISpeechSynthesisAdapter {
     if (!this.fetchImpl) {
       throw new Error(`${this.providerId} http adapter requires fetch in the runtime.`);
     }
-    if (!this.apiKey) {
+    const credentialConfigured = Boolean(this.config.apiKeyEnvVar || this.config.apiKeyEnvVarAliases?.length);
+    if (credentialConfigured && !this.apiKey) {
       throw new Error(`${this.providerId} http adapter requires ${String(this.config.apiKeyEnvVar || 'an API key env var')}.`);
     }
 
@@ -69,15 +80,15 @@ export class HttpSynthesisAdapter implements ISpeechSynthesisAdapter {
     const speed = typeof input.speed === 'number' ? input.speed : 1.0;
     const pitch = typeof input.pitch === 'number' ? input.pitch : 0;
 
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
+    input.signal?.throwIfAborted();
+    const linkedAbort = linkSpeechAbort(input.signal, this.timeoutMs);
     try {
       const url = this.buildUrl(input, voice, language);
       const response = await this.fetchImpl(url, {
         method: 'POST',
         headers: this.buildHeaders(input, voice, language, speed, pitch),
         body: this.buildBody(input, voice, language, speed, pitch),
-        signal: controller.signal,
+        signal: linkedAbort.signal,
       });
 
       if (!response.ok) {
@@ -86,6 +97,7 @@ export class HttpSynthesisAdapter implements ISpeechSynthesisAdapter {
       }
 
       const audio = await this.readAudio(response);
+      input.signal?.throwIfAborted();
       const format = this.detectFormat(input, response);
       const contentType = this.config.responseContentType || response.headers.get('content-type') || ttsContentTypeFor(format);
 
@@ -103,12 +115,13 @@ export class HttpSynthesisAdapter implements ISpeechSynthesisAdapter {
         }),
       };
     } catch (error: unknown) {
-      if (error instanceof Error && error.name === 'AbortError') {
+      if (input.signal?.aborted) throw speechAbortReason(input.signal, `${this.providerId} synthesis aborted.`);
+      if (linkedAbort.timedOut()) {
         throw new Error(`${this.providerId} http adapter timed out after ${this.timeoutMs}ms.`);
       }
       throw error;
     } finally {
-      clearTimeout(timer);
+      linkedAbort.dispose();
     }
   }
 

@@ -85,6 +85,8 @@ import type {
 import type {
   ISearchAdapter,
 } from '../../../contracts/search/SearchAdapterContract.js';
+import type { IImageSearchAdapter } from '../../../contracts/search/ImageSearchAdapterContract.js';
+import { OpenWebImageSearchAdapter } from '../../providers/infrastructure/adapters/OpenWebImageSearchAdapter.js';
 import { StructuralIntentClassifier } from '../search/search/StructuralIntentClassifier.js';
 import { StructuralRelevanceScorer } from '../search/search/StructuralRelevanceScorer.js';
 
@@ -100,6 +102,7 @@ const NEWS_INTENT_TOPICS: ReadonlyArray<SemanticIntent['topic']> = [
 
 export interface SearchQueryServiceOptions {
   readonly adapters?: ReadonlyArray<ISearchQueryAdapter | ISearchAdapter>;
+  readonly imageSearchAdapters?: ReadonlyArray<IImageSearchAdapter>;
   readonly intentClassifier?: ISemanticIntentClassifier;
   readonly relevanceScorer?: IRelevanceScorer;
   readonly relevanceMinScore?: number;
@@ -107,6 +110,7 @@ export interface SearchQueryServiceOptions {
 
 export class SearchQueryService {
   private readonly adapters: Map<string, ISearchQueryAdapter | ISearchAdapter>;
+  private readonly imageSearchAdapters: ReadonlyArray<IImageSearchAdapter>;
   private readonly intentClassifier: ISemanticIntentClassifier;
   private readonly relevanceScorer: IRelevanceScorer;
   private readonly relevanceMinScore: number;
@@ -118,6 +122,8 @@ export class SearchQueryService {
     for (const adapter of adapterList) {
       this.adapters.set(adapter.adapterId, adapter as ISearchQueryAdapter | ISearchAdapter);
     }
+    this.imageSearchAdapters =
+      options.imageSearchAdapters ?? (options.adapters ? [] : [new OpenWebImageSearchAdapter()]);
     this.intentClassifier = options.intentClassifier ?? new StructuralIntentClassifier();
     this.relevanceScorer = options.relevanceScorer ?? new StructuralRelevanceScorer();
     this.relevanceMinScore = options.relevanceMinScore ?? 0.35;
@@ -197,9 +203,13 @@ export class SearchQueryService {
       await this.extractTopPages(diversified, 3);
     }
 
-    // 8. Build quality gate.
+    // 8. Build quality gate & verified web media collection.
     const isNewsQuery = this.isNewsIntent(intent);
     const qualityGate = this.buildQualityGate(diversified, profile, isNewsQuery, limit);
+    const media = this.collectVerifiedMedia(diversified);
+    if (shouldExtract && !isRssResult && media.length < 4 && this.imageSearchAdapters.length > 0) {
+      await this.enrichVerifiedMediaWithImageAdapters(effectiveQuery, media);
+    }
 
     // 9. Final result.
     return {
@@ -207,6 +217,7 @@ export class SearchQueryService {
       mode,
       evidenceDomain,
       items: diversified,
+      ...(media.length > 0 ? { media } : {}),
       groundedSynthesis: adapterOutput.groundedSynthesis || null,
       policyDecision,
       qualityGate,
@@ -596,16 +607,22 @@ export class SearchQueryService {
       const raw = await response.text();
       const title = this.extractHtmlTitle(raw);
       const publishedAt = this.extractPublishedDate(raw);
+      const imageUrls = this.extractHtmlImages(raw, url, 3);
+      const imageUrl = imageUrls[0] ?? null;
+      const faviconUrl = this.extractHtmlFaviconUrl(raw, url);
       const excerpt = this.htmlToText(raw).slice(0, 1400).trim();
 
       if (!excerpt) {
-        return { title, publishedAt, error: 'empty extracted text' };
+        return { title, publishedAt, imageUrl, imageUrls, faviconUrl, error: 'empty extracted text' };
       }
 
       return {
         title,
         excerpt: this.wrapUntrustedWebEvidence(excerpt, url, 'page_excerpt'),
         publishedAt,
+        imageUrl,
+        imageUrls,
+        faviconUrl,
       };
     } catch (error: unknown) {
       const err = asErrorLike(error);
@@ -631,6 +648,198 @@ export class SearchQueryService {
       /<meta\b[^>]*(?:property|name|itemprop)=["'](?:article:published_time|datePublished|date|pubdate|publishdate)["'][^>]*content=["']([^"']+)["'][^>]*>/i,
     );
     return metaMatch?.[1] ? metaMatch[1].slice(0, 80) : '';
+  }
+
+  private resolveSafeMediaAssetUrl(candidate: string | undefined, pageUrl: string): string | null {
+    const trimmed = String(candidate || '').trim();
+    if (!trimmed) return null;
+    try {
+      const resolved = new URL(trimmed, pageUrl);
+      if (resolved.protocol !== 'http:' && resolved.protocol !== 'https:') {
+        return null;
+      }
+      const href = resolved.toString();
+      if (this.isPrivateUrl(href)) {
+        return null;
+      }
+      return href;
+    } catch {
+      return null;
+    }
+  }
+
+  private extractMetaTagContent(raw: string, attrValue: string): string | undefined {
+    const escaped = attrValue.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const patterns = [
+      new RegExp(`<meta\\b[^>]*(?:property|name|itemprop)=["']${escaped}["'][^>]*content=["']([^"']+)["'][^>]*>`, 'i'),
+      new RegExp(`<meta\\b[^>]*content=["']([^"']+)["'][^>]*(?:property|name|itemprop)=["']${escaped}["'][^>]*>`, 'i'),
+    ];
+    for (const pattern of patterns) {
+      const match = raw.match(pattern);
+      if (match?.[1]) return match[1].trim();
+    }
+    return undefined;
+  }
+
+  private extractHtmlImages(raw: string, pageUrl: string, maxImages = 3): string[] {
+    const scoredCandidates: Array<{ url: string; score: number }> = [];
+    const seen = new Set<string>();
+
+    const pushCandidate = (candidate: string | undefined, baseScore: number) => {
+      const safe = this.resolveSafeMediaAssetUrl(candidate, pageUrl);
+      if (!safe || seen.has(safe)) return;
+      if (/1x1|spacer|pixel|\.svg(?:\?|$)/i.test(safe)) return;
+      if (/(?:logo|icon|avatar|sprite|badge|favicon|emoji|blank|spinner|loader|author|profile)/i.test(safe)) {
+        return;
+      }
+      seen.add(safe);
+      let score = baseScore;
+      if (/(?:stock|pixabay|istock|shutterstock|getty|dreamstime|123rf|placeholder)/i.test(safe)) {
+        score -= 25;
+      }
+      scoredCandidates.push({ url: safe, score });
+    };
+
+    pushCandidate(this.extractMetaTagContent(raw, 'og:image:secure_url'), 40);
+    pushCandidate(this.extractMetaTagContent(raw, 'og:image'), 38);
+    pushCandidate(this.extractMetaTagContent(raw, 'twitter:image:src'), 34);
+    pushCandidate(this.extractMetaTagContent(raw, 'twitter:image'), 32);
+    pushCandidate(this.extractMetaTagContent(raw, 'image'), 28);
+
+    const linkImageMatch =
+      raw.match(/<link\b[^>]*rel=["'][^"']*\bimage_src\b[^"']*["'][^>]*href=["']([^"']+)["'][^>]*>/i) ||
+      raw.match(/<link\b[^>]*href=["']([^"']+)["'][^>]*rel=["'][^"']*\bimage_src\b[^"']*["'][^>]*>/i);
+    if (linkImageMatch?.[1]) {
+      pushCandidate(linkImageMatch[1], 30);
+    }
+
+    const jsonLdMatches = raw.matchAll(
+      /<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi,
+    );
+    for (const block of jsonLdMatches) {
+      const body = block[1] || '';
+      const imageFieldMatch = body.match(/"image"\s*:\s*(?:\[\s*)?"(https?:\/\/[^"]+)"/i);
+      if (imageFieldMatch?.[1]) {
+        pushCandidate(imageFieldMatch[1], 30);
+      }
+    }
+
+    const imgMatches = raw.matchAll(/<img\b([^>]*)>/gi);
+    let imgChecked = 0;
+    for (const imgMatch of imgMatches) {
+      if (imgChecked >= 30) break;
+      imgChecked += 1;
+      const attrs = imgMatch[1] || '';
+      const srcMatch = attrs.match(/\b(?:src|data-src)=["']([^"']+)["']/i);
+      const src = srcMatch?.[1]?.trim();
+      if (!src || src.startsWith('data:')) continue;
+      if (!/\.(?:jpe?g|png|webp)(?:\?|$)/i.test(src)) continue;
+      const widthMatch = attrs.match(/\bwidth=["']?(\d+)/i);
+      const width = widthMatch ? Number(widthMatch[1]) : 0;
+      if (width > 0 && width < 180) continue;
+      const altMatch = attrs.match(/\balt=["']([^"']*)["']/i);
+      const bonus = altMatch?.[1] && altMatch[1].trim().length >= 8 ? 6 : 0;
+      pushCandidate(src, 20 + bonus);
+    }
+
+    scoredCandidates.sort((a, b) => b.score - a.score);
+    return scoredCandidates.slice(0, maxImages).map((c) => c.url);
+  }
+
+  private extractHtmlFaviconUrl(raw: string, pageUrl: string): string | null {
+    const linkMatch = raw.match(
+      /<link\b[^>]*rel=["'][^"']*\b(?:icon|shortcut icon|apple-touch-icon)\b[^"']*["'][^>]*href=["']([^"']+)["'][^>]*>/i,
+    ) || raw.match(
+      /<link\b[^>]*href=["']([^"']+)["'][^>]*rel=["'][^"']*\b(?:icon|shortcut icon|apple-touch-icon)\b[^"']*["'][^>]*>/i,
+    );
+    const resolved = this.resolveSafeMediaAssetUrl(linkMatch?.[1], pageUrl);
+    if (resolved) return resolved;
+    try {
+      const origin = new URL(pageUrl).origin;
+      return this.resolveSafeMediaAssetUrl('/favicon.ico', origin);
+    } catch {
+      return null;
+    }
+  }
+
+  private collectVerifiedMedia(items: SearchResultItem[]): Array<{
+    imageUrl: string;
+    sourceUrl: string;
+    sourceHost: string;
+    title?: string;
+    faviconUrl?: string | null;
+  }> {
+    const seenImages = new Set<string>();
+    const media: Array<{
+      imageUrl: string;
+      sourceUrl: string;
+      sourceHost: string;
+      title?: string;
+      faviconUrl?: string | null;
+    }> = [];
+    for (const item of items) {
+      const candidates =
+        item.extractedContent?.imageUrls && item.extractedContent.imageUrls.length > 0
+          ? item.extractedContent.imageUrls
+          : item.extractedContent?.imageUrl
+          ? [item.extractedContent.imageUrl]
+          : [];
+      for (const imageUrl of candidates) {
+        if (!imageUrl || seenImages.has(imageUrl)) continue;
+        seenImages.add(imageUrl);
+        media.push({
+          imageUrl,
+          sourceUrl: item.url,
+          sourceHost: item.host,
+          title: item.extractedContent?.title || item.title,
+          faviconUrl: item.extractedContent?.faviconUrl ?? null,
+        });
+        if (media.length >= 6) {
+          return media;
+        }
+      }
+    }
+    return media;
+  }
+
+  private async enrichVerifiedMediaWithImageAdapters(
+    query: string,
+    media: Array<{
+      imageUrl: string;
+      sourceUrl: string;
+      sourceHost: string;
+      title?: string;
+      faviconUrl?: string | null;
+    }>,
+  ): Promise<void> {
+    const seen = new Set(media.map((entry) => entry.imageUrl));
+    const maxTotal = 6;
+    for (const adapter of this.imageSearchAdapters) {
+      const remaining = maxTotal - media.length;
+      if (remaining <= 0) break;
+      try {
+        const found = await adapter.searchImages({
+          query,
+          limit: remaining,
+          minWidth: 220,
+          timeoutMs: 4000,
+        });
+        for (const img of found) {
+          if (!img.imageUrl || seen.has(img.imageUrl)) continue;
+          seen.add(img.imageUrl);
+          media.push({
+            imageUrl: img.imageUrl,
+            sourceUrl: img.sourceUrl,
+            sourceHost: img.sourceHost,
+            title: img.title,
+            faviconUrl: img.faviconUrl ?? null,
+          });
+          if (media.length >= maxTotal) return;
+        }
+      } catch (err) {
+        logger.debug(`[Search Query] image adapter ${adapter.adapterId} skipped`, err);
+      }
+    }
   }
 
   private htmlToText(raw: string): string {

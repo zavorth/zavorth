@@ -41,6 +41,8 @@ export type ZavorthEchoRuntime = {
   capabilitySurfaceState?: CapabilitySurfaceStateService;
   controlPlaneApi?: InternalControlPlaneApiPort;
   watchModeControlPlane?: Pick<ZavorthWatchModeControlPlaneService, 'buildSnapshot'>;
+  /** Extra IZavorthTool instances to register in the orchestrator (e.g. gateway room manage tool). */
+  extraTools?: IZavorthTool[];
 };
 
 export type ToolExecutionTrace = {

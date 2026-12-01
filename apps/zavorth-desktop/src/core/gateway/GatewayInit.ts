@@ -1,41 +1,48 @@
-// Gateway Initialization
-// Bootstraps the gateway client and stores on app startup.
-
-import { initializeRendererGatewayClient, disconnectRendererGatewayClient } from './RendererGatewayClient.js';
-import { registerSurfaceServerRequest } from '../surfaces/SurfaceServerRequests';
-import { islandModeStore, islandViewPayloadStore, islandViewStore } from '../surfaces/FloatingSurfaceBus';
-import type {
-  ApprovalResult,
-  ApprovalServerRequestParams,
-  ClarifyRequestParams,
-} from '@zavorth/gateway-client-core';
+import type { ConnectionState, GatewayClient } from '@zavorth/gateway-client-core';
 import {
-  chatSessionIdStore,
+  $composerQueueRoot,
+  parkProfileQueuesOffline,
+  resumeProfileQueuesOnReconnect,
+} from '../composer/composerQueueStore.js';
+import { reconcileBusySlicesOnReconnect } from '../session/sessionSliceStore.js';
+import {
+  disconnectRendererGatewayClient,
+  initializeRendererGatewayClient,
+} from './RendererGatewayClient.js';
+import {
+  botsStore,
+  gatewaySessionsStore,
+  loadApprovalsFromGateway,
   loadBotsFromGateway,
-  loadSessionsFromGateway,
   loadGroupsFromGateway,
+  loadSessionsFromGateway,
   setupChatEventHandlers,
   setupConnectionStatusHandlers,
+  syncGatewayConnectionState,
 } from './GatewayStores.js';
-import { notifyApprovalRequired } from '../notifications/NativeNotificationsBus';
-import { startNativeNotificationActivationHandling } from '../notifications/NativeNotificationActivation';
+import {
+  handleIncomingServerRequest,
+  rejectServerRequest,
+  serverRequestsStore,
+  type SupportedServerRequestMethod,
+} from './serverRequestsStore.js';
+import { readActiveSurfaceWindow } from '../workspace/ambientPanelContext.js';
 
-// ============================================================================
-// Initialization State
-// ============================================================================
+const REGISTERED_SERVER_REQUEST_METHODS: readonly SupportedServerRequestMethod[] = [
+  'approval',
+  'clarify',
+  'sudo',
+  'secret',
+];
 
 let isInitialized = false;
 let chatEventCleanup: (() => void) | null = null;
 let connectionEventCleanup: (() => void) | null = null;
-let notificationActivationCleanup: (() => void) | null = null;
-
-// ============================================================================
-// Public API
-// ============================================================================
+let serverRequestCleanup: (() => void) | null = null;
 
 export interface GatewayInitOptions {
   /** Called when gateway connection state changes */
-  onConnectionChange?: (state: 'disconnected' | 'connecting' | 'connected' | 'reconnecting' | 'failed') => void;
+  onConnectionChange?: (state: ConnectionState) => void;
   /** Called when bots are loaded */
   onBotsLoaded?: (bots: readonly unknown[]) => void;
   /** Called when sessions are loaded */
@@ -44,21 +51,66 @@ export interface GatewayInitOptions {
   onError?: (error: Error) => void;
 }
 
-export function handleApprovalServerRequest(
-  request: ApprovalServerRequestParams,
-): Promise<ApprovalResult> {
-  const pendingRequest = registerSurfaceServerRequest(String(request.requestId), 'approval');
-  islandModeStore.set('expanded');
-  islandViewPayloadStore.set({
-    approvalId: request.approval.id,
-    serverRequestId: String(request.requestId),
-    sessionId: request.approval.sessionId,
-    title: request.approval.title,
-    detail: request.approval.description,
-  });
-  islandViewStore.set('approval');
-  void notifyApprovalRequired(request, chatSessionIdStore.get() ?? '');
-  return pendingRequest as Promise<ApprovalResult>;
+function collectQueueProfiles(): string[] {
+  const root = $composerQueueRoot.get();
+  const profiles = new Set<string>(['default']);
+  for (const queue of Object.values(root.queuesByScope)) {
+    if (queue.profileKey) {
+      profiles.add(queue.profileKey);
+    }
+  }
+  return Array.from(profiles);
+}
+
+function parkAllOfflineQueues(): void {
+  for (const profile of collectQueueProfiles()) {
+    parkProfileQueuesOffline(profile);
+  }
+}
+
+function resumeAllReconnectedQueues(): void {
+  for (const profile of collectQueueProfiles()) {
+    resumeProfileQueuesOnReconnect(profile);
+  }
+}
+
+function rejectAllPendingServerRequests(reason: string): void {
+  for (const pending of serverRequestsStore.get()) {
+    rejectServerRequest(pending.id, reason);
+  }
+}
+
+async function dispatchIncomingServerRequest(
+  method: string,
+  params: unknown,
+): Promise<unknown> {
+  if (method === 'surface.read_window' || method === 'read_active_surface_window') {
+    const req = (params && typeof params === 'object' ? params : {}) as {
+      offsetChars?: number;
+      maxChars?: number;
+    };
+    const windowResult = await readActiveSurfaceWindow({
+      offset: typeof req.offsetChars === 'number' ? req.offsetChars : undefined,
+      limit: typeof req.maxChars === 'number' ? req.maxChars : undefined,
+    });
+    return windowResult ?? { ok: false, reason: 'No active side-panel surface is open.' };
+  }
+  return handleIncomingServerRequest(method as SupportedServerRequestMethod, params);
+}
+
+/**
+ * Registers server-initiated request handlers (`approval`, `clarify`, `sudo`,
+ * `secret`, and `surface.read_window`) on a GatewayClient and returns a single cleanup handle.
+ */
+export function registerGatewayServerRequestHandlers(client: GatewayClient): () => void {
+  const unsubscribers = REGISTERED_SERVER_REQUEST_METHODS.map((method) =>
+    client.onServerRequest(method, (params) => dispatchIncomingServerRequest(method, params)),
+  );
+  return () => {
+    for (const unsub of unsubscribers) {
+      unsub();
+    }
+  };
 }
 
 export async function initializeGateway(options: GatewayInitOptions = {}): Promise<void> {
@@ -68,67 +120,64 @@ export async function initializeGateway(options: GatewayInitOptions = {}): Promi
   }
 
   try {
-    notificationActivationCleanup = startNativeNotificationActivationHandling();
-
-    // Loads retry whenever the socket (re)connects: a slow host can finish
-    // booting the first load burst inside a reconnect window, and losing that
-    // window used to leave every store permanently empty.
     let dataLoaded = false;
+
     const loadHarnessData = async (): Promise<void> => {
       try {
-        await Promise.all([loadBotsFromGateway(), loadSessionsFromGateway(), loadGroupsFromGateway()]);
+        await Promise.all([
+          loadBotsFromGateway(),
+          loadSessionsFromGateway(),
+          loadGroupsFromGateway(),
+          loadApprovalsFromGateway(),
+        ]);
+
+        const liveSessions = gatewaySessionsStore.get();
+        const runningIds = new Set(
+          liveSessions.filter((s) => s.status === 'active').map((s) => s.id),
+        );
+        reconcileBusySlicesOnReconnect(runningIds);
+
+        options.onBotsLoaded?.(botsStore.get());
+        options.onSessionsLoaded?.(liveSessions);
         dataLoaded = true;
       } catch (error: unknown) {
         console.error('[GatewayInit] Harness data load failed:', error);
       }
     };
 
-    // Initialize the gateway client
     const client = await initializeRendererGatewayClient({
       onStateChange: (state) => {
         options.onConnectionChange?.(state);
-        if (state === 'connected' && dataLoaded === false) {
-          void loadHarnessData();
+        syncGatewayConnectionState(state);
+
+        if (state === 'connected') {
+          resumeAllReconnectedQueues();
+          if (!dataLoaded) {
+            void loadHarnessData();
+          }
+          return;
+        }
+
+        if (state === 'disconnected' || state === 'failed' || state === 'reconnecting') {
+          parkAllOfflineQueues();
         }
       },
-      onEvent: (name, payload) => {
-        // Could log all events for debugging
-      },
-      onServerRequest: async (method, params) => {
-        if (method === 'approval') {
-          return handleApprovalServerRequest(params as ApprovalServerRequestParams);
-        }
-        if (method === 'clarify') {
-          const request = params as ClarifyRequestParams;
-          islandModeStore.set('expanded');
-          islandViewPayloadStore.set({
-            serverRequestId: String(request.requestId),
-            detail: request.question,
-            options: request.options,
-          });
-          islandViewStore.set(request.options?.length ? 'choose' : 'question');
-          return registerSurfaceServerRequest(String(request.requestId), 'clarify');
-        }
-        throw new Error(`No desktop consumer for gateway server request: ${method}`);
-      },
+      onServerRequest: (method, params) => dispatchIncomingServerRequest(method, params),
     });
 
-    // Wait for gateway to be ready
-    await client.waitUntilReady();
+    serverRequestCleanup = registerGatewayServerRequestHandlers(client);
 
-    // Load initial data
+    await client.waitUntilReady();
+    syncGatewayConnectionState(client.state);
+
     await loadHarnessData();
 
-    // Set up event handlers
     chatEventCleanup = setupChatEventHandlers();
     connectionEventCleanup = setupConnectionStatusHandlers();
 
     isInitialized = true;
-
     console.log('[GatewayInit] Gateway initialized successfully');
   } catch (error) {
-    notificationActivationCleanup?.();
-    notificationActivationCleanup = null;
     const err = error instanceof Error ? error : new Error(String(error));
     console.error('[GatewayInit] Failed to initialize gateway:', err);
     options.onError?.(err);
@@ -140,6 +189,10 @@ export async function shutdownGateway(): Promise<void> {
   if (!isInitialized) return;
 
   try {
+    if (serverRequestCleanup) {
+      serverRequestCleanup();
+      serverRequestCleanup = null;
+    }
     if (chatEventCleanup) {
       chatEventCleanup();
       chatEventCleanup = null;
@@ -148,10 +201,11 @@ export async function shutdownGateway(): Promise<void> {
       connectionEventCleanup();
       connectionEventCleanup = null;
     }
-    notificationActivationCleanup?.();
-    notificationActivationCleanup = null;
 
+    rejectAllPendingServerRequests('Gateway shutdown');
+    parkAllOfflineQueues();
     await disconnectRendererGatewayClient();
+    syncGatewayConnectionState('disconnected');
     isInitialized = false;
 
     console.log('[GatewayInit] Gateway shutdown complete');

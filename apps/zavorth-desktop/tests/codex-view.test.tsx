@@ -27,7 +27,8 @@ import {
   setCodexScopeMode,
   synthesizeArtifact,
 } from '@/store/codex';
-import { $studioLoadedDocument, closeStudio } from '@/store/studio';
+import { rightRailOpenStore, rightRailTabStore } from '@/core/shell/LayoutBus';
+import { STUDIO_PANE_ID, closeStudio } from '@/store/studio';
 import { setRendererGatewayClient } from '@/core/gateway/RendererGatewayClient';
 import {
   AddSourceDialog,
@@ -487,7 +488,7 @@ describe('Codex Grounded Intelligence Workspace (Gateway Wired)', () => {
     expect(viewerContainer.textContent).toContain('challenge-nonce HMAC validation');
   });
 
-  it('ingests sources via AddSourceDialog and synthesizes/opens artifacts in Studio', async () => {
+  it('ingests sources, synthesizes artifacts, and opens Studio', async () => {
     const created = await createCodex({ title: 'Studio E2E' });
 
     const dialogContainer = renderWithI18n(
@@ -531,7 +532,8 @@ describe('Codex Grounded Intelligence Workspace (Gateway Wired)', () => {
     await act(async () => {
       openStudioBtn?.click();
     });
-    expect($studioLoadedDocument.get()?.id).toBe(artifact?.id);
+    expect(rightRailTabStore.get()).toBe(STUDIO_PANE_ID);
+    expect(rightRailOpenStore.get()).toBe(true);
   });
 
   it('preserves all seven artifact contracts and exposes every creation and filter control', async () => {

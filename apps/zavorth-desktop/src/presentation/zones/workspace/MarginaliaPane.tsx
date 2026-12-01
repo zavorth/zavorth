@@ -74,7 +74,7 @@ export const MarginaliaPane: React.FC = () => {
             onChange={(e) => setTargetKind(e.target.value as MarginaliaTargetKind)}
             className="px-1.5 py-1 rounded bg-zv-raised border border-zv-line text-zv-primary text-[11px]"
           >
-            <option value="file">file</option>
+            <option value="file">{t('watches.tagFile')}</option>
             <option value="diff">diff</option>
             <option value="turn">turn</option>
           </select>

@@ -44,6 +44,10 @@ export class CliTranscriptionAdapter implements ISpeechTranscriptionAdapter {
     this.timeoutMs = config.timeoutMs;
   }
 
+  public get meetingCapabilities() {
+    return this.config.meeting;
+  }
+
   public isAvailable(): boolean {
     return true;
   }

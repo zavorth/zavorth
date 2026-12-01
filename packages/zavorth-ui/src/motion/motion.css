@@ -87,6 +87,103 @@
   }
 }
 
+@keyframes zv-modal-backdrop {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes zv-modal-surface {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes zv-hero-float-a {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes zv-hero-float-b {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(4px);
+  }
+}
+
+@keyframes zv-shimmer {
+  0% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0.45;
+  }
+}
+
+.zv-animate-card-stagger {
+  animation: zv-card-enter 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: min(calc(var(--zv-stagger-index, 0) * 18ms), 160ms);
+}
+
+.zv-animate-fade {
+  animation: zv-fade-enter 160ms ease-out both;
+}
+
+.zv-animate-menu {
+  animation: zv-menu-enter 140ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.zv-animate-modal-backdrop {
+  animation: zv-modal-backdrop 150ms ease-out both;
+}
+
+.zv-animate-modal-surface {
+  animation: zv-modal-surface 190ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.zv-hero-float-a {
+  animation: zv-hero-float-a 6.5s ease-in-out infinite;
+}
+
+.zv-hero-float-b {
+  animation: zv-hero-float-b 7.5s ease-in-out infinite;
+}
+
+.zv-animate-pulse-soft {
+  animation: zv-pulse-soft 2.2s ease-in-out infinite;
+}
+
+.zv-animate-skeleton {
+  animation: zv-shimmer 1.5s ease-in-out infinite;
+}
+
+.zv-card-elevated {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+.zv-card-elevated:hover {
+  box-shadow: 0 6px 18px -4px rgba(0, 0, 0, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
 /* ── Legacy Motion v2 Keyframe Catalog & Utility Animations ──────────────── */
 
 /* 1. Particle Rise */

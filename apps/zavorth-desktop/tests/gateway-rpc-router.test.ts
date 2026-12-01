@@ -34,7 +34,9 @@ type RoutedMethod =
   | 'estimateToolCost'
   | 'setRuntimeConfig'
   | 'patchSession'
-  | 'interruptSession';
+  | 'interruptSession'
+  | 'readCanvasDocument'
+  | 'writeCanvasDocument';
 
 const routedMethods: readonly RoutedMethod[] = [
   'waitUntilReady',
@@ -69,6 +71,8 @@ const routedMethods: readonly RoutedMethod[] = [
   'setRuntimeConfig',
   'patchSession',
   'interruptSession',
+  'readCanvasDocument',
+  'writeCanvasDocument',
 ];
 
 function clientDouble(): { client: GatewayClient; spies: Record<RoutedMethod, Mock> } {
@@ -104,6 +108,8 @@ const directRoutes = [
   ['config.set', 'setRuntimeConfig'],
   ['session.patch', 'patchSession'],
   ['chat.abort', 'interruptSession'],
+  ['canvas.document.read', 'readCanvasDocument'],
+  ['canvas.document.write', 'writeCanvasDocument'],
 ] as const satisfies readonly (readonly [string, RoutedMethod])[];
 
 describe('Gateway RPC router', () => {
@@ -117,7 +123,7 @@ describe('Gateway RPC router', () => {
       expect(spies[clientMethod]).toHaveBeenCalledExactlyOnceWith(params);
     }
 
-    expect(directRoutes).toHaveLength(25);
+    expect(directRoutes).toHaveLength(27);
   });
 
   it('invokes ready, capabilities, and cost-cap reads without fabricating arguments', async () => {

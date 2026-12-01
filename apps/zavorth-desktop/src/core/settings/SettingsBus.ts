@@ -19,6 +19,7 @@ export * from './ScopedSettingsStore';
 export type DesktopSettingsTabId =
   | SettingsTabId
   | 'providers'
+  | 'instructions'
   | 'shortcuts'
   | 'haptics'
   | 'model'
@@ -56,6 +57,7 @@ export const DESKTOP_SETTINGS_TABS: readonly DesktopSettingsTabId[] = [
   'notifications',
   'sessions',
   'providers',
+  'instructions',
   'vault',
   'shortcuts',
   'haptics',

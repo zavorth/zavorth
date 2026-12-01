@@ -1,10 +1,14 @@
 import fs from 'fs';
 import path from 'path';
 import { execFileSync } from 'child_process';
-import os from 'os';
 import { logger } from '../../logger.js';
-import { getModelForProvider } from '../../shared/config/index.js';
-import { PROVIDER_IDS } from '../providers/catalog/ProviderIdentifiers.js';
+
+export interface DocumentIntelligenceLlmClient {
+  chat(
+    messages: ReadonlyArray<{ role: 'system' | 'user' | 'assistant'; content: string }>,
+    options?: { maxTokens?: number; temperature?: number },
+  ): Promise<{ content?: string } | string>;
+}
 
 export interface DocumentMetadata {
   filename: string;
@@ -27,9 +31,11 @@ export interface DocumentSection {
 
 export class DocumentIntelligenceService {
   private readonly storageDir: string;
+  private readonly llmRuntime: DocumentIntelligenceLlmClient | null;
 
-  constructor(options?: { storageDir?: string }) {
+  constructor(options?: { storageDir?: string; llmRuntime?: DocumentIntelligenceLlmClient | null }) {
     this.storageDir = options?.storageDir || path.join(process.cwd(), 'data', 'runtime', 'document-intelligence');
+    this.llmRuntime = options?.llmRuntime ?? null;
     if (!fs.existsSync(this.storageDir)) fs.mkdirSync(this.storageDir, { recursive: true });
   }
 
@@ -38,6 +44,10 @@ export class DocumentIntelligenceService {
 
     const metadata = this.getMetadata(filePath);
     const content = this.extractText(filePath);
+    const llmLanguage = await this.detectByLLM(content.slice(0, 500));
+    if (llmLanguage) {
+      metadata.language = llmLanguage;
+    }
     const sections = this.extractSections(content);
     const summary = this.generateSummary(content);
 
@@ -234,10 +244,6 @@ export class DocumentIntelligenceService {
     const scriptResult = this.detectByScript(sample);
     if (scriptResult) return scriptResult;
 
-    // Method 2: LLM-based detection (most accurate, requires API key)
-    const llmResult = this.detectByLLM(content.slice(0, 500));
-    if (llmResult) return llmResult;
-
     // Method 3: N-gram analysis (statistical approach)
     const ngramResult = this.detectByNgrams(sample);
     if (ngramResult && ngramResult.confidence > 0.3) return ngramResult.language;
@@ -253,76 +259,24 @@ export class DocumentIntelligenceService {
     return 'en'; // Default fallback
   }
 
-  private detectByLLM(text: string): string | null {
-    // Try providers in priority order
-    const providers = [
-      { name: PROVIDER_IDS.gemini, key: 'GEMINI_API_KEY', url: `https://generativelanguage.googleapis.com/v1beta/models/${getModelForProvider(PROVIDER_IDS.gemini)}:generateContent` },
-      { name: PROVIDER_IDS.openai, key: 'OPENAI_API_KEY', url: 'https://api.openai.com/v1/chat/completions' },
-      { name: PROVIDER_IDS.anthropic, key: 'ANTHROPIC_API_KEY', url: 'https://api.anthropic.com/v1/messages' },
-      { name: 'groq', key: 'GROQ_API_KEY', url: 'https://api.groq.com/openai/v1/chat/completions' },
-      { name: 'deepseek', key: 'DEEPSEEK_API_KEY', url: 'https://api.deepseek.com/v1/chat/completions' },
-      { name: 'mistral', key: 'MISTRAL_API_KEY', url: 'https://api.mistral.ai/v1/chat/completions' },
-    ];
-
-    const prompt = `Detect the language of this text. Reply with ONLY the ISO 639-1 language code (e.g., "en", "es", "fr", "de", "pt", "already", "zh", "ko", "ru", "ar", "hi", etc.). No explanation, just the code.\n\nText: "${text.slice(0, 300)}"`;
-
-    for (const provider of providers) {
-      const apiKey = process.env[provider.key];
-      if (!apiKey) continue;
-
-      try {
-        let payload: string;
-        let headers: string[];
-        let url: string;
-
-        if (provider.name === PROVIDER_IDS.anthropic) {
-          payload = JSON.stringify({
-            model: getModelForProvider(PROVIDER_IDS.anthropic),
-            max_tokens: 10,
-            messages: [{ role: 'user', content: prompt }],
-          });
-          headers = ['-H', `x-api-key: ${apiKey}`, '-H', 'anthropic-version: 2023-06-01', '-H', 'Content-Type: application/json'];
-          url = provider.url;
-        } else if (provider.name === PROVIDER_IDS.gemini) {
-          payload = JSON.stringify({
-            contents: [{ parts: [{ text: prompt }] }],
-            generationConfig: { maxOutputTokens: 10, temperature: 0 },
-          });
-          headers = ['-H', 'Content-Type: application/json', '-H', `x-goog-api-key: ${apiKey}`];
-          url = provider.url;
-        } else {
-          payload = JSON.stringify({
-            model: getModelForProvider(provider.name),
-            messages: [{ role: 'user', content: prompt }],
-            max_tokens: 10,
-            temperature: 0,
-          });
-          headers = ['-H', `Authorization: Bearer ${apiKey}`, '-H', 'Content-Type: application/json'];
-          url = provider.url;
-        }
-
-        const tmpFile = path.join(os.tmpdir(), `lang_detect_${provider.name}_${Date.now()}.json`);
-        fs.writeFileSync(tmpFile, payload);
-        try {
-          const result = execFileSync('curl', [
-            '-s', '-X', 'POST', ...headers, '-d', `@${tmpFile}`, url,
-          ], { timeout: 10000 }).toString();
-          const parsed = JSON.parse(result);
-
-          let langCode: string | null = null;
-          if (provider.name === PROVIDER_IDS.anthropic) {
-            langCode = parsed.content?.[0]?.text?.trim().toLowerCase();
-          } else if (provider.name === PROVIDER_IDS.gemini) {
-            langCode = parsed.candidates?.[0]?.content?.parts?.[0]?.text?.trim().toLowerCase();
-          } else {
-            langCode = parsed.choices?.[0]?.message?.content?.trim().toLowerCase();
-          }
-
-          if (langCode && langCode.length === 2) return langCode;
-        } finally { try { fs.unlinkSync(tmpFile); } catch (error: unknown) {/* ignore */ logger.warn('[Document Intelligence] file cleanup failed', error); } }
-      } catch (error: unknown) {continue; }
+  private async detectByLLM(text: string): Promise<string | null> {
+    if (!this.llmRuntime || !text.trim()) {
+      return null;
     }
-
+    const prompt = `Detect the language of this text. Reply with ONLY the ISO 639-1 language code (e.g., "en", "es", "fr", "de", "pt", "zh", "ko", "ru", "ar", "hi"). No explanation, just the code.\n\nText: "${text.slice(0, 300)}"`;
+    try {
+      const response = await this.llmRuntime.chat(
+        [{ role: 'user', content: prompt }],
+        { maxTokens: 10, temperature: 0 },
+      );
+      const raw = typeof response === 'string' ? response : (response.content ?? '');
+      const langCode = raw.trim().toLowerCase();
+      if (/^[a-z]{2}$/.test(langCode)) {
+        return langCode;
+      }
+    } catch (error: unknown) {
+      logger.warn('[Document Intelligence] Agnostic LLM language detection failed', error);
+    }
     return null;
   }
 

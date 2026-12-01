@@ -53,6 +53,24 @@ export interface RealtimeSnapshotState {
 }
 
 /**
+ * Authoritative decision state per decision event type.
+ *
+ * The gateway publishes the state transition carried by the event type, so an
+ * event without a `state` payload still describes a known state. `decision.updated`
+ * is intentionally absent: it carries the state in its payload when it changes.
+ */
+const DECISION_STATE_BY_EVENT_TYPE: Readonly<Record<string, string>> = {
+  'decision.requested': 'pending',
+  'decision.answered': 'answered',
+  'decision.executing': 'executing',
+  'decision.completed': 'completed',
+  'decision.failed': 'failed',
+  'decision.uncertain': 'uncertain',
+  'decision.expired': 'expired',
+  'decision.cancelled': 'cancelled',
+};
+
+/**
  * Renderer/Desktop realtime client that deduplicates events by id/seq,
  * prevents stale out-of-order overwrites, reconciles local cache with the
  * authoritative server, and triggers outbox recovery on reconnect.
@@ -264,32 +282,27 @@ export class RealtimeClient {
       if (decisionId) {
         const byId = this.#approvalEventsByConversation.get(event.conversationId) ?? new Map();
         const previous = byId.get(decisionId) ?? {};
-        const stateFromEvent =
-          event.type === 'decision.requested'
-            ? 'pending'
-            : event.type === 'decision.answered'
-              ? 'answered'
-              : event.type === 'decision.executing'
-                ? 'executing'
-                : event.type === 'decision.completed'
-                  ? 'completed'
-                  : event.type === 'decision.failed'
-                    ? 'failed'
-                    : event.type === 'decision.uncertain'
-                      ? 'uncertain'
-                      : event.type === 'decision.expired'
-                        ? 'expired'
-                        : event.type === 'decision.cancelled'
-                          ? 'cancelled'
-                          : String(event.payload.state ?? previous.decisionState ?? 'pending');
+        const payloadState = typeof event.payload.state === 'string' ? event.payload.state : null;
+        const previousState =
+          typeof previous.decisionState === 'string' ? previous.decisionState : null;
+        // The event type already describes the transition it represents: an
+        // `decision.answered` event without a state payload still leaves the
+        // pending state, which would keep the card waiting for an answer that
+        // already happened.
+        const stateFromEventType = DECISION_STATE_BY_EVENT_TYPE[event.type] ?? null;
+        const stateFromEvent = payloadState ?? stateFromEventType ?? previousState ?? 'pending';
         const status =
-          stateFromEvent === 'denied'
+          stateFromEvent === 'denied' || stateFromEvent === 'cancelled'
             ? 'rejected'
-            : stateFromEvent === 'expired' || stateFromEvent === 'cancelled'
+            : stateFromEvent === 'expired'
               ? 'expired'
-              : stateFromEvent === 'pending' || stateFromEvent === 'draft'
-                ? 'pending'
-                : 'approved';
+              : stateFromEvent === 'answered' ||
+                  stateFromEvent === 'executing' ||
+                  stateFromEvent === 'completed' ||
+                  stateFromEvent === 'failed' ||
+                  stateFromEvent === 'uncertain'
+                ? 'approved'
+                : 'pending';
         const executionStatus =
           stateFromEvent === 'completed'
             ? 'succeeded'
@@ -306,9 +319,15 @@ export class RealtimeClient {
           id: decisionId,
           orgId: event.orgId,
           conversationId: event.conversationId,
+          source: 'decision',
+          state: stateFromEvent,
           status,
           decisionState: stateFromEvent,
-          humanWaiting: stateFromEvent === 'pending',
+          humanWaiting: stateFromEvent === 'pending' || stateFromEvent === 'draft',
+          updatedAt: event.createdAt,
+          ...(event.type === 'decision.requested' && previous.requestedAt === undefined
+            ? { requestedAt: event.createdAt }
+            : {}),
           ...(executionStatus ? { executionStatus } : {}),
           ...(typeof event.payload.error === 'string'
             ? { executionError: event.payload.error }

@@ -18,6 +18,8 @@ type EnglishCatalog = TranslationMap & {
   outputs: TranslationMap;
   nativeLinkMenu: TranslationMap;
   capacityMeter: TranslationMap;
+  /** Shared operator vocabulary for the system prompt lineage disclosure. */
+  systemPromptLineage: TranslationMap;
   skillGroups: TranslationMap;
   skillStatus: TranslationMap;
   labsPage: TranslationMap & { swarm: TranslationMap };
@@ -1502,6 +1504,24 @@ const startupEnglish = {
       filterByTool: {},
       you: {},
       noMessagesMatch: {},
+      lineageTitle: {},
+      lineageSources: {},
+      lineageStages: {},
+      lineageUnknownNote: {},
+      lineageEmpty: {},
+      lineageHashNote: {},
+      lineageConflict: {},
+      lineageChars: {},
+      lineageBytes: {},
+      lineageOmitted: {},
+      lineageInjected: {},
+      lineageMissing: {},
+      lineageTruncated: {},
+      lineageDropped: {},
+      lineageExcluded: {},
+      lineageWinner: {},
+      lineageOverridden: {},
+      lineageMerged: {},
     },
     mosaic: {},
   },
@@ -1977,6 +1997,52 @@ const startupEnglish = {
     loadingPreview: "Loading preview…",
     title: "Link reader",
     urlPlaceholder: "Supported link URL",
+  },
+
+  // Operator words for the system prompt lineage disclosure. Chat and Usage
+  // share this vocabulary; each surface owns the copy around it.
+  systemPromptLineage: {
+    layers: {
+      core: "Core",
+      workspace: "Workspace",
+      personal: "Personal",
+      provider: "Provider",
+      hook: "Hook",
+      runtime: "Runtime",
+      transport: "Transport",
+      other: "Other",
+    },
+    stages: {
+      source: "Source",
+      "bootstrap-budget": "Bootstrap budget",
+      render: "Render",
+      "provider-transform": "Provider transform",
+      "tool-refresh": "Tool refresh",
+      "prompt-build": "Prompt build",
+      "model-identity": "Model identity",
+      dispatch: "Dispatch",
+      "provider-payload": "Provider payload",
+      "provider-wire": "Provider wire",
+      "cli-finalize": "CLI finalize",
+      "cli-dispatch": "CLI dispatch",
+      other: "Other",
+    },
+    scopes: {
+      "system-prompt": "System prompt",
+      "provider-request-payload": "Provider request payload",
+      "provider-wire-body": "Provider wire body",
+      "cli-system-prompt": "CLI system prompt",
+    },
+    submissions: {
+      "provider-api": "Provider API",
+      "google-cached-contents": "Google cached contents",
+      "cli-argv": "CLI argv",
+      "cli-file": "CLI file",
+      "cli-plugin": "CLI plugin",
+      "cli-node": "CLI node",
+      none: "None",
+      unknown: "Unknown",
+    },
   },
 
   zavorthId: {},

@@ -1,6 +1,10 @@
 import { For, Show, createMemo, createSignal, onSettled } from "solid-js";
 import { Icon } from "../../../components/solid/icon.tsx";
 import { PanelEmptyState } from "../../../components/solid/panel-empty-state.tsx";
+import {
+  SystemPromptLineage,
+  type SystemPromptLineageCopy,
+} from "../../../components/solid/system-prompt-lineage.tsx";
 import { registerChatSessionOptionalEnglish } from "../../../i18n/locales/en-chat-session-optional.ts";
 import { formatCompactTokenCount } from "../../../lib/format.ts";
 import { elementRef } from "../../../lib/reactive/element-ref.ts";
@@ -19,6 +23,7 @@ import {
 import { ContextCompactButton, type ContextCompactProps } from "./chat-context-compact.tsx";
 import {
   ChatContextReport,
+  chatSystemPromptLineageCopy,
   contextLabelKeys,
   contextGroupLabelKeys,
 } from "./chat-context-report.tsx";
@@ -180,6 +185,8 @@ function ContextInspector(props: {
   refreshing: boolean;
   connected: boolean;
   compaction: ContextPageDetails;
+  composition: unknown;
+  lineageCopy: SystemPromptLineageCopy;
   reserve?: number;
   onRefresh: () => void;
   onScrollPortRef?: (element: HTMLElement) => void | (() => void);
@@ -435,6 +442,7 @@ function ContextInspector(props: {
           )}
         </For>
       </div>
+      <SystemPromptLineage composition={props.composition} copy={props.lineageCopy} />
     </div>
   );
 }
@@ -476,6 +484,7 @@ function ChatContextPage(props: {
           const deferred = createMemo(() =>
             result().report ? buildDeferredContextGroups(result().report!) : [],
           );
+          const lineageCopy = createMemo(() => chatSystemPromptLineageCopy());
           return (
             <Show
               when={result().report || result().loading}
@@ -503,6 +512,8 @@ function ChatContextPage(props: {
                 refreshing={result().loading}
                 connected={props.presented && !result().offline}
                 compaction={props.details}
+                composition={result().report?.composition}
+                lineageCopy={lineageCopy()}
                 reserve={props.details.selectedSession?.contextBudgetStatus?.effectiveReserveTokens}
                 onRefresh={() => void refresh()}
                 onScrollPortRef={props.onScrollPortRef}

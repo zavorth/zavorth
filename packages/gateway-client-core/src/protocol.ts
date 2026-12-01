@@ -328,12 +328,31 @@ export interface SessionHistoryResult {
   readonly gatewaySessionTools: readonly Record<string, unknown>[] | null;
 }
 
+export type GatewayAttachmentKind = 'image' | 'audio' | 'video' | 'file';
+
+export interface GatewayAttachment {
+  readonly id: string;
+  readonly kind: GatewayAttachmentKind;
+  readonly name: string;
+  readonly mimeType: string;
+  readonly url?: string;
+  readonly dataUrl?: string;
+  readonly filePath?: string;
+  readonly artifactId?: string;
+  readonly sizeBytes?: number;
+  readonly durationMs?: number;
+  readonly width?: number;
+  readonly height?: number;
+  readonly previewText?: string;
+  readonly origin?: 'upload' | 'paste' | 'agent' | 'artifact';
+}
+
 export interface SessionSendParams {
   readonly sessionId: SessionId;
   readonly message: string;
   readonly clientId?: ClientId;
   readonly platform?: string;
-  readonly attachments?: readonly Record<string, unknown>[];
+  readonly attachments?: readonly (GatewayAttachment | Record<string, unknown>)[];
 }
 
 export interface SessionSendResult {
@@ -488,7 +507,7 @@ export interface RoomSendParams {
   /** The session the message came from; the host records it, never routes to it. */
   readonly sessionId?: SessionId;
   readonly platform?: string;
-  readonly attachments?: readonly Record<string, unknown>[];
+  readonly attachments?: readonly (GatewayAttachment | Record<string, unknown>)[];
 }
 
 export type RoomRoutingStrategy = 'everyone' | 'lead' | 'mention' | 'content' | 'leader';
@@ -502,6 +521,8 @@ export interface RoomRoutingEvaluation {
 
 export interface RoomSendResult {
   readonly groupId: GroupId;
+  /** The turn every event of this delivery carries. */
+  readonly turnId: string;
   readonly policy: GroupRoutingPolicy;
   readonly reason: string;
   readonly recipients: readonly SessionId[];
@@ -513,6 +534,8 @@ export interface RoomSendResult {
 /** The routing decision the host made for a room message. */
 export interface RoomRoutedEventPayload {
   readonly groupId: GroupId;
+  /** The turn this decision belongs to. */
+  readonly turnId: string;
   readonly policy: GroupRoutingPolicy;
   readonly reason: string;
   readonly recipients: readonly SessionId[];
@@ -525,12 +548,78 @@ export interface RoomRoutedEventPayload {
 /** The delivery of a room message to one member session. */
 export interface RoomAssignmentEventPayload {
   readonly groupId: GroupId;
+  /** The turn this outcome belongs to. */
+  readonly turnId: string;
   readonly sessionId: SessionId;
   readonly policy: GroupRoutingPolicy;
   readonly reason: string;
   readonly ok: boolean;
   readonly error?: string;
   readonly at: string;
+}
+
+/** One line of the room's own conversation. */
+export interface RoomMessageEventPayload {
+  readonly groupId: GroupId;
+  /** The turn this line belongs to. */
+  readonly turnId: string;
+  readonly messageId: string;
+  /** The member that answered; null for the operator's own message. */
+  readonly sessionId: SessionId | null;
+  readonly role: 'user' | 'assistant';
+  readonly content: string;
+  readonly at: string;
+  readonly attachments?: readonly unknown[];
+  readonly mediaUrls?: readonly string[];
+  readonly widgetSpec?: Record<string, unknown>;
+  readonly widgetSpecs?: readonly Record<string, unknown>[];
+}
+
+/** A piece of a member's answer, as it is being written. */
+export interface RoomMessageDeltaEventPayload {
+  readonly groupId: GroupId;
+  /** The turn this piece belongs to. */
+  readonly turnId: string;
+  /** The member that is writing. */
+  readonly sessionId: SessionId;
+  /** The text written since the previous piece. */
+  readonly delta: string;
+  /** Everything the member has written so far. */
+  readonly accumulated: string;
+  readonly at: string;
+}
+
+/** One line of the room's transcript, as the host kept it. */
+export interface RoomHistoryEntry {
+  readonly id: string;
+  readonly groupId: GroupId;
+  readonly turnId: string;
+  readonly sessionId: SessionId | null;
+  readonly role: 'user' | 'assistant';
+  readonly content: string;
+  readonly at: string;
+  readonly attachments?: readonly unknown[];
+  readonly mediaUrls?: readonly string[];
+  readonly widgetSpec?: Record<string, unknown>;
+  readonly widgetSpecs?: readonly Record<string, unknown>[];
+}
+
+export interface RoomHistoryParams {
+  readonly groupId: GroupId;
+  /** How many lines to read. */
+  readonly limit?: number;
+  /** Read the lines older than this line id. */
+  readonly before?: string | null;
+}
+
+export interface RoomHistoryResult {
+  readonly groupId: GroupId;
+  /** The lines of this page, oldest first. */
+  readonly entries: readonly RoomHistoryEntry[];
+  /** True when older lines exist beyond this page. */
+  readonly hasMore: boolean;
+  /** Cursor for the next older page. */
+  readonly nextBefore: string | null;
 }
 
 // ============================================================================
@@ -1128,6 +1217,8 @@ export type GatewayEventName =
   | 'sessions.changed'
   | 'room.routed'
   | 'room.assignment'
+  | 'room.message'
+  | 'room.message.delta'
   | 'agent.terminal.output'
   | 'terminal.close'
   | 'subagent.start'
@@ -1207,6 +1298,8 @@ export interface GatewayEventMap {
   'sessions.changed': ChangeSignalPayload;
   'room.routed': RoomRoutedEventPayload;
   'room.assignment': RoomAssignmentEventPayload;
+  'room.message': RoomMessageEventPayload;
+  'room.message.delta': RoomMessageDeltaEventPayload;
   'agent.terminal.output': TerminalOutputPayload;
   'terminal.close': TerminalClosePayload;
   'subagent.start': SubagentEventPayload;
@@ -1274,6 +1367,10 @@ export interface MessageCompletePayload {
   readonly role?: 'user' | 'assistant' | 'system';
   readonly usage?: UsagePayload;
   readonly outcome: 'success' | 'error' | 'interrupted' | 'stopped';
+  readonly attachments?: readonly unknown[];
+  readonly mediaUrls?: readonly string[];
+  readonly widgetSpec?: Record<string, unknown>;
+  readonly widgetSpecs?: readonly Record<string, unknown>[];
 }
 
 export interface MessageInterimPayload {
@@ -1662,6 +1759,52 @@ export interface DesignExportFailureResult {
 export type DesignExportResult = DesignExportSuccessResult | DesignExportFailureResult;
 
 // ============================================================================
+// Canvas Document Wire Contracts
+// ============================================================================
+
+/** The active attempt's HTML document, projected by the Gateway. */
+export interface CanvasDocumentWire {
+  readonly sessionId: string;
+  readonly attemptId: string;
+  readonly fileName: string;
+  readonly mimeType: 'text/html';
+  readonly content: string;
+  readonly updatedAt: string;
+}
+
+/** Params for `canvas.document.read`. Reading never creates a session. */
+export interface CanvasDocumentReadParams {
+  readonly sessionId: string;
+}
+
+/** A null document means the session has no saved HTML document. */
+export interface CanvasDocumentReadResult {
+  readonly document: CanvasDocumentWire | null;
+}
+
+/** Params for `canvas.document.write`. */
+export interface CanvasDocumentWriteParams {
+  readonly sessionId: string;
+  readonly content: string;
+  readonly language?: string;
+}
+
+/** The write answer carries exactly what the Gateway persisted. */
+export interface CanvasDocumentWriteResult {
+  readonly document: CanvasDocumentWire;
+}
+
+/** Params for `canvas.document.generate`. The Gateway owns the provider route. */
+export interface CanvasDocumentGenerateParams {
+  readonly sessionId: string;
+  readonly prompt: string;
+  readonly model?: string;
+}
+
+/** The generation answer is the same projection a read returns. */
+export type CanvasDocumentGenerateResult = CanvasDocumentWriteResult;
+
+// ============================================================================
 // Runtime Control Wire Contracts
 // ============================================================================
 // The Gateway control surface exposes session-scoped settings as key/value
@@ -1702,6 +1845,7 @@ export interface RuntimePromptSubmitParams {
   readonly message: string;
   /** The calling surface; the Gateway records it on the turn. */
   readonly platform?: 'desktop' | 'web';
+  readonly attachments?: readonly GatewayAttachment[];
 }
 
 /** Params for `session.interrupt` (stop the running turn). */

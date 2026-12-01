@@ -2,6 +2,13 @@ import type { WorkspaceBootstrapFile } from "./workspace-bootstrap-policy.js";
 
 export type BootstrapTruncationCause = "per-file-limit" | "total-limit";
 export type BootstrapPromptWarningMode = "off" | "once" | "always";
+export type BootstrapInjectionDisposition =
+  | "injected"
+  | "missing"
+  | "truncated"
+  | "dropped"
+  | "excluded"
+  | "unknown";
 
 export type BootstrapInjectionStat = {
   name: string;

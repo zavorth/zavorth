@@ -3,6 +3,13 @@ import { Icon, describeFileType, type FileTypeTone } from '../../icons';
 import { useTranslator } from '../../i18n';
 import type { ChatAttachment } from './types';
 import { MediaLightbox, type MediaLightboxItem } from './MediaLightbox';
+import {
+  matchLeadingCitationGroup,
+  normalizeCitationPunctuation,
+  stripRedundantSourcesFooter,
+  type ParsedCitation,
+} from './citationDirectives';
+import { InlineCitationPillGroup, SourcesClusterDrawer } from './SourcesClusterDrawer';
 import { SecretText } from './SecretText';
 
 export interface RichWidgetSpecPayload {
@@ -21,6 +28,15 @@ export interface RichCodeBlockSlotProps {
   readonly isWrapped: boolean;
 }
 
+export interface RichLinkPreviewMetadata {
+  readonly title?: string | undefined;
+  readonly description?: string | undefined;
+  readonly imageUrl?: string | undefined;
+  readonly faviconUrl?: string | undefined;
+  readonly host?: string | undefined;
+  readonly finalUrl?: string | undefined;
+}
+
 export interface RichMessageBodyProps {
   readonly content: string;
   readonly attachments?: readonly ChatAttachment[] | undefined;
@@ -31,8 +47,10 @@ export interface RichMessageBodyProps {
   readonly onOpenInFiles?: ((filePath: string) => void) | undefined;
   readonly onOpenFileExternal?: ((filePath: string) => void) | undefined;
   readonly onOpenUrl?: ((url: string) => void) | undefined;
+  readonly onOpenSources?: ((sources: readonly ParsedCitation[]) => void) | undefined;
   readonly onOpenExternalUrl?: ((url: string) => void) | undefined;
   readonly resolveFaviconUrl?: ((url: string) => Promise<string | null>) | undefined;
+  readonly resolveLinkPreview?: ((url: string) => Promise<RichLinkPreviewMetadata | null>) | undefined;
   readonly renderCodeContent?: ((props: RichCodeBlockSlotProps) => React.ReactNode) | undefined;
   readonly renderWidget?: ((
     specOrId: RichWidgetSpecPayload | string,
@@ -602,6 +620,7 @@ interface InlineLinkChipProps {
   readonly url: string;
   readonly onOpenUrl?: ((url: string) => void) | undefined;
   readonly resolveFaviconUrl?: ((url: string) => Promise<string | null>) | undefined;
+  readonly resolveLinkPreview?: ((url: string) => Promise<RichLinkPreviewMetadata | null>) | undefined;
 }
 
 const InlineLinkChip: React.FC<InlineLinkChipProps> = ({
@@ -609,8 +628,18 @@ const InlineLinkChip: React.FC<InlineLinkChipProps> = ({
   url,
   onOpenUrl,
   resolveFaviconUrl,
+  resolveLinkPreview,
 }) => {
+  const t = useTranslator();
   const [faviconUrl, setFaviconUrl] = useState<string | null>(null);
+  const [faviconFailed, setFaviconFailed] = useState(false);
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const [placement, setPlacement] = useState<'top' | 'bottom'>('top');
+  const [imgFailed, setImgFailed] = useState(false);
+  const [preview, setPreview] = useState<RichLinkPreviewMetadata | null | undefined>(undefined);
+  const anchorRef = useRef<HTMLSpanElement | null>(null);
+  const openTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const host = safeHttpHost(url);
 
   useEffect(() => {
@@ -626,6 +655,46 @@ const InlineLinkChip: React.FC<InlineLinkChipProps> = ({
     };
   }, [url, host, resolveFaviconUrl]);
 
+  useEffect(() => {
+    return () => {
+      if (openTimerRef.current) clearTimeout(openTimerRef.current);
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    };
+  }, []);
+
+  const scheduleOpen = () => {
+    if (!host) return;
+    if (closeTimerRef.current) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+    if (isPreviewOpen) return;
+    openTimerRef.current = setTimeout(() => {
+      const rect = anchorRef.current?.getBoundingClientRect();
+      if (rect && rect.top < 290) {
+        setPlacement('bottom');
+      } else {
+        setPlacement('top');
+      }
+      setIsPreviewOpen(true);
+      if (preview === undefined && resolveLinkPreview) {
+        void resolveLinkPreview(url)
+          .then((meta) => setPreview(meta))
+          .catch(() => setPreview(null));
+      }
+    }, 220);
+  };
+
+  const scheduleClose = () => {
+    if (openTimerRef.current) {
+      clearTimeout(openTimerRef.current);
+      openTimerRef.current = null;
+    }
+    closeTimerRef.current = setTimeout(() => {
+      setIsPreviewOpen(false);
+    }, 160);
+  };
+
   const handleClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
     if (onOpenUrl && host) {
       event.preventDefault();
@@ -633,19 +702,115 @@ const InlineLinkChip: React.FC<InlineLinkChipProps> = ({
     }
   };
 
+  const resolvedFavicon = preview?.faviconUrl || faviconUrl;
+  const effectiveFavicon = faviconFailed ? null : resolvedFavicon;
+  const resolvedHost = preview?.host || host || url;
+
+  useEffect(() => {
+    setFaviconFailed(false);
+  }, [resolvedFavicon]);
+
   return (
-    <a
-      href={url}
-      target={host ? '_blank' : undefined}
-      rel={host ? 'noopener noreferrer' : undefined}
-      onClick={handleClick}
-      className="inline-flex items-center gap-1 text-zv-accent hover:underline underline-offset-2 align-baseline"
+    <span
+      ref={anchorRef}
+      className="relative inline-flex items-baseline"
+      onMouseEnter={scheduleOpen}
+      onMouseLeave={scheduleClose}
     >
-      {faviconUrl ? (
-        <img src={faviconUrl} alt="" className="size-3 rounded-xs object-contain inline-block shrink-0" />
+      <a
+        href={url}
+        target={host ? '_blank' : undefined}
+        rel={host ? 'noopener noreferrer' : undefined}
+        onClick={handleClick}
+        data-testid="inline-web-link"
+        className="inline-flex items-center gap-1.5 align-[-2px] leading-snug font-medium text-zv-accent hover:underline underline-offset-2"
+      >
+        <span
+          className={`inline-flex items-center justify-center size-4 shrink-0 ${
+            effectiveFavicon ? 'rounded-[4px] bg-white/85 p-[1.5px]' : ''
+          }`}
+        >
+          {effectiveFavicon ? (
+            <img
+              src={effectiveFavicon}
+              alt=""
+              onError={() => setFaviconFailed(true)}
+              className="size-full rounded-[2px] object-contain block"
+            />
+          ) : (
+            <Icon name="chrome.link" size={13} className="text-zv-accent/80" />
+          )}
+        </span>
+        <span>{label}</span>
+      </a>
+
+      {isPreviewOpen && host ? (
+        <span
+          role="tooltip"
+          data-testid="inline-link-preview-card"
+          onMouseEnter={scheduleOpen}
+          onMouseLeave={scheduleClose}
+          className={`absolute left-0 z-50 w-[310px] rounded-xl border border-zv-line bg-zv-surface shadow-zv-xl overflow-hidden text-left animate-in fade-in zoom-in-95 duration-150 ${
+            placement === 'bottom' ? 'top-full mt-2' : 'bottom-full mb-2'
+          }`}
+        >
+          <span className="flex items-center justify-between gap-2 px-3 py-2 border-b border-zv-line/70 bg-zv-raised/70">
+            <span className="flex items-center gap-1.5 min-w-0">
+              {effectiveFavicon ? (
+                <span className="inline-flex items-center justify-center size-4 rounded-[4px] bg-white/85 p-[1.5px] shrink-0">
+                  <img
+                    src={effectiveFavicon}
+                    alt=""
+                    onError={() => setFaviconFailed(true)}
+                    className="size-full rounded-[2px] object-contain block"
+                  />
+                </span>
+              ) : (
+                <Icon name="chrome.link" size={12} className="text-zv-muted shrink-0" />
+              )}
+              <span className="text-[11px] font-medium text-zv-secondary truncate">{resolvedHost}</span>
+            </span>
+            <a
+              href={url}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={handleClick}
+              className="inline-flex items-center gap-1 text-[11px] font-medium text-zv-muted hover:text-zv-primary transition-colors shrink-0"
+            >
+              <span>{t('action.open')}</span>
+              <Icon name="chrome.arrow-up-right" size={11} />
+            </a>
+          </span>
+
+          {preview?.imageUrl && !imgFailed ? (
+            <span className="block w-full h-[140px] bg-zv-sunken overflow-hidden border-b border-zv-line/60">
+              <img
+                src={preview.imageUrl}
+                alt={preview.title || label}
+                decoding="async"
+                onError={() => setImgFailed(true)}
+                className="w-full h-full object-cover block"
+              />
+            </span>
+          ) : null}
+
+          <span className="block px-3 py-2.5 space-y-1">
+            <span className="block text-[12.5px] font-semibold text-zv-primary leading-snug line-clamp-2">
+              {preview?.title || label}
+            </span>
+            {preview === undefined && resolveLinkPreview ? (
+              <span className="block text-[11px] text-zv-muted">...</span>
+            ) : preview?.description ? (
+              <span className="block text-[11.5px] text-zv-muted leading-relaxed line-clamp-2">
+                {preview.description}
+              </span>
+            ) : (
+              <span className="block text-[11px] text-zv-muted truncate">{url}</span>
+            )}
+          </span>
+        </span>
       ) : null}
-      <span>{label}</span>
-    </a>
+    </span>
   );
 };
 
@@ -735,19 +900,122 @@ interface InlineImageWithActionsProps {
   readonly resolveFaviconUrl?: ((url: string) => Promise<string | null>) | undefined;
 }
 
-function inferLocalFilePath(url: string): string | undefined {
+interface ParsedLocalFileRef {
+  readonly filePath: string;
+  readonly lineRange?: string;
+}
+
+export function parseLocalFileReference(url: string): ParsedLocalFileRef | undefined {
   const trimmed = url.trim();
   if (!trimmed) return undefined;
   const lower = trimmed.toLowerCase();
   if (
     lower.startsWith('http://') ||
     lower.startsWith('https://') ||
+    lower.startsWith('mailto:') ||
     lower.startsWith('data:') ||
     lower.startsWith('blob:')
   ) {
     return undefined;
   }
-  return trimmed.startsWith('file://') ? trimmed.slice(7) : trimmed;
+
+  let body = trimmed.startsWith('file://') ? trimmed.slice(7) : trimmed;
+  let lineRange: string | undefined;
+  const hashIdx = body.indexOf('#');
+  if (hashIdx >= 0) {
+    const hash = body.slice(hashIdx + 1).trim();
+    if (/^L\d+(?:-L?\d+)?$/i.test(hash)) {
+      lineRange = hash;
+    }
+    body = body.slice(0, hashIdx);
+  }
+
+  try {
+    body = decodeURIComponent(body);
+  } catch {
+    // Keep raw path if percent-encoding is malformed.
+  }
+
+  // Normalize Windows file:///C:/... -> C:/...
+  if (/^\/[a-zA-Z]:[\\/]/.test(body)) {
+    body = body.slice(1);
+  }
+
+  if (!body.trim()) return undefined;
+  return {
+    filePath: body.trim(),
+    ...(lineRange ? { lineRange } : {}),
+  };
+}
+
+function inferLocalFilePath(url: string): string | undefined {
+  return parseLocalFileReference(url)?.filePath;
+}
+
+const INLINE_FILE_TONE_CLASS: Readonly<Record<FileTypeTone, string>> = {
+  accent: 'text-zv-accent',
+  success: 'text-zv-success',
+  warning: 'text-zv-warning',
+  danger: 'text-zv-danger',
+  neutral: 'text-zv-secondary',
+};
+
+const InlineFileLinkChip: React.FC<{
+  readonly label: string;
+  readonly filePath: string;
+  readonly lineRange?: string | undefined;
+  readonly onOpenInFiles?: ((filePath: string) => void) | undefined;
+}> = ({ label, filePath, lineRange, onOpenInFiles }) => {
+  const fileMeta = describeFileType(filePath || label);
+  const toneClass = INLINE_FILE_TONE_CLASS[fileMeta.tone];
+  const fullTarget = lineRange ? `${filePath}#${lineRange}` : filePath;
+
+  return (
+    <button
+      type="button"
+      data-testid="inline-file-link"
+      onClick={() => onOpenInFiles?.(filePath)}
+      title={fullTarget}
+      className="inline-flex items-center gap-1.5 align-[-2px] leading-snug font-medium text-zv-accent hover:underline underline-offset-2 transition-colors cursor-pointer"
+    >
+      <span className="inline-flex items-center justify-center size-4 shrink-0">
+        <Icon name={fileMeta.icon} size={14} stroke={1.65} className={toneClass} />
+      </span>
+      <span>{label}</span>
+      {lineRange && (
+        <span className="text-[10.5px] font-mono font-normal text-zv-muted">{`:${lineRange}`}</span>
+      )}
+    </button>
+  );
+};
+
+type SemanticHighlightTone = 'default' | 'accent' | 'success' | 'warning' | 'danger' | 'violet';
+
+const SEMANTIC_HIGHLIGHT_CLASSES: Readonly<Record<SemanticHighlightTone, string>> = {
+  default: 'bg-zv-raised/90 text-zv-primary font-medium rounded-md px-1.5 py-[1px]',
+  warning: 'bg-zv-raised/90 text-zv-warning rounded-md px-1.5 py-[1px]',
+  accent: 'bg-zv-raised/90 text-zv-accent rounded-md px-1.5 py-[1px]',
+  success: 'bg-zv-raised/90 text-zv-success rounded-md px-1.5 py-[1px]',
+  danger: 'bg-zv-raised/90 text-zv-danger rounded-md px-1.5 py-[1px]',
+  violet: 'bg-zv-raised/90 text-zv-violet rounded-md px-1.5 py-[1px]',
+};
+
+function resolveSemanticHighlight(raw: string): {
+  readonly tone: SemanticHighlightTone;
+  readonly text: string;
+} {
+  const toneMatch = raw.match(/^(accent|info|success|warning|warn|danger|violet):(.+)$/i);
+  if (!toneMatch || !toneMatch[1] || !toneMatch[2]) {
+    return { tone: 'default', text: raw };
+  }
+  const key = toneMatch[1].toLowerCase();
+  const mapped: SemanticHighlightTone =
+    key === 'info'
+      ? 'accent'
+      : key === 'warn'
+        ? 'warning'
+        : (key as SemanticHighlightTone);
+  return { tone: mapped, text: toneMatch[2].trimStart() };
 }
 
 const InlineImageWithActions: React.FC<InlineImageWithActionsProps> = ({
@@ -822,7 +1090,11 @@ const InlineImageWithActions: React.FC<InlineImageWithActionsProps> = ({
           src={src}
           alt={alt}
           loading="lazy"
-          className="max-h-[260px] w-auto max-w-full rounded-xl object-contain block"
+          className={
+            sourceUrl
+              ? 'max-h-[172px] max-w-[290px] sm:max-w-[336px] w-auto rounded-xl border border-zv-line-subtle/60 object-cover block shadow-zv-sm'
+              : 'max-h-[220px] w-auto max-w-full rounded-xl object-contain block'
+          }
         />
       </button>
       {!sourceUrl && (
@@ -876,6 +1148,77 @@ const InlineImageWithActions: React.FC<InlineImageWithActionsProps> = ({
   );
 };
 
+interface CompactGalleryEntry {
+  readonly src: string;
+  readonly alt: string;
+  readonly sourceUrl?: string | undefined;
+}
+
+const CompactWebMediaGallery: React.FC<{
+  readonly entries: readonly CompactGalleryEntry[];
+  readonly openPreviewLabel: string;
+  readonly onOpenImage: (item: MediaLightboxItem) => void;
+}> = ({ entries, openPreviewLabel, onOpenImage }) => {
+  const visible = entries.slice(0, 3);
+  const isBento = visible.length >= 3;
+  const extraCount = entries.length > 3 ? entries.length - 3 : 0;
+
+  const lightboxGallery: MediaLightboxItem[] = entries.map((entry) => ({
+    src: entry.src,
+    alt: entry.alt,
+    sourceUrl: entry.sourceUrl,
+    sourceTitle: safeHttpHost(entry.sourceUrl),
+  }));
+
+  const gridClass = isBento
+    ? 'grid-cols-[1.35fr_1fr] max-w-[540px]'
+    : 'grid-cols-2 max-w-[440px]';
+
+  return (
+    <div
+      data-testid="chat-media-gallery"
+      className={`my-2 grid ${gridClass} gap-1.5 rounded-2xl overflow-hidden`}
+    >
+      {visible.map((entry, idx) => {
+        const isLastWithMore = idx === visible.length - 1 && extraCount > 0;
+        const tileSpanClass = isBento && idx === 0 ? 'row-span-2 h-[218px]' : isBento ? 'h-[106px]' : 'h-[148px]';
+        const item = lightboxGallery[idx]!;
+        return (
+          <button
+            key={`${entry.src}-${idx}`}
+            type="button"
+            data-testid="chat-inline-image"
+            onClick={() =>
+              onOpenImage({
+                ...item,
+                galleryItems: lightboxGallery,
+              })
+            }
+            title={entry.alt || openPreviewLabel}
+            aria-label={entry.alt || openPreviewLabel}
+            className={`group/tile relative ${tileSpanClass} w-full overflow-hidden rounded-xl border border-zv-line-subtle/60 bg-zv-sunken/40 cursor-zoom-in`}
+          >
+            <img
+              src={entry.src}
+              alt={entry.alt}
+              loading="lazy"
+              className="size-full object-cover transition-transform duration-200 group-hover/tile:scale-[1.03] block"
+            />
+            {isLastWithMore && (
+              <span
+                data-testid="chat-media-gallery-more"
+                className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-zv-surface/85 backdrop-blur-sm border border-zv-line-subtle px-2 py-0.5 text-[11px] font-semibold text-zv-primary shadow-zv-sm"
+              >
+                {`+${extraCount}`}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+};
+
 interface InlineRenderContext {
   readonly attachments?: readonly ChatAttachment[] | undefined;
   readonly renderedAttachmentIds: Set<string>;
@@ -888,8 +1231,10 @@ interface InlineRenderContext {
   readonly onOpenInFiles?: ((filePath: string) => void) | undefined;
   readonly onOpenFileExternal?: ((filePath: string) => void) | undefined;
   readonly onOpenUrl?: ((url: string) => void) | undefined;
+  readonly onOpenSources?: ((sources: readonly ParsedCitation[]) => void) | undefined;
   readonly onOpenExternalUrl?: ((url: string) => void) | undefined;
   readonly resolveFaviconUrl?: ((url: string) => Promise<string | null>) | undefined;
+  readonly resolveLinkPreview?: ((url: string) => Promise<RichLinkPreviewMetadata | null>) | undefined;
   readonly renderWidget?:
     | ((specOrId: RichWidgetSpecPayload | string, key: string) => React.ReactNode)
     | undefined;
@@ -999,12 +1344,48 @@ function renderInlineContent(
       elements.push(
         <code
           key={`${baseKey}-code-${keyIndex++}`}
-          className="font-mono text-[11.5px] px-1.5 py-0.5 rounded bg-zv-raised border border-zv-line text-zv-primary"
+          className="font-mono text-[11.5px] px-1.5 py-[1px] rounded-md bg-zv-raised/90 text-zv-accent"
         >
           <SecretText text={codeMatch[1]} />
         </code>,
       );
       remaining = remaining.slice(codeMatch[0].length);
+      continue;
+    }
+
+    // 1a. LLM-controlled semantic highlight: ==text==, ==tone:text==, or <mark>text</mark>
+    const markSyntaxMatch = remaining.match(/^==([^\n=](?:[^\n]*?[^\n=])?)==/);
+    if (markSyntaxMatch && markSyntaxMatch[1]) {
+      const { tone, text: innerText } = resolveSemanticHighlight(markSyntaxMatch[1]);
+      elements.push(
+        <mark
+          key={`${baseKey}-mark-${keyIndex++}`}
+          data-testid="chat-semantic-highlight"
+          data-tone={tone}
+          className={SEMANTIC_HIGHLIGHT_CLASSES[tone]}
+        >
+          {renderInlineContent(innerText, `${baseKey}-m-${keyIndex}`, ctx)}
+        </mark>,
+      );
+      remaining = remaining.slice(markSyntaxMatch[0].length);
+      continue;
+    }
+
+    const htmlMarkMatch = remaining.match(/^<mark(?:\s+data-tone="(accent|info|success|warning|warn|danger|violet)")?>([^\n<]+)<\/mark>/i);
+    if (htmlMarkMatch && htmlMarkMatch[2]) {
+      const toneInput = htmlMarkMatch[1] ? `${htmlMarkMatch[1]}:${htmlMarkMatch[2]}` : htmlMarkMatch[2];
+      const { tone, text: innerText } = resolveSemanticHighlight(toneInput);
+      elements.push(
+        <mark
+          key={`${baseKey}-hmark-${keyIndex++}`}
+          data-testid="chat-semantic-highlight"
+          data-tone={tone}
+          className={SEMANTIC_HIGHLIGHT_CLASSES[tone]}
+        >
+          {renderInlineContent(innerText, `${baseKey}-hm-${keyIndex}`, ctx)}
+        </mark>,
+      );
+      remaining = remaining.slice(htmlMarkMatch[0].length);
       continue;
     }
 
@@ -1035,6 +1416,21 @@ function renderInlineContent(
         remaining = remaining.slice(inlineWidgetMatch[0].length);
         continue;
       }
+    }
+
+    // 1d. Inline citation pill(s): ::citation{url="..." title="..."}
+    const citationGroup = matchLeadingCitationGroup(remaining);
+    if (citationGroup) {
+      elements.push(
+        <InlineCitationPillGroup
+          key={`${baseKey}-cite-${keyIndex++}`}
+          citations={citationGroup.citations}
+          onOpenUrl={ctx.onOpenUrl}
+          resolveFaviconUrl={ctx.resolveFaviconUrl}
+        />,
+      );
+      remaining = remaining.slice(citationGroup.rawLength);
+      continue;
     }
 
     // 2. Inline linked image: [![alt](imgUrl)](sourceUrl)
@@ -1129,20 +1525,20 @@ function renderInlineContent(
               url={url}
               onOpenUrl={ctx.onOpenUrl}
               resolveFaviconUrl={ctx.resolveFaviconUrl}
+              resolveLinkPreview={ctx.resolveLinkPreview}
             />,
           );
         } else {
-          const localPath = inferLocalFilePath(url);
-          if (localPath && ctx.onOpenInFiles) {
+          const parsedFile = parseLocalFileReference(url);
+          if (parsedFile && ctx.onOpenInFiles) {
             elements.push(
-              <button
+              <InlineFileLinkChip
                 key={`${baseKey}-filelink-${keyIndex++}`}
-                type="button"
-                onClick={() => ctx.onOpenInFiles!(localPath)}
-                className="text-zv-accent hover:underline underline-offset-2 cursor-pointer"
-              >
-                {label}
-              </button>,
+                label={label}
+                filePath={parsedFile.filePath}
+                lineRange={parsedFile.lineRange}
+                onOpenInFiles={ctx.onOpenInFiles}
+              />,
             );
           } else {
             elements.push(
@@ -1199,7 +1595,7 @@ function renderInlineContent(
       continue;
     }
 
-    const nextSpecialIndex = remaining.search(/[`![*_~]/);
+    const nextSpecialIndex = remaining.search(/[`![*_~]|==|<mark[\s>]|::citation\{/i);
     if (nextSpecialIndex === -1) {
       elements.push(
         <span key={`${baseKey}-txt-${keyIndex++}`}>
@@ -1233,8 +1629,10 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
   onOpenInFiles,
   onOpenFileExternal,
   onOpenUrl,
+  onOpenSources,
   onOpenExternalUrl,
   resolveFaviconUrl,
+  resolveLinkPreview,
   renderCodeContent,
   renderWidget,
 }) => {
@@ -1282,12 +1680,17 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
     onOpenUrl,
     onOpenExternalUrl,
     resolveFaviconUrl,
+    resolveLinkPreview,
     renderWidget,
   };
   const blocks: React.ReactNode[] = [];
 
+  const normalizedContent = hasContent
+    ? stripRedundantSourcesFooter(normalizeCitationPunctuation(content.replace(/\r\n/g, '\n')))
+    : '';
+
   if (hasContent) {
-    const lines = content.replace(/\r\n/g, '\n').split('\n');
+    const lines = normalizedContent.split('\n');
     let i = 0;
     let blockKey = 0;
 
@@ -1388,33 +1791,75 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
         }
       }
 
-      // 2. Standalone linked image: [![alt](imageUrl)](sourceUrl)
-      const standaloneLinkedImageMatch = matchStandaloneLinkedMarkdownImage(line);
-      if (
-        standaloneLinkedImageMatch &&
-        isSafeMediaUrl(standaloneLinkedImageMatch.imageUrl) &&
-        isSafeLinkUrl(standaloneLinkedImageMatch.sourceUrl)
-      ) {
-        blocks.push(
-          <div key={`${uniquePrefix}-block-${blockKey++}`} className="my-2">
-            <InlineImageWithActions
-              src={standaloneLinkedImageMatch.imageUrl}
-              alt={standaloneLinkedImageMatch.alt}
-              sourceUrl={standaloneLinkedImageMatch.sourceUrl}
-              sourceTitle={safeHttpHost(standaloneLinkedImageMatch.sourceUrl)}
-              filePath={inferLocalFilePath(standaloneLinkedImageMatch.imageUrl)}
+      // 2. Standalone image / gallery group: [![alt](imageUrl)](sourceUrl) or ![alt](imageUrl)
+      const parseStandaloneImageLine = (rawLine: string): CompactGalleryEntry | null => {
+        const linked = matchStandaloneLinkedMarkdownImage(rawLine);
+        if (linked && isSafeMediaUrl(linked.imageUrl) && isSafeLinkUrl(linked.sourceUrl)) {
+          return { src: linked.imageUrl, alt: linked.alt, sourceUrl: linked.sourceUrl };
+        }
+        const plain = matchStandaloneMarkdownImage(rawLine);
+        if (plain && !plain.url.trim().toLowerCase().startsWith('attachment:') && isSafeMediaUrl(plain.url)) {
+          const mediaKind = inferMediaKindFromUrl(plain.url);
+          if (mediaKind !== 'video' && mediaKind !== 'audio') {
+            return { src: plain.url, alt: plain.alt };
+          }
+        }
+        return null;
+      };
+
+      const firstGalleryEntry = parseStandaloneImageLine(line);
+      if (firstGalleryEntry) {
+        const galleryEntries: CompactGalleryEntry[] = [firstGalleryEntry];
+        let cursor = i + 1;
+        while (cursor < lines.length) {
+          const candidateLine = lines[cursor] ?? '';
+          if (candidateLine.trim() === '') {
+            const nextNonBlank = lines[cursor + 1] ?? '';
+            const nextEntry = parseStandaloneImageLine(nextNonBlank);
+            if (nextEntry) {
+              galleryEntries.push(nextEntry);
+              cursor += 2;
+              continue;
+            }
+            break;
+          }
+          const directEntry = parseStandaloneImageLine(candidateLine);
+          if (!directEntry) break;
+          galleryEntries.push(directEntry);
+          cursor += 1;
+        }
+
+        if (galleryEntries.length >= 2) {
+          blocks.push(
+            <CompactWebMediaGallery
+              key={`${uniquePrefix}-gallery-${blockKey++}`}
+              entries={galleryEntries}
               openPreviewLabel={openPreviewLabel}
               onOpenImage={handleOpenImage}
-              onOpenInFiles={onOpenInFiles}
-              resolveFaviconUrl={resolveFaviconUrl}
-            />
-          </div>,
-        );
-        i += 1;
+            />,
+          );
+        } else {
+          blocks.push(
+            <div key={`${uniquePrefix}-block-${blockKey++}`} className="my-2">
+              <InlineImageWithActions
+                src={firstGalleryEntry.src}
+                alt={firstGalleryEntry.alt}
+                sourceUrl={firstGalleryEntry.sourceUrl}
+                sourceTitle={safeHttpHost(firstGalleryEntry.sourceUrl)}
+                filePath={inferLocalFilePath(firstGalleryEntry.src)}
+                openPreviewLabel={openPreviewLabel}
+                onOpenImage={handleOpenImage}
+                onOpenInFiles={onOpenInFiles}
+                resolveFaviconUrl={resolveFaviconUrl}
+              />
+            </div>,
+          );
+        }
+        i = cursor;
         continue;
       }
 
-      // 2b. Standalone image / media line: ![alt](url) or ![alt](attachment:<idOrName>)
+      // 2b. Standalone attachment / audio / video line: ![alt](url) or ![alt](attachment:<idOrName>)
       const standaloneImageMatch = matchStandaloneMarkdownImage(line);
       if (standaloneImageMatch) {
         const { alt, url } = standaloneImageMatch;
@@ -1451,19 +1896,6 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
             blocks.push(
               <div key={`${uniquePrefix}-block-${blockKey++}`} className="my-1.5">
                 <InlineAudioPill src={url} name={alt || undefined} />
-              </div>,
-            );
-          } else {
-            blocks.push(
-              <div key={`${uniquePrefix}-block-${blockKey++}`} className="my-2">
-                <InlineImageWithActions
-                  src={url}
-                  alt={alt}
-                  filePath={inferLocalFilePath(url)}
-                  openPreviewLabel={openPreviewLabel}
-                  onOpenImage={handleOpenImage}
-                  onOpenInFiles={onOpenInFiles}
-                />
               </div>,
             );
           }
@@ -1653,15 +2085,101 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
           }
         }
 
+        const renderListItemNode = (text: string, itemKey: string) => {
+          const leadingLinked = matchLeadingLinkedMarkdownImage(text.trimStart());
+          if (
+            leadingLinked &&
+            isSafeMediaUrl(leadingLinked.imageUrl) &&
+            isSafeLinkUrl(leadingLinked.sourceUrl)
+          ) {
+            const rest = text.trimStart().slice(leadingLinked.rawLength).trimStart();
+            return (
+              <div className="flex items-start gap-3 my-1">
+                <button
+                  type="button"
+                  data-testid="chat-media-row-thumb"
+                  onClick={() =>
+                    handleOpenImage({
+                      src: leadingLinked.imageUrl,
+                      alt: leadingLinked.alt,
+                      sourceUrl: leadingLinked.sourceUrl,
+                      sourceTitle: safeHttpHost(leadingLinked.sourceUrl),
+                    })
+                  }
+                  title={leadingLinked.alt || openPreviewLabel}
+                  aria-label={leadingLinked.alt || openPreviewLabel}
+                  className="size-[68px] shrink-0 overflow-hidden rounded-xl border border-zv-line-subtle/60 bg-zv-sunken/40 cursor-zoom-in"
+                >
+                  <img
+                    src={leadingLinked.imageUrl}
+                    alt={leadingLinked.alt}
+                    loading="lazy"
+                    className="size-full object-cover block"
+                  />
+                </button>
+                <div className="min-w-0 flex-1">
+                  {renderInlineContent(rest, itemKey, inlineCtx)}
+                </div>
+              </div>
+            );
+          }
+
+          const leadingPlain = matchLeadingMarkdownImage(text.trimStart());
+          if (
+            leadingPlain &&
+            !leadingPlain.url.trim().toLowerCase().startsWith('attachment:') &&
+            isSafeMediaUrl(leadingPlain.url) &&
+            inferMediaKindFromUrl(leadingPlain.url) === 'image'
+          ) {
+            const rest = text.trimStart().slice(leadingPlain.rawLength).trimStart();
+            return (
+              <div className="flex items-start gap-3 my-1">
+                <button
+                  type="button"
+                  data-testid="chat-media-row-thumb"
+                  onClick={() =>
+                    handleOpenImage({
+                      src: leadingPlain.url,
+                      alt: leadingPlain.alt,
+                    })
+                  }
+                  title={leadingPlain.alt || openPreviewLabel}
+                  aria-label={leadingPlain.alt || openPreviewLabel}
+                  className="size-[68px] shrink-0 overflow-hidden rounded-xl border border-zv-line-subtle/60 bg-zv-sunken/40 cursor-zoom-in"
+                >
+                  <img
+                    src={leadingPlain.url}
+                    alt={leadingPlain.alt}
+                    loading="lazy"
+                    className="size-full object-cover block"
+                  />
+                </button>
+                <div className="min-w-0 flex-1">
+                  {renderInlineContent(rest, itemKey, inlineCtx)}
+                </div>
+              </div>
+            );
+          }
+
+          return renderInlineContent(text, itemKey, inlineCtx);
+        };
+
+        const hasMediaRows = listItems.some((item) => {
+          const trimmed = item.text.trimStart();
+          return Boolean(
+            matchLeadingLinkedMarkdownImage(trimmed) || matchLeadingMarkdownImage(trimmed),
+          );
+        });
+
         if (isListOrdered) {
           blocks.push(
             <ol
               key={`${uniquePrefix}-block-${blockKey++}`}
-              className="list-decimal pl-5 my-2 flex flex-col gap-1 text-[13px] leading-relaxed text-zv-primary"
+              className={`${hasMediaRows ? 'list-none pl-0 gap-2.5' : 'list-decimal pl-5 gap-1'} my-2 flex flex-col text-[13px] leading-relaxed text-zv-primary`}
             >
               {listItems.map((item, itemIdx) => (
                 <li key={itemIdx}>
-                  {renderInlineContent(item.text, `${uniquePrefix}-oli-${itemIdx}`, inlineCtx)}
+                  {renderListItemNode(item.text, `${uniquePrefix}-oli-${itemIdx}`)}
                 </li>
               ))}
             </ol>,
@@ -1670,11 +2188,11 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
           blocks.push(
             <ul
               key={`${uniquePrefix}-block-${blockKey++}`}
-              className="list-disc pl-5 my-2 flex flex-col gap-1 text-[13px] leading-relaxed text-zv-primary"
+              className={`${hasMediaRows ? 'list-none pl-0 gap-2.5' : 'list-disc pl-5 gap-1'} my-2 flex flex-col text-[13px] leading-relaxed text-zv-primary`}
             >
               {listItems.map((item, itemIdx) => (
                 <li key={itemIdx}>
-                  {renderInlineContent(item.text, `${uniquePrefix}-uli-${itemIdx}`, inlineCtx)}
+                  {renderListItemNode(item.text, `${uniquePrefix}-uli-${itemIdx}`)}
                 </li>
               ))}
             </ul>,
@@ -1744,6 +2262,15 @@ export const RichMessageBody: React.FC<RichMessageBodyProps> = ({
   return (
     <div className={`markdown-body select-text flex flex-col gap-1.5 ${className}`}>
       {blocks.length > 0 && <div>{blocks}</div>}
+
+      {hasContent && (
+        <SourcesClusterDrawer
+          content={normalizedContent}
+          onOpenUrl={onOpenUrl}
+          onOpenSources={onOpenSources}
+          resolveFaviconUrl={resolveFaviconUrl}
+        />
+      )}
 
       {hasFooterAttachments && (
         <div className="mt-1 flex flex-col gap-1.5" data-testid="chat-attachments-footer">

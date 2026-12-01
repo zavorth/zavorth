@@ -38,9 +38,13 @@ export class NaturalLanguageRouter {
     if (firewall) {
       this.firewall = firewall;
     } else {
-      // Lazy import to avoid circular dependency
+      // Lazy import to avoid circular dependency - use dynamic import
       // eslint-disable-next-line @typescript-eslint/no-var-requires
-      const { CognitiveFirewall: LazyFirewall } = require('./index.js');
+      const CognitiveFirewallModule = require('./index.js');
+      const LazyFirewall = CognitiveFirewallModule.CognitiveFirewall ?? CognitiveFirewallModule.default?.CognitiveFirewall;
+      if (!LazyFirewall) {
+        throw new Error('CognitiveFirewall not found in module exports');
+      }
       this.firewall = new LazyFirewall();
     }
   }

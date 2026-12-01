@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   IconSearch,
   IconPin,
@@ -13,16 +13,29 @@ import {
   IconFolderPlus,
   IconDotsVertical,
   IconPlus,
-  IconLayoutGrid,
-  IconClock,
+  IconFilter,
+  IconLayoutColumns,
+  IconArchive,
+  IconArchiveOff,
+  IconArrowUp,
+  IconArrowDown,
+  IconGitBranch,
 } from '@tabler/icons-react';
 import { useTranslator } from '../../i18n';
 import {
+  DISPLAY_OPTIONS_POPOVER_ID,
   type SessionSummary,
   type ProjectSummary,
   type SidebarGroupingMode,
   type SidebarSortOrder,
+  type ProjectSortOrder,
   type DateGroupKey,
+  type SessionTriageFilter,
+  type TriagePillItem,
+  type SidebarDisplayFlags,
+  type SidebarActiveFilterChip,
+  type SidebarTriageStatus,
+  type SessionEnvironment,
   DATE_GROUP_LABELS,
   groupSessionsByDate,
 } from './types';
@@ -34,10 +47,29 @@ export interface SessionsSidebarProps {
   readonly onTogglePin: (id: string) => void;
   readonly onRenameSession?: ((id: string, newTitle: string) => void) | undefined;
   readonly onDeleteSession?: ((id: string) => void) | undefined;
+  readonly onArchiveSession?: ((id: string) => void) | undefined;
+  readonly onUnarchiveSession?: ((id: string) => void) | undefined;
   readonly onNewSession?: (() => void) | undefined;
+  readonly groupingMode?: SidebarGroupingMode | undefined;
+  readonly sortOrder?: SidebarSortOrder | undefined;
+  readonly projectSortOrder?: ProjectSortOrder | undefined;
+  readonly customSessionOrder?: readonly string[] | undefined;
+  readonly customProjectOrder?: readonly string[] | undefined;
+  readonly onMoveSession?: ((id: string, direction: 'up' | 'down', visibleIds: readonly string[]) => void) | undefined;
+  readonly onMoveProject?: ((id: string, direction: 'up' | 'down', visibleIds: readonly string[]) => void) | undefined;
+  readonly archivedOnly?: boolean | undefined;
+  readonly displayFlags?: SidebarDisplayFlags | undefined;
+  readonly activeFilterChips?: readonly SidebarActiveFilterChip[] | undefined;
+  readonly hasActiveFilters?: boolean | undefined;
+  readonly onOpenDisplayOptions?: ((trigger: HTMLButtonElement) => void) | undefined;
+  readonly displayOptionsOpen?: boolean | undefined;
   readonly initialGroupingMode?: SidebarGroupingMode | undefined;
   readonly initialSortOrder?: SidebarSortOrder | undefined;
   readonly referenceNowMs?: number | undefined;
+  // Triage filter pills
+  readonly triagePills?: readonly TriagePillItem[] | undefined;
+  readonly activeTriageFilter?: SessionTriageFilter | undefined;
+  readonly onSelectTriageFilter?: ((filter: SessionTriageFilter) => void) | undefined;
   // Project Workspaces Integration
   readonly projects?: readonly ProjectSummary[] | undefined;
   readonly activeProjectId?: string | undefined;
@@ -49,6 +81,51 @@ export interface SessionsSidebarProps {
   readonly onToggleSearch?: (() => void) | undefined;
 }
 
+const DEFAULT_DISPLAY_FLAGS: SidebarDisplayFlags = {
+  showWorktree: true,
+  showDecorations: true,
+};
+
+function buildCustomIndexMap(order: readonly string[] | undefined): ReadonlyMap<string, number> {
+  const map = new Map<string, number>();
+  if (!order) return map;
+  order.forEach((id, index) => {
+    if (!map.has(id)) map.set(id, index);
+  });
+  return map;
+}
+
+function resolveSessionTriage(session: SessionSummary): SidebarTriageStatus {
+  if (session.triageStatus) return session.triageStatus;
+  if (session.statusIndicator === 'amber') return 'needs-attention';
+  if (session.statusIndicator === 'blue') return 'working';
+  if (session.statusIndicator === 'green') return 'unread';
+  return 'ready';
+}
+
+function resolveSessionEnvironment(session: SessionSummary): SessionEnvironment {
+  if (session.environment) return session.environment;
+  if (session.worktreeBranch) return 'worktree';
+  return 'local';
+}
+
+function formatDiffDecoration(
+  additions?: number,
+  deletions?: number,
+  dirtyCount?: number,
+): string | null {
+  if (
+    (additions !== undefined && additions > 0) ||
+    (deletions !== undefined && deletions > 0)
+  ) {
+    return `+${additions ?? 0} -${deletions ?? 0}`;
+  }
+  if (dirtyCount !== undefined && dirtyCount > 0) {
+    return `${dirtyCount}M`;
+  }
+  return null;
+}
+
 export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
   sessions,
   activeSessionId,
@@ -56,10 +133,27 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
   onTogglePin,
   onRenameSession,
   onDeleteSession,
-  onNewSession,
+  onArchiveSession,
+  onUnarchiveSession,
+  groupingMode: controlledGroupingMode,
+  sortOrder: controlledSortOrder,
+  projectSortOrder = 'updated',
+  customSessionOrder,
+  customProjectOrder,
+  onMoveSession,
+  onMoveProject,
+  archivedOnly = false,
+  displayFlags,
+  activeFilterChips,
+  hasActiveFilters = false,
+  onOpenDisplayOptions,
+  displayOptionsOpen = false,
   initialGroupingMode = 'project',
   initialSortOrder = 'updated',
   referenceNowMs,
+  triagePills,
+  activeTriageFilter = 'all',
+  onSelectTriageFilter,
   projects,
   activeProjectId,
   onSelectProject,
@@ -67,15 +161,16 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
   onNewSessionInProject,
   onOpenProjectContextMenu,
   isSearchOpen,
-  onToggleSearch,
 }) => {
   const t = useTranslator();
   const [searchQuery, setSearchQuery] = useState('');
-  const [groupingMode, setGroupingMode] = useState<SidebarGroupingMode>(initialGroupingMode);
-  const [sortOrder, setSortOrder] = useState<SidebarSortOrder>(initialSortOrder);
   const [isPinnedOpen, setIsPinnedOpen] = useState(true);
   const [isProjectsSectionOpen, setIsProjectsSectionOpen] = useState(true);
   const [isDirectSectionOpen, setIsDirectSectionOpen] = useState(true);
+
+  const activeGroupingMode = controlledGroupingMode ?? initialGroupingMode;
+  const activeSortOrder = controlledSortOrder ?? initialSortOrder;
+  const effectiveDisplayFlags = displayFlags ?? DEFAULT_DISPLAY_FLAGS;
 
   const [openDateGroups, setOpenDateGroups] = useState<Record<DateGroupKey, boolean>>({
     today: true,
@@ -85,11 +180,8 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
     older: false,
   });
 
-  const [openWorkspaces, setOpenWorkspaces] = useState<Record<string, boolean>>({
-    'dev-workspace': true,
-    quantbrasil: true,
-    'app-mobile': true,
-  });
+  const [openWorkspaces, setOpenWorkspaces] = useState<Record<string, boolean>>({});
+  const [openDynamicGroups, setOpenDynamicGroups] = useState<Record<string, boolean>>({});
 
   const toggleWorkspace = (id: string) => {
     setOpenWorkspaces((prev) => ({
@@ -98,12 +190,61 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
     }));
   };
 
-  // Inline rename state
+  const toggleDynamicGroup = (key: string) => {
+    setOpenDynamicGroups((prev) => ({
+      ...prev,
+      [key]: prev[key] === undefined ? false : !prev[key],
+    }));
+  };
+
   const [renamingSessionId, setRenamingSessionId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState('');
+  const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!confirmingDeleteId) return;
+    const timerId = window.setTimeout(() => {
+      setConfirmingDeleteId(null);
+    }, 3000);
+    return () => {
+      window.clearTimeout(timerId);
+    };
+  }, [confirmingDeleteId]);
+
+  const triageFilterLabel = t('display.triageFilter');
+  const clearTriageFilterLabel = t('display.clearTriageFilter');
+
+  const activeTriagePillLabel = useMemo(() => {
+    if (activeTriageFilter === 'all') return null;
+    const matched = triagePills?.find((pill) => pill.id === activeTriageFilter);
+    if (matched) return matched.label;
+    if (activeTriageFilter === 'needs-attention') return t('sidebar.triage.needsAttention');
+    if (activeTriageFilter === 'working') return t('sidebar.triage.working');
+    if (activeTriageFilter === 'unread') return t('sidebar.triage.unread');
+    return null;
+  }, [activeTriageFilter, t, triagePills]);
+
+  const combinedFilterChips = useMemo<readonly SidebarActiveFilterChip[]>(() => {
+    const chips: SidebarActiveFilterChip[] = [];
+    if (activeTriageFilter !== 'all' && activeTriagePillLabel && onSelectTriageFilter) {
+      chips.push({
+        id: `triage-${activeTriageFilter}`,
+        label: `${triageFilterLabel}: ${activeTriagePillLabel}`,
+        onClear: () => onSelectTriageFilter('all'),
+      });
+    }
+    if (activeFilterChips && activeFilterChips.length > 0) {
+      chips.push(...activeFilterChips);
+    }
+    return chips;
+  }, [activeFilterChips, activeTriageFilter, activeTriagePillLabel, onSelectTriageFilter, triageFilterLabel]);
+
+  const showFilterActiveDot =
+    hasActiveFilters || activeTriageFilter !== 'all' || archivedOnly || combinedFilterChips.length > 0;
 
   const handleStartRename = (e: React.MouseEvent, session: SessionSummary) => {
     e.stopPropagation();
+    setConfirmingDeleteId(null);
     setRenamingSessionId(session.id);
     setRenameValue(session.title);
   };
@@ -122,9 +263,20 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
     setRenamingSessionId(null);
   };
 
-  // Filter and sort sessions
+  const customSessionIndex = useMemo(
+    () => buildCustomIndexMap(customSessionOrder),
+    [customSessionOrder],
+  );
+
+  const customProjectIndex = useMemo(
+    () => buildCustomIndexMap(customProjectOrder),
+    [customProjectOrder],
+  );
+
   const filteredAndSortedSessions = useMemo(() => {
-    let list = sessions.filter((s) => !s.isArchived);
+    let list = archivedOnly
+      ? sessions.filter((s) => Boolean(s.isArchived))
+      : sessions.filter((s) => !s.isArchived);
 
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
@@ -132,12 +284,23 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
         (s) =>
           s.title.toLowerCase().includes(q) ||
           (s.projectName && s.projectName.toLowerCase().includes(q)) ||
-          (s.modelId && s.modelId.toLowerCase().includes(q))
+          (s.repoName && s.repoName.toLowerCase().includes(q)) ||
+          (s.modelId && s.modelId.toLowerCase().includes(q)),
       );
     }
 
     return [...list].sort((a, b) => {
-      switch (sortOrder) {
+      switch (activeSortOrder) {
+        case 'last-prompt':
+          return (b.lastPromptAt ?? b.createdAt) - (a.lastPromptAt ?? a.createdAt);
+        case 'custom': {
+          const idxA = customSessionIndex.get(a.id);
+          const idxB = customSessionIndex.get(b.id);
+          if (idxA !== undefined && idxB !== undefined) return idxA - idxB;
+          if (idxA !== undefined) return -1;
+          if (idxB !== undefined) return 1;
+          return (b.updatedAt || b.createdAt) - (a.updatedAt || a.createdAt);
+        }
         case 'created':
           return b.createdAt - a.createdAt;
         case 'tokens':
@@ -149,31 +312,35 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
           return (b.updatedAt || b.createdAt) - (a.updatedAt || a.createdAt);
       }
     });
-  }, [sessions, searchQuery, sortOrder]);
+  }, [sessions, archivedOnly, searchQuery, activeSortOrder, customSessionIndex]);
 
   const pinnedSessions = useMemo(
     () => filteredAndSortedSessions.filter((s) => s.isPinned),
-    [filteredAndSortedSessions]
+    [filteredAndSortedSessions],
   );
 
   const unpinnedSessions = useMemo(
     () => filteredAndSortedSessions.filter((s) => !s.isPinned),
-    [filteredAndSortedSessions]
+    [filteredAndSortedSessions],
   );
 
   const dateGroups = useMemo(
     () => groupSessionsByDate(unpinnedSessions, referenceNowMs),
-    [unpinnedSessions, referenceNowMs]
+    [unpinnedSessions, referenceNowMs],
   );
 
-  // Group unpinned sessions by workspace / project
   const projectGroups = useMemo(() => {
-    const map = new Map<string, { id: string; name: string; items: SessionSummary[] }>();
+    interface ProjectGroupAccumulator {
+      readonly id: string;
+      readonly name: string;
+      readonly project?: ProjectSummary | undefined;
+      readonly items: SessionSummary[];
+    }
+    const map = new Map<string, ProjectGroupAccumulator>();
 
-    // Seed known projects so they appear in order
     if (projects && projects.length > 0) {
       for (const p of projects) {
-        map.set(p.id, { id: p.id, name: p.name, items: [] });
+        map.set(p.id, { id: p.id, name: p.name, project: p, items: [] });
       }
     }
 
@@ -196,15 +363,107 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
       }
     }
 
-    return {
-      grouped: Array.from(map.entries()).map(([id, data]) => ({
-        id,
-        name: data.name,
-        items: data.items,
-      })),
-      direct: noProject,
+    const grouped = Array.from(map.values()).sort((a, b) => {
+      const aUpdated = Math.max(
+        a.project?.lastOpenedAt ?? a.project?.createdAt ?? 0,
+        ...a.items.map((item) => item.updatedAt || item.createdAt),
+      );
+      const bUpdated = Math.max(
+        b.project?.lastOpenedAt ?? b.project?.createdAt ?? 0,
+        ...b.items.map((item) => item.updatedAt || item.createdAt),
+      );
+      const aPrompt = Math.max(
+        a.project?.createdAt ?? 0,
+        ...a.items.map((item) => item.lastPromptAt ?? item.createdAt),
+      );
+      const bPrompt = Math.max(
+        b.project?.createdAt ?? 0,
+        ...b.items.map((item) => item.lastPromptAt ?? item.createdAt),
+      );
+
+      switch (projectSortOrder) {
+        case 'last-prompt':
+          return bPrompt - aPrompt;
+        case 'custom': {
+          const idxA = customProjectIndex.get(a.id);
+          const idxB = customProjectIndex.get(b.id);
+          if (idxA !== undefined && idxB !== undefined) return idxA - idxB;
+          if (idxA !== undefined) return -1;
+          if (idxB !== undefined) return 1;
+          return bUpdated - aUpdated;
+        }
+        case 'updated':
+        default:
+          return bUpdated - aUpdated;
+      }
+    });
+
+    return { grouped, direct: noProject };
+  }, [unpinnedSessions, projects, projectSortOrder, customProjectIndex]);
+
+  const repoGroups = useMemo(() => {
+    const map = new Map<string, { readonly id: string; readonly label: string; readonly items: SessionSummary[] }>();
+    const noRepoLabel = t('sidebar.groupNoRepo');
+    for (const session of unpinnedSessions) {
+      const label = session.repoName || session.projectName || noRepoLabel;
+      const key = `repo:${label}`;
+      const existing = map.get(key);
+      if (existing) {
+        existing.items.push(session);
+      } else {
+        map.set(key, { id: key, label, items: [session] });
+      }
+    }
+    return Array.from(map.values());
+  }, [unpinnedSessions, t]);
+
+  const environmentGroups = useMemo(() => {
+    const buckets: Record<SessionEnvironment, SessionSummary[]> = {
+      local: [],
+      worktree: [],
+      remote: [],
     };
-  }, [unpinnedSessions, projects]);
+    for (const session of unpinnedSessions) {
+      buckets[resolveSessionEnvironment(session)].push(session);
+    }
+    const ordered: readonly {
+      readonly id: string;
+      readonly label: string;
+      readonly items: readonly SessionSummary[];
+    }[] = [
+      { id: 'env:local', label: t('display.envLocal'), items: buckets.local },
+      { id: 'env:worktree', label: t('display.envWorktree'), items: buckets.worktree },
+      { id: 'env:remote', label: t('display.envRemote'), items: buckets.remote },
+    ];
+    return ordered.filter((group) => group.items.length > 0);
+  }, [unpinnedSessions, t]);
+
+  const statusGroups = useMemo(() => {
+    const buckets: Record<SidebarTriageStatus, SessionSummary[]> = {
+      'needs-attention': [],
+      working: [],
+      unread: [],
+      ready: [],
+    };
+    for (const session of unpinnedSessions) {
+      buckets[resolveSessionTriage(session)].push(session);
+    }
+    const ordered: readonly {
+      readonly id: string;
+      readonly label: string;
+      readonly items: readonly SessionSummary[];
+    }[] = [
+      {
+        id: 'status:needs-attention',
+        label: t('sidebar.triage.needsAttention'),
+        items: buckets['needs-attention'],
+      },
+      { id: 'status:working', label: t('sidebar.triage.working'), items: buckets.working },
+      { id: 'status:unread', label: t('sidebar.triage.unread'), items: buckets.unread },
+      { id: 'status:ready', label: t('display.statusIdle'), items: buckets.ready },
+    ];
+    return ordered.filter((group) => group.items.length > 0);
+  }, [unpinnedSessions, t]);
 
   const renderStatusDot = (indicator?: 'blue' | 'amber' | 'green' | 'none') => {
     if (!indicator || indicator === 'none') return null;
@@ -216,9 +475,46 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
     return <span className={`w-1.5 h-1.5 rounded-full ${colors[indicator]} shrink-0`} />;
   };
 
-  const renderSessionItem = (session: SessionSummary) => {
+  const confirmDeleteLabel = t('sidebar.confirmDelete');
+
+  const isCustomSessionSort = activeSortOrder === 'custom' && Boolean(onMoveSession);
+  const isCustomProjectSort =
+    activeGroupingMode === 'project' && projectSortOrder === 'custom' && Boolean(onMoveProject);
+
+  const [collapsedBranchParents, setCollapsedBranchParents] = useState<Record<string, boolean>>({});
+
+  const { visibleSessionIds, childrenByParentId } = useMemo(() => {
+    const idSet = new Set(filteredAndSortedSessions.map((s) => s.id));
+    const childMap = new Map<string, SessionSummary[]>();
+    for (const s of filteredAndSortedSessions) {
+      if (s.parentSessionId && idSet.has(s.parentSessionId)) {
+        const list = childMap.get(s.parentSessionId) ?? [];
+        list.push(s);
+        childMap.set(s.parentSessionId, list);
+      }
+    }
+    return { visibleSessionIds: idSet, childrenByParentId: childMap };
+  }, [filteredAndSortedSessions]);
+
+  const renderSessionItem = (
+    session: SessionSummary,
+    index: number,
+    siblingIds: readonly string[],
+    depth = 0,
+  ): React.ReactNode => {
+    if (depth === 0 && session.parentSessionId && visibleSessionIds.has(session.parentSessionId)) {
+      return null;
+    }
+
+    const childBranches = childrenByParentId.get(session.id) ?? [];
+    const hasBranches = childBranches.length > 0;
+    const isBranchExpanded = !collapsedBranchParents[session.id];
     const isActive = session.id === activeSessionId;
     const isRenaming = renamingSessionId === session.id;
+    const isConfirmingDelete = confirmingDeleteId === session.id;
+    const diffBadge = effectiveDisplayFlags.showDecorations
+      ? formatDiffDecoration(session.diffAdditions, session.diffDeletions, session.dirtyCount)
+      : null;
 
     if (isRenaming) {
       return (
@@ -254,7 +550,7 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
       );
     }
 
-    return (
+    const rowNode = (
       <div
         key={session.id}
         onClick={(e) => onSelectSession(session.id, e.altKey)}
@@ -266,68 +562,301 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
         data-testid={`session-item-${session.id}`}
       >
         <div className="flex items-center gap-1.5 min-w-0 flex-1 mr-1">
-          {renderStatusDot(session.statusIndicator)}
-          <span className="truncate">{session.title}</span>
-        </div>
-
-        {/* Hover / Status actions */}
-        <div className="flex items-center gap-1 shrink-0">
-          {session.totalTokens !== undefined && session.totalTokens > 0 && (
-            <span className="text-[10px] font-mono text-zv-disabled group-hover:hidden">
-              {(session.totalTokens / 1000).toFixed(1)}k
-            </span>
-          )}
-
-          <div className="hidden group-hover:flex items-center gap-0.5">
-            {onRenameSession && (
-              <button
-                type="button"
-                onClick={(e) => handleStartRename(e, session)}
-                className="p-1 text-zv-muted hover:text-zv-primary rounded transition-colors"
-                title={t('sidebar.renameConversation')}
-              >
-                <IconEdit size={11} />
-              </button>
-            )}
-
+          {hasBranches ? (
             <button
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
-                onTogglePin(session.id);
+                setCollapsedBranchParents((prev) => ({ ...prev, [session.id]: !prev[session.id] }));
               }}
-              className="p-1 text-zv-muted hover:text-zv-primary rounded transition-colors"
-              title={session.isPinned ? t('sidebar.unpinConversation') : t('sidebar.pinConversation')}
+              className="p-0.5 -ml-1 rounded text-zv-muted hover:text-zv-primary transition-colors shrink-0 cursor-pointer"
+              aria-label={isBranchExpanded ? 'Collapse branches' : 'Expand branches'}
+              data-testid={`session-branch-toggle-${session.id}`}
             >
-              {session.isPinned ? (
-                <IconPinFilled size={11} className="text-zv-violet" />
-              ) : (
-                <IconPin size={11} />
-              )}
+              {isBranchExpanded ? <IconChevronDown size={11} /> : <IconChevronRight size={11} />}
             </button>
+          ) : depth > 0 ? (
+            <IconGitBranch size={11} className="text-zv-muted shrink-0" />
+          ) : null}
+          {renderStatusDot(session.statusIndicator)}
+          <span className="truncate">{session.title}</span>
+          {effectiveDisplayFlags.showWorktree && session.worktreeBranch && (
+            <span
+              className="inline-flex items-center gap-0.5 px-1 py-px rounded bg-zv-raised border border-zv-line/60 text-[9.5px] text-zv-muted shrink-0 max-w-[74px]"
+              title={session.worktreeBranch}
+              data-testid={`session-worktree-badge-${session.id}`}
+            >
+              <IconGitBranch size={9} className="shrink-0" />
+              <span className="truncate">{session.worktreeBranch}</span>
+            </span>
+          )}
+        </div>
 
-            {onDeleteSession && (
+        <div className="flex items-center gap-1 shrink-0">
+          {isConfirmingDelete && onDeleteSession ? (
+            <div
+              className="flex items-center gap-0.5 px-1 py-0.5 rounded-full bg-zv-raised border border-zv-line-danger/40 shrink-0"
+              onClick={(e) => e.stopPropagation()}
+              data-testid={`session-delete-confirm-pill-${session.id}`}
+            >
               <button
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
+                  setConfirmingDeleteId(null);
                   onDeleteSession(session.id);
                 }}
-                className="p-1 text-zv-muted hover:text-zv-danger rounded transition-colors"
-                title={t('sidebar.deleteConversation')}
+                className="px-1.5 py-0.5 rounded-full text-[10.5px] font-medium bg-zv-danger-solid text-zv-danger-contrast hover:bg-zv-danger-hover transition-colors cursor-pointer"
+                title={confirmDeleteLabel}
+                aria-label={confirmDeleteLabel}
+                data-testid={`session-delete-confirm-${session.id}`}
               >
-                <IconTrash size={11} />
+                {confirmDeleteLabel}
               </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setConfirmingDeleteId(null);
+                }}
+                className="px-1.5 py-0.5 rounded-full text-[10.5px] text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                title={t('action.cancel')}
+                aria-label={t('action.cancel')}
+                data-testid={`session-delete-cancel-${session.id}`}
+              >
+                {t('action.cancel')}
+              </button>
+            </div>
+          ) : (
+            <>
+              {diffBadge && (
+                <span
+                  className="text-[10px] font-mono text-zv-muted group-hover:hidden"
+                  data-testid={`session-decoration-badge-${session.id}`}
+                >
+                  {diffBadge}
+                </span>
+              )}
+              {!diffBadge && session.totalTokens !== undefined && session.totalTokens > 0 && (
+                <span className="text-[10px] font-mono text-zv-disabled group-hover:hidden">
+                  {(session.totalTokens / 1000).toFixed(1)}k
+                </span>
+              )}
+
+              <div className="hidden group-hover:flex items-center gap-0.5">
+                {isCustomSessionSort && onMoveSession && (
+                  <>
+                    <button
+                      type="button"
+                      disabled={index === 0}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onMoveSession(session.id, 'up', siblingIds);
+                      }}
+                      className="p-0.5 text-zv-muted hover:text-zv-primary rounded transition-colors disabled:opacity-30 cursor-pointer disabled:cursor-default"
+                      title={t('sidebar.moveUp')}
+                      aria-label={t('sidebar.moveUp')}
+                      data-testid={`session-move-up-${session.id}`}
+                    >
+                      <IconArrowUp size={11} />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={index === siblingIds.length - 1}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onMoveSession(session.id, 'down', siblingIds);
+                      }}
+                      className="p-0.5 text-zv-muted hover:text-zv-primary rounded transition-colors disabled:opacity-30 cursor-pointer disabled:cursor-default"
+                      title={t('sidebar.moveDown')}
+                      aria-label={t('sidebar.moveDown')}
+                      data-testid={`session-move-down-${session.id}`}
+                    >
+                      <IconArrowDown size={11} />
+                    </button>
+                  </>
+                )}
+
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onSelectSession(session.id, true);
+                  }}
+                  className="p-1 text-zv-muted hover:text-zv-primary rounded transition-colors"
+                  title={t('workspace.splitEditorHint')}
+                  aria-label={t('workspace.splitEditorHint')}
+                  data-testid={`session-split-btn-${session.id}`}
+                >
+                  <IconLayoutColumns size={11} />
+                </button>
+
+                {onRenameSession && (
+                  <button
+                    type="button"
+                    onClick={(e) => handleStartRename(e, session)}
+                    className="p-1 text-zv-muted hover:text-zv-primary rounded transition-colors"
+                    title={t('sidebar.renameConversation')}
+                  >
+                    <IconEdit size={11} />
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onTogglePin(session.id);
+                  }}
+                  className="p-1 text-zv-muted hover:text-zv-primary rounded transition-colors"
+                  title={session.isPinned ? t('sidebar.unpinConversation') : t('sidebar.pinConversation')}
+                >
+                  {session.isPinned ? (
+                    <IconPinFilled size={11} className="text-zv-violet" />
+                  ) : (
+                    <IconPin size={11} />
+                  )}
+                </button>
+
+                {session.isArchived && onUnarchiveSession && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onUnarchiveSession(session.id);
+                    }}
+                    className="p-1 text-zv-muted hover:text-zv-primary rounded transition-colors cursor-pointer"
+                    title={t('sidebar.unarchiveConversation')}
+                    aria-label={t('sidebar.unarchiveConversation')}
+                    data-testid={`session-unarchive-btn-${session.id}`}
+                  >
+                    <IconArchiveOff size={11} />
+                  </button>
+                )}
+
+                {!session.isArchived && onArchiveSession && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onArchiveSession(session.id);
+                    }}
+                    className="p-1 text-zv-muted hover:text-zv-primary rounded transition-colors cursor-pointer"
+                    title={t('sidebar.archiveConversation')}
+                    aria-label={t('sidebar.archiveConversation')}
+                    data-testid={`session-archive-btn-${session.id}`}
+                  >
+                    <IconArchive size={11} />
+                  </button>
+                )}
+
+                {onDeleteSession && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setConfirmingDeleteId(session.id);
+                    }}
+                    className="p-1 text-zv-muted hover:text-zv-danger rounded transition-colors cursor-pointer"
+                    title={t('sidebar.deleteConversation')}
+                    aria-label={t('sidebar.deleteConversation')}
+                    data-testid={`session-delete-btn-${session.id}`}
+                  >
+                    <IconTrash size={11} />
+                  </button>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    );
+
+    if (!hasBranches) {
+      return rowNode;
+    }
+
+    const childIds = childBranches.map((c) => c.id);
+    return (
+      <div key={session.id} className="flex flex-col">
+        {rowNode}
+        {isBranchExpanded && (
+          <div
+            data-testid={`session-branch-children-${session.id}`}
+            className="ml-3 pl-2 border-l border-zv-line/80 flex flex-col gap-0.5 mt-0.5"
+          >
+            {childBranches.map((child, childIdx) =>
+              renderSessionItem(child, childIdx, childIds, depth + 1),
             )}
           </div>
-        </div>
+        )}
       </div>
     );
   };
 
+  const renderCollapsibleGroupList = (
+    groups: readonly { readonly id: string; readonly label: string; readonly items: readonly SessionSummary[] }[],
+  ) => (
+    <div className="flex flex-col gap-1.5">
+      {groups.map((group) => {
+        const isOpen = Boolean(searchQuery.trim()) || (openDynamicGroups[group.id] ?? true);
+        const siblingIds = group.items.map((item) => item.id);
+        return (
+          <div key={group.id} className="flex flex-col gap-0.5">
+            <button
+              type="button"
+              onClick={() => toggleDynamicGroup(group.id)}
+              className="flex items-center justify-between px-1.5 py-1 text-[11px] font-semibold text-zv-muted hover:text-zv-primary transition-colors tracking-wide cursor-pointer"
+            >
+              <span className="truncate">{group.label}</span>
+              <div className="flex items-center gap-1 shrink-0">
+                <span className="text-[10px] font-mono text-zv-disabled">({group.items.length})</span>
+                {isOpen ? <IconChevronDown size={11} /> : <IconChevronRight size={11} />}
+              </div>
+            </button>
+
+            {isOpen && (
+              <div className="flex flex-col gap-0.5">
+                {group.items.map((session, idx) => renderSessionItem(session, idx, siblingIds))}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+
+  const primaryHeaderLabel = useMemo(() => {
+    switch (activeGroupingMode) {
+      case 'repo':
+        return t('display.groupByRepo');
+      case 'environment':
+        return t('display.groupByEnvironment');
+      case 'status':
+        return t('display.groupByStatus');
+      case 'none':
+        return t('sidebar.groupFlatList');
+      case 'date':
+        return t('sidebar.group.date');
+      case 'project':
+      default:
+        return t('sidebar.tabs.projects');
+    }
+  }, [activeGroupingMode, t]);
+
+  const pinnedIds = useMemo(() => pinnedSessions.map((s) => s.id), [pinnedSessions]);
+  const unpinnedIds = useMemo(() => unpinnedSessions.map((s) => s.id), [unpinnedSessions]);
+  const projectGroupIds = useMemo(
+    () => projectGroups.grouped.map((group) => group.id),
+    [projectGroups.grouped],
+  );
+  const directIds = useMemo(
+    () => projectGroups.direct.map((session) => session.id),
+    [projectGroups.direct],
+  );
+
   return (
     <div className="flex flex-col h-full select-none" data-testid="sessions-sidebar">
-      {/* Search Input Bar (Visible if toggled open, or if has query, or by default if not explicitly hidden) */}
       {(isSearchOpen ?? true) && (
         <div className="px-2 pt-1 pb-1.5 flex flex-col">
           <div className="relative flex items-center">
@@ -354,50 +883,37 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
         </div>
       )}
 
-
-      {/* Group & Sort Control Bar */}
-      <div className="px-2 pb-1.5 flex items-center justify-between gap-1">
-        <button
-          type="button"
-          onClick={() => setGroupingMode((m) => (m === 'project' ? 'date' : 'project'))}
-          className={`h-6 px-2 rounded flex items-center gap-1 text-[11px] font-medium border transition-colors cursor-pointer ${
-            groupingMode === 'project'
-              ? 'bg-zv-raised border-zv-line text-zv-secondary hover:text-zv-primary'
-              : 'bg-zv-violet-soft border-zv-line-violet text-zv-violet'
-          }`}
-          title="Toggle grouping mode"
-          data-testid="sidebar-group-toggle"
+      {combinedFilterChips.length > 0 && (
+        <div
+          className="px-2 pb-1.5 flex flex-wrap items-center gap-1"
+          data-testid="sidebar-active-triage-chip"
         >
-          <IconLayoutGrid size={11} />
-          <span>{groupingMode === 'project' ? t('sidebar.group.workspace') : t('sidebar.group.date')}</span>
-        </button>
+          {combinedFilterChips.map((chip) => (
+            <div
+              key={chip.id}
+              className="inline-flex items-center gap-1 h-5 pl-2 pr-1 rounded-full bg-zv-raised border border-zv-line text-[11px] text-zv-secondary max-w-full"
+            >
+              <span className="truncate">{chip.label}</span>
+              <button
+                type="button"
+                onClick={chip.onClear}
+                className="p-0.5 rounded-full text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer shrink-0"
+                aria-label={clearTriageFilterLabel}
+                title={clearTriageFilterLabel}
+                data-testid={
+                  chip.id.startsWith('triage-')
+                    ? 'sidebar-active-triage-clear'
+                    : `sidebar-active-filter-clear-${chip.id}`
+                }
+              >
+                <IconX size={10} />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
 
-        <button
-          type="button"
-          onClick={() =>
-            setSortOrder((s) =>
-              s === 'updated' ? 'created' : s === 'created' ? 'tokens' : 'updated'
-            )
-          }
-          className="h-6 px-2 rounded flex items-center gap-1 text-[11px] font-medium bg-zv-raised border border-zv-line text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer"
-          title="Toggle sort order"
-          data-testid="sidebar-sort-toggle"
-        >
-          <IconClock size={11} />
-          <span>
-            {sortOrder === 'updated'
-              ? t('sidebar.sort.recent')
-              : sortOrder === 'created'
-                ? t('sidebar.sort.created')
-                : t('sidebar.sort.tokens')}
-          </span>
-        </button>
-      </div>
-      {/* Sessions Hierarchy Tree */}
       <div className="flex-1 overflow-y-auto px-2 py-1 flex flex-col gap-3 scrollbar-none">
-        {/* ===================================================================== */}
-        {/* SECTION 1: PINNED CONVERSATIONS                                       */}
-        {/* ===================================================================== */}
         {pinnedSessions.length > 0 && (
           <div className="flex flex-col gap-0.5">
             <button
@@ -416,7 +932,7 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
 
             {isPinnedOpen && (
               <div className="flex flex-col gap-0.5">
-                {pinnedSessions.map((session) => {
+                {pinnedSessions.map((session, idx) => {
                   const isActive = session.id === activeSessionId;
                   return (
                     <div
@@ -428,22 +944,102 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
                           : 'text-zv-secondary hover:bg-zv-hover hover:text-zv-primary'
                       }`}
                     >
-                      <div className="flex items-center gap-2 truncate">
+                      <div className="flex items-center gap-2 min-w-0 flex-1 mr-1">
                         <span className="text-zv-muted text-[11px] font-mono shrink-0">#</span>
                         <span className="truncate">{session.title}</span>
+                        {effectiveDisplayFlags.showWorktree && session.worktreeBranch && (
+                          <span
+                            className="inline-flex items-center gap-0.5 px-1 py-px rounded bg-zv-raised border border-zv-line/60 text-[9.5px] text-zv-muted shrink-0 max-w-[70px]"
+                            title={session.worktreeBranch}
+                          >
+                            <IconGitBranch size={9} className="shrink-0" />
+                            <span className="truncate">{session.worktreeBranch}</span>
+                          </span>
+                        )}
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onTogglePin(session.id);
-                        }}
-                        className="p-1 text-zv-muted hover:text-zv-primary opacity-0 group-hover:opacity-100 transition-opacity"
-                        title={t('sidebar.unpinConversation')}
-                      >
-                        <IconPinFilled size={11} className="text-zv-violet" />
-                      </button>
+                      <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
+                        {isCustomSessionSort && onMoveSession && (
+                          <>
+                            <button
+                              type="button"
+                              disabled={idx === 0}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onMoveSession(session.id, 'up', pinnedIds);
+                              }}
+                              className="p-0.5 text-zv-muted hover:text-zv-primary rounded transition-colors disabled:opacity-30 cursor-pointer disabled:cursor-default"
+                              title={t('sidebar.moveUp')}
+                              aria-label={t('sidebar.moveUp')}
+                            >
+                              <IconArrowUp size={11} />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={idx === pinnedIds.length - 1}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onMoveSession(session.id, 'down', pinnedIds);
+                              }}
+                              className="p-0.5 text-zv-muted hover:text-zv-primary rounded transition-colors disabled:opacity-30 cursor-pointer disabled:cursor-default"
+                              title={t('sidebar.moveDown')}
+                              aria-label={t('sidebar.moveDown')}
+                            >
+                              <IconArrowDown size={11} />
+                            </button>
+                          </>
+                        )}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onSelectSession(session.id, true);
+                          }}
+                          className="p-1 text-zv-muted hover:text-zv-primary rounded transition-colors"
+                          title={t('workspace.splitEditorHint')}
+                          aria-label={t('workspace.splitEditorHint')}
+                          data-testid={`pinned-session-split-btn-${session.id}`}
+                        >
+                          <IconLayoutColumns size={11} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onTogglePin(session.id);
+                          }}
+                          className="p-1 text-zv-muted hover:text-zv-primary rounded transition-colors"
+                          title={t('sidebar.unpinConversation')}
+                        >
+                          <IconPinFilled size={11} className="text-zv-violet" />
+                        </button>
+                        {session.isArchived && onUnarchiveSession && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onUnarchiveSession(session.id);
+                            }}
+                            className="p-1 text-zv-muted hover:text-zv-primary rounded transition-colors"
+                            title={t('sidebar.unarchiveConversation')}
+                          >
+                            <IconArchiveOff size={11} />
+                          </button>
+                        )}
+                        {!session.isArchived && onArchiveSession && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onArchiveSession(session.id);
+                            }}
+                            className="p-1 text-zv-muted hover:text-zv-primary rounded transition-colors"
+                            title={t('sidebar.archiveConversation')}
+                          >
+                            <IconArchive size={11} />
+                          </button>
+                        )}
+                      </div>
                     </div>
                   );
                 })}
@@ -452,23 +1048,50 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
           </div>
         )}
 
-        {/* ===================================================================== */}
-        {/* SECTION 2: WORKSPACES / PROJECTS TREE (Default Mode)                  */}
-        {/* ===================================================================== */}
-        {groupingMode === 'project' && (
-          <div className="flex flex-col gap-1">
-            {/* Header: PROJECTS */}
-            <div className="flex items-center justify-between px-1.5 py-1">
+        <div className="flex flex-col gap-1">
+          {/* Primary Section Header with Filter/Display Button & + New Folder */}
+          <div className="flex items-center justify-between px-1.5 py-1">
+            {activeGroupingMode === 'project' ? (
               <button
                 type="button"
                 onClick={() => setIsProjectsSectionOpen(!isProjectsSectionOpen)}
                 className="flex items-center gap-1 text-[11px] font-semibold text-zv-muted hover:text-zv-primary transition-colors tracking-wide cursor-pointer"
               >
-                <span>{t('sidebar.tabs.projects')}</span>
+                <span>{primaryHeaderLabel}</span>
                 {isProjectsSectionOpen ? (
                   <IconChevronDown size={11} />
                 ) : (
                   <IconChevronRight size={11} />
+                )}
+              </button>
+            ) : (
+              <span className="text-[11px] font-semibold text-zv-muted tracking-wide">
+                {primaryHeaderLabel}
+              </span>
+            )}
+
+            <div className="flex items-center gap-0.5">
+              <button
+                type="button"
+                onClick={(e) => onOpenDisplayOptions?.(e.currentTarget)}
+                className={`relative p-1 rounded transition-colors cursor-pointer ${
+                  showFilterActiveDot || displayOptionsOpen
+                    ? 'text-zv-primary bg-zv-hover'
+                    : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover'
+                }`}
+                title={t('display.options')}
+                aria-label={t('display.options')}
+                aria-expanded={displayOptionsOpen}
+                aria-controls={DISPLAY_OPTIONS_POPOVER_ID}
+                data-testid="sidebar-display-options-button"
+              >
+                <IconFilter size={12} />
+                {showFilterActiveDot && (
+                  <span
+                    className="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-zv-primary"
+                    aria-hidden="true"
+                    data-testid="sidebar-filter-active-dot"
+                  />
                 )}
               </button>
 
@@ -476,64 +1099,125 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
                 <button
                   type="button"
                   onClick={onOpenFolderDialog}
-                  className="p-1 text-zv-muted hover:text-zv-primary hover:bg-zv-hover rounded transition-colors"
+                  className="p-1 text-zv-muted hover:text-zv-primary hover:bg-zv-hover rounded transition-colors cursor-pointer"
                   title={t('sidebar.openProjectFolder')}
                 >
                   <IconFolderPlus size={13} />
                 </button>
               )}
             </div>
+          </div>
 
-            {/* Workspaces & Nested Chats */}
-            {isProjectsSectionOpen && (
-              <div className="flex flex-col gap-1.5">
-                {projectGroups.grouped.map((group) => {
-                  const isWsOpen = openWorkspaces[group.id] ?? true;
-                  const isCurrentActive = activeProjectId === group.id;
+          {/* MODE 1: PROJECT */}
+          {activeGroupingMode === 'project' && isProjectsSectionOpen && (
+            <div className="flex flex-col gap-1.5">
+              {projectGroups.grouped.map((group, groupIdx) => {
+                const isWsOpen = openWorkspaces[group.id] ?? true;
+                const isCurrentActive = activeProjectId === group.id;
+                const itemIds = group.items.map((item) => item.id);
+                const worktreeCount = group.project?.worktrees?.length ?? 0;
+                const projectBranch = group.project?.branch;
+                const projectDecoration = effectiveDisplayFlags.showDecorations
+                  ? formatDiffDecoration(
+                      group.project?.diffAdditions,
+                      group.project?.diffDeletions,
+                      group.project?.dirtyCount,
+                    )
+                  : null;
 
-                  return (
-                    <div key={group.id} className="flex flex-col gap-0.5">
-                      {/* Workspace Header Row */}
-                      <div
-                        onClick={() => {
-                          onSelectProject?.(group.id);
-                          toggleWorkspace(group.id);
-                        }}
-                        className={`h-7 px-1.5 rounded-md flex items-center justify-between text-left transition-colors cursor-pointer group select-none ${
-                          isCurrentActive
-                            ? 'text-zv-primary font-semibold'
-                            : 'text-zv-secondary hover:text-zv-primary hover:bg-zv-hover'
-                        }`}
-                      >
-                        <div className="flex items-center gap-1.5 truncate">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              toggleWorkspace(group.id);
-                            }}
-                            className="p-0.5 text-zv-muted hover:text-zv-primary"
+                return (
+                  <div key={group.id} className="flex flex-col gap-0.5">
+                    <div
+                      onClick={() => {
+                        onSelectProject?.(group.id);
+                        toggleWorkspace(group.id);
+                      }}
+                      className={`h-7 px-1.5 rounded-md flex items-center justify-between text-left transition-colors cursor-pointer group select-none ${
+                        isCurrentActive
+                          ? 'text-zv-primary font-semibold'
+                          : 'text-zv-secondary hover:text-zv-primary hover:bg-zv-hover'
+                      }`}
+                      data-testid={`project-group-${group.id}`}
+                    >
+                      <div className="flex items-center gap-1.5 min-w-0 flex-1 mr-1">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleWorkspace(group.id);
+                          }}
+                          className="p-0.5 text-zv-muted hover:text-zv-primary shrink-0"
+                        >
+                          {isWsOpen ? (
+                            <IconChevronDown size={12} />
+                          ) : (
+                            <IconChevronRight size={12} />
+                          )}
+                        </button>
+                        <IconFolder size={13} className="text-zv-muted shrink-0" />
+                        <span className="truncate text-[12px] uppercase tracking-wide">
+                          {group.name}
+                        </span>
+                        <span className="text-[10px] font-mono text-zv-disabled shrink-0">
+                          ({group.items.length})
+                        </span>
+                        {effectiveDisplayFlags.showWorktree && (projectBranch || worktreeCount > 1) && (
+                          <span
+                            className="inline-flex items-center gap-0.5 px-1 py-px rounded bg-zv-raised border border-zv-line/60 text-[9.5px] text-zv-muted shrink-0 max-w-[74px]"
+                            title={projectBranch ?? String(worktreeCount)}
+                            data-testid={`project-worktree-badge-${group.id}`}
                           >
-                            {isWsOpen ? (
-                              <IconChevronDown size={12} />
-                            ) : (
-                              <IconChevronRight size={12} />
-                            )}
-                          </button>
-                          <IconFolder
-                            size={13}
-                            className={isCurrentActive ? 'text-zv-violet' : 'text-zv-muted'}
-                          />
-                          <span className="truncate text-[12px] uppercase tracking-wide">
-                            {group.name}
+                            <IconGitBranch size={9} className="shrink-0" />
+                            <span className="truncate">
+                              {projectBranch ?? `${worktreeCount}`}
+                            </span>
                           </span>
-                          <span className="text-[10px] font-mono text-zv-disabled">
-                            ({group.items.length})
-                          </span>
-                        </div>
+                        )}
+                      </div>
 
-                        {/* Hover Workspace Actions: + New Chat & ⋮ Context Menu */}
-                        <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <div className="flex items-center gap-0.5 shrink-0">
+                        {projectDecoration && (
+                          <span
+                            className="text-[10px] font-mono text-zv-muted group-hover:hidden"
+                            data-testid={`project-decoration-badge-${group.id}`}
+                          >
+                            {projectDecoration}
+                          </span>
+                        )}
+
+                        <div className="hidden group-hover:flex items-center gap-0.5">
+                          {isCustomProjectSort && onMoveProject && (
+                            <>
+                              <button
+                                type="button"
+                                disabled={groupIdx === 0}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onMoveProject(group.id, 'up', projectGroupIds);
+                                }}
+                                className="p-0.5 text-zv-muted hover:text-zv-primary hover:bg-zv-overlay rounded disabled:opacity-30 cursor-pointer disabled:cursor-default"
+                                title={t('sidebar.moveUp')}
+                                aria-label={t('sidebar.moveUp')}
+                                data-testid={`project-move-up-${group.id}`}
+                              >
+                                <IconArrowUp size={11} />
+                              </button>
+                              <button
+                                type="button"
+                                disabled={groupIdx === projectGroupIds.length - 1}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onMoveProject(group.id, 'down', projectGroupIds);
+                                }}
+                                className="p-0.5 text-zv-muted hover:text-zv-primary hover:bg-zv-overlay rounded disabled:opacity-30 cursor-pointer disabled:cursor-default"
+                                title={t('sidebar.moveDown')}
+                                aria-label={t('sidebar.moveDown')}
+                                data-testid={`project-move-down-${group.id}`}
+                              >
+                                <IconArrowDown size={11} />
+                              </button>
+                            </>
+                          )}
                           {onNewSessionInProject && (
                             <button
                               type="button"
@@ -542,7 +1226,7 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
                                 onNewSessionInProject(group.id);
                               }}
                               className="p-1 text-zv-muted hover:text-zv-primary hover:bg-zv-overlay rounded"
-                              title={`New chat in ${group.name}`}
+                              title={t('sidebar.newChatInProject')}
                             >
                               <IconPlus size={12} />
                             </button>
@@ -562,30 +1246,84 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
                           )}
                         </div>
                       </div>
+                    </div>
 
-                      {/* Nested Sessions Indented Under Workspace */}
-                      {isWsOpen && (
-                        <div className="flex flex-col gap-0.5 ml-2.5 pl-2 border-l border-zv-line/70">
-                          {group.items.length === 0 ? (
-                            <div className="px-2 py-1 text-[11px] text-zv-disabled italic">
-                              {t('sidebar.noConversations')}</div>
-                          ) : (
-                            group.items.map(renderSessionItem)
-                          )}
+                    {isWsOpen && (
+                      <div className="flex flex-col gap-0.5 ml-2.5 pl-2 border-l border-zv-line/70">
+                        {group.items.length === 0 ? (
+                          <div className="px-2 py-1 text-[11px] text-zv-disabled italic">
+                            {t('sidebar.noConversations')}
+                          </div>
+                        ) : (
+                          group.items.map((session, idx) => renderSessionItem(session, idx, itemIds))
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* MODE 2: REPO */}
+          {activeGroupingMode === 'repo' && renderCollapsibleGroupList(repoGroups)}
+
+          {/* MODE 3: ENVIRONMENT */}
+          {activeGroupingMode === 'environment' && renderCollapsibleGroupList(environmentGroups)}
+
+          {/* MODE 4: STATUS */}
+          {activeGroupingMode === 'status' && renderCollapsibleGroupList(statusGroups)}
+
+          {/* MODE 5: NONE (Flat sorted list) */}
+          {activeGroupingMode === 'none' && (
+            <div className="flex flex-col gap-0.5">
+              {unpinnedSessions.map((session, idx) => renderSessionItem(session, idx, unpinnedIds))}
+            </div>
+          )}
+
+          {/* MODE 6: DATE (Legacy chronological) */}
+          {activeGroupingMode === 'date' && (
+            <div className="flex flex-col gap-2">
+              {(['today', 'yesterday', 'past7days', 'past30days', 'older'] as DateGroupKey[]).map(
+                (groupKey) => {
+                  const groupItems = dateGroups[groupKey];
+                  if (groupItems.length === 0) return null;
+                  const isOpen = Boolean(searchQuery.trim()) || (openDateGroups[groupKey] ?? true);
+                  const itemIds = groupItems.map((item) => item.id);
+
+                  return (
+                    <div key={groupKey} className="flex flex-col gap-0.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setOpenDateGroups((prev) => ({ ...prev, [groupKey]: !prev[groupKey] }))
+                        }
+                        className="flex items-center justify-between px-1.5 py-1 text-[11px] font-semibold text-zv-muted hover:text-zv-primary transition-colors tracking-wide cursor-pointer"
+                      >
+                        <span>{DATE_GROUP_LABELS[groupKey]}</span>
+                        <div className="flex items-center gap-1">
+                          <span className="text-[10px] font-mono text-zv-disabled">
+                            ({groupItems.length})
+                          </span>
+                          {isOpen ? <IconChevronDown size={11} /> : <IconChevronRight size={11} />}
+                        </div>
+                      </button>
+
+                      {isOpen && (
+                        <div className="flex flex-col gap-0.5">
+                          {groupItems.map((session, idx) => renderSessionItem(session, idx, itemIds))}
                         </div>
                       )}
                     </div>
                   );
-                })}
-              </div>
-            )}
-          </div>
-        )}
+                },
+              )}
+            </div>
+          )}
+        </div>
 
-        {/* ===================================================================== */}
-        {/* SECTION 3: DIRECT STANDALONE SESSIONS                                 */}
-        {/* ===================================================================== */}
-        {groupingMode === 'project' && projectGroups.direct.length > 0 && (
+        {/* DIRECT STANDALONE SESSIONS (Project grouping mode) */}
+        {activeGroupingMode === 'project' && projectGroups.direct.length > 0 && (
           <div className="flex flex-col gap-0.5">
             <button
               type="button"
@@ -607,67 +1345,17 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
 
             {isDirectSectionOpen && (
               <div className="flex flex-col gap-0.5">
-                {projectGroups.direct.map(renderSessionItem)}
+                {projectGroups.direct.map((session, idx) =>
+                  renderSessionItem(session, idx, directIds),
+                )}
               </div>
             )}
           </div>
         )}
 
-        {/* ===================================================================== */}
-        {/* DATE GROUPED VIEW (Alternative Mode)                                  */}
-        {/* ===================================================================== */}
-        {groupingMode === 'date' && (
-          <div className="flex flex-col gap-2">
-            {(['today', 'yesterday', 'past7days', 'past30days', 'older'] as DateGroupKey[]).map(
-              (groupKey) => {
-                const groupItems = dateGroups[groupKey];
-                if (groupItems.length === 0) return null;
-                const isOpen = Boolean(searchQuery.trim()) || (openDateGroups[groupKey] ?? true);
-
-                return (
-                  <div key={groupKey} className="flex flex-col gap-0.5">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setOpenDateGroups((prev) => ({ ...prev, [groupKey]: !prev[groupKey] }))
-                      }
-                      className="flex items-center justify-between px-1.5 py-1 text-[11px] font-semibold text-zv-muted hover:text-zv-primary transition-colors tracking-wide cursor-pointer"
-                    >
-                      <span>{DATE_GROUP_LABELS[groupKey]}</span>
-                      <div className="flex items-center gap-1">
-                        <span className="text-[10px] font-mono text-zv-disabled">
-                          ({groupItems.length})
-                        </span>
-                        {isOpen ? <IconChevronDown size={11} /> : <IconChevronRight size={11} />}
-                      </div>
-                    </button>
-
-                    {isOpen && (
-                      <div className="flex flex-col gap-0.5">
-                        {groupItems.map(renderSessionItem)}
-                      </div>
-                    )}
-                  </div>
-                );
-              }
-            )}
-          </div>
-        )}
-
-        {/* Empty Search State */}
         {filteredAndSortedSessions.length === 0 && (
-          <div className="flex flex-col items-center justify-center p-6 text-center text-zv-muted gap-2">
+          <div className="flex flex-col items-center justify-center py-10 px-4 text-center text-zv-muted">
             <span className="text-[12px]">{t('sidebar.noConversationsFound')}</span>
-            {onNewSession && (
-              <button
-                type="button"
-                onClick={onNewSession}
-                className="mt-1 h-6 px-2.5 rounded bg-zv-raised hover:bg-zv-hover border border-zv-line text-zv-primary text-[11.5px] flex items-center gap-1"
-              >
-                <IconPlus size={12} />
-                <span>{t('sidebar.newChat')}</span>
-              </button>
-            )}
           </div>
         )}
       </div>

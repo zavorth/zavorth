@@ -9,6 +9,7 @@ import type { SurfaceResponse } from '../../../../../contracts/surface/SurfaceRe
 import { logger } from '../../../../../logger.js';
 import { asErrorLike } from '../../../../../utils/errorLike.js';
 import { TelemetryLedgerService } from '../../../../../domain/governance/infrastructure/telemetry/TelemetryLedgerService.js';
+import { subscribeStepUpdates } from '../../../../../domain/ecosystem/tools/UpdateStepsTool.js';
 
 // Desktop compatibility bridge (scheduled for retirement upon full native migration)
 
@@ -91,6 +92,19 @@ export type DesktopMessageCompleteEvent = {
   readonly surfaceResponse?: SurfaceResponse | null;
 };
 
+export type DesktopTodoUpdatedEvent = {
+  readonly type: 'todo.updated';
+  readonly sessionId: string;
+  readonly steps: readonly {
+    readonly id: string;
+    readonly title: string;
+    readonly status: string;
+    readonly detail?: string;
+  }[];
+  readonly summary?: string;
+  readonly updatedAt: number;
+};
+
 export type DesktopTurnStreamEvent =
   | DesktopMessageStartEvent
   | DesktopMessageDeltaEvent
@@ -100,6 +114,7 @@ export type DesktopTurnStreamEvent =
   | DesktopToolCompleteEvent
   | DesktopSubagentStartEvent
   | DesktopSubagentCompleteEvent
+  | DesktopTodoUpdatedEvent
   | DesktopMessageCompleteEvent;
 
 export interface DesktopTurnAttachment {
@@ -210,6 +225,21 @@ export class DesktopTurnLoopBridgeService {
     let surfaceResponse: SurfaceResponse | null = null;
     let actions: readonly string[] = [];
     let outcome: DesktopTurnExecutionReceipt;
+    const unsubscribeSteps = subscribeStepUpdates((receipt) => {
+      if (
+        receipt.sessionId === sessionId ||
+        receipt.sessionId === 'default' ||
+        !receipt.sessionId
+      ) {
+        this.broadcast({
+          type: 'todo.updated',
+          sessionId,
+          steps: receipt.steps,
+          summary: receipt.summary,
+          updatedAt: receipt.updatedAt,
+        });
+      }
+    });
 
     try {
       if (abortController.signal.aborted) {
@@ -309,6 +339,7 @@ export class DesktopTurnLoopBridgeService {
       completedError = error.message;
       logger.warn(`[DesktopTurnLoopBridge] Turn ${turnId} on session ${sessionId} failed:`, error);
     } finally {
+      unsubscribeSteps();
       this.activeTurns.delete(sessionId);
       const endTime = Date.now();
       const durationMs = endTime - startTime;

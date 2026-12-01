@@ -1,83 +1,35 @@
 import crypto from 'node:crypto';
-import net from 'node:net';
 import type { CockpitDatabase } from './CockpitDatabase.js';
 import type { CockpitAdapterResult } from './CockpitSessionBranchAdapter.js';
+import type {
+  CanonicalMeetingSetupResult,
+  MeetingSetupAction,
+} from '../../../meeting/MeetingSetupContract.js';
+import {
+  validateMeetingProviderUrl,
+  type MeetingUrlPolicy,
+} from '../../../meeting/MeetingProviderCatalog.js';
 
-export type MeetingBotMode = 'observe' | 'assist' | 'transcribe';
-export type MeetingBotTransportKind = 'chrome' | 'chrome-node';
+import type {
+  MeetingAudioBridgeHandle,
+  MeetingBotMode,
+  MeetingBotSession,
+  MeetingBotTransportKind,
+  MeetingTranscriptLine,
+  MeetingTranscriptSnapshot,
+  MeetingTransport,
+} from '../../../meeting/MeetingGatewayContract.js';
 
-export type MeetingTranscriptLine = {
-  readonly at: string;
-  readonly speaker?: string;
-  readonly text: string;
-};
+export type {
+  MeetingAudioBridgeHandle,
+  MeetingBotMode,
+  MeetingBotSession,
+  MeetingBotTransportKind,
+  MeetingTranscriptLine,
+  MeetingTranscriptSnapshot,
+} from '../../../meeting/MeetingGatewayContract.js';
 
-export type MeetingTranscriptSnapshot = {
-  readonly droppedLines: number;
-  readonly epoch?: string;
-  readonly lines: readonly MeetingTranscriptLine[];
-};
-
-export type MeetingAudioBridgeHandle = {
-  readonly type: 'command-pair' | 'node-command-pair';
-  readonly provider?: string;
-  readonly stop?: () => Promise<void> | void;
-};
-
-export type CockpitMeetingTransport = {
-  readonly kind: MeetingBotTransportKind;
-  isReady(): boolean | Promise<boolean>;
-  launchSession(params: {
-    readonly sessionId: string;
-    readonly meetingUrl: string;
-    readonly mode: MeetingBotMode;
-    readonly agentId: string;
-  }): Promise<{
-    readonly launched: boolean;
-    readonly tabId?: string;
-    readonly nodeId?: string;
-    readonly audioBackend?: string;
-    readonly audioBridge?: MeetingAudioBridgeHandle;
-    readonly note?: string;
-  }>;
-  leaveSession(params: {
-    readonly sessionId: string;
-    readonly meetingUrl: string;
-    readonly tabId?: string;
-    readonly nodeId?: string;
-  }): Promise<{ readonly left: boolean; readonly note?: string }>;
-  readTranscript?(params: {
-    readonly sessionId: string;
-    readonly meetingUrl: string;
-    readonly tabId?: string;
-    readonly nodeId?: string;
-    readonly finalize?: boolean;
-  }): Promise<MeetingTranscriptSnapshot>;
-  refreshHealth?(params: {
-    readonly sessionId: string;
-    readonly meetingUrl: string;
-    readonly tabId?: string;
-    readonly nodeId?: string;
-  }): Promise<{ readonly inCall: boolean; readonly note?: string }>;
-};
-
-export type MeetingBotSession = {
-  readonly sessionId: string;
-  readonly meetingUrl: string;
-  readonly host: string;
-  readonly title: string;
-  readonly mode: MeetingBotMode;
-  readonly transport: MeetingBotTransportKind;
-  readonly status: 'active' | 'ended';
-  readonly browserTabId?: string;
-  readonly nodeId?: string;
-  readonly audioBackend?: string;
-  readonly browserLeft?: boolean;
-  readonly notes: readonly string[];
-  readonly joinedAt: number;
-  readonly endedAt: number | null;
-  readonly transcriptCount: number;
-};
+export type CockpitMeetingTransport = MeetingTransport;
 
 export interface CockpitMeetingAdapterDeps {
   readonly db: CockpitDatabase;
@@ -85,60 +37,20 @@ export interface CockpitMeetingAdapterDeps {
   readonly sendEvent?: (type: string, payload: unknown) => void;
   readonly transport?: CockpitMeetingTransport | null;
   readonly defaultAgentId?: string;
+  /** Explicit Meeting URL policy seam (extra allowed hosts); never a global switch. */
+  readonly meetingUrlPolicy?: MeetingUrlPolicy;
 }
 
-function isDisallowedPrivateIp(host: string): boolean {
-  const bare = host.replace(/^\[|\]$/g, '').toLowerCase();
-  if (!bare) return true;
-  if (
-    bare === 'localhost' ||
-    bare.endsWith('.localhost') ||
-    bare.endsWith('.local') ||
-    bare.endsWith('.internal')
-  ) {
-    return true;
-  }
-  const ipKind = net.isIP(bare);
-  if (ipKind === 4) {
-    const parts = bare.split('.').map((part) => Number(part));
-    const [a, b] = parts;
-    if (a === 10 || a === 127 || a === 0) return true;
-    if (a === 100 && b >= 64 && b <= 127) return true;
-    if (a === 169 && b === 254) return true;
-    if (a === 172 && b >= 16 && b <= 31) return true;
-    if (a === 192 && b === 168) return true;
-    return false;
-  }
-  if (ipKind === 6) {
-    if (bare === '::1' || bare === '::') return true;
-    if (bare.startsWith('fc') || bare.startsWith('fd') || bare.startsWith('fe80:')) return true;
-    if (bare.startsWith('::ffff:')) {
-      return isDisallowedPrivateIp(bare.slice(7));
-    }
-  }
-  return false;
-}
-
+/**
+ * Unified Meeting URL policy owned by the canonical provider catalog:
+ * HTTPS only, no embedded credentials, no loopback/private targets, and only
+ * canonical provider hosts (plus hosts injected through the explicit policy).
+ */
 export function validateMeetingUrl(
   rawUrl: string,
+  policy?: MeetingUrlPolicy,
 ): { readonly ok: true; readonly url: URL; readonly normalizedUrl: string } | { readonly ok: false; readonly message: string } {
-  let parsed: URL;
-  try {
-    parsed = new URL(rawUrl);
-  } catch {
-    return { ok: false, message: 'Invalid meeting URL.' };
-  }
-  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
-    return { ok: false, message: 'Meeting URL must use https: or http:.' };
-  }
-  if (parsed.username || parsed.password) {
-    return { ok: false, message: 'Meeting URL must not contain embedded credentials.' };
-  }
-  if (isDisallowedPrivateIp(parsed.hostname)) {
-    return { ok: false, message: 'Meeting URL host cannot target loopback or private network ranges.' };
-  }
-  const normalized = `${parsed.protocol}//${parsed.hostname.toLowerCase()}${parsed.port ? `:${parsed.port}` : ''}${parsed.pathname}`;
-  return { ok: true, url: parsed, normalizedUrl: normalized };
+  return validateMeetingProviderUrl(rawUrl, policy);
 }
 
 function transcriptLineDedupKey(line: MeetingTranscriptLine): string {
@@ -158,6 +70,7 @@ export class CockpitMeetingAdapter {
   readonly #sendEvent?: (type: string, payload: unknown) => void;
   readonly #transport: CockpitMeetingTransport | null;
   readonly #defaultAgentId: string;
+  readonly #meetingUrlPolicy: MeetingUrlPolicy | undefined;
   readonly #locks = new Map<string, Promise<unknown>>();
   readonly #audioBridges = new Map<string, MeetingAudioBridgeHandle>();
 
@@ -167,6 +80,7 @@ export class CockpitMeetingAdapter {
     this.#sendEvent = deps.sendEvent;
     this.#transport = deps.transport ?? null;
     this.#defaultAgentId = deps.defaultAgentId ?? 'main';
+    this.#meetingUrlPolicy = deps.meetingUrlPolicy;
   }
 
   async getStatus(): Promise<
@@ -211,12 +125,35 @@ export class CockpitMeetingAdapter {
     };
   }
 
+  async setupProvider(params: {
+    readonly providerId: string;
+    readonly action: MeetingSetupAction;
+    readonly mode: MeetingBotMode;
+  }): Promise<CockpitAdapterResult<CanonicalMeetingSetupResult>> {
+    if (!this.#transport?.setupProvider || !(await this.#isTransportReady())) {
+      return {
+        ok: false,
+        code: 'meeting_runtime_unavailable',
+        message: 'Meeting guided setup is unavailable because no Plugin OS Meeting adapter is ready.',
+      };
+    }
+    try {
+      return { ok: true, result: await this.#transport.setupProvider(params) };
+    } catch (error: unknown) {
+      return {
+        ok: false,
+        code: 'meeting_setup_failed',
+        message: error instanceof Error ? error.message : 'Meeting guided setup failed.',
+      };
+    }
+  }
+
   async joinMeeting(params: {
     readonly meetingUrl: string;
     readonly title?: string;
     readonly mode: MeetingBotMode;
   }): Promise<CockpitAdapterResult<{ readonly ok: true; readonly session: MeetingBotSession; readonly reused?: boolean }>> {
-    const urlCheck = validateMeetingUrl(params.meetingUrl);
+    const urlCheck = validateMeetingUrl(params.meetingUrl, this.#meetingUrlPolicy);
     if ('message' in urlCheck) {
       return { ok: false, code: 'ssrf_blocked', message: urlCheck.message };
     }
@@ -335,7 +272,7 @@ export class CockpitMeetingAdapter {
       return { ok: false, code: 'meeting_not_found', message: `Meeting session not found: ${cleanId}` };
     }
 
-    const parsedUrl = validateMeetingUrl(existing.meetingUrl);
+    const parsedUrl = validateMeetingUrl(existing.meetingUrl, this.#meetingUrlPolicy);
     const lockKey = parsedUrl.ok ? `${existing.transport}:${parsedUrl.normalizedUrl}` : cleanId;
 
     return this.#enqueue(lockKey, async () => {
@@ -382,6 +319,9 @@ export class CockpitMeetingAdapter {
             nodeId: current.nodeId,
           });
           browserLeft = leaveResult.left;
+          if (leaveResult.transcript) {
+            this.#ingestTranscriptSnapshot(current.sessionId, leaveResult.transcript);
+          }
           if (leaveResult.note) notes.push(leaveResult.note);
         } catch (error: unknown) {
           browserLeft = false;
@@ -489,12 +429,15 @@ export class CockpitMeetingAdapter {
     }
     if (this.#transport.refreshHealth) {
       try {
-        await this.#transport.refreshHealth({
+        const health = await this.#transport.refreshHealth({
           sessionId: session.sessionId,
           meetingUrl: session.meetingUrl,
           tabId: session.browserTabId,
           nodeId: session.nodeId,
         });
+        if (!health.inCall && this.#readSession(session.sessionId)?.status === 'active') {
+          await this.leaveMeeting(session.sessionId);
+        }
       } catch {
         // Non-fatal probe error keeps existing session state readable.
       }

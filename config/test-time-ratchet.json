@@ -1,0 +1,19 @@
+{
+  "defaultFastBudgetSeconds": 300,
+  "fastBudgetSeconds": {
+    "api": 120
+  },
+  "slowBudgetSeconds": {
+    "runtime-agent": 3000,
+    "domain-services": 3000,
+    "zavorth-control": 900,
+    "platform": 2400,
+    "memory-bench": 1200
+  },
+  "shardBudgetSeconds": {
+    "runtime-agent": 1800,
+    "domain-services": 1800,
+    "zavorth-control": 600,
+    "platform": 1500
+  }
+}

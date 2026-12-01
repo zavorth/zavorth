@@ -1,10 +1,12 @@
 import { Show, createMemo, onSettled, type Element } from "solid-js";
 import type { GatewaySessionRow } from "../../../api/types.ts";
 import type { ApplicationGateway } from "../../../app/gateway.ts";
+import type { SystemPromptLineageCopy } from "../../../components/solid/system-prompt-lineage.tsx";
 import { registerChatDetailsEnglish } from "../../../i18n/locales/en-chat-details.ts";
 import { registerChatSessionEnglish } from "../../../i18n/locales/en-chat-session.ts";
 import { registerEnglishCatalog, t } from "../../../lib/reactive/i18n.ts";
 import { projectOwner } from "../../../lib/reactive/projection.ts";
+import { buildSystemPromptLineageVocabulary } from "../../../lib/system-prompt-lineage.ts";
 import { sessionContextReportsForGateway } from "../../../lib/session-context-report.ts";
 import { showToast } from "../../../lib/toast.ts";
 
@@ -36,6 +38,39 @@ export type ContextReportProps = {
   used: number;
   presented?: boolean;
 };
+
+/** Chat owns the lineage wording; the shared view stays copy-agnostic. */
+export function chatSystemPromptLineageCopy(): SystemPromptLineageCopy {
+  return {
+    title: t("chat.sessionDetails.contextLineageTitle"),
+    sources: t("chat.sessionDetails.contextLineageSources"),
+    stages: t("chat.sessionDetails.contextLineageStages"),
+    unknown: t("chat.sessionDetails.contextLineageUnknown"),
+    unknownNote: t("chat.sessionDetails.contextLineageUnknownNote"),
+    emptyNote: t("chat.sessionDetails.contextLineageEmpty"),
+    hashNote: t("chat.sessionDetails.contextLineageHashNote"),
+    conflict: t("chat.sessionDetails.contextLineageConflict"),
+    chars: t("chat.sessionDetails.contextLineageChars"),
+    bytes: t("chat.sessionDetails.contextLineageBytes"),
+    omitted: (count) =>
+      t("chat.sessionDetails.contextLineageOmitted", { count: String(count) }),
+    dispositions: {
+      injected: t("chat.sessionDetails.contextLineageInjected"),
+      missing: t("chat.sessionDetails.contextLineageMissing"),
+      truncated: t("chat.sessionDetails.contextLineageTruncated"),
+      dropped: t("chat.sessionDetails.contextLineageDropped"),
+      excluded: t("chat.sessionDetails.contextLineageExcluded"),
+      unknown: t("chat.sessionDetails.contextLineageUnknown"),
+    },
+    outcomes: {
+      winner: t("chat.sessionDetails.contextLineageWinner"),
+      overridden: t("chat.sessionDetails.contextLineageOverridden"),
+      merged: t("chat.sessionDetails.contextLineageMerged"),
+      unknown: t("chat.sessionDetails.contextLineageUnknown"),
+    },
+    vocabulary: buildSystemPromptLineageVocabulary(t),
+  };
+}
 type ContextReportSnapshot = ReturnType<ReturnType<typeof sessionContextReportsForGateway>["get"]>;
 
 /** Both presentations consume the same read owner; the callback retains its DOM across updates. */

@@ -421,6 +421,38 @@ describe('ShowWidgetTool', () => {
 
     PrismTemplateCatalog.getInstance().unregister(dynamicTemplateId);
   });
+
+  it('accepts declarative native client templates ui-tree and quiz via zavorth_show_widget', async () => {
+    const nativeTool = new ShowWidgetTool(streamingService, liveBus());
+
+    const uiTreeRes = JSON.parse(
+      await nativeTool.execute({
+        title: 'Retirement Calculator',
+        template: 'ui-tree',
+        report: {
+          blocks: [
+            { type: 'input', stateKey: 'salary', label: 'Salary', inputType: 'number', defaultValue: 3000 },
+            { type: 'metric', label: 'Estimate', formula: 'salary * 0.8' },
+          ],
+        },
+      }),
+    ) as { status: string; template: string; report?: Record<string, unknown> };
+    expect(uiTreeRes.status).toBe('success');
+    expect(uiTreeRes.template).toBe('ui-tree');
+    expect(uiTreeRes.report).toBeDefined();
+
+    const quizRes = JSON.parse(
+      await nativeTool.execute({
+        title: 'Quick Quiz',
+        template: 'quiz',
+        report: {
+          questions: [{ id: 'q1', question: 'Test?', options: ['A', 'B'], correctId: 'A' }],
+        },
+      }),
+    ) as { status: string; template: string };
+    expect(quizRes.status).toBe('success');
+    expect(quizRes.template).toBe('quiz');
+  });
 });
 
 

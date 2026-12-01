@@ -127,11 +127,33 @@ export class DuckDuckGoSearchAdapter implements ISearchAdapter {
 
   private async searchBingFallback(query: string, limit: number): Promise<AdapterSearchItem[]> {
     try {
-      const url = `https://www.bing.com/search?q=${encodeURIComponent(query)}&setlang=en-US`;
+      const ddgHtmlUrl = `https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`;
+      const ddgRes = await this.httpFetch(ddgHtmlUrl, {
+        headers: {
+          'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+          'accept': 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8',
+          'accept-language': 'en-US,en;q=0.9',
+        },
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (ddgRes.ok) {
+        const ddgHtml = await ddgRes.text();
+        const ddgParsed = this.parseDuckDuckGoHtmlResults(ddgHtml, query).slice(0, limit);
+        if (ddgParsed.length > 0) {
+          return ddgParsed;
+        }
+      }
+    } catch {
+      // Fall through to Bing HTML search
+    }
+
+    try {
+      const url = `https://www.bing.com/search?q=${encodeURIComponent(query)}&setlang=en-US&count=10`;
       const response = await this.httpFetch(url, {
         headers: {
-          'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Zavorth/1.0',
+          'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
           'accept': 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8',
+          'accept-language': 'en-US,en;q=0.9',
         },
         signal: AbortSignal.timeout(10_000),
       });
@@ -142,9 +164,55 @@ export class DuckDuckGoSearchAdapter implements ISearchAdapter {
 
       const html = await response.text();
       return this.parseBingResults(html, query).slice(0, limit);
-    } catch (error: unknown) {
+    } catch {
       return [];
     }
+  }
+
+  private parseDuckDuckGoHtmlResults(html: string, sourceQuery: string): AdapterSearchItem[] {
+    const source = String(html || '');
+    const matches = Array.from(
+      source.matchAll(
+        /<a\b[^>]*class=["'][^"']*result__a[^"']*["'][^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi,
+      ),
+    );
+    return matches
+      .map((match, index) => {
+        const startIdx = (match.index ?? 0) + match[0].length;
+        const nextIdx = matches[index + 1]?.index ?? source.length;
+        const tailSegment = source.slice(startIdx, nextIdx);
+        const snippetMatch = tailSegment.match(
+          /<(?:a|div|span)\b[^>]*class=["'][^"']*result__snippet[^"']*["'][^>]*>([\s\S]*?)<\/(?:a|div|span)>/i,
+        );
+        const rawHref = this.stripHtml(match[1] || '');
+        const normalizedUrl = this.normalizeDdgRedirectUrl(rawHref);
+        const title = this.stripHtml(match[2] || '');
+        const description = snippetMatch?.[1] ? this.stripHtml(snippetMatch[1]) : 'Snippet unavailable.';
+        return { title, url: normalizedUrl, description, originalRank: index + 1, sourceQuery };
+      })
+      .filter((item) => /^https?:\/\//i.test(item.url) && item.title.length > 0);
+  }
+
+  private normalizeDdgRedirectUrl(url: string): string {
+    const raw = String(url || '').trim();
+    if (raw.startsWith('//')) {
+      try {
+        const parsed = new URL(`https:${raw}`);
+        const uddg = parsed.searchParams.get('uddg');
+        if (uddg && /^https?:\/\//i.test(uddg)) return uddg;
+      } catch {
+        return `https:${raw}`;
+      }
+      return `https:${raw}`;
+    }
+    try {
+      const parsed = new URL(raw);
+      const uddg = parsed.searchParams.get('uddg');
+      if (uddg && /^https?:\/\//i.test(uddg)) return uddg;
+    } catch {
+      return raw;
+    }
+    return raw;
   }
 
   private parseBingResults(html: string, sourceQuery: string): AdapterSearchItem[] {
@@ -191,11 +259,11 @@ export class DuckDuckGoSearchAdapter implements ISearchAdapter {
   private stripHtml(text: string): string {
     return collapseWhitespace(String(text || '')
       .replace(/<[^>]+>/g, '')
-      .replace(/&/g, '&')
-      .replace(/</g, '<')
-      .replace(/>/g, '>')
-      .replace(/"/g, '"')
-      .replace(/'/g, "'")
+      .replace(/&amp;/g, '&')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&quot;/g, '"')
+      .replace(/&#0*39;|&#x0*27;|&apos;/gi, "'")
       .replace(/&nbsp;/g, ' ')).trim();
   }
 

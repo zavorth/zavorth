@@ -1,6 +1,10 @@
 import type { ZavorthPluginManifest } from '../../../../src/contracts/core/PluginManifestContract.js';
 import { ZAVORTH_PLUGIN_OS_API_VERSION } from '../../../../src/contracts/core/PluginManifestContract.js';
-import type { ZavorthDiscoveredPlugin } from '../../../../src/contracts/core/PluginRuntimeContract.js';
+import type {
+  ZavorthDiscoveredPlugin,
+  ZavorthPluginRegistrationContext,
+  ZavorthPluginSpecializedBinding,
+} from '../../../../src/contracts/core/PluginRuntimeContract.js';
 import { PluginLoadService } from '../../../../src/domain/ecosystem/application/PluginLoadService.js';
 import { PluginRegistryService } from '../../../../src/domain/ecosystem/application/PluginRegistryService.js';
 import { PluginRuntimeService } from '../../../../src/domain/ecosystem/application/PluginRuntimeService.js';
@@ -212,6 +216,40 @@ describe('PluginRuntimeService', () => {
 
     expect(result.status).toBe('executed');
     expect(result.output).toEqual({ echoed: 'wired' });
+  });
+
+  it('wires loaded meeting bindings into the production adapter target and bootstrap plan', async () => {
+    const registered: Array<ZavorthPluginSpecializedBinding & { pluginId: string }> = [];
+    const loader = new PluginLoadService({
+      now: FIXED_NOW,
+      existsSync: () => true,
+      importModule: async () => ({
+        register: (ctx: ZavorthPluginRegistrationContext) => {
+          ctx.registerMeetingAdapter({
+            kind: 'meeting',
+            id: 'google-meet',
+            capabilityId: 'echo.run',
+            handler: async () => ({ ok: true }),
+          });
+        },
+      }),
+    });
+    const runtime = new PluginRuntimeService({ now: FIXED_NOW, loader });
+    const load = await loader.loadAll([makeDiscovered()]);
+
+    const wire = runtime.wire(load.loaded, {
+      meetingAdapters: {
+        register(adapter) {
+          registered.push(adapter);
+        },
+      },
+    });
+
+    expect(wire.meetingAdaptersRegistered).toBe(1);
+    expect(wire.plans[0].meetingAdapterIds).toEqual(['google-meet']);
+    expect(registered).toEqual([
+      expect.objectContaining({ pluginId: 'echo-plugin', id: 'google-meet', kind: 'meeting' }),
+    ]);
   });
 
   it('dispose cleans hook listeners', async () => {

@@ -14,6 +14,7 @@ import type {
   SessionId,
   SessionSendResult,
 } from '@zavorth/gateway-client-core';
+import type { ChatAttachment, ChatAttachmentKind } from '@zavorth/ui';
 import type { ConversationAuthorizationPort } from '../authorization/AuthorizationService.js';
 import { findMessageMentions, type MessageRouteCandidate } from './MessageRouter.js';
 import { selectedConversationStore } from './ConversationStore.js';
@@ -499,6 +500,31 @@ export function isTargetMatchingRoute(
   return target.backend === 'gateway' && target.kind === 'channel' && target.groupId === route.groupId;
 }
 
+export function toChatAttachments(
+  attachments?: readonly ConversationAttachment[],
+): readonly ChatAttachment[] | undefined {
+  if (!attachments?.length) return undefined;
+  return attachments.map((item, idx) => {
+    const mime = item.mimeType || 'application/octet-stream';
+    const kind: ChatAttachmentKind = mime.startsWith('image/')
+      ? 'image'
+      : mime.startsWith('audio/')
+        ? 'audio'
+        : mime.startsWith('video/')
+          ? 'video'
+          : 'file';
+    return {
+      id: item.uploadReceipt?.uploadId ?? `att_${idx}_${item.name}`,
+      kind,
+      name: item.name,
+      mimeType: mime,
+      sizeBytes: item.size,
+      filePath: item.uploadReceipt?.filePath,
+      previewText: item.textContent,
+    };
+  });
+}
+
 export function serializeWireAttachments(
   attachments?: readonly ConversationAttachment[],
 ): readonly Record<string, unknown>[] | undefined {
@@ -806,8 +832,14 @@ function normalizeHostDeliveryResult(
         ...(typeof item.error === 'string' ? { error: item.error } : {}),
       };
     });
+    const turnId = (
+      typeof hostResult.turnId === 'string' && hostResult.turnId.trim()
+        ? hostResult.turnId
+        : `turn_${Date.now()}`
+    ) as RoomSendResult['turnId'];
     return {
       ...hostResult,
+      turnId,
       groupId,
       policy,
       reason,

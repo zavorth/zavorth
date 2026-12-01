@@ -1,83 +1,96 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useState, useMemo, useRef, useEffect, useCallback } from 'react';
 import { useStore } from '@nanostores/react';
 import {
   IconCopy,
-  IconCheck,
   IconShare,
   IconPencil,
   IconChevronDown,
-  IconWorld,
+  IconDots,
+  IconCheck,
   IconLayoutColumns,
   IconLayoutSidebar,
   IconX,
+  IconArrowDown,
+  IconUpload,
+  IconFileText,
+  IconCode,
+  IconTerminal,
+  IconFolder,
+  IconWorld,
+  IconGitBranch,
+  IconHistory,
+  IconRefresh,
 } from '@tabler/icons-react';
+import type { RightRailTab } from './DevPreviewPane';
+import { InlineDiffCard } from './InlineDiffCard';
 import {
   sessionsStore,
   botSessionsStore,
   botsStore,
+  botGroupsStore,
   activeSessionIdStore,
+  setSplitSession,
   createNewSession,
-  setActiveSession,
+  renameSession,
   isStreamingStore,
   approvePendingRequest,
   rejectPendingRequest,
   deferPendingRequest,
+  feedbackPendingRequest,
   openBotEditor,
-} from '@/core/session/SessionBus';
-import {
-  activeGroupIdStore,
-  activeGroupMembersStore,
-  approvalsStore,
-  botsStore as gatewayBotsStore,
-  chatMessagesStore,
-  chatStreamingStore,
-  loadOlderGatewayMessages,
-  gatewayGroupsStore,
-  gatewaySessionsStore,
-  resolveGatewayApproval,
-  type ChatMessage,
-} from '@/core/gateway/GatewayStores';
-import { getRendererGatewayClient } from '@/core/gateway/RendererGatewayClient';
-import { sendConversationMessage } from '@/core/conversation/DesktopConversationService';
-import { assertConversationAccepted } from '@/core/conversation/ConversationService';
-import {
-  createDirectConversationTarget,
-  selectedConversationStore,
-} from '@/core/conversation/ConversationStore';
-import {
-  conversationHistoryKey,
-  conversationHistoryStore,
-} from '@/core/conversation/ConversationHistoryStore';
-import {
-  conversationTargetForSession,
-  loadOlderSessionMessages,
-} from '@/core/conversation/SessionConversationHistory';
+  retryFailedTurn,
+} from '../../../core/session/SessionBus';
 import {
   ActionApprovalCard,
   TurnTokenomicsBadge,
   ChannelClusterAvatar,
-  ConversationTabStrip,
-  ensureTabOpen,
-  closeConversationTab,
-  MediaLightbox,
   ProceduralAvatar,
-  SelectionActionsBar,
-  useStreamingReveal,
-  type ApprovalRequest,
   type BotSummary,
-  type ConversationTabItem,
-  type DecisionCardQuestion,
-  type MediaLightboxItem,
-  type SelectionActionSubmission,
+  type BotGroupSummary,
+  type MessageKey,
+  useTranslator,
+  useToast,
 } from '@zavorth/ui';
-import { MarkdownRenderer } from './MarkdownRenderer';
-import type { ToolCallExecution, WorkspaceMessage } from '@/core/session/types';
+import {
+  formatSessionAsMarkdown,
+  formatSessionAsJson,
+  slugifyFilename,
+  triggerFileDownload,
+  type ExportableMessage,
+} from '../../../core/session/sessionExportFormatter';
+import {
+  activeGroupIdStore,
+  gatewayGroupsStore,
+  approvalsStore,
+  resolveGatewayApproval,
+} from '../../../core/gateway/GatewayStores';
+import { roomPolicyLabel } from '../../../core/gateway/roomPolicyLabel';
+import { useRoomMembers } from '../../../core/gateway/useRoomMembers';
+import { useUnifiedChat, type UnifiedChatMessage } from '../../../core/gateway/useUnifiedChat';
+import { $sessionSlices, patchSessionSlice } from '../../../core/session/sessionSliceStore';
+import { $activeReasoningTelemetry } from '../../../core/tokens/tokenomicsStore';
+import type { ToolCallExecution, WorkspaceMessage, WorkspaceSession } from '../../../core/session/types';
+import { RoomRuleControls } from './RoomRuleControls';
+import { RoomTranscriptView } from './RoomTranscriptView';
 import { EmptySessionView } from './EmptySessionView';
 import { SelectionToolbar } from './SelectionToolbar';
 import { ThinkingTimeline } from './thinking/ThinkingTimeline';
 import { ThinkingStep } from './thinking/ThinkingStepNode';
-import { reasoningDisplayStore } from '@/core/settings/DomainRuntimeConsumers';
-import { useTranslator } from '@zavorth/ui';
+import { MarkdownRenderer } from './MarkdownRenderer';
+import { RewindPickerModal } from './RewindPickerModal';
+import { TurnNavigator, type TurnNavigatorItem } from './TurnNavigator';
+import { MediaLightbox, type MediaLightboxItem } from '@zavorth/ui/features/chat';
+import {
+  $lightboxRequest,
+  openFileExternally,
+  openFileInSidePanel,
+  openMediaLightbox,
+  openUrlExternally,
+  openUrlInEmbeddedBrowser,
+  openSourcesInRightRail,
+  resolveFaviconDataUrl,
+  setComposerQuote,
+} from '../../../core/workspace/surfaceNavigationStore';
 
 export interface ChatStreamViewProps {
   readonly sessionId?: string;
@@ -88,71 +101,69 @@ export interface ChatStreamViewProps {
   readonly isBrowserOpen?: boolean;
   readonly onToggleSession?: () => void;
   readonly isSessionOpen?: boolean;
+  readonly activeRightTab?: RightRailTab | null;
+  readonly isRightPaneOpen?: boolean;
+  readonly onToggleRightTab?: (tab: RightRailTab) => void;
   readonly onReplyText?: (text: string) => void;
+  readonly onOpenTerminal?: () => void;
+  readonly onOpenFiles?: () => void;
+  readonly onInspectToolCall?: (tool: unknown) => void;
 }
 
-interface StreamMessage extends WorkspaceMessage {
-  /** Session that authored a row in a group room. */
-  readonly author?: string;
+export const DEFAULT_WINDOW_SIZE = 120;
+export const WINDOW_INCREMENT_PAGE = 100;
+
+/**
+ * Pure windowing helper to slice large message transcripts (10,000+ items)
+ * guaranteeing O(window) DOM nodes without UI freeze.
+ */
+export function computeTranscriptWindow<T>(
+  messages: readonly T[],
+  visibleCount: number
+): {
+  readonly visibleMessages: readonly T[];
+  readonly hiddenCount: number;
+  readonly startIndex: number;
+} {
+  const total = messages.length;
+  const count = Math.max(1, visibleCount);
+  const startIndex = Math.max(0, total - count);
+  return {
+    visibleMessages: messages.slice(startIndex),
+    hiddenCount: startIndex,
+    startIndex,
+  };
 }
 
-interface ResolvedGroupMember {
-  readonly sessionId: string;
-  readonly agentId?: string;
-  readonly bot?: BotSummary;
-  readonly name: string;
-  readonly shape?: string;
-  readonly color?: string;
-}
-
-const toElapsedSeconds = (durationMs?: number): number | undefined =>
-  typeof durationMs === 'number' && Number.isFinite(durationMs) && durationMs >= 0
-    ? durationMs / 1000
-    : undefined;
-
-const isToolCallExecution = (value: unknown): value is ToolCallExecution => {
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
-  const candidate = value as Partial<ToolCallExecution>;
-  return typeof candidate.id === 'string' && typeof candidate.toolName === 'string';
-};
-
-const toStreamMessage = (message: ChatMessage): StreamMessage => ({
-  id: message.id,
-  role: message.role,
-  content: message.content,
-  timestamp: message.timestamp,
-  author: message.author,
-  thoughts: message.thoughts,
-  toolCalls: Array.isArray(message.toolCalls)
-    ? message.toolCalls.filter(isToolCallExecution)
-    : undefined,
-});
-
-const mapToolCallsToSteps = (toolCalls?: readonly ToolCallExecution[]): readonly ThinkingStep[] => {
+const mapToolCallsToSteps = (
+  toolCalls?: readonly (ToolCallExecution | unknown)[]
+): readonly ThinkingStep[] => {
   if (!toolCalls || toolCalls.length === 0) return [];
-  return toolCalls.map((tc) => {
+  return toolCalls.map((raw, idx) => {
+    const tc = raw as ToolCallExecution;
+    const toolName = tc.toolName ?? `tool_${idx + 1}`;
     let type: ThinkingStep['type'] = 'execute';
-    if (tc.toolName.includes('search') || tc.toolName.includes('find')) {
+    if (toolName.includes('search') || toolName.includes('find')) {
       type = 'search';
-    } else if (tc.toolName.includes('read') || tc.toolName.includes('inspect')) {
+    } else if (toolName.includes('read') || toolName.includes('inspect')) {
       type = 'read';
-    } else if (tc.toolName.includes('edit') || tc.toolName.includes('modify')) {
+    } else if (toolName.includes('edit') || toolName.includes('modify')) {
       type = 'edit';
-    } else if (tc.toolName.includes('create') || tc.toolName.includes('write')) {
+    } else if (toolName.includes('create') || toolName.includes('write')) {
       type = 'create';
     }
     const pathVal =
       typeof tc.args?.path === 'string'
         ? tc.args.path
         : typeof tc.args?.file === 'string'
-          ? tc.args.file
-          : undefined;
-    const shortName = pathVal ? pathVal.split(/[/\\]/).pop() : tc.toolName;
+        ? tc.args.file
+        : undefined;
+    const shortName = pathVal ? pathVal.split(/[/\\]/).pop() : toolName;
 
     return {
-      id: tc.id,
+      id: tc.id ?? `tc-${idx}-${toolName}`,
       type,
-      label: `Used ${tc.toolName}`,
+      label: `Used ${toolName}`,
       shortName,
       path: pathVal,
       command: typeof tc.args?.command === 'string' ? tc.args.command : undefined,
@@ -162,25 +173,172 @@ const mapToolCallsToSteps = (toolCalls?: readonly ToolCallExecution[]): readonly
   });
 };
 
-interface StreamingAssistantBodyProps {
-  readonly content: string;
-  readonly isStreaming: boolean;
+interface UserMessageBubbleProps {
+  readonly message: WorkspaceMessage | UnifiedChatMessage;
+  readonly messageIndex: number;
+  readonly isBotSession: boolean;
+  readonly formatTime: (ts: number) => string;
+  readonly onCopy: (id: string, text: string) => void;
+  readonly onRewind: (index: number) => void;
+  readonly onFork: (index: number) => void;
   readonly onOpenLightbox: (item: MediaLightboxItem) => void;
+  readonly onOpenInFiles?: (filePath: string) => void;
+  readonly onOpenFileExternal?: (filePath: string) => void;
+  readonly onOpenUrl?: (url: string) => void;
+  readonly onOpenExternalUrl?: (url: string) => void;
+  readonly resolveFaviconUrl?: (url: string) => Promise<string | null>;
+  readonly onWidgetIntent?: (prompt: string) => void;
+  readonly onRetry?: (messageId: string) => void;
+  readonly isCopied: boolean;
+  readonly copyLabel: string;
 }
 
-const StreamingAssistantBody: React.FC<StreamingAssistantBodyProps> = React.memo(
-  ({ content, isStreaming, onOpenLightbox }) => {
-    const revealed = useStreamingReveal(content, isStreaming);
-    return (
-      <MarkdownRenderer
-        content={revealed}
-        isStreaming={isStreaming}
-        onOpenLightbox={onOpenLightbox}
-      />
-    );
-  },
-);
-StreamingAssistantBody.displayName = 'StreamingAssistantBody';
+const UserMessageBubble: React.FC<UserMessageBubbleProps> = ({
+  message,
+  messageIndex,
+  isBotSession,
+  formatTime,
+  onCopy,
+  onRewind,
+  onFork,
+  onOpenLightbox,
+  onOpenInFiles,
+  onOpenFileExternal,
+  onOpenUrl,
+  onOpenExternalUrl,
+  resolveFaviconUrl,
+  onWidgetIntent,
+  onRetry,
+  isCopied,
+  copyLabel,
+}) => {
+  const t = useTranslator();
+  const [isExpanded, setIsExpanded] = useState(false);
+  const lineCount = useMemo(() => message.content.split('\n').length, [message.content]);
+  const isFoldable = lineCount > 10 || message.content.length > 700;
+  const msgAttachments = (message as WorkspaceMessage).attachments;
+  const msgWidgetIds = (message as WorkspaceMessage).widgetIds;
+  const deliveryStatus = (message as WorkspaceMessage).deliveryStatus;
+
+  return (
+    <div
+      className="group chat-msg-enter flex flex-col items-end w-fit max-w-[74%] ml-auto"
+      data-testid="user-message-row"
+    >
+      <div
+        className={`rounded-[20px] bg-zv-sunken border border-transparent hover:border-zv-line/50 text-zv-primary transition-colors select-text text-[13.5px] leading-[22px] relative px-4 py-2.5 ${
+          isBotSession ? 'rounded-tr-sm' : ''
+        }`}
+      >
+        <div
+          className={`${
+            isFoldable && !isExpanded ? 'max-h-[220px] overflow-hidden relative' : ''
+          } break-words`}
+        >
+          <MarkdownRenderer
+            content={message.content}
+            attachments={msgAttachments}
+            widgetIds={msgWidgetIds}
+            onOpenLightbox={onOpenLightbox}
+            onOpenInFiles={onOpenInFiles}
+            onOpenFileExternal={onOpenFileExternal}
+            onOpenUrl={onOpenUrl}
+            onOpenExternalUrl={onOpenExternalUrl}
+            resolveFaviconUrl={resolveFaviconUrl}
+            onWidgetIntent={onWidgetIntent}
+          />
+          {isFoldable && !isExpanded && (
+            <div className="absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-zv-sunken to-transparent pointer-events-none" />
+          )}
+        </div>
+
+        {isFoldable && (
+          <div className="pt-1.5 flex justify-end">
+            <button
+              type="button"
+              onClick={() => setIsExpanded(!isExpanded)}
+              className="text-[11px] text-zv-secondary hover:text-zv-primary font-medium cursor-pointer transition-colors"
+              data-testid="user-prompt-fold-toggle"
+            >
+              {isExpanded ? t('chat.prompt.showLess') : t('chat.prompt.showMore')}
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Delivery status (always visible when waiting/failed, subtle otherwise) + 20px hover-reveal action row */}
+      <div className="h-5 flex items-center gap-2.5 text-[10.5px] text-zv-muted pt-1 pr-1 select-none font-mono justify-end">
+        {deliveryStatus ? (
+          <span
+            data-testid="user-delivery-status"
+            className={`text-[10px] ${
+              deliveryStatus === 'failed'
+                ? 'text-zv-danger font-medium'
+                : deliveryStatus === 'sending' || deliveryStatus === 'sent'
+                ? 'text-zv-muted'
+                : 'text-zv-muted opacity-0 group-hover:opacity-100 transition-opacity'
+            }`}
+          >
+            {deliveryStatus === 'failed'
+              ? t('chat.delivery.failed')
+              : deliveryStatus === 'read'
+              ? t('chat.delivery.read')
+              : t('chat.delivery.waiting')}
+          </span>
+        ) : null}
+        {deliveryStatus === 'failed' && onRetry ? (
+          <button
+            type="button"
+            onClick={() => onRetry(message.id)}
+            className="p-0.5 text-zv-danger hover:text-zv-primary transition-colors cursor-pointer flex items-center gap-1"
+            title={t('action.retry')}
+            aria-label={t('action.retry')}
+            data-testid="user-turn-retry"
+          >
+            <IconRefresh size={11} />
+            <span className="text-[10px]">{t('action.retry')}</span>
+          </button>
+        ) : null}
+        <div className="flex items-center gap-2.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+          <span>{formatTime(message.timestamp)}</span>
+          <button
+            type="button"
+            onClick={() => onCopy(message.id, message.content)}
+            className="p-0.5 hover:text-zv-primary transition-colors cursor-pointer"
+            title={copyLabel}
+            aria-label={copyLabel}
+          >
+            {isCopied ? (
+              <IconCheck size={11} className="text-zv-success" />
+            ) : (
+              <IconCopy size={11} />
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => onRewind(messageIndex)}
+            className="p-0.5 hover:text-zv-primary transition-colors cursor-pointer flex items-center gap-1"
+            title={t('rewind.openButton')}
+            aria-label={t('rewind.openButton')}
+          >
+            <IconHistory size={11} />
+            <span className="text-[10px]">{t('rewind.openButton')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onFork(messageIndex)}
+            className="p-0.5 hover:text-zv-primary transition-colors cursor-pointer flex items-center gap-1"
+            title={t('chat.action.branchTitle')}
+            aria-label={t('chat.action.branchTitle')}
+          >
+            <IconGitBranch size={11} />
+            <span className="text-[10px]">{t('chat.action.branch')}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
 
 export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   sessionId,
@@ -191,208 +349,255 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   isBrowserOpen = true,
   onToggleSession,
   isSessionOpen = true,
+  activeRightTab = null,
+  isRightPaneOpen = false,
+  onToggleRightTab,
   onReplyText,
+  onOpenTerminal,
+  onOpenFiles,
+  onInspectToolCall,
 }) => {
   const t = useTranslator();
+  const toast = useToast();
   const sessions = useStore(sessionsStore);
   const botSessions = useStore(botSessionsStore);
   const allSessions = useMemo(() => [...sessions, ...botSessions], [sessions, botSessions]);
   const globalActiveSessionId = useStore(activeSessionIdStore);
   const targetSessionId = sessionId || globalActiveSessionId;
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [isExportMenuOpen, setIsExportMenuOpen] = useState(false);
+  const [isTitleMenuOpen, setIsTitleMenuOpen] = useState(false);
+  const [isRenamingTitle, setIsRenamingTitle] = useState(false);
+  const [renameDraft, setRenameDraft] = useState('');
+  const [isGroupMenuOpen, setIsGroupMenuOpen] = useState(false);
+  const [isBotMenuOpen, setIsBotMenuOpen] = useState(false);
+  const exportMenuRef = useRef<HTMLDivElement | null>(null);
+  const titleMenuRef = useRef<HTMLDivElement | null>(null);
+  const renameInputRef = useRef<HTMLInputElement | null>(null);
+  const groupMenuRef = useRef<HTMLDivElement | null>(null);
+  const botMenuRef = useRef<HTMLDivElement | null>(null);
+  const localIsStreaming = useStore(isStreamingStore);
+
+  const [rewindTarget, setRewindTarget] = useState<{
+    isOpen: boolean;
+    messageIndex: number | null;
+  }>({ isOpen: false, messageIndex: null });
   const [lightboxItem, setLightboxItem] = useState<MediaLightboxItem | null>(null);
-  const [openTabs, setOpenTabs] = useState<readonly ConversationTabItem[]>([]);
-  const sessionIsStreaming = useStore(isStreamingStore);
-  const gatewayIsStreaming = useStore(chatStreamingStore);
-  const showReasoning = useStore(reasoningDisplayStore);
+  const globalLightboxItem = useStore($lightboxRequest);
+  const activeLightboxItem = lightboxItem ?? globalLightboxItem;
+
+  // Unified Chat Hook (routes through gateway when live)
+  const unifiedChat = useUnifiedChat(targetSessionId);
+  const isStreaming = unifiedChat.isStreaming || localIsStreaming;
+
+  // Session Slice & Tokenomics
+  const sessionSlices = useStore($sessionSlices);
+  const currentSlice = targetSessionId ? sessionSlices[targetSessionId] : undefined;
+  const activeTelemetry = useStore($activeReasoningTelemetry);
+  const approvals = useStore(approvalsStore);
 
   const bots = useStore(botsStore);
-  const gatewayBots = useStore(gatewayBotsStore);
+  const botGroups = useStore(botGroupsStore);
   const gatewayGroups = useStore(gatewayGroupsStore);
-  const gatewaySessions = useStore(gatewaySessionsStore);
-  const activeGroupId = useStore(activeGroupIdStore);
-  const activeGroupMembers = useStore(activeGroupMembersStore);
-  const gatewayMessages = useStore(chatMessagesStore);
-  const selectedConversation = useStore(selectedConversationStore);
-  const histories = useStore(conversationHistoryStore);
-  const messagesContainerRef = useRef<HTMLDivElement>(null);
-  const prependScrollRef = useRef<{ key: string; scrollHeight: number } | null>(null);
+  const openRoomId = useStore(activeGroupIdStore);
+  const activeSession = allSessions.find((s) => s.id === targetSessionId);
 
-  const activeSession = allSessions.find((session) => session.id === targetSessionId);
-  const groupContextId =
-    activeGroupId && (!sessionId || sessionId === activeGroupId) ? activeGroupId : null;
-  const isGroupSession = groupContextId !== null;
-  const historyTarget = isGroupSession
-    ? selectedConversation?.kind === 'channel' ? selectedConversation : null
-    : targetSessionId ? conversationTargetForSession(targetSessionId) : null;
-  const currentHistoryKey = historyTarget ? conversationHistoryKey(historyTarget) : null;
-  const historyState = currentHistoryKey ? histories[currentHistoryKey] : undefined;
-  const activeGroup = useMemo(
-    () =>
-      groupContextId
-        ? gatewayGroups.find((group) => group.id === groupContextId) ?? null
-        : null,
-    [gatewayGroups, groupContextId],
+  // The room is a real gateway room: only the main pane renders its transcript
+  const openRoom = openRoomId
+    ? gatewayGroups.find((group) => group.id === openRoomId) ?? null
+    : null;
+  const isOpenRoom = Boolean(openRoomId) && !isSplitPane;
+
+  const isGroupSession = Boolean(
+    isOpenRoom ||
+    activeSession?.workspaceId === 'group' ||
+    (activeSession?.id && activeSession.id.startsWith('bot-group-')) ||
+    botGroups.some((g: BotGroupSummary) => g.sessionId === targetSessionId || g.id === targetSessionId)
   );
 
-  const resolveGroupBot = useMemo(() => {
-    return (sessionId: string): BotSummary | undefined => {
-      const session = gatewaySessions.find((candidate) => String(candidate.id) === sessionId);
-      const agentId = session?.agentId ? String(session.agentId) : undefined;
-      if (!agentId) return undefined;
-      return gatewayBots.find((bot) => bot.id === agentId);
-    };
-  }, [gatewayBots, gatewaySessions]);
+  const isLegacyGroup = isGroupSession && !openRoomId;
 
-  const groupMembers = useMemo<readonly ResolvedGroupMember[]>(() => {
-    const memberSessionIds = activeGroupMembers ?? activeGroup?.memberIds ?? [];
-    return memberSessionIds.map((memberSessionId) => {
-      const session = gatewaySessions.find((candidate) => String(candidate.id) === memberSessionId);
-      const agentId = session?.agentId ? String(session.agentId) : undefined;
-      const bot = resolveGroupBot(memberSessionId);
+  const activeGroup = useMemo(() => {
+    if (!isGroupSession) return null;
+    if (openRoomId) {
+      return (
+        botGroups.find((g: BotGroupSummary) => g.id === openRoomId) ??
+        gatewayGroups.find((g: BotGroupSummary) => g.id === openRoomId) ??
+        null
+      );
+    }
+    return (
+      botGroups.find(
+        (g: BotGroupSummary) =>
+          g.sessionId === targetSessionId ||
+          g.id === targetSessionId ||
+          g.id === activeSession?.id?.replace(/^bot-group-/, '')
+      ) ??
+      gatewayGroups.find((g: BotGroupSummary) => g.id === targetSessionId) ??
+      null
+    );
+  }, [isGroupSession, openRoomId, botGroups, gatewayGroups, targetSessionId, activeSession]);
+
+  const membersKnown = isOpenRoom ? Boolean(openRoom) : Boolean(activeGroup?.memberIds);
+  const roomPolicy = openRoom?.routing ?? (isLegacyGroup ? activeGroup?.routing : undefined);
+  const roomMembers = useRoomMembers(isOpenRoom ? openRoomId : null);
+
+  const groupMembers = useMemo(() => {
+    if (isOpenRoom) {
+      return roomMembers.members.map((member) => ({
+        id: member.sessionId,
+        name: member.displayName ?? t('room.member.unnamed'),
+      }));
+    }
+    const memberIds = activeGroup?.memberIds ?? [];
+    return memberIds.map((id) => {
+      const b = bots.find((bot: BotSummary) => bot.id === id);
       return {
-        sessionId: memberSessionId,
-        agentId,
-        bot,
-        name: bot?.name ?? t('common.unknown'),
-        shape: bot?.shape,
-        color: bot?.color,
+        id,
+        name: b?.name ?? id,
+        shape: b?.shape,
+        color: b?.color,
       };
     });
-  }, [activeGroup?.memberIds, activeGroupMembers, gatewaySessions, resolveGroupBot, t]);
-
-  const groupTitle = activeGroup?.title.trim() || t('common.unknown');
-  const groupMemberNames = groupMembers.length
-    ? groupMembers.map((member) => member.name).join(' · ')
-    : t('statusbar.state.unavailable');
-  const groupMetadataUnavailable =
-    !activeGroup ||
-    !activeGroup.title.trim() ||
-    groupMembers.some((member) => !member.bot);
+  }, [isOpenRoom, roomMembers.members, activeGroup, bots]);
 
   const activeBot = useMemo(() => {
     if (activeSession?.botId) {
-      return bots.find((bot: BotSummary) => bot.id === activeSession.botId);
+      return bots.find((b: BotSummary) => b.id === activeSession.botId);
     }
-    return bots.find((bot: BotSummary) => bot.id === targetSessionId || `bot-session-${bot.id}` === targetSessionId);
+    return bots.find((b: BotSummary) => b.id === targetSessionId || `bot-session-${b.id}` === targetSessionId);
   }, [bots, activeSession, targetSessionId]);
 
   const isBotSession = Boolean(activeBot || activeSession?.workspaceId === 'bots');
-  const messages = useMemo<readonly StreamMessage[]>(
-    () =>
-      isGroupSession
-        ? gatewayMessages.map(toStreamMessage)
-        : (activeSession?.messages && activeSession.messages.length > 0
-            ? activeSession.messages
-            : gatewayMessages.map(toStreamMessage)),
-    [activeSession?.messages, gatewayMessages, isGroupSession],
+
+  // Messages resolution: prioritize unified chat messages, fallback to local activeSession
+  const rawMessages = useMemo(() => {
+    if (unifiedChat.messages.length > 0) {
+      return unifiedChat.messages;
+    }
+    return activeSession?.messages ?? [];
+  }, [unifiedChat.messages, activeSession?.messages]);
+
+  // Windowing state: start with DEFAULT_WINDOW_SIZE (120)
+  const [visibleCount, setVisibleCount] = useState<number>(DEFAULT_WINDOW_SIZE);
+
+  // Reset window size on session change
+  useEffect(() => {
+    setVisibleCount(DEFAULT_WINDOW_SIZE);
+  }, [targetSessionId]);
+
+  const { visibleMessages, hiddenCount } = useMemo(
+    () => computeTranscriptWindow(rawMessages, visibleCount),
+    [rawMessages, visibleCount]
   );
-  const isStreaming = isGroupSession ? gatewayIsStreaming : sessionIsStreaming;
 
-  const gatewayApprovals = useStore(approvalsStore);
-  const [resolvedGatewayApprovals, setResolvedGatewayApprovals] = useState<
-    Readonly<Record<string, { readonly status: 'approved' | 'rejected'; readonly answers?: ApprovalRequest['answers'] }>>
-  >({});
+  const [activeTurnId, setActiveTurnId] = useState<string | null>(null);
 
-  const pendingGatewayApprovalRequests = useMemo<readonly ApprovalRequest[]>(() => {
-    const result: ApprovalRequest[] = [];
-    for (const raw of gatewayApprovals) {
-      const id = String(raw.id ?? raw.approvalId ?? '').trim();
-      if (!id) continue;
-      const itemSessionId = typeof raw.sessionId === 'string' ? raw.sessionId : undefined;
-      if (itemSessionId && targetSessionId && itemSessionId !== targetSessionId) continue;
-      const riskRaw = raw.riskLevel;
-      const riskLevel: ApprovalRequest['riskLevel'] =
-        riskRaw === 'low' || riskRaw === 'medium' || riskRaw === 'high' || riskRaw === 'critical'
-          ? riskRaw
-          : 'medium';
-      const localOverride = resolvedGatewayApprovals[id];
-      const status: ApprovalRequest['status'] =
-        localOverride?.status ??
-        (raw.status === 'approved' || raw.status === 'rejected' || raw.status === 'deferred'
-          ? raw.status
-          : 'pending');
-      const questions = Array.isArray(raw.questions)
-        ? (raw.questions as readonly DecisionCardQuestion[])
-        : undefined;
-      result.push({
-        id,
-        toolName: typeof raw.toolName === 'string' ? raw.toolName : '',
-        title: String(raw.title ?? raw.action ?? ''),
-        ...(typeof raw.description === 'string' && raw.description.trim()
-          ? { description: raw.description.trim() }
-          : {}),
-        commandOrDetails: typeof raw.commandOrDetails === 'string' ? raw.commandOrDetails : '',
-        ...(typeof raw.diff === 'string' ? { diff: raw.diff } : {}),
-        riskLevel,
-        blastRadius: typeof raw.blastRadius === 'string' ? raw.blastRadius : '',
-        status,
-        ...(questions && questions.length > 0 ? { questions } : {}),
-        ...(localOverride?.answers ? { answers: localOverride.answers } : {}),
-      });
-    }
-    return result;
-  }, [gatewayApprovals, resolvedGatewayApprovals, targetSessionId]);
-
-  const handleGatewayApprove = (approvalId: string): void => {
-    setResolvedGatewayApprovals((prev) => ({ ...prev, [approvalId]: { status: 'approved' } }));
-    void resolveGatewayApproval(approvalId, 'approve', targetSessionId ?? undefined).catch((err) => {
-      console.error('[ChatStreamView] Failed to approve gateway request:', err);
-    });
-  };
-
-  const handleGatewayReject = (approvalId: string): void => {
-    setResolvedGatewayApprovals((prev) => ({ ...prev, [approvalId]: { status: 'rejected' } }));
-    void resolveGatewayApproval(approvalId, 'reject', targetSessionId ?? undefined).catch((err) => {
-      console.error('[ChatStreamView] Failed to reject gateway request:', err);
-    });
-  };
-
-  const handleGatewayAnswer = (
-    approvalId: string,
-    answers: readonly { readonly questionId: string; readonly selectedOptionIds: readonly string[]; readonly writeInText?: string }[],
-  ): void => {
-    setResolvedGatewayApprovals((prev) => ({
-      ...prev,
-      [approvalId]: { status: 'approved', answers },
-    }));
-    const client = getRendererGatewayClient();
-    if (client?.answerDecision) {
-      void client
-        .answerDecision({ decisionId: approvalId, revision: 1, answers, deny: false })
-        .catch(() => resolveGatewayApproval(approvalId, 'approve', targetSessionId ?? undefined))
-        .catch((err) => {
-          console.error('[ChatStreamView] Failed to submit decision answer:', err);
+  const userTurns: readonly TurnNavigatorItem[] = useMemo(() => {
+    const items: TurnNavigatorItem[] = [];
+    for (const msg of visibleMessages) {
+      if (msg.role === 'user') {
+        const trimmed = msg.content.trim().replace(/\s+/g, ' ');
+        items.push({
+          id: msg.id,
+          index: items.length,
+          preview: trimmed.slice(0, 64) || `Turn #${items.length + 1}`,
         });
+      }
     }
-  };
+    return items;
+  }, [visibleMessages]);
 
-  useLayoutEffect(() => {
-    const pending = prependScrollRef.current;
-    const container = messagesContainerRef.current;
-    if (!pending || !container || pending.key !== currentHistoryKey || historyState?.loading) return;
-    container.scrollTop += container.scrollHeight - pending.scrollHeight;
-    prependScrollRef.current = null;
-  }, [currentHistoryKey, historyState?.loading, messages.length]);
+  const handleOpenInFiles = useCallback(
+    (filePath: string) => {
+      if (filePath) {
+        openFileInSidePanel(filePath);
+        return;
+      }
+      onOpenFiles?.();
+    },
+    [onOpenFiles],
+  );
 
-  const handleLoadOlder = async (): Promise<void> => {
-    if (!historyTarget || !currentHistoryKey) return;
-    const container = messagesContainerRef.current;
-    if (container) {
-      prependScrollRef.current = { key: currentHistoryKey, scrollHeight: container.scrollHeight };
+  const handleOpenUrlInApp = useCallback((url: string) => {
+    openUrlInEmbeddedBrowser(url);
+  }, []);
+
+  const handleOpenUrlExternal = useCallback((url: string) => {
+    void openUrlExternally(url);
+  }, []);
+
+  const handleOpenFileExternal = useCallback((filePath: string) => {
+    void openFileExternally(filePath);
+  }, []);
+
+  const handleRetryTurn = useCallback(
+    (failedMessageId: string) => {
+      if (!targetSessionId || !failedMessageId) return;
+      void retryFailedTurn(targetSessionId, failedMessageId);
+    },
+    [targetSessionId],
+  );
+
+  // Scroll management: auto-stick to bottom and smooth scrollTop preservation
+  const containerRef = useRef<HTMLDivElement>(null);
+  const isNearBottomRef = useRef(true);
+  const [showJumpToBottom, setShowJumpToBottom] = useState(false);
+
+  const handleJumpToTurn = useCallback((turnId: string) => {
+    setActiveTurnId(turnId);
+    const container = containerRef.current;
+    if (!container) return;
+    const escapedId = typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(turnId) : turnId;
+    const targetEl = container.querySelector(`[data-turn-id="${escapedId}"]`);
+    if (targetEl && typeof targetEl.scrollIntoView === 'function') {
+      targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
-    if (isGroupSession && selectedConversation?.kind === 'channel') {
-      await loadOlderGatewayMessages(selectedConversation);
+  }, []);
+
+  const handleScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
+    const el = e.currentTarget;
+    const distanceToBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+    const nearBottom = distanceToBottom < 80;
+    isNearBottomRef.current = nearBottom;
+    setShowJumpToBottom(!nearBottom && rawMessages.length > 0);
+  }, [rawMessages.length]);
+
+  const scrollToBottom = useCallback(() => {
+    if (containerRef.current) {
+      containerRef.current.scrollTop = containerRef.current.scrollHeight;
+      isNearBottomRef.current = true;
+      setShowJumpToBottom(false);
+    }
+  }, []);
+
+  // Stick to bottom on new messages if already near bottom
+  useEffect(() => {
+    if (isNearBottomRef.current && containerRef.current) {
+      containerRef.current.scrollTop = containerRef.current.scrollHeight;
+    }
+  }, [rawMessages.length, rawMessages[rawMessages.length - 1]?.content]);
+
+  // Backward loading handler preserving scrollTop position
+  const handleLoadOlder = useCallback(() => {
+    const container = containerRef.current;
+    if (!container) {
+      setVisibleCount((prev) => prev + WINDOW_INCREMENT_PAGE);
       return;
     }
-    await loadOlderSessionMessages(historyTarget.id);
-  };
 
-  const resolveGroupAuthor = (author?: string): { readonly name: string; readonly bot?: BotSummary } => {
-    if (!author) return { name: t('common.unknown') };
-    const bot = resolveGroupBot(author) ?? gatewayBots.find((candidate) => candidate.id === author);
-    return { name: bot?.name ?? t('common.unknown'), bot };
-  };
+    const previousScrollHeight = container.scrollHeight;
+    const previousScrollTop = container.scrollTop;
+
+    setVisibleCount((prev) => prev + WINDOW_INCREMENT_PAGE);
+
+    requestAnimationFrame(() => {
+      if (containerRef.current) {
+        const heightDelta = containerRef.current.scrollHeight - previousScrollHeight;
+        containerRef.current.scrollTop = previousScrollTop + heightDelta;
+      }
+    });
+  }, []);
 
   const handleCopy = (id: string, text: string) => {
     void navigator.clipboard.writeText(text);
@@ -400,94 +605,234 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
     setTimeout(() => setCopiedId(null), 1500);
   };
 
-  const formatTime = (timestamp: number): string => {
-    return new Date(timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const formatTime = (ts: number): string => {
+    return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   };
 
-  const handleApprovalFeedback = (approvalId: string, feedback: string) => {
-    if (!targetSessionId) return;
-    rejectPendingRequest(targetSessionId, approvalId, feedback);
-    void sendConversationMessage({
-      message: feedback,
-      target: createDirectConversationTarget({ id: targetSessionId, backend: 'local' }),
-    })
-      .then(assertConversationAccepted)
-      .catch((error: unknown) => {
-        console.error('[ChatStreamView] Failed to send approval feedback:', error);
-      });
-  };
+  const handleForkSession = useCallback(
+    async (messageIndex: number) => {
+      try {
+        const sessionTitle = activeSession?.title ?? t('chat.thread.fallbackTitle');
+        const messagesToFork = rawMessages.slice(0, messageIndex + 1);
+        const newTitle = `${sessionTitle} (Fork)`;
+        const newSessionId = await createNewSession(newTitle);
 
-  const handleSelectionInstruction = (submission: SelectionActionSubmission) => {
-    if (!targetSessionId) return;
-    const composed = `${submission.instruction}\n\n> ${submission.selectedText.replaceAll('\n', '\n> ')}`;
-    void sendConversationMessage({
-      message: composed,
-      target: createDirectConversationTarget({ id: targetSessionId, backend: 'local' }),
-    })
-      .then(assertConversationAccepted)
-      .catch((error: unknown) => {
-        console.error('[ChatStreamView] Failed to send selection instruction:', error);
-      });
-  };
+        const clonedMessages: WorkspaceMessage[] = messagesToFork.map((msg, i) => {
+          const wm = msg as WorkspaceMessage;
+          return {
+            id: `fork-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 7)}`,
+            role: msg.role as 'user' | 'assistant' | 'system',
+            content: msg.content,
+            timestamp: msg.timestamp,
+            thoughts: wm.thoughts,
+            thinkingDurationMs: wm.thinkingDurationMs,
+            tokenomics: wm.tokenomics,
+            toolCalls: wm.toolCalls ? [...wm.toolCalls] : undefined,
+            attachments: wm.attachments ? [...wm.attachments] : undefined,
+            widgetIds: wm.widgetIds ? [...wm.widgetIds] : undefined,
+            codeCitations: wm.codeCitations ? [...wm.codeCitations] : undefined,
+          };
+        });
+
+        sessionsStore.set(
+          sessionsStore.get().map((s) =>
+            s.id === newSessionId
+              ? {
+                  ...s,
+                  messages: clonedMessages,
+                  parentSessionId: targetSessionId,
+                  branchKind: 'fork' as const,
+                  updatedAt: Date.now(),
+                }
+              : s
+          )
+        );
+        patchSessionSlice(newSessionId, { messages: clonedMessages });
+        toast.success(t('toast.success.sessionDuplicated'));
+      } catch (error) {
+        const errorMsg = error instanceof Error ? error.message : 'Failed to fork session';
+        console.error('[ChatStreamView] Failed to fork session:', error);
+        toast.error(errorMsg);
+      }
+    },
+    [activeSession?.title, rawMessages, t, toast]
+  );
+
+  const handleApproval = useCallback(
+    async (approvalId: string, decision: 'approve' | 'reject', reason?: string) => {
+      if (!targetSessionId) return;
+      try {
+        await resolveGatewayApproval(approvalId, decision, targetSessionId);
+      } catch {
+        // Fallback to local session bus
+      }
+      if (decision === 'approve') {
+        approvePendingRequest(targetSessionId, approvalId);
+      } else {
+        rejectPendingRequest(targetSessionId, approvalId, reason);
+      }
+    },
+    [targetSessionId]
+  );
 
   useEffect(() => {
-    if (isSplitPane || !activeSession) return;
-    setOpenTabs((prev) =>
-      ensureTabOpen(prev, {
-        id: activeSession.id,
-        title: activeSession.title || t('sidebar.newChat'),
-        isStreaming: Boolean(isStreaming),
-      }),
-    );
-  }, [isSplitPane, activeSession, isStreaming, t]);
+    setIsTitleMenuOpen(false);
+    setIsRenamingTitle(false);
+    setIsGroupMenuOpen(false);
+    setIsBotMenuOpen(false);
+  }, [targetSessionId]);
 
-  const handleCloseTab = (tabId: string) => {
-    const result = closeConversationTab(openTabs, targetSessionId ?? null, tabId);
-    setOpenTabs(result.tabs);
-    if (result.nextActiveId && result.nextActiveId !== targetSessionId) {
-      setActiveSession(result.nextActiveId);
+  useEffect(() => {
+    if (isRenamingTitle) {
+      requestAnimationFrame(() => {
+        renameInputRef.current?.focus();
+        renameInputRef.current?.select();
+      });
     }
-  };
+  }, [isRenamingTitle]);
+
+  useEffect(() => {
+    const anyMenuOpen = isExportMenuOpen || isTitleMenuOpen || isGroupMenuOpen || isBotMenuOpen;
+    if (!anyMenuOpen) return;
+
+    const handleClickOutside = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (exportMenuRef.current && !exportMenuRef.current.contains(target)) {
+        setIsExportMenuOpen(false);
+      }
+      if (titleMenuRef.current && !titleMenuRef.current.contains(target)) {
+        setIsTitleMenuOpen(false);
+        setIsRenamingTitle(false);
+      }
+      if (groupMenuRef.current && !groupMenuRef.current.contains(target)) {
+        setIsGroupMenuOpen(false);
+      }
+      if (botMenuRef.current && !botMenuRef.current.contains(target)) {
+        setIsBotMenuOpen(false);
+      }
+    };
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsExportMenuOpen(false);
+        setIsTitleMenuOpen(false);
+        setIsRenamingTitle(false);
+        setIsGroupMenuOpen(false);
+        setIsBotMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
+  }, [isExportMenuOpen, isTitleMenuOpen, isGroupMenuOpen, isBotMenuOpen]);
+
+  const handleCommitRename = useCallback(() => {
+    const trimmed = renameDraft.trim();
+    if (!trimmed || !targetSessionId) {
+      setIsRenamingTitle(false);
+      return;
+    }
+    renameSession(targetSessionId, trimmed);
+    toast.success(t('toast.success.sessionRenamed'));
+    setIsRenamingTitle(false);
+    setIsTitleMenuOpen(false);
+  }, [renameDraft, targetSessionId, t, toast]);
+
+  const buildExportMessages = useCallback((): readonly ExportableMessage[] => {
+    return rawMessages.map((m) => {
+      const wm = m as WorkspaceMessage;
+      return {
+        id: m.id,
+        role: m.role,
+        content: m.content,
+        timestamp: m.timestamp,
+        model: wm.tokenomics?.modelName,
+        thinkingText: wm.thoughts,
+      };
+    });
+  }, [rawMessages]);
+
+  const handleExportMarkdown = useCallback(() => {
+    const title = activeSession?.title ?? t('chat.thread.fallbackTitle');
+    const md = formatSessionAsMarkdown(title, buildExportMessages());
+    triggerFileDownload(`${slugifyFilename(title)}.md`, md, 'text/markdown;charset=utf-8');
+    toast.success(t('toast.success.sessionExported'));
+    setIsExportMenuOpen(false);
+  }, [activeSession?.title, buildExportMessages, t, toast]);
+
+  const handleExportJson = useCallback(() => {
+    const title = activeSession?.title ?? t('chat.thread.fallbackTitle');
+    const json = formatSessionAsJson(title, targetSessionId || 'session', buildExportMessages());
+    triggerFileDownload(`${slugifyFilename(title)}.json`, json, 'application/json;charset=utf-8');
+    toast.success(t('toast.success.sessionExported'));
+    setIsExportMenuOpen(false);
+  }, [activeSession?.title, buildExportMessages, targetSessionId, t, toast]);
+
+  const handleCopyMarkdown = useCallback(() => {
+    const title = activeSession?.title ?? t('chat.thread.fallbackTitle');
+    const md = formatSessionAsMarkdown(title, buildExportMessages());
+    void navigator.clipboard.writeText(md);
+    toast.success(t('chat.export.copiedSuccess'));
+    setIsExportMenuOpen(false);
+  }, [activeSession?.title, buildExportMessages, t, toast]);
 
   return (
     <div className="flex-1 h-full flex flex-col bg-zv-canvas overflow-hidden select-none">
-      {!isSplitPane && openTabs.length > 0 && (
-        <ConversationTabStrip
-          tabs={openTabs}
-          activeTabId={targetSessionId ?? null}
-          onSelectTab={setActiveSession}
-          onCloseTab={handleCloseTab}
-          onNewTab={() => createNewSession()}
-        />
-      )}
+      {/* Window header */}
       <header className="h-11 px-4 border-b border-zv-line flex items-center justify-between shrink-0 bg-zv-canvas">
+        {/* Title / Tabs Group */}
         {isGroupSession ? (
           <div className="flex items-center gap-3 min-w-0" data-testid="group-chat-header">
-            <ChannelClusterAvatar
-              members={groupMembers.map((member) => ({
-                id: member.sessionId,
-                name: member.name,
-                shape: member.shape,
-                color: member.color,
-              }))}
-              size={28}
-            />
+            <ChannelClusterAvatar members={groupMembers} size={28} />
             <div className="flex items-center gap-2 min-w-0">
-              <h2
-                className="text-[13.5px] font-semibold text-zv-primary tracking-tight truncate"
-                data-testid="group-chat-title"
-              >
-                {groupTitle}
+              <h2 className="text-[13.5px] font-semibold text-zv-primary tracking-tight truncate">
+                {activeGroup?.title ?? activeSession?.title ?? t('room.header.fallbackTitle')}
               </h2>
-              <span
-                className="text-[10.5px] text-zv-muted truncate max-w-[300px]"
-                data-testid="group-chat-members"
-              >
-                {groupMemberNames}
-              </span>
-              {groupMetadataUnavailable && (
-                <span className="text-[10.5px] text-zv-warning" data-testid="group-chat-unavailable">
-                  {t('statusbar.state.unavailable')}
+              {membersKnown && (
+                <span
+                  className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-zv-raised border border-zv-line text-zv-muted shrink-0"
+                  data-testid="room-member-count"
+                >
+                  {t(
+                    groupMembers.length === 1
+                      ? 'room.header.memberCount.one'
+                      : 'room.header.memberCount.many',
+                    { count: groupMembers.length }
+                  )}
+                </span>
+              )}
+              {isOpenRoom && openRoom ? (
+                <RoomRuleControls
+                  roomId={openRoom.id}
+                  routing={openRoom.routing ?? 'everyone'}
+                  leaderSessionId={openRoom.leaderId ?? null}
+                />
+              ) : roomPolicy && !isLegacyGroup ? (
+                <span
+                  className="text-[10px] px-2 py-0.5 rounded-full bg-zv-raised border border-zv-line text-zv-secondary shrink-0"
+                  data-testid="room-routing-policy"
+                  role="note"
+                  title={roomPolicy === 'auto' ? t('room.policy.auto.hint') : undefined}
+                  aria-label={
+                    roomPolicy === 'auto'
+                      ? `${t(roomPolicyLabel(roomPolicy))}: ${t('room.policy.auto.hint')}`
+                      : t(roomPolicyLabel(roomPolicy))
+                  }
+                >
+                  {t(roomPolicyLabel(roomPolicy))}
+                </span>
+              ) : null}
+              {isLegacyGroup && (
+                <span
+                  className="text-[10px] px-2 py-0.5 rounded-full bg-zv-raised border border-zv-line text-zv-warning shrink-0"
+                  data-testid="room-preview-badge"
+                  role="note"
+                  title={t('room.header.previewHint')}
+                  aria-label={`${t('room.header.preview')}: ${t('room.header.previewHint')}`}
+                >
+                  {t('room.header.preview')}
                 </span>
               )}
             </div>
@@ -512,19 +857,153 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                 @{activeBot.id}
               </span>
               <span className="text-[11px] text-zv-muted truncate hidden sm:inline-block max-w-[280px]">
-                · {activeBot.role || t('common.unknown')}
+                · {activeBot.role ?? t('bots.chat.defaultRole')}
               </span>
             </div>
           </div>
         ) : (
-          <div className="flex items-center gap-1.5">
-            <h2 className="text-[12.5px] font-medium text-zv-primary truncate max-w-[380px]">
-              {activeSession?.title ?? t('chat.thread.fallbackTitle')}
-            </h2>
-            <IconChevronDown size={12} className="text-zv-muted" />
+          <div className="relative min-w-0 flex-1 pr-2" ref={titleMenuRef}>
+            <button
+              type="button"
+              data-testid="session-title-menu-btn"
+              onClick={() => {
+                setIsTitleMenuOpen((prev) => {
+                  const next = !prev;
+                  if (!next) setIsRenamingTitle(false);
+                  return next;
+                });
+              }}
+              aria-expanded={isTitleMenuOpen}
+              aria-haspopup="menu"
+              className="flex items-center gap-1.5 min-w-0 max-w-full px-1.5 py-1 -ml-1.5 rounded-md hover:bg-zv-hover transition-colors cursor-pointer text-left"
+            >
+              <h2 className="text-[12.5px] font-medium text-zv-primary truncate">
+                {activeSession?.title ?? t('chat.thread.fallbackTitle')}
+              </h2>
+              <IconChevronDown
+                size={12}
+                className={`text-zv-muted shrink-0 transition-transform duration-150 ${
+                  isTitleMenuOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+
+            {isTitleMenuOpen && (
+              <div
+                role="menu"
+                data-testid="session-title-menu"
+                className="absolute left-0 top-9 z-50 w-64 rounded-xl border border-zv-line bg-zv-overlay/95 backdrop-blur-md p-1.5 shadow-xl text-[12px] flex flex-col gap-0.5 animate-in fade-in zoom-in-95 duration-100"
+              >
+                {isRenamingTitle ? (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      handleCommitRename();
+                    }}
+                    className="flex items-center gap-1 p-1"
+                    data-testid="session-rename-form"
+                  >
+                    <input
+                      ref={renameInputRef}
+                      type="text"
+                      value={renameDraft}
+                      onChange={(e) => setRenameDraft(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Escape') {
+                          e.stopPropagation();
+                          setIsRenamingTitle(false);
+                        }
+                      }}
+                      placeholder={t('chat.header.renamePlaceholder')}
+                      data-testid="session-rename-input"
+                      className="flex-1 min-w-0 bg-zv-canvas border border-zv-line focus:border-zv-line-strong rounded-md px-2 py-1 text-[12px] text-zv-primary placeholder-zv-muted outline-none"
+                    />
+                    <button
+                      type="submit"
+                      data-testid="session-rename-save"
+                      className="p-1.5 rounded-md bg-zv-raised hover:bg-zv-hover border border-zv-line text-zv-primary cursor-pointer transition-colors"
+                      title={t('action.save')}
+                      aria-label={t('action.save')}
+                    >
+                      <IconCheck size={12} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsRenamingTitle(false)}
+                      className="p-1.5 rounded-md hover:bg-zv-hover text-zv-muted hover:text-zv-primary cursor-pointer transition-colors"
+                      title={t('action.cancel')}
+                      aria-label={t('action.cancel')}
+                    >
+                      <IconX size={12} />
+                    </button>
+                  </form>
+                ) : (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    data-testid="session-title-rename"
+                    onClick={() => {
+                      setRenameDraft(activeSession?.title ?? t('chat.thread.fallbackTitle'));
+                      setIsRenamingTitle(true);
+                    }}
+                    className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                  >
+                    <IconPencil size={13} stroke={1.4} className="text-zv-muted shrink-0" />
+                    <span>{t('chat.header.rename')}</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  data-testid="session-title-fork"
+                  onClick={() => {
+                    setIsTitleMenuOpen(false);
+                    void handleForkSession(rawMessages.length - 1);
+                  }}
+                  className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                >
+                  <IconGitBranch size={13} stroke={1.4} className="text-zv-muted shrink-0" />
+                  <span>{t('chat.action.branchTitle')}</span>
+                </button>
+
+                <div className="border-t border-zv-line my-0.5" />
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  data-testid="session-title-export-md"
+                  onClick={() => {
+                    setIsTitleMenuOpen(false);
+                    handleExportMarkdown();
+                  }}
+                  className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                >
+                  <IconFileText size={13} stroke={1.4} className="text-zv-muted shrink-0" />
+                  <span>{t('chat.export.markdown')}</span>
+                  <span className="ml-auto text-[10px] font-mono text-zv-muted/70">.md</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  data-testid="session-title-export-json"
+                  onClick={() => {
+                    setIsTitleMenuOpen(false);
+                    handleExportJson();
+                  }}
+                  className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                >
+                  <IconCode size={13} stroke={1.4} className="text-zv-muted shrink-0" />
+                  <span>{t('chat.export.json')}</span>
+                  <span className="ml-auto text-[10px] font-mono text-zv-muted/70">.json</span>
+                </button>
+              </div>
+            )}
           </div>
         )}
 
+        {/* Action icons group */}
         {isGroupSession ? (
           <div className="flex items-center gap-1.5 text-zv-muted">
             {onToggleSession && (
@@ -533,25 +1012,119 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                 onClick={onToggleSession}
                 className={`p-1.5 rounded transition-colors cursor-pointer ${
                   isSessionOpen
-                    ? 'text-zv-accent bg-zv-overlay border border-zv-line'
+                    ? 'text-zv-primary bg-zv-overlay border border-zv-line'
                     : 'hover:text-zv-primary hover:bg-zv-hover'
                 }`}
                 title={t('workspace.sessionDetails')}
+                aria-label={t('workspace.sessionDetails')}
                 data-testid="group-header-overview"
               >
                 <IconLayoutSidebar size={13} />
               </button>
             )}
-            {onToggleSplit && (
+            <button
+              type="button"
+              onClick={onToggleSplit}
+              className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+              title={t('workspace.splitEditorHint')}
+              aria-label={t('workspace.splitEditorHint')}
+            >
+              <IconLayoutColumns size={13} />
+            </button>
+            <div className="relative" ref={groupMenuRef}>
               <button
                 type="button"
-                onClick={onToggleSplit}
-                className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
-                title={t('workspace.splitEditorHint')}
+                data-testid="group-more-menu-btn"
+                onClick={() => setIsGroupMenuOpen((prev) => !prev)}
+                aria-expanded={isGroupMenuOpen}
+                aria-haspopup="menu"
+                className={`p-1.5 rounded transition-colors cursor-pointer ${
+                  isGroupMenuOpen
+                    ? 'bg-zv-raised text-zv-primary'
+                    : 'hover:text-zv-primary hover:bg-zv-hover'
+                }`}
+                title={t('workspace.selection.more')}
+                aria-label={t('workspace.selection.more')}
               >
-                <IconLayoutColumns size={13} />
+                <IconDots size={13} />
               </button>
-            )}
+
+              {isGroupMenuOpen && (
+                <div
+                  role="menu"
+                  data-testid="group-more-menu"
+                  className="absolute right-0 top-8 z-50 w-56 rounded-xl border border-zv-line bg-zv-overlay/95 backdrop-blur-md p-1.5 shadow-xl text-[12px] flex flex-col gap-0.5 animate-in fade-in zoom-in-95 duration-100"
+                >
+                  {onToggleSession && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setIsGroupMenuOpen(false);
+                        onToggleSession();
+                      }}
+                      className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                    >
+                      <IconLayoutSidebar size={13} stroke={1.4} className="text-zv-muted shrink-0" />
+                      <span>{t('workspace.sessionDetails')}</span>
+                    </button>
+                  )}
+                  {onToggleSplit && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setIsGroupMenuOpen(false);
+                        onToggleSplit();
+                      }}
+                      className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                    >
+                      <IconLayoutColumns size={13} stroke={1.4} className="text-zv-muted shrink-0" />
+                      <span>{t('workspace.splitPane')}</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      const groupTitle = activeGroup?.title ?? activeSession?.title ?? t('room.header.fallbackTitle');
+                      void navigator.clipboard.writeText(groupTitle);
+                      toast.success(t('action.copied'));
+                      setIsGroupMenuOpen(false);
+                    }}
+                    className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                  >
+                    <IconCopy size={13} stroke={1.4} className="text-zv-muted shrink-0" />
+                    <span>{t('chat.header.copyTitle')}</span>
+                  </button>
+                  <div className="border-t border-zv-line my-0.5" />
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setIsGroupMenuOpen(false);
+                      handleExportMarkdown();
+                    }}
+                    className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                  >
+                    <IconFileText size={13} stroke={1.4} className="text-zv-muted shrink-0" />
+                    <span>{t('chat.export.markdown')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setIsGroupMenuOpen(false);
+                      handleExportJson();
+                    }}
+                    className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                  >
+                    <IconCode size={13} stroke={1.4} className="text-zv-muted shrink-0" />
+                    <span>{t('chat.export.json')}</span>
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         ) : isBotSession ? (
           <div className="flex items-center gap-1 text-zv-muted">
@@ -570,8 +1143,9 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
             <button
               type="button"
               onClick={() => {
-                const text = activeBot ? `Agent: ${activeBot.name}` : '';
-                if (text) void navigator.clipboard.writeText(text);
+                const text = activeBot ? `Agent: ${activeBot.name}` : `Group: ${activeGroup?.title}`;
+                void navigator.clipboard.writeText(text);
+                toast.success(t('bots.chat.shared'));
               }}
               className="h-6 px-2 rounded-md text-[11.5px] font-medium text-zv-secondary hover:text-zv-primary hover:bg-zv-hover border border-zv-line transition-colors flex items-center gap-1 cursor-pointer"
               title={t('bots.chat.share')}
@@ -579,243 +1153,360 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
               <IconShare size={11} />
               <span>{t('bots.chat.share')}</span>
             </button>
-            {onToggleSplit && (
+            <button
+              type="button"
+              onClick={onToggleSplit}
+              className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+              title={t('workspace.splitEditorHint')}
+            >
+              <IconLayoutColumns size={13} />
+            </button>
+            <div className="relative" ref={botMenuRef}>
+              <button
+                type="button"
+                data-testid="bot-more-menu-btn"
+                onClick={() => setIsBotMenuOpen((prev) => !prev)}
+                aria-expanded={isBotMenuOpen}
+                aria-haspopup="menu"
+                className={`p-1.5 rounded transition-colors cursor-pointer ${
+                  isBotMenuOpen
+                    ? 'bg-zv-raised text-zv-primary'
+                    : 'hover:text-zv-primary hover:bg-zv-hover'
+                }`}
+                title={t('workspace.selection.more')}
+                aria-label={t('workspace.selection.more')}
+              >
+                <IconDots size={13} />
+              </button>
+
+              {isBotMenuOpen && (
+                <div
+                  role="menu"
+                  data-testid="bot-more-menu"
+                  className="absolute right-0 top-8 z-50 w-56 rounded-xl border border-zv-line bg-zv-overlay/95 backdrop-blur-md p-1.5 shadow-xl text-[12px] flex flex-col gap-0.5 animate-in fade-in zoom-in-95 duration-100"
+                >
+                  {activeBot && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setIsBotMenuOpen(false);
+                        openBotEditor(activeBot);
+                      }}
+                      className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                    >
+                      <IconPencil size={13} stroke={1.4} className="text-zv-muted shrink-0" />
+                      <span>{t('bots.sidebar.edit')}</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      const text = activeBot ? `Agent: ${activeBot.name}` : `Group: ${activeGroup?.title}`;
+                      void navigator.clipboard.writeText(text);
+                      toast.success(t('bots.chat.shared'));
+                      setIsBotMenuOpen(false);
+                    }}
+                    className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                  >
+                    <IconShare size={13} stroke={1.4} className="text-zv-muted shrink-0" />
+                    <span>{t('bots.chat.share')}</span>
+                  </button>
+                  {onToggleSplit && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setIsBotMenuOpen(false);
+                        onToggleSplit();
+                      }}
+                      className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                    >
+                      <IconLayoutColumns size={13} stroke={1.4} className="text-zv-muted shrink-0" />
+                      <span>{t('workspace.splitPane')}</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setIsBotMenuOpen(false);
+                      void handleForkSession(rawMessages.length - 1);
+                    }}
+                    className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                  >
+                    <IconGitBranch size={13} stroke={1.4} className="text-zv-muted shrink-0" />
+                    <span>{t('chat.action.branchTitle')}</span>
+                  </button>
+                  <div className="border-t border-zv-line my-0.5" />
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setIsBotMenuOpen(false);
+                      handleExportMarkdown();
+                    }}
+                    className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                  >
+                    <IconFileText size={13} stroke={1.4} className="text-zv-muted shrink-0" />
+                    <span>{t('chat.export.markdown')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setIsBotMenuOpen(false);
+                      handleExportJson();
+                    }}
+                    className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                  >
+                    <IconCode size={13} stroke={1.4} className="text-zv-muted shrink-0" />
+                    <span>{t('chat.export.json')}</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="flex items-center gap-1 text-zv-muted shrink-0">
+            {onToggleRightTab && (
+              <>
+                {(
+                  [
+                    {
+                      id: 'session' as RightRailTab,
+                      testId: 'rail-btn-session',
+                      label: t('workspace.sessionDetails'),
+                      Icon: IconLayoutSidebar,
+                    },
+                    {
+                      id: 'terminal' as RightRailTab,
+                      testId: 'rail-btn-terminal',
+                      label: `${t('common.terminal')} (Ctrl+Shift+B)`,
+                      Icon: IconTerminal,
+                    },
+                    {
+                      id: 'changes' as RightRailTab,
+                      testId: 'rail-btn-changes',
+                      label: t('commandPalette.action.openChanges'),
+                      Icon: IconGitBranch,
+                    },
+                    {
+                      id: 'browser' as RightRailTab,
+                      testId: 'rail-btn-browser',
+                      label: t('commandPalette.action.openBrowser'),
+                      Icon: IconWorld,
+                    },
+                    {
+                      id: 'files' as RightRailTab,
+                      testId: 'rail-btn-files',
+                      label: t('common.files'),
+                      Icon: IconFolder,
+                    },
+                  ] as const
+                ).map(({ id, testId, label, Icon }) => {
+                  const isActive = isRightPaneOpen && activeRightTab === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      data-testid={testId}
+                      onClick={() => onToggleRightTab(id)}
+                      className={`w-6 h-6 rounded-md flex items-center justify-center transition-colors cursor-pointer ${
+                        isActive
+                          ? 'bg-zv-raised text-zv-primary'
+                          : 'text-zv-muted hover:text-zv-primary hover:bg-zv-hover'
+                      }`}
+                      title={label}
+                      aria-label={label}
+                    >
+                      <Icon size={14} stroke={1.4} />
+                    </button>
+                  );
+                })}
+                <span className="w-px h-3.5 bg-zv-line mx-1" aria-hidden="true" />
+              </>
+            )}
+
+            <div className="relative" ref={exportMenuRef}>
+              <button
+                type="button"
+                data-testid="chat-export-btn"
+                onClick={() => setIsExportMenuOpen((prev) => !prev)}
+                className="flex items-center gap-1.5 px-1.5 py-1 rounded-md text-[11px] font-medium text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer whitespace-nowrap"
+                title={t('chat.export.button')}
+                aria-label={t('chat.export.button')}
+              >
+                <IconUpload size={13} stroke={1.4} className="shrink-0" />
+                {!isRightPaneOpen && (
+                  <span className="hidden lg:inline">{t('chat.export.button')}</span>
+                )}
+              </button>
+
+              {isExportMenuOpen && (
+                <div
+                  data-testid="chat-export-menu"
+                  className="absolute right-0 top-8 z-50 w-max min-w-[240px] whitespace-nowrap rounded-xl border border-zv-line bg-zv-overlay/95 backdrop-blur-md p-1.5 shadow-xl text-[12px] flex flex-col gap-0.5 animate-in fade-in zoom-in-95 duration-100"
+                >
+                  <div className="px-2.5 py-1 text-[10.5px] font-medium text-zv-muted border-b border-zv-line/80 mb-0.5">
+                    {t('chat.export.button')}
+                  </div>
+                  <button
+                    type="button"
+                    data-testid="chat-export-md"
+                    onClick={handleExportMarkdown}
+                    className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                  >
+                    <IconFileText size={14} stroke={1.4} className="text-zv-secondary shrink-0" />
+                    <span>{t('chat.export.markdown')}</span>
+                    <span className="ml-auto pl-3 text-[10px] font-mono text-zv-muted/70">.md</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="chat-export-json"
+                    onClick={handleExportJson}
+                    className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                  >
+                    <IconCode size={14} stroke={1.4} className="text-zv-secondary shrink-0" />
+                    <span>{t('chat.export.json')}</span>
+                    <span className="ml-auto pl-3 text-[10px] font-mono text-zv-muted/70">.json</span>
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="chat-export-copy"
+                    onClick={handleCopyMarkdown}
+                    className="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-left text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                  >
+                    <IconCopy size={14} stroke={1.4} className="text-zv-secondary shrink-0" />
+                    <span>{t('chat.export.copyMarkdown')}</span>
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {isSplitPane ? (
+              <button
+                type="button"
+                onClick={onCloseSplit}
+                className="p-1.5 rounded-md text-zv-danger hover:bg-zv-danger-solid/15 transition-colors cursor-pointer"
+                title={t('workspace.closeSplitPane')}
+                aria-label={t('workspace.closeSplitPane')}
+              >
+                <IconX size={15} stroke={1.5} />
+              </button>
+            ) : (
               <button
                 type="button"
                 onClick={onToggleSplit}
-                className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                className="p-1.5 rounded-md hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
                 title={t('workspace.splitEditorHint')}
+                aria-label={t('workspace.splitEditorHint')}
               >
-                <IconLayoutColumns size={13} />
-              </button>
-            )}
-          </div>
-        ) : (
-          <div className="flex items-center gap-0.5 text-zv-muted">
-            {isSplitPane ? (
-              onCloseSplit && (
-                <button
-                  type="button"
-                  onClick={onCloseSplit}
-                  className="p-1.5 rounded text-zv-danger hover:bg-zv-danger-solid/15 transition-colors"
-                  title={t('workspace.closeSplitPane')}
-                >
-                  <IconX size={13} />
-                </button>
-              )
-            ) : (
-              onToggleSplit && (
-                <button
-                  type="button"
-                  onClick={onToggleSplit}
-                  className="p-1.5 rounded hover:text-zv-primary hover:bg-zv-hover transition-colors"
-                  title={t('workspace.splitEditorHint')}
-                >
-                  <IconLayoutColumns size={13} />
-                </button>
-              )
-            )}
-            {onToggleSession && (
-              <button
-                type="button"
-                onClick={onToggleSession}
-                className={`p-1.5 rounded transition-colors ${
-                  isSessionOpen ? 'text-zv-accent bg-zv-raised' : 'hover:text-zv-primary hover:bg-zv-hover'
-                }`}
-                title={t('workspace.sessionDetails')}
-              >
-                <IconLayoutSidebar size={13} />
-              </button>
-            )}
-            {onToggleBrowser && (
-              <button
-                type="button"
-                onClick={onToggleBrowser}
-                className={`p-1.5 rounded transition-colors ${
-                  isBrowserOpen ? 'text-zv-accent bg-zv-raised' : 'hover:text-zv-primary hover:bg-zv-hover'
-                }`}
-                title={t('workspace.selection.devPreview')}
-              >
-                <IconWorld size={13} />
+                <IconLayoutColumns size={15} stroke={1.5} />
               </button>
             )}
           </div>
         )}
       </header>
 
+      {/* Message stream canvas + TurnNavigator */}
+      <div className="relative flex-1 min-h-0 flex flex-col">
       <div
         id="chat-messages-container"
-        ref={messagesContainerRef}
-        className="flex-1 overflow-y-auto px-6 py-5 scrollbar-none relative"
+        ref={containerRef}
+        onScroll={handleScroll}
+        style={
+          rawMessages.length > 0
+            ? {
+                maskImage: 'linear-gradient(to bottom, transparent 0, #000 12px)',
+                WebkitMaskImage: 'linear-gradient(to bottom, transparent 0, #000 12px)',
+              }
+            : undefined
+        }
+        className="flex-1 overflow-y-auto px-5 py-5 scrollbar-none relative"
       >
+        {/* Floating Contextual Selection Toolbar */}
         <SelectionToolbar
           onReply={onReplyText}
-          onStartSideChat={(text) => createNewSession(`Side chat: ${text.slice(0, 18)}...`)}
+          sourceSessionTitle={activeSession?.title}
+          onStartSideChat={(text) => {
+            const snippet = text.trim();
+            const sourceTitle = activeSession?.title || t('chat.thread.fallbackTitle');
+            const title = `Side chat: ${snippet.slice(0, 24)}${snippet.length > 24 ? '…' : ''}`;
+            const now = Date.now();
+            const sideContext = {
+              sourceSessionTitle: sourceTitle,
+              selectedText: snippet,
+            };
+            const openLocalSideSession = () => {
+              const localId = `side-${now}`;
+              const current = sessionsStore.get();
+              sessionsStore.set([
+                ...current,
+                {
+                  id: localId,
+                  title,
+                  isPinned: false,
+                  parentSessionId: targetSessionId,
+                  branchKind: 'side',
+                  sideContext,
+                  messages: [],
+                  subagents: [],
+                  activeTasks: [],
+                  createdAt: now,
+                  updatedAt: now,
+                } as WorkspaceSession,
+              ]);
+              setSplitSession(localId);
+              setComposerQuote({ text: snippet, sourceTitle });
+            };
+
+            void createNewSession(title)
+              .then((newId) => {
+                const updated = sessionsStore.get().map((s) =>
+                  s.id === newId
+                    ? {
+                        ...s,
+                        parentSessionId: targetSessionId,
+                        branchKind: 'side' as const,
+                        sideContext,
+                      }
+                    : s,
+                );
+                sessionsStore.set(updated);
+                setSplitSession(newId);
+                setComposerQuote({ text: snippet, sourceTitle });
+              })
+              .catch(() => {
+                openLocalSideSession();
+              });
+          }}
         />
 
-        {historyState && (historyState.hasMore || historyState.loading || historyState.error) && (
-          <div className="max-w-[768px] mx-auto mb-5 flex flex-col items-center gap-2">
-            {historyState.error && (
-              <p className="text-[12px] text-zv-danger text-center" role="alert" data-testid="history-load-error">
-                {t('chat.history.loadError')}
-              </p>
-            )}
-            {(historyState.hasMore || historyState.loading) && (
-              <button
-                type="button"
-                onClick={() => void handleLoadOlder()}
-                disabled={historyState.loading}
-                className="min-h-11 px-4 py-2 rounded-lg border border-zv-line bg-zv-raised/70 text-[12px] text-zv-secondary hover:text-zv-primary hover:bg-zv-hover disabled:opacity-60 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zv-accent"
-                data-testid="history-load-older"
-              >
-                {historyState.loading
-                  ? t('chat.history.loading')
-                  : historyState.error
-                    ? t('action.retry')
-                    : t('chat.history.loadOlder')}
-              </button>
-            )}
+        {isOpenRoom && openRoomId ? (
+          <RoomTranscriptView roomId={openRoomId} />
+        ) : isLegacyGroup ? (
+          <div
+            className="flex-1 flex items-center justify-center px-6 py-12"
+            data-testid="room-not-routed"
+          >
+            <p className="max-w-[480px] text-center text-[12.5px] leading-relaxed text-zv-warning">
+              {t('room.legacy.notRouted')}
+            </p>
           </div>
-        )}
-
-        {isGroupSession ? (
-          messages.length === 0 ? (
-            <div
-              className="h-full flex items-center justify-center text-center text-zv-muted text-[12.5px]"
-              data-testid="group-chat-empty"
-            >
-              {t('common.empty')}
-            </div>
-          ) : (
-            <div className="max-w-[768px] mx-auto flex flex-col gap-6" data-testid="group-chat-message-stream">
-              {messages.map((msg, index) => {
-                const isLastAssistantMsg = msg.role === 'assistant' && index === messages.length - 1;
-                const isActivelyStreaming = isStreaming && isLastAssistantMsg;
-                const author = isGroupSession && msg.author ? resolveGroupAuthor(msg.author) : undefined;
-                const showAuthor = isGroupSession && msg.role !== 'user' && Boolean(author);
-                const useMessageBubble = isBotSession || isGroupSession;
-
-                return (
-                  <div key={msg.id} className="flex flex-col gap-2">
-                    {msg.role === 'user' ? (
-                      <div className={`flex flex-col ${useMessageBubble ? 'items-end ml-auto max-w-[80%]' : 'w-full'}`}>
-                        <div className={`rounded-2xl bg-zv-raised border border-zv-line text-zv-primary transition-all group shadow-zv-sm select-text text-[13px] leading-relaxed ${
-                          useMessageBubble ? 'rounded-tr-sm px-4 py-2.5' : 'p-3'
-                        }`}>
-                          {msg.content}
-                        </div>
-                        <div className="flex items-center gap-2 text-[10.5px] text-zv-muted pt-1 pr-1 select-none font-mono justify-end">
-                          <span>{formatTime(msg.timestamp)}</span>
-                          <button
-                            type="button"
-                            onClick={() => handleCopy(msg.id, msg.content)}
-                            className="p-0.5 hover:text-zv-primary transition-colors cursor-pointer"
-                            title={t('action.copy')}
-                          >
-                            {copiedId === msg.id ? (
-                              <IconCheck size={10} className="text-zv-primary" />
-                            ) : (
-                              <IconCopy size={10} />
-                            )}
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className={`flex items-start gap-3 mr-auto w-full select-text ${useMessageBubble ? 'max-w-[88%]' : ''}`}>
-                        {useMessageBubble && (author?.bot ?? (!isGroupSession ? activeBot : undefined)) && (
-                          <div className="shrink-0 mt-1">
-                            <ProceduralAvatar
-                              size={26}
-                              name={(author?.bot ?? activeBot)?.name ?? ''}
-                              shape={(author?.bot ?? activeBot)?.shape}
-                              color={(author?.bot ?? activeBot)?.color}
-                              motion="idle"
-                            />
-                          </div>
-                        )}
-                        <div className="flex flex-col gap-2 flex-1 min-w-0">
-                          {showAuthor && (
-                            <span
-                              className="text-[11.5px] font-semibold text-zv-secondary"
-                              data-testid="group-message-author"
-                            >
-                              {author?.name}
-                            </span>
-                          )}
-                          {((showReasoning && msg.thoughts) || (msg.toolCalls && msg.toolCalls.length > 0)) && (
-                            <ThinkingTimeline
-                              elapsedSeconds={toElapsedSeconds(msg.thinkingDurationMs)}
-                              isCompleted={!isActivelyStreaming}
-                              thinkingText={showReasoning ? msg.thoughts : undefined}
-                              steps={mapToolCallsToSteps(msg.toolCalls)}
-                            />
-                          )}
-                          {msg.content ? (
-                            <div
-                              data-selection-message-id={msg.id}
-                              className={`text-[13px] leading-[22px] text-zv-primary flex flex-col gap-2 font-normal ${
-                                useMessageBubble
-                                  ? 'rounded-2xl rounded-tl-sm bg-zv-raised/70 border border-zv-line px-4 py-3 shadow-zv-sm'
-                                  : ''
-                              }`}
-                            >
-                              <StreamingAssistantBody
-                                content={msg.content}
-                                isStreaming={Boolean(isActivelyStreaming)}
-                                onOpenLightbox={setLightboxItem}
-                              />
-                            </div>
-                          ) : null}
-
-                          {!isGroupSession && msg.approvalRequest && targetSessionId && (
-                            <ActionApprovalCard
-                              request={msg.approvalRequest}
-                              onApprove={(id) => approvePendingRequest(targetSessionId, id)}
-                              onReject={(id, reason) => rejectPendingRequest(targetSessionId, id, reason)}
-                              onDefer={(id) => deferPendingRequest(targetSessionId, id)}
-                              onFeedback={handleApprovalFeedback}
-                            />
-                          )}
-
-                          {msg.tokenomics ? (
-                            <div className="mt-1 pt-1 border-t border-zv-line flex items-center justify-between">
-                              <TurnTokenomicsBadge tokenomics={msg.tokenomics} />
-                            </div>
-                          ) : !isActivelyStreaming && msg.content ? (
-                            <div className="flex items-center gap-2.5 text-[10.5px] text-zv-disabled pt-1 select-none font-mono">
-                              <button
-                                type="button"
-                                onClick={() => handleCopy(msg.id, msg.content)}
-                                className="p-0.5 hover:text-zv-primary transition-colors"
-                                title={t('chat.bubble.copyResponse')}
-                              >
-                                {copiedId === msg.id ? (
-                                  <IconCheck size={11} className="text-zv-primary" />
-                                ) : (
-                                  <IconCopy size={11} />
-                                )}
-                              </button>
-                              <span>{formatTime(msg.timestamp)}</span>
-                            </div>
-                          ) : null}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )
-        ) : messages.length === 0 ? (
+        ) : rawMessages.length === 0 ? (
           isBotSession && activeBot ? (
-            <div className="h-full flex flex-col items-center justify-center text-center max-w-[480px] mx-auto py-12 select-none" data-testid="bot-persona-hero">
+            <div
+              className="h-full flex flex-col items-center justify-center text-center max-w-[480px] mx-auto py-12 select-none"
+              data-testid="bot-persona-hero"
+            >
               <div className="relative mb-3">
                 <ProceduralAvatar
                   size={68}
                   name={activeBot.name}
                   shape={activeBot.shape}
                   color={activeBot.color}
-                  interactive
                   motion="stage"
                 />
               </div>
@@ -823,16 +1514,16 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                 {activeBot.name}
               </h3>
               <p className="text-[12.5px] text-zv-muted leading-relaxed mb-6 max-w-[380px]">
-                {activeBot.role || t('bots.chat.howCanIHelp')}
+                {activeBot.role ?? t('bots.chat.howCanIHelp')}
               </p>
               <div className="flex flex-wrap items-center justify-center gap-2 max-w-[440px]">
                 {[
-                  `Summarize latest activity for ${activeBot.name}`,
-                  `Generate task breakdown`,
-                  `Analyze dependencies`,
-                ].map((hint) => (
+                  t('bots.chat.suggestion.summary', { name: activeBot.name }),
+                  t('bots.chat.suggestion.breakdown'),
+                  t('bots.chat.suggestion.dependencies'),
+                ].map((hint, idx) => (
                   <button
-                    key={hint}
+                    key={idx}
                     type="button"
                     onClick={() => onReplyText?.(hint)}
                     className="px-3 py-1.5 rounded-full bg-zv-raised/70 hover:bg-zv-hover border border-zv-line text-[11.5px] text-zv-secondary hover:text-zv-primary transition-all cursor-pointer shadow-zv-sm"
@@ -842,42 +1533,113 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                 ))}
               </div>
             </div>
+          ) : activeSession?.sideContext ? (
+            <div
+              data-testid="side-chat-context-empty-state"
+              className="flex-1 flex flex-col items-center justify-center px-6 py-12 text-center select-none"
+            >
+              <p className="text-[12.5px] text-zv-muted/80 max-w-[320px] leading-relaxed">
+                {t('workspace.sideChat.hint')}
+              </p>
+            </div>
           ) : (
             <EmptySessionView onSelectSuggestion={onReplyText} />
           )
         ) : (
-          <div className="max-w-[768px] mx-auto flex flex-col gap-6">
-            {messages.map((msg, index) => {
-              const isLastAssistantMsg = msg.role === 'assistant' && index === messages.length - 1;
+          /* Centered chat prose column matching unified composer width */
+          <div className="max-w-[768px] mx-auto w-full flex flex-col gap-6 chat-thread-enter">
+            {/* Backward load button when hidden messages exist in huge transcripts */}
+            {hiddenCount > 0 && (
+              <div className="flex justify-center py-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleLoadOlder}
+                  className="px-3 py-1.5 rounded-full bg-zv-raised hover:bg-zv-hover border border-zv-line text-[11.5px] text-zv-secondary hover:text-zv-primary transition-all cursor-pointer shadow-zv-sm flex items-center gap-1.5"
+                  data-testid="load-older-messages"
+                >
+                  <span>
+                    {t('chat.streaming.loadOlder', {
+                      count: Math.min(WINDOW_INCREMENT_PAGE, hiddenCount),
+                    })}
+                  </span>
+                </button>
+              </div>
+            )}
+
+            {visibleMessages.map((msg, idx) => {
+              const isLastAssistantMsg =
+                msg.role === 'assistant' && idx === visibleMessages.length - 1;
               const isActivelyStreaming = isStreaming && isLastAssistantMsg;
+              const msgLiveSteps =
+                (msg as WorkspaceMessage).liveSteps ??
+                (isLastAssistantMsg ? (currentSlice?.liveSteps ?? null) : null);
+              const msgToolCalls = (msg as WorkspaceMessage).toolCalls ?? msg.toolCalls;
+              const msgThoughts =
+                (msg as WorkspaceMessage).thoughts ??
+                msg.thoughts ??
+                (isActivelyStreaming ? currentSlice?.thinking || activeTelemetry?.thinkingContent : undefined);
+              const thinkingDuration =
+                (msg as WorkspaceMessage).thinkingDurationMs !== undefined
+                  ? (msg as WorkspaceMessage).thinkingDurationMs! / 1000
+                  : isActivelyStreaming && activeTelemetry
+                  ? activeTelemetry.elapsedMs / 1000
+                  : undefined;
+              const msgAttachments = (msg as WorkspaceMessage).attachments;
+              const msgWidgetIds = (msg as WorkspaceMessage).widgetIds;
+              const hasAssistantBody = Boolean(
+                msg.content ||
+                  (msgAttachments && msgAttachments.length > 0) ||
+                  (msgWidgetIds && msgWidgetIds.length > 0),
+              );
+
+              const precedingUserMsg = (() => {
+                for (let j = idx - 1; j >= 0; j -= 1) {
+                  const candidate = visibleMessages[j];
+                  if (candidate?.role === 'user') return candidate;
+                }
+                return undefined;
+              })();
+              const isAssistantTurnFailed =
+                msg.role === 'assistant' &&
+                !isActivelyStreaming &&
+                Boolean(
+                  (msg as WorkspaceMessage & { error?: string }).error ||
+                    (msg as WorkspaceMessage).deliveryStatus === 'failed' ||
+                    (precedingUserMsg as WorkspaceMessage | undefined)?.deliveryStatus === 'failed',
+                );
+              const retryTargetId =
+                (msg as WorkspaceMessage).deliveryStatus === 'failed'
+                  ? msg.id
+                  : precedingUserMsg?.id;
 
               return (
-                <div key={msg.id} className="flex flex-col gap-2">
+                <div key={msg.id} data-turn-id={msg.id} className="flex flex-col gap-2">
                   {msg.role === 'user' ? (
-                    <div className={`flex flex-col ${isBotSession ? 'items-end ml-auto max-w-[80%]' : 'w-full'}`}>
-                      <div className={`rounded-2xl bg-zv-raised border border-zv-line text-zv-primary transition-all group shadow-zv-sm select-text text-[13px] leading-relaxed ${
-                        isBotSession ? 'rounded-tr-sm px-4 py-2.5' : 'p-3'
-                      }`}>
-                        {msg.content}
-                      </div>
-                      <div className="flex items-center gap-2 text-[10.5px] text-zv-muted pt-1 pr-1 select-none font-mono justify-end">
-                        <span>{formatTime(msg.timestamp)}</span>
-                        <button
-                          type="button"
-                          onClick={() => handleCopy(msg.id, msg.content)}
-                          className="p-0.5 hover:text-zv-primary transition-colors cursor-pointer"
-                          title={t('action.copy')}
-                        >
-                          {copiedId === msg.id ? (
-                            <IconCheck size={10} className="text-zv-primary" />
-                          ) : (
-                            <IconCopy size={10} />
-                          )}
-                        </button>
-                      </div>
-                    </div>
+                    <UserMessageBubble
+                      message={msg}
+                      messageIndex={idx}
+                      isBotSession={isBotSession}
+                      formatTime={formatTime}
+                      onCopy={handleCopy}
+                      onRewind={(i) => setRewindTarget({ isOpen: true, messageIndex: i })}
+                      onFork={(i) => void handleForkSession(i)}
+                      onOpenLightbox={setLightboxItem}
+                      onOpenInFiles={handleOpenInFiles}
+                      onOpenFileExternal={handleOpenFileExternal}
+                      onOpenUrl={handleOpenUrlInApp}
+                      onOpenExternalUrl={handleOpenUrlExternal}
+                      resolveFaviconUrl={resolveFaviconDataUrl}
+                      onWidgetIntent={onReplyText}
+                      onRetry={handleRetryTurn}
+                      isCopied={copiedId === msg.id}
+                      copyLabel={t('action.copy')}
+                    />
                   ) : (
-                    <div className={`flex items-start gap-3 mr-auto w-full select-text ${isBotSession ? 'max-w-[88%]' : ''}`}>
+                    <div
+                      className={`group flex items-start gap-3 mr-auto w-full select-text ${
+                        isBotSession ? 'max-w-[88%]' : ''
+                      }`}
+                    >
                       {isBotSession && activeBot && (
                         <div className="shrink-0 mt-1">
                           <ProceduralAvatar
@@ -890,60 +1652,130 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                         </div>
                       )}
                       <div className="flex flex-col gap-2 flex-1 min-w-0">
-                        {((showReasoning && msg.thoughts) || (msg.toolCalls && msg.toolCalls.length > 0)) && (
+                        {/* Thinking Process Timeline */}
+                        {(msgThoughts || (msgToolCalls && msgToolCalls.length > 0) || Boolean(msgLiveSteps)) && (
                           <ThinkingTimeline
-                            elapsedSeconds={toElapsedSeconds(msg.thinkingDurationMs)}
+                            elapsedSeconds={thinkingDuration}
                             isCompleted={!isActivelyStreaming}
-                            thinkingText={showReasoning ? msg.thoughts : undefined}
-                            steps={mapToolCallsToSteps(msg.toolCalls)}
+                            activeStatusText={t('chat.thinking.active')}
+                            thinkingText={msgThoughts}
+                            steps={mapToolCallsToSteps(msgToolCalls)}
+                            liveSteps={msgLiveSteps}
+                            onInspectToolCall={onInspectToolCall}
                           />
                         )}
-                        {msg.content ? (
+
+                        {/* Structured Markdown + Rich Media + Inline PrismUI Body */}
+                        {hasAssistantBody ? (
                           <div
-                            data-selection-message-id={msg.id}
                             className={`text-[13px] leading-[22px] text-zv-primary flex flex-col gap-2 font-normal ${
                               isBotSession
                                 ? 'rounded-2xl rounded-tl-sm bg-zv-raised/70 border border-zv-line px-4 py-3 shadow-zv-sm'
                                 : ''
                             }`}
                           >
-                            <StreamingAssistantBody
+                            <MarkdownRenderer
                               content={msg.content}
-                              isStreaming={Boolean(isActivelyStreaming)}
+                              attachments={msgAttachments}
+                              widgetIds={msgWidgetIds}
+                              isStreaming={isActivelyStreaming}
                               onOpenLightbox={setLightboxItem}
+                              onOpenInFiles={handleOpenInFiles}
+                              onOpenFileExternal={handleOpenFileExternal}
+                              onOpenUrl={handleOpenUrlInApp}
+                              onOpenSources={openSourcesInRightRail}
+                              onOpenExternalUrl={handleOpenUrlExternal}
+                              resolveFaviconUrl={resolveFaviconDataUrl}
+                              onWidgetIntent={onReplyText}
                             />
                           </div>
                         ) : null}
 
-                        {msg.approvalRequest && targetSessionId && (
+                        {msgToolCalls && msgToolCalls.length > 0 ? (
+                          <InlineDiffCard toolCalls={msgToolCalls} />
+                        ) : null}
+
+                        {/* Action Approval Card */}
+                        {(msg as WorkspaceMessage).approvalRequest && targetSessionId && (
                           <ActionApprovalCard
-                            request={msg.approvalRequest}
-                            onApprove={(id) => approvePendingRequest(targetSessionId, id)}
-                            onReject={(id, reason) => rejectPendingRequest(targetSessionId, id, reason)}
+                            request={(msg as WorkspaceMessage).approvalRequest!}
+                            onApprove={(id) => handleApproval(id, 'approve')}
+                            onReject={(id, reason) => handleApproval(id, 'reject', reason)}
                             onDefer={(id) => deferPendingRequest(targetSessionId, id)}
-                            onFeedback={handleApprovalFeedback}
+                            onFeedback={(id, fb) => feedbackPendingRequest(targetSessionId, id, fb)}
                           />
                         )}
 
-                        {msg.tokenomics ? (
+                        {/* Turn Tokenomics & Telemetry Footer: STRICTLY REAL METRICS ONLY */}
+                        {(msg as WorkspaceMessage).tokenomics && (
                           <div className="mt-1 pt-1 border-t border-zv-line flex items-center justify-between">
-                            <TurnTokenomicsBadge tokenomics={msg.tokenomics} />
+                            <TurnTokenomicsBadge
+                              tokenomics={(msg as WorkspaceMessage).tokenomics!}
+                            />
                           </div>
-                        ) : !isActivelyStreaming && msg.content ? (
-                          <div className="flex items-center gap-2.5 text-[10.5px] text-zv-disabled pt-1 select-none font-mono">
+                        )}
+
+                        {/* Inline Retry button on failed assistant/error turns */}
+                        {isAssistantTurnFailed && retryTargetId ? (
+                          <div className="flex items-center gap-2 pt-0.5">
+                            <button
+                              type="button"
+                              onClick={() => handleRetryTurn(retryTargetId)}
+                              data-testid="assistant-turn-retry"
+                              className="inline-flex items-center gap-1.5 rounded-md border border-zv-line bg-zv-raised px-2.5 py-1 text-[11px] font-medium text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                            >
+                              <IconRefresh size={12} />
+                              <span>{t('action.retry')}</span>
+                            </button>
+                          </div>
+                        ) : null}
+
+                        {/* Clean 20px hover-reveal action row */}
+                        {!isActivelyStreaming && msg.content ? (
+                          <div className="h-5 flex items-center gap-2.5 text-[10.5px] text-zv-muted pt-1 select-none font-mono opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+                            <span>{formatTime(msg.timestamp)}</span>
                             <button
                               type="button"
                               onClick={() => handleCopy(msg.id, msg.content)}
-                              className="p-0.5 hover:text-zv-primary transition-colors"
+                              className="p-0.5 hover:text-zv-primary transition-colors cursor-pointer"
                               title={t('chat.bubble.copyResponse')}
+                              aria-label={t('chat.bubble.copyResponse')}
                             >
                               {copiedId === msg.id ? (
-                                <IconCheck size={11} className="text-zv-primary" />
+                                <IconCheck size={11} className="text-zv-success" />
                               ) : (
                                 <IconCopy size={11} />
                               )}
                             </button>
-                            <span>{formatTime(msg.timestamp)}</span>
+                            <button
+                              type="button"
+                              onClick={() => setRewindTarget({ isOpen: true, messageIndex: idx })}
+                              className="p-0.5 hover:text-zv-primary transition-colors cursor-pointer flex items-center gap-1"
+                              title={t('rewind.openButton')}
+                              aria-label={t('rewind.openButton')}
+                            >
+                              <IconHistory size={11} />
+                              <span className="text-[10px]">{t('rewind.openButton')}</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleForkSession(idx)}
+                              className="p-0.5 hover:text-zv-primary transition-colors cursor-pointer flex items-center gap-1"
+                              title={t('chat.action.branchTitle')}
+                              aria-label={t('chat.action.branchTitle')}
+                            >
+                              <IconGitBranch size={11} />
+                              <span className="text-[10px]">{t('chat.action.branch')}</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void navigator.clipboard.writeText(msg.content)}
+                              className="p-0.5 hover:text-zv-primary transition-colors cursor-pointer"
+                              title={t('chat.bubble.share')}
+                              aria-label={t('chat.bubble.share')}
+                            >
+                              <IconShare size={11} />
+                            </button>
                           </div>
                         ) : null}
                       </div>
@@ -952,25 +1784,52 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                 </div>
               );
             })}
-            {pendingGatewayApprovalRequests.map((req) => (
-              <div key={req.id} className="w-full max-w-2xl">
-                <ActionApprovalCard
-                  request={req}
-                  onApprove={handleGatewayApprove}
-                  onReject={handleGatewayReject}
-                  onFeedback={handleApprovalFeedback}
-                  onAnswer={handleGatewayAnswer}
-                />
-              </div>
-            ))}
           </div>
         )}
+
+        {/* Floating Scroll to Bottom Button: pinned cleanly above composer */}
       </div>
-      <SelectionActionsBar
-        containerRef={messagesContainerRef}
-        onSubmitInstruction={handleSelectionInstruction}
+      {showJumpToBottom && (
+        <div className="pointer-events-none absolute bottom-2.5 inset-x-0 flex justify-center z-20">
+          <button
+            type="button"
+            onClick={scrollToBottom}
+            title={t('chat.streaming.jumpingToBottom')}
+            aria-label={t('chat.streaming.jumpingToBottom')}
+            className="pointer-events-auto size-8 rounded-full bg-zv-raised/95 backdrop-blur-md hover:bg-zv-hover border border-zv-line text-zv-secondary hover:text-zv-primary shadow-zv-md flex items-center justify-center transition-all cursor-pointer"
+            data-testid="jump-to-bottom"
+          >
+            <IconArrowDown size={14} stroke={1.8} />
+          </button>
+        </div>
+      )}
+      {!isOpenRoom && !isLegacyGroup && rawMessages.length > 0 && (
+        <TurnNavigator
+          turns={userTurns}
+          activeTurnId={activeTurnId}
+          onJumpToTurn={handleJumpToTurn}
+        />
+      )}
+      </div>
+
+      {/* Rewind Picker Modal */}
+      <RewindPickerModal
+        sessionId={targetSessionId}
+        isOpen={rewindTarget.isOpen}
+        anchoredMessageIndex={rewindTarget.messageIndex}
+        onClose={() => setRewindTarget({ isOpen: false, messageIndex: null })}
       />
-      <MediaLightbox item={lightboxItem} onClose={() => setLightboxItem(null)} />
+
+      {/* Media Lightbox Overlay */}
+      <MediaLightbox
+        item={activeLightboxItem}
+        onClose={() => {
+          setLightboxItem(null);
+          openMediaLightbox(null);
+        }}
+        onOpenUrl={handleOpenUrlInApp}
+        onOpenExternalUrl={handleOpenUrlExternal}
+      />
     </div>
   );
 };

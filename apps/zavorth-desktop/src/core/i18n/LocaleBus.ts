@@ -75,6 +75,7 @@ export async function initializeLocale(): Promise<ZavorthLocale> {
   const resolved = preference ? resolveLocale(preference) : resolveLocale(systemLocale);
 
   localeStore.set(resolved);
+  void requestMissingTranslations();
   return resolved;
 }
 

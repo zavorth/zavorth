@@ -339,7 +339,8 @@ export class WebRemoteTransportService {
     this.messageHandlers.set('chat.send', async (session, envelope) => {
       const payload = this.asRecord(envelope.payload) as SatelliteChatSendPayload;
       const text = String(payload.text || '').trim();
-      if (!text) {
+      const hasAttachments = Array.isArray(payload.attachments) && payload.attachments.length > 0;
+      if (!text && !hasAttachments) {
         this.sendError(session, 'EMPTY_CHAT_MESSAGE', 'Empty message.', envelope.messageId);
         return;
       }
@@ -348,8 +349,14 @@ export class WebRemoteTransportService {
         return;
       }
 
+      const forwardedPayload: SatelliteChatSendPayload = {
+        ...payload,
+        text,
+        ...(payload.attachments !== undefined ? { attachments: payload.attachments } : {}),
+      };
+
       const result = await this.chatHandler(
-        { ...payload, text },
+        forwardedPayload,
         session,
         envelope as SatelliteEnvelope<SatelliteChatSendPayload>,
       );
@@ -516,7 +523,17 @@ export class WebRemoteTransportService {
     return Array.from(new Set(values.map((value) => String(value || '').trim()).filter(Boolean))).sort();
   }
 
-  private normalizeChatResponse(value: SatelliteChatResponsePayload | string): SatelliteChatResponsePayload {
+  private normalizeChatResponse(
+    value:
+      | (SatelliteChatResponsePayload & {
+          readonly attachments?: unknown;
+          readonly mediaUrls?: unknown;
+        })
+      | string,
+  ): SatelliteChatResponsePayload & {
+    readonly attachments?: unknown;
+    readonly mediaUrls?: unknown;
+  } {
     if (typeof value === 'string') {
       return {
         text: value,
@@ -528,6 +545,8 @@ export class WebRemoteTransportService {
       text: String(value.text || ''),
       streaming: Boolean(value.streaming),
       artifacts: value.artifacts || null,
+      ...(value.attachments !== undefined ? { attachments: value.attachments } : {}),
+      ...(value.mediaUrls !== undefined ? { mediaUrls: value.mediaUrls } : {}),
     };
   }
 

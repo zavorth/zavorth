@@ -10,6 +10,7 @@ export interface MediaLightboxItem {
   readonly sourceUrl?: string | undefined;
   readonly sourceTitle?: string | undefined;
   readonly faviconUrl?: string | undefined;
+  readonly galleryItems?: readonly MediaLightboxItem[] | undefined;
 }
 
 export interface MediaLightboxProps {
@@ -45,10 +46,35 @@ export const MediaLightbox: React.FC<MediaLightboxProps> = ({
 }) => {
   const t = useTranslator();
   const [zoom, setZoom] = useState<number>(1);
+  const [activeIndex, setActiveIndex] = useState<number>(0);
+
+  const gallery = item?.galleryItems && item.galleryItems.length > 1 ? item.galleryItems : null;
 
   useEffect(() => {
     setZoom(1);
-  }, [item?.src]);
+    if (!item) {
+      setActiveIndex(0);
+      return;
+    }
+    if (item.galleryItems && item.galleryItems.length > 1) {
+      const idx = item.galleryItems.findIndex((g) => g.src === item.src);
+      setActiveIndex(idx >= 0 ? idx : 0);
+    } else {
+      setActiveIndex(0);
+    }
+  }, [item]);
+
+  const activeItem = gallery ? (gallery[activeIndex] ?? item) : item;
+
+  const handlePrev = useCallback(() => {
+    if (!gallery) return;
+    setActiveIndex((prev) => (prev - 1 + gallery.length) % gallery.length);
+  }, [gallery]);
+
+  const handleNext = useCallback(() => {
+    if (!gallery) return;
+    setActiveIndex((prev) => (prev + 1) % gallery.length);
+  }, [gallery]);
 
   const handleZoomIn = useCallback(() => {
     setZoom((prev) => Math.min(MAX_ZOOM, Number((prev + ZOOM_STEP).toFixed(2))));
@@ -70,6 +96,12 @@ export const MediaLightbox: React.FC<MediaLightboxProps> = ({
         event.preventDefault();
         event.stopPropagation();
         onClose();
+      } else if (event.key === 'ArrowLeft' && gallery) {
+        event.preventDefault();
+        handlePrev();
+      } else if (event.key === 'ArrowRight' && gallery) {
+        event.preventDefault();
+        handleNext();
       } else if (event.key === '+' || event.key === '=') {
         event.preventDefault();
         handleZoomIn();
@@ -86,13 +118,13 @@ export const MediaLightbox: React.FC<MediaLightboxProps> = ({
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [item, onClose, handleZoomIn, handleZoomOut, handleResetZoom]);
+  }, [item, gallery, onClose, handlePrev, handleNext, handleZoomIn, handleZoomOut, handleResetZoom]);
 
-  if (!item) return null;
+  if (!activeItem) return null;
 
-  const caption = item.alt || item.name || '';
-  const downloadFilename = item.name || item.alt || 'image';
-  const safeSource = resolveSafeHttpOrigin(item.sourceUrl);
+  const caption = activeItem.alt || activeItem.name || '';
+  const downloadFilename = activeItem.name || activeItem.alt || 'image';
+  const safeSource = resolveSafeHttpOrigin(activeItem.sourceUrl);
 
   const handleOpenSourceInApp = () => {
     if (!safeSource) return;
@@ -184,8 +216,33 @@ export const MediaLightbox: React.FC<MediaLightboxProps> = ({
 
           <span className="mx-0.5 h-3.5 w-px bg-zv-line-subtle" aria-hidden="true" />
 
+          {gallery && (
+            <>
+              <button
+                type="button"
+                onClick={handlePrev}
+                data-testid="media-lightbox-prev"
+                className="flex size-7 items-center justify-center rounded-full text-zv-secondary hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
+              >
+                <Icon name="chrome.chevron-left" size={14} />
+              </button>
+              <span className="px-1 font-mono text-[11px] text-zv-muted tabular-nums">
+                {`${activeIndex + 1}/${gallery.length}`}
+              </span>
+              <button
+                type="button"
+                onClick={handleNext}
+                data-testid="media-lightbox-next"
+                className="flex size-7 items-center justify-center rounded-full text-zv-secondary hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
+              >
+                <Icon name="chrome.chevron-right" size={14} />
+              </button>
+              <span className="mx-0.5 h-3.5 w-px bg-zv-line-subtle" aria-hidden="true" />
+            </>
+          )}
+
           <a
-            href={item.src}
+            href={activeItem.src}
             download={downloadFilename}
             target="_blank"
             rel="noopener noreferrer"
@@ -202,16 +259,16 @@ export const MediaLightbox: React.FC<MediaLightboxProps> = ({
               type="button"
               onClick={handleOpenSourceInApp}
               title={safeSource.url}
-              aria-label={item.sourceTitle || safeSource.host}
+              aria-label={activeItem.sourceTitle || safeSource.host}
               data-testid="media-lightbox-source-link"
               className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11.5px] font-medium text-zv-secondary hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
             >
-              {item.faviconUrl ? (
-                <img src={item.faviconUrl} alt="" className="size-3.5 rounded-xs object-contain" />
+              {activeItem.faviconUrl ? (
+                <img src={activeItem.faviconUrl} alt="" className="size-3.5 rounded-xs object-contain" />
               ) : (
                 <Icon name="chrome.world" size={12} className="text-zv-muted" />
               )}
-              <span className="truncate max-w-[140px]">{item.sourceTitle || safeSource.host}</span>
+              <span className="truncate max-w-[140px]">{activeItem.sourceTitle || safeSource.host}</span>
               <Icon name="chrome.arrow-up-right" size={12} />
             </button>
           ) : null}
@@ -235,7 +292,7 @@ export const MediaLightbox: React.FC<MediaLightboxProps> = ({
         className="relative flex max-h-[85vh] max-w-[90vw] items-center justify-center overflow-auto rounded-2xl p-2"
       >
         <img
-          src={item.src}
+          src={activeItem.src}
           alt={caption}
           style={{ transform: `scale(${zoom})`, transformOrigin: 'center center' }}
           className="max-h-[82vh] max-w-[88vw] rounded-xl border border-zv-line-subtle/60 object-contain shadow-zv-xl transition-transform duration-150"

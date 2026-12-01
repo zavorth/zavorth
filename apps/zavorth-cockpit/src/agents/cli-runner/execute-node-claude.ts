@@ -12,6 +12,10 @@ import {
   resolveRegisteredExecApprovalDecision,
 } from "../bash-tools.exec-approval-request.js";
 import { attachCliReplyBackend, createCliRunCurrentAssertion } from "./execution-target.js";
+import {
+  recordCliSystemPromptDispatch,
+  resolveCliSystemPromptDelivery,
+} from "./system-prompt-lineage.js";
 import type { NodeClaudePlacement, PreparedCliRunContext } from "./types.js";
 
 const NODE_CLI_MAX_TIMEOUT_MS = 24 * 60 * 60 * 1000;
@@ -182,6 +186,17 @@ export async function executeNodeClaudeRun(params: {
         return hardTimeoutResult();
       }
       assertCurrent();
+      const systemPromptDelivery = resolveCliSystemPromptDelivery({
+        transport: "node",
+        systemPrompt: params.nodeSystemPrompt,
+        shouldSend: params.nodeSystemPrompt !== undefined,
+      });
+      if (systemPromptDelivery) {
+        recordCliSystemPromptDispatch({
+          report: params.context.systemPromptReport,
+          delivery: systemPromptDelivery,
+        });
+      }
       return await runWithAgentToolSourceExecutionScope(assertCurrent, () =>
         invokeNodeClaudeCliRun({
           assertCurrent,

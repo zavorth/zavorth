@@ -29,6 +29,7 @@ export interface TtsVoiceInfo {
  */
 export interface TtsSynthesizeInput {
   text: string;
+  signal?: AbortSignal;
   voiceId?: string | null;
   language?: string | null;
   /** Speech speed (0.5-2.0). Provider default applies when omitted. */
@@ -62,7 +63,12 @@ export interface ISpeechSynthesisAdapter {
   readonly transport: TtsTransportType;
   readonly modelId: string | null;
   readonly defaultVoiceId: string | null;
+  readonly meetingCapabilities?: {
+    readonly pcm16WavOutput?: boolean;
+    readonly aliases?: readonly string[];
+  };
   isAvailable(): boolean;
+  hasCredentials?(): boolean;
   listVoices(): TtsVoiceInfo[];
   synthesize(_input: TtsSynthesizeInput): Promise<TtsSynthesizeOutput>;
 }

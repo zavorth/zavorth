@@ -90,7 +90,7 @@ import type { SharedSurfaceCommandServiceDeps } from "./SharedSurfaceCommandServ
 
 export type { SharedSurfaceCommandServiceDeps };
 
-export function buildSharedSurfaceCommandServiceComposition(
+export async function buildSharedSurfaceCommandServiceComposition(
   deps: SharedSurfaceCommandServiceDeps,
 ) {
   const parser = deps.parser || new ChannelCommandParser();
@@ -451,7 +451,7 @@ export function buildSharedSurfaceCommandServiceComposition(
       platformRegistryService,
       teamCatalogService,
     });
-  return buildSharedSurfaceCommandServiceAssembly(
+  return await buildSharedSurfaceCommandServiceAssembly(
     {
       runtimeDiagnostics: deps.runtimeDiagnostics,
       parser,
@@ -460,6 +460,7 @@ export function buildSharedSurfaceCommandServiceComposition(
       zavorthBridgePreferenceStore,
       integrationHubService,
       gatewayService,
+      gatewayClient: deps.gatewayClient,
       channelActionService,
       channelMeshService,
       securityMeshService,

@@ -10,16 +10,27 @@ import type {
   GatewayControlSocketSendError,
   GatewayControlSocketSendResponse,
 } from './controlSocketTypes.js';
+import { ServiceRegistry } from '../../../bootstrap/ServiceRegistry.js';
+import { ServiceTokens } from '../../../bootstrap/ServiceTokens.js';
+import { InterjectionQueue } from '../../execution/infrastructure/agent/InterjectionQueue.js';
+import type {
+  SessionSteerAction,
+  SessionSteerInput,
+  SessionSteerResult,
+} from '../../shared/ports/executionPorts.js';
 import type { ZavorthGatewayRuntimeSnapshot } from '../application/ZavorthGatewayRuntimeService.js';
 import { asErrorLike } from '../../../utils/errorLike.js';
 import { DesktopSessionResumeCompactionService } from '../../surface/infrastructure/adapters/desktop-bridge/DesktopSessionResumeCompactionService.js';
 import { DesktopConfigBridgeService } from '../../surface/infrastructure/adapters/desktop-bridge/DesktopConfigBridgeService.js';
 import { resolveGatewayAgentDirectory } from '../application/GatewayAgentDirectoryService.js';
 import { resolveGatewaySessionGroupCatalog } from '../application/GatewaySessionGroupCatalogService.js';
-import type {
-  GatewayRoomMember,
-  GatewayRoomRoutingPolicy,
-} from '../application/GatewayRoomRoutingService.js';
+import { resolveGatewayRoomTranscriptService } from '../application/GatewayRoomTranscriptService.js';
+import { resolveGatewayRoomHandoffService } from '../application/GatewayRoomHandoffService.js';
+import { resolveGatewayRoomGroupManageService } from '../application/GatewayRoomGroupManageService.js';
+import { GatewayRoomContentRoutingService } from '../application/GatewayRoomContentRoutingService.js';
+import { GatewayRoomGroupManageTool } from '../application/GatewayRoomGroupManageTool.js';
+import { ZavorthLlmRuntimeService } from '../../providers/application/services/ZavorthLlmRuntimeService.js';
+import type { GatewayRoomRoutingPolicy } from '../application/GatewayRoomRoutingService.js';
 import path from 'node:path';
 import { envEntry } from '@zavorth/config/processEnvironment.js';
 import { handleCronManage } from './controlSocketCronManage.js';
@@ -53,9 +64,19 @@ import type {
   OrgId,
   UserId,
 } from '../../../../packages/gateway-client-core/src/protocol.js';
+import {
+  STUDIO_CANVAS_DOCUMENT_MAX_CHARS,
+  STUDIO_CANVAS_PROMPT_MAX_CHARS,
+} from '../../../contracts/design/StudioCanvasContract.js';
 
 function parseGatewayControlSocketRequest(rawMessage: string): GatewayControlSocketRequest {
   return JSON.parse(rawMessage);
+}
+
+function readCanvasSessionId(params: Record<string, unknown>): string | null {
+  if (typeof params.sessionId !== 'string') return null;
+  const sessionId = params.sessionId.trim();
+  return sessionId.length > 0 && sessionId.length <= 256 ? sessionId : null;
 }
 
 function getRequestParams(request: GatewayControlSocketRequest): Record<string, unknown> {
@@ -101,37 +122,394 @@ function readOptionalSessionId(value: unknown, field: string): string | null | u
   throw new Error(`${field} must be a session id string or null.`);
 }
 
-function readRoomMembers(value: unknown): readonly GatewayRoomMember[] | undefined {
-  if (value === undefined) return undefined;
-  if (!Array.isArray(value)) throw new Error('members must be an array of room member profiles.');
-  return value.map((entry, index) => readRoomMember(entry, index));
-}
+const ACTIVE_STEER_STATUSES = new Set([
+  'running',
+  'streaming',
+  'tool-running',
+  'awaiting-approval',
+  'queued',
+  'pending',
+  'active',
+  'in_progress',
+]);
 
-function readRoomMember(value: unknown, index: number): GatewayRoomMember {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) {
-    throw new Error(`members[${index}] must be an object.`);
-  }
-  const record = value as Record<string, unknown>;
-  if (typeof record.sessionId !== 'string') {
-    throw new Error(`members[${index}].sessionId must be a string.`);
-  }
-  return {
-    sessionId: record.sessionId,
-    ...readRoomMemberField(record, 'agentId', index),
-    ...readRoomMemberField(record, 'name', index),
-    ...readRoomMemberField(record, 'role', index),
+/** Content-based router for the `auto` policy without mentions. Created once
+ * per module load; the LLM service reads the provider control plane on demand. */
+const roomContentRouter = new GatewayRoomContentRoutingService(new ZavorthLlmRuntimeService());
+
+/** Handoff service for bot-to-bot transfers (Phase 3). */
+const roomHandoffService = resolveGatewayRoomHandoffService();
+
+/** Room group manage service (Phase 4). */
+const roomGroupManageService = resolveGatewayRoomGroupManageService();
+
+/** Tool for agent-driven room management (group_manage tool). */
+const roomGroupManageTool = new GatewayRoomGroupManageTool({
+  execute: async (op, params) => {
+    switch (op) {
+      case 'create': {
+        const catalog = resolveGatewaySessionGroupCatalog();
+        return catalog.create({
+          name: String(params.name || ''),
+          sessionIds: Array.isArray(params.sessionIds)
+            ? params.sessionIds.map((v) => String(v))
+            : [],
+          leaderSessionId: params.leaderSessionId ?? null,
+          routing: params.routing ?? 'everyone',
+        }) as Record<string, unknown>;
+      }
+      case 'invite': {
+        const catalog = resolveGatewaySessionGroupCatalog();
+        const groupId = String(params.groupId || '');
+        const group = catalog.find(groupId);
+        if (!group) {
+          throw new Error(`Unknown session group: ${groupId}`);
+        }
+        const memberId = String(params.memberId || '');
+        if (!memberId) {
+          throw new Error('group_manage invite requires memberId.');
+        }
+        const existing = group.sessionIds.includes(memberId);
+        if (existing) {
+          return { ...group, ok: true, note: 'member already in group' };
+        }
+        return catalog.update(groupId, {
+          sessionIds: [...group.sessionIds, memberId],
+        }) as Record<string, unknown>;
+      }
+      case 'set_leader': {
+        const catalog = resolveGatewaySessionGroupCatalog();
+        const groupId = String(params.groupId || '');
+        return catalog.update(groupId, {
+          leaderSessionId: params.leaderSessionId ?? null,
+        }) as Record<string, unknown>;
+      }
+      case 'set_policy': {
+        const catalog = resolveGatewaySessionGroupCatalog();
+        const groupId = String(params.groupId || '');
+        return catalog.update(groupId, {
+          routing: params.routing as 'everyone' | 'lead' | 'auto',
+        }) as Record<string, unknown>;
+      }
+      case 'send': {
+        const outcome = await handleRoomSend({
+          params: {
+            groupId: String(params.groupId || ''),
+            message: String(params.message || ''),
+            sessionId: params.sessionId,
+            platform: 'web',
+          },
+          catalog: resolveGatewaySessionGroupCatalog(),
+          transcript: resolveGatewayRoomTranscriptService(),
+          processChatSend: (body: Record<string, unknown>) => {
+            // This is called from within the gateway context; we delegate to
+            // the caller's processChatSend via a closure captured below.
+            throw new Error('processChatSend must be provided via context');
+          },
+          subscribeRealtime: undefined,
+          contentRouter: roomContentRouter,
+          handoffService: roomHandoffService,
+          sendEvent: undefined,
+        });
+        return outcome as Record<string, unknown>;
+      }
+      default:
+        throw new Error(`Unknown group_manage op: ${op}`);
+    }
+  },
+});
+
+
+interface GatewaySteerTarget {
+  steer(input: {
+    action?: SessionSteerAction;
+    runId?: string | null;
+    sessionId?: string | null;
+    text: string;
+    source?: string | null;
+    steeringId?: string | null;
+    queueItemId?: string | null;
+    replaceTargetId?: string | null;
+    metadata?: Record<string, unknown>;
+  }): {
+    ok: boolean;
+    run?: { id?: string } | null;
+    steering?: { id?: string } | null;
+    error?: string | null;
   };
 }
 
-function readRoomMemberField(
-  record: Record<string, unknown>,
-  field: 'agentId' | 'name' | 'role',
-  index: number,
-): Partial<Pick<GatewayRoomMember, 'agentId' | 'name' | 'role'>> {
-  const value = record[field];
-  if (value === undefined || value === null) return {};
-  if (typeof value !== 'string') throw new Error(`members[${index}].${field} must be a string.`);
-  return { [field]: value };
+type SteerCapableControlSocketDeps = GatewayControlSocketDeps & {
+  steerSession?: (input: SessionSteerInput) => Promise<SessionSteerResult> | SessionSteerResult;
+  agentGateway?: GatewaySteerTarget | null;
+  getAgentGateway?: () => GatewaySteerTarget | null | undefined;
+};
+
+interface CanonicalSteerSnapshot {
+  agentRuntime?: {
+    activeRun?: { id?: string; status?: string } | null;
+  } | null;
+  session?: {
+    tasks?: Array<{ id?: string; status?: string }> | null;
+  } | null;
+}
+
+function parseSteerAction(rawAction: unknown): SessionSteerAction | null {
+  if (rawAction === undefined || rawAction === null || String(rawAction).trim() === '') {
+    return 'add';
+  }
+  const normalized = String(rawAction).trim().toLowerCase();
+  if (normalized === 'add' || normalized === 'cancel' || normalized === 'replace') {
+    return normalized;
+  }
+  return null;
+}
+
+function parseSessionSteerInput(
+  params: Record<string, unknown>,
+  targetSessionId: string,
+):
+  | { ok: true; value: SessionSteerInput }
+  | { ok: false; code: string; message: string } {
+  const action = parseSteerAction(params.action);
+  if (!action) {
+    return {
+      ok: false,
+      code: 'invalid_params',
+      message: 'agent.steer action must be add, replace, or cancel.',
+    };
+  }
+
+  const rawText = String(
+    params.text ?? params.prompt ?? params.message ?? params.directive ?? params.instruction ?? '',
+  ).trim();
+  const steeringId = String(params.steeringId ?? params.steering_id ?? '').trim() || null;
+  const queueItemId = String(params.queueItemId ?? params.queue_item_id ?? '').trim() || null;
+  const replaceTargetId =
+    String(params.replaceTargetId ?? params.replace_target_id ?? '').trim() || null;
+
+  if ((action === 'add' || action === 'replace') && !rawText) {
+    return {
+      ok: false,
+      code: 'invalid_params',
+      message: 'agent.steer requires a non-empty text directive.',
+    };
+  }
+  if (action === 'cancel' && !steeringId && !queueItemId) {
+    return {
+      ok: false,
+      code: 'invalid_params',
+      message: 'agent.steer cancel requires steeringId or queueItemId.',
+    };
+  }
+
+  const rawMetadata =
+    params.metadata && typeof params.metadata === 'object' && !Array.isArray(params.metadata)
+      ? (params.metadata as Record<string, unknown>)
+      : undefined;
+
+  return {
+    ok: true,
+    value: {
+      sessionId: targetSessionId,
+      runId: String(params.runId ?? params.run_id ?? '').trim() || null,
+      text: rawText || 'Cancelled by operator.',
+      action,
+      source: String(params.source ?? 'control-socket').trim() || 'control-socket',
+      steeringId,
+      queueItemId,
+      replaceTargetId,
+      metadata: rawMetadata,
+    },
+  };
+}
+
+function resolveGatewaySteerTarget(deps: SteerCapableControlSocketDeps): GatewaySteerTarget | null {
+  if (deps.agentGateway && typeof deps.agentGateway.steer === 'function') {
+    return deps.agentGateway;
+  }
+  const resolvedFromGetter = deps.getAgentGateway?.();
+  if (resolvedFromGetter && typeof resolvedFromGetter.steer === 'function') {
+    return resolvedFromGetter;
+  }
+  if (ServiceRegistry.has(ServiceTokens.FoundationAgentGateway)) {
+    const registered = ServiceRegistry.get(ServiceTokens.FoundationAgentGateway) as unknown as
+      | GatewaySteerTarget
+      | undefined;
+    if (registered && typeof registered.steer === 'function') {
+      return registered;
+    }
+  }
+  return null;
+}
+
+async function detectActiveCanonicalRun(
+  deps: GatewayControlSocketDeps,
+  sessionId: string,
+): Promise<{ active: boolean; runId: string | null }> {
+  if (typeof deps.buildCanonicalState !== 'function') {
+    return { active: false, runId: null };
+  }
+  const canonical = (await deps.buildCanonicalState(sessionId)) as unknown as
+    | CanonicalSteerSnapshot
+    | null
+    | undefined;
+  if (!canonical) {
+    return { active: false, runId: null };
+  }
+  const activeRun = canonical.agentRuntime?.activeRun;
+  if (
+    activeRun &&
+    typeof activeRun.status === 'string' &&
+    ACTIVE_STEER_STATUSES.has(activeRun.status.trim().toLowerCase())
+  ) {
+    return {
+      active: true,
+      runId: activeRun.id ? String(activeRun.id) : null,
+    };
+  }
+  const activeTask = canonical.session?.tasks?.find(
+    (task) =>
+      typeof task.status === 'string' &&
+      ACTIVE_STEER_STATUSES.has(task.status.trim().toLowerCase()),
+  );
+  if (activeTask) {
+    return {
+      active: true,
+      runId: activeTask.id ? String(activeTask.id) : null,
+    };
+  }
+  return { active: false, runId: null };
+}
+
+function emitSteerSuccess(input: {
+  requestId: string | null;
+  result: SessionSteerResult;
+  sendResponse: GatewayControlSocketSendResponse;
+  sendEvent?: (type: string, payload: unknown) => void;
+}): void {
+  input.sendResponse(input.requestId, input.result);
+  input.sendEvent?.('session.steered', {
+    sessionId: input.result.sessionId,
+    runId: input.result.runId ?? null,
+    deliveryMode: input.result.deliveryMode,
+    steeringId: input.result.steeringId ?? null,
+    queueDepth: input.result.queueDepth,
+  });
+}
+
+async function handleSessionSteerRequest(input: {
+  requestId: string | null;
+  params: Record<string, unknown>;
+  targetSessionId: string;
+  deps: GatewayControlSocketDeps;
+  sendResponse: GatewayControlSocketSendResponse;
+  sendError: GatewayControlSocketSendError;
+  sendEvent?: (type: string, payload: unknown) => void;
+}): Promise<void> {
+  const parsed = parseSessionSteerInput(input.params, input.targetSessionId);
+  if (!parsed.ok) {
+    input.sendError(input.requestId, parsed.code, parsed.message);
+    return;
+  }
+
+  const steerInput = parsed.value;
+  const steerDeps = input.deps as SteerCapableControlSocketDeps;
+
+  if (typeof steerDeps.steerSession === 'function') {
+    const delegated = await steerDeps.steerSession(steerInput);
+    if (!delegated.ok || !delegated.steered) {
+      input.sendError(
+        input.requestId,
+        delegated.errorCode ?? 'steer_rejected',
+        delegated.reason ?? 'Failed to steer active session.',
+      );
+      return;
+    }
+    emitSteerSuccess({
+      requestId: input.requestId,
+      result: delegated,
+      sendResponse: input.sendResponse,
+      sendEvent: input.sendEvent,
+    });
+    return;
+  }
+
+  const gateway = resolveGatewaySteerTarget(steerDeps);
+  if (gateway) {
+    const gatewayResult = gateway.steer({
+      action: steerInput.action,
+      runId: steerInput.runId,
+      sessionId: steerInput.sessionId,
+      text: steerInput.text,
+      source: steerInput.source,
+      steeringId: steerInput.steeringId,
+      queueItemId: steerInput.queueItemId,
+      replaceTargetId: steerInput.replaceTargetId,
+      metadata: steerInput.metadata,
+    });
+    if (gatewayResult.ok) {
+      emitSteerSuccess({
+        requestId: input.requestId,
+        result: {
+          ok: true,
+          sessionId: input.targetSessionId,
+          runId: gatewayResult.run?.id ?? steerInput.runId ?? null,
+          steered: true,
+          deliveryMode: 'live-run',
+          steeringId: gatewayResult.steering?.id ?? steerInput.steeringId ?? undefined,
+        },
+        sendResponse: input.sendResponse,
+        sendEvent: input.sendEvent,
+      });
+      return;
+    }
+    if (gatewayResult.error && gatewayResult.error !== 'active_run_not_found') {
+      input.sendError(
+        input.requestId,
+        gatewayResult.error,
+        `Cannot steer session "${input.targetSessionId}": ${gatewayResult.error}.`,
+      );
+      return;
+    }
+  }
+
+  const canonical = await detectActiveCanonicalRun(input.deps, input.targetSessionId);
+  if (canonical.active) {
+    if (steerInput.action === 'cancel') {
+      input.sendError(
+        input.requestId,
+        'steering_not_found',
+        'Cancelling queued interjections requires an active managed agent run.',
+      );
+      return;
+    }
+    const item = InterjectionQueue.enqueue(
+      steerInput.text,
+      steerInput.source ?? 'control-socket',
+    );
+    emitSteerSuccess({
+      requestId: input.requestId,
+      result: {
+        ok: true,
+        sessionId: input.targetSessionId,
+        runId: canonical.runId ?? steerInput.runId ?? null,
+        steered: true,
+        deliveryMode: 'interjection-queue',
+        steeringId: item.id,
+        queueDepth: InterjectionQueue.peekAll().length,
+      },
+      sendResponse: input.sendResponse,
+      sendEvent: input.sendEvent,
+    });
+    return;
+  }
+
+  input.sendError(
+    input.requestId,
+    'active_run_not_found',
+    `No active run or running task found for session "${input.targetSessionId}".`,
+  );
 }
 
 async function buildRuntimeForSession(
@@ -499,6 +877,101 @@ export async function handleGatewayControlSocketMessage(input: {
       return;
     }
 
+    if (method === 'canvas.document.read') {
+      const sessionId = readCanvasSessionId(params);
+      if (!sessionId) {
+        input.sendError(requestId, 'invalid_params', 'canvas.document.read requires a sessionId of at most 256 characters.');
+        return;
+      }
+      if (typeof input.deps.readCanvasDocument !== 'function') {
+        input.sendError(requestId, 'canvas_document_unavailable', 'canvas.document.read is not available on this control socket.');
+        return;
+      }
+      const payload = await input.deps.readCanvasDocument({ sessionId });
+      input.sendResponse(requestId, payload);
+      return;
+    }
+
+    if (method === 'canvas.document.write') {
+      const sessionId = readCanvasSessionId(params);
+      const content = typeof params.content === 'string' ? params.content : '';
+      if (params.language !== undefined && params.language !== null && typeof params.language !== 'string') {
+        input.sendError(requestId, 'invalid_params', 'canvas.document.write language must be a string.');
+        return;
+      }
+      const language = typeof params.language === 'string' && params.language.trim()
+        ? params.language.trim().toLowerCase()
+        : 'html';
+      if (!sessionId) {
+        input.sendError(requestId, 'invalid_params', 'canvas.document.write requires a sessionId of at most 256 characters.');
+        return;
+      }
+      if (language !== 'html') {
+        input.sendError(requestId, 'invalid_params', 'canvas.document.write only accepts HTML language.');
+        return;
+      }
+      if (content.trim().length === 0) {
+        input.sendError(requestId, 'invalid_params', 'canvas.document.write requires non-empty content.');
+        return;
+      }
+      if (content.length > STUDIO_CANVAS_DOCUMENT_MAX_CHARS) {
+        input.sendError(
+          requestId,
+          'invalid_params',
+          `canvas.document.write content exceeds ${STUDIO_CANVAS_DOCUMENT_MAX_CHARS} characters.`,
+        );
+        return;
+      }
+      if (typeof input.deps.writeCanvasDocument !== 'function') {
+        input.sendError(requestId, 'canvas_document_unavailable', 'canvas.document.write is not available on this control socket.');
+        return;
+      }
+      const payload = await input.deps.writeCanvasDocument({ sessionId, content, language });
+      input.sendResponse(requestId, payload);
+      return;
+    }
+
+    if (method === 'canvas.document.generate') {
+      const sessionId = readCanvasSessionId(params);
+      if (!sessionId) {
+        input.sendError(requestId, 'invalid_params', 'canvas.document.generate requires a sessionId of at most 256 characters.');
+        return;
+      }
+      const prompt = typeof params.prompt === 'string' ? params.prompt.trim() : '';
+      if (prompt.length === 0) {
+        input.sendError(requestId, 'invalid_params', 'canvas.document.generate requires a design brief.');
+        return;
+      }
+      if (prompt.length > STUDIO_CANVAS_PROMPT_MAX_CHARS) {
+        input.sendError(
+          requestId,
+          'invalid_params',
+          `canvas.document.generate prompt exceeds ${STUDIO_CANVAS_PROMPT_MAX_CHARS} characters.`,
+        );
+        return;
+      }
+      if (params.model !== undefined && params.model !== null && typeof params.model !== 'string') {
+        input.sendError(requestId, 'invalid_params', 'canvas.document.generate model must be a string.');
+        return;
+      }
+      const model = typeof params.model === 'string' ? params.model.trim() : '';
+      if (model.length > 256) {
+        input.sendError(requestId, 'invalid_params', 'canvas.document.generate model must be at most 256 characters.');
+        return;
+      }
+      if (typeof input.deps.generateCanvasDocument !== 'function') {
+        input.sendError(requestId, 'canvas_generation_unavailable', 'canvas.document.generate is not available on this control socket.');
+        return;
+      }
+      const payload = await input.deps.generateCanvasDocument({
+        sessionId,
+        prompt,
+        ...(model ? { model } : {}),
+      });
+      input.sendResponse(requestId, payload);
+      return;
+    }
+
     if (method === 'design.export') {
       const format = String(params.format || '').trim();
       const title = String(params.title || '').trim();
@@ -667,7 +1140,15 @@ export async function handleGatewayControlSocketMessage(input: {
     }
 
     if (method === 'agent.steer' || method === 'session.steer') {
-      input.sendResponse(requestId, { ok: true, sessionId: targetSessionId, steered: true });
+      await handleSessionSteerRequest({
+        requestId,
+        params,
+        targetSessionId,
+        deps: input.deps,
+        sendResponse: input.sendResponse,
+        sendError: input.sendError,
+        sendEvent: input.sendEvent,
+      });
       return;
     }
 
@@ -730,6 +1211,8 @@ export async function handleGatewayControlSocketMessage(input: {
         name: typeof params.name === 'string' ? params.name : undefined,
         modelProfile: typeof params.modelProfile === 'string' ? params.modelProfile : undefined,
         role: typeof params.role === 'string' ? params.role : undefined,
+        mayAddress: Array.isArray(params.mayAddress) ? params.mayAddress.map((v) => String(v)) : undefined,
+        posture: params.posture && typeof params.posture === 'object' ? params.posture : undefined,
       });
       if (!record) {
         input.sendError(
@@ -740,6 +1223,38 @@ export async function handleGatewayControlSocketMessage(input: {
         return;
       }
       input.sendResponse(requestId, record);
+      return;
+    }
+
+    if (method === 'agents.get') {
+      const directory = resolveGatewayAgentDirectory();
+      const agentId = String(params.agentId || params.id || '');
+      const record = await directory.get(agentId);
+      if (!record) {
+        input.sendError(
+          requestId,
+          'not_found',
+          `Unknown agent: ${agentId.trim() || '(empty)'}`,
+        );
+        return;
+      }
+      input.sendResponse(requestId, record);
+      return;
+    }
+
+    if (method === 'agents.delete') {
+      const directory = resolveGatewayAgentDirectory();
+      const agentId = String(params.agentId || params.id || '');
+      const deleted = await directory.delete(agentId);
+      if (!deleted) {
+        input.sendError(
+          requestId,
+          'not_found',
+          `Unknown agent: ${agentId.trim() || '(empty)'}`,
+        );
+        return;
+      }
+      input.sendResponse(requestId, { ok: true, agentId });
       return;
     }
 
@@ -805,16 +1320,37 @@ export async function handleGatewayControlSocketMessage(input: {
 
     if (method === 'sessions.groups.delete') {
       const catalog = resolveGatewaySessionGroupCatalog();
-      const deleted = catalog.delete(String(params.groupId || params.id || ''));
+      const groupId = String(params.groupId || params.id || '');
+      const deleted = catalog.delete(groupId);
       if (!deleted) {
         input.sendError(
           requestId,
           'invalid_params',
-          `Unknown session group: ${String(params.groupId || params.id || '(empty)').trim()}`,
+          `Unknown session group: ${groupId.trim() || '(empty)'}`,
         );
         return;
       }
-      input.sendResponse(requestId, { ok: true, groupId: String(params.groupId || params.id || '') });
+      // The room's conversation dies with the room: a transcript that outlives
+      // its room is a leak, not a history.
+      resolveGatewayRoomTranscriptService().remove(groupId);
+      input.sendResponse(requestId, { ok: true, groupId });
+      return;
+    }
+
+    if (method === 'room.history') {
+      try {
+        const page = resolveGatewayRoomTranscriptService().read(String(params.groupId || params.id || ''), {
+          limit: typeof params.limit === 'number' ? params.limit : undefined,
+          before: typeof params.before === 'string' ? params.before : null,
+        });
+        input.sendResponse(requestId, page);
+      } catch (error: unknown) {
+        input.sendError(
+          requestId,
+          'invalid_params',
+          error instanceof Error ? error.message : 'Failed to read the room history.',
+        );
+      }
       return;
     }
 
@@ -828,7 +1364,12 @@ export async function handleGatewayControlSocketMessage(input: {
         const runRoomSend = () => handleRoomSend({
           params: dispatchParams,
           catalog: resolveGatewaySessionGroupCatalog(),
+          transcript: resolveGatewayRoomTranscriptService(),
           processChatSend: input.deps.processChatSend,
+          subscribeRealtime: input.deps.subscribeRealtime,
+          contentRouter: roomContentRouter,
+          handoffService: roomHandoffService,
+          getAgentMayAddress,
           sendEvent: input.sendEvent,
           routing: input.deps.roomRouting,
         });
@@ -861,6 +1402,114 @@ export async function handleGatewayControlSocketMessage(input: {
           requestId,
           code,
           error instanceof Error ? error.message : 'Failed to route the room message.',
+        );
+      }
+      return;
+    }
+
+    if (method === 'room.manage') {
+      try {
+        const op = String(params.op || '').trim() as
+          | 'create'
+          | 'invite'
+          | 'set_leader'
+          | 'set_policy'
+          | 'send';
+        if (!op) {
+          input.sendError(requestId, 'invalid_params', 'room.manage requires op.');
+          return;
+        }
+        const groupId = String(params.groupId || params.id || '');
+        if (!groupId && op !== 'create') {
+          input.sendError(requestId, 'invalid_params', 'room.manage requires groupId (except for create).');
+          return;
+        }
+        const actorSessionId = String(params.sessionId || state.sessionId || '');
+        if (!actorSessionId) {
+          input.sendError(requestId, 'invalid_params', 'room.manage requires sessionId.');
+          return;
+        }
+
+        const result = await roomGroupManageTool.execute({
+          op,
+          groupId,
+          params: params as Record<string, unknown>,
+          actorSessionId,
+          execute: async (opName, execParams) => {
+            switch (opName) {
+              case 'create': {
+                const catalog = resolveGatewaySessionGroupCatalog();
+                return catalog.create({
+                  name: String(execParams.name || ''),
+                  sessionIds: Array.isArray(execParams.sessionIds)
+                    ? execParams.sessionIds.map((v) => String(v))
+                    : [],
+                  leaderSessionId: execParams.leaderSessionId ?? null,
+                  routing: execParams.routing ?? 'everyone',
+                }) as Record<string, unknown>;
+              }
+              case 'invite': {
+                const catalog = resolveGatewaySessionGroupCatalog();
+                const gid = String(execParams.groupId || '');
+                const group = catalog.find(gid);
+                if (!group) {
+                  throw new Error(`Unknown session group: ${gid}`);
+                }
+                const memberId = String(execParams.memberId || '');
+                if (!memberId) {
+                  throw new Error('group_manage invite requires memberId.');
+                }
+                const existing = group.sessionIds.includes(memberId);
+                if (existing) {
+                  return { ...group, ok: true, note: 'member already in group' };
+                }
+                return catalog.update(gid, {
+                  sessionIds: [...group.sessionIds, memberId],
+                }) as Record<string, unknown>;
+              }
+              case 'set_leader': {
+                const catalog = resolveGatewaySessionGroupCatalog();
+                const gid = String(execParams.groupId || '');
+                return catalog.update(gid, {
+                  leaderSessionId: execParams.leaderSessionId ?? null,
+                }) as Record<string, unknown>;
+              }
+              case 'set_policy': {
+                const catalog = resolveGatewaySessionGroupCatalog();
+                const gid = String(execParams.groupId || '');
+                return catalog.update(gid, {
+                  routing: execParams.routing as 'everyone' | 'lead' | 'auto',
+                }) as Record<string, unknown>;
+              }
+              case 'send': {
+                const outcome = await handleRoomSend({
+                  params: {
+                    groupId: String(execParams.groupId || ''),
+                    message: String(execParams.message || ''),
+                    sessionId: execParams.sessionId,
+                    platform: 'web',
+                  },
+                  catalog: resolveGatewaySessionGroupCatalog(),
+                  transcript: resolveGatewayRoomTranscriptService(),
+                  processChatSend: input.deps.processChatSend,
+                  subscribeRealtime: input.deps.subscribeRealtime,
+                  contentRouter: roomContentRouter,
+                  handoffService: roomHandoffService,
+                  sendEvent: input.sendEvent,
+                });
+                return outcome as Record<string, unknown>;
+              }
+              default:
+                throw new Error(`Unknown group_manage op: ${opName}`);
+            }
+          },
+        });
+        input.sendResponse(requestId, result);
+      } catch (error: unknown) {
+        input.sendError(
+          requestId,
+          'request_failed',
+          error instanceof Error ? error.message : 'Failed to execute room.manage operation.',
         );
       }
       return;
@@ -2054,6 +2703,7 @@ const READ_ONLY_GATEWAY_METHODS = new Set<string>([
   'session.branches.list',
   'sessions.branches.list',
   'chat.history',
+  'canvas.document.read',
   'board.get',
   'device.pair.list',
   'device.pair.request',

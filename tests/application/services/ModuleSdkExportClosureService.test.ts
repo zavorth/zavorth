@@ -75,7 +75,7 @@ describe('ModuleSdkExportClosureService Worker 4', () => {
 
   it('exposes stable package exports for the Module SDK', () => {
     const packageJson = JSON.parse(
-      fs.readFileSync(path.resolve(__dirname, '../../package.json'), 'utf8'),
+      fs.readFileSync(path.resolve(__dirname, '../../../package.json'), 'utf8'),
     ) as {
       exports: Record<string, unknown>;
       scripts: Record<string, string>;
@@ -83,35 +83,35 @@ describe('ModuleSdkExportClosureService Worker 4', () => {
 
     expect(packageJson.exports).toEqual(
       expect.objectContaining({
-        '.': expect.objectContaining({ types: './dist/index.d.ts', default: './dist/index.js' }),
-        './sdk': expect.objectContaining({ types: './dist/sdk/index.d.ts', default: './dist/sdk/index.js' }),
+        '.': expect.objectContaining({ types: './dist/src/index.d.ts', default: './dist/src/index.js' }),
+        './sdk': expect.objectContaining({ types: './dist/src/sdk/index.d.ts', default: './dist/src/sdk/index.js' }),
         './sdk/module': expect.objectContaining({
-          types: './dist/sdk/module/index.d.ts',
-          default: './dist/sdk/module/index.js',
+          types: './dist/src/sdk/module/index.d.ts',
+          default: './dist/src/sdk/module/index.js',
         }),
         './sdk/contracts': expect.objectContaining({
-          types: './dist/sdk/contracts.d.ts',
-          default: './dist/sdk/contracts.js',
+          types: './dist/src/sdk/contracts.d.ts',
+          default: './dist/src/sdk/contracts.js',
         }),
         './sdk/plugin-os': expect.objectContaining({
-          types: './dist/sdk/plugin-os.d.ts',
-          default: './dist/sdk/plugin-os.js',
+          types: './dist/src/sdk/plugin-os.d.ts',
+          default: './dist/src/sdk/plugin-os.js',
         }),
         './sdk/capabilities': expect.objectContaining({
-          types: './dist/sdk/capabilities.d.ts',
-          default: './dist/sdk/capabilities.js',
+          types: './dist/src/sdk/capabilities.d.ts',
+          default: './dist/src/sdk/capabilities.js',
         }),
         './sdk/runtime/codex': expect.objectContaining({
-          types: './dist/sdk/runtime-codex.d.ts',
-          default: './dist/sdk/runtime-codex.js',
+          types: './dist/src/sdk/runtime-codex.d.ts',
+          default: './dist/src/sdk/runtime-codex.js',
         }),
         './sdk/runtime/openshell': expect.objectContaining({
-          types: './dist/sdk/runtime-openshell.d.ts',
-          default: './dist/sdk/runtime-openshell.js',
+          types: './dist/src/sdk/runtime-openshell.d.ts',
+          default: './dist/src/sdk/runtime-openshell.js',
         }),
         './sdk/version': expect.objectContaining({
-          types: './dist/sdk/version.d.ts',
-          default: './dist/sdk/version.js',
+          types: './dist/src/sdk/version.d.ts',
+          default: './dist/src/sdk/version.js',
         }),
       }),
     );
@@ -221,6 +221,27 @@ describe('ModuleSdkExportClosureService Worker 4', () => {
         runtime: 'node',
       }),
     );
+  });
+
+  it('loads every public Module SDK barrel from its stable source entrypoint', async () => {
+    const [root, contracts, pluginOs, capabilities, codex, openShell] = await Promise.all([
+      import('../../../src/sdk/index.js'),
+      import('../../../src/sdk/contracts.js'),
+      import('../../../src/sdk/plugin-os.js'),
+      import('../../../src/sdk/capabilities.js'),
+      import('../../../src/sdk/runtime-codex.js'),
+      import('../../../src/sdk/runtime-openshell.js'),
+    ]);
+
+    expect(root).toEqual(expect.objectContaining({
+      defineZavorthModule: expect.any(Function),
+      ZAVORTH_MODULE_SDK_API_VERSION: 'zavorth.module-sdk.v1',
+    }));
+    expect(contracts.ZAVORTH_MODULE_SDK_EXPORT_CONTRACT_VERSION).toBe('2026-05-04.worker-4');
+    expect(pluginOs.PluginRegistryService).toEqual(expect.any(Function));
+    expect(capabilities.CapabilityNormalizationService).toEqual(expect.any(Function));
+    expect(codex.CodexRuntimePlaneService).toEqual(expect.any(Function));
+    expect(openShell.OpenShellRemoteSandboxService).toEqual(expect.any(Function));
   });
 });
 

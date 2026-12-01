@@ -159,6 +159,24 @@
       "categories": [
         "svg"
       ]
+    },
+    "apps/zavorth-desktop/src/presentation/zones/studio/ZavorthGhostCursor.tsx": {
+      "reason": "Drawing canvas: the laser trail the operator's pointer paints across the Studio canvas. It is animated content, not an icon.",
+      "categories": [
+        "svg"
+      ]
+    },
+    "apps/zavorth-desktop/src/presentation/zones/workspace/prism/NativePrismWidget.tsx": {
+      "reason": "Data visualization: SVG chart, area, line, and sparkline geometry rendered from runtime report data, not an icon.",
+      "categories": [
+        "svg"
+      ]
+    },
+    "apps/zavorth-desktop/src/core/studio/StudioStore.ts": {
+      "reason": "Sample artwork: the default canvas illustration that Zavorth Studio opens with is hand-authored sample artwork, not an interface icon.",
+      "categories": [
+        "svg"
+      ]
     }
   },
   "scanDirs": [
@@ -173,7 +191,7 @@
     "emoji": 0,
     "svg": 0,
     "style": 0,
-    "tailwind": 0
+    "tailwind": 18
   },
   "metric": "occurrences",
   "updatedAt": "2026-11-28T18:55:35.803Z"

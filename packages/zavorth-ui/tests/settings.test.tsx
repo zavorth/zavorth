@@ -608,7 +608,7 @@ describe('the settings surface', () => {
     // Search for nonexistent term shows empty state
     await changeInput(searchInput as HTMLInputElement, 'nonexistent-query-xyz');
     expect(view.container.querySelector('[data-testid="settings-empty-search"]')).not.toBeNull();
-    expect(view.container.textContent).toContain('No settings panels found');
+    expect(view.container.textContent).toContain('No matching sections');
 
     // Clearing restores all tabs
     await changeInput(searchInput as HTMLInputElement, '');

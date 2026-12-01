@@ -255,6 +255,176 @@ describe('Phase 3 — Desktop RealtimeClient reconciliation and deduplication', 
     expect(sent).toContainEqual({ type: 'subscribe', conversationId: chanId });
   });
 
+  it('uses authoritative decision states and preserves structured metadata for denied and cancelled events', async () => {
+    const transport: RealtimeTransportPort = {
+      connect: vi.fn(),
+      disconnect: vi.fn(),
+      send: vi.fn(),
+    };
+    const orgId = 'org-decisions' as OrgId;
+    const chanId = 'chan-decisions' as ConversationId;
+    const client = new RealtimeClient({
+      orgId,
+      userId: 'alice' as UserId,
+      transport,
+    });
+    const questions = [{
+      id: 'q-rollout',
+      question: 'Choose a rollout',
+      isMultiSelect: false,
+      options: [{ id: 'canary', label: 'Canary', isRecommended: true }],
+      allowWriteIn: true,
+    }];
+
+    await client.applyEvent({
+      id: 'evt-decision-denied-requested',
+      seq: 1,
+      orgId,
+      conversationId: chanId,
+      type: 'decision.requested',
+      payload: {
+        decisionId: 'dec-denied',
+        conversationApproval: true,
+        state: 'pending',
+        revision: 4,
+        title: 'Choose a rollout',
+        requestedBy: 'agent-release',
+        questions,
+      },
+      createdAt: 100,
+    });
+    await client.applyEvent({
+      id: 'evt-decision-denied-answered',
+      seq: 2,
+      orgId,
+      conversationId: chanId,
+      type: 'decision.answered',
+      payload: {
+        decisionId: 'dec-denied',
+        conversationApproval: true,
+        state: 'denied',
+        revision: 5,
+        answers: [{ questionId: 'q-rollout', selectedOptionIds: ['canary'] }],
+      },
+      createdAt: 110,
+    });
+
+    const denied = client.state.approvalEventsByConversation
+      .get(chanId)
+      ?.find((item) => item.id === 'dec-denied');
+    expect(denied).toMatchObject({
+      id: 'dec-denied',
+      decisionId: 'dec-denied',
+      source: 'decision',
+      state: 'denied',
+      decisionState: 'denied',
+      status: 'rejected',
+      humanWaiting: false,
+      revision: 5,
+      title: 'Choose a rollout',
+      requestedBy: 'agent-release',
+      questions,
+      answers: [{ questionId: 'q-rollout', selectedOptionIds: ['canary'] }],
+    });
+
+    await client.applyEvent({
+      id: 'evt-decision-cancelled-requested',
+      seq: 3,
+      orgId,
+      conversationId: chanId,
+      type: 'decision.requested',
+      payload: {
+        decisionId: 'dec-cancelled',
+        conversationApproval: true,
+        state: 'pending',
+        revision: 1,
+      },
+      createdAt: 120,
+    });
+    await client.applyEvent({
+      id: 'evt-decision-cancelled',
+      seq: 4,
+      orgId,
+      conversationId: chanId,
+      type: 'decision.cancelled',
+      payload: {
+        decisionId: 'dec-cancelled',
+        conversationApproval: true,
+        state: 'cancelled',
+        revision: 1,
+      },
+      createdAt: 130,
+    });
+    expect(client.state.approvalEventsByConversation
+      .get(chanId)
+      ?.find((item) => item.id === 'dec-cancelled')).toMatchObject({
+        state: 'cancelled',
+        decisionState: 'cancelled',
+        status: 'rejected',
+      });
+
+    await client.applyEvent({
+      id: 'evt-decision-no-state-requested',
+      seq: 5,
+      orgId,
+      conversationId: chanId,
+      type: 'decision.requested',
+      payload: {
+        decisionId: 'dec-no-state',
+        conversationApproval: true,
+        state: 'pending',
+        revision: 1,
+      },
+      createdAt: 140,
+    });
+    await client.applyEvent({
+      id: 'evt-decision-no-state-answered',
+      seq: 6,
+      orgId,
+      conversationId: chanId,
+      type: 'decision.answered',
+      payload: {
+        decisionId: 'dec-no-state',
+        conversationApproval: true,
+        revision: 2,
+      },
+      createdAt: 150,
+    });
+    expect(client.state.approvalEventsByConversation
+      .get(chanId)
+      ?.find((item) => item.id === 'dec-no-state')).toMatchObject({
+        state: 'answered',
+        decisionState: 'answered',
+        status: 'approved',
+        humanWaiting: false,
+        revision: 2,
+      });
+
+    await client.applyEvent({
+      id: 'evt-decision-completed-no-state',
+      seq: 7,
+      orgId,
+      conversationId: chanId,
+      type: 'decision.completed',
+      payload: {
+        decisionId: 'dec-completed-no-state',
+        conversationApproval: true,
+        revision: 3,
+      },
+      createdAt: 160,
+    });
+    expect(client.state.approvalEventsByConversation
+      .get(chanId)
+      ?.find((item) => item.id === 'dec-completed-no-state')).toMatchObject({
+        state: 'completed',
+        decisionState: 'completed',
+        status: 'approved',
+        humanWaiting: false,
+        executionStatus: 'succeeded',
+        revision: 3,
+      });
+  });
+
   it('reconnects BrowserWebSocketRealtimeTransport automatically after unexpected close and restores subscriptions', async () => {
     const sockets: Array<{
       readonly sent: Array<Record<string, unknown>>;

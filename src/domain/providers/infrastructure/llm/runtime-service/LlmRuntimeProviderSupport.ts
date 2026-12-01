@@ -9,7 +9,9 @@
 
 import fs from 'fs';
 import { config } from '../../../../../shared/config/index.js';
+import { loadZavorthYaml } from '../../../../../shared/config/zavorthYaml.js';
 import { logger } from '../../../../../logger.js';
+import { normalizeEffort } from '../../adapters/reasoningEffortPayload.js';
 import { resolveUserProviderSelection } from '../../../../ecosystem/application/UserSelectionResolver.js';
 import {
   modelsForProvider,
@@ -142,6 +144,17 @@ export function resolveLlmModelAttemptsForProvider(
   });
 }
 
+function resolvePersistedReasoningEffort(): ProviderChatOptions['reasoningEffort'] | undefined {
+  try {
+    const yamlCfg = loadZavorthYaml();
+    const raw = yamlCfg.reasoning ?? yamlCfg.agent?.reasoningEffort;
+    const normalized = normalizeEffort(raw);
+    return normalized ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function resolveLlmProviderChatOptions(
   providerName: string,
   primaryProviderName: string,
@@ -166,12 +179,17 @@ export function resolveLlmProviderChatOptions(
     return undefined;
   }
 
+  const effectiveReasoningEffort =
+    (options?.reasoningEffort !== undefined
+      ? normalizeEffort(options.reasoningEffort) ?? undefined
+      : resolvePersistedReasoningEffort());
+
   return {
     modelName,
     ...(options?.providerNativeTools?.length ? { providerNativeTools: options.providerNativeTools } : {}),
     ...(options?.signal ? { signal: options.signal } : {}),
     ...(options?.timeoutMs ? { timeoutMs: options.timeoutMs } : {}),
-    ...(options?.reasoningEffort ? { reasoningEffort: options.reasoningEffort } : {}),
+    ...(effectiveReasoningEffort ? { reasoningEffort: effectiveReasoningEffort } : {}),
     ...(options?.maxTokens ? { maxTokens: options.maxTokens } : {}),
     ...(options?.temperature !== undefined ? { temperature: options.temperature } : {}),
   };

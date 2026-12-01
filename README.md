@@ -23,11 +23,6 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-2563EB?style=for-the-badge" alt="License: MIT"></a>
 </p>
 
-<p align="center">
-  <img src="https://img.shields.io/badge/Lang-English-22C55E?style=for-the-badge" alt="English">
-  <img src="https://img.shields.io/badge/Lang-Português-3B82F6?style=for-the-badge" alt="Português">
-</p>
-
 **The dependable autonomous AI agent runtime built for real work.** Zavorth connects the same governed agent across **Desktop**, **Web Control Dashboard**, **Interactive Terminal (CLI/TUI)**, and **Messaging Gateways**. It introduces human approvals for sensitive actions, runs tasks in protected sandboxes, and keeps verified receipts for every completed run.
 
 Use any AI model you prefer — **OpenAI**, **Anthropic**, **Google Gemini**, **Ollama**, **OpenRouter**, or custom local endpoints. Switch seamlessly with `zavorth providers` — zero code changes, zero vendor lock-in.
@@ -51,14 +46,11 @@ Use any AI model you prefer — **OpenAI**, **Anthropic**, **Google Gemini**, **
 Requires Node.js 18 or newer (Node.js 20+ LTS recommended).
 
 ```bash
-# Global installation
-npm install -g zavorth@latest
-
 # Standalone binary (zero dependencies)
 .\dist-standalone\zavorth.cmd --help   # Windows
 ./dist-standalone/zavorth --help       # macOS / Linux
 
-# Bootstrap runtime & open Control dashboard
+# Setup providers & start gateway runtime
 zavorth setup
 zavorth start
 zavorth doctor
@@ -184,9 +176,18 @@ See [docs/self-modification.md](docs/self-modification.md) for authorization, sa
 # Install dependencies
 npm install
 
+# Fast feedback loop during development (light Jest groups)
+npm run test:fast
+
+# Only tests touching files you modified
+npm run test:changed
+
 # Run complete test suite (typecheck, security gates, unit, integration)
 npm test
 ```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the full list of test groups and the
+fast/slow lanes.
 
 The repository enforces dedicated type, architecture, security, visual, accessibility, and cross-surface gates before any change is merged.
 

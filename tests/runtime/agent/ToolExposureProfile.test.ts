@@ -167,6 +167,34 @@ describe('ToolExposureProfile', () => {
       expect(result.removedTools[0]?.missingAffordances).toContain('reactions');
       expect(result.notices[0]).toContain('reactions unavailable');
     });
+
+    it('hides prism/widget tagged tools when supportsInteractive is false (prismUiEnabled=false)', () => {
+      const capabilityContext = {
+        chatId: 'chat-2',
+        evidenceSource: 'test',
+        supportsInlineButtons: true,
+        supportsSlashCommands: true,
+        supportsFreeText: true,
+        supportsReactions: true,
+        supportsProgressLiveEdit: true,
+        supportsVoiceReply: true,
+        supportsUrlButton: true,
+        supportsSelectMenu: true,
+        supportsInteractive: false,
+      };
+      const widgetTool = {
+        name: 'zavorth_show_widget',
+        metadata: { declarative: { category: 'surface', requiredTrustLevel: 'read_only', tags: ['prism', 'widget', 'surface-ui'], exposure: 'on-demand' } },
+      };
+      const searchTool = {
+        name: 'web_search',
+        metadata: { declarative: { category: 'research', requiredTrustLevel: 'read_only', tags: ['web', 'search'], exposure: 'on-demand' } },
+      };
+      const result = filterToolsByCapabilityContext([widgetTool, searchTool], capabilityContext as never);
+      expect(result.visibleTools.map((tool) => tool.name)).toEqual(['web_search']);
+      expect(result.removedTools.map((entry) => entry.tool.name)).toEqual(['zavorth_show_widget']);
+      expect(result.removedTools[0]?.missingAffordances).toContain('interactive');
+    });
   });
 
   describe('plugin observation + destructive safety fallbacks', () => {

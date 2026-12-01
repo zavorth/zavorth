@@ -232,10 +232,18 @@ export async function verifyApprovalCardStates(
     await waitForStatusFocus(mainPage, scenarios.decidedId);
     await captureCard(mainPage, scenarios.decidedId, evidenceDir, '02-decided-en.png');
 
-    await decideWithKeyboard(mainPage, scenarios.failedId, 'Approved — execution failed');
+    await decideWithKeyboard(mainPage, scenarios.failedId, 'Approved');
+    await waitForText(
+      mainPage.locator(`[data-testid="approval-execution-warning-${scenarios.failedId}"]`),
+      'Approved — execution failed',
+    );
     await captureCard(mainPage, scenarios.failedId, evidenceDir, '03-failed-en.png');
 
-    await decideWithKeyboard(mainPage, scenarios.uncertainId, 'verify before retrying');
+    await decideWithKeyboard(mainPage, scenarios.uncertainId, 'Approved');
+    await waitForText(
+      mainPage.locator(`[data-testid="approval-execution-warning-${scenarios.uncertainId}"]`),
+      'verify before retrying',
+    );
     await captureCard(mainPage, scenarios.uncertainId, evidenceDir, '04-uncertain-en.png');
 
     host.setDesktopProjectionDegraded(true);
@@ -288,14 +296,23 @@ export async function verifyApprovalCardStates(
     fs.writeFileSync(path.join(evidenceDir, 'approval-card-ar.aria.yml'), cardAriaSnapshot, 'utf8');
     const accessibleNodes = accessibilityTree.nodes.filter((node) => !node.ignored);
     const accessibleNodesById = new Map(accessibilityTree.nodes.map((node) => [node.nodeId, node]));
+    const pendingStatusExposesText = accessibleNodes.some((node) => {
+      if (node.role?.value !== 'status') return false;
+      const pending = [...(node.childIds ?? [])];
+      const visited = new Set();
+      while (pending.length > 0) {
+        const nodeId = pending.shift();
+        if (!nodeId || visited.has(nodeId)) continue;
+        visited.add(nodeId);
+        const descendant = accessibleNodesById.get(nodeId);
+        if (!descendant) continue;
+        if (!descendant.ignored && descendant.name?.value === pendingStatusName) return true;
+        pending.push(...(descendant.childIds ?? []));
+      }
+      return false;
+    });
     assert.ok(
-      accessibleNodes.some(
-        (node) => node.role?.value === 'status'
-          && (node.childIds ?? []).some((childId) => {
-            const child = accessibleNodesById.get(childId);
-            return child && !child.ignored && child.name?.value === pendingStatusName;
-          }),
-      ),
+      pendingStatusExposesText,
       'Chromium accessibility tree must expose the pending status region and its text',
     );
     for (const actionName of pendingActionNames) {

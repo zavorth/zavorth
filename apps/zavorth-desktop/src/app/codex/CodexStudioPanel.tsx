@@ -694,8 +694,7 @@ export function CodexStudioPanel({
                       <button
                         type="button"
                         onClick={() => {
-                          openStudio(codexId, artifact);
-                          setStatusNotice(t('codex.studio.openedInStudioToast', { title: artifact.title }));
+                          openStudio();
                         }}
                         title={t('codex.studio.openInStudio')}
                         aria-label={t('codex.studio.openInStudio')}
@@ -744,10 +743,7 @@ export function CodexStudioPanel({
                 <button
                   type="button"
                   onClick={() => {
-                    openStudio(codexId, viewingArtifact);
-                    setStatusNotice(
-                      t('codex.studio.openedInStudioToast', { title: viewingArtifact.title }),
-                    );
+                    openStudio();
                   }}
                   className="flex cursor-pointer items-center gap-1.5 rounded-xl border border-(--ui-stroke-tertiary) bg-(--ui-control-background) px-3 py-1.5 text-xs font-medium text-foreground transition-all hover:bg-(--ui-control-hover-background)"
                 >
@@ -1039,10 +1035,7 @@ export function CodexStudioPanel({
                 <button
                   type="button"
                   onClick={() => {
-                    openStudio(codexId, viewingArtifact);
-                    setStatusNotice(
-                      t('codex.studio.installedToast', { title: viewingArtifact.title }),
-                    );
+                    openStudio();
                     setViewingArtifact(null);
                   }}
                   className="cursor-pointer rounded-xl bg-foreground px-4 py-1.5 text-xs font-medium text-background shadow-xs transition-all hover:opacity-90"
