@@ -65,11 +65,37 @@ function resolveRpcClient(): GatewayRpcClient | null {
   return null;
 }
 
+function resolveGatewayHttpBase(): string {
+  const envUrl =
+    (typeof import.meta !== 'undefined' &&
+      (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_ZAVORTH_GATEWAY_URL) ||
+    '';
+  if (envUrl) {
+    try {
+      return new URL(envUrl.replace(/^ws/i, 'http')).origin;
+    } catch {
+      // ignore invalid URL
+    }
+  }
+  return 'http://127.0.0.1:20128';
+}
+
 export async function fetchStarmapGraph(): Promise<StarmapGraph> {
   $starmapLoading.set(true);
   $starmapError.set(null);
 
   try {
+    const res = await fetch(`${resolveGatewayHttpBase()}/api/v2/memory-graph`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    if (res.ok) {
+      const payload = (await res.json()) as StarmapGraph;
+      const sanitized = normalizeGraph(payload);
+      $starmapGraph.set(sanitized);
+      return sanitized;
+    }
+
     const rpc = resolveRpcClient();
     if (rpc) {
       const graph = await rpc.call<Record<string, never>, StarmapGraph>('starmap.graph', {});
@@ -78,16 +104,8 @@ export async function fetchStarmapGraph(): Promise<StarmapGraph> {
       return sanitized;
     }
 
-    if (desktopBridge.isElectron) {
-      const graph = await desktopBridge.ipcInvoke<StarmapGraph>('zavorth:starmap:graph');
-      const sanitized = normalizeGraph(graph);
-      $starmapGraph.set(sanitized);
-      return sanitized;
-    }
-
-    // Honest empty graph when disconnected / unavailable
     $starmapGraph.set({ nodes: [], edges: [] });
-    $starmapError.set('Starmap backend is disconnected');
+    $starmapError.set(`Memory graph endpoint returned HTTP ${res.status}`);
     return { nodes: [], edges: [] };
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Failed to fetch starmap graph';
@@ -101,6 +119,18 @@ export async function fetchStarmapGraph(): Promise<StarmapGraph> {
 
 export async function fetchPendingProposals(): Promise<readonly PendingLearningProposal[]> {
   try {
+    const res = await fetch(`${resolveGatewayHttpBase()}/api/experience/learning`, {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+    if (res.ok) {
+      const payload = (await res.json()) as { proposals?: readonly PendingLearningProposal[] } | readonly PendingLearningProposal[];
+      const raw = Array.isArray(payload) ? payload : payload?.proposals ?? [];
+      const sanitized = raw.map(normalizeProposal);
+      $pendingProposals.set(sanitized);
+      return sanitized;
+    }
+
     const rpc = resolveRpcClient();
     if (rpc) {
       const items = await rpc.call<Record<string, never>, readonly PendingLearningProposal[]>(
@@ -112,20 +142,10 @@ export async function fetchPendingProposals(): Promise<readonly PendingLearningP
       return sanitized;
     }
 
-    if (desktopBridge.isElectron) {
-      const items = await desktopBridge.ipcInvoke<readonly PendingLearningProposal[]>(
-        'zavorth:learning:pending',
-      );
-      const sanitized = Array.isArray(items) ? items.map(normalizeProposal) : [];
-      $pendingProposals.set(sanitized);
-      return sanitized;
-    }
-
     $pendingProposals.set([]);
     return [];
   } catch (error) {
-    const message = error instanceof Error ? error.message : 'Failed to fetch pending proposals';
-    $starmapError.set(message);
+    console.warn('[StarmapStore] Failed to fetch learning proposals:', error);
     $pendingProposals.set([]);
     return [];
   }
