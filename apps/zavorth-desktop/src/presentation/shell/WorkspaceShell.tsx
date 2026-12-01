@@ -28,6 +28,7 @@ import {
   openSurface,
   recordSessionNavigation,
   registerSessionNavigationHandlers,
+  type DesktopSurface,
 } from '@/core/shell/SurfaceBus';
 import { openSettings, closeSettings, openSettingsFromLink } from '@/core/settings/SettingsBus';
 import { desktopMarketplaceOperations } from '@/core/marketplace/MarketplaceBus';
@@ -38,6 +39,28 @@ import {
   toggleRightPane,
 } from '@/core/workspace/workspaceLayoutStorage';
 import { keybindingsStore, matchesKeybinding } from '@/core/settings/KeybindingsBus';
+
+export function hasExplicitDesktopSurfaceDeepLink(search: string): boolean {
+  const params = new URLSearchParams(search);
+  return (
+    params.has('surface') ||
+    params.has('settings') ||
+    params.has('tab') ||
+    params.has('onboarding')
+  );
+}
+
+export function shouldAutoOpenDesktopOnboarding(
+  search: string,
+  activeSurface: DesktopSurface,
+  openedFromLink: boolean,
+): boolean {
+  return (
+    !openedFromLink &&
+    !hasExplicitDesktopSurfaceDeepLink(search) &&
+    activeSurface === 'workspace'
+  );
+}
 
 export const WorkspaceShell: React.FC = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);

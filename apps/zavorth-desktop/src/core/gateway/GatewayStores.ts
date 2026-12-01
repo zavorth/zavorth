@@ -1941,7 +1941,24 @@ export async function loadOlderGatewayMessages(target: { readonly id: string }):
   await loadRoomHistory(target.id);
 }
 
+export function resetGatewayBoundStoresForProfileSwitch(): void {
+  closeChatSession();
+  botsStore.set([]);
+  botsLoadingStore.set(false);
+  botsErrorStore.set(null);
+  gatewaySessionsStore.set([]);
+  gatewaySessionsLoadingStore.set(false);
+  gatewaySessionsErrorStore.set(null);
+  gatewayGroupsStore.set([]);
+  groupsLoadingStore.set(false);
+  groupsErrorStore.set(null);
+  approvalsStore.set([]);
+  approvalsLoadingStore.set(false);
+  approvalsErrorStore.set(null);
+}
+
 export async function reloadGatewayBoundStoresForProfileSwitch(): Promise<void> {
+  resetGatewayBoundStoresForProfileSwitch();
   await Promise.allSettled([
     loadBotsFromGateway(),
     loadSessionsFromGateway(),

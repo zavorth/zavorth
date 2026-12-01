@@ -50,6 +50,7 @@ export const isSearchingGrepStore = atom<boolean>(false);
 export const fileTreeErrorStore = atom<string | null>(null);
 export const fileOpenErrorStore = atom<string | null>(null);
 export const workspaceDiffErrorStore = atom<string | null>(null);
+export const workspaceDiffUnavailableStore = atom<boolean>(false);
 export const fileSaveErrorStore = atom<string | null>(null);
 export const workspaceGrepErrorStore = atom<string | null>(null);
 

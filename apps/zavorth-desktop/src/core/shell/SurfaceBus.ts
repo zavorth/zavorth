@@ -7,7 +7,7 @@ import { atom, computed } from 'nanostores';
  * because the shell owns it: the feature buses say what they are, the shell
  * decides which one is on screen.
  */
-export type DesktopSurface = 'workspace' | 'marketplace' | 'bots' | 'scheduled' | 'rooms' | 'settings' | 'onboarding';
+export type DesktopSurface = 'workspace' | 'marketplace' | 'bots' | 'scheduled' | 'rooms' | 'settings' | 'onboarding' | 'codex';
 
 export interface NavigationEntry {
   readonly surface: DesktopSurface;
@@ -202,9 +202,9 @@ export function goForward(): NavigationEntry | null {
  */
 export function closeSurface(): void {
   const current = activeSurfaceStore.get();
-  if (current === 'settings') {
+  if (current === 'settings' || current === 'onboarding') {
     const prev = previousSurfaceStore.get();
-    activeSurfaceStore.set(prev === 'settings' ? 'workspace' : prev);
+    activeSurfaceStore.set(prev === 'settings' || prev === 'onboarding' ? 'workspace' : prev);
     return;
   }
 
@@ -212,6 +212,23 @@ export function closeSurface(): void {
   if (!previousEntry) {
     openSurface('workspace');
   }
+}
+
+/**
+ * Opens onboarding when requested via query parameters (`?surface=onboarding` or `?onboarding=1`).
+ */
+export function openOnboardingFromLink(): boolean {
+  if (typeof window === 'undefined') {
+    return false;
+  }
+  const params = new URLSearchParams(window.location.search);
+  const surfaceParam = params.get('surface')?.trim().toLowerCase();
+  const onboardingParam = params.get('onboarding')?.trim().toLowerCase();
+  if (surfaceParam === 'onboarding' || onboardingParam === '1') {
+    openSurface('onboarding');
+    return true;
+  }
+  return false;
 }
 
 /**
