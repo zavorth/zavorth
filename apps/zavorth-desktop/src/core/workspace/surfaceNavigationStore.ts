@@ -37,15 +37,20 @@ export interface ComposerQuoteItem {
   readonly text: string;
   readonly comment: string;
   readonly sourceTitle?: string;
+  readonly pinTop?: number;
+  readonly pinLeft?: number;
   readonly createdAt: number;
 }
 
 export const $composerQuotes = atom<readonly ComposerQuoteItem[]>([]);
+export const $activeEditingQuoteId = atom<string | null>(null);
 
 export function addComposerQuote(params: {
   readonly text: string;
   readonly comment?: string;
   readonly sourceTitle?: string;
+  readonly pinTop?: number;
+  readonly pinLeft?: number;
 }): ComposerQuoteItem | null {
   const cleanText = params.text.trim();
   if (!cleanText) return null;
@@ -54,10 +59,16 @@ export function addComposerQuote(params: {
     text: cleanText,
     comment: (params.comment ?? '').trim(),
     sourceTitle: params.sourceTitle,
+    pinTop: params.pinTop,
+    pinLeft: params.pinLeft,
     createdAt: Date.now(),
   };
   $composerQuotes.set([...$composerQuotes.get(), item]);
   return item;
+}
+
+export function setActiveEditingQuoteId(id: string | null): void {
+  $activeEditingQuoteId.set(id);
 }
 
 export function updateComposerQuoteComment(id: string, comment: string): void {
@@ -68,10 +79,14 @@ export function updateComposerQuoteComment(id: string, comment: string): void {
 }
 
 export function removeComposerQuote(id: string): void {
+  if ($activeEditingQuoteId.get() === id) {
+    $activeEditingQuoteId.set(null);
+  }
   $composerQuotes.set($composerQuotes.get().filter((q) => q.id !== id));
 }
 
 export function clearComposerQuotes(): void {
+  $activeEditingQuoteId.set(null);
   $composerQuotes.set([]);
 }
 

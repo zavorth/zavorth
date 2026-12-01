@@ -6,9 +6,9 @@ import {
   IconChevronDown,
   IconMicrophone,
   IconCrosshair,
-  IconCornerDownLeft,
+  IconMessageCircle,
   IconPencil,
-  IconQuote,
+  IconTrash,
   IconX,
   IconFolder,
   IconFolderPlus,
@@ -33,7 +33,7 @@ import {
   clearComposerQuotes,
   formatComposerQuotesForPrompt,
   removeComposerQuote,
-  updateComposerQuoteComment,
+  setActiveEditingQuoteId,
 } from '../../../core/workspace/surfaceNavigationStore';
 import {
   getActiveSession,
@@ -389,20 +389,22 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const pendingApprovals = useStore(approvalsStore);
   const activeTelemetry = useStore($activeReasoningTelemetry);
   const quotes = useStore($composerQuotes);
-  const [editingQuoteId, setEditingQuoteId] = useState<string | null>(null);
-  const [editingQuoteDraft, setEditingQuoteDraft] = useState('');
-  const editingQuoteInputRef = useRef<HTMLInputElement | null>(null);
+  const [isAnnotationHoverOpen, setIsAnnotationHoverOpen] = useState(false);
+  const annotationCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const editingQuote = useMemo(
-    () => (editingQuoteId ? quotes.find((q) => q.id === editingQuoteId) ?? null : null),
-    [editingQuoteId, quotes],
-  );
-
-  useEffect(() => {
-    if (editingQuoteId) {
-      requestAnimationFrame(() => editingQuoteInputRef.current?.focus());
+  const openAnnotationHover = () => {
+    if (annotationCloseTimerRef.current) {
+      clearTimeout(annotationCloseTimerRef.current);
+      annotationCloseTimerRef.current = null;
     }
-  }, [editingQuoteId]);
+    setIsAnnotationHoverOpen(true);
+  };
+
+  const closeAnnotationHover = () => {
+    annotationCloseTimerRef.current = setTimeout(() => {
+      setIsAnnotationHoverOpen(false);
+    }, 150);
+  };
   const contextProjections = useStore($currentContextProjections);
   const cumulativeTokenomics = useStore($sessionCumulativeSummary);
 
@@ -778,7 +780,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
         : '';
 
     clearComposerQuotes();
-    setEditingQuoteId(null);
+    setIsAnnotationHoverOpen(false);
     void dispatchPromptToAgent(
       `${quotePrefix}${trimmed || (element ? 'Inspect and refactor attached element' : '')}`,
       element
@@ -1343,113 +1345,110 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
           />
         ) : (
           <>
-            {/* Floating Edit Popover when clicking a quote chip inside composer */}
-            {editingQuote && (
-              <div
-                data-testid="composer-quote-edit-popover"
-                role="dialog"
-                aria-label={t('studio.doc.quote')}
-                className="mb-2 rounded-xl border border-zv-line bg-zv-surface/95 backdrop-blur-md p-2.5 shadow-zv-xl text-zv-primary animate-in fade-in zoom-in-95 slide-in-from-bottom-1 duration-150"
-              >
-                <div className="flex items-start justify-between gap-2 mb-2">
-                  <blockquote className="border-l-2 border-zv-accent/70 pl-2.5 text-[11.5px] leading-relaxed text-zv-muted line-clamp-2 flex-1 min-w-0">
-                    {editingQuote.text}
-                  </blockquote>
-                  <button
-                    type="button"
-                    onClick={() => setEditingQuoteId(null)}
-                    title={t('action.close')}
-                    aria-label={t('action.close')}
-                    className="p-0.5 rounded text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors shrink-0 cursor-pointer"
-                  >
-                    <IconX size={12} />
-                  </button>
-                </div>
-                <div className="flex items-center gap-1.5 rounded-lg bg-zv-sunken/80 border border-zv-line/80 focus-within:border-zv-line-strong px-2.5 py-1.5 transition-colors">
-                  <input
-                    ref={editingQuoteInputRef}
-                    type="text"
-                    value={editingQuoteDraft}
-                    onChange={(e) => setEditingQuoteDraft(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && !e.shiftKey) {
-                        e.preventDefault();
-                        updateComposerQuoteComment(editingQuote.id, editingQuoteDraft);
-                        setEditingQuoteId(null);
-                      } else if (e.key === 'Escape') {
-                        e.preventDefault();
-                        setEditingQuoteId(null);
-                      }
-                    }}
-                    data-testid="composer-quote-edit-input"
-                    placeholder={t('workspace.sideChat.quote')}
-                    className="flex-1 min-w-0 bg-transparent border-0 outline-none text-[12px] text-zv-primary placeholder:text-zv-muted/75"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      updateComposerQuoteComment(editingQuote.id, editingQuoteDraft);
-                      setEditingQuoteId(null);
-                    }}
-                    data-testid="composer-quote-edit-save"
-                    title={t('action.save')}
-                    aria-label={t('action.save')}
-                    className="inline-flex items-center justify-center size-6 rounded-md bg-zv-raised hover:bg-zv-hover border border-zv-line text-zv-primary transition-colors shrink-0 cursor-pointer"
-                  >
-                    <IconCornerDownLeft size={12} />
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Unified Composer Card: Integrated Attachments & Context Rail INSIDE the border */}
+            {/* Unified Composer Card: Integrated Attachments & Fluid Annotation Pill */}
             <div className="relative bg-zv-raised border border-zv-line/90 focus-within:border-zv-line-strong rounded-2xl shadow-[0_4px_16px_-4px_rgba(0,0,0,0.3)] transition-all duration-150 flex flex-col">
-              {(quotes.length > 0 || pickedElement || contextChips.length > 0 || attachments.length > 0) && (
-                <div className="px-2.5 pt-2 pb-1 flex flex-col gap-1.5 border-b border-zv-line/50">
-                  {quotes.length > 0 && (
+              {quotes.length > 0 && (
+                <div className="px-3 pt-2.5 pb-0.5 flex items-center">
+                  <div
+                    className="relative inline-flex items-center"
+                    onMouseEnter={openAnnotationHover}
+                    onMouseLeave={closeAnnotationHover}
+                  >
                     <div
-                      data-testid="composer-quote-tray"
-                      className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none"
+                      data-testid="composer-annotation-pill"
+                      className="group inline-flex items-center gap-1.5 rounded-full bg-zv-hover/65 hover:bg-zv-hover px-2.5 py-1 text-[11.5px] font-medium text-zv-primary transition-colors duration-150 select-none cursor-default"
                     >
-                      {quotes.map((q) => (
-                        <div
-                          key={q.id}
-                          data-testid="composer-quote-chip"
-                          onClick={() => {
-                            setEditingQuoteId(q.id);
-                            setEditingQuoteDraft(q.comment);
-                          }}
-                          title={q.comment ? `${q.comment}\n\n"${q.text}"` : q.text}
-                          className="group relative flex flex-col justify-center w-[184px] shrink-0 rounded-xl border border-zv-line/80 bg-zv-canvas/85 hover:bg-zv-hover/70 hover:border-zv-line-strong px-2.5 py-1.5 cursor-pointer transition-all duration-150 animate-in fade-in zoom-in-95"
-                        >
-                          <span className="text-[11.5px] font-medium text-zv-primary truncate leading-tight pr-4">
-                            {q.comment || q.text.replace(/\s+/g, ' ')}
-                          </span>
-                          <span className="mt-0.5 flex items-center gap-1 text-[10px] text-zv-muted truncate leading-tight">
-                            <IconQuote size={10} className="shrink-0 text-zv-accent/80 group-hover:hidden" />
-                            <IconPencil size={10} className="shrink-0 text-zv-accent hidden group-hover:inline-block" />
-                            <span className="truncate">
-                              {q.comment ? q.text.replace(/\s+/g, ' ') : t('studio.doc.quote')}
-                            </span>
-                          </span>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              if (editingQuoteId === q.id) setEditingQuoteId(null);
-                              removeComposerQuote(q.id);
-                            }}
-                            data-testid="composer-quote-remove"
-                            title={t('composer.removeAttachment')}
-                            aria-label={t('composer.removeAttachment')}
-                            className="absolute top-1 right-1 size-4 rounded-full flex items-center justify-center text-zv-muted hover:text-zv-primary hover:bg-zv-overlay opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer"
-                          >
-                            <IconX size={10} />
-                          </button>
-                        </div>
-                      ))}
+                      <IconMessageCircle size={12} className="text-zv-secondary shrink-0" />
+                      <span>
+                        {quotes.length === 1
+                          ? `1 ${t('studio.doc.quote').toLowerCase()}`
+                          : `${quotes.length} ${t('studio.doc.quote').toLowerCase()}s`}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          clearComposerQuotes();
+                          setIsAnnotationHoverOpen(false);
+                        }}
+                        data-testid="composer-annotation-clear"
+                        title={t('composer.removeAttachment')}
+                        aria-label={t('composer.removeAttachment')}
+                        className="ml-0.5 size-4 rounded-full bg-zv-primary text-zv-canvas flex items-center justify-center opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity duration-150 cursor-pointer"
+                      >
+                        <IconX size={10} />
+                      </button>
                     </div>
-                  )}
+
+                    {/* Sleek Hover Summary Popover above the pill (Codex reference) */}
+                    {isAnnotationHoverOpen && (
+                      <div
+                        data-testid="composer-annotation-hover-card"
+                        onMouseEnter={openAnnotationHover}
+                        onMouseLeave={closeAnnotationHover}
+                        className="absolute bottom-full left-0 mb-2 z-50 w-[320px] max-h-[260px] overflow-y-auto rounded-2xl border border-zv-line/80 bg-zv-surface/95 backdrop-blur-md p-3 shadow-zv-xl space-y-2.5 animate-in fade-in zoom-in-95 slide-in-from-bottom-1 duration-150"
+                      >
+                        {quotes.map((q, idx) => (
+                          <div
+                            key={q.id}
+                            className={`space-y-1 ${idx > 0 ? 'pt-2.5 border-t border-zv-line/60' : ''}`}
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0 flex-1 space-y-0.5">
+                                <div className="text-[11px] text-zv-muted">
+                                  {`${idx + 1}. ${t('studio.doc.quote')}:`}
+                                </div>
+                                <div className="text-[12px] text-zv-primary leading-snug line-clamp-2">
+                                  {q.text}
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-0.5 shrink-0">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setIsAnnotationHoverOpen(false);
+                                    setActiveEditingQuoteId(q.id);
+                                  }}
+                                  data-testid={`composer-annotation-edit-${idx + 1}`}
+                                  title={t('action.edit')}
+                                  aria-label={t('action.edit')}
+                                  className="p-1 rounded-md text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
+                                >
+                                  <IconPencil size={12} />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => removeComposerQuote(q.id)}
+                                  data-testid={`composer-annotation-delete-${idx + 1}`}
+                                  title={t('action.delete')}
+                                  aria-label={t('action.delete')}
+                                  className="p-1 rounded-md text-zv-muted hover:text-zv-danger hover:bg-zv-hover transition-colors cursor-pointer"
+                                >
+                                  <IconTrash size={12} />
+                                </button>
+                              </div>
+                            </div>
+
+                            {q.comment && (
+                              <div className="pt-0.5 space-y-0.5">
+                                <div className="text-[11px] text-zv-muted">
+                                  {t('workspace.sideChat.quote')}:
+                                </div>
+                                <div className="text-[12px] text-zv-primary leading-snug">
+                                  {q.comment}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {(pickedElement || contextChips.length > 0 || attachments.length > 0) && (
+                <div className="px-2.5 pt-2 pb-1 flex flex-col gap-1.5 border-b border-zv-line/50">
                   {pickedElement && (
                     <div className="flex items-center gap-2 px-2.5 py-1 rounded-lg bg-zv-canvas/80 border border-zv-line text-[11px] text-zv-primary w-fit">
                       <IconCrosshair size={12} className="text-zv-secondary shrink-0" />
