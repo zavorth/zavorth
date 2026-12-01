@@ -186,7 +186,7 @@ export function Icon({ name, size = 16, stroke = 1.75, className, label }: IconP
   return (
     <EditorGlyph
       size={size}
-      stroke={1.5}
+      stroke={stroke}
       className={className}
       {...accessibility}
     />

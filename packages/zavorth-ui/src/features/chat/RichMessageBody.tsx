@@ -633,6 +633,7 @@ const InlineLinkChip: React.FC<InlineLinkChipProps> = ({
   const [faviconUrl, setFaviconUrl] = useState<string | null>(null);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [placement, setPlacement] = useState<'top' | 'bottom'>('top');
+  const [imgFailed, setImgFailed] = useState(false);
   const [preview, setPreview] = useState<RichLinkPreviewMetadata | null | undefined>(undefined);
   const anchorRef = useRef<HTMLSpanElement | null>(null);
   const openTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -715,13 +716,15 @@ const InlineLinkChip: React.FC<InlineLinkChipProps> = ({
         rel={host ? 'noopener noreferrer' : undefined}
         onClick={handleClick}
         data-testid="inline-web-link"
-        className="inline-flex items-center gap-1 font-medium text-zv-accent hover:underline underline-offset-2 align-baseline"
+        className="inline-flex items-center gap-1.5 align-[-2px] leading-snug font-medium text-zv-accent hover:underline underline-offset-2"
       >
-        {resolvedFavicon ? (
-          <img src={resolvedFavicon} alt="" className="size-3.5 rounded-xs object-contain inline-block shrink-0" />
-        ) : (
-          <Icon name="chrome.link" size={12} className="text-zv-accent/80 shrink-0" />
-        )}
+        <span className="inline-flex items-center justify-center size-4 shrink-0">
+          {resolvedFavicon ? (
+            <img src={resolvedFavicon} alt="" className="size-3.5 rounded-xs object-contain block" />
+          ) : (
+            <Icon name="chrome.link" size={13} className="text-zv-accent/80" />
+          )}
+        </span>
         <span>{label}</span>
       </a>
 
@@ -756,12 +759,13 @@ const InlineLinkChip: React.FC<InlineLinkChipProps> = ({
             </a>
           </span>
 
-          {preview?.imageUrl ? (
-            <span className="block w-full h-[132px] bg-zv-sunken overflow-hidden border-b border-zv-line/60">
+          {preview?.imageUrl && !imgFailed ? (
+            <span className="block w-full h-[140px] bg-zv-sunken overflow-hidden border-b border-zv-line/60">
               <img
                 src={preview.imageUrl}
                 alt={preview.title || label}
-                loading="lazy"
+                decoding="async"
+                onError={() => setImgFailed(true)}
                 className="w-full h-full object-cover block"
               />
             </span>
@@ -949,9 +953,11 @@ const InlineFileLinkChip: React.FC<{
       data-testid="inline-file-link"
       onClick={() => onOpenInFiles?.(filePath)}
       title={fullTarget}
-      className="inline-flex items-center gap-1 align-baseline font-medium text-zv-accent hover:underline underline-offset-2 transition-colors cursor-pointer"
+      className="inline-flex items-center gap-1.5 align-[-2px] leading-snug font-medium text-zv-accent hover:underline underline-offset-2 transition-colors cursor-pointer"
     >
-      <Icon name={fileMeta.icon} size={13} className={`shrink-0 ${toneClass}`} />
+      <span className="inline-flex items-center justify-center size-4 shrink-0">
+        <Icon name={fileMeta.icon} size={14} stroke={1.65} className={toneClass} />
+      </span>
       <span>{label}</span>
       {lineRange && (
         <span className="text-[10.5px] font-mono font-normal text-zv-muted">{`:${lineRange}`}</span>
