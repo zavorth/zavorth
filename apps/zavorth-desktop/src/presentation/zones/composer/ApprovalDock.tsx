@@ -70,11 +70,11 @@ export const ApprovalDock: React.FC<ApprovalDockProps> = ({
           </span>
         </div>
         <span
-          className={`px-2 py-0.5 rounded text-[10px] font-mono uppercase tracking-wider ${
+          className={`px-2 py-0.5 rounded text-[10px] font-mono uppercase tracking-wider shrink-0 ${
             riskLevel === 'critical'
               ? 'bg-zv-danger-solid text-zv-danger-contrast'
               : riskLevel === 'high'
-                ? 'bg-zv-raised text-zv-primary border border-zv-line-strong'
+                ? 'bg-zv-warning-soft text-zv-warning border border-zv-line-warning/40'
                 : 'bg-zv-raised text-zv-secondary border border-zv-line'
           }`}
         >
@@ -123,7 +123,7 @@ export const ApprovalDock: React.FC<ApprovalDockProps> = ({
           </button>
         </div>
       ) : (
-        <div className="flex items-center justify-between gap-2 pt-0.5">
+        <div className="flex items-center justify-between flex-wrap gap-2 pt-0.5">
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -213,6 +213,12 @@ export const ValueRequestDock: React.FC<ValueRequestDockProps> = ({
           data-testid={`${kind}-input`}
           value={value}
           onChange={(e) => setValue(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              e.preventDefault();
+              onCancel();
+            }
+          }}
           placeholder={placeholder}
           autoFocus
           className="flex-1 bg-zv-canvas border border-zv-line focus:border-zv-line-accent rounded-lg px-2.5 py-1.5 text-[12px] text-zv-primary placeholder-zv-muted outline-none"

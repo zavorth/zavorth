@@ -114,24 +114,31 @@ export const ThinkingTimeline: React.FC<ThinkingTimelineProps> = ({
     if (next) setIsThoughtOpen(false);
   };
 
+  const hasExpandableDetails = Boolean(thinkingText) || steps.length > 0;
+
   return (
     <div className="flex flex-col select-none text-[12px] py-0.5" data-testid="thinking-timeline">
       {/* Calm 1-line Trigger Row: quiet, borderless, rotating subtle chevron + inline steps button */}
-      <div className="flex items-center gap-2.5 flex-wrap">
+      <div className="flex items-center gap-2.5 flex-wrap min-w-0">
         <button
           type="button"
-          onClick={handleToggleThought}
-          className="flex items-center gap-1.5 py-0.5 text-[12px] text-zv-muted hover:text-zv-secondary transition-colors cursor-pointer w-fit group border-none bg-transparent p-0 text-left"
-          aria-expanded={isThoughtOpen}
+          onClick={hasExpandableDetails ? handleToggleThought : undefined}
+          disabled={!hasExpandableDetails}
+          className={`flex items-center gap-1.5 py-0.5 text-[12px] text-zv-muted transition-colors min-w-0 max-w-full w-fit group border-none bg-transparent p-0 text-left ${
+            hasExpandableDetails ? 'hover:text-zv-secondary cursor-pointer' : 'cursor-default'
+          }`}
+          aria-expanded={hasExpandableDetails ? isThoughtOpen : undefined}
           data-testid="thinking-toggle"
         >
-          <IconChevronRight
-            size={12}
-            stroke={1.6}
-            className={`shrink-0 text-zv-muted group-hover:text-zv-secondary transition-transform duration-150 ${
-              isThoughtOpen ? 'rotate-90 text-zv-secondary' : ''
-            }`}
-          />
+          {hasExpandableDetails && (
+            <IconChevronRight
+              size={12}
+              stroke={1.6}
+              className={`shrink-0 text-zv-muted group-hover:text-zv-secondary transition-transform duration-150 ${
+                isThoughtOpen ? 'rotate-90 text-zv-secondary' : ''
+              }`}
+            />
+          )}
 
           <ReasoningWheelIcon
             isRunning={!isCompleted}

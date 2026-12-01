@@ -5,10 +5,12 @@ import { IconMessagePlus, IconQuote, IconTrash, IconX } from '@tabler/icons-reac
 import {
   $activeEditingQuoteId,
   $composerQuotes,
+  $focusedQuoteId,
   addComposerQuote,
   removeComposerQuote,
   setActiveEditingQuoteId,
   updateComposerQuoteComment,
+  updateComposerQuoteGeometry,
   type QuoteHighlightRect,
 } from '@/core/workspace/surfaceNavigationStore';
 
@@ -26,6 +28,40 @@ interface PendingSelectionGeometry {
   readonly highlightRects: readonly QuoteHighlightRect[];
 }
 
+function computeRangeGeometry(
+  range: Range,
+  container: HTMLElement,
+): {
+  readonly rect: DOMRect;
+  readonly containerRect: DOMRect;
+  readonly pinTop: number;
+  readonly pinLeft: number;
+  readonly highlightRects: readonly QuoteHighlightRect[];
+} | null {
+  const rect = range.getBoundingClientRect();
+  if (rect.width === 0 && rect.height === 0) return null;
+  const containerRect = container.getBoundingClientRect();
+  const rawRects = Array.from(range.getClientRects()).filter(
+    (r) => r.width > 1 && r.height > 1,
+  );
+  const highlightRects: QuoteHighlightRect[] = (rawRects.length > 0 ? rawRects : [rect]).map(
+    (r) => ({
+      top: r.top - containerRect.top + container.scrollTop,
+      left: r.left - containerRect.left + container.scrollLeft,
+      width: r.width,
+      height: r.height,
+    }),
+  );
+  const proseColumn = container.querySelector('.chat-thread-enter');
+  const proseRect = proseColumn?.getBoundingClientRect();
+  const gutterLeft = proseRect
+    ? Math.max(14, proseRect.left - containerRect.left - 28)
+    : Math.max(14, (highlightRects[0]?.left ?? 28) - 28);
+  const firstRect = highlightRects[0]!;
+  const pinTop = Math.max(8, firstRect.top + firstRect.height / 2 - 10);
+  return { rect, containerRect, pinTop, pinLeft: gutterLeft, highlightRects };
+}
+
 export const SelectionToolbar: React.FC<SelectionToolbarProps> = ({
   onStartSideChat,
   sourceSessionTitle,
@@ -33,12 +69,15 @@ export const SelectionToolbar: React.FC<SelectionToolbarProps> = ({
   const t = useTranslator();
   const quotes = useStore($composerQuotes);
   const editingQuoteId = useStore($activeEditingQuoteId);
+  const focusedQuoteId = useStore($focusedQuoteId);
 
   const [pendingGeom, setPendingGeom] = useState<PendingSelectionGeometry | null>(null);
   const [selectedText, setSelectedText] = useState('');
   const [commentDraft, setCommentDraft] = useState('');
   const [hoveredQuoteId, setHoveredQuoteId] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const pendingRangeRef = useRef<Range | null>(null);
+  const quoteRangesRef = useRef<Map<string, Range>>(new Map());
 
   const editingQuote = editingQuoteId
     ? quotes.find((q) => q.id === editingQuoteId) ?? null
@@ -75,45 +114,29 @@ export const SelectionToolbar: React.FC<SelectionToolbarProps> = ({
         return;
       }
 
-      const rect = range.getBoundingClientRect();
-      if (rect.width === 0 && rect.height === 0) {
+      const computed = computeRangeGeometry(range, container);
+      if (!computed) {
         setPendingGeom(null);
+        pendingRangeRef.current = null;
         return;
       }
-      const containerRect = container.getBoundingClientRect();
-
-      // Collect per-line highlight rects relative to the scroll container
-      const rawRects = Array.from(range.getClientRects()).filter(
-        (r) => r.width > 1 && r.height > 1,
-      );
-      const highlightRects: QuoteHighlightRect[] = (rawRects.length > 0 ? rawRects : [rect]).map(
-        (r) => ({
-          top: r.top - containerRect.top + container.scrollTop,
-          left: r.left - containerRect.left + container.scrollLeft,
-          width: r.width,
-          height: r.height,
-        }),
-      );
-
-      // Anchor pin in the left margin gutter outside the chat prose column so it NEVER covers text
-      const proseColumn = container.querySelector('.chat-thread-enter');
-      const proseRect = proseColumn?.getBoundingClientRect();
-      const gutterLeft = proseRect
-        ? Math.max(14, proseRect.left - containerRect.left - 28)
-        : Math.max(14, (highlightRects[0]?.left ?? 28) - 28);
-
-      const firstRect = highlightRects[0]!;
-      const pinTop = Math.max(8, firstRect.top + firstRect.height / 2 - 10);
+      pendingRangeRef.current = range.cloneRange();
 
       setPendingGeom({
-        toolbarTop: Math.max(12, rect.top - containerRect.top + container.scrollTop - 40),
+        toolbarTop: Math.max(
+          12,
+          computed.rect.top - computed.containerRect.top + container.scrollTop - 40,
+        ),
         toolbarLeft: Math.max(
           150,
-          Math.min(containerRect.width - 150, rect.left - containerRect.left + rect.width / 2),
+          Math.min(
+            computed.containerRect.width - 150,
+            computed.rect.left - computed.containerRect.left + computed.rect.width / 2,
+          ),
         ),
-        pinTop,
-        pinLeft: gutterLeft,
-        highlightRects,
+        pinTop: computed.pinTop,
+        pinLeft: computed.pinLeft,
+        highlightRects: computed.highlightRects,
       });
       setSelectedText(text);
     };
@@ -148,9 +171,53 @@ export const SelectionToolbar: React.FC<SelectionToolbarProps> = ({
     };
   }, []);
 
+  // Re-anchor all active quote highlights and gutter pins on container resize (window resize, side-chat split, Studio toggle)
+  useEffect(() => {
+    const activeIds = new Set(quotes.map((q) => q.id));
+    for (const storedId of quoteRangesRef.current.keys()) {
+      if (!activeIds.has(storedId)) {
+        quoteRangesRef.current.delete(storedId);
+      }
+    }
+    if (quoteRangesRef.current.size === 0) return;
+
+    const container = document.getElementById('chat-messages-container');
+    if (!container) return;
+
+    let rafId = 0;
+    const recomputeAll = () => {
+      cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(() => {
+        for (const [id, range] of quoteRangesRef.current.entries()) {
+          if (!container.contains(range.commonAncestorContainer)) continue;
+          const computed = computeRangeGeometry(range, container);
+          if (!computed) continue;
+          updateComposerQuoteGeometry(id, {
+            pinTop: computed.pinTop,
+            pinLeft: computed.pinLeft,
+            highlightRects: computed.highlightRects,
+          });
+        }
+      });
+    };
+
+    const observer = new ResizeObserver(recomputeAll);
+    observer.observe(container);
+    const proseColumn = container.querySelector('.chat-thread-enter');
+    if (proseColumn) observer.observe(proseColumn);
+    window.addEventListener('resize', recomputeAll);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      observer.disconnect();
+      window.removeEventListener('resize', recomputeAll);
+    };
+  }, [quotes.length]);
+
   const handleStartQuote = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
     if (!pendingGeom || !selectedText) return;
+    const clonedRange = pendingRangeRef.current?.cloneRange() ?? null;
     const created = addComposerQuote({
       text: selectedText,
       comment: '',
@@ -161,8 +228,12 @@ export const SelectionToolbar: React.FC<SelectionToolbarProps> = ({
     });
     window.getSelection()?.removeAllRanges();
     setPendingGeom(null);
+    pendingRangeRef.current = null;
     setSelectedText('');
     if (created) {
+      if (clonedRange) {
+        quoteRangesRef.current.set(created.id, clonedRange);
+      }
       setCommentDraft('');
       setActiveEditingQuoteId(created.id);
     }
@@ -189,7 +260,9 @@ export const SelectionToolbar: React.FC<SelectionToolbarProps> = ({
       {/* Translucent non-obstructing highlights over exact annotated text ranges */}
       {quotes.map((quote) => {
         if (!quote.highlightRects || quote.highlightRects.length === 0) return null;
-        const isEmphasized = hoveredQuoteId === quote.id || editingQuote?.id === quote.id;
+        const isFocused = focusedQuoteId === quote.id;
+        const isEmphasized =
+          hoveredQuoteId === quote.id || editingQuote?.id === quote.id || isFocused;
         return (
           <React.Fragment key={`hl-${quote.id}`}>
             {quote.highlightRects.map((hr, rIdx) => (
@@ -255,7 +328,11 @@ export const SelectionToolbar: React.FC<SelectionToolbarProps> = ({
                 }}
                 data-testid={`chat-annotation-pin-badge-${idx + 1}`}
                 title={quote.comment || quote.text}
-                className="size-5 rounded-full bg-zv-accent-solid text-white text-[11px] font-bold flex items-center justify-center shadow-zv-md ring-2 ring-zv-canvas hover:scale-110 transition-transform duration-150 cursor-pointer"
+                className={`size-5 rounded-full bg-zv-accent-solid text-white text-[11px] font-bold flex items-center justify-center shadow-zv-md hover:scale-110 transition-all duration-150 cursor-pointer ${
+                  focusedQuoteId === quote.id
+                    ? 'ring-4 ring-zv-accent/45 scale-115'
+                    : 'ring-2 ring-zv-canvas'
+                }`}
               >
                 {idx + 1}
               </button>

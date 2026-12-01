@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useStore } from '@nanostores/react';
 import {
   IconArrowLeft,
@@ -41,6 +41,12 @@ export const SwarmRoomsView: React.FC<SwarmRoomsViewProps> = ({
     () => rooms.find((room) => room.id === activeGroupId) ?? rooms[0] ?? null,
     [rooms, activeGroupId],
   );
+
+  useEffect(() => {
+    if (selectedRoom && activeGroupId !== selectedRoom.id) {
+      openGroupChatSession(selectedRoom.id, selectedRoom.memberIds);
+    }
+  }, [selectedRoom, activeGroupId]);
 
   const handleSelectRoom = (roomId: string, memberIds: readonly string[]): void => {
     openGroupChatSession(roomId, memberIds);
@@ -116,7 +122,7 @@ export const SwarmRoomsView: React.FC<SwarmRoomsViewProps> = ({
       {/* Two-Column Unified Body */}
       <div className="flex-1 min-h-0 flex overflow-hidden">
         {/* Left Navigation Column: Rooms & Active Bots */}
-        <aside className="w-[290px] border-r border-zv-line bg-zv-sunken flex flex-col min-h-0 overflow-y-auto p-3 gap-5 shrink-0">
+        <aside className="w-[220px] lg:w-[280px] border-r border-zv-line bg-zv-sunken flex flex-col min-h-0 overflow-y-auto p-3 gap-5 shrink-0">
           <div className="flex flex-col gap-1.5">
             <div className="px-2 flex items-center justify-between text-[11px] font-medium uppercase tracking-wider text-zv-muted">
               <span>{t('roomsSurface.title')}</span>

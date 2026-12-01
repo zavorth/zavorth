@@ -31,6 +31,7 @@ import {
   $composerAttachmentInjection,
   $composerQuotes,
   clearComposerQuotes,
+  focusComposerQuote,
   formatComposerQuotesForPrompt,
   removeComposerQuote,
   setActiveEditingQuoteId,
@@ -1394,19 +1395,27 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                             className={`space-y-1 ${idx > 0 ? 'pt-2.5 border-t border-zv-line/60' : ''}`}
                           >
                             <div className="flex items-start justify-between gap-2">
-                              <div className="min-w-0 flex-1 space-y-0.5">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  focusComposerQuote(q.id);
+                                }}
+                                data-testid={`composer-annotation-jump-${idx + 1}`}
+                                className="min-w-0 flex-1 space-y-0.5 text-left rounded-md -m-1 p-1 hover:bg-zv-hover/70 transition-colors cursor-pointer"
+                              >
                                 <div className="text-[11px] text-zv-muted">
                                   {`${idx + 1}. ${t('studio.doc.quote')}:`}
                                 </div>
                                 <div className="text-[12px] text-zv-primary leading-snug line-clamp-2">
                                   {q.text}
                                 </div>
-                              </div>
+                              </button>
                               <div className="flex items-center gap-0.5 shrink-0">
                                 <button
                                   type="button"
                                   onClick={() => {
                                     setIsAnnotationHoverOpen(false);
+                                    focusComposerQuote(q.id);
                                     setActiveEditingQuoteId(q.id);
                                   }}
                                   data-testid={`composer-annotation-edit-${idx + 1}`}

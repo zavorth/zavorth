@@ -60,11 +60,10 @@ export const ClarifyDock: React.FC<ClarifyDockProps> = ({
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          handleSubmit();
-        }
+      if (
+        target &&
+        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+      ) {
         return;
       }
 
@@ -122,7 +121,7 @@ export const ClarifyDock: React.FC<ClarifyDockProps> = ({
             const shortcutNum = idx + 1;
             return (
               <button
-                key={option}
+                key={`${idx}-${option}`}
                 type="button"
                 data-testid="clarify-option-item"
                 onClick={() => {
@@ -137,7 +136,7 @@ export const ClarifyDock: React.FC<ClarifyDockProps> = ({
               >
                 <div className="flex items-center gap-2 min-w-0">
                   {shortcutNum <= 9 && (
-                    <span className="px-1.5 py-0.2 rounded text-[10px] font-mono bg-zv-raised text-zv-muted border border-zv-line">
+                    <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-zv-raised text-zv-muted border border-zv-line">
                       {shortcutNum}
                     </span>
                   )}
@@ -155,7 +154,21 @@ export const ClarifyDock: React.FC<ClarifyDockProps> = ({
           type="text"
           data-testid="clarify-custom-input"
           value={customText}
-          onChange={(e) => setCustomText(e.target.value)}
+          onChange={(e) => {
+            setCustomText(e.target.value);
+            if (e.target.value.trim() && selectedIndices.length > 0) {
+              setSelectedIndices([]);
+            }
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              handleSubmit();
+            } else if (e.key === 'Escape') {
+              e.preventDefault();
+              onSkip?.();
+            }
+          }}
           placeholder={t('composer.clarify.customPlaceholder')}
           className="flex-1 bg-zv-canvas border border-zv-line focus:border-zv-line-accent rounded-lg px-2.5 py-1.5 text-[12px] text-zv-primary placeholder-zv-muted outline-none"
         />

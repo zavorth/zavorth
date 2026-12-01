@@ -179,13 +179,22 @@ const InlineDiffRow: React.FC<{ readonly entry: InlineDiffEntry }> = ({ entry })
     });
   };
 
+  const hasDiffLines = entry.lines.length > 0;
+
   const handleRevert = (e: React.MouseEvent): void => {
     e.stopPropagation();
     if (reverting || reverted) return;
     setReverting(true);
     void requestFileRollback(entry.filePath)
       .then((res) => {
-        if (res.ok) setReverted(true);
+        if (res.ok) {
+          setReverted(true);
+        } else {
+          console.warn('[InlineDiffCard] File rollback returned error:', res.error);
+        }
+      })
+      .catch((error: unknown) => {
+        console.warn('[InlineDiffCard] File rollback failed:', error);
       })
       .finally(() => {
         setReverting(false);
@@ -200,18 +209,23 @@ const InlineDiffRow: React.FC<{ readonly entry: InlineDiffEntry }> = ({ entry })
       <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 text-[12px]">
         <button
           type="button"
-          onClick={() => setIsOpen((prev) => !prev)}
-          className="flex-1 min-w-0 flex items-center gap-1.5 text-left cursor-pointer border-none bg-transparent p-0"
-          aria-expanded={isOpen}
+          onClick={hasDiffLines ? () => setIsOpen((prev) => !prev) : undefined}
+          disabled={!hasDiffLines}
+          className={`flex-1 min-w-0 flex items-center gap-1.5 text-left border-none bg-transparent p-0 ${
+            hasDiffLines ? 'cursor-pointer' : 'cursor-default'
+          }`}
+          aria-expanded={hasDiffLines ? isOpen : undefined}
           data-testid="inline-diff-toggle"
         >
-          <IconChevronRight
-            size={12}
-            className={`text-zv-muted transition-transform duration-150 shrink-0 ${
-              isOpen ? 'rotate-90 text-zv-primary' : ''
-            }`}
-            aria-hidden="true"
-          />
+          {hasDiffLines && (
+            <IconChevronRight
+              size={12}
+              className={`text-zv-muted transition-transform duration-150 shrink-0 ${
+                isOpen ? 'rotate-90 text-zv-primary' : ''
+              }`}
+              aria-hidden="true"
+            />
+          )}
           <IconFileDiff size={13} className="text-zv-muted shrink-0" aria-hidden="true" />
           <span className="font-mono text-[11.5px] text-zv-primary truncate">
             {entry.fileName}
@@ -266,16 +280,16 @@ const InlineDiffRow: React.FC<{ readonly entry: InlineDiffEntry }> = ({ entry })
           aria-hidden={!isOpen}
         >
           <div className="overflow-hidden min-h-0">
-            <div className="border-t border-zv-line/60 bg-zv-code/80 px-3 py-2 font-mono text-[11.5px] leading-relaxed overflow-x-auto">
+            <div className="border-t border-zv-line/60 bg-zv-code/80 px-3 py-2 font-mono text-[11.5px] leading-relaxed overflow-x-auto max-h-80 overflow-y-auto custom-scrollbar">
               {entry.lines.map((line, idx) => (
                 <div
                   key={idx}
                   className={
                     line.type === 'add'
-                      ? 'text-zv-success bg-zv-success-soft/30 px-1.5 rounded-xs'
+                      ? 'text-zv-success bg-zv-success-soft/30 px-1.5 rounded-xs whitespace-pre'
                       : line.type === 'del'
-                        ? 'text-zv-danger bg-zv-danger-soft/30 px-1.5 rounded-xs'
-                        : 'text-zv-muted px-1.5'
+                        ? 'text-zv-danger bg-zv-danger-soft/30 px-1.5 rounded-xs whitespace-pre'
+                        : 'text-zv-muted px-1.5 whitespace-pre'
                   }
                 >
                   <span className="inline-block w-4 select-none opacity-70">

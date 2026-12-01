@@ -184,7 +184,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     >
       {/* Soft backdrop blur with click-outside-to-close */}
       <div
-        className="fixed inset-0 bg-black/60 backdrop-blur-md transition-opacity duration-200"
+        className="fixed inset-0 bg-zv-scrim backdrop-blur-md transition-opacity duration-200"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -192,14 +192,14 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       {/* Floating Dialog Container */}
       <div
         ref={dialogRef}
-        className="relative z-10 flex flex-col w-full max-w-[1040px] h-[760px] max-h-[90vh] bg-[var(--zv-alias-surface-canvas)] text-[var(--zv-alias-text-primary)] rounded-2xl shadow-[0_24px_64px_rgba(0,0,0,0.5)] border border-black/10 dark:border-white/[0.07] overflow-hidden transition-all duration-200 ease-out font-sans"
+        className="relative z-10 flex flex-col w-full max-w-[1040px] h-[760px] max-h-[90vh] bg-zv-canvas text-zv-primary rounded-2xl shadow-zv-xl border border-zv-line overflow-hidden transition-all duration-200 ease-out font-sans"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Clean ghost close button */}
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-4 right-4 z-20 flex items-center justify-center w-8 h-8 rounded-md bg-transparent hover:bg-black/5 dark:hover:bg-white/10 text-[var(--zv-alias-text-muted)] hover:text-[var(--zv-alias-text-primary)] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--zv-alias-focus-ring)]"
+          className="absolute top-4 right-4 z-20 flex items-center justify-center w-8 h-8 rounded-md bg-transparent hover:bg-zv-hover text-zv-muted hover:text-zv-primary transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-zv-accent"
           aria-label={t('action.close')}
           title={`${t('action.close')} (Esc)`}
           data-testid="settings-modal-close"

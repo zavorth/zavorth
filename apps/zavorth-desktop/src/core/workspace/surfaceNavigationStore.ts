@@ -52,6 +52,50 @@ export interface ComposerQuoteItem {
 
 export const $composerQuotes = atom<readonly ComposerQuoteItem[]>([]);
 export const $activeEditingQuoteId = atom<string | null>(null);
+export const $focusedQuoteId = atom<string | null>(null);
+
+let focusQuoteTimer: ReturnType<typeof setTimeout> | null = null;
+
+export function focusComposerQuote(id: string): void {
+  const quote = $composerQuotes.get().find((q) => q.id === id);
+  if (!quote) return;
+  $focusedQuoteId.set(id);
+  const container = document.getElementById('chat-messages-container');
+  if (container && typeof quote.pinTop === 'number') {
+    container.scrollTo({
+      top: Math.max(0, quote.pinTop - 140),
+      behavior: 'smooth',
+    });
+  }
+  if (focusQuoteTimer) clearTimeout(focusQuoteTimer);
+  focusQuoteTimer = setTimeout(() => {
+    if ($focusedQuoteId.get() === id) {
+      $focusedQuoteId.set(null);
+    }
+  }, 1400);
+}
+
+export function updateComposerQuoteGeometry(
+  id: string,
+  geometry: {
+    readonly pinTop: number;
+    readonly pinLeft: number;
+    readonly highlightRects: readonly QuoteHighlightRect[];
+  },
+): void {
+  $composerQuotes.set(
+    $composerQuotes.get().map((q) =>
+      q.id === id
+        ? {
+            ...q,
+            pinTop: geometry.pinTop,
+            pinLeft: geometry.pinLeft,
+            highlightRects: geometry.highlightRects,
+          }
+        : q,
+    ),
+  );
+}
 
 export function addComposerQuote(params: {
   readonly text: string;

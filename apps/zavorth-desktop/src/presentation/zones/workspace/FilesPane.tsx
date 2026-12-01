@@ -87,6 +87,7 @@ const InlineCodeEditor: React.FC<InlineCodeEditorProps> = ({
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
       e.preventDefault();
+      e.stopPropagation();
       onSave();
       return;
     }
@@ -878,7 +879,7 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
             {openFiles.map((file) => {
               const isActive = activeFile?.path === file.path;
               const ext = (file.path.split('.').pop() || '').toLowerCase();
-              const fileName = file.relativePath.split('/').pop() || file.relativePath;
+              const fileName = file.relativePath.split(/[\\/]/).pop() || file.relativePath;
               const isPreview = previewTabPath === file.path && !pinnedTabs.has(file.path);
 
               return (
@@ -946,7 +947,7 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
             {/* Active file subheader breadcrumb & actions bar */}
             <div className="h-7 px-2.5 bg-zv-canvas border-b border-zv-line flex items-center justify-between text-[11px] shrink-0 text-zv-muted">
               {/* Path Breadcrumbs + Tree Toggle */}
-              <div className="flex items-center gap-1.5 truncate">
+              <div className="flex items-center gap-1.5 min-w-0 truncate">
                 <button
                   type="button"
                   onClick={() => setIsTreeVisible(!isTreeVisible)}
