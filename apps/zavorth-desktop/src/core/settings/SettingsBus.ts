@@ -142,6 +142,12 @@ export const SETTINGS_PANELS_METADATA: readonly SettingsPanelSearchMeta[] = [
     ],
   },
   {
+    id: 'instructions',
+    titleKey: 'instructions.tabTitle',
+    searchText: 'System instructions, custom prompts, and compiled workspace rules.',
+    keywords: ['instructions', 'prompt', 'system', 'rules', 'guidelines'],
+  },
+  {
     id: 'shortcuts',
     titleKey: 'settings.tab.shortcuts',
     searchText: 'Keyboard shortcuts, command bindings, hotkey customization, and conflict resolution.',

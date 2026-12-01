@@ -50,7 +50,8 @@ export function extractInlineDiffEntries(
 
   const entries: InlineDiffEntry[] = [];
   for (const tc of toolCalls) {
-    const name = tc.toolName.toLowerCase();
+    const rawName = tc.toolName ?? (tc as { readonly name?: string }).name ?? '';
+    const name = rawName.toLowerCase();
     const isFileChangeTool =
       name.includes('edit') ||
       name.includes('write') ||

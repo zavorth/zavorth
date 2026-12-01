@@ -1,85 +1,73 @@
-import React from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useStore } from '@nanostores/react';
-import { Badge, Card, CardBody, CardHeader, CardTitle, Icon } from '@zavorth/ui';
-import { tokenBreakdownStore, calculateUsageRatio } from '@/core/tokens/TokenMeter';
-import { sessionsStore, activeSessionIdStore, botSessionsStore } from '@/core/session/SessionBus';
-import { useTranslator } from '@zavorth/ui';
+import {
+  Badge,
+  Card,
+  CardBody,
+  CardHeader,
+  CardTitle,
+  Icon,
+  useLocale,
+  useTranslator,
+  type MessageKey,
+  type Translator,
+} from '@zavorth/ui';
+import type { ContextBreakdownCategory, ContextBreakdownCategoryId } from '@zavorth/core';
+import { activeSessionIdStore, sessionsStore } from '@/core/session/SessionBus';
+import {
+  contextWindowStore,
+  loadContextWindow,
+  type ContextWindowSnapshot,
+} from '@/core/context/ContextWindowStore';
+import { connectorsStore, loadConnectors } from '@/core/context/ConnectorsStore';
+
+const CATEGORY_LABEL_KEYS: Record<ContextBreakdownCategoryId, MessageKey> = {
+  messages: 'context.messages',
+  files: 'context.files',
+  tools: 'context.tools',
+  skills: 'context.skills',
+  system: 'context.systemPrompt',
+};
+
+const CATEGORY_BAR_CLASSES: Record<ContextBreakdownCategoryId, string> = {
+  system: 'bg-zv-series-1',
+  tools: 'bg-zv-series-2',
+  files: 'bg-zv-series-3',
+  skills: 'bg-zv-series-4',
+  messages: 'bg-zv-series-5',
+};
+
+const compactFormat = (locale: string) =>
+  new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 });
 
 export const ContextRail: React.FC = () => {
   const t = useTranslator();
-  const tokenBreakdown = useStore(tokenBreakdownStore);
+  const locale = useLocale();
+  const contextWindow = useStore(contextWindowStore);
+  const connectors = useStore(connectorsStore);
   const sessions = useStore(sessionsStore);
-  const botSessions = useStore(botSessionsStore);
   const activeSessionId = useStore(activeSessionIdStore);
 
-  const allSessions = [...sessions, ...botSessions];
-  const activeSession = allSessions.find((s) => s.id === activeSessionId);
-  const usage = calculateUsageRatio(tokenBreakdown);
+  const activeSession = sessions.find((session) => session.id === activeSessionId);
 
-  const subagents = activeSession?.subagents ?? [];
-  const activeTasks = activeSession?.activeTasks ?? [];
+  useEffect(() => {
+    void loadConnectors();
+  }, []);
 
   return (
     <aside className="w-72 h-full bg-zv-raised border-l border-zv-line-subtle p-3 flex flex-col gap-3 overflow-y-auto text-xs select-none">
-      {/* Card 1: Token Usage Breakdown */}
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            <span className="flex items-center gap-1.5 text-xs">
-              <Icon name="chrome.cpu" size={14} className="text-zv-warning" />
-              {t('context.window')}
-            </span>
-          </CardTitle>
-          <Badge tone={usage.isCritical ? 'danger' : usage.isWarning ? 'warning' : 'neutral'}>
-            {usage.percentUsed}%
-          </Badge>
-        </CardHeader>
-        <CardBody>
-          <div className="flex flex-col gap-2.5">
-            <div className="w-full h-2 rounded-full bg-zv-hover overflow-hidden flex">
-              <div
-                className="h-full bg-zv-series-1"
-                style={{ width: `${tokenBreakdown.totalTokens > 0 ? (tokenBreakdown.systemPromptTokens / tokenBreakdown.totalTokens) * 100 : 0}%` }}
-                title={t('context.systemPrompt')}
-              />
-              <div
-                className="h-full bg-zv-series-2"
-                style={{ width: `${tokenBreakdown.totalTokens > 0 ? (tokenBreakdown.toolsTokens / tokenBreakdown.totalTokens) * 100 : 0}%` }}
-                title={t('context.tools')}
-              />
-              <div
-                className="h-full bg-zv-series-3"
-                style={{ width: `${tokenBreakdown.totalTokens > 0 ? (tokenBreakdown.memoryTokens / tokenBreakdown.totalTokens) * 100 : 0}%` }}
-                title={t('context.projectMemory')}
-              />
-              <div
-                className="h-full bg-zv-series-4"
-                style={{ width: `${tokenBreakdown.totalTokens > 0 ? (tokenBreakdown.conversationTokens / tokenBreakdown.totalTokens) * 100 : 0}%` }}
-                title={t('context.conversationHistory')}
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-2 text-[11px] text-zv-secondary">
-              <div className="flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-zv-series-1" />
-                <span>System ({tokenBreakdown.systemPromptTokens.toLocaleString()})</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-zv-series-2" />
-                <span>MCPs ({tokenBreakdown.toolsTokens.toLocaleString()})</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-zv-series-3" />
-                <span>Memory ({tokenBreakdown.memoryTokens.toLocaleString()})</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-zv-series-4" />
-                <span>Chat ({tokenBreakdown.conversationTokens.toLocaleString()})</span>
-              </div>
-            </div>
-          </div>
-        </CardBody>
-      </Card>
+      <ContextWindowCard
+        status={contextWindow.status}
+        breakdown={contextWindow.breakdown}
+        error={contextWindow.error}
+        locale={locale}
+        onRetry={() => {
+          if (activeSessionId !== null) {
+            void loadContextWindow(activeSessionId, { reload: true });
+          }
+        }}
+        t={t}
+      />
 
       {/* Card 2: Active Worktrees & Sub-agents */}
       <Card>
@@ -87,19 +75,17 @@ export const ContextRail: React.FC = () => {
           <CardTitle>
             <span className="flex items-center gap-1.5 text-xs">
               <Icon name="chrome.git-branch" size={14} className="text-zv-success" />
-              {t('context.subagents')}
-            </span>
+              {t('context.subagents')}</span>
           </CardTitle>
           <span className="text-[10px] text-zv-muted font-mono">
-            {subagents.length} {t('common.active')}
-          </span>
+            {activeSession?.subagents.length ?? 0} {t('common.active')}</span>
         </CardHeader>
         <CardBody>
           <div className="flex flex-col gap-2">
-            {subagents.length === 0 ? (
+            {(!activeSession?.subagents || activeSession.subagents.length === 0) ? (
               <div className="text-[11px] text-zv-muted italic">{t('context.subagentsEmpty')}</div>
             ) : (
-              subagents.map((sub) => (
+              activeSession.subagents.map((sub) => (
                 <div
                   key={sub.id}
                   className="p-2 rounded bg-zv-sunken border border-zv-line-subtle flex flex-col gap-1"
@@ -108,11 +94,9 @@ export const ContextRail: React.FC = () => {
                     <span className="font-medium text-zv-primary">{sub.name}</span>
                     <Badge tone="success">{sub.status}</Badge>
                   </div>
-                  {sub.branchName && (
-                    <div className="text-[10px] text-zv-muted font-mono truncate">
-                      {sub.branchName}
-                    </div>
-                  )}
+                  <div className="text-[10px] text-zv-muted font-mono truncate">
+                    {sub.branchName}
+                  </div>
                 </div>
               ))
             )}
@@ -126,16 +110,15 @@ export const ContextRail: React.FC = () => {
           <CardTitle>
             <span className="flex items-center gap-1.5 text-xs">
               <Icon name="chrome.clock" size={14} className="text-zv-info" />
-              {t('context.backgroundTasks')}
-            </span>
+              {t('context.backgroundTasks')}</span>
           </CardTitle>
         </CardHeader>
         <CardBody>
           <div className="flex flex-col gap-2">
-            {activeTasks.length === 0 ? (
+            {(!activeSession?.activeTasks || activeSession.activeTasks.length === 0) ? (
               <div className="text-[11px] text-zv-muted italic">{t('context.backgroundEmpty')}</div>
             ) : (
-              activeTasks.map((task) => (
+              activeSession.activeTasks.map((task) => (
                 <div
                   key={task.id}
                   className="p-2 rounded bg-zv-sunken border border-zv-line-subtle flex items-center justify-between"
@@ -145,7 +128,6 @@ export const ContextRail: React.FC = () => {
                     <span className="text-[10px] text-zv-muted font-mono">{task.type}</span>
                   </div>
                   <button
-                    type="button"
                     className="p-1 text-zv-muted hover:text-zv-danger rounded hover:bg-zv-hover"
                     title={t('context.stopTask')}
                   >
@@ -158,24 +140,232 @@ export const ContextRail: React.FC = () => {
         </CardBody>
       </Card>
 
-      {/* Card 4: Active Connectors */}
+      {/* Card 4: Connected MCP servers, as the Gateway reports them */}
       <Card>
         <CardHeader>
           <CardTitle>
             <span className="flex items-center gap-1.5 text-xs">
               <Icon name="chrome.plug" size={14} className="text-zv-secondary" />
-              {t('context.connectors')}
-            </span>
+              {t('context.connectors')}</span>
           </CardTitle>
+          <span className="text-[10px] text-zv-muted font-mono">
+            {connectors.status === 'ready' ? connectors.connectors.length : '—'}
+          </span>
         </CardHeader>
         <CardBody>
           <div className="flex flex-col gap-1.5 text-[11px]">
-            <div className="text-[11px] text-zv-muted italic py-1">
-              No active MCP connectors
-            </div>
+            {connectors.connectors.length === 0 ? (
+              <div className="text-[11px] text-zv-muted italic">
+                {connectors.status === 'failed'
+                  ? t('context.unavailable')
+                  : t('context.noConnectors')}
+              </div>
+            ) : (
+              connectors.connectors.map((connector) => (
+                <div
+                  key={connector.id}
+                  className="flex items-center justify-between text-zv-secondary"
+                >
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full shrink-0 ${connectorDotClass(connector.status)}`}
+                      title={connector.status}
+                    />
+                    <span className="truncate">{connector.name}</span>
+                  </div>
+                  <span className="text-[10px] text-zv-muted shrink-0">
+                    {t('context.toolCount', { count: connector.toolCount })}
+                  </span>
+                </div>
+              ))
+            )}
           </div>
         </CardBody>
       </Card>
     </aside>
   );
 };
+
+type ContextWindowCardProps = {
+  status: ContextWindowSnapshot['status'];
+  breakdown: ContextWindowSnapshot['breakdown'];
+  error: string | null;
+  locale: string;
+  onRetry: () => void;
+  t: Translator;
+};
+
+function ContextWindowCard({
+  status,
+  breakdown,
+  error,
+  locale,
+  onRetry,
+  t,
+}: ContextWindowCardProps): React.ReactElement {
+  const [expandedId, setExpandedId] = useState<ContextBreakdownCategoryId | null>(null);
+  const format = useMemo(() => compactFormat(locale), [locale]);
+  const percent = breakdown?.percentUsed ?? null;
+  const tone = percent === null ? 'neutral' : percent >= 90 ? 'danger' : percent >= 70 ? 'warning' : 'neutral';
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>
+          <span className="flex items-center gap-1.5 text-xs">
+            <Icon name="chrome.cpu" size={14} className="text-zv-warning" />
+            {t('context.window')}</span>
+        </CardTitle>
+        <Badge tone={tone}>{percent === null ? '—' : `${percent}%`}</Badge>
+      </CardHeader>
+      <CardBody>
+        {breakdown === null ? (
+          <div className="flex flex-col gap-2">
+            <div className="text-[11px] text-zv-muted italic">
+              {status === 'loading' ? t('context.loading') : t('context.unavailable')}
+            </div>
+            {error !== null && (
+              <div className="text-[10px] text-zv-muted font-mono truncate" title={error}>
+                {error}
+              </div>
+            )}
+            {status === 'failed' && (
+              <button
+                type="button"
+                onClick={onRetry}
+                className="self-start px-2 py-1 rounded border border-zv-line text-[10px] text-zv-secondary hover:bg-zv-hover"
+              >
+                {t('action.retry')}
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="flex flex-col gap-2.5">
+            <ContextBreakdownBar categories={breakdown.categories} />
+
+            <div className="flex flex-col gap-1">
+              {breakdown.categories.map((category) => (
+                <ContextCategoryRow
+                  key={category.id}
+                  category={category}
+                  expanded={expandedId === category.id}
+                  format={format}
+                  t={t}
+                  onToggle={() =>
+                    setExpandedId((current) => (current === category.id ? null : category.id))
+                  }
+                />
+              ))}
+            </div>
+
+            <div className="flex items-center justify-between text-[10px] text-zv-muted font-mono pt-1 border-t border-zv-line-subtle">
+              <span>
+                {breakdown.usedTokens === null ? '—' : format.format(breakdown.usedTokens)}
+                {' / '}
+                {breakdown.contextLimitTokens === null
+                  ? '—'
+                  : format.format(breakdown.contextLimitTokens)}
+              </span>
+              {breakdown.remainingTokens !== null && (
+                <span>{t('context.remaining', { tokens: format.format(breakdown.remainingTokens) })}</span>
+              )}
+            </div>
+          </div>
+        )}
+      </CardBody>
+    </Card>
+  );
+}
+
+function ContextBreakdownBar({ categories }: { categories: readonly ContextBreakdownCategory[] }) {
+  const total = categories.reduce(
+    (sum, category) => (category.tokens === null ? sum : sum + category.tokens),
+    0,
+  );
+  if (total <= 0) {
+    return <div className="w-full h-2 rounded-full bg-zv-hover" />;
+  }
+  return (
+    <div className="w-full h-2 rounded-full bg-zv-hover overflow-hidden flex">
+      {categories.map((category) => {
+        if (category.tokens === null) {
+          return null;
+        }
+        return (
+          <div
+            key={category.id}
+            className={`h-full ${CATEGORY_BAR_CLASSES[category.id]}`}
+            style={{ width: `${(category.tokens / total) * 100}%` }}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
+type ContextCategoryRowProps = {
+  category: ContextBreakdownCategory;
+  expanded: boolean;
+  format: Intl.NumberFormat;
+  onToggle: () => void;
+  t: Translator;
+};
+
+function ContextCategoryRow({
+  category,
+  expanded,
+  format,
+  onToggle,
+  t,
+}: ContextCategoryRowProps): React.ReactElement {
+  const expandable = category.entries.length > 0;
+  return (
+    <div className="flex flex-col gap-1">
+      <button
+        type="button"
+        onClick={onToggle}
+        disabled={!expandable}
+        className={`flex items-center justify-between w-full text-left text-[11px] ${
+          expandable ? 'text-zv-secondary hover:text-zv-primary' : 'text-zv-secondary'
+        }`}
+      >
+        <span className="flex items-center gap-1.5 min-w-0">
+          <span className={`w-2 h-2 rounded-full shrink-0 ${CATEGORY_BAR_CLASSES[category.id]}`} />
+          <span className="truncate">{t(CATEGORY_LABEL_KEYS[category.id])}</span>
+        </span>
+        <span className="font-mono text-[10px] text-zv-muted shrink-0">
+          {category.tokens === null ? t('context.notMeasured') : format.format(category.tokens)}
+        </span>
+      </button>
+      {expanded && expandable && (
+        <div className="flex flex-col gap-1 pl-3.5 pt-0.5">
+          {category.entries.map((entry) => (
+            <div
+              key={entry.key}
+              className="flex items-center justify-between gap-2 text-[10px] text-zv-muted"
+              title={entry.path ?? entry.source ?? entry.name}
+            >
+              <span className="truncate">{entry.name}</span>
+              <span className="font-mono shrink-0">
+                {entry.tokens === null ? '—' : format.format(entry.tokens)}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function connectorDotClass(status: string): string {
+  switch (status) {
+    case 'connected':
+      return 'bg-zv-success';
+    case 'connecting':
+      return 'bg-zv-warning';
+    case 'error':
+      return 'bg-zv-danger';
+    default:
+      return 'bg-zv-muted';
+  }
+}

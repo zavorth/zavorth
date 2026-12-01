@@ -26,6 +26,10 @@ import {
   IconZoomOut,
   IconZoomReset,
   IconActivity,
+  IconChartBar,
+  IconBox,
+  IconCpu,
+  IconUsersGroup,
 } from '@tabler/icons-react';
 import { useTranslator, type MessageKey, type BotSummary } from '@zavorth/ui';
 
@@ -176,6 +180,58 @@ export function buildPaletteItems(options: PaletteItemFactoryOptions): readonly 
       openBotCreator();
     },
     keywords: ['bots', 'agent', 'studio', 'forge', 'creator'],
+  });
+
+  items.push({
+    id: 'action-open-rooms',
+    category: 'actions',
+    categoryLabel: actionCategoryLabel,
+    title: t('roomsSurface.title') || 'Swarm Rooms',
+    subtitle: t('roomsSurface.subtitle') || 'Multi-agent rooms and transcripts',
+    icon: <IconUsersGroup size={15} stroke={1.4} aria-hidden="true" />,
+    onSelect: () => {
+      openSurface('rooms');
+    },
+    keywords: ['rooms', 'salas', 'swarm', 'multi-agent', 'group'],
+  });
+
+  items.push({
+    id: 'action-open-usage',
+    category: 'actions',
+    categoryLabel: actionCategoryLabel,
+    title: t('blocoC.usage.title'),
+    subtitle: t('blocoC.usage.subtitle'),
+    icon: <IconChartBar size={15} stroke={1.4} aria-hidden="true" />,
+    onSelect: () => {
+      openSurface('usage');
+    },
+    keywords: ['usage', 'uso', 'costs', 'custos', 'tokens', 'analytics'],
+  });
+
+  items.push({
+    id: 'action-open-artifacts',
+    category: 'actions',
+    categoryLabel: actionCategoryLabel,
+    title: t('blocoC.artifacts.title'),
+    subtitle: t('blocoC.artifacts.subtitle'),
+    icon: <IconBox size={15} stroke={1.4} aria-hidden="true" />,
+    onSelect: () => {
+      openSurface('artifacts');
+    },
+    keywords: ['artifacts', 'artefatos', 'library', 'files', 'exports'],
+  });
+
+  items.push({
+    id: 'action-open-capabilities',
+    category: 'actions',
+    categoryLabel: actionCategoryLabel,
+    title: t('blocoC.capabilities.title'),
+    subtitle: t('blocoC.capabilities.subtitle'),
+    icon: <IconCpu size={15} stroke={1.4} aria-hidden="true" />,
+    onSelect: () => {
+      openSurface('capabilities');
+    },
+    keywords: ['capabilities', 'skills', 'tools', 'mcp', 'connectors'],
   });
 
   items.push({
@@ -407,21 +463,28 @@ export function buildPaletteItems(options: PaletteItemFactoryOptions): readonly 
     });
   }
 
-  // 3. Sessions
+  // 3. Sessions (including searchable message excerpts)
   const sessionsCategoryLabel = t('commandPalette.sessions') || 'Sessions';
   for (const session of options.sessions ?? []) {
+    const messageExcerpts = (session.messages ?? [])
+      .slice(-24)
+      .map((m) => (typeof m.content === 'string' ? m.content.trim().slice(0, 240) : ''))
+      .filter(Boolean);
+    const latestExcerpt = messageExcerpts[messageExcerpts.length - 1] ?? '';
+    const baseSubtitle = session.workspaceName ? `Project: ${session.workspaceName}` : 'Session';
+
     items.push({
       id: `session-${session.id}`,
       category: 'sessions',
       categoryLabel: sessionsCategoryLabel,
       title: session.title || 'Untitled Session',
-      subtitle: session.workspaceName ? `Project: ${session.workspaceName}` : 'Session',
+      subtitle: latestExcerpt ? `${baseSubtitle} · ${latestExcerpt.slice(0, 72)}` : baseSubtitle,
       icon: <IconMessageCircle size={15} stroke={1.4} aria-hidden="true" />,
       onSelect: () => {
         openSurface('workspace');
         setActiveSession(session.id);
       },
-      keywords: [session.title, session.workspaceName ?? '', 'session', 'chat'],
+      keywords: [session.title, session.workspaceName ?? '', 'session', 'chat', ...messageExcerpts],
     });
   }
 

@@ -15,7 +15,11 @@ import {
 } from '@tabler/icons-react';
 import { useStore } from '@nanostores/react';
 import { ZAVORTH_PALETTE, resolveTokenColor, useTranslator } from '@zavorth/ui';
-import { activeWorkspaceStore } from '@/core/session/SessionBus';
+import { activeWorkspaceStore, pendingTerminalCwdStore } from '@/core/session/SessionBus';
+import {
+  resolveTerminalFontFamily,
+  terminalFontFamilyStore,
+} from '@/core/settings/DomainRuntimeConsumers';
 import { desktopBridge } from '@/core/bridge/DesktopBridge';
 import { openRightPaneTab } from '@/core/workspace/workspaceLayoutStorage';
 
@@ -238,17 +242,33 @@ const TerminalInstanceView = forwardRef<TerminalInstanceHandle, TerminalInstance
       [onMetaChange, tabId, workspacePath],
     );
 
-    useEffect(() => {
-      if (!containerRef.current) return;
+      const terminalFontPreference = useStore(terminalFontFamilyStore);
+      const terminalFontFamily = resolveTerminalFontFamily(terminalFontPreference);
+      const initialFontFamilyRef = useRef(terminalFontFamily);
 
-      const term = new Terminal({
-        cursorBlink: true,
-        fontSize: 12,
-        fontFamily: "'Cascadia Code', 'Fira Code', 'Consolas', 'Menlo', monospace",
-        lineHeight: 1.35,
-        convertEol: true,
-        theme: buildTerminalTheme(),
-      });
+      useEffect(() => {
+        if (!termRef.current) return;
+        if (termRef.current.options.fontFamily !== terminalFontFamily) {
+          termRef.current.options.fontFamily = terminalFontFamily;
+          try {
+            fitAddonRef.current?.fit();
+          } catch {
+            // ignore fit error when hidden
+          }
+        }
+      }, [terminalFontFamily]);
+
+      useEffect(() => {
+        if (!containerRef.current) return;
+
+        const term = new Terminal({
+          cursorBlink: true,
+          fontSize: 12,
+          fontFamily: initialFontFamilyRef.current,
+          lineHeight: 1.35,
+          convertEol: true,
+          theme: buildTerminalTheme(),
+        });
 
       const fitAddon = new FitAddon();
       term.loadAddon(fitAddon);
@@ -311,7 +331,7 @@ const TerminalInstanceView = forwardRef<TerminalInstanceHandle, TerminalInstance
       return () => {
         isUnmounted = true;
         resizeObserver.disconnect();
-        dataDisposable.dispose();
+        dataDisposable?.dispose?.();
         if (cleanupListeners) cleanupListeners();
         if (eventSourceRef.current) {
           eventSourceRef.current.close();

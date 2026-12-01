@@ -21,7 +21,7 @@ import {
   switchGatewayEndpoint,
 } from '@/core/shell/LayoutBus';
 import { sessionUsageTelemetryStore } from '@/core/gateway/GatewayStores';
-import { reorderProvidersFallback } from '@/core/providers/ProvidersBus';
+import { $providersList, reorderProvidersFallback } from '@/core/providers/ProvidersBus';
 import {
   companionMessageStore,
   companionMoodStore,
@@ -801,6 +801,17 @@ export const ManagedDomainPanel: React.FC<ManagedDomainPanelProps> = ({ definiti
     void apply();
   };
 
+  const providers = useStore($providersList);
+
+  const resolveFieldOptions = (field: DomainSettingField): readonly string[] => {
+    const base = field.options ?? [];
+    if (field.key === 'memory.provider' || field.key === 'voice.provider') {
+      const dynamicIds = providers.filter((p) => p.enabled).map((p) => p.id);
+      return Array.from(new Set([...base, ...dynamicIds]));
+    }
+    return base;
+  };
+
   const handleRetry = () => {
     if (!lastFailedEdit) return;
     const field = definition.fields.find((f) => f.key === lastFailedEdit.key);
@@ -907,7 +918,7 @@ export const ManagedDomainPanel: React.FC<ManagedDomainPanelProps> = ({ definiti
                     onChange={(e) => handleFieldChange(field, e.target.value)}
                     className="px-2 py-1 text-xs rounded border border-[var(--zv-alias-border-subtle)] bg-[var(--zv-alias-surface-sunken)] disabled:opacity-50"
                   >
-                    {field.options.map((opt) => {
+                    {resolveFieldOptions(field).map((opt) => {
                       const optKey = field.optionLabelKeys?.[opt];
                       return (
                         <option key={opt} value={opt}>

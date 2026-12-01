@@ -276,7 +276,8 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                   type="button"
                   onClick={onNavigateBack}
                   className="mt-1 p-1.5 rounded-lg hover:bg-zv-hover text-zv-muted hover:text-zv-primary transition-colors cursor-pointer"
-                  title={t('marketplace.backToWorkspace')}
+                  title={t('action.back')}
+                  aria-label={t('action.back')}
                 >
                   <IconArrowLeft size={16} />
                 </button>
@@ -367,25 +368,50 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
               </button>
             </div>
           ) : filteredJobs.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 px-6 rounded-3xl bg-zv-surface/35 text-center gap-2.5">
-              <div className="w-10 h-10 rounded-2xl bg-zv-surface flex items-center justify-center text-zv-muted">
-                <IconClock size={18} />
+            jobs.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-16 px-6 rounded-3xl bg-zv-surface/35 text-center gap-2.5">
+                <div className="w-10 h-10 rounded-2xl bg-zv-surface flex items-center justify-center text-zv-muted">
+                  <IconClock size={18} />
+                </div>
+                <span className="text-sm font-medium text-zv-primary mt-1">
+                  {t('schedule.emptyTitle')}
+                </span>
+                <span className="text-xs text-zv-secondary max-w-sm leading-relaxed">
+                  {t('schedule.emptyBody')}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setIsCreateOpen(true)}
+                  className="mt-2 inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-zv-primary text-zv-canvas hover:opacity-90 text-xs font-medium transition-opacity cursor-pointer"
+                >
+                  <IconPlus size={13} />
+                  <span>{t('schedule.newTask')}</span>
+                </button>
               </div>
-              <span className="text-sm font-medium text-zv-primary mt-1">
-                {t('schedule.emptyTitle')}
-              </span>
-              <span className="text-xs text-zv-secondary max-w-sm leading-relaxed">
-                {t('schedule.emptyBody')}
-              </span>
-              <button
-                type="button"
-                onClick={() => setIsCreateOpen(true)}
-                className="mt-2 inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-zv-primary text-zv-canvas hover:opacity-90 text-xs font-medium transition-opacity cursor-pointer"
+            ) : (
+              <div
+                data-testid="schedule-filtered-empty"
+                className="flex flex-col items-center justify-center py-14 px-6 rounded-3xl bg-zv-surface/35 text-center gap-2.5"
               >
-                <IconPlus size={13} />
-                <span>{t('schedule.newTask')}</span>
-              </button>
-            </div>
+                <div className="w-10 h-10 rounded-2xl bg-zv-surface flex items-center justify-center text-zv-muted">
+                  <IconSearch size={18} />
+                </div>
+                <span className="text-sm font-medium text-zv-primary mt-1">
+                  {t('schedule.emptyTitle')}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setFilter('all');
+                  }}
+                  data-testid="schedule-clear-filters"
+                  className="mt-2 inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-zv-raised border border-zv-line text-zv-primary hover:bg-zv-hover text-xs font-medium transition-colors cursor-pointer"
+                >
+                  <span>{t('action.clearSearch')}</span>
+                </button>
+              </div>
+            )
           ) : (
             <div className="rounded-2xl bg-zv-surface/40 divide-y divide-zv-line/15 overflow-hidden">
               {filteredJobs.map((job, idx) => {

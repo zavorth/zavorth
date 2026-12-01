@@ -27,6 +27,7 @@ import { attachSystemLifecycleStream } from '../../domain/governance/infrastruct
 import { ZavorthPluginMarketplaceService } from '../../domain/ecosystem/plugins/ZavorthPluginMarketplaceService.js';
 import { PluginCatalogService } from '../../domain/ecosystem/plugins/PluginCatalogService.js';
 import { SkillCatalogService } from '../../domain/ecosystem/skills/SkillCatalogService.js';
+import { ComputerUseWatchModeStateFileService } from '../../domain/workspace/application/ComputerUseWatchModeStateFileService.js';
 import { ZavorthControlSchedulerRoutes } from '../../domain/gateway/application/ZavorthControlSchedulerRoutes.js';
 import type { ZavorthControlCoreRouteDeps } from '../../domain/gateway/application/ZavorthControlCoreRouteService.js';
 import { envString } from '@zavorth/config/runtimeEnv';
@@ -1060,6 +1061,19 @@ export function configureCanonicalPublicApi(
       detach();
     });
   }, { access: 'authenticated', authorization: { action: 'lifecycle.stream.read', effect: 'read', resource: { kind: 'lifecycle-stream', owner: 'tenant' } } });
+
+  router.register('GET', /^\/api\/web\/watch-mode\/runs$/, async (req, res) => {
+    try {
+      const url = resolveUrl(req);
+      const limit = readNullableNumber(url, 'limit') || 10;
+      const stateFile = new ComputerUseWatchModeStateFileService();
+      const snapshot = stateFile.readSnapshot();
+      const runs = Array.isArray(snapshot?.runs) ? snapshot.runs.slice(0, limit) : [];
+      PublicApiRouter.sendJson(res, 200, { ok: true, runs });
+    } catch (err: unknown) {
+      PublicApiRouter.sendJson(res, 500, { ok: false, error: err instanceof Error ? err.message : String(err) });
+    }
+  }, { access: 'authenticated', authorization: { action: 'watch-mode.runs.read', effect: 'read', resource: { kind: 'watch-mode-runs', owner: 'tenant' } } });
 
   // 9. Slash Commands Palette
   router.register('GET', /^\/api\/commands$/, async (_req, res) => {

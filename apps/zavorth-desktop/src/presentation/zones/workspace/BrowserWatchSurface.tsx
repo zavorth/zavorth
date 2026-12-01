@@ -22,10 +22,12 @@ export const BrowserWatchSurface: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [frameNonce, setFrameNonce] = useState(0);
+  const [imageFailed, setImageFailed] = useState(false);
 
   const loadRuns = useCallback(async () => {
     setLoading(true);
     setError(null);
+    setImageFailed(false);
     const res = await fetchGatewayHttpJson<WatchRunsResponse>('/api/web/watch-mode/runs?limit=5');
     if (res.ok && Array.isArray(res.data?.runs)) {
       setRuns(res.data.runs);
@@ -78,16 +80,20 @@ export const BrowserWatchSurface: React.FC = () => {
       </div>
 
       <div className="flex-1 min-h-0 overflow-auto p-4 flex items-center justify-center">
-        {activeRunId && screenshotUrl ? (
+        {activeRunId && screenshotUrl && !imageFailed ? (
           <img
             src={screenshotUrl}
             alt={activeRun?.objective || t('blocoC.browser.liveAvailable')}
+            onError={() => setImageFailed(true)}
             className="max-w-full max-h-full rounded-lg border border-zv-line shadow-lg object-contain"
           />
         ) : (
           <div className="flex flex-col items-center justify-center text-center gap-2 text-zv-muted max-w-xs">
             <IconDeviceDesktop size={28} className="opacity-45" />
-            <p className="text-[12.5px] text-zv-secondary">{t('blocoC.browser.liveEmpty')}</p>
+            {activeRun?.objective ? (
+              <p className="text-[12.5px] font-medium text-zv-primary">{activeRun.objective}</p>
+            ) : null}
+            <p className="text-[12px] text-zv-secondary">{t('blocoC.browser.liveEmpty')}</p>
             {error ? <p className="text-[11px] font-mono text-zv-muted">{error}</p> : null}
           </div>
         )}

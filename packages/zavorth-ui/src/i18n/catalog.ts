@@ -2446,7 +2446,7 @@ export const EN_MESSAGES = {
   'studio.audit.statusFailed': 'Failed ({detail})',
   'studio.audit.statusPassed': 'Passed ({detail})',
   'studio.audit.summary': '{count} findings',
-  'studio.audit.title': 'WCAG 2.2 AA Accessibility & Compliance',
+  'studio.audit.title': 'Accessibility checks',
   'studio.audit.tooLarge': 'This document is longer than 2,000,000 characters, so the built-in checks were not run.',
   'studio.audit.truncated': 'Showing the first 200 findings.',
   'studio.audit.warnings': 'Needs attention',

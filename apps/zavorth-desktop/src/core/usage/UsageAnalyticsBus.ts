@@ -217,30 +217,31 @@ export function normalizeUsageActivityPayload(raw: RawUsageActivityResponse['dat
   if (!raw) return EMPTY_USAGE_ACTIVITY;
 
   const rawWeeks = raw.heatmap?.weeks;
-  const weeks: readonly HeatmapWeekItem[] =
+  const emptyWeeks = createEmptyHeatmapGrid().weeks;
+  const parsedWeeks: HeatmapWeekItem[] =
     Array.isArray(rawWeeks) && rawWeeks.length > 0
-      ? rawWeeks.map((entry, idx) => {
-          if (Array.isArray(entry)) {
+      ? rawWeeks.slice(0, 53).map((entry, idx) => {
+          const rawDays = Array.isArray(entry) ? entry : ((entry as HeatmapWeekItem).days ?? []);
+          const paddedDays: HeatmapDayCell[] = Array.from({ length: 7 }, (_, dIdx) => {
+            const cell = rawDays[dIdx];
+            if (!cell) {
+              return { date: '', tokens: 0, level: 0 as HeatmapLevel };
+            }
             return {
-              weekIndex: idx,
-              days: entry.map((cell) => ({
-                date: String(cell.date ?? ''),
-                tokens: Number(cell.tokens ?? 0),
-                level: clampHeatmapLevel(Number(cell.level ?? 0)),
-              })),
-            };
-          }
-          const item = entry as HeatmapWeekItem;
-          return {
-            weekIndex: item.weekIndex ?? idx,
-            days: (item.days ?? []).map((cell) => ({
               date: String(cell.date ?? ''),
               tokens: Number(cell.tokens ?? 0),
               level: clampHeatmapLevel(Number(cell.level ?? 0)),
-            })),
+            };
+          });
+          return {
+            weekIndex: Array.isArray(entry) ? idx : ((entry as HeatmapWeekItem).weekIndex ?? idx),
+            days: paddedDays,
           };
         })
-      : createEmptyHeatmapGrid().weeks;
+      : [];
+  const weeks: readonly HeatmapWeekItem[] = Array.from({ length: 53 }, (_, idx) => {
+    return parsedWeeks[idx] ?? emptyWeeks[idx]!;
+  });
 
   const metrics = raw.metrics;
   const insights = raw.insights;

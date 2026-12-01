@@ -1,5 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { atom } from 'nanostores';
 import { useStore } from '@nanostores/react';
+
+export const workspaceConversationModeStore = atom<'classic' | 'conversations'>('classic');
 import { ChatStreamView } from './ChatStreamView';
 import { TwoLineComposer } from '@/presentation/zones/composer/TwoLineComposer';
 import { DevPreviewPane, type RightRailTab } from './DevPreviewPane';

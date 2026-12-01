@@ -232,7 +232,10 @@ export async function loadCapabilitiesHub(): Promise<void> {
       const supportsQr =
         Boolean(ch.features?.qrLogin) ||
         (Array.isArray(ch.actions) &&
-          ch.actions.some((a) => a.kind === 'login-qr' || a.id === 'login-qr' || String(a.id ?? '').endsWith(':login-qr')));
+          ch.actions.some(
+            (a: { readonly id?: string; readonly kind?: string }) =>
+              a.kind === 'login-qr' || a.id === 'login-qr' || String(a.id ?? '').endsWith(':login-qr'),
+          ));
       collected.push({
         id,
         name: String(ch.label ?? ch.name ?? id),

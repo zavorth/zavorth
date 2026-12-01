@@ -73,12 +73,18 @@ vi.mock('electron', () => ({
   ipcMain: {
     handle: (channel: string, handler: IpcHandler) => bridge.handlers.set(channel, handler),
     removeHandler: (channel: string) => { bridge.handlers.delete(channel); },
+    on: vi.fn(),
+    removeListener: vi.fn(),
   },
 }));
 
-vi.mock('../electron/bridge/gateway/ConnectionProfile', () => ({
-  resolveGatewayConnectionProfile: () => ({ url: 'ws://127.0.0.1:18789' }),
-}));
+vi.mock('../electron/bridge/gateway/ConnectionProfile', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../electron/bridge/gateway/ConnectionProfile')>();
+  return {
+    ...actual,
+    resolveGatewayConnectionProfile: () => ({ url: 'ws://127.0.0.1:18789' }),
+  };
+});
 
 vi.mock('../electron/bridge/gateway/DesktopProfileRegistry', () => ({
   loadDesktopProfileRegistry: () => structuredClone(currentRegistry),

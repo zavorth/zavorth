@@ -46,13 +46,19 @@ vi.mock('electron', () => ({
     removeHandler: (channel: string) => {
       testState.handlers.delete(channel);
     },
+    on: vi.fn(),
+    removeListener: vi.fn(),
   },
 }));
 
-vi.mock('../electron/bridge/gateway/ConnectionProfile', () => ({
-  ZAVORTH_CONFIG_DIR: os.tmpdir(),
-  resolveGatewayConnectionProfile: () => ({ url: testState.getInitialUrl() }),
-}));
+vi.mock('../electron/bridge/gateway/ConnectionProfile', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../electron/bridge/gateway/ConnectionProfile')>();
+  return {
+    ...actual,
+    ZAVORTH_CONFIG_DIR: os.tmpdir(),
+    resolveGatewayConnectionProfile: () => ({ url: testState.getInitialUrl() }),
+  };
+});
 
 vi.mock('../electron/bridge/gateway/DesktopProfileRegistry', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../electron/bridge/gateway/DesktopProfileRegistry')>();

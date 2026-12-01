@@ -177,25 +177,25 @@ const FileDiffCard: React.FC<FileDiffCardProps> = ({
           </div>
 
           {!readOnly && onStage && onUnstage && onArmRevert && onConfirmRevert && onCancelRevert ? (
-            <div className="flex items-center gap-1 border-l border-zv-line pl-1.5 ml-1" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center gap-0.5 border-l border-zv-line pl-1.5 ml-1" onClick={(e) => e.stopPropagation()}>
               <button
                 type="button"
                 onClick={() => onStage(diffItem.file)}
-                className="px-1.5 py-0.5 rounded text-[10px] bg-zv-sunken hover:bg-zv-hover border border-zv-line text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer"
+                className="p-1 rounded text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
                 title={t('changes.stage')}
+                aria-label={t('changes.stage')}
               >
-                <IconPlus size={11} className="inline mr-0.5" />
-                <span>{t('changes.stage')}</span>
+                <IconPlus size={12} />
               </button>
 
               <button
                 type="button"
                 onClick={() => onUnstage(diffItem.file)}
-                className="px-1.5 py-0.5 rounded text-[10px] bg-zv-sunken hover:bg-zv-hover border border-zv-line text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer"
+                className="p-1 rounded text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
                 title={t('changes.unstage')}
+                aria-label={t('changes.unstage')}
               >
-                <IconMinus size={11} className="inline mr-0.5" />
-                <span>{t('changes.unstage')}</span>
+                <IconMinus size={12} />
               </button>
 
               {isRevertArmed ? (
@@ -1083,32 +1083,34 @@ export const ChangesPane: React.FC = () => {
             </div>
           )}
 
-          {/* Commit Input Bar */}
-          <div className="px-3 py-1.5 bg-zv-raised/40 border-b border-zv-line flex items-center gap-2 shrink-0">
-            <input
-              type="text"
-              value={commitMessage}
-              onChange={(e) => setCommitMessage(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                  e.preventDefault();
-                  void handleCommit();
-                }
-              }}
-              placeholder={t('changes.commitPlaceholder')}
-              className="flex-1 bg-zv-canvas border border-zv-line rounded px-2 py-1 text-[11px] text-zv-primary placeholder-zv-muted outline-none focus:border-zv-line-strong"
-            />
-            <button
-              type="button"
-              onClick={handleCommit}
-              disabled={!commitMessage.trim() || isCommitting}
-              className="flex items-center gap-1 px-2.5 py-1 rounded bg-zv-raised hover:bg-zv-hover border border-zv-line-strong text-zv-primary font-medium text-[11px] transition-colors cursor-pointer disabled:opacity-45"
-              title={t('changes.commit')}
-            >
-              <IconSend size={11} className={isCommitting ? 'animate-spin' : ''} />
-              <span>{t('changes.commit')}</span>
-            </button>
-          </div>
+          {/* Commit Input Bar (hidden when working tree has no changed files) */}
+          {diffState && diffState.files.length > 0 && (
+            <div className="px-3 py-1.5 bg-zv-raised/40 border-b border-zv-line flex items-center gap-2 shrink-0">
+              <input
+                type="text"
+                value={commitMessage}
+                onChange={(e) => setCommitMessage(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    void handleCommit();
+                  }
+                }}
+                placeholder={t('changes.commitPlaceholder')}
+                className="flex-1 bg-zv-canvas border border-zv-line rounded px-2 py-1 text-[11px] text-zv-primary placeholder-zv-muted outline-none focus:border-zv-line-strong"
+              />
+              <button
+                type="button"
+                onClick={handleCommit}
+                disabled={!commitMessage.trim() || isCommitting}
+                className="flex items-center gap-1 px-2.5 py-1 rounded bg-zv-raised hover:bg-zv-hover border border-zv-line-strong text-zv-primary font-medium text-[11px] transition-colors cursor-pointer disabled:opacity-45"
+                title={t('changes.commit')}
+              >
+                <IconSend size={11} className={isCommitting ? 'animate-spin' : ''} />
+                <span>{t('changes.commit')}</span>
+              </button>
+            </div>
+          )}
 
           {/* Changed Files Cards Container */}
           <div className="flex-1 overflow-y-auto p-3 space-y-3 scrollbar-thin scrollbar-thumb-zv-scrollbar">

@@ -10,6 +10,14 @@ import type {
 import { REGISTRY } from '../../../../../src/ai-gateway/open-sse/config/providerRegistry';
 import { PROVIDER_MODELS } from '../../../../../src/ai-gateway/open-sse/config/providerModels';
 import { desktopBridge } from '../bridge/DesktopBridge';
+import {
+  deleteVaultSecret,
+  getVaultCapability,
+  getVaultSecret,
+  setVaultSecret,
+} from '../settings/SecretsVaultClient';
+
+const PROVIDER_VAULT_KEY_PREFIX = 'provider.apikey.';
 
 const PROVIDERS_STORAGE_KEY = 'zavorth:desktop:providers:v1';
 const RECENT_MODELS_STORAGE_KEY = 'zavorth:desktop:recent-models:v1';
@@ -708,14 +716,60 @@ export function toggleFavoriteModel(modelKey: string): void {
   }
 }
 
-/** Persist current providers map to localStorage. */
+/** Persist current providers map to localStorage WITHOUT apiKey secrets. */
 function persistProviders(current: Record<string, ProviderRecord>): void {
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
-      window.localStorage.setItem(PROVIDERS_STORAGE_KEY, JSON.stringify(current));
+      const sanitized: Record<string, ProviderRecord> = {};
+      for (const [id, record] of Object.entries(current)) {
+        const { apiKey: _omitted, ...safeRecord } = record;
+        sanitized[id] = safeRecord;
+      }
+      window.localStorage.setItem(PROVIDERS_STORAGE_KEY, JSON.stringify(sanitized));
     }
   } catch (err) {
     console.warn('[ProvidersBus] Could not persist providers to localStorage:', err);
+  }
+}
+
+export interface ProviderMutationResult {
+  readonly ok: boolean;
+  readonly errorCode?: string;
+  readonly record?: ProviderRecord;
+}
+
+export async function setProviderApiKeyInVault(
+  providerId: string,
+  apiKey: string,
+): Promise<{ readonly ok: boolean; readonly errorCode?: string }> {
+  const cap = await getVaultCapability();
+  if (!cap.available) {
+    return { ok: false, errorCode: 'vault.unavailable' };
+  }
+  const vaultKey = `${PROVIDER_VAULT_KEY_PREFIX}${providerId}`;
+  if (!apiKey.trim()) {
+    const delRes = await deleteVaultSecret(vaultKey);
+    return { ok: delRes.ok, errorCode: delRes.ok ? undefined : 'vault.delete_failed' };
+  }
+  const res = await setVaultSecret(vaultKey, apiKey.trim());
+  return { ok: res.ok, errorCode: res.ok ? undefined : 'vault.save_failed' };
+}
+
+export async function hydrateProviderSecretsFromVault(): Promise<void> {
+  const cap = await getVaultCapability();
+  if (!cap.available) return;
+  const current = $providers.get();
+  const next: Record<string, ProviderRecord> = { ...current };
+  let changed = false;
+  for (const id of Object.keys(current)) {
+    const secret = await getVaultSecret(`${PROVIDER_VAULT_KEY_PREFIX}${id}`);
+    if (secret && secret.ok && typeof secret.value === 'string' && secret.value.length > 0) {
+      next[id] = { ...current[id]!, apiKey: secret.value };
+      changed = true;
+    }
+  }
+  if (changed) {
+    $providers.set(next);
   }
 }
 
@@ -738,31 +792,52 @@ export function toggleProvider(providerId: string, enabled: boolean): void {
 }
 
 /** Update settings (e.g. baseUrl, apiKey, priority) of an existing provider. */
-export function updateProviderConfig(
+export async function updateProviderConfig(
   providerId: string,
   updates: Partial<Omit<ProviderRecord, 'id' | 'type' | 'isCustom'>>,
-): void {
+): Promise<ProviderMutationResult> {
   const current = $providers.get();
   const target = current[providerId];
-  if (!target) return;
+  if (!target) return { ok: false, errorCode: 'provider.not_found' };
 
+  if (updates.apiKey !== undefined) {
+    const secretResult = await setProviderApiKeyInVault(providerId, updates.apiKey);
+    if (!secretResult.ok) {
+      return secretResult;
+    }
+  }
+
+  const { apiKey, ...configuration } = updates;
+  const latest = $providers.get();
+  const latestTarget = latest[providerId] ?? target;
   const updated: ProviderRecord = {
-    ...target,
-    ...updates,
+    ...latestTarget,
+    ...configuration,
+    ...(apiKey === undefined ? {} : apiKey.trim() ? { apiKey: apiKey.trim() } : { apiKey: undefined }),
     updatedAt: new Date().toISOString(),
   };
 
-  const next = { ...current, [providerId]: updated };
+  const next = { ...latest, [providerId]: updated };
   $providers.set(next);
   persistProviders(next);
   syncProviderUpdateToHarness(updated, updates.apiKey);
+  return { ok: true, record: updated };
 }
 
 /** Create a custom provider (supporting both OpenAI-compatible and Custom REST). */
-export function addCustomProvider(payload: CreateCustomProviderPayload): ProviderRecord {
+export async function addCustomProvider(
+  payload: CreateCustomProviderPayload,
+): Promise<ProviderMutationResult> {
   const current = $providers.get();
   const id = payload.id || `custom-${Date.now()}`;
   const now = new Date().toISOString();
+
+  if (payload.apiKey) {
+    const secretResult = await setProviderApiKeyInVault(id, payload.apiKey);
+    if (!secretResult.ok) {
+      return { ok: false, errorCode: secretResult.errorCode };
+    }
+  }
 
   const customModels: ProviderModelItem[] = (payload.models && payload.models.length > 0
     ? payload.models
@@ -796,14 +871,21 @@ export function addCustomProvider(payload: CreateCustomProviderPayload): Provide
   $providers.set(next);
   persistProviders(next);
   syncProviderUpdateToHarness(newRecord, payload.apiKey);
-  return newRecord;
+  return { ok: true, record: newRecord };
 }
 
 /** Delete a custom provider. Built-in providers cannot be permanently deleted, only disabled. */
-export function removeCustomProvider(providerId: string): boolean {
+export async function removeCustomProvider(providerId: string): Promise<ProviderMutationResult> {
   const current = $providers.get();
   const target = current[providerId];
-  if (!target || !target.isCustom) return false;
+  if (!target || !target.isCustom) return { ok: false, errorCode: 'provider.not_found' };
+
+  if (target.apiKey) {
+    const secretResult = await setProviderApiKeyInVault(providerId, '');
+    if (!secretResult.ok) {
+      return secretResult;
+    }
+  }
 
   const next = { ...current };
   delete next[providerId];
@@ -812,7 +894,7 @@ export function removeCustomProvider(providerId: string): boolean {
   if (desktopBridge.isElectron) {
     void desktopBridge.providersDelete(providerId);
   }
-  return true;
+  return { ok: true };
 }
 
 /** Test / probe provider latency and health metrics. */
@@ -950,6 +1032,36 @@ export const $providerFallbackOrder = atom<readonly string[]>([]);
 export function reorderProvidersFallback(order: readonly string[]): void {
   const normalized = order.map((item) => item.trim()).filter((item) => item.length > 0);
   $providerFallbackOrder.set(normalized);
+
+  const current = $providers.get();
+  const next: Record<string, ProviderRecord> = { ...current };
+  const seen = new Set<string>();
+  let priorityCursor = 10;
+
+  for (const id of normalized) {
+    if (seen.has(id) || !next[id]) continue;
+    seen.add(id);
+    next[id] = {
+      ...next[id],
+      priority: priorityCursor,
+      updatedAt: new Date().toISOString(),
+    };
+    priorityCursor += 10;
+  }
+
+  for (const [id, record] of Object.entries(next)) {
+    if (!seen.has(id)) {
+      next[id] = {
+        ...record,
+        priority: priorityCursor,
+        updatedAt: new Date().toISOString(),
+      };
+      priorityCursor += 10;
+    }
+  }
+
+  $providers.set(next);
+  persistProviders(next);
 }
 
 // Auto-initialize on module evaluation

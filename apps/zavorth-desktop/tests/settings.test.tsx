@@ -329,7 +329,7 @@ describe('HapticsSettingsPanel Real Execution', () => {
     );
 
     // 1. All 27 settings tabs registered (6 core/desktop + 1 vault + 20 domain panels)
-    expect(DESKTOP_SETTINGS_TABS.length).toBe(27);
+    expect(DESKTOP_SETTINGS_TABS.length).toBe(28);
 
     // 2. Profile isolation + reload on profile switch
     const safetySource = DOMAIN_PANEL_DEFINITIONS.find((d) => d.id === 'safety')!;

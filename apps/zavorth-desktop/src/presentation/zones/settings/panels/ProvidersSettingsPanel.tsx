@@ -740,7 +740,7 @@ const AddProviderModal: React.FC<AddProviderModalProps> = ({
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanName = name.trim();
     const cleanUrl = baseUrl.trim();
@@ -771,8 +771,12 @@ const AddProviderModal: React.FC<AddProviderModalProps> = ({
         models: defaultModel.trim() ? [defaultModel.trim()] : undefined,
       };
 
-      const created = addCustomProvider(payload);
-      onCreated(created);
+      const res = await addCustomProvider(payload);
+      if (!res.ok || !res.record) {
+        setErrorMsg(t('providers.modal.connectionFailed'));
+        return;
+      }
+      onCreated(res.record);
     } catch (err: unknown) {
       setErrorMsg(err instanceof Error ? err.message : t('providers.modal.connectionFailed'));
     }

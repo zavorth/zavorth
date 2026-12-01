@@ -146,11 +146,11 @@ export function recordSessionNavigation(sessionId: string): void {
  */
 export function openSurface(surface: DesktopSurface, sessionId?: string): void {
   const currentSurface = activeSurfaceStore.get();
-  if (surface === 'settings') {
-    if (currentSurface !== 'settings') {
+  if (surface === 'settings' || surface === 'onboarding') {
+    if (currentSurface !== surface) {
       previousSurfaceStore.set(currentSurface);
     }
-    activeSurfaceStore.set('settings');
+    activeSurfaceStore.set(surface);
     return;
   }
 

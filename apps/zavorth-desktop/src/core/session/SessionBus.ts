@@ -19,6 +19,7 @@ import type {
 } from './types.js';
 import { ackSessionViewed, setTriageFilter, unreadSessionIdsStore } from './sessionUnreadStore.js';
 import { desktopBridge } from '../bridge/DesktopBridge.js';
+import { rightRailOpenStore, rightRailTabStore } from '../shell/LayoutBus.js';
 import { fetchGatewayHttpJson } from '../gateway/gatewayHttpClient.js';
 import { buildAmbientContextPreambleIfChanged } from '../workspace/ambientPanelContext.js';
 import {
@@ -877,8 +878,12 @@ export function deleteBot(botId: string): void {
   legacyBotsStore.set(legacyBotsStore.get().filter((b) => b.id !== botId));
 }
 
+export const pendingTerminalCwdStore = atom<string | null>(null);
+
 export function openProjectInTerminal(projectPath: string): void {
-  void desktopBridge.terminalStart({ cwd: projectPath });
+  pendingTerminalCwdStore.set(projectPath);
+  rightRailTabStore.set('terminal');
+  rightRailOpenStore.set(true);
 }
 
 export function openProjectInExplorer(projectPath: string): void {
@@ -2053,7 +2058,11 @@ async function requestCronHttp<T>(endpoint: string, init?: RequestInit): Promise
 
 export async function listCronJobs(): Promise<readonly CronJob[]> {
   if (desktopBridge.isElectron) return desktopBridge.cronListJobs();
-  return requestCronHttp<readonly CronJob[]>('/api/cron/jobs');
+  try {
+    return await requestCronHttp<readonly CronJob[]>('/api/cron/jobs');
+  } catch {
+    return [];
+  }
 }
 
 export async function getCronJob(jobId: string): Promise<CronJob> {
