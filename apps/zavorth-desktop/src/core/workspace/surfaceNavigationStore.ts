@@ -32,6 +32,13 @@ export interface ComposerQuotedSelection {
   readonly sourceTitle?: string;
 }
 
+export interface QuoteHighlightRect {
+  readonly top: number;
+  readonly left: number;
+  readonly width: number;
+  readonly height: number;
+}
+
 export interface ComposerQuoteItem {
   readonly id: string;
   readonly text: string;
@@ -39,6 +46,7 @@ export interface ComposerQuoteItem {
   readonly sourceTitle?: string;
   readonly pinTop?: number;
   readonly pinLeft?: number;
+  readonly highlightRects?: readonly QuoteHighlightRect[];
   readonly createdAt: number;
 }
 
@@ -51,6 +59,7 @@ export function addComposerQuote(params: {
   readonly sourceTitle?: string;
   readonly pinTop?: number;
   readonly pinLeft?: number;
+  readonly highlightRects?: readonly QuoteHighlightRect[];
 }): ComposerQuoteItem | null {
   const cleanText = params.text.trim();
   if (!cleanText) return null;
@@ -61,6 +70,7 @@ export function addComposerQuote(params: {
     sourceTitle: params.sourceTitle,
     pinTop: params.pinTop,
     pinLeft: params.pinLeft,
+    highlightRects: params.highlightRects,
     createdAt: Date.now(),
   };
   $composerQuotes.set([...$composerQuotes.get(), item]);

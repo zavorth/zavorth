@@ -9,12 +9,21 @@ import {
   removeComposerQuote,
   setActiveEditingQuoteId,
   updateComposerQuoteComment,
+  type QuoteHighlightRect,
 } from '@/core/workspace/surfaceNavigationStore';
 
 export interface SelectionToolbarProps {
   readonly onReply?: (selectedText: string) => void;
   readonly onStartSideChat?: (selectedText: string) => void;
   readonly sourceSessionTitle?: string;
+}
+
+interface PendingSelectionGeometry {
+  readonly toolbarTop: number;
+  readonly toolbarLeft: number;
+  readonly pinTop: number;
+  readonly pinLeft: number;
+  readonly highlightRects: readonly QuoteHighlightRect[];
 }
 
 export const SelectionToolbar: React.FC<SelectionToolbarProps> = ({
@@ -25,9 +34,10 @@ export const SelectionToolbar: React.FC<SelectionToolbarProps> = ({
   const quotes = useStore($composerQuotes);
   const editingQuoteId = useStore($activeEditingQuoteId);
 
-  const [position, setPosition] = useState<{ top: number; left: number } | null>(null);
+  const [pendingGeom, setPendingGeom] = useState<PendingSelectionGeometry | null>(null);
   const [selectedText, setSelectedText] = useState('');
   const [commentDraft, setCommentDraft] = useState('');
+  const [hoveredQuoteId, setHoveredQuoteId] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const editingQuote = editingQuoteId
@@ -46,14 +56,14 @@ export const SelectionToolbar: React.FC<SelectionToolbarProps> = ({
       if ($activeEditingQuoteId.get()) return;
       const selection = window.getSelection();
       if (!selection || selection.isCollapsed || !selection.toString().trim()) {
-        setPosition(null);
+        setPendingGeom(null);
         setSelectedText('');
         return;
       }
 
       const text = selection.toString().trim();
       if (text.length < 2) {
-        setPosition(null);
+        setPendingGeom(null);
         return;
       }
 
@@ -61,23 +71,49 @@ export const SelectionToolbar: React.FC<SelectionToolbarProps> = ({
       const range = selection.getRangeAt(0);
       const container = document.getElementById('chat-messages-container');
       if (!container || !container.contains(range.commonAncestorContainer)) {
-        setPosition(null);
+        setPendingGeom(null);
         return;
       }
 
       const rect = range.getBoundingClientRect();
       if (rect.width === 0 && rect.height === 0) {
-        setPosition(null);
+        setPendingGeom(null);
         return;
       }
       const containerRect = container.getBoundingClientRect();
 
-      setPosition({
-        top: Math.max(12, rect.top - containerRect.top + container.scrollTop - 40),
-        left: Math.max(
+      // Collect per-line highlight rects relative to the scroll container
+      const rawRects = Array.from(range.getClientRects()).filter(
+        (r) => r.width > 1 && r.height > 1,
+      );
+      const highlightRects: QuoteHighlightRect[] = (rawRects.length > 0 ? rawRects : [rect]).map(
+        (r) => ({
+          top: r.top - containerRect.top + container.scrollTop,
+          left: r.left - containerRect.left + container.scrollLeft,
+          width: r.width,
+          height: r.height,
+        }),
+      );
+
+      // Anchor pin in the left margin gutter outside the chat prose column so it NEVER covers text
+      const proseColumn = container.querySelector('.chat-thread-enter');
+      const proseRect = proseColumn?.getBoundingClientRect();
+      const gutterLeft = proseRect
+        ? Math.max(14, proseRect.left - containerRect.left - 28)
+        : Math.max(14, (highlightRects[0]?.left ?? 28) - 28);
+
+      const firstRect = highlightRects[0]!;
+      const pinTop = Math.max(8, firstRect.top + firstRect.height / 2 - 10);
+
+      setPendingGeom({
+        toolbarTop: Math.max(12, rect.top - containerRect.top + container.scrollTop - 40),
+        toolbarLeft: Math.max(
           150,
           Math.min(containerRect.width - 150, rect.left - containerRect.left + rect.width / 2),
         ),
+        pinTop,
+        pinLeft: gutterLeft,
+        highlightRects,
       });
       setSelectedText(text);
     };
@@ -96,7 +132,7 @@ export const SelectionToolbar: React.FC<SelectionToolbarProps> = ({
       ) {
         return;
       }
-      setPosition(null);
+      setPendingGeom(null);
       if ($activeEditingQuoteId.get()) {
         setActiveEditingQuoteId(null);
       }
@@ -114,16 +150,17 @@ export const SelectionToolbar: React.FC<SelectionToolbarProps> = ({
 
   const handleStartQuote = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
-    if (!position || !selectedText) return;
+    if (!pendingGeom || !selectedText) return;
     const created = addComposerQuote({
       text: selectedText,
       comment: '',
       sourceTitle: sourceSessionTitle,
-      pinTop: position.top + 18,
-      pinLeft: position.left,
+      pinTop: pendingGeom.pinTop,
+      pinLeft: pendingGeom.pinLeft,
+      highlightRects: pendingGeom.highlightRects,
     });
     window.getSelection()?.removeAllRanges();
-    setPosition(null);
+    setPendingGeom(null);
     setSelectedText('');
     if (created) {
       setCommentDraft('');
@@ -149,7 +186,34 @@ export const SelectionToolbar: React.FC<SelectionToolbarProps> = ({
 
   return (
     <>
-      {/* Persistent numbered blue annotation pins anchored over annotated text */}
+      {/* Translucent non-obstructing highlights over exact annotated text ranges */}
+      {quotes.map((quote) => {
+        if (!quote.highlightRects || quote.highlightRects.length === 0) return null;
+        const isEmphasized = hoveredQuoteId === quote.id || editingQuote?.id === quote.id;
+        return (
+          <React.Fragment key={`hl-${quote.id}`}>
+            {quote.highlightRects.map((hr, rIdx) => (
+              <div
+                key={`hl-${quote.id}-${rIdx}`}
+                data-testid="chat-annotation-highlight"
+                style={{
+                  top: `${hr.top - 1}px`,
+                  left: `${hr.left - 2}px`,
+                  width: `${hr.width + 4}px`,
+                  height: `${hr.height + 2}px`,
+                }}
+                className={`absolute z-10 rounded-xs pointer-events-none transition-colors duration-150 ${
+                  isEmphasized
+                    ? 'bg-zv-accent/25 border-b-2 border-zv-accent'
+                    : 'bg-zv-accent/14 border-b border-zv-accent/60'
+                }`}
+              />
+            ))}
+          </React.Fragment>
+        );
+      })}
+
+      {/* Persistent numbered blue pins cleanly placed in the left margin gutter (zero text obstruction) */}
       {quotes.map((quote, idx) => {
         if (quote.pinTop === undefined || quote.pinLeft === undefined) return null;
         const isEditingThis = editingQuote?.id === quote.id;
@@ -157,20 +221,53 @@ export const SelectionToolbar: React.FC<SelectionToolbarProps> = ({
           <div
             key={quote.id}
             data-testid="chat-annotation-pin"
+            onMouseEnter={() => setHoveredQuoteId(quote.id)}
+            onMouseLeave={() => setHoveredQuoteId((prev) => (prev === quote.id ? null : prev))}
             style={{
               top: `${quote.pinTop}px`,
               left: `${quote.pinLeft}px`,
-              transform: 'translateX(-50%)',
             }}
-            className="absolute z-40 group flex flex-col items-center pointer-events-auto select-none"
+            className="absolute z-40 group flex items-center pointer-events-auto select-none"
           >
-            {/* Single-surface borderless floating comment bubble (no card-inside-card) */}
+            {/* Numbered blue pin badge in gutter */}
+            <div className="relative flex flex-col items-center">
+              {!isEditingThis && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    removeComposerQuote(quote.id);
+                  }}
+                  data-testid="chat-annotation-pin-remove"
+                  title={t('composer.removeAttachment')}
+                  aria-label={t('composer.removeAttachment')}
+                  className="absolute -top-6 size-4.5 rounded-full bg-zv-surface border border-zv-line text-zv-muted hover:text-zv-primary flex items-center justify-center shadow-zv-md opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-all duration-150 cursor-pointer"
+                >
+                  <IconX size={10} />
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setActiveEditingQuoteId(isEditingThis ? null : quote.id);
+                }}
+                data-testid={`chat-annotation-pin-badge-${idx + 1}`}
+                title={quote.comment || quote.text}
+                className="size-5 rounded-full bg-zv-accent-solid text-white text-[11px] font-bold flex items-center justify-center shadow-zv-md ring-2 ring-zv-canvas hover:scale-110 transition-transform duration-150 cursor-pointer"
+              >
+                {idx + 1}
+              </button>
+            </div>
+
+            {/* Single-surface borderless floating comment bubble positioned cleanly above the annotated line */}
             {isEditingThis && (
               <div
                 data-testid="quote-comment-card"
                 role="dialog"
                 aria-label={t('studio.doc.quote')}
-                className="mb-2 w-[296px] rounded-2xl border border-zv-line/80 bg-zv-raised/95 backdrop-blur-md px-3.5 py-3 shadow-zv-xl text-zv-primary animate-in fade-in zoom-in-95 slide-in-from-bottom-1 duration-150"
+                className="absolute left-7 bottom-full mb-2 w-[296px] rounded-2xl border border-zv-line/80 bg-zv-raised/95 backdrop-blur-md px-3.5 py-3 shadow-zv-xl text-zv-primary animate-in fade-in zoom-in-95 slide-in-from-bottom-1 duration-150"
               >
                 <input
                   ref={inputRef}
@@ -224,50 +321,19 @@ export const SelectionToolbar: React.FC<SelectionToolbarProps> = ({
                 </div>
               </div>
             )}
-
-            {/* Quick hover dismiss X above blue pin (when not editing) */}
-            {!isEditingThis && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  removeComposerQuote(quote.id);
-                }}
-                data-testid="chat-annotation-pin-remove"
-                title={t('composer.removeAttachment')}
-                aria-label={t('composer.removeAttachment')}
-                className="mb-1 size-5 rounded-full bg-zv-surface border border-zv-line text-zv-muted hover:text-zv-primary flex items-center justify-center shadow-zv-md opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-all duration-150 cursor-pointer"
-              >
-                <IconX size={11} />
-              </button>
-            )}
-
-            {/* Numbered blue pin badge */}
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setActiveEditingQuoteId(isEditingThis ? null : quote.id);
-              }}
-              data-testid={`chat-annotation-pin-badge-${idx + 1}`}
-              title={quote.comment || quote.text}
-              className="size-5 rounded-full bg-zv-accent-solid text-white text-[11px] font-bold flex items-center justify-center shadow-zv-md ring-2 ring-zv-canvas hover:scale-110 transition-transform duration-150 cursor-pointer"
-            >
-              {idx + 1}
-            </button>
           </div>
         );
       })}
 
       {/* Initial Selection Popover when selecting text */}
-      {position && selectedText && !editingQuote && (
+      {pendingGeom && selectedText && !editingQuote && (
         <div
           data-testid="chat-selection-popover"
           role="toolbar"
           aria-label={t('workspace.sideChat.hint')}
           style={{
-            top: `${position.top}px`,
-            left: `${position.left}px`,
+            top: `${pendingGeom.toolbarTop}px`,
+            left: `${pendingGeom.toolbarLeft}px`,
             transform: 'translateX(-50%)',
           }}
           className="absolute z-50 flex items-center gap-0.5 bg-zv-surface/95 backdrop-blur-md border border-zv-line rounded-lg px-1 py-1 shadow-zv-xl text-[12px] font-medium text-zv-primary select-none pointer-events-auto transition-all duration-150 animate-in fade-in zoom-in-95"
@@ -279,7 +345,7 @@ export const SelectionToolbar: React.FC<SelectionToolbarProps> = ({
               e.stopPropagation();
               onStartSideChat?.(selectedText);
               window.getSelection()?.removeAllRanges();
-              setPosition(null);
+              setPendingGeom(null);
             }}
             data-testid="chat-selection-start-side"
             className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md hover:bg-zv-hover transition-colors cursor-pointer whitespace-nowrap"
