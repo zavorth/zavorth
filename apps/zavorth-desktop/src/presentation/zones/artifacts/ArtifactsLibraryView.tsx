@@ -26,6 +26,7 @@ import { openSurface } from '@/core/shell/SurfaceBus';
 
 export interface ArtifactsLibraryViewProps {
   readonly onNavigateBack?: () => void;
+  readonly embedded?: boolean;
   readonly className?: string;
 }
 
@@ -39,6 +40,7 @@ function renderCategoryIcon(category: ArtifactCategory): React.ReactNode {
 
 export const ArtifactsLibraryView: React.FC<ArtifactsLibraryViewProps> = ({
   onNavigateBack,
+  embedded = false,
   className = '',
 }) => {
   const t = useTranslator();
@@ -95,42 +97,44 @@ export const ArtifactsLibraryView: React.FC<ArtifactsLibraryViewProps> = ({
       data-testid="artifacts-library-view"
       className={`flex-1 flex flex-col min-h-0 bg-zv-canvas text-zv-primary overflow-hidden ${className}`}
     >
-      <header className="px-6 py-4 border-b border-zv-line flex items-center justify-between gap-4 shrink-0">
-        <div className="flex items-center gap-3 min-w-0">
-          {onNavigateBack ? (
-            <button
-              type="button"
-              onClick={onNavigateBack}
-              className="h-8 w-8 rounded-lg border border-zv-line bg-zv-raised hover:bg-zv-hover flex items-center justify-center text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer shrink-0"
-              title={t('action.back')}
-              aria-label={t('action.back')}
-            >
-              <IconArrowLeft size={16} />
-            </button>
-          ) : null}
-          <div className="min-w-0">
-            <h1 className="text-[16px] font-semibold text-zv-primary tracking-tight truncate">
-              {t('blocoC.artifacts.title')}
-            </h1>
-            <p className="text-[12px] text-zv-muted truncate">
-              {t('blocoC.artifacts.subtitle')}
-            </p>
+      {!embedded && (
+        <header className="px-6 py-4 border-b border-zv-line/60 flex items-center justify-between gap-4 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            {onNavigateBack ? (
+              <button
+                type="button"
+                onClick={onNavigateBack}
+                className="p-1.5 rounded-lg text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer shrink-0"
+                title={t('action.back')}
+                aria-label={t('action.back')}
+              >
+                <IconArrowLeft size={16} />
+              </button>
+            ) : null}
+            <div className="min-w-0">
+              <h1 className="text-[15px] font-semibold text-zv-primary tracking-tight truncate">
+                {t('blocoC.artifacts.title')}
+              </h1>
+              <p className="text-[12px] text-zv-muted truncate">
+                {t('blocoC.artifacts.subtitle')}
+              </p>
+            </div>
           </div>
-        </div>
 
-        <button
-          type="button"
-          onClick={() => void loadArtifactsLibrary()}
-          disabled={state.loading}
-          className="h-8 px-3 rounded-lg border border-zv-line bg-zv-raised hover:bg-zv-hover text-[12px] font-medium text-zv-secondary hover:text-zv-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 shrink-0"
-        >
-          <IconRefresh size={13} className={state.loading ? 'animate-spin' : ''} />
-          <span>{t('blocoC.artifacts.refresh')}</span>
-        </button>
-      </header>
+          <button
+            type="button"
+            onClick={() => void loadArtifactsLibrary()}
+            disabled={state.loading}
+            className="h-8 px-3 rounded-full border border-zv-line/60 bg-zv-raised/70 hover:bg-zv-hover text-[12px] font-medium text-zv-secondary hover:text-zv-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+          >
+            <IconRefresh size={13} className={state.loading ? 'animate-spin' : ''} />
+            <span>{t('blocoC.artifacts.refresh')}</span>
+          </button>
+        </header>
+      )}
 
-      <div className="px-6 py-3 border-b border-zv-line bg-zv-raised/30 flex flex-wrap items-center justify-between gap-3 shrink-0">
-        <div className="flex items-center gap-1.5">
+      <div className={`${embedded ? 'pb-4' : 'px-6 py-3.5'} flex flex-wrap items-center justify-between gap-3 shrink-0`}>
+        <div className="inline-flex items-center gap-0.5 rounded-full bg-zv-sunken/70 p-0.5 border border-zv-line/50">
           {tabs.map((tab) => {
             const active = filter === tab.id;
             return (
@@ -139,10 +143,10 @@ export const ArtifactsLibraryView: React.FC<ArtifactsLibraryViewProps> = ({
                 type="button"
                 data-testid={`artifacts-filter-${tab.id}`}
                 onClick={() => setFilter(tab.id)}
-                className={`px-2.5 py-1 rounded-full text-[12px] font-medium transition-colors cursor-pointer border ${
+                className={`px-3 py-1 rounded-full text-[12px] font-medium transition-colors cursor-pointer ${
                   active
-                    ? 'bg-zv-accent-soft border-zv-line-accent text-zv-accent'
-                    : 'bg-zv-raised border-zv-line text-zv-secondary hover:text-zv-primary hover:bg-zv-hover'
+                    ? 'bg-zv-raised text-zv-primary shadow-xs'
+                    : 'text-zv-muted hover:text-zv-primary'
                 }`}
               >
                 {tab.label}
@@ -151,35 +155,52 @@ export const ArtifactsLibraryView: React.FC<ArtifactsLibraryViewProps> = ({
           })}
         </div>
 
-        <div className="relative w-full sm:w-80">
-          <IconSearch
-            size={13}
-            className="absolute left-2.5 top-1/2 -translate-y-1/2 text-zv-muted pointer-events-none"
-          />
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t('blocoC.artifacts.searchPlaceholder')}
-            className="w-full h-8 pl-8 pr-3 rounded-lg bg-zv-sunken border border-zv-line text-[12.5px] text-zv-primary placeholder:text-zv-muted outline-none focus:border-zv-accent transition-colors"
-          />
+        <div className="flex items-center gap-2 w-full sm:w-auto">
+          <div className="relative flex-1 sm:w-64">
+            <IconSearch
+              size={13}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-zv-muted pointer-events-none"
+            />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t('blocoC.artifacts.searchPlaceholder')}
+              className="w-full h-8 pl-8 pr-3 rounded-full bg-zv-sunken/70 border border-zv-line/50 text-[12px] text-zv-primary placeholder:text-zv-muted outline-none focus:border-zv-line-strong transition-colors"
+            />
+          </div>
+          {embedded && (
+            <button
+              type="button"
+              onClick={() => void loadArtifactsLibrary()}
+              disabled={state.loading}
+              title={t('blocoC.artifacts.refresh')}
+              aria-label={t('blocoC.artifacts.refresh')}
+              className="h-8 w-8 rounded-full border border-zv-line/50 bg-zv-sunken/70 hover:bg-zv-hover flex items-center justify-center text-zv-muted hover:text-zv-primary transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+            >
+              <IconRefresh size={13} className={state.loading ? 'animate-spin' : ''} />
+            </button>
+          )}
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-6 py-5 scrollbar-thin">
+      <div className={`flex-1 overflow-y-auto ${embedded ? 'py-1' : 'px-6 py-4'} scrollbar-thin`}>
         {state.error ? (
-          <div className="mb-4 rounded-lg border border-zv-line-strong bg-zv-raised px-4 py-2.5 text-[12px] text-zv-secondary">
-            {state.error}
+          <div className="mb-4 rounded-xl bg-zv-raised/50 border border-zv-line/50 px-3.5 py-2 text-[12px] text-zv-muted flex items-center gap-2">
+            <span className="size-1.5 rounded-full bg-zv-warning shrink-0" />
+            <span>{t('blocoC.usage.offlineNotice')}</span>
           </div>
         ) : null}
 
         {filtered.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-center text-zv-muted gap-2">
-            <IconFolderOpen size={30} className="opacity-50" />
-            <h3 className="text-[14px] font-semibold text-zv-primary">
+          <div className="flex flex-col items-center justify-center py-16 px-6 rounded-3xl bg-zv-surface/35 text-center text-zv-muted gap-2">
+            <div className="w-10 h-10 rounded-2xl bg-zv-surface flex items-center justify-center text-zv-muted">
+              <IconFolderOpen size={18} />
+            </div>
+            <h3 className="text-[13.5px] font-medium text-zv-primary mt-1">
               {t('blocoC.artifacts.emptyTitle')}
             </h3>
-            <p className="text-[12.5px] text-zv-secondary max-w-md">
+            <p className="text-[12px] text-zv-secondary max-w-sm leading-relaxed">
               {t('blocoC.artifacts.emptyBody')}
             </p>
           </div>
@@ -189,7 +210,7 @@ export const ArtifactsLibraryView: React.FC<ArtifactsLibraryViewProps> = ({
               <div
                 key={item.id}
                 data-testid={`artifact-card-${item.id}`}
-                className="rounded-xl border border-zv-line bg-zv-raised overflow-hidden flex flex-col justify-between hover:border-zv-line-strong transition-colors"
+                className="rounded-2xl border border-zv-line/50 bg-zv-raised/50 overflow-hidden flex flex-col justify-between hover:border-zv-line-strong transition-colors"
               >
                 {item.category === 'image' && item.previewUrl ? (
                   <div className="h-36 w-full bg-zv-sunken border-b border-zv-line overflow-hidden flex items-center justify-center">

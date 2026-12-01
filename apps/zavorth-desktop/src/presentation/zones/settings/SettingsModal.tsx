@@ -34,6 +34,7 @@ import { VaultSettingsPanel } from './panels/VaultSettingsPanel';
 import { InstructionsPanel } from './panels/InstructionsPanel';
 import { AppearancePanel } from './panels/AppearancePanel';
 import { UsageAndCostsView } from '../usage/UsageAndCostsView';
+import { ArtifactsLibraryView } from '../artifacts/ArtifactsLibraryView';
 import '@/core/settings/TypographySettingsBus';
 import '@/core/settings/DesktopPreferencesBus';
 import {
@@ -227,6 +228,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         render: () => <VaultSettingsPanel />,
       },
       ...secondaryDomains,
+      {
+        id: 'artifacts',
+        label: t('blocoC.artifacts.title'),
+        icon: 'chrome.folder',
+        keywords: ['artifacts', 'artefatos', 'files', 'images', 'links', 'library'],
+        render: () => <ArtifactsLibraryView embedded />,
+      },
       {
         id: 'providers',
         label: t('settings.tab.providers'),

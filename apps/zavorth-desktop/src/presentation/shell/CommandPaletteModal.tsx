@@ -28,7 +28,6 @@ import {
   IconActivity,
   IconChartBar,
   IconBox,
-  IconCpu,
   IconUsersGroup,
 } from '@tabler/icons-react';
 import { useTranslator, type MessageKey, type BotSummary } from '@zavorth/ui';
@@ -203,9 +202,9 @@ export function buildPaletteItems(options: PaletteItemFactoryOptions): readonly 
     subtitle: t('blocoC.usage.subtitle'),
     icon: <IconChartBar size={15} stroke={1.4} aria-hidden="true" />,
     onSelect: () => {
-      openSurface('usage');
+      openSettings('usage');
     },
-    keywords: ['usage', 'uso', 'costs', 'custos', 'tokens', 'analytics'],
+    keywords: ['usage', 'uso', 'costs', 'custos', 'tokens', 'analytics', 'settings'],
   });
 
   items.push({
@@ -216,22 +215,9 @@ export function buildPaletteItems(options: PaletteItemFactoryOptions): readonly 
     subtitle: t('blocoC.artifacts.subtitle'),
     icon: <IconBox size={15} stroke={1.4} aria-hidden="true" />,
     onSelect: () => {
-      openSurface('artifacts');
+      openSettings('artifacts');
     },
-    keywords: ['artifacts', 'artefatos', 'library', 'files', 'exports'],
-  });
-
-  items.push({
-    id: 'action-open-capabilities',
-    category: 'actions',
-    categoryLabel: actionCategoryLabel,
-    title: t('blocoC.capabilities.title'),
-    subtitle: t('blocoC.capabilities.subtitle'),
-    icon: <IconCpu size={15} stroke={1.4} aria-hidden="true" />,
-    onSelect: () => {
-      openSurface('capabilities');
-    },
-    keywords: ['capabilities', 'skills', 'tools', 'mcp', 'connectors'],
+    keywords: ['artifacts', 'artefatos', 'library', 'files', 'exports', 'settings'],
   });
 
   items.push({

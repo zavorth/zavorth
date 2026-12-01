@@ -37,6 +37,7 @@ export type DesktopSettingsTabId =
   | 'local-models'
   | 'execution'
   | 'usage'
+  | 'artifacts'
   | 'toolset'
   | 'connections'
   | 'pet'
@@ -66,6 +67,7 @@ export const DESKTOP_SETTINGS_TABS: readonly DesktopSettingsTabId[] = [
   'local-models',
   'execution',
   'usage',
+  'artifacts',
   'toolset',
   'connections',
   'pet',

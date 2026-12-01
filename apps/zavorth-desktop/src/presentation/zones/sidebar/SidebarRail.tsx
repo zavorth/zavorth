@@ -778,53 +778,6 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
             </div>
           ) : null}
 
-          <div
-            data-testid="sidebar-bloco-c-nav"
-            className="px-2 py-1.5 border-t border-zv-line/60 flex flex-col gap-0.5 shrink-0"
-          >
-            <button
-              type="button"
-              data-testid="sidebar-nav-capabilities"
-              onClick={() => openSurface('capabilities')}
-              className={`w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-[12.5px] font-medium transition-colors cursor-pointer ${
-                activeSurface === 'capabilities'
-                  ? 'bg-zv-accent-soft text-zv-accent'
-                  : 'text-zv-secondary hover:text-zv-primary hover:bg-zv-hover'
-              }`}
-              title={t('blocoC.sidebar.navCapabilities')}
-            >
-              <IconPuzzle size={15} className="shrink-0 opacity-85" />
-              <span className="truncate">{t('blocoC.sidebar.navCapabilities')}</span>
-            </button>
-            <button
-              type="button"
-              data-testid="sidebar-nav-usage"
-              onClick={() => openSurface('usage')}
-              className={`w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-[12.5px] font-medium transition-colors cursor-pointer ${
-                activeSurface === 'usage'
-                  ? 'bg-zv-accent-soft text-zv-accent'
-                  : 'text-zv-secondary hover:text-zv-primary hover:bg-zv-hover'
-              }`}
-              title={t('blocoC.sidebar.navUsage')}
-            >
-              <IconActivity size={15} className="shrink-0 opacity-85" />
-              <span className="truncate">{t('blocoC.sidebar.navUsage')}</span>
-            </button>
-            <button
-              type="button"
-              data-testid="sidebar-nav-artifacts"
-              onClick={() => openSurface('artifacts')}
-              className={`w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-[12.5px] font-medium transition-colors cursor-pointer ${
-                activeSurface === 'artifacts'
-                  ? 'bg-zv-accent-soft text-zv-accent'
-                  : 'text-zv-secondary hover:text-zv-primary hover:bg-zv-hover'
-              }`}
-              title={t('blocoC.sidebar.navArtifacts')}
-            >
-              <IconFolderOpen size={15} className="shrink-0 opacity-85" />
-              <span className="truncate">{t('blocoC.sidebar.navArtifacts')}</span>
-            </button>
-          </div>
           <SidebarConnectionStatus />
         </div>
       </aside>

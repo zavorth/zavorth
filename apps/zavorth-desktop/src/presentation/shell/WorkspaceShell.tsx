@@ -7,7 +7,6 @@ import { BotCreatorView } from '@/presentation/zones/bots/BotCreatorView';
 import { ScheduleView } from '@/presentation/zones/schedule/ScheduleView';
 import { SwarmRoomsView } from '@/presentation/zones/rooms/SwarmRoomsView';
 import { UsageAndCostsView } from '@/presentation/zones/usage/UsageAndCostsView';
-import { CapabilitiesHubView } from '@/presentation/zones/capabilities/CapabilitiesHubView';
 import { ArtifactsLibraryView } from '@/presentation/zones/artifacts/ArtifactsLibraryView';
 import { SettingsModal } from '@/presentation/zones/settings/SettingsModal';
 import { ProvidersSettingsPanel } from '@/presentation/zones/settings/panels/ProvidersSettingsPanel';
@@ -268,7 +267,8 @@ export const WorkspaceShell: React.FC = () => {
               className="flex-1"
             />
           ) : activeSurface === 'capabilities' ? (
-            <CapabilitiesHubView
+            <MarketplaceView
+              host={marketplaceHost}
               onNavigateBack={closeSurface}
               className="flex-1"
             />

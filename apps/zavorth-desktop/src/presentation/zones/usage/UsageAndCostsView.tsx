@@ -182,15 +182,15 @@ export const UsageAndCostsView: React.FC<UsageAndCostsViewProps> = ({
       data-testid="usage-costs-view"
       className={`flex-1 flex flex-col min-h-0 overflow-y-auto bg-zv-canvas text-zv-primary select-none ${className}`}
     >
-      <div className={`w-full max-w-[980px] mx-auto ${embedded ? 'px-2 py-2' : 'px-6 py-6'} text-[13px]`}>
+      <div className={`w-full max-w-[960px] mx-auto ${embedded ? 'px-1 py-1' : 'px-6 py-6'} text-[13px]`}>
         {/* Header */}
-        <div className="flex items-center justify-between gap-3 pb-3 mb-5 border-b border-zv-line">
-          <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-center justify-between gap-3 pb-4 mb-5 border-b border-zv-line/60">
+          <div className="flex items-center gap-2.5 min-w-0">
             {onNavigateBack ? (
               <button
                 type="button"
                 onClick={onNavigateBack}
-                className="h-8 w-8 rounded-lg border border-zv-line bg-zv-raised hover:bg-zv-hover flex items-center justify-center text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer shrink-0"
+                className="p-1.5 rounded-lg text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer shrink-0"
                 title={t('action.back')}
                 aria-label={t('action.back')}
               >
@@ -198,7 +198,7 @@ export const UsageAndCostsView: React.FC<UsageAndCostsViewProps> = ({
               </button>
             ) : null}
             <div className="min-w-0">
-              <h2 className="text-[16px] font-semibold text-zv-primary tracking-tight truncate">
+              <h2 className="text-[15px] font-semibold text-zv-primary tracking-tight truncate">
                 {t('blocoC.usage.title')}
               </h2>
               <p className="text-[12px] text-zv-muted mt-0.5 truncate">
@@ -212,59 +212,57 @@ export const UsageAndCostsView: React.FC<UsageAndCostsViewProps> = ({
             onClick={() => void loadUsageAndCostsDashboard()}
             disabled={dashboard.loading}
             data-testid="usage-refresh-btn"
-            className="h-8 px-3 rounded-lg border border-zv-line bg-zv-raised hover:bg-zv-hover text-[12px] font-medium text-zv-secondary hover:text-zv-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 shrink-0"
+            className="h-8 px-3 rounded-full bg-zv-raised/70 hover:bg-zv-hover border border-zv-line/60 text-[12px] font-medium text-zv-secondary hover:text-zv-primary inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 shrink-0"
           >
             <IconRefresh size={13} className={dashboard.loading ? 'animate-spin' : ''} />
             <span>{t('blocoC.usage.refresh')}</span>
           </button>
         </div>
 
-        {/* Honest Gateway Offline Banner */}
+        {/* Discreet Gateway Offline Notice */}
         {dashboard.error ? (
           <div
             data-testid="usage-offline-banner"
-            className="mb-5 rounded-lg border border-zv-line-strong bg-zv-raised px-3.5 py-2.5 text-[12px] text-zv-secondary flex items-center justify-between gap-3"
+            className="mb-5 rounded-xl bg-zv-raised/50 border border-zv-line/50 px-3.5 py-2 text-[12px] text-zv-muted flex items-center gap-2"
           >
+            <span className="size-1.5 rounded-full bg-zv-warning shrink-0" />
             <span>{t('blocoC.usage.offlineNotice')}</span>
-            <span className="text-[11px] font-mono text-zv-muted truncate max-w-[260px]">
-              {dashboard.error}
-            </span>
           </div>
         ) : null}
 
-        {/* 5 Faithful Legacy KPI Metric Cards */}
+        {/* 5 Activity KPIs */}
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 mb-5" data-testid="usage-kpi-grid">
-          <div className="bg-zv-raised border border-zv-line rounded-lg p-3.5 text-center">
-            <div className="text-[19px] font-semibold text-zv-primary tracking-tight mb-1">
+          <div className="bg-zv-raised/45 border border-zv-line/50 rounded-2xl p-3.5 text-center">
+            <div className="text-[18px] font-semibold text-zv-primary tracking-tight mb-0.5 tabular-nums">
               {formatCompactNumber(metrics.totalTokens, locale)}
             </div>
             <div className="text-[11px] text-zv-muted">{t('blocoC.usage.metricTotalTokens')}</div>
           </div>
 
-          <div className="bg-zv-raised border border-zv-line rounded-lg p-3.5 text-center">
-            <div className="text-[19px] font-semibold text-zv-primary tracking-tight mb-1">
+          <div className="bg-zv-raised/45 border border-zv-line/50 rounded-2xl p-3.5 text-center">
+            <div className="text-[18px] font-semibold text-zv-primary tracking-tight mb-0.5 tabular-nums">
               {formatCompactNumber(metrics.peakDailyTokens, locale)}
             </div>
             <div className="text-[11px] text-zv-muted">{t('blocoC.usage.metricPeakDaily')}</div>
           </div>
 
-          <div className="bg-zv-raised border border-zv-line rounded-lg p-3.5 text-center">
-            <div className="text-[19px] font-semibold text-zv-primary tracking-tight mb-1">
+          <div className="bg-zv-raised/45 border border-zv-line/50 rounded-2xl p-3.5 text-center">
+            <div className="text-[18px] font-semibold text-zv-primary tracking-tight mb-0.5 tabular-nums">
               {metrics.longestSessionDuration || '0s'}
             </div>
             <div className="text-[11px] text-zv-muted">{t('blocoC.usage.metricLongestSession')}</div>
           </div>
 
-          <div className="bg-zv-raised border border-zv-line rounded-lg p-3.5 text-center">
-            <div className="text-[19px] font-semibold text-zv-primary tracking-tight mb-1">
+          <div className="bg-zv-raised/45 border border-zv-line/50 rounded-2xl p-3.5 text-center">
+            <div className="text-[18px] font-semibold text-zv-primary tracking-tight mb-0.5 tabular-nums">
               {metrics.currentStreakDays}{' '}
               {metrics.currentStreakDays === 1 ? t('blocoC.usage.daySingular') : t('blocoC.usage.dayPlural')}
             </div>
             <div className="text-[11px] text-zv-muted">{t('blocoC.usage.metricCurrentStreak')}</div>
           </div>
 
-          <div className="bg-zv-raised border border-zv-line rounded-lg p-3.5 text-center">
-            <div className="text-[19px] font-semibold text-zv-primary tracking-tight mb-1">
+          <div className="bg-zv-raised/45 border border-zv-line/50 rounded-2xl p-3.5 text-center">
+            <div className="text-[18px] font-semibold text-zv-primary tracking-tight mb-0.5 tabular-nums">
               {metrics.maxStreakDays}{' '}
               {metrics.maxStreakDays === 1 ? t('blocoC.usage.daySingular') : t('blocoC.usage.dayPlural')}
             </div>
@@ -273,12 +271,12 @@ export const UsageAndCostsView: React.FC<UsageAndCostsViewProps> = ({
         </div>
 
         {/* Faithful GitHub-Style 53x7 Animated Activity Heatmap Card */}
-        <div className="bg-zv-raised border border-zv-line rounded-lg p-5 mb-6" data-testid="usage-heatmap-card">
-          <div className="flex items-center justify-between mb-4">
-            <div className="text-[13.5px] font-semibold text-zv-primary">
+        <div className="bg-zv-raised/40 border border-zv-line/50 rounded-2xl p-5 mb-5" data-testid="usage-heatmap-card">
+          <div className="flex items-center justify-between gap-3 mb-4">
+            <div className="text-[13px] font-semibold text-zv-primary">
               {t('blocoC.usage.heatmapTitle')}
             </div>
-            <div className="flex gap-3 text-[11.5px] text-zv-muted">
+            <div className="inline-flex items-center gap-0.5 rounded-full bg-zv-sunken/70 p-0.5 border border-zv-line/50 text-[11px] text-zv-muted">
               {(
                 [
                   ['daily', 'blocoC.usage.filterDaily'],
@@ -290,8 +288,10 @@ export const UsageAndCostsView: React.FC<UsageAndCostsViewProps> = ({
                   key={mode}
                   type="button"
                   data-testid={`heatmap-filter-${mode}`}
-                  className={`transition-colors cursor-pointer ${
-                    filter === mode ? 'text-zv-primary font-medium' : 'hover:text-zv-secondary'
+                  className={`px-2.5 py-0.5 rounded-full transition-colors cursor-pointer ${
+                    filter === mode
+                      ? 'bg-zv-raised text-zv-primary font-medium shadow-xs'
+                      : 'hover:text-zv-secondary'
                   }`}
                   onClick={() => setFilter(mode)}
                 >
@@ -360,51 +360,51 @@ export const UsageAndCostsView: React.FC<UsageAndCostsViewProps> = ({
         </div>
 
         {/* Unified Cost & Spend Overview Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-6" data-testid="usage-cost-kpis">
-          <div className="bg-zv-raised border border-zv-line rounded-lg p-3.5">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-5" data-testid="usage-cost-kpis">
+          <div className="bg-zv-raised/45 border border-zv-line/50 rounded-2xl p-3.5">
             <div className="flex items-center gap-1.5 text-[11px] text-zv-muted mb-1">
               <IconCoin size={13} />
               <span>{t('blocoC.usage.costEstimated')}</span>
             </div>
-            <div className="text-[18px] font-semibold text-zv-primary tracking-tight">
+            <div className="text-[17px] font-semibold text-zv-primary tracking-tight tabular-nums">
               {billing ? formatUsd(billing.estimatedCostUsd, locale) : t('statusbar.state.unavailable')}
             </div>
           </div>
 
-          <div className="bg-zv-raised border border-zv-line rounded-lg p-3.5">
+          <div className="bg-zv-raised/45 border border-zv-line/50 rounded-2xl p-3.5">
             <div className="flex items-center gap-1.5 text-[11px] text-zv-muted mb-1">
               <IconBolt size={13} />
               <span>{t('blocoC.usage.costSavings')}</span>
             </div>
-            <div className="text-[18px] font-semibold text-zv-success tracking-tight">
+            <div className="text-[17px] font-semibold text-zv-success tracking-tight tabular-nums">
               {billing ? formatUsd(billing.estimatedSavingsUsd, locale) : t('statusbar.state.unavailable')}
             </div>
           </div>
 
-          <div className="bg-zv-raised border border-zv-line rounded-lg p-3.5">
+          <div className="bg-zv-raised/45 border border-zv-line/50 rounded-2xl p-3.5">
             <div className="flex items-center gap-1.5 text-[11px] text-zv-muted mb-1">
               <IconCpu size={13} />
               <span>{t('blocoC.usage.costCalls')}</span>
             </div>
-            <div className="text-[18px] font-semibold text-zv-primary tracking-tight">
+            <div className="text-[17px] font-semibold text-zv-primary tracking-tight tabular-nums">
               {billing ? formatCompactNumber(billing.calls, locale) : t('statusbar.state.unavailable')}
             </div>
           </div>
 
-          <div className="bg-zv-raised border border-zv-line rounded-lg p-3.5">
+          <div className="bg-zv-raised/45 border border-zv-line/50 rounded-2xl p-3.5">
             <div className="flex items-center gap-1.5 text-[11px] text-zv-muted mb-1">
               <IconRobot size={13} />
               <span>{t('blocoC.usage.costSessions')}</span>
             </div>
-            <div className="text-[18px] font-semibold text-zv-primary tracking-tight">
+            <div className="text-[17px] font-semibold text-zv-primary tracking-tight tabular-nums">
               {billing ? billing.sessionsScanned : t('statusbar.state.unavailable')}
             </div>
           </div>
         </div>
 
         {/* Spend Breakdown: By Model & By Agent */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-          <div className="bg-zv-raised border border-zv-line rounded-lg p-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
+          <div className="bg-zv-raised/40 border border-zv-line/50 rounded-2xl p-4">
             <div className="text-[13px] font-semibold text-zv-primary mb-3">
               {t('blocoC.usage.byModelTitle')}
             </div>
