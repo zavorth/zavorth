@@ -832,12 +832,12 @@ const InlineFileLinkChip: React.FC<{
 type SemanticHighlightTone = 'default' | 'accent' | 'success' | 'warning' | 'danger' | 'violet';
 
 const SEMANTIC_HIGHLIGHT_CLASSES: Readonly<Record<SemanticHighlightTone, string>> = {
-  default: 'bg-zv-warning/15 text-zv-primary rounded px-1 py-[1px]',
-  warning: 'bg-zv-warning/15 text-zv-warning rounded px-1 py-[1px]',
-  accent: 'bg-zv-accent/15 text-zv-accent rounded px-1 py-[1px]',
-  success: 'bg-zv-success/15 text-zv-success rounded px-1 py-[1px]',
-  danger: 'bg-zv-danger/15 text-zv-danger rounded px-1 py-[1px]',
-  violet: 'bg-zv-violet/15 text-zv-violet rounded px-1 py-[1px]',
+  default: 'bg-zv-raised/90 text-zv-primary font-medium rounded-md px-1.5 py-[1px]',
+  warning: 'bg-zv-raised/90 text-zv-warning rounded-md px-1.5 py-[1px]',
+  accent: 'bg-zv-raised/90 text-zv-accent rounded-md px-1.5 py-[1px]',
+  success: 'bg-zv-raised/90 text-zv-success rounded-md px-1.5 py-[1px]',
+  danger: 'bg-zv-raised/90 text-zv-danger rounded-md px-1.5 py-[1px]',
+  violet: 'bg-zv-raised/90 text-zv-violet rounded-md px-1.5 py-[1px]',
 };
 
 function resolveSemanticHighlight(raw: string): {
