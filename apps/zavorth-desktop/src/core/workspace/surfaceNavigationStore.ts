@@ -32,6 +32,67 @@ export interface ComposerQuotedSelection {
   readonly sourceTitle?: string;
 }
 
+export interface ComposerQuoteItem {
+  readonly id: string;
+  readonly text: string;
+  readonly comment: string;
+  readonly sourceTitle?: string;
+  readonly createdAt: number;
+}
+
+export const $composerQuotes = atom<readonly ComposerQuoteItem[]>([]);
+
+export function addComposerQuote(params: {
+  readonly text: string;
+  readonly comment?: string;
+  readonly sourceTitle?: string;
+}): ComposerQuoteItem | null {
+  const cleanText = params.text.trim();
+  if (!cleanText) return null;
+  const item: ComposerQuoteItem = {
+    id: `quote-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    text: cleanText,
+    comment: (params.comment ?? '').trim(),
+    sourceTitle: params.sourceTitle,
+    createdAt: Date.now(),
+  };
+  $composerQuotes.set([...$composerQuotes.get(), item]);
+  return item;
+}
+
+export function updateComposerQuoteComment(id: string, comment: string): void {
+  const clean = comment.trim();
+  $composerQuotes.set(
+    $composerQuotes.get().map((q) => (q.id === id ? { ...q, comment: clean } : q)),
+  );
+}
+
+export function removeComposerQuote(id: string): void {
+  $composerQuotes.set($composerQuotes.get().filter((q) => q.id !== id));
+}
+
+export function clearComposerQuotes(): void {
+  $composerQuotes.set([]);
+}
+
+export function formatComposerQuotesForPrompt(quotes: readonly ComposerQuoteItem[]): string {
+  if (quotes.length === 0) return '';
+  return quotes
+    .map((q, idx) => {
+      const header = q.sourceTitle
+        ? `[Quoted excerpt #${idx + 1} from "${q.sourceTitle}"]`
+        : quotes.length > 1
+          ? `[Quoted excerpt #${idx + 1}]`
+          : '[Quoted excerpt]';
+      const blockquote = q.text
+        .split('\n')
+        .map((line) => `> ${line}`)
+        .join('\n');
+      return q.comment ? `${header}\n${blockquote}\nComment: ${q.comment}` : `${header}\n${blockquote}`;
+    })
+    .join('\n\n');
+}
+
 export const $composerQuotedSelection = atom<ComposerQuotedSelection | null>(null);
 
 export function setComposerQuote(quote: ComposerQuotedSelection | null): void {
@@ -39,14 +100,13 @@ export function setComposerQuote(quote: ComposerQuotedSelection | null): void {
     $composerQuotedSelection.set(null);
     return;
   }
-  $composerQuotedSelection.set({
-    text: quote.text.trim(),
-    sourceTitle: quote.sourceTitle,
-  });
+  addComposerQuote({ text: quote.text, sourceTitle: quote.sourceTitle });
+  $composerQuotedSelection.set(null);
 }
 
 export function clearComposerQuote(): void {
   $composerQuotedSelection.set(null);
+  clearComposerQuotes();
 }
 
 export function injectComposerContext(text: string): void {

@@ -1429,6 +1429,7 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
         {/* Floating Contextual Selection Toolbar */}
         <SelectionToolbar
           onReply={onReplyText}
+          sourceSessionTitle={activeSession?.title}
           onStartSideChat={(text) => {
             const snippet = text.trim();
             const sourceTitle = activeSession?.title || t('chat.thread.fallbackTitle');

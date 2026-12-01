@@ -6,7 +6,9 @@ import {
   IconChevronDown,
   IconMicrophone,
   IconCrosshair,
-  IconCornerDownRight,
+  IconCornerDownLeft,
+  IconPencil,
+  IconQuote,
   IconX,
   IconFolder,
   IconFolderPlus,
@@ -27,8 +29,11 @@ import {
 } from '../../../core/composer/smartPasteAttachment';
 import {
   $composerAttachmentInjection,
-  $composerQuotedSelection,
-  clearComposerQuote,
+  $composerQuotes,
+  clearComposerQuotes,
+  formatComposerQuotesForPrompt,
+  removeComposerQuote,
+  updateComposerQuoteComment,
 } from '../../../core/workspace/surfaceNavigationStore';
 import {
   getActiveSession,
@@ -383,7 +388,21 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const activeServerRequest = useStore(activeServerRequestStore);
   const pendingApprovals = useStore(approvalsStore);
   const activeTelemetry = useStore($activeReasoningTelemetry);
-  const quotedSelection = useStore($composerQuotedSelection);
+  const quotes = useStore($composerQuotes);
+  const [editingQuoteId, setEditingQuoteId] = useState<string | null>(null);
+  const [editingQuoteDraft, setEditingQuoteDraft] = useState('');
+  const editingQuoteInputRef = useRef<HTMLInputElement | null>(null);
+
+  const editingQuote = useMemo(
+    () => (editingQuoteId ? quotes.find((q) => q.id === editingQuoteId) ?? null : null),
+    [editingQuoteId, quotes],
+  );
+
+  useEffect(() => {
+    if (editingQuoteId) {
+      requestAnimationFrame(() => editingQuoteInputRef.current?.focus());
+    }
+  }, [editingQuoteId]);
   const contextProjections = useStore($currentContextProjections);
   const cumulativeTokenomics = useStore($sessionCumulativeSummary);
 
@@ -725,7 +744,8 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     }
 
     const trimmed = prompt.trim();
-    if (!trimmed && !pickedElement && attachments.length === 0) return;
+    const activeQuotes = $composerQuotes.get();
+    if (!trimmed && !pickedElement && attachments.length === 0 && activeQuotes.length === 0) return;
 
     const element = pickedElement;
     const currentAttachments = attachments;
@@ -750,14 +770,15 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     closeAllPopovers();
 
     const targetSession = sessionsStore.get().find((s) => s.id === activeSessionId);
-    const activeQuote = $composerQuotedSelection.get();
-    const quotePrefix = activeQuote
-      ? `${activeQuote.sourceTitle ? `[Context from "${activeQuote.sourceTitle}"]\n` : ''}> ${activeQuote.text.split('\n').join('\n> ')}\n\n`
+    const formattedQuotes = formatComposerQuotesForPrompt(activeQuotes);
+    const quotePrefix = formattedQuotes
+      ? `${formattedQuotes}\n\n`
       : targetSession?.sideContext && targetSession.messages.length === 0
         ? `[Context from "${targetSession.sideContext.sourceSessionTitle}"]\n> ${targetSession.sideContext.selectedText.split('\n').join('\n> ')}\n\n`
         : '';
 
-    clearComposerQuote();
+    clearComposerQuotes();
+    setEditingQuoteId(null);
     void dispatchPromptToAgent(
       `${quotePrefix}${trimmed || (element ? 'Inspect and refactor attached element' : '')}`,
       element
@@ -777,7 +798,8 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
 
   const handleEnqueue = useCallback(() => {
     const trimmed = prompt.trim();
-    if (!trimmed && !pickedElement && attachments.length === 0) return;
+    const activeQuotes = $composerQuotes.get();
+    if (!trimmed && !pickedElement && attachments.length === 0 && activeQuotes.length === 0) return;
 
     composerUndo.enqueuePrompt({
       text: trimmed,
@@ -1321,35 +1343,111 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
           />
         ) : (
           <>
+            {/* Floating Edit Popover when clicking a quote chip inside composer */}
+            {editingQuote && (
+              <div
+                data-testid="composer-quote-edit-popover"
+                role="dialog"
+                aria-label={t('studio.doc.quote')}
+                className="mb-2 rounded-xl border border-zv-line bg-zv-surface/95 backdrop-blur-md p-2.5 shadow-zv-xl text-zv-primary animate-in fade-in zoom-in-95 slide-in-from-bottom-1 duration-150"
+              >
+                <div className="flex items-start justify-between gap-2 mb-2">
+                  <blockquote className="border-l-2 border-zv-accent/70 pl-2.5 text-[11.5px] leading-relaxed text-zv-muted line-clamp-2 flex-1 min-w-0">
+                    {editingQuote.text}
+                  </blockquote>
+                  <button
+                    type="button"
+                    onClick={() => setEditingQuoteId(null)}
+                    title={t('action.close')}
+                    aria-label={t('action.close')}
+                    className="p-0.5 rounded text-zv-muted hover:text-zv-primary hover:bg-zv-hover transition-colors shrink-0 cursor-pointer"
+                  >
+                    <IconX size={12} />
+                  </button>
+                </div>
+                <div className="flex items-center gap-1.5 rounded-lg bg-zv-sunken/80 border border-zv-line/80 focus-within:border-zv-line-strong px-2.5 py-1.5 transition-colors">
+                  <input
+                    ref={editingQuoteInputRef}
+                    type="text"
+                    value={editingQuoteDraft}
+                    onChange={(e) => setEditingQuoteDraft(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        updateComposerQuoteComment(editingQuote.id, editingQuoteDraft);
+                        setEditingQuoteId(null);
+                      } else if (e.key === 'Escape') {
+                        e.preventDefault();
+                        setEditingQuoteId(null);
+                      }
+                    }}
+                    data-testid="composer-quote-edit-input"
+                    placeholder={t('workspace.sideChat.quote')}
+                    className="flex-1 min-w-0 bg-transparent border-0 outline-none text-[12px] text-zv-primary placeholder:text-zv-muted/75"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      updateComposerQuoteComment(editingQuote.id, editingQuoteDraft);
+                      setEditingQuoteId(null);
+                    }}
+                    data-testid="composer-quote-edit-save"
+                    title={t('action.save')}
+                    aria-label={t('action.save')}
+                    className="inline-flex items-center justify-center size-6 rounded-md bg-zv-raised hover:bg-zv-hover border border-zv-line text-zv-primary transition-colors shrink-0 cursor-pointer"
+                  >
+                    <IconCornerDownLeft size={12} />
+                  </button>
+                </div>
+              </div>
+            )}
+
             {/* Unified Composer Card: Integrated Attachments & Context Rail INSIDE the border */}
             <div className="relative bg-zv-raised border border-zv-line/90 focus-within:border-zv-line-strong rounded-2xl shadow-[0_4px_16px_-4px_rgba(0,0,0,0.3)] transition-all duration-150 flex flex-col">
-              {(quotedSelection || pickedElement || contextChips.length > 0 || attachments.length > 0) && (
+              {(quotes.length > 0 || pickedElement || contextChips.length > 0 || attachments.length > 0) && (
                 <div className="px-2.5 pt-2 pb-1 flex flex-col gap-1.5 border-b border-zv-line/50">
-                  {quotedSelection && (
+                  {quotes.length > 0 && (
                     <div
-                      data-testid="composer-quote-strip"
-                      title={quotedSelection.text}
-                      className="flex min-w-0 items-center gap-1.5 rounded-lg bg-zv-hover/70 px-2.5 py-1 text-[11.5px] leading-snug"
+                      data-testid="composer-quote-tray"
+                      className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none"
                     >
-                      <IconCornerDownRight size={12} className="shrink-0 text-zv-muted" />
-                      {quotedSelection.sourceTitle && (
-                        <span className="shrink-0 font-medium text-zv-primary truncate max-w-[160px]">
-                          {quotedSelection.sourceTitle}
-                        </span>
-                      )}
-                      <span className="min-w-0 flex-1 truncate text-zv-muted">
-                        {quotedSelection.text.replace(/\s+/g, ' ')}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={clearComposerQuote}
-                        data-testid="composer-quote-dismiss"
-                        title={t('action.close')}
-                        aria-label={t('action.close')}
-                        className="ml-auto shrink-0 p-0.5 rounded text-zv-muted hover:text-zv-primary hover:bg-zv-overlay transition-colors cursor-pointer"
-                      >
-                        <IconX size={11} />
-                      </button>
+                      {quotes.map((q) => (
+                        <div
+                          key={q.id}
+                          data-testid="composer-quote-chip"
+                          onClick={() => {
+                            setEditingQuoteId(q.id);
+                            setEditingQuoteDraft(q.comment);
+                          }}
+                          title={q.comment ? `${q.comment}\n\n"${q.text}"` : q.text}
+                          className="group relative flex flex-col justify-center w-[184px] shrink-0 rounded-xl border border-zv-line/80 bg-zv-canvas/85 hover:bg-zv-hover/70 hover:border-zv-line-strong px-2.5 py-1.5 cursor-pointer transition-all duration-150 animate-in fade-in zoom-in-95"
+                        >
+                          <span className="text-[11.5px] font-medium text-zv-primary truncate leading-tight pr-4">
+                            {q.comment || q.text.replace(/\s+/g, ' ')}
+                          </span>
+                          <span className="mt-0.5 flex items-center gap-1 text-[10px] text-zv-muted truncate leading-tight">
+                            <IconQuote size={10} className="shrink-0 text-zv-accent/80 group-hover:hidden" />
+                            <IconPencil size={10} className="shrink-0 text-zv-accent hidden group-hover:inline-block" />
+                            <span className="truncate">
+                              {q.comment ? q.text.replace(/\s+/g, ' ') : t('studio.doc.quote')}
+                            </span>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (editingQuoteId === q.id) setEditingQuoteId(null);
+                              removeComposerQuote(q.id);
+                            }}
+                            data-testid="composer-quote-remove"
+                            title={t('composer.removeAttachment')}
+                            aria-label={t('composer.removeAttachment')}
+                            className="absolute top-1 right-1 size-4 rounded-full flex items-center justify-center text-zv-muted hover:text-zv-primary hover:bg-zv-overlay opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity cursor-pointer"
+                          >
+                            <IconX size={10} />
+                          </button>
+                        </div>
+                      ))}
                     </div>
                   )}
                   {pickedElement && (
@@ -1615,7 +1713,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                   <button
                     type="button"
                     disabled={
-                      (!prompt.trim() && !pickedElement && attachments.length === 0) ||
+                      (!prompt.trim() && !pickedElement && attachments.length === 0 && quotes.length === 0) ||
                       isRoomSending ||
                       isLegacyGroup
                     }
