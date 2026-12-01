@@ -284,13 +284,15 @@ export const ZavorthStudioPane: React.FC = () => {
       if (event.data.type === 'zavorth:design:direct-edit') {
         const { previousText, newText } = event.data as { previousText?: string; newText?: string };
         if (typeof previousText === 'string' && typeof newText === 'string') {
-          applyDirectEdit(activeTab.id, previousText, newText);
+          if (activeTab) {
+            applyDirectEdit(activeTab.id, previousText, newText);
+          }
         }
       }
     };
     window.addEventListener('message', handleMessage);
     return () => window.removeEventListener('message', handleMessage);
-  }, [activeTab.id]);
+  }, [activeTab?.id]);
 
   useEffect(() => {
     if (!activeTab) {

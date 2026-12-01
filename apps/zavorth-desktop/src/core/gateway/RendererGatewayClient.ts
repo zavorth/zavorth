@@ -443,7 +443,7 @@ function readViteEnv(name: string): string {
 function resolveBrowserGatewayUrl(): string {
   return (
     readViteEnv('VITE_ZAVORTH_GATEWAY_URL') ||
-    'ws://127.0.0.1:3000/api/domain/surface/web/gateway/ws'
+    'ws://127.0.0.1:20128/api/domain/surface/web/gateway/ws'
   );
 }
 
