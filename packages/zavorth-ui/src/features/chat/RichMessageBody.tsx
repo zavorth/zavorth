@@ -632,7 +632,9 @@ const InlineLinkChip: React.FC<InlineLinkChipProps> = ({
   const t = useTranslator();
   const [faviconUrl, setFaviconUrl] = useState<string | null>(null);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const [placement, setPlacement] = useState<'top' | 'bottom'>('top');
   const [preview, setPreview] = useState<RichLinkPreviewMetadata | null | undefined>(undefined);
+  const anchorRef = useRef<HTMLSpanElement | null>(null);
   const openTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const host = safeHttpHost(url);
@@ -665,6 +667,12 @@ const InlineLinkChip: React.FC<InlineLinkChipProps> = ({
     }
     if (isPreviewOpen) return;
     openTimerRef.current = setTimeout(() => {
+      const rect = anchorRef.current?.getBoundingClientRect();
+      if (rect && rect.top < 290) {
+        setPlacement('bottom');
+      } else {
+        setPlacement('top');
+      }
       setIsPreviewOpen(true);
       if (preview === undefined && resolveLinkPreview) {
         void resolveLinkPreview(url)
@@ -696,6 +704,7 @@ const InlineLinkChip: React.FC<InlineLinkChipProps> = ({
 
   return (
     <span
+      ref={anchorRef}
       className="relative inline-flex items-baseline"
       onMouseEnter={scheduleOpen}
       onMouseLeave={scheduleClose}
@@ -722,7 +731,9 @@ const InlineLinkChip: React.FC<InlineLinkChipProps> = ({
           data-testid="inline-link-preview-card"
           onMouseEnter={scheduleOpen}
           onMouseLeave={scheduleClose}
-          className="absolute bottom-full left-0 mb-2 z-50 w-[310px] rounded-xl border border-zv-line bg-zv-surface shadow-zv-xl overflow-hidden text-left animate-in fade-in zoom-in-95 duration-150"
+          className={`absolute left-0 z-50 w-[310px] rounded-xl border border-zv-line bg-zv-surface shadow-zv-xl overflow-hidden text-left animate-in fade-in zoom-in-95 duration-150 ${
+            placement === 'bottom' ? 'top-full mt-2' : 'bottom-full mb-2'
+          }`}
         >
           <span className="flex items-center justify-between gap-2 px-3 py-2 border-b border-zv-line/70 bg-zv-raised/70">
             <span className="flex items-center gap-1.5 min-w-0">

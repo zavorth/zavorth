@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useTranslator } from '@zavorth/ui';
-import { IconMessagePlus, IconArrowBackUp } from '@tabler/icons-react';
+import { IconMessagePlus, IconQuote } from '@tabler/icons-react';
+import { injectComposerContext } from '@/core/workspace/surfaceNavigationStore';
 
 export interface SelectionToolbarProps {
   readonly onReply?: (selectedText: string) => void;
@@ -26,7 +27,7 @@ export const SelectionToolbar: React.FC<SelectionToolbarProps> = ({
       }
 
       const text = selection.toString().trim();
-      if (!text) {
+      if (text.length < 2) {
         setPosition(null);
         return;
       }
@@ -40,66 +41,98 @@ export const SelectionToolbar: React.FC<SelectionToolbarProps> = ({
       }
 
       const rect = range.getBoundingClientRect();
+      if (rect.width === 0 && rect.height === 0) {
+        setPosition(null);
+        return;
+      }
       const containerRect = container.getBoundingClientRect();
 
-      // Position cleanly 8px above the top edge of selected text
       setPosition({
-        top: Math.max(8, rect.top - containerRect.top + container.scrollTop - 36),
-        left: rect.left - containerRect.left + rect.width / 2,
+        top: Math.max(8, rect.top - containerRect.top + container.scrollTop - 40),
+        left: Math.max(110, Math.min(containerRect.width - 110, rect.left - containerRect.left + rect.width / 2)),
       });
       setSelectedText(text);
     };
 
     const handleMouseUp = () => {
-      setTimeout(updateSelection, 20);
+      requestAnimationFrame(updateSelection);
+    };
+
+    const handleMouseDown = (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest('[data-testid="chat-selection-popover"]')) return;
+      setPosition(null);
     };
 
     document.addEventListener('selectionchange', updateSelection);
     document.addEventListener('mouseup', handleMouseUp);
+    document.addEventListener('mousedown', handleMouseDown);
     return () => {
       document.removeEventListener('selectionchange', updateSelection);
       document.removeEventListener('mouseup', handleMouseUp);
+      document.removeEventListener('mousedown', handleMouseDown);
     };
   }, []);
 
   if (!position || !selectedText) return null;
 
+  const handleQuote = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    if (onReply) {
+      onReply(selectedText);
+    } else {
+      const quoted = selectedText
+        .split('\n')
+        .map((line) => `> ${line}`)
+        .join('\n');
+      injectComposerContext(`${quoted}\n\n`);
+    }
+    window.getSelection()?.removeAllRanges();
+    setPosition(null);
+  };
+
   return (
     <div
       ref={toolbarRef}
+      data-testid="chat-selection-popover"
+      role="toolbar"
+      aria-label={t('workspace.sideChat.hint')}
       style={{
         top: `${position.top}px`,
         left: `${position.left}px`,
         transform: 'translateX(-50%)',
       }}
-      className="absolute z-50 flex items-center gap-0.5 bg-zv-raised border border-zv-line-strong rounded-md px-1.5 py-1 shadow-zv-lg text-[12px] font-normal text-zv-primary select-none pointer-events-auto transition-all duration-150 animate-in fade-in zoom-in-95"
+      className="absolute z-50 flex items-center gap-0.5 bg-zv-surface/95 backdrop-blur-md border border-zv-line rounded-lg px-1 py-1 shadow-zv-xl text-[12px] font-medium text-zv-primary select-none pointer-events-auto transition-all duration-150 animate-in fade-in zoom-in-95"
     >
       <button
+        type="button"
+        onMouseDown={(e) => e.preventDefault()}
         onClick={(e) => {
           e.stopPropagation();
           onStartSideChat?.(selectedText);
           window.getSelection()?.removeAllRanges();
           setPosition(null);
         }}
-        className="px-2 py-0.5 rounded hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
+        data-testid="chat-selection-start-side"
+        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md hover:bg-zv-hover transition-colors cursor-pointer whitespace-nowrap"
         title={t('workspace.sideChat.hint')}
       >
+        <IconMessagePlus size={13} className="text-zv-secondary" />
         <span>{t('workspace.sideChat.start')}</span>
       </button>
 
-      <span className="w-[1px] h-3 bg-zv-overlay mx-0.5" />
+      <span className="w-px h-3.5 bg-zv-line/80" />
 
       <button
-        onClick={(e) => {
-          e.stopPropagation();
-          onReply?.(selectedText);
-          window.getSelection()?.removeAllRanges();
-          setPosition(null);
-        }}
-        className="px-2 py-0.5 rounded hover:bg-zv-hover hover:text-zv-primary transition-colors cursor-pointer"
+        type="button"
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={handleQuote}
+        data-testid="chat-selection-quote"
+        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md hover:bg-zv-hover transition-colors cursor-pointer whitespace-nowrap"
         title={t('workspace.sideChat.quote')}
       >
-        <span>Reply</span>
+        <IconQuote size={13} className="text-zv-secondary" />
+        <span>{t('studio.doc.quote')}</span>
       </button>
     </div>
   );
