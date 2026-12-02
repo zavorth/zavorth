@@ -392,5 +392,174 @@ export const es: LocalizationCatalog = overlayOnEnglish({
         "no_registry": "Vista previa registrada. Este entorno de ejecución no tiene un registro central de aprobaciones, así que no hay nada que decidir aquí."
       }
     }
+  },
+  "command": {
+    "backup": {
+      "description": "Copia de seguridad",
+      "reset": "Restablecer estado"
+    },
+    "channels": {
+      "description": "Canales conectados",
+      "doctor": "Diagnóstico de canales",
+      "gateway": "Pasarela de canal",
+      "message": "Enviar mensaje al canal",
+      "pair": "Emparejar un canal",
+      "status": "Estado de canales",
+      "webhooks": "Webhooks del canal"
+    },
+    "chat": {
+      "description": "Chatear con el agente"
+    },
+    "config": {
+      "description": "Configuración",
+      "locale": "Ajustes de idioma",
+      "rules": "Reglas",
+      "setup": "Configuración guiada",
+      "skin": "Apariencia"
+    },
+    "daemon": {
+      "deploy": "Desplegar el daemon",
+      "description": "Ciclo de vida del daemon",
+      "start": "Iniciar el daemon",
+      "status": "Estado del daemon",
+      "stop": "Detener el daemon"
+    },
+    "docs": {
+      "description": "Documentación"
+    },
+    "doctor": {
+      "description": "Diagnóstico del sistema",
+      "dns": "Verificación de DNS",
+      "explain": "Explicar una verificación",
+      "proxy": "Verificación de proxy"
+    },
+    "help": {
+      "description": "Ayuda de comandos"
+    },
+    "home": {
+      "description": "Estado breve y siguiente paso"
+    },
+    "install": {
+      "browse": "Explorar complementos",
+      "description": "Instalar complementos",
+      "packages": "Gestionar paquetes",
+      "plugins": "Gestionar plugins",
+      "skills": "Gestionar habilidades"
+    },
+    "memory": {
+      "description": "Plano de memoria",
+      "search": "Buscar en la memoria"
+    },
+    "network": {
+      "description": "Red",
+      "nodes": "Nodos de malla",
+      "satellite": "Satélite"
+    },
+    "security": {
+      "description": "Seguridad",
+      "pairing": "Emparejamiento",
+      "qr": "Códigos QR",
+      "sandbox": "Sandbox",
+      "secrets": "Secretos"
+    },
+    "tasks": {
+      "board": "Tablero de tareas",
+      "cron": "Tareas programadas",
+      "description": "Tareas y automatización",
+      "goals": "Objetivos",
+      "swarm": "Trabajo paralelo",
+      "workflows": "Flujos de trabajo"
+    },
+    "version": {
+      "description": "Versión del producto"
+    }
+  },
+  "cli": {
+    "command": {
+      "zavorth": {
+        "action": {
+          "lookup": "Buscar acción",
+          "preview": "Previsualizar acción"
+        },
+        "approvals": {
+          "open": "Revisar aprobaciones"
+        },
+        "diff": {
+          "open": "Abrir diffs"
+        },
+        "ide": {
+          "open": "Abrir en el editor"
+        },
+        "providers": {
+          "pick": "Elegir modelo"
+        },
+        "sandbox": {
+          "status": "Estado del sandbox"
+        },
+        "satellite": {
+          "foundation": "Verificar base de dispositivos"
+        },
+        "swarm": {
+          "cloud-pool": "Verificar pool cloud del swarm",
+          "configure": "Configurar ejecución swarm",
+          "plan": "Planificar trabajo paralelo"
+        },
+        "voice": {
+          "toggle": "Alternar voz"
+        }
+      }
+    },
+    "help": {
+      "group": {
+        "channels": "Canales",
+        "config": "Configuración",
+        "core": "Principal",
+        "operations": "Operaciones",
+        "plugins": "Plugins",
+        "runtime": "Ejecución",
+        "security": "Seguridad",
+        "system": "Sistema"
+      }
+    },
+    "panel": {
+      "backupHint": "Ejecuta `zavorth backup create` para crear una copia de seguridad.",
+      "channelsHint": "Ejecuta `zavorth channels <nombre> pair` para emparejar un canal.",
+      "channelsStatus": "El inventario de canales lo sirve la ruta nativa `zavorth channels`.",
+      "chatHint": "Ejecuta `zavorth chat` para iniciar la superficie de chat del terminal.",
+      "chatStatus": "La sesión de chat interactiva la lanza el runtime del agente.",
+      "configHint": "Ejecuta `zavorth config setup` para el asistente guiado.",
+      "daemonHint": "Ejecuta `zavorth daemon start` para lanzar el runtime 24/7.",
+      "daemonStatus": "El ciclo de vida del daemon lo sirve la ruta nativa `zavorth daemon`.",
+      "docsHint": "La generación de documentación la maneja el servicio de docs.",
+      "doctorHint": "Ejecuta `zavorth doctor` para verificaciones de salud, red y base de datos.",
+      "doctorStatus": "El diagnóstico completo lo sirve la ruta nativa `zavorth doctor`.",
+      "helpHint": "Ejecuta `zavorth <comando>` o presiona / dentro del chat.",
+      "installHint": "Ejecuta `zavorth install plugins` o `zavorth install skills` para gestionar complementos.",
+      "memoryHint": "La búsqueda e inspección de memoria las maneja el servicio mnemos.",
+      "networkHint": "Los nodos de malla, satélites y DNS se inspeccionan aquí.",
+      "securityHint": "Ejecuta `zavorth secrets` o `zavorth sandbox` para el estado en vivo.",
+      "securityStatus": "El estado del cofre y del sandbox lo sirven las rutas nativas de seguridad.",
+      "tasksHint": "Los tableros de tareas, flujos, objetivos y cron se gestionan aquí.",
+      "versionHint": "Ejecuta `zavorth doctor` para el diagnóstico completo.",
+      "versionStatus": "La versión del producto la informa la ruta nativa `zavorth --version`."
+    },
+    "shell": {
+      "dailyHint": "Enter envía. Shift+Enter agrega una línea. / abre comandos. v alterna la voz.",
+      "multilineHint": "Shift+Enter para nueva línea",
+      "opsHint": "Tab cambia de sección. a aprueba. r rechaza. d difiere. Ctrl+C interrumpe de forma segura.",
+      "placeholder": "Pregunta a Zavorth",
+      "section": {
+        "approvals": "Aprobaciones",
+        "channels": "Canales",
+        "chat": "Chat",
+        "diffs": "Diffs",
+        "logs": "Registros",
+        "memory": "Memoria",
+        "providers": "Proveedores",
+        "sandbox": "Sandbox",
+        "tasks": "Tareas",
+        "voice": "Voz"
+      }
+    }
   }
 });

@@ -392,5 +392,174 @@ export const zh: LocalizationCatalog = overlayOnEnglish({
         "no_registry": "预览已记录。此运行环境没有中央审批注册表，因此此处无需做出决定。"
       }
     }
+  },
+  "command": {
+    "backup": {
+      "description": "备份",
+      "reset": "重置状态"
+    },
+    "channels": {
+      "description": "已连接的渠道",
+      "doctor": "渠道诊断",
+      "gateway": "渠道网关",
+      "message": "发送渠道消息",
+      "pair": "配对渠道",
+      "status": "渠道状态",
+      "webhooks": "渠道 Webhook"
+    },
+    "chat": {
+      "description": "与代理聊天"
+    },
+    "config": {
+      "description": "配置",
+      "locale": "语言设置",
+      "rules": "规则",
+      "setup": "引导式设置",
+      "skin": "外观"
+    },
+    "daemon": {
+      "deploy": "部署守护进程",
+      "description": "守护进程生命周期",
+      "start": "启动守护进程",
+      "status": "守护进程状态",
+      "stop": "停止守护进程"
+    },
+    "docs": {
+      "description": "文档"
+    },
+    "doctor": {
+      "description": "系统诊断",
+      "dns": "DNS 检查",
+      "explain": "解释检查项",
+      "proxy": "代理检查"
+    },
+    "help": {
+      "description": "命令帮助"
+    },
+    "home": {
+      "description": "简要状态和下一步"
+    },
+    "install": {
+      "browse": "浏览加载项",
+      "description": "安装加载项",
+      "packages": "管理包",
+      "plugins": "管理插件",
+      "skills": "管理技能"
+    },
+    "memory": {
+      "description": "内存层",
+      "search": "搜索内存"
+    },
+    "network": {
+      "description": "网络",
+      "nodes": "网格节点",
+      "satellite": "卫星"
+    },
+    "security": {
+      "description": "安全",
+      "pairing": "配对",
+      "qr": "二维码",
+      "sandbox": "沙盒",
+      "secrets": "机密"
+    },
+    "tasks": {
+      "board": "任务板",
+      "cron": "计划任务",
+      "description": "任务与自动化",
+      "goals": "目标",
+      "swarm": "并行工作",
+      "workflows": "工作流"
+    },
+    "version": {
+      "description": "产品版本"
+    }
+  },
+  "cli": {
+    "command": {
+      "zavorth": {
+        "action": {
+          "lookup": "查找操作",
+          "preview": "预览操作"
+        },
+        "approvals": {
+          "open": "查看审批"
+        },
+        "diff": {
+          "open": "打开差异"
+        },
+        "ide": {
+          "open": "在编辑器中打开"
+        },
+        "providers": {
+          "pick": "选择模型"
+        },
+        "sandbox": {
+          "status": "沙盒状态"
+        },
+        "satellite": {
+          "foundation": "检查设备基础"
+        },
+        "swarm": {
+          "cloud-pool": "检查群体云池",
+          "configure": "配置群体运行",
+          "plan": "规划并行工作"
+        },
+        "voice": {
+          "toggle": "切换语音唤醒"
+        }
+      }
+    },
+    "help": {
+      "group": {
+        "channels": "渠道",
+        "config": "配置",
+        "core": "基本",
+        "operations": "运营",
+        "plugins": "插件",
+        "runtime": "运行时",
+        "security": "安全",
+        "system": "系统"
+      }
+    },
+    "panel": {
+      "backupHint": "运行 `zavorth backup create` 创建快照。",
+      "channelsHint": "运行 `zavorth channels <名称> pair` 配对渠道。",
+      "channelsStatus": "渠道清单由原生路径 `zavorth channels` 提供。",
+      "chatHint": "运行 `zavorth chat` 启动终端聊天。",
+      "chatStatus": "交互式聊天会话由代理运行时启动。",
+      "configHint": "运行 `zavorth config setup` 打开引导向导。",
+      "daemonHint": "运行 `zavorth daemon start` 启动全天候运行时。",
+      "daemonStatus": "守护进程生命周期由原生路径 `zavorth daemon` 提供。",
+      "docsHint": "文档生成由 docs 服务处理。",
+      "doctorHint": "运行 `zavorth doctor` 检查健康、网络和数据库。",
+      "doctorStatus": "完整的系统诊断由原生路径 `zavorth doctor` 提供。",
+      "helpHint": "运行 `zavorth <命令>` 或在聊天中按 /。",
+      "installHint": "运行 `zavorth install plugins` 或 `zavorth install skills` 管理加载项。",
+      "memoryHint": "内存搜索和检查由 mnemos 服务处理。",
+      "networkHint": "网格节点、卫星和 DNS 在此检查。",
+      "securityHint": "运行 `zavorth secrets` 或 `zavorth sandbox` 查看实时状态。",
+      "securityStatus": "保险库和沙盒状态由原生安全路径提供。",
+      "tasksHint": "任务板、工作流、目标和定时任务在此管理。",
+      "versionHint": "运行 `zavorth doctor` 获取完整的系统诊断。",
+      "versionStatus": "产品版本由原生路径 `zavorth --version` 报告。"
+    },
+    "shell": {
+      "dailyHint": "Enter 发送。Shift+Enter 换行。/ 打开命令。v 切换语音。",
+      "multilineHint": "Shift+Enter 换行",
+      "opsHint": "Tab 切换区域。a 批准。r 拒绝。d 推迟。Ctrl+C 安全中断。",
+      "placeholder": "询问 Zavorth",
+      "section": {
+        "approvals": "审批",
+        "channels": "渠道",
+        "chat": "聊天",
+        "diffs": "差异",
+        "logs": "日志",
+        "memory": "内存",
+        "providers": "提供程序",
+        "sandbox": "沙盒",
+        "tasks": "任务",
+        "voice": "语音"
+      }
+    }
   }
 });

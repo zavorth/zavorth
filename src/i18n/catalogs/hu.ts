@@ -392,5 +392,174 @@ export const hu: LocalizationCatalog = overlayOnEnglish({
         "no_registry": "Előnézet rögzítve. Ez a futtatókörnyezet nem rendelkezik központi jóváhagyási regiszterrel, így itt nincs mit eldönteni."
       }
     }
+  },
+  "command": {
+    "backup": {
+      "description": "Biztonsági mentés",
+      "reset": "Állapot visszaállítása"
+    },
+    "channels": {
+      "description": "Csatlakoztatott csatornák",
+      "doctor": "Csatornádiagnosztika",
+      "gateway": "Csatorna-átjáró",
+      "message": "Csatornaüzenet küldése",
+      "pair": "Csatorna párosítása",
+      "status": "Csatorna állapota",
+      "webhooks": "Csatorna webhookok"
+    },
+    "chat": {
+      "description": "Csevegés az ügynökkel"
+    },
+    "config": {
+      "description": "Konfiguráció",
+      "locale": "Nyelvi beállítások",
+      "rules": "Szabályok",
+      "setup": "Vezetett beállítás",
+      "skin": "Megjelenés"
+    },
+    "daemon": {
+      "deploy": "Démon üzembe helyezése",
+      "description": "Démon életciklusa",
+      "start": "Démon indítása",
+      "status": "Démon állapota",
+      "stop": "Démon leállítása"
+    },
+    "docs": {
+      "description": "Dokumentáció"
+    },
+    "doctor": {
+      "description": "Rendszerdiagnosztika",
+      "dns": "DNS-ellenőrzés",
+      "explain": "Ellenőrzés magyarázata",
+      "proxy": "Proxy-ellenőrzés"
+    },
+    "help": {
+      "description": "Parancssúgó"
+    },
+    "home": {
+      "description": "Rövid állapot és következő lépés"
+    },
+    "install": {
+      "browse": "Bővítmények böngészése",
+      "description": "Bővítmények telepítése",
+      "packages": "Csomagok kezelése",
+      "plugins": "Bővítmények kezelése",
+      "skills": "Készségek kezelése"
+    },
+    "memory": {
+      "description": "Memóriaréteg",
+      "search": "Keresés a memóriában"
+    },
+    "network": {
+      "description": "Hálózat",
+      "nodes": "Hálócsomópontok",
+      "satellite": "Műhold"
+    },
+    "security": {
+      "description": "Biztonság",
+      "pairing": "Párosítás",
+      "qr": "QR-kódok",
+      "sandbox": "Homokozó",
+      "secrets": "Titkok"
+    },
+    "tasks": {
+      "board": "Feladattábla",
+      "cron": "Ütemezett feladatok",
+      "description": "Feladatok és automatizálás",
+      "goals": "Célok",
+      "swarm": "Párhuzamos munka",
+      "workflows": "Munkafolyamatok"
+    },
+    "version": {
+      "description": "Termékverzió"
+    }
+  },
+  "cli": {
+    "command": {
+      "zavorth": {
+        "action": {
+          "lookup": "Művelet keresése",
+          "preview": "Művelet előnézete"
+        },
+        "approvals": {
+          "open": "Jóváhagyások áttekintése"
+        },
+        "diff": {
+          "open": "Diffek megnyitása"
+        },
+        "ide": {
+          "open": "Megnyitás szerkesztőben"
+        },
+        "providers": {
+          "pick": "Modell kiválasztása"
+        },
+        "sandbox": {
+          "status": "Homokozó állapota"
+        },
+        "satellite": {
+          "foundation": "Eszközalap ellenőrzése"
+        },
+        "swarm": {
+          "cloud-pool": "Felhőpool ellenőrzése",
+          "configure": "Futás konfigurálása",
+          "plan": "Párhuzamos munka tervezése"
+        },
+        "voice": {
+          "toggle": "Hangos ébresztés váltása"
+        }
+      }
+    },
+    "help": {
+      "group": {
+        "channels": "Csatornák",
+        "config": "Konfiguráció",
+        "core": "Általános",
+        "operations": "Üzemeltetés",
+        "plugins": "Bővítmények",
+        "runtime": "Futás",
+        "security": "Biztonság",
+        "system": "Rendszer"
+      }
+    },
+    "panel": {
+      "backupHint": "Futtassa a `zavorth backup create` parancsot pillanatkép készítéséhez.",
+      "channelsHint": "Futtassa a `zavorth channels <név> pair` parancsot csatorna párosításához.",
+      "channelsStatus": "A csatornalistát a natív `zavorth channels` útvonal szolgáltatja.",
+      "chatHint": "Futtassa a `zavorth chat` parancsot a terminál csevegés indításához.",
+      "chatStatus": "Az interaktív csevegést az ügynök futtatókörnyezete indítja el.",
+      "configHint": "Futtassa a `zavorth config setup` parancsot a vezetett varázslóhoz.",
+      "daemonHint": "Futtassa a `zavorth daemon start` parancsot a 24/7 futás indításához.",
+      "daemonStatus": "A démon életciklusát a natív `zavorth daemon` útvonal szolgáltatja.",
+      "docsHint": "A dokumentációgenerálást a docs szolgáltatás végzi.",
+      "doctorHint": "Futtassa a `zavorth doctor` parancsot egészség-, hálózat- és adatbázis-ellenőrzésekhez.",
+      "doctorStatus": "A teljes rendszerdiagnosztikát a natív `zavorth doctor` útvonal szolgáltatja.",
+      "helpHint": "Futtassa a `zavorth <parancs>` parancsot, vagy nyomja meg a / billentyűt a csevegésben.",
+      "installHint": "Futtassa a `zavorth install plugins` vagy `zavorth install skills` parancsot a bővítmények kezeléséhez.",
+      "memoryHint": "A memóriakeresést és -vizsgálatot az mnemos szolgáltatás végzi.",
+      "networkHint": "A hálócsomópontokat, műholdakat és DNS-t itt vizsgáljuk.",
+      "securityHint": "Futtassa a `zavorth secrets` vagy `zavorth sandbox` parancsot az élő állapothoz.",
+      "securityStatus": "A trezor és a homokozó állapotát a natív biztonsági útvonalak szolgáltatják.",
+      "tasksHint": "A feladattáblákat, munkafolyamatokat, célokat és cront itt kezeljük.",
+      "versionHint": "Futtassa a `zavorth doctor` parancsot a teljes rendszerdiagnosztikához.",
+      "versionStatus": "A termékverziót a natív `zavorth --version` útvonal közli."
+    },
+    "shell": {
+      "dailyHint": "Az Enter küld. A Shift+Enter sort ad hozzá. A / parancsokat nyit meg. A v hangot vált.",
+      "multilineHint": "Shift+Enter új sorhoz",
+      "opsHint": "A Tab szakaszokat vált. Az a jóváhagy. Az r elutasít. A d halaszt. A Ctrl+C biztonságosan megszakít.",
+      "placeholder": "Kérdezze meg a Zavorthot",
+      "section": {
+        "approvals": "Jóváhagyások",
+        "channels": "Csatornák",
+        "chat": "Csevegés",
+        "diffs": "Diffek",
+        "logs": "Naplók",
+        "memory": "Memória",
+        "providers": "Szolgáltatók",
+        "sandbox": "Homokozó",
+        "tasks": "Feladatok",
+        "voice": "Hang"
+      }
+    }
   }
 });

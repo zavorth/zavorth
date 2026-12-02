@@ -392,5 +392,174 @@ export const af: LocalizationCatalog = overlayOnEnglish({
         "no_registry": "Voorskou aangeteken. Hierdie runtime het geen sentrale goedkeuringsregister nie, so daar is niks om hier te besluit nie."
       }
     }
+  },
+  "command": {
+    "backup": {
+      "description": "Rugsteun",
+      "reset": "Stel status terug"
+    },
+    "channels": {
+      "description": "Gekoppelde kanale",
+      "doctor": "Kanaal diagnostiek",
+      "gateway": "Kanaalpoort",
+      "message": "Stuur kanaalboodskap",
+      "pair": "Koppel kanaal",
+      "status": "Kanaalstatus",
+      "webhooks": "Kanaal-webknoppe"
+    },
+    "chat": {
+      "description": "Gesels met die agent"
+    },
+    "config": {
+      "description": "Opstelling",
+      "locale": "Taalinstellings",
+      "rules": "Reëls",
+      "setup": "Begeleide opstelling",
+      "skin": "Voorkoms"
+    },
+    "daemon": {
+      "deploy": "Ontplo daemon",
+      "description": "Daemon-lewenssiklus",
+      "start": "Begin daemon",
+      "status": "Daemon-status",
+      "stop": "Stop daemon"
+    },
+    "docs": {
+      "description": "Dokumentasie"
+    },
+    "doctor": {
+      "description": "Stelsel diagnostiek",
+      "dns": "DNS-toets",
+      "explain": "Verduidelik toets",
+      "proxy": "Instaanbediener-toets"
+    },
+    "help": {
+      "description": "Opdragte-hulp"
+    },
+    "home": {
+      "description": "Kort status en volgende stap"
+    },
+    "install": {
+      "browse": "Snuffel bykomendhede",
+      "description": "Installeer bykomendhede",
+      "packages": "Bestuur pakkette",
+      "plugins": "Bestuur inproppe",
+      "skills": "Bestuur vaardighede"
+    },
+    "memory": {
+      "description": "Geheue-vlak",
+      "search": "Soek in geheue"
+    },
+    "network": {
+      "description": "Netwerk",
+      "nodes": "Maas-nodusse",
+      "satellite": "Satelliet"
+    },
+    "security": {
+      "description": "Sekuriteit",
+      "pairing": "Koppeling",
+      "qr": "QR-kodes",
+      "sandbox": "Sandbak",
+      "secrets": "Geheime"
+    },
+    "tasks": {
+      "board": "Taakbord",
+      "cron": "Geskeduleerde take",
+      "description": "Take en outomatisering",
+      "goals": "Doelwitte",
+      "swarm": "Parallelle werk",
+      "workflows": "Werksvloei"
+    },
+    "version": {
+      "description": "Produkweergawe"
+    }
+  },
+  "cli": {
+    "command": {
+      "zavorth": {
+        "action": {
+          "lookup": "Soek aksie",
+          "preview": "Voorskou aksie"
+        },
+        "approvals": {
+          "open": "Hersien goedkeurings"
+        },
+        "diff": {
+          "open": "Maak verskille oop"
+        },
+        "ide": {
+          "open": "Maak oop in redigeerder"
+        },
+        "providers": {
+          "pick": "Kies model"
+        },
+        "sandbox": {
+          "status": "Sandbakstatus"
+        },
+        "satellite": {
+          "foundation": "Gaan toestelgrondslag na"
+        },
+        "swarm": {
+          "cloud-pool": "Gaan swerm-wolkpoel na",
+          "configure": "Stel swerm-loop op",
+          "plan": "Beplan parallelle werk"
+        },
+        "voice": {
+          "toggle": "Wissel stemopwek"
+        }
+      }
+    },
+    "help": {
+      "group": {
+        "channels": "Kanale",
+        "config": "Opstelling",
+        "core": "Algemeen",
+        "operations": "Bedryf",
+        "plugins": "Inproppe",
+        "runtime": "Looptyd",
+        "security": "Sekuriteit",
+        "system": "Stelsel"
+      }
+    },
+    "panel": {
+      "backupHint": "Voer `zavorth backup create` uit om 'n rugsteun te maak.",
+      "channelsHint": "Voer `zavorth channels <naam> pair` uit om 'n kanaal te koppel.",
+      "channelsStatus": "Die kanaal-inventaris word deur die inheemse `zavorth channels`-roete verskaf.",
+      "chatHint": "Voer `zavorth chat` uit om die terminaal-kantroppervlak te begin.",
+      "chatStatus": "Die interaktiewe kantsessie word deur die agent-looptyd gelanceer.",
+      "configHint": "Voer `zavorth config setup` uit vir die begeleide instrukteur.",
+      "daemonHint": "Voer `zavorth daemon start` uit om die 24/7-looptyd te begin.",
+      "daemonStatus": "Die daemon-lewenssiklus word deur die inheemse `zavorth daemon`-roete verskaf.",
+      "docsHint": "Dokumentasie-generering word deur die docs-diens hanteer.",
+      "doctorHint": "Voer `zavorth doctor` uit vir gesondheid-, netwerk- en databasetoetse.",
+      "doctorStatus": "Volledige stelsel diagnostiek word deur die inheemse `zavorth doctor`-roete verskaf.",
+      "helpHint": "Voer `zavorth <opdrag` uit of druk / binne die klets.",
+      "installHint": "Voer `zavorth install plugins` of `zavorth install skills` uit om bykomendhede te bestuur.",
+      "memoryHint": "Geheuesoek en -inspeksie word deur die mnemos-diens hanteer.",
+      "networkHint": "Maas-nodusse, satelliete en DNS word hier geïnspekteer.",
+      "securityHint": "Voer `zavorth secrets` of `zavorth sandbox` uit vir lewendige status.",
+      "securityStatus": "Kluis- en sandbakstatus word deur die inheemse sekuriteitsroetes verskaf.",
+      "tasksHint": "Taakborde, werksvloei, doelwitte en cron word hier bestuur.",
+      "versionHint": "Voer `zavorth doctor` uit vir volledige stelsel diagnostiek.",
+      "versionStatus": "Die produkweergawe word deur die inheemse `zavorth --version`-roete gerapporteer."
+    },
+    "shell": {
+      "dailyHint": "Enter stuur. Shift+Enter voeg 'n reël by. / maak opdragte oop. v wissel stem.",
+      "multilineHint": "Shift+Enter vir nuwe reël",
+      "opsHint": "Tab wissel areas. a keur goed. r wys af. d stel uit. Ctrl+C onderbreek veilig.",
+      "placeholder": "Vra Zavorth",
+      "section": {
+        "approvals": "Goedkeurings",
+        "channels": "Kanale",
+        "chat": "Klets",
+        "diffs": "Verskille",
+        "logs": "Lêers",
+        "memory": "Geheue",
+        "providers": "Verskaffers",
+        "sandbox": "Sandbak",
+        "tasks": "Take",
+        "voice": "Stem"
+      }
+    }
   }
 });

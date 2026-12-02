@@ -392,5 +392,174 @@ export const pl: LocalizationCatalog = overlayOnEnglish({
         "no_registry": "Podgląd zapisany. To środowisko uruchomieniowe nie ma centralnego rejestru zatwierdzeń, więc nie ma tu nic do rozstrzygnięcia."
       }
     }
+  },
+  "command": {
+    "backup": {
+      "description": "Kopia zapasowa",
+      "reset": "Resetuj stan"
+    },
+    "channels": {
+      "description": "Połączone kanały",
+      "doctor": "Diagnostyka kanałów",
+      "gateway": "Brama kanału",
+      "message": "Wyślij wiadomość na kanał",
+      "pair": "Sparuj kanał",
+      "status": "Status kanałów",
+      "webhooks": "Webhooki kanału"
+    },
+    "chat": {
+      "description": "Czat z agentem"
+    },
+    "config": {
+      "description": "Konfiguracja",
+      "locale": "Ustawienia języka",
+      "rules": "Reguły",
+      "setup": "Kreator konfiguracji",
+      "skin": "Wygląd"
+    },
+    "daemon": {
+      "deploy": "Wdróż demona",
+      "description": "Cykl życia demona",
+      "start": "Uruchom demona",
+      "status": "Status demona",
+      "stop": "Zatrzymaj demona"
+    },
+    "docs": {
+      "description": "Dokumentacja"
+    },
+    "doctor": {
+      "description": "Diagnostyka systemu",
+      "dns": "Sprawdzenie DNS",
+      "explain": "Wyjaśnij sprawdzenie",
+      "proxy": "Sprawdzenie proxy"
+    },
+    "help": {
+      "description": "Pomoc komend"
+    },
+    "home": {
+      "description": "Krótki status i następny krok"
+    },
+    "install": {
+      "browse": "Przeglądaj dodatki",
+      "description": "Zainstaluj dodatki",
+      "packages": "Zarządzaj pakietami",
+      "plugins": "Zarządzaj wtyczkami",
+      "skills": "Zarządzaj umiejętnościami"
+    },
+    "memory": {
+      "description": "Warstwa pamięci",
+      "search": "Szukaj w pamięci"
+    },
+    "network": {
+      "description": "Sieć",
+      "nodes": "Węzły sieci",
+      "satellite": "Satelita"
+    },
+    "security": {
+      "description": "Bezpieczeństwo",
+      "pairing": "Parowanie",
+      "qr": "Kody QR",
+      "sandbox": "Piaskownica",
+      "secrets": "Sekrety"
+    },
+    "tasks": {
+      "board": "Tablica zadań",
+      "cron": "Zaplanowane zadania",
+      "description": "Zadania i automatyzacja",
+      "goals": "Cele",
+      "swarm": "Praca równoległa",
+      "workflows": "Przepływy pracy"
+    },
+    "version": {
+      "description": "Wersja produktu"
+    }
+  },
+  "cli": {
+    "command": {
+      "zavorth": {
+        "action": {
+          "lookup": "Znajdź akcję",
+          "preview": "Podgląd akcji"
+        },
+        "approvals": {
+          "open": "Przejrzyj zatwierdzenia"
+        },
+        "diff": {
+          "open": "Otwórz diffy"
+        },
+        "ide": {
+          "open": "Otwórz w edytorze"
+        },
+        "providers": {
+          "pick": "Wybierz model"
+        },
+        "sandbox": {
+          "status": "Status piaskownicy"
+        },
+        "satellite": {
+          "foundation": "Sprawdź fundament urządzeń"
+        },
+        "swarm": {
+          "cloud-pool": "Sprawdź pulę chmurową roju",
+          "configure": "Skonfiguruj wykonanie roju",
+          "plan": "Zaplanuj pracę równoległą"
+        },
+        "voice": {
+          "toggle": "Przełącz budzenie głosem"
+        }
+      }
+    },
+    "help": {
+      "group": {
+        "channels": "Kanały",
+        "config": "Konfiguracja",
+        "core": "Podstawowe",
+        "operations": "Operacje",
+        "plugins": "Wtyczki",
+        "runtime": "Wykonanie",
+        "security": "Bezpieczeństwo",
+        "system": "System"
+      }
+    },
+    "panel": {
+      "backupHint": "Uruchom `zavorth backup create`, aby utworzyć migawkę.",
+      "channelsHint": "Uruchom `zavorth channels <nazwa> pair`, aby sparować kanał.",
+      "channelsStatus": "Inwentarz kanałów jest dostarczany przez natywną ścieżkę `zavorth channels`.",
+      "chatHint": "Uruchom `zavorth chat`, aby uruchomić powierzchnię czatu terminala.",
+      "chatStatus": "Interaktywna sesja czatu jest uruchamiana przez środowisko agenta.",
+      "configHint": "Uruchom `zavorth config setup`, aby skorzystać z kreatora.",
+      "daemonHint": "Uruchom `zavorth daemon start`, aby uruchomić środowisko 24/7.",
+      "daemonStatus": "Cykl życia demona jest dostarczany przez natywną ścieżkę `zavorth daemon`.",
+      "docsHint": "Generowanie dokumentacji jest obsługiwane przez usługę docs.",
+      "doctorHint": "Uruchom `zavorth doctor`, aby sprawdzić zdrowie, sieć i bazę danych.",
+      "doctorStatus": "Pełna diagnostyka systemu jest dostarczana przez natywną ścieżkę `zavorth doctor`.",
+      "helpHint": "Uruchom `zavorth <komenda>` lub naciśnij / w czacie.",
+      "installHint": "Uruchom `zavorth install plugins` lub `zavorth install skills`, aby zarządzać dodatkami.",
+      "memoryHint": "Wyszukiwanie i inspekcja pamięci są obsługiwane przez usługę mnemos.",
+      "networkHint": "Węzły sieci, satelity i DNS są tutaj sprawdzane.",
+      "securityHint": "Uruchom `zavorth secrets` lub `zavorth sandbox`, aby zobaczyć status na żywo.",
+      "securityStatus": "Status sejfu i piaskownicy jest dostarczany przez natywne ścieżki bezpieczeństwa.",
+      "tasksHint": "Tablice zadań, przepływy, cele i cron są tutaj zarządzane.",
+      "versionHint": "Uruchom `zavorth doctor`, aby uzyskać pełną diagnostykę systemu.",
+      "versionStatus": "Wersja produktu jest raportowana przez natywną ścieżkę `zavorth --version`."
+    },
+    "shell": {
+      "dailyHint": "Enter wysyła. Shift+Enter dodaje linię. / otwiera komendy. v przełącza głos.",
+      "multilineHint": "Shift+Enter dla nowej linii",
+      "opsHint": "Tab przełącza sekcje. a zatwierdza. r odrzuca. d odkłada. Ctrl+C bezpiecznie przerywa.",
+      "placeholder": "Zapytaj Zavorth",
+      "section": {
+        "approvals": "Zatwierdzenia",
+        "channels": "Kanały",
+        "chat": "Czat",
+        "diffs": "Diffy",
+        "logs": "Logi",
+        "memory": "Pamięć",
+        "providers": "Dostawcy",
+        "sandbox": "Piaskownica",
+        "tasks": "Zadania",
+        "voice": "Głos"
+      }
+    }
   }
 });

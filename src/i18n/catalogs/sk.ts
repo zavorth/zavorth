@@ -392,5 +392,174 @@ export const sk: LocalizationCatalog = overlayOnEnglish({
         "no_registry": "Náhľad bol zaznamenaný. Toto runtime nemá centrálny register schválení, takže tu niet čo rozhodovať."
       }
     }
+  },
+  "command": {
+    "backup": {
+      "description": "Záloha",
+      "reset": "Obnoviť stav"
+    },
+    "channels": {
+      "description": "Pripojené kanály",
+      "doctor": "Diagnostika kanálov",
+      "gateway": "Brána kanálu",
+      "message": "Odoslať správu na kanál",
+      "pair": "Spárovať kanál",
+      "status": "Stav kanálov",
+      "webhooks": "Webhooky kanálu"
+    },
+    "chat": {
+      "description": "Chat s agentom"
+    },
+    "config": {
+      "description": "Konfigurácia",
+      "locale": "Nastavenia jazyka",
+      "rules": "Pravidlá",
+      "setup": "Sprievodca nastavením",
+      "skin": "Vzhľad"
+    },
+    "daemon": {
+      "deploy": "Nasadiť démona",
+      "description": "Životný cyklus démona",
+      "start": "Spustiť démona",
+      "status": "Stav démona",
+      "stop": "Zastaviť démona"
+    },
+    "docs": {
+      "description": "Dokumentácia"
+    },
+    "doctor": {
+      "description": "Diagnostika systému",
+      "dns": "Kontrola DNS",
+      "explain": "Vysvetliť kontrolu",
+      "proxy": "Kontrola proxy"
+    },
+    "help": {
+      "description": "Pomoc príkazov"
+    },
+    "home": {
+      "description": "Stručný stav a ďalší krok"
+    },
+    "install": {
+      "browse": "Prehliadať doplnky",
+      "description": "Inštalovať doplnky",
+      "packages": "Spravovať balíčky",
+      "plugins": "Spravovať pluginy",
+      "skills": "Spravovať zručnosti"
+    },
+    "memory": {
+      "description": "Vrstva pamäte",
+      "search": "Hľadať v pamäti"
+    },
+    "network": {
+      "description": "Sieť",
+      "nodes": "Uzly siete",
+      "satellite": "Satelit"
+    },
+    "security": {
+      "description": "Bezpečnosť",
+      "pairing": "Párovanie",
+      "qr": "QR kódy",
+      "sandbox": "Sandbox",
+      "secrets": "Tajomstvá"
+    },
+    "tasks": {
+      "board": "Tabuľa úloh",
+      "cron": "Naplánované úlohy",
+      "description": "Úlohy a automatizácia",
+      "goals": "Ciele",
+      "swarm": "Paralelná práca",
+      "workflows": "Pracovné postupy"
+    },
+    "version": {
+      "description": "Verzia produktu"
+    }
+  },
+  "cli": {
+    "command": {
+      "zavorth": {
+        "action": {
+          "lookup": "Nájsť akciu",
+          "preview": "Náhľad akcie"
+        },
+        "approvals": {
+          "open": "Skontrolovať schválenia"
+        },
+        "diff": {
+          "open": "Otvoriť diffy"
+        },
+        "ide": {
+          "open": "Otvoriť v editore"
+        },
+        "providers": {
+          "pick": "Vybrať model"
+        },
+        "sandbox": {
+          "status": "Stav sandboxu"
+        },
+        "satellite": {
+          "foundation": "Skontrolovať základ zariadení"
+        },
+        "swarm": {
+          "cloud-pool": "Skontrolovať cloud pool roja",
+          "configure": "Nastaviť beh roja",
+          "plan": "Naplánovať paralelnú prácu"
+        },
+        "voice": {
+          "toggle": "Prepnúť hlasové budenie"
+        }
+      }
+    },
+    "help": {
+      "group": {
+        "channels": "Kanály",
+        "config": "Konfigurácia",
+        "core": "Základné",
+        "operations": "Prevádzka",
+        "plugins": "Pluginy",
+        "runtime": "Beh",
+        "security": "Bezpečnosť",
+        "system": "Systém"
+      }
+    },
+    "panel": {
+      "backupHint": "Spustite `zavorth backup create` na vytvorenie zálohy.",
+      "channelsHint": "Spustite `zavorth channels <názov> pair` na spárovanie kanálu.",
+      "channelsStatus": "Prehľad kanálov poskytuje natívna cesta `zavorth channels`.",
+      "chatHint": "Spustite `zavorth chat` na spustenie terminálového chatu.",
+      "chatStatus": "Interaktívne sedenie chatu spúšťa runtime agenta.",
+      "configHint": "Spustite `zavorth config setup` pre sprievodcu nastavením.",
+      "daemonHint": "Spustite `zavorth daemon start` na spustenie runtime 24/7.",
+      "daemonStatus": "Životný cyklus démona poskytuje natívna cesta `zavorth daemon`.",
+      "docsHint": "Generovanie dokumentácie zabezpečuje služba docs.",
+      "doctorHint": "Spustite `zavorth doctor` pre kontroly zdravia, siete a databázy.",
+      "doctorStatus": "Úplnú diagnostiku systému poskytuje natívna cesta `zavorth doctor`.",
+      "helpHint": "Spustite `zavorth <príkaz>` alebo stlačte / v chate.",
+      "installHint": "Spustite `zavorth install plugins` alebo `zavorth install skills` na správu doplnkov.",
+      "memoryHint": "Vyhľadávanie a inšpekcia pamäte zabezpečuje služba mnemos.",
+      "networkHint": "Uzly siete, satelity a DNS sa tu kontrolujú.",
+      "securityHint": "Spustite `zavorth secrets` alebo `zavorth sandbox` pre živý stav.",
+      "securityStatus": "Stav trezoru a sandboxu poskytujú natívne bezpečnostné cesty.",
+      "tasksHint": "Tabuľky úloh, postupy, ciele a cron sa tu spravujú.",
+      "versionHint": "Spustite `zavorth doctor` pre úplnú diagnostiku systému.",
+      "versionStatus": "Verziu produktu uvádza natívna cesta `zavorth --version`."
+    },
+    "shell": {
+      "dailyHint": "Enter odošle. Shift+Enter pridá riadok. / otvorí príkazy. v prepne hlas.",
+      "multilineHint": "Shift+Enter pre nový riadok",
+      "opsHint": "Tab prepína sekcie. a schváli. r zamietne. d odloží. Ctrl+C bezpečne preruší.",
+      "placeholder": "Spýtajte sa Zavorth",
+      "section": {
+        "approvals": "Schválenia",
+        "channels": "Kanály",
+        "chat": "Chat",
+        "diffs": "Diffy",
+        "logs": "Logy",
+        "memory": "Pamäť",
+        "providers": "Poskytovatelia",
+        "sandbox": "Sandbox",
+        "tasks": "Úlohy",
+        "voice": "Hlas"
+      }
+    }
   }
 });

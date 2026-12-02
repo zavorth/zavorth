@@ -392,5 +392,174 @@ export const uk: LocalizationCatalog = overlayOnEnglish({
         "no_registry": "Попередній перегляд зафіксовано. У цьому середовищі виконання немає центрального реєстру погоджень, тому тут нічого вирішувати."
       }
     }
+  },
+  "command": {
+    "backup": {
+      "description": "Резервна копія",
+      "reset": "Скинути стан"
+    },
+    "channels": {
+      "description": "Підключені канали",
+      "doctor": "Діагностика каналів",
+      "gateway": "Шлюз каналу",
+      "message": "Надіслати повідомлення в канал",
+      "pair": "Звʼязати канал",
+      "status": "Статус каналів",
+      "webhooks": "Вебхуки каналу"
+    },
+    "chat": {
+      "description": "Чат з агентом"
+    },
+    "config": {
+      "description": "Конфігурація",
+      "locale": "Мовні налаштування",
+      "rules": "Правила",
+      "setup": "Майстер налаштування",
+      "skin": "Зовнішній вигляд"
+    },
+    "daemon": {
+      "deploy": "Розгорнути демона",
+      "description": "Життєвий цикл демона",
+      "start": "Запустити демона",
+      "status": "Статус демона",
+      "stop": "Зупинити демона"
+    },
+    "docs": {
+      "description": "Документація"
+    },
+    "doctor": {
+      "description": "Діагностика системи",
+      "dns": "Перевірка DNS",
+      "explain": "Пояснити перевірку",
+      "proxy": "Перевірка прокси"
+    },
+    "help": {
+      "description": "Довідка по командах"
+    },
+    "home": {
+      "description": "Короткий статус і наступний крок"
+    },
+    "install": {
+      "browse": "Перегляд додатків",
+      "description": "Встановити додатки",
+      "packages": "Керування пакетами",
+      "plugins": "Керування плагінами",
+      "skills": "Керування навичками"
+    },
+    "memory": {
+      "description": "Шар памʼяті",
+      "search": "Пошук в памʼяті"
+    },
+    "network": {
+      "description": "Мережа",
+      "nodes": "Вузли мережі",
+      "satellite": "Супутник"
+    },
+    "security": {
+      "description": "Безпека",
+      "pairing": "Звʼязування",
+      "qr": "QR-коди",
+      "sandbox": "Пісочниця",
+      "secrets": "Секрети"
+    },
+    "tasks": {
+      "board": "Дошка завдань",
+      "cron": "Заплановані завдання",
+      "description": "Завдання та автоматизація",
+      "goals": "Цілі",
+      "swarm": "Паралельна робота",
+      "workflows": "Робочі процеси"
+    },
+    "version": {
+      "description": "Версія продукту"
+    }
+  },
+  "cli": {
+    "command": {
+      "zavorth": {
+        "action": {
+          "lookup": "Знайти дію",
+          "preview": "Попередній перегляд дії"
+        },
+        "approvals": {
+          "open": "Перевірити схвалення"
+        },
+        "diff": {
+          "open": "Відкрити різницї"
+        },
+        "ide": {
+          "open": "Відкрити в редакторі"
+        },
+        "providers": {
+          "pick": "Вибрати модель"
+        },
+        "sandbox": {
+          "status": "Статус пісочниці"
+        },
+        "satellite": {
+          "foundation": "Перевірити основу пристроїв"
+        },
+        "swarm": {
+          "cloud-pool": "Перевірити хмарний пул рою",
+          "configure": "Налаштувати запуск рою",
+          "plan": "Спланувати паралельну роботу"
+        },
+        "voice": {
+          "toggle": "Перемкнути голосове пробудження"
+        }
+      }
+    },
+    "help": {
+      "group": {
+        "channels": "Канали",
+        "config": "Конфігурація",
+        "core": "Основні",
+        "operations": "Операції",
+        "plugins": "Плагіни",
+        "runtime": "Виконання",
+        "security": "Безпека",
+        "system": "Система"
+      }
+    },
+    "panel": {
+      "backupHint": "Виконайте `zavorth backup create`, щоб створити знімок.",
+      "channelsHint": "Виконайте `zavorth channels <імʼя> pair`, щоб звʼязати канал.",
+      "channelsStatus": "Список каналів надається власним шляхом `zavorth channels`.",
+      "chatHint": "Виконайте `zavorth chat`, щоб запустити термінальний чат.",
+      "chatStatus": "Інтерактивний сеанс чату запускається середовищем агента.",
+      "configHint": "Виконайте `zavorth config setup` для майстра налаштування.",
+      "daemonHint": "Виконайте `zavorth daemon start`, щоб запустити режим 24/7.",
+      "daemonStatus": "Життєвий цикл демона надається власним шляхом `zavorth daemon`.",
+      "docsHint": "Генерацію документації виконує служба docs.",
+      "doctorHint": "Виконайте `zavorth doctor` для перевірок здоровʼя, мережі та бази даних.",
+      "doctorStatus": "Повна діагностика системи надається власним шляхом `zavorth doctor`.",
+      "helpHint": "Виконайте `zavorth <команда>` або натисніть / у чаті.",
+      "installHint": "Виконайте `zavorth install plugins` або `zavorth install skills` для керування додатками.",
+      "memoryHint": "Пошук і огляд памʼяті виконує служба mnemos.",
+      "networkHint": "Вузли мережі, супутники та DNS перевіряються тут.",
+      "securityHint": "Виконайте `zavorth secrets` або `zavorth sandbox` для поточного статусу.",
+      "securityStatus": "Статус сховища та пісочниці надається власними шляхами безпеки.",
+      "tasksHint": "Дошки завдань, робочі процеси, цілі та cron керуються тут.",
+      "versionHint": "Виконайте `zavorth doctor` для повної діагностики системи.",
+      "versionStatus": "Версія продукту повідомляється власним шляхом `zavorth --version`."
+    },
+    "shell": {
+      "dailyHint": "Enter надсилає. Shift+Enter додає рядок. / відкриває команди. v перемикає голос.",
+      "multilineHint": "Shift+Enter для нового рядка",
+      "opsHint": "Tab перемикає розділи. a схвалює. r відхиляє. d відкладає. Ctrl+C безпечно перериває.",
+      "placeholder": "Запитайте Zavorth",
+      "section": {
+        "approvals": "Схвалення",
+        "channels": "Канали",
+        "chat": "Чат",
+        "diffs": "Різниці",
+        "logs": "Журнали",
+        "memory": "Памʼять",
+        "providers": "Провайдери",
+        "sandbox": "Пісочниця",
+        "tasks": "Завдання",
+        "voice": "Голос"
+      }
+    }
   }
 });

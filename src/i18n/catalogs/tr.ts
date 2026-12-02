@@ -392,5 +392,174 @@ export const tr: LocalizationCatalog = overlayOnEnglish({
         "no_registry": "Önizleme kaydedildi. Bu çalışma ortamında merkezi bir onay kaydı yok, bu yüzden burada karar verilecek bir şey yok."
       }
     }
+  },
+  "command": {
+    "backup": {
+      "description": "Yedek",
+      "reset": "Durumu sıfırla"
+    },
+    "channels": {
+      "description": "Bağlı kanallar",
+      "doctor": "Kanal tanılama",
+      "gateway": "Kanal ağ geçidi",
+      "message": "Kanal mesajı gönder",
+      "pair": "Kanal eşleştir",
+      "status": "Kanal durumu",
+      "webhooks": "Kanal web kancaları"
+    },
+    "chat": {
+      "description": "Ajanla sohbet"
+    },
+    "config": {
+      "description": "Yapılandırma",
+      "locale": "Dil ayarları",
+      "rules": "Kurallar",
+      "setup": "Rehberli kurulum",
+      "skin": "Görünüm"
+    },
+    "daemon": {
+      "deploy": "Daemonu dağıt",
+      "description": "Daemon yaşam döngüsü",
+      "start": "Daemonu başlat",
+      "status": "Daemon durumu",
+      "stop": "Daemonu durdur"
+    },
+    "docs": {
+      "description": "Belgelendirme"
+    },
+    "doctor": {
+      "description": "Sistem tanılama",
+      "dns": "DNS kontrolü",
+      "explain": "Kontrolu açıkla",
+      "proxy": "Vekil sunucu kontrolü"
+    },
+    "help": {
+      "description": "Komut yardımı"
+    },
+    "home": {
+      "description": "Kısa durum ve sonraki adım"
+    },
+    "install": {
+      "browse": "Eklentilere göz at",
+      "description": "Eklenti kur",
+      "packages": "Paketleri yönet",
+      "plugins": "Eklentileri yönet",
+      "skills": "Yetenekleri yönet"
+    },
+    "memory": {
+      "description": "Bellek katmanı",
+      "search": "Bellekte ara"
+    },
+    "network": {
+      "description": "Ağ",
+      "nodes": "Ağ düğümleri",
+      "satellite": "Uydu"
+    },
+    "security": {
+      "description": "Güvenlik",
+      "pairing": "Eşleştirme",
+      "qr": "QR kodları",
+      "sandbox": "Kum havuzu",
+      "secrets": "Sırlar"
+    },
+    "tasks": {
+      "board": "Görev panosu",
+      "cron": "Zamanlanmış görevler",
+      "description": "Görevler ve otomasyon",
+      "goals": "Hedefler",
+      "swarm": "Paralel çalışma",
+      "workflows": "İş akışları"
+    },
+    "version": {
+      "description": "Ürün sürümü"
+    }
+  },
+  "cli": {
+    "command": {
+      "zavorth": {
+        "action": {
+          "lookup": "Eylem ara",
+          "preview": "Eylemi önizle"
+        },
+        "approvals": {
+          "open": "Onayları incele"
+        },
+        "diff": {
+          "open": "Farklılıkları aç"
+        },
+        "ide": {
+          "open": "Düzenleyicide aç"
+        },
+        "providers": {
+          "pick": "Model seç"
+        },
+        "sandbox": {
+          "status": "Kum havuzu durumu"
+        },
+        "satellite": {
+          "foundation": "Cihaz altyapısını kontrol et"
+        },
+        "swarm": {
+          "cloud-pool": "Sürü bulut havuzunu kontrol et",
+          "configure": "Sürü çalışmasını yapılandır",
+          "plan": "Paralel çalışmayı planla"
+        },
+        "voice": {
+          "toggle": "Ses uyandırmayı değiştir"
+        }
+      }
+    },
+    "help": {
+      "group": {
+        "channels": "Kanallar",
+        "config": "Yapılandırma",
+        "core": "Genel",
+        "operations": "İşlemler",
+        "plugins": "Eklentiler",
+        "runtime": "Çalışma",
+        "security": "Güvenlik",
+        "system": "Sistem"
+      }
+    },
+    "panel": {
+      "backupHint": "Anlık görüntü oluşturmak için `zavorth backup create` çalıştırın.",
+      "channelsHint": "Bir kanalı eşleştirmek için `zavorth channels <ad> pair` çalıştırın.",
+      "channelsStatus": "Kanal listesi yerel `zavorth channels` yolu tarafından sağlanır.",
+      "chatHint": "Terminal sohbetini başlatmak için `zavorth chat` çalıştırın.",
+      "chatStatus": "Etkileşimli sohbet oturumu ajan çalışma zamanı tarafından başlatılır.",
+      "configHint": "Rehberli sihirbaz için `zavorth config setup` çalıştırın.",
+      "daemonHint": "24/7 çalışma zamanını başlatmak için `zavorth daemon start` çalıştırın.",
+      "daemonStatus": "Daemon yaşam döngüsü yerel `zavorth daemon` yolu tarafından sağlanır.",
+      "docsHint": "Belgelendirme oluşturma docs hizmeti tarafından yapılır.",
+      "doctorHint": "Sağlık, ağ ve veritabanı kontrolleri için `zavorth doctor` çalıştırın.",
+      "doctorStatus": "Tam sistem tanılama yerel `zavorth doctor` yolu tarafından sağlanır.",
+      "helpHint": "`zavorth <komut>` çalıştırın veya sohbette / tuşuna basın.",
+      "installHint": "Eklentileri yönetmek için `zavorth install plugins` veya `zavorth install skills` çalıştırın.",
+      "memoryHint": "Bellek arama ve incelemesi mnemos hizmeti tarafından yapılır.",
+      "networkHint": "Ağ düğümleri, uydular ve DNS burada incelenir.",
+      "securityHint": "Canlı durum için `zavorth secrets` veya `zavorth sandbox` çalıştırın.",
+      "securityStatus": "Kasa ve kum havuzu durumu yerel güvenlik yolları tarafından sağlanır.",
+      "tasksHint": "Görev panoları, iş akışları, hedefler ve cron burada yönetilir.",
+      "versionHint": "Tam sistem tanılama için `zavorth doctor` çalıştırın.",
+      "versionStatus": "Ürün sürümü yerel `zavorth --version` yolu tarafından bildirilir."
+    },
+    "shell": {
+      "dailyHint": "Enter gönderir. Shift+Enter satır ekler. / komutları açar. v sesi değiştirir.",
+      "multilineHint": "Yeni satır için Shift+Enter",
+      "opsHint": "Tab bölümleri değiştirir. a onaylar. r reddeder. d ertele. Ctrl+C güvenle keser.",
+      "placeholder": "Zavorth'a sorun",
+      "section": {
+        "approvals": "Onaylar",
+        "channels": "Kanallar",
+        "chat": "Sohbet",
+        "diffs": "Farklılıklar",
+        "logs": "Günlükler",
+        "memory": "Bellek",
+        "providers": "Sağlayıcılar",
+        "sandbox": "Kum havuzu",
+        "tasks": "Görevler",
+        "voice": "Ses"
+      }
+    }
   }
 });

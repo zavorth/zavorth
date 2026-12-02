@@ -368,4 +368,13 @@ export interface LocalizationCatalog {
   commands?: CommandsTranslations;
   /** Unified service-layer copy (approval cards, self-modification receipts). */
   services?: ServicesTranslations;
+  /**
+   * Unified Command Architecture copy. `command` holds descriptions keyed by
+   * the canonical catalog's descriptionKeys (`command.<root>.description`,
+   * `command.<root>.<sub>`); `cli` holds terminal-shell and panel copy
+   * (`cli.shell.*`, `cli.command.*`, `cli.panel.*`). Both are nested string
+   * maps consumed through the localization facade.
+   */
+  command?: Readonly<Record<string, unknown>>;
+  cli?: Readonly<Record<string, unknown>>;
 }

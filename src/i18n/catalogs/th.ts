@@ -392,5 +392,174 @@ export const th: LocalizationCatalog = overlayOnEnglish({
         "no_registry": "บันทึกตัวอย่างแล้ว รันไทม์นี้ไม่มีรีจิสทรีการอนุมัติแบบรวมศูนย์ จึงไม่มีสิ่งใดให้ตัดสินใจที่นี่"
       }
     }
+  },
+  "command": {
+    "backup": {
+      "description": "การสำรองข้อมูล",
+      "reset": "รีเซ็ตสถานะ"
+    },
+    "channels": {
+      "description": "ช่องทางที่เชื่อมต่อ",
+      "doctor": "การวินิจฉัยช่องทาง",
+      "gateway": "เกตเวย์ช่องทาง",
+      "message": "ส่งข้อความช่องทาง",
+      "pair": "จับคู่ช่องทาง",
+      "status": "สถานะช่องทาง",
+      "webhooks": "เว็บฮุกช่องทาง"
+    },
+    "chat": {
+      "description": "สนทนากับเอเจนต์"
+    },
+    "config": {
+      "description": "การกำหนดค่า",
+      "locale": "การตั้งค่าภาษา",
+      "rules": "กฎ",
+      "setup": "การตั้งค่าที่มีคำแนะนำ",
+      "skin": "รูปลักษณ์"
+    },
+    "daemon": {
+      "deploy": "ปรับใช้ daemon",
+      "description": "วงจรชีวิต daemon",
+      "start": "เริ่ม daemon",
+      "status": "สถานะ daemon",
+      "stop": "หยุด daemon"
+    },
+    "docs": {
+      "description": "เอกสารคู่มือ"
+    },
+    "doctor": {
+      "description": "การวินิจฉัยระบบ",
+      "dns": "ตรวจสอบ DNS",
+      "explain": "อธิบายการตรวจสอบ",
+      "proxy": "ตรวจสอบพร็อกซี"
+    },
+    "help": {
+      "description": "ความช่วยเหลือคำสั่ง"
+    },
+    "home": {
+      "description": "สถานะย่อและขั้นตอนถัดไป"
+    },
+    "install": {
+      "browse": "เรียกดูส่วนเสริม",
+      "description": "ติดตั้งส่วนเสริม",
+      "packages": "จัดการแพ็กเกจ",
+      "plugins": "จัดการปลั๊กอิน",
+      "skills": "จัดการสกิล"
+    },
+    "memory": {
+      "description": "ชั้นหน่วยความจำ",
+      "search": "ค้นหาในหน่วยความจำ"
+    },
+    "network": {
+      "description": "เครือข่าย",
+      "nodes": "โหนดเมช",
+      "satellite": "ดาวเทียม"
+    },
+    "security": {
+      "description": "ความปลอดภัย",
+      "pairing": "การจับคู่",
+      "qr": "โค้ด QR",
+      "sandbox": "แซนด์บ็อกซ์",
+      "secrets": "ความลับ"
+    },
+    "tasks": {
+      "board": "บอร์ดงาน",
+      "cron": "งานตามกำหนดเวลา",
+      "description": "งานและระบบอัตโนมัติ",
+      "goals": "เป้าหมาย",
+      "swarm": "การทำงานแบบขนาน",
+      "workflows": "เวิร์กโฟลว์"
+    },
+    "version": {
+      "description": "เวอร์ชันผลิตภัณฑ์"
+    }
+  },
+  "cli": {
+    "command": {
+      "zavorth": {
+        "action": {
+          "lookup": "ค้นหาการกระทำ",
+          "preview": "ดูตัวอย่างการกระทำ"
+        },
+        "approvals": {
+          "open": "ตรวจสอบการอนุมัติ"
+        },
+        "diff": {
+          "open": "เปิดความแตกต่าง"
+        },
+        "ide": {
+          "open": "เปิดในตัวแก้ไข"
+        },
+        "providers": {
+          "pick": "เลือกโมเดล"
+        },
+        "sandbox": {
+          "status": "สถานะแซนด์บ็อกซ์"
+        },
+        "satellite": {
+          "foundation": "ตรวจสอบฐานอุปกรณ์"
+        },
+        "swarm": {
+          "cloud-pool": "ตรวจสอบคลาวด์พูลของสวอร์ม",
+          "configure": "กำหนดค่าการรันสวอร์ม",
+          "plan": "วางแผนการทำงานแบบขนาน"
+        },
+        "voice": {
+          "toggle": "สลับการปลุกด้วยเสียง"
+        }
+      }
+    },
+    "help": {
+      "group": {
+        "channels": "ช่องทาง",
+        "config": "การกำหนดค่า",
+        "core": "หลัก",
+        "operations": "การดำเนินงาน",
+        "plugins": "ปลั๊กอิน",
+        "runtime": "การรันไทม์",
+        "security": "ความปลอดภัย",
+        "system": "ระบบ"
+      }
+    },
+    "panel": {
+      "backupHint": "รัน `zavorth backup create` เพื่อสร้างสแนปช็อต",
+      "channelsHint": "รัน `zavorth channels <ชื่อ> pair` เพื่อจับคู่ช่องทาง",
+      "channelsStatus": "รายการช่องทางได้รับผ่านเส้นทางดั้งเดิม `zavorth channels`",
+      "chatHint": "รัน `zavorth chat` เพื่อเริ่มแชทในเทอร์มินัล",
+      "chatStatus": "เซสชันแชทแบบอินเทอร์แอกทีฟเริ่มโดยรันไทม์ของเอเจนต์",
+      "configHint": "รัน `zavorth config setup` เพื่อใช้วิซาร์ดที่มีคำแนะนำ",
+      "daemonHint": "รัน `zavorth daemon start` เพื่อเริ่มรันไทม์ 24/7",
+      "daemonStatus": "วงจรชีวิต daemon ได้รับผ่านเส้นทางดั้งเดิม `zavorth daemon`",
+      "docsHint": "การสร้างเอกสารคู่มือจัดการโดยบริการ docs",
+      "doctorHint": "รัน `zavorth doctor` เพื่อตรวจสุขภาพ เครือข่าย และฐานข้อมูล",
+      "doctorStatus": "การวินิจฉัยระบบแบบเต็มได้รับผ่านเส้นทางดั้งเดิม `zavorth doctor`",
+      "helpHint": "รัน `zavorth <คำสั่ง>` หรือกด / ในแชท",
+      "installHint": "รัน `zavorth install plugins` หรือ `zavorth install skills` เพื่อจัดการส่วนเสริม",
+      "memoryHint": "การค้นหาและตรวจสอบหน่วยความจำจัดการโดยบริการ mnemos",
+      "networkHint": "โหนดเมช ดาวเทียม และ DNS ถูกตรวจสอบที่นี่",
+      "securityHint": "รัน `zavorth secrets` หรือ `zavorth sandbox` เพื่อดูสถานะสด",
+      "securityStatus": "สถานะคุ้มครองและแซนด์บ็อกซ์ได้รับผ่านเส้นทางความปลอดภัยดั้งเดิม",
+      "tasksHint": "บอร์ดงาน เวิร์กโฟลว์ เป้าหมาย และ cron ถูกจัดการที่นี่",
+      "versionHint": "รัน `zavorth doctor` เพื่อการวินิจฉัยระบบแบบเต็ม",
+      "versionStatus": "เวอร์ชันผลิตภัณฑ์รายงานผ่านเส้นทางดั้งเดิม `zavorth --version`"
+    },
+    "shell": {
+      "dailyHint": "Enter ส่ง Shift+Enter เพิ่มบรรทัด / เปิดคำสั่ง v สลับเสียง",
+      "multilineHint": "Shift+Enter สำหรับบรรทัดใหม่",
+      "opsHint": "Tab สลับส่วน a อนุมัติ r ปฏิเสธ d เลื่อน Ctrl+Cหยุดอย่างปลอดภัย",
+      "placeholder": "ถาม Zavorth",
+      "section": {
+        "approvals": "การอนุมัติ",
+        "channels": "ช่องทาง",
+        "chat": "แชท",
+        "diffs": "ความแตกต่าง",
+        "logs": "บันทึก",
+        "memory": "หน่วยความจำ",
+        "providers": "ผู้ให้บริการ",
+        "sandbox": "แซนด์บ็อกซ์",
+        "tasks": "งาน",
+        "voice": "เสียง"
+      }
+    }
   }
 });

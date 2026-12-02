@@ -392,5 +392,174 @@ export const it: LocalizationCatalog = overlayOnEnglish({
         "no_registry": "Anteprima registrata. Questo runtime non ha un registro centrale delle approvazioni, quindi qui non c'è nulla da decidere."
       }
     }
+  },
+  "command": {
+    "backup": {
+      "description": "Backup",
+      "reset": "Reimposta lo stato"
+    },
+    "channels": {
+      "description": "Canali connessi",
+      "doctor": "Diagnostica canali",
+      "gateway": "Gateway del canale",
+      "message": "Invia un messaggio al canale",
+      "pair": "Associa un canale",
+      "status": "Stato dei canali",
+      "webhooks": "Webhook del canale"
+    },
+    "chat": {
+      "description": "Chatta con l agente"
+    },
+    "config": {
+      "description": "Configurazione",
+      "locale": "Impostazioni lingua",
+      "rules": "Regole",
+      "setup": "Configurazione guidata",
+      "skin": "Aspetto"
+    },
+    "daemon": {
+      "deploy": "Distribuisci il daemon",
+      "description": "Ciclo di vita del daemon",
+      "start": "Avvia il daemon",
+      "status": "Stato del daemon",
+      "stop": "Ferma il daemon"
+    },
+    "docs": {
+      "description": "Documentazione"
+    },
+    "doctor": {
+      "description": "Diagnostica di sistema",
+      "dns": "Verifica DNS",
+      "explain": "Spiega una verifica",
+      "proxy": "Verifica proxy"
+    },
+    "help": {
+      "description": "Guida ai comandi"
+    },
+    "home": {
+      "description": "Stato rapido e passo successivo"
+    },
+    "install": {
+      "browse": "Sfoglia i componenti",
+      "description": "Installa componenti",
+      "packages": "Gestisci i pacchetti",
+      "plugins": "Gestisci i plugin",
+      "skills": "Gestisci le skill"
+    },
+    "memory": {
+      "description": "Piano di memoria",
+      "search": "Cerca nella memoria"
+    },
+    "network": {
+      "description": "Rete",
+      "nodes": "Nodi mesh",
+      "satellite": "Satellite"
+    },
+    "security": {
+      "description": "Sicurezza",
+      "pairing": "Associazione",
+      "qr": "Codici QR",
+      "sandbox": "Sandbox",
+      "secrets": "Segreti"
+    },
+    "tasks": {
+      "board": "Bacheca delle attività",
+      "cron": "Attività programmate",
+      "description": "Attività e automazione",
+      "goals": "Obiettivi",
+      "swarm": "Lavoro parallelo",
+      "workflows": "Flussi di lavoro"
+    },
+    "version": {
+      "description": "Versione del prodotto"
+    }
+  },
+  "cli": {
+    "command": {
+      "zavorth": {
+        "action": {
+          "lookup": "Cerca azione",
+          "preview": "Anteprima azione"
+        },
+        "approvals": {
+          "open": "Rivedi approvazioni"
+        },
+        "diff": {
+          "open": "Apri diff"
+        },
+        "ide": {
+          "open": "Apri nell editor"
+        },
+        "providers": {
+          "pick": "Scegli il modello"
+        },
+        "sandbox": {
+          "status": "Stato del sandbox"
+        },
+        "satellite": {
+          "foundation": "Verifica la base dei dispositivi"
+        },
+        "swarm": {
+          "cloud-pool": "Verifica il pool cloud dello swarm",
+          "configure": "Configura l esecuzione swarm",
+          "plan": "Pianifica il lavoro parallelo"
+        },
+        "voice": {
+          "toggle": "Attiva la voce"
+        }
+      }
+    },
+    "help": {
+      "group": {
+        "channels": "Canali",
+        "config": "Configurazione",
+        "core": "Principale",
+        "operations": "Operazioni",
+        "plugins": "Plugin",
+        "runtime": "Esecuzione",
+        "security": "Sicurezza",
+        "system": "Sistema"
+      }
+    },
+    "panel": {
+      "backupHint": "Esegui `zavorth backup create` per creare uno snapshot.",
+      "channelsHint": "Esegui `zavorth channels <nome> pair` per associare un canale.",
+      "channelsStatus": "L inventario dei canali è fornito dal percorso nativo `zavorth channels`.",
+      "chatHint": "Esegui `zavorth chat` per avviare la superficie di chat del terminale.",
+      "chatStatus": "La sessione di chat interattiva è avviata dal runtime dell agente.",
+      "configHint": "Esegui `zavorth config setup` per la configurazione guidata.",
+      "daemonHint": "Esegui `zavorth daemon start` per avviare il runtime 24/7.",
+      "daemonStatus": "Il ciclo di vita del daemon è fornito dal percorso nativo `zavorth daemon`.",
+      "docsHint": "La generazione della documentazione è gestita dal servizio docs.",
+      "doctorHint": "Esegui `zavorth doctor` per i controlli di salute, rete e database.",
+      "doctorStatus": "La diagnostica completa è fornita dal percorso nativo `zavorth doctor`.",
+      "helpHint": "Esegui `zavorth <comando>` oppure premi / dentro la chat.",
+      "installHint": "Esegui `zavorth install plugins` o `zavorth install skills` per gestire i componenti.",
+      "memoryHint": "La ricerca e l ispezione della memoria sono gestite dal servizio mnemos.",
+      "networkHint": "Nodi mesh, satelliti e DNS vengono ispezionati qui.",
+      "securityHint": "Esegui `zavorth secrets` o `zavorth sandbox` per lo stato live.",
+      "securityStatus": "Lo stato del caveau e del sandbox è fornito dai percorsi nativi di sicurezza.",
+      "tasksHint": "Bacheche delle attività, flussi, obiettivi e cron sono gestiti qui.",
+      "versionHint": "Esegui `zavorth doctor` per la diagnostica completa.",
+      "versionStatus": "La versione del prodotto è riportata dal percorso nativo `zavorth --version`."
+    },
+    "shell": {
+      "dailyHint": "Invio invia. Shift+Invio aggiunge una riga. / apre i comandi. v attiva la voce.",
+      "multilineHint": "Shift+Invio per una nuova riga",
+      "opsHint": "Tab cambia sezione. a approva. r rifiuta. d rimanda. Ctrl+C interrompe in sicurezza.",
+      "placeholder": "Chiedi a Zavorth",
+      "section": {
+        "approvals": "Approvazioni",
+        "channels": "Canali",
+        "chat": "Chat",
+        "diffs": "Diff",
+        "logs": "Registri",
+        "memory": "Memoria",
+        "providers": "Provider",
+        "sandbox": "Sandbox",
+        "tasks": "Attività",
+        "voice": "Voce"
+      }
+    }
   }
 });
