@@ -84,9 +84,10 @@ function materializeMessages(cacheDir: string, locale: Locale, messages: Gateway
   }
 }
 
-async function resolveThroughLocalizationSystem(_locale: Locale): Promise<GatewayMessages | null> {
-  const { getGatewayMessages } = await import("./localization/gatewaySupport.js");
-  return (await getGatewayMessages()) as unknown as GatewayMessages;
+async function resolveThroughLocalizationSystem(locale: Locale): Promise<GatewayMessages | null> {
+  const { resolveGatewayMessages } = await import("../../i18n/localization/gatewaySupport.js");
+  const section = await resolveGatewayMessages(locale);
+  return (section as unknown as GatewayMessages) ?? null;
 }
 
 export async function loadGatewayMessages(

@@ -99,8 +99,9 @@ const Root: React.FC = () => {
   }, []);
 
   // In Electron, a failed gateway connection shows the diagnostic screen.
-  // In a standard browser dev preview (where IPC bridge is not present), we gracefully degrade
-  // and render the application with local mock stores.
+  // In a browser dev preview without the IPC bridge, gateway initialization
+  // fails; render the shell so UI work remains possible while gateway-backed
+  // surfaces stay offline.
   if (gatewayError && typeof window !== 'undefined' && (window as any).zavorthDesktop) {
     return (
       <I18nProvider locale={locale} overrides={overrides}>

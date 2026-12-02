@@ -76,9 +76,9 @@ export function CanvasWorkspaceClient({ panelProps = {}, runtimeBridge, collabWs
   );
 
   /**
-   * G9.4 + D4 + L9: resolved canvas locale strings (pills, fallback canvas,
-   * studio workspace) — a single resolution shared by every canvas surface
-   * rendered below. The session language is the explicit surface locale;
+   * G9.4 + D4 + L9: resolved canvas locale strings (pills, studio workspace)
+   * — a single resolution shared by every canvas surface rendered below.
+   * The session language is the explicit surface locale;
    * when the surface declares none, the BROWSER language is the session
    * language (organic detection — out-of-catalog tags then resolve through
    * the governed resolve-locale action). Static catalog locales resolve
@@ -98,46 +98,28 @@ export function CanvasWorkspaceClient({ panelProps = {}, runtimeBridge, collabWs
   }, [telemetryBridge]);
 
   /**
-   * G8: compound generation provider — tries the gateway route first
-   * (POST /api/canvas/generate), gracefully falls back to a local mock
-   * canvas when the gateway is offline or still building.
+   * G8: generation provider. The gateway route is the only source of a
+   * canvas; failures propagate to CanvasPromptGenerationService, which
+   * returns its schema-valid degraded document with diagnostics. No local
+   * canvas is fabricated.
    */
   const studioProvider: ICanvasGenerationProviderPort = useMemo(() => ({
     async generateCanvasPayload(request: CanvasGenerationRequest) {
-      try {
-        const response = await fetch('/api/web/canvas/generate', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ prompt: request.prompt, context: request.context }),
-        });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const body = (await response.json()) as Record<string, unknown>;
-        if (body.ok === false) throw new Error(String(body.error || 'generation failed'));
-        return body.canvas;
-      } catch {
-        return {
-          canvasId: `canvas-local-${Date.now().toString(36)}`,
-          title: request.prompt.slice(0, 60),
-          nodes: [
-            {
-              id: 'local-container',
-              type: 'container' as const,
-              title: canvasLocale.gatewayOfflineCanvasTitle,
-              layout: 'stack' as const,
-              children: [
-                {
-                  id: 'local-card',
-                  type: 'card' as const,
-                  title: canvasLocale.gatewayOfflineCanvasCardTitle,
-                  body: canvasLocale.gatewayOfflineCanvasBody,
-                },
-              ],
-            },
-          ],
-        };
+      const response = await fetch('/api/web/canvas/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt: request.prompt, context: request.context }),
+      });
+      if (!response.ok) {
+        throw new Error(`Canvas generation failed with HTTP ${response.status}`);
       }
+      const body = (await response.json()) as Record<string, unknown>;
+      if (body.ok === false) {
+        throw new Error(String(body.error ?? 'Canvas generation failed'));
+      }
+      return body.canvas;
     },
-  }), [canvasLocale]);
+  }), []);
 
   const currentUser = panelProps.currentUser || 'operator';
 
