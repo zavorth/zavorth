@@ -227,7 +227,7 @@ export const WorkspaceShell: React.FC = () => {
 
         {/* Main Surface: Unified Workspace, Marketplace View, Bot Creator, Scheduled */}
         <main className="flex-1 flex overflow-hidden">
-          {activeSurface === 'marketplace' ? (
+          {activeSurface === 'marketplace' || activeSurface === 'capabilities' ? (
             <MarketplaceView
               operations={desktopMarketplaceOperations}
               onNavigateBack={closeSurface}
@@ -263,12 +263,6 @@ export const WorkspaceShell: React.FC = () => {
             />
           ) : activeSurface === 'usage' ? (
             <UsageAndCostsView
-              onNavigateBack={closeSurface}
-              className="flex-1"
-            />
-          ) : activeSurface === 'capabilities' ? (
-            <MarketplaceView
-              host={marketplaceHost}
               onNavigateBack={closeSurface}
               className="flex-1"
             />

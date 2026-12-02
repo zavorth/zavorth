@@ -368,6 +368,8 @@ export interface TerminalStartResult {
   readonly sessionId: string;
   readonly shell: string;
   readonly cwd: string;
+  readonly transport?: 'pty' | 'pipe';
+  readonly degraded?: boolean;
 }
 
 export interface TerminalWritePayload {

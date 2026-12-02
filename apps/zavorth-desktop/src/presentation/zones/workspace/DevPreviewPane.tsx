@@ -31,7 +31,8 @@ import { BrowserReaderView } from './BrowserReaderView';
 import { BrowserWatchSurface } from './BrowserWatchSurface';
 import { SourcesRightPane } from './SourcesRightPane';
 import { $watchesList } from '@/core/watches/watchesStore';
-import { useTranslator } from '@zavorth/ui';
+import { useTranslator, type MessageKey } from '@zavorth/ui';
+import { readScopedSetting } from '@/core/settings/ScopedSettingsStore';
 import { TerminalPane } from './TerminalPane';
 import { $activeRailWidgetId, $desktopWidgets } from '@/core/prism/widgetsStore';
 import { DesktopPrismWidgetHost } from './prism/DesktopPrismWidgetHost';
@@ -54,9 +55,10 @@ import {
   registerAmbientSurfaceProvider,
   updateAmbientSurfaceIndicator,
 } from '@/core/workspace/ambientPanelContext';
-import type {
-  BrowserReaderResult,
-  DevServerCandidate,
+import {
+  IPC_CHANNELS,
+  type BrowserReaderResult,
+  type OpenExternalResult,
 } from '../../../../electron/bridge/IpcContracts';
 
 export type RightRailTab =
@@ -183,15 +185,48 @@ interface BrowserViewProps {
   readonly isDraggingShield: boolean;
 }
 
+function isPrivateUrlHost(hostname: string): boolean {
+  const lower = hostname.trim().toLowerCase().replace(/^\[|\]$/g, '');
+  if (!lower) return false;
+  if (lower === 'localhost' || lower === '::1' || lower.endsWith('.local') || lower.endsWith('.localhost')) {
+    return true;
+  }
+  const parts = lower.split('.').map((p) => Number(p));
+  if (parts.length === 4 && parts.every((n) => Number.isInteger(n) && n >= 0 && n <= 255)) {
+    const [a, b] = parts;
+    if (a === 10 || a === 127 || a === 0) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+  }
+  return false;
+}
+
+function validatedExternalUrl(value: string): string | null {
+  try {
+    const parsed = new URL(value.trim());
+    if ((parsed.protocol !== 'https:' && parsed.protocol !== 'http:') || parsed.username || parsed.password) {
+      return null;
+    }
+    const allowPrivate = readScopedSetting('browser.allow_private_urls', true, { scope: 'global' });
+    if (!allowPrivate && isPrivateUrlHost(parsed.hostname)) {
+      return null;
+    }
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
 const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShield }) => {
   const t = useTranslator();
   const requestedTargetUrl = useStore($browserTargetUrl);
   const requestedNavigationNonce = useStore($browserNavigationNonce);
-  const [url, setUrl] = useState(() => requestedTargetUrl ?? 'http://localhost:5173');
-  const [activeUrl, setActiveUrl] = useState(() => requestedTargetUrl ?? 'http://localhost:5173');
+  const [url, setUrl] = useState(() => requestedTargetUrl ?? '');
+  const [activeUrl, setActiveUrl] = useState(() => requestedTargetUrl ?? '');
+  const [externalError, setExternalError] = useState<MessageKey | null>(null);
+  const [isOpeningExternal, setIsOpeningExternal] = useState(false);
   const [reloadNonce, setReloadNonce] = useState(0);
-  const [detectedServers, setDetectedServers] = useState<readonly DevServerCandidate[]>([]);
-  const [isScanningServers, setIsScanningServers] = useState(false);
   const [consoleLogs, setConsoleLogs] = useState<readonly BrowserConsoleEntry[]>([]);
   const [isConsoleOpen, setIsConsoleOpen] = useState(false);
   const [browserMode, setBrowserMode] = useState<'auto' | 'reader' | 'live' | 'watch'>('auto');
@@ -202,8 +237,8 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
     readonly entries: readonly string[];
     readonly index: number;
   }>(() => ({
-    entries: [requestedTargetUrl ?? 'http://localhost:5173'],
-    index: 0,
+    entries: requestedTargetUrl ? [requestedTargetUrl] : [],
+    index: requestedTargetUrl ? 0 : -1,
   }));
   const [webviewCanGoBack, setWebviewCanGoBack] = useState(false);
   const [webviewCanGoForward, setWebviewCanGoForward] = useState(false);
@@ -245,33 +280,6 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
     },
     [],
   );
-
-  const scanDevServers = useCallback(async () => {
-    setIsScanningServers(true);
-    try {
-      const servers = await desktopBridge.devServerList({
-        ports: [3000, 4321, 5173, 5174, 8000, 8080],
-      });
-      setDetectedServers(servers);
-      if (servers.length > 0 && !$browserTargetUrl.get()) {
-        const firstActive = servers.find((s) => s.status === 'active') ?? servers[0];
-        if (firstActive) {
-          setUrl(firstActive.url);
-          setActiveUrl(firstActive.url);
-        }
-      }
-    } catch {
-      setDetectedServers([]);
-    } finally {
-      setIsScanningServers(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (isActive) {
-      void scanDevServers();
-    }
-  }, [isActive, scanDevServers]);
 
   useEffect(() => {
     if (!isActive || !desktopBridge.isElectron) return;
@@ -345,7 +353,7 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
   const isLocal = isLocalAddress(activeUrl);
 
   useEffect(() => {
-    if (!isActive || isLocal) {
+    if (!isActive || !activeUrl || isLocal) {
       setReaderData(null);
       setIsLoadingReader(false);
       return;
@@ -599,44 +607,73 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
     });
   };
 
+  const handleOpenExternal = async () => {
+    const raw = (url || activeUrl).trim();
+    if (!raw) {
+      setExternalError('surface.error.resultUrlRequired');
+      return;
+    }
+    const valid = validatedExternalUrl(raw);
+    if (!valid) {
+      setExternalError('surface.error.resultUrlInvalid');
+      return;
+    }
+    setExternalError(null);
+    setIsOpeningExternal(true);
+    try {
+      const result = await desktopBridge.sendIpc<OpenExternalResult>(IPC_CHANNELS.SYSTEM_OPEN_EXTERNAL, {
+        url: valid,
+      });
+      if (!result?.ok) {
+        setExternalError('surface.error.resultOpenFailed');
+      }
+    } catch {
+      setExternalError('surface.error.resultOpenFailed');
+    } finally {
+      setIsOpeningExternal(false);
+    }
+  };
+
   if (!isActive) return null;
 
   return (
     <div className="flex-1 flex flex-col h-full bg-zv-canvas overflow-hidden relative">
       <div className="h-9 px-2.5 bg-zv-canvas border-b border-zv-line flex items-center gap-1.5 shrink-0">
-        <div className="flex items-center gap-0.5 shrink-0">
-          <button
-            type="button"
-            data-testid="browser-back-btn"
-            onClick={handleGoBack}
-            disabled={!canGoBack}
-            className="size-6 flex items-center justify-center text-zv-muted hover:text-zv-primary hover:bg-zv-hover rounded-md transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-default disabled:hover:bg-transparent disabled:hover:text-zv-muted"
-            title={t('preview.back')}
-            aria-label={t('preview.back')}
-          >
-            <IconChevronLeft size={14} />
-          </button>
-          <button
-            type="button"
-            data-testid="browser-forward-btn"
-            onClick={handleGoForward}
-            disabled={!canGoForward}
-            className="size-6 flex items-center justify-center text-zv-muted hover:text-zv-primary hover:bg-zv-hover rounded-md transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-default disabled:hover:bg-transparent disabled:hover:text-zv-muted"
-            title={t('preview.forward')}
-            aria-label={t('preview.forward')}
-          >
-            <IconChevronRight size={14} />
-          </button>
-          <button
-            type="button"
-            onClick={handleReload}
-            className="size-6 flex items-center justify-center text-zv-muted hover:text-zv-primary hover:bg-zv-hover rounded-md transition-colors cursor-pointer shrink-0"
-            title={t('action.reload')}
-            aria-label={t('action.reload')}
-          >
-            <IconRefresh size={13} />
-          </button>
-        </div>
+        {activeUrl ? (
+          <div className="flex items-center gap-0.5 shrink-0">
+            <button
+              type="button"
+              data-testid="browser-back-btn"
+              onClick={handleGoBack}
+              disabled={!canGoBack}
+              className="size-6 flex items-center justify-center text-zv-muted hover:text-zv-primary hover:bg-zv-hover rounded-md transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-default disabled:hover:bg-transparent disabled:hover:text-zv-muted"
+              title={t('preview.back')}
+              aria-label={t('preview.back')}
+            >
+              <IconChevronLeft size={14} />
+            </button>
+            <button
+              type="button"
+              data-testid="browser-forward-btn"
+              onClick={handleGoForward}
+              disabled={!canGoForward}
+              className="size-6 flex items-center justify-center text-zv-muted hover:text-zv-primary hover:bg-zv-hover rounded-md transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-default disabled:hover:bg-transparent disabled:hover:text-zv-muted"
+              title={t('preview.forward')}
+              aria-label={t('preview.forward')}
+            >
+              <IconChevronRight size={14} />
+            </button>
+            <button
+              type="button"
+              onClick={handleReload}
+              className="size-6 flex items-center justify-center text-zv-muted hover:text-zv-primary hover:bg-zv-hover rounded-md transition-colors cursor-pointer shrink-0"
+              title={t('action.reload')}
+              aria-label={t('action.reload')}
+            >
+              <IconRefresh size={13} />
+            </button>
+          </div>
+        ) : null}
 
         <form onSubmit={handleNavigate} className="flex-1 min-w-0 h-7 bg-zv-sunken/70 border border-zv-line rounded-lg px-2.5 flex items-center gap-2 text-zv-primary">
           {activeFaviconUrl ? (
@@ -651,18 +688,22 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
           <input
             type="text"
             value={url}
-            onChange={(e) => setUrl(e.target.value)}
+            onChange={(e) => {
+              setUrl(e.target.value);
+              if (externalError) setExternalError(null);
+            }}
             placeholder="https://..."
-            data-testid="browser-address-input"
+            data-testid="browser-url-input"
             className="w-full min-w-0 bg-transparent border-0 outline-none font-mono text-[11.5px] text-zv-secondary placeholder-zv-muted"
           />
           <button
             type="button"
-            data-testid="browser-open-external-btn"
+            data-testid="browser-open-external"
+            disabled={isOpeningExternal}
             onClick={() => {
-              void openUrlExternally(activeUrl);
+              void handleOpenExternal();
             }}
-            className="text-zv-muted hover:text-zv-primary p-0.5 shrink-0 cursor-pointer"
+            className="text-zv-muted hover:text-zv-primary p-0.5 shrink-0 cursor-pointer disabled:opacity-40"
             title={t('workspace.openInExternalBrowser')}
             aria-label={t('workspace.openInExternalBrowser')}
           >
@@ -670,22 +711,24 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
           </button>
         </form>
 
-        <button
-          type="button"
-          data-testid="browser-ask-page-btn"
-          onClick={() => {
-            void handleAskAboutPage();
-          }}
-          disabled={isAskingPage}
-          className="h-6 px-2 flex items-center gap-1 rounded-md border border-zv-line bg-zv-raised/70 text-[11px] font-medium text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer shrink-0 whitespace-nowrap disabled:opacity-50"
-          title={t('preview.askAboutPage')}
-          aria-label={t('preview.askAboutPage')}
-        >
-          <IconMessagePlus size={12.5} className="shrink-0" />
-          <span>{t('preview.askShort')}</span>
-        </button>
+        {activeUrl ? (
+          <button
+            type="button"
+            data-testid="browser-ask-page-btn"
+            onClick={() => {
+              void handleAskAboutPage();
+            }}
+            disabled={isAskingPage}
+            className="h-6 px-2 flex items-center gap-1 rounded-md border border-zv-line bg-zv-raised/70 text-[11px] font-medium text-zv-secondary hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer shrink-0 whitespace-nowrap disabled:opacity-50"
+            title={t('preview.askAboutPage')}
+            aria-label={t('preview.askAboutPage')}
+          >
+            <IconMessagePlus size={12.5} className="shrink-0" />
+            <span>{t('preview.askShort')}</span>
+          </button>
+        ) : null}
 
-        {!isLocal && (
+        {activeUrl && !isLocal && (
           <button
             type="button"
             data-testid="browser-reader-toggle-btn"
@@ -721,7 +764,7 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
             <IconDeviceDesktop size={13} />
           </button>
 
-        {(isLocal || isConsoleOpen || issueCount > 0) && (
+        {activeUrl && (isLocal || isConsoleOpen || issueCount > 0) && (
           <button
             type="button"
             data-testid="browser-console-toggle-btn"
@@ -751,6 +794,15 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
         )}
       </div>
 
+      {externalError ? (
+        <div
+          data-testid="browser-external-error"
+          className="px-3 py-1.5 bg-zv-danger-soft border-b border-zv-line-danger text-[11px] text-zv-danger"
+        >
+          {t(externalError)}
+        </div>
+      ) : null}
+
       <div className="flex-1 bg-zv-canvas relative overflow-hidden flex flex-col">
         {isDraggingShield && (
           <div
@@ -761,6 +813,14 @@ const RealBrowserView: React.FC<BrowserViewProps> = ({ isActive, isDraggingShiel
 
         {browserMode === 'watch' ? (
           <BrowserWatchSurface />
+        ) : !activeUrl ? (
+          <div
+            data-testid="browser-preview-unavailable"
+            className="flex-1 flex flex-col items-center justify-center p-8 text-center text-zv-muted"
+          >
+            <IconWorld size={32} className="text-zv-disabled mb-2" />
+            <p className="text-[12px] font-medium text-zv-secondary">{t('statusbar.state.unavailable')}</p>
+          </div>
         ) : shouldRenderReader ? (
           <BrowserReaderView
             url={activeUrl}
@@ -1006,7 +1066,12 @@ export const DevPreviewPane: React.FC<DevPreviewPaneProps> = ({
       case 'studio':
         return <ZavorthStudioPane />;
       case 'session':
-        return <SessionDetailsCard onOpenStudio={() => onTabChange?.('studio')} />;
+        return (
+          <SessionDetailsCard
+            onOpenStudio={() => onTabChange?.('studio')}
+            onReviewChanges={() => onTabChange?.('changes')}
+          />
+        );
       case 'watches':
         return <WatchesPane />;
       case 'widget':

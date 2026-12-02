@@ -16,6 +16,7 @@ import type {
   RoomRoutedEventPayload,
   RoomSendResult,
   SessionHistoryResult,
+  SessionId,
   SessionSendResult,
   SessionSummary,
 } from '@zavorth/gateway-client-core';
@@ -25,6 +26,7 @@ import {
 } from '../prism/widgetsStore';
 import type { DesktopWidgetSpec } from '../prism/contracts';
 import { normalizeSessionLiveSteps } from '../session/liveStepsNormalizer';
+import { notifyTurnCompleted } from '../notifications/NativeNotificationsBus';
 
 export type MessageCompletePayload = GatewayEventMap['message.complete'];
 export type MessageInterimPayload = GatewayEventMap['message.interim'];
@@ -670,19 +672,49 @@ export interface ChatMessage {
   readonly widgetIds?: readonly string[];
 }
 
+import type { StatusStackItem } from '@zavorth/core';
+import {
+  activeGroupIdStore,
+  activeGroupMembersStore,
+  chatSessionIdStore,
+  selectedConversationStore,
+} from '../conversation/ConversationStore.js';
+import {
+  compactionNoticeStore,
+  statusStackGroupsStore,
+  updateStatusStackGroup,
+} from '../shell/LayoutBus.js';
+export { activeGroupIdStore, activeGroupMembersStore, chatSessionIdStore };
+
+let activeChatHandlersCleanup: (() => void) | null = null;
+const activeTaskStatusItems = new Map<string, StatusStackItem>();
+const activeSubagentStatusItems = new Map<string, StatusStackItem>();
+
+function subscribeSessionOnClient(
+  client: NonNullable<ReturnType<typeof getRendererGatewayClient>>,
+  sessionId: string,
+): void {
+  if (typeof client.subscribeSession !== 'function') return;
+  void client
+    .subscribeSession({ sessionId: sessionId as SessionId, replayMode: 'full' })
+    .catch((error: unknown) => {
+      console.error('[GatewayStores] Failed to subscribe session:', error);
+    });
+}
+
 export const chatMessagesStore = atom<readonly ChatMessage[]>([]);
-export const chatSessionIdStore = atom<string | null>(null);
 export const chatStreamingStore = atom<boolean>(false);
 
 export interface SessionUsageTelemetrySnapshot {
+  readonly inputTokens?: number;
+  readonly outputTokens?: number;
   readonly totalTokens: number;
+  readonly estimatedCostUsd?: number | null;
   readonly cacheHitRate?: number | null;
   readonly tokensPerSecond?: number | null;
 }
 
 export const sessionUsageTelemetryStore = atom<SessionUsageTelemetrySnapshot | null>(null);
-export const activeGroupMembersStore = atom<readonly string[] | null>(null);
-export const activeGroupIdStore = atom<string | null>(null);
 
 export interface RoomMessage {
   readonly id: string;
@@ -740,10 +772,14 @@ export function closeRoomChatSession(): void {
 }
 
 export function openGroupChatSession(groupId: string, memberIds: readonly string[]): void {
-  chatSessionIdStore.set(groupId);
   $activeSliceSessionId.set(groupId);
-  activeGroupIdStore.set(groupId);
   activeGroupMembersStore.set([...memberIds]);
+  activeGroupIdStore.set(groupId);
+  activeTaskStatusItems.clear();
+  activeSubagentStatusItems.clear();
+  sessionUsageTelemetryStore.set(null);
+  statusStackGroupsStore.set([]);
+  compactionNoticeStore.set({ active: false, tokensSummarized: 0 });
   chatMessagesStore.set([]);
   chatStreamingStore.set(false);
   roomMessagesStore.set([]);
@@ -1201,6 +1237,8 @@ function subscribeMessageAndReasoningEvents(
         finishReasoningTurn();
       }
 
+      void notifyTurnCompleted(event, chatSessionIdStore.get() ?? '');
+
       if (!isRelevantSession(event.sessionId)) return;
       if (role === 'assistant') {
         if (event.rowId !== deltaId) removeMessageById(deltaId);
@@ -1250,6 +1288,7 @@ function mapSubagentStatus(
 
 function subscribeToolAndTelemetryEvents(
   client: NonNullable<ReturnType<typeof getRendererGatewayClient>>,
+  isRelevantSession: (sessionId: string) => boolean,
 ): (() => void)[] {
   const handleSubagentEvent = (eventName: string, payload: unknown): void => {
     const event = payload as SubagentEventPayload;
@@ -1477,14 +1516,73 @@ function subscribeToolAndTelemetryEvents(
         totalTokens: event.totalTokens,
         estimatedCostUsd: event.estimatedCostUsd,
       });
+      if (isRelevantSession(event.sessionId)) {
+        const extra = event as SessionUsagePayload & {
+          readonly tokensPerSecond?: number | null;
+          readonly cacheHitRate?: number | null;
+        };
+        sessionUsageTelemetryStore.set({
+          inputTokens: event.inputTokens,
+          outputTokens: event.outputTokens,
+          totalTokens: event.totalTokens,
+          estimatedCostUsd: event.estimatedCostUsd ?? null,
+          tokensPerSecond: extra.tokensPerSecond ?? null,
+          cacheHitRate: extra.cacheHitRate ?? null,
+        });
+      }
     }),
 
-    client.on('subagent.start', (p) => handleSubagentEvent('subagent.start', p)),
+    client.on('subagent.start', (p) => {
+      handleSubagentEvent('subagent.start', p);
+      const ev = p as SubagentEventPayload;
+      if (ev?.sessionId && isRelevantSession(ev.sessionId)) {
+        activeSubagentStatusItems.set(ev.subagentId, {
+          id: ev.subagentId,
+          label: ev.name || ev.subagentId,
+          status: 'running',
+        });
+        updateStatusStackGroup({
+          kind: 'subagents',
+          title: 'Subagents',
+          items: Array.from(activeSubagentStatusItems.values()),
+        });
+      }
+    }),
     client.on('subagent.progress', (p) => handleSubagentEvent('subagent.progress', p)),
     client.on('subagent.thinking', (p) => handleSubagentEvent('subagent.thinking', p)),
     client.on('subagent.tool', (p) => handleSubagentEvent('subagent.tool', p)),
-    client.on('subagent.spawn_requested', (p) => handleSubagentEvent('subagent.spawn_requested', p)),
-    client.on('subagent.complete', (p) => handleSubagentEvent('subagent.complete', p)),
+    client.on('subagent.spawn_requested', (p) => {
+      handleSubagentEvent('subagent.spawn_requested', p);
+      const ev = p as SubagentEventPayload;
+      if (ev?.sessionId && isRelevantSession(ev.sessionId)) {
+        activeSubagentStatusItems.set(ev.subagentId, {
+          id: ev.subagentId,
+          label: ev.name || ev.subagentId,
+          status: 'pending',
+        });
+        updateStatusStackGroup({
+          kind: 'subagents',
+          title: 'Subagents',
+          items: Array.from(activeSubagentStatusItems.values()),
+        });
+      }
+    }),
+    client.on('subagent.complete', (p) => {
+      handleSubagentEvent('subagent.complete', p);
+      const ev = p as SubagentEventPayload;
+      if (ev?.sessionId && isRelevantSession(ev.sessionId)) {
+        activeSubagentStatusItems.set(ev.subagentId, {
+          id: ev.subagentId,
+          label: ev.name || ev.subagentId,
+          status: 'done',
+        });
+        updateStatusStackGroup({
+          kind: 'subagents',
+          title: 'Subagents',
+          items: Array.from(activeSubagentStatusItems.values()),
+        });
+      }
+    }),
 
     client.on('task.update', (payload) => {
       const event = payload as { readonly sessionId: string; readonly task: unknown };
@@ -1514,10 +1612,26 @@ function subscribeToolAndTelemetryEvents(
         ...sessionTasksStore.get(),
         [event.sessionId]: nextTasks,
       });
+      if (isRelevantSession(event.sessionId)) {
+        activeTaskStatusItems.set(task.id, {
+          id: task.id,
+          label: task.title,
+          status:
+            status === 'completed' ? 'done' : status === 'failed' ? 'error' : 'running',
+        });
+        updateStatusStackGroup({
+          kind: 'todos',
+          title: 'Tasks',
+          items: Array.from(activeTaskStatusItems.values()),
+        });
+      }
     }),
 
     client.on('status.update', (payload) => {
-      const event = payload as StatusUpdatePayload;
+      const event = payload as StatusUpdatePayload & {
+        readonly kind?: string;
+        readonly progress?: number;
+      };
       if (!event?.sessionId) return;
       ensureSessionSlice(event.sessionId);
       patchSessionSlice(event.sessionId, { statusMessage: event.message });
@@ -1525,6 +1639,12 @@ function subscribeToolAndTelemetryEvents(
         ...sessionStatusUpdatesStore.get(),
         [event.sessionId]: event,
       });
+      if (isRelevantSession(event.sessionId) && event.kind === 'compacting') {
+        compactionNoticeStore.set({
+          active: true,
+          tokensSummarized: typeof event.progress === 'number' ? event.progress : 0,
+        });
+      }
     }),
 
     client.on('todo.updated', (payload) => {
@@ -1533,6 +1653,36 @@ function subscribeToolAndTelemetryEvents(
       const slice = ensureSessionSlice(event.sessionId);
       const nextLiveSteps = normalizeSessionLiveSteps(event, slice.liveSteps);
       patchSessionSlice(event.sessionId, { liveSteps: nextLiveSteps });
+      if (isRelevantSession(event.sessionId) && Array.isArray(event.todos)) {
+        const items: StatusStackItem[] = [];
+        for (const entry of event.todos) {
+          if (!entry || typeof entry !== 'object') continue;
+          const rec = entry as Record<string, unknown>;
+          const id = typeof rec.id === 'string' ? rec.id : String(items.length);
+          const label =
+            (typeof rec.text === 'string' && rec.text) ||
+            (typeof rec.title === 'string' && rec.title) ||
+            id;
+          const st = rec.status;
+          items.push({
+            id,
+            label,
+            status:
+              st === 'done' || st === 'completed'
+                ? 'done'
+                : st === 'error' || st === 'failed'
+                  ? 'error'
+                  : st === 'running' || st === 'in_progress'
+                    ? 'running'
+                    : 'pending',
+          });
+        }
+        updateStatusStackGroup({
+          kind: 'todos',
+          title: 'Todos',
+          items,
+        });
+      }
     }),
 
     client.on('session.info', (payload) => {
@@ -1655,6 +1805,9 @@ function subscribeToolAndTelemetryEvents(
 export function setupChatEventHandlers(
   clientOverride?: NonNullable<ReturnType<typeof getRendererGatewayClient>>,
 ): () => void {
+  activeChatHandlersCleanup?.();
+  activeChatHandlersCleanup = null;
+
   const client = clientOverride ?? getRendererGatewayClient();
   if (!client) {
     console.warn('[GatewayStores] No gateway client for chat events');
@@ -1664,20 +1817,35 @@ export function setupChatEventHandlers(
   const isRelevantSession = (sessionId: string): boolean => {
     if (sessionId === chatSessionIdStore.get()) return true;
     const members = activeGroupMembersStore.get();
-    return members !== null && members.includes(sessionId);
+    return members !== null && members.includes(sessionId as SessionId);
   };
 
   const unsubscribers = [
+    client.on('gateway.ready', () => {
+      const activeId = chatSessionIdStore.get();
+      if (activeId) {
+        subscribeSessionOnClient(client, activeId);
+        return;
+      }
+      for (const memberSessionId of activeGroupMembersStore.get() ?? []) {
+        subscribeSessionOnClient(client, memberSessionId);
+      }
+    }),
     ...subscribeRoomEvents(client),
     ...subscribeMessageAndReasoningEvents(client, isRelevantSession),
-    ...subscribeToolAndTelemetryEvents(client),
+    ...subscribeToolAndTelemetryEvents(client, isRelevantSession),
   ];
 
-  return () => {
+  const cleanup = () => {
     for (const unsub of unsubscribers) {
       unsub();
     }
+    if (activeChatHandlersCleanup === cleanup) {
+      activeChatHandlersCleanup = null;
+    }
   };
+  activeChatHandlersCleanup = cleanup;
+  return cleanup;
 }
 
 export function openChatSession(sessionId: string): void {
@@ -1685,6 +1853,8 @@ export function openChatSession(sessionId: string): void {
   $activeSliceSessionId.set(sessionId);
   activeGroupIdStore.set(null);
   activeGroupMembersStore.set(null);
+  activeTaskStatusItems.clear();
+  activeSubagentStatusItems.clear();
   chatMessagesStore.set([]);
   chatStreamingStore.set(false);
   roomMessagesStore.set([]);
@@ -1718,11 +1888,10 @@ export function openChatSession(sessionId: string): void {
     );
   }
 
-  void getWorkspaceGatewayPort()
-    .subscribeSession(sessionId)
-    .catch((error: unknown) => {
-      console.error('[GatewayStores] Failed to activate session:', error);
-    });
+  const client = getRendererGatewayClient();
+  if (client && client.state === 'connected') {
+    subscribeSessionOnClient(client, sessionId);
+  }
 }
 
 export function closeChatSession(): void {
@@ -1781,7 +1950,7 @@ export async function updateGatewayGroupRules(
   return mapped;
 }
 
-export async function sendRoomMessageToGateway(
+export function sendRoomMessageToGateway(
   groupId: string,
   content: string,
   attachments?: readonly ChatAttachment[],
@@ -1793,16 +1962,38 @@ export function sendChatMessage(
   content: string,
   attachments?: readonly ChatAttachment[],
 ): Promise<SessionSendResult | RoomSendResult | readonly SessionSendResult[]> {
+  const groupId = activeGroupIdStore.get();
+  if (groupId) {
+    chatStreamingStore.set(true);
+    return sendRoomMessageToGateway(groupId, content, attachments).then(
+      (result) => {
+        const accepted =
+          Array.isArray(result?.assignments) && result.assignments.some((item) => item.ok);
+        if (!accepted) {
+          chatStreamingStore.set(false);
+          throw new Error('The room did not accept delivery to any member session.');
+        }
+        appendMessage({
+          id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          role: 'user',
+          content,
+          timestamp: Date.now(),
+          ...(attachments && attachments.length > 0 ? { attachments } : {}),
+        });
+        return result;
+      },
+      (error: unknown) => {
+        chatStreamingStore.set(false);
+        throw error;
+      },
+    );
+  }
+
   const sessionId = chatSessionIdStore.get();
   if (!sessionId) {
     throw new Error('No active chat session');
   }
   chatStreamingStore.set(true);
-
-  const groupId = activeGroupIdStore.get();
-  if (groupId) {
-    return sendRoomMessageToGateway(groupId, content, attachments);
-  }
 
   return sendMessageToGateway(sessionId, content, attachments);
 }

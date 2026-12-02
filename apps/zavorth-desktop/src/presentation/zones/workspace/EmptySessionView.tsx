@@ -21,7 +21,7 @@ export const EmptySessionView: React.FC<EmptySessionViewProps> = ({
   const activeWorkspace = useStore(activeWorkspaceStore);
   const projects = useStore(projectsStore);
 
-  const trimmedName = activeWorkspace.name?.trim() ?? '';
+  const trimmedName = activeWorkspace?.name?.trim() ?? '';
   const headline = trimmedName
     ? t('chat.empty.headline', { workspace: trimmedName })
     : t('chat.empty.headlineNeutral');
@@ -55,7 +55,7 @@ export const EmptySessionView: React.FC<EmptySessionViewProps> = ({
             className="w-full max-w-[360px] rounded-xl bg-zv-raised/55 border border-zv-line/80 p-1 flex flex-col gap-0.5 text-left"
           >
             {projects.slice(0, 4).map((project) => {
-              const isSelected = project.id === activeWorkspace.id;
+              const isSelected = project.id === activeWorkspace?.id;
               return (
                 <button
                   key={project.id}

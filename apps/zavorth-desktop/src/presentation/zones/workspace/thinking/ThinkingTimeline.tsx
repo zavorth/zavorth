@@ -96,11 +96,12 @@ export const ThinkingTimeline: React.FC<ThinkingTimelineProps> = ({
 
   const activeLabel = activeStatusText ?? t('chat.thinking.active');
 
-  const thinkingLabel = isCompleted
-    ? typeof elapsedSeconds === 'number' && elapsedSeconds > 0
+  const thinkingLabel =
+    typeof elapsedSeconds === 'number' && elapsedSeconds > 0
       ? `Thought for ${elapsedSeconds}s`
-      : t('chat.bubble.thinking')
-    : stableReasoningSummary || activeLabel;
+      : isCompleted
+        ? t('chat.bubble.thinking')
+        : stableReasoningSummary || t('chat.bubble.thinking');
 
   const handleToggleThought = () => {
     const next = !isThoughtOpen;

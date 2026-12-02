@@ -80,13 +80,6 @@ export interface ActiveModelConfig {
   readonly provider: string;
 }
 
-const EMPTY_WORKSPACE_PROJECT: WorkspaceProject = {
-  id: '',
-  name: '',
-  path: '',
-  createdAt: 0,
-};
-
 export const projectsStore = atom<readonly WorkspaceProject[]>([]);
 export const sessionsStore = atom<readonly WorkspaceSession[]>([]);
 export const botSessionsStore = atom<readonly WorkspaceSession[]>([]);
@@ -96,7 +89,11 @@ export function setSelectedBotId(botId: string | null): void {
   selectedBotIdStore.set(botId);
 }
 
-export const activeSessionIdStore = atom<string>('');
+import {
+  activeSessionIdStore,
+  selectedConversationStore,
+} from '../conversation/ConversationStore.js';
+export { activeSessionIdStore };
 export const splitSessionIdStore = atom<string | null>(null);
 
 export interface PickedElement {
@@ -506,7 +503,8 @@ export async function initializeSessionsFromDatabase(): Promise<void> {
 
     const activeId = activeSessionIdStore.get();
     const isBot = botSessionsStore.get().some((session) => session.id === activeId);
-    if (!isBot && !mappedSessions.some((session) => session.id === activeId)) {
+    const isRoom = selectedConversationStore.get()?.kind === 'channel';
+    if (!isBot && !isRoom && !mappedSessions.some((session) => session.id === activeId)) {
       const fallbackId = mappedSessions.find((s) => !s.isArchived)?.id ?? mappedSessions[0]?.id ?? '';
       activeSessionIdStore.set(fallbackId);
       $activeSliceSessionId.set(fallbackId || null);
@@ -555,7 +553,8 @@ export async function initializeSessionsFromDatabase(): Promise<void> {
 
     const activeId = activeSessionIdStore.get();
     const isBot = botSessionsStore.get().some((session) => session.id === activeId);
-    if (!isBot && !sessions.some((session) => session.id === activeId)) {
+    const isRoom = selectedConversationStore.get()?.kind === 'channel';
+    if (!isBot && !isRoom && !sessions.some((session) => session.id === activeId)) {
       const fallbackId = sessions.find((s) => !s.isArchived)?.id ?? sessions[0]?.id ?? '';
       activeSessionIdStore.set(fallbackId);
       $activeSliceSessionId.set(fallbackId || null);
@@ -742,6 +741,8 @@ export function togglePinBot(id: string): void {
 }
 
 export function ensureBotGroupSession(group: BotGroupSummary): string {
+  if (isFeatureEnabled('FEAT_REAL_BOTS')) return group.id;
+
   const existing = botSessionsStore.get().find((session) => session.id === group.sessionId);
   if (existing) return existing.id;
 
@@ -993,7 +994,7 @@ export async function addWorkspaceProject(
   };
 
   projectsStore.set([newProject, ...projectsStore.get()]);
-  if (!activeWorkspaceStore.get().path) {
+  if (!activeWorkspaceStore.get()?.path) {
     activeWorkspaceStore.set(newProject);
   }
 
@@ -1010,8 +1011,8 @@ export async function addWorkspaceProject(
 export async function deleteWorkspaceProject(id: string): Promise<void> {
   const remaining = projectsStore.get().filter((p) => p.id !== id);
   projectsStore.set(remaining);
-  if (activeWorkspaceStore.get().id === id) {
-    activeWorkspaceStore.set(remaining[0] ?? EMPTY_WORKSPACE_PROJECT);
+  if (activeWorkspaceStore.get()?.id === id) {
+    activeWorkspaceStore.set(remaining[0] ?? null);
   }
   sessionsStore.set(
     sessionsStore.get().map((s) =>
@@ -1072,7 +1073,15 @@ export async function executeTerminalCommand(
   cwd?: string,
 ): Promise<TerminalRunOutput> {
   try {
-    const targetCwd = cwd || activeWorkspaceStore.get().path;
+    const targetCwd = cwd || activeWorkspaceStore.get()?.path;
+    if (!targetCwd) {
+      return {
+        exitCode: 1,
+        stdout: '',
+        stderr: 'No active workspace directory selected.',
+        durationMs: 0,
+      };
+    }
     const res = await desktopBridge.sendIpc<TerminalRunOutput>(IPC_CHANNELS.TERMINAL_EXECUTE, {
       command,
       cwd: targetCwd,
@@ -1106,7 +1115,7 @@ export const selectedModelStore = atom<ActiveModelConfig>({
 
 export const effortLevelStore = atom<string>('high');
 export const permissionModeStore = atom<string>('Workspace Auto');
-export const activeWorkspaceStore = atom<WorkspaceProject>(EMPTY_WORKSPACE_PROJECT);
+export const activeWorkspaceStore = atom<WorkspaceProject | null>(null);
 
 export function setGroupBy(mode: SessionGroupByMode): void {
   groupByStore.set(mode);
@@ -1325,11 +1334,13 @@ export async function loadProjects(): Promise<void> {
 
     const currentActive = activeWorkspaceStore.get();
     if (projects.length === 0) {
-      activeWorkspaceStore.set({ id: '', name: '', path: '', createdAt: 0 });
+      activeWorkspaceStore.set(null);
       return;
     }
-    const stillPresent = projects.find((p) => p.id === currentActive.id || p.path === currentActive.path);
-    activeWorkspaceStore.set(stillPresent ?? projects[0]);
+    const stillPresent = currentActive
+      ? projects.find((p) => p.id === currentActive.id || p.path === currentActive.path)
+      : undefined;
+    activeWorkspaceStore.set(stillPresent ?? projects[0] ?? null);
   } catch (err: unknown) {
     console.warn('[SessionBus] Failed to load workspace projects:', err);
   }
@@ -1341,7 +1352,7 @@ export async function initRuntimeSync(): Promise<void> {
     if (projectRecords.length > 0) {
       const mappedProjects = mapProjectRecords(projectRecords);
       projectsStore.set(mappedProjects);
-      if (!activeWorkspaceStore.get().path && mappedProjects[0]) {
+      if (!activeWorkspaceStore.get()?.path && mappedProjects[0]) {
         activeWorkspaceStore.set(mappedProjects[0]);
       }
     }
@@ -1405,27 +1416,39 @@ export async function updateSelectedModel(model: ActiveModelConfig): Promise<voi
   }
 }
 
-export async function updateEffortLevel(effort: string): Promise<void> {
+export async function updateEffortLevel(effort: string): Promise<boolean> {
+  const previous = effortLevelStore.get();
   effortLevelStore.set(effort);
   try {
-    await desktopBridge.sendIpc(IPC_CHANNELS.RUNTIME_SET_EFFORT, {
+    const applied = await desktopBridge.sendIpc<boolean>(IPC_CHANNELS.RUNTIME_SET_EFFORT, {
       level: effort,
       sessionKey: activeSessionIdStore.get(),
     });
+    if (applied === true) return true;
+    effortLevelStore.set(previous);
+    return false;
   } catch (err) {
+    effortLevelStore.set(previous);
     console.error('[SessionBus] Failed to sync effort with backend:', err);
+    return false;
   }
 }
 
-export async function updatePermissionMode(mode: string): Promise<void> {
+export async function updatePermissionMode(mode: string): Promise<boolean> {
+  const previous = permissionModeStore.get();
   permissionModeStore.set(mode);
   try {
-    await desktopBridge.sendIpc(IPC_CHANNELS.RUNTIME_SET_PERMISSION, {
+    const applied = await desktopBridge.sendIpc<boolean>(IPC_CHANNELS.RUNTIME_SET_PERMISSION, {
       mode,
       sessionKey: activeSessionIdStore.get(),
     });
+    if (applied === true) return true;
+    permissionModeStore.set(previous);
+    return false;
   } catch (err) {
+    permissionModeStore.set(previous);
     console.error('[SessionBus] Failed to sync permission with backend:', err);
+    return false;
   }
 }
 
@@ -1808,7 +1831,7 @@ export async function dispatchPromptToSession(
     modelId: effectiveModelId,
     effort,
     permissionsMode: mode,
-    workspacePath: activeWorkspace.path,
+    workspacePath: activeWorkspace?.path ?? '',
     elementContext,
   };
 
@@ -2146,7 +2169,7 @@ export function resetSessionBusForTests(): void {
   $activeSliceSessionId.set(null);
   splitSessionIdStore.set(null);
   pickedElementStore.set(null);
-  activeWorkspaceStore.set(EMPTY_WORKSPACE_PROJECT);
+  activeWorkspaceStore.set(null);
   streamingSessionIdsStore.set([]);
   streamingAssistantMessageIds.clear();
   activeThinkingStore.set('');

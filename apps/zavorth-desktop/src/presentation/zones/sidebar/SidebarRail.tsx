@@ -317,8 +317,8 @@ export const SidebarRail: React.FC<SidebarRailProps> = ({
       const isArchived = Boolean(s.isArchived || archivedIds.includes(s.id));
       const isActiveWorkspaceSession =
         Boolean(activeWorkspace?.id) &&
-        (s.workspaceId === activeWorkspace.id ||
-          (Boolean(s.cwd) && s.cwd === activeWorkspace.path));
+        (s.workspaceId === activeWorkspace?.id ||
+          (Boolean(s.cwd) && s.cwd === activeWorkspace?.path));
       const showSessionDiff =
         s.id === activeSessionId && isActiveWorkspaceSession && workspaceDiff !== null;
 

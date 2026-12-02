@@ -145,6 +145,11 @@ async function readFileFromDiskOrPort(filePath: string, rootPath?: string): Prom
 
 /** Loads the real workspace file tree from the gateway port (zero hardcoded fallbacks). */
 export async function loadWorkspaceFileTree(rootPath?: string): Promise<void> {
+  if (!desktopBridge.isElectron && !getWorkspaceGatewayPort().isLive()) {
+    fileTreeStore.set([]);
+    isLoadingTreeStore.set(false);
+    return;
+  }
   isLoadingTreeStore.set(true);
   fileTreeErrorStore.set(null);
 
@@ -205,7 +210,9 @@ export async function openFileInEditor(
     upsertOpenFile(doc);
     return doc;
   } catch (error) {
-    const message = formatErrorMessage(error, `Failed to open ${file.path}`);
+    const base = formatErrorMessage(error, `Failed to open ${file.relativePath ?? file.path}`);
+    const label = file.relativePath ?? file.path;
+    const message = base.includes(label) ? base : `${base} (${label})`;
     console.error('[WorkspaceFilesBus] openFileInEditor failed:', error);
     fileOpenErrorStore.set(message);
     return null;
@@ -295,7 +302,8 @@ export async function saveFile(
 
   const result = await getWorkspaceGatewayPort().writeWorkspaceFile(filePath, content, rootPath);
   if (!result.ok) {
-    const error = result.error ?? `Failed to save ${filePath}`;
+    const rawError = result.error ?? `Failed to save ${filePath}`;
+    const error = rawError.includes(filePath) ? rawError : `${rawError} (${filePath})`;
     fileSaveErrorStore.set(error);
     return { ok: false, error };
   }
@@ -311,6 +319,16 @@ export async function saveFile(
   }));
 
   return { ok: true };
+}
+
+/** Saves file content through the active workspace port and returns true only when persisted. */
+export async function saveFileInEditor(
+  filePath: string,
+  content: string,
+  rootPath?: string,
+): Promise<boolean> {
+  const result = await saveFile(filePath, content, rootPath);
+  return result.ok;
 }
 
 /**
@@ -452,9 +470,20 @@ export function selectActiveTab(filePath: string): void {
 export async function loadWorkspaceDiff(cwd?: string): Promise<void> {
   isLoadingDiffStore.set(true);
   workspaceDiffErrorStore.set(null);
+  workspaceDiffUnavailableStore.set(false);
 
   try {
+    if (!desktopBridge.isElectron && !getWorkspaceGatewayPort().isLive()) {
+      workspaceDiffUnavailableStore.set(true);
+      workspaceDiffStore.set(null);
+      return;
+    }
     const diff = await getWorkspaceGatewayPort().getWorkspaceDiff(cwd);
+    if (!diff) {
+      workspaceDiffUnavailableStore.set(true);
+      workspaceDiffStore.set(null);
+      return;
+    }
     workspaceDiffStore.set(diff);
   } catch (error) {
     const message = formatErrorMessage(error, 'Failed to load workspace diff');

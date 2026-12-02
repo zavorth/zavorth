@@ -1,4 +1,17 @@
-import type { ConnectionState, GatewayClient } from '@zavorth/gateway-client-core';
+import type {
+  ApprovalResult,
+  ApprovalServerRequestParams,
+  ConnectionState,
+  GatewayClient,
+} from '@zavorth/gateway-client-core';
+import {
+  islandModeStore,
+  islandViewPayloadStore,
+  islandViewStore,
+} from '../surfaces/FloatingSurfaceBus.js';
+import { registerSurfaceServerRequest } from '../surfaces/SurfaceServerRequests.js';
+import { notifyApprovalRequired } from '../notifications/NativeNotificationsBus.js';
+import { startNativeNotificationActivationHandling } from '../notifications/NativeNotificationActivation.js';
 import {
   $composerQueueRoot,
   parkProfileQueuesOffline,
@@ -11,6 +24,7 @@ import {
 } from './RendererGatewayClient.js';
 import {
   botsStore,
+  chatSessionIdStore,
   gatewaySessionsStore,
   loadApprovalsFromGateway,
   loadBotsFromGateway,
@@ -96,6 +110,23 @@ async function dispatchIncomingServerRequest(
     return windowResult ?? { ok: false, reason: 'No active side-panel surface is open.' };
   }
   return handleIncomingServerRequest(method as SupportedServerRequestMethod, params);
+}
+
+export function handleApprovalServerRequest(
+  request: ApprovalServerRequestParams,
+): Promise<ApprovalResult> {
+  const pendingRequest = registerSurfaceServerRequest(String(request.requestId), 'approval');
+  islandModeStore.set('expanded');
+  islandViewPayloadStore.set({
+    approvalId: request.approval.id,
+    serverRequestId: String(request.requestId),
+    sessionId: request.approval.sessionId,
+    title: request.approval.title,
+    detail: request.approval.description,
+  });
+  islandViewStore.set('approval');
+  void notifyApprovalRequired(request, chatSessionIdStore.get() ?? '');
+  return pendingRequest as Promise<ApprovalResult>;
 }
 
 /**

@@ -27,6 +27,8 @@ import {
   buildSmartPasteAttachment,
   shouldConvertPasteToAttachment,
 } from '../../../core/composer/smartPasteAttachment';
+import { registerComposerFileAttachmentConsumer } from '../../../core/composer/ComposerFileAttachments';
+import type { NativePickedFile } from '../../../../electron/bridge/IpcContracts.js';
 import {
   $composerAttachmentInjection,
   $composerQuotes,
@@ -72,7 +74,9 @@ import {
   approvalsStore,
   chatMessagesStore,
   chatSessionIdStore,
+  chatStreamingStore,
   resolveGatewayApproval,
+  sendChatMessage,
   sendRoomMessageToGateway,
 } from '../../../core/gateway/GatewayStores';
 import {
@@ -115,14 +119,25 @@ import { ComposerStatusStack } from './ComposerStatusStack';
 import { ApprovalDock, ValueRequestDock } from './ApprovalDock';
 import { ClarifyDock } from './ClarifyDock';
 import {
+  CheckpointBadge,
+  ContextCompactionNotice,
   EffortPanel,
   normalizeEffortAlias,
+  StatusStack,
+  useComposerDraftUndo,
   useToast,
   useTranslator,
   type ChatAttachment,
   type ChatAttachmentKind,
   type MessageKey,
 } from '@zavorth/ui';
+import type { ComposerDraftAttachment } from '@zavorth/core';
+import {
+  checkpointsStore,
+  compactionNoticeStore,
+  dismissStatusStackItem,
+  statusStackGroupsStore,
+} from '../../../core/shell/LayoutBus';
 import { usePromptHistory } from './usePromptHistory';
 
 interface SpeechRecognitionAlternative {
@@ -368,8 +383,54 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
 }) => {
   const t = useTranslator();
   const toast = useToast();
-  const [prompt, setPrompt] = useState(initialPrompt);
+  const openRoomId = useStore(activeGroupIdStore);
+  const storeActiveSessionId = useStore(activeSessionIdStore);
+  const activeSessionId = targetSessionId || storeActiveSessionId;
+  const skipPickedAttachmentEffectRef = useRef(false);
+  const lastAppliedPickedRef = useRef<ReturnType<typeof pickedElementStore.get>>(null);
+
+  const syncPickedFromAttachments = useCallback(
+    (nextAttachments: readonly ComposerDraftAttachment[]) => {
+      const elAtt = nextAttachments.find((item) => item.kind === 'element');
+      const current = pickedElementStore.get();
+      if (elAtt) {
+        const selector = elAtt.selector ?? elAtt.name;
+        if (current?.selector !== selector) {
+          skipPickedAttachmentEffectRef.current = true;
+          attachPickedElement({
+            id: elAtt.elementId ?? `el-${selector}`,
+            selector,
+            tag: elAtt.tag ?? 'element',
+            text: elAtt.text ?? elAtt.summary ?? '',
+            summary: elAtt.summary ?? selector,
+          });
+          lastAppliedPickedRef.current = pickedElementStore.get();
+        }
+      } else if (current) {
+        skipPickedAttachmentEffectRef.current = true;
+        lastAppliedPickedRef.current = null;
+        attachPickedElement(null);
+      }
+    },
+    [],
+  );
+
+  const {
+    draft: prompt,
+    setDraft: setPrompt,
+    attachments: draftUndoAttachments,
+    setAttachments: setDraftUndoAttachments,
+    recordUndoPoint: recordDraftPoint,
+    withUndoPoint: withDraftUndoPoint,
+    handleKeyDown: handleDraftUndoKeyDown,
+  } = useComposerDraftUndo({
+    initialText: initialPrompt,
+    sessionId: activeSessionId,
+    onAttachmentsChange: syncPickedFromAttachments,
+  });
+
   const [attachments, setAttachments] = useState<readonly ChatAttachment[]>([]);
+  const [groupDeliveryUnavailable, setGroupDeliveryUnavailable] = useState(false);
   const [recentSteer, setRecentSteer] = useState<string | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
 
@@ -381,10 +442,49 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const projects = useStore(projectsStore);
   const isStreaming = useStore(isStreamingStore);
   const bots = useStore(botsStore);
-  const openRoomId = useStore(activeGroupIdStore);
-  const storeActiveSessionId = useStore(activeSessionIdStore);
-  const activeSessionId = targetSessionId || storeActiveSessionId;
+  const statusStackGroups = useStore(statusStackGroupsStore);
+  const compactionNotice = useStore(compactionNoticeStore);
+  const checkpoints = useStore(checkpointsStore);
   const roomMembers = useRoomMembers(openRoomId);
+
+  const withDraftUndoPointRef = useRef(withDraftUndoPoint);
+  withDraftUndoPointRef.current = withDraftUndoPoint;
+
+  useEffect(() => {
+    setGroupDeliveryUnavailable(false);
+  }, [openRoomId]);
+
+  useEffect(() => {
+    if (skipPickedAttachmentEffectRef.current) {
+      skipPickedAttachmentEffectRef.current = false;
+      return;
+    }
+    if (!pickedElement) {
+      lastAppliedPickedRef.current = null;
+      return;
+    }
+    if (lastAppliedPickedRef.current === pickedElement) return;
+    lastAppliedPickedRef.current = pickedElement;
+    const elId = `el-${pickedElement.selector}`;
+    withDraftUndoPointRef.current(() => {
+      setDraftUndoAttachments((prev) => {
+        if (prev.some((item) => item.id === elId)) return prev;
+        return [
+          ...prev,
+          {
+            id: elId,
+            name: pickedElement.selector,
+            kind: 'element',
+            selector: pickedElement.selector,
+            text: pickedElement.text,
+            elementId: pickedElement.id,
+            tag: pickedElement.tag,
+            summary: pickedElement.summary,
+          },
+        ];
+      });
+    });
+  }, [pickedElement, setDraftUndoAttachments]);
 
   const activeServerRequest = useStore(activeServerRequestStore);
   const pendingApprovals = useStore(approvalsStore);
@@ -452,6 +552,33 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
       textareaRef.current?.focus();
     });
   }, [injectedAttachment]);
+
+  const composerFileAttachmentHandlerRef = useRef<(files: readonly NativePickedFile[]) => boolean>(
+    () => false,
+  );
+  composerFileAttachmentHandlerRef.current = (files: readonly NativePickedFile[]): boolean => {
+    if (files.length === 0) return false;
+    const names = files.map((file) => file.name).join(', ');
+    const nextAttachments: ChatAttachment[] = files.map((file, index) => ({
+      id: `file-${Date.now()}-${index}-${file.name}`,
+      kind: 'file',
+      name: file.name,
+      mimeType: 'application/octet-stream',
+      filePath: file.path,
+    }));
+    setAttachments((prev) => [...prev, ...nextAttachments]);
+    setPrompt((prev) => `${prev.trim()} @${names} `.trimStart());
+    return true;
+  };
+
+  useEffect(
+    () =>
+      registerComposerFileAttachmentConsumer({
+        sessionId: activeSessionId || undefined,
+        attach: (files) => composerFileAttachmentHandlerRef.current(files),
+      }),
+    [activeSessionId],
+  );
 
   const isBusy = isStreaming || isRunning;
 
@@ -695,20 +822,41 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
     setIsRoomSending(true);
     setMentionQuery(null);
     closeAllPopovers();
+    chatStreamingStore.set(true);
 
-    void sendRoomMessageToGateway(
-      groupId,
-      message,
-      attachedItems && attachedItems.length > 0 ? attachedItems : undefined,
-    )
-      .then(() => {
+    const payloadAttachments =
+      attachedItems && attachedItems.length > 0 ? attachedItems : undefined;
+    void sendRoomMessageToGateway(groupId, message, payloadAttachments).then(
+      (result) => {
+        const accepted =
+          Array.isArray(result?.assignments) && result.assignments.some((item) => item.ok);
+        if (!accepted) {
+          chatStreamingStore.set(false);
+          setIsRoomSending(false);
+          setGroupDeliveryUnavailable(true);
+          toast.error(t('composer.room.sendFailed'));
+          return;
+        }
+        chatMessagesStore.set([
+          ...chatMessagesStore.get(),
+          {
+            id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            role: 'user',
+            content: message,
+            timestamp: Date.now(),
+            ...(payloadAttachments ? { attachments: payloadAttachments } : {}),
+          },
+        ]);
+        setGroupDeliveryUnavailable(false);
         setPrompt('');
         attachPickedElement(null);
         setAttachments([]);
         setIsRoomSending(false);
-      })
-      .catch((error: unknown) => {
+      },
+      (error: unknown) => {
+        chatStreamingStore.set(false);
         setIsRoomSending(false);
+        setGroupDeliveryUnavailable(true);
         toast.error(t('composer.room.sendFailed'), {
           description: t(roomSendFailureKey(error)),
           duration: 0,
@@ -718,7 +866,8 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
           },
         });
         console.error('Failed to send room message:', error);
-      });
+      },
+    );
   };
 
   const handleSteerSend = (steerText: string) => {
@@ -834,10 +983,16 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const value = e.target.value;
     lastEscTimeRef.current = 0;
+    const caret = e.target.selectionStart ?? value.length;
+    recordDraftPoint(
+      prompt,
+      { start: prompt.length, end: prompt.length },
+      { forceNew: value.length !== prompt.length + 1 },
+    );
     composerUndo.recordDraftUndoPoint({ coalesce: true });
     setPrompt(value);
+    if (groupDeliveryUnavailable) setGroupDeliveryUnavailable(false);
 
-    const caret = e.target.selectionStart ?? value.length;
     setMentionQuery(findMentionQuery(value, caret));
     setMentionIndex(0);
   };
@@ -894,14 +1049,10 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (isUndoShortcut(e)) {
-      e.preventDefault();
-      composerUndo.undoDraft();
+    if (handleDraftUndoKeyDown(e)) {
       return;
     }
-    if (isRedoShortcut(e)) {
-      e.preventDefault();
-      composerUndo.redoDraft();
+    if (isUndoShortcut(e) || isRedoShortcut(e)) {
       return;
     }
 
@@ -1251,6 +1402,24 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
       />
 
       <div className="max-w-[768px] mx-auto w-full flex flex-col gap-1.5 relative">
+        {Boolean(openRoomId) && groupDeliveryUnavailable && (
+          <div
+            className="text-[11.5px] text-zv-warning px-1"
+            data-testid="group-composer-unavailable"
+          >
+            {t('statusbar.state.unavailable')}
+          </div>
+        )}
+        {/* Gateway Lifecycle Status Stack, Compaction Notice & Checkpoints */}
+        <StatusStack groups={statusStackGroups} onDismissItem={dismissStatusStackItem} />
+        <ContextCompactionNotice state={compactionNotice} />
+        {checkpoints.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {checkpoints.slice(-2).map((cp) => (
+              <CheckpointBadge key={cp.id} checkpoint={cp} />
+            ))}
+          </div>
+        )}
         {/* Status Stack above Queue Tray */}
         <ComposerStatusStack sessionId={activeSessionId} />
 
@@ -1456,24 +1625,8 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                 </div>
               )}
 
-              {(pickedElement || contextChips.length > 0 || attachments.length > 0) && (
+              {(pickedElement || draftUndoAttachments.length > 0 || contextChips.length > 0 || attachments.length > 0) && (
                 <div className="px-2.5 pt-2 pb-1 flex flex-col gap-1.5 border-b border-zv-line/50">
-                  {pickedElement && (
-                    <div className="flex items-center gap-2 px-2.5 py-1 rounded-lg bg-zv-canvas/80 border border-zv-line text-[11px] text-zv-primary w-fit">
-                      <IconCrosshair size={12} className="text-zv-secondary shrink-0" />
-                      <span className="font-mono text-zv-primary text-[11px] font-medium">{pickedElement.selector}</span>
-                      <span className="text-zv-muted text-[10.5px] truncate max-w-[240px]">({pickedElement.text})</span>
-                      <button
-                        type="button"
-                        onClick={() => attachPickedElement(null)}
-                        className="ml-1 p-0.5 text-zv-muted hover:text-zv-primary rounded cursor-pointer transition-colors"
-                        title={t('composer.removeAttachment')}
-                      >
-                        <IconX size={11} />
-                      </button>
-                    </div>
-                  )}
-
                   {contextChips.length > 0 && (
                     <div
                       className="flex flex-wrap items-center gap-1.5"
@@ -1513,11 +1666,43 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                     </div>
                   )}
 
-                  {attachments.length > 0 && (
+                  {(pickedElement || draftUndoAttachments.some((a) => a.kind === 'element') || attachments.length > 0) && (
                     <div
                       className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none"
-                      data-testid="composer-attachment-tray"
+                      data-testid="composer-attachments"
                     >
+                      {pickedElement && (
+                        <span
+                          key={`el-${pickedElement.selector}`}
+                          title={pickedElement.selector}
+                          className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-zv-canvas/80 border border-zv-line text-[11px] text-zv-primary shrink-0"
+                        >
+                          <IconCrosshair size={12} className="text-zv-secondary shrink-0" />
+                          <span className="font-mono text-zv-primary text-[11px] font-medium">
+                            {pickedElement.selector}
+                          </span>
+                          <span className="text-zv-muted text-[10.5px] truncate max-w-[240px]">
+                            ({pickedElement.text})
+                          </span>
+                          <button
+                            type="button"
+                            data-testid="composer-picked-remove"
+                            onClick={() => {
+                              withDraftUndoPoint(() => {
+                                setDraftUndoAttachments((prev) =>
+                                  prev.filter((item) => item.kind !== 'element'),
+                                );
+                              });
+                              lastAppliedPickedRef.current = null;
+                              attachPickedElement(null);
+                            }}
+                            className="ml-1 p-0.5 text-zv-muted hover:text-zv-primary rounded cursor-pointer transition-colors"
+                            title={t('composer.removeAttachment')}
+                          >
+                            <IconX size={11} />
+                          </button>
+                        </span>
+                      )}
                       {attachments.map((att) => {
                         const previewSrc = att.dataUrl ?? att.url;
                         const pasteMeta = rawPasteMetaRef.current.get(att.id);
@@ -1560,9 +1745,10 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                         }
 
                         return (
-                          <div
+                          <span
                             key={att.id}
                             data-testid="composer-attachment-item"
+                            title={att.filePath ?? att.name}
                             className="group h-8 max-w-[205px] px-2 rounded-lg bg-zv-canvas/85 border border-zv-line/80 hover:border-zv-line-strong transition-colors inline-flex items-center gap-1.5 shrink-0"
                           >
                             {isWebPageContext ? (
@@ -1611,7 +1797,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                             >
                               <IconX size={11} />
                             </button>
-                          </div>
+                          </span>
                         );
                       })}
                     </div>
@@ -1726,7 +1912,7 @@ export const TwoLineComposer: React.FC<ComposerProps> = ({
                       isLegacyGroup
                     }
                     onClick={handleSend}
-                    data-testid="composer-send-btn"
+                    data-testid="composer-send"
                     className={`w-7 h-7 rounded-full flex items-center justify-center transition-all duration-150 shrink-0 ${
                       (prompt.trim() || pickedElement || attachments.length > 0) && !isRoomSending
                         ? isBusy

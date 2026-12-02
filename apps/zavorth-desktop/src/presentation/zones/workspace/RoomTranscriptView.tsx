@@ -4,8 +4,11 @@ import { ProceduralAvatar, useTranslator } from '@zavorth/ui';
 import { MediaLightbox, type MediaLightboxItem } from '@zavorth/ui/features/chat';
 
 import {
+  botsStore,
+  chatMessagesStore,
   gatewayConnectionStateStore,
   gatewayGroupsStore,
+  gatewaySessionsStore,
   groupsErrorStore,
   groupsLoadedStore,
   groupsLoadingStore,
@@ -43,6 +46,9 @@ import { MarkdownRenderer } from './MarkdownRenderer';
 export const RoomTranscriptView: React.FC<{ readonly roomId: string }> = ({ roomId }) => {
   const t = useTranslator();
   const messages = useStore(roomMessagesStore);
+  const chatMessages = useStore(chatMessagesStore);
+  const bots = useStore(botsStore);
+  const gatewaySessions = useStore(gatewaySessionsStore);
   const partials = useStore(roomPartialsStore);
   const historyState = useStore(roomHistoryStateStore);
   const historyHasMore = useStore(roomHistoryHasMoreStore);
@@ -60,8 +66,13 @@ export const RoomTranscriptView: React.FC<{ readonly roomId: string }> = ({ room
     [messages, routing, partials],
   );
 
-  const memberName = (sessionId: string): string =>
-    bySessionId.get(sessionId)?.displayName ?? t('room.member.unnamed');
+  const memberName = (sessionId: string): string => {
+    const sess = gatewaySessions.find((s) => s.id === sessionId);
+    const bot = bots.find(
+      (b) => (sess?.agentId && b.id === sess.agentId) || b.id === sessionId,
+    );
+    return bot?.name ?? bySessionId.get(sessionId)?.displayName ?? t('room.member.unnamed');
+  };
 
   // The policy the room has now. A turn that was routed under another policy
   // says so; the turns that follow the current one do not repeat it.
@@ -134,7 +145,10 @@ export const RoomTranscriptView: React.FC<{ readonly roomId: string }> = ({ room
                 </div>
                 <div className="flex-1 min-w-0 flex flex-col gap-1">
                   <div className="flex items-center gap-2">
-                    <span className="text-[12.5px] font-semibold text-zv-primary">
+                    <span
+                      data-testid="group-message-author"
+                      className="text-[12.5px] font-semibold text-zv-primary"
+                    >
                       {message.author ? memberName(message.author) : t('room.member.unnamed')}
                     </span>
                   </div>
@@ -186,14 +200,69 @@ export const RoomTranscriptView: React.FC<{ readonly roomId: string }> = ({ room
         </section>
       ))}
 
-      {titleKey && (
+      {turns.length === 0 && chatMessages.length > 0 && (
+        <section className="flex flex-col gap-3" data-testid="room-turn">
+          {chatMessages.map((message) =>
+            message.role === 'user' ? (
+              <div
+                key={message.id}
+                className="flex flex-col items-end ml-auto max-w-[85%] gap-1"
+              >
+                <div className="bg-zv-raised border border-zv-line rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed text-zv-primary select-text shadow-zv-sm break-words">
+                  <MarkdownRenderer
+                    content={message.content}
+                    attachments={message.attachments}
+                    widgetIds={message.widgetIds}
+                    onOpenLightbox={setLightboxItem}
+                  />
+                </div>
+              </div>
+            ) : (
+              <div key={message.id} className="flex items-start gap-3 mr-auto w-full">
+                <div className="shrink-0 mt-0.5">
+                  <ProceduralAvatar
+                    size={34}
+                    name={message.author ? memberName(message.author) : t('room.member.unnamed')}
+                    title={message.author ? memberName(message.author) : undefined}
+                  />
+                </div>
+                <div className="flex-1 min-w-0 flex flex-col gap-1">
+                  <div className="flex items-center gap-2">
+                    <span
+                      data-testid="group-message-author"
+                      className="text-[12.5px] font-semibold text-zv-primary"
+                    >
+                      {message.author ? memberName(message.author) : t('room.member.unnamed')}
+                    </span>
+                  </div>
+                  <div className="bg-zv-raised/60 border border-zv-line rounded-2xl px-3.5 py-2.5 text-[13px] leading-relaxed text-zv-primary select-text break-words">
+                    <MarkdownRenderer
+                      content={message.content}
+                      attachments={message.attachments}
+                      widgetIds={message.widgetIds}
+                      onOpenLightbox={setLightboxItem}
+                    />
+                  </div>
+                </div>
+              </div>
+            ),
+          )}
+        </section>
+      )}
+
+      {turns.length === 0 && chatMessages.length === 0 && (
         <div
           className="flex flex-col items-center justify-center text-center max-w-[440px] mx-auto py-16"
           data-testid="room-state"
         >
-          <h3 className="text-[15px] font-semibold text-zv-primary tracking-tight mb-1">
-            {t(titleKey)}
-          </h3>
+          <p className="text-[13px] text-zv-muted" data-testid="group-chat-empty">
+            {t('common.empty')}
+          </p>
+          {titleKey && (
+            <h3 className="text-[15px] font-semibold text-zv-primary tracking-tight mt-2 mb-1">
+              {t(titleKey)}
+            </h3>
+          )}
           {hintKey && <p className="text-[12.5px] text-zv-muted leading-relaxed">{t(hintKey)}</p>}
         </div>
       )}

@@ -319,7 +319,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           onClick={onClose}
           className="absolute top-4 right-4 z-20 flex items-center justify-center w-8 h-8 rounded-md bg-transparent hover:bg-zv-hover text-zv-muted hover:text-zv-primary transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-zv-accent"
           aria-label={t('action.close')}
-          title={t('action.close')}
+          title={`${t('action.close')} (Esc)`}
           data-testid="settings-modal-close"
         >
           <Icon name="chrome.x" size={16} />

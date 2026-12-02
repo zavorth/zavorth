@@ -602,7 +602,7 @@ const ConfigureProviderModal: React.FC<ConfigureModalProps> = ({
     });
     if (!res.ok) {
       setBaseUrl(provider.baseUrl);
-      setSaveError(t('providers.error.credentialMutationFailed'));
+      setSaveError(t('providers.secretMutationFailed'));
       return;
     }
 
@@ -629,7 +629,7 @@ const ConfigureProviderModal: React.FC<ConfigureModalProps> = ({
     if (!res.ok) {
       setIsTesting(false);
       setBaseUrl(provider.baseUrl);
-      setSaveError(t('providers.error.credentialMutationFailed'));
+      setSaveError(t('providers.secretMutationFailed'));
       return;
     }
     const metric = await probeProviderLatency(provider.id);

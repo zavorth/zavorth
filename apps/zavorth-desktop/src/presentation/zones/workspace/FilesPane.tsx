@@ -30,6 +30,8 @@ import {
   activeFileStore,
   fileFilterStore,
   isLoadingTreeStore,
+  fileTreeErrorStore,
+  fileOpenErrorStore,
   workspaceGrepResultsStore,
   isSearchingGrepStore,
   workspaceGrepErrorStore,
@@ -227,10 +229,13 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
   const activeFile = useStore(activeFileStore);
   const filter = useStore(fileFilterStore);
   const isLoading = useStore(isLoadingTreeStore);
+  const fileTreeError = useStore(fileTreeErrorStore);
+  const fileOpenError = useStore(fileOpenErrorStore);
   const grepResults = useStore(workspaceGrepResultsStore);
   const isSearchingGrep = useStore(isSearchingGrepStore);
   const grepError = useStore(workspaceGrepErrorStore);
   const activeWorkspace = useStore(activeWorkspaceStore);
+  const workspacePath = activeWorkspace?.path || '';
 
   const filterInputRef = useRef<HTMLInputElement>(null);
   const creationInputRef = useRef<HTMLInputElement>(null);
@@ -284,8 +289,8 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
   };
 
   useEffect(() => {
-    loadWorkspaceFileTree(activeWorkspace.path || undefined);
-  }, [activeWorkspace.path]);
+    loadWorkspaceFileTree(workspacePath || undefined);
+  }, [workspacePath]);
 
   const pendingOpenFile = useStore($pendingOpenFilePath);
 
@@ -293,7 +298,7 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
     async (rawPath: string) => {
       const cleaned = String(rawPath || '').trim();
       if (!cleaned) return;
-      const workspaceRoot = activeWorkspace.path || '';
+      const workspaceRoot = workspacePath;
       const normalizedRoot = workspaceRoot.replace(/[\\/]+$/, '');
       const relativePath =
         normalizedRoot && cleaned.toLowerCase().startsWith(`${normalizedRoot.toLowerCase()}`)
@@ -311,7 +316,7 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
         workspaceRoot || undefined,
       );
     },
-    [activeWorkspace.path, pinTab],
+    [workspacePath, pinTab],
   );
 
   useEffect(() => {
@@ -348,16 +353,16 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
     const mode = creationMode;
     try {
       const targetRel = mode === 'folder' ? `${raw.replace(/[\\/]+$/, '')}/.gitkeep` : raw;
-      const targetFull = activeWorkspace.path
-        ? `${activeWorkspace.path.replace(/[\\/]+$/, '')}/${targetRel}`
+      const targetFull = workspacePath
+        ? `${workspacePath.replace(/[\\/]+$/, '')}/${targetRel}`
         : targetRel;
 
-      const result = await saveFile(targetFull, '', activeWorkspace.path);
+      const result = await saveFile(targetFull, '', workspacePath);
       if (result.ok) {
         toast.success(mode === 'folder' ? t('files.createFolderSuccess') : t('files.createSuccess'));
         setCreationMode(null);
         setCreationName('');
-        await loadWorkspaceFileTree(activeWorkspace.path || undefined);
+        await loadWorkspaceFileTree(workspacePath || undefined);
         if (mode === 'file') {
           pinTab(targetFull);
           await openFileInEditor({
@@ -389,7 +394,7 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
         activeFile.path,
         activeFile.content,
         activeFile.mtimeMs,
-        activeWorkspace.path || undefined,
+        workspacePath || undefined,
       );
       if (result.ok) {
         pinTab(activeFile.path);
@@ -404,17 +409,17 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
     } catch {
       toast.error(t('files.saveError'));
     }
-  }, [activeFile, activeWorkspace.path, pinTab, t, toast]);
+  }, [activeFile, workspacePath, pinTab, t, toast]);
 
   const handleUseDiskVersion = useCallback(async () => {
     if (!activeFile) return;
-    const reloaded = await reloadFileFromDisk(activeFile.path, activeWorkspace.path || undefined);
+    const reloaded = await reloadFileFromDisk(activeFile.path, workspacePath || undefined);
     if (reloaded) {
       toast.success(t('files.reloadedFromDisk'));
     } else {
       toast.error(t('files.reloadError'));
     }
-  }, [activeFile, activeWorkspace.path, t, toast]);
+  }, [activeFile, workspacePath, t, toast]);
 
   const handleKeepMyChanges = useCallback(async () => {
     if (!activeFile) return;
@@ -422,7 +427,7 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
       activeFile.path,
       activeFile.content,
       undefined,
-      activeWorkspace.path || undefined,
+      workspacePath || undefined,
     );
     if (result.ok) {
       pinTab(activeFile.path);
@@ -430,7 +435,7 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
     } else {
       toast.error(result.error || t('files.saveError'));
     }
-  }, [activeFile, activeWorkspace.path, pinTab, t, toast]);
+  }, [activeFile, workspacePath, pinTab, t, toast]);
 
   // Global Ctrl+S / Cmd+S handler
   useEffect(() => {
@@ -482,11 +487,11 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
     }
 
     const timer = setTimeout(() => {
-      void searchWorkspaceGrep(grepTerm, activeWorkspace.path || undefined);
+      void searchWorkspaceGrep(grepTerm, workspacePath || undefined);
     }, 220);
 
     return () => clearTimeout(timer);
-  }, [isGrepQuery, grepTerm, activeWorkspace.path]);
+  }, [isGrepQuery, grepTerm, workspacePath]);
 
   const handleOpenGrepMatch = async (match: WorkspaceSearchMatch) => {
     pinTab(match.path);
@@ -497,7 +502,7 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
         name: match.relativePath.split(/[\\/]/).pop() || match.relativePath,
         isDirectory: false,
       },
-      activeWorkspace.path || undefined,
+      workspacePath || undefined,
     );
   };
 
@@ -599,7 +604,7 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
         <button
           type="button"
           data-testid="files-refresh-btn"
-          onClick={() => void loadWorkspaceFileTree(activeWorkspace.path || undefined)}
+          onClick={() => void loadWorkspaceFileTree(workspacePath || undefined)}
           className="p-1 rounded-md hover:text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer"
           title={t('files.refresh')}
           aria-label={t('files.refresh')}
@@ -620,11 +625,9 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
       <p className="text-[12.5px] font-medium text-zv-secondary">
         {t('workspace.files.noFileOpen')}
       </p>
-      {!showWorkspaceActions && (
-        <p className="text-[11px] text-zv-muted/70 mt-1 max-w-[240px] leading-relaxed">
-          {t('workspace.files.noFileOpenHint')}
-        </p>
-      )}
+      <p className="text-[11px] text-zv-muted/70 mt-1 max-w-[240px] leading-relaxed">
+        {t('workspace.files.noFileOpenHint')}
+      </p>
 
       <div className="flex flex-wrap items-center justify-center gap-1.5 mt-4">
         {showWorkspaceActions ? (
@@ -683,6 +686,34 @@ export const FilesPane: React.FC<FilesPaneProps> = ({ onOpenFileInStudio, onSwit
     return (
       <div className="flex-1 flex flex-col min-h-0 bg-zv-canvas overflow-hidden select-none">
         {renderExplorerToolbar(true)}
+        {fileTreeError ? (
+          <div
+            data-testid="files-tree-error"
+            className="mx-3 mt-2 px-3 py-2 rounded-lg bg-zv-danger-soft border border-zv-line-danger text-[11px] text-zv-danger flex items-center justify-between gap-2"
+          >
+            <span className="truncate">{fileTreeError}</span>
+            <button
+              type="button"
+              data-testid="files-tree-retry"
+              onClick={() => void loadWorkspaceFileTree(workspacePath || undefined)}
+              className="px-2 py-0.5 rounded bg-zv-raised text-zv-primary border border-zv-line text-[10.5px] shrink-0 cursor-pointer"
+            >
+              {t('action.retry')}
+            </button>
+          </div>
+        ) : (
+          <div className="px-3 pt-2 text-[11px] text-zv-muted text-center">
+            {t('common.empty')}
+          </div>
+        )}
+        {fileOpenError ? (
+          <div
+            data-testid="files-open-error"
+            className="mx-3 mt-2 px-3 py-2 rounded-lg bg-zv-danger-soft border border-zv-line-danger text-[11px] text-zv-danger"
+          >
+            {fileOpenError}
+          </div>
+        ) : null}
         {renderEmptyViewer(true)}
       </div>
     );

@@ -22,6 +22,7 @@ import {
   type ModelOption,
 } from '../../../core/providers/ProvidersBus';
 import { ModelEffortFlyout } from './ModelEffortFlyout';
+import { EFFORT_STEPS } from './EffortSlider';
 import { IntegrationsModal } from './IntegrationsModal';
 import { ManageModelsModal } from './ManageModelsModal';
 import { ProviderIcon } from './ProviderIcons';
@@ -336,7 +337,10 @@ export const ModelSelectorModal: React.FC<ModelSelectorModalProps> = ({
     }
   };
 
-  const effortLabel = t(resolveEffortLabelKey(currentEffort));
+  const activeEffortStep = EFFORT_STEPS.find((step) => step.value === currentEffort);
+  const effortLabel = activeEffortStep
+    ? t(activeEffortStep.labelKey)
+    : t(resolveEffortLabelKey(currentEffort));
 
   const renderModelItem = (m: ModelOption, showProvider = false) => {
     const isSelected = currentModelId === m.id;
@@ -380,6 +384,7 @@ export const ModelSelectorModal: React.FC<ModelSelectorModalProps> = ({
 
         {m.reasoning && (
           <div className="flex items-center gap-1 text-[11.5px] modal-text-muted group-hover:modal-text-secondary transition-colors shrink-0 ml-3">
+            <span className="sr-only">{t('effort.selector.label')}: </span>
             <span>{effortLabel}</span>
             <IconChevronRight size={13} className="opacity-40 group-hover:opacity-80" />
           </div>

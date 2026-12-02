@@ -191,7 +191,6 @@ export function mapGroupSummaryToBotGroup(group: GroupSummary): BotGroupSummary 
     memberIds: [...group.sessionIds],
     leaderId: group.leaderSessionId ?? undefined,
     routing: group.routing,
-    sessionId: group.sessionIds[0],
     isPinned: false,
   };
 }
@@ -328,7 +327,7 @@ export function createWorkspaceGatewayAdapter(
       return mapGroupSummaryToBotGroup(group);
     },
 
-    async sendRoomMessage(
+    sendRoomMessage(
       groupId: string,
       content: string,
       attachments?: readonly ChatAttachment[],
@@ -359,9 +358,9 @@ export function createWorkspaceGatewayAdapter(
       await requireClient().resolveApproval({
         approvalId: params.approvalId,
         decision: params.decision,
-        sessionId: (params.sessionId ?? null) as SessionId | null,
-        scope: params.scope ?? null,
-        approvalCode: params.approvalCode ?? null,
+        ...(params.sessionId !== undefined ? { sessionId: params.sessionId as SessionId } : {}),
+        ...(params.scope !== undefined ? { scope: params.scope } : {}),
+        ...(params.approvalCode !== undefined ? { approvalCode: params.approvalCode } : {}),
       });
     },
 

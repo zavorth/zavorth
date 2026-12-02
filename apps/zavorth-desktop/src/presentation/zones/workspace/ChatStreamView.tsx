@@ -61,6 +61,7 @@ import {
 import {
   activeGroupIdStore,
   gatewayGroupsStore,
+  gatewaySessionsStore,
   approvalsStore,
   resolveGatewayApproval,
 } from '../../../core/gateway/GatewayStores';
@@ -76,6 +77,9 @@ import { EmptySessionView } from './EmptySessionView';
 import { SelectionToolbar } from './SelectionToolbar';
 import { ThinkingTimeline } from './thinking/ThinkingTimeline';
 import { ThinkingStep } from './thinking/ThinkingStepNode';
+import { reasoningDisplayStore } from '../../../core/settings/DomainRuntimeConsumers';
+import { sendConversationMessage } from '../../../core/conversation/DesktopConversationService';
+import { createDirectConversationTarget } from '../../../core/conversation/ConversationStore';
 import { MarkdownRenderer } from './MarkdownRenderer';
 import { RewindPickerModal } from './RewindPickerModal';
 import { TurnNavigator, type TurnNavigatorItem } from './TurnNavigator';
@@ -397,8 +401,10 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
   const approvals = useStore(approvalsStore);
 
   const bots = useStore(botsStore);
+  const showReasoning = useStore(reasoningDisplayStore);
   const botGroups = useStore(botGroupsStore);
   const gatewayGroups = useStore(gatewayGroupsStore);
+  const gatewaySessions = useStore(gatewaySessionsStore);
   const openRoomId = useStore(activeGroupIdStore);
   const activeSession = allSessions.find((s) => s.id === targetSessionId);
 
@@ -444,10 +450,26 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
 
   const groupMembers = useMemo(() => {
     if (isOpenRoom) {
-      return roomMembers.members.map((member) => ({
-        id: member.sessionId,
-        name: member.displayName ?? t('room.member.unnamed'),
-      }));
+      if (!openRoom && roomMembers.members.length === 0) return [];
+      const memberIds =
+        openRoom && openRoom.memberIds.length > 0
+          ? openRoom.memberIds
+          : roomMembers.members.map((m) => m.sessionId);
+      return memberIds.map((sessionId) => {
+        const fromHook = roomMembers.bySessionId.get(sessionId);
+        const gatewaySession = gatewaySessions.find((s) => s.id === sessionId);
+        const fromBot = bots.find(
+          (b: BotSummary) =>
+            (gatewaySession?.agentId && b.id === gatewaySession.agentId) ||
+            b.id === sessionId,
+        );
+        return {
+          id: sessionId,
+          name: fromBot?.name ?? fromHook?.displayName ?? t('common.unknown'),
+          shape: fromBot?.shape,
+          color: fromBot?.color,
+        };
+      });
     }
     const memberIds = activeGroup?.memberIds ?? [];
     return memberIds.map((id) => {
@@ -459,7 +481,13 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
         color: b?.color,
       };
     });
-  }, [isOpenRoom, roomMembers.members, activeGroup, bots]);
+  }, [isOpenRoom, openRoom, roomMembers, activeGroup, bots, gatewaySessions, t]);
+  const groupMemberNames =
+    groupMembers.length > 0
+      ? groupMembers.map((member) => member.name).join(' · ')
+      : t('common.unknown');
+  const groupTitle = openRoom?.title ?? activeGroup?.title ?? activeSession?.title ?? t('common.unknown');
+  const groupMetadataUnavailable = isOpenRoom && !openRoom;
 
   const activeBot = useMemo(() => {
     if (activeSession?.botId) {
@@ -784,58 +812,74 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
       <header className="h-11 px-4 border-b border-zv-line flex items-center justify-between shrink-0 bg-zv-canvas">
         {/* Title / Tabs Group */}
         {isGroupSession ? (
-          <div className="flex items-center gap-3 min-w-0" data-testid="group-chat-header">
-            <ChannelClusterAvatar members={groupMembers} size={28} />
-            <div className="flex items-center gap-2 min-w-0">
-              <h2 className="text-[13.5px] font-semibold text-zv-primary tracking-tight truncate">
-                {activeGroup?.title ?? activeSession?.title ?? t('room.header.fallbackTitle')}
-              </h2>
-              {membersKnown && (
-                <span
-                  className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-zv-raised border border-zv-line text-zv-muted shrink-0"
-                  data-testid="room-member-count"
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex items-center gap-3 min-w-0" data-testid="group-chat-header">
+              <ChannelClusterAvatar members={groupMembers} size={28} />
+              <div className="flex items-center gap-2 min-w-0">
+                <h2
+                  className="text-[13.5px] font-semibold text-zv-primary tracking-tight truncate"
+                  data-testid="group-chat-title"
                 >
-                  {t(
-                    groupMembers.length === 1
-                      ? 'room.header.memberCount.one'
-                      : 'room.header.memberCount.many',
-                    { count: groupMembers.length }
-                  )}
-                </span>
-              )}
-              {isOpenRoom && openRoom ? (
-                <RoomRuleControls
-                  roomId={openRoom.id}
-                  routing={openRoom.routing ?? 'everyone'}
-                  leaderSessionId={openRoom.leaderId ?? null}
-                />
-              ) : roomPolicy && !isLegacyGroup ? (
+                  {groupTitle}
+                </h2>
                 <span
-                  className="text-[10px] px-2 py-0.5 rounded-full bg-zv-raised border border-zv-line text-zv-secondary shrink-0"
-                  data-testid="room-routing-policy"
-                  role="note"
-                  title={roomPolicy === 'auto' ? t('room.policy.auto.hint') : undefined}
-                  aria-label={
-                    roomPolicy === 'auto'
-                      ? `${t(roomPolicyLabel(roomPolicy))}: ${t('room.policy.auto.hint')}`
-                      : t(roomPolicyLabel(roomPolicy))
-                  }
+                  className="text-[10.5px] text-zv-muted truncate max-w-[300px]"
+                  data-testid="group-chat-members"
                 >
-                  {t(roomPolicyLabel(roomPolicy))}
+                  {groupMemberNames}
                 </span>
-              ) : null}
-              {isLegacyGroup && (
-                <span
-                  className="text-[10px] px-2 py-0.5 rounded-full bg-zv-raised border border-zv-line text-zv-warning shrink-0"
-                  data-testid="room-preview-badge"
-                  role="note"
-                  title={t('room.header.previewHint')}
-                  aria-label={`${t('room.header.preview')}: ${t('room.header.previewHint')}`}
-                >
-                  {t('room.header.preview')}
-                </span>
-              )}
+                {groupMetadataUnavailable && (
+                  <span className="text-[10.5px] text-zv-warning shrink-0" data-testid="group-chat-unavailable">
+                    {t('statusbar.state.unavailable')}
+                  </span>
+                )}
+                {membersKnown && (
+                  <span
+                    className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-zv-raised border border-zv-line text-zv-muted shrink-0"
+                    data-testid="room-member-count"
+                  >
+                    {t(
+                      groupMembers.length === 1
+                        ? 'room.header.memberCount.one'
+                        : 'room.header.memberCount.many',
+                      { count: groupMembers.length }
+                    )}
+                  </span>
+                )}
+              </div>
             </div>
+            {isOpenRoom && openRoom ? (
+              <RoomRuleControls
+                roomId={openRoom.id}
+                routing={openRoom.routing ?? 'everyone'}
+                leaderSessionId={openRoom.leaderId ?? null}
+              />
+            ) : roomPolicy && !isLegacyGroup ? (
+              <span
+                className="text-[10px] px-2 py-0.5 rounded-full bg-zv-raised border border-zv-line text-zv-secondary shrink-0"
+                data-testid="room-routing-policy"
+                role="note"
+                title={roomPolicy === 'auto' ? t('room.policy.auto.hint') : undefined}
+                aria-label={
+                  roomPolicy === 'auto'
+                    ? `${t(roomPolicyLabel(roomPolicy))}: ${t('room.policy.auto.hint')}`
+                    : t(roomPolicyLabel(roomPolicy))
+                }
+              >
+                {t(roomPolicyLabel(roomPolicy))}
+              </span>
+            ) : null}
+            {isLegacyGroup && (
+              <span
+                className="text-[10px] px-2 py-0.5 rounded-full bg-zv-raised border border-zv-line text-zv-warning shrink-0"
+                data-testid="room-preview-badge"
+                role="note"
+                title={t('room.header.previewHint')}
+                aria-label={`${t('room.header.preview')}: ${t('room.header.previewHint')}`}
+              >
+                {t('room.header.preview')}
+              </span>
+            )}
           </div>
         ) : isBotSession && activeBot ? (
           <div className="flex items-center gap-2.5 min-w-0" data-testid="bot-chat-header">
@@ -1574,10 +1618,11 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                 (msg as WorkspaceMessage).liveSteps ??
                 (isLastAssistantMsg ? (currentSlice?.liveSteps ?? null) : null);
               const msgToolCalls = (msg as WorkspaceMessage).toolCalls ?? msg.toolCalls;
-              const msgThoughts =
-                (msg as WorkspaceMessage).thoughts ??
-                msg.thoughts ??
-                (isActivelyStreaming ? currentSlice?.thinking || activeTelemetry?.thinkingContent : undefined);
+              const msgThoughts = showReasoning
+                ? ((msg as WorkspaceMessage).thoughts ??
+                  msg.thoughts ??
+                  (isActivelyStreaming ? currentSlice?.thinking || activeTelemetry?.thinkingContent : undefined))
+                : undefined;
               const thinkingDuration =
                 (msg as WorkspaceMessage).thinkingDurationMs !== undefined
                   ? (msg as WorkspaceMessage).thinkingDurationMs! / 1000
@@ -1702,7 +1747,18 @@ export const ChatStreamView: React.FC<ChatStreamViewProps> = ({
                             onApprove={(id) => handleApproval(id, 'approve')}
                             onReject={(id, reason) => handleApproval(id, 'reject', reason)}
                             onDefer={(id) => deferPendingRequest(targetSessionId, id)}
-                            onFeedback={(id, fb) => feedbackPendingRequest(targetSessionId, id, fb)}
+                            onFeedback={(id, fb) => {
+                              rejectPendingRequest(targetSessionId, id, fb);
+                              void sendConversationMessage({
+                                message: fb,
+                                target: createDirectConversationTarget({
+                                  id: targetSessionId,
+                                  backend: unifiedChat.isUsingGateway ? 'gateway' : 'local',
+                                }),
+                              }).catch((err: unknown) => {
+                                console.error('[ChatStreamView] Failed to send approval feedback:', err);
+                              });
+                            }}
                           />
                         )}
 

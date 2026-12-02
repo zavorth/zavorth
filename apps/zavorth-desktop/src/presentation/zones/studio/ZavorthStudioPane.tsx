@@ -107,6 +107,7 @@ import { StudioTokensTab } from './tabs/StudioTokensTab';
 import { StudioVariantsTab } from './tabs/StudioVariantsTab';
 import { StudioNodeMapTab } from './tabs/StudioNodeMapTab';
 import { StudioLogsTab } from './tabs/StudioLogsTab';
+import { GatewayCanvasStudioView } from './GatewayCanvasStudioView';
 
 function buildWysiwygScript(): string {
   return `<script>
@@ -338,28 +339,7 @@ export const ZavorthStudioPane: React.FC = () => {
   }, [tabs, fileFilter]);
 
   if (!activeTab) {
-    return (
-      <div
-        data-testid="zavorth-studio-pane"
-        className="flex-1 flex flex-col items-center justify-center h-full bg-zv-canvas text-zv-muted p-6 select-none text-[12px] gap-3"
-      >
-        <IconCode size={24} className="text-zv-muted/60" />
-        <div className="text-center space-y-1 max-w-xs">
-          <p className="text-[13px] font-medium text-zv-primary">{t('studio.export.title')}</p>
-          <p className="text-[11.5px] text-zv-muted">
-            Click any file in the chat or workspace explorer to open and inspect it here.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => createNewStudioFile('untitled.md', 'markdown')}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zv-raised border border-zv-line text-zv-primary hover:bg-zv-hover transition-colors cursor-pointer text-[11.5px] font-medium"
-        >
-          <IconPlus size={13} />
-          <span>New Document</span>
-        </button>
-      </div>
-    );
+    return <GatewayCanvasStudioView />;
   }
 
   return (

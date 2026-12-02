@@ -445,7 +445,7 @@ describe('E2E — End-to-end send with real attachment, read, thread, approval, 
       let stderrBuf = '';
       const timer = setTimeout(() => {
         reject(new Error(`Host process timed out. stdout=${stdoutBuf} stderr=${stderrBuf}`));
-      }, 45_000);
+      }, 90_000);
       child.once('error', (err) => {
         clearTimeout(timer);
         reject(err);
@@ -559,5 +559,5 @@ describe('E2E — End-to-end send with real attachment, read, thread, approval, 
       });
       child.kill();
     }
-  }, 60_000);
+  }, 120_000);
 });

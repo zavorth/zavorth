@@ -36,6 +36,12 @@ export interface UnifiedChatMessage {
   readonly timestamp: number;
   readonly toolCalls?: readonly ToolCallExecution[];
   readonly thoughts?: string;
+  readonly thinkingDurationMs?: number;
+  readonly tokenomics?: WorkspaceMessage['tokenomics'];
+  readonly approvalRequest?: WorkspaceMessage['approvalRequest'];
+  readonly liveSteps?: WorkspaceMessage['liveSteps'];
+  readonly deliveryStatus?: WorkspaceMessage['deliveryStatus'];
+  readonly retryPrompt?: string;
   readonly attachments?: readonly ChatAttachment[];
   readonly widgetIds?: readonly string[];
 }
@@ -55,6 +61,14 @@ export interface UnifiedSession {
   readonly activeTasks: readonly unknown[];
 }
 
+export interface UnifiedSendResult {
+  readonly mode: 'gateway' | 'local';
+  readonly sessionId: string;
+  readonly messageId: string;
+  readonly status: string;
+  readonly raw?: unknown;
+}
+
 export interface UnifiedChatResult {
   readonly session: UnifiedSession | null;
   readonly messages: readonly UnifiedChatMessage[];
@@ -62,7 +76,7 @@ export interface UnifiedChatResult {
   readonly sendMessage: (
     content: string,
     attachments?: readonly ChatAttachment[],
-  ) => Promise<unknown>;
+  ) => Promise<UnifiedSendResult>;
   readonly loadHistory: () => Promise<void>;
   readonly error: Error | null;
   readonly isUsingGateway: boolean;
@@ -80,6 +94,12 @@ function mapMessage(msg: WorkspaceMessage): UnifiedChatMessage {
     timestamp: msg.timestamp,
     toolCalls: msg.toolCalls,
     thoughts: msg.thoughts,
+    ...(msg.thinkingDurationMs !== undefined ? { thinkingDurationMs: msg.thinkingDurationMs } : {}),
+    ...(msg.tokenomics ? { tokenomics: msg.tokenomics } : {}),
+    ...(msg.approvalRequest ? { approvalRequest: msg.approvalRequest } : {}),
+    ...(msg.liveSteps ? { liveSteps: msg.liveSteps } : {}),
+    ...(msg.deliveryStatus ? { deliveryStatus: msg.deliveryStatus } : {}),
+    ...(msg.retryPrompt ? { retryPrompt: msg.retryPrompt } : {}),
     ...(msg.attachments && msg.attachments.length > 0 ? { attachments: msg.attachments } : {}),
     ...(msg.widgetIds && msg.widgetIds.length > 0 ? { widgetIds: msg.widgetIds } : {}),
   };
@@ -169,15 +189,39 @@ export function useUnifiedChat(targetSessionId?: string): UnifiedChatResult {
 
   // Send message
   const sendMessage = useCallback(
-    async (content: string, attachments?: readonly ChatAttachment[]): Promise<unknown> => {
+    async (content: string, attachments?: readonly ChatAttachment[]): Promise<UnifiedSendResult> => {
       setLocalError(null);
+      if (!sessionId) {
+        throw new Error('No active session available to send message');
+      }
       if (useGateway) {
-        return sendChatMessage(content, attachments);
+        const raw = await sendChatMessage(content, attachments);
+        const rec = raw && typeof raw === 'object' && !Array.isArray(raw)
+          ? (raw as unknown as Record<string, unknown>)
+          : undefined;
+        return {
+          mode: 'gateway',
+          sessionId,
+          messageId:
+            typeof rec?.messageId === 'string' && rec.messageId
+              ? rec.messageId
+              : `gw-${Date.now()}`,
+          status: typeof rec?.status === 'string' && rec.status ? rec.status : 'accepted',
+          raw,
+        };
       }
-      if (sessionId) {
-        return dispatchPromptToSession(sessionId, content, undefined, attachments);
-      }
-      throw new Error('No active session available to send message');
+      await dispatchPromptToSession(sessionId, content, undefined, attachments);
+      const updated = sessionsStore.get().find((s) => s.id === sessionId);
+      const lastUser = updated?.messages
+        .slice()
+        .reverse()
+        .find((m) => m.role === 'user');
+      return {
+        mode: 'local',
+        sessionId,
+        messageId: lastUser?.id ?? `local-${Date.now()}`,
+        status: 'dispatched',
+      };
     },
     [useGateway, sessionId],
   );

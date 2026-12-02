@@ -582,7 +582,7 @@ export function SettingsView({
             className="zv-settings__close-btn"
             onClick={onNavigateBack}
             aria-label={t('action.close')}
-            title={t('action.close')}
+            title={`${t('action.close')} (Esc)`}
           >
             <Icon name="chrome.x" size={16} />
           </button>

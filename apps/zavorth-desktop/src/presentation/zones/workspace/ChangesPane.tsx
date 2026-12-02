@@ -24,6 +24,8 @@ import {
   isLoadingTreeStore,
   loadWorkspaceFileTree,
   workspaceDiffStore,
+  workspaceDiffErrorStore,
+  workspaceDiffUnavailableStore,
   isLoadingDiffStore,
   loadWorkspaceDiff,
   activeFileStore,
@@ -572,8 +574,11 @@ export const ChangesPane: React.FC = () => {
   const t = useTranslator();
   const toast = useToast();
   const diffState = useStore(workspaceDiffStore);
+  const diffError = useStore(workspaceDiffErrorStore);
+  const diffUnavailable = useStore(workspaceDiffUnavailableStore);
   const isLoading = useStore(isLoadingDiffStore);
   const activeWorkspace = useStore(activeWorkspaceStore);
+  const workspacePath = activeWorkspace?.path || '';
   const activeOpenFile = useStore(activeFileStore);
   const openFiles = useStore(openFilesStore);
   const fileTree = useStore(fileTreeStore);
@@ -635,7 +640,7 @@ export const ChangesPane: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    loadWorkspaceDiff(activeWorkspace.path || undefined);
+    loadWorkspaceDiff(workspacePath || undefined);
     setCommits([]);
     setSelectedCommitSha(null);
     setCommitDetail(null);
@@ -646,7 +651,7 @@ export const ChangesPane: React.FC = () => {
     setIsBlamePickerOpen(false);
     setBlameSearchQuery('');
     hasRequestedTreeRef.current = null;
-  }, [activeWorkspace.path]);
+  }, [workspacePath]);
 
   // Auto-collapse when files > 25 or file hunks > 400
   useEffect(() => {
@@ -670,7 +675,7 @@ export const ChangesPane: React.FC = () => {
     try {
       const res = await desktopBridge.workspaceGitOp({
         op: 'log',
-        cwd: activeWorkspace.path || undefined,
+        cwd: workspacePath || undefined,
         limit: 40,
       });
       if (res.ok && Array.isArray(res.commits)) {
@@ -687,7 +692,7 @@ export const ChangesPane: React.FC = () => {
     } finally {
       setIsLoadingHistory(false);
     }
-  }, [activeWorkspace.path, t]);
+  }, [workspacePath, t]);
 
   const loadCommitDetail = useCallback(
     async (sha: string) => {
@@ -698,7 +703,7 @@ export const ChangesPane: React.FC = () => {
       try {
         const res = await desktopBridge.workspaceGitOp({
           op: 'commit-detail',
-          cwd: activeWorkspace.path || undefined,
+          cwd: workspacePath || undefined,
           sha,
         });
         if (res.ok && res.commitDetail) {
@@ -714,7 +719,7 @@ export const ChangesPane: React.FC = () => {
         setIsLoadingDetail(false);
       }
     },
-    [activeWorkspace.path],
+    [workspacePath],
   );
 
   const loadBlame = useCallback(
@@ -727,7 +732,7 @@ export const ChangesPane: React.FC = () => {
       try {
         const res = await desktopBridge.workspaceGitOp({
           op: 'blame',
-          cwd: activeWorkspace.path || undefined,
+          cwd: workspacePath || undefined,
           filePath: normalized,
         });
         if (res.ok && Array.isArray(res.blameLines)) {
@@ -745,7 +750,7 @@ export const ChangesPane: React.FC = () => {
         setIsLoadingBlame(false);
       }
     },
-    [activeWorkspace.path, t],
+    [workspacePath, t],
   );
 
   useEffect(() => {
@@ -755,7 +760,7 @@ export const ChangesPane: React.FC = () => {
   }, [subView, commits.length, isLoadingHistory, historyError, loadHistory]);
 
   useEffect(() => {
-    const workspaceKey = activeWorkspace.path || '__default__';
+    const workspaceKey = workspacePath || '__default__';
     if (
       subView === 'blame' &&
       fileTree.length === 0 &&
@@ -763,9 +768,9 @@ export const ChangesPane: React.FC = () => {
       hasRequestedTreeRef.current !== workspaceKey
     ) {
       hasRequestedTreeRef.current = workspaceKey;
-      void loadWorkspaceFileTree(activeWorkspace.path || undefined);
+      void loadWorkspaceFileTree(workspacePath || undefined);
     }
-  }, [subView, fileTree.length, isLoadingTree, activeWorkspace.path]);
+  }, [subView, fileTree.length, isLoadingTree, workspacePath]);
 
   const flattenedTreeFiles = useMemo(() => flattenFileTree(fileTree), [fileTree]);
 
@@ -832,7 +837,7 @@ export const ChangesPane: React.FC = () => {
 
   const handleRefresh = () => {
     if (subView === 'working') {
-      loadWorkspaceDiff(activeWorkspace.path || undefined);
+      loadWorkspaceDiff(workspacePath || undefined);
     } else if (subView === 'history') {
       void loadHistory();
       if (selectedCommitSha) {
@@ -869,11 +874,11 @@ export const ChangesPane: React.FC = () => {
     try {
       const res = await desktopBridge.workspaceGitOp({
         op: 'stage',
-        cwd: activeWorkspace.path || undefined,
+        cwd: workspacePath || undefined,
         filePath: file,
       });
       if (res.ok) {
-        loadWorkspaceDiff(activeWorkspace.path || undefined);
+        loadWorkspaceDiff(workspacePath || undefined);
       } else {
         toast.error(res.error || 'Failed to stage file');
       }
@@ -886,11 +891,11 @@ export const ChangesPane: React.FC = () => {
     try {
       const res = await desktopBridge.workspaceGitOp({
         op: 'unstage',
-        cwd: activeWorkspace.path || undefined,
+        cwd: workspacePath || undefined,
         filePath: file,
       });
       if (res.ok) {
-        loadWorkspaceDiff(activeWorkspace.path || undefined);
+        loadWorkspaceDiff(workspacePath || undefined);
       } else {
         toast.error(res.error || 'Failed to unstage file');
       }
@@ -904,11 +909,11 @@ export const ChangesPane: React.FC = () => {
     try {
       const res = await desktopBridge.workspaceGitOp({
         op: 'revert',
-        cwd: activeWorkspace.path || undefined,
+        cwd: workspacePath || undefined,
         filePath: file,
       });
       if (res.ok) {
-        loadWorkspaceDiff(activeWorkspace.path || undefined);
+        loadWorkspaceDiff(workspacePath || undefined);
         toast.success(`Reverted ${file}`);
       } else {
         toast.error(res.error || 'Failed to revert file');
@@ -924,13 +929,13 @@ export const ChangesPane: React.FC = () => {
     try {
       const res = await desktopBridge.workspaceGitOp({
         op: 'commit',
-        cwd: activeWorkspace.path || undefined,
+        cwd: workspacePath || undefined,
         message: commitMessage.trim(),
         scope: 'staged',
       });
       if (res.ok) {
         setCommitMessage('');
-        loadWorkspaceDiff(activeWorkspace.path || undefined);
+        loadWorkspaceDiff(workspacePath || undefined);
         if (commits.length > 0) {
           void loadHistory();
         }
@@ -1119,8 +1124,37 @@ export const ChangesPane: React.FC = () => {
                 <IconRefresh size={14} className="animate-spin" />
                 <span>{t('workspace.changes.calculating')}</span>
               </div>
-            ) : !diffState || diffState.files.length === 0 ? (
-              <div className="flex flex-col items-center justify-center p-12 text-center text-zv-muted">
+            ) : diffError ? (
+              <div
+                data-testid="changes-error"
+                className="flex flex-col items-center justify-center p-12 text-center text-zv-muted gap-2"
+              >
+                <IconAlertCircle size={26} className="text-zv-danger" />
+                <p className="text-[12px] font-medium text-zv-primary">{diffError}</p>
+                <button
+                  type="button"
+                  data-testid="changes-retry-btn"
+                  onClick={handleRefresh}
+                  className="px-3 py-1 rounded bg-zv-raised hover:bg-zv-hover border border-zv-line text-[11px] text-zv-primary cursor-pointer"
+                >
+                  {t('action.retry')}
+                </button>
+              </div>
+            ) : diffUnavailable || !diffState ? (
+              <div
+                data-testid="changes-unavailable"
+                className="flex flex-col items-center justify-center p-12 text-center text-zv-muted"
+              >
+                <IconGitBranch size={28} className="text-zv-disabled mb-2" />
+                <p className="text-[12px] font-medium text-zv-secondary">
+                  {t('statusbar.state.unavailable')}
+                </p>
+              </div>
+            ) : diffState.files.length === 0 ? (
+              <div
+                data-testid="changes-clean"
+                className="flex flex-col items-center justify-center p-12 text-center text-zv-muted"
+              >
                 <IconCheck size={28} className="text-zv-muted mb-2" />
                 <p className="text-[12px] font-medium text-zv-primary">{t('workspace.changes.clean')}</p>
                 <p className="text-[11px] text-zv-disabled mt-0.5">{t('workspace.changes.cleanBody')}</p>

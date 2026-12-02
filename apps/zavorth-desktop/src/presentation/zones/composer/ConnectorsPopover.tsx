@@ -1,15 +1,21 @@
 import React, { useEffect, useState } from 'react';
-import { useTranslator, type MarketplaceItem } from '@zavorth/ui';
+import { useTranslator } from '@zavorth/ui';
+import type { McpServerSummary } from '@zavorth/gateway-client-core';
 import { IconPlug, IconSettings, IconPlus } from '@tabler/icons-react';
-import { desktopMarketplaceOperations } from '../../../core/marketplace/MarketplaceBus';
+import {
+  fetchGatewayMcpCatalog,
+  runGatewayMcpOAuthFlow,
+  toggleGatewayMcpServer,
+} from '../../../core/settings/DomainRuntimeConsumers';
+import { openSettings } from '../../../core/settings/SettingsBus';
 
 export interface ConnectorItem {
   readonly id: string;
   readonly name: string;
   readonly status: 'connected' | 'needs-auth' | 'connecting' | 'failed' | 'disabled';
+  readonly toolsCount?: number;
   readonly detail?: string;
   readonly enabledInSession: boolean;
-  readonly item: MarketplaceItem;
 }
 
 export interface ConnectorsPopoverProps {
@@ -17,72 +23,114 @@ export interface ConnectorsPopoverProps {
   readonly onOpenSettings?: () => void;
 }
 
+function toConnectorItem(server: McpServerSummary): ConnectorItem {
+  const enabled = server.enabled !== false;
+  const needsAuth = Boolean(server.oauthConfigured && !server.oauthAuthorized);
+  let status: ConnectorItem['status'] = 'disconnected' as never;
+  if (!enabled) {
+    status = 'disabled';
+  } else if (needsAuth) {
+    status = 'needs-auth';
+  } else if (server.status === 'connected') {
+    status = 'connected';
+  } else if (server.status === 'connecting') {
+    status = 'connecting';
+  } else {
+    status = 'failed';
+  }
+  return {
+    id: server.id,
+    name: server.name,
+    status,
+    toolsCount: server.tools.length,
+    detail: server.lastError ?? undefined,
+    enabledInSession: enabled,
+  };
+}
+
 export const ConnectorsPopover: React.FC<ConnectorsPopoverProps> = ({ onClose, onOpenSettings }) => {
   const t = useTranslator();
   const [connectors, setConnectors] = useState<readonly ConnectorItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
-    void desktopMarketplaceOperations.listPlugins().then((plugins) => {
+    void fetchGatewayMcpCatalog().then((catalog) => {
       if (!active) return;
-      setConnectors(
-        plugins.map((plugin) => ({
-          id: plugin.id,
-          name: plugin.name,
-          status: plugin.installed ? 'connected' : 'disabled',
-          detail: plugin.description,
-          enabledInSession: Boolean(plugin.installed),
-          item: plugin,
-        })),
-      );
+      setConnectors((catalog?.servers ?? []).map(toConnectorItem));
+      setLoading(false);
     });
     return () => {
       active = false;
     };
   }, []);
 
-  const toggleConnector = (id: string) => {
-    const target = connectors.find((c) => c.id === id);
-    if (!target) return;
-    const nextEnabled = !target.enabledInSession;
+  const toggleConnector = async (connector: ConnectorItem) => {
+    if (busyId === connector.id) return;
+    setBusyId(connector.id);
+    const nextEnabled = !connector.enabledInSession;
     setConnectors((prev) =>
-      prev.map((c) =>
-        c.id === id
-          ? { ...c, enabledInSession: nextEnabled, status: nextEnabled ? 'connected' : 'disabled' }
-          : c,
-      ),
+      prev.map((c) => (c.id === connector.id ? { ...c, enabledInSession: nextEnabled } : c)),
     );
-    void desktopMarketplaceOperations.togglePluginInstall(target.item, nextEnabled).catch((err: unknown) => {
-      console.warn('[ConnectorsPopover] Failed to toggle plugin:', id, err);
-    });
+    const ok = await toggleGatewayMcpServer(connector.id, nextEnabled);
+    if (!ok) {
+      setConnectors((prev) =>
+        prev.map((c) => (c.id === connector.id ? { ...c, enabledInSession: connector.enabledInSession } : c)),
+      );
+    }
+    setBusyId(null);
+  };
+
+  const handleOAuthConnect = async (connectorId: string) => {
+    setBusyId(connectorId);
+    const result = await runGatewayMcpOAuthFlow(connectorId);
+    if (result.ok) {
+      const catalog = await fetchGatewayMcpCatalog();
+      setConnectors((catalog?.servers ?? []).map(toConnectorItem));
+    }
+    setBusyId(null);
   };
 
   const getStatusPresentation = (c: ConnectorItem) => {
     if (!c.enabledInSession) {
       return {
         dotClass: 'bg-zv-overlay',
-        text: 'Off in this session',
+        text: t('common.disabled'),
       };
     }
     if (c.status === 'connected') {
       return {
         dotClass: 'bg-zv-success-solid shadow-[0_0_6px_var(--zv-alias-glow-success-strong)]',
-        text: 'Connected',
+        text: `${t('statusbar.state.connected')} · ${c.toolsCount ?? 0}`,
       };
     }
     if (c.status === 'needs-auth') {
       return {
         dotClass: 'bg-zv-warning-solid shadow-[0_0_6px_var(--zv-alias-glow-warning)]',
-        text: c.detail ?? 'Needs sign-in',
+        text: c.detail ?? t('error.auth.oauth.title'),
+      };
+    }
+    if (c.status === 'connecting') {
+      return {
+        dotClass: 'bg-zv-accent-solid',
+        text: t('status.loading'),
       };
     }
     return {
       dotClass: 'bg-zv-danger-solid',
-      text: 'Not connected',
+      text: c.detail ?? t('statusbar.state.unavailable'),
     };
   };
 
-  const activeCount = connectors.filter((c) => c.enabledInSession).length;
+  const openToolsetSettings = () => {
+    onClose();
+    if (onOpenSettings) {
+      onOpenSettings();
+    } else {
+      openSettings('toolset');
+    }
+  };
 
   return (
     <div
@@ -96,17 +144,24 @@ export const ConnectorsPopover: React.FC<ConnectorsPopoverProps> = ({ onClose, o
           <span>{t('composer.commandMenu.connectors')}</span>
         </div>
         <span className="text-[10px] text-zv-muted font-mono">
-          {activeCount}/{connectors.length} {t('common.active')}
+          {connectors.filter((c) => c.enabledInSession).length}/{connectors.length} {t('common.active')}
         </span>
       </div>
 
       <div className="flex flex-col gap-0.5 pt-1 max-h-[260px] overflow-y-auto custom-scrollbar">
+        {loading && (
+          <div className="px-2.5 py-2 text-[11px] text-zv-muted">{t('status.loading')}</div>
+        )}
+        {!loading && connectors.length === 0 && (
+          <div className="px-2.5 py-2 text-[11px] text-zv-muted">{t('common.empty')}</div>
+        )}
         {connectors.map((c) => {
           const status = getStatusPresentation(c);
 
           return (
             <div
               key={c.id}
+              data-testid={`connector-row-${c.id}`}
               className="flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-zv-hover transition-colors"
             >
               <div className="flex flex-col min-w-0 pr-2">
@@ -121,24 +176,37 @@ export const ConnectorsPopover: React.FC<ConnectorsPopoverProps> = ({ onClose, o
                 </div>
               </div>
 
-              <button
-                type="button"
-                role="switch"
-                aria-checked={c.enabledInSession}
-                onClick={() => toggleConnector(c.id)}
-                className={`w-8 h-4.5 rounded-full transition-colors duration-150 relative cursor-pointer shrink-0 border ${
-                  c.enabledInSession
-                    ? 'bg-zv-accent-solid border-zv-line-accent'
-                    : 'bg-zv-raised border-zv-line-strong'
-                }`}
-                title={`Toggle ${c.name} for this session`}
-              >
-                <div
-                  className={`w-3.5 h-3.5 rounded-full bg-zv-inverse-surface shadow-zv-sm transition-transform duration-150 absolute top-[1px] ${
-                    c.enabledInSession ? 'translate-x-[15px]' : 'translate-x-[1px]'
+              <div className="flex items-center gap-1.5 shrink-0">
+                {c.status === 'needs-auth' && (
+                  <button
+                    type="button"
+                    disabled={busyId === c.id}
+                    onClick={() => void handleOAuthConnect(c.id)}
+                    className="px-1.5 py-0.5 rounded border border-zv-line text-[10px] text-zv-primary hover:bg-zv-raised cursor-pointer"
+                  >
+                    OAuth
+                  </button>
+                )}
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={c.enabledInSession}
+                  disabled={busyId === c.id}
+                  onClick={() => void toggleConnector(c)}
+                  className={`w-8 h-4.5 rounded-full transition-colors duration-150 relative cursor-pointer shrink-0 border ${
+                    c.enabledInSession
+                      ? 'bg-zv-accent-solid border-zv-line-accent'
+                      : 'bg-zv-raised border-zv-line-strong'
                   }`}
-                />
-              </button>
+                  title={c.name}
+                >
+                  <div
+                    className={`w-3.5 h-3.5 rounded-full bg-zv-inverse-surface shadow-zv-sm transition-transform duration-150 absolute top-[1px] ${
+                      c.enabledInSession ? 'translate-x-[15px]' : 'translate-x-[1px]'
+                    }`}
+                  />
+                </button>
+              </div>
             </div>
           );
         })}
@@ -147,10 +215,7 @@ export const ConnectorsPopover: React.FC<ConnectorsPopoverProps> = ({ onClose, o
       <div className="border-t border-zv-line pt-1.5 px-2 pb-0.5 mt-0.5 flex items-center justify-between text-[11px] text-zv-muted">
         <button
           type="button"
-          onClick={() => {
-            onClose();
-            onOpenSettings?.();
-          }}
+          onClick={openToolsetSettings}
           className="flex items-center gap-1 text-zv-secondary hover:text-zv-primary transition-colors cursor-pointer"
         >
           <IconSettings size={11} />
@@ -159,10 +224,7 @@ export const ConnectorsPopover: React.FC<ConnectorsPopoverProps> = ({ onClose, o
 
         <button
           type="button"
-          onClick={() => {
-            onClose();
-            onOpenSettings?.();
-          }}
+          onClick={openToolsetSettings}
           className="flex items-center gap-0.5 text-zv-accent hover:text-zv-accent transition-colors cursor-pointer font-medium"
         >
           <IconPlus size={11} />
