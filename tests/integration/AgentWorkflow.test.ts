@@ -7,7 +7,7 @@ import { KanbanSQLiteDispatcherService } from '../../src/domain/workspace/Kanban
 import { AchievementsService } from '../../src/domain/ecosystem/AchievementsService';
 import { LLMRouterService } from '../../src/domain/providers/infrastructure/adapters/LLMRouterService';
 import { ReasoningEffortService } from '../../src/domain/providers/infrastructure/adapters/ReasoningEffortService';
-import { PromptCacheService } from '../../src/domain/providers/application/services/PromptCacheService';
+import { PromptCacheService } from '../../src/domain/providers/infrastructure/adapters/PromptCacheService';
 import { ContextCompressorService } from '../../src/domain/execution/ContextCompressorService';
 import { MemoryLanceDBService } from '../../src/domain/memory/infrastructure/stores/MemoryLanceDBService';
 import { MemoryHonchoService } from '../../src/domain/memory/infrastructure/stores/MemoryHonchoService';

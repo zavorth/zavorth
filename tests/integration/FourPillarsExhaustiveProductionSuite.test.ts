@@ -52,7 +52,7 @@ describe('Four Pillars Exhaustive Production Integration Suite', () => {
   });
 
   // Scenario 1: Dynamic Provider Discovery at Runtime without code modifications
-  it('Scenario 1: SystemIntrospection dynamically discovers newly registered provider at runtime', () => {
+  it('Scenario 1: SystemIntrospection dynamically discovers newly registered provider at runtime', async () => {
     const dynamicProviderId = `custom-frontier-${Date.now()}`;
     providerCatalogRegistry.registerEphemeralCustom({
       id: dynamicProviderId,
@@ -65,7 +65,7 @@ describe('Four Pillars Exhaustive Production Integration Suite', () => {
     });
 
     const introspection = new SystemIntrospectionService();
-    const resources = introspection.collectAllResources();
+    const resources = await introspection.collectAllResources();
     const discovered = resources.find((r) => r.id === dynamicProviderId);
 
     expect(discovered).toBeDefined();
@@ -75,7 +75,7 @@ describe('Four Pillars Exhaustive Production Integration Suite', () => {
   });
 
   // Scenario 2: Dynamic Channel Descriptor Discovery at Runtime
-  it('Scenario 2: SystemIntrospection dynamically discovers newly registered channel descriptor', () => {
+  it('Scenario 2: SystemIntrospection dynamically discovers newly registered channel descriptor', async () => {
     const channelRegistry = new ChannelGatewayRegistry();
     const dynamicChannelId = `matrix-secure-${Date.now()}`;
     const customDescriptor: SurfacePlatformDescriptor = {
@@ -102,7 +102,7 @@ describe('Four Pillars Exhaustive Production Integration Suite', () => {
     channelRegistry.registerPlatformDescriptor(customDescriptor);
 
     const introspection = new SystemIntrospectionService({ channelRegistry });
-    const resources = introspection.collectAllResources();
+    const resources = await introspection.collectAllResources();
     const discovered = resources.find((r) => r.id === dynamicChannelId);
 
     expect(discovered).toBeDefined();
@@ -459,7 +459,7 @@ describe('Four Pillars Exhaustive Production Integration Suite', () => {
       surface: 'desktop',
     });
     expect(ptResult.recommendedToolNames).toEqual(
-      expect.arrayContaining(['system_introspect', 'system_config', 'selfmod_preview']),
+      expect.arrayContaining(['system_introspect', 'system_config', 'selfmod']),
     );
 
     // 2. Casual non-technical greeting
@@ -477,7 +477,7 @@ describe('Four Pillars Exhaustive Production Integration Suite', () => {
       surface: 'cli',
     });
     expect(enResult.recommendedToolNames).toEqual(
-      expect.arrayContaining(['system_introspect', 'system_config', 'selfmod_preview', 'selfmod_apply']),
+      expect.arrayContaining(['system_introspect', 'system_config', 'selfmod']),
     );
   });
 
@@ -499,7 +499,7 @@ describe('Four Pillars Exhaustive Production Integration Suite', () => {
     const introspection = new SystemIntrospectionService();
 
     // 1. SystemIntrospectionService identifies provider as 'unconfigured'
-    const initialResources = introspection.collectAllResources();
+    const initialResources = await introspection.collectAllResources();
     const initialDiscovered = initialResources.find((r) => r.id === dynamicProviderId);
     expect(initialDiscovered).toBeDefined();
     expect(initialDiscovered?.readiness).toBe('unconfigured');
@@ -564,7 +564,7 @@ describe('Four Pillars Exhaustive Production Integration Suite', () => {
     expect(interceptResult.sanitizedText).toBe('[SECURE_SECRET_HANDSHAKE_APPLIED]');
 
     // 4. SystemIntrospectionService is queried again and proves resource transitioned to 'operational'
-    const updatedResources = introspection.collectAllResources();
+    const updatedResources = await introspection.collectAllResources();
     const reaudited = updatedResources.find((r) => r.id === dynamicProviderId);
     expect(reaudited).toBeDefined();
     expect(reaudited?.readiness).toBe('operational');
@@ -1012,7 +1012,7 @@ export const serviceInstance = new HotLoadedDynamicService();
       expect(messages[1].content).toBe('Injected by Programmatic Mod');
 
       // 6. Introspection discovers both dynamic mods
-      const resources = introspection.collectAllResources();
+      const resources = await introspection.collectAllResources();
       const mod1 = resources.find((r) => r.id === 'mod:deep-governance-mod');
       const mod2 = resources.find((r) => r.id === 'mod:programmatic-llm-enhancer');
       expect(mod1).toBeDefined();
@@ -1057,7 +1057,7 @@ export const serviceInstance = new HotLoadedDynamicService();
       });
 
       // 1. Dynamic discovery from disk: discovers real plugins in plugins/ without any hardcoded list
-      const initialResources = introspection.collectAllResources();
+      const initialResources = await introspection.collectAllResources();
       const discoveredPlugins = initialResources.filter((r) => r.category === 'mod_plugin' && r.id.startsWith('plugin:'));
       expect(discoveredPlugins.length).toBeGreaterThan(0);
 
@@ -1107,7 +1107,7 @@ export const serviceInstance = new HotLoadedDynamicService();
       fs.writeFileSync(path.join(hotPluginDir, 'manifest.json'), JSON.stringify(hotManifest, null, 2), 'utf8');
 
       // Introspect again: the hot plugin is automatically discovered dynamically!
-      const updatedResources = introspection.collectAllResources();
+      const updatedResources = await introspection.collectAllResources();
       const hotPlugin = updatedResources.find((r) => r.id === `plugin:${path.basename(hotPluginDir)}`);
       expect(hotPlugin).toBeDefined();
       expect(hotPlugin?.readiness).toBe('operational');
@@ -1119,11 +1119,11 @@ export const serviceInstance = new HotLoadedDynamicService();
         targetId: 'secrets-guardian',
       });
 
-      const disabledResources = introspection.collectAllResources();
+      const disabledResources = await introspection.collectAllResources();
       const disabledPlugin = disabledResources.find((r) => r.id === 'plugin:secrets-guardian');
       expect(disabledPlugin?.readiness).toBe('disabled_by_policy');
 
-      const digest = introspection.getIntrospectionDigest();
+      const digest = introspection.getIntrospectionDigest(disabledResources);
       expect(digest.activeMods).not.toContain('plugin:secrets-guardian');
 
       // 4. Re-enable plugin
@@ -1132,7 +1132,7 @@ export const serviceInstance = new HotLoadedDynamicService();
         targetId: 'secrets-guardian',
       });
 
-      const finalResources = introspection.collectAllResources();
+      const finalResources = await introspection.collectAllResources();
       const reenabledPlugin = finalResources.find((r) => r.id === 'plugin:secrets-guardian');
       expect(reenabledPlugin?.readiness).toBe('operational');
     } finally {

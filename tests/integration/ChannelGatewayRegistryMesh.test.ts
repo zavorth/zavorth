@@ -5,8 +5,13 @@ import {
   type SurfacePlatformDescriptor,
 } from '../../src/domain/channels/infrastructure/gateway/ChannelGatewayRegistry';
 import { ChannelDeliveryLedgerService } from '../../src/domain/channels/application/ledger/ChannelDeliveryLedgerService.js';
+import { loadChannelGatewayModules } from '../../src/domain/channels/infrastructure/gateway/loadChannelGatewayModules.js';
 
 describe('ChannelGatewayRegistryMesh Integration', () => {
+  beforeAll(async () => {
+    await loadChannelGatewayModules({ force: true });
+  });
+
   it('correctly integrates ChannelGatewayRegistry with ChannelMeshConsistencyService to build consistency snapshot', () => {
     // 1. Create a registry containing all unconfigured gateways
     const gatewayRegistry = ChannelGatewayFactory.createAll();
