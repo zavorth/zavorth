@@ -18,9 +18,10 @@ import {
   IconArchive,
   IconArchiveOff,
   IconArrowUp,
+  IconAlertCircle,
   IconArrowDown,
   IconGitBranch,
-  IconShieldExclamation,
+  IconLoader2,
 } from '@tabler/icons-react';
 import { useTranslator } from '../../i18n';
 import {
@@ -475,9 +476,9 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
         <span
           data-testid={`session-status-attention-${sessionId}`}
           title={t('sidebar.triage.needsAttention')}
-          className="inline-flex items-center justify-center rounded-md bg-zv-warning-soft/50 p-0.5 text-zv-warning group-hover:hidden shrink-0 motion-safe:animate-pulse"
+          className="inline-flex items-center justify-center text-zv-warning group-hover:hidden shrink-0"
         >
-          <IconShieldExclamation size={12} stroke={1.9} />
+          <IconAlertCircle size={13} stroke={1.8} />
         </span>
       );
     }
@@ -486,12 +487,10 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
         <span
           data-testid={`session-status-working-${sessionId}`}
           title={t('sidebar.triage.working')}
-          className="inline-flex h-3.5 items-end gap-[2px] px-0.5 group-hover:hidden shrink-0"
+          className="inline-flex items-center justify-center text-zv-accent group-hover:hidden shrink-0"
           aria-label={t('sidebar.triage.working')}
         >
-          <span className="w-[2px] h-2 rounded-full bg-zv-accent-solid motion-safe:animate-pulse" />
-          <span className="w-[2px] h-3 rounded-full bg-zv-primary/80 motion-safe:animate-pulse" />
-          <span className="w-[2px] h-1.5 rounded-full bg-zv-accent-solid motion-safe:animate-pulse" />
+          <IconLoader2 size={13} stroke={2} className="motion-safe:animate-spin" />
         </span>
       );
     }
@@ -500,7 +499,7 @@ export const SessionsSidebar: React.FC<SessionsSidebarProps> = ({
         <span
           data-testid={`session-status-unread-${sessionId}`}
           title={t('sidebar.triage.unread')}
-          className="h-2 w-2 rotate-45 rounded-[2px] bg-zv-accent-solid group-hover:hidden shrink-0"
+          className="h-1.5 w-1.5 rounded-full bg-zv-accent-solid group-hover:hidden shrink-0"
           aria-label={t('sidebar.triage.unread')}
         />
       );

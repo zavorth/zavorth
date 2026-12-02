@@ -403,6 +403,50 @@ export const DecisionCard: React.FC<DecisionCardProps> = ({
 
   const showRightStatus = !isPending || (!isMultiStep && riskLevel !== 'high' && riskLevel !== 'critical');
 
+  if (!isPending && answeredSummary && answeredSummary.length > 0 && !executionNotice && !error && !isUncertain && !codeBlock) {
+    const compactAnswers = answeredSummary
+      .map((ans) => {
+        const q = questions?.find((item) => item.id === ans.questionId);
+        const labels = ans.selectedOptionIds.map(
+          (optId) => q?.options.find((o) => o.id === optId)?.label ?? optId,
+        );
+        const parts = [...labels, ...(ans.writeInText ? [ans.writeInText] : [])];
+        return parts.join(', ');
+      })
+      .filter(Boolean);
+
+    return (
+      <section
+        ref={cardRef}
+        dir={localeDirection(locale)}
+        aria-label={ariaLabel ?? title}
+        data-testid={testIds?.card ?? `decision-card-${id}`}
+        className={`flex items-start gap-2 rounded-xl bg-zv-sunken/50 px-3 py-2 text-[12px] text-zv-secondary ${className}`}
+      >
+        <IconCheck size={13} stroke={2} aria-hidden="true" className="mt-0.5 shrink-0 text-zv-muted" />
+        <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+          <span className="font-medium text-zv-primary [overflow-wrap:anywhere]">{title}</span>
+          {compactAnswers.length > 0 ? (
+            <span className="text-zv-muted [overflow-wrap:anywhere]">
+              {compactAnswers.join(' · ')}
+            </span>
+          ) : null}
+        </div>
+        <span
+          ref={statusRef}
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+          tabIndex={-1}
+          data-testid={testIds?.status ?? `decision-status-${id}`}
+          className="sr-only"
+        >
+          {statusLabel}
+        </span>
+      </section>
+    );
+  }
+
   return (
     <section
       ref={cardRef}
