@@ -26,13 +26,13 @@ describe('E2E: External Agent Gateway', () => {
     fs.rmSync(tempDir, { recursive: true, force: true });
   });
 
-  it('registers all 8 default profiles', () => {
+  it('registers every default profile', () => {
     for (const profile of DEFAULT_EXTERNAL_AGENT_PROFILES) {
       const receipt = gateway.registerProfile(profile);
       expect(receipt.status).not.toBe('failed');
     }
     const snapshot = gateway.buildZavorthControlSnapshot();
-    expect(snapshot.summary.profiles).toBe(8);
+    expect(snapshot.summary.profiles).toBe(DEFAULT_EXTERNAL_AGENT_PROFILES.length);
   });
 
   it('lists profiles through the snapshot (ZavorthControl surface)', () => {
